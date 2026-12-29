@@ -1,6 +1,6 @@
 // The chat side of the knowledge base (KB-005) and of chat-triggered skills (SKL-001). Loaded on demand by state/agentChat.ts, only when the user has a wiki.
 // A cited fact answers; sources that disagree become a question card (the agent never picks); a matching skill is offered, never run unasked.
-import { kbAnswer, loadWiki, saveWiki, decideConflict } from '../workspace/logic/wiki.js';
+import { kbAnswer, loadWiki, saveWiki, decideConflict } from '../workspace/logic/wiki.ts';
 import { matchChat } from '../workspace/logic/skills.ts';
 import { makeQuestionCard, answerCard } from './agentCards.ts';
 import type { QuestionCard } from './agentCards.ts';

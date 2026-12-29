@@ -4,7 +4,7 @@
 // canvas shows the schedule the Optimize list shows. `project` is the what-if project the solution was scored on (its calendar and durations feed
 // blockPaint); `last` is the last finish day, the end of the slider. The open project is not changed.
 import { airl } from '../engine/engine.js';
-import { solutionProject } from '../agent/workflow/explore.js';
+import { solutionProject } from '../agent/workflow/explore.ts';
 
 export function solutionLapse(project: any, levers: Record<string, any> | null | undefined, sol: any) {
   if (!project || !sol || !Array.isArray(sol.order)) return null;

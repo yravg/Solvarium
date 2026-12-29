@@ -18,7 +18,7 @@ import { bestEffort } from '../../util/safe.js';
 import { afterMppDecoderReady } from '../../io/mpp.ts';
 import { isSlvBytes, decodeSlvDocument } from '../../io/slvFormat.js';
 import { DICT_KINDS, DICT_POLICIES, defaultDictPolicies, previewImportConflicts, applyImportWithPolicy } from '../../io/slvConflictPolicy.ts';
-import { saveImportRollback, hasImportRollback, undoLastImport } from '../../io/slvUndoImport.js';
+import { saveImportRollback, hasImportRollback, undoLastImport } from '../../io/slvUndoImport.ts';
 import { isUniversalXlsxWorkbook, parseUniversalXlsxWorkbook, diffUniversalXlsx, applyXlsxFieldDiffs } from '../../io/xlsxUniversal.js';
 import type { WinWindowProps } from './winApi.ts';
 

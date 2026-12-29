@@ -11,7 +11,7 @@
 //     from, or the question is the chat's other path (a P80 with ranges set runs the existing Monte Carlo answer). deps (tests): { revs, events,
 //     ctx, crash } stand in for the saved versions, the delay event log, the analysis context and the Time-Cost slopes
 //   forensicDecide(app, msgT, accept, prop, by) -> Promise<void>   the planner's own Accept only (an agent or auto-apply is refused)
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
 import * as E from '../engine/engine.js';
 import { riskRoute, importText, templateText, weatherNeeds, weatherText, limitsIn } from './riskChat.ts';
 import { forensicRoute, whatIfEvents, subjectActs, targetIn, capIn, windowsText, asBuiltText, collapsedText, mileText, mileNeeds, recoveryText, whatIfText } from './forensicChat.ts';
@@ -97,7 +97,7 @@ const H: Record<string, (app: any, msg: string, f: any, deps: ForensicDeps, refs
         ids.slice(0, 40).map(id => ({ id, name: byId.get(id).name, field: 'range (wd)', before: String(ranges[id].ml), after: `O ${ranges[id].o} · ML ${ranges[id].ml} · P ${ranges[id].p}` }))) });
   },
   async riskworkshop(app, _msg, _f) {
-    const [{ draftInputs }, { draftFacts }, { reviewDraft, anyKindOf }, R] = await Promise.all([import('./draftChat.ts'), import('../analysis/drafts/facts.ts'), import('../analysis/drafts/reviewDrafts.ts'), import('../analysis/risk/register.js')]);
+    const [{ draftInputs }, { draftFacts }, { reviewDraft, anyKindOf }, R] = await Promise.all([import('./draftChat.ts'), import('../analysis/drafts/facts.ts'), import('../analysis/drafts/reviewDrafts.ts'), import('../analysis/risk/register.ts')]);
     const inputs = await draftInputs(app), fx = draftFacts({ revisions: inputs.revisions, contract: inputs.contract });
     if (!fx.ok) return reply(fx.error);
     const cur = prep(inputs.revisions[inputs.revisions.length - 1]), candidates = R.proposeRisks(cur.project, cur.cpm, null);
@@ -123,7 +123,7 @@ const H: Record<string, (app: any, msg: string, f: any, deps: ForensicDeps, refs
         { matches: group('Lose days to weather', rows.filter((r: any) => r.lost > 0).map((r: any) => r.id).slice(0, 40)), refs: [screen('Risk · Weather windows', ['risk', 'weather']), srcRef('Weather walk ' + sheet.ref.name, f)] });
     }
     let configured: { n: number; source: any } | null = null;
-    try { const wx = (await import('../workspace/logic/chatWire.js')).weatherOf(app); if (wx) configured = { n: Object.keys(wx.perAct).length, source: wx.source && wx.source.dataset }; } catch (e) { bestEffort('chat weather: weather records')(e); }
+    try { const wx = (await import('../workspace/logic/chatWire.ts')).weatherOf(app); if (wx) configured = { n: Object.keys(wx.perAct).length, source: wx.source && wx.source.dataset }; } catch (e) { bestEffort('chat weather: weather records')(e); }
     return reply(weatherNeeds(f, { series: !!refs.length, configured }), { refs: [screen('Risk · Weather windows', ['risk', 'weather'])] });
   },
 };
@@ -268,7 +268,7 @@ async function cuts(p: any, r0: any, needWd: number, crash0: any[], cap: number)
   const crash = (crash0 || []).filter(c => c.slope != null && c.maxCutWd > 0), byId = new Map<string, any>(p.activities.map((a: any) => [a.id, a]));
   const finWd = (q: any): number | null => { try { return wdDiff(r0, finishOfRev(r0), finishOfRev(prep({ ...r0, project: q, cpm: undefined, byId: undefined }))); } catch { return null; } };
   if (crash.length) {
-    const { crashLeastCost } = await import('../analysis/reports/pack.js'), r: any = crashLeastCost({ solveCPM: E.solveCPM }, p, crash, needWd);
+    const { crashLeastCost } = await import('../analysis/reports/pack.ts'), r: any = crashLeastCost({ solveCPM: E.solveCPM }, p, crash, needWd);
     if (r.ok && r.cuts.length) {
       const slope = new Map<string, number>(crash.map(c => [c.id, c.slope])), gained = -(finWd(r.project) ?? 0);
       return { by: 'crash', cap, cost: Math.round(r.cost * 100) / 100, gainedWd: gained, residualWd: Math.max(0, needWd - gained),
@@ -312,7 +312,7 @@ function packed(key: string, m: string, f: any, r: any): ForensicTurnResult {
 }
 async function candidateRisks(f: any): Promise<any[]> {
   const cur = prep({ project: f.p, startDate: f.startDate, label: f.rev });
-  const { proposeRisks } = await import('../analysis/risk/register.js');
+  const { proposeRisks } = await import('../analysis/risk/register.ts');
   return proposeRisks(cur.project, cur.cpm, null);
 }
 
@@ -363,7 +363,7 @@ export async function forensicDecide(app: any, msgT: any, accept: boolean, prop:
   if (!accept) { set('rejected'); say('Proposal rejected. Nothing changed.'); return; }
   const a = prop.action;
   if (a.kind === 'fx_scenario') {
-    const { addScenario } = await import('../workspace/logic/chatWire.js'), names: string[] = [];
+    const { addScenario } = await import('../workspace/logic/chatWire.ts'), names: string[] = [];
     for (const it of a.items) { const e = addScenario(app, { name: it.name, project: Agent.applyEdits(app.project, it.edits), note: it.note }); names.push(e.name); }
     set('accepted'); say(`Saved as ${names.length === 1 ? 'a scenario' : names.length + ' scenarios'}: ${names.join(', ')}. The open schedule is not changed; compare them in Scenarios (F153) or export the comparison to Excel.`); return;
   }
@@ -372,7 +372,7 @@ export async function forensicDecide(app: any, msgT: any, accept: boolean, prop:
     const rs = C.regStore(ctx), before = C.riskState(ctx).register, ids = new Set(app.project.activities.map((x: any) => x.id));
     const write = (list: any[]) => { if (rs) rs.replace(list); else ctx.setAn('risk', { register: list }); };
     const next = [...before.filter((r: any) => !a.rows.some((x: any) => x.id === r.id)), ...a.rows];
-    const { validateRisk } = await import('../analysis/risk/register.js'), bad = a.rows.map((r: any) => validateRisk(r, ids)).filter(Boolean);
+    const { validateRisk } = await import('../analysis/risk/register.ts'), bad = a.rows.map((r: any) => validateRisk(r, ids)).filter(Boolean);
     if (bad.length) { say(`Not entered: ${bad.join('; ')}. Nothing changed.`, true); return; }
     try { write(next); } catch (e: any) { say(`Not entered: the register could not be saved (${(e && e.message) || e}). Nothing changed.`, true); return; }
     if (app.histSide) app.histSide('Accept', { undo: () => write(before), redo: () => write(next) });

@@ -3,7 +3,7 @@
 // cost entry on each (component FND, a funding component: money in, so its cost is negative). They are ordinary activities: movable, deletable.
 // The three records (project, F32 cost model, F64 funding model) change together so one api.commit is one Undo step.
 import { addComponent, addEntry, removeEntry } from './costModel.js';
-import { updateTranche } from './finance.js';
+import { updateTranche } from './finance.ts';
 import { isoToDay } from './ctx.js';
 
 export const FUNDING_COMP = 'FND';

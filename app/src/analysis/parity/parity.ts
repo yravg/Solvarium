@@ -5,8 +5,8 @@
 //   compareParity(net, res)          -> { compared, fields, activities, mismatches: [...], counts }
 //   runParity(xerTextOrParsed, o)    -> { state: 'passed'|'failed'|'rejected'|'loop', mismatches, net, res, pre, cmp, reason }
 //     a failed run's reason counts the mismatches whose stored value the file itself contradicts (certify.ts) per certificate class
-import { networkFromXer } from './network.js';
-import { solveTimeCpm } from './timeCpm.js';
+import { networkFromXer } from './network.ts';
+import { solveTimeCpm } from './timeCpm.ts';
 import { engineApi } from '../../engine/engineApi.js';
 import { p6Certificates } from './certify.ts';
 import { fmtDate, fmtHours } from './units.ts';

@@ -6,7 +6,7 @@
 import * as E from '../src/engine/engine.js';
 import { METHODS, TX_METHODS, COLLECTION_METHODS, EVENTS, ERROR_CODES, solDts, aiGuide, mcpTools, scopeText } from '../src/plugins/schema.ts';
 import { createHost } from '../src/plugins/host.ts';
-import { SCOPES } from '../src/plugins/manifest.js';
+import { SCOPES } from '../src/plugins/manifest.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { CHAT_SCHEDULE_API } from '../src/agent/scheduleApi.ts';
 import * as cmdRegistry from '../src/workspace/logic/cmdRegistry.js';

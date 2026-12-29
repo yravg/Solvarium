@@ -165,7 +165,7 @@ eq(applyProps(P0, 'A4', f0, ctx).changed, [], 'an untouched form changes nothing
 // ---------------------------------------------------------------- F01 Part A: Data, Resources and Switch / Trigger pages at Spider parity
 section('F01 Part A: Data, Resources, Switch / Trigger');
 {
-  const RM = await import('../src/workspace/logic/resModel.js'), CR = await import('../src/workspace/logic/crews.js');
+  const RM = await import('../src/workspace/logic/resModel.js'), CR = await import('../src/workspace/logic/crews.ts');
   const { calcAssignment, engineGated } = await import('../src/workspace/logic/activityProps.ts');
   const { build, act, link } = await import('./spider-synth.mjs'), SPI = await import('../src/io/spider.js');
   const A = (p, id) => p.activities.find(a => a.id === id);
@@ -265,7 +265,7 @@ section('F01 Part B: production events, cost entries, materials, performance');
 {
   const { floatCells, costCentreOf, costFormulaComps } = await import('../src/workspace/logic/activityProps.ts');
   const CM = await import('../src/workspace/logic/costModel.js'), MT = await import('../src/workspace/logic/materials.js'), RM = await import('../src/workspace/logic/resModel.js');
-  const PE = await import('../src/workspace/logic/periods.ts'), PI = await import('../src/workspace/logic/perfInput.js'), CC = await import('../src/workspace/logic/costCentres.ts');
+  const PE = await import('../src/workspace/logic/periods.ts'), PI = await import('../src/workspace/logic/perfInput.ts'), CC = await import('../src/workspace/logic/costCentres.ts');
   const { build, act, link } = await import('./spider-synth.mjs'), SPI = await import('../src/io/spider.js');
   const g0 = propsOf(P0, 'A4', ctx), rid = Object.keys(g0.asg)[0];
   ok(rid && g0.prodEvents.length === 0 && g0.costEntries.length === 0 && g0.matEntries.length === 0, 'a project without the models: empty rows, resource ' + rid);
@@ -708,7 +708,7 @@ section('F26 bulk editing');
 // ---------------------------------------------------------------- F24 filters and sort
 section('F24 filters, saved filters, sort');
 {
-  const Fb = await import('../src/workspace/logic/filterBuilder.js');
+  const Fb = await import('../src/workspace/logic/filterBuilder.ts');
   const { openEndInfo } = await import('../src/agent/dcma.js');
   const fctx = { E, cpm: base, day0: DAY0 };
   const r1 = Fb.evalFilter(P0, { conds: [{ field: 'tf', op: '≤', value: '0' }, { join: 'AND', field: 'resource', op: '=', value: 'LAB' }] }, fctx);
@@ -834,7 +834,7 @@ section('T-08 cost components per component, materials plan');
 // ---------------------------------------------------------------- board T-08 round 2: Assigned as, Load message
 section('T-08 r2 assigned-as options');
 {
-  const CR = await import('../src/workspace/logic/crews.js'), { assignAsOptions } = await import('../src/workspace/logic/f01Plan.ts');
+  const CR = await import('../src/workspace/logic/crews.ts'), { assignAsOptions } = await import('../src/workspace/logic/f01Plan.ts');
   const m = (await import('../src/i18n/ws/c01.json', { with: { type: 'json' } })).default;
   ok(m.en['ws.f01.err_load'] === 'Load must be between 0 and 100.' && m.id['ws.f01.err_load'], 'board text for a Load out of range, en + id');
   let Q = CR.addCrew(P0, { code: 'CRW1', name: 'Dig crew', members: [{ kind: 'R', code: 'EXC', units: 1, load: 100 }] }).project;

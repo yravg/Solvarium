@@ -1,4 +1,4 @@
-import { DEFAULT_SCHEME, defOf, editableScheme } from '../analysis/quality/metrics.js';
+import { DEFAULT_SCHEME, defOf, editableScheme } from '../analysis/quality/metrics.ts';
 import { schemeLabel } from './dcma.js';
 import { packById } from './industry/index.ts';
 import { requireAgentWasm, wasmAgentIndustryScheme } from '../engine/agentWasmBridge.ts';

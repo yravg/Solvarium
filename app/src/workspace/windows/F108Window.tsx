@@ -2,7 +2,7 @@
 // (double-click executes); right: Edit / New / Delete; below: the full text, Execute, Execute group, and the properties (Execute automatically, Apply to all, Notes).
 // A formula is "Target = expression" on the activity table (logic/formulaTable.js); props.ids = the rows a table shows (rows without Apply to all see only those).
 import React, { useRef, useState } from 'react';
-import * as FT from '../logic/formulaTable.js';
+import * as FT from '../logic/formulaTable.ts';
 import { FUNCTION_HELP } from '../logic/formula.ts';
 import { extOf, STANDARD } from '../logic/userFields.js';
 import { S, mono, useLive, Btn, Check, saveProject } from './c05ui.tsx';

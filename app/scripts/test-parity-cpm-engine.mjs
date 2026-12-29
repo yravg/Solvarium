@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { WorkCalendar, solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.js';
+import { WorkCalendar, solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.ts';
 import { engineApi } from '../src/engine/engineApi.js';
 
 const matrix = JSON.parse(

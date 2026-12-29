@@ -6,7 +6,7 @@ import { tr } from '../../i18n/index.js';
 import { cliExecute, parityOf, tokenize, usage, hasFlag, toggleFlag } from '../logic/cmdCli.ts';
 import { createSession, logLine, reportJson } from '../logic/cmdSession.js';
 import { demoFs, goldenReplay, SCRIPT_1, SCRIPT_2, SCRIPT_3, NIGHTLY, MONTHLY } from '../logic/cmdDemo.ts';
-import { parseMacroFile } from '../logic/cmdScript.js';
+import { parseMacroFile } from '../logic/cmdScript.ts';
 import { ROUTES, HTTP_CODES, TOKEN_RULES, LIMITS, effectiveRole, hostedRun, openApi, jsSample, pythonSample, REGRESSION } from '../logic/hostedApi.ts';
 import { run as apiRun, command as apiCommand } from '../logic/scriptApi.ts';
 import { scripts as PKG_SCRIPTS } from '../../../package.json';

@@ -9,7 +9,7 @@ import { writeXlsx, download, rowsCsv, rowsMd } from '../../../analysis/forensic
 import { buildClaimsPackData, claimsPackHtml, claimsPackJson } from '../../../analysis/forensics/claimsPack.ts';
 import { printHtml } from '../../../analysis/forensics/print.ts';
 import { withBaselineRevision } from '../../../analysis/forensics/baselineRevision.ts';
-import { tiaRun } from '../../../analysis/forensics/tia.js';
+import { tiaRun } from '../../../analysis/forensics/tia.ts';
 import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso, finishActivity } from '../../../analysis/forensics/rev.ts';
 import { tiaStoreFor } from './useRevisions.ts';
 import { EOT_REGISTER, TIA_EVENT } from '../../../analysis/forensics/demo.ts';

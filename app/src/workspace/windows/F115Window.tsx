@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAppRev } from './c08kit.tsx';
 import { readBook, changedCells, cellText } from '../logic/xlgView.ts';
-import { chatBook } from '../logic/chatWire.js';
+import { chatBook } from '../logic/chatWire.ts';
 import { projectToGanttWorkbook, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
 import { addStrings } from '../../i18n/index.js';
 import xlgsync from '../../i18n/ws/xlgsync.json' with { type: 'json' };

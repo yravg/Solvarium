@@ -8,7 +8,7 @@
 // start milestone when it has no predecessors, else a finish milestone; summary tasks become
 // WBS nodes; everything else is a task-dependent activity.
 import { engineApi } from '../engine/engineApi.js';
-import { networkFromXer } from '../analysis/parity/network.js';
+import { networkFromXer } from '../analysis/parity/network.ts';
 import { presentMspProgress } from '../analysis/parity/mspProgress.ts';
 import { xerToProject } from './xer.js';
 import { parseXML, kid, kidsOf, txt, findAll, xerDate, clndrData, tables, hoursOfWeek } from './p6xml.ts';

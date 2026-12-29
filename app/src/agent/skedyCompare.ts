@@ -1,5 +1,5 @@
 import { airl, auditSchedule, makeOrder, solveCPM } from '../engine/engine.js';
-import { solveRcpspRlJs } from '../engine/rcpspRl.js';
+import { solveRcpspRlJs } from '../engine/rcpspRl.ts';
 import { requireAgentWasm, wasmAgentSkedyCompare } from '../engine/agentWasmBridge.ts';
 
 function learnedOrder(p: any, c: any): string[] {

@@ -9,11 +9,11 @@
 // No actuals: NotStart, same dates as the minute CPM on a small FS chain.
 //
 // Usage: node scripts/test-spider-progress.mjs
-import * as NW from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import * as NW from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderParityRsc } from '../src/analysis/parity/spiderParity.ts';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };

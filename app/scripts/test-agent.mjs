@@ -1,9 +1,9 @@
 // Headless checks for the scheduling-agent pipeline against the construction
 // dataset: intent parsing, scoping, proposal edits, apply + replan.
 import { appSource } from './appSource.mjs';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import * as E from '../src/engine/engine.js';
-import * as A from '../src/agent/agent.js';
+import * as A from '../src/agent/agent.ts';
 import * as T from '../src/agent/templates.ts';
 import * as S from '../src/agent/steps.ts';
 const chatToMd = S.chatToMarkdown;
@@ -98,7 +98,7 @@ const p = E.buildConstruction();
 // 9. schedule health = the active metric set (default: the strict DCMA 14 + 4 Solvarium extras, AUD2-C1/C10; was the Validation tab preset VT1-VT13)
 {
   const { runHealth, dcmaSummary, dcmaHealthScore, buildHealthReportMd } = await import('../src/agent/dcma.js');
-  const { presetScheme } = await import('../src/analysis/quality/metrics.js');
+  const { presetScheme } = await import('../src/analysis/quality/metrics.ts');
   const cpmP = E.solveCPM(p);
   const f = runHealth(p, cpmP);
   const c = dcmaSummary(f);
@@ -227,7 +227,7 @@ const p = E.buildConstruction();
 
 // 12. PlanLab gaps pack: building scope, codes[], scenarioName, housekeeping, impact
 {
-  const { scenarioNameFrom } = await import('../src/agent/wording.js');
+  const { scenarioNameFrom } = await import('../src/agent/wording.ts');
   const scen = scenarioNameFrom("I need a new scenario: Add an activity called 'Ground cores' to each zone in Groundworks. It takes 2 days, and goes between 'Bulk excavation' and 'Piling'.");
   check('scenarioNameFrom strips body to short title', /ground cores/i.test(scen) && scen.length < 40, scen);
 
@@ -818,7 +818,7 @@ const p = E.buildConstruction();
 {
   const AT = await import('../src/agent/analysisTools.ts');
   const { RIVERSIDE } = await import('../src/analysis/demo/riverside.ts');
-  const PK = await import('../src/analysis/reports/pack.js');
+  const PK = await import('../src/analysis/reports/pack.ts');
   check('analysis: eval intents', AT.ANALYSIS_EVAL.every(c => AT.detectAnalysisIntent(c.q) === c.key));
   const demo = AT.answerAnalysis('What is the P80 finish?', { isDemo: true, demo: RIVERSIDE });
   check('analysis: demo P80 answer cites run and links Risk', demo.text[1].b === RIVERSIDE.risk.p80 && /seed 42/.test(demo.meta) && demo.ref.to.join('/') === 'risk/results');
@@ -929,7 +929,7 @@ const p = E.buildConstruction();
     && chatToMd([{ role: 'agent', text: 'P80', refs: [{ label: 'Risk · Simulation results · rev 07' }, { label: 'demo value' }] }]).includes('**References:** Risk · Simulation results · rev 07 · demo value'));
   // T-61-05 / T-61-10: answers saved as lessons and in sessions; the next run compares with the earlier one
   const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
-  const { createLessons, buildBrain } = await import('../src/agent/brain.js');
+  const { createLessons, buildBrain } = await import('../src/agent/brain.ts');
   let t = 1_790_000_000_000; const L = createLessons(mem(), () => t);
   const tag = { project: 'construction', version: 'rev 01' };
   L.add(AT.analysisLesson(tag, qu.record, 's1'));
@@ -940,7 +940,7 @@ const p = E.buildConstruction();
   check('earlier run: none for another project or module', !AT.compareEarlier(again, AT.earlierRuns(L.list(), 'other', 'quality')) && !AT.compareEarlier(again, AT.earlierRuns(L.list(), 'construction', 'pdate')));
   const brain = buildBrain([], L.list());
   check('knowledge network: the analysis lesson links its module node', brain.edges.some(e => e.t === 'n:assurance · dcma'));
-  const SS = await import('../src/agent/sessions.js');
+  const SS = await import('../src/agent/sessions.ts');
   const S = SS.createSessions(mem()); const s1 = S.create({ project: 'construction' });
   S.save(s1.id, [{ role: 'user', text: 'quality score' }, { role: 'agent', text: 'x', record: qu.record, refs: [{ kind: 'parity', label: 'P6 parity: not checked' }] }]);
   const saved = SS.analysisAnswers(S.get(s1.id));
@@ -953,7 +953,7 @@ const p = E.buildConstruction();
   check('wiring: cleanse Accept re-applies the fixes and refuses a loop', /prop\.fix \? cleanseApply\(this\.project, prop\.fix\.props\)\.project/.test(app) && /loopBlock\(edited\)/.test(app));
   // US-RR01 'Identify risks': rules first, history second, a model only suggests; nothing is written without Accept
   {
-    const REG = await import('../src/analysis/risk/register.js');
+    const REG = await import('../src/analysis/risk/register.ts');
     const rk = runs.find(r => r.pr.key === 'risks').a;
     check('risks: intent and preset route to Risk · Register; "risk drivers" stays the Exposure read-out', AT.detectAnalysisIntent('Identify risks') === 'risks' && AT.detectAnalysisIntent('What could go wrong with this schedule?') === 'risks' && AT.detectAnalysisIntent('Identify the risk drivers') === 'riskdrivers' && AT.detectAnalysisIntent('What are the top risk drivers?') === 'riskdrivers');
     check('risks: the rule parser leaves it alone (no query, no edit)', !A.matchQuery(p, 'Identify risks', {}) && A.resolveEditIntent(p, 'Identify risks').kind === 'unknown');
@@ -965,7 +965,7 @@ const p = E.buildConstruction();
     check('risks: deterministic — the same schedule gives identical rows, text and record', JSON.stringify([rk.risks.rows, rk.text, rk.meta, rk.record]) === JSON.stringify([again.risks.rows, again.text, again.meta, again.record]));
     check('risks: the answer does not touch the schedule', E.solveCPM(p).makespan === mk0 && JSON.stringify(p.activities) === snap);
     // history: lessons on the scope, earlier register decisions, DCMA / drag cross-findings
-    const { createLessons, scopeLessons } = await import('../src/agent/brain.js');
+    const { createLessons, scopeLessons } = await import('../src/agent/brain.ts');
     const first = rk.risks.rows[0], act0 = p.activities.find(x => x.id === first.acts[0]);
     const store = (() => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; })();
     const LS = createLessons(store, () => 1_790_000_000_000);

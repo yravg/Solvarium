@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import type { ReactNode } from 'react';
 import { dayGridPlan } from '../logic/dayGridCalc.ts';
 import { dgResultModel } from '../logic/dgResult.ts';
-import { effectiveReview } from '../logic/critThreshold.js';
+import { effectiveReview } from '../logic/critThreshold.ts';
 import { showInGantt, Chip, Btn, Sec, Tabs, signed } from './c04kit.tsx';
 import { formatDurationDays } from '../../util/durationFormat.ts';
 

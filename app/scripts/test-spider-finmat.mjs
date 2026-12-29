@@ -4,7 +4,7 @@
 //    The component becomes a funding component (F32 funding: true) and each such row one F64 tranche linked to its activity, dated from the activity's Start.
 //  - Time x Location = a `layouts` row (Code, Name, Source) whose Name says time x location / time-location / LOB; only its code and name are kept (F72).
 import { spiderModelExt, SPIDER_IMPORT_MAP } from '../src/io/spiderModel.ts';
-import * as FN from '../src/workspace/logic/finance.js';
+import * as FN from '../src/workspace/logic/finance.ts';
 
 let fail = 0;
 const check = (ok, msg) => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); };

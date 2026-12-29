@@ -13,9 +13,9 @@
 import * as E from '../../engine/engine.js';
 import { drivingPreds } from '../../analysis/forensics/windows.ts';
 import { activityBac } from '../../analysis/gantt/progress.ts';
-import { planLink } from './ganttEdit.js';
+import { planLink } from './ganttEdit.ts';
 import { reparent } from './navTree.ts';
-import { applyStructural, nextActivityId } from '../../agent/agent.js';
+import { applyStructural, nextActivityId } from '../../agent/agent.ts';
 
 export const NODE = { w: 172, h: 46, gx: 64, gy: 14 };
 const BOX = { w: 196, h: 62, gx: 14, gy: 36 };

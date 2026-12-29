@@ -37,7 +37,7 @@ function Review({result:initial,replay,resume,close}){
     if(pending||id===result.template)return;
     fail('');wait(id);
     try{
-      const {restylePack}=await import('../../io/scenarioDelivery/pack.js');
+      const {restylePack}=await import('../../io/scenarioDelivery/pack.ts');
       const next=id===initial.template?initial:await restylePack(initial,id);
       update(next);if(keep)remember(true,id);
     }catch(e){fail(e.message||L.error);}finally{wait('');}
@@ -73,7 +73,7 @@ export default function Delivery({make,test='scenario-delivery',disabled=false,r
     if(!file && review){review();return;}
     const token=++seq.current;set({busy:true});
     try{
-      const {buildPack,rebuildPack,maxBytes}=await import('../../io/scenarioDelivery/pack.js');
+      const {buildPack,rebuildPack,maxBytes}=await import('../../io/scenarioDelivery/pack.ts');
       if(file && file.size>maxBytes)throw new Error(L.wrong);
       const spec=file?null:await make();
       if(token!==seq.current)return;

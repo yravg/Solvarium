@@ -6,7 +6,7 @@
 //   availability    a variance template needs a second revision, an EVA template needs cost and progress (earned value); listed either way, run only when met
 //   COMMANDS        the 127 report and trend commands of the story by family; only the spending family maps onto the generic table engine (reportGrid.js)
 // Pure. Nothing here writes to the project: the window does it with api.setExt.
-import { PACKS } from '../../analysis/reports/pack.js';
+import { PACKS } from '../../analysis/reports/pack.ts';
 import { GENERIC_TEMPLATE, slug } from '../../analysis/reports/cover.ts';
 import { DEFAULT_DEF, FIELDS, OBJECTS, UNITS, MEASURES, epochDay } from './reportGrid.ts';
 import { DEFAULT_SETUP, normalizeSetup } from './printSetup.ts';

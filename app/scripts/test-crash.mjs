@@ -6,7 +6,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { engineDiffOutsideFloatFix } from './engineGuard.mjs';
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
-import { crashModel, drivingNet, p6DrivingCheck, cutsAtStep } from '../src/analysis/timecost/crash.js';
+import { crashModel, drivingNet, p6DrivingCheck, cutsAtStep } from '../src/analysis/timecost/crash.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

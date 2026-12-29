@@ -4,10 +4,10 @@
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { runHealth, dcmaHealthScore, dcmaCounts, scoreTone } from '../src/agent/dcma.js';
-import { DEFAULT_SCHEME, PRESETS, presetScheme, runScheme, editableScheme } from '../src/analysis/quality/metrics.js';
+import { DEFAULT_SCHEME, PRESETS, presetScheme, runScheme, editableScheme } from '../src/analysis/quality/metrics.ts';
 import { scheduleOf, criticalPathTest } from '../src/analysis/quality/schedule.ts';
 import { preExportDcma } from '../src/analysis/quality/preExport.ts';
-import { runSpiderLevel, rscCriticalPathTest } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, rscCriticalPathTest } from '../src/analysis/parity/spiderLevel.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { build, act, link } from './spider-synth.mjs';
 import { loadKit } from './agent-harness.mjs';

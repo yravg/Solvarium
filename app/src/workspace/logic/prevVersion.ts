@@ -13,8 +13,8 @@
 // A stored version keeps no placement order, so it is recomputed from the version (ASSUMED, see scripts/test-prev-version.mjs): on the Spider profile it is levelled with the
 // choice saved with that version, on the day grid with the rule order of the open session. { spider } goes to the Spider RSC as opts.previous (spiderRsc.js), { record }
 // to the day-grid F18b engine option (engineOptions.js previousOrder: activities the version lacks are placed by their early start).
-import { levelWithOptions, snapshotVersion } from './engineOptions.js';
-import { runSpiderLevel, previousVersionOf } from '../../analysis/parity/spiderLevel.js';
+import { levelWithOptions, snapshotVersion } from './engineOptions.ts';
+import { runSpiderLevel, previousVersionOf } from '../../analysis/parity/spiderLevel.ts';
 import { loadSpiderCalc } from '../../projects/spiderCalc.ts';
 import { readSchedule } from '../../io/readSchedule.js';
 

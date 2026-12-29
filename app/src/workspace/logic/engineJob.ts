@@ -8,7 +8,7 @@
 import * as E from '../../engine/engine.js';
 import { createSolver } from '../../engine/arcl.ts';
 import { loeHold, reserveLOE } from './loeLoading.ts';
-import { levelWithOptions, engineOptionsOn } from './engineOptions.js';
+import { levelWithOptions, engineOptionsOn } from './engineOptions.ts';
 import { engineApi } from '../../engine/engineApi.js';
 import { hasResourceDemand, shortCircuitZeroDemand } from '../../engine/resourceDemand.ts';
 import { parseXER } from '../../io/xer.js';

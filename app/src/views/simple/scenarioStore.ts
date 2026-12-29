@@ -1,12 +1,12 @@
-import { scenarioMeta, changeSet, groupByActivity, applyItems } from '../../workspace/logic/scenarioOps.js';
+import { scenarioMeta, changeSet, groupByActivity, applyItems } from '../../workspace/logic/scenarioOps.ts';
 import { keepList, persistList } from '../../workspace/logic/scenarioStore.ts';
 import { stripCarry } from '../../workspace/logic/carry.ts';
 import { scenarioLimit } from '../../util/userPrefs.ts';
 import { bestEffort } from '../../util/safe.js';
 import { fmtDayISO, solveSimpleCpm } from '../../workspace/logic/simpleProgress.ts';
 import { finishDayOf } from '../../util/finishDay.js';
-import { convertProjectToBaseline, assignBaselineSlot } from '../../analysis/baselines/baselines.js';
-import { evaluateProjectValue, evaluateValueDistribution, resolvePlan } from '../../analysis/value/valueFunction.js';
+import { convertProjectToBaseline, assignBaselineSlot } from '../../analysis/baselines/baselines.ts';
+import { evaluateProjectValue, evaluateValueDistribution, resolvePlan } from '../../analysis/value/valueFunction.ts';
 import type {
   AppLike,
   BaselineSlotChoice,

@@ -15,7 +15,7 @@ import { materialPanel, cashFlowPanel, earnedSeries } from '../src/workspace/log
 import { materialSeries } from '../src/workspace/logic/materials.js';
 import { makeCtx } from '../src/workspace/logic/ctx.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
-import { emptyFunding, addTranche } from '../src/workspace/logic/finance.js';
+import { emptyFunding, addTranche } from '../src/workspace/logic/finance.ts';
 import { runHealth, dcmaCounts, dcmaCoreFindings } from '../src/agent/dcma.js';
 import { progressPct } from '../src/analysis/gantt/progress.ts';
 import * as DC from '../src/workspace/logic/dashboardCompose.js';

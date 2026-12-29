@@ -8,7 +8,7 @@
 // stored (they are no extra demand; one with a Number is the member tried first); a member without Prior ranks after those with one; "cheaper" = the sum of the hourly
 // rates of the resource cost components (resourcesCosts.Hour).
 // Usage: node scripts/test-res-skills.mjs
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as SP from '../src/io/spider.js';
 import * as LD from '../src/workspace/logic/loading.ts';

@@ -13,7 +13,7 @@
 //    worst case, the Range in days.
 // The network is the same hour CPM the P6 parity view solves (analysis/parity network + timeCpm); per iteration only the
 // forward pass runs (hourKernel.ts, identical to solveTimeCpm's early dates).
-import { solveTimeCpm } from '../parity/timeCpm.js';
+import { solveTimeCpm } from '../parity/timeCpm.ts';
 import { hourKernelFor } from './hourKernel.ts';
 import { inverse, normInv } from './sample.ts';
 import { impactRange, probRange } from '../../io/acumenRisk.ts';

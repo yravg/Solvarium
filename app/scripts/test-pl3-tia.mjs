@@ -4,7 +4,7 @@ import fs from 'fs';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import * as E from '../src/engine/engine.js';
 import * as L from '../src/agent/analysisLive.ts';
-import * as TIA from '../src/analysis/forensics/tia.js';
+import * as TIA from '../src/analysis/forensics/tia.ts';
 import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.ts';
 import { fragnetTieIns, TIE_LINK } from '../src/analysis/gantt/layers.ts';
 import { mixin } from '../src/state/mixin.ts';

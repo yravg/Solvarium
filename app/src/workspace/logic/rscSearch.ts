@@ -6,7 +6,7 @@
 //     onProgress({ done, total, best, elapsedMs })     after every variant
 //     onDone({ best, variants, cancelled, timedOut, done, total, elapsedMs })   best = { field, direction, name, finish, workingUnits } | null
 //   searchOptions(best, extra)  -> the spiderLevelRun options that reproduce `best` ({ variant: 'advance', field, direction } + the opt-in options of the run)
-import { networkFromSpider } from '../../analysis/parity/network.js';
+import { networkFromSpider } from '../../analysis/parity/network.ts';
 import { readSpiderResourceModel, solveSpiderRsc, bestDispatchScore, DISPATCH_VARIANTS } from '../../analysis/parity/spiderRsc.ts';
 
 export interface DispatchVariantSpec {

@@ -90,7 +90,7 @@ await pg.click('[data-testid="f74-demo"]'); await pg.waitForSelector('[data-test
 const uid = await pg.evaluate(() => window.__wsApi.ext('F74').org.users.find(u => u.role !== 'admin').id);
 await pg.uncheck('[data-testid="f74-openport-' + uid + '"]'); await pg.waitForTimeout(300);
 ok(await pg.evaluate((id) => window.__wsApi.ext('F74').org.users.find(u => u.id === id).openPortfolio === false, uid), 'the user table stores Open portfolio = No');
-const ph = await pg.evaluate(async () => { const PF = await import('/src/workspace/logic/portfolio.js'), GW = await import('/src/workspace/logic/groupWork.ts'); window.__wsApi.setExt('F75', { prog: PF.newProgramme('G') }, 'test'); return GW.nodesOf(window.__wsApi.project())[0].node; });
+const ph = await pg.evaluate(async () => { const PF = await import('/src/workspace/logic/portfolio.ts'), GW = await import('/src/workspace/logic/groupWork.ts'); window.__wsApi.setExt('F75', { prog: PF.newProgramme('G') }, 'test'); return GW.nodesOf(window.__wsApi.project())[0].node; });
 await pg.selectOption('[data-testid="f74-up-user"]', uid);
 const other = await pg.evaluate((id) => window.__wsApi.ext('F74').org.users.find(u => u.id !== id).id, uid);
 await pg.evaluate(async ([p, o]) => { const GW = await import('/src/workspace/logic/groupWork.ts'), api = window.__wsApi, ex = api.ext('F75'); api.setExt('F75', { ...ex, prog: GW.assignManagers(ex.prog, api.ext('F74').org, p, [o]).prog }, 'test'); }, [ph, other]);

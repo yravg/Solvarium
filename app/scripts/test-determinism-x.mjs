@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import { networkFromSpider, solveTimeCpm } from '../src/analysis/parity/api.ts';
 import { spiderOptimize } from '../src/analysis/parity/spiderOptimize.ts';
 import { determinism, spiderHash, hashRun, synthDayProject } from '../src/workspace/logic/perfMonitor.ts';

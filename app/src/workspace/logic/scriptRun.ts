@@ -8,7 +8,7 @@
 //   readCheck(file)                a file chosen for Execute from file: size limit, then text
 // ASSUMED (no Spider documentation or probe): the 256 KB file limit; the file extensions .spd .txt .pscript .scr; "Run now" applies the result only when the run did not stop
 // on an error (exit 0 or 1); a script needs the highest minRole of its commands (the registry rule F71 applies), a command the registry does not know does not raise it.
-import { parseScript } from './cmdScript.js';
+import { parseScript } from './cmdScript.ts';
 import { entryOf } from './cmdRegistry.js';
 import { diagnose, visibleScripts, newScript, type ScriptDiagnostic } from './scriptLib.ts';
 import { SCRIPT_1, SCRIPT_2 } from './cmdDemo.ts';

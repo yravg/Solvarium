@@ -8,7 +8,7 @@ import { runSkill } from '../src/workspace/logic/skillSandbox.ts';
 import { scanSkillCode, SCHEDULE_API } from '../src/workspace/logic/skillWorkerCore.ts';
 import { priceSchedule, ENGINES } from '../src/workspace/logic/skillEngines.ts';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
-import * as W from '../src/workspace/logic/wiki.js';
+import * as W from '../src/workspace/logic/wiki.ts';
 import * as K from '../src/workspace/logic/skills.ts';
 import * as R from '../src/workspace/logic/routines.ts';
 import { runResearch, planExperiments, hardChecks } from '../src/workspace/logic/researchLoop.ts';

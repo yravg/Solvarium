@@ -10,8 +10,8 @@
 //
 // A family is scored only when the file carries it (super / flex: FinSuperAlap, negative floats, calendar days, critical type); an absent
 // exported value counts as 0, which is how Spider writes a zero. Tolerances: 0.05 h, 0.01 day, 1 s for dates; exact for day counts.
-import * as NW from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import * as NW from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { solveSpiderRsc, readSpiderResourceModel, PRIORITY_FIELDS } from '../src/analysis/parity/spiderRsc.ts';
 import { spiderFloatSet,spiderExportFields, spiderSummary, wbsSummaries } from '../src/analysis/parity/spiderFloats.ts';
 import { parseSpiderDate, spiderToProject } from '../src/io/spider.js';

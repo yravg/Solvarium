@@ -6,7 +6,7 @@
 // a user without one is picked by name; "Open as viewer" is open to anyone and read-only; no lockout after wrong tries; Cancel returns to Projects home;
 // the four field-group levels shown after sign-in are the highest the user holds on any node of the project; user role -> app role: admin owner, planner editor,
 // approver approver, viewer viewer. Spider's own login dialog is not documented.
-import { GROUPS, levelOf, visibleNodes } from './access.js';
+import { GROUPS, levelOf, visibleNodes } from './access.ts';
 import { readAccount, login, signOut } from '../../projects/account.ts';
 import { bestEffort } from '../../util/safe.ts';
 

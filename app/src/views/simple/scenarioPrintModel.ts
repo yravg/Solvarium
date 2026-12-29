@@ -1,6 +1,6 @@
 import { solveCPM } from '../../engine/engine.js';
 import { actStartDay, actFinishDay } from '../../util/finishDay.js';
-import { isoOf } from '../../workspace/logic/projectProps.js';
+import { isoOf } from '../../workspace/logic/projectProps.ts';
 import type { ScheduleActivity, ScheduleProject } from './scenarioTypes.ts';
 
 export interface PrintRow {

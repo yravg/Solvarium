@@ -3,7 +3,7 @@
 // by the skill code the tree row carries; a pool inside a crew opens its crew), a team a 'team' (act|team). A resource under a team is a plain assignment; one under a skill pool is a member (Remove from
 // skill); one under a crew has no menu. A crew has no number, so only a single resource can be deleted by setAssignment. Pure.
 import { keyOf, readAssignments, removeAssignment, setAssignment, addAssignment } from './resModel.js';
-import { readSkills, setSkill, setTeam } from './crews.js';
+import { readSkills, setSkill, setTeam } from './crews.ts';
 import { setProps, replaceAssignments } from './propsKit.ts';
 
 export interface AsgTarget {

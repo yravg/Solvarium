@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
 import { projectToGanttWorkbook } from '../src/io/xlsxGantt.js';
 import { readSchedule } from '../src/io/readSchedule.js';
-import { studySource } from '../src/workspace/logic/whatIfFile.js';
+import { studySource } from '../src/workspace/logic/whatIfFile.ts';
 const root=resolve('dist'), hosted='https://offline.invalid';
 const browser=await chromium.launch({args:['--disable-background-networking','--enable-unsafe-swiftshader']});
 const report=process.env.WHATIF_PROOF;

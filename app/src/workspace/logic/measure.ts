@@ -9,8 +9,8 @@
 //   notices(project, round, manager, o)      start / finish notices for work planned in the next days
 //   splitPhase / mergePreview / applyMerge   a WBS node as a sub-file and its three-way merge back (base snapshot, sub-file, master now)
 import * as E from '../../engine/engine.js';
-import { dayOf, isoOf } from './projectProps.js';
-import { kindOf, isWork, emptyInput } from './perfInput.js';
+import { dayOf, isoOf } from './projectProps.ts';
+import { kindOf, isWork, emptyInput } from './perfInput.ts';
 import { safeUnzip } from '../../io/safeZip.ts';
 import { toU8, listSheets, parseSharedStrings, parseSheet, serialToIso } from '../../io/xlsxGantt.js';
 

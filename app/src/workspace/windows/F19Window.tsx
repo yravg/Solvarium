@@ -7,9 +7,9 @@ import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFIL
 import { dayGridPlan, targetCheck, backwardSummary, negativeFloat, targetDay } from '../logic/dayGridCalc.ts';
 import { mostLikelyOf } from '../logic/switches.ts';
 import { createRunLog } from '../logic/calcReport.ts';
-import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
+import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.ts';
 import { checkpointG1 } from '../logic/levelBench.ts';
-import { effectiveReview, applyReview, BASES, DRAG_CALS } from '../logic/critThreshold.js';
+import { effectiveReview, applyReview, BASES, DRAG_CALS } from '../logic/critThreshold.ts';
 import { determinism } from '../logic/perfMonitor.ts';
 import { costsOf } from '../logic/calcCommands.ts';
 import { calcCommand } from './F10Window.tsx';

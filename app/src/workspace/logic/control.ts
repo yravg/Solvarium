@@ -12,8 +12,8 @@ import * as E from '../../engine/engine.js';
 import { controlLog, periodMetrics } from '../../analysis/forensics/monthly.ts';
 import { finishIso, finishActivity, wdDiff } from '../../analysis/forensics/rev.ts';
 import { activityBac } from '../../analysis/gantt/progress.ts';
-import { forecastCost } from './eva.js';
-import { hpdOf } from './perfInput.js';
+import { forecastCost } from './eva.ts';
+import { hpdOf } from './perfInput.ts';
 
 export type TruncateLinkTreatment = 'snet' | 'drop' | 'milestone';
 

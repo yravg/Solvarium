@@ -100,7 +100,7 @@ eq(ps.rows.map(r => r.code), ['P5', 'P1', 'P3', 'P2', 'P4'], 'red first, worst s
 eq(ps.counts, { red: 2, amber: 1, green: 1, error: 1 }, 'RAG counts');
 
 console.log('steering committee deck (Drafts, CONTROL-16)');
-{ const { draft, draftIntent, toModel } = await import('../src/analysis/drafts/drafts.js');
+{ const { draft, draftIntent, toModel } = await import('../src/analysis/drafts/drafts.ts');
   eq(['make the steering committee deck for this month', 'steerco slides', 'slides for the weekly meeting'].map(draftIntent), ['steering-deck', 'steering-deck', 'meeting-slides'], 'steering wording -> steering-deck; weekly meeting slides stay meeting-slides');
   const F3 = draftFacts({ revisions: V() }).value;
   const full = draft('steering-deck', { ...F3, src: { ...F3.src, trend: 'Trend over Base, Upd 1, Upd 2 (controlKpis.js trendOverUpdates)' } }, { trend: t.value }).value.text;

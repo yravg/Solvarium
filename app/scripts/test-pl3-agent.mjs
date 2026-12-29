@@ -8,7 +8,7 @@
 import fs from 'fs';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { loadKit } from './agent-harness.mjs';
-import * as Agent from '../src/agent/agent.js';
+import * as Agent from '../src/agent/agent.ts';
 import { EVAL_CASES, scoreCase } from '../src/agent/evalset.ts';
 import { annotate, sourceReply } from '../src/agent/sources.ts';
 import * as AT from '../src/agent/analysisTools.ts';

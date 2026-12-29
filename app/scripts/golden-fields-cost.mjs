@@ -7,9 +7,9 @@ import * as E from '../src/engine/engine.js';
 import { spiderCostRows } from '../src/workspace/logic/spiderFields/cost.ts';
 import { parseFormula, evaluate } from '../src/workspace/logic/costFormula.ts';
 import { irrSolve, mirrSolve, paybackSolve, periodRate, dpow } from '../src/workspace/logic/npvIrr.ts';
-import { periodFlows } from '../src/workspace/logic/finance.js';
+import { periodFlows } from '../src/workspace/logic/finance.ts';
 import { activityCashFlows, activityFinance } from '../src/workspace/logic/financeCommands.ts';
-import { evaCompute, evaActivities } from '../src/workspace/logic/eva.js';
+import { evaCompute, evaActivities } from '../src/workspace/logic/eva.ts';
 
 // ---- cost formulas: the parse result and the value against fixed component totals and user fields
 const FCOMPS = [{ id: 'A', code: 'A', name: 'Labour' }, { id: 'B', code: 'B', name: 'Plant hire' }, { id: '7', code: '7', name: 'Seven' }, { id: 'D', code: 'D', name: 'a' }];

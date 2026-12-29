@@ -3,7 +3,7 @@
 // so this schedule and the cash-flow report (cashFlowReport.js) always cut the same weeks / months.
 //   source  the funding cost component (its code), or TRANCHE_SOURCE for a tranche that is not yet an activity
 //   centre  the cost centre (F58) that holds the funding component; '' = none (a loose tranche, or a component outside every centre)
-import { fundingVsExpense } from './finance.js';
+import { fundingVsExpense } from './finance.ts';
 import { centreOfLine } from './costCentres.ts';
 import { r2, validIso } from './ctx.js';
 

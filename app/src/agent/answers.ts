@@ -13,7 +13,7 @@
 // Refusals: nothing throws; a question the route table does not know returns null.
 import { parseLookahead } from '../analysis/lookahead/lookahead.ts';
 import { dmy } from '../analysis/forensics/rev.ts';
-import { draftIntent } from '../analysis/drafts/drafts.js';
+import { draftIntent } from '../analysis/drafts/drafts.ts';
 import { PROGRESS_ROUTES } from './progressChat.ts';
 import { reviewIntent } from '../analysis/drafts/reviewDrafts.ts';
 import { CLAIM_ROUTES } from './claims.ts';

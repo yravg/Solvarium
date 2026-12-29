@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
 import { tr } from '../../i18n/index.js';
 import { G as RawG } from '../shell/glyphs.jsx';
-import { isoOf } from '../logic/projectProps.js';
+import { isoOf } from '../logic/projectProps.ts';
 import { stateAt } from '../logic/ifcBind.ts';
 import { GANTT_SPEEDS } from '../../views/GanttPlay.jsx';
 

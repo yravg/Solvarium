@@ -12,8 +12,8 @@
 import { copyRows, pasteRows, fill, newPhase } from './bulkEdit.ts';
 import { catalog, editCell, editText, valueOf, formatValue } from './tableEngine.ts';
 import { moveActivities, enclose } from './structures.ts';
-import { readRecord, withRecord } from './perfInput.js';
-import { planDelete, cellKeyOf } from './ganttEdit.js';
+import { readRecord, withRecord } from './perfInput.ts';
+import { planDelete, cellKeyOf } from './ganttEdit.ts';
 export { cellKeyOf, copyRows };
 
 

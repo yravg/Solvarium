@@ -15,10 +15,10 @@ import {
   computeProposalValueMeta,
   computeSdpmLifecycleState,
   computeForensicDelaySplit,
-} from '../src/analysis/value/valueFunction.js';
+} from '../src/analysis/value/valueFunction.ts';
 import * as E from '../src/engine/engine.js';
 import { buildConstruction, solveCPM, computeDragTable, auditSchedule } from '../src/engine/engine.js';
-import * as Agent from '../src/agent/agent.js';
+import * as Agent from '../src/agent/agent.ts';
 import { scenarioActions } from '../src/state/scenarios.ts';
 import { encodeSlvDocument, decodeSlvDocument } from '../src/io/slvFormat.js';
 import { spiderToProject } from '../src/io/spider.js';

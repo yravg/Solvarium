@@ -147,7 +147,7 @@ console.log('what the kernel does not model falls back to solveCPM, and says so'
   ok(rc.ok && rc.rc && rc.engine === 'solveCPM' && /resource-constrained/.test(rc.engineWhy), 'resource-constrained iterations (opts.rc) → AIRL through the engine · ' + rc.engineWhy); }
 
 console.log('hour-resolution CPM: forward-only kernel = solveTimeCpm, and the cost rule');
-{ const { networkFromProject } = await import('../src/analysis/parity/network.js'), { solveTimeCpm } = await import('../src/analysis/parity/timeCpm.js'), { hourKernelFor } = await import('../src/analysis/risk/hourKernel.ts');
+{ const { networkFromProject } = await import('../src/analysis/parity/network.ts'), { solveTimeCpm } = await import('../src/analysis/parity/timeCpm.ts'), { hourKernelFor } = await import('../src/analysis/risk/hourKernel.ts');
   const H = 3600000, DAY = 86400000;
   let bad = 0, tot = 0;
   for (let sd = 1; sd <= 60; sd++) {
@@ -355,7 +355,7 @@ console.log('review F58: the levelled plan and Spider\'s scenario files');
 
 console.log('F151: the saved Level options (Spider) and adopted order (AIRL) drive the samples');
 { const { spiderToProject } = await import('../src/io/spider.js');
-  const { runSpiderLevel, levelledForApp } = await import('../src/analysis/parity/spiderLevel.js');
+  const { runSpiderLevel, levelledForApp } = await import('../src/analysis/parity/spiderLevel.ts');
   const { build, act, link } = await import('./spider-synth.mjs');
   // A(16h) and B(8h) share crew R2 (capacity 1); C(8h) follows A, M waits on B and C. field 'start' ties A and B, the shorter
   // duration B goes first (M at day 4); field 'alapStart' puts the critical A first (M at day 3). The saved option must change the sample.

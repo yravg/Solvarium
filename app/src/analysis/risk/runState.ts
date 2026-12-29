@@ -8,7 +8,7 @@ import { fnv1a } from './fingerprint.ts';
 import { DEMO_REGISTER, DEMO_ACT_MAP } from './demo.ts';
 import { contractTracked } from './exposure.ts';
 import { weatherStore } from './weather.ts';
-import { registerStore } from './register.js';
+import { registerStore } from './register.ts';
 import { riskModelStore } from './correlate.ts';
 import { localInputsKey, loadLocalInputs, saveLocalInputs, loadLocalRegister, saveLocalRegister, loadLocalRiskModel, saveLocalRiskModel } from './riskPersist.ts';
 import { solveCPM } from '../../engine/engine.js';

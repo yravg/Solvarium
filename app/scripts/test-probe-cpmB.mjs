@@ -8,8 +8,8 @@
 //
 // Usage: node scripts/test-probe-cpmB.mjs
 import { existsSync, readFileSync } from 'node:fs';
-import * as NW from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import * as NW from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import * as SP from '../src/io/spider.js';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
 

@@ -5,9 +5,9 @@
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { applyIntent, whatIfRows, whatIfTable, enforceSpace } from '../src/workspace/logic/generative.ts';
-import { resolveEditIntent, productivityFactor, parseDurationIntent, parseConstraintIntent, parseCalendarDate } from '../src/agent/agent.js';
+import { resolveEditIntent, productivityFactor, parseDurationIntent, parseConstraintIntent, parseCalendarDate } from '../src/agent/agent.ts';
 import { BROAD_CASES } from '../src/agent/evalset.broad.ts';
-import * as W from '../src/workspace/logic/chatWire.js';
+import * as W from '../src/workspace/logic/chatWire.ts';
 import { planFor, PLAN_NAME } from '../src/workspace/logic/scenarioPlan.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.ts';
@@ -34,7 +34,7 @@ console.log('FEAT-01 the chat what-if table scores on the levelled plan (AIRL by
   const fi = head.indexOf('Finish'), ci = head.indexOf('Change (days)');
   ok(Number(base[fi]) === app.span(levelled(off)), 'the open schedule row is its AIRL levelled finish (' + base[fi] + '), not CPM (' + E.solveCPM(off).makespanWd + ')');
   ok(Number(sc[ci]) < 0, 'a second HLV gives a negative change in the chat table (' + sc[ci] + ')');
-  ok(src('workspace/logic/chatWire.js').includes('planFor(') && src('workspace/windows/F80Window.tsx').includes('planFor('), 'chat and F80 share one plan function (scenarioPlan.planFor)');
+  ok(src('workspace/logic/chatWire.ts').includes('planFor(') && src('workspace/windows/F80Window.tsx').includes('planFor('), 'chat and F80 share one plan function (scenarioPlan.planFor)');
   const cpmApp = fakeApp(off), x = planFor(cpmApp, off, { engine: 'cpm' });
   ok(x.used === 'cpm' && x.res.makespanWd === E.solveCPM(off).makespanWd, 'the CPM engine choice of F80 still scores on CPM');
   ok(PLAN_NAME.airl === 'SolvaLevel (AIRL)' && PLAN_NAME.spider === 'SolvaSpider · RSC', 'plan names for the header');

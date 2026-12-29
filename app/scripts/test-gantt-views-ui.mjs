@@ -328,7 +328,7 @@ if (want('G-06')) {
   await gantt(g);
   await g.waitForSelector(tid('gantt-group-row'), { timeout: 20000 });
   const path = await g.locator(tid('gantt-group-row')).first().getAttribute('data-gkey');
-  codeOf = await app(g, async (path) => (await import('/src/workspace/logic/wbsCodes.js')).wbsCodes(window.__wsApp.project)[path], path);
+  codeOf = await app(g, async (path) => (await import('/src/workspace/logic/wbsCodes.ts')).wbsCodes(window.__wsApp.project)[path], path);
   const mk = (id, target, parentId = null) => ({ id, project: 'x', target, parentId, author: 'Enrico', userId: 'u1', body: 'note ' + id, mentions: [], at: '2026-01-10T08:30:00Z' });
   rows.push(mk(1, 'phase:' + codeOf), mk(2, 'phase:' + codeOf, 1), mk(3, 'activity:A1'));
   ok(await g.locator(tid('gantt-phase-comments')).count() === 0, 'signed out of an organisation the phase rows carry no count');

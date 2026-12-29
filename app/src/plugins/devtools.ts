@@ -18,7 +18,7 @@
 //   SANDBOX_SOURCES / sandboxProject(source, { project, E }) -> the project a sandbox clones: the open version or a demo (PRD 6.9)
 //   badgesOf(copy, { installed, company })   -> the tree badges: development, deployed <v>, upstream <v> (an installed / company version newer than the copy's base)
 //   bridgeStats(log)                         -> [{ method, n, fails, avgMs, maxMs }] of the console's bridge calls, most called first
-import { validateManifest, isSemver, isKey } from './manifest.js';
+import { validateManifest, isSemver, isKey } from './manifest.ts';
 import { scanPackage } from './scan.ts';
 import { writeSolx } from './solx.ts';
 import { aiGuide } from './schema.ts';

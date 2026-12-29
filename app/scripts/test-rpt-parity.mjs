@@ -19,7 +19,7 @@ const RS = await import('../src/workspace/logic/reportStats.ts');
 const RT = await import('../src/workspace/logic/reportTemplates.ts');
 const TT = await import('../src/workspace/logic/trendTable.ts');
 const RF = await import('../src/workspace/logic/reportFormats.ts');
-const R = await import('../src/workspace/logic/reportsMenu.js');
+const R = await import('../src/workspace/logic/reportsMenu.ts');
 
 // ---- the plan: 14 days from Monday 2024-07-15 (project day 0), two Monday weeks
 const day0 = RG.epochDay('2024-07-15');

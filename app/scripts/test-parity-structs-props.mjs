@@ -7,7 +7,7 @@
 // Every number is hand-computed. Optional real-export gate: AIRL_SPIDER_DIR + key 'spider-costflags' in the map (SKIPs without it). No client data.
 // Usage: node scripts/test-parity-structs-props.mjs
 import * as E from '../src/engine/engine.js';
-import * as PP from '../src/workspace/logic/projectProps.js';
+import * as PP from '../src/workspace/logic/projectProps.ts';
 import * as UF from '../src/workspace/logic/userFields.js';
 import * as CM from '../src/workspace/logic/costModel.js';
 import * as RM from '../src/workspace/logic/resModel.js';

@@ -5,10 +5,10 @@ import fs from 'fs';
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { expandTemplate } from '../src/analysis/risk/uncertainty.ts';
-import { facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
+import { facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.ts';
 import * as A from '../src/analysis/reports/audience.ts';
 import { lobDemo } from '../src/workspace/logic/lob.ts';
-import * as TIA from '../src/analysis/forensics/tia.js';
+import * as TIA from '../src/analysis/forensics/tia.ts';
 import * as AC from '../src/workspace/logic/activity.js';
 import { scenarioNameFrom } from '../src/agent/wording.ts';
 import { riverside, rev, edit } from './forensics-fixture.mjs';
@@ -151,7 +151,7 @@ section('AGT-004 background runs tray and notifications');
 
 section('AST-005 on Accept the change set lands in a new scenario named from the request, or in the current draft if the user chose so');
 {
-  const chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), agent = read('../src/agent/agent.js');
+  const chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), agent = read('../src/agent/agent.ts');
   ok(/scenarioNameFrom\(message, \{ fallback: 'Agent edits' \}\)/.test(agent), 'the proposal carries a scenario name made from the request wording');
   ok(scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }) !== 'Agent edits' && scenarioNameFrom('', { fallback: 'Agent edits' }) === 'Agent edits', 'the name comes from the request; an empty request falls back to "Agent edits"', scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }));
   ok(/prop\.scenarioName \|\| .*'Agent edits'/.test(chat) && /creator: 'agent'/.test(chat), 'Accept creates a scenario with that name, created by the agent');
@@ -285,7 +285,7 @@ section('AST-012 thread auto-title; tags');
 
 section('ADM-002 bulk updates of constraints by prompt');
 {
-  const Ag = await import('../src/agent/agent.js');
+  const Ag = await import('../src/agent/agent.ts');
   const ask = (proj, q) => Ag.resolveEditIntent(proj, q);
   const env = p.activities.filter(a => a.wbs === 'Envelope'), late = Math.max(...env.map(a => cpm.ES[a.id])) + 15;
   const q1 = 'Set #Envelope to start no earlier than day ' + late, r1 = ask(p, q1);

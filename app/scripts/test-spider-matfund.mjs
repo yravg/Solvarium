@@ -24,7 +24,7 @@ import { normalizeRcsOptions, RCS_SUPPORT } from '../src/workspace/logic/calcOpt
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
 import { resolvedItems } from '../src/workspace/logic/calcReport.ts';
-import { emptyFunding } from '../src/workspace/logic/finance.js';
+import { emptyFunding } from '../src/workspace/logic/finance.ts';
 
 const kit = await loadKit();
 const headless = (project, o) => {

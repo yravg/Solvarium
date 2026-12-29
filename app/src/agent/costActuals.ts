@@ -32,7 +32,7 @@
 // Refusals never throw: mapCostReport answers { ok: false, reason: 'no-header' | 'no-plan' | 'no-rows' }.
 import { activityBac } from '../analysis/gantt/progress.ts';
 import { effectivePct, normalizeStatus, type ProgressActivityRecord } from '../analysis/progress/progressModel.ts';
-import { pctNow, archiveTotals } from '../workspace/logic/perfInput.js';
+import { pctNow, archiveTotals } from '../workspace/logic/perfInput.ts';
 import { requireAgentWasm, requireAgentWasmNullable, wasmAgentCostActuals } from '../engine/agentWasmBridge.ts';
 
 export function costProgress(a: Partial<ProgressActivityRecord>): number {

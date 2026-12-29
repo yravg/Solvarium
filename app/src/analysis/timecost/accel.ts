@@ -4,7 +4,7 @@
 // changed task (measure, cost, revision). Logic, lags, constraints and every other line are untouched.
 import { wdBetween } from '../../engine/engine.js';
 import { xerToProject, diffProjects, parseXER } from '../../io/xer.js';
-import { drivingNet, optionsFor, HARD, cutsAtStep } from './crash.js';
+import { drivingNet, optionsFor, HARD, cutsAtStep } from './crash.ts';
 import { ldExposure, newCrashOption } from './costs.js';
 import { dateIdx } from './model.ts';
 import { requireAnalysisWasm, wasmTimecostAccelPriceCuts, wasmTimecostAccelSnapPicks } from '../../engine/analysisWasmBridge.ts';

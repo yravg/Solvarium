@@ -7,7 +7,7 @@
 // scenario sheet is a copy of the template's schedule sheet in its own styles and row layout (io/xlsxGantt.js scenariosToGanttWorkbook).
 import { readFileSync } from 'node:fs';
 import { scenariosToGanttWorkbook, addDays } from '../../app/src/io/xlsxGantt.js';
-import { scenarioBook, keyDates } from '../../app/src/workspace/logic/scenarioOps.js';
+import { scenarioBook, keyDates } from '../../app/src/workspace/logic/scenarioOps.ts';
 import { rankScenarios } from '../../app/src/workspace/logic/scenarioRank.ts';
 import { fail } from './core.mjs';
 import { obj, out, str, int, num, bool, arr, PROJECT, ann, CHANGE, PLAN, MAX_INLINE, load, stage, plan, planOut, finishOf, applyChanges } from './tools.mjs';

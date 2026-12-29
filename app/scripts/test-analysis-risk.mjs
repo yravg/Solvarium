@@ -146,7 +146,7 @@ export { ldFigures, refusedText, loadSpread, exposureFile } from ${norm(join(her
 export { records } from ${norm(join(here, '../src/analysis/timecost/model.ts'))};
 export * as costs from ${norm(join(here, '../src/analysis/timecost/costs.js'))};
 export { setupMoney, setupInputs } from ${norm(join(here, '../src/views/analysis/risk/common.tsx'))};
-export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.js'))};
+export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.ts'))};
 export { isStale, projectChanged, cancelRun, saveInputs, savedInputs, riskState } from ${norm(join(here, '../src/views/analysis/risk/common.tsx'))};
 export { default as DataTab } from ${norm(join(here, '../src/views/DataTab.tsx'))};
 export { ImportReview } from ${norm(join(here, '../src/views/analysis/risk/Inputs.tsx'))};
@@ -207,7 +207,7 @@ ok(corrIn.includes('P80 with correlation') && corrIn.includes('without'), 'Input
 
 console.log('F26 register');
 {
-  const R = await import('../src/analysis/risk/register.js');
+  const R = await import('../src/analysis/risk/register.ts');
   const { DEMO_REGISTER, DEMO_HEAT } = await import('../src/analysis/risk/demo.ts');
   const cells = {}; for (const r of DEMO_REGISTER) (cells[R.cellOf(r)] = cells[R.cellOf(r)] || []).push(r.id);
   ok(Object.entries(DEMO_HEAT).every(([k, ids]) => JSON.stringify((cells[k] || []).sort()) === JSON.stringify(ids.slice().sort())), 'demo register lands in the heatmap cells as drawn');
@@ -319,7 +319,7 @@ console.log('F29/F30 exposure');
     ok(X.rateRows(dr.rates(), ['M1', 'M2']).find(r => r.id === 'ldRate:M2').status === 'draft' && X.ratesTotalStatus(X.rateRows(dr.rates().filter(r => r.target === 'M2'), ['M2'])) === 'none', 'rates draft: row status draft, not counted in the total');
     dr.saveRate({ type: 'ldRate', target: 'M2', value: 3000, currency: 'USD', ref: { exhibit: 'C', clause: '2', page: '9' } });
     ok(dr.moneyOpts('M2').ldRate === 3000 && dr.moneyOpts('M2').drafts.length === 0, 'rates draft: filling exhibit, clause and page makes it count'); }
-  { const W = await import('../src/analysis/risk/weather.ts'), { applyEdits } = await import('../src/agent/agent.js');
+  { const W = await import('../src/analysis/risk/weather.ts'), { applyEdits } = await import('../src/agent/agent.ts');
     const a18 = P.activities.find(a => a.id === 'A18');
     const [d1, d2] = W.weatherDelays(P, [{ actId: 'A18', allowanceD: 3, downtimeD: { p50: 4, p90: 6.2 } }, { actId: 'A28', allowanceD: 5, downtimeD: { p50: 2, p90: 4 } }, { actId: 'NOPE', allowanceD: 0, downtimeD: { p90: 9 } }]);
     ok(d1.delay === 4 && d1.summary === `Add 4 d weather lag before #A18 ${a18.name} (P90)` && d1.edits.length === a18.preds.length && d1.edits.every(e => e.field === 'lag_before' && e.after - e.before === 4), 'weather delay = P90 downtime − allowance, rounded up, as lag_before edits on every incoming link');
@@ -778,7 +778,7 @@ console.log('WP10 follow-ups: merge bias on the exact P80, the audit row of a fi
 
 console.log('WP5 risk register generators, rows, tornado and paths');
 {
-  const R = await import('../src/analysis/risk/register.js'), S = await import('../src/analysis/risk/sensitivity.ts'), E = await import('../src/engine/engine.js');
+  const R = await import('../src/analysis/risk/register.ts'), S = await import('../src/analysis/risk/sensitivity.ts'), E = await import('../src/engine/engine.js');
   const { readFileSync } = await import('fs');
   // US-RR01: at least 10 meaningful items on the three sample projects, each with ID, title, category, source activities and P × I
   for (const k of ['construction', 'j30', 'j120']) {

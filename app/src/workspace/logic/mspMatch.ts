@@ -6,7 +6,7 @@
 // the file replaces the schedule); the key "UID" or "name" renumbers the file's activities to the matched open ids and keeps the open
 // activities the file no longer has, flagged in the user field MSP_STATUS; the UID is stored in a text user field (F49) named MSP_UID;
 // the WBS code set is an activity code type of the kept import data (ext.F16) filled from the summary-task path of each activity.
-import { keptCounts } from '../../agent/agent.js';
+import { keptCounts } from '../../agent/agent.ts';
 
 export const UID_FIELD = 'MSP_UID', ABSENT_FIELD = 'MSP_STATUS', NEW_SET = 'WBS-MSP';
 const norm = (s?: any) => String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ' ');

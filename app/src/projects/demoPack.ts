@@ -7,9 +7,9 @@
 import * as Alerts from '../alerts/store.ts';
 import { snapshotOf } from '../alerts/rules.ts';
 import { expandTemplate } from '../analysis/risk/uncertainty.ts';
-import { registerStore } from '../analysis/risk/register.js';
+import { registerStore } from '../analysis/risk/register.ts';
 import { saveTag } from '../workspace/logic/schedulePage.ts';
-import { withBaseline } from '../workspace/logic/versions.js';
+import { withBaseline } from '../workspace/logic/versions.ts';
 import { STORAGE_KEYS } from '../ids.ts';
 
 export const BASELINE_TAG = 'Baseline';

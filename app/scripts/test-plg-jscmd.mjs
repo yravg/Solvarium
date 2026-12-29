@@ -4,7 +4,7 @@
 // palette descriptor of a JS command runs it.   node scripts/test-plg-jscmd.mjs
 import * as E from '../src/engine/engine.js';
 import { runJsCommand, runJsCommandInApp, JS_BUDGET_MS } from '../src/plugins/jsCommand.ts';
-import { validateManifest } from '../src/plugins/manifest.js';
+import { validateManifest } from '../src/plugins/manifest.ts';
 import { descriptorsOf } from '../src/plugins/runtime.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';

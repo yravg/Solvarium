@@ -8,9 +8,9 @@
 import * as E from '../src/engine/engine.js';
 import * as ST from '../src/workspace/logic/structures.ts';
 import * as SP from '../src/io/spider.js';
-import * as FB from '../src/workspace/logic/filterBuilder.js';
-import { newProgramme, addNode } from '../src/workspace/logic/portfolio.js';
-import { mainWbsCode } from '../src/workspace/logic/wbsCodes.js';
+import * as FB from '../src/workspace/logic/filterBuilder.ts';
+import { newProgramme, addNode } from '../src/workspace/logic/portfolio.ts';
+import { mainWbsCode } from '../src/workspace/logic/wbsCodes.ts';
 import { serializeProject, reviveProject } from '../src/projects/store.ts';
 import { build, act, link } from './spider-synth.mjs';
 

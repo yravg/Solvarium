@@ -19,7 +19,7 @@ const { runGuards } = await import(pathToFileURL(path.join(ROOT, 'src/analysis/q
 const { scheduleOf } = await import(pathToFileURL(path.join(ROOT, 'src/analysis/quality/schedule.ts')).href);
 const { negativeFloatGroups, constraintFloat } = await import(pathToFileURL(path.join(ROOT, 'src/analysis/quality/floatDiag.ts')).href);
 const { measuredMile } = await import(pathToFileURL(path.join(ROOT, 'src/analysis/forensics/measuredMile.ts')).href);
-const { minCut } = await import(pathToFileURL(path.join(ROOT, 'src/analysis/timecost/crash.js')).href);
+const { minCut } = await import(pathToFileURL(path.join(ROOT, 'src/analysis/timecost/crash.ts')).href);
 const { runSlvSuite } = await import(pathToFileURL(path.join(ROOT, 'src/analysis/benchmark/slvBenchSuites.ts')).href);
 
 function withEngineFlag(flag, fn) {

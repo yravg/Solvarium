@@ -26,8 +26,8 @@
 //
 // This is pure: no database, no storage, no side effects. The server route in engine.mjs calls it.
 // The same dispatch can be called from a Web Worker (serve pattern) or the API server.
-import { networkFromSpider } from '../app/src/analysis/parity/network.js';
-import { solveTimeCpm } from '../app/src/analysis/parity/timeCpm.js';
+import { networkFromSpider } from '../app/src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../app/src/analysis/parity/timeCpm.ts';
 import { spiderAnalysis, spiderF19Options } from '../app/src/analysis/parity/api.ts';
 import { computeSpiderDrag } from '../app/src/analysis/parity/spiderDrag.ts';
 import { solveSpiderRsc, readSpiderResourceModel, rscDrag, bestOfDispatchVariants } from '../app/src/analysis/parity/spiderRsc.ts';
@@ -35,7 +35,7 @@ import { spiderFloatSet, spiderExportFields, wbsSummaries } from '../app/src/ana
 import { spiderOptimize } from '../app/src/analysis/parity/spiderOptimize.ts';
 import { spiderParity } from '../app/src/analysis/parity/spiderParity.ts';
 import { spiderProjectDuration, spiderFinishFloat, spiderCostRollup } from '../app/src/analysis/parity/spiderProject.ts';
-import { runSpiderLevel, LEVEL_FIELDS, LEVEL_DIRECTIONS, LEVEL_VARIANTS, normalizeLevelOptions } from '../app/src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, LEVEL_FIELDS, LEVEL_DIRECTIONS, LEVEL_VARIANTS, normalizeLevelOptions } from '../app/src/analysis/parity/spiderLevel.ts';
 import { reviveProject } from '../app/src/projects/store.ts';
 import * as E from '../app/src/engine/engine.js';
 import { HttpError } from './auth.mjs';

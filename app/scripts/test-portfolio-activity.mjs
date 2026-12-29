@@ -1,7 +1,7 @@
 // W-69: portfolio levelling at ACTIVITY level (opt-in prog.levelMode 'activity'), project priority = phase priority across projects.
 // Hand-computed on synthetic members. Usage: node scripts/test-portfolio-activity.mjs
 import * as E from '../src/engine/engine.js';
-import * as PF from '../src/workspace/logic/portfolio.js';
+import * as PF from '../src/workspace/logic/portfolio.ts';
 import { activityLevel } from '../src/workspace/logic/portfolioActivity.ts';
 
 let fails = 0;

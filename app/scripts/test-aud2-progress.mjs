@@ -14,14 +14,14 @@ import { solveCPM, solveCPMFrom, datasets, makeOrder, airl, wdBetween, computeDr
 import { scheduleActions } from '../src/state/schedule.ts';
 import { dragLabActions } from '../src/state/dragLab.ts';
 import { scheduleOf, criticalPathTest } from '../src/analysis/quality/schedule.ts';
-import { runScheme, presetScheme } from '../src/analysis/quality/metrics.js';
-import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
-import { calcEngineOptions, setCalcEngineOptions, cpmWithCalc } from '../src/workspace/logic/calcEngine.js';
+import { runScheme, presetScheme } from '../src/analysis/quality/metrics.ts';
+import { levelWithOptions } from '../src/workspace/logic/engineOptions.ts';
+import { calcEngineOptions, setCalcEngineOptions, cpmWithCalc } from '../src/workspace/logic/calcEngine.ts';
 import { normalizeCalcOptions } from '../src/workspace/logic/calcOptions.ts';
-import { drivingSet } from '../src/analysis/timecost/crash.js';
+import { drivingSet } from '../src/analysis/timecost/crash.ts';
 import { solveFrom } from '../src/state/commit.ts';
 import { cpmBigAsync, serveBig } from '../src/workspace/logic/cpmBig.ts';
-import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.ts';
 import { checkDataDate, isComplete } from '../src/analysis/progress/dataDate.ts';
 import { indicatorTiles, earnedFraction } from '../src/workspace/logic/indicators.ts';
 

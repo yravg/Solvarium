@@ -10,13 +10,13 @@
 //   actionDecide(app, msgT, accept, prop, by) -> void | Promise (log_events) by 'planner' only; anything else holds the card
 //   factsOf(app) -> { p, startDate, ddIso, dataDate, rev, name }            what every answer cites (the version on screen, its data date)
 // Refusals: a route with nothing to answer from returns null (the turn goes on as before); a failing calculation answers with its reason.
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
 import { routeAnswer, routeOf, reviewText, evmText, evmIds, updateText, cpChangeText, tooFewVersions, varianceText, withSource, finishExtra, sourceLine, wantsFinish } from './answers.ts';
 import { answerKey } from './followUp.ts';
 import { runHealth, dcmaSummary, dcmaHealthScore, schemeLabel } from './dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.ts';
-import { isoOf } from '../workspace/logic/projectProps.js';
-import { baselineOf, withNamedBaseline } from '../workspace/logic/versions.js';
+import { isoOf } from '../workspace/logic/projectProps.ts';
+import { baselineOf, withNamedBaseline } from '../workspace/logic/versions.ts';
 import { finishDayOf, actFinishDay } from '../util/finishDay.js';
 import { dmy, daysBetweenIso } from '../analysis/forensics/rev.ts';
 import { toolGate } from './tiers.ts';
@@ -101,7 +101,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, f: AppFac
     return reply(text, { matches: group('Top issues', ids), refs: srcRefs('CPM + Validation', f, [screen('Validation · DCMA', ['valid'])]) });
   },
   async evm(app, msg, f, deps) {
-    const [{ evaCompute }, revs] = await Promise.all([import('../workspace/logic/eva.js'), revisionsOf(app, f, deps)]);
+    const [{ evaCompute }, revs] = await Promise.all([import('../workspace/logic/eva.ts'), revisionsOf(app, f, deps)]);
     const b = baselineRev(app, revs);
     let r: Record<string, any>; try { r = evaCompute({ project: f.p, baseline: b ? b.rev.project : null, startDate: f.startDate }); } catch (e) { r = { ok: false, reason: (e instanceof Error && e.message) || String(e) }; }
     const cur = f.p.currency ? f.p.currency + ' ' : '';
@@ -261,7 +261,7 @@ export function actionDecide(app: Record<string, any>, msgT: number, accept: boo
 async function logEvents(app: Record<string, any>, list: ReadonlyArray<Record<string, any>> | null | undefined, set: (s: string) => void, say: (t: string, w?: boolean) => void): Promise<void> {
   if (!canEditNow(app)) { say(`Not logged: ${cannotEditReason()}. Nothing changed.`, true); return; }
   let st: Record<string, any>; try { st = (await import('../analysis/forensics/stores.ts')).tiaStoreFor(app.analysisCtx(app.renderVals())); } catch (e) { bestEffort('chat: delay event log')(e); say('Not logged: the delay event log cannot be opened here. Nothing changed.', true); return; }
-  const { nextEventId } = await import('../analysis/forensics/tia.js'), have: Array<Record<string, any>> = st.events() || [], add: Array<Record<string, any>> = [];
+  const { nextEventId } = await import('../analysis/forensics/tia.ts'), have: Array<Record<string, any>> = st.events() || [], add: Array<Record<string, any>> = [];
   for (const ev of list || []) { if (have.some((e) => e.from && ev.from && e.from.file === ev.from.file && e.from.quote === ev.from.quote)) continue; add.push({ ...ev, id: [...have, ...add].some((e) => e.id === ev.id) ? nextEventId([...have, ...add]) : ev.id }); }
   if (!add.length) { set('accepted'); say('These events are already in the delay event log (Forensics · TIA). Nothing changed.'); return; }
   const ids = add.map((e) => e.id), without = () => (st.events() || []).filter((e: any) => !ids.includes(e.id));

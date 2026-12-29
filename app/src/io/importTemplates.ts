@@ -19,7 +19,7 @@ import { zipSync, strFromU8, strToU8 } from 'fflate';
 import { safeUnzip } from './safeZip.ts';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.ts';
 import { toU8, isoToSerial, xml, taskSheetToProject, uncertaintyToWorkbook, readUncertaintyWorkbook } from './xlsxGantt.js';
-import { registerToXlsx, registerFromXlsx } from '../analysis/risk/register.js';
+import { registerToXlsx, registerFromXlsx } from '../analysis/risk/register.ts';
 import { templateSheets, readTemplate, applyTemplate as applyCostTemplate, emptyInputs } from '../analysis/timecost/costs.js';
 import { returnTemplateCsv, proposalsFromCsv } from '../analysis/reports/portfolio.ts';
 import { validateRegister } from '../analysis/forensics/eot.ts';

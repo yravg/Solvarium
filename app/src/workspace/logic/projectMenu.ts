@@ -8,7 +8,7 @@
 // ASSUMED (no Spider documentation or probe): "the next period" is N days from the data date (the board's own wording); 1 to 90 days; 14 is the default; a person is a user of the F74
 // organisation, and has tasks when an activity that starts in the period lies in a WBS node the user can see; the standard books are the two kinds the board names, created EMPTY under the
 // codes STD-PROD and STD-COST; Replace empties an existing book of that code (the user is asked first when it holds norms).
-import * as AC from './access.js';
+import * as AC from './access.ts';
 import * as NB from './normBooks.ts';
 
 export const DAYS_MIN = 1, DAYS_MAX = 90, DAYS_DEFAULT = 14;

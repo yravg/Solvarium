@@ -6,7 +6,7 @@ import { strToU8, zipSync } from 'fflate';
 import { parseUncertaintyTemplate, parseEventTemplate, impactRange, probRange, riskScore, readBook, readActivityUncertainty, readRiskRegister, sniffAcumen, scoreColor } from '../src/io/acumenRisk.ts';
 import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel, acumenDrivers, riskRangeFactor, acumenMitigation, acumenHistogram, dotnetRandom, roundEven } from '../src/analysis/risk/acumen.ts';
 import { normalizeSettings, normalizeFiles, saveAcumen, loadAcumen } from '../src/analysis/risk/acumenState.ts';
-import { networkFromProject } from '../src/analysis/parity/network.js';
+import { networkFromProject } from '../src/analysis/parity/network.ts';
 import { readAfwTree, readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.ts';
 
 let fails = 0;

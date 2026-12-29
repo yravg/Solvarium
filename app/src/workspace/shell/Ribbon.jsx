@@ -32,7 +32,7 @@ import { getPanels } from '../logic/panels.js';
 import { usePanels } from './adapter.js';
 import { focusedGroups } from '../logic/focusMode.ts';
 import { menusDropdown } from '../logic/ribbonMenus.ts';
-import { reportsGroup } from '../logic/reportsMenu.js';
+import { reportsGroup } from '../logic/reportsMenu.ts';
 import ContextMenu from '../quick/LazyContextMenu.tsx';
 import { getQuick } from '../logic/quick.js';
 import { ProfileChip } from '../../views/SpiderBits.tsx';

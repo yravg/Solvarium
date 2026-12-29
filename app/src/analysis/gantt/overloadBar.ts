@@ -4,7 +4,7 @@
 // F14 window and the KPI strip use, so every screen counts the same overloaded days. A resource left out is the F17 `peak: false` flag.
 import { setResource } from '../../workspace/logic/resMaster.ts';
 import { readResources } from '../../workspace/logic/resModel.js';
-import { usageOf } from '../../workspace/logic/plan.js';
+import { usageOf } from '../../workspace/logic/plan.ts';
 import { loadingModel } from '../../workspace/logic/loading.ts';
 import { availabilityFn } from '../../workspace/logic/periods.ts';
 import {

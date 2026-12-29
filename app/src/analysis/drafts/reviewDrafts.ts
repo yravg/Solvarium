@@ -18,7 +18,7 @@
 //                       schedule's own risk conditions as a list for the workshop; probability, impact and owner are left to fill (the
 //                       register.js figures are placeholders, not estimates). Without candidates it says how to get them (the chat fills them)
 // Contract: actFacts(rev, ids) -> { [id]: { start, finish, tf, dur, status } }   dates as the screens print them (util/finishDay.js)
-import { KINDS, draft, draftIntent, fmtDate } from './drafts.js';
+import { KINDS, draft, draftIntent, fmtDate } from './drafts.ts';
 import { HANDOVER_KIND } from './handover.ts';
 import { MISSING } from './facts.ts';
 import { prep, tfWd, isDone } from '../forensics/rev.ts';

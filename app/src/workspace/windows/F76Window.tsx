@@ -13,7 +13,7 @@ import * as C from '../../alerts/chart.ts';
 import * as I from '../../alerts/inbound.ts';
 import * as N from '../../alerts/notify.ts';
 import { KINDS } from '../../alerts/disruption.ts';
-import { offPageThen } from '../logic/offPage.js';
+import { offPageThen } from '../logic/offPage.ts';
 import F76Timeline from './F76Timeline.tsx';
 import * as B from '../../alerts/board.ts';
 import { addStrings } from '../../i18n/index.js';

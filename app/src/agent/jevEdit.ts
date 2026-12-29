@@ -2,7 +2,7 @@
 // WBS phase or, when the request means one or two activities, which activity; longer or shorter) in ONE call. The NUMBER always comes from the wording (Jev is weak at numbers), the answer is confidence-gated,
 // and the result goes through normalizeArgs -> resolveEditIntent like a model's tool call: Jev can never edit, the planner still Accepts.
 // null = fall through to the chat model / rules (rules already know it, no number, low confidence, none_of_these, an error).
-import { resolveEditIntent } from './agent.js';
+import { resolveEditIntent } from './agent.ts';
 import { normalizeArgs } from './models.js';
 import { choiceQ, noulQ } from './systemOne.ts';
 import { requireAgentWasm, requireAgentWasmNullable, wasmAgentJevEdit } from '../engine/agentWasmBridge.ts';

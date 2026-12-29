@@ -4,7 +4,7 @@
 // Usage: node scripts/test-benchmark-table.mjs
 import * as SP from '../src/io/spider.js';
 import { benchmarkTable, BENCH_TOL } from '../src/analysis/parity/benchmarkTable.ts';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import { buildP6Exact } from '../src/analysis/p6dates/p6dates.ts';
 import { act, link, build, sd } from './spider-synth.mjs';
 

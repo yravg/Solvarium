@@ -24,7 +24,7 @@ import { saveSpiderCalc } from '../src/projects/spiderCalc.ts';
 import { startLevel } from '../src/workspace/logic/levelRun.ts';
 import { otherVersions, readPrevFile } from '../src/workspace/logic/prevVersion.ts';
 import { normalizeRcsOptions, rcsMethod, rcsScriptLine, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.ts';
-import { runSpiderLevel, previousVersionOf } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, previousVersionOf } from '../src/analysis/parity/spiderLevel.ts';
 
 const kit = await loadKit();
 const headless = (project, o) => {

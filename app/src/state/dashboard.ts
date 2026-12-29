@@ -2,7 +2,7 @@
 import { ANALYSIS_TABS, AREAS, makeAnalysisContext } from '../analysis/context.ts';
 import { buildHealthReportMd, dcmaCoreFindings, dcmaCounts, dcmaHealthScore, floatHistogram, nearCritical } from '../agent/dcma.js';
 import { listScenarios as listCrashScenarios } from '../analysis/timecost/model.ts';
-import { thresholdCritical } from '../workspace/logic/critThreshold.js';
+import { thresholdCritical } from '../workspace/logic/critThreshold.ts';
 import { pillText } from '../agent/mentions.js';
 import { tick as playTick } from '../analysis/timecost/playback.ts';
 import { activeProvider, providerReady, hasVision } from '../agent/models.js';
@@ -15,7 +15,7 @@ import * as BD from '../dashboard/board.ts';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { withPanes, paneKey } from '../analysis/gantt/diagrams.js';
 import { baselineOf as calcBaselineOf } from '../workspace/logic/calcBaseline.ts';
-import { baselineOf as versionBaselineOf } from '../workspace/logic/versions.js';
+import { baselineOf as versionBaselineOf } from '../workspace/logic/versions.ts';
 import { actStartDay } from '../util/finishDay.js';
 import type { MethodGroup } from './mixin.ts';
 

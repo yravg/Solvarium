@@ -10,9 +10,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import * as SP from '../src/io/spider.js';
 
 let fails = 0, passes = 0;

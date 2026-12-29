@@ -6,7 +6,7 @@
 import { prepChain, finishActivity, finishIso, startIso, milestoneIds, wdDiff, isLOE, SPIT_TREND, SPIT_PMR } from '../../analysis/forensics/rev.ts';
 import { trendSeries } from '../../analysis/forensics/trend.ts';
 import { periodMetrics } from '../../analysis/forensics/monthly.ts';
-import { evaCompute } from './eva.js';
+import { evaCompute } from './eva.ts';
 import { reportFromRows } from './reportFormats.ts';
 
 export { SPIT_TREND, SPIT_PMR };

@@ -14,7 +14,7 @@ assert.ok(fs.existsSync(PKG_JS) && fs.existsSync(PKG_WASM), 'WASM package missin
 const { engineApi } = await import(pathToFileURL(path.join(ROOT, 'src/engine/engineApi.js')).href);
 import { runSlvSuite } from '../src/analysis/benchmark/slvBenchSuites.ts';
 import { orderCtx } from '../src/analysis/gen/scopeSets.ts';
-import { composite } from '../src/analysis/quality/metrics.js';
+import { composite } from '../src/analysis/quality/metrics.ts';
 
 function withEngineFlag(flag, fn) {
   const prev = engineApi.flag;

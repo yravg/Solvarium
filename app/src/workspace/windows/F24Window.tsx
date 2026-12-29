@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useC01Css } from '../components/c01css.ts';
 import { useBus, bus } from '../components/useBus.js';
-import { OPS, evalFilter, savedOf, saveFilter, removeFilter, describe } from '../logic/filterBuilder.js';
+import { OPS, evalFilter, savedOf, saveFilter, removeFilter, describe } from '../logic/filterBuilder.ts';
 import { catalog } from '../logic/tableEngine.ts';
 import { openEndSets } from '../../analysis/gantt/filters.ts';
 import { lookahead, lookaheadSheet, WEEKS } from '../../analysis/lookahead/lookahead.ts';

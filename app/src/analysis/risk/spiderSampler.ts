@@ -5,9 +5,9 @@
 //   solve(ov)  ov = { activityId: remaining wd }  -> { ok, S, F, ES, EF ({ id: day }), critical: [ids] }
 // F151: levelOpts is the project's saved Level options (the run on screen); without them the app defaults (levelOptions({})), so an untouched default run is unchanged.
 // ASSUMED: critical = zero resource-constrained float (augTF), else zero float of the levelled run.
-import { networkFromSpider } from '../parity/network.js';
+import { networkFromSpider } from '../parity/network.ts';
 import { readSpiderResourceModel } from '../parity/spiderRsc.ts';
-import { solveSpiderLevel, levelOptions, withFileLimits, withDurations } from '../parity/spiderLevel.js';
+import { solveSpiderLevel, levelOptions, withFileLimits, withDurations } from '../parity/spiderLevel.ts';
 import {
   requireAnalysisWasm,
   wasmRiskSpiderMapDays,

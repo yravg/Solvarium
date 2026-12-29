@@ -4,8 +4,8 @@
 //   Duration type, % complete type, physical %: stored and exported unchanged (no date effect at a P6 schedule run)
 import { parseXER, xerToProject, projectToXER } from '../src/io/xer.js';
 import { solveCPM } from '../src/engine/engine.js';
-import { networkFromXer } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { networkFromXer } from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { checkPreconditions } from '../src/analysis/parity/parity.ts';
 import * as G from '../src/workspace/p6bp/generalStatus.ts';
 

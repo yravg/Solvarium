@@ -1,6 +1,6 @@
 import { useRecordStore } from '../../analysis/timecost/model.ts';
 import { createStore } from '../../projects/store.ts';
-import { newProjectPayload, normalizeProps } from './projectProps.js';
+import { newProjectPayload, normalizeProps } from './projectProps.ts';
 import { VIEW_TAB_DOCK_MODE } from './viewTabs.ts';
 
 type ProjectStore = ReturnType<typeof createStore>;

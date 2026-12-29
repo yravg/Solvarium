@@ -65,7 +65,7 @@ export const TERMS: any[] = [
   T('structure', 'Structure (WBS/OBS…)', 'WBS, codes', 'Outline codes', 'WBS + activity codes', 'wbs, codes', 'DOC', 'partial'),
   T('layout', 'Layout (configuration)', 'Layout', 'View + table + filter', 'Layout', 'gantt.layout', null, 'built'),
   T('refbook', 'Reference book', 'Global data / norms', null, null, null, null, 'na', 'SP-13-02'),
-  T('fragnet', 'Fragnet', 'Fragnet', 'Template subproject', 'Fragnet (TIA)', 'forensics/tia.js', 'RUN', 'partial'),
+  T('fragnet', 'Fragnet', 'Fragnet', 'Template subproject', 'Fragnet (TIA)', 'forensics/tia.ts', 'RUN', 'partial'),
   T('rcp', 'Resource Critical Path', 'Longest path (levelled)', null, 'Longest path (RCS)', 'airlCritical', 'DOC', 'built'),
   T('success_prob', 'Success probability trend', null, null, null, null, null, 'na', 'SP-09-07'),
 ];

@@ -16,7 +16,7 @@ import * as D from '../../plugins/devtools.ts';
 import { testExtension } from '../../plugins/testKit.ts';
 import { runJsCommand } from '../../plugins/jsCommand.ts';
 import { buildWithAI } from '../../plugins/buildAI.ts';
-import { PLACEMENTS } from '../../plugins/manifest.js';
+import { PLACEMENTS } from '../../plugins/manifest.ts';
 import { PROVIDER_PRESETS, providerFor, providerReady, isDecisionProvider } from '../../agent/models.js';
 import { Btn, Callout, Chip, Row, Lab, Tabs, Sec, download } from './c11kit.tsx';
 import ExtFrame from './ExtFrame.tsx';

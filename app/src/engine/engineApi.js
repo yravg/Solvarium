@@ -6,9 +6,9 @@
 // The WASM result has solveCPM's shape and key order, field for field (scripts/test-engine-wasm.mjs).
 import { solveCPM, makeCalendarWithExceptions, createOptimizer, isFastProject, airl } from './engine.js';
 import { hasResourceDemand, shortCircuitZeroDemand } from './resourceDemand.ts';
-import { solveRcpspRlJs } from './rcpspRl.js';
+import { solveRcpspRlJs } from './rcpspRl.ts';
 import { spiderFloatSet, spiderSummary, spiderExportFields, wbsSummaries } from '../analysis/parity/spiderFloats.ts';
-import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
+import { mainWbsCode } from '../workspace/logic/wbsCodes.ts';
 import { effectiveActualCost, effectivePct, normalizeStatus } from '../analysis/progress/progressModel.ts';
 
 let pkg = {}; // Vite turns this into a lazy importer, or {} when the package was never built; plain Node has no import.meta.glob

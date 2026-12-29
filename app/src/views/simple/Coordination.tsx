@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { searchBranch } from '../../projects/coordinateTeam.ts';
 import { parseUpdates, scheduleUpdates } from '../../projects/coordination.ts';
 import { readSchedule } from '../../io/readSchedule.js';
-import { isoOf } from '../../workspace/logic/projectProps.js';
+import { isoOf } from '../../workspace/logic/projectProps.ts';
 import { targetOf } from '../../workspace/logic/collab.ts';
 import { forkProposalToF80Scenario } from './simpleProposalOps.ts';
 import { coordText as L } from './plannerDesk.ts';

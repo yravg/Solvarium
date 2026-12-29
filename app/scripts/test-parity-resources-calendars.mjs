@@ -8,7 +8,7 @@ import * as LD from '../src/workspace/logic/loading.ts';
 import * as P6R from '../src/workspace/p6bp/resources.ts';
 import { buildUsageProfile } from '../src/workspace/p6bp/dockPanes.ts';
 import { editActivity } from '../src/workspace/logic/inspector.ts';
-import { p6LevelProject } from '../src/workspace/logic/p6LiveEngine.js';
+import { p6LevelProject } from '../src/workspace/logic/p6LiveEngine.ts';
 import {
   computeAssignmentTotals,
   buildStackedHistogram,

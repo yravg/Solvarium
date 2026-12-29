@@ -24,10 +24,10 @@ import { readTemplate } from '../workspace/logic/templateLib.ts';
 import { importTemplateFile } from '../dashboard/templates.ts';
 import { TEMPLATES_KEY as DASH_KEY, MAX_GALLERY, sourceOf } from '../dashboard/addins.ts';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
-import { importScheme } from '../analysis/quality/metrics.js';
+import { importScheme } from '../analysis/quality/metrics.ts';
 import { checkField, TYPES } from '../workspace/logic/userFields.js';
-import { newWiki } from '../workspace/logic/wiki.js';
-import { ASSET_KINDS } from './manifest.js';
+import { newWiki } from '../workspace/logic/wiki.ts';
+import { ASSET_KINDS } from './manifest.ts';
 import { STORAGE_KEYS } from '../ids.ts';
 
 export interface ReadAssetsResult {

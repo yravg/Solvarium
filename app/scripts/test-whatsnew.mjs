@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import * as W from '../src/workspace/logic/whatsNew.js';
+import * as W from '../src/workspace/logic/whatsNew.ts';
 import wn from '../src/i18n/ws/whatsnew.json' with { type: 'json' };
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -63,9 +63,9 @@ eq([...used].filter(k => !k.endsWith('_') && !(k in wn.en)), [], 'every ws.wn ke
 for (const k of ['c_new', 'c_improved', 'c_soon', 'f_all', 'f_new', 'f_improved', 'f_soon']) ok('ws.wn.' + k in wn.en, 'chip and filter string ' + k);
 
 console.log('whatsnew-add.mjs');
-const logic = path.join(ROOT, 'src/workspace/logic'), tmp = path.join(logic, 'whatsNew.addtest.js');
+const logic = path.join(ROOT, 'src/workspace/logic'), tmp = path.join(logic, 'whatsNew.addtest.ts');
 try {
-  fs.copyFileSync(path.join(logic, 'whatsNew.js'), tmp);
+  fs.copyFileSync(path.join(logic, 'whatsNew.ts'), tmp);
   const run = (...a) => execFileSync(process.execPath, [path.join(ROOT, 'scripts/whatsnew-add.mjs'), '--file', tmp, ...a], { encoding: 'utf8', stdio: 'pipe' });
   run('--release', 'w7', '--id', 'X-01', '--status', 'new', '--title', 'It\'s a test', '--summary', 'Recorded by the helper.', '--step', 'F19|f19-cpm-dir|Point here.|{"page":"cpm"}', '--step', 'tab:gantt||Then the Gantt.', '--gap', 'nothing');
   run('--release-new', 'w8|2026-10-20|Wave 8', '--id', 'X-02', '--status', 'soon', '--title', 'Next', '--summary', 'Later.', '--step', 'F07|f07-legend|Legend.');

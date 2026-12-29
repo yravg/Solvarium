@@ -3,7 +3,7 @@ import { generalTemplates } from '../src/analysis/printLab/general.ts';
 import { buildEpciTiDemo } from '../src/data/demoEpciTi.ts';
 import { solveCPM } from '../src/engine/engine.js';
 import { actStartDay, actFinishDay } from '../src/util/finishDay.js';
-import { isoOf } from '../src/workspace/logic/projectProps.js';
+import { isoOf } from '../src/workspace/logic/projectProps.ts';
 
 const project = buildEpciTiDemo();
 const cpm = solveCPM(project);

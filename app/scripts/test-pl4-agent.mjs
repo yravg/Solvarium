@@ -100,7 +100,7 @@ section('AGT-001 the chat agent reaches the engine and the open plan only throug
   const throws = (f) => { try { f(); return false; } catch (e) { return e instanceof TypeError; } };
 
   // the source of the agent's turn code: no engine solve and no write of the plan outside the API
-  const CODE = ['state/agent.ts', 'state/agentChat.ts', 'agent/agent.js', 'agent/analysisTools.ts', 'agent/analysisLive.ts', 'agent/sources.ts', 'agent/spiderAnswers.ts', 'agent/kbChat.ts', 'workspace/logic/chatWire.js', 'workspace/logic/editStream.js'];
+  const CODE = ['state/agent.ts', 'state/agentChat.ts', 'agent/agent.ts', 'agent/analysisTools.ts', 'agent/analysisLive.ts', 'agent/sources.ts', 'agent/spiderAnswers.ts', 'agent/kbChat.ts', 'workspace/logic/chatWire.ts', 'workspace/logic/editStream.ts'];
   const SOLVE = /\.(solveCPM|airl|makeOrder|crashWhatIf|computeCosts)\(|\blevelPlan\(/, WRITE = /\b(this|app)\.(project|baseline|leveled|levelEvents|order|orderRule)\s*=(?!=)/;
   const own = (ln) => ln.replace(/\b(S|schedule\(\)|schedule)\.\w+\(/g, ''); // a call of the API itself
   const bad = [];

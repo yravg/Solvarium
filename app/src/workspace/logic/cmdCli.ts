@@ -11,7 +11,7 @@
 //   cliExecute(argv, { E, fs, now, extraEnv }) -> { exit, lines, json, result, args }
 //   parityOf(E, text, fsFactory, env)          -> { identical, direct, cli } the headless-parity badge: the window run and the command-line run give the same JSON report
 import { createSession, logLine, reportJson } from './cmdSession.js';
-import { parseMacroFile } from './cmdScript.js';
+import { parseMacroFile } from './cmdScript.ts';
 import { coverage, coverageLines, registryJson } from './cmdCoverage.ts';
 import { registry } from './cmdRegistry.js';
 

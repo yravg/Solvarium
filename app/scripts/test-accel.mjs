@@ -1,6 +1,6 @@
 // test:accel — acceleration candidate filter and write-back (F44 · US-CX01, PRD v1.3.3), on small hand-worked networks.
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
-import { crashModel, optionsFor } from '../src/analysis/timecost/crash.js';
+import { crashModel, optionsFor } from '../src/analysis/timecost/crash.ts';
 import { priceProject, applyTemplate, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { DEMO, demoInputs } from '../src/analysis/timecost/demo.ts';
 import { parseXER, xerToProject, projectToXER, diffProjects } from '../src/io/xer.js';

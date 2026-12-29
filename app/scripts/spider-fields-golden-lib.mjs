@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
-import { cpmForApp } from '../src/analysis/parity/spiderLevel.js';
+import { cpmForApp } from '../src/analysis/parity/spiderLevel.ts';
 import { cpmWithLOE } from '../src/workspace/logic/loeLoading.ts';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.ts';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';

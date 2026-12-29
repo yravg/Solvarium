@@ -12,11 +12,11 @@
 //   withResourceLinks(project, links)  -> project with the dependencies as FS logic links flagged { rl: true } (Add as logic links, one commit)
 //   withoutResourceLinks(project, pairs) -> the same links removed again (Disable)
 //   replayJ12051(E, smText, order)     -> { mk, ok }   the stored 227-day order through plain airl() (engine invariant chip)
-import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../../analysis/parity/spiderLevel.ts';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { stepsWork } from '../../analysis/parity/spiderRsc.ts';
 import { setResourceLevelling } from './calcOptions.ts';
-import { offPage, BIG } from './offPage.js';
+import { offPage, BIG } from './offPage.ts';
 import { resourceDependencies as airlDependencies } from '../../analysis/gantt/layers.ts'; // the blocker of every delayed activity (SPG-16), shared with the Gantt arrows
 
 const r2 = (x?: any) => (x == null ? null : Math.round(x * 100) / 100);

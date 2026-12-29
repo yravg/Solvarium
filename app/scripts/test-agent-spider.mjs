@@ -4,11 +4,11 @@
 //
 // Usage: npm run test:agent-spider
 import { createHash } from 'node:crypto';
-import * as Agent from '../src/agent/agent.js';
+import * as Agent from '../src/agent/agent.ts';
 import * as SP from '../src/io/spider.js';
 import { buildGrounding } from '../src/agent/models.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
-import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.ts';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.ts';
 import { spiderCell } from '../src/analysis/gantt/spiderCols.ts';
 import { fmtDate as fmtMoment } from '../src/analysis/parity/units.ts';

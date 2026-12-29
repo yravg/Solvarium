@@ -6,7 +6,7 @@ import React, { useState, useRef } from 'react';
 import type { ChangeEvent } from 'react';
 import { readIfc, autoBind, bindRows, fourD, MAX_BYTES, IFC_SCHEMAS, readTextProgress, fmtSize } from '../logic/ifcBind.ts';
 import { flagRefusal } from '../logic/editions.js';
-import { isoOf } from '../logic/projectProps.js';
+import { isoOf } from '../logic/projectProps.ts';
 import { Btn, Chip, Sec } from './c07kit.tsx';
 import F12Ifc3d from './F12Ifc3d.tsx';
 import './imex.css';

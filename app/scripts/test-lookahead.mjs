@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
 import * as L from '../src/analysis/lookahead/lookahead.ts';
-import { evalFilter, describe } from '../src/workspace/logic/filterBuilder.js';
+import { evalFilter, describe } from '../src/workspace/logic/filterBuilder.ts';
 import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { lookaheadReply } from '../src/agent/lookaheadChat.ts';
 

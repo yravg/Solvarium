@@ -4,7 +4,7 @@
 //
 //   rankScenarios(list, solve, cost, { finish, cost }) -> [{ rank, name, finish, cost, delta, costDelta, score, best, base }]
 //   list = [{ name, project }] with the schedule on screen first; solve(project) -> { makespan }; cost(project, res) -> number | null
-import { compareRows } from './scenarioOps.js';
+import { compareRows } from './scenarioOps.ts';
 
 export interface ScenarioRankItem<P = unknown> {
   name: string;

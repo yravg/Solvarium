@@ -28,7 +28,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { strFromU8 } from 'fflate';
 import { ACUMEN_RISK_KEYS, acumenRiskFixture } from './fixtures.mjs';
-import { networkFromXer } from '../src/analysis/parity/network.js';
+import { networkFromXer } from '../src/analysis/parity/network.ts';
 import { readBook, readActivityUncertainty, readRiskRegister, parseEventTemplate } from '../src/io/acumenRisk.ts';
 import { acumenModel, simulateAcumen, acumenSummary, acumenDrivers, acumenPValue } from '../src/analysis/risk/acumen.ts';
 import { readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.ts';

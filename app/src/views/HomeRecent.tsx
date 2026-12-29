@@ -9,7 +9,7 @@ import { bestEffort } from '../util/safe.ts';
 import { getPanels } from '../workspace/logic/panels.js';
 import { readFavs, resolveItem } from '../workspace/logic/favs.ts';
 import * as S from '../workspace/logic/homeStarts.ts';
-import { RECENT_KEY as DRIVE_RECENT } from '../io/google/drive.js';
+import { RECENT_KEY as DRIVE_RECENT } from '../io/google/drive.ts';
 
 export interface HomeRecentProps {
   app: any;

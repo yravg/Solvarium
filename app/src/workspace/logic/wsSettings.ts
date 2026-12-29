@@ -12,7 +12,7 @@
 // The user values live in api.prefs('F40') (airl.ws.F40.<key>); the eager readers are util/userPrefs.js.
 import { solveCPM } from '../../engine/engine.js';
 import { PALETTE_DEFAULT, LINE_DEFAULT, PALETTE_KEYS } from './ganttPanes.js';
-import { parseMacroTable } from './cmdScript.js';
+import { parseMacroTable } from './cmdScript.ts';
 import { rowHeightFor } from '../../analysis/gantt/colors.ts';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;

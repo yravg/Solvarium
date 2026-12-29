@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { resolveDateToken, evalTree, evalFilter, describe } from '../src/workspace/logic/filterBuilder.js';
+import { resolveDateToken, evalTree, evalFilter, describe } from '../src/workspace/logic/filterBuilder.ts';
 import { runHealth } from '../src/agent/dcma.js';
 import { buildSCurveSeries, exportSCurveXlsx, exportEarnedHoursXlsx } from '../src/io/scurveXlsx.ts';
 import { parseRptText } from '../src/io/rptImport.ts';

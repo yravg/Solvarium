@@ -15,7 +15,7 @@
 // (the project has no finish field); the scenarios file format below; "impact results" = the targets Analyze risks fixed (ext.F63.fixed).
 import { setupOf, setProjectValues, WRITE_MODES, ALLOW, writeModeOf } from './mcSetup.ts';
 import { scenOf, setDur, variantProject, evaluate, WHICH } from './riskScenarios.ts';
-import { finishDayOfWd, isoOf } from './projectProps.js';
+import { finishDayOfWd, isoOf } from './projectProps.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { riskState, hasOverrides } from './riskMenu.ts';
 export { riskState, WRITE_MODES, ALLOW, writeModeOf };

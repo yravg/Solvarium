@@ -9,9 +9,9 @@
 import { makeCtx } from './ctx.js';
 import { normalizeMaterials, consumptionEvents, balanceSteps } from './materials.js';
 import { normalizeModel, calcModel } from './costModel.js';
-import { normalizeFunding, fundingSchedule } from './finance.js';
+import { normalizeFunding, fundingSchedule } from './finance.ts';
 import { isMovable } from './constrain.ts';
-import { isoOf } from './portfolio.js';
+import { isoOf } from './portfolio.ts';
 
 export interface SharedPart {
   id: string;

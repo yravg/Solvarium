@@ -1,7 +1,7 @@
 // The Agent pane of the right dock over the app's own agent chat.
 import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../i18n/index.js';
-import { editsProposedLine, estimatedImpactLine } from '../agent/wording.js';
+import { editsProposedLine, estimatedImpactLine } from '../agent/wording.ts';
 import { formatAgentTime } from '../agent/steps.ts';
 import { pillLabels } from '../agent/mentions.js';
 import { canEdit, useRole } from '../projects/role.ts';

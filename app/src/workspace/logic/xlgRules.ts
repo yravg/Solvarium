@@ -3,7 +3,7 @@
 // adjustment catalogue, checks by rulesApply.evalChecks, options by the resolved bindings. Pure apart from the module imports; the windows keep
 // the library in the tenant's storage (api.prefs) and the applied record on the project (api.setExt('F139')).
 import { PROFILES } from '../../projects/spiderCalc.ts';
-import { LEVEL_FIELDS, LEVEL_DIRECTIONS, LEVEL_VARIANTS } from '../../analysis/parity/spiderLevel.js';
+import { LEVEL_FIELDS, LEVEL_DIRECTIONS, LEVEL_VARIANTS } from '../../analysis/parity/spiderLevel.ts';
 import { cdBook, forecastOf } from '../../analysis/xlg/cdRegister.ts';
 import { effectiveRules, effectiveBindings, catalogueOf, monthsOf, kmQty, runTests, chainTests, findStd } from '../../analysis/xlg/rulesStd.ts';
 import { resolveBindings, optionsOf, evalChecks, diffStates, applyStandard, runRows } from '../../analysis/xlg/rulesApply.ts';

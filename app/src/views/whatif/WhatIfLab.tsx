@@ -7,7 +7,7 @@ import { listWorkbookSheets } from '../../io/xlsxGantt.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { buildConstruction } from '../../engine/engine.js';
 import { guardUpload, sizeProblem } from '../../io/uploadGuard.js';
-import { studySource } from '../../workspace/logic/whatIfFile.js';
+import { studySource } from '../../workspace/logic/whatIfFile.ts';
 import * as G from '../../workspace/logic/gridcraftBridge.ts';
 import { labels } from './labels.ts';
 import { confirmDialog } from '../../util/appDialog.ts';

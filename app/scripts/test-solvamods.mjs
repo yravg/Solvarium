@@ -4,7 +4,7 @@
 //   node scripts/test-solvamods.mjs
 import { readFileSync, readdirSync } from 'fs';
 import * as E from '../src/engine/engine.js';
-import { validateManifest, MOD_POINTS, HOME_TABS, BUILTIN_SLASH } from '../src/plugins/manifest.js';
+import { validateManifest, MOD_POINTS, HOME_TABS, BUILTIN_SLASH } from '../src/plugins/manifest.ts';
 import { normalizeView, normalizeResult, viewText } from '../src/plugins/viewTree.ts';
 import { modPoints, installRefusal, modTier, pointsOf, isMod, slashList, parseSlash, BUILTINS, readSafe, writeSafe, panelId, menuItemsOf, MOD_BUDGET_MS } from '../src/plugins/modsCore.ts';
 import { runMod, proposeMod, modErrors, onMods, modEvent } from '../src/plugins/modHost.ts';

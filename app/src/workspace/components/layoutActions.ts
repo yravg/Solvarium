@@ -3,7 +3,7 @@ import {
   copyToUser, exportLayout, importLayout, listLayouts,
 } from '../../analysis/gantt/layouts.ts';
 import { layoutSettings } from '../logic/selectorBar.ts';
-import { evalFilter } from '../logic/filterBuilder.js';
+import { evalFilter } from '../logic/filterBuilder.ts';
 import { VIEWS } from '../logic/tableEngine.ts';
 import { bus } from '../logic/viewBus.js';
 

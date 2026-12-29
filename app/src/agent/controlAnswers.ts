@@ -6,7 +6,7 @@
 //   CONTROL_ROUTES [{ key, tool, test(msg) }]   first match wins; tool = the agent/tiers.js tool the turn gates on
 //   routeControl(msg) -> key | null            wording only; "where / how do I / open ..." stays with the catalogue
 //   kpiText / trendText / mtaText / sCurveText / manpowerText / portfolioText / rulesText / warnLines / controlFollow / parseWeights / progressByDiscipline and the follow-up texts -> markdown or a key. Earned share matches indicators.js earnedFraction: progressPct, else status.
-import { draftIntent } from '../analysis/drafts/drafts.js';
+import { draftIntent } from '../analysis/drafts/drafts.ts';
 import { sourceLine } from './answers.ts';
 import { dmy } from '../analysis/forensics/rev.ts';
 import { MEASURES, ruleText } from '../analysis/reports/controlKpis.ts';

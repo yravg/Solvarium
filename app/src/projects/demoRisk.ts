@@ -1,7 +1,7 @@
 import { solveCPM } from '../engine/engine.js';
 import { simulate } from '../analysis/risk/mc.js';
 import { actStartDay, finishDayOf } from '../util/finishDay.js';
-import { isoOf } from '../workspace/logic/projectProps.js';
+import { isoOf } from '../workspace/logic/projectProps.ts';
 import { nextReview } from '../agent/plannerPolicy.ts';
 
 export interface RiskActivity {

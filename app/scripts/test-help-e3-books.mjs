@@ -10,9 +10,9 @@ import * as RM from '../src/workspace/logic/resModel.js';
 import * as MT from '../src/workspace/logic/materials.js';
 import * as PD from '../src/workspace/logic/periods.ts';
 import * as OT from '../src/workspace/logic/overtimeObjects.ts';
-import * as CR from '../src/workspace/logic/crews.js';
+import * as CR from '../src/workspace/logic/crews.ts';
 import * as ST from '../src/workspace/logic/structures.ts';
-import * as PI from '../src/workspace/logic/perfInput.js';
+import * as PI from '../src/workspace/logic/perfInput.ts';
 import * as LC from '../src/workspace/logic/linearChars.ts';
 
 let n = 0;
@@ -240,7 +240,7 @@ eq(JSON.stringify(P0), snap, 'the demo project was not changed by any transfer')
   eq(PI.editPeriod(arch, 9, {}).error, 'unknown', 'unknown period refused');
 }
 { // 510-513 Projects (PBS) book: the programme PBS through pbsEdit, member projects untouched
-  const PF = await import('../src/workspace/logic/portfolio.js');
+  const PF = await import('../src/workspace/logic/portfolio.ts');
   const prog = { ...PF.newProgramme('Prog'), members: [{ id: 'm1', node: 'n1' }] };
   const noProg = run(P0, doc(['CODE', 'NAME'], [['A', 'Alpha']]), { table: 'pbs' });
   eq(noProg.rows[0].error != null, true, 'no programme: the row is refused with a reason');

@@ -11,7 +11,7 @@ import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import '../src/i18n/ws/register.ts';
 import { tr } from '../src/i18n/index.ts';
 import * as E from '../src/engine/engine.js';
-import * as AC from '../src/workspace/logic/access.js';
+import * as AC from '../src/workspace/logic/access.ts';
 import * as H from '../src/workspace/logic/healthView.ts';
 import { orgRequest, collabClient, targetOf, threads, workflowOf, workflowId } from '../src/workspace/logic/collab.ts';
 import { approvalError } from '../src/workspace/logic/approve.ts';

@@ -2,7 +2,7 @@
 import React from 'react';
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import { digestModel, baselineDays } from '../workspace/logic/digest.ts';
-import { baselineOf } from '../workspace/logic/versions.js';
+import { baselineOf } from '../workspace/logic/versions.ts';
 import { tr } from '../i18n/index.js';
 import { bestEffort } from '../util/safe.ts';
 

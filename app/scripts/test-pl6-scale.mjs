@@ -15,7 +15,7 @@ import { LAZY } from '../src/analysis/gantt/rowWindow.ts';
 import { packCpm, unpackCpm, cpmBigAsync } from '../src/workspace/logic/cpmBig.ts';
 import { currentPhase } from '../src/workspace/logic/selectorBar.ts';
 import { runHealth } from '../src/agent/dcma.js';
-import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
+import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.ts';
 import { problemsOf } from '../src/workspace/shell/problemsFeed.ts';
 import { buildProblems } from '../src/workspace/logic/problems.ts';
 import { historyActions } from '../src/state/history.ts';

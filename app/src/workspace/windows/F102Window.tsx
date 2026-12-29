@@ -2,7 +2,7 @@
 // for all of them. The registry is logic/whatsNew.js; the player (spotlight card) is onboarding/UpdatesTour.jsx and runs on the 1km road #5 demo.
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Chip, Btn } from './c07kit.tsx';
-import { RELEASES, STATUSES, allEntries, findEntry, filterReleases, unseenCount } from '../logic/whatsNew.js';
+import { RELEASES, STATUSES, allEntries, findEntry, filterReleases, unseenCount } from '../logic/whatsNew.ts';
 import { featureTree } from '../logic/whatsNewTree.ts';
 import { tabLabelKey } from '../../ids.ts';
 import { startTour, jumpTo, useSeen, markAllSeen } from '../../onboarding/UpdatesTour.tsx';

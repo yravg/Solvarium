@@ -2,8 +2,8 @@
 // Plain JS: node tests import it; screens call it with the engine module E.
 import { runHealth, dcmaHealthScore, CHECK_ID, CAT_KEY } from '../../agent/dcma.js';
 import { makeSnapshot, failedSnapshot } from '../../portfolio/schema.ts';
-import { bandText } from '../quality/metrics.js';
-import { score as riskScore } from '../risk/register.js';
+import { bandText } from '../quality/metrics.ts';
+import { score as riskScore } from '../risk/register.ts';
 import { isoAddDays as isoAdd } from '../../util/dates.ts'; // CODE-17
 import { requireAnalysisWasm, wasmReportsPortfolioScoreSub, wasmReportsPortfolioTopRisks } from '../../engine/analysisWasmBridge.ts';
 

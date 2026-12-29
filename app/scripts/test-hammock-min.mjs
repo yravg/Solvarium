@@ -18,9 +18,9 @@
 //
 // Usage: npm run test:hammock-min
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as SP from '../src/io/spider.js';
-import { runSpiderLevel, levelledForApp, normalizeLevelOptions } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, levelledForApp, normalizeLevelOptions } from '../src/analysis/parity/spiderLevel.ts';
 import { normalizeRcsOptions, rcsLevelExtras, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.ts';
 import { build, act, link, iso } from './spider-synth.mjs';
 

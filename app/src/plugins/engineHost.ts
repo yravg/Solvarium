@@ -50,7 +50,7 @@ export const ruleHash = (code: unknown): string => textHash(String(code).replace
 export { ruleRef } from '../analysis/parity/stamp.ts'; // one definition: the calc stamp's (PLG-033)
 
 function browserWorker(): Worker | null {
-  try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./engineRule.worker.js', import.meta.url), { type: 'module' }); } catch { return null; }
+  try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./engineRule.worker.ts', import.meta.url), { type: 'module' }); } catch { return null; }
 }
 
 export function runRule({ code, wasm, fuel, point, input, seed = 1, budgetMs = DEFAULT_RULE_BUDGET_MS }: RunRuleInput, o: { spawn?: () => any } = {}): Promise<RunRuleResult> {

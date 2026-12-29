@@ -9,8 +9,8 @@
 //   asap ({ S, F } ms of the Spider RSC run row, the resource-constrained early dates; null without a run), fmtMs (ms -> text), risk (the Monte Carlo result an.risk.result: risk.crit[id] = criticality index 0..1),
 //   resolving (a resource-constrained re-run is in flight after an edit: the values that come from the run are pending, not off) }.
 import { spiderCell } from '../../analysis/gantt/spiderCols.ts';
-import { evaCompute } from './eva.js';
-import { explainWhy } from './whyTrace.js';
+import { evaCompute } from './eva.ts';
+import { explainWhy } from './whyTrace.ts';
 import * as ST from './structures.ts';
 import * as IN from './interruptions.js';
 import * as RM from './resModel.js';

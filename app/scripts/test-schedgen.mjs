@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import * as E from '../src/engine/engine.js';
 import { validateProject } from '../src/engine/validate.ts';
 import { runHealth } from '../src/agent/dcma.js';
-import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
+import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
 import { hash32, stat, addStat, mergeStat, meanOf, sdOf } from '../src/schedgen/rng.ts';
@@ -20,7 +20,7 @@ import { createLibrary, addFeatures, mergeLibraries, typeView } from '../src/sch
 import { zonesOf } from '../src/schedgen/generate/network.ts';
 import { INDUSTRIES } from '../src/schedgen/knowledge.ts';
 import { isHoldoutSource, holdoutRows } from '../src/schedgen/eval/holdout.ts';
-import { generate, enrich, applyEnrichment, industries, loadLibrary } from '../src/schedgen/index.js';
+import { generate, enrich, applyEnrichment, industries, loadLibrary } from '../src/schedgen/index.ts';
 import { gate } from './lib-holdout.mjs';
 
 let pass = 0, fail = 0;

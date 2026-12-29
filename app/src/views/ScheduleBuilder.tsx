@@ -1,7 +1,7 @@
 import React, { useState, lazy, Suspense } from 'react';
 import type { ChangeEvent, CSSProperties } from 'react';
 import * as E from '../engine/engine.js';
-import { scheduleApi } from '../agent/scheduleApi.js';
+import { scheduleApi } from '../agent/scheduleApi.ts';
 import { STEPS, DETAILS, startBuilder, stepKey, atSummary, answerStep, skipStep, editStep, summaryRows, columnsFor, generate, problemText, changeCount, trIn } from '../agent/scheduleBuilder.js';
 
 export interface ScheduleBuilderProps {
@@ -45,7 +45,7 @@ export default function ScheduleBuilder({ b = {}, onClose, describe = '' }: Sche
   };
   const pickPdf = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { const { pdfToText } = await import('../io/pdfText.js'); const r = await pdfToText(await f.arrayBuffer()); send(r.text); }
+    try { const { pdfToText } = await import('../io/pdfText.ts'); const r = await pdfToText(await f.arrayBuffer()); send(r.text); }
     catch (er: any) { setErr(t('builder.pdf_error', { msg: er.message })); }
   };
   const open = async (mode: 'new' | 'version') => { setBusy(true); try { await b.onOpen(res, mode, st.lang); onClose(); } catch (e: any) { setErr(e.message); setBusy(false); } };

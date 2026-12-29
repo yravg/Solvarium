@@ -3,7 +3,7 @@
 import { addStrings } from '../../i18n/index.ts';
 import strings from '../../i18n/ws/pl3c.json' with { type: 'json' };
 import { auditUser } from '../../projects/auditLog.ts';
-import { approvalCheck } from './access.js';
+import { approvalCheck } from './access.ts';
 addStrings(strings);
 
 export interface ApprovalApiLike {

@@ -7,7 +7,7 @@
 // Gantt regroups at once; every operation is one api.commit (one undo step, one row in the updates feed).
 import React, { useEffect, useMemo, useState } from 'react';
 import * as ST from '../logic/structures.ts';
-import { savedOf } from '../logic/filterBuilder.js';
+import { savedOf } from '../logic/filterBuilder.ts';
 import { solve, fmtWhen } from '../logic/c02common.ts';
 import { computeWbsRollup, readWbsCollapsed, writeWbsCollapsed, wbsStorageScope } from '../../analysis/wbs/wbsRollups.ts';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, inp, lbl, mono } from './c02ui.tsx';

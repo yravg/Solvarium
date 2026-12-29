@@ -1,9 +1,9 @@
 // F34 Apply over the Projects store: transfer the input to the schedule, append the period to the archive, move the data date to the period end,
 // re-solve, and save the result as the NEXT version (CODE.VER+1, lifecycle Updated). The base version is never written. A base that is no
 // longer the project's latest version is refused (stale), like the progress rounds do (analysis/reports/progressStore.js acceptProposals).
-import { applyInput, readRecord } from './perfInput.js';
-import { evaCompute } from './eva.js';
-import { setState, versionFileName } from './versions.js';
+import { applyInput, readRecord } from './perfInput.ts';
+import { evaCompute } from './eva.ts';
+import { setState, versionFileName } from './versions.ts';
 import { versionLabel } from '../../projects/store.ts';
 
 export interface PerfApplyOptions {

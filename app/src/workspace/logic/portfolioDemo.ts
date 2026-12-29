@@ -3,7 +3,7 @@
 //   Road works  E.buildDragFig1()       A3 B5 C2 D4 (B and D overlap), 10 days, starts 2024-09-02, laborers 4 on every activity
 //   Landscape   E.buildDragReverse()    A10 B5 C10 with FF / SS links, 15 days, starts 2024-11-04 (the link to the Depot handover pushes it later), one laborer pool
 //   Utilities   (missing)               its version file cannot be read: a failed-read row
-import { newProgramme, addNode, assignMember, addLink, setPriority } from './portfolio.js';
+import { newProgramme, addNode, assignMember, addLink, setPriority } from './portfolio.ts';
 
 export interface PortfolioDemoSpec {
   id: string;

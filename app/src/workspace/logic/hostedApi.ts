@@ -7,8 +7,8 @@
 //   ROUTES / openApi() / HTTP_CODES / TOKEN_RULES   the reference the OpenAPI browser lists (server/scripts.mjs serves the same list at GET /api/openapi.json)
 //   jsSample() / pythonSample() / REGRESSION        the wrappers and the regression harness list
 import { createSession, memFs, logLine } from './cmdSession.js';
-import { parseMacroFile } from './cmdScript.js';
-import { SERVER_ROLE } from './access.js';
+import { parseMacroFile } from './cmdScript.ts';
+import { SERVER_ROLE } from './access.ts';
 import { hostedClientLinkRoutes } from './hostedReviewRoutes.ts';
 import { guardUpload } from '../../io/uploadGuard.ts'; // plan 2.6: the same size / extension / signature check as the browser import
 

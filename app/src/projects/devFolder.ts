@@ -2,10 +2,10 @@
 // saved runs, and the periodic update of a real project. Logic only; the panels are DevFolder.jsx. Agent code loads on first run.
 import { OFFSHORE_SCENARIOS } from '../agent/samples/offshoreScenarios.ts';
 import { latestCutoff, fmtDate, addDays } from './store.ts';
-import { planWhatIfs, savedPlan } from '../agent/workflow/explore.js';
+import { planWhatIfs, savedPlan } from '../agent/workflow/explore.ts';
 import { tr } from '../i18n/index.js';
 import { withDevAgreement } from '../analysis/contract/devAgreement.ts'; // CT-08: every development project carries a synthetic agreement
-import { INDUSTRY_PACKS, detectIndustry, packById } from '../agent/industry/index.js';
+import { INDUSTRY_PACKS, detectIndustry, packById } from '../agent/industry/index.ts';
 
 export interface DevItem {
   key: string;
@@ -104,7 +104,7 @@ export async function runDev(item: any): Promise<any> {
 
 async function projectOf(item: DevItem): Promise<{ project: Record<string, any>; startDate: string }> {
   if (item.kind === 'cycle') { const v = (await roadVersions()).pop()!; return { project: v.project, startDate: v.startDate }; }
-  const [E, { scheduleApi }, { checkSpec }] = await Promise.all([import('../engine/engine.js'), import('../agent/scheduleApi.js'), import('../agent/scheduleBuilder.js')]);
+  const [E, { scheduleApi }, { checkSpec }] = await Promise.all([import('../engine/engine.js'), import('../agent/scheduleApi.ts'), import('../agent/scheduleBuilder.js')]);
   const start = (item.scenario?.answers && item.scenario.answers.start) || '2026-11-02';
   return { project: checkSpec(scheduleApi({ E }), item.scenario!.reference, item.scenario!.answers, start).project, startDate: start };
 }

@@ -6,7 +6,7 @@
 // F-04 "Apply all field types" (settings.applyTypes, default off): fieldTypes(true) marks every type applied, candidates(components, type) lists what a type can pick (npvTypes.js builds the
 //   COSTCENT / MAT / MATCENT / MATSET flows), withFields writes the chosen {code, type} list, previewFields previews it. Off, everything above is as it was.
 import { NPV_TYPES, applyRules, optsOf, checkSelection } from './financeCommands.ts';
-import { analyse } from './finance.js';
+import { analyse } from './finance.ts';
 
 export interface NpvFieldSpec {
   code: string;

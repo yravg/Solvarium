@@ -1,6 +1,6 @@
 // Updates feed, scenarios and change baseline persistence (per project + version), and schedule health from the active metric set. Mixed into App (T-08-01).
-import * as Agent from '../agent/agent.js';
-import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
+import * as Agent from '../agent/agent.ts';
+import { cpmWithCalc } from '../workspace/logic/calcEngine.ts';
 import { DS_LABEL, lsRead } from './shared.ts';
 import { activeScheme } from '../analysis/quality/schemeStore.ts';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
@@ -8,7 +8,7 @@ import { loopBlock } from '../analysis/quality/integrity.ts';
 import { logAudit } from '../projects/auditLog.ts';
 import { scenarioLimit } from '../util/userPrefs.ts';
 import { keepList, persistList } from '../workspace/logic/scenarioStore.ts';
-import { scenarioMeta } from '../workspace/logic/scenarioOps.js';
+import { scenarioMeta } from '../workspace/logic/scenarioOps.ts';
 import { stripCarry, pickCarry } from '../workspace/logic/carry.ts';
 import { finishDayOf } from '../util/finishDay.js';
 import { commitEdit } from './commit.ts';
@@ -18,7 +18,7 @@ import {
   evaluateProjectValue,
   evaluateValueDistribution,
   resolvePlan,
-} from '../analysis/value/valueFunction.js';
+} from '../analysis/value/valueFunction.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface ChangeBaselineRow {

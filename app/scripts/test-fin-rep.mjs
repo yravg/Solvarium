@@ -87,7 +87,7 @@ await t('S-04 Monte Carlo write allowlist: durations by default, costs and any n
 
 // ------------------------------------------------------------------------------------------------ T-07
 await t('T-07 relative priority and target dates: off by default, opt-in behind ext.F01.useRelTarget', async () => {
-  const O = await import('../src/workspace/logic/engineOptions.js');
+  const O = await import('../src/workspace/logic/engineOptions.ts');
   const { calcMoreOf } = await import('../src/workspace/logic/activityCalc.ts');
   const mk = (id, m = {}) => ({ id, name: id, dur: 3, preds: [], req: { R: 1 }, crash: null, cal: 'all7', wbs: 'Ph1', ...m });
   const two = (relY, ext) => { const p = chain({ ext }); p.activities = [mk('X'), mk('Y', relY ? { relPriority: relY } : {})]; return p; };

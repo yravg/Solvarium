@@ -4,11 +4,11 @@
 import React from 'react';
 import { tr as i18nTr } from '../../i18n/index.js';
 import * as K from '../logic/control.ts';
-import * as X from '../logic/eva.js';
+import * as X from '../logic/eva.ts';
 import * as T from '../logic/trendTable.ts';
-import * as V from '../logic/versions.js';
-import { readRecord } from '../logic/perfInput.js';
-import { dayOf } from '../logic/projectProps.js';
+import * as V from '../logic/versions.ts';
+import { readRecord } from '../logic/perfInput.ts';
+import { dayOf } from '../logic/projectProps.ts';
 import { finishActivity } from '../../analysis/forensics/rev.ts';
 import { runPeriod, fillMonthlyTemplate, MONTHLY_TEMPLATE } from '../../analysis/forensics/monthly.ts';
 import { writeXlsx, download } from '../../analysis/forensics/xlsx.ts';

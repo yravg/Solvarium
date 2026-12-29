@@ -19,7 +19,7 @@
 //   syncFirstLook({ offline, chat, model, timeoutMs })  -> { source: 'model', model, summary, text } | { source: 'rules', text, reason }
 //   firstLookOnOpen(app, { force })  -> { ran, posted?, source?, skipped? }   builds, publishes to the bus (LOOK_BUS), posts to Assist, then syncs
 // Refusals: nothing throws past firstLookOnOpen; a build that fails publishes { status: 'error', err }.
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
 import { buildInsights, hasAgentHistory, DEFAULT_PICK } from './insights.ts';
 import { bus } from '../workspace/logic/viewBus.js';
 import { LOOK_BUS, openKey, firstLookOn } from './firstLookOn.ts';

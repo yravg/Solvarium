@@ -16,7 +16,7 @@ import { controlIntent, moneyIn, parseVariation, eacMethods, monthlySpend } from
 import { costControlTurn } from '../src/agent/costControlChat.ts';
 import { costChatTurn } from '../src/agent/costChat.ts';
 import { applyCostFix, mapCostReport, valueSheet } from '../src/agent/costActuals.ts';
-import { evaCompute } from '../src/workspace/logic/eva.js';
+import { evaCompute } from '../src/workspace/logic/eva.ts';
 import { finishDayOf } from '../src/util/finishDay.js';
 import { dmy } from '../src/analysis/forensics/rev.ts';
 import { evmText, routeAnswer } from '../src/agent/answers.ts';

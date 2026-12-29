@@ -11,9 +11,9 @@
 //
 // Usage: node scripts/test-spider-best.mjs
 import { existsSync, readFileSync } from 'node:fs';
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
-import * as TC from '../src/analysis/parity/timeCpm.js';
+import * as TC from '../src/analysis/parity/timeCpm.ts';
 import * as SP from '../src/io/spider.js';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
 

@@ -37,7 +37,7 @@ export function boardSpec(title,day0,cards){
   return {title,day0,base:card(cards[0]),cases:(cards.length>1?cards.slice(1):cards).map(card)};
 }
 export async function solutionSpec(project,day0,choices,ref){
-  const {solutionProject}=await import('../../agent/workflow/explore.js');
+  const {solutionProject}=await import('../../agent/workflow/explore.ts');
   const convert=({name,levers,sol,source,starts})=>({name,levers,project:solutionProject(source || project,levers || {},sol),mode:'airl',order:sol.order,expectedFinish:sol.calendarDays,options:{crews:sol.crews,holds:sol.holds,starts}});
   return {title:project.name || deliveryLabels().saved,day0,base:ref?convert(ref):{name:deliveryLabels().reference,project},cases:choices.map(convert)};
 }

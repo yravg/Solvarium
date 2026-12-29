@@ -4,7 +4,7 @@
 // Usage: node scripts/test-progress-rules.mjs   (npm run test:progress-rules)
 import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
-import * as P from '../src/workspace/logic/perfInput.js';
+import * as P from '../src/workspace/logic/perfInput.ts';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
 
 let fails = 0, passes = 0;

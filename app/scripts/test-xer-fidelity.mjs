@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { parseXER, xerToProject, projectToXER, markSoftLinks, writeXER } from '../src/io/xer.js';
 import { mkXer } from './wp2-fixtures.mjs';
-import { networkFromXer } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { networkFromXer } from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { activityBac } from '../src/analysis/gantt/progress.ts';
 import { stepsPct } from '../src/workspace/logic/inspector.ts';
-import { evaCompute } from '../src/workspace/logic/eva.js';
+import { evaCompute } from '../src/workspace/logic/eva.ts';
 import { scheduleOf } from '../src/analysis/quality/schedule.ts';
-import { evaluate, defOf } from '../src/analysis/quality/metrics.js';
+import { evaluate, defOf } from '../src/analysis/quality/metrics.ts';
 
 let fail = 0;
 const ok = (c, m) => { if (!c) fail++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
@@ -123,7 +123,7 @@ console.log('— FEAT-23 soft-link marker —');
   ok(markSoftLinks(x0, plain) === x0, 'no soft link: the file is unchanged');
   const io = readFileSync(new URL('../src/state/io.js', import.meta.url), 'utf8');
   ok(io.includes('markSoftLinks(writeBackXER('), 'the header Export XER passes through markSoftLinks');
-  const opt = readFileSync(new URL('../src/workspace/logic/optRun.js', import.meta.url), 'utf8');
+  const opt = readFileSync(new URL('../src/workspace/logic/optRun.ts', import.meta.url), 'utf8');
   ok(opt.includes("markSoftLinks as markSoftXer") || opt.includes('return markSoftLinks('), 'optRun.markSoftXer is the same function (one implementation)');
 }
 

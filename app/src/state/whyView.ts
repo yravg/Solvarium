@@ -21,7 +21,7 @@ let TRACE: Record<string, any> | null = null;
 let LOADING: Promise<void> | null = null;
 function trace(app: Record<string, any> | null): Record<string, any> | null {
   if (TRACE) return TRACE;
-  if (!LOADING) LOADING = import('../workspace/logic/whyTrace.js').then(m => { TRACE = m; if (app && app.forceUpdate) app.forceUpdate(); }).catch(() => { LOADING = null; });
+  if (!LOADING) LOADING = import('../workspace/logic/whyTrace.ts').then(m => { TRACE = m; if (app && app.forceUpdate) app.forceUpdate(); }).catch(() => { LOADING = null; });
   return null;
 }
 

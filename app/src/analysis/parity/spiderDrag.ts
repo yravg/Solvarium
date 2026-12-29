@@ -23,7 +23,7 @@
 //      8 h each and activity 2 nothing (plain removal gives 0 / -56 / 0). `adjust: false` switches the stretch off.
 //   5. Hammocks and milestones (zero duration) have drag 0; a hammock never drives, the finish ignores it.
 // Reads solveTimeCpm only (solveSpiderCpm is untouched); the day-grid engine (engine.js computeDragTable) is not involved.
-import { solveTimeCpm } from './timeCpm.js';
+import { solveTimeCpm } from './timeCpm.ts';
 import { requireAnalysisWasm, wasmSpiderDragAdjustBounds } from '../../engine/analysisWasmBridge.ts';
 
 export function makeSpiderSolver(net: any = undefined, { adjust = true } = {}) {

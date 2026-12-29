@@ -194,11 +194,11 @@ export default function F193Window({ api }: WinWindowProps) {
     if (save(r.canvas, 'gen')) say('ok', (src.kind === 'wbs' ? t('gen_done', { n: r.added }) : t('gen_done_x', { n: r.added, src: srcName })) + (r.skipped ? ' ' + t('gen_more', { n: r.skipped }) : ''));
   };
   // C-07: solutions of the open plan, replayed one at a time for the timelapse (nothing is written to the plan)
-  const loadWhatIfs: any = async () => { if (whatIfs.length) return; const m = await import('../../agent/workflow/explore.js'); setWhatIfs(m.planWhatIfs(project)); };
+  const loadWhatIfs: any = async () => { if (whatIfs.length) return; const m = await import('../../agent/workflow/explore.ts'); setWhatIfs(m.planWhatIfs(project)); };
   const findSols: any = async () => {
     setFinding(true); setMsg(null);
     try {
-      const m: any = await import('../../agent/workflow/explore.js'), levers: any = solLevers;
+      const m: any = await import('../../agent/workflow/explore.ts'), levers: any = solLevers;
       const found: any = m.findSolutions(project, levers, { seed: 1, n: 8, budget: 60 });
       setSols(found.map((sol: any, i: any) => ({ n: i + 1, sol, levers, label: t('sol_n', { n: i + 1, days: sol.calendarDays, cost: Math.round(sol.cost).toLocaleString() }) })));
       setSolIx(found.length ? 0 : -1); setLapse(found.length > 0); setDay(0); setPlaying(false);

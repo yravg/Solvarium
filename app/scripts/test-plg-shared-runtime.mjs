@@ -12,7 +12,7 @@ import { validateCore, createRuntimeHost, connect, CORE_ERRORS } from '../src/pl
 import { solvariumAdapter } from '../src/plugins/shared/adapters/solvarium.ts';
 import { milestoneAdapter } from '../src/plugins/shared/adapters/milestone.ts';
 import { ERROR_CODES } from '../src/plugins/schema.ts';
-import { validateManifest } from '../src/plugins/manifest.js';
+import { validateManifest } from '../src/plugins/manifest.ts';
 
 let fails = 0, passed = 0;
 const ok = (c, m, extra) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (c || extra === undefined ? '' : ' | ' + JSON.stringify(extra))); if (c) passed++; else fails++; };

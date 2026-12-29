@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import { tr } from '../../i18n/index.js';
 import { G as RawG } from '../shell/glyphs.jsx';
-import { isoOf } from '../logic/projectProps.js';
+import { isoOf } from '../logic/projectProps.ts';
 import { linksOf, linkTo, unlink, countsOf } from '../../bim/links.ts';
 
 const G = RawG as (props: { n: string; s?: number; style?: CSSProperties; cls?: string }) => ReactElement | null;

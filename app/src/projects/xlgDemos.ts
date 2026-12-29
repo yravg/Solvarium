@@ -13,7 +13,7 @@
 // GetLastColumnOfMerge), a hidden FIELD COORDINATES sheet (UTM zone 47 N). Designed: one sequence break (ZA03 paint starts day 57, its hook-up
 // ends day 59: 2 d), SIMOPS at ZA01 (PLV export line under the HLV jacket lift, days 3-6) and ZA02 (DSV tie-in under the topside lift, 33-34).
 import { zipSync, strFromU8, strToU8 } from 'fflate';
-import { safeUnzip } from '../io/safeZip.js';
+import { safeUnzip } from '../io/safeZip.ts';
 import * as E from '../engine/engine.js';
 import { readSchedule } from '../io/readSchedule.js';
 import { projectToGanttWorkbook, readGanttWorkbook, isoToSerial, idxToCol, xml } from '../io/xlsxGantt.js';

@@ -26,7 +26,7 @@
 //   whatIfRows(list, solve, cost) / whatIfTable(rows, labels?)  compareRows + the resource peak (+ CPM finish, + SIMOPS clashes) of each schedule, and the Markdown table
 //   resourcePeaks(project, res)                         [{ res, peak, cap }] of a plan (CPM or levelled)
 import * as E from '../../engine/engine.js';
-import { changeSet, compareRows } from './scenarioOps.js';
+import { changeSet, compareRows } from './scenarioOps.ts';
 import { sequenceLinks, addLinks, normalizeExclusion, exclusionViolations, resolveExclusion } from './optSoft.ts';
 import { GENERATIVE_KINDS } from '../../agent/intents.ts';
 import { methodsOf, findMethod, resolveMethods, methodOn, methodLabel, scopeLabel, scopeIds, normalizeMethods } from './methods.ts';

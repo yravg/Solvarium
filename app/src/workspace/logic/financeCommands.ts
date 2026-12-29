@@ -17,7 +17,7 @@
 //        runs on (COST: that component's own flows); '*' or no code = the net of all components.
 //   PROJCALCIRR (); PROJCALCMIRR (); PROJCALCPAYBACK ()    print the result with the options in force; a result that does not exist says why (npvIrr.js statuses)
 //   rateBasis (period | annual) is not a Spider key: it is the window's switch for rates that are annual (ASSUMED conversion, npvIrr.periodRate).
-import * as FN from './finance.js';
+import * as FN from './finance.ts';
 import * as C from './costModel.js';
 import * as M from './materials.js';
 import * as FA from './fundingActs.ts';

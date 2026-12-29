@@ -10,7 +10,7 @@ import { EN, ID } from '../src/site/strings.ts';
 import { solutionLapse } from '../src/site/lapse.ts';
 import { groupKeyOf, structuresAvailable, blockKeys } from '../src/analysis/gantt/filters.ts';
 import { normalizeSettings, STRUCTURES } from '../src/analysis/gantt/settings.js';
-import { findSolutions } from '../src/agent/workflow/explore.js';
+import { findSolutions } from '../src/agent/workflow/explore.ts';
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';

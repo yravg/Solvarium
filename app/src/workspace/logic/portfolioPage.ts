@@ -4,7 +4,7 @@
 //   portfolioPage(prog, facts, { project }) -> { inPortfolio, scope, mode, share, rows, ties, single, over, activityError }
 //   rows: ranked members { id, name, own, priority, offset, pools } (offset = days the member starts after its own start on the plan shown; pools = pool ids another member also uses)
 //   ties: [{ priority, names }] members that share one priority number (their order is the programme list order, see portfolio.js ranked())
-import { planDates, ranked } from './portfolio.js';
+import { planDates, ranked } from './portfolio.ts';
 import { demoLoader } from './portfolioDemo.ts';
 
 export interface PortfolioMember {

@@ -18,10 +18,10 @@
 // Wire forms (functions cannot cross a port): changes.transaction takes [label, ops] with ops = [['fields.set', id, key, value], ...]
 // (the SDK records them), and storage.collection takes [name, op, ...args]; the guard turns both back into the host's own calls.
 import { METHODS, TX_METHODS, COLLECTION_METHODS } from './schema.ts';
-import { scopeTier } from './manifest.js';
+import { scopeTier } from './manifest.ts';
 import { tierRank, callerMax, type ToolTier } from '../agent/tiers.ts';
 import { entryOf, policyOf, argDigest } from '../workspace/logic/cmdRegistry.js';
-import { parseScript } from '../workspace/logic/cmdScript.js';
+import { parseScript } from '../workspace/logic/cmdScript.ts';
 import { makeApi } from '../workspace/api.js';
 import { logAudit } from '../projects/auditLog.ts';
 import { bestEffort } from '../util/safe.ts';

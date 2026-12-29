@@ -4,7 +4,7 @@
 // dur x count / k (whole days, at least 1); other resources stay as they are. Left alone: tasks with modes already set, done or started tasks,
 // zero-length tasks, LOE, tasks without a crew. ASSUMED: ALICE's default range is not documented; half to double mirrors the generator's scale
 // lever (cap .. 2 cap).
-import { crewLike } from '../../workspace/logic/generate.js';
+import { crewLike } from '../../workspace/logic/generate.ts';
 import { requireAnalysisWasm, wasmAliceAutoparamModes } from '../../engine/analysisWasmBridge.ts';
 
 export interface AutoParamResource {

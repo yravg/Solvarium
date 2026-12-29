@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
 import * as A from '../../analysis/reports/audience.ts';
-import { facts, simFacts, narrative, traced, stamp } from '../../analysis/reports/pack.js';
+import { facts, simFacts, narrative, traced, stamp } from '../../analysis/reports/pack.ts';
 import { printHtml } from '../../analysis/forensics/print.ts';
 import { download } from '../../analysis/forensics/xlsx.ts';
 import strings from '../../i18n/ws/pl2r.json' with { type: 'json' };

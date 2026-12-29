@@ -5,7 +5,7 @@ import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMa
 import { setSequences, rebuild } from '../src/analysis/alice/recipeEdit.ts';
 import { solveAdjacency } from '../src/analysis/alice/adjacency.ts';
 import { whatIf } from '../src/analysis/alice/whatIf.ts';
-import { generateStrategies } from '../src/workspace/logic/generate.js';
+import { generateStrategies } from '../src/workspace/logic/generate.ts';
 import { airl, makeOrder } from '../src/engine/engine.js';
 
 let n = 0, fails = 0;

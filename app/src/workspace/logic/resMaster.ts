@@ -6,7 +6,7 @@ import { resourceTypeToP6 } from './parityResCal.ts';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 import { loadingModel, sumGroup, type LoadingModelResult } from './loading.ts';
 import { availabilityFn } from './periods.ts';
-import { bookingsOf } from './plan.js';
+import { bookingsOf } from './plan.ts';
 
 export type ResMasterType = 'labour' | 'nonlabour' | 'material';
 

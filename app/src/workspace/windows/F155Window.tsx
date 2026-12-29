@@ -104,7 +104,7 @@ export default function F155Window({ api }: F155WindowProps) {
   const apply = () => {
     if (!okRes) return;
     const sc = withWeather(src.project, okRes), nm = t(model === 'share' ? 'ws.xlgvessel.wx_name_share' : 'ws.xlgvessel.wx_name_sea', { from: dt(win.from), to: dt(win.to) });
-    import('../logic/chatWire.js').then(m => { m.addScenario(app, { name: nm, project: sc, note: nm }); setMsg(t('ws.xlgvessel.wx_applied', { name: nm })); api.open('F153', { cmd: 'compare' }); })
+    import('../logic/chatWire.ts').then(m => { m.addScenario(app, { name: nm, project: sc, note: nm }); setMsg(t('ws.xlgvessel.wx_applied', { name: nm })); api.open('F153', { cmd: 'compare' }); })
       .catch((e: unknown) => setMsg((e instanceof Error && e.message) || String(e)));
   };
   // the scale runs to the moved finish too, so a bar pushed past the plan's end stays inside the lane chart instead of being cut off

@@ -12,8 +12,8 @@ import { dayAdjust, adjustSkip, adjustSourceOf, setAdjustable, alignAdjust } fro
 import { propsOf, applyProps } from '../src/workspace/logic/activityProps.ts';
 import { baselineOf, snapshotPlan, clearBaseline, compareBaseline, updateBaselineOn, BASE_KEY } from '../src/workspace/logic/calcBaseline.ts';
 import { verifyTeams } from '../src/workspace/logic/teamVerify.ts';
-import { teamsForEngine } from '../src/workspace/logic/crews.js';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { teamsForEngine } from '../src/workspace/logic/crews.ts';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import c04 from '../src/i18n/ws/c04.json' with { type: 'json' };
 import c01 from '../src/i18n/ws/c01.json' with { type: 'json' };
 import { build as sbuild, act as sact } from './spider-synth.mjs';

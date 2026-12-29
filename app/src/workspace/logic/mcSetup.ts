@@ -5,7 +5,7 @@ import * as E from '../../engine/engine.js';
 import { inverse, pct } from '../../analysis/risk/sample.ts';
 import { startSimulation } from '../../analysis/risk/mcPool.ts';
 import { BLOCK } from '../../analysis/risk/mc.js';
-import { impactBand } from '../../analysis/risk/register.js';
+import { impactBand } from '../../analysis/risk/register.ts';
 import { ssiTornado, crucialityTornado, costTornado, wdAt, convergence } from '../../analysis/risk/sensitivity.ts';
 import { scatterSample } from '../../analysis/risk/jcl.ts';
 import { fnv1a } from '../../analysis/risk/fingerprint.ts';

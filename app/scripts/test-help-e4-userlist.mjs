@@ -1,6 +1,6 @@
 // Help wave E4, round 2 / Users list (Spider help: User list). Hand-computed. Usage: node scripts/test-help-e4-userlist.mjs
 import * as U from '../src/workspace/logic/userList.ts';
-import * as AC from '../src/workspace/logic/access.js';
+import * as AC from '../src/workspace/logic/access.ts';
 let fails = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log((ok ? '  ok   ' : '  FAIL ') + m + (ok ? '' : `  [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`)); if (!ok) fails++; };
 

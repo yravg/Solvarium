@@ -28,7 +28,7 @@ import { buildKernel, type CpmKernelOk } from '../risk/cpmKernel.ts';
 import { aon, findLoop } from '../timecost/network.ts';
 import { curveStats, learning } from '../xlg/rateProfile.ts';
 import { compareCurve } from '../risk/benchmark.ts';
-import { evaluateValueDistributionSamples } from '../value/valueFunction.js';
+import { evaluateValueDistributionSamples } from '../value/valueFunction.ts';
 import { computeProgressSnapshots, threePoint } from '../../schedgen/generate/progress.ts';
 import { computeFullBaselineEvm } from '../baselines/baselineSync.ts';
 import { runDcma14 } from '../quality/dcma14.ts';
@@ -166,7 +166,7 @@ import { sourceSpread, drivingPath, interfaces as cdInterfaces } from '../xlg/cd
 import { rateToDuration, spiderFeed, airlFeed, riskFeed } from '../xlg/rateFeeds.ts';
 import { benchmark as rateBenchmark, tenderEstimate } from '../xlg/rateBench.ts';
 import { departments as ganttDepartments, bucketize as ganttBucketize, evaPanel as ganttEvaPanel, workloadPanel as ganttWorkloadPanel } from '../gantt/resource.ts';
-import { crashModel, minCut } from '../timecost/crash.js';
+import { crashModel, minCut } from '../timecost/crash.ts';
 import {
   wasmAcumenHistogram,
   wasmAcumenSummary,

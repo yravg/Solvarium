@@ -8,7 +8,7 @@
 // Assumptions (ponytail): the programme grid starts at the earliest member's start date and the defaults of the merged project come from it; link lags are taken as day-grid
 // lags; a member with progress (data date) is refused.
 import { airl, makeOrder, makeCalendar } from '../../engine/engine.js';
-import { dayNum, isoOf } from './portfolio.js';
+import { dayNum, isoOf } from './portfolio.ts';
 import { delayToFit } from './constrain.ts';
 import { sharedViolation } from './portfolioShared.ts';
 

@@ -34,7 +34,7 @@ import { statusUpdate } from '../analysis/progress/status.ts';
 import { addDaysIso, dmy } from '../analysis/forensics/rev.ts';
 import { spanDays } from '../util/finishDay.js';
 import { sheetKind, refusal } from './fileRole.js';
-import { matchQuery, resolveEditIntent } from './agent.js';
+import { matchQuery, resolveEditIntent } from './agent.ts';
 import { routeAnswer } from './answers.ts';
 import { namedActs, delayCandidates, logProposal, eotAnswer } from './delayEvents.ts';
 import { bestEffort } from '../util/safe.ts';

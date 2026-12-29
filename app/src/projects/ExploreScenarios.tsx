@@ -9,7 +9,7 @@ import type { ReactNode, ChangeEvent } from 'react';
 import { Btn } from './a1.tsx';
 import { getLocale, tr } from '../i18n/index.js';
 import { exploreRun, exploreApply } from './devFolder.ts';
-import { solutionStream, compareSolutions, solutionDetail, solutionProject, otFactor } from '../agent/workflow/explore.js';
+import { solutionStream, compareSolutions, solutionDetail, solutionProject, otFactor } from '../agent/workflow/explore.ts';
 import { openFeature } from '../workspace/open.js';
 import './g46Strings.ts';
 import { diffReport } from '../analysis/forensics/diffReport.ts';

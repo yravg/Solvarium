@@ -1,7 +1,7 @@
 import Rail from './Rail.tsx';
 import React, { useState, useRef, useEffect, useSyncExternalStore } from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
-import { editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.js';
+import { editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.ts';
 import { formatAgentTime, CHAT_MODES } from '../agent/steps.ts';
 import { pillLabels } from '../agent/mentions.js';
 import { templateGroups } from '../agent/templates.ts';
@@ -13,7 +13,7 @@ import RawAuditLogView from './AuditLogView.tsx';
 import RawLazyBoundary from './LazyBoundary.tsx';
 import { tr, addStrings } from '../i18n/index.js';
 import chatStrings from '../i18n/ws/chat.json' with { type: 'json' };
-import { PRESETS, fillPreset } from '../agent/presets.js';
+import { PRESETS, fillPreset } from '../agent/presets.ts';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { Select, Table, Tabs, Th } from '../design/ui/index.jsx';
 import './agent-page.css';

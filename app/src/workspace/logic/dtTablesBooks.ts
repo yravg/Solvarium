@@ -7,13 +7,13 @@ import * as RM from './resModel.js';
 import * as MT from './materials.js';
 import * as PD from './periods.ts';
 import * as OT from './overtimeObjects.ts';
-import * as CR from './crews.js';
+import * as CR from './crews.ts';
 import * as ST from './structures.ts';
 import * as PK from './propsKit.ts';
 import * as LC from './linearChars.ts';
 import * as PE from './pbsEdit.ts';
 import { extOf, withExt } from './resModel.js';
-import { readRecord, withRecord } from './perfInput.js';
+import { readRecord, withRecord } from './perfInput.ts';
 
 const str = (v?: any) => (v == null ? '' : String(v).trim());
 const f = (code?: any, type = 'TEXT') => ({ code, type });

@@ -6,7 +6,7 @@ import { loadInputs, saveInputs, emptyInputs, priceProject, ldReferenced, ldExpo
 import { createStore } from '../../projects/store.ts';
 import { appStoreSet, useAppStore } from '../../projects/appStore.ts';
 import { contractSelector, ldDate, calOf, withNoticeDefault } from '../forensics/eot.ts';
-import { optionsFor, cutsAtStep } from './crash.js';
+import { optionsFor, cutsAtStep } from './crash.ts';
 import { xerToProject } from '../../io/xer.js';
 
 const DAY: any = 86400000;

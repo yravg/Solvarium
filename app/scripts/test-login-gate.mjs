@@ -1,6 +1,6 @@
 // E-05 login gate (logic/loginGate.js + setUserPass in logic/access.js). Every expected value is worked out by hand. Run from app/: node scripts/test-login-gate.mjs
 import assert from 'node:assert/strict';
-import { demoOrg, setUserPass, newOrg, ROLES } from '../src/workspace/logic/access.js';
+import { demoOrg, setUserPass, newOrg, ROLES } from '../src/workspace/logic/access.ts';
 import * as LG from '../src/workspace/logic/loginGate.ts';
 
 let n = 0;
@@ -108,7 +108,7 @@ ok(calls.some(c => c.startsWith('/api/auth/signout')), 'no access: signed out of
 eq((await LG.signIn(set.org, 'u2', 'correct horse', open)).ok, true); // the device gate is untouched
 
 // ---- W8: the gate asks only where a login requirement is declared
-import { setLoginRequired } from '../src/workspace/logic/access.js';
+import { setLoginRequired } from '../src/workspace/logic/access.ts';
 const bare = { ...newOrg('Spider'), users: [{ id: 'Admin', name: 'Admin', role: 'admin' }] }; // what a Spider export gives: users, no passphrase, no grants
 ok(!LG.loginRequired(bare) && !LG.gateNeeded(bare), 'a bare user list (Spider export) opens with no prompt');
 ok(LG.gateNeeded(demoOrg(NOW)), 'a per-node grant always asks');

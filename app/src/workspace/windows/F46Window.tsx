@@ -1,11 +1,11 @@
 // F46 Earned value: indicator table (project, phase, activity), EVA parameters and Performance Factor, the three-series EVA pane with the data
 // date, the control trend over versions, report templates and the formula help. Maths: workspace/logic/eva.js (baseline = F05 designation).
 import React from 'react';
-import * as X from '../logic/eva.js';
-import { baselineOf, baselineStatus } from '../logic/versions.js';
+import * as X from '../logic/eva.ts';
+import { baselineOf, baselineStatus } from '../logic/versions.ts';
 import { tagProject, listTags } from '../logic/schedulePage.ts';
 import { fmtDate } from '../../projects/store.ts';
-import { isoOf } from '../logic/projectProps.js';
+import { isoOf } from '../logic/projectProps.ts';
 import * as C from '../logic/costModel.js';
 import * as G from '../logic/costCentres.ts';
 import * as M from '../logic/materials.js';

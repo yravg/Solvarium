@@ -9,7 +9,7 @@ import { hasResourceDemand, shortCircuitZeroDemand } from '../src/engine/resourc
 import { engineApi } from '../src/engine/engineApi.js';
 import { runEngineJob, runSearch } from '../src/workspace/logic/engineJob.ts';
 import { airlOptimize, sequenceAnnealer } from '../src/workspace/logic/skillEngines.ts';
-import { optimiseScenario } from '../src/workspace/logic/optRun.js';
+import { optimiseScenario } from '../src/workspace/logic/optRun.ts';
 import { scheduleActions } from '../src/state/schedule.ts';
 import { createMcp, mcpCaller } from '../src/plugins/mcp.ts';
 import { stubApp } from '../src/plugins/testKit.ts';

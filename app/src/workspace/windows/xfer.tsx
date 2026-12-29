@@ -1,7 +1,7 @@
 // I-05 / E-06 shared bits of the two windows that upload through the server (Targets tab of F67, Distribution tab of F74): which server answers, the text of a failed transfer,
 // and the session-only secret field. The secret lives in the caller's React state only: never stored, never in the project, forgotten when the window closes. Client: io/transportClient.js.
 import React, { useState, useEffect } from 'react';
-import * as X from '../../io/transportClient.js';
+import * as X from '../../io/transportClient.ts';
 
 export type XferStatusState = 'loading' | 'no-server' | 'signed-out' | 'no-org' | 'denied' | 'ok';
 

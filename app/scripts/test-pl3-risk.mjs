@@ -148,7 +148,7 @@ section('QSR-014 every run is stored with its inputs snapshot and outputs, and c
 
 section('RSK-002: risks created and updated from documents, every estimate with its source, unknown estimates as questions');
 {
-  const W = await import('../src/workspace/logic/wiki.js'), D = await import('../src/agent/docRisks.ts'), AT = await import('../src/agent/analysisTools.ts');
+  const W = await import('../src/workspace/logic/wiki.ts'), D = await import('../src/agent/docRisks.ts'), AT = await import('../src/agent/analysisTools.ts');
   const w = W.newWiki('2024-07-01T00:00:00Z'), ids = new Set(p.activities.map(a => a.id));
   const text = (prob) => ['Risk review of the superstructure', `Risk: Late delivery of facade panels`, `Activities: ${crit[0].id}, ZZ9`, `Probability: ${prob}`, 'Impact: 3 / 6 / 12 wd', 'Owner: Procurement', 'Mitigation: Second supplier on standby',
     '', 'Risk: Crane breakdown', `Activities: ${crit[1].id}`, 'Probability: to be confirmed', '', 'Risk: R-01 Ground water higher than surveyed', 'Probability: 55%', 'Impact: about two weeks',

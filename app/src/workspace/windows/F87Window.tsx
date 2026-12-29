@@ -3,7 +3,7 @@
 // an activity. Pure logic in logic/wiki.js; the store is the browser's localStorage (airl.wiki.v1), shared with the Skills window (F86).
 import React, { useState, useEffect, useReducer } from 'react';
 import { Btn, Chip, Sec, Tabs } from './c04kit.tsx';
-import * as W from '../logic/wiki.js';
+import * as W from '../logic/wiki.ts';
 
 interface WikiPage {
   id: string;

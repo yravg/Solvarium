@@ -4,7 +4,7 @@
 import { loopBlock } from '../analysis/quality/integrity.ts';
 import { lsWrite, UPDATES_KEY } from './shared.ts';
 import { rememberTab } from '../util/userPrefs.ts';
-import { firstLookCheck } from '../agent/firstLookOn.js';
+import { firstLookCheck } from '../agent/firstLookOn.ts';
 
 export interface DidUpdateEntry {
   id: string;

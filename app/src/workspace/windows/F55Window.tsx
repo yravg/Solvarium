@@ -6,7 +6,7 @@ import SceneSvgRaw from './SceneSvg.tsx';
 const SceneSvg = SceneSvgRaw as any;
 import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, phaseMove, planNeighbour, sceneSvg } from '../logic/diagrams.ts';
 import { addObsNode, removeObsNode } from '../logic/obsNodes.ts';
-import { linkTypeFor, planDelete } from '../logic/ganttEdit.js';
+import { linkTypeFor, planDelete } from '../logic/ganttEdit.ts';
 import { download } from '../../analysis/quality/xlsx.ts';
 import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.tsx';
 import NotCalculated from './NotCalculated.tsx';

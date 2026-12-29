@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
-import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.ts';
 import { remainingLaborGrid } from '../src/workspace/p6bp/remainingGrid.ts';
 import { SKIPPED, presetById } from '../src/workspace/p6bp/layouts.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/analysis/gantt/settings.js';

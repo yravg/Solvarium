@@ -10,7 +10,7 @@ import { MAIN, structureList } from './structures.ts';
 import { normalizeModel } from './costModel.js';
 import { normalizeCentres } from './costCentres.ts';
 import { normalizeMaterials } from './materials.js';
-import { previousVersionOf, runSpiderLevel, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
+import { previousVersionOf, runSpiderLevel, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.ts';
 
 // Spider doc (PROJSETSCHED): TYPE is the scheduling method; PREVVER is how the Spider text spells the previous-version method (the app writes PREVVERSION)
 const TYPES = ['STANDARD', 'ADVANCED', 'OPTIM', 'OPTIMPLUS', 'PREVVERSION'];

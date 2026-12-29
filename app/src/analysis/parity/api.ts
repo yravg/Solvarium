@@ -15,8 +15,8 @@
 // Source order: the XER text the project was imported from (full P6 options, parity checkable),
 // else the engine project on its day calendars (08:00 + hours per day; parity 'unknown').
 // Cached per (project object, source text, unit), so calling it from every render is cheap.
-import { networkFromXer, networkFromProject, networkFromSpider } from './network.js';
-import { solveTimeCpm } from './timeCpm.js';
+import { networkFromXer, networkFromProject, networkFromSpider } from './network.ts';
+import { solveTimeCpm } from './timeCpm.ts';
 import { makeSpiderSolver } from './spiderDrag.ts';
 import { engineApi } from '../../engine/engineApi.js';
 import { spiderDelayReasons } from './spiderDelay.ts';

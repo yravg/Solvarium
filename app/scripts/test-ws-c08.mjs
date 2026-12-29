@@ -90,7 +90,7 @@ console.log('F31 undo list and logbook');
 // ============================================================ F05 storage, Save as and the version manager
 console.log('F05 storage, Save as and version manager');
 {
-  const V = await import('../src/workspace/logic/versions.js');
+  const V = await import('../src/workspace/logic/versions.ts');
   const { createStore, serializeProject } = await import('../src/projects/store.ts');
   const rejects = async (f, re) => { try { await f(); } catch (e) { return re.test(e.message); } return false; };
   eq(V.versionFileName('RIV', 5), 'RIV.005', 'version file name .005'); eq(V.parseVersionFileName('RIV.005'), { code: 'RIV', ver: 5 }, 'parse .005');
@@ -210,7 +210,7 @@ const chain = (extra = {}) => {
     activities: [mk('A', 5, [], { req: { R: 1 } }), mk('B', 4, [{ id: 'A', type: 'FS', lag: 0 }]), mk('C', 3, [{ id: 'B', type: 'FS', lag: 0 }]), mk('D', 5, [])], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '£', ...extra };
 };
 {
-  const P = await import('../src/workspace/logic/perfInput.js');
+  const P = await import('../src/workspace/logic/perfInput.ts');
   const p0 = chain(), S = '2024-07-15', END = '2024-07-22'; // ddFrom 0, ddTo 7
   eq(E.solveCPM(p0).makespan, 12, 'hand: A5 + B4 + C3 = 12 before progress');
   const rec = (plan, rows, mode = 'cum') => ({ plan, input: { ...P.emptyInput(END), volMode: mode, rows }, archive: [] });
@@ -272,7 +272,7 @@ const chain = (extra = {}) => {
   // Apply over the store: next version, data date, lifecycle, stale and duplicate-date refusals
   const { applyPeriod } = await import('../src/workspace/logic/perfApply.ts');
   const { createStore } = await import('../src/projects/store.ts');
-  const V = await import('../src/workspace/logic/versions.js');
+  const V = await import('../src/workspace/logic/versions.ts');
   const store = createStore({ E, storage: mem() });
   const row0 = await store.createProject({ from_template: 'blank', project: p0, name: 'Chain', code: 'CH', cutoff_date: S, startDate: S });
   const cid = row0.cutoffs[0].id;
@@ -403,10 +403,10 @@ console.log('F36 Comparison');
 // ---- EVA on a cost centre and on a cost component (F46 bases from the F32 cost model and the F58 centres)
 console.log('F46 EVA bases: cost centre and cost component');
 {
-  const X = await import('../src/workspace/logic/eva.js');
+  const X = await import('../src/workspace/logic/eva.ts');
   const C = await import('../src/workspace/logic/costModel.js');
   const G = await import('../src/workspace/logic/costCentres.ts');
-  const P = await import('../src/workspace/logic/perfInput.js');
+  const P = await import('../src/workspace/logic/perfInput.ts');
   const { makeCtx } = await import('../src/workspace/logic/ctx.js');
   const S = '2024-07-15', p0 = chain(), cpm0 = E.solveCPM(p0);
   let m = C.emptyModel(), r = C.addComponent(m, { code: 'FX', name: 'Fixed', basis: 'fixed' }); m = r.model; const fx = r.id;
@@ -442,8 +442,8 @@ console.log('F46 EVA bases: cost centre and cost component');
 // ============================================================ F46 Earned value
 console.log('F46 Earned value');
 {
-  const X = await import('../src/workspace/logic/eva.js');
-  const P = await import('../src/workspace/logic/perfInput.js');
+  const X = await import('../src/workspace/logic/eva.ts');
+  const P = await import('../src/workspace/logic/perfInput.ts');
   const S = '2024-07-15';
   const H = 60, cal = E.makeCalendar('all7', '24/7', wk7, 0, H);
   const mk = (id, dur, preds, wbs) => ({ id, name: 'Act ' + id, dur, preds, req: { R1: 1 }, crash: null, cal: 'all7', wbs });
@@ -548,7 +548,7 @@ console.log('F62 Trend and variance tables');
 console.log('F54 control cycle');
 {
   const K = await import('../src/workspace/logic/control.ts');
-  const X = await import('../src/workspace/logic/eva.js');
+  const X = await import('../src/workspace/logic/eva.ts');
   const T = await import('../src/workspace/logic/trendTable.ts');
   const S = '2024-07-15';
   // cycle: data dates 15-Jul, 22-Jul, 29-Jul, 05-Aug, 12-Aug (Update 1..5): the last of each month is measured
@@ -604,7 +604,7 @@ console.log('F54 control cycle');
 console.log('F67 Measurement round');
 {
   const M = await import('../src/workspace/logic/measure.ts');
-  const P = await import('../src/workspace/logic/perfInput.js');
+  const P = await import('../src/workspace/logic/perfInput.ts');
   const S = '2024-07-15';
   const withWbs = (p) => ({ ...p, name: 'Riverside', activities: p.activities.map(a => ({ ...a, wbs: a.id === 'A' || a.id === 'B' ? 'Groundworks' : 'Super' })) });
   const proj = withWbs(chain());

@@ -8,8 +8,8 @@
 // Hand cases: 2024-10-14 is a Monday, calendar Mon-Fri 08:00-16:00 (8 h shift).
 // Optional gate: the owner's Spider probe pack (AIRL_SPIDER_PROBES, default below); SKIPs without it.
 import { existsSync, readFileSync } from 'node:fs';
-import { networkFromProject, networkFromSpider, networkFromXer } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { networkFromProject, networkFromSpider, networkFromXer } from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { milestoneKind, toXER, makeCalendar } from '../src/engine/engine.js';
 import { parseXER, xerToProject } from '../src/io/xer.js';
 import { parseSpiderDate } from '../src/io/spider.js';

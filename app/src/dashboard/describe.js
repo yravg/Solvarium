@@ -5,7 +5,7 @@
 //
 //   { v: 1, id, title, catalogue?, form, query: { source, measure?, split?, owner?, ids?, period, cumulative, baseline?, alap?,
 //     withPlan?, withFact?, spend?, raw? }, options: { units?, decimals?, colors?, thresholds?, followFilters, height?, style? }, format? (format.js), layout?: { x, y, w, h } }
-import { isKey } from '../plugins/manifest.js';
+import { isKey } from '../plugins/manifest.ts';
 import { STYLE_IDS } from './styles.ts';
 import { normalizeFormat } from './format.ts';
 

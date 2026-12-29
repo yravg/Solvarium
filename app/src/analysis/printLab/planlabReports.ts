@@ -5,7 +5,7 @@ import { rankScenarios } from '../../workspace/logic/scenarioRank.ts';
 import { shiftAdvisor } from '../../workspace/logic/shiftAdvisor.ts';
 import { mobilisation } from '../optimize/objective.ts';
 import { finishDayOf } from '../../util/finishDay.js';
-import { isoOf } from '../../workspace/logic/projectProps.js';
+import { isoOf } from '../../workspace/logic/projectProps.ts';
 import { nextReview } from '../../agent/plannerPolicy.ts';
 import type { PrintActivity, PrintContext, PrintProject, PrintReportData, PrintReportSection, PrintReportTemplate } from './context.ts';
 

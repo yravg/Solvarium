@@ -1,5 +1,5 @@
 // Status from the board (COM-005, PRD 7.3 "Status from the board"): a feature request's status follows its board card and the What's new registry.
-import { RELEASES, findEntry } from '../workspace/logic/whatsNew.js';
+import { RELEASES, findEntry } from '../workspace/logic/whatsNew.ts';
 
 export type BoardPhase = 'planned' | 'progress' | 'done' | 'closed';
 export type CommunitySyncStatus = 'Closed' | 'Ready to test' | 'Completed' | 'In progress' | 'Planned';

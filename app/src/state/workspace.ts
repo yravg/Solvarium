@@ -7,7 +7,7 @@ import { LAZY } from '../analysis/gantt/rowWindow.ts';
 import * as RV from '../workspace/logic/rightViews.ts';
 import { commitEdit, solveFrom } from './commit.ts';
 import { editRefusal, noteCapRefusal } from '../workspace/logic/editions.js';
-import { autoRun } from '../workspace/logic/formulaTable.js';
+import { autoRun } from '../workspace/logic/formulaTable.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface WsCommitResult {

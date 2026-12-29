@@ -12,7 +12,7 @@ const solve = (p) => E.solveCPM({ ...p, calendars: p0.calendars });
 
 console.log('SCN scenario ops');
 {
-  const S = await import('../src/workspace/logic/scenarioOps.js');
+  const S = await import('../src/workspace/logic/scenarioOps.ts');
   const base = cl(p0);
   const m1 = S.scenarioMeta([], { name: 'Fast', creator: 'agent', dataDate: '2024-07-15', parent: null });
   const m2 = S.scenarioMeta([m1], { name: 'Fast' });
@@ -102,8 +102,8 @@ console.log('OPT-005/006/008 levers, exclusion, soft logic');
 }
 console.log('BLK-006 edit streaming');
 {
-  const { streamEdits } = await import('../src/workspace/logic/editStream.js');
-  const { applyEdits } = await import('../src/agent/agent.js');
+  const { streamEdits } = await import('../src/workspace/logic/editStream.ts');
+  const { applyEdits } = await import('../src/agent/agent.ts');
   const base = cl(p0), edits = [];
   for (let i = 0; i < 600; i++) edits.push({ activityId: base.activities[1 + (i % 10)].id, field: 'duration', after: 3 + (i % 7) });
   const seen = []; let yields = 0;

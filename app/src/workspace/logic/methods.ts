@@ -17,7 +17,7 @@
 //   resolveMethods(project, assign, opts) -> { byAct: { id: { method, assign, rank } }, conflicts: [{ id, winner, others, tie }] }
 //   applyMethods(project, picks, opts) -> { project, cost, touched: [id], notes, simops }   picks = resolveMethods(...).byAct
 //   methodLabel(m), scopeLabel(project, scope), findMethod(library, word)
-import { wbsCodes } from './wbsCodes.js';
+import { wbsCodes } from './wbsCodes.ts';
 
 export type MethodScopeKind = 'activity' | 'wbs' | 'code' | 'resource' | 'field' | 'filter';
 

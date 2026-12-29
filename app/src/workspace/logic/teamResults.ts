@@ -5,7 +5,7 @@
 // ASSUMED: Spider documents no layout for team results. load = the member units the team books (Number x Load / 100), cap = the capacity of those member resources;
 // over = load above cap (the activity needs more than the members can give). Start / finish are the team's own dates in the run (UTC wall clock), null when its lag reaches the finish.
 import { RCS_METHODS, rcsMethod } from './calcOptions.ts';
-import { readTeams, levelledTeams } from './crews.js';
+import { readTeams, levelledTeams } from './crews.ts';
 
 export interface TeamMethodRow {
   method: string;

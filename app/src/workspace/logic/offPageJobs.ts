@@ -4,12 +4,12 @@ import { airlChecks, spiderChecks } from './levelResults.ts';
 import { placeOrder } from '../../alerts/metrics.ts';
 import { contextOf, computeCandidate } from '../../alerts/recommend.ts';
 import { recoveryByOptimiser } from '../../analysis/forensics/recovery.ts';
-import { optimiseScenario } from './optRun.js';
-import { generateStrategies } from './generate.js';
+import { optimiseScenario } from './optRun.ts';
+import { generateStrategies } from './generate.ts';
 import { scoreAlert, createAlert, answerAlert, changeSpec } from '../../alerts/store.ts';
 import { runBench, determinism } from './perfMonitor.ts';
 import { reviewModel } from './floatReview.ts';
-import { levelWithOptions } from './engineOptions.js';
+import { levelWithOptions } from './engineOptions.ts';
 import { spiderParityRsc } from '../../analysis/parity/spiderParity.ts';
 import { trendSelfTests } from '../../analysis/forensics/selftest.ts';
 

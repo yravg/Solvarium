@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { corpus, RULES, resultHash, MANIFEST } from './engine-options-corpus.mjs';
-import { levelWithOptions, withEngineOptions, engineOptionsOn, priorityTable, snapshotVersion, dayCapacity } from '../src/workspace/logic/engineOptions.js';
+import { levelWithOptions, withEngineOptions, engineOptionsOn, priorityTable, snapshotVersion, dayCapacity } from '../src/workspace/logic/engineOptions.ts';
 import { mainTree, MAIN } from '../src/workspace/logic/structures.ts';
 
 let pass = 0, fail = 0;

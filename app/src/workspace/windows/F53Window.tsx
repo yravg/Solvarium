@@ -6,7 +6,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import { tr } from '../../i18n/index.js';
 import RawWhyPanel from '../../views/WhyPanel.tsx';
 const WhyPanel = RawWhyPanel as unknown as (props: Record<string, unknown>) => ReactElement | null;
-import { reasonText, workingIntervals } from '../logic/whyTrace.js';
+import { reasonText, workingIntervals } from '../logic/whyTrace.ts';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, thStyle, tdStyle } from './c03ui.tsx';
 import type { C03Api } from './c03ui.tsx';

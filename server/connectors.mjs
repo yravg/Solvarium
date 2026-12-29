@@ -20,7 +20,7 @@ import { HttpError } from './auth.mjs';
 import { keyFrom, seal, open } from './ai.mjs';
 import { publicUrlGuard, guardedFetch, pinnedFetch } from './guard.mjs';
 import { runSandboxed } from './sandbox.mjs';
-import { isKey, serverRunOf, isConnectorScope } from '../app/src/plugins/manifest.js';
+import { isKey, serverRunOf, isConnectorScope } from '../app/src/plugins/manifest.ts';
 import { refusal, normalizePolicy } from '../app/src/plugins/policy.ts';
 import { verifiedKey } from './publicStore.mjs';
 

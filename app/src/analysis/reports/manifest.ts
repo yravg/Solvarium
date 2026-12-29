@@ -8,7 +8,7 @@
 // recent export (localStorage 'schedmate.reports.recent', newest first, RECENT_CAP kept):
 //   { report, name, projectCode, revision, parity, at (ISO), ok, error? }
 import { fmtDmyHm } from './plan.ts';
-import { VERSION, buildReport } from './pack.js';
+import { VERSION, buildReport } from './pack.ts';
 import { zipSync, strToU8 } from 'fflate';
 import { escapeHtml as esc } from '../../util/html.ts'; // QA-08: the shared escaper
 

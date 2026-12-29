@@ -5,11 +5,11 @@
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { normalizeMethods, resolveMethods, scopeIds, scopeRank, applyMethods, methodOn, findMethod, methodsOf, scopeLabel } from '../src/workspace/logic/methods.ts';
-import { wbsCodes } from '../src/workspace/logic/wbsCodes.js';
+import { wbsCodes } from '../src/workspace/logic/wbsCodes.ts';
 import { wbsCodes as structCodes, mainTree } from '../src/workspace/logic/structures.ts';
 import { applyIntent } from '../src/workspace/logic/generative.ts';
-import { generateStrategies, enumerateStrategySpace, strategyTable } from '../src/workspace/logic/generate.js';
-import { resolveGenerativeIntent } from '../src/agent/agent.js';
+import { generateStrategies, enumerateStrategySpace, strategyTable } from '../src/workspace/logic/generate.ts';
+import { resolveGenerativeIntent } from '../src/agent/agent.ts';
 import { BROAD_CASES, scoreBroad } from '../src/agent/evalset.broad.ts';
 import { WANTS_GENERATIVE } from '../src/workspace/logic/generativeGate.ts';
 import pls from '../src/i18n/ws/pls.json' with { type: 'json' };
@@ -200,7 +200,7 @@ console.log('F80 Methods tab, i18n');
   const keys = [...new Set([...tab.matchAll(/t\('(ws\.pls\.[\w]+)'/g)].map(m => m[1]))].filter(k => !k.endsWith('_')); // 'ws.pls.mth_k_' + kind is checked above
   const miss = keys.filter(k => !pls.en[k] || !pls.id[k]);
   ok(keys.length > 30 && !miss.length, keys.length + ' keys used by the tab exist in EN and ID', miss.join(', '));
-  ok(pls.en['ws.pls.mth_gen_nothing'] && pls.id['ws.pls.mth_gen_nothing'] && src('workspace/logic/chatWire.js').includes("tr('ws.pls.mth_gen_nothing')"), 'the chat pointer string is EN + ID');
+  ok(pls.en['ws.pls.mth_gen_nothing'] && pls.id['ws.pls.mth_gen_nothing'] && src('workspace/logic/chatWire.ts').includes("tr('ws.pls.mth_gen_nothing')"), 'the chat pointer string is EN + ID');
 }
 
 console.log(`\n${n - fails}/${n} passed`);

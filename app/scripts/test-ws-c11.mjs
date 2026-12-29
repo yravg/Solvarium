@@ -4,7 +4,7 @@
 //
 // Usage: npm run test:ws-c11
 import '../src/i18n/ws/register.ts';
-import { parseScript, parseMacroFile, parseMacroTable, expandStd, highlightLine, scriptText, stripComment } from '../src/workspace/logic/cmdScript.js';
+import { parseScript, parseMacroFile, parseMacroTable, expandStd, highlightLine, scriptText, stripComment } from '../src/workspace/logic/cmdScript.ts';
 import { registry, entryOf, FAMILY_IDS, familyCounts, statusCounts, PRIORITY_21, complete, checkArgs, policyOf, argDigest, parseParams, BOUND, EXTENSIONS } from '../src/workspace/logic/cmdRegistry.js';
 
 let fails = 0, passes = 0;
@@ -223,7 +223,7 @@ await t('F30 session: the registry lists the commands the session binds (honest 
 const { demoFs, SCRIPT_1, SCRIPT_2, NIGHTLY, MONTHLY, goldenReplay, GOLDEN } = await import('../src/workspace/logic/cmdDemo.ts');
 const { tokenize, parseArgs, cliExecute, parityOf } = await import('../src/workspace/logic/cmdCli.ts');
 const SL = await import('../src/workspace/logic/scriptLib.ts');
-const AG = await import('../src/agent/agent.js');
+const AG = await import('../src/agent/agent.ts');
 const runDemo = (text, o = {}) => createSession({ E, fs: o.fs || demoFs(), macros: { CODE: 'CF' }, now: () => Date.UTC(2024, 0, 3, 9, 0), user: 'ana', ...o }).run(text);
 
 await t('F30 demo scripts and the golden replay on the stand-in (SP-15-04, SP-15-05)', () => {
@@ -322,7 +322,7 @@ await t('F71 batch: per-step log and one failure notification (SP-AA-08)', () =>
 });
 
 // ---------------------------------------------------------------- F75 portfolio (SP-17-22, SP-16-05, SP-11-26, SP-16-06, SP-AB-17)
-const PF = await import('../src/workspace/logic/portfolio.js');
+const PF = await import('../src/workspace/logic/portfolio.ts');
 const PD = await import('../src/workspace/logic/portfolioDemo.ts');
 // fig1: A3 B5 C2 D4 (B after A, C after B, D SS after B) on a continuous calendar: A 0-3, B 3-8, C 8-10, D 3-7 -> 10 days; four laborers on every activity
 const fig = (start = '2024-01-01') => { const p = E.buildDragFig1(); p.resources = [{ id: 'LAB', name: 'Laborers', cap: 8, rate: 100 }]; p.activities = p.activities.map(a => ({ ...a, req: { LAB: 4 } })); return { ...p, startDate: start }; };
@@ -488,7 +488,7 @@ await t('F75 portfolio commands in a script never change a member (SP-AB-17)', (
 });
 
 // ---------------------------------------------------------------- F74 access (SP-05-31, SP-16-01, SP-AA-21, SP-01-10, SP-19-10, SP-04-15, SP-AB-18, SP-16-03, SP-16-04, SP-04-16)
-const AC = await import('../src/workspace/logic/access.js');
+const AC = await import('../src/workspace/logic/access.ts');
 const depot = E.buildConstruction();
 await t('F74 rights: most specific grant wins, role is the default (SP-05-31, SP-16-01)', () => {
   const o = AC.demoOrg();
@@ -600,7 +600,7 @@ await t('F35 registry JSON, coverage and `commands` in the command line, policy 
 });
 
 await t('F71 macro sources, Copy CLI line, delete by typed code (SP-15-08, SP-15-09)', async () => {
-  const { macroSources, deleteConfirmed } = await import('../src/workspace/logic/cmdScript.js'), { cliLine } = await import('../src/workspace/logic/cmdCli.ts');
+  const { macroSources, deleteConfirmed } = await import('../src/workspace/logic/cmdScript.ts'), { cliLine } = await import('../src/workspace/logic/cmdCli.ts');
   const ms = macroSources({ window: 'CODE = CF\nQ = 2', option: 'CODE = DEMO\nDIR = C:\\w', std: { DataDate: '15/07/2024' } });
   eq(ms.rows.filter(r => r.source !== 'standard').map(r => [r.name, r.value, r.source]), [['CODE', 'CF', 'window'], ['DIR', 'C:\\w', 'option'], ['Q', '2', 'window']], 'an own macro shows its value and where it comes from; the window overrides the option text (CODE = CF)');
   eq(ms.map, { CODE: 'CF', DIR: 'C:\\w', Q: '2' }, 'the map a run uses');

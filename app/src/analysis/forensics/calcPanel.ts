@@ -12,7 +12,7 @@
 //   spider    Spider minute CPM: Spider's own progress rule and criticality; the P6 options do not apply.
 // The other F19 P6 edits (float type, lag calendar, critical hours ...) stay what-ifs shown inside F19 (p6WhatIf); the panel says so.
 import { p6Options } from '../../workspace/logic/calcOptions.ts';
-import { calcEngineOptions, setCalcEngineOptions } from '../../workspace/logic/calcEngine.js';
+import { calcEngineOptions, setCalcEngineOptions } from '../../workspace/logic/calcEngine.ts';
 import { isoAddDays } from '../../util/dates.ts';
 
 export interface CalcOptionsSnapshot {

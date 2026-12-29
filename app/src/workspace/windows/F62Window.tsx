@@ -3,7 +3,7 @@
 // and report templates with the scripted call. Logic: workspace/logic/trendTable.js over the forensic trend and the F46 earned value.
 import React, { useState, useMemo } from 'react';
 import * as T from '../logic/trendTable.ts';
-import { baselineOf, baselineStatus } from '../logic/versions.js';
+import { baselineOf, baselineStatus } from '../logic/versions.ts';
 import { dayIso } from '../../analysis/forensics/rev.ts';
 import * as RF from '../logic/reportFormats.ts';
 import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, downloadText, downloadBytes, printHtml } from './c08kit.tsx';

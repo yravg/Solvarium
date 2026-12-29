@@ -7,7 +7,7 @@ import { registry, GROUPS, FAMILY_IDS, PRIORITY_21, familyCounts, statusCounts, 
 import { createSession, memFs, logLine } from '../logic/cmdSession.js';
 import { proposalToScript } from '../logic/scriptLib.ts';
 import { coverage, coverageLines, registryJson, policyTranscript, paramMeaning, paramExample } from '../logic/cmdCoverage.ts';
-import * as AG from '../../agent/agent.js';
+import * as AG from '../../agent/agent.ts';
 import { useT, useRev, useTips, Chip, Btn, Sec, Kpi, Row, Lab, Check, copyText, download } from './c11kit.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 

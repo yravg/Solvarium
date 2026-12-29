@@ -1,6 +1,6 @@
 // Filters / Sort entry of the Gantt and Data toolbars (F24 on the real screens). Pure: the saved filters of the project with their row
 // counts, the filter state the view bus carries (the same object F24's Apply builds), and the row sort the Data tab applies.
-import { evalFilter, savedOf } from './filterBuilder.js';
+import { evalFilter, savedOf } from './filterBuilder.ts';
 
 export interface SavedFilterRow {
   name: string;

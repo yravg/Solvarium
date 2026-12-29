@@ -1,11 +1,11 @@
 import { airl, makeOrder, solveCPM } from '../../engine/engine.js';
-import { findSolutions, solutionProject } from '../../agent/workflow/explore.js';
+import { findSolutions, solutionProject } from '../../agent/workflow/explore.ts';
 import { LAB } from '../../agent/workflow/exploreDeep.ts';
 import { costReport } from '../alice/costReport.ts';
 import type { CostReportProject, CostReportScheduleResult } from '../alice/costReport.ts';
 import { solutionType } from './solutionSet.ts';
 import { accelEdits } from '../timecost/accel.ts';
-import { evaluateValueDistribution, computeActivityValueImpact } from '../value/valueFunction.js';
+import { evaluateValueDistribution, computeActivityValueImpact } from '../value/valueFunction.ts';
 import { requireAnalysisWasm, wasmSolutionMetricsBatch } from '../../engine/analysisWasmBridge.ts';
 
 export interface SolutionCandidate {

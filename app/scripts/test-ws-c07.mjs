@@ -538,7 +538,7 @@ await t('F16 Undo import restores the previous state (SP-14-05)', async () => {
 });
 
 // ================================================================ F45 fidelity, Spider-only carry
-const FD = await import('../src/workspace/logic/fidelity.js');
+const FD = await import('../src/workspace/logic/fidelity.ts');
 const { buildSpiderCarry, spiderFromSource, carriedAttributes, CARRY_MAX_CHARS } = await import('../src/io/spiderCarry.ts');
 const { stripCarry, pickCarry } = await import('../src/workspace/logic/carry.ts');
 const { readFileSync } = await import('node:fs');

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { crashModel, endIdFor } from '../../../analysis/timecost/crash.js';
+import { crashModel, endIdFor } from '../../../analysis/timecost/crash.ts';
 import { modelOf, mainMilestone, p6DrivingOf, parityGate, contractDeadlineEnd } from '../../../analysis/timecost/model.ts';
 import { loadRegister } from '../../../analysis/forensics/eot.ts';
 import { projectKey } from '../forensics/useRevisions.ts';

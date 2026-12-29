@@ -1,7 +1,7 @@
 // F74 pieces for W-66 / W-67: an editable users-table field and the start / finish notice rules with their pending list. Logic: logic/access.js.
 import React, { useState } from 'react';
 import type { ReactElement } from 'react';
-import * as AC from '../logic/access.js';
+import * as AC from '../logic/access.ts';
 import { Chip as RawChip, Btn as RawBtn, Sec as RawSec, Row as RawRow, Lab as RawLab } from './c11kit.tsx';
 
 type JsxComp = (props: Record<string, unknown>) => ReactElement | null;

@@ -4,7 +4,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as M from '../logic/measure.ts';
-import * as P from '../logic/perfInput.js';
+import * as P from '../logic/perfInput.ts';
 import { applyPeriod } from '../logic/perfApply.ts';
 import { nextPeriod, fmtDate } from '../../projects/store.ts';
 import { writeXlsx, download } from '../../analysis/forensics/xlsx.ts';

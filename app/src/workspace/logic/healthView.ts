@@ -2,7 +2,7 @@
 // (project.assurance.scheme), else the default strict DCMA 14 preset, plus the organisation's own checks. Nothing here scores on its own:
 // findings come from agent/dcma.js runHealth, single metrics from the library in analysis/quality/metrics.js, the change list from forensics/diff.js.
 import { scheduleOf } from '../../analysis/quality/schedule.ts';
-import { evaluate, libraryByCode, DEFAULT_SCHEME } from '../../analysis/quality/metrics.js';
+import { evaluate, libraryByCode, DEFAULT_SCHEME } from '../../analysis/quality/metrics.ts';
 import { findLoops } from '../../analysis/quality/integrity.ts';
 import { schemeWithTenant } from '../../analysis/quality/customChecks.ts';
 import { diffRevisions, chipOf, CHIPS } from '../../analysis/forensics/diff.ts';

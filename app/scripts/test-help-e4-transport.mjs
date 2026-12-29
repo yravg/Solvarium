@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as T from '../src/workspace/logic/transport.ts';
 import * as DP from '../src/workspace/logic/distPack.ts';
-import * as AC from '../src/workspace/logic/access.js';
+import * as AC from '../src/workspace/logic/access.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

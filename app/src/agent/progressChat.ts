@@ -30,7 +30,7 @@
 // Refusals: nothing throws; a turn with nothing to propose says why in its text.
 import { statusUpdate } from '../analysis/progress/status.ts';
 import { outOfSequence } from '../analysis/forensics/oos.ts';
-import { cpmWithCalc, calcEngineOptions, setCalcEngineOptions } from '../workspace/logic/calcEngine.js';
+import { cpmWithCalc, calcEngineOptions, setCalcEngineOptions } from '../workspace/logic/calcEngine.ts';
 import { addDaysIso, daysBetweenIso, dmy } from '../analysis/forensics/rev.ts';
 import { dateOf } from './contextRead.js';
 import { solveCPM, wdBefore } from '../engine/engine.js';
