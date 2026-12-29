@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F102', name: 'What\'s new tour', category: 'help',
   keywords: ['whats new', 'what is new', 'updates', 'tour', 'walk through', 'release', 'coming soon', 'new features', 'record', 'guided'],
   stories: ['UI-W7-TOUR'], size: { w: 760, h: 620 }, minRole: 'viewer',
-  load: () => import('../windows/F102Window.jsx'),
+  load: () => import('../windows/F102Window.tsx'),
 });

@@ -250,7 +250,7 @@ await t('A-03 review translations: placeholders, decisions, sign-off, export', a
 });
 
 await t('A-03 the tab is wired and its strings exist in en and id', () => {
-  const win = read('../src/workspace/windows/F50Window.tsx'), rev = read('../src/workspace/windows/F50Review.jsx');
+  const win = read('../src/workspace/windows/F50Window.tsx'), rev = read('../src/workspace/windows/F50Review.tsx');
   for (const [re, m] of [[/<Tabs tabs=/, 'F50 has tabs'], [/F50Review/, 'the review tab is mounted'], [/usePref\(api, 'F50', 'review'/, 'decisions are a per-user pref'], [/signedCodes\(TABLES, review, signed\)/, 'the Languages chip follows the sign-off']]) ok(re.test(win), m);
   for (const [re, m] of [[/aria-live="polite"/, 'the batch result is a live region'], [/aria-describedby="f50r-reason"/, 'the Mark button names its reason'], [/dir=\{dir\}/, 'the translation cell carries the locale direction'], [/ws\.bar\.viewer_ro/, 'the viewer reason is the existing string'], [/disabled=\{ro/, 'the viewer cannot decide'], [/c4-skel/, 'the loading state draws skeleton bars'], [/aria-invalid/, 'an invalid edit marks the field']]) ok(re.test(rev), m);
   const used = new Set([...rev.matchAll(/ws\.uia\.(a3_[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_')));

@@ -6,5 +6,5 @@ export default defineFeature({
   keywords: ['docs', 'documentation', 'evidence', 'tag', 'source', 'register', 'schema', 'requirement', 'coverage', 'formula', 'cpm', 'eva', 'scope', 'mvp', 'roadmap', 'phase', 'readme'],
   stories: ['SP-00-01', 'SP-AE-01', 'SP-05-03', 'SP-19-16', 'SP-03-01', 'SP-03-02', 'SP-03-03', 'SP-03-04'],
   size: { w: 1180, h: 740 }, minRole: 'viewer',
-  load: () => import('../windows/F38Window.jsx'),
+  load: () => import('../windows/F38Window.tsx'),
 });

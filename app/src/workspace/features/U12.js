@@ -8,5 +8,5 @@ export default defineFeature({
   keywords: ['help', 'tips', 'shortcuts', 'overlay', 'tooltip', 'empty state', 'what is new', 'onboarding', 'checklist', 'get started', 'f1'],
   stories: ['SP-UX-12-01', 'SP-UX-12-02', 'SP-UX-12-03', 'SP-UX-12-04', 'SP-UX-12-05'],
   size: { w: 900, h: 600 }, icon: 'star',
-  load: () => import('../windows/U12Window.jsx'),
+  load: () => import('../windows/U12Window.tsx'),
 });

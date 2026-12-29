@@ -108,7 +108,7 @@ section('RPT-006 decision tracker: pending decisions with first-visible, informe
 
 section('the F47 Audience tab: templates, report, source links and the decision tracker on the screen (static wiring)');
 {
-  const win = read('../src/workspace/windows/F47Window.jsx'), tab = read('../src/workspace/windows/F47Audience.jsx'), S = (await import('../src/i18n/ws/pl2r.json', { with: { type: 'json' } })).default;
+  const win = read('../src/workspace/windows/F47Window.jsx'), tab = read('../src/workspace/windows/F47Audience.tsx'), S = (await import('../src/i18n/ws/pl2r.json', { with: { type: 'json' } })).default;
   ok(/const TABS = \[[^\]]*'audience'\]/.test(win) && /audience: \(\) => <F47Audience api=\{api\} \/>/.test(win) && S.en['ws.f47.tab_audience'], 'F47 has an Audience tab that renders the screen');
   ok(/A\.saveAudience\(store\.templates, draft/.test(tab) && /api\.setExt\(EXT, next, label\)/.test(tab) && /A\.SECTIONS\.map/.test(tab) && ['maxLines', 'drivers', 'hideNotRun'].every(k => tab.includes(`rule('${k}'`)), 'the team sets the sections and the three rules and saves the template on the project');
   ok(/A\.audienceReport\(tpl, x\)/.test(tab) && /facts\(api\.engine\(\), proj, startDate, prev\)/.test(tab) && /projApi\.loadVersion\(prevCut\.id\)/.test(tab), 'the report is built from the open plan, the saved version before it and the saved risk run');

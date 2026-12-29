@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F138', name: 'Rules and bindings', category: 'control',
   keywords: ['rule', 'rules', 'binding', 'engine', 'test vector', 'validation', 'draft', 'evidence stamp', 'aturan'],
   stories: ['XLG-191', 'XLG-192', 'XLG-193', 'XLG-194', 'XLG-195', 'XLG-196', 'XLG-198', 'XLG-199'], size: { w: 1150, h: 740 },
-  load: () => import('../windows/F138Window.jsx'),
+  load: () => import('../windows/F138Window.tsx'),
 });

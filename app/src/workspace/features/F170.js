@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F170', name: 'Dev Tools', category: 'automation',
   keywords: ['dev tools', 'developer', 'extension', 'build', 'sdk', 'sandbox', 'test kit', 'build with ai', 'pengembang', 'ekstensi'],
   stories: ['PLG-023', 'PLG-050'], size: { w: 1180, h: 720 },
-  load: () => import('../windows/F170Window.jsx'),
+  load: () => import('../windows/F170Window.tsx'),
 });

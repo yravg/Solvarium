@@ -82,7 +82,7 @@ console.log('DP2: Rename Simulate screen to levelling wording');
   check(/levelling/i.test((c10I18n.en || {})['ws.f42.sd_level'] || '') && !/Simulate/i.test((c10I18n.en || {})['ws.f42.sd_level'] || ''), 'F42 level step copy uses Resource levelling');
 
   const hdrSrc = readFileSync(join(root, 'src/views/Header.jsx'), 'utf8');
-  const f42Src = readFileSync(join(root, 'src/workspace/windows/F42Window.jsx'), 'utf8');
+  const f42Src = readFileSync(join(root, 'src/workspace/windows/F42Window.tsx'), 'utf8');
   const agSrc = readFileSync(join(root, 'src/state/agent.js'), 'utf8');
   check(/title="Levelling, How it works, Drag Lab, Validation"/.test(hdrSrc), 'Header lab-toggle tooltip uses Levelling');
   check(/sim:\s*'Levelling'/.test(f42Src), 'F42Window SCR.sim uses Levelling');

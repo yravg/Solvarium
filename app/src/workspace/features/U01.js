@@ -6,5 +6,5 @@ export default defineFeature({
   keywords: ['launcher', 'features', 'all screens', 'menu', 'categories', 'find', 'ctrl+alt+u'],
   stories: ['SP-UX-01-01', 'SP-UX-01-02', 'SP-UX-01-03', 'SP-UX-01-04', 'SP-UX-01-05', 'SP-UX-01-06', 'SP-UX-01-07'],
   size: { w: 1180, h: 720 }, icon: 'grid',
-  load: () => import('../windows/U01Window.jsx'),
+  load: () => import('../windows/U01Window.tsx'),
 });

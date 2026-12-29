@@ -57,11 +57,11 @@ ok(dashDark !== dashLight && /^#[0-3]/i.test(dashDark), 'dashboard dark mode aut
 
 const keep = (file) => read(file).includes(KEEP_COLOURS);
 ok(keep('workspace/windows/F116Window.tsx'), 'F116 report preview keeps authored colours');
-ok(keep('workspace/windows/F198Window.jsx'), 'F198 draft preview keeps authored colours');
+ok(keep('workspace/windows/F198Window.tsx'), 'F198 draft preview keeps authored colours');
 ok(keep('views/analysis/reports/Reports.tsx'), 'Reports print preview keeps authored colours');
 ok(keep('workspace/windows/Bim3dView.jsx'), 'BIM 3D canvas keeps model colours');
 ok(keep('workspace/windows/F12Ifc3d.tsx'), 'IFC 3D canvas keeps model colours');
-ok(!keep('workspace/windows/F203Window.jsx'), 'F203 web preview follows the page filter');
+ok(!keep('workspace/windows/F203Window.tsx'), 'F203 web preview follows the page filter');
 
 const c06 = read('workspace/windows/c06.css');
 ok(!/prefers-color-scheme\s*:\s*dark/.test(c06) && !/:root\[data-theme="dark"\]/.test(c06), 'c06 series no longer follow the OS dark scheme');

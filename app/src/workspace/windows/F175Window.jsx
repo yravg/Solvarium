@@ -6,7 +6,7 @@
 import React from 'react';
 import { driveLinksIn } from '../../community/drive.js';
 import { promptDialog } from '../../util/appDialog.ts';
-import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner, ReactionBar, useCmLook, lookProps } from './CommunityKit.jsx';
+import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner, ReactionBar, useCmLook, lookProps } from './CommunityKit.tsx';
 import { PACK_ICON, ck, THUMB_ICON, SAME_ICON, hueOf } from '../../community/channels.js';
 import { relAge, statusOf, canAnswer, threadOf, relatedOf, threadForListing, encodeState, sandboxResult } from '../../community/model.js';
 import { readAttachment, attachmentSummary, installAttachment, openSandbox } from '../../community/install.js';

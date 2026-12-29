@@ -168,7 +168,7 @@ check(readText('app/src/views/Header.jsx').includes('WhatsNewHeaderButton'), 'Fu
 check(readText('app/src/views/HomeTab.jsx').includes('<OfficialUpdatesShowcase'), 'Full Mode HomeTab renders OfficialUpdatesShowcase');
 check(readText('app/src/views/simple/SimpleTopBar.jsx').includes('smw-whatsnew-btn') && readText('app/src/views/simple/SimpleTopBar.jsx').includes('smw-whatsnew-pop'), 'Simple Mode top bar renders What\'s New button + popover');
 check(readText('app/src/views/simple/SimpleHomeTab.jsx').includes('<OfficialUpdatesShowcase'), 'Simple Mode HomeTab renders OfficialUpdatesShowcase');
-check(readText('app/src/workspace/windows/F102Window.jsx').includes('wn-showcase-deck') && readText('app/src/workspace/windows/F102Window.jsx').includes('<RcpspRlLiveShowcase'), 'F102 What\'s New window embeds Official Release Showcase Deck + Live rcpsp-rl lab');
+check(readText('app/src/workspace/windows/F102Window.tsx').includes('wn-showcase-deck') && readText('app/src/workspace/windows/F102Window.tsx').includes('<RcpspRlLiveShowcase'), 'F102 What\'s New window embeds Official Release Showcase Deck + Live rcpsp-rl lab');
 
 const serverReleases = JSON.parse(readText('engine-rs/crates/solvarium-server/data/releases.json'));
 const serverRelList = Array.isArray(serverReleases) ? serverReleases : serverReleases.releases;

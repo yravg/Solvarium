@@ -42,7 +42,7 @@ const res = await deliver(notice, { discord: 'https://discord.com/api/webhooks/1
 ok(res.find(r => r.channel === 'discord').sent && !res.find(r => r.channel === 'slack').sent && posted.length === 1 && posted[0][1].embeds[0].title.includes('Report shared: OWNERCO assurance'), 'the notice goes out through the FEAT-11 senders (Discord sent, an http Slack URL refused)');
 
 // the window and the strings
-const win = readFileSync(new URL('../src/workspace/windows/F47Audience.jsx', import.meta.url), 'utf8');
+const win = readFileSync(new URL('../src/workspace/windows/F47Audience.tsx', import.meta.url), 'utf8');
 ok(win.includes('N.deliver(A.shareNotice(rep)') && win.includes('N.webhookConfig()') && win.includes('testid="f47a-share"'), 'the audience tab has Send to channels, using the user webhook config');
 ok(['s_health', 'share', 'share_tip', 'shared'].every(k => S.en['ws.f47a.' + k] && S.id['ws.f47a.' + k]), 'EN and ID strings');
 ok(!/discord\.com\/api\/webhooks\/\d{6,}/.test(win), 'no webhook URL in the source');
