@@ -181,7 +181,7 @@ export const dashboardActions: MethodGroup = {
       // canvas D04 "Show on Gantt as a pane": the widget's description on the Gantt panes (analysis/gantt/diagrams.js paneEdit, as the + Pane menu)
       ganttPane: (id: string) => withPanes(normalizeSettings(st.gantt || {}), !!p.spiderSource).panels.some((e: any) => paneKey(e) === 'd:' + id),
       setGanttPane: (on: boolean, desc: any) => this.gtPaneEdit(!!p.spiderSource, on ? 'add' : 'toggle', on ? desc : 'd:' + desc.id),
-      reviseProposal: (t: any, desc: any) => import('../agent/dashApp.js').then(m => m.dashRevise(this, t, desc)), closeProposalEdit: () => this.setState({ dashEdit: null }),
+      reviseProposal: (t: any, desc: any) => import('../agent/dashApp.ts').then(m => m.dashRevise(this, t, desc)), closeProposalEdit: () => this.setState({ dashEdit: null }),
     };
   },
   // Time–Cost playback clock: runs here, not in the Playback panel, so it keeps going (and the Gantt follows) on any tab.

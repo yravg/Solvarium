@@ -98,7 +98,7 @@ export async function runDev(item: DevItem): Promise<Record<string, any>> {
     const { updateCycle } = await import('../agent/update/periodUpdate.js');
     return { kind: 'cycle', id: item.key, periods: updateCycle(await roadVersions()) };
   }
-  const { runScenario } = await import('../agent/workflow/scenarioRun.js');
+  const { runScenario } = await import('../agent/workflow/scenarioRun.ts');
   return { kind: 'scenario', ...(await runScenario(item.scenario)) };
 }
 

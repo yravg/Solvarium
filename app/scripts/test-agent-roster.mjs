@@ -9,7 +9,7 @@ import { buildProcessingSteps } from '../src/agent/steps.js';
 import { TOOL_TIER } from '../src/agent/tiers.js';
 import * as M from '../src/agent/mentions.js';
 import * as R from '../src/agent/rosterChat.js';
-import { findViolations } from '../src/agent/knowledge/sanitize.js';
+import { findViolations } from '../src/agent/knowledge/sanitize.ts';
 import { PACKS } from '../src/agent/knowledge/packs.js';
 import { PACK_INFO } from '../src/agent/knowledge/info.js';
 import { buildAll, MAX_CHARS } from './build-agent-knowledge.mjs';

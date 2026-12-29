@@ -311,7 +311,7 @@ const p = E.buildConstruction();
 // 13. Behavior matrix — #drainage / soft codes / samples / pills / UI wiring
 {
   const { inferSoftCodes } = await import('../src/agent/projectSummary.js');
-  const { MODES_SAMPLE } = await import('../src/agent/samples/modesSample.js');
+  const { MODES_SAMPLE } = await import('../src/agent/samples/modesSample.ts');
   const fs = await import('node:fs');
   const path = await import('node:path');
   const { fileURLToPath } = await import('node:url');
@@ -1105,7 +1105,7 @@ const p = E.buildConstruction();
 }
 // 12. reply speed: slow (default) asks the model first, fast answers from the rules when they find an intent and asks the model only when they find nothing
 {
-  const RS = await import('../src/agent/replySpeed.js');
+  const RS = await import('../src/agent/replySpeed.ts');
   const { loadKit } = await import('./agent-harness.mjs');
   const kit = await loadKit();
   const mem = new Map(), st = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
@@ -1136,7 +1136,7 @@ const p = E.buildConstruction();
 }
 // 13. Stop (HOM-014): a turn is a token; Stop ends it at once, aborts the model call, and whatever the stopped turn produces later is dropped
 {
-  const T = await import('../src/agent/turn.js');
+  const T = await import('../src/agent/turn.ts');
   const t = T.openTurn();
   check('turn: a new turn is live and its signal is not aborted', !t.stopped && !!t.signal && !t.signal.aborted);
   check('turn: stop() ends it once and aborts its signal', t.stop() === true && t.stopped && t.signal.aborted && t.stop() === false);

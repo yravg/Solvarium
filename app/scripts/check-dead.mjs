@@ -23,7 +23,6 @@ export const KEEP = {
   'src/plugins/shared/adapters/solvarium.js': 'PLG-061 Solvarium adapter of the shared runtime (test-plg-shared-runtime)',
   'src/plugins/shared/adapters/milestone.js': 'PLG-061 reference adapter of the shared runtime, the shape Milestone implements (test-plg-shared-runtime)',
   'src/community/statusSync.js': 'COM-005 status from the board and the whatsNew registry; server/community.mjs runs it, test-community-status holds it',
-  'src/agent/knowledge/sanitize.js': 'T-04-06 knowledge-pack deny list; Node-side, used by scripts/build-agent-knowledge.mjs and test-agent-roster (the page only reads the finished packs)',
   'src/agent/liveTrain.js': 'Node-only pack versioning (node:fs), used by scripts/train-apply.mjs',
   'src/i18n/fontFaces.eager.js': 'eager twin of fontFaces.lazy.js: perf.config.mjs aliases it in (single-file build, a loader not in lazyModules)',
   'src/views/analysis/areas.eager.js': 'eager twin of areas.lazy.js (perf.config.mjs alias)',
@@ -32,7 +31,6 @@ export const KEEP = {
   'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
   'src/schedgen/eval/holdout.js': 'T-GEN-01 SchedGen holdout split and gate cases; Node-side training (scripts/schedgen-train.mjs, bridge solv.gen.train, test-schedgen)',
   'src/schedgen/learn/ingest.js': 'T-GEN-01 SchedGen corpus reader (any format -> features input); Node-side training and the bridge (scripts/lib-schedgen.mjs)',
-  'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
   'src/demos/industry/index.js': 'Node-side industry demo .sprj builder; browser uses demos/industry/browser.js (clean-room JSON), Node scripts/test-industry-demos.mjs holds index.js',
 };
 // Dead exports kept on purpose ('<file>:<name>').

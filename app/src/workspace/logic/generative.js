@@ -28,7 +28,7 @@
 import * as E from '../../engine/engine.js';
 import { changeSet, compareRows } from './scenarioOps.js';
 import { sequenceLinks, addLinks, normalizeExclusion, exclusionViolations, resolveExclusion } from './optSoft.js';
-import { GENERATIVE_KINDS } from '../../agent/intents.js';
+import { GENERATIVE_KINDS } from '../../agent/intents.ts';
 import { methodsOf, findMethod, resolveMethods, methodOn, methodLabel, scopeLabel, scopeIds, normalizeMethods } from './methods.js';
 
 const eqi = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();

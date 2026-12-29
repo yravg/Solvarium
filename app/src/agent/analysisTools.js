@@ -20,7 +20,7 @@ import { docRisks, kbFacts } from './docRisks.js';
 import { buildGrounding } from './models.js';
 import { cpaHelp } from '../cpa/help.js';
 
-import { ANALYSIS_INTENTS, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion } from './analysisIntents.js';
+import { ANALYSIS_INTENTS, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion } from './analysisIntents.ts';
 export { ANALYSIS_INTENTS, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion };
 const MODULE = Object.fromEntries(ANALYSIS_INTENTS.map(i => [i.key, i.module]));
 const parityNote = (p) => (p && p.state === 'passed' ? 'parity passed' : 'parity not passed');

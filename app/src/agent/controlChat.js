@@ -206,7 +206,7 @@ function tooFew(app, f, n, what) {
 }
 
 export async function controlTurn(app, msg, deps = {}) {
-  const pt = await import('./peopleApp.js').then(m => m.peopleTurn(app, msg, deps)); if (pt) return pt; // WF-T20 (agent/peopleChat.js routes; same { key, tool, reply })
+  const pt = await import('./peopleApp.ts').then(m => m.peopleTurn(app, msg, deps)); if (pt) return pt; // WF-T20 (agent/peopleChat.js routes; same { key, tool, reply })
   const key = A.controlFollow(msg) || A.routeControl(msg);
   const bare = key === 'portfolio' || key === 'worst-project' || key === 'decisions-slide';
   if (!key || (!bare && (!app.project || !(app.project.activities || []).length || !app.baseline))) return null;

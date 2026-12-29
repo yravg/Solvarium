@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {checkReply} from '../src/agent/checkReply.js';
+import {checkReply} from '../src/agent/checkReply.ts';
 import {solveCPM} from '../src/engine/engine.js';
 import {buildSample} from '../src/projects/samples.ts';
 import {finish} from '../src/projects/demoRisk.ts';

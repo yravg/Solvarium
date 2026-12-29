@@ -1,6 +1,7 @@
 // Small app pieces around the vendored Files A1 screen (vendor/yravg-a1).
 import React, { useLayoutEffect, useRef } from 'react';
 import { k } from '../../vendor/yravg-a1/screens/app-shell';
+export { k };
 
 // The vendored pieces take no data-testid: tag their DOM after render, so the source stays a plain copy.
 export function Tagged({ tag, children }) {

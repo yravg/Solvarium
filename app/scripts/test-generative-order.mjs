@@ -12,7 +12,7 @@ import { resolveGenerativeIntent, resolveEditIntent } from '../src/agent/agent.j
 import * as W from '../src/workspace/logic/chatWire.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.js';
-import { CLARIFY_KIND } from '../src/agent/intents.js';
+import { CLARIFY_KIND } from '../src/agent/intents.ts';
 import { buildOffshore } from './fixture-offshore.mjs';
 
 let n = 0, fails = 0;

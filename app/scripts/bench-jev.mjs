@@ -6,7 +6,7 @@ import * as E from '../src/engine/engine.js';
 import { resolveEditIntent } from '../src/agent/agent.js';
 import { providerFor } from '../src/agent/models.js';
 import { askSystemOne } from '../src/agent/systemOne.ts';
-import { jevEdit } from '../src/agent/jevEdit.js';
+import { jevEdit } from '../src/agent/jevEdit.ts';
 import { loadSetup } from '../modelsetup.mjs';
 
 const SUPER = ['A14', 'A15', 'A16', 'A17'], ENV = ['A18', 'A19', 'A20'], MEP = ['A21', 'A22', 'A23', 'A24', 'A25', 'A26', 'A27'];

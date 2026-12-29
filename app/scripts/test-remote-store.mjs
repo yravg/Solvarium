@@ -11,7 +11,7 @@ import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
 import { createSessions } from '../src/agent/sessions.js';
 import { createLessons } from '../src/agent/brain.js';
-import { openRemoteStorage, recordFor, chooseStorage } from '../src/projects/remoteStorage.js';
+import { openRemoteStorage, recordFor, chooseStorage } from '../src/projects/remoteStorage.ts';
 import { openPlanApi } from '../src/projects/planApi.ts';
 import { makeServe } from '../recordsync.mjs';
 import { readAccount, pickOrg, requestLink, signIn as signInLink, signOut, createOrg, linkToken, initials, ORG_KEY } from '../src/projects/account.js';

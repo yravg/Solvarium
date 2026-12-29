@@ -31,7 +31,7 @@ import { ACUMEN_RISK_KEYS, acumenRiskFixture } from './fixtures.mjs';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { readBook, readActivityUncertainty, readRiskRegister, parseEventTemplate } from '../src/io/acumenRisk.js';
 import { acumenModel, simulateAcumen, acumenSummary, acumenDrivers, acumenPValue } from '../src/analysis/risk/acumen.js';
-import { readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.js';
+import { readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.ts';
 import { safeUnzip } from '../src/io/safeZip.js';
 
 const DAY = 86400000;

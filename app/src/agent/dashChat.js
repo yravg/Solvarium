@@ -7,7 +7,7 @@
 //   resolveDash(env, parsed)                         page and widget words -> ids on the board; "show X" changes an X that is already there
 //   dashTurn(env, msg)                               -> { tool, reply } | null; env = { project, schedule, shown?, ctx?, dash }
 // The agent writes widget descriptions only, never code (DSH-032).
-import { DASH_TOOLS, DASH_REFUSE } from './intents.js';
+import { DASH_TOOLS, DASH_REFUSE } from './intents.ts';
 import { runDashTool, findPage, findWidget, dashHash } from '../dashboard/tools.js';
 import { boardsOf, filterOptions, evaluateWidget } from '../dashboard/board.js';
 import { CATALOGUE } from '../dashboard/catalogue.js';

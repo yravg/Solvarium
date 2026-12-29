@@ -116,9 +116,9 @@ ok(JSON.stringify(p) === snap, 'the open project is untouched by every answer ab
 section('wiring: live answers only on an open project, the demo says it is a demo');
 const chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), tools = read('../src/agent/analysisTools.js');
 const LIVE = /pdate|drivers|fragnet|progress/, four = ['pdate', 'riskdrivers', 'fragnet', 'progress'];
-const hookAt = chat.indexOf("      if (/pdate|drivers|fragnet|progress/.test(key)) await import('../agent/kbChat.js').then(k => k.live(this, key, msg, env, ctx)).catch(() => {});");
-ok(hookAt > chat.indexOf('if (!ctx.isDemo && p) {') && /^\s*\}\s*let a;/.test(chat.slice(chat.indexOf('\n', hookAt))), "agentChat loads the live answers on demand inside the open-project branch, never on the demo; a failed load (single-file build offline) falls back to the built-in answer");
-ok(read('../src/agent/kbChat.js').includes("export const live = (...a) => import('./analysisLive.js').then(L => L.live(...a));") && AT.ANALYSIS_INTENTS.every(x => LIVE.test(x.key) === four.includes(x.key)), 'the lazy agent chunk hands over to analysisLive.js; the key test picks exactly the four live intents');
+const hookAt = chat.indexOf("      if (/pdate|drivers|fragnet|progress/.test(key)) await import('../agent/kbChat.ts').then(k => k.live(this, key, msg, env, ctx)).catch(() => {});");
+ok(hookAt > chat.indexOf('if (!ctx.isDemo && p) {') && /^\s*\}\s*let a\b[^;\n]*;/.test(chat.slice(chat.indexOf('\n', hookAt))), "agentChat loads the live answers on demand inside the open-project branch, never on the demo; a failed load (single-file build offline) falls back to the built-in answer");
+ok(read('../src/agent/kbChat.ts').includes("import('./analysisLive.js').then(L => ") && AT.ANALYSIS_INTENTS.every(x => LIVE.test(x.key) === four.includes(x.key)), 'the lazy agent chunk hands over to analysisLive.js; the key test picks exactly the four live intents');
 ok(/if \(env\.live\) return \{ key, \.\.\.env\.live \}/.test(tools) && tools.indexOf('if (env.isDemo) return') < tools.indexOf('if (env.live)'), 'answerCore takes the live answer only after the demo branch');
 ok(/R\.demo \? '[^']*[Dd]emo data[^']*'/.test(chat), 'a demo answer says in its text that it is demo data');
 const demoA = AT.answerAnalysis('What is the P80 finish?', { ...env, isDemo: true, demo: { rev: 'rev 07', dataDate: '15/10/2024', risk: { p80: '12/12/2024' } }, live: { text: ['x'] } });

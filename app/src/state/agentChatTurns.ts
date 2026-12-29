@@ -1,14 +1,14 @@
-import { checkReply } from '../agent/checkReply.js';
+import { checkReply } from '../agent/checkReply.ts';
 // Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
-import { detectAnalysisIntent } from '../agent/analysisIntents.js';
+import { detectAnalysisIntent } from '../agent/analysisIntents.ts';
 import * as Agent from '../agent/agent.js';
 import { DEMO_TAG } from '../analysis/reports/demoInputs.ts';
-import { LIVE_TRAIN_VERSION } from '../agent/trainMeta.js';
+import { LIVE_TRAIN_VERSION } from '../agent/trainMeta.ts';
 import { activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, generativeFromModel } from '../agent/models.js';
-import { jevEdit } from '../agent/jevEdit.js';
-import { openTurn, turnRefs } from '../agent/turn.js';
+import { jevEdit } from '../agent/jevEdit.ts';
+import { openTurn, turnRefs } from '../agent/turn.ts';
 import { memoryLine } from '../agent/memory/index.js';
-import { memFor, memLink, memRecordFor } from '../agent/memoryChat.js';
+import { memFor, memLink, memRecordFor } from '../agent/memoryChat.ts';
 import { buildProjectSummary } from '../agent/projectSummary.js';
 import { chipNodeIds } from '../agent/brain.js';
 import { applyProposals as cleanseApply } from '../analysis/quality/cleanse.js';
@@ -65,7 +65,7 @@ export const agentChatTurns: MethodGroup = {
     try {
       { const cc = await import('../agent/costControlChat.js').then(m => m.costControlTurn(this, { msg, refs: refs.list })); if (cc) { gate(cc.tool); step('ans', 'Answering from the cost', cc.key); if (refs.list.length) refs.done(); await reply(cc.reply); return; } } // WF-T14: a priced variation, EAC by method, cash flow, cash-in, and with a budget / PO register / payment schedule attached: reconcile, commitments, cost loading (agent/costControlChat.js)
       { const fx = await import('../agent/forensicApp.js').then(m => m.forensicTurn(this, msg, refs.list)); if (fx) { gate(fx.tool); turn.mem = []; if (refs.list.length) refs.done(); step('ans', 'Answering from the schedule', fx.key); await reply(fx.reply); return; } } // WF-T16 / WF-T19: risk register, P-dates with nothing set, workshop list, weather, windows, as-built, collapse, measured mile, recovery, what-if (agent/forensicApp.js)
-      if (refs.list.length) { const c = await import('../agent/costChat.js').then(m => m.costChatTurn(this, { msg, refs: refs.list })) || await import('../agent/contextAnswer.js').then(m => m.contextChatTurn(this, { msg, refs: refs.list, live: refs.live })); if (c) { gate(c.tool); step('ctx', 'Reading the attached files'); refs.done(); await reply(c.reply); return; } } // WF-T08: a cost report -> an actual-cost proposal; WF-T02: a progress return -> a proposal (Accept applies it); offline, letters and workbooks are answered from the files
+      if (refs.list.length) { const c = await import('../agent/costChat.ts').then(m => m.costChatTurn(this, { msg, refs: refs.list })) || await import('../agent/contextAnswer.js').then(m => m.contextChatTurn(this, { msg, refs: refs.list, live: refs.live })); if (c) { gate(c.tool); step('ctx', 'Reading the attached files'); refs.done(); await reply(c.reply); return; } } // WF-T08: a cost report -> an actual-cost proposal; WF-T02: a progress return -> a proposal (Accept applies it); offline, letters and workbooks are answered from the files
       // @handle: a roster agent answers in-app (agent/rosterChat.js); the pills never reach the rule parser below
       const rt = routeMention(msg);
       if (rt) { gate('kb_answer'); await this.agentAskRoster(rt, history, reply); return; }
@@ -75,8 +75,8 @@ export const agentChatTurns: MethodGroup = {
         if (w) { await reply(w); return; }
       }
       { const c = await import('../agent/controlChat.js').then(m => m.controlTurn(this, msg)); if (c) { gate(c.tool); turn.mem = []; step('ans', 'Answering from the schedule', String(c.key)); await reply(c.reply); return; } } // WF-T15: KPIs, trend over the updates, MTA, S-curve, peaks, portfolio, warning rules (agent/controlAnswers.js); not an edit, so no edit memory on its card
-      { const A = await import('../agent/answers.js'), ak = (await import('../agent/followUp.js')).answerKey(this.state.agent.msgs, msg, A.routeAnswer, (k: any) => !!A.routeOf(k)); if (ak) { const pa: Record<string, any> | null = await import('../agent/answersApp.js').then(m => m.answerTurn(this, msg, { key: String(ak) }), () => null); if (pa) { gate(pa.tool); step('ans', 'Answering from the schedule', String(pa.key)); await reply(pa.reply); return; } } } // WF-T03: plain questions get the number or the analysis (agent/answers.js ANSWER_ROUTES)
-      { const d = await import('../agent/dashApp.js').then(m => m.dashChatTurn(this, msg)); if (d) { gate(d.tool); step('dash', 'Reading the dashboard'); await reply(d.reply); return; } } /* DSH-030..032: dashboard wording -> a proposal card for ext.DASH, a tile explained, or the code-tile refusal */ { const x = (this._xTools && this._xTools.size ? await import('../plugins/agentTools.js').then(m => m.agentExtTurn(this, msg, { by })) : null) || (/\b(make|create|build|draft|write|buat\w*)\b[^.?!]{0,20}\bmod\b/i.test(msg) ? await import('../plugins/makeModChat.js').then(m => m.makeModTurn(this, msg)) : null) || (/\b(community|forum|komunitas)\b/i.test(msg) ? await import('../community/agentSearch.js').then(m => m.agentCommunityTurn(msg)).catch(() => null) : null); if (x) { await reply(x); return; } } // PLG-052 extension agent tools, MOD-009 make a mod (a draft, plugins/makeModChat.js), then community search (read only) { const m = await import('../analysis/newschedule/intent.js'), w = this.wsOpen && m.newScheduleIntent(msg); if (w) { gate('help'); step('build', 'Opening New schedule'); this.wsOpen('F190', { prefill: w }); await reply(m.prefillReply(w)); return; } } // NS-09: "new schedule for a 12 km pipeline starting 5 Jan" opens the wizard prefilled; rules only, writes nothing
+      { const A = await import('../agent/answers.js'), ak = (await import('../agent/followUp.ts')).answerKey(this.state.agent.msgs, msg, A.routeAnswer, (k: any) => !!A.routeOf(k)); if (ak) { const pa: Record<string, any> | null = await import('../agent/answersApp.js').then(m => m.answerTurn(this, msg, { key: String(ak) }), () => null); if (pa) { gate(pa.tool); step('ans', 'Answering from the schedule', String(pa.key)); await reply(pa.reply); return; } } } // WF-T03: plain questions get the number or the analysis (agent/answers.js ANSWER_ROUTES)
+      { const d = await import('../agent/dashApp.ts').then(m => m.dashChatTurn(this, msg)); if (d) { gate(d.tool); step('dash', 'Reading the dashboard'); await reply(d.reply); return; } } /* DSH-030..032: dashboard wording -> a proposal card for ext.DASH, a tile explained, or the code-tile refusal */ { const x = (this._xTools && this._xTools.size ? await import('../plugins/agentTools.js').then(m => m.agentExtTurn(this, msg, { by })) : null) || (/\b(make|create|build|draft|write|buat\w*)\b[^.?!]{0,20}\bmod\b/i.test(msg) ? await import('../plugins/makeModChat.js').then(m => m.makeModTurn(this, msg)) : null) || (/\b(community|forum|komunitas)\b/i.test(msg) ? await import('../community/agentSearch.js').then(m => m.agentCommunityTurn(msg)).catch(() => null) : null); if (x) { await reply(x); return; } } // PLG-052 extension agent tools, MOD-009 make a mod (a draft, plugins/makeModChat.js), then community search (read only) { const m = await import('../analysis/newschedule/intent.js'), w = this.wsOpen && m.newScheduleIntent(msg); if (w) { gate('help'); step('build', 'Opening New schedule'); this.wsOpen('F190', { prefill: w }); await reply(m.prefillReply(w)); return; } } // NS-09: "new schedule for a 12 km pipeline starting 5 Jan" opens the wizard prefilled; rules only, writes nothing
       if (/\b(?:create|build|make|generate|draft|prepare|set\s+up|buat(?:kan)?|bikin|susun)\b[^.?!]{0,40}\b(?:schedules?|programmes?|jadwal)\b[^.?!]{0,20}\b(?:of|for|untuk)\b|\bnew\s+(?:schedule|project)\s+(?:of|for)\b/i.test(msg)) { gate('help'); step('build', 'Opening the Schedule Builder'); await reply({ role: 'agent', text: 'I can build it with the **Schedule Builder**: your description is filled in, then up to six scope questions (each can be skipped), a detail level, and Generate. The engine checks the schedule before anything opens, and you choose to open it as a new project or a version.', chips: [], mode: 'rules', builder: { describe: msg } }); return; } // GEN: "create a schedule of / for X" is a new schedule, not an edit of the open one; the reply opens the builder (agent/scheduleBuilder.js)
       const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId }); if (q) turn.queryType = q.type;
       if (q && q.type !== 'count' && q.type !== 'fix_housekeeping' && !refsTxt) {
@@ -115,7 +115,7 @@ export const agentChatTurns: MethodGroup = {
       if (detectAnalysisIntent(msg)) gate('analysis');
       step('an', 'Checking the schedule analyses'); const an = await this.agentAnalysis(msg, q);
       if (an) { await reply(an); return; }
-      const ag = this.state.agent, cat: Record<string, any> | null = /* HUB-021 / 022: a where / how / what-is wording loads the catalogue (agent/catalogueApp.js); no model, it answers; a model, it grounds it */ !q && /(?:^\s*|[.?!]\s+)(where|how|what|which|is there|open|di\s*mana|bagaimana|cara|apa|buka)\b/i.test(msg) ? await import('../agent/catalogueApp.js').then(m => m.catalogueFor(this, msg, getLocale()), () => null) : null;
+      const ag = this.state.agent, cat: Record<string, any> | null = /* HUB-021 / 022: a where / how / what-is wording loads the catalogue (agent/catalogueApp.js); no model, it answers; a model, it grounds it */ !q && /(?:^\s*|[.?!]\s+)(where|how|what|which|is there|open|di\s*mana|bagaimana|cara|apa|buka)\b/i.test(msg) ? await import('../agent/catalogueApp.ts').then(m => m.catalogueFor(this, msg, getLocale()), () => null) : null;
       if (cat && (cat.go || !(ag.model && ag.model.on && providerReady(activeProvider(ag.model))))) { gate(cat.go ? 'edit' : 'kb_answer'); await reply(cat.go ? cat.go(this) : cat.reply); return; } // HUB-025: "open <feature> and <edit>" opens it and proposes once, an edit (T1)
       // Jev (System One, a decision model): classifies a paraphrased edit the rules missed, in one call; confidence-gated, the number comes from the wording, the planner still Accepts (agent/jevEdit.js)
       const jev = ag.model && this.modelStore && this.modelStore.decide ? providerFor(ag.model, 'typesafe') : null;
@@ -229,7 +229,7 @@ export const agentChatTurns: MethodGroup = {
   // Models tab: put @handle in the composer and open the chat drawer (open first: a fresh drawer ignores a draft written in the same update). Knowledge base (KB-005) and chat-triggered skills (SKL-001): logic in agent/kbChat.js, loaded only when the user has a wiki.
   async agentKnowledge(this: any, msg: string): Promise<Record<string, any> | null> {
     let raw: string | null = null; try { raw = localStorage.getItem('airl.wiki.v1'); } catch { /* no storage */ }
-    return raw ? (await import('../agent/kbChat.js')).kbReply(msg) : null;
+    return raw ? (await import('../agent/kbChat.ts')).kbReply(msg) : null;
   },
   // F39: analysis questions (P-dates, quality score, trace, least-cost crash, monthly metrics) by agent/analysisTools.js; ones the schedule agent matches keep their path
   async agentAnalysis(this: any, msg: string, q: Record<string, any> | null): Promise<Record<string, any> | null> {
@@ -263,7 +263,7 @@ export const agentChatTurns: MethodGroup = {
         if (key === 'diff') env.revs = revs;
         else if (revs.length > 1) { try { env.monthly = runPeriod(revs); } catch (e: any) { env.monthly = { error: e.message }; } }
       }
-      if (/pdate|drivers|fragnet|progress/.test(key)) await import('../agent/kbChat.js').then(k => k.live(this, key, msg, env, ctx)).catch(() => {});
+      if (/pdate|drivers|fragnet|progress/.test(key)) await import('../agent/kbChat.ts').then(k => k.live(this, key, msg, env, ctx)).catch(() => {});
     }
     let a: Record<string, any> | null;
     if (key === 'risks' && !ctx.isDemo && p) {
@@ -331,7 +331,7 @@ export const agentChatTurns: MethodGroup = {
     if (accept && prop.planOnly) return; // AGT-003: a Plan proposal is for review only
     const sess = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
     if (sess && sess.project && sess.project !== this.agentProjectTag().project) return; // expired: asked on another project
-    if (this._stream === 1) return; if (prop.dash) return import('../agent/dashApp.js').then(m => m.dashDecide(this, msgT, accept, prop)); // a large set is streaming in (Cancel is on its progress bar); DSH-031: a dashboard proposal writes ext.DASH only
+    if (this._stream === 1) return; if (prop.dash) return import('../agent/dashApp.ts').then(m => m.dashDecide(this, msgT, accept, prop)); // a large set is streaming in (Cancel is on its progress bar); DSH-031: a dashboard proposal writes ext.DASH only
     if (prop.action && /^fx_/.test(prop.action.kind)) { const who = this._autoApply ? 'auto' : by; return import('../agent/forensicApp.js').then(m => m.forensicDecide(this, msgT, accept, prop, who)); } // WF-T16 / WF-T19: register rows, risk ranges, scenarios; the planner's own Accept only
     if (prop.action && prop.action.kind === 'kpi_thresholds') { const who = this._autoApply ? 'auto' : by; return import('../agent/controlChat.js').then(m => m.controlDecide(this, msgT, accept, prop, who)); } // WF-T15: warning rules, the planner's own Accept only
     if (prop.action) { const who = this._autoApply ? 'auto' : by; return import('../agent/answersApp.js').then(m => m.actionDecide(this, msgT, accept, prop, who)); } // WF-T03: set baseline / export to P6 (agent/answersApp.js), the planner's own Accept only

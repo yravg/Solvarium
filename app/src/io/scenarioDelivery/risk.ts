@@ -1,6 +1,6 @@
 import { startSimulation } from '../../analysis/risk/mcPool.js';
 import { addDays } from '../xlsxGantt.js';
-import { need } from './model.js';
+import { need } from './model.ts';
 
 export interface RiskSimulationOpts {
   startDate: string;
