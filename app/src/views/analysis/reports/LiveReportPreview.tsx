@@ -105,14 +105,12 @@ export default function LiveReportPreview({
     if (safePageIdx !== pageIdx) setPageIdx(safePageIdx);
   }, [safePageIdx, pageIdx]);
 
+  const pendingSettings = useRef(settings);
   const updateSettings = (patch: Partial<PreviewSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      if ((patch.paper || patch.orientation) && onPaperChange) {
-        onPaperChange(next.paper, next.orientation);
-      }
-      return next;
-    });
+    const next = { ...pendingSettings.current, ...patch };
+    pendingSettings.current = next;
+    setSettings(next);
+    if (patch.paper || patch.orientation) onPaperChange?.(next.paper, next.orientation);
   };
 
   const scale = computePreviewScale(
