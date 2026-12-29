@@ -1,3 +1,5 @@
+import { wasmParetoOptimal } from '../../engine/analysisWasmBridge.ts';
+
 export interface SolutionRecord {
   key?: string;
   n: number;
@@ -89,6 +91,30 @@ export function paretoOptimal(recs: SolutionRecord[] | null | undefined, xKey: s
     .filter((p): p is { r: SolutionRecord; x: number; y: number } => Number.isFinite(p.x) && Number.isFinite(p.y));
   if (!pts.length) return [];
   const dx = axisDirection(xKey), dy = axisDirection(yKey);
+  const keysSeen = new Set<string | undefined>();
+  let uniqueKeys = true;
+  for (let i = 0; i < pts.length; i++) {
+    const k = pts[i].r.key;
+    if (keysSeen.has(k)) { uniqueKeys = false; break; }
+    keysSeen.add(k);
+  }
+  if (uniqueKeys) {
+    const m = pts.length;
+    const xs = new Float64Array(m);
+    const ys = new Float64Array(m);
+    const ns = new Float64Array(m);
+    for (let i = 0; i < m; i++) {
+      xs[i] = pts[i].x;
+      ys[i] = pts[i].y;
+      ns[i] = pts[i].r.n || 0;
+    }
+    const wasmIdx = wasmParetoOptimal(xs, ys, ns, dx, dy);
+    if (wasmIdx) {
+      const out: string[] = new Array(wasmIdx.length);
+      for (let i = 0; i < wasmIdx.length; i++) out[i] = pts[wasmIdx[i]].r.key || '';
+      return out;
+    }
+  }
   const front = pts.filter((a) => !pts.some((b) => {
     if (b.r.key === a.r.key) return false;
     const bx = dx * b.x, ax = dx * a.x, by = dy * b.y, ay = dy * a.y;

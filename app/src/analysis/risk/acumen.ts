@@ -17,6 +17,7 @@ import { solveTimeCpm } from '../parity/timeCpm.js';
 import { hourKernelFor } from './hourKernel.ts';
 import { inverse, normInv } from './sample.ts';
 import { impactRange, probRange } from '../../io/acumenRisk.ts';
+import { wasmAcumenSummary, wasmAcumenHistogram } from '../../engine/analysisWasmBridge.ts';
 
 export type AcumenDistSpec =
   | { dist: 'normal'; mean: number; sd: number }
@@ -414,6 +415,8 @@ const dayOf = (ms: number): number => Math.floor(ms / DAY);
  */
 export function acumenSummary(sample: ArrayLike<number> | unknown, det: number | unknown, pValues: number[] = [50, 75], detStart: number | unknown = det): AcumenSummaryResult {
   const detN = Number(det), detStartN = Number(detStart);
+  const wasmRes = wasmAcumenSummary(sample as ArrayLike<number>, detN, pValues, detStartN);
+  if (wasmRes) return wasmRes;
   const s = Float64Array.from(sample as ArrayLike<number>).sort(), N = s.length;
   let sum = 0, sq = 0;
   for (const v of s) sum += v;
@@ -534,6 +537,8 @@ export function acumenMitigation(
  * sample's first bar, and the cumulative frequency at each bar's end. -> { x0, width, hits: [n], cum: [0..1] }.
  */
 export function acumenHistogram(sample: ArrayLike<number> | unknown, width: number = DAY): { x0: number; width: number; hits: number[]; cum: number[] } {
+  const wasmRes = wasmAcumenHistogram(sample as ArrayLike<number>, width);
+  if (wasmRes) return wasmRes;
   const s = Float64Array.from(sample as ArrayLike<number>).sort(), N = s.length;
   if (!N) return { x0: 0, width, hits: [], cum: [] };
   const x0 = Math.floor(s[0] / width) * width, n = Math.floor((s[N - 1] - x0) / width) + 1, hits: number[] = new Array(n).fill(0), cum: number[] = [];

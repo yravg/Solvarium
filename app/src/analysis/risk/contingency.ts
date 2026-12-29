@@ -1,5 +1,6 @@
 import { inverse, pct } from './sample.ts';
 import { wdAt } from './sensitivity.ts';
+import { wasmScheduleContingency } from '../../engine/analysisWasmBridge.ts';
 
 export const CONTINGENCY_PLEVELS = [50, 75, 80, 85, 90] as const;
 export type ContingencyPLevel = (typeof CONTINGENCY_PLEVELS)[number];
@@ -58,11 +59,18 @@ export function scheduleContingency(
   if (!res || !res.finish || !res.finish[0] || !res.finish[0].length || !res.det || !res.tracked || !res.tracked.length) {
     return null;
   }
-  const s = sortedFinish0(res);
   const detDay = res.det.EF[res.tracked[0]];
+  if (!Number.isFinite(detDay)) return null;
+  const postFin = resPost && resPost.finish && resPost.finish[0] && resPost.finish[0].length ? resPost.finish[0] : null;
+  const postWdIdx = postFin && resPost && resPost.wdIdx ? resPost.wdIdx : null;
+  if (res.wdIdx) {
+    const wasmRes = wasmScheduleContingency(res.finish[0], res.wdIdx, detDay, pLevel, postFin, postWdIdx);
+    if (wasmRes) return wasmRes;
+  }
+  const s = sortedFinish0(res);
   const q = Math.min(0.99, Math.max(0.01, pLevel / 100));
   const targetDay = pct(s, q);
-  if (!Number.isFinite(detDay) || !Number.isFinite(targetDay)) return null;
+  if (!Number.isFinite(targetDay)) return null;
   const detWd = wdAt(res, detDay);
   const targetWd = wdAt(res, targetDay);
   const signedBufferWd = targetWd - detWd;

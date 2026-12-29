@@ -853,3 +853,388 @@ export function wasmHistogram(
   }
   return out;
 }
+
+// =========================================================================
+// Wave 4 Rust/WASM Zero-JSON Typed-Array Bridges
+// =========================================================================
+
+export interface WasmLdSummary {
+  p50: number;
+  p80: number;
+  p90: number;
+  pLd: number;
+  none: number;
+  cap: number | null;
+  capUse: number | null;
+  capHits: number;
+  n: number;
+}
+
+export function wasmLdSummary(
+  days: ArrayLike<number>,
+  capDays?: number | null,
+): WasmLdSummary | null {
+  if (!door.enabled()) return null;
+  const dArr = toFloat64Array(days);
+  const capArg = capDays && capDays > 0 ? Number(capDays) : Number.NaN;
+  const raw = callWasmRaw<Float64Array>('analysis_ld_summary_typed', [dArr, capArg]);
+  if (!raw || raw.length !== 9) return null;
+  return {
+    p50: raw[0],
+    p80: raw[1],
+    p90: raw[2],
+    pLd: raw[3],
+    none: raw[4],
+    cap: Number.isNaN(raw[5]) ? null : raw[5],
+    capUse: Number.isNaN(raw[6]) ? null : raw[6],
+    capHits: raw[7],
+    n: raw[8],
+  };
+}
+
+export function wasmLdHistogram(days: ArrayLike<number>): number[] | null {
+  if (!door.enabled()) return null;
+  const dArr = toFloat64Array(days);
+  const raw = callWasmRaw<Uint32Array>('analysis_ld_histogram_typed', [dArr]);
+  if (!raw || raw.length !== 8) return null;
+  return Array.from(raw);
+}
+
+export interface WasmLdMoneyHistogram {
+  edges: number[];
+  counts: number[];
+  cap: number | null;
+  atCap: number;
+  step: number;
+  nb: number;
+  n: number;
+}
+
+export function wasmLdMoneyHistogram(
+  ld: ArrayLike<number>,
+  cap: number | null,
+  bins: number,
+): WasmLdMoneyHistogram | null {
+  if (!door.enabled() || !ld.length) return null;
+  const lArr = toFloat64Array(ld);
+  const capOk = cap != null && Number.isFinite(cap);
+  const raw = callWasmRaw<Float64Array>('analysis_ld_money_histogram_typed', [
+    lArr,
+    capOk ? Number(cap) : Number.NaN,
+    Math.max(1, bins | 0),
+  ]);
+  if (!raw || raw.length < 4) return null;
+  const nb = Math.round(raw[0]);
+  const step = raw[1];
+  const atCap = raw[2];
+  if (raw.length !== 3 + nb + 2) return null;
+  const counts: number[] = new Array(nb + 2);
+  for (let i = 0; i < nb + 2; i++) counts[i] = raw[3 + i];
+  const edges: number[] = new Array(nb + 1);
+  for (let i = 0; i <= nb; i++) edges[i] = i * step;
+  return {
+    edges,
+    counts,
+    cap: capOk ? Number(cap) : null,
+    atCap,
+    step,
+    nb,
+    n: ld.length,
+  };
+}
+
+export interface WasmLdDelayCurve {
+  n: number;
+  xs: number[];
+  freq: number[];
+  cum: number[];
+  money: Array<number | null>;
+  maxDays: number;
+  capKink: { x: number; money: number | null } | null;
+  maxMoney: number | null;
+}
+
+export function wasmLdDelayCurve(
+  days: ArrayLike<number>,
+  ldRate: number | null | undefined,
+  capDays: number | null | undefined,
+  ldCap: number | null | undefined,
+): WasmLdDelayCurve | null {
+  if (!door.enabled() || !days.length) return null;
+  const dArr = toFloat64Array(days);
+  const rateArg = ldRate == null ? Number.NaN : Number(ldRate);
+  const capDArg = capDays && capDays > 0 ? Number(capDays) : Number.POSITIVE_INFINITY;
+  const capMArg = ldCap != null ? Number(ldCap) : Number.POSITIVE_INFINITY;
+  const raw = callWasmRaw<Float64Array>('analysis_ld_delay_curve_typed', [
+    dArr,
+    rateArg,
+    capDArg,
+    capMArg,
+  ]);
+  if (!raw || raw.length < 5) return null;
+  const maxDays = Math.round(raw[0]);
+  const len = maxDays + 1;
+  if (raw.length !== 5 + len * 3) return null;
+  const hasKink = raw[1] === 1;
+  const kinkX = raw[2];
+  const kinkMoney = Number.isNaN(raw[3]) ? null : raw[3];
+  const maxMoney = Number.isNaN(raw[4]) ? null : raw[4];
+
+  const xs: number[] = new Array(len);
+  const freq: number[] = new Array(len);
+  const cum: number[] = new Array(len);
+  const money: Array<number | null> = new Array(len);
+  const baseFreq = 5;
+  const baseCum = 5 + len;
+  const baseMoney = 5 + len * 2;
+  for (let i = 0; i < len; i++) {
+    xs[i] = i;
+    freq[i] = raw[baseFreq + i];
+    cum[i] = raw[baseCum + i];
+    const m = raw[baseMoney + i];
+    money[i] = Number.isNaN(m) ? null : m;
+  }
+  return {
+    n: days.length,
+    xs,
+    freq,
+    cum,
+    money,
+    maxDays,
+    capKink: hasKink ? { x: kinkX, money: kinkMoney } : null,
+    maxMoney,
+  };
+}
+
+export function wasmLdTradeoff(
+  finishes: ArrayLike<number>,
+  gains: ArrayLike<number>,
+  ldDay: number,
+  ldRate: number | null | undefined,
+  capDays: number | null | undefined,
+  ldCap: number | null | undefined,
+): Float64Array | null {
+  if (!door.enabled() || !finishes.length || !gains.length) return null;
+  const fArr = toFloat64Array(finishes);
+  const gArr = toFloat64Array(gains);
+  const rateArg = ldRate == null ? Number.NaN : Number(ldRate);
+  const capDArg = capDays && capDays > 0 ? Number(capDays) : Number.POSITIVE_INFINITY;
+  const capMArg = ldCap != null ? Number(ldCap) : Number.POSITIVE_INFINITY;
+  const raw = callWasmRaw<Float64Array>('analysis_ld_tradeoff_typed', [
+    fArr,
+    gArr,
+    ldDay,
+    rateArg,
+    capDArg,
+    capMArg,
+  ]);
+  if (!raw || raw.length !== gains.length * 3) return null;
+  return raw;
+}
+
+export interface WasmCostSummary {
+  budget: number | null | undefined;
+  p50: number;
+  p80: number;
+  p90: number;
+  contingency: number | null;
+  pBudget: number | null;
+}
+
+export function wasmCostSummary(
+  costs: ArrayLike<number>,
+  budget?: number | null,
+): WasmCostSummary | null {
+  if (!door.enabled() || !costs.length) return null;
+  const cArr = toFloat64Array(costs);
+  const bArg = budget != null ? Number(budget) : Number.NaN;
+  const raw = callWasmRaw<Float64Array>('analysis_cost_summary_typed', [cArr, bArg]);
+  if (!raw || raw.length !== 5) return null;
+  return {
+    budget,
+    p50: raw[0],
+    p80: raw[1],
+    p90: raw[2],
+    contingency: Number.isNaN(raw[3]) ? null : raw[3],
+    pBudget: Number.isNaN(raw[4]) ? null : raw[4],
+  };
+}
+
+export interface WasmCostHistogram {
+  lo: number;
+  hi: number;
+  w: number;
+  counts: number[];
+}
+
+export function wasmCostHistogram(
+  costs: ArrayLike<number>,
+  bins: number,
+): WasmCostHistogram | null {
+  if (!door.enabled() || !costs.length) return null;
+  const cArr = toFloat64Array(costs);
+  const nBins = Math.max(1, bins | 0);
+  const raw = callWasmRaw<Float64Array>('analysis_cost_histogram_typed', [cArr, nBins]);
+  if (!raw || raw.length !== 3 + nBins) return null;
+  const counts: number[] = new Array(nBins);
+  for (let i = 0; i < nBins; i++) counts[i] = raw[3 + i];
+  return { lo: raw[0], hi: raw[1], w: raw[2], counts };
+}
+
+export function wasmJcl(
+  finishes: ArrayLike<number>,
+  costs: ArrayLike<number>,
+  day: number,
+  budget: number,
+): number | null {
+  if (!door.enabled() || !finishes.length) return null;
+  const fArr = toFloat64Array(finishes);
+  const cArr = toFloat64Array(costs);
+  const raw = callWasmRaw<number>('analysis_jcl_typed', [fArr, cArr, day, budget]);
+  if (typeof raw !== 'number' || Number.isNaN(raw)) return null;
+  return raw;
+}
+
+export function wasmLateBuckets(
+  finishes: ArrayLike<number>,
+  wdIdx: ArrayLike<number>,
+  ldDay: number,
+): number[] | null {
+  if (!door.enabled() || !finishes.length || !wdIdx.length) return null;
+  const fArr = toFloat64Array(finishes);
+  const wArr = toInt32Array(wdIdx);
+  const raw = callWasmRaw<Float64Array>('analysis_late_buckets_typed', [fArr, wArr, ldDay]);
+  if (!raw || raw.length !== 5) return null;
+  return Array.from(raw);
+}
+
+export interface WasmAcumenSummary {
+  det: number;
+  detP: number;
+  mean: number;
+  sd: number;
+  meanP: number;
+  p: Record<number, number>;
+  p0: number;
+  p100: number;
+  rangeDays: number;
+  rrf: number;
+  [k: string]: unknown;
+}
+
+export function wasmAcumenSummary(
+  sample: ArrayLike<number>,
+  det: number,
+  pValues: number[],
+  detStart: number,
+): WasmAcumenSummary | null {
+  if (!door.enabled() || !sample.length) return null;
+  const sArr = toFloat64Array(sample);
+  const pArr = Float64Array.from(pValues);
+  const raw = callWasmRaw<Float64Array>('analysis_acumen_summary_typed', [
+    sArr,
+    det,
+    detStart,
+    pArr,
+  ]);
+  if (!raw || raw.length !== 8 + pValues.length) return null;
+  const p: Record<number, number> = { 0: raw[4] };
+  for (let i = 0; i < pValues.length; i++) p[pValues[i]] = raw[8 + i];
+  p[100] = raw[5];
+  return {
+    det,
+    detP: raw[0],
+    mean: raw[1],
+    sd: raw[2],
+    meanP: raw[3],
+    p,
+    p0: raw[4],
+    p100: raw[5],
+    rangeDays: raw[6],
+    rrf: raw[7],
+  };
+}
+
+export function wasmAcumenHistogram(
+  sample: ArrayLike<number>,
+  width: number,
+): { x0: number; width: number; hits: number[]; cum: number[] } | null {
+  if (!door.enabled() || !sample.length || !(width > 0)) return null;
+  const sArr = toFloat64Array(sample);
+  const raw = callWasmRaw<Float64Array>('analysis_acumen_histogram_typed', [sArr, width]);
+  if (!raw || raw.length < 3) return null;
+  const nBins = Math.round(raw[2]);
+  if (raw.length !== 3 + nBins * 2) return null;
+  const hits: number[] = new Array(nBins);
+  const cum: number[] = new Array(nBins);
+  for (let i = 0; i < nBins; i++) {
+    hits[i] = raw[3 + i];
+    cum[i] = raw[3 + nBins + i];
+  }
+  return { x0: raw[0], width: raw[1], hits, cum };
+}
+
+export interface WasmScheduleContingency {
+  pLevel: number;
+  detDay: number;
+  targetDay: number;
+  detWd: number;
+  targetWd: number;
+  bufferWd: number;
+  signedBufferWd: number;
+  postTargetDay: number | null;
+  postTargetWd: number | null;
+  postBufferWd: number | null;
+  mitigationSavedWd: number | null;
+}
+
+export function wasmScheduleContingency(
+  finish0: ArrayLike<number>,
+  wdIdx: ArrayLike<number>,
+  detDay: number,
+  pLevel: number,
+  postFinish0?: ArrayLike<number> | null,
+  postWdIdx?: ArrayLike<number> | null,
+): WasmScheduleContingency | null {
+  if (!door.enabled() || !finish0.length || !wdIdx.length) return null;
+  const fArr = toFloat64Array(finish0);
+  const wArr = toInt32Array(wdIdx);
+  const pfArr = postFinish0 && postFinish0.length ? toFloat64Array(postFinish0) : new Float64Array(0);
+  const pwArr = postWdIdx && postWdIdx.length ? toInt32Array(postWdIdx) : new Int32Array(0);
+  const raw = callWasmRaw<Float64Array>('analysis_schedule_contingency_typed', [
+    fArr,
+    wArr,
+    detDay,
+    pLevel,
+    pfArr,
+    pwArr,
+  ]);
+  if (!raw || raw.length !== 12 || raw[0] !== 1) return null;
+  const hasPost = raw[7] === 1;
+  return {
+    pLevel,
+    detDay: raw[1],
+    targetDay: raw[2],
+    detWd: raw[3],
+    targetWd: raw[4],
+    bufferWd: raw[5],
+    signedBufferWd: raw[6],
+    postTargetDay: hasPost ? raw[8] : null,
+    postTargetWd: hasPost ? raw[9] : null,
+    postBufferWd: hasPost ? raw[10] : null,
+    mitigationSavedWd: hasPost ? raw[11] : null,
+  };
+}
+
+export function wasmParetoOptimal(
+  xs: Float64Array,
+  ys: Float64Array,
+  ns: Float64Array,
+  dx: number,
+  dy: number,
+): Uint32Array | null {
+  if (!door.enabled() || !xs.length) return null;
+  const raw = callWasmRaw<Uint32Array>('analysis_pareto_optimal_typed', [xs, ys, ns, dx, dy]);
+  if (!raw) return null;
+  return raw;
+}
