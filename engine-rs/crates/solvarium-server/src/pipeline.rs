@@ -296,8 +296,10 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
             .user_for(&app.db, token.as_deref())
             .await
             .map_err(|e| Fail::Internal(e.to_string()))?;
+        let optional = user.is_some()
+            && js::node_header(headers, "x-solv-optional-auth").as_deref() == Some("1");
         let allowed = user.is_some_and(|u| app.auth.is_privileged(&u.email.to_lowercase()));
-        return Ok(private_demos::serve(method, allowed, &url));
+        return Ok(private_demos::serve(method, allowed, optional, &url));
     }
     if path == "/api/plugins/solver/list" || path == "/api/plugins/solver/run" {
         if let Some(problem) = guard::csrf_problem(method, headers, session::COOKIE) {

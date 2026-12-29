@@ -11,7 +11,7 @@ export function PrivateDemos({ app, close, pv }: { app?:any; close?:()=>void; pv
     const signal = new AbortController();
     readAccount().then(async account=>{
       if(account.state !== 'signed-in' || signal.signal.aborted) return;
-      const response = await fetch(endpoint,{signal:signal.signal,cache:'no-store'});
+      const response = await fetch(endpoint,{signal:signal.signal,cache:'no-store',headers:{'x-solv-optional-auth':'1'}});
       if(!response.ok) return;
       const rows = await response.json();
       if(Array.isArray(rows) && !signal.signal.aborted) setFolders(rows);

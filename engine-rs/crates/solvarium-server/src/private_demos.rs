@@ -40,8 +40,15 @@ fn children(root: &Path, dirs: bool) -> Vec<String> {
     names
 }
 
-pub(super) fn serve(method: &str, allowed: bool, url: &url::Url) -> Reply {
+pub(super) fn serve(method: &str, allowed: bool, optional: bool, url: &url::Url) -> Reply {
     let missing = || error(404, "Not found.");
+    if !allowed && optional && method == "GET" && url.query().is_none() {
+        return Reply {
+            status: 200,
+            body: Some("[]".into()),
+            headers: vec![("cache-control", "private, no-store".into())],
+        };
+    }
     if !allowed || method != "GET" {
         return missing();
     }
@@ -102,8 +109,23 @@ mod tests {
             "http://x/api/store/private-demos",
             "http://x/api/store/private-demos?folder=Test&file=one.sprj",
         ] {
-            assert_eq!(serve("GET", false, &url.parse().unwrap()).status, 404);
+            assert_eq!(
+                serve("GET", false, false, &url.parse().unwrap()).status,
+                404
+            );
         }
+    }
+    #[test]
+    fn optional_lookup_returns_no_entries_and_never_downloads() {
+        let list = "http://x/api/store/private-demos".parse().unwrap();
+        let file = "http://x/api/store/private-demos?folder=Test&file=one.sprj"
+            .parse()
+            .unwrap();
+        let reply = serve("GET", false, true, &list);
+        assert_eq!(reply.status, 200);
+        assert_eq!(reply.body.as_deref(), Some("[]"));
+        assert_eq!(serve("GET", false, true, &file).status, 404);
+        assert_eq!(serve("POST", false, true, &list).status, 404);
     }
     #[test]
     fn enumerates_and_reads_only_schedule_files() {
