@@ -1,4 +1,4 @@
-import { SavedNumber } from './SavedRibbon.tsx';
+import { SavedChartScroll, SavedNumber } from './SavedRibbon.tsx';
 import './nativeScheduleTheme.css';
 import WsEmbed from '../workspace/components/WsEmbed.jsx';
 import React from 'react';
@@ -1006,10 +1006,11 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             ) : null}
           </div>
         </div>
-        {v.gtTwo && v.gtStick !== false ? <div style={{ flex: 'none', display: 'flex', borderTop: '1px solid var(--line)' }}>
+        {v.gtTwo && v.gtStick !== false ? <div data-saved-scroll={v.gtSavedLayout || undefined} style={{ flex: 'none', display: 'flex', height: v.gtSavedLayout ? 18 : undefined, background: v.gtSavedLayout ? '#eee' : undefined, borderTop: '1px solid var(--line)' }}>
           {v.gtGutter ? <span aria-hidden="true" style={{flex:'none',width:v.gtGutter}} /> : null}
           <div ref={tblBarLRef} data-testid="gantt-table-scroll-l" aria-label={tr('ws.f07.splitter_title')} onScroll={e => v.gtTwo.setXL(e.currentTarget.scrollLeft)} style={{ flex: 'none', width: v.gtTwo.l, overflowX: 'auto', overflowY: 'hidden', borderInlineEnd: '2px solid var(--line-2)', boxSizing: 'border-box' }}><div style={{ width: v.gtTwo.lCols, height: 1 }} /></div>
           <div ref={tblBarRef} data-testid="gantt-table-scroll" aria-label={tr('ws.f07.splitter_title')} onScroll={e => v.gtSetTableX(e.currentTarget.scrollLeft)} style={{ flex: 'none', width: v.gtTwo.r, overflowX: 'auto', overflowY: 'hidden' }}><div style={{ width: v.gtTwo.rCols, height: 1 }} /></div>
+          {v.gtSavedLayout ? <SavedChartScroll scrollRef={scRef} label={tr("ws.f07.splitter_title")} /> : null}
         </div> : null}
         {v.gtColsW > v.gtTableW && !v.gtTwo && v.gtStick !== false ? <div ref={tblBarRef} data-testid="gantt-table-scroll" aria-label={tr('ws.f07.splitter_title')} onScroll={e => v.gtSetTableX(e.currentTarget.scrollLeft)} style={{ flex: 'none', width: v.gtTableW, overflowX: 'scroll', overflowY: 'hidden', borderTop: '1px solid var(--line)' }}><div style={{ width: v.gtColsW, height: 1 }} /></div> : null}
         {v.gtSavedLayout && v.gtPanels?.length ? <DiagramPanes v={v} app={app} gs={gs} td={td} maxH={scH} scrollRef={scRef} /> : null}

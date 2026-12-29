@@ -57,6 +57,16 @@ try {
     await picker.selectOption(id!,{force:true});
     await page.waitForFunction(id=>(window as any).__wsApp.state.gantt.layoutId===id,id);
     if(Number(xml('ColBound'))>0 && Number(xml('SplitPos1'))>Number(xml('SplitPos0'))){
+      const rail=page.getByTestId('saved-chart-scroll'), main=page.getByTestId('gantt-scroll');
+      assert.equal(await rail.evaluate(e=>e.parentElement!.offsetHeight),18);
+      if(!source && i===0){
+        const distance=await rail.evaluate(e=>e.scrollWidth-e.clientWidth);
+        assert.ok(distance>0);
+        await rail.evaluate(e=>e.scrollLeft=e.scrollWidth);
+        await page.waitForFunction(x=>document.querySelector('[data-testid=gantt-scroll]')!.scrollLeft===x,distance);
+        await main.evaluate(e=>e.scrollLeft=0);
+        await page.waitForFunction(()=>document.querySelector('[data-testid=saved-chart-scroll]')!.scrollLeft===0);
+      }
       const sides=await page.evaluate(()=>{
         const box=(id:string)=>document.querySelector('[data-testid="'+id+'"]')!.getBoundingClientRect();
         const left=box('gantt-table-scroll-l'),right=box('gantt-table-scroll');
