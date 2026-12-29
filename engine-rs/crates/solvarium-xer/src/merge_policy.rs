@@ -143,15 +143,16 @@ pub fn preview_import_merge(
             preview.added_activities += 1;
         }
     }
-    let existing_rels: HashMap<(&str, &str), usize> = existing
+    let existing_rels: HashMap<(&str, &str, solvarium_core::SlvLinkType), usize> = existing
         .project
         .relationships
         .iter()
         .enumerate()
-        .map(|(i, r)| ((r.pred_id.as_str(), r.succ_id.as_str()), i))
+        .map(|(i, r)| ((r.pred_id.as_str(), r.succ_id.as_str(), r.link_type), i))
         .collect();
     for inc in &incoming.project.relationships {
-        if !existing_rels.contains_key(&(inc.pred_id.as_str(), inc.succ_id.as_str())) {
+        if !existing_rels.contains_key(&(inc.pred_id.as_str(), inc.succ_id.as_str(), inc.link_type))
+        {
             preview.added_relationships += 1;
         }
     }
@@ -224,13 +225,84 @@ pub fn apply_import_merge(
             }
 
             for inc in &incoming.project.relationships {
-                let exists = out
-                    .project
-                    .relationships
-                    .iter()
-                    .any(|r| r.pred_id == inc.pred_id && r.succ_id == inc.succ_id);
+                let exists = out.project.relationships.iter().any(|r| {
+                    r.pred_id == inc.pred_id
+                        && r.succ_id == inc.succ_id
+                        && r.link_type == inc.link_type
+                });
                 if !exists {
                     out.project.relationships.push(inc.clone());
+                }
+            }
+
+            let acct_action = policy.action_for("cost_account");
+            for inc in &incoming.project.cost_accounts {
+                if let Some(pos) = out
+                    .project
+                    .cost_accounts
+                    .iter()
+                    .position(|a| a.id == inc.id)
+                {
+                    if acct_action == DictConflictAction::Update {
+                        out.project.cost_accounts[pos] = inc.clone();
+                    } else if acct_action == DictConflictAction::Copy {
+                        let mut copied = inc.clone();
+                        copied.id = format!("{}_imported", inc.id);
+                        out.project.cost_accounts.push(copied);
+                    }
+                } else {
+                    out.project.cost_accounts.push(inc.clone());
+                }
+            }
+            let role_action = policy.action_for("role");
+            for inc in &incoming.project.roles {
+                if let Some(pos) = out.project.roles.iter().position(|r| r.id == inc.id) {
+                    if role_action == DictConflictAction::Update {
+                        out.project.roles[pos] = inc.clone();
+                    } else if role_action == DictConflictAction::Copy {
+                        let mut copied = inc.clone();
+                        copied.id = format!("{}_imported", inc.id);
+                        out.project.roles.push(copied);
+                    }
+                } else {
+                    out.project.roles.push(inc.clone());
+                }
+            }
+            let code_action = policy.action_for("code_type");
+            for inc in &incoming.project.code_types {
+                if let Some(pos) = out.project.code_types.iter().position(|c| c.id == inc.id) {
+                    if code_action == DictConflictAction::Update {
+                        out.project.code_types[pos] = inc.clone();
+                    }
+                } else {
+                    out.project.code_types.push(inc.clone());
+                }
+            }
+            let udf_action = policy.action_for("udf");
+            for inc in &incoming.project.udf_defs {
+                if let Some(pos) = out.project.udf_defs.iter().position(|u| u.id == inc.id) {
+                    if udf_action == DictConflictAction::Update {
+                        out.project.udf_defs[pos] = inc.clone();
+                    }
+                } else {
+                    out.project.udf_defs.push(inc.clone());
+                }
+            }
+            for inc in &incoming.project.curves {
+                if !out.project.curves.iter().any(|c| c.id == inc.id) {
+                    out.project.curves.push(inc.clone());
+                }
+            }
+            for inc in &incoming.project.financial_periods {
+                if !out.project.financial_periods.iter().any(|p| p.id == inc.id) {
+                    out.project.financial_periods.push(inc.clone());
+                }
+            }
+            for inc in &incoming.project.expenses {
+                if let Some(pos) = out.project.expenses.iter().position(|e| e.id == inc.id) {
+                    out.project.expenses[pos] = inc.clone();
+                } else {
+                    out.project.expenses.push(inc.clone());
                 }
             }
 

@@ -145,6 +145,9 @@ pub fn encode_slv(doc: &SlvDocument) -> Result<Vec<u8>, SlvCodecError> {
         if let Some(mpp) = &env.mpp_probe {
             entries.insert("envelope/mpp_probe.json".into(), to_json_bytes(mpp)?);
         }
+        if let Some(ifc) = &env.ifc_text {
+            entries.insert("envelope/source_ifc.ifc".into(), ifc.as_bytes().to_vec());
+        }
     }
 
     let mut ir_hasher = Sha256::new();
@@ -201,7 +204,13 @@ pub fn decode_slv(bytes: &[u8]) -> Result<SlvDocument, SlvCodecError> {
             manifest.format
         )));
     }
-    verify_checksums(&entries)?;
+    if manifest.schema_version == 0 || manifest.schema_version > SLV_SCHEMA_VERSION {
+        return Err(SlvCodecError::InvalidManifest(format!(
+            "unsupported schema_version {} (supported: 1..={SLV_SCHEMA_VERSION})",
+            manifest.schema_version
+        )));
+    }
+    verify_checksums(&entries, &manifest.sha256_ir)?;
 
     let project: SlvProject = from_json_bytes(&entries, "ir/project.json")?;
     let baselines: SlvBaselinesDomain = from_json_bytes(&entries, "ir/baselines.json")?;
@@ -236,6 +245,9 @@ pub fn decode_slv(bytes: &[u8]) -> Result<SlvDocument, SlvCodecError> {
         } else {
             None
         };
+        let ifc_text = entries
+            .get("envelope/source_ifc.ifc")
+            .map(|b| String::from_utf8_lossy(b).into_owned());
         Some(SourceEnvelope {
             meta,
             sprj_tags_bin,
@@ -243,6 +255,7 @@ pub fn decode_slv(bytes: &[u8]) -> Result<SlvDocument, SlvCodecError> {
             source_xml,
             raw_json,
             mpp_probe,
+            ifc_text,
         })
     } else {
         None
@@ -303,7 +316,7 @@ pub fn validate_slv(bytes: &[u8]) -> SlvValidationReport {
             manifest.format
         ));
     }
-    let verified = match verify_checksums(&entries) {
+    let verified = match verify_checksums(&entries, &manifest.sha256_ir) {
         Ok(n) => n,
         Err(e) => {
             errors.push(e.to_string());
@@ -325,11 +338,15 @@ pub fn validate_slv(bytes: &[u8]) -> SlvValidationReport {
     }
 }
 
-fn verify_checksums(entries: &BTreeMap<String, Vec<u8>>) -> Result<usize, SlvCodecError> {
+fn verify_checksums(
+    entries: &BTreeMap<String, Vec<u8>>,
+    expected_sha256_ir: &str,
+) -> Result<usize, SlvCodecError> {
     let raw = entries
         .get("checksums.sha256")
         .ok_or_else(|| SlvCodecError::MissingEntry("checksums.sha256".into()))?;
     let text = String::from_utf8_lossy(raw);
+    let mut verified_paths: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
     let mut count = 0usize;
     for line in text.lines() {
         let trimmed = line.trim();
@@ -352,7 +369,41 @@ fn verify_checksums(entries: &BTreeMap<String, Vec<u8>>) -> Result<usize, SlvCod
                 actual,
             });
         }
+        verified_paths.insert(path);
         count += 1;
+    }
+    let mut ir_hasher = Sha256::new();
+    for (path, data) in entries {
+        if path.starts_with("ir/") {
+            if !verified_paths.contains(path.as_str()) {
+                return Err(SlvCodecError::InvalidManifest(format!(
+                    "entry missing from checksums.sha256: {path}"
+                )));
+            }
+            let h = sha256_hex(data);
+            ir_hasher.update(path.as_bytes());
+            ir_hasher.update(b":");
+            ir_hasher.update(h.as_bytes());
+            ir_hasher.update(b"\n");
+        }
+    }
+    if !expected_sha256_ir.is_empty() {
+        let ir_digest = ir_hasher.finalize();
+        let mut actual_ir = String::with_capacity(64);
+        for b in ir_digest {
+            let hi = b >> 4;
+            let lo = b & 0x0F;
+            let to_hex = |n: u8| if n < 10 { b'0' + n } else { b'a' + (n - 10) } as char;
+            actual_ir.push(to_hex(hi));
+            actual_ir.push(to_hex(lo));
+        }
+        if actual_ir != expected_sha256_ir {
+            return Err(SlvCodecError::ChecksumMismatch {
+                path: "manifest.sha256_ir".into(),
+                expected: expected_sha256_ir.to_owned(),
+                actual: actual_ir,
+            });
+        }
     }
     Ok(count)
 }
@@ -464,16 +515,24 @@ fn write_deterministic_zip(entries: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8
     Ok(out)
 }
 
+const MAX_SLV_ENTRY_BYTES: usize = 256 * 1024 * 1024;
+
 fn read_u16(b: &[u8], off: usize) -> Result<u16, SlvCodecError> {
+    let end = off
+        .checked_add(2)
+        .ok_or_else(|| SlvCodecError::InvalidZip("u16 offset overflow".into()))?;
     let slice = b
-        .get(off..off + 2)
+        .get(off..end)
         .ok_or_else(|| SlvCodecError::InvalidZip("unexpected EOF reading u16".into()))?;
     Ok(u16::from_le_bytes([slice[0], slice[1]]))
 }
 
 fn read_u32(b: &[u8], off: usize) -> Result<u32, SlvCodecError> {
+    let end = off
+        .checked_add(4)
+        .ok_or_else(|| SlvCodecError::InvalidZip("u32 offset overflow".into()))?;
     let slice = b
-        .get(off..off + 4)
+        .get(off..end)
         .ok_or_else(|| SlvCodecError::InvalidZip("unexpected EOF reading u32".into()))?;
     Ok(u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]))
 }
@@ -513,16 +572,31 @@ fn read_zip_entries(bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, SlvCodecE
         let method = read_u16(bytes, cur + 10)?;
         let expected_crc = read_u32(bytes, cur + 16)?;
         let comp_size = read_u32(bytes, cur + 20)? as usize;
+        let expected_uncomp_size = read_u32(bytes, cur + 24)? as usize;
+        if expected_uncomp_size > MAX_SLV_ENTRY_BYTES {
+            return Err(SlvCodecError::InvalidZip(
+                "entry uncompressed size exceeds safety cap".into(),
+            ));
+        }
         let name_len = usize::from(read_u16(bytes, cur + 28)?);
         let extra_len = usize::from(read_u16(bytes, cur + 30)?);
         let comment_len = usize::from(read_u16(bytes, cur + 32)?);
         let local_off = read_u32(bytes, cur + 42)? as usize;
+        let name_start = cur
+            .checked_add(46)
+            .ok_or_else(|| SlvCodecError::InvalidZip("central header offset overflow".into()))?;
+        let name_end = name_start
+            .checked_add(name_len)
+            .ok_or_else(|| SlvCodecError::InvalidZip("entry name length overflow".into()))?;
         let name_bytes = bytes
-            .get(cur + 46..cur + 46 + name_len)
+            .get(name_start..name_end)
             .ok_or_else(|| SlvCodecError::InvalidZip("truncated entry name".into()))?;
         let name = String::from_utf8(name_bytes.to_vec())
             .map_err(|e| SlvCodecError::InvalidZip(format!("non-UTF8 entry name: {e}")))?;
-        cur += 46 + name_len + extra_len + comment_len;
+        cur = name_end
+            .checked_add(extra_len)
+            .and_then(|v| v.checked_add(comment_len))
+            .ok_or_else(|| SlvCodecError::InvalidZip("central directory cursor overflow".into()))?;
 
         if read_u32(bytes, local_off)? != 0x0403_4b50 {
             return Err(SlvCodecError::InvalidZip(
@@ -531,18 +605,32 @@ fn read_zip_entries(bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, SlvCodecE
         }
         let l_name_len = usize::from(read_u16(bytes, local_off + 26)?);
         let l_extra_len = usize::from(read_u16(bytes, local_off + 28)?);
-        let data_start = local_off + 30 + l_name_len + l_extra_len;
+        let data_start = local_off
+            .checked_add(30)
+            .and_then(|v| v.checked_add(l_name_len))
+            .and_then(|v| v.checked_add(l_extra_len))
+            .ok_or_else(|| SlvCodecError::InvalidZip("local header offset overflow".into()))?;
+        let data_end = data_start
+            .checked_add(comp_size)
+            .ok_or_else(|| SlvCodecError::InvalidZip("entry data size overflow".into()))?;
         let payload = bytes
-            .get(data_start..data_start + comp_size)
+            .get(data_start..data_end)
             .ok_or_else(|| SlvCodecError::InvalidZip("truncated entry data".into()))?;
 
         let data = match method {
             0 => payload.to_vec(),
             8 => {
-                let mut dec = DeflateDecoder::new(payload);
-                let mut buf = Vec::new();
-                dec.read_to_end(&mut buf)
+                let dec = DeflateDecoder::new(payload);
+                let cap = expected_uncomp_size.min(MAX_SLV_ENTRY_BYTES);
+                let mut buf = Vec::with_capacity(cap.min(1024 * 1024));
+                dec.take((cap as u64).saturating_add(1))
+                    .read_to_end(&mut buf)
                     .map_err(|e| SlvCodecError::CompressionError(e.to_string()))?;
+                if buf.len() > cap {
+                    return Err(SlvCodecError::InvalidZip(format!(
+                        "decompressed size overflow on {name}"
+                    )));
+                }
                 buf
             }
             m => {
@@ -551,6 +639,11 @@ fn read_zip_entries(bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, SlvCodecE
                 )));
             }
         };
+        if data.len() != expected_uncomp_size {
+            return Err(SlvCodecError::InvalidZip(format!(
+                "uncompressed size mismatch on {name}"
+            )));
+        }
         let actual_crc = crc32fast::hash(&data);
         if actual_crc != expected_crc {
             return Err(SlvCodecError::InvalidZip(format!(
