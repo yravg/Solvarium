@@ -124,7 +124,7 @@ console.log('SHR-001 Share button in the header');
   const h = src('views/Header.tsx');
   eq((h.match(/data-testid="share-toggle"/g) || []).length, 2, 'both header layouts have the Share button');
   ok(/onClick=\{v\.onShare\}/.test(h) && /onShare: \(\) => this\.wsOpen\('F65'\)/.test(src('App.jsx')), 'Share opens the sharing dialog (window F65)');
-  ok(/id: 'F65'/.test(src('workspace/features/F65.js')), 'F65 is a registered window');
+  ok(/id: 'F65'/.test(src('workspace/features/F65.ts')), 'F65 is a registered window');
   for (const l of ['en', 'id']) ok(new RegExp('"shell\\.share": "\\S').test(src('i18n/' + l + '.json')), 'the button has its ' + l + ' label');
 }
 

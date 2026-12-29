@@ -136,7 +136,7 @@ console.log('windows and strings');
   }
   const dyn = [...WRITERS.flatMap(w => ['ws.xlgrep.w_' + w.key, 'ws.xlgrep.wd_' + w.key]), ...GROUPS.map(g => 'ws.xlgrep.g_' + g), ...KINDS.map(k => 'ws.xlgrep.k_' + k)];
   ok(dyn.every(k => S.en[k]), 'writer, group and kind labels exist' + (dyn.filter(k => !S.en[k]).length ? ' MISSING ' + dyn.filter(k => !S.en[k]) : ''));
-  for (const f of ['F159', 'F160']) { const d = (await import('../src/workspace/features/' + f + '.js')).default; ok(d.id === f && d.stories.includes('XLG-235'), f + ' descriptor names XLG-235'); }
+  for (const f of ['F159', 'F160']) { const d = (await import('../src/workspace/features/' + f + '.ts')).default; ok(d.id === f && d.stories.includes('XLG-235'), f + ' descriptor names XLG-235'); }
 }
 
 console.log(`\n${n} checks passed`);

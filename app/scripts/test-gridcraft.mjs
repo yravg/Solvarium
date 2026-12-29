@@ -14,10 +14,10 @@ console.log('step 1: the palette finds GridCraft');
 {
   const C = await import('../src/workspace/logic/commands.js');
   const features = [];
-  for (const id of ['F115', 'F127']) { const d = (await import('../src/workspace/features/' + id + '.js')).default; features.push({ ...d, state: 'ready' }); }
+  for (const id of ['F115', 'F127']) { const d = (await import('../src/workspace/features/' + id + '.ts')).default; features.push({ ...d, state: 'ready' }); }
   const cmds = C.buildCommands({ app: {}, features, views: [], role: 'planner', projects: [] });
   eq(C.searchCommands(cmds, 'gridcraft').map(r => r.cmd.id).sort(), ['open:F115', 'open:F127'], '"gridcraft" lists the workbook viewer and the field extract');
-  const w = (await import('../src/workspace/features/F182.js')).default;
+  const w = (await import('../src/workspace/features/F182.ts')).default;
   ok(w.keywords.includes('gridcraft') && w.id === 'F182', 'the GridCraft window is F182 and answers to "gridcraft"');
   const R = await import('../src/workspace/logic/ribbon.ts');
   const items = R.ribbonModel('plan', { t: (k) => k, features: new Map([['F182', { ...w, state: 'ready' }]]), nameOf: (x) => x, role: 'planner', tab: 'gantt' }, {}).flatMap(c => c.items);
