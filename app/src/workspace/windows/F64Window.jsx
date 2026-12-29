@@ -2,6 +2,7 @@
 // Funding activities (negative-cost milestones on NET dates) against expense per period, red where expense exceeds funding; cost-constrained
 // scheduling that delays work to stay within funding (only components flagged use-in-scheduling count); the cost of money at a monthly rate;
 // first-class currencies with dated rates. Data: project.ext.F64. Logic: logic/finance.js, fundingActs.js, constrain.js, over the F32 cost calculation.
+import { CostLedger, costTab, useExpenseFlows } from './CostLedger.tsx';
 import React from 'react';
 import { tr as i18nTr } from '../../i18n/index.js';
 import * as C from '../logic/costModel.js';
@@ -40,11 +41,12 @@ export default function F64Window({ api, props }) {
   const F = example ? exCur : fund;
   const startIso = example ? EX_START : S.startIso;
   const calc = React.useMemo(() => (ctx && !example ? C.calcModel(cost, ctx, { materials: mats }) : null), [cost, ctx, mats, example]);
-  const fe = React.useMemo(() => {
+  const baseFlows = React.useMemo(() => {
     if (example) return { funding: exFund.funding.map(f => ({ date: f.date, amount: f.amount })), expense: exFund.expense };
     return calc ? FA.fundingExpense(calc, cost, fund, dayToIso, S.startIso, !!(project && project.spiderSource)) : { funding: [], expense: [] }; // a Spider file: a negative cost is money in, as in the F18 funding limit
   }, [example, calc, cost, fund, S.startIso, exFund, project]);
-  const kind = example ? 'week' : 'week';
+  const fe = useExpenseFlows(baseFlows, example ? null : ctx, fund);
+  const kind = 'week';
   const rows = React.useMemo(() => FN.fundingVsExpense(fe.funding, fe.expense, kind), [fe, kind]);
   const edit = (fn, label) => {
     if (example) return t('ws.cost.example_ro');
@@ -372,7 +374,7 @@ export default function F64Window({ api, props }) {
     );
   };
 
-  const tabs = [{ v: 'funding', label: t('ws.fin.tab_funding') }, { v: 'cash', label: t('ws.fin.tab_cash') }, { v: 'money', label: t('ws.fin.tab_money') }, { v: 'currencies', label: t('ws.fin.tab_currencies') }, { v: 'constrained', label: t('ws.fin.tab_constrained') }];
+  const tabs = [costTab, { v: 'funding', label: t('ws.fin.tab_funding') }, { v: 'cash', label: t('ws.fin.tab_cash') }, { v: 'money', label: t('ws.fin.tab_money') }, { v: 'currencies', label: t('ws.fin.tab_currencies') }, { v: 'constrained', label: t('ws.fin.tab_constrained') }];
   return (
     <div className="c6" data-testid="f64">
       <div className="c6-head"><span className="c6-title">{t('ws.fin.title')}</span><span className="c6-sub">{example ? 'House A · R$ · ' + t('ws.fin.weekly_periods') : (project && project.name) + ' · ' + cur}</span><span className="c6-grow" />
@@ -381,7 +383,7 @@ export default function F64Window({ api, props }) {
       {example ? <div className="c6-banner"><div className="c6-ro" data-testid="f64-example-note">{t('ws.fin.example_note')}</div></div> : null}
       <Tabs tabs={tabs} value={tab} onChange={setTab} prefix="f64-tab" />
       <div className="c6-body">
-        {tab === 'funding' ? <>{renderCharts()}{renderTranches()}</> : tab === 'cash' ? renderCash() : tab === 'money' ? renderMoney() : tab === 'currencies' ? renderCurrencies() : renderConstrained()}
+        {tab === costTab.v ? <CostLedger {...{api, ctx, calc, fund, save, ro, example}} /> : tab === 'funding' ? <>{renderCharts()}{renderTranches()}</> : tab === 'cash' ? renderCash() : tab === 'money' ? renderMoney() : tab === 'currencies' ? renderCurrencies() : renderConstrained()}
       </div>
     </div>
   );

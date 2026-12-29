@@ -21,6 +21,7 @@
 // P6 supports Retained logic, Progress override, Actual dates, overnight shifts, native Expected Finish,
 // Suspend/Resume, driving relationship flags, relationship free float, Longest Path and Multiple Float Paths.
 
+import { elapsedCalendar } from './lagCalendar.ts';
 import { engineApi } from '../../engine/engineApi.js';
 import { posHeap } from '../../engine/posHeap.js';
 
@@ -180,7 +181,8 @@ export function solveTimeCpm(net, over = {}) {
   const n = tasks.length, dd = net.dataDate;
   const durOf = over.dur ? (i) => (i in over.dur ? over.dur[i] : tasks[i].dur) : (i) => tasks[i].dur;
   const calOf = (i) => cals[(tasks[i].type === 'rsrc' && tasks[i].rsrcCal != null) ? tasks[i].rsrcCal : tasks[i].cal];
-  const lagCal = (pi, si) => o.lagCal === 'rcal_Successor' ? calOf(si) : o.lagCal === 'rcal_24hr' ? cals[o.cal24] || calOf(si)
+  const elapsed = cals[o.cal24] ?? elapsedCalendar(net.unit);
+  const lagCal = (pi, si) => o.lagCal === 'rcal_Successor' ? calOf(si) : o.lagCal === 'rcal_24hr' ? elapsed
     : o.lagCal === 'rcal_Project' ? cals[o.projCal] || calOf(pi) : calOf(pi);
   const extStart = o.outer === 'SD_Start' || o.outer === 'SD_Both', extFinish = o.outer === 'SD_Finish' || o.outer === 'SD_Both';
   const ES = new Array(n).fill(null), EF = new Array(n).fill(null), LS = new Array(n).fill(null), LF = new Array(n).fill(null);
@@ -528,10 +530,8 @@ export function solveTimeCpm(net, over = {}) {
     FF[i] = pinned ? 0 : Math.max(0, g ?? cf.idx(finish) - cf.idx(EF[i]));
   }
   if (o.criticalType === 'CT_DrivPath') {
-    let end = -1;
-    for (let i = 0; i < n; i++) if (TF[i] != null && (end < 0 || EF[i] > EF[end])) end = i;
-    const stack = end >= 0 ? [end] : [];
-    while (stack.length) { const i = stack.pop(); if (critical[i]) continue; critical[i] = 1; for (const p of drv[i]) if (tasks[p].status !== 'Complete') stack.push(p); }
+    const onPath = longestPath(net, { EF, drv });
+    for (let i = 0; i < n; i++) if (onPath[i] && tasks[i].status !== 'Complete') critical[i] = 1;
   } else {
     const lim = o.criticalUnits || 0;
     for (let i = 0; i < n; i++) if (TF[i] != null && TF[i] <= lim) critical[i] = 1;

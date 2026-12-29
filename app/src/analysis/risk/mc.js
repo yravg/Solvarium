@@ -143,7 +143,7 @@ export function prepare(project, cfg = {}) {
   }
   for (const id of cfg.alsoTrack || []) if (byId.has(id) && !tracked.includes(id)) tracked.push(id); // QSR-003: a subject added to the tracked set
   const post = cfg.mode === 'post';
-  const evAll = (cfg.events || []).map(e => ({
+  const evAll = (cfg.events || []).filter(e => e.enabled !== false).map(e => ({
     id: e.id, acts: (e.acts || []).filter(id => byId.has(id)), xg: e.xg, req: e.req,
     prob: post && e.postProb != null ? +e.postProb : +e.prob,
     spec: post && e.postMl != null ? { o: +e.postO, ml: +e.postMl, p: +e.postP } : { o: +e.o, ml: +e.ml, p: +e.p },
@@ -347,7 +347,7 @@ export function describeRun(prep, rcx, opts = {}) {
     N: rcx.N, seed: rcx.seed, every: rcx.every, tracked: prep.tracked, K: prep.tracked.length,
     events: prep.events.map(e => ({ id: e.id, acts: e.acts, prob: e.prob, cost: e.cost })), E: prep.events.length,
     branches: prep.branches.map(b => ({ id: b.id })),
-    live: prep.live, modelled: prep.modelled, mergeIds: prep.merges, actIds: ids,
+    live: prep.live, modelled: prep.modelled, modelledSpans: prep.modelled.map(id => Math.max(0, (+prep.inputs[id].p || 0) - (+prep.inputs[id].o || 0))), mergeIds: prep.merges, actIds: ids,
     gMemIds: rcx.gMem.map(i => prep.modelled[i]), gMemOf: rcx.gMemOf,
     correlation: rcx.useCorr && rcx.nGroups > 0, rc: !!opts.rc,
     hasCost: rcx.hasCost, hasHours: !!rcx.hr,
@@ -419,7 +419,8 @@ export function* blockSteps(prep, rcx, b) {
   const wxDown = new Float32Array(len), wxClaim = new Float32Array(len), fired = new Uint8Array(len * Math.max(1, E));
   const hFin = new Float64Array(hr ? len : 0).fill(NaN);
   const branchFired = new Uint32Array(branches.length), eventCrit = new Uint32Array(E), critCount = new Uint32Array(nLive);
-  const dSum = new Float64Array(M), dSq = new Float64Array(M), dxC = new Float64Array(M);
+  const dSum = new Float64Array(M), dSq = new Float64Array(M), dxC = new Float64Array(M), dxT = new Float64Array(M);
+  const idxBefore = prep.project.calendars[prep.project.defaultCal].idxBefore;
   const mergeEs = Array.from(mrg, () => new Int32Array(len)), gDur = gMem.map(() => new Float32Array(len)), pathOf = new Int32Array(len);
   const pathMap = new Map(), paths = [];
   let pathOther = 0, done = len;
@@ -451,13 +452,13 @@ export function* blockSteps(prep, rcx, b) {
       if (e.req >= 0) { if (!fired[j * E + e.req]) continue; } else if (rng() >= e.prob) continue;
       if (e.xg >= 0) xgFired[e.xg] = 1;
       fired[j * E + k] = 1;
-      const sv = sample(e.spec, rng), add = Math.max(0, Math.round(sv));
+      const sv = sample(e.spec, rng), add = Math.round(sv);
       evCost += e.cost || 0;
       for (let q = 0; q < e.acts.length; q++) {
         const ai = e.acts[q];
-        setRaw(rcx, ai, (rcx.rawSet[ai] ? rcx.rawVal[ai] : baseDurPrep[ai]) + Math.max(0, sv));
-        if (status[ai] === 1) setRem(rcx, ai, (REM[ai] >= 0 ? REM[ai] : baseDurPrep[ai]) + add);
-        else setOv(rcx, ai, D[ai] + add);
+        setRaw(rcx, ai, Math.max(0, (rcx.rawSet[ai] ? rcx.rawVal[ai] : baseDurPrep[ai]) + sv));
+        if (status[ai] === 1) setRem(rcx, ai, Math.max(0, (REM[ai] >= 0 ? REM[ai] : baseDurPrep[ai]) + add));
+        else setOv(rcx, ai, Math.max(0, D[ai] + add));
       }
     }
     for (let k = 0; k < branches.length; k++) {
@@ -492,7 +493,8 @@ export function* blockSteps(prep, rcx, b) {
     const crit = solver.crit, ES = solver.ES, S = solver.S, F = solver.F;
     for (let s = 0; s < nLive; s++) if (crit[live[s]]) critCount[s]++;
     const tEF = solver.EF[term];
-    for (let m = 0; m < M; m++) { dSum[m] += dur[m]; dSq[m] += dur[m] * dur[m]; }
+    const tWd = idxBefore[Math.max(0, Math.min(tEF, idxBefore.length - 1))];
+    for (let m = 0; m < M; m++) { dSum[m] += dur[m]; dSq[m] += dur[m] * dur[m]; dxT[m] += dur[m] * tWd; }
     for (let k = 0; k < E; k++) {
       if (!fired[j * E + k]) continue;
       const ea = events[k].acts;
@@ -541,7 +543,7 @@ export function* blockSteps(prep, rcx, b) {
     b, from, n: done,
     finish: finish.map(cut), start: start.map(cut), cost: cut(costA), costRisk: cut(costRisk), costTime: cut(costTime), costFixed: cut(costFixed),
     wxDown: cut(wxDown), wxClaim: cut(wxClaim), fired: done < len ? fired.slice(0, done * Math.max(1, E)) : fired, hFin: hr ? cut(hFin) : null,
-    branchFired, eventCrit, critCount, dSum, dSq, dxC, mergeEs: mergeEs.map(cut), gDur: gDur.map(cut), pathOf: cut(pathOf),
+    branchFired, eventCrit, critCount, dSum, dSq, dxC, dxT, mergeEs: mergeEs.map(cut), gDur: gDur.map(cut), pathOf: cut(pathOf),
     paths: paths.map(p => ({ acts: p.acts, count: p.count })), pathOther,
   };
 }
@@ -549,7 +551,7 @@ export function* blockSteps(prep, rcx, b) {
 /** The ArrayBuffers of a partial, for postMessage's transfer list. */
 export function partialBuffers(p) {
   const out = [], add = a => { if (a && a.buffer && !out.includes(a.buffer)) out.push(a.buffer); };
-  for (const k of ['cost', 'costRisk', 'costTime', 'costFixed', 'wxDown', 'wxClaim', 'fired', 'hFin', 'branchFired', 'eventCrit', 'critCount', 'dSum', 'dSq', 'dxC', 'pathOf']) add(p[k]);
+  for (const k of ['cost', 'costRisk', 'costTime', 'costFixed', 'wxDown', 'wxClaim', 'fired', 'hFin', 'branchFired', 'eventCrit', 'critCount', 'dSum', 'dSq', 'dxC', 'dxT', 'pathOf']) add(p[k]);
   for (const k of ['finish', 'start', 'mergeEs', 'gDur']) for (const a of p[k]) add(a);
   for (const q of p.paths) add(q.acts);
   return out;
@@ -570,7 +572,7 @@ export class Aggregator {
     this.hFin = meta.hasHours ? new Float64Array(N).fill(NaN) : null;
     this.branchFired = new Uint32Array(meta.branches.length); this.eventCrit = new Uint32Array(E); this.firedN = new Uint32Array(E);
     this.critCount = new Uint32Array(meta.live.length);
-    this.dSum = new Float64Array(meta.modelled.length); this.dSq = new Float64Array(meta.modelled.length); this.dxC = new Float64Array(meta.modelled.length);
+    this.dSum = new Float64Array(meta.modelled.length); this.dSq = new Float64Array(meta.modelled.length); this.dxC = new Float64Array(meta.modelled.length); this.dxT = new Float64Array(meta.modelled.length);
     this.mergeMaps = meta.mergeIds.map(() => new Map());
     this.gDur = meta.gMemIds.map(() => new Float32Array(N));
     this.pathOf = new Int32Array(N); this.pathMap = new Map(); this.paths = []; this.pathOther = 0;
@@ -589,7 +591,7 @@ export class Aggregator {
     for (let k = 0; k < this.branchFired.length; k++) this.branchFired[k] += p.branchFired[k];
     for (let k = 0; k < E; k++) this.eventCrit[k] += p.eventCrit[k];
     for (let s = 0; s < this.critCount.length; s++) this.critCount[s] += p.critCount[s];
-    for (let i = 0; i < this.dSum.length; i++) { this.dSum[i] += p.dSum[i]; this.dSq[i] += p.dSq[i]; this.dxC[i] += p.dxC[i]; }
+    for (let i = 0; i < this.dSum.length; i++) { this.dSum[i] += p.dSum[i]; this.dSq[i] += p.dSq[i]; this.dxC[i] += p.dxC[i]; if (p.dxT) this.dxT[i] += p.dxT[i]; }
     for (let k = 0; k < this.mergeMaps.length; k++) { const mp = this.mergeMaps[k], es = p.mergeEs[k]; for (let j = 0; j < n; j++) mp.set(es[j], (mp.get(es[j]) || 0) + 1); }
     for (let q = 0; q < this.gDur.length; q++) this.gDur[q].set(p.gDur[q], from);
     const g = p.paths.map(pt => {
@@ -627,6 +629,12 @@ export class Aggregator {
     const cMean = cost.reduce((a, b) => a + b, 0) / n, cSd = Math.sqrt(cost.reduce((a, b) => a + (b - cMean) ** 2, 0) / n);
     // Pearson correlation of a sampled duration with total cost (0 when either does not vary)
     const costCorr = i => { const sd = sigma(this.dSum[i], this.dSq[i]); return sd > 0 && cSd > 0 ? (this.dxC[i] / n - (this.dSum[i] / n) * cMean) / (sd * cSd) : 0; };
+    const timeCorr = i => { const sd = sigma(this.dSum[i], this.dSq[i]); return sd > 0 && tSd > 0 ? Math.max(-1, Math.min(1, (this.dxT[i] / n - (this.dSum[i] / n) * tMean) / (sd * tSd))) : 0; };
+    const swingWd = i => {
+      const sd = sigma(this.dSum[i], this.dSq[i]), r = timeCorr(i), span = (m.modelledSpans && m.modelledSpans[i]) || 0;
+      if (sd > 1e-9 && span > 0) return (r * tSd / sd) * span;
+      return r * tSd * 2.5631;
+    };
     const merges = m.mergeIds.map((id, k) => mergeNode(id, this.mergeMaps[k], n));
     return {
       ok: true, iterations: n, seed: m.seed, correlation: m.correlation, rc: m.rc, engine: m.engine, engineWhy: m.engineWhy, spiderRscSkipped: m.spiderRscSkipped || null, block: BLOCK,
@@ -639,7 +647,7 @@ export class Aggregator {
       firedBits: n < N ? this.fired.slice(0, n * Math.max(1, E)) : this.fired,
       branches: m.branches.map((b, k) => ({ id: b.id, fired: this.branchFired[k] })),
       crit: Object.fromEntries(m.live.map((id, s) => [id, this.critCount[s] / n])),
-      durStats: m.modelled.map((id, i) => ({ id, mean: this.dSum[i] / n, sd: sigma(this.dSum[i], this.dSq[i]), costCorr: costCorr(i) })),
+      durStats: m.modelled.map((id, i) => ({ id, mean: this.dSum[i] / n, sd: sigma(this.dSum[i], this.dSq[i]), costCorr: costCorr(i), timeCorr: timeCorr(i), swingWd: swingWd(i) })),
       projSdWd: tSd,
       paths: this.paths.slice().sort((a, b) => b.count - a.count).map(p => ({ acts: p.acts, index: p.count / n })),
       ...(this.pathOther ? { pathsOther: this.pathOther / n } : {}),

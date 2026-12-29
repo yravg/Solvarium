@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { RiskStyle, RunBar, ConvTile, riskCaption, riskTags, isStale, storedRun, riskState, currentResult, fmtFinish, dayIndex, pctS, download, downloadPng, LOW_ITERATIONS } from './common.tsx';
 import type { RiskContext, RiskStateData } from './common.tsx';
 import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt, confidenceResults, confidenceMd, magnitudeColor, CI_GRADIENT, TOP_CHOICES, topOf } from '../../../analysis/risk/sensitivity.js';
+import { driverTornado } from '../../../analysis/risk/contingency.ts';
+import { ContingencyPanel } from './ContingencyPanel.tsx';
 import { DEMO_CONF, DEMO_EVENTS, DEMO_SSI, DEMO_PATHS, DEMO_RUN } from '../../../analysis/risk/demo.ts';
 import { tr } from '../../../i18n/index.js';
 import { EmptyState, KpiBand, KpiTile, Meter, Section, Segmented, Select, StatusPill, Table, Th } from '../../../design/ui';
@@ -191,8 +193,12 @@ function DemoDistribution({ tabs, k, ctx }: { tabs: string[]; k: number; ctx: Ri
 
 // Tornado panel (both kinds). rows: [{ label, sub, idx, onClick }]
 export function tornadoSvg(title: string, method: string, rows: TornadoRow[], scale = 200): string {
-  const h = 30 + rows.length * 22, esc = (t: unknown): string => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const body = rows.map((r, i) => `<text x="4" y="${34 + i * 22}" font-size="11">${esc(r.label)}</text><rect x="220" y="${24 + i * 22}" width="${Math.min(100, Math.abs(r.idx) * scale) * 2.4}" height="10" fill="${r.color}"/><text x="470" y="${34 + i * 22}" font-size="11" text-anchor="end">${r.idx.toFixed(2)}</text>`).join('');
+  const h = Math.max(48, 30 + rows.length * 22), esc = (t: unknown): string => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const body = rows.map((r, i) => {
+    const v = Number.isFinite(r.idx) ? r.idx : 0;
+    const w = Math.min(100, Math.abs(v) * scale) * 2.4;
+    return `<text x="4" y="${34 + i * 22}" font-size="11">${esc(r.label)}</text><rect x="220" y="${24 + i * 22}" width="${w.toFixed(1)}" height="10" fill="${r.color || 'var(--accent)'}"/><text x="470" y="${34 + i * 22}" font-size="11" text-anchor="end">${v.toFixed(2)}</text>`;
+  }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${h}" font-family="var(--font-mono)"><text x="4" y="14" font-size="11" font-weight="700">${esc(title)} · ranked by ${esc(method)}</text>${body}</svg>`;
 }
 // Bars take their colour from their magnitude against the largest bar (green low → red high, the criticality scale).
@@ -243,7 +249,19 @@ export function SsiTornado({ ctx, st, res }: { ctx: RiskContext; st: RiskStateDa
   const top = topOf(st.topN);
   const onTop = (n: number): void => ctx.setAn('risk', { topN: topOf(n) });
   const kind: string = (ctx.an.risk && ctx.an.risk.tornado) || 'time';
-  const switcher = res ? <Segmented testid="tornado-switch" label={tr('risk.cost_tornado')} value={kind} onChange={(tornado: string) => ctx.setAn('risk', { tornado })} items={[{ value: 'time', label: tr('risk.time') }, { value: 'cost', label: tr('risk.cost') }]} /> : null;
+  const switcher = res ? <Segmented testid="tornado-switch" label={tr('risk.cost_tornado')} value={kind} onChange={(tornado: string) => ctx.setAn('risk', { tornado })} items={[{ value: 'time', label: tr('risk.time') }, { value: 'corr', label: tr('ws.rk.tornado_corr') }, { value: 'swing', label: tr('ws.rk.tornado_swing') }, { value: 'cost', label: tr('risk.cost') }]} /> : null;
+  if (res && kind === 'corr') {
+    const rows: TornadoRow[] = driverTornado(res, 'correlation', top, st.inputs).map(t => ({ label: `${t.id} ${t.name}`, sub: `CI ${pctS(t.ci)} · swing ${t.swingWd >= 0 ? '+' : ''}${t.swingWd.toFixed(1)} wd`, idx: t.r, onClick: () => ganttPick(ctx, t.id) }));
+    return <Tornado title={tr('ws.rk.corr_drivers')} cap={tr('risk.schedule_tornado')} method="r" head={tr('risk.activity')} rows={rows} top={top} onTop={onTop} switcher={switcher} scale={100}
+      foot={tr('ws.rk.corr_foot', { n: res.iterations.toLocaleString('en-GB') })} />;
+  }
+  if (res && kind === 'swing') {
+    const list = driverTornado(res, 'swing', top, st.inputs);
+    const maxSw = Math.max(1, ...list.map(t => Math.abs(t.swingWd)));
+    const rows: TornadoRow[] = list.map(t => ({ label: `${t.id} ${t.name}`, sub: `r ${t.r.toFixed(2)} · CI ${pctS(t.ci)}`, idx: t.swingWd, onClick: () => ganttPick(ctx, t.id) }));
+    return <Tornado title={tr('ws.rk.swing_drivers')} cap={tr('risk.schedule_tornado')} method="wd" head={tr('risk.activity')} rows={rows} top={top} onTop={onTop} switcher={switcher} scale={100 / maxSw}
+      foot={tr('ws.rk.swing_foot', { n: res.iterations.toLocaleString('en-GB') })} />;
+  }
   if (res && kind === 'cost') {
     const rows: TornadoRow[] = (costTornado(res, top) as Array<Record<string, any>>).map(t => ({ label: `${t.id} ${t.kind === 'event' ? ((st.register.find(r => r.id === t.id) || {}).title || '') : t.name || ''}`, sub: t.kind, idx: t.r, onClick: () => (t.kind === 'event' ? (ctx.setAn('risk', { focus: t.id }), ctx.go('risk', 'register')) : ganttPick(ctx, t.id)) }));
     return <Tornado title={tr('risk.cost_drivers')} cap={tr('risk.cost_tornado')} method="|r|" head={tr('risk.activity')} rows={rows} top={top} onTop={onTop} switcher={switcher} scale={100}
@@ -335,6 +353,7 @@ export default function Results({ ctx }: { ctx: RiskContext }) {
       {d ? <>
         <Tiles ctx={ctx} res={res} d={d} />
         <div className="rk-band rk-a"><Distribution ctx={ctx} st={st} res={res} /><Confidence ctx={ctx} st={st} res={res} d={d} /></div>
+        {res ? <ContingencyPanel ctx={ctx} st={st} res={res} onPickActivity={(id: string) => ganttPick(ctx, id)} /> : null}
         <div className="rk-band rk-b"><PathsPanel ctx={ctx} res={res} /><EventTornado ctx={ctx} st={st} res={res} /><SsiTornado ctx={ctx} st={st} res={res} /></div>
       </> : null}
     </div>

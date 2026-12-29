@@ -14,6 +14,7 @@
 // Engine reach: 'Progress override' = solveCPM outOfSequence 'progressOverride'. 'Actual dates' is kept and shown but NOT modelled on the
 // day grid (solved as retained logic; the P6 minute CPM does not model it either). 'CT_DrivPath' replaces res.critical by
 // analysis/timecost/crash.js drivingSet (the driving path to the last finish); dates and floats do not move.
+import { needsLagCalendar } from '../../analysis/parity/lagCalendar.ts';
 import { solveCPM } from '../../engine/engine.js';
 import { drivingSet } from '../../analysis/timecost/crash.js';
 
@@ -47,7 +48,7 @@ export function needsP6Cpm(project, extra = {}) {
   if (!project || extra.durOverride || extra.profile === 'spider') return false;
   if (extra.p6Mode || extra.xer) return true;
   const o = calcEngineOptions(project);
-  if (o.progress === 'Actual dates' || o.useExpectEnd || o.multiPath) return true;
+  if (o.progress === 'Actual dates' || o.useExpectEnd || o.multiPath || needsLagCalendar(project)) return true;
   return (project.activities || []).some(a => a && (a.type === 'TT_Rsrc' || a.kind === 'rsrc'));
 }
 

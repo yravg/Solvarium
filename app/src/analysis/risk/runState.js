@@ -10,6 +10,7 @@ import { contractTracked } from './exposure.ts';
 import { weatherStore } from './weather.ts';
 import { registerStore } from './register.js';
 import { riskModelStore } from './correlate.ts';
+import { localInputsKey, loadLocalInputs, saveLocalInputs, loadLocalRegister, saveLocalRegister, loadLocalRiskModel, saveLocalRiskModel } from './riskPersist.ts';
 import { solveCPM } from '../../engine/engine.js';
 import { baseOf, inputsFor, mainMilestone, records, contractRowsFromRegister } from '../timecost/model.js';
 import { ldReferenced, priceProject, xerCostRows } from '../timecost/costs.js';
@@ -49,36 +50,57 @@ const INPUTS_KIND = 'risk-inputs';
 const inputsCid = ctx => (ctx.isDemo ? null : baseOf(ctx).cid);
 // Outside the store (demo, built-in datasets, loose files) the ranges live in localStorage per project name,
 // so they survive a reload and a dataset switch too. inputsKey tags the session copy in ctx.an.risk.
-export const inputsKey = ctx => inputsCid(ctx) || 'schedmate.risk-inputs.' + (ctx.isDemo ? 'demo' : ctx.meta.name);
+export const inputsKey = ctx => inputsCid(ctx) || localInputsKey(ctx);
 export const savedInputs = ctx => {
   const cid = inputsCid(ctx);
   try {
-    if (!cid) { const s = localStorage.getItem(inputsKey(ctx)); return s ? JSON.parse(s) : null; }
+    if (!cid) return loadLocalInputs(ctx);
     const row = records().loadRecords(cid, INPUTS_KIND)[0]; return row ? row.inputs : null;
   } catch { return null; }
 };
-// Persist, then mirror into the session bag. false = storage full / read-only: nothing changed.
 export const saveInputs = (ctx, inputs) => {
   const cid = inputsCid(ctx);
   try {
     if (cid) records().saveRecord(cid, INPUTS_KIND, { id: 1, inputs }, { carry: true });
-    else localStorage.setItem(inputsKey(ctx), JSON.stringify(inputs));
-  } catch { if (cid) return false; /* no localStorage (node, private mode): session only */ }
+    else saveLocalInputs(ctx, inputs);
+  } catch { if (cid) return false; }
   ctx.setAn('risk', { inputs, inputsKey: inputsKey(ctx) });
   return true;
 };
-// shortcut: ctx.plan is the last levelled run, not the Gantt display toggle; upgrade when the context carries st.display
+export const saveRegister = (ctx, register, extra = {}) => {
+  const key = inputsKey(ctx);
+  ctx.setAn('risk', { ...extra, register, registerKey: key });
+  const rs = regStore(ctx);
+  if (rs) { rs.replace(register); return true; }
+  saveLocalRegister(ctx, register);
+  return true;
+};
+export const saveRiskModel = (ctx, patch, prevGroups = [], prevBranches = []) => {
+  const key = inputsKey(ctx);
+  const groups = patch.groups ?? prevGroups;
+  const branches = patch.branches ?? prevBranches;
+  ctx.setAn('risk', { groups, branches, modelKey: key });
+  if (!modelStore(ctx)) saveLocalRiskModel(ctx, { groups, branches });
+  return true;
+};
 export const levelledShown = (ctx) => !!(ctx.plan && ctx.plan.ok !== false);
 export function riskState(ctx) {
   const r = ctx.an.risk || {};
   const demo = ctx.isDemo;
-  const rs = regStore(ctx), ms = r.groups && r.branches ? null : modelStore(ctx);
+  const key = inputsKey(ctx);
+  const rs = regStore(ctx);
+  const sameReg = !r.registerKey || r.registerKey === key;
+  const sameMod = !r.modelKey || r.modelKey === key;
+  const localReg = rs ? null : loadLocalRegister(ctx);
+  const localMod = sameMod && r.groups && r.branches ? null : (modelStore(ctx) ? null : loadLocalRiskModel(ctx));
+  const ms = sameMod && r.groups && r.branches ? null : modelStore(ctx);
   return {
-    iterations: r.iterations || DEFAULT_ITERATIONS, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: r.rc !== undefined ? !!r.rc : levelledShown(ctx), // review F58: a levelled plan is sampled levelled unless the user unticks it
-    inputs: (r.inputs && (!r.inputsKey || r.inputsKey === inputsKey(ctx)) ? r.inputs : null) || savedInputs(ctx) || (demo && ctx.project ? templateInputs(ctx.project) : {}),
-    register: rs ? rs.list() : r.register || (demo ? DEMO_REGISTER.map(x => ({ ...x, actsShown: x.acts, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5, mitigationCost: x.postProb < x.prob ? 0.4 : 0 })) : []),
+    iterations: r.iterations || DEFAULT_ITERATIONS, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: r.rc !== undefined ? !!r.rc : levelledShown(ctx),
+    inputs: (r.inputs && (!r.inputsKey || r.inputsKey === key) ? r.inputs : null) || savedInputs(ctx) || (demo && ctx.project ? templateInputs(ctx.project) : {}),
+    register: rs ? rs.list() : (sameReg && r.register ? r.register : null) || localReg || (demo ? DEMO_REGISTER.map(x => ({ ...x, actsShown: x.acts, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5, mitigationCost: x.postProb < x.prob ? 0.4 : 0 })) : []),
     proposed: r.proposed || null,
-    groups: r.groups || (ms ? ms.groups() : []), branches: r.branches || (ms ? ms.branches() : []),
+    groups: (sameMod && r.groups) || (ms ? ms.groups() : localMod ? localMod.groups : []),
+    branches: (sameMod && r.branches) || (ms ? ms.branches() : localMod ? localMod.branches : []),
     weather: r.weather !== undefined ? r.weather : (demo ? demoWeather() : null),
     contract: r.contract || (demo ? { contractDate: '2024-11-29', eotWd: 4, ldDate: '2024-12-05', sections: [{ name: 'Section A', ldDate: '2024-10-25' }] } : registerContract(ctx)),
     cost: r.cost !== undefined ? r.cost : (demo && ctx.project ? generatedCost(ctx.project) : pricedCost(ctx)),
@@ -161,7 +183,7 @@ export function trackedFor(contract, project, cpm) {
 }
 
 export function buildCfg(st, mode, project, cpm) {
-  const events = st.register.filter(e => e.status === 'accepted' && !e.weather && e.ml != null).map(e => ({
+  const events = st.register.filter(e => e.status === 'accepted' && e.enabled !== false && !e.weather && e.ml != null).map(e => ({
     id: e.id, acts: e.acts, prob: e.prob / 100, o: e.o, ml: e.ml, p: e.p, cost: e.cost || 0,
     postProb: e.postProb != null ? e.postProb / 100 : null, postO: e.postO ?? e.o, postMl: e.postMl ?? e.ml, postP: e.postP ?? e.p, postCost: e.cost || 0,
   }));

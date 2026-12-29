@@ -255,6 +255,9 @@ export const dashboardActions: MethodGroup = {
         api: this.projApi, rows: st.projRows, open: this.projGo, reload: () => this.projLoad(), openId: c && c.proj ? c.proj.id : null, openCutoffId: c && c.proj ? c.proj.cutoffId : null, exportXer: (cid: string, pid: string) => this.openXerDialog(cid, pid),
         saveOpen: () => this.projSaveOpen(), importNext: () => this.projImportNextClick(),
       } : null, // WF-T04: the forensic screens' Save / Import version
+      commit: (nextProject: any, label: string) => this.wsCommit(nextProject, label),
+      undo: () => this.undo(),
+      canUndo: !!this._undo,
     } as any);
   },
 };

@@ -139,7 +139,7 @@ export function subOf(tab, subState) {
  *   d.byCode   Map(code → row) · d.finish (ms) · d.net / d.res for the raw analysis CPM
  * Cached per project and source text; the demo returns source 'demo' and no rows (screens use ctx.demo).
  */
-export function makeAnalysisContext({ calc, tab, subState, go, v, E, project, cpm, p6Cpm, healthCpm, healthOpts, plan, order, orderRule, spiderLevel, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt, pushUpdate, selection, select, refAgent, proposeEdits, modelChat, openDemo, loadDemoInputs: loadDemo }) {
+export function makeAnalysisContext({ calc, tab, subState, go, v, E, project, cpm, p6Cpm, healthCpm, healthOpts, plan, order, orderRule, spiderLevel, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt, pushUpdate, selection, select, refAgent, proposeEdits, modelChat, openDemo, loadDemoInputs: loadDemo, commit, undo, canUndo }) {
   const sub = subOf(tab, subState);
   const isDemo = datasetKey === 'construction' || !project;
   const bags = an || {};
@@ -171,5 +171,6 @@ export function makeAnalysisContext({ calc, tab, subState, go, v, E, project, cp
     showInGantt: showInGantt || null, pushUpdate: pushUpdate || null,
     selection: selection || null, select: select || null, refAgent: refAgent || null, proposeEdits: proposeEdits || null,
     modelChat: modelChat || null, openDemo: openDemo || null,
+    commit: commit || null, undo: undo || null, canUndo: !!canUndo,
   };
 }

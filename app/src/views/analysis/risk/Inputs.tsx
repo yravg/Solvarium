@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ChangeEvent, Dispatch, SetStateAction } from 'react';
-import { RiskStyle, riskState, riskCaption, modelStore, matrixProblem, branchProblem, currentResult, templateInputs, download, fmtFinish, pctS, saveInputs } from './common.tsx';
+import { RiskStyle, riskState, riskCaption, modelStore, inputsKey, matrixProblem, branchProblem, currentResult, templateInputs, download, fmtFinish, pctS, saveInputs, saveRiskModel } from './common.tsx';
 import type { RiskContext, RiskStateData } from './common.tsx';
 import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
 import { TEMPLATES, applyTemplate, coverage } from '../../../analysis/risk/uncertainty.js';
@@ -290,7 +290,7 @@ const BRANCH_COLS = '30px minmax(0, 1fr) 56px 44px 38px 38px 38px 22px';
 function Groups({ ctx, st }: { ctx: RiskContext; st: RiskStateData }) {
   const ms = modelStore(ctx);
   const set = (patch: { groups?: Array<Record<string, any>>; branches?: Array<Record<string, any>> }): void => {
-    ctx.setAn('risk', { groups: st.groups, branches: st.branches, ...patch });
+    saveRiskModel(ctx, patch, st.groups, st.branches);
     if (ms) try {
       if (patch.groups) sync(ms.groups(), patch.groups, ms.saveGroup, ms.deleteGroup);
       if (patch.branches) sync(ms.branches(), patch.branches, ms.saveBranch, ms.deleteBranch);
@@ -342,7 +342,9 @@ function Groups({ ctx, st }: { ctx: RiskContext; st: RiskStateData }) {
 
 export default function Inputs({ ctx }: { ctx: RiskContext }) {
   const st = riskState(ctx);
+  const curKey = inputsKey(ctx);
   const [draft, setDraft] = useState<Record<string, Record<string, any>>>(st.inputs);
+  useEffect(() => { setDraft(riskState(ctx).inputs); }, [curKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const acts = live(ctx.project);
   const errors: Record<string, string> = {};
   for (const [id, r] of Object.entries(draft)) { const e = checkOmlp(id, r); if (e) errors[id] = e; }

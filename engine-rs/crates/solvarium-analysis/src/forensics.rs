@@ -1147,7 +1147,10 @@ fn insert_fragnets(rev: &ForensicRevision, events: &[&TiaEvent]) -> ForensicRevi
             }
             if let Some(&to_idx) = idx_map.get(&to_id) {
                 let preds = &mut proj.activities[to_idx].preds;
-                if !preds.iter().any(|p| p.id == from_id) {
+                if !preds
+                    .iter()
+                    .any(|p| p.id == from_id && p.kind == l.kind && p.lag == l.lag)
+                {
                     preds.push(AnalysisLink {
                         id: from_id,
                         kind: l.kind,
@@ -1455,5 +1458,781 @@ pub fn tia_run(req: &TiaRequest) -> TiaResult {
         mip: "MIP 3.7".to_owned(),
         total_impact_wd: sum,
         rows: out_rows,
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowEventInput {
+    pub id: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub date: String,
+    #[serde(default)]
+    pub from: Option<String>,
+    #[serde(default)]
+    pub to: Option<String>,
+    #[serde(default)]
+    pub tag: String,
+    #[serde(default)]
+    pub via: Option<String>,
+    #[serde(default)]
+    pub fragnet: TiaFragnet,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowAttributionRequest {
+    pub revisions: Vec<ForensicRevision>,
+    #[serde(default)]
+    pub events: Vec<WindowEventInput>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowAttributionRow {
+    pub n: usize,
+    pub label: String,
+    pub from_label: String,
+    pub to_label: String,
+    pub from_dd: String,
+    pub to_dd: String,
+    pub total_delay_wd: i32,
+    pub employer_wd: i32,
+    pub contractor_wd: i32,
+    pub neutral_wd: i32,
+    pub concurrent_wd: i32,
+    pub compensable_wd: i32,
+    pub net_eot_wd: i32,
+    pub unattributed_wd: i32,
+    pub concurrency_flag: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub overlap_from: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub overlap_to: Option<String>,
+    pub on_path_event_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowAttributionTotals {
+    pub total_delay_wd: i32,
+    pub employer_wd: i32,
+    pub contractor_wd: i32,
+    pub neutral_wd: i32,
+    pub concurrent_wd: i32,
+    pub compensable_wd: i32,
+    pub net_eot_wd: i32,
+    pub unattributed_wd: i32,
+    pub concurrent_windows: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowAttributionResult {
+    pub ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    pub mip: String,
+    pub windows: Vec<WindowAttributionRow>,
+    pub totals: WindowAttributionTotals,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AsBuiltRequest {
+    pub base: ForensicRevision,
+    pub current: ForensicRevision,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AsBuiltRow {
+    pub id: String,
+    pub name: String,
+    pub state: String,
+    pub planned_start: String,
+    pub planned_finish: String,
+    pub built_start: String,
+    pub built_finish: String,
+    pub planned_dur: i32,
+    pub built_dur: i32,
+    pub start_var_wd: i32,
+    pub finish_var_wd: i32,
+    pub finish_var_cd: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AsBuiltResult {
+    pub ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    pub mip: String,
+    pub base: String,
+    pub current: String,
+    pub completion_before: String,
+    pub completion_after: String,
+    pub completion_wd: i32,
+    pub completion_cd: i32,
+    pub slipped_count: usize,
+    pub rows: Vec<AsBuiltRow>,
+}
+
+fn is_work_day_ext(start_date: &str, cal: &Calendar, day: i32) -> bool {
+    if day >= 0 && (day as usize) < cal.is_work.len() {
+        return cal.is_work[day as usize];
+    }
+    let epoch0 = parse_iso_days(start_date).unwrap_or(0);
+    let wd = weekday_from_epoch_days(epoch0 + i64::from(day));
+    wd != 0 && wd != 6
+}
+
+fn add_work_days_iso(start_date: &str, cal: &Calendar, iso: &str, wd: i32) -> String {
+    let Some(mut day) = days_between_iso(start_date, iso) else {
+        return iso.to_owned();
+    };
+    let mut rem = wd.max(0);
+    while rem > 0 {
+        if is_work_day_ext(start_date, cal, day) {
+            rem -= 1;
+            if rem == 0 {
+                break;
+            }
+        }
+        day += 1;
+    }
+    add_days_iso(start_date, day)
+}
+
+fn driving_preds_of(
+    project: &AnalysisProject,
+    kernel: &FastCpmKernel,
+    idx_map: &HashMap<&str, usize>,
+    idx: usize,
+) -> Vec<usize> {
+    let a = &project.activities[idx];
+    if a.is_complete() || a.is_loe() {
+        return Vec::new();
+    }
+    let active = a.status == ActivityStatus::Active;
+    let st = if active {
+        kernel.rs[idx]
+    } else {
+        kernel.es[idx]
+    };
+    let d = if active { kernel.rem_d[idx] } else { a.dur };
+    let cs = &kernel.cals[kernel.cal_of[idx]];
+    let mut out = Vec::new();
+    for l in &a.preds {
+        let Some(&pi) = idx_map.get(l.id.as_str()) else {
+            continue;
+        };
+        let pa = &project.activities[pi];
+        if pa.is_complete() || pa.is_loe() {
+            continue;
+        }
+        let cp = &kernel.cals[kernel.cal_of[pi]];
+        let imp = match l.kind {
+            LinkKind::SS => cp.advance_work(i64::from(kernel.es[pi]), i64::from(l.lag)),
+            LinkKind::FF => cs.min_start_for_finish(
+                cp.advance_work(i64::from(kernel.ef[pi]), i64::from(l.lag)),
+                i64::from(d),
+            ),
+            LinkKind::SF => cs.min_start_for_finish(
+                cp.advance_work(i64::from(kernel.es[pi]), i64::from(l.lag)),
+                i64::from(d),
+            ),
+            LinkKind::FS => cp.advance_work(i64::from(kernel.ef[pi]), i64::from(l.lag)),
+        };
+        if imp >= i64::from(st) {
+            out.push(pi);
+        }
+    }
+    out
+}
+
+fn longest_path_ids(project: &AnalysisProject, kernel: &FastCpmKernel) -> Vec<String> {
+    let idx_map: HashMap<&str, usize> = project
+        .activities
+        .iter()
+        .enumerate()
+        .map(|(i, a)| (a.id.as_str(), i))
+        .collect();
+    let mut cur = finish_activity_idx(project, kernel);
+    let mut path = Vec::new();
+    let mut seen = HashSet::new();
+    while let Some(i) = cur {
+        if !seen.insert(i) {
+            break;
+        }
+        path.push(project.activities[i].id.clone());
+        let mut dp = driving_preds_of(project, kernel, &idx_map, i);
+        dp.sort_by(|&x, &y| kernel.ef[y].cmp(&kernel.ef[x]));
+        cur = dp.first().copied();
+    }
+    path.reverse();
+    path
+}
+
+fn event_vias(ev: &WindowEventInput) -> Vec<String> {
+    let own: HashSet<&str> = ev.fragnet.acts.iter().map(|a| a.id.as_str()).collect();
+    let mut out = Vec::new();
+    if let Some(ref v) = ev.via
+        && !v.trim().is_empty()
+    {
+        out.push(v.trim().to_owned());
+    }
+    for t in &ev.fragnet.ties {
+        if !own.contains(t.to.as_str()) && !t.to.trim().is_empty() {
+            out.push(t.to.trim().to_owned());
+        }
+        if !own.contains(t.from.as_str()) && !t.from.trim().is_empty() {
+            out.push(t.from.trim().to_owned());
+        }
+    }
+    out
+}
+
+fn event_span(ev: &WindowEventInput, start_date: &str, cal: &Calendar) -> Option<(String, String)> {
+    let s = ev
+        .from
+        .as_deref()
+        .filter(|x| !x.is_empty())
+        .or_else(|| (!ev.date.is_empty()).then_some(ev.date.as_str()))?;
+    let e = if let Some(to) = ev.to.as_deref().filter(|x| !x.is_empty()) {
+        to.to_owned()
+    } else {
+        let dur: i32 = ev.fragnet.acts.iter().map(|a| a.dur.max(0)).sum();
+        if dur > 0 {
+            add_work_days_iso(start_date, cal, s, dur)
+        } else {
+            s.to_owned()
+        }
+    };
+    Some(if s <= e.as_str() {
+        (s.to_owned(), e)
+    } else {
+        (e, s.to_owned())
+    })
+}
+
+fn norm_party(tag: &str) -> &'static str {
+    match tag.trim().to_ascii_lowercase().as_str() {
+        "employer" | "excusable" | "compensable" | "owner" | "client" => "employer",
+        "contractor" | "non-excusable" | "inexcusable" => "contractor",
+        _ => "neutral",
+    }
+}
+
+/// Compute per-window delay attribution (Excusable/Compensable Employer vs Contractor vs Neutral
+/// vs Concurrent) and exact working-day concurrency overlap across consecutive schedule updates.
+#[must_use]
+pub fn window_attribution(req: &WindowAttributionRequest) -> WindowAttributionResult {
+    if req.revisions.len() < 2 {
+        return WindowAttributionResult {
+            ok: true,
+            error: None,
+            mip: "MIP 3.3".to_owned(),
+            windows: Vec::new(),
+            totals: WindowAttributionTotals::default(),
+        };
+    }
+
+    let mut ordered: Vec<(String, usize, &ForensicRevision)> = req
+        .revisions
+        .iter()
+        .enumerate()
+        .map(|(i, r)| (add_days_iso(&r.start_date, r.project.data_date), i, r))
+        .collect();
+    ordered.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+
+    let mut kernels = Vec::with_capacity(ordered.len());
+    for (_, _, rev) in &ordered {
+        match FastCpmKernel::build(&rev.project, None) {
+            Ok(mut k) => {
+                k.solve_base();
+                kernels.push(k);
+            }
+            Err(e) => {
+                return WindowAttributionResult {
+                    ok: false,
+                    error: Some(format!("{}: {e}", rev.label)),
+                    mip: "MIP 3.3".to_owned(),
+                    windows: Vec::new(),
+                    totals: WindowAttributionTotals::default(),
+                };
+            }
+        }
+    }
+
+    let mut windows = Vec::with_capacity(ordered.len() - 1);
+    let mut totals = WindowAttributionTotals::default();
+
+    for i in 1..ordered.len() {
+        let (ref from_dd, _, a_rev) = ordered[i - 1];
+        let (ref to_dd, _, b_rev) = ordered[i];
+        let ka = &kernels[i - 1];
+        let kb = &kernels[i];
+        let cal_b = &kb.cals[kb.default_cal_idx];
+
+        let total_delay_wd = match (
+            finish_activity_idx(&a_rev.project, ka),
+            finish_activity_idx(&b_rev.project, kb),
+        ) {
+            (Some(fa), Some(fb)) => {
+                let fa_iso = act_finish_iso(a_rev, ka, fa);
+                let fb_iso = act_finish_iso(b_rev, kb, fb);
+                wd_diff(b_rev, cal_b, &fa_iso, &fb_iso).unwrap_or(0)
+            }
+            _ => 0,
+        };
+
+        let mut on_path: HashSet<String> = HashSet::new();
+        for id in longest_path_ids(&a_rev.project, ka) {
+            on_path.insert(id);
+        }
+        for id in longest_path_ids(&b_rev.project, kb) {
+            on_path.insert(id);
+        }
+
+        let w_start = days_between_iso(&b_rev.start_date, from_dd).unwrap_or(0);
+        let w_end = days_between_iso(&b_rev.start_date, to_dd)
+            .unwrap_or(w_start)
+            .max(w_start);
+
+        let mut emp_days: BTreeSet<i32> = BTreeSet::new();
+        let mut con_days: BTreeSet<i32> = BTreeSet::new();
+        let mut neu_days: BTreeSet<i32> = BTreeSet::new();
+        let mut on_path_event_ids: Vec<String> = Vec::new();
+
+        for ev in &req.events {
+            let Some((es, ee)) = event_span(ev, &b_rev.start_date, cal_b) else {
+                continue;
+            };
+            if es.as_str() > to_dd.as_str() || ee.as_str() < from_dd.as_str() {
+                continue;
+            }
+            let vias = event_vias(ev);
+            if !vias.iter().any(|v| on_path.contains(v)) {
+                continue;
+            }
+            let party = norm_party(&ev.tag);
+            on_path_event_ids.push(ev.id.clone());
+            let d0 = days_between_iso(&b_rev.start_date, &es)
+                .unwrap_or(w_start)
+                .max(w_start);
+            let end = if i + 1 < ordered.len() {
+                w_end - 1
+            } else {
+                w_end
+            };
+            let d1 = days_between_iso(&b_rev.start_date, &ee)
+                .unwrap_or(d0)
+                .min(end);
+            let target = match party {
+                "employer" => &mut emp_days,
+                "contractor" => &mut con_days,
+                _ => &mut neu_days,
+            };
+            for d in d0..=d1 {
+                if is_work_day_ext(&b_rev.start_date, cal_b, d) {
+                    target.insert(d);
+                }
+            }
+        }
+
+        let overlap_days: Vec<i32> = emp_days.intersection(&con_days).copied().collect();
+        let concurrent_wd = overlap_days.len() as i32;
+        let concurrency_flag = concurrent_wd > 0;
+        let (overlap_from, overlap_to) =
+            if let (Some(&first), Some(&last)) = (overlap_days.first(), overlap_days.last()) {
+                (
+                    Some(add_days_iso(&b_rev.start_date, first)),
+                    Some(add_days_iso(&b_rev.start_date, last)),
+                )
+            } else {
+                (None, None)
+            };
+
+        let employer_wd = emp_days.len() as i32;
+        let contractor_wd = con_days.len() as i32;
+        let neutral_wd = neu_days.len() as i32;
+        let compensable_wd = (employer_wd - concurrent_wd).max(0);
+        let net_eot_wd = emp_days.union(&neu_days).count() as i32;
+        let mut all_days: BTreeSet<i32> = BTreeSet::new();
+        all_days.extend(&emp_days);
+        all_days.extend(&con_days);
+        all_days.extend(&neu_days);
+        let unattributed_wd = (total_delay_wd - all_days.len() as i32).max(0);
+
+        totals.total_delay_wd += total_delay_wd;
+        totals.employer_wd += employer_wd;
+        totals.contractor_wd += contractor_wd;
+        totals.neutral_wd += neutral_wd;
+        totals.concurrent_wd += concurrent_wd;
+        totals.compensable_wd += compensable_wd;
+        totals.net_eot_wd += net_eot_wd;
+        totals.unattributed_wd += unattributed_wd;
+        if concurrency_flag {
+            totals.concurrent_windows += 1;
+        }
+
+        windows.push(WindowAttributionRow {
+            n: i,
+            label: format!("W{i}"),
+            from_label: a_rev.label.clone(),
+            to_label: b_rev.label.clone(),
+            from_dd: from_dd.clone(),
+            to_dd: to_dd.clone(),
+            total_delay_wd,
+            employer_wd,
+            contractor_wd,
+            neutral_wd,
+            concurrent_wd,
+            compensable_wd,
+            net_eot_wd,
+            unattributed_wd,
+            concurrency_flag,
+            overlap_from,
+            overlap_to,
+            on_path_event_ids,
+        });
+    }
+
+    WindowAttributionResult {
+        ok: true,
+        error: None,
+        mip: "MIP 3.3".to_owned(),
+        windows,
+        totals,
+    }
+}
+
+/// As-Planned vs As-Built comparison (AACE 29R-03 MIP 3.1 / 3.2 observational).
+#[must_use]
+pub fn as_planned_vs_as_built(req: &AsBuiltRequest) -> AsBuiltResult {
+    let base = &req.base;
+    let cur = &req.current;
+    let mut ka = match FastCpmKernel::build(&base.project, None) {
+        Ok(k) => k,
+        Err(e) => return as_built_err(&base.label, &cur.label, e),
+    };
+    ka.solve_base();
+    let mut kb = match FastCpmKernel::build(&cur.project, None) {
+        Ok(k) => k,
+        Err(e) => return as_built_err(&base.label, &cur.label, e),
+    };
+    kb.solve_base();
+
+    let idx_a: HashMap<&str, usize> = base
+        .project
+        .activities
+        .iter()
+        .enumerate()
+        .map(|(i, a)| (a.id.as_str(), i))
+        .collect();
+
+    let mut rows = Vec::new();
+    for (bi, a) in cur.project.activities.iter().enumerate() {
+        let Some(&ai) = idx_a.get(a.id.as_str()) else {
+            continue;
+        };
+        let p = &base.project.activities[ai];
+        if a.is_loe() || p.is_loe() {
+            continue;
+        }
+        let state = match a.status {
+            ActivityStatus::Complete => "actual",
+            ActivityStatus::Active => "started",
+            ActivityStatus::NotStart => "forecast",
+        };
+        let ps = act_start_iso(base, &ka, ai);
+        let pf = act_finish_iso(base, &ka, ai);
+        let bs = act_start_iso(cur, &kb, bi);
+        let bf = act_finish_iso(cur, &kb, bi);
+        let cal_a = &ka.cals[ka.cal_of[ai]];
+        let cal_b = &kb.cals[kb.cal_of[bi]];
+        let planned_dur = cal_a.wd_between(i64::from(ka.s[ai]), i64::from(ka.f[ai])) as i32;
+        let built_dur = cal_b.wd_between(i64::from(kb.s[bi]), i64::from(kb.f[bi])) as i32;
+        let start_var_wd = wd_diff(cur, cal_b, &ps, &bs).unwrap_or(0);
+        let finish_var_wd = wd_diff(cur, cal_b, &pf, &bf).unwrap_or(0);
+        let finish_var_cd = days_between_iso(&pf, &bf).unwrap_or(0);
+        rows.push(AsBuiltRow {
+            id: a.id.clone(),
+            name: a.name.clone(),
+            state: state.to_owned(),
+            planned_start: ps,
+            planned_finish: pf,
+            built_start: bs,
+            built_finish: bf,
+            planned_dur,
+            built_dur,
+            start_var_wd,
+            finish_var_wd,
+            finish_var_cd,
+        });
+    }
+
+    let fa = finish_activity_idx(&base.project, &ka);
+    let fb = finish_activity_idx(&cur.project, &kb);
+    let (completion_before, completion_after, completion_wd, completion_cd) = match (fa, fb) {
+        (Some(ai), Some(bi)) => {
+            let before = act_finish_iso(base, &ka, ai);
+            let after = act_finish_iso(cur, &kb, bi);
+            let def_cal = &kb.cals[kb.default_cal_idx];
+            let wd = wd_diff(cur, def_cal, &before, &after).unwrap_or(0);
+            let cd = days_between_iso(&before, &after).unwrap_or(0);
+            (before, after, wd, cd)
+        }
+        _ => (String::new(), String::new(), 0, 0),
+    };
+    let slipped_count = rows.iter().filter(|r| r.finish_var_wd > 0).count();
+
+    AsBuiltResult {
+        ok: true,
+        error: None,
+        mip: "AACE 29R-03 MIP 3.1 / 3.2 (observational)".to_owned(),
+        base: base.label.clone(),
+        current: cur.label.clone(),
+        completion_before,
+        completion_after,
+        completion_wd,
+        completion_cd,
+        slipped_count,
+        rows,
+    }
+}
+
+fn as_built_err(base: &str, current: &str, error: String) -> AsBuiltResult {
+    AsBuiltResult {
+        ok: false,
+        error: Some(error),
+        mip: "AACE 29R-03 MIP 3.1 / 3.2 (observational)".to_owned(),
+        base: base.to_owned(),
+        current: current.to_owned(),
+        completion_before: String::new(),
+        completion_after: String::new(),
+        completion_wd: 0,
+        completion_cd: 0,
+        slipped_count: 0,
+        rows: Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::AnalysisCalendar;
+
+    fn sample_project(data_date: i32, b_dur: i32) -> AnalysisProject {
+        let cal = AnalysisCalendar {
+            id: "wd5".to_owned(),
+            name: "5-day".to_owned(),
+            week: [1, 1, 1, 1, 1, 0, 0],
+            day0: 0,
+            horizon: 200,
+            hours_per_day: 8.0,
+            exceptions: Vec::new(),
+            work_exceptions: Vec::new(),
+        };
+        let act = |id: &str, name: &str, dur: i32, preds: Vec<AnalysisLink>| AnalysisActivity {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            wbs: "W1".to_owned(),
+            dur,
+            remain: None,
+            cal: Some("wd5".to_owned()),
+            kind: None,
+            status: ActivityStatus::NotStart,
+            preds,
+            req: BTreeMap::new(),
+            cstr: None,
+            cstr2: None,
+            act_start: None,
+            act_finish: None,
+            bl_start: None,
+            bl_finish: None,
+            cost: 0.0,
+            act_cost: 0.0,
+            pct_complete: 0.0,
+            start: None,
+            finish: None,
+        };
+        AnalysisProject {
+            default_cal: "wd5".to_owned(),
+            horizon: 200,
+            data_date,
+            day_cost: 1000.0,
+            penalty_per_day: 0.0,
+            deadline_wd: None,
+            calendars: vec![cal],
+            activities: vec![
+                act("A1", "Start", 5, vec![]),
+                act(
+                    "A2",
+                    "Main",
+                    b_dur,
+                    vec![AnalysisLink {
+                        id: "A1".to_owned(),
+                        kind: LinkKind::FS,
+                        lag: 0,
+                    }],
+                ),
+                act(
+                    "M1",
+                    "Finish",
+                    0,
+                    vec![AnalysisLink {
+                        id: "A2".to_owned(),
+                        kind: LinkKind::FS,
+                        lag: 0,
+                    }],
+                ),
+            ],
+            resources: Vec::new(),
+            start_date: Some("2024-07-15".to_owned()),
+        }
+    }
+
+    #[test]
+    fn window_attribution_and_concurrency_tie_out() {
+        let r0 = ForensicRevision {
+            label: "BL".to_owned(),
+            start_date: "2024-07-15".to_owned(),
+            project: sample_project(0, 10),
+        };
+        let mut p1 = sample_project(14, 15);
+        p1.activities[0].status = ActivityStatus::Complete;
+        p1.activities[0].act_start = Some(0);
+        p1.activities[0].act_finish = Some(5);
+        p1.activities[1].status = ActivityStatus::Active;
+        p1.activities[1].act_start = Some(5);
+        p1.activities[1].remain = Some(10);
+        let r1 = ForensicRevision {
+            label: "U1".to_owned(),
+            start_date: "2024-07-15".to_owned(),
+            project: p1,
+        };
+        let ev_emp = WindowEventInput {
+            id: "EV-01".to_owned(),
+            title: "Owner permit hold".to_owned(),
+            date: "2024-07-16".to_owned(),
+            from: None,
+            to: None,
+            tag: "employer".to_owned(),
+            via: None,
+            fragnet: TiaFragnet {
+                acts: vec![FragnetAct {
+                    id: "F-01".to_owned(),
+                    name: "Hold".to_owned(),
+                    dur: 5,
+                    cal: None,
+                }],
+                links: vec![],
+                ties: vec![FragnetLink {
+                    from: "F-01".to_owned(),
+                    to: "A2".to_owned(),
+                    kind: LinkKind::FS,
+                    lag: 0,
+                }],
+                snet: None,
+            },
+        };
+        let ev_con = WindowEventInput {
+            id: "EV-02".to_owned(),
+            title: "Contractor crew shortage".to_owned(),
+            date: "2024-07-18".to_owned(),
+            from: None,
+            to: None,
+            tag: "contractor".to_owned(),
+            via: Some("A2".to_owned()),
+            fragnet: TiaFragnet {
+                acts: vec![FragnetAct {
+                    id: "F-02".to_owned(),
+                    name: "Shortage".to_owned(),
+                    dur: 4,
+                    cal: None,
+                }],
+                links: vec![],
+                ties: vec![],
+                snet: None,
+            },
+        };
+
+        let res = window_attribution(&WindowAttributionRequest {
+            revisions: vec![r0.clone(), r1.clone()],
+            events: vec![ev_emp, ev_con],
+        });
+        assert!(res.ok);
+        assert_eq!(res.windows.len(), 1);
+        let w = &res.windows[0];
+        assert_eq!(w.total_delay_wd, 5);
+        assert_eq!(w.employer_wd, 5);
+        assert_eq!(w.contractor_wd, 4);
+        assert_eq!(w.concurrent_wd, 3);
+        assert_eq!(w.compensable_wd, 2);
+        assert_eq!(w.net_eot_wd, 5);
+        assert!(w.concurrency_flag);
+        assert_eq!(w.overlap_from.as_deref(), Some("2024-07-18"));
+        assert_eq!(w.overlap_to.as_deref(), Some("2024-07-22"));
+
+        let ab = as_planned_vs_as_built(&AsBuiltRequest {
+            base: r0,
+            current: r1,
+        });
+        assert!(ab.ok);
+        assert_eq!(ab.completion_wd, 5);
+        assert_eq!(ab.slipped_count, 2);
+        assert_eq!(ab.rows.len(), 3);
+    }
+
+    #[test]
+    fn insert_fragnets_preserves_multi_link_types() {
+        let rev = ForensicRevision {
+            label: "U1".to_owned(),
+            start_date: "2024-07-15".to_owned(),
+            project: sample_project(0, 10),
+        };
+        let ev = TiaEvent {
+            id: "EV-01".to_owned(),
+            title: "Ladder delay".to_owned(),
+            date: "2024-07-15".to_owned(),
+            tag: "employer".to_owned(),
+            fragnet: TiaFragnet {
+                acts: vec![FragnetAct {
+                    id: "F-01".to_owned(),
+                    name: "Delay".to_owned(),
+                    dur: 6,
+                    cal: None,
+                }],
+                links: vec![],
+                ties: vec![
+                    FragnetLink {
+                        from: "F-01".to_owned(),
+                        to: "A2".to_owned(),
+                        kind: LinkKind::SS,
+                        lag: 2,
+                    },
+                    FragnetLink {
+                        from: "F-01".to_owned(),
+                        to: "A2".to_owned(),
+                        kind: LinkKind::FF,
+                        lag: 3,
+                    },
+                ],
+                snet: None,
+            },
+        };
+        let imp = insert_fragnets(&rev, &[&ev]);
+        let a2 = imp
+            .project
+            .activities
+            .iter()
+            .find(|a| a.id == "A2")
+            .unwrap();
+        let f_links: Vec<_> = a2.preds.iter().filter(|p| p.id == "F-01").collect();
+        assert_eq!(f_links.len(), 2);
     }
 }

@@ -38,7 +38,8 @@ export function insertFragnets(r, events, label) {
     for (const l of [...(f.links || []), ...(f.ties || [])]) {
       const s = byId.get(idOf(l.to)), p = idOf(l.from);
       if (!s || !byId.has(p) || s.id === p) continue;
-      if (!s.preds.some(x => x.id === p)) s.preds.push({ id: p, type: l.type || 'FS', lag: l.lag | 0 });
+      const lt = l.type || 'FS', lg = l.lag | 0;
+      if (!s.preds.some(x => x.id === p && (x.type || 'FS') === lt && (x.lag | 0) === lg)) s.preds.push({ id: p, type: lt, lag: lg });
     }
     if (f.snet && byId.has(idOf(f.snet.act))) byId.get(idOf(f.snet.act)).cstr = { type: 'SNET', day: Math.max(0, daysBetweenIso(r.startDate, f.snet.iso)) };
   }
@@ -261,7 +262,9 @@ export function validateFragnet(r0, ev) {
   if (!acts.length) errors.push({ code: 'empty', msg: 'The fragnet has no activities.' });
   const edges = [...(f.links || []), ...(f.ties || [])];
   for (const l of edges) for (const x of [l.from, l.to]) if (!own.has(x) && !r.byId.has(x)) errors.push({ code: 'unknown', msg: `${x} is in neither the fragnet nor ${r.label}.` });
-  if (acts.length && !(f.ties || []).some(t => !own.has(t.from) && r.byId.has(t.from) && own.has(t.to))) errors.push({ code: 'no-tie-in', msg: 'No tie-in from an existing activity drives the fragnet.' });
+  const hasIncomingTie = (f.ties || []).some(t => !own.has(t.from) && r.byId.has(t.from) && own.has(t.to));
+  const hasSnetOutgoingTie = !!(f.snet && f.snet.iso && own.has(f.snet.act)) && (f.ties || []).some(t => own.has(t.from) && !own.has(t.to) && r.byId.has(t.to));
+  if (acts.length && !hasIncomingTie && !hasSnetOutgoingTie) errors.push({ code: 'no-tie-in', msg: 'No tie-in from an existing activity drives the fragnet.' });
   for (const t of f.ties || []) { const a = !own.has(t.to) && r.byId.get(t.to); if (a && a.status === 'Complete') errors.push({ code: 'completed', msg: `Tie ${t.from} → ${t.to}: ${t.to} is already complete in ${r.label}.` }); }
   // loop: successors over the update's logic plus the fragnet's links and ties
   const succ = new Map(), add = (p, s) => { if (!succ.has(p)) succ.set(p, []); succ.get(p).push(s); };

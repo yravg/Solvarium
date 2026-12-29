@@ -7,7 +7,13 @@ import { wdBetween } from '../../engine/engine.js';
 import { prep, startIso, finishIso, wdDiff, daysBetweenIso, finishActivity, isLOE } from './rev.js';
 import { rowsMd } from './xlsx.js';
 
-const durWd = (r, a) => { const cal = r.project.calendars[a.cal || r.project.defaultCal] || r.project.calendars[r.project.defaultCal]; return wdBetween(cal, r.cpm.S[a.id], r.cpm.F[a.id]); };
+const durWd = (r, a) => {
+  const s = r.cpm.S[a.id], f = r.cpm.F[a.id];
+  if (s == null || f == null || !Number.isFinite(s) || !Number.isFinite(f)) return Math.max(0, Number(a.dur) || 0);
+  const cal = r.project.calendars[a.cal || r.project.defaultCal] || r.project.calendars[r.project.defaultCal];
+  const d = wdBetween(cal, s, f);
+  return Number.isFinite(d) ? d : Math.max(0, Number(a.dur) || 0);
+};
 
 export const MIP_ASBUILT = 'AACE 29R-03 MIP 3.1 / 3.2 (observational)';
 
@@ -18,14 +24,17 @@ export function asPlannedAsBuilt(base0, cur0) {
     if (!p || isLOE(a) || isLOE(p)) continue;
     const state = a.status === 'Complete' ? 'actual' : a.status === 'Active' ? 'started' : 'forecast';
     const ps = startIso(base, a.id), pf = finishIso(base, a.id), bs = startIso(cur, a.id), bf = finishIso(cur, a.id);
-    const v = (x, y) => wdDiff(cur, x, y, a.cal);
+    const v = (x, y) => { const n = wdDiff(cur, x, y, a.cal); return Number.isFinite(n) ? n : 0; };
+    const fcd = pf && bf ? daysBetweenIso(pf, bf) : null;
     rows.push({ id: a.id, name: a.name, state, plannedStart: ps, plannedFinish: pf, builtStart: bs, builtFinish: bf,
-      plannedDur: durWd(base, p), builtDur: durWd(cur, a), startVar: v(ps, bs), finishVar: v(pf, bf), finishVarCd: pf && bf ? daysBetweenIso(pf, bf) : null });
+      plannedDur: durWd(base, p), builtDur: durWd(cur, a), startVar: v(ps, bs), finishVar: v(pf, bf), finishVarCd: Number.isFinite(fcd) ? fcd : null });
   }
   const fa = finishActivity(base), fb = finishActivity(cur);
-  const completion = { before: finishIso(base, fa), after: finishIso(cur, fb) };
-  completion.wd = wdDiff(cur, completion.before, completion.after);
-  completion.cd = daysBetweenIso(completion.before, completion.after);
+  const completion = { before: fa ? finishIso(base, fa) : null, after: fb ? finishIso(cur, fb) : null, wd: 0, cd: 0 };
+  const cwd = completion.before && completion.after ? wdDiff(cur, completion.before, completion.after) : 0;
+  const ccd = completion.before && completion.after ? daysBetweenIso(completion.before, completion.after) : 0;
+  completion.wd = Number.isFinite(cwd) ? cwd : 0;
+  completion.cd = Number.isFinite(ccd) ? ccd : 0;
   const slipped = rows.filter(r => r.finishVar > 0).sort((x, y) => y.finishVar - x.finishVar || String(x.id).localeCompare(String(y.id)));
   return { base: base.label, cur: cur.label, rows, slipped, completion };
 }
