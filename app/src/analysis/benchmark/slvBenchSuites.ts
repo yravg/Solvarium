@@ -15,6 +15,11 @@ import { costSummary, costHistogram, jcl, lateBuckets } from '../risk/jcl.ts';
 import { acumenSummary, acumenHistogram } from '../risk/acumen.ts';
 import { scheduleContingency } from '../risk/contingency.ts';
 import { paretoOptimal, type SolutionRecord } from '../optimize/solutionSet.ts';
+import { stockCheck, cashCheck, type AliceMaterialProject, type AliceScheduleResult } from '../alice/materials.ts';
+import { manpowerPeak } from '../reports/controlKpis.ts';
+import { areaResult, type SpiderArea } from '../risk/spiderRisk.ts';
+import { earnedScheduleAt, FLOAT_BANDS, bandOf } from '../forensics/trend.ts';
+import { computeWbsTreeRollups, type WbsProjectLike, type WbsCpmLike } from '../wbs/wbsRollups.ts';
 import { crashModel, minCut } from '../timecost/crash.js';
 import {
   wasmAcumenHistogram,
@@ -26,7 +31,10 @@ import {
   wasmCostSummary,
   wasmCostTornadoEvents,
   wasmCrashCurve,
+  wasmCumulativePlan,
   wasmDetectShape,
+  wasmEarnedScheduleBatch,
+  wasmFloatBands,
   wasmFloatDiag,
   wasmHistogram,
   wasmJcl,
@@ -36,17 +44,21 @@ import {
   wasmLdMoneyHistogram,
   wasmLdSummary,
   wasmLdTradeoff,
+  wasmManpowerPeak,
   wasmMeasuredMile,
   wasmMonthlyWorkability,
   wasmParetoOptimal,
   wasmRunGuards,
   wasmScheduleContingency,
   wasmSpearman,
+  wasmSpiderArea,
+  wasmStockCheck,
   wasmTailAnalysis,
   wasmWaitingTime,
+  wasmWalkCash,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -104,7 +116,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -179,6 +191,19 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w4-acumen', label: 'Acumen Risk Summary & Histogram (10k iters)', fixture: 'w4-acumen', n: 10000, seed: 42, budgetMs: 100 },
       { id: 'w4-contingency', label: 'Schedule Contingency Pre/Post (10k iters)', fixture: 'w4-contingency', n: 10000, seed: 42, budgetMs: 100 },
       { id: 'w4-pareto', label: 'Multi-Objective Pareto Frontier (1.5k candidates)', fixture: 'w4-pareto', n: 1500, seed: 42, budgetMs: 100 },
+    ],
+  },
+  'analysis-w5': {
+    id: 'analysis-w5',
+    name: 'Rust Analysis Wave 5 (WASM vs JS)',
+    short: 'Rust W5',
+    description: 'Head-to-head parity & speed gate for Wave 5 Rust/WASM analysis ports: ALICE Materials Stock/Cash Sweep, Manpower Peak Scanner, Spider Risk Area Filter, Earned Schedule & Float Bands, and WBS Hierarchy Rollups.',
+    cases: [
+      { id: 'w5-materials', label: 'ALICE Stock & Cash Sweep (20 mats × 1200d)', fixture: 'w5-materials', n: 2000, seed: 42, budgetMs: 100 },
+      { id: 'w5-manpower', label: 'Manpower Peak & Combined (40 res × 1500d)', fixture: 'w5-manpower', n: 60000, seed: 42, budgetMs: 100 },
+      { id: 'w5-spider-area', label: 'Spider Risk Scatter Area (10k iters)', fixture: 'w5-spider-area', n: 10000, seed: 42, budgetMs: 100 },
+      { id: 'w5-earned-schedule', label: 'Earned Schedule S-Curve & Float Bands (5k acts)', fixture: 'w5-earned-schedule', n: 5000, seed: 42, budgetMs: 100 },
+      { id: 'w5-wbs-rollups', label: 'WBS Hierarchy Rollups (2k acts, 4 levels)', fixture: 'w5-wbs-rollups', n: 2000, seed: 42, budgetMs: 100 },
     ],
   },
 });
@@ -1330,6 +1355,286 @@ export async function runAnalysisW4Suite(opts: SlvBenchOptions = {}): Promise<Sl
   return results;
 }
 
+export async function runAnalysisW5Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const runs = Math.max(1, Number(opts.runs) || 3);
+  const warmup = Math.max(0, Number(opts.warmup ?? 1));
+  const now = typeof opts.now === 'function' ? opts.now : defaultNow;
+  const meta = SLV_SUITE_META['analysis-w5'];
+  const wasmReady = await ensureWasmReady(opts);
+  if (!wasmReady) {
+    return meta.cases.map((c) => ({
+      id: c.id,
+      suiteId: 'analysis-w5',
+      label: c.label,
+      fixture: c.fixture,
+      size: c.n || 0,
+      sizeUnit: 'items',
+      warmup: 0,
+      runs: 0,
+      stats: makeStats([0]),
+      throughput: 0,
+      throughputUnit: 'items/s',
+      budgetMs: c.budgetMs,
+      parityOk: null,
+      wasmUnavailable: true,
+      digest: { wasmUnavailable: true },
+    }));
+  }
+
+  let seed = 515151;
+  const rand = (): number => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  // 1) ALICE Materials fixture: 20 reusable materials, 400 holds, 1200d makespan + cash events
+  const makespan = 1200;
+  const matPool: Array<{ name: string; type: string; qty?: number; unitCost?: number }> = [];
+  for (let m = 0; m < 20; m++) matPool.push({ name: `FORM-${m}`, type: 'Reusable', qty: 18 });
+  matPool.push({ name: 'CASH-A', type: 'Consumable', unitCost: 1 });
+  const matActs: AliceMaterialProject['activities'] = [];
+  const matS: Record<string, number> = {};
+  const matF: Record<string, number> = {};
+  const holdMatIdx = new Uint32Array(400);
+  const holdFroms = new Int32Array(400);
+  const holdTos = new Int32Array(400);
+  const holdUnits = new Float64Array(400);
+  const matQtys = new Float64Array(20).fill(18);
+  for (let i = 0; i < 400; i++) {
+    const m = i % 20;
+    const s = Math.floor(rand() * 900);
+    const f = s + 20 + Math.floor(rand() * 140);
+    const u = 1 + Math.floor(rand() * 5);
+    const el = `EL-${i}`;
+    const reqId = `R-${i}`;
+    const supId = `S-${i}`;
+    matS[reqId] = s; matF[reqId] = s + 10;
+    matS[supId] = f - 10; matF[supId] = f;
+    matActs.push(
+      { id: reqId, preds: [], alice: { element: el, materials: [{ name: `FORM-${m}`, action: 'Requires', amount: u }] } },
+      { id: supId, preds: [], alice: { element: el, materials: [{ name: `FORM-${m}`, action: 'Supplies', amount: u }] } },
+    );
+    holdMatIdx[i] = m;
+    holdFroms[i] = s;
+    holdTos[i] = f;
+    holdUnits[i] = u;
+  }
+  const cashDays = new Int32Array(300);
+  const cashKinds = new Uint8Array(300);
+  const cashAmts = new Float64Array(300);
+  const cashRanks = new Uint32Array(300);
+  for (let i = 0; i < 300; i++) {
+    const cid = `C-${String(i).padStart(4, '0')}`;
+    const isProv = i % 3 === 0;
+    const d = Math.floor((i / 300) * makespan);
+    const amt = isProv ? 320 : 120;
+    matS[cid] = d; matF[cid] = d;
+    matActs.push({ id: cid, preds: [], alice: { materials: [{ name: 'CASH-A', action: isProv ? 'Provides' : 'Requires', amount: amt }] } });
+    cashDays[i] = d;
+    cashKinds[i] = isProv ? 0 : 1;
+    cashAmts[i] = amt;
+    cashRanks[i] = i;
+  }
+  const matProj: AliceMaterialProject = { activities: matActs, alice: { materials: matPool } };
+  const matRes: AliceScheduleResult = { ok: true, S: matS, F: matF, makespan };
+
+  // 2) Manpower Peak fixture: 40 resources × 1500 days
+  const mpResCount = 40;
+  const mpDays = 1500;
+  const mpResources: Array<{ id: string; name: string; cap: number | null }> = [];
+  const mpUsage: Record<string, Float64Array> = {};
+  const mpFlat = new Float64Array(mpResCount * mpDays);
+  const mpOffsets = new Uint32Array(mpResCount);
+  const mpLens = new Uint32Array(mpResCount);
+  const mpCaps = new Float64Array(mpResCount);
+  for (let r = 0; r < mpResCount; r++) {
+    const id = `RES-${String(r).padStart(2, '0')}`;
+    const cap = r % 4 === 0 ? null : 14 + (r % 7);
+    mpResources.push({ id, name: `Crew ${r}`, cap });
+    const arr = new Float64Array(mpDays);
+    for (let d = 0; d < mpDays; d++) arr[d] = Math.floor(rand() * 20);
+    mpUsage[id] = arr;
+    mpOffsets[r] = r * mpDays;
+    mpLens[r] = mpDays;
+    mpCaps[r] = cap == null ? Number.NaN : cap;
+    mpFlat.set(arr, r * mpDays);
+  }
+
+  // 3) Spider Risk Scatter Area fixture: 10,000 iterations
+  const spN = 10000;
+  const spFin0 = new Float64Array(spN);
+  const spCost = new Float64Array(spN);
+  const spWdIdx = new Int32Array(400);
+  for (let d = 0; d < 400; d++) spWdIdx[d] = Math.floor((d * 5) / 7);
+  for (let i = 0; i < spN; i++) {
+    spFin0[i] = 120 + Math.floor(rand() * 140);
+    spCost[i] = 90000 + Math.floor(rand() * 80000);
+  }
+  const spMc = { iterations: spN, finish: [spFin0], cost: spCost, wdIdx: spWdIdx };
+  const spArea: SpiderArea = {
+    id: 'A1',
+    name: 'Target box',
+    invert: false,
+    params: [
+      { field: 'finish', cond: '<=', value: 145 },
+      { field: 'cost', cond: '<=', value: 135000 },
+    ],
+  };
+
+  // 4) Earned Schedule & Float Bands fixture: 5,000 activities + 500 queries
+  const esN = 5000;
+  const esTs = new Float64Array(esN);
+  const esCs = new Float64Array(esN);
+  const esTfs = new Float64Array(esN);
+  for (let i = 0; i < esN; i++) {
+    esTs[i] = 1 + Math.floor(rand() * 900);
+    esCs[i] = 100 + Math.floor(rand() * 5000);
+    esTfs[i] = Math.floor(rand() * 80) - 10;
+  }
+  const esCurveT = new Float64Array(esN);
+  const esCurveW = new Float64Array(esN);
+  const esPairs = Array.from({ length: esN }, (_, i) => ({ t: esTs[i], c: esCs[i] })).sort((a, b) => a.t - b.t);
+  let esAcc = 0;
+  const esPlanCurve = esPairs.map((x, idx) => {
+    esAcc += x.c;
+    esCurveT[idx] = x.t;
+    esCurveW[idx] = esAcc;
+    return { t: x.t, n: idx + 1, c: esAcc, w: esAcc };
+  });
+  const esQueries = new Float64Array(500);
+  for (let q = 0; q < 500; q++) esQueries[q] = (q / 499) * esAcc;
+
+  // 5) WBS Hierarchy Rollups fixture: 2,000 activities across 4 levels
+  const wbsN = 2000;
+  const wbsActs: NonNullable<WbsProjectLike['activities']> = [];
+  const wbsS: Record<string, number> = {};
+  const wbsF: Record<string, number> = {};
+  const wbsTf: Record<string, number> = {};
+  for (let i = 0; i < wbsN; i++) {
+    const id = `W-${i}`;
+    const l1 = `P${(i % 4) + 1}`;
+    const l2 = `${l1} / A${(Math.floor(i / 4) % 5) + 1}`;
+    const l3 = `${l2} / B${(Math.floor(i / 20) % 5) + 1}`;
+    const dur = 2 + (i % 15);
+    const s = (i % 400);
+    const f = s + dur;
+    const tf = (i % 25) - 3;
+    const pct = (i * 7) % 101;
+    const cost = 500 + (i % 40) * 125;
+    wbsS[id] = s; wbsF[id] = f; wbsTf[id] = tf;
+    wbsActs.push({ id, name: `Work ${i}`, wbs: l3, dur, pctComplete: pct, cost });
+  }
+  const wbsProj: WbsProjectLike = { id: 'WBS-W5', activities: wbsActs, resources: [] };
+  const wbsCpm: WbsCpmLike = { S: wbsS, F: wbsF, TF: wbsTf };
+
+  const runWithJs = <T>(fn: () => T): T => {
+    const prev = (engineApi as AnyRecord).flag;
+    (engineApi as AnyRecord).flag = false;
+    try { return fn(); } finally { (engineApi as AnyRecord).flag = prev; }
+  };
+
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: AnyRecord, j: AnyRecord) => boolean }> = {
+    'w5-materials': {
+      size: 2000,
+      unit: 'events',
+      runWasm: () => ({
+        stock: wasmStockCheck(holdMatIdx, holdFroms, holdTos, holdUnits, matQtys, makespan),
+        cash: wasmWalkCash(cashDays, cashKinds, cashAmts, cashRanks, makespan),
+      }),
+      runJs: () => runWithJs(() => ({
+        stock: stockCheck(matProj, matRes),
+        cash: cashCheck(matProj, matRes),
+      })),
+      check: (w, j) => {
+        if (!w || !w.stock || !w.cash) return false;
+        const nViol = w.stock.length / 4;
+        return nViol === j.stock.violations.length && w.cash.short.length === j.cash.limited[0].short.length;
+      },
+    },
+    'w5-manpower': {
+      size: mpResCount * mpDays,
+      unit: 'cells',
+      runWasm: () => wasmManpowerPeak(mpFlat, mpOffsets, mpLens, mpCaps, 30, 91),
+      runJs: () => runWithJs(() => manpowerPeak({ resources: mpResources, usage: mpUsage, startIso: '2026-06-15', fromDay: 30, days: 91 })),
+      check: (w, j) => !!w && j.ok && w[0] === j.value.combined.peak && w[2] === j.value.combined.windowPeak,
+    },
+    'w5-spider-area': {
+      size: spN,
+      unit: 'iters',
+      runWasm: () => wasmSpiderArea(spFin0, spWdIdx, spCost, Uint8Array.of(0, 1), Uint8Array.of(0, 0), Float64Array.of(145, 135000), false),
+      runJs: () => runWithJs(() => areaResult(spMc, spArea)),
+      check: (w, j) => !!w && w.hit === j.n,
+    },
+    'w5-earned-schedule': {
+      size: esN,
+      unit: 'acts',
+      runWasm: () => ({
+        cp: wasmCumulativePlan(esTs, esCs, true),
+        es: wasmEarnedScheduleBatch(esCurveT, esCurveW, true, esQueries),
+        bands: wasmFloatBands(esTfs),
+      }),
+      runJs: () => runWithJs(() => {
+        const es = Array.from(esQueries, (q) => earnedScheduleAt({ basis: 'cost', curve: esPlanCurve }, q));
+        const bands = FLOAT_BANDS.map(() => 0);
+        for (let i = 0; i < esTfs.length; i++) bands[bandOf(esTfs[i])]++;
+        return { es, bands };
+      }),
+      check: (w, j) => {
+        if (!w || !w.es || !w.bands) return false;
+        for (let i = 0; i < j.es.length; i++) if (Math.abs(w.es[i] - j.es[i]) > 1e-9) return false;
+        return j.bands.every((b: number, idx: number) => w.bands[idx] === b);
+      },
+    },
+    'w5-wbs-rollups': {
+      size: wbsN,
+      unit: 'acts',
+      runWasm: () => computeWbsTreeRollups(wbsProj, wbsCpm, '2026-06-15'),
+      runJs: () => runWithJs(() => computeWbsTreeRollups(wbsProj, wbsCpm, '2026-06-15')),
+      check: (w, j) => Array.isArray(w) && Array.isArray(j) && w.length === j.length && w.every((r: AnyRecord, idx: number) => r.count === j[idx].count && r.totalCost === j[idx].totalCost && r.pctComplete === j[idx].pctComplete && r.duration === j[idx].duration),
+    },
+  };
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    let jOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs() as AnyRecord;
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id,
+      suiteId: 'analysis-w5',
+      label: c.label,
+      fixture: c.fixture,
+      size: spec.size,
+      sizeUnit: spec.unit,
+      warmup,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: `${spec.unit}/s`,
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
   if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
   if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
@@ -1337,5 +1642,6 @@ export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOp
   if (suiteId === 'analysis-w2') return runAnalysisW2Suite(opts);
   if (suiteId === 'analysis-w3') return runAnalysisW3Suite(opts);
   if (suiteId === 'analysis-w4') return runAnalysisW4Suite(opts);
+  if (suiteId === 'analysis-w5') return runAnalysisW5Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }

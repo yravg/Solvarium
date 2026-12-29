@@ -12,6 +12,7 @@
 // Amount is a number. A formula string is read only through formula.ts evalAmount (G38 assignment amounts) with a.alice.vars; recipe import already
 // stores the number. A failed formula counts as 0.
 import { airl, makeOrder, findCycle } from '../../engine/engine.js';
+import { wasmStockCheck, wasmWalkCash } from '../../engine/analysisWasmBridge.ts';
 import { evalAmount } from './formula.ts';
 
 export interface AliceMaterialPoolItem {
@@ -173,7 +174,31 @@ function cashEvents(project: AliceMaterialProject, res: AliceScheduleResult): { 
 }
 
 function walkCash(events: CashEvent[], makespan: number): { short: number[]; weeks: CashWeekBalance[]; culprit: CashEvent | null } {
-  const ev = events.filter((e) => Number.isFinite(e.day)).slice().sort((a, b) => a.day - b.day || (a.kind === 'p' ? 0 : 1) - (b.kind === 'p' ? 0 : 1) || String(a.id).localeCompare(String(b.id)));
+  const finite = events.filter((e) => Number.isFinite(e.day));
+  const uniqueIds = [...new Set(finite.map((e) => String(e.id)))].sort((a, b) => a.localeCompare(b));
+  const idRank = new Map<string, number>();
+  for (let i = 0; i < uniqueIds.length; i++) idRank.set(uniqueIds[i], i);
+  const n = finite.length;
+  const days = new Int32Array(n);
+  const kinds = new Uint8Array(n);
+  const amts = new Float64Array(n);
+  const ranks = new Uint32Array(n);
+  for (let i = 0; i < n; i++) {
+    const e = finite[i];
+    days[i] = e.day | 0;
+    kinds[i] = e.kind === 'p' ? 0 : 1;
+    amts[i] = e.amt;
+    ranks[i] = idRank.get(String(e.id)) ?? 0;
+  }
+  const wRes = wasmWalkCash(days, kinds, amts, ranks, makespan);
+  if (wRes) {
+    return {
+      short: wRes.short,
+      weeks: wRes.weeks,
+      culprit: wRes.culpritIdx >= 0 && wRes.culpritIdx < n ? finite[wRes.culpritIdx] : null,
+    };
+  }
+  const ev = finite.slice().sort((a, b) => a.day - b.day || (a.kind === 'p' ? 0 : 1) - (b.kind === 'p' ? 0 : 1) || String(a.id).localeCompare(String(b.id)));
   const last = Math.max(0, makespan | 0, ...ev.map((e) => e.day));
   const daily: number[] = [];
   let bal = 0, i = 0, culprit: CashEvent | null = null;
@@ -231,12 +256,50 @@ function cashRepair(project: AliceMaterialProject, res: AliceScheduleResult): { 
 
 export function stockCheck(project: AliceMaterialProject, res: AliceScheduleResult): StockCheckResult {
   const pm = pool(project), { holds: hs, warnings } = holds(project, res), violations: StockViolation[] = [];
+  const reusableNames: string[] = [];
+  const reusableIdx = new Map<string, number>();
+  const qtysList: number[] = [];
   for (const [name, m] of pm) {
     if (!/^reusable$/i.test(m.type || '') || m.qty == null) continue;
-    const mine = hs.filter((h) => h.material === name);
-    for (let t = 0; t <= res.makespan; t++) {
-      const use = mine.filter((h) => h.from <= t && t < h.to).reduce((s, h) => s + h.units, 0);
-      if (use > m.qty) { violations.push({ material: name, day: t, use, qty: m.qty }); break; }
+    reusableIdx.set(name, reusableNames.length);
+    reusableNames.push(name);
+    qtysList.push(m.qty);
+  }
+  let usedWasm = false;
+  if (reusableNames.length > 0 && res.makespan >= 0) {
+    const validHolds: Array<{ mi: number; from: number; to: number; units: number }> = [];
+    for (const h of hs) {
+      const mi = reusableIdx.get(h.material);
+      if (mi !== undefined) validHolds.push({ mi, from: h.from | 0, to: h.to | 0, units: h.units });
+    }
+    const hLen = validHolds.length;
+    const matIndices = new Uint32Array(hLen);
+    const froms = new Int32Array(hLen);
+    const tos = new Int32Array(hLen);
+    const units = new Float64Array(hLen);
+    for (let i = 0; i < hLen; i++) {
+      matIndices[i] = validHolds[i].mi;
+      froms[i] = validHolds[i].from;
+      tos[i] = validHolds[i].to;
+      units[i] = validHolds[i].units;
+    }
+    const wRaw = wasmStockCheck(matIndices, froms, tos, units, Float64Array.from(qtysList), res.makespan);
+    if (wRaw !== null) {
+      usedWasm = true;
+      for (let i = 0; i + 3 < wRaw.length; i += 4) {
+        const mi = Math.round(wRaw[i]);
+        violations.push({ material: reusableNames[mi], day: wRaw[i + 1], use: wRaw[i + 2], qty: wRaw[i + 3] });
+      }
+    }
+  }
+  if (!usedWasm) {
+    for (const [name, m] of pm) {
+      if (!/^reusable$/i.test(m.type || '') || m.qty == null) continue;
+      const mine = hs.filter((h) => h.material === name);
+      for (let t = 0; t <= res.makespan; t++) {
+        const use = mine.filter((h) => h.from <= t && t < h.to).reduce((s, h) => s + h.units, 0);
+        if (use > m.qty) { violations.push({ material: name, day: t, use, qty: m.qty }); break; }
+      }
     }
   }
   const tot = new Map<string, number>();

@@ -16,19 +16,24 @@ pub mod cpm_fast;
 pub mod crash;
 pub mod dcma;
 pub mod drag;
+pub mod earned_schedule;
 pub mod eva;
 pub mod exposure;
 pub mod float_diag;
 pub mod forensics;
 pub mod integrity;
 pub mod jcl;
+pub mod manpower;
+pub mod materials;
 pub mod measured_mile;
 pub mod model;
 pub mod pareto;
 pub mod qsra;
 pub mod risk;
 pub mod sensitivity;
+pub mod spider_area;
 pub mod verify;
+pub mod wbs_rollup;
 pub mod weather;
 
 pub use acumen_stats::{acumen_histogram_typed, acumen_p_value_sorted, acumen_summary_typed};
@@ -47,6 +52,7 @@ pub use crash::{
 };
 pub use dcma::{DcmaResult, DcmaThresholds, run_dcma14};
 pub use drag::{DragRequest, DragResult, DragRow, compute_drag};
+pub use earned_schedule::{cumulative_plan_typed, earned_schedule_batch_typed, float_bands_typed};
 pub use eva::{EvaRequest, EvaResult, eva_compute, indicators};
 pub use exposure::{
     ld_delay_curve_typed, ld_histogram_typed, ld_money_histogram_typed, ld_summary_typed,
@@ -66,6 +72,8 @@ pub use integrity::{
     out_of_sequence, out_of_sequence_run, run_guards,
 };
 pub use jcl::{cost_histogram_typed, cost_summary_typed, jcl_typed, late_buckets_typed};
+pub use manpower::manpower_peak_typed;
+pub use materials::{stock_check_typed, walk_cash_typed};
 pub use measured_mile::{
     MeasuredMileRef, MeasuredMileRequest, MeasuredMileResult, MeasuredMileRow, MeasuredMileSheet,
     measured_mile, measured_mile_typed,
@@ -84,7 +92,9 @@ pub use risk::{
     acumen_p_value, block_seed, norm_inv, simulate_mc, trigen_to_tri,
 };
 pub use sensitivity::{cost_tornado_events_typed, histogram_typed};
+pub use spider_area::spider_area_typed;
 pub use verify::{VerifyRequest, VerifyResult, VerifyWeights, verify_schedule};
+pub use wbs_rollup::wbs_rollups_typed;
 pub use weather::{monthly_workability_typed, waiting_time_typed};
 
 #[cfg(test)]

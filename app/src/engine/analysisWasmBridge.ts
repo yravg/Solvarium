@@ -1238,3 +1238,190 @@ export function wasmParetoOptimal(
   if (!raw) return null;
   return raw;
 }
+
+// ---------------------------------------------------------------------------
+// Wave 5: ALICE Materials, Manpower Peak, Spider Risk Area, Earned Schedule,
+//         and WBS Hierarchy Rollups (zero-JSON typed-array bindings)
+// ---------------------------------------------------------------------------
+
+export function wasmStockCheck(
+  matIndices: Uint32Array,
+  froms: Int32Array,
+  tos: Int32Array,
+  units: Float64Array,
+  qtys: Float64Array,
+  makespan: number,
+): Float64Array | null {
+  if (!door.enabled() || !qtys.length || makespan < 0) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_stock_check_typed', [
+    matIndices,
+    froms,
+    tos,
+    units,
+    qtys,
+    makespan | 0,
+  ]);
+  return raw || null;
+}
+
+export interface WasmWalkCashResult {
+  culpritIdx: number;
+  short: number[];
+  weeks: Array<{ week: number; end: number; min: number }>;
+}
+
+export function wasmWalkCash(
+  days: Int32Array,
+  kinds: Uint8Array,
+  amts: Float64Array,
+  ranks: Uint32Array,
+  makespan: number,
+): WasmWalkCashResult | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_walk_cash_typed', [
+    days,
+    kinds,
+    amts,
+    ranks,
+    makespan | 0,
+  ]);
+  if (!raw || raw.length < 3) return null;
+  const culpritIdx = Math.round(raw[0]);
+  const shortLen = Math.round(raw[1]);
+  const weeksLen = Math.round(raw[2]);
+  if (raw.length !== 3 + shortLen + weeksLen * 3) return null;
+  const short: number[] = new Array(shortLen);
+  for (let i = 0; i < shortLen; i++) short[i] = raw[3 + i];
+  const weeks: Array<{ week: number; end: number; min: number }> = new Array(weeksLen);
+  const wOff = 3 + shortLen;
+  for (let w = 0; w < weeksLen; w++) {
+    const b = wOff + w * 3;
+    weeks[w] = { week: raw[b], end: raw[b + 1], min: raw[b + 2] };
+  }
+  return { culpritIdx, short, weeks };
+}
+
+export function wasmManpowerPeak(
+  usageFlat: Float64Array,
+  offsets: Uint32Array,
+  lens: Uint32Array,
+  caps: Float64Array,
+  fromDay: number,
+  days: number,
+): Float64Array | null {
+  if (!door.enabled() || !offsets.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_manpower_peak_typed', [
+    usageFlat,
+    offsets,
+    lens,
+    caps,
+    fromDay | 0,
+    days | 0,
+  ]);
+  if (!raw || raw.length !== 4 + offsets.length * 5) return null;
+  return raw;
+}
+
+export interface WasmSpiderAreaResult {
+  hit: number;
+  inside: Uint8Array;
+}
+
+export function wasmSpiderArea(
+  finish0: ArrayLike<number>,
+  wdIdx: ArrayLike<number>,
+  cost: ArrayLike<number>,
+  fieldCodes: Uint8Array,
+  condCodes: Uint8Array,
+  targets: Float64Array,
+  invert: boolean,
+): WasmSpiderAreaResult | null {
+  if (!door.enabled()) return null;
+  const fArr = toFloat64Array(finish0);
+  const wArr = toInt32Array(wdIdx);
+  const cArr = toFloat64Array(cost);
+  const raw = callWasmRaw<Uint8Array>('analysis_spider_area_typed', [
+    fArr,
+    wArr,
+    cArr,
+    fieldCodes,
+    condCodes,
+    targets,
+    invert ? 1 : 0,
+  ]);
+  if (!raw || raw.length < 4) return null;
+  const hit = (raw[0] | (raw[1] << 8) | (raw[2] << 16) | (raw[3] << 24)) >>> 0;
+  return { hit, inside: raw.subarray(4) };
+}
+
+export function wasmCumulativePlan(
+  ts: Float64Array,
+  cs: Float64Array,
+  isCost: boolean,
+): Float64Array | null {
+  if (!door.enabled() || !ts.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_cumulative_plan_typed', [
+    ts,
+    cs,
+    isCost ? 1 : 0,
+  ]);
+  if (!raw || raw.length !== ts.length * 5) return null;
+  return raw;
+}
+
+export function wasmEarnedScheduleBatch(
+  curveT: Float64Array,
+  curveW: Float64Array,
+  isCost: boolean,
+  queries: Float64Array,
+): Float64Array | null {
+  if (!door.enabled() || !queries.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_earned_schedule_batch_typed', [
+    curveT,
+    curveW,
+    isCost ? 1 : 0,
+    queries,
+  ]);
+  if (!raw || raw.length !== queries.length) return null;
+  return raw;
+}
+
+export function wasmFloatBands(tfs: Float64Array): Uint32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Uint32Array>('analysis_float_bands_typed', [tfs]);
+  if (!raw || raw.length !== 6) return null;
+  return raw;
+}
+
+export function wasmWbsRollups(
+  starts: Float64Array,
+  finishes: Float64Array,
+  tfs: Float64Array,
+  crits: Uint8Array,
+  durs: Float64Array,
+  pcts: Float64Array,
+  costs: Float64Array,
+  bucketOffsets: Uint32Array,
+  bucketActs: Uint32Array,
+  idxBefore: Int32Array,
+  calHorizon: number,
+  phaseCosts: Float64Array,
+): Float64Array | null {
+  if (!door.enabled() || bucketOffsets.length < 2) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_wbs_rollups_typed', [
+    starts,
+    finishes,
+    tfs,
+    crits,
+    durs,
+    pcts,
+    costs,
+    bucketOffsets,
+    bucketActs,
+    idxBefore,
+    calHorizon | 0,
+    phaseCosts,
+  ]);
+  if (!raw || raw.length !== (bucketOffsets.length - 1) * 11) return null;
+  return raw;
+}

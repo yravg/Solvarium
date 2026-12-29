@@ -9,12 +9,14 @@ use solvarium_analysis::forensics::{
 use solvarium_analysis::{
     acumen_histogram_typed, acumen_summary_typed, check_matrix, compute_collapsed, compute_drag,
     compute_float_diag, cost_histogram_typed, cost_summary_typed, cost_tornado_events_typed,
-    crash_curve, detect_shape_typed, diff_revisions, eva_compute, histogram_typed, jcl_typed,
+    crash_curve, cumulative_plan_typed, detect_shape_typed, diff_revisions,
+    earned_schedule_batch_typed, eva_compute, float_bands_typed, histogram_typed, jcl_typed,
     late_buckets_typed, ld_delay_curve_typed, ld_histogram_typed, ld_money_histogram_typed,
-    ld_summary_typed, ld_tradeoff_typed, measured_mile, measured_mile_typed, min_cut,
-    monthly_workability_typed, out_of_sequence_run, pareto_optimal_typed, run_dcma14, run_guards,
-    schedule_contingency_typed, simulate_mc, spearman, tail_analysis_typed, tia_run,
-    verify_schedule, waiting_time_typed, AnalysisProject, CollapsedRequest, CorrGroupInput,
+    ld_summary_typed, ld_tradeoff_typed, manpower_peak_typed, measured_mile, measured_mile_typed,
+    min_cut, monthly_workability_typed, out_of_sequence_run, pareto_optimal_typed, run_dcma14,
+    run_guards, schedule_contingency_typed, simulate_mc, spearman, spider_area_typed,
+    stock_check_typed, tail_analysis_typed, tia_run, verify_schedule, waiting_time_typed,
+    walk_cash_typed, wbs_rollups_typed, AnalysisProject, CollapsedRequest, CorrGroupInput,
     CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest, FloatDiagRequest,
     ForensicRevision, IntegrityRequest, MeasuredMileRequest, MinCutRequest, RiskRequest,
     TiaRequest, VerifyRequest,
@@ -431,6 +433,114 @@ pub fn analysis_pareto_optimal_typed(
     dy: f64,
 ) -> Vec<u32> {
     pareto_optimal_typed(xs, ys, ns, dx, dy)
+}
+
+/// Scan ALICE reusable material holds over `0..=makespan` for first violation per material.
+#[wasm_bindgen]
+pub fn analysis_stock_check_typed(
+    mat_indices: &[u32],
+    froms: &[i32],
+    tos: &[i32],
+    units: &[f64],
+    qtys: &[f64],
+    makespan: i32,
+) -> Vec<f64> {
+    stock_check_typed(mat_indices, froms, tos, units, qtys, makespan)
+}
+
+/// Sweep ALICE consumable material cash-flow daily balances, shortages, and weekly summaries.
+#[wasm_bindgen]
+pub fn analysis_walk_cash_typed(
+    days: &[i32],
+    kinds: &[u8],
+    amts: &[f64],
+    ranks: &[u32],
+    makespan: i32,
+) -> Vec<f64> {
+    walk_cash_typed(days, kinds, amts, ranks, makespan)
+}
+
+/// Scan per-resource daily usage series for global/window peaks and combined daily manpower peak.
+#[wasm_bindgen]
+pub fn analysis_manpower_peak_typed(
+    usage_flat: &[f64],
+    offsets: &[u32],
+    lens: &[u32],
+    caps: &[f64],
+    from_day: i32,
+    days: i32,
+) -> Vec<f64> {
+    manpower_peak_typed(usage_flat, offsets, lens, caps, from_day, days)
+}
+
+/// Evaluate Spider Risk Monte Carlo scatter-diagram area filter over `N` iterations.
+#[wasm_bindgen]
+pub fn analysis_spider_area_typed(
+    finish0: &[f64],
+    wd_idx: &[i32],
+    cost: &[f64],
+    field_codes: &[u8],
+    cond_codes: &[u8],
+    targets: &[f64],
+    invert: u8,
+) -> Vec<u8> {
+    spider_area_typed(finish0, wd_idx, cost, field_codes, cond_codes, targets, invert)
+}
+
+/// Build sorted cumulative baseline plan curve `[order..., t..., n..., c..., w...]`.
+#[wasm_bindgen]
+pub fn analysis_cumulative_plan_typed(ts: &[f64], cs: &[f64], is_cost: u8) -> Vec<f64> {
+    cumulative_plan_typed(ts, cs, is_cost)
+}
+
+/// Evaluate Earned Schedule `ES` for a batch of earned values against a cumulative plan curve.
+#[wasm_bindgen]
+pub fn analysis_earned_schedule_batch_typed(
+    curve_t: &[f64],
+    curve_w: &[f64],
+    is_cost: u8,
+    queries: &[f64],
+) -> Vec<f64> {
+    earned_schedule_batch_typed(curve_t, curve_w, is_cost, queries)
+}
+
+/// Bin open activity total float values into the 6 standard Trend/DCMA float bands.
+#[wasm_bindgen]
+pub fn analysis_float_bands_typed(tfs: &[f64]) -> Vec<u32> {
+    float_bands_typed(tfs)
+}
+
+/// Aggregate WBS hierarchy rollup metrics across `B` WBS buckets in a single CSR pass.
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_wbs_rollups_typed(
+    starts: &[f64],
+    finishes: &[f64],
+    tfs: &[f64],
+    crits: &[u8],
+    durs: &[f64],
+    pcts: &[f64],
+    costs: &[f64],
+    bucket_offsets: &[u32],
+    bucket_acts: &[u32],
+    idx_before: &[i32],
+    cal_horizon: i32,
+    phase_costs: &[f64],
+) -> Vec<f64> {
+    wbs_rollups_typed(
+        starts,
+        finishes,
+        tfs,
+        crits,
+        durs,
+        pcts,
+        costs,
+        bucket_offsets,
+        bucket_acts,
+        idx_before,
+        cal_horizon,
+        phase_costs,
+    )
 }
 
 /// Stateful WASM handle caching a parsed `AnalysisProject` (and optional comparison revision)
