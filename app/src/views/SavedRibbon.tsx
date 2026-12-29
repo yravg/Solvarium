@@ -87,3 +87,30 @@ export function SavedChartScroll({scrollRef,label}:{scrollRef:{current:HTMLEleme
     </div>
   </>;
 }
+
+export function useSavedDividerHeight(enabled:boolean,scroll:{current:HTMLElement|null},body:{current:HTMLElement|null}){
+  React.useLayoutEffect(()=>{
+    const pane=scroll.current,content=body.current;
+    if(!enabled || !pane || !content || typeof ResizeObserver==='undefined')return;
+    const measure=()=>content.style.setProperty('--gt-divider-height',Math.max(pane.clientHeight,content.offsetHeight)+'px');
+    const observer=new ResizeObserver(measure);
+    observer.observe(pane);
+    observer.observe(content);
+    measure();
+    return ()=>{observer.disconnect();content.style.removeProperty('--gt-divider-height')};
+  },[enabled,scroll,body]);
+}
+
+export function SavedDividerRail({split}:{split?:{l:number;r:number;lCols:number}}){
+  const wide=split && (split.lCols>split.l || split.l-split.lCols>=7);
+  const narrow=split && !wide && split.r<=8;
+  const left=wide ? (split.lCols>split.l?0:-4) : narrow?3:0;
+  return <span style={split && !wide && !narrow ? undefined : {
+    position:'absolute',left,width:wide?7:narrow?split.r:3,background:'#dadad0',
+    boxShadow:'inset 1px 0 white, inset -1px 0 #777',pointerEvents:'none'
+  }}/>;
+}
+
+export function SavedTableEdge(){
+  return <div aria-hidden="true" style={{position:'absolute',insetInline:0,bottom:0,height:1,background:'#111',zIndex:29,pointerEvents:'none'}}/>;
+}
