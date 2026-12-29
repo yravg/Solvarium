@@ -136,10 +136,7 @@ pub fn solve_p6_cpm(
     let lag_cal = |pi: usize, si: usize| -> &WorkCalendar {
         match o.lag_cal {
             LagCalMode::Successor => cal_of(si),
-            LagCalMode::Cal24 => o
-                .cal24
-                .and_then(|c| cals.get(c))
-                .unwrap_or_else(|| cal_of(si)),
+            LagCalMode::Cal24 => o.cal24.and_then(|c| cals.get(c)).unwrap_or(&fallback_cal),
             LagCalMode::Project => o
                 .proj_cal
                 .and_then(|c| cals.get(c))
@@ -1051,6 +1048,32 @@ pub fn solve_p6_cpm(
             && !drv[l.to].contains(&l.from)
         {
             drv[l.to].push(l.from);
+        }
+        let (i, s) = (l.from, l.to);
+        if i >= n
+            || s >= n
+            || tasks[i].task_type != TaskType::Loe
+            || is_loe_or_wbs(&tasks[s])
+            || tasks[s].status == TaskStatus::Complete
+        {
+            continue;
+        }
+        let (base, target) = match l.link_type {
+            LinkType::SS => (es[i], es[s]),
+            LinkType::SF => (es[i], ef[s]),
+            LinkType::FS => (ef[i], es[s]),
+            LinkType::FF => (ef[i], ef[s]),
+        };
+        if let (Some(base), Some(target)) = (base, target) {
+            let required = if l.lag == 0 {
+                base
+            } else {
+                lag_cal(i, s).add(base, l.lag, false)
+            };
+            let cal = cal_of(s);
+            if cal.idx(required) == cal.idx(target) && !drv[s].contains(&i) {
+                drv[s].push(i);
+            }
         }
     }
 
