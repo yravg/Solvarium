@@ -1344,3 +1344,126 @@ fn golden_lock_wave16_engines() {
     let idx30: Vec<i32> = (0..30).collect();
     assert_eq!(forensics_asbuilt_batch_typed(&[0.0, 5.0], &[5.0, 12.0], &[5.0, 7.0], &[0.0, 6.0], &[8.0, 15.0], &[8.0, 9.0], &[0, 0], &[0, 0], &[0, 30], &idx30, &[3.0, 5.0]), vec![5.0, 8.0, 7.0, 9.0, 2.0, 1.0, 0.0]);
 }
+
+#[test]
+fn golden_lock_wave17_final_engines() {
+    // 1. alice_autoparam
+    let ap = alice_autoparam_modes_typed(&[1, 0], &[10.0, 5.0], &[0, 1, 2], &[0, 0], &[2.0, 2.0], &[1], &[4.0]);
+    assert_eq!(ap[0], 1.0); // 1 activity added
+    assert_eq!(&ap[1..5], &[0.0, 0.0, 1.0, 20.0]); // k=1, dur=20
+    assert_eq!(&ap[5..9], &[0.0, 0.0, 3.0, 7.0]); // k=3, dur=7
+    assert_eq!(&ap[9..13], &[0.0, 0.0, 4.0, 5.0]); // k=4, dur=5
+
+    // 2. alice_crews
+    let cr = alice_crews_bounds_typed(2, &[0, 0, 1], &[2.0, 3.0, 4.0]);
+    assert_eq!(cr, vec![3.0, 5.0, 4.0, 4.0]);
+
+    // 3. alice_ratedur
+    let rd = alice_ratedur_batch_typed(&[1, 1], &[10.0, 8.0], &[100.0, 0.0], &[0, 1, 2], &[0, 0], &[2.0, 2.0], &[10.0], &[1], 5.0);
+    assert_eq!(rd, vec![5.0, 8.0]);
+
+    // 4. alice_roundup
+    assert_eq!(alice_round_interval_typed(5.0), 5);
+    assert_eq!(alice_round_interval_typed(7.0), 1);
+    assert_eq!(alice_round_up_days_batch_typed(&[0.0, 1.0, 6.0, 10.0], 5.0), vec![0.0, 5.0, 10.0, 10.0]);
+
+    // 5. gantt_overload_bar
+    assert_eq!(gantt_overload_segments_typed(10, &[1, 3, 7], &[4, 5, 8]), vec![1, 5, 7, 8]);
+    assert_eq!(gantt_overload_rects_typed(10, &[2], &[2], 1.0), vec![2.0, 2.0, 2.0, 2.0]);
+    assert_eq!(gantt_overload_windows_at_typed(&[1, 5], &[3, 8], 4, 6), vec![1]);
+    assert_eq!(gantt_overload_deficits_typed(&[5.5, 3.0], &[4.0, 3.0]), vec![1.5, 0.0]);
+
+    // 6. gantt_progress
+    let gp = gantt_progress_pct_batch_typed(&[0.0, 10.0, 10.0], &[1, 0, 0], &[0.0, 10.0, 10.0], &[0.0, 4.0, 5.0], &[f64::NAN, 65.0, f64::NAN], &[f64::NAN, 50.0, 40.0], &[0.0, 100.0, 100.0], 0);
+    assert_eq!(gp, vec![100.0, 65.0, 40.0]);
+    assert_eq!(gantt_steps_pct_batch_typed(&[0, 2], &[2.0, 3.0], &[100.0, 50.0]), vec![70.0]);
+    assert_eq!(gantt_activity_bac_batch_typed(&[0.0, 500.0], &[10.0, 5.0], &[0, 1, 1], &[2.0], &[1.8], &[100.0]), vec![1800.0, 500.0]);
+
+    // 7. gantt_row_window
+    let rt = gantt_row_tops_typed(&[24.0, 30.0, 24.0]);
+    assert_eq!(rt, vec![0.0, 24.0, 54.0, 78.0]);
+    let rw = gantt_row_window_batch_typed(&rt, &[25.0], &[30.0], 0);
+    assert_eq!(rw, vec![1.0, 3.0, 24.0, 0.0]);
+
+    // 8. gen_units
+    assert_eq!(gen_units_to_days_batch_typed(&[0.0, 8.0, 8.5], 8.0), vec![0.0, 1.0, 2.0]);
+    assert_eq!(gen_units_lag_to_days_batch_typed(&[0.0, -8.5, 16.0], 8.0), vec![0.0, -2.0, 2.0]);
+    assert_eq!(gen_units_to_minutes_batch_typed(&[1.5]), vec![90.0]);
+
+    // 9. parity_lag_calendar
+    assert_eq!(parity_elapsed_idx_batch_typed(&[120_000.0, 180_000.0], 60_000.0), vec![2.0, 3.0]);
+    assert_eq!(parity_elapsed_add_batch_typed(&[120_000.0], &[5.0], 60_000.0), vec![420_000.0]);
+
+    // 10. parity_msp_progress
+    let mp = parity_msp_present_batch_typed(0.0, &[1, 0], &[480.0, 480.0], &[8.0, 8.0], &[86_400_000.0, f64::NAN], &[86_400_000.0 * 3.0, f64::NAN]);
+    assert_eq!(&mp[0..3], &[1.0, 1.0, 3.0]);
+    assert!(mp[3].is_nan());
+    assert_eq!(parity_msp_finish_day_typed(10.0, 1, &[0.0, 5.0], &[5.0, 10.0]), 9.0);
+    assert_eq!(parity_msp_finish_day_typed(10.0, 1, &[0.0, 10.0], &[5.0, 10.0]), 10.0);
+
+    // 11. parity_rsc_drag_core
+    let dm = parity_rsc_drag_map_typed(60_000.0, &[480.0, f64::NAN], &[8.0, 8.0]);
+    assert_eq!(&dm[0..2], &[8.0, 1.0]);
+    assert!(dm[2].is_nan());
+
+    // 12. parity_spider_limits
+    assert_eq!(parity_spider_mat_amounts_typed(&[0, 0], &[1, 0], &[100.0, 0.0], &[0, 1], &[0.0, 5.0], &[0.0, 0.0], &[10.0]), vec![100.0, 50.0]);
+    let cl = parity_spider_cost_limits_agg_typed(2, 1, 1, &[10.0, 5.0], &[0], &[0], &[100.0], &[2.0], &[0], &[0], &[10.0], &[0], &[1], &[2.0]);
+    assert_eq!(cl, vec![120.0, 100.0, 120.0, 100.0]);
+
+    // 13. parity_spider_pools
+    let rr = parity_spider_res_rates_typed(2, &[0, 0], &[10.0, 5.0]);
+    assert_eq!(rr[0], 15.0);
+    assert!(rr[1].is_nan());
+    assert_eq!(parity_spider_pool_order_typed(&[f64::NAN, 1.0, 1.0], &[5.0, 20.0, 10.0]), vec![2, 1, 0]);
+
+    // 14. parity_spider_project
+    let pd = parity_spider_project_duration_typed(&[0, 0], &[0.0, 3_600_000.0], &[7_200_000.0, 10_800_000.0], &[0, 1], &[0.0], &[14_400_000.0]);
+    assert_eq!(pd, 3.0);
+    assert_eq!(parity_spider_finish_float_typed(&[10.0, f64::NAN], &[15.0, 20.0])[0], 5.0);
+    assert_eq!(parity_spider_cost_rollup_typed(&[100.0, 50.0], 150.0), vec![150.0, 1.0]);
+
+    // 15. progress_data_date
+    let dd = progress_check_data_date_typed(1000.0, &[500.0, 2000.0]);
+    assert_eq!(dd, vec![1000.0, 2000.0, 2.0]);
+
+    // 16. quality_trend
+    let sp = quality_trend_sparkline_typed(&[50.0, 75.0], 160.0, 36.0, 4.0);
+    assert_eq!(&sp[0..3], &[50.0, 75.0, 25.0]);
+    assert_eq!(sp.len(), 7);
+
+    // 17. risk_fingerprint
+    assert_eq!(risk_fnv1a_str_typed("hello"), 0x4f9f_2cab);
+    assert_eq!(risk_fnv1a_bytes_typed(b"hello"), 0x4f9f_2cab);
+    assert_eq!(risk_fnv1a_utf16_typed(&[104, 101, 108, 108, 111]), 0x4f9f_2cab);
+
+    // 18. risk_spider_sampler
+    assert_eq!(risk_spider_scale_durs_typed(&[100.0], &[10.0], &[12.0]), vec![120.0]);
+    assert_eq!(risk_spider_map_days_typed(0.0, &[86_400_000.0], &[86_400_000.0 * 4.0], &[0.0], &[0]), vec![1.0, 4.0, 1.0]);
+
+    // 19. risk_uncertainty
+    let uc = risk_uncertainty_coverage_typed(&[0, 0, 1], &[0, 0, 0], &[0, 0, 0], &[5.0, 10.0, 5.0], &[f64::NAN; 3], &[1, 0, 1], &[1, 1, 0], &[10.0, 2.0, 0.0], 1);
+    assert_eq!(uc, vec![2, 1, 1, 1, 0, 0, 1]);
+    let ue = risk_uncertainty_expand_typed(&[0, 1], &[0, 0], &[0, 0], &[10.0, 10.0], &[f64::NAN; 2], &[1, 1], 0.9, 1.4, 3.0);
+    assert_eq!(&ue[0..3], &[9.0, 10.0, 14.0]);
+    assert!(ue[3].is_nan());
+
+    // 20. saturate_lock
+    let sc = saturate_caps_typed(2, &[5.0, 5.0], &[f64::NAN, f64::NAN], &[0, 1], &[0, 0, 1], &[4.0, 3.0, 10.0]);
+    assert_eq!(sc[0], 7.0);
+    assert!(sc[1].is_nan());
+
+    // 21. schedgen_holdout
+    let ih = schedgen_is_holdout_batch_typed(&[0, 1, 2, 3]);
+    assert_eq!(ih.len(), 4);
+    assert_eq!(schedgen_holdout_dur_eval_typed(&[0, 0, 0], &[4.0, 5.0, 6.0], 2, &[6.0, 5.0]), vec![1, -1]);
+
+    // 22. schedgen_rng
+    assert_eq!(schedgen_hash32_str_typed("hello"), 0x4f9f_2cab);
+    let m32 = schedgen_mulberry32_batch_typed(42, 3);
+    assert_eq!(m32.len(), 3);
+    assert!(m32[0] >= 0.0 && m32[0] < 1.0);
+    let st = schedgen_stats_typed(&[2.0, 4.0, 6.0]);
+    assert_eq!(&st[0..6], &[3.0, 12.0, 56.0, 2.0, 6.0, 4.0]);
+    approx_eq(st[6], 2.0, 1e-12);
+}

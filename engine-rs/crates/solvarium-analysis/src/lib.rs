@@ -157,6 +157,29 @@ pub mod xlg_plv_cross;
 pub mod xlg_plv_kp;
 pub mod xlg_plv_tally;
 pub mod xlg_sequence;
+// Wave 17 FINAL (22 engines — 100% pure compute in Rust)
+pub mod alice_autoparam;
+pub mod alice_crews;
+pub mod alice_ratedur;
+pub mod alice_roundup;
+pub mod gantt_overload_bar;
+pub mod gantt_progress;
+pub mod gantt_row_window;
+pub mod gen_units;
+pub mod parity_lag_calendar;
+pub mod parity_msp_progress;
+pub mod parity_rsc_drag_core;
+pub mod parity_spider_limits;
+pub mod parity_spider_pools;
+pub mod parity_spider_project;
+pub mod progress_data_date;
+pub mod quality_trend;
+pub mod risk_fingerprint;
+pub mod risk_spider_sampler;
+pub mod risk_uncertainty;
+pub mod saturate_lock;
+pub mod schedgen_holdout;
+pub mod schedgen_rng;
 
 pub use acumen_stats::{acumen_histogram_typed, acumen_p_value_sorted, acumen_summary_typed};
 pub use alice_cost::alice_cost_report_typed;
@@ -424,6 +447,47 @@ pub use xlg_plv_kp::{
 };
 pub use xlg_plv_tally::{xlg_plv_cargo_balance_typed, xlg_plv_tally_cum_typed};
 pub use xlg_sequence::xlg_sequence_check_typed;
+// Wave 17 FINAL re-exports
+pub use alice_autoparam::alice_autoparam_modes_typed;
+pub use alice_crews::alice_crews_bounds_typed;
+pub use alice_ratedur::alice_ratedur_batch_typed;
+pub use alice_roundup::{alice_round_interval_typed, alice_round_up_days_batch_typed};
+pub use gantt_overload_bar::{
+    gantt_overload_deficits_typed, gantt_overload_rects_typed, gantt_overload_segments_typed,
+    gantt_overload_windows_at_typed,
+};
+pub use gantt_progress::{
+    gantt_activity_bac_batch_typed, gantt_progress_pct_batch_typed, gantt_steps_pct_batch_typed,
+};
+pub use gantt_row_window::{gantt_row_tops_typed, gantt_row_window_batch_typed};
+pub use gen_units::{
+    gen_units_lag_to_days_batch_typed, gen_units_to_days_batch_typed,
+    gen_units_to_minutes_batch_typed,
+};
+pub use parity_lag_calendar::{parity_elapsed_add_batch_typed, parity_elapsed_idx_batch_typed};
+pub use parity_msp_progress::{parity_msp_finish_day_typed, parity_msp_present_batch_typed};
+pub use parity_rsc_drag_core::parity_rsc_drag_map_typed;
+pub use parity_spider_limits::{
+    parity_spider_cost_limits_agg_typed, parity_spider_mat_amounts_typed,
+};
+pub use parity_spider_pools::{parity_spider_pool_order_typed, parity_spider_res_rates_typed};
+pub use parity_spider_project::{
+    parity_spider_cost_rollup_typed, parity_spider_finish_float_typed,
+    parity_spider_project_duration_typed,
+};
+pub use progress_data_date::progress_check_data_date_typed;
+pub use quality_trend::quality_trend_sparkline_typed;
+pub use risk_fingerprint::{
+    risk_fnv1a_bytes_typed, risk_fnv1a_str_typed, risk_fnv1a_utf16_typed,
+};
+pub use risk_spider_sampler::{risk_spider_map_days_typed, risk_spider_scale_durs_typed};
+pub use risk_uncertainty::{risk_uncertainty_coverage_typed, risk_uncertainty_expand_typed};
+pub use saturate_lock::saturate_caps_typed;
+pub use schedgen_holdout::{schedgen_holdout_dur_eval_typed, schedgen_is_holdout_batch_typed};
+pub use schedgen_rng::{
+    schedgen_hash32_str_typed, schedgen_logn_batch_typed, schedgen_mulberry32_batch_typed,
+    schedgen_normal_batch_typed, schedgen_stats_typed,
+};
 
 #[cfg(test)]
 mod tests {

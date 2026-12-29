@@ -244,9 +244,31 @@ import {
   wasmSchedgenApplyPlan,
   wasmXlgPlvCrossings,
   wasmForensicsAsbuiltBatch,
+  wasmAliceAutoparamModes,
+  wasmAliceCrewsBounds,
+  wasmAliceRatedurBatch,
+  wasmAliceRoundUpDaysBatch,
+  wasmGanttOverloadRects,
+  wasmGanttProgressPctBatch,
+  wasmGanttRowWindowBatch,
+  wasmGenUnitsToDaysBatch,
+  wasmParityElapsedAddBatch,
+  wasmParityMspPresentBatch,
+  wasmParityRscDragMap,
+  wasmParitySpiderCostLimitsAgg,
+  wasmParitySpiderPoolOrder,
+  wasmParitySpiderProjectDuration,
+  wasmProgressCheckDataDate,
+  wasmQualityTrendSparkline,
+  wasmRiskFnv1aBytes,
+  wasmRiskSpiderMapDays,
+  wasmRiskUncertaintyCoverage,
+  wasmSaturateCaps,
+  wasmSchedgenHoldoutDurEval,
+  wasmSchedgenNormalBatch,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10' | 'analysis-w11' | 'analysis-w12' | 'analysis-w13' | 'analysis-w14' | 'analysis-w15' | 'analysis-w16';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10' | 'analysis-w11' | 'analysis-w12' | 'analysis-w13' | 'analysis-w14' | 'analysis-w15' | 'analysis-w16' | 'analysis-w17';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -304,7 +326,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10', 'analysis-w11', 'analysis-w12', 'analysis-w13', 'analysis-w14', 'analysis-w15', 'analysis-w16']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10', 'analysis-w11', 'analysis-w12', 'analysis-w13', 'analysis-w14', 'analysis-w15', 'analysis-w16', 'analysis-w17']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -599,6 +621,36 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w16-schedgen-apply', label: 'SchedGen Apply Merge Plan (15k rows)', fixture: 'w16-schedgen-apply', n: 15000, seed: 42, budgetMs: 100 },
       { id: 'w16-xlg-plv-cross', label: 'XLG PLV Crossings NCR Check (12k rows)', fixture: 'w16-xlg-plv-cross', n: 12000, seed: 42, budgetMs: 100 },
       { id: 'w16-forensics-asbuilt', label: 'Forensics As-Built Batch (6k acts)', fixture: 'w16-forensics-asbuilt', n: 6000, seed: 42, budgetMs: 120 },
+    ],
+  },
+  'analysis-w17': {
+    id: 'analysis-w17',
+    name: 'Rust Analysis & SchedGen Wave 17 FINAL (WASM vs JS — 100% Compute)',
+    short: 'Rust W17',
+    description: 'Final Wave 17 parity & speed gate (22 engines, 164/164 = 100% pure compute in Rust): ALICE AutoParam, ALICE Crews Bounds, ALICE RateDur, ALICE RoundUp, Gantt Overload Bar, Gantt Progress, Gantt RowWindow, Gen Units, Parity LagCalendar, Parity MSP Progress, Parity RSC DragMap, Parity Spider Limits, Parity Spider Pools, Parity Spider Project Duration, Progress DataDate, Quality Trend Sparkline, Risk Fingerprint FNV-1a, Risk Spider Sampler, Risk Uncertainty Coverage, Saturate Lock Caps, SchedGen Holdout Eval, and SchedGen RNG Normal Batch.',
+    cases: [
+      { id: 'w17-alice-autoparam', label: 'ALICE AutoParam Modes (6k acts)', fixture: 'w17-alice-autoparam', n: 6000, seed: 42, budgetMs: 120 },
+      { id: 'w17-alice-crews', label: 'ALICE Crews Bounds (20k reqs)', fixture: 'w17-alice-crews', n: 20000, seed: 42, budgetMs: 100 },
+      { id: 'w17-alice-ratedur', label: 'ALICE RateDur Batch (8k acts)', fixture: 'w17-alice-ratedur', n: 8000, seed: 42, budgetMs: 100 },
+      { id: 'w17-alice-roundup', label: 'ALICE RoundUp Batch (25k days)', fixture: 'w17-alice-roundup', n: 25000, seed: 42, budgetMs: 100 },
+      { id: 'w17-gantt-overload', label: 'Gantt Overload Bar Rects (12k wins)', fixture: 'w17-gantt-overload', n: 12000, seed: 42, budgetMs: 100 },
+      { id: 'w17-gantt-progress', label: 'Gantt Progress Pct Batch (20k acts)', fixture: 'w17-gantt-progress', n: 20000, seed: 42, budgetMs: 100 },
+      { id: 'w17-gantt-rowwindow', label: 'Gantt RowWindow Batch (10k queries)', fixture: 'w17-gantt-rowwindow', n: 10000, seed: 42, budgetMs: 100 },
+      { id: 'w17-gen-units', label: 'Gen Units ToDays Batch (25k hours)', fixture: 'w17-gen-units', n: 25000, seed: 42, budgetMs: 100 },
+      { id: 'w17-lag-calendar', label: 'Parity LagCalendar Add Batch (25k ops)', fixture: 'w17-lag-calendar', n: 25000, seed: 42, budgetMs: 100 },
+      { id: 'w17-msp-progress', label: 'Parity MSP Present Batch (15k tasks)', fixture: 'w17-msp-progress', n: 15000, seed: 42, budgetMs: 100 },
+      { id: 'w17-rsc-drag-core', label: 'Parity RSC DragMap (20k tasks)', fixture: 'w17-rsc-drag-core', n: 20000, seed: 42, budgetMs: 100 },
+      { id: 'w17-spider-limits', label: 'Parity Spider Cost Limits Agg (4k tasks)', fixture: 'w17-spider-limits', n: 4000, seed: 42, budgetMs: 120 },
+      { id: 'w17-spider-pools', label: 'Parity Spider Pool Order (6k members)', fixture: 'w17-spider-pools', n: 6000, seed: 42, budgetMs: 100 },
+      { id: 'w17-spider-project', label: 'Parity Spider Project Duration (4k tasks)', fixture: 'w17-spider-project', n: 4000, seed: 42, budgetMs: 120 },
+      { id: 'w17-data-date', label: 'Progress DataDate Scan (40k actuals)', fixture: 'w17-data-date', n: 40000, seed: 42, budgetMs: 100 },
+      { id: 'w17-quality-trend', label: 'Quality Trend Sparkline (20k pts)', fixture: 'w17-quality-trend', n: 20000, seed: 42, budgetMs: 100 },
+      { id: 'w17-risk-fingerprint', label: 'Risk Fingerprint FNV-1a (200k bytes)', fixture: 'w17-risk-fingerprint', n: 200000, seed: 42, budgetMs: 100 },
+      { id: 'w17-spider-sampler', label: 'Risk Spider Sampler MapDays (20k tasks)', fixture: 'w17-spider-sampler', n: 20000, seed: 42, budgetMs: 100 },
+      { id: 'w17-uncertainty', label: 'Risk Uncertainty Coverage (15k acts)', fixture: 'w17-uncertainty', n: 15000, seed: 42, budgetMs: 100 },
+      { id: 'w17-saturate-lock', label: 'Saturate Lock Caps (25k reqs)', fixture: 'w17-saturate-lock', n: 25000, seed: 42, budgetMs: 100 },
+      { id: 'w17-schedgen-holdout', label: 'SchedGen Holdout Dur Eval (15k acts)', fixture: 'w17-schedgen-holdout', n: 15000, seed: 42, budgetMs: 100 },
+      { id: 'w17-schedgen-rng', label: 'SchedGen RNG Normal Batch (25k draws)', fixture: 'w17-schedgen-rng', n: 25000, seed: 42, budgetMs: 100 },
     ],
   },
 });
@@ -4962,6 +5014,7 @@ export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOp
   if (suiteId === 'analysis-w14') return runAnalysisW14Suite(opts);
   if (suiteId === 'analysis-w15') return runAnalysisW15Suite(opts);
   if (suiteId === 'analysis-w16') return runAnalysisW16Suite(opts);
+  if (suiteId === 'analysis-w17') return runAnalysisW17Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }
 
@@ -6151,6 +6204,487 @@ export async function runAnalysisW16Suite(opts: SlvBenchOptions = {}): Promise<S
     const throughput = sec > 0 ? r3(spec.size / sec) : 0;
     results.push({
       id: c.id, suiteId: 'analysis-w16', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
+      warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
+      parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
+export async function runAnalysisW17Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const now = opts.now || defaultNow;
+  const warmup = Math.max(0, opts.warmup ?? 1);
+  const runs = Math.max(1, opts.runs ?? 3);
+  const meta = SLV_SUITE_META['analysis-w17'];
+  if (!engineApi.enabled()) {
+    return meta.cases.map((c) => ({
+      id: c.id, suiteId: 'analysis-w17', label: c.label, fixture: c.fixture, size: c.n || 0, sizeUnit: 'ops',
+      warmup, runs, stats: makeStats([]), throughput: 0, throughputUnit: 'ops/s', budgetMs: c.budgetMs,
+      parityOk: false, parityLabel: 'WASM_DISABLED', digest: { error: 'WASM disabled' },
+    }));
+  }
+
+  const eqArr = (a: ArrayLike<number> | null, b: ArrayLike<number>, eps = 1e-9): boolean => {
+    if (!a || a.length !== b.length) return false;
+    for (let i = 0; i < b.length; i++) {
+      if (Number.isNaN(b[i])) { if (!Number.isNaN(a[i])) return false; }
+      else if (Math.abs(a[i] - b[i]) > eps) return false;
+    }
+    return true;
+  };
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: unknown, j: unknown) => boolean }> = {};
+
+  {
+    const n = 6000, nr = 16;
+    const elig = Uint8Array.from({ length: n }, (_, i) => (i % 8 === 0 ? 0 : 1));
+    const dur = Float64Array.from({ length: n }, (_, i) => 4 + (i % 20));
+    const rOff = new Uint32Array(n + 1);
+    const rr = new Uint32Array(n * 2), rq = new Float64Array(n * 2);
+    for (let i = 0; i < n; i++) { rr[i * 2] = i % nr; rq[i * 2] = 2 + (i % 4); rr[i * 2 + 1] = (i + 3) % nr; rq[i * 2 + 1] = 1 + (i % 3); rOff[i + 1] = (i + 1) * 2; }
+    const isCrew = Uint8Array.from({ length: nr }, (_, r) => (r % 4 === 0 ? 0 : 1));
+    const cap = Float64Array.from({ length: nr }, (_, r) => 6 + (r % 5));
+    runners['w17-alice-autoparam'] = {
+      size: n, unit: 'acts',
+      runWasm: () => wasmAliceAutoparamModes(elig, dur, rOff, rr, rq, isCrew, cap),
+      runJs: () => {
+        const out: number[] = [0]; let added = 0;
+        for (let i = 0; i < n; i++) {
+          if (!elig[i] || !(dur[i] > 0)) continue;
+          let br = -1, bq = 0;
+          for (let k = rOff[i]; k < rOff[i + 1]; k++) { const r = rr[k], q = rq[k]; if (q >= 1 && isCrew[r] && q > bq) { bq = q; br = r; } }
+          if (br < 0) continue;
+          const cp = cap[br] || bq; let em = false;
+          for (let k = Math.max(1, Math.ceil(bq / 2)); k <= Math.min(cp, 2 * bq); k++) {
+            if (k !== bq) { out.push(i, br, k, Math.max(1, Math.ceil((dur[i] * bq) / k))); em = true; }
+          }
+          if (em) added++;
+        }
+        out[0] = added; return Float64Array.from(out);
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const m = 20000, nr = 32;
+    const rr = Uint32Array.from({ length: m }, (_, i) => i % nr);
+    const rq = Float64Array.from({ length: m }, (_, i) => 1 + (i % 7));
+    runners['w17-alice-crews'] = {
+      size: m, unit: 'reqs',
+      runWasm: () => wasmAliceCrewsBounds(nr, rr, rq),
+      runJs: () => {
+        const out = new Float64Array(nr * 2);
+        for (let i = 0; i < m; i++) { const b = rr[i] * 2; if (rq[i] > out[b]) out[b] = rq[i]; out[b + 1] += rq[i]; }
+        for (let r = 0; r < nr; r++) if (out[r * 2] > out[r * 2 + 1]) out[r * 2 + 1] = out[r * 2];
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const n = 8000, nr = 16;
+    const elig = Uint8Array.from({ length: n }, (_, i) => (i % 9 === 0 ? 0 : 1));
+    const dur = Float64Array.from({ length: n }, (_, i) => 3 + (i % 15));
+    const qty = Float64Array.from({ length: n }, (_, i) => 50 + (i % 300));
+    const rOff = new Uint32Array(n + 1);
+    const rr = new Uint32Array(n * 2), rq = new Float64Array(n * 2);
+    for (let i = 0; i < n; i++) { rr[i * 2] = i % nr; rq[i * 2] = 1 + (i % 4); rr[i * 2 + 1] = (i + 5) % nr; rq[i * 2 + 1] = 2 + (i % 3); rOff[i + 1] = (i + 1) * 2; }
+    const rate = Float64Array.from({ length: nr }, (_, r) => 5 + r * 2);
+    const isCrew = Uint8Array.from({ length: nr }, (_, r) => (r % 5 === 0 ? 0 : 1));
+    runners['w17-alice-ratedur'] = {
+      size: n, unit: 'acts',
+      runWasm: () => wasmAliceRatedurBatch(elig, dur, qty, rOff, rr, rq, rate, isCrew, 5),
+      runJs: () => {
+        const out = new Float64Array(n);
+        for (let i = 0; i < n; i++) {
+          if (!elig[i] || !(dur[i] > 0)) { out[i] = dur[i]; continue; }
+          let br = -1, bq = 0;
+          for (let k = rOff[i]; k < rOff[i + 1]; k++) { const r = rr[k], q = rq[k]; if (q >= 1 && isCrew[r] && rate[r] > 0 && q > bq) { bq = q; br = r; } }
+          out[i] = br >= 0 && qty[i] > 0 ? Math.max(5, Math.ceil(qty[i] / (rate[br] * bq) / 5 - 1e-9) * 5) : dur[i];
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const n = 25000;
+    const days = Float64Array.from({ length: n }, (_, i) => (i % 13 === 0 ? 0 : (i % 97) * 0.37));
+    runners['w17-alice-roundup'] = {
+      size: n, unit: 'days',
+      runWasm: () => wasmAliceRoundUpDaysBatch(days, 5),
+      runJs: () => Float64Array.from(days, (d) => (!(d > 0) ? 0 : Math.max(5, Math.ceil(d / 5 - 1e-9) * 5))),
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const n = 12000, span = 4000;
+    const wf = Int32Array.from({ length: n }, (_, i) => (i * 7) % (span - 10));
+    const wt = Int32Array.from({ length: n }, (_, i) => wf[i] + (i % 5));
+    runners['w17-gantt-overload'] = {
+      size: n, unit: 'wins',
+      runWasm: () => wasmGanttOverloadRects(span, wf, wt, 4.5),
+      runJs: () => {
+        const flags = new Uint8Array(span + 2);
+        for (let i = 0; i < n; i++) for (let d = wf[i]; d <= wt[i]; d++) flags[d] = 1;
+        const out: number[] = []; let s = -1;
+        for (let d = 0; d < flags.length; d++) {
+          if (flags[d] && s < 0) s = d;
+          if (!flags[d] && s >= 0) { const a = s, b = d - 1; out.push(a, b, +(a * 4.5).toFixed(1), Math.max(2, +((b - a + 1) * 4.5).toFixed(1))); s = -1; }
+        }
+        return Float64Array.from(out);
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const n = 20000;
+    const dur = Float64Array.from({ length: n }, (_, i) => (i % 10 === 0 ? 0 : 1 + (i % 20)));
+    const done = Uint8Array.from({ length: n }, (_, i) => (i % 5 === 0 ? 1 : 0));
+    const target = Float64Array.from({ length: n }, (_, i) => 10 + (i % 20));
+    const remain = Float64Array.from({ length: n }, (_, i) => i % 10);
+    const ownP = Float64Array.from({ length: n }, (_, i) => (i % 3 === 0 ? NaN : i % 101));
+    const p6P = Float64Array.from({ length: n }, (_, i) => (i % 4 === 0 ? NaN : (i * 7) % 101));
+    const bac = Float64Array.from({ length: n }, (_, i) => (i % 6 === 0 ? 0 : 1000));
+    runners['w17-gantt-progress'] = {
+      size: n, unit: 'acts',
+      runWasm: () => wasmGanttProgressPctBatch(dur, done, target, remain, ownP, p6P, bac, 0),
+      runJs: () => {
+        const out = new Float64Array(n);
+        for (let i = 0; i < n; i++) {
+          if (dur[i] === 0) { out[i] = done[i] ? 100 : 0; continue; }
+          const o = Number.isFinite(ownP[i]) ? Math.max(0, Math.min(100, ownP[i])) : NaN;
+          out[i] = Number.isFinite(o) ? o : Number.isFinite(p6P[i]) ? Math.max(0, Math.min(100, p6P[i])) : done[i] ? 100 : NaN;
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const nr = 50000, q = 10000;
+    const tops = new Float64Array(nr + 1);
+    for (let i = 0; i < nr; i++) tops[i + 1] = tops[i] + (24 + (i % 3) * 6);
+    const st = Float64Array.from({ length: q }, (_, i) => (i * 113) % tops[nr]);
+    const vh = Float64Array.from({ length: q }, () => 720);
+    runners['w17-gantt-rowwindow'] = {
+      size: q, unit: 'queries',
+      runWasm: () => wasmGanttRowWindowBatch(tops, st, vh, 12),
+      runJs: () => {
+        const out = new Float64Array(q * 4);
+        const at = (y: number) => { let lo = 0, hi = nr; while (lo < hi) { const m = (lo + hi) >> 1; if (tops[m + 1] <= y) lo = m + 1; else hi = m; } return lo; };
+        for (let i = 0; i < q; i++) {
+          const fr = Math.max(0, at(st[i]) - 12), to = Math.max(fr, Math.min(nr, at(st[i] + vh[i] - 1) + 13));
+          out[i * 4] = fr; out[i * 4 + 1] = to; out[i * 4 + 2] = tops[fr]; out[i * 4 + 3] = tops[nr] - tops[to];
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const n = 25000;
+    const hrs = Float64Array.from({ length: n }, (_, i) => (i % 11 === 0 ? 0 : (i % 200) * 0.5));
+    runners['w17-gen-units'] = {
+      size: n, unit: 'hours',
+      runWasm: () => wasmGenUnitsToDaysBatch(hrs, 8),
+      runJs: () => Float64Array.from(hrs, (h) => (h > 0 ? Math.max(1, Math.ceil(h / 8 - 1e-9)) : 0)),
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const n = 25000;
+    const ts = Float64Array.from({ length: n }, (_, i) => 1700000000000 + i * 123456);
+    const ns = Float64Array.from({ length: n }, (_, i) => (i % 40) - 10);
+    runners['w17-lag-calendar'] = {
+      size: n, unit: 'ops',
+      runWasm: () => wasmParityElapsedAddBatch(ts, ns, 60000),
+      runJs: () => Float64Array.from(ts, (t, i) => (Math.floor(t / 60000) + ns[i]) * 60000),
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const n = 15000, zero = 1704067200000;
+    const st = Uint8Array.from({ length: n }, (_, i) => i % 3);
+    const dur = Float64Array.from({ length: n }, (_, i) => (1 + (i % 20)) * 480);
+    const hpd = Float64Array.from({ length: n }, () => 8);
+    const asMs = Float64Array.from({ length: n }, (_, i) => (i % 4 === 0 ? NaN : zero + (i % 30) * 86400000));
+    const aeMs = Float64Array.from({ length: n }, (_, i) => (i % 5 === 0 ? NaN : zero + (i % 30 + 4) * 86400000));
+    runners['w17-msp-progress'] = {
+      size: n, unit: 'tasks',
+      runWasm: () => wasmParityMspPresentBatch(zero, st, dur, hpd, asMs, aeMs),
+      runJs: () => {
+        const out = new Float64Array(n * 3);
+        for (let i = 0; i < n; i++) {
+          if (st[i] === 0) { out[i * 3] = NaN; out[i * 3 + 1] = NaN; out[i * 3 + 2] = NaN; continue; }
+          out[i * 3] = dur[i] / (60 * hpd[i]);
+          const aS = Number.isFinite(asMs[i]) ? Math.max(0, Math.floor((asMs[i] - zero) / 86400000)) : NaN;
+          const aF = Number.isFinite(aeMs[i]) ? (Number.isFinite(aS) ? Math.max(aS, Math.ceil((aeMs[i] - zero) / 86400000)) : Math.ceil((aeMs[i] - zero) / 86400000)) : NaN;
+          out[i * 3 + 1] = aS; out[i * 3 + 2] = aF;
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const n = 20000;
+    const u = Float64Array.from({ length: n }, (_, i) => (i % 7 === 0 ? NaN : (i % 100) * 60));
+    const hpd = Float64Array.from({ length: n }, (_, i) => 8 + (i % 3) * 2);
+    runners['w17-rsc-drag-core'] = {
+      size: n, unit: 'tasks',
+      runWasm: () => wasmParityRscDragMap(60000, u, hpd),
+      runJs: () => {
+        const out = new Float64Array(n * 2), U = 3600000 / 60000;
+        for (let i = 0; i < n; i++) {
+          if (!Number.isFinite(u[i])) { out[i * 2] = NaN; out[i * 2 + 1] = NaN; continue; }
+          const h = u[i] / U; out[i * 2] = h; out[i * 2 + 1] = h / hpd[i];
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const nt = 4000, nc = 4, nr = 20, nAsg = 4000, nRc = 60;
+    const taskHrs = Float64Array.from({ length: nt }, (_, i) => 8 + (i % 40));
+    const acC = Uint32Array.from({ length: nt }, (_, i) => i % nc);
+    const acT = Uint32Array.from({ length: nt }, (_, i) => i);
+    const acF = Float64Array.from({ length: nt }, (_, i) => 100 + (i % 50));
+    const acH = Float64Array.from({ length: nt }, (_, i) => 5 + (i % 10));
+    const rcC = Uint32Array.from({ length: nRc }, (_, i) => i % nc);
+    const rcR = Uint32Array.from({ length: nRc }, (_, i) => i % nr);
+    const rcH = Float64Array.from({ length: nRc }, (_, i) => 10 + (i % 15));
+    const asgR = Uint32Array.from({ length: nAsg }, (_, i) => i % nr);
+    const asgT = Uint32Array.from({ length: nAsg }, (_, i) => i % nt);
+    const asgN = Float64Array.from({ length: nAsg }, (_, i) => 1 + (i % 3));
+    runners['w17-spider-limits'] = {
+      size: nt, unit: 'tasks',
+      runWasm: () => wasmParitySpiderCostLimitsAgg(nt, nc, nr, taskHrs, acC, acT, acF, acH, rcC, rcR, rcH, asgR, asgT, asgN),
+      runJs: () => {
+        const out = new Float64Array((nc + 1) * nt);
+        for (let i = 0; i < nt; i++) out[acC[i] * nt + acT[i]] += acF[i] + acH[i] * taskHrs[acT[i]];
+        for (let i = 0; i < nRc; i++) for (let j = 0; j < nAsg; j++) if (asgR[j] === rcR[i]) out[rcC[i] * nt + asgT[j]] += rcH[i] * taskHrs[asgT[j]] * asgN[j];
+        for (let c = 0; c < nc; c++) for (let t = 0; t < nt; t++) out[nc * nt + t] += out[c * nt + t];
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-6),
+    };
+  }
+  {
+    const n = 6000;
+    const priors = Float64Array.from({ length: n }, (_, i) => (i % 5 === 0 ? NaN : (i * 13) % 50));
+    const rates = Float64Array.from({ length: n }, (_, i) => (i % 7 === 0 ? NaN : (i * 17) % 120));
+    runners['w17-spider-pools'] = {
+      size: n, unit: 'members',
+      runWasm: () => wasmParitySpiderPoolOrder(priors, rates),
+      runJs: () => {
+        const idx = Array.from({ length: n }, (_, i) => i);
+        const at = (i: number) => (Number.isFinite(priors[i]) ? priors[i] : Infinity);
+        const rt = (i: number) => (Number.isFinite(priors[i]) && Number.isFinite(rates[i]) ? rates[i] : Infinity);
+        idx.sort((a, b) => at(a) - at(b) || rt(a) - rt(b) || a - b);
+        return Uint32Array.from(idx);
+      },
+      check: (w, j) => eqArr(w as Uint32Array, j as Uint32Array, 0),
+    };
+  }
+  {
+    const n = 4000, nCal = 200;
+    const taskCal = new Uint32Array(n);
+    const calOff = Uint32Array.of(0, nCal);
+    const calS = Float64Array.from({ length: nCal }, (_, k) => k * 86400000);
+    const calE = Float64Array.from({ length: nCal }, (_, k) => k * 86400000 + 28800000);
+    const es = Float64Array.from({ length: n }, (_, i) => (i % 150) * 86400000);
+    const ef = Float64Array.from({ length: n }, (_, i) => ((i % 150) + 5) * 86400000);
+    runners['w17-spider-project'] = {
+      size: n, unit: 'tasks',
+      runWasm: () => wasmParitySpiderProjectDuration(taskCal, es, ef, calOff, calS, calE),
+      runJs: () => {
+        const segs: Array<[number, number]> = [];
+        for (let i = 0; i < n; i++) {
+          let lo = 0, hi = nCal;
+          while (lo < hi) { const m = (lo + hi) >> 1; if (calS[m] <= es[i]) lo = m + 1; else hi = m; }
+          for (let k = Math.max(0, lo - 1); k < nCal && calS[k] < ef[i]; k++) {
+            const a = Math.max(calS[k], es[i]), b = Math.min(calE[k], ef[i]);
+            if (b > a) segs.push([a, b]);
+          }
+        }
+        segs.sort((p, q) => p[0] - q[0]);
+        let tot = 0, ca = segs[0][0], cb = segs[0][1];
+        for (let i = 1; i < segs.length; i++) { if (segs[i][0] <= cb) cb = Math.max(cb, segs[i][1]); else { tot += cb - ca; ca = segs[i][0]; cb = segs[i][1]; } }
+        return (tot + cb - ca) / 3600000;
+      },
+      check: (w, j) => Math.abs((w as number) - (j as number)) <= 1e-9,
+    };
+  }
+  {
+    const n = 40000;
+    const act = Float64Array.from({ length: n }, (_, i) => (i % 17 === 0 ? NaN : 1700000000000 + ((i * 997) % 100000) * 1000));
+    runners['w17-data-date'] = {
+      size: n, unit: 'actuals',
+      runWasm: () => wasmProgressCheckDataDate(1700050000000, act),
+      runJs: () => {
+        let latest = -Infinity, has = false;
+        for (let i = 0; i < n; i++) if (Number.isFinite(act[i])) { if (!has || act[i] > latest) { latest = act[i]; has = true; } }
+        return Float64Array.of(1700050000000, latest, 1700050000000 < latest ? 2 : 0);
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const n = 20000;
+    const sc = Float64Array.from({ length: n }, (_, i) => (i * 13) % 101);
+    runners['w17-quality-trend'] = {
+      size: n, unit: 'pts',
+      runWasm: () => wasmQualityTrendSparkline(sc, 160, 36, 4),
+      runJs: () => {
+        const out = new Float64Array(3 + n * 2);
+        out[0] = sc[0]; out[1] = sc[n - 1]; out[2] = Math.round((sc[n - 1] - sc[0]) * 10) / 10;
+        for (let i = 0; i < n; i++) {
+          out[3 + i * 2] = 4 + (152 * i) / (n - 1);
+          out[3 + i * 2 + 1] = 32 - (28 * Math.max(0, Math.min(100, sc[i]))) / 100;
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const n = 200000;
+    const bytes = Uint8Array.from({ length: n }, (_, i) => 48 + (i % 74));
+    runners['w17-risk-fingerprint'] = {
+      size: n, unit: 'bytes',
+      runWasm: () => wasmRiskFnv1aBytes(bytes),
+      runJs: () => { let h = 0x811c9dc5; for (let i = 0; i < n; i++) { h ^= bytes[i]; h = Math.imul(h, 0x01000193); } return h >>> 0; },
+      check: (w, j) => w === j,
+    };
+  }
+  {
+    const n = 20000, day0 = 1704067200000;
+    const rs = Float64Array.from({ length: n }, (_, i) => day0 + (i % 100) * 86400000);
+    const rf = Float64Array.from({ length: n }, (_, i) => day0 + ((i % 100) + 5) * 86400000);
+    const tf = Float64Array.from({ length: n }, (_, i) => (i % 4 === 0 ? 0 : 10));
+    const comp = Uint8Array.from({ length: n }, (_, i) => (i % 9 === 0 ? 1 : 0));
+    runners['w17-spider-sampler'] = {
+      size: n, unit: 'tasks',
+      runWasm: () => wasmRiskSpiderMapDays(day0, rs, rf, tf, comp),
+      runJs: () => {
+        const out = new Float64Array(n * 3);
+        for (let i = 0; i < n; i++) {
+          const s = Math.floor((rs[i] - day0) / 86400000);
+          out[i * 3] = s; out[i * 3 + 1] = Math.max(s, Math.ceil((rf[i] - day0) / 86400000));
+          out[i * 3 + 2] = tf[i] <= 0 && !comp[i] ? 1 : 0;
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const n = 15000;
+    const ic = Uint8Array.from({ length: n }, (_, i) => (i % 10 === 0 ? 1 : 0));
+    const il = Uint8Array.from({ length: n }, (_, i) => (i % 15 === 0 ? 1 : 0));
+    const ia = Uint8Array.from({ length: n }, (_, i) => (i % 4 === 0 ? 1 : 0));
+    const dur = Float64Array.from({ length: n }, (_, i) => 2 + (i % 20));
+    const rem = Float64Array.from({ length: n }, (_, i) => 1 + (i % 10));
+    const hi = Uint8Array.from({ length: n }, (_, i) => (i % 3 === 0 ? 1 : 0));
+    const cr = Uint8Array.from({ length: n }, (_, i) => (i % 6 === 0 ? 1 : 0));
+    const es = Float64Array.from({ length: n }, (_, i) => (i * 19) % 500);
+    runners['w17-uncertainty'] = {
+      size: n, unit: 'acts',
+      runWasm: () => wasmRiskUncertaintyCoverage(ic, il, ia, dur, rem, hi, cr, es, true),
+      runJs: () => {
+        let tot = 0, rng = 0; const cs: Array<[number, number, number]> = [];
+        for (let i = 0; i < n; i++) {
+          if (ic[i] || il[i]) continue;
+          const ml = ia[i] ? rem[i] : dur[i];
+          if (!(ml > 0)) continue;
+          tot++; if (hi[i]) rng++;
+          if (cr[i]) cs.push([i, hi[i], es[i]]);
+        }
+        cs.sort((a, b) => a[2] - b[2]);
+        const out = new Int32Array(3 + cs.length * 2);
+        out[0] = tot; out[1] = rng; out[2] = tot - rng;
+        for (let k = 0; k < cs.length; k++) { out[3 + k * 2] = cs[k][0]; out[3 + k * 2 + 1] = cs[k][1]; }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Int32Array, j as Int32Array, 0),
+    };
+  }
+  {
+    const nr = 32, m = 25000;
+    const rc = Float64Array.from({ length: nr }, (_, r) => 5 + r);
+    const pr = Float64Array.from({ length: nr }, (_, r) => (r % 3 === 0 ? 10 : NaN));
+    const lk = Uint8Array.from({ length: nr }, (_, r) => (r % 7 === 0 ? 1 : 0));
+    const rr = Uint32Array.from({ length: m }, (_, i) => i % nr);
+    const rq = Float64Array.from({ length: m }, (_, i) => 1 + (i % 5));
+    runners['w17-saturate-lock'] = {
+      size: m, unit: 'reqs',
+      runWasm: () => wasmSaturateCaps(nr, rc, pr, lk, rr, rq),
+      runJs: () => {
+        const dem = new Float64Array(nr);
+        for (let i = 0; i < m; i++) dem[rr[i]] += rq[i];
+        return Float64Array.from({ length: nr }, (_, r) => (lk[r] ? NaN : Math.max(Number.isFinite(pr[r]) ? pr[r] : rc[r], dem[r])));
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-9),
+    };
+  }
+  {
+    const n = 15000, nt = 24;
+    const at = Uint32Array.from({ length: n }, (_, i) => i % nt);
+    const ad = Float64Array.from({ length: n }, (_, i) => 2 + ((i * 17) % 40));
+    const ld = Float64Array.from({ length: nt }, (_, t) => 15 + (t % 10));
+    runners['w17-schedgen-holdout'] = {
+      size: n, unit: 'acts',
+      runWasm: () => wasmSchedgenHoldoutDurEval(at, ad, nt, ld),
+      runJs: () => {
+        const bs: number[][] = Array.from({ length: nt }, () => []);
+        for (let i = 0; i < n; i++) bs[at[i]].push(ad[i]);
+        return Int32Array.from(bs, (ds, t) => {
+          if (!ds.length) return -1;
+          ds.sort((a, b) => a - b);
+          const med = ds[ds.length >> 1];
+          return Math.abs(Math.log(ld[t] / med)) <= Math.LN2 ? 1 : 0;
+        });
+      },
+      check: (w, j) => eqArr(w as Int32Array, j as Int32Array, 0),
+    };
+  }
+  {
+    const n = 25000;
+    runners['w17-schedgen-rng'] = {
+      size: n, unit: 'draws',
+      runWasm: () => wasmSchedgenNormalBatch(42, n),
+      runJs: () => {
+        const r = rngOf(42), out = new Float64Array(n);
+        for (let i = 0; i < n; i++) out[i] = r.normal();
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array, 1e-12),
+    };
+  }
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: unknown = null, jOut: unknown = null;
+    for (let i = 0; i < warmup; i++) { spec.runWasm(); spec.runJs(); }
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm();
+      wSamples.push(Math.max(0.001, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs();
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id, suiteId: 'analysis-w17', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
       warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
       parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
       digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },

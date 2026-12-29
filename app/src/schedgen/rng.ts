@@ -7,6 +7,11 @@
 //   stat() / addStat(s, x)      -> sufficient statistics { n, s, ss, min, max } of x; meanOf / sdOf read them
 //   mergeStat(a, b)             -> the statistics of both samples (a learned library adds projects one at a time)
 import { mulberry32 } from '../engine/engine.js';
+import {
+  wasmSchedgenHash32Str,
+  wasmSchedgenNormalBatch,
+  wasmSchedgenStats,
+} from '../engine/analysisWasmBridge.ts';
 
 export interface Rng {
   next: () => number;
@@ -27,8 +32,12 @@ export interface RunningStat {
 }
 
 export function hash32(text: unknown): number {
-  let h = 0x811c9dc5;
   const s = String(text);
+  if (s.length >= 256) {
+    const w = wasmSchedgenHash32Str(s);
+    if (w != null) return w >>> 0;
+  }
+  let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
   return h >>> 0;
 }
@@ -73,3 +82,19 @@ export function mergeStat(a: RunningStat | null | undefined, b: RunningStat | nu
 export const meanOf = (st: RunningStat | null | undefined): number | null => (st && st.n ? st.s / st.n : null);
 export const sdOf = (st: RunningStat | null | undefined): number | null => (st && st.n > 1 ? Math.sqrt(Math.max(0, (st.ss - (st.s * st.s) / st.n) / (st.n - 1))) : null);
 export const round = (x: number, d = 3): number => (Number.isFinite(x) ? Math.round(x * 10 ** d) / 10 ** d : x);
+
+export function normalBatch(seed: number, n: number): Float64Array {
+  const w = wasmSchedgenNormalBatch(seed >>> 0, n >>> 0);
+  if (w) return w;
+  const r = rngOf(seed), out = new Float64Array(n);
+  for (let i = 0; i < n; i++) out[i] = r.normal();
+  return out;
+}
+
+export function statsOf(xs: Float64Array): RunningStat {
+  const w = wasmSchedgenStats(xs);
+  if (w) return { n: w[0], s: w[1], ss: w[2], min: Number.isNaN(w[3]) ? null : w[3], max: Number.isNaN(w[4]) ? null : w[4] };
+  const st = stat();
+  for (let i = 0; i < xs.length; i++) addStat(st, xs[i]);
+  return st;
+}

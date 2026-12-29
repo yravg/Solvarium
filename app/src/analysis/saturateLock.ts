@@ -1,6 +1,8 @@
 // Saturate cap rule (ALICE AS-04): every resource rises to the sum of what the activities ask for,
 // except locked ids, which keep the cap they already have. An id that is not a resource is a warning.
 
+import { wasmSaturateCaps } from '../engine/analysisWasmBridge.ts';
+
 export interface SaturateResource {
   id: string;
   name?: string;
@@ -37,6 +39,25 @@ export function saturateCaps(resources: any[], activities: any[], locked: unknow
     else keep.add(key);
   }
   const caps: Record<string, number> = {};
+  if (resources.length > 0 && activities.length >= 8) {
+    const rIdx = new Map<string, number>(resources.map((r, i) => [r.id, i]));
+    const resCap = Float64Array.from(resources, (r) => r.cap);
+    const priorCap = Float64Array.from(resources, (r) => (prior[r.id] != null ? prior[r.id] : NaN));
+    const isLocked = Uint8Array.from(resources, (r) => (keep.has(r.id) ? 1 : 0));
+    const rr: number[] = [], rq: number[] = [];
+    for (const a of activities) {
+      if (!a.req) continue;
+      for (const [id, q] of Object.entries(a.req)) {
+        const idx = rIdx.get(id);
+        if (idx !== undefined && q) { rr.push(idx); rq.push(Number(q) || 0); }
+      }
+    }
+    const w = wasmSaturateCaps(resources.length, resCap, priorCap, isLocked, Uint32Array.from(rr), Float64Array.from(rq));
+    if (w) {
+      for (let i = 0; i < resources.length; i++) if (!Number.isNaN(w[i])) caps[resources[i].id] = w[i];
+      return { caps, warnings, noop: resources.length > 0 && resources.every((r) => keep.has(r.id)) };
+    }
+  }
   for (const r of resources) {
     if (keep.has(r.id)) continue;
     const demand = activities.reduce((s, a) => s + ((a.req || {})[r.id] || 0), 0);
