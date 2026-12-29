@@ -21,7 +21,7 @@ export function savedBars(bars:Row[], query:Row | undefined, capacity:ReturnType
   if (!query?.raw?.diag || hi<=lo || h<=12) return bars;
   const zero=h-6+lo*(h-12)/(hi-lo);
   const boundary=zero-(capacity?.limit ?? 0)*(h-12)/(hi-lo);
-  const project=savedPlot(h+strip,strip>0,!capacity).project(lo,hi);
+  const project=savedPlot(h+strip,strip>0,!capacity).project(lo,hi,query.source==='cost' && query.cumulative===true);
   const result:Row[]=[];
   for (const [index,bar] of bars.entries()) {
     const {x,y,w,key}=bar;
