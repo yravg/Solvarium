@@ -490,7 +490,7 @@ if (noDocker && process.env.DEPLOY_TEST_DOCKER === '1') {
     ok(b.status === 0, 'docker build: ' + (b.stderr || '').split('\n').slice(-12).join('\n'));
 
     const usr = docker(['inspect', '--format', '{{.Config.User}}', tag]).stdout.trim();
-    ok(usr === 'node', 'image runs as user node (not root): ' + usr);
+    ok(usr === 'solvarium', 'image runs as user solvarium (not root): ' + usr);
     ok(docker(['run', '--rm', '--entrypoint', 'id', tag, '-u']).stdout.trim() === '1000', 'uid 1000 inside the container');
     const leak = docker(['run', '--rm', '--entrypoint', 'sh', tag, '-c', 'find /app /data /home /root /srv /tmp -xdev -path "*/uploads/demo-files" -prune -o \\( -name "*.local.json" -o -name ".git" -o -name ".env" -o -name "*.xer" -o -name "*.xlsx" -o -name "*.pem" -o -name "id_rsa*" \\) -print 2>/dev/null; ls -d /app/dist/data /app/public/data 2>/dev/null; ls /app/node_modules 2>/dev/null | head -1'], { timeout: 60_000 });
     ok(leak.stdout.trim() === '', 'image holds no *.local.json, .git, .env, .xer, keys, client data or node_modules: [' + leak.stdout.trim() + ']');
