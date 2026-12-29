@@ -1,7 +1,7 @@
 import {savedBar,savedLink} from '../analysis/gantt/spiderBars.ts';
 import {savedTiers} from '../analysis/gantt/spiderAxis.ts';
 import { defaultColumnView } from '../analysis/gantt/spiderDefaults.ts';
-import { savedLabel, savedSummary, phaseMembers } from '../analysis/gantt/spiderDates.ts';
+import { originalBars, savedLabel, savedSummary, phaseMembers } from '../analysis/gantt/spiderDates.ts';
 import { emptyBands, savedExceptions, objectRows, spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedBeginFraction, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from '../analysis/gantt/spiderView.ts';
 // Gantt tab values: the P6-style activity table, timeline geometry, links, bands and filters, computed for renderVals. Mixed into App (T-08-01).
 // Spider parity (F47-F53): every display option comes from st.gantt through analysis/gantt/settings.js, so a saved layout reproduces the view.
@@ -139,6 +139,9 @@ export const ganttViewActions = {
       const tierWin = ppd > 0 ? Math.max(win, Math.ceil(chartW / ppd)) : win;
       const timeline = sourceMode && sourceSpan(gt.spiderGroups?.['0'],day0);
       const lead = savedLeadDays(gt, day0), fraction = sourceMode && lead ? savedBeginFraction(gt) : 0;
+      const originals = saved && p.ext?.SPMODES?.viewDates ? p.spiderSource : null;
+      const priorActivities = originalBars(originals?.activities,day0,ppd);
+      const priorGroups = originalBars(originals?.wbsCont,day0,ppd);
       const startMarks = sourceMode ? new Set((p.spiderSource?.activities || []).filter(a=>a.StartDir).map(a=>a.Code)) : null;
       const { tableW, two, leftCols, rightCols, paneL, paneR, tableXL, paneW: contentW, tableX } = savedSplit(gt, saved, computePaneSplit({ view, matx, layOn, gtView: gt.view, eW, spW, mW, layDefs, tableW0, gt, hostW: st.gtHostW || 0 }));
       const gutter = saved ? 69 : 0, paneW = contentW + gutter;
@@ -247,6 +250,7 @@ export const ganttViewActions = {
           barStyle: saved && placed && !isMs && !a.cancelled ? savedBar(x,w,fill,false) : placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:' + (p6Classic ? '0' : '2px') + '; ' + (lineForm !== 'solid' && !twoTone ? lineCss(lineForm, fill) : 'background:' + bg + ';') + ' z-index:2; ' + (isCrit && !p6Classic ? critCss(crk, lineForm === 'solid' && !twoTone ? bg : '') : '') + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           cxStyle: cxb ? 'position:absolute; left:' + (cxb.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + Math.max(2, (cxb.x1 - cxb.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; box-sizing:border-box; border:1.5px dashed #9A9A92; border-radius:2px; background:repeating-linear-gradient(135deg,rgba(154,154,146,.28) 0,rgba(154,154,146,.28) 4px,rgba(154,154,146,.08) 4px,rgba(154,154,146,.08) 8px); z-index:2; pointer-events:none;' : 'display:none;', cancelled: !!a.cancelled,
           msStyle: saved && placed && isMs && gs.showMilestones && !a.cancelled ? savedBar(x,8,fill,true) : placed && isMs && gs.showMilestones && !a.cancelled ? 'position:absolute; left:' + (x - (p6Classic ? 5 : 4.5)).toFixed(1) + 'px; top:' + (yPad + barH / 2 - (p6Classic ? 5 : 4.5)).toFixed(1) + 'px; ' + (p6Classic ? 'width:10px; height:10px' : 'width:9px; height:9px') + '; transform:rotate(45deg); background:' + (p6Classic ? barCol('milestone', '#171717') : isCrit ? barCol('critical', '#C2410C') : barCol('milestone', '#171717')) + '; z-index:2;' + (isCrit && !p6Classic ? ' box-shadow:0 0 0 1.5px #FFFFFF, 0 0 0 3px #C2410C;' : '') : 'display:none;', msCrit: !!(isCrit && isMs),
+          priorStyle: placed && !isMs ? priorActivities.get(a.id) : undefined,
           ghostStyle: cmp ? 'position:absolute; left:' + cmp.x.toFixed(1) + 'px; ' + (p6Classic ? 'top:16px; height:4px; border:1px solid ' + lc.baselineEdge + '; box-sizing:border-box; border-radius:0;' : 'bottom:1px; height:3px; border-radius:1px;') + ' width:' + cmp.w.toFixed(1) + 'px; background:' + barCol('baseline', pal.baseline) + '; z-index:1;' : 'display:none;',
           floatStyle: tail ? 'position:absolute; left:' + tail.x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2)) + 'px; width:' + tail.w.toFixed(1) + 'px; height:0; border-top:2px solid ' + (tail.neg ? '#C2410C' : barCol('float', '#C9BCA2')) + '; z-index:1;' : 'display:none;',
           alapStyle: alap ? 'position:absolute; left:' + alap.x.toFixed(1) + 'px; top:' + (yPad - 1) + 'px; width:' + alap.w.toFixed(1) + 'px; height:' + (barH + 2) + 'px; border:1px dashed #6B6B6B; box-sizing:border-box; border-radius:2px; z-index:1; pointer-events:none;' : 'display:none;',
@@ -254,7 +258,8 @@ export const ganttViewActions = {
           sigMark: gs.signalMarkers && sigMark && placed && !isMs ? { glyph: sigMark.glyph, color: sigMark.color, code: sigMark.code, x: x + 3, top: yPad + Math.floor(barH / 2) - 6 } : null,
           gaps: gaps.map((g, i) => ({ key: 'gp' + i, style: 'position:absolute; left:' + (g.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + ((g.x1 - g.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; background:#FFFFFF; z-index:3; pointer-events:none;' })),
           irr: ig ? interruptItems(ig, { mode: gs.interruptions, ppd, yPad, barH, color: fill, id: a.id, date: (d) => this.fmtDate(d), t: tr }) : null,
-          marks: marks.map((m, i) => ({ key: 'mk' + i, glyph: m.glyph, title: m.title, style: 'position:absolute; left:' + (m.x - 4).toFixed(1) + 'px; top:' + (yPad + barH - 1) + 'px; font-size:9px; line-height:9px; color:var(--warn-ink); z-index:4; pointer-events:none;' })),
+          savedStart: saved && placed && startMarks?.has(a.id) ? x : null,
+          marks: saved && startMarks?.has(a.id) ? [] : marks.map((m, i) => ({ key: 'mk' + i, glyph: m.glyph, title: m.title, style: 'position:absolute; left:' + (m.x - 4).toFixed(1) + 'px; top:' + (yPad + barH - 1) + 'px; font-size:9px; line-height:9px; color:var(--warn-ink); z-index:4; pointer-events:none;' })),
           lbl: lblTxt,
           lblStyle: saved && lblTxt ? savedLabel(x + (isMs ? 6 : w + 4)) : lblTxt ? 'position:absolute; left:' + lblLeft.toFixed(1) + 'px; top:' + lb.top.toFixed(1) + 'px; line-height:' + (fsN + 1) + 'px; font-size:' + (fsN - 1.5) + 'px; color:' + (lb.inside && pos === 'inside' ? '#FFFFFF' : themeActive ? themePreset.ink : '#6B6B6B') + '; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
         };
@@ -294,7 +299,8 @@ export const ganttViewActions = {
             const collapsed = e && e.shiftKey && gs.structure === 'wbs' ? this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) : { ...(g.collapsed || {}), [node.key]: !isCol };
             this.setState(bandClickPatch({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed } }));
           },
-          gBarStyle: saved && geo.bar ? 'position:absolute;left:'+gx+'px;top:8px;height:3px;width:'+gw2+'px;background:'+band.bar+';border-bottom:1px solid #000;box-shadow:0 4px 0 #999;' : placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:' + (p6Classic ? 5 : 10) + 'px; width:' + gw2.toFixed(1) + 'px; height:' + (p6Classic ? 5 : 6) + 'px; border-radius:' + (p6Classic ? '0' : '1px') + '; background:' + (saved ? band.bar : barCol('summary', pal.group)) + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          gBarStyle: saved && geo.bar ? 'position:absolute;left:'+gx+'px;top:8px;height:3px;width:'+gw2+'px;background:'+band.bar+';border-bottom:1px solid #000;z-index:2;' : placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:' + (p6Classic ? 5 : 10) + 'px; width:' + gw2.toFixed(1) + 'px; height:' + (p6Classic ? 5 : 6) + 'px; border-radius:' + (p6Classic ? '0' : '1px') + '; background:' + (saved ? band.bar : barCol('summary', pal.group)) + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          priorStyle: placed ? priorGroups.get(gt.spiderGroups?.[node.key]?.Code) : undefined,
           savedSummary: saved ? savedSummary(complete?.get(node.key) || node.all,dd,ppd,geo.bar,gt.spiderGroups?.[node.key]?.Name || gLabel,isCol ? startMarks : undefined) : null,
           gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: saved ? 'position:absolute;left:'+sg.x+'px;top:7px;width:'+sg.w+'px;height:8px;background:#ff0000;z-index:3;border-bottom:1px solid #222;' : 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
         };
