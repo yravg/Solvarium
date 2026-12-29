@@ -7,5 +7,5 @@ export default defineFeature({
   hotkey: 'Alt+Enter',
   stories: ['SP-17-16', 'SP-05-54', 'SP-17-05', 'SP-05-49', 'SP-05-14', 'SP-05-50', 'SP-05-51', 'SP-05-53', 'SP-05-01', 'SP-05-48', 'SP-05-19', 'SP-05-20', 'SP-21-03'],
   size: { w: 980, h: 640 }, minRole: 'viewer',
-  load: () => import('../windows/F01Window.jsx'),
+  load: () => import('../windows/F01Window.tsx'),
 });

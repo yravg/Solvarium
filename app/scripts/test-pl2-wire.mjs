@@ -99,7 +99,7 @@ console.log('OPT-002 progress overlay numbers and Cancel');
 
 console.log('OPT-005 levers kept on the schedule, CMP-001 screen wiring');
 {
-  const f80 = src('workspace/windows/F80Window.jsx');
+  const f80 = src('workspace/windows/F80Window.tsx');
   ok(/api\.setExt\('OPT', \{ \.\.\.opt, levers: next,/.test(f80) && /normalizeLevers\(opt\.levers, live\)/.test(f80) && /optimiseAsync\(withCal\(live\), \{[^}]*levers, exclusion: excl, cfg: opt\.cfg/.test(f80), 'OPT-005: F80 saves the levers on the project and Optimize as scenario passes them to the run');
   const kept = normalizeLevers({ modeChange: ['A7', 'nope'], softLinks: ['A1>A2', 'A2>A1'], scaleResources: ['LAB', 'XX'] }, p0);
   eq(kept, { modeChange: ['A7'], softLinks: ['A1>A2'], scaleResources: ['LAB'] }, 'unknown activities, links and resources are dropped on save');
@@ -121,7 +121,7 @@ console.log('OPT-006 exclusion groups from the levers screen');
   eq(normalizeExclusion(groups, p0), groups, 'a stored list reads back the same');
   const x = O.optimiseScenario(p0, { run: 'e1', seed: 12, maxEvals: 150, exclusion: groups });
   ok(exclusionViolations(groups, cpm).length === 1 && exclusionViolations(groups, x.res).length === 0, a + ' and ' + b + ' overlap before the run and never after');
-  ok(/exclusion: normalizeExclusion\(exText, live\)/.test(src('workspace/windows/F80Window.jsx')),'F80 keeps the groups on the schedule and Optimize as scenario passes them');
+  ok(/exclusion: normalizeExclusion\(exText, live\)/.test(src('workspace/windows/F80Window.tsx')),'F80 keeps the groups on the schedule and Optimize as scenario passes them');
 }
 
 console.log('BLK-006 a large Accept streams into the schedule');

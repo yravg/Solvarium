@@ -221,7 +221,7 @@ const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
   try {
     const css = { name: 'css', setup(b) { b.onLoad({ filter: /.css$/ }, () => ({ contents: '', loader: 'js' })); } };
     const glob = { name: 'glob', setup(b) { b.onLoad({ filter: /.jsx?$/ }, a => { const t = readFileSync(a.path, 'utf8'); return t.includes('import.meta.glob(') ? { contents: t.replace(/import.meta.glob([^)]*)/g, '({})'), loader: a.path.endsWith('x') ? 'jsx' : 'js' } : undefined; }); } };
-    const w64 = join(here, '../src/workspace/windows/F64Window.jsx').replace(/\\/g, '/');
+    const w64 = join(here, '../src/workspace/windows/F64Window.tsx').replace(/\\/g, '/');
     writeFileSync(join(tmp, 'entry.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(w64)};
 export default (api, props) => renderToStaticMarkup(React.createElement(W, { api, props }));`);
     await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'out.mjs'), jsx: 'automatic', plugins: [css, glob], external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent' });

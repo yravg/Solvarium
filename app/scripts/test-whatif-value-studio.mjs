@@ -48,7 +48,7 @@ const entry = join(tmp, 'entry.jsx');
 writeFileSync(entry, `
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import F80Window from ${pSrc('../src/workspace/windows/F80Window.jsx')};
+import F80Window from ${pSrc('../src/workspace/windows/F80Window.tsx')};
 import F208Window from ${pSrc('../src/workspace/windows/F208Window.tsx')};
 import SimpleCompare from ${pSrc('../src/views/simple/SimpleCompare.tsx')};
 import F192Window from ${pSrc('../src/workspace/windows/F192Window.tsx')};

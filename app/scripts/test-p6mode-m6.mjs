@@ -119,7 +119,7 @@ eq(await effect(at('Enterprise>OBS...')), ['open:F21'], 'menu OBS... opens F21')
 let obsProps = null;
 ACTIONS.mnuProjectOBS({ wsOpen: (id, p) => { obsProps = p; } });
 eq(obsProps, { type: 'OBS' }, 'menu OBS... passes the same props as the toolbar');
-const f21 = readFileSync(new URL('../src/workspace/windows/F21Window.jsx', import.meta.url), 'utf8');
+const f21 = readFileSync(new URL('../src/workspace/windows/F21Window.tsx', import.meta.url), 'utf8');
 ok(f21.includes("open.type !== 'OBS'") && f21.includes("api.open('F74')") && f21.includes('f21-obs-access'), 'F21 opens on the first OBS and links its user access to F74');
 // 2. Resource Curves: no curve dictionary in Solvarium; both grey with the same reason
 const rcTb = tbItems.find(i => i.testid === 'rb-p6-dictionaries-resource-curves');

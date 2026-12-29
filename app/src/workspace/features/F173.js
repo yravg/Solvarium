@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F173', name: 'Agents and MCP', category: 'automation',
   keywords: ['mcp', 'agent', 'agents', 'claude code', 'cursor', 'connection', 'token', 'tools', 'agen', 'koneksi'],
   stories: ['PLG-051', 'PLG-052'], size: { w: 820, h: 620 },
-  load: () => import('../windows/F173Window.jsx'),
+  load: () => import('../windows/F173Window.tsx'),
 });

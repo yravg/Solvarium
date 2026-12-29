@@ -16,7 +16,7 @@ import { GeneralPage, OnboardPage, IntegPage, TeamPage, BillingPage } from './se
 import type { SetupPageApp } from './setupPages.tsx';
 import UpdatesPage from './UpdatesPage.tsx';
 import type { UpdatesPageApp } from './UpdatesPage.tsx';
-import { F215Section } from '../../workspace/windows/F215Window.jsx';
+import { F215Section } from '../../workspace/windows/F215Window.tsx';
 import { bestEffort } from '../../util/safe.ts';
 import './settings.css';
 addStrings(strings);

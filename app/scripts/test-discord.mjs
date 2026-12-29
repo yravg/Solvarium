@@ -59,7 +59,7 @@ const { createPublicApi } = await import('../../server/publicApi.mjs');
   eq(runs.at(-1)[1], '204', 'the third attempt is stored as the last status'); }
 
 // UI wiring + strings
-const f76 = src('src/workspace/windows/F76Window.jsx');
+const f76 = src('src/workspace/windows/F76Window.tsx');
 ok(N.WEBHOOK_CHANNELS.every(c => f76.includes("'f76-hook-' + c") || f76.includes('f76-hook-')) && f76.includes('data-testid="f76-send"') && f76.includes('N.saveWebhookConfig'), 'F76 has the channel form and Send');
 for (const k of ['hooks_title', 'hooks_note', 'ch_discord', 'hooks_save', 'send']) ok(ws.en['ws.alr.' + k] && ws.id['ws.alr.' + k], k + ' in EN and ID');
 ok(!/discord\.com\/api\/webhooks\/\d{6,}/.test(f76 + src('src/alerts/notify.js')), 'no real webhook URL is committed');

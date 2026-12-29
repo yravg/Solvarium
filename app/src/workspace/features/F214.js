@@ -8,5 +8,5 @@ export default defineFeature({
   stories: ['SLV-22', 'SLV-23', 'SLV-24', 'SLV-25', 'SLV-29'],
   size: { w: 1140, h: 720 },
   minRole: 'viewer',
-  load: () => import('../windows/F214Window.jsx'),
+  load: () => import('../windows/F214Window.tsx'),
 });

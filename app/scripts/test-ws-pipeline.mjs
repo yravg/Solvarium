@@ -217,7 +217,7 @@ ok(en.length === idk.length && en.every((k) => k.startsWith('ws.pl.') && strings
 const missing = [...used].filter((k) => !(k in strings.en));
 ok(!missing.length, 'strings: every key the logic uses exists' + (missing.length ? ' (missing ' + missing.join(', ') + ')' : ''));
 // every ws.pl key the window and the logic name in code exists
-const src = ['../src/workspace/windows/F207Window.jsx', '../src/workspace/windows/F207Canvas.tsx', '../src/workspace/windows/F207Side.tsx', '../src/workspace/windows/F207Chart.tsx']
+const src = ['../src/workspace/windows/F207Window.tsx', '../src/workspace/windows/F207Canvas.tsx', '../src/workspace/windows/F207Side.tsx', '../src/workspace/windows/F207Chart.tsx']
   .map((f) => { try { return readFileSync(new URL(f, import.meta.url), 'utf8'); } catch { return ''; } }).join('\n');
 const named = [...src.matchAll(/['"`](ws\.pl\.[a-z0-9_]+)['"`]/g)].map((m) => m[1]);
 const lost = [...new Set(named)].filter((k) => !k.endsWith('_') && k !== 'ws.pl.fx' && !(k in strings.en));
