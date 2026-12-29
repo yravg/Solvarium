@@ -138,6 +138,29 @@ fn listener(ip: IpAddr, port: u16) -> std::io::Result<tokio::net::TcpListener> {
     tokio::net::TcpListener::from_std(s.into())
 }
 
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        if let Ok(mut sig) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            sig.recv().await;
+        } else {
+            std::future::pending::<()>().await;
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terminate => {},
+    }
+    solvarium_server::collab::close_all_streams();
+}
+
 async fn serve_api(
     file: Option<String>,
     env: config::Env,
@@ -160,6 +183,7 @@ async fn serve_api(
         l,
         pipeline::router(app).into_make_service_with_connect_info::<SocketAddr>(),
     )
+    .with_graceful_shutdown(shutdown_signal())
     .await?;
     Ok(())
 }
@@ -617,6 +641,7 @@ async fn serve_static_mode(dist_dir: PathBuf, from_cli: bool, env: config::Env) 
         l,
         router.into_make_service_with_connect_info::<SocketAddr>(),
     )
+    .with_graceful_shutdown(shutdown_signal())
     .await
     {
         eprintln!("solvarium-server: {e}");

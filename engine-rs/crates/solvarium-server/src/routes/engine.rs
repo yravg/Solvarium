@@ -58,7 +58,7 @@ import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 const root = process.argv[1];
 const E = await import(pathToFileURL(join(root, 'app', 'src', 'engine', 'engine.js')).href);
-const { reviveProject } = await import(pathToFileURL(join(root, 'app', 'src', 'projects', 'store.js')).href);
+const { reviveProject } = await import(pathToFileURL(join(root, 'app', 'src', 'projects', 'store.ts')).href);
 const { runEngineJob, wire } = await import(pathToFileURL(join(root, 'app', 'src', 'workspace', 'logic', 'engineJob.js')).href);
 const { validateProject, issueText } = await import(pathToFileURL(join(root, 'app', 'src', 'engine', 'validate.ts')).href);
 const MAX_ACTIVITIES = 20000, RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];
