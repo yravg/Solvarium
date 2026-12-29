@@ -57,10 +57,22 @@ export function mppDataToProject(data: Record<string, any>, o: MppImportOptions 
       return { id: idOf(pred), type, lag: 0 };
     }).filter(Boolean);
     const parent = t.parentId != null && byUid.has(t.parentId) ? idOf(byUid.get(t.parentId)!) : 'W';
-    return { id: idOf(t), name: String(t.name || idOf(t)), dur, preds, req: {}, crash: null, cal: 'wd5', wbs: parent };
+    const actualStart = t.actualStart || null, actualFinish = t.actualFinish || null;
+    const pctComplete = actualFinish ? 100 : Math.max(0, Math.min(100, Number(t.percentComplete) || 0));
+    const complete = pctComplete === 100;
+    const remDur = complete ? 0 : Math.max(0, t.remainingDurationDays ?? dur * (1 - pctComplete / 100));
+    const progress = !t.isSummary && (actualStart || pctComplete) ? {
+      status: complete ? 'Complete' : 'Active', actualStart, actualFinish, pctComplete,
+      physicalPercentComplete: t.physicalPercentComplete ?? pctComplete,
+      actStart: daysBetween(startISO, actualStart || start), remDur,
+      ...(complete ? { actFinish: daysBetween(startISO, actualFinish || finish) + (dur ? 1 : 0) } : { remain: remDur }),
+    } : {};
+    return { ...progress, recordedStart: t.startDate, recordedFinish: t.finishDate, id: idOf(t), name: String(t.name || idOf(t)), dur, preds, req: {}, crash: null, cal: 'wd5', wbs: parent };
   });
   const horizon = Math.max(60, maxDay);
   const project = {
+    startDate: startISO,
+    dataDate: daysBetween(startISO, data.statusDate),
     name: String(o.name || data.name || 'MPP'),
     activities,
     resources: [],
