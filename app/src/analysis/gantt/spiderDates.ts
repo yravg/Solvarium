@@ -107,5 +107,5 @@ export function comparisonBar(start:unknown,finish:unknown,origin:number,ppd:num
   if(!span || span.finish===span.start || !Number.isFinite(ppd) || ppd<=0)return;
   const x=(span.start*ppd).toFixed(1);
   const w=Math.max(2,(span.finish-span.start)*ppd).toFixed(1);
-  return 'position:absolute;left:'+x+'px;width:'+w+'px;top:3px;height:3px;background:#ffebca;border-top:1px solid #808080;box-sizing:border-box;';
+  return 'position:absolute;left:'+x+'px;width:'+w+'px;top:3px;height:3px;background:#ffebca;border-top:1px solid #808080;border-left:1px solid #808080;box-sizing:border-box;';
 }
