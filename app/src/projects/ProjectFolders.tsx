@@ -47,10 +47,10 @@ function ProjectLine({ p, pv, folders, canMove, role, reason, onMove, onDragEnd 
       </div>
       <span className="pf-date">{tr('pf.modified', { date: when(p.updated_at) })}</span>
       {hasFolders ? <MoveTo p={p} folders={folders} disabled={!canMove} role={role} reason={reason} onMove={onMove} /> : null}
-      <span className="links" data-testid={'project-actions-' + p.code}>
+      {canMove && <span className="links" data-testid={'project-actions-' + p.code}>
         <button type="button" className="linkish" data-testid={'project-duplicate-' + p.code} aria-label={tr('ws.pj.duplicate') + ' ' + p.name} onClick={() => pv.duplicate(p)}>{tr('ws.pj.duplicate')}</button>
         <button type="button" className="linkish danger" data-testid={'project-delete-' + p.code} aria-label={tr('ws.pj.delete') + ' ' + p.name} onClick={() => pv.askDelete(p)}>{tr('ws.pj.delete')}</button>
-      </span>
+      </span>}
     </div>
   );
 }

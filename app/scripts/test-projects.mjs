@@ -315,10 +315,10 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
 {
   console.log('WF-T04: the forensic screens offer Save / Import version instead of a dead sentence; no demo rev labels on a real project');
   const src = (f) => fs.readFileSync('src/views/analysis/forensics/' + f, 'utf8');
-  for (const f of ['Windows.jsx', 'HalfStep.jsx', 'Trend.jsx', 'Monthly.jsx', 'Tia.jsx']) ok(/<NeedVersions ctx=\{ctx\}/.test(src(f)), f + ' renders NeedVersions (Save current as version / Import a version file…)');
-  const nv = src('NeedVersions.jsx');
+  for (const f of ['Windows.tsx', 'HalfStep.tsx', 'Trend.tsx', 'Monthly.tsx', 'Tia.tsx']) ok(/<NeedVersions ctx=\{ctx\}/.test(src(f)), f + ' renders NeedVersions (Save current as version / Import a version file…)');
+  const nv = src('NeedVersions.tsx');
   ok(nv.includes('onClick={st.saveOpen}') && nv.includes('onClick={st.importNext}') && /if \(ctx\.isDemo\) return null/.test(nv), 'the buttons call ctx.store.saveOpen / importNext, and never show on the demo');
-  ok(/\{demo \|\| cur \? <span className="cap" data-testid="fx-path-caption">/.test(src('Windows.jsx')), 'Windows: the longest-path caption needs a real window, so the demo "rev 06 -> rev 07" never shows on a real project');
+  ok(/\{demo \|\| cur \? <span className="cap" data-testid="fx-path-caption">/.test(src('Windows.tsx')), 'Windows: the longest-path caption needs a real window, so the demo "rev 06 -> rev 07" never shows on a real project');
   const dash = fs.readFileSync('src/state/dashboard.ts', 'utf8');
   ok(dash.includes("saveOpen: () => this.projSaveOpen(), importNext: () => this.projImportNextClick()") && dash.includes("tr('ws.wfver.not_saved', { name: c.name })"), 'ctx.store carries saveOpen / importNext; an unsaved schedule is named "<file> (not saved)", never "—"');
   const ws = (await import('../src/i18n/ws/wfver.json', { with: { type: 'json' } })).default;

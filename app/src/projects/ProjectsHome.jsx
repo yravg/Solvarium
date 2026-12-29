@@ -5,6 +5,7 @@ import { useCss } from '../../vendor/yravg-a1/_shared';
 import { Icon, Menu, Tabs, k, tint, useShellCss } from '../../vendor/yravg-a1/screens/app-shell';
 import { FOLDER_CSS, Thumb, gridKeys } from '../../vendor/yravg-a1/screens/folder';
 import { FILES_CSS } from '../../vendor/yravg-a1/screens/files';
+import { useViewOnly } from '../workspace/shell/ViewerBanner.jsx';
 import UploadLocal from './UploadLocal.tsx';
 import ProjectAccess from './ProjectAccess.tsx';
 import './projects-home.css';
@@ -40,17 +41,18 @@ const catKind = (c) => (c.key === 'blank' ? 'blank' : catalogCat(c));
 const footOf = (c) => tr(c.shelf === 'demos' ? 'ws.pj.foot_demo' : c.key === 'blank' ? 'ws.pj.foot_blank' : 'ws.pj.foot_tour');
 
 function ProjectActions({ p, pv, demo }) {
+  const readOnly = useViewOnly();
   const [sharing, setSharing] = useState(false);
   const shared = !demo && typeof document !== 'undefined' && document.documentElement.dataset.store === 'remote';
   return (
     <>
       <span className="links" data-testid={'project-actions-' + p.code}>
         <button type="button" className="linkish" onClick={stop(() => openProjectNewTab(p.code, latestCutoff(p)?.label || null))} title={tr('ws.cps.open_new_tab')} data-testid={'project-newtab-' + p.code} data-feature="CPS22">{tr('ws.cps.projects_new_tab')}</button>
-        {shared ? <button type="button" className="linkish" onClick={stop(() => setSharing(true))} data-testid={'project-share-' + p.code}>{tr('projects.share')}</button> : null}
-        <button type="button" className="linkish" onClick={stop(() => pv.duplicate(p))} data-testid={'project-duplicate-' + p.code} aria-label={tr('ws.pj.duplicate') + ' ' + p.name}>{tr('ws.pj.duplicate')}</button>
-        <button type="button" className="linkish danger" onClick={stop(() => pv.askDelete(p))} data-testid={'project-delete-' + p.code} aria-label={tr('ws.pj.delete') + ' ' + p.name}>{tr('ws.pj.delete')}</button>
+        {!readOnly && shared ? <button type="button" className="linkish" onClick={stop(() => setSharing(true))} data-testid={'project-share-' + p.code}>{tr('projects.share')}</button> : null}
+        {!readOnly && <button type="button" className="linkish" onClick={stop(() => pv.duplicate(p))} data-testid={'project-duplicate-' + p.code} aria-label={tr('ws.pj.duplicate') + ' ' + p.name}>{tr('ws.pj.duplicate')}</button>}
+        {!readOnly && <button type="button" className="linkish danger" onClick={stop(() => pv.askDelete(p))} data-testid={'project-delete-' + p.code} aria-label={tr('ws.pj.delete') + ' ' + p.name}>{tr('ws.pj.delete')}</button>}
       </span>
-      {sharing ? <ProjectAccess p={p} onClose={() => setSharing(false)} /> : null}
+      {!readOnly && sharing ? <ProjectAccess p={p} onClose={() => setSharing(false)} /> : null}
     </>
   );
 }
