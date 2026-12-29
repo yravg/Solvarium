@@ -197,7 +197,7 @@ test('quick screens and F202 / F203 are permanent F<n> codes in the catalog with
   const ids = new Set(CATALOG.map(c => c.id));
   for (const id of [...QUICK_SCREENS, 'F202', 'F203']) {
     assert.ok(ids.has(id), id);
-    assert.ok(fs.existsSync(new URL('../src/workspace/features/' + id + '.js', import.meta.url)), id + ' descriptor');
+    assert.ok(fs.existsSync(new URL('../src/workspace/features/' + id + '.js', import.meta.url)) || fs.existsSync(new URL('../src/workspace/features/' + id + '.ts', import.meta.url)), id + ' descriptor');
   }
   const max = Math.max(...[...ids].filter(i => /^F\d+$/.test(i)).map(i => +i.slice(1)));
   const locked = Math.max(...Object.keys(JSON.parse(fs.readFileSync(new URL('./fid-lock.json', import.meta.url), 'utf8')).fids).map(i => +i.slice(1)));

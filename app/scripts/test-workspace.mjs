@@ -30,7 +30,7 @@ ok(collectFeatures({ './a.js': { default: f }, './b.js': { default: f } }).lengt
 // every descriptor on disk
 const all = await loadFeatures(), seen = new Set(), hot = new Map();
 for (const { file, d } of all) {
-  ok(d && d.id === file.replace('.js', ''), file + ': file name equals id');
+  ok(d && d.id === file.replace(/\.(js|ts)$/, ''), file + ': file name equals id');
   ok(!seen.has(d.id), d.id + ' unique'); seen.add(d.id);
   ok(validateFeature(d).length === 0, d.id + ' valid: ' + validateFeature(d).join(';'));
   if (d.hotkey) { ok(!hot.has(d.hotkey), d.id + ' hotkey ' + d.hotkey + ' already used by ' + hot.get(d.hotkey)); hot.set(d.hotkey, d.id); }

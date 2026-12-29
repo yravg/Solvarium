@@ -32,7 +32,7 @@ import { Ribbon, GroupTabs, RibbonFold, RibbonMenus, DisplayMenu, FileTab, ribbo
 import { useBar } from '../workspace/shell/ShellBar.tsx';
 import QuickPins from '../workspace/shell/QuickPins.tsx';
 import ModeSwitch from '../workspace/shell/ModeSwitch.jsx';
-import SimpleSwitch from '../workspace/shell/SimpleSwitch.jsx';
+import SimpleSwitch from '../workspace/shell/SimpleSwitch.tsx';
 import UiModeToggle from '../workspace/shell/UiModeToggle.tsx';
 import { WhatsNewHeaderButton } from './WhatsNewHeaderButton.tsx';
 import { useRibbonPref } from '../workspace/logic/ribbonPref.js';

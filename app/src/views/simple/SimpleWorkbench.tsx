@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, MouseEvent as ReactMouseEvent } from 'react';
 import './simple-workbench.css';
-import { useSimpleKey } from '../../workspace/shell/SimpleSwitch.jsx';
+import { useSimpleKey } from '../../workspace/shell/SimpleSwitch.tsx';
 import { StatusBar } from '../../workspace/ShellChrome.jsx';
 import SimpleTopBar from './SimpleTopBar.tsx';
 import SimpleHomeTab from './SimpleHomeTab.tsx';

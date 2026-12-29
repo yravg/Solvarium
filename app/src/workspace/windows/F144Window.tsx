@@ -14,7 +14,7 @@ import { readBook, changedCells, cellText } from '../logic/xlgView.ts';
 import { vesselRows, sequenceOf } from '../logic/xlgSync.ts';
 import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
 import { addStrings } from '../../i18n/index.js';
-import xlhost from '../../i18n/ws/xlhost.js';
+import xlhost from '../../i18n/ws/xlhost.ts';
 import '../xlhost/xlhost.css';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 addStrings(xlhost);

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useSimpleKey } from '../../../workspace/shell/SimpleSwitch.jsx';
+import { useSimpleKey } from '../../../workspace/shell/SimpleSwitch.tsx';
 import { createEngine } from './gen/engine.js';
 import './gen/simple-e.css';
 import '../../../workspace/ws.css';
