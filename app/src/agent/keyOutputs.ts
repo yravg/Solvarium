@@ -1,6 +1,7 @@
 // Key outputs of an agent reply (AST-010). Loaded on demand (agentReply), so it stays out of the entry bundle.
 // key outputs list (edits, views, project sources, documents), each Open / Download
 import { csvCell } from '../util/csv.ts'; // one quoting rule (CODE-17): a CR is quoted too
+import { wasmAgentKeyOutputs } from '../engine/agentWasmBridge.ts';
 /** From one stored agent message: [{ kind, label, open: { tab?, sub?, feature?, props?, ids? } | null, download: { name, mime, text } | null }]. */
 export interface KeyOutputMessage {
   role?: string;
@@ -12,8 +13,10 @@ export interface KeyOutputMessage {
   text?: string;
 }
 
-export function keyOutputs(m: KeyOutputMessage | null | undefined | any) {
+export function keyOutputs(m: KeyOutputMessage | null | undefined | any): any[] {
   if (!m || m.role !== 'agent') return [];
+  const w = wasmAgentKeyOutputs<{ outputs?: any[] }>({ message: m, cells: [] });
+  if (w && Array.isArray(w.outputs)) return w.outputs;
   const out = [];
   const p = m.proposal;
   if (p && Array.isArray(p.rows) && p.rows.length) {

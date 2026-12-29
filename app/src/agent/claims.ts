@@ -31,6 +31,7 @@ import { dateOf } from './contextRead.js';
 import { noticeRows } from '../analysis/contract/notices.ts';
 import { addWd, wdBetweenIso } from '../analysis/forensics/eot.ts';
 import { dmy, daysBetweenIso } from '../analysis/forensics/rev.ts';
+import { wasmClaimRoute } from '../engine/agentWasmBridge.ts';
 
 export interface ClaimRoute {
   key: string;
@@ -82,7 +83,11 @@ const T: Record<string, RegExp> = {
 };
 export const CLAIM_ROUTES: ClaimRoute[] = Object.keys(T).map(key => ({ key, tool: key === 'claimreview' || key === 'concurrency' ? 'analysis' : 'q', test: (m) => T[key].test(m) && !ASK_FOR.test(m) }));
 export const CLAIM_KEYS: string[] = CLAIM_ROUTES.map(r => r.key);
-export const claimRoute = (msg: any): string | null => (CLAIM_ROUTES.find(r => r.test(String(msg || ''))) || {}).key || null;
+export const claimRoute = (msg: any): string | null => {
+  const w = wasmClaimRoute(String(msg || ''));
+  if (w !== null) return w || null;
+  return (CLAIM_ROUTES.find(r => r.test(String(msg || ''))) || {}).key || null;
+};
 export const CLAIM_MODULE: Record<string, string> = { claimdays: 'Forensics · TIA', weekevents: 'Forensics · TIA', critthen: 'Forensics · TIA', rights: 'Drafts · EoT notice', claimreview: 'Forensics · Compare + Validation', notices: 'Contract · Notices', keydates: 'Contract · Milestones', chronology: 'Forensics · TIA · chronology',
   concurrency: 'Forensics · Windows', accelld: 'Contract · LD + Time–Cost', prolong: 'Forensics · TIA + Data · time-related cost' };
 

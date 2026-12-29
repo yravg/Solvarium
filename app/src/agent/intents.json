@@ -1,0 +1,83 @@
+{
+  "EDIT_KINDS": [
+    "multiply_duration",
+    "add_duration_days",
+    "set_duration",
+    "delay_start",
+    "add_lag_after",
+    "add_lag_before",
+    "set_resource",
+    "set_constraint"
+  ],
+  "CLARIFY_KIND": "clarify",
+  "GENERATIVE_KINDS": [
+    "add_resource",
+    "scale_resource",
+    "resequence",
+    "swap_order",
+    "parallelise",
+    "change_method",
+    "weather_downtime",
+    "compare",
+    "generate",
+    "mc_what_if"
+  ],
+  "GENERATIVE_FIELDS": {
+    "add_resource": [
+      "name",
+      "cap",
+      "like"
+    ],
+    "scale_resource": [
+      "res",
+      "cap"
+    ],
+    "resequence": [
+      "ids",
+      "scope"
+    ],
+    "swap_order": [
+      "a",
+      "b"
+    ],
+    "parallelise": [
+      "ids"
+    ],
+    "change_method": [
+      "ids",
+      "mode"
+    ],
+    "weather_downtime": [
+      "pct",
+      "res",
+      "cal"
+    ],
+    "compare": [
+      "whatIfs"
+    ],
+    "generate": [
+      "vary",
+      "n",
+      "groups"
+    ],
+    "mc_what_if": [
+      "pct",
+      "shape",
+      "scope"
+    ]
+  },
+  "DASH_TOOLS": [
+    "create_from_template",
+    "add_widget",
+    "remove_widget",
+    "move_widget",
+    "resize_widget",
+    "set_query",
+    "set_filters",
+    "explain_widget",
+    "format_widget",
+    "paint_format",
+    "set_page_style"
+  ],
+  "DASH_REFUSE": "refuse_code"
+}

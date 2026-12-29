@@ -5,6 +5,15 @@
 //   #A7                   single token
 //   #"Bulk excavation"    multi-word label (quoted)
 
+import {
+  wasmAgentMentionsList,
+  wasmAtQuery,
+  wasmParseSegments,
+  wasmSplitAtMentions,
+  wasmStripAgentMentions,
+  wasmTrailingQuery,
+} from '../engine/agentWasmBridge.ts';
+
 export function pillText(label: any) {
   return /\s/.test(label) ? '#"' + label + '"' : '#' + label;
 }
@@ -20,6 +29,8 @@ export function pillLabel(value: any, labels: any) { return (labels && labels.ge
 /** Split a composer value into text / mention segments. */
 export function parseSegments(text: any) {
   const s = String(text || '');
+  const w = wasmParseSegments<Array<{ type: string; value: string }>>(s);
+  if (Array.isArray(w)) return w;
   const out: any[] = [];
   let i = 0;
   const push = (type: any, value: any) => {
@@ -49,6 +60,8 @@ export function parseSegments(text: any) {
 /** Trailing uncommitted `#frag` → picker query, or null when the picker is closed. */
 export function trailingQuery(value: any) {
   const s = String(value || '');
+  const w = wasmTrailingQuery<string | null>(s);
+  if (typeof w === 'string') return w;
   const m = s.match(/(?:^|[\s([{])#([\w&./-]{0,40})$/);
   if (!m) return null;
   return m[1];
@@ -69,6 +82,8 @@ export const atText = (id: any) => '@' + id;
 
 /** Trailing uncommitted `@frag` → picker query, or null when the picker is closed. */
 export function atQuery(value: any) {
+  const w = wasmAtQuery<string | null>(String(value || ''));
+  if (typeof w === 'string') return w;
   const m = String(value || '').match(/(?:^|[\s([{])@([A-Za-z0-9-]{0,40})$/);
   return m ? m[1] : null;
 }
@@ -86,7 +101,10 @@ export function applyAtPick(value: any, id: any) {
 
 /** Split text into text / agent segments; only known roster handles become pills, and a trailing `@frag` stays text. */
 export function splitAtMentions(text: any, roster = ROSTER) {
-  const s = String(text || ''), ids = new Set(roster.map(a => a.id)), out: any[] = [];
+  const s = String(text || ''), rIds = roster.map(a => a.id);
+  const w = wasmSplitAtMentions<Array<{ type: string; value: string }>>(s, rIds);
+  if (Array.isArray(w)) return w;
+  const ids = new Set(rIds), out: any[] = [];
   const push = (type: any, value: any) => { const p = out[out.length - 1]; if (type === 'text' && p && p.type === 'text') p.value += value; else out.push({ type, value }); };
   const re = /(^|[\s([{])@([A-Za-z0-9-]+)(?=$|[\s.,;:!?)\]}])/g;
   let last = 0, m;
@@ -101,13 +119,19 @@ export function splitAtMentions(text: any, roster = ROSTER) {
 
 /** Handles addressed in a message, in order, deduplicated. A trailing handle (no terminator) counts too. */
 export function agentMentions(message: any, roster = ROSTER) {
-  const ids = new Set(roster.map(a => a.id)), seen: any[] = [];
+  const rIds = roster.map(a => a.id);
+  const w = wasmAgentMentionsList<string[]>(String(message || ''), rIds);
+  if (Array.isArray(w)) return w;
+  const ids = new Set(rIds), seen: any[] = [];
   for (const m of String(message || '').matchAll(/(?:^|[\s([{])@([A-Za-z0-9-]+)(?=$|[\s.,;:!?)\]}])/g)) { const id = m[1].toLowerCase(); if (ids.has(id) && !seen.includes(id)) seen.push(id); }
   return seen;
 }
 
 /** The message without its agent pills (the rule engine never sees them). */
 export function stripAgentMentions(message: any, roster = ROSTER) {
-  const ids = new Set(roster.map(a => a.id));
+  const rIds = roster.map(a => a.id);
+  const w = wasmStripAgentMentions(String(message || ''), rIds);
+  if (w !== null) return w;
+  const ids = new Set(rIds);
   return String(message || '').replace(/(^|[\s([{])@([A-Za-z0-9-]+)(?=$|[\s.,;:!?)\]}])/g, (all, pre, id) => (ids.has(id.toLowerCase()) ? pre : all)).replace(/[ \t]{2,}/g, ' ').replace(/^[\s,:;-]+/, '').trim();
 }

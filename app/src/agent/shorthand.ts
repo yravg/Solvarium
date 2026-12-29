@@ -2,6 +2,8 @@
 // Pure data + two small functions. resolveEditIntent runs `expandShorthand` on the message before it parses
 // intent and scope; `phraseScope` ranks activities by ALL the words of the subject phrase.
 
+import { wasmExpandShorthand } from '../engine/agentWasmBridge.ts';
+
 export type ShorthandReplacement = string | ((match: string, ...groups: string[]) => string);
 export type ShorthandRule = readonly [pattern: RegExp, replacement: ShorthandReplacement];
 
@@ -43,6 +45,8 @@ export const SHORTHAND: ReadonlyArray<ShorthandRule> = [
 
 /** The message with word numbers as digits and planner shorthand spelled out ("HLV mob slips ten days" -> "delay mobilise heavy lift vessel by 10 days"). */
 export function expandShorthand(message: unknown): string {
+  const w = wasmExpandShorthand(String(message == null ? '' : message));
+  if (w !== null) return w;
   let s = String(message == null ? '' : message).replace(NUM, (_, w: string) => WORDS[w.toLowerCase()] + ' ');
   for (const [re, to] of SHORTHAND) {
     s = typeof to === 'string' ? s.replace(re, to) : s.replace(re, to);

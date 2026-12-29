@@ -1,6 +1,8 @@
 // The intent table and the preset questions, split out of analysisTools.js: state/agentChat.ts (in the entry chunk) reads them synchronously, the answers themselves (analysisTools.js and the reports pack behind it) load on demand there.
 // T-61-06: one intent per delivered module (phases 4 to 9). The schedule-changing ones come first so "cleanse to lift the quality score" is a cleanse, not a quality read-out.
 
+import { wasmDetectAnalysisIntent, wasmPresetQuestion } from '../engine/agentWasmBridge.ts';
+
 export interface AnalysisIntentSpec {
   key: string;
   module: string;
@@ -39,7 +41,11 @@ export const ANALYSIS_INTENTS: readonly AnalysisIntentSpec[] = [
   { key: 'quality', module: 'Assurance · DCMA', re: /\bscore\b|quality|dcma/i },
   { key: 'trace', module: 'Reports · Trace', re: /\btrace\b|why\b.*\b([A-Z]+\d+)\b|what drives|driving/i },
 ];
-export const detectAnalysisIntent = (q: string): string | null => (ANALYSIS_INTENTS.find(i => i.re.test(q)) || {} as Partial<AnalysisIntentSpec>).key || null;
+export const detectAnalysisIntent = (q: string): string | null => {
+  const w = wasmDetectAnalysisIntent<string | null>(String(q || ''));
+  if (w !== null) return w;
+  return (ANALYSIS_INTENTS.find(i => i.re.test(q)) || {} as Partial<AnalysisIntentSpec>).key || null;
+};
 // Presets: one question per module; the Agent tab lists them as the Analysis group.
 export const ANALYSIS_PRESETS: readonly AnalysisPreset[] = [
   { key: 'pdate', label: 'P80 finish', q: 'What is the P80 finish?' },
@@ -62,4 +68,8 @@ export const ANALYSIS_PRESETS: readonly AnalysisPreset[] = [
   { key: 'cpahelp', label: 'Add-in help', q: 'Why is the fragnet tied to the predecessors?' },
   { key: 'progress', label: 'Record progress', q: 'Record progress for this period' },
 ];
-export const presetQuestion = (pr: Record<string, any>, project?: { activities: Array<{ id: string; dur: number }> } | null): string => String(pr.q || '').replace('{act}', ((project && project.activities.find(a => a.dur > 0)) || {} as { id?: string }).id || 'A1');
+export const presetQuestion = (pr: Record<string, any>, project?: { activities: Array<{ id: string; dur: number }> } | null): string => {
+  const w = wasmPresetQuestion(String(pr.q || ''), project || undefined);
+  if (w !== null) return w;
+  return String(pr.q || '').replace('{act}', ((project && project.activities.find(a => a.dur > 0)) || {} as { id?: string }).id || 'A1');
+};

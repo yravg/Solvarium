@@ -11,6 +11,8 @@
 //                            a string or { text } | { view } | { proposal } | a bare node or node list
 //   viewText(view)        -> string   the view as plain lines (the Assist thread, a status item)
 // Refusals: an unknown type, a missing field or a view over its caps refuses the whole view with one sentence per problem; nothing throws.
+import { wasmPluginViewTree } from '../engine/agentWasmBridge.ts';
+
 export type ModViewNode =
   | { type: 'text'; text: string; tone?: 'muted' | 'strong' }
   | { type: 'badge'; text: string; tone?: 'info' | 'ok' | 'warn' | 'bad' }
@@ -33,6 +35,8 @@ const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'obj
 const cell = (v: unknown, max: number): string | null => (typeof v === 'number' && Number.isFinite(v) ? String(v) : typeof v === 'string' ? v.slice(0, max) : null);
 
 export function normalizeView(input: unknown): { ok: true; view: ModViewNode[]; errors: string[] } | { ok: false; errors: string[] } {
+  const w = wasmPluginViewTree<{ view?: { ok: true; view: ModViewNode[]; errors: string[] } | { ok: false; errors: string[] } }>({ view: input ?? null });
+  if (w && w.view && typeof w.view.ok === 'boolean') return w.view;
   const errors: string[] = [];
   let count = 0;
   const node = (n: unknown, at: string, allow: string[] = VIEW_TYPES): ModViewNode | null => {

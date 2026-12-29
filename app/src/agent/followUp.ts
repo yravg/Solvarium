@@ -1,3 +1,5 @@
+import { wasmCarryRoute, wasmLastAnswerKey } from '../engine/agentWasmBridge.ts';
+
 export interface ChatMessageWithRecord {
   role?: string;
   record?: { key?: string | null } | null;
@@ -5,6 +7,8 @@ export interface ChatMessageWithRecord {
 
 export function lastAnswerKey(msgs: ChatMessageWithRecord[] | null | undefined): string | null {
   const list = Array.isArray(msgs) ? msgs : [];
+  const w = wasmLastAnswerKey(list);
+  if (w !== null) return w || null;
   for (let i = list.length - 1; i >= 0; i--) {
     const m = list[i];
     if (m && m.role === 'agent' && m.record && m.record.key) return m.record.key;
@@ -18,6 +22,8 @@ const FRESH = /\b(?:analy[sz]e|review|draft|export|save|create|build|import|cpi|
 export function carryRoute(prevKey: string | null | undefined, msg: unknown): string | null {
   const m = String(msg || '').trim();
   if (!prevKey || !m || m.length > 160) return null;
+  const w = wasmCarryRoute(prevKey, m);
+  if (w !== null) return w || null;
   if (FRESH.test(m)) return null;
   if (!CARRY.test(m)) return null;
   return prevKey;

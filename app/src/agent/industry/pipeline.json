@@ -1,0 +1,1155 @@
+{
+  "id": "pipeline",
+  "label": "Pipelines and linear utilities (onshore)",
+  "summary": "A pipeline planner builds the line as an overlapping spread down the right-of-way, driven by line pipe delivery and the spread rate, then closes it with special crossings, the hydrotest and tie-ins to the existing network. Land access, permits and crossings by drilling are the usual late surprises.",
+  "detect": {
+    "__re": [
+      "\\b(pipeline|pipe ?line|right[- ]of[- ]way|\\brow\\b|girth weld|stringing|hydrotest|hydrostatic test|lowering-in|pig launcher|flowline|water main|gas main)\\b",
+      "i"
+    ]
+  },
+  "standards": [
+    "aace-29r03",
+    "aace-49r06",
+    "dcma-14",
+    "asme-b31-8",
+    "api-1104",
+    "iso-13623"
+  ],
+  "contracts": [
+    "unit-rate",
+    "epc-lstk",
+    "fidic-red-2017"
+  ],
+  "scopes": [
+    {
+      "id": "trunk-pipeline",
+      "label": "Onshore trunk pipeline",
+      "wbs": [
+        "Engineering and permits",
+        "Procurement",
+        "Right-of-way",
+        "Pipeline spread",
+        "Special crossings",
+        "Stations",
+        "Testing and commissioning"
+      ],
+      "milestones": [
+        "Mechanical completion",
+        "Pipeline in service"
+      ]
+    },
+    {
+      "id": "utility-main",
+      "label": "Water or gas utility main in an urban corridor",
+      "wbs": [
+        "Engineering and permits",
+        "Procurement",
+        "Pipeline spread",
+        "Testing and commissioning"
+      ],
+      "milestones": [
+        "Pipeline in service"
+      ]
+    }
+  ],
+  "calendar": {
+    "workdays": 6,
+    "hoursPerDay": 10,
+    "note": "pipeline spreads work six days of ten-hour shifts; wet season and landowner restrictions are held as calendar exceptions, and the spread rate in kilometres per day sets the durations of the linear crews"
+  },
+  "concepts": {
+    "ntp": {
+      "__re": [
+        "notice to proceed",
+        "i"
+      ]
+    },
+    "permitting": {
+      "__re": [
+        "regulatory permits and environmental approvals",
+        "i"
+      ]
+    },
+    "qualification": {
+      "__re": [
+        "welder qualification",
+        "i"
+      ]
+    },
+    "pipeProcurement": {
+      "__re": [
+        "line pipe procurement",
+        "i"
+      ]
+    },
+    "fittingsProcurement": {
+      "__re": [
+        "valves, fittings and pig trap procurement",
+        "i"
+      ]
+    },
+    "scadaProcurement": {
+      "__re": [
+        "scada, telecoms and leak detection procurement",
+        "i"
+      ]
+    },
+    "clearing": {
+      "__re": [
+        "right-of-way clearing",
+        "i"
+      ]
+    },
+    "grading": {
+      "__re": [
+        "topsoil strip and grading",
+        "i"
+      ]
+    },
+    "stringing": {
+      "__re": [
+        "stringing",
+        "i"
+      ]
+    },
+    "welding": {
+      "__re": [
+        "bending and welding",
+        "i"
+      ]
+    },
+    "ndt": {
+      "__re": [
+        "ndt of girth welds",
+        "i"
+      ]
+    },
+    "coating": {
+      "__re": [
+        "field joint coating",
+        "i"
+      ]
+    },
+    "trenching": {
+      "__re": [
+        "trenching",
+        "i"
+      ]
+    },
+    "lowering": {
+      "__re": [
+        "lowering-in",
+        "i"
+      ]
+    },
+    "backfill": {
+      "__re": [
+        "backfill",
+        "i"
+      ]
+    },
+    "hddRoad": {
+      "__re": [
+        "road and rail crossings",
+        "i"
+      ]
+    },
+    "pullString": {
+      "__re": [
+        "pull-string",
+        "i"
+      ]
+    },
+    "hddRiver": {
+      "__re": [
+        "river crossing",
+        "i"
+      ]
+    },
+    "station": {
+      "__re": [
+        "launcher and receiver station",
+        "i"
+      ]
+    },
+    "hydrotest": {
+      "__re": [
+        "hydrostatic test",
+        "i"
+      ]
+    },
+    "dewatering": {
+      "__re": [
+        "dewatering",
+        "i"
+      ]
+    },
+    "tieIns": {
+      "__re": [
+        "tie-ins to existing network",
+        "i"
+      ]
+    },
+    "tieInNdt": {
+      "__re": [
+        "ndt of tie-in",
+        "i"
+      ]
+    },
+    "cp": {
+      "__re": [
+        "cathodic protection",
+        "i"
+      ]
+    },
+    "scada": {
+      "__re": [
+        "scada, telecoms and leak detection commissioning",
+        "i"
+      ]
+    },
+    "mechCompletion": {
+      "__re": [
+        "^mechanical completion",
+        "i"
+      ]
+    },
+    "ili": {
+      "__re": [
+        "in-line inspection",
+        "i"
+      ]
+    },
+    "reinstatement": {
+      "__re": [
+        "reinstatement",
+        "i"
+      ]
+    },
+    "gasIn": {
+      "__re": [
+        "drying, nitrogen purge and gas-in",
+        "i"
+      ]
+    },
+    "inService": {
+      "__re": [
+        "pipeline in service",
+        "i"
+      ]
+    }
+  },
+  "sequences": [
+    [
+      "permitting",
+      "clearing"
+    ],
+    [
+      "qualification",
+      "welding"
+    ],
+    [
+      "pipeProcurement",
+      "stringing"
+    ],
+    [
+      "pullString",
+      "hddRiver"
+    ],
+    [
+      "hydrotest",
+      "dewatering"
+    ],
+    [
+      "hydrotest",
+      "tieIns"
+    ],
+    [
+      "tieIns",
+      "tieInNdt"
+    ],
+    [
+      "station",
+      "tieIns"
+    ],
+    [
+      "dewatering",
+      "mechCompletion"
+    ],
+    [
+      "tieInNdt",
+      "mechCompletion"
+    ],
+    [
+      "cp",
+      "mechCompletion"
+    ],
+    [
+      "mechCompletion",
+      "ili"
+    ],
+    [
+      "ili",
+      "gasIn"
+    ],
+    [
+      "scada",
+      "gasIn"
+    ],
+    [
+      "gasIn",
+      "inService"
+    ]
+  ],
+  "milestones": [
+    "ntp",
+    "mechCompletion",
+    "inService"
+  ],
+  "resources": [
+    {
+      "name": "Drilling rig",
+      "kind": "equipment",
+      "exclusive": true
+    },
+    {
+      "name": "Hydrotest pump spread",
+      "kind": "equipment",
+      "exclusive": true
+    }
+  ],
+  "shorthand": [
+    {
+      "re": {
+        "__re": [
+          "\\bROW\\b|right[- ]of[- ]way",
+          "i"
+        ]
+      },
+      "concept": "clearing",
+      "note": "the right-of-way is the working corridor; clearing needs permits and land access first"
+    },
+    {
+      "re": {
+        "__re": [
+          "\\bHDD\\b|directional drill",
+          "i"
+        ]
+      },
+      "concept": "hddRiver",
+      "note": "horizontal directional drilling is used for rivers, roads and rail crossings"
+    },
+    {
+      "re": {
+        "__re": [
+          "\\bhydro-?test\\b",
+          "i"
+        ]
+      },
+      "concept": "hydrotest",
+      "note": "hydrostatic strength and leak test of each pipeline section"
+    },
+    {
+      "re": {
+        "__re": [
+          "\\btie-?in\\b",
+          "i"
+        ]
+      },
+      "concept": "tieIns",
+      "note": "the new line is welded into the existing network after the hydrotest"
+    },
+    {
+      "re": {
+        "__re": [
+          "\\bgas-?in\\b|\\bfirst gas\\b",
+          "i"
+        ]
+      },
+      "concept": "gasIn",
+      "note": "drying and purging, then the line is filled with gas"
+    }
+  ],
+  "dcma": {
+    "criticalDensityMax": 0.6,
+    "highFloatDays": 90,
+    "note": "pack heuristic, adjusted from DCMA default: a linear spread is driven by start-to-start and finish-to-finish links with lags, so a low finish-to-start share and many positive lags are normal here and not a logic defect; stations and fittings procurement carry months of float"
+  },
+  "cadence": "weekly",
+  "kpis": [
+    "SPI",
+    "weld repair rate",
+    "kilometres lowered-in per week",
+    "crossings completed"
+  ],
+  "reference": {
+    "brief": "Build a 60 km onshore gas pipeline: permits and land access, right-of-way clearing and grading, stringing, welding, NDT, coating, trenching, lowering-in and backfill, a river and road crossing by drilling, launcher and receiver stations, hydrotest, tie-ins and gas-in.",
+    "answers": {
+      "describe": "Build a 60 km onshore gas pipeline with a river crossing by directional drilling, hydrotest, tie-ins and gas-in",
+      "type": "pipeline",
+      "location": "onshore rural right-of-way",
+      "start": "2026-11-02",
+      "calendar": "6 days, 10-hour shifts",
+      "milestones": "notice to proceed, mechanical completion, pipeline in service",
+      "exclude": "",
+      "detail": "resources"
+    },
+    "spec": {
+      "name": "Onshore gas pipeline",
+      "workdays": 6,
+      "wbs": [
+        "Engineering and permits",
+        "Procurement",
+        "Right-of-way",
+        "Pipeline spread",
+        "Special crossings",
+        "Stations",
+        "Testing and commissioning",
+        "Project milestones"
+      ],
+      "activities": [
+        {
+          "id": "M0",
+          "name": "Notice to proceed",
+          "wbs": "Project milestones",
+          "dur": 0,
+          "preds": []
+        },
+        {
+          "id": "E10",
+          "name": "Route survey and geotechnical investigation",
+          "wbs": "Engineering and permits",
+          "dur": 90,
+          "preds": [
+            "M0"
+          ]
+        },
+        {
+          "id": "E15",
+          "name": "Regulatory permits and environmental approvals",
+          "wbs": "Engineering and permits",
+          "dur": 300,
+          "preds": [
+            "E10"
+          ]
+        },
+        {
+          "id": "E20",
+          "name": "Land access by parcel: easements and landowner agreements",
+          "wbs": "Engineering and permits",
+          "dur": 330,
+          "preds": [
+            "E10"
+          ]
+        },
+        {
+          "id": "E30",
+          "name": "Welding procedure and welder qualification",
+          "wbs": "Engineering and permits",
+          "dur": 70,
+          "preds": [
+            "E10"
+          ]
+        },
+        {
+          "id": "P10",
+          "name": "Line pipe procurement and delivery",
+          "wbs": "Procurement",
+          "dur": 320,
+          "preds": [
+            "M0"
+          ]
+        },
+        {
+          "id": "P20",
+          "name": "Valves, fittings and pig trap procurement",
+          "wbs": "Procurement",
+          "dur": 150,
+          "preds": [
+            "E10"
+          ]
+        },
+        {
+          "id": "P30",
+          "name": "SCADA, telecoms and leak detection procurement",
+          "wbs": "Procurement",
+          "dur": 200,
+          "preds": [
+            "E10"
+          ]
+        },
+        {
+          "id": "R05",
+          "name": "Spread mobilisation and camp set-up",
+          "wbs": "Right-of-way",
+          "dur": 40,
+          "preds": [
+            "E15"
+          ]
+        },
+        {
+          "id": "R10",
+          "name": "Right-of-way clearing and fencing",
+          "wbs": "Right-of-way",
+          "dur": 60,
+          "preds": [
+            "R05",
+            {
+              "id": "E20",
+              "type": "SS",
+              "lag": 60
+            },
+            {
+              "id": "E20",
+              "type": "FF",
+              "lag": 20
+            }
+          ]
+        },
+        {
+          "id": "R20",
+          "name": "Topsoil strip and grading",
+          "wbs": "Right-of-way",
+          "dur": 60,
+          "preds": [
+            {
+              "id": "R10",
+              "type": "SS",
+              "lag": 10
+            },
+            {
+              "id": "R10",
+              "type": "FF",
+              "lag": 10
+            }
+          ]
+        },
+        {
+          "id": "L10",
+          "name": "Pipe stringing along the right-of-way",
+          "wbs": "Pipeline spread",
+          "dur": 55,
+          "preds": [
+            "P10",
+            {
+              "id": "R20",
+              "type": "SS",
+              "lag": 10
+            }
+          ]
+        },
+        {
+          "id": "L20",
+          "name": "Bending and welding of pipe strings",
+          "wbs": "Pipeline spread",
+          "dur": 70,
+          "preds": [
+            "E30",
+            {
+              "id": "L10",
+              "type": "SS",
+              "lag": 8
+            },
+            {
+              "id": "L10",
+              "type": "FF",
+              "lag": 8
+            }
+          ]
+        },
+        {
+          "id": "L30",
+          "name": "NDT of girth welds",
+          "wbs": "Pipeline spread",
+          "dur": 70,
+          "preds": [
+            {
+              "id": "L20",
+              "type": "SS",
+              "lag": 4
+            },
+            {
+              "id": "L20",
+              "type": "FF",
+              "lag": 4
+            }
+          ]
+        },
+        {
+          "id": "L40",
+          "name": "Field joint coating",
+          "wbs": "Pipeline spread",
+          "dur": 70,
+          "preds": [
+            {
+              "id": "L30",
+              "type": "SS",
+              "lag": 3
+            },
+            {
+              "id": "L30",
+              "type": "FF",
+              "lag": 3
+            }
+          ]
+        },
+        {
+          "id": "L50",
+          "name": "Trenching",
+          "wbs": "Pipeline spread",
+          "dur": 65,
+          "preds": [
+            {
+              "id": "R20",
+              "type": "SS",
+              "lag": 20
+            },
+            {
+              "id": "R20",
+              "type": "FF",
+              "lag": 20
+            }
+          ]
+        },
+        {
+          "id": "L60",
+          "name": "Lowering-in",
+          "wbs": "Pipeline spread",
+          "dur": 65,
+          "preds": [
+            {
+              "id": "L40",
+              "type": "SS",
+              "lag": 5
+            },
+            {
+              "id": "L50",
+              "type": "SS",
+              "lag": 5
+            },
+            {
+              "id": "L40",
+              "type": "FF",
+              "lag": 5
+            },
+            {
+              "id": "L50",
+              "type": "FF",
+              "lag": 5
+            }
+          ]
+        },
+        {
+          "id": "L70",
+          "name": "Backfill and padding",
+          "wbs": "Pipeline spread",
+          "dur": 60,
+          "preds": [
+            {
+              "id": "L60",
+              "type": "SS",
+              "lag": 5
+            },
+            {
+              "id": "L60",
+              "type": "FF",
+              "lag": 5
+            }
+          ]
+        },
+        {
+          "id": "H05",
+          "name": "Pull-string fabrication and pretest",
+          "wbs": "Special crossings",
+          "dur": 60,
+          "preds": [
+            "E15",
+            {
+              "id": "P10",
+              "type": "SS",
+              "lag": 100
+            }
+          ]
+        },
+        {
+          "id": "H10",
+          "name": "Directional drilling of road and rail crossings",
+          "wbs": "Special crossings",
+          "dur": 35,
+          "preds": [
+            "E15",
+            "R10"
+          ],
+          "resources": [
+            {
+              "name": "Drilling rig",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "id": "H20",
+          "name": "Directional drilling and pull of river crossing",
+          "wbs": "Special crossings",
+          "dur": 45,
+          "preds": [
+            "H10",
+            "H05"
+          ],
+          "resources": [
+            {
+              "name": "Drilling rig",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "id": "S10",
+          "name": "Launcher and receiver station construction",
+          "wbs": "Stations",
+          "dur": 90,
+          "preds": [
+            "E15",
+            "P20"
+          ]
+        },
+        {
+          "id": "X10",
+          "name": "Hydrostatic test, section 1 of 3",
+          "wbs": "Testing and commissioning",
+          "dur": 20,
+          "preds": [
+            {
+              "id": "L70",
+              "type": "SS",
+              "lag": 60
+            }
+          ],
+          "resources": [
+            {
+              "name": "Hydrotest pump spread",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "id": "X11",
+          "name": "Hydrostatic test, section 2 of 3",
+          "wbs": "Testing and commissioning",
+          "dur": 20,
+          "preds": [
+            "X10"
+          ],
+          "resources": [
+            {
+              "name": "Hydrotest pump spread",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "id": "X12",
+          "name": "Hydrostatic test, section 3 of 3 with river crossing",
+          "wbs": "Testing and commissioning",
+          "dur": 20,
+          "preds": [
+            "X11",
+            "H20",
+            {
+              "id": "L70",
+              "type": "FF",
+              "lag": 15
+            }
+          ],
+          "resources": [
+            {
+              "name": "Hydrotest pump spread",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "id": "X20",
+          "name": "Dewatering, cleaning and drying of test sections",
+          "wbs": "Testing and commissioning",
+          "dur": 10,
+          "preds": [
+            "X12"
+          ]
+        },
+        {
+          "id": "T10",
+          "name": "Tie-ins to existing network",
+          "wbs": "Testing and commissioning",
+          "dur": 15,
+          "preds": [
+            "X12",
+            "S10"
+          ]
+        },
+        {
+          "id": "T20",
+          "name": "NDT of tie-in welds",
+          "wbs": "Testing and commissioning",
+          "dur": 10,
+          "preds": [
+            "T10"
+          ]
+        },
+        {
+          "id": "CP10",
+          "name": "Cathodic protection installation and commissioning",
+          "wbs": "Testing and commissioning",
+          "dur": 40,
+          "preds": [
+            "L70"
+          ]
+        },
+        {
+          "id": "SC10",
+          "name": "SCADA, telecoms and leak detection commissioning",
+          "wbs": "Testing and commissioning",
+          "dur": 60,
+          "preds": [
+            "P30",
+            "S10",
+            "L70"
+          ]
+        },
+        {
+          "id": "M10",
+          "name": "Mechanical completion",
+          "wbs": "Project milestones",
+          "dur": 0,
+          "preds": [
+            "X20",
+            "T20",
+            "CP10"
+          ]
+        },
+        {
+          "id": "I10",
+          "name": "Baseline in-line inspection: geometry and metal loss run",
+          "wbs": "Testing and commissioning",
+          "dur": 30,
+          "preds": [
+            "M10"
+          ]
+        },
+        {
+          "id": "RE10",
+          "name": "Right-of-way reinstatement and restoration",
+          "wbs": "Right-of-way",
+          "dur": 40,
+          "preds": [
+            {
+              "id": "L70",
+              "type": "SS",
+              "lag": 10
+            },
+            {
+              "id": "L70",
+              "type": "FF",
+              "lag": 20
+            }
+          ]
+        },
+        {
+          "id": "X30",
+          "name": "Drying, nitrogen purge and gas-in",
+          "wbs": "Testing and commissioning",
+          "dur": 10,
+          "preds": [
+            "I10",
+            "SC10"
+          ]
+        },
+        {
+          "id": "M20",
+          "name": "Pipeline in service",
+          "wbs": "Project milestones",
+          "dur": 0,
+          "preds": [
+            "X30",
+            "RE10"
+          ]
+        }
+      ],
+      "caps": {
+        "Drilling rig": 1,
+        "Hydrotest pump spread": 1
+      }
+    },
+    "planner": {
+      "concepts": {
+        "ntp": {
+          "__re": [
+            "notice to proceed",
+            "i"
+          ]
+        },
+        "permitting": {
+          "__re": [
+            "regulatory permits and environmental approvals",
+            "i"
+          ]
+        },
+        "qualification": {
+          "__re": [
+            "welder qualification",
+            "i"
+          ]
+        },
+        "pipeProcurement": {
+          "__re": [
+            "line pipe procurement",
+            "i"
+          ]
+        },
+        "fittingsProcurement": {
+          "__re": [
+            "valves, fittings and pig trap procurement",
+            "i"
+          ]
+        },
+        "scadaProcurement": {
+          "__re": [
+            "scada, telecoms and leak detection procurement",
+            "i"
+          ]
+        },
+        "clearing": {
+          "__re": [
+            "right-of-way clearing",
+            "i"
+          ]
+        },
+        "grading": {
+          "__re": [
+            "topsoil strip and grading",
+            "i"
+          ]
+        },
+        "stringing": {
+          "__re": [
+            "stringing",
+            "i"
+          ]
+        },
+        "welding": {
+          "__re": [
+            "bending and welding",
+            "i"
+          ]
+        },
+        "ndt": {
+          "__re": [
+            "ndt of girth welds",
+            "i"
+          ]
+        },
+        "coating": {
+          "__re": [
+            "field joint coating",
+            "i"
+          ]
+        },
+        "trenching": {
+          "__re": [
+            "trenching",
+            "i"
+          ]
+        },
+        "lowering": {
+          "__re": [
+            "lowering-in",
+            "i"
+          ]
+        },
+        "backfill": {
+          "__re": [
+            "backfill",
+            "i"
+          ]
+        },
+        "hddRoad": {
+          "__re": [
+            "road and rail crossings",
+            "i"
+          ]
+        },
+        "pullString": {
+          "__re": [
+            "pull-string",
+            "i"
+          ]
+        },
+        "hddRiver": {
+          "__re": [
+            "river crossing",
+            "i"
+          ]
+        },
+        "station": {
+          "__re": [
+            "launcher and receiver station",
+            "i"
+          ]
+        },
+        "hydrotest": {
+          "__re": [
+            "hydrostatic test",
+            "i"
+          ]
+        },
+        "dewatering": {
+          "__re": [
+            "dewatering",
+            "i"
+          ]
+        },
+        "tieIns": {
+          "__re": [
+            "tie-ins to existing network",
+            "i"
+          ]
+        },
+        "tieInNdt": {
+          "__re": [
+            "ndt of tie-in",
+            "i"
+          ]
+        },
+        "cp": {
+          "__re": [
+            "cathodic protection",
+            "i"
+          ]
+        },
+        "scada": {
+          "__re": [
+            "scada, telecoms and leak detection commissioning",
+            "i"
+          ]
+        },
+        "mechCompletion": {
+          "__re": [
+            "^mechanical completion",
+            "i"
+          ]
+        },
+        "ili": {
+          "__re": [
+            "in-line inspection",
+            "i"
+          ]
+        },
+        "reinstatement": {
+          "__re": [
+            "reinstatement",
+            "i"
+          ]
+        },
+        "gasIn": {
+          "__re": [
+            "drying, nitrogen purge and gas-in",
+            "i"
+          ]
+        },
+        "inService": {
+          "__re": [
+            "pipeline in service",
+            "i"
+          ]
+        }
+      },
+      "sequences": [
+        [
+          "permitting",
+          "clearing"
+        ],
+        [
+          "qualification",
+          "welding"
+        ],
+        [
+          "pipeProcurement",
+          "stringing"
+        ],
+        [
+          "pullString",
+          "hddRiver"
+        ],
+        [
+          "hydrotest",
+          "dewatering"
+        ],
+        [
+          "hydrotest",
+          "tieIns"
+        ],
+        [
+          "tieIns",
+          "tieInNdt"
+        ],
+        [
+          "station",
+          "tieIns"
+        ],
+        [
+          "dewatering",
+          "mechCompletion"
+        ],
+        [
+          "tieInNdt",
+          "mechCompletion"
+        ],
+        [
+          "cp",
+          "mechCompletion"
+        ],
+        [
+          "mechCompletion",
+          "ili"
+        ],
+        [
+          "ili",
+          "gasIn"
+        ],
+        [
+          "scada",
+          "gasIn"
+        ],
+        [
+          "gasIn",
+          "inService"
+        ]
+      ],
+      "milestones": [
+        "ntp",
+        "mechCompletion",
+        "inService"
+      ],
+      "vessels": [],
+      "exclusive": [
+        "Drilling rig",
+        "Hydrotest pump spread"
+      ],
+      "critical": [
+        "permitting",
+        "stringing",
+        "welding",
+        "ndt",
+        "coating",
+        "lowering",
+        "backfill",
+        "hydrotest",
+        "mechCompletion",
+        "ili",
+        "gasIn",
+        "inService"
+      ]
+    }
+  }
+}

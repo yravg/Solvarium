@@ -5,6 +5,7 @@
 //   diffProject(before, after)                 -> [{ id, name, what, from, to }]   the proposal rows
 //   accept(api, proposal, label)               -> { ok, error? }   one api.commit; a viewer and an archived project are refused by api.commit
 import { createSession, memFs } from '../workspace/logic/cmdSession.js';
+import { wasmPluginCmdDiff } from '../engine/agentWasmBridge.ts';
 
 export interface ProjectDiffRow {
   id: string;
@@ -38,6 +39,8 @@ const dec = (b: Uint8Array | string): string => (typeof b === 'string' ? b : new
 const ACT_FIELDS: Array<[string, string]> = [['dur', 'duration'], ['name', 'name'], ['wbs', 'wbs'], ['cal', 'calendar'], ['constraint', 'constraint'], ['pct', 'progress']];
 const txt = (v: unknown): string => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
 export function diffProject(before: any, after: any): ProjectDiffRow[] {
+  const w = wasmPluginCmdDiff<ProjectDiffRow[]>({ before, after });
+  if (Array.isArray(w)) return w;
   const rows: ProjectDiffRow[] = [], was = new Map<string, any>(before.activities.map((a: any) => [a.id, a])), now = new Map<string, any>(after.activities.map((a: any) => [a.id, a]));
   for (const a of after.activities) {
     const b = was.get(a.id);
