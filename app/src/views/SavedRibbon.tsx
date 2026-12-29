@@ -3,9 +3,9 @@ import React, {useState,useEffect,useRef} from 'react';
 import { tr } from '../i18n/index.js';
 
 export function SavedDisclosure({open}:{open:boolean}) {
-  return <span aria-hidden="true" style={{position:'absolute',top:'50%',left:4,width:8,height:1,background:'#000',pointerEvents:'none'}}>
-    {!open && <span style={{position:'absolute',left:3,top:-3,width:1,height:8,background:'#000'}}/>}
-  </span>;
+  const minus='linear-gradient(black,black) 0 3px/8px 1px no-repeat';
+  const plus='linear-gradient(black,black) 3px 0/1px 8px no-repeat';
+  return <span aria-hidden="true" style={{position:'absolute',top:'calc(50% - 3px)',left:4,width:8,height:8,background:open?minus:minus+','+plus,pointerEvents:'none'}}/>;
 }
 
 export function SavedRibbon() {
