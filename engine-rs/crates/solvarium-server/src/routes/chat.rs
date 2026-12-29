@@ -3391,6 +3391,7 @@ pub enum HubChatOp {
 
 #[derive(Debug, Clone)]
 struct PendingDiff {
+    org: i64,
     user_id: String,
     snapshot_before: Value,
     snapshot_after: Value,
@@ -3631,6 +3632,7 @@ fn apply_schedule_ops(project: &Value, ops: &[Value]) -> Result<(Value, Vec<Valu
 }
 
 fn compute_rust_cpm_diff(
+    org: i64,
     user_id: &str,
     project_before: &Value,
     ops: &[Value],
@@ -3722,6 +3724,7 @@ fn compute_rust_cpm_diff(
         guard.insert(
             diff_id.clone(),
             PendingDiff {
+                org,
                 user_id: user_id.to_string(),
                 snapshot_before: project_before.clone(),
                 snapshot_after: project_after,
@@ -3766,8 +3769,38 @@ fn sse_reply_from_events(events: &[(&str, Value)]) -> Reply {
     }
 }
 
+async fn edit_org(app: &App, ctx: &Ctx) -> Result<i64, Fail> {
+    let uid = &ctx
+        .user
+        .as_ref()
+        .ok_or_else(|| http(401, "Sign in first."))?
+        .id;
+    let requested = query_val(ctx, "org").or(ctx.tenant.as_deref());
+    let rows = app.db.all(
+        "SELECT m.account_id, m.role, a.plan_tier, a.trial_ends_at FROM members m JOIN accounts a ON a.id=m.account_id WHERE m.user_id=? AND m.deactivated_at IS NULL",
+        vec![SqlValue::Text(uid.clone())],
+    ).await.map_err(dbf)?;
+    let denied = || http(403, "Select an organisation where you can edit schedules.");
+    let row = match requested {
+        Some(id) => rows.iter().find(|r| r.text("account_id") == id),
+        None if rows.len() == 1 => rows.first(),
+        None => None,
+    }
+    .ok_or_else(denied)?;
+    if !matches!(row.text("role").as_str(), "owner" | "editor")
+        || (row.text("plan_tier") == "free"
+            && row.truthy("trial_ends_at")
+            && row.text("trial_ends_at") <= crate::migrate::iso_from_ms((app.clock)()))
+    {
+        return Err(denied());
+    }
+    row.get("account_id")
+        .and_then(SqlValue::as_i64)
+        .ok_or_else(denied)
+}
+
 /// Handles Wave A Chat execution, ask-only enforcement & Rust CPM dry-run diff routes.
-pub(crate) async fn answer_hub_chat(_app: &App, op: HubChatOp, ctx: &Ctx) -> Result<Reply, Fail> {
+pub(crate) async fn answer_hub_chat(app: &App, op: HubChatOp, ctx: &Ctx) -> Result<Reply, Fail> {
     let user = ctx
         .user
         .as_ref()
@@ -3802,7 +3835,7 @@ pub(crate) async fn answer_hub_chat(_app: &App, op: HubChatOp, ctx: &Ctx) -> Res
             if ops.is_empty() {
                 return Err(http(400, "ops must contain at least one edit operation."));
             }
-            let diff = compute_rust_cpm_diff(&user.id, project, ops)?;
+            let diff = compute_rust_cpm_diff(edit_org(app, ctx).await?, &user.id, project, ops)?;
             Ok(ok(json!({
                 "ok": true,
                 "mode": mode,
@@ -3828,11 +3861,18 @@ pub(crate) async fn answer_hub_chat(_app: &App, op: HubChatOp, ctx: &Ctx) -> Res
             if action != "apply" && action != "discard" {
                 return Err(http(400, "action must be apply or discard."));
             }
+            let org = if action == "apply" {
+                Some(edit_org(app, ctx).await?)
+            } else {
+                None
+            };
             let entry = pending_diffs()
                 .lock()
                 .ok()
                 .and_then(|mut g| {
-                    let owned = g.get(diff_id).is_some_and(|d| d.user_id == user.id);
+                    let owned = g
+                        .get(diff_id)
+                        .is_some_and(|d| d.user_id == user.id && org.is_none_or(|id| d.org == id));
                     if owned { g.remove(diff_id) } else { None }
                 })
                 .ok_or_else(|| http(404, format!("Pending dry-run diff not found: {diff_id}")))?;
@@ -3957,7 +3997,8 @@ pub(crate) async fn answer_hub_chat(_app: &App, op: HubChatOp, ctx: &Ctx) -> Res
                 && !ops.is_empty()
                 && let Some(project) = ctx.body.get("project")
             {
-                let diff = compute_rust_cpm_diff(&user.id, project, &ops)?;
+                let diff =
+                    compute_rust_cpm_diff(edit_org(app, ctx).await?, &user.id, project, &ops)?;
                 let diff_ev = json!({
                     "kind": "dry_run_edit",
                     "label": "Calculated Rust CPM dry-run diff",
