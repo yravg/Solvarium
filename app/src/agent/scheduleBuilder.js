@@ -271,7 +271,7 @@ export async function generate({ schedule, answers, lang, chat = null, modelId =
   }
   const res = { spec, ...checkSpec(schedule, spec, a, today), source }, acts = spec.activities || [], sid = (x) => String(x.id || '').trim();
   if (res.dates && acts.some(x => x.start || x.finish || x.source)) {
-    const G = await import('../workspace/logic/genSource.js');
+    const G = await import('../workspace/logic/genSource.ts');
     if (acts.some(x => x.start || x.finish)) {
       res.diffs = G.compareSourceDates(res.project.activities.map(p => ({ id: p.id, name: p.name, ...res.dates[p.id] })), Object.fromEntries(acts.map(x => [sid(x), x])));
       res.diffText = G.differenceReply(res.diffs, lang);

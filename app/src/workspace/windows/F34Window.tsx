@@ -2,7 +2,7 @@
 // archive with drill-down and the actual material costs. Rules and maths: workspace/logic/perfInput.js, Apply over the store: perfApply.js.
 import React from 'react';
 import * as P from '../logic/perfInput.js';
-import { applyPeriod, dryRun, defaultApply, normalizeApply } from '../logic/perfApply.js';
+import { applyPeriod, dryRun, defaultApply, normalizeApply } from '../logic/perfApply.ts';
 import { fmtDate, nextPeriod } from '../../projects/store.ts';
 import F34Pages from './F34Pages.tsx';
 import F34P6Progress from './F34P6Progress.tsx';

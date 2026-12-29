@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.ts';
 import extra from '../../i18n/ws/p6bp13b.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
-import { codeRows, commitCode } from '../logic/inspectorDetail.js';
+import { codeRows, commitCode } from '../logic/inspectorDetail.ts';
 import { CODE_CATALOGUE, CODE_GRID } from './columns4.ts';
 import { codeDescription, pickedActivity } from './w4.js';
 import { CODE_SCOPES, addCodeValue, codeBands, codesInScope, currentCode, filterBands } from './w13b.js';

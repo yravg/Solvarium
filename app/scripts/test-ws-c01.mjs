@@ -364,7 +364,7 @@ section('F01 Part B: production events, cost entries, materials, performance');
 // ---------------------------------------------------------------- F01 Part C: Calculated data, Links, Additional on the models
 section('F01 Part C: calculated data, links, additional');
 {
-  const AC = await import('../src/workspace/logic/activityCalc.js'), SPI = await import('../src/io/spider.js');
+  const AC = await import('../src/workspace/logic/activityCalc.ts'), SPI = await import('../src/io/spider.js');
   const ST = await import('../src/workspace/logic/structures.js'), IN = await import('../src/workspace/logic/interruptions.js');
   const { spiderAnalysis } = await import('../src/analysis/parity/api.ts');
   const { build, act, link } = await import('./spider-synth.mjs');
@@ -761,7 +761,7 @@ section('F24 filters, saved filters, sort');
 // ---------------------------------------------------------------- F20 selector bar and layouts
 section('F20 selector bar and layouts');
 {
-  const SB = await import('../src/workspace/logic/selectorBar.js');
+  const SB = await import('../src/workspace/logic/selectorBar.ts');
   const L = await import('../src/analysis/gantt/layouts.ts');
   const U = await import('../src/workspace/logic/userFields.js');
   const TE = await import('../src/workspace/logic/tableEngine.js');

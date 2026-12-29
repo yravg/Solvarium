@@ -19,7 +19,7 @@ import { portfolioRow } from '../analysis/reports/portfolio.ts';
 import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.js';
 import { diffRevisions } from '../analysis/forensics/diff.ts';
 import { auditUser, logAudit } from './auditLog.ts';
-import { projectHash } from '../workspace/logic/refBooks.js';
+import { projectHash } from '../workspace/logic/refBooks.ts';
 import { PAYLOAD_SCHEMA, readPayload } from './schema.ts';
 import { STORAGE_KEYS } from '../ids.ts';
 import { load as loadStorages, defaultId as defaultStorage } from './storages.ts';

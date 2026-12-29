@@ -7,7 +7,7 @@
 // ASSUMED: the duration at the minimum is workload / minimum units, the longest the activity could stretch. The leveller books the floor and tops up while capacity is free
 // (spiderRsc.js), so the real duration is between the two. Spider documents no formula for it.
 import { spiderVarMin } from '../../io/spider.js';
-import { actRowOf } from './c02common.js';
+import { actRowOf } from './c02common.ts';
 import { readAssignments } from './resModel.js';
 
 export const VAR_LOAD_MODES = ['off', 'spider', 'extend', 'minimum'] as const;

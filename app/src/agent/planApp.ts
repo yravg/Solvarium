@@ -181,7 +181,7 @@ function calendarReply(app: any, f: any, msg: string, lines: Array<{ text: strin
 }
 
 async function templateReply(app: any, msg: string, _f: any, named: boolean) {
-  const [{ listTemplates, buildTemplate }, NS] = await Promise.all([import('../workspace/logic/templateLib.js'), import('../analysis/newschedule/intent.ts')]);
+  const [{ listTemplates, buildTemplate }, NS] = await Promise.all([import('../workspace/logic/templateLib.ts'), import('../analysis/newschedule/intent.ts')]);
   let store: any = null; try { store = globalThis.localStorage || null; } catch (e) { bestEffort('chat: template library (browser storage)')(e); }
   const all = store ? listTemplates(store) : listTemplates({ getItem: () => null });
   const t = templateAsk(msg, all), today = new Date().toISOString().slice(0, 10);
@@ -213,7 +213,7 @@ export async function openTemplate(app: any, a: any): Promise<string> {
     await app.builderOpen({ project: g.project, problems: [], startDate: g.spec.start }, 'new');
     return `Opened **${g.project.name}** as a new project. Undo removes it.`;
   }
-  const { listTemplates, buildTemplate } = await import('../workspace/logic/templateLib.js');
+  const { listTemplates, buildTemplate } = await import('../workspace/logic/templateLib.ts');
   let store: any = null; try { store = globalThis.localStorage || null; } catch (e) { bestEffort('chat: template library (browser storage)')(e); }
   const t = (store ? listTemplates(store) : listTemplates({ getItem: () => null })).find((x: any) => x.name === a.name);
   if (!t) return 'The template is no longer in the library. Nothing was created.';

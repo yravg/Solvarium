@@ -26,7 +26,7 @@ import * as CC from './costCentres.js';
 import * as MT from './materials.js';
 import { withExt } from './resModel.js';
 import { readCentres, centreQuantity } from './resMaster.js';
-import { actRowOf } from './c02common.js';
+import { actRowOf } from './c02common.ts';
 import { switchState } from './switches.js';
 import { fieldCalcCols } from '../../plugins/engineList.js';
 import { evaCompute, evaActivities } from './eva.js';

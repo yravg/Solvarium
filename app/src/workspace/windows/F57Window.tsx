@@ -7,7 +7,7 @@ import { tr } from '../../i18n/index.js';
 import * as RM from '../logic/resModel.js';
 import * as PR from '../logic/periods.js';
 import * as OT from '../logic/overtime.js';
-import * as OB from '../logic/overtimeObjects.js';
+import * as OB from '../logic/overtimeObjects.ts';
 import * as CB from '../logic/calendarBook.js';
 import { usageOf, planContext } from '../logic/plan.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';

@@ -8,7 +8,7 @@ import { parseScript, macroSources, deleteConfirmed, fmtScriptDate } from '../lo
 import { userPref } from '../../util/userPrefs.ts';
 import { entryOf } from '../logic/cmdRegistry.js';
 import { createSession, logLine } from '../logic/cmdSession.js';
-import { parityOf, cliLine } from '../logic/cmdCli.js';
+import { parityOf, cliLine } from '../logic/cmdCli.ts';
 import { demoFs, NIGHTLY, MONTHLY } from '../logic/cmdDemo.js';
 import { seedScripts, stopOf } from '../logic/scriptRun.js';
 import { diagnose, completions, highlightLines, newScript, upsert, remove, visibleScripts, diffRows, diffToLines, runBatch } from '../logic/scriptLib.js';

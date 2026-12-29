@@ -56,7 +56,7 @@ const chain = () => {
 const renv = (extra = {}) => ({ E, project: chain(), startDate: '2024-07-15', now: () => Date.UTC(2024, 6, 15, 9, 0), user: 'ana', role: 'planner', ...extra });
 
 await t('S-02 general report: controls become script lines, one session builds the document', async () => {
-  const G = await import('../src/workspace/logic/generalReport.js');
+  const G = await import('../src/workspace/logic/generalReport.ts');
   const def = G.defaults();
   eq(G.scriptLines(def, chain()), ['PROJSETSPENDREPRESET ();', 'PROJSETSPENDREP (PERIOD : WEEK, CUMULATIVE : N, DELBLANKROW : Y, DELBLANKCOL : Y);',
     'PROJSETSPENDREPCOMMON (CostTotal, WorkLoadSum);', 'PROJMAKESPENDREPWBS (struct_main);'], 'default script, as the mock shows it');
@@ -96,7 +96,7 @@ await t('S-02 general report: controls become script lines, one session builds t
 });
 
 await t('S-02 general report: date range, plan / actual, DEPT / PROJ / MAT makers, USERFIELDS behind its switch', async () => {
-  const G = await import('../src/workspace/logic/generalReport.js');
+  const G = await import('../src/workspace/logic/generalReport.ts');
   const ST = await import('../src/workspace/logic/structures.js');
   const { docTable } = await import('../src/workspace/logic/docSheets.js');
   const def = G.defaults();
@@ -142,7 +142,7 @@ await t('S-02 general report: date range, plan / actual, DEPT / PROJ / MAT maker
 
 // ---------------------------------------------------------------- S-03 script bindings
 await t('S-02 general report: row kinds, period header, period estimate, saved result', async () => {
-  const G = await import('../src/workspace/logic/generalReport.js');
+  const G = await import('../src/workspace/logic/generalReport.ts');
   const r = G.buildReport({ ...G.defaults(), unit: 'DAY', common: ['CostTotal'], delBlankRow: false, delBlankCol: false }, renv());
   const { docTable } = await import('../src/workspace/logic/docSheets.js');
   const tb = docTable(r.doc), kinds = G.rowKinds(chain(), tb.rows);
@@ -161,7 +161,7 @@ await t('S-02 general report: row kinds, period header, period estimate, saved r
 });
 
 await t('S-03 bindings: model, role rules, loop guard, matching, dispatcher', async () => {
-  const B = await import('../src/workspace/logic/scriptBindings.js');
+  const B = await import('../src/workspace/logic/scriptBindings.ts');
   const lib = [{ id: 'check', name: 'check_floats', text: 'PROJCALCSCHED ();' }, { id: 'recalc', name: 'recalc_and_report', text: 'SM_SETDUR (A, 7);\nPROJCALCSCHED ();' }, { id: 'rates', name: 'load_rates', text: 'SM_SETDUR (B, 5);' }];
   const mk = (p) => B.newBinding({ name: 'b', script: 'check', ...p });
   const codes = (b, o = {}) => B.validate(b, { scripts: lib, bindings: [], role: 'admin', ...o }).map(x => x.code);
@@ -213,7 +213,7 @@ await t('S-03 bindings: model, role rules, loop guard, matching, dispatcher', as
 });
 
 await t('S-03 bindings: a run is a proposal on a copy', async () => {
-  const B = await import('../src/workspace/logic/scriptBindings.js');
+  const B = await import('../src/workspace/logic/scriptBindings.ts');
   const P = chain(), env = { E, project: P, startDate: '2024-07-15', now: () => Date.UTC(2024, 6, 15, 9, 0), user: 'ana', role: 'planner' };
   const w = B.runProposal(B.newBinding({}), { id: 'w', text: 'SM_SETDUR (A, 9);' }, env);
   ok(w.exit === 0 && w.changed === 1 && w.rows[0].id === 'A' && w.rows[0].after === 9, 'a duration edit comes back as one proposed row: ' + JSON.stringify(w.rows));

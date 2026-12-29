@@ -3,7 +3,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { signalsOf, DEFAULT_SIGNALS, validateSignal, signalFromRule, signalFor, markerOf, markersSvg, typesOf, DPH_TYPES, LINE_FORMS, ICON_NAMES, ICONS, VIEW_OTHER, describeSignal } from '../logic/signals.js';
-import { indicatorTiles } from '../logic/indicators.js';
+import { indicatorTiles } from '../logic/indicators.ts';
 import { ruleFor, presetRule } from '../../analysis/gantt/colors.ts';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.ts';

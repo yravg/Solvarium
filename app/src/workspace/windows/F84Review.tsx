@@ -5,7 +5,7 @@ import { Btn, Chip, Sec } from './c04kit.tsx';
 import * as Agent from '../../agent/agent.js';
 import { runHealth, dcmaSummary } from '../../agent/dcma.js';
 import { hunksOf, keptProject, impactOf, guardsOf } from '../logic/boardsReview.ts';
-import { saveTag } from '../logic/schedulePage.js';
+import { saveTag } from '../logic/schedulePage.ts';
 import { bestEffort } from '../../util/safe.js';
 import { addStrings } from '../../i18n/index.js';
 import boards from '../../i18n/ws/boards.json' with { type: 'json' };

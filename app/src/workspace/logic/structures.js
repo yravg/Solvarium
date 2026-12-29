@@ -19,7 +19,7 @@
 // Roll-ups: start, finish, duration, cost (activity cost + phase-level entries, each counted once), volume (key-volume rule), resource-hours.
 // When the project carries a Spider source the main WBS is written to its wbsCont / wbsObjects (export and re-import keep codes and tree).
 import { dphOf, volumeOf, hpdFor } from './activityTypes.js';
-import { cloneSrc } from './c02common.js';
+import { cloneSrc } from './c02common.ts';
 import { wbsPaths, wbsCodes, mainWbsCode } from './wbsCodes.js';
 import { compile, evaluate } from './formula.js';
 import { computeTable, STANDARD, extOf as userFieldsOf } from './userFields.js';

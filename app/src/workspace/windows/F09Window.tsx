@@ -13,7 +13,7 @@ import SelectorBarMod from '../components/SelectorBar.tsx';
 const SelectorBar: any = SelectorBarMod;
 import { CATALOGUE, CAT_VIEWS, OLD_VIEWS, PRO_VIEWS, RAW_EDIT, viewDef, rawDoc, rawEditable, catTag } from '../logic/tableViews.js';
 import { readEdition } from '../logic/editions.js';
-import { subscribe as onSession, getSession } from '../logic/loginGate.js';
+import { subscribe as onSession, getSession } from '../logic/loginGate.ts';
 import { GROUPS, canEditUsers, defaultCols, viewCount, EXP_MODS, CMP_MODS, RISK_MODS, catalog, buildRows, setSetContents, addSetRow, riskModifierValues, hasDiscountRate, RATE_FIELDS, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { normColor, linkOf } from '../logic/userFields.js';
 import { computeTable } from '../logic/userFields.js';

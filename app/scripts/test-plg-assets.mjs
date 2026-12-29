@@ -8,7 +8,7 @@ import { ASSET_KINDS, validateManifest } from '../src/plugins/manifest.js';
 import { serializeProject } from '../src/projects/store.ts';
 import { listLayouts } from '../src/analysis/gantt/layouts.ts';
 import { loadSchemes, activeScheme } from '../src/analysis/quality/schemeStore.ts';
-import { listTemplates } from '../src/workspace/logic/templateLib.js';
+import { listTemplates } from '../src/workspace/logic/templateLib.ts';
 import { loadWiki } from '../src/workspace/logic/wiki.js';
 import { wbsPaths } from '../src/workspace/logic/wbsCodes.js';
 import { presetScheme } from '../src/analysis/quality/metrics.js';

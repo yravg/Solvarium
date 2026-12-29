@@ -432,7 +432,7 @@ console.log('FEAT-27 the F06 float review drag leaves the page');
 console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and the levelled trial of the Spider parity card');
 {
   const none = () => { page.airl = 0; page.rsc = 0; return spawned.offpage; }, used = (s0) => [spawned.offpage - s0, page.airl, page.rsc];
-  const { levelAroundLOE } = await import('../src/workspace/logic/loeLoading.js');
+  const { levelAroundLOE } = await import('../src/workspace/logic/loeLoading.ts');
   const { spiderParityRsc } = await import('../src/analysis/parity/spiderParity.ts');
   // F80 planOf: the AIRL plan of a scenario of 2,000 activities (job levelPlan = levelAroundLOE, the call of app.levelPlan)
   const big = chain(2000), ord = PE.makeOrder(big, 'LST');

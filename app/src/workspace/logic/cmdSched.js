@@ -4,7 +4,7 @@
 // A rule that Spider's documentation does not state is marked ASSUMED: here and in the command notes of cmdRegistry.js.
 import { SCRIPT_PRIOR, normalizeRcsOptions } from './calcOptions.js';
 import { limitsForEngine } from './limitUse.js';
-import { phaseValues } from './priorityModel.js';
+import { phaseValues } from './priorityModel.ts';
 import * as IN from './interruptions.js';
 import { MAIN, structureList } from './structures.js';
 import { normalizeModel } from './costModel.js';

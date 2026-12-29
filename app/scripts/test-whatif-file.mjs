@@ -32,7 +32,7 @@ const split=forecast(grid,[{kind:'split',ids:[crane[1].id],name:'Diving crew',co
 assert.throws(()=>forecast(grid,[{kind:'split',ids:[crane[1].id],name:'Crane'}]));
 assert.throws(()=>forecast(src,[{kind:'split',ids:['B'],name:'New'}]));
 console.log('PASS: native dates, source replay, immutable edits, milestone response, resource conflict, split, sweep, validated native export.');
-const {readLiftCycle,solveLiftCycle}=await import('../src/workspace/logic/liftCycle.js');
+const {readLiftCycle,solveLiftCycle}=await import('../src/workspace/logic/liftCycle.ts');
 const bar=(wbs,name,d,n)=>({id:wbs+d,a:{wbs,name,dur:n},start:`2030-01-${String(d).padStart(2,'0')}`,end:`2030-01-${String(d+n-1).padStart(2,'0')}`});
 const lane=(unit,seq)=>seq.map(([n,d,len])=>bar(unit,n,d,len));
 const campaign=[...lane('HLV',[['Transit',1,3],['A JKT',4,2],['A TS',6,1],['Standby (hydro test)',7,2],['Standby (Cargo Barge #1)',9,2],['B JKT',11,2],['B TS',13,1],['Clearance',14,2]]),...lane('Cargo Barge #1',[['MO',1,1],['Loadout',2,2],['Infield',4,3],['Transit',7,2],['Loadout',9,2],['Infield',11,3]])];

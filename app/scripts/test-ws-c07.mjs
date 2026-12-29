@@ -157,7 +157,7 @@ await t('F13 a project that never saw a table set (day grid -> tables, SP-18-34)
 // ================================================================ F12 export
 const { FORMATS, DEFAULT_OPTIONS, cutCodes, exportReport, buildExport, spiderFacts, exportRoundTrip, exportPreCheck, conversionPreview, customName } = await import('../src/workspace/logic/exportFormats.js');
 const { resourceIcs, resourceIntervals, icsResources, icsPreview, icsSched } = await import('../src/workspace/logic/ics.js');
-const { tableToCsv, tableToJson, tableToHtml, tableToXlsx, columnKeys, projectTables } = await import('../src/workspace/logic/tableExport.js');
+const { tableToCsv, tableToJson, tableToHtml, tableToXlsx, columnKeys, projectTables } = await import('../src/workspace/logic/tableExport.ts');
 const { mspxmlToProject } = await import('../src/io/mspxml.ts');
 const { xerToProject, parseXER } = await import('../src/io/xer.js');
 const { p6xmlToProject } = await import('../src/io/p6xml.ts');
@@ -478,7 +478,7 @@ await t('F16 Excel: sheets, column mapping, learned template (SP-17-23, SP-14-05
 
 // ---- canvas alignment: F16 source-to-target mapping grid
 await t('F16 mapping grid: XER, Excel, Spider tables with auto / learned / manual tags (SP-14-03, SP-14-05)', async () => {
-  const { readerGrid, excelGrid, learnedMapping, setHeaderTarget } = await import('../src/workspace/logic/importMapping.js');
+  const { readerGrid, excelGrid, learnedMapping, setHeaderTarget } = await import('../src/workspace/logic/importMapping.ts');
   const A = IW.analyze({ files: [f8('riverside.xer', riversideXer())] });
   const g = A.grid, by = (src) => g.rows.find(r => r.source === src);
   ok(g && by('TASK.task_code').target === 'id' && by('TASK.task_code').tag === 'auto' && by('TASK.task_code').sample === 'A1', 'XER: TASK.task_code -> Activity ID, auto, sample A1');
@@ -695,7 +695,7 @@ await t('F65 hosting target: upload, notes, delete, 404 (SP-AA-04)', async () =>
 const CR = await import('../src/workspace/logic/cmdRef.js');
 const PH = await import('../src/workspace/logic/phaseOps.ts');
 const DSH = await import('../src/workspace/logic/docSheets.js');
-const RB = await import('../src/workspace/logic/refBooks.js');
+const RB = await import('../src/workspace/logic/refBooks.ts');
 const { CATALOG } = await import('../src/workspace/catalog.js');
 const rsCtx = (extra = {}) => ctxOf(riverside(), { state: null, ...extra });
 const GW = 'Groundworks & foundations';
@@ -796,7 +796,7 @@ await t('F70 document sheet: fields, filter, formula, apply (SP-AB-15)', () => {
 function throwsC(f) { try { f(); return false; } catch { return true; } }
 
 await t('F70 update a reference book version, insert a command into a script (SP-AB-16, SP-AB-10)', async () => {
-  const RB = await import('../src/workspace/logic/refBooks.js');
+  const RB = await import('../src/workspace/logic/refBooks.ts');
   const v3 = { code: 'RIV-NORMS', version: '3', name: 'Norms', rules: [{ wbs: 'Groundworks', field: 'dur', op: 'mul', value: 1.1, label: 'excavator norm' }] };
   const first = RB.updateBookVersion([], v3);
   ok(first.ok && first.from === null && first.to === '3' && first.books.length === 1, 'the first version of a code is stored as given');
@@ -852,7 +852,7 @@ await t('Strings: every key the windows use exists in English and Indonesian wit
   for (const k of ['size', 'ext', 'sig']) used.add('f16_chk_' + k);
   for (const k of ['owner', 'editor', 'viewer']) used.add('f65_role_' + k);
   for (const k of ['upload', 'notes', 'delete', 'open']) used.add('f65_act_' + k);
-  { const { XER_MAP, SPIDER_MAP } = await import('../src/workspace/logic/importMapping.js'); for (const [, , tg] of [...XER_MAP, ...SPIDER_MAP]) used.add('f16_tg_' + tg); used.add('f16_tg_user_field'); used.add('f16_tg_activity_code'); }
+  { const { XER_MAP, SPIDER_MAP } = await import('../src/workspace/logic/importMapping.ts'); for (const [, , tg] of [...XER_MAP, ...SPIDER_MAP]) used.add('f16_tg_' + tg); used.add('f16_tg_user_field'); used.add('f16_tg_activity_code'); }
   for (const k of ['activities', 'links', 'durations', 'lags']) used.add('f12_pre_' + k);
   used.add('f70_sa_exists'); // t('f70_sa_' + r.error) in F70Window saveAsNow
   const bare = [...used].filter(k => /_$/.test(k)); // 'f13_source_' + x style prefixes are covered above

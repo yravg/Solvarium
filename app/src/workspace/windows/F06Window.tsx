@@ -4,7 +4,7 @@ import React from 'react';
 import { pressable } from '../logic/gridA11y.ts';
 import { reviewModel, consistency, fnltExample, dragSamples, dragTable } from '../logic/floatReview.js';
 import { offPageThen } from '../logic/offPage.js';
-import { tableToCsv, tableToXlsx } from '../logic/tableExport.js';
+import { tableToCsv, tableToXlsx } from '../logic/tableExport.ts';
 import { download as saveFile, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { effectiveReview, applyReview } from '../logic/critThreshold.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, thStyle, tdStyle, C, mono, useAppRev, startDateOf, isViewer } from './c03ui.tsx';

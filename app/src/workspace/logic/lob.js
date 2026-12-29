@@ -14,7 +14,7 @@
 //   autoPlaceByZone(project)                a demo mapping for projects whose activities name a zone ("... zone A", "... B")
 //   LINE_FORMS, DASH                        the line forms and their SVG dash arrays
 import * as E from '../../engine/engine.js';
-import { earnedFraction, plannedFraction } from './indicators.js';
+import { earnedFraction, plannedFraction } from './indicators.ts';
 
 export const LINE_FORMS = ['solid', 'dashed', 'dotted', 'dashdot'];
 export const DASH = { solid: '', dashed: '6 4', dotted: '1.5 3.5', dashdot: '8 3 2 3' };

@@ -5,7 +5,7 @@ import { useRole, trialExpired } from '../../projects/role.ts';
 import { createPortal } from 'react-dom';
 import { readEffective, bannerText, refusalText, capState, lockedTools } from '../logic/editions.js';
 import { G } from './glyphs.jsx';
-import { viewerWho, getSession, subscribe as subSession } from '../logic/loginGate.js';
+import { viewerWho, getSession, subscribe as subSession } from '../logic/loginGate.ts';
 import { isViewOnly, viewerBanner, leaveViewer, subscribe } from '../logic/viewerMode.ts';
 import { nextTrialBannerSnooze, trialBannerSnoozed, readTrialBannerSnooze, writeTrialBannerSnooze } from '../logic/trial.ts';
 

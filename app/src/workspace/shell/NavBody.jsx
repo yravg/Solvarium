@@ -6,7 +6,7 @@ import { G } from './glyphs.jsx';
 import { usePanels, criticalIds, selectedIds, projectKey } from './adapter.js';
 import * as N from '../logic/navTree.js';
 import * as NF from '../logic/navFilters.js';
-import { structures, maxLevel } from '../logic/selectorBar.js';
+import { structures, maxLevel } from '../logic/selectorBar.ts';
 import { NAV_TABS } from '../logic/panels.js';
 import { bestEffort } from '../../util/safe.ts';
 

@@ -6,12 +6,12 @@
 //     onProgress({ pct, done, total, label })   onDone(run)   run = the recorded run ({ status, method, ms, seed, picked, cancelled, timedOut ... })
 import { evaluate, runCommand, peaksOf, costsOf, planOnScreen, engineLabel } from './calcCommands.js';
 import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsLevelExtras, setResourceLevelling, levelledResources } from './calcOptions.js';
-import { screenPrevious, resolvePrevious } from './prevVersion.js';
+import { screenPrevious, resolvePrevious } from './prevVersion.ts';
 import { withEngineOptions } from './engineOptions.js';
 import { limitsForEngine } from './limitUse.js';
-import { phaseValues, relativeValues } from './priorityModel.js';
+import { phaseValues, relativeValues } from './priorityModel.ts';
 import { teamsForEngine } from './crews.js';
-import { startVariantSearch, searchOptions } from './rscSearch.js';
+import { startVariantSearch, searchOptions } from './rscSearch.ts';
 import { storeBaseline, updateBaselineOn } from './calcBaseline.ts';
 
 /** What a levelling run switches on afterwards: [{ do: 'gantt', key, value } | { do: 'open', id, props }]. Fill reason of delay (F19) = the F53 reason column of the Gantt. */

@@ -3,7 +3,7 @@
 // "Reason of delay" column. Nothing here edits the schedule.
 // The trace maths (workspace/logic/whyTrace.js) loads on first use, so the main bundle does not carry it: until it has loaded the model is null and the
 // app re-renders when it arrives.
-import { dayGridPlan } from '../workspace/logic/dayGridCalc.js';
+import { dayGridPlan } from '../workspace/logic/dayGridCalc.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export type WhyField = 'start' | 'finish' | 'cost';

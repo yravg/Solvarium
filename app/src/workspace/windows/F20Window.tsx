@@ -5,7 +5,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
 import { useC01Css } from '../components/c01css.ts';
 import RawSelectorBar from '../components/SelectorBar.tsx';
 import * as LA from '../components/layoutActions.ts';
-import { managerRows, layoutContents } from '../logic/selectorBar.js';
+import { managerRows, layoutContents } from '../logic/selectorBar.ts';
 import { keyActivate } from '../../util/keyActivate.ts';
 import { promptDialog } from '../../util/appDialog.ts';
 

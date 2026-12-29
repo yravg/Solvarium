@@ -9,7 +9,7 @@
 import { branchState, linkLive } from '../../analysis/parity/branches.ts';
 import { spiderToProject } from '../../io/spider.js';
 import { dphOf } from './activityTypes.js';
-import { actRowOf, cloneSrc, TYPE_TO_SPIDER, SPIDER_TO_TYPE } from './c02common.js';
+import { actRowOf, cloneSrc, TYPE_TO_SPIDER, SPIDER_TO_TYPE } from './c02common.ts';
 
 const n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 

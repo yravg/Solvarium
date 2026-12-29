@@ -2,7 +2,7 @@
 // (message states the limit, offers Add seats), removal rules (owner only, never yourself, never the last owner),
 // the shared knowledge list per organisation, and the wiring of the tab (strings in both locales, App.jsx registration).
 import fs from 'node:fs';
-import { seatLimit, seatStatus, canInvite, canRemove, addShared, removeShared, sharedKey, loadShared, saveShared, SEATS_BY_TIER } from '../src/workspace/logic/team.js';
+import { seatLimit, seatStatus, canInvite, canRemove, addShared, removeShared, sharedKey, loadShared, saveShared, SEATS_BY_TIER } from '../src/workspace/logic/team.ts';
 import { PLANS } from '../src/billing/plans.js';
 import en from '../src/i18n/en.ts';
 import id from '../src/i18n/id.ts';

@@ -183,7 +183,7 @@ export const wsWindowActions: MethodGroup = {
   wsBind(this: any, ev: Record<string, any>): Promise<any[]> | null {
     if (ev.trigger === 'calc_after') this.wsHook('cpm.solved');
     if (!bindingsOf(this.project).some((b: Record<string, any>) => b.enabled && b.trigger === ev.trigger)) return null;
-    return import('../workspace/logic/bindingsRuntime.js').then(m => m.fireEvent(this.wsApi(), ev)).catch(() => []);
+    return import('../workspace/logic/bindingsRuntime.ts').then(m => m.fireEvent(this.wsApi(), ev)).catch(() => []);
   },
   // PLG-042: an extension hook point (cpm.solved, project.saved); plugins/hooks.js loads only when a started extension has a hook (boot.js sets _xHooks).
   // Never awaited by the caller: a hook only warns, it never holds back the save or the calculation.

@@ -3,7 +3,7 @@
 import { applyAppearance } from './appearance.js';
 import { installHotkeys } from './locale.js';
 import { setTextFilter } from '../../i18n/index.ts';
-import { filterFor, normNames } from './columnNames.js';
+import { filterFor, normNames } from './columnNames.ts';
 import { columnNames } from '../../util/userPrefs.ts';
 
 applyAppearance();

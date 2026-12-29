@@ -78,7 +78,7 @@ console.log('WS-008 derived schedules');
 }
 console.log('OPT-005/006/008 levers, exclusion, soft logic');
 {
-  const O = await import('../src/workspace/logic/optSoft.js');
+  const O = await import('../src/workspace/logic/optSoft.ts');
   const base = cl(p0), a = base.activities;
   const lk = a[3].preds[0].id + '>' + a[3].id;
   const lv = O.normalizeLevers({ modeChange: [a[2].id, 'NOPE', a[2].id], softLinks: [lk, 'x>y'], scaleResources: ['LAB', 'ZZ'] }, base);
@@ -116,7 +116,7 @@ console.log('BLK-006 edit streaming');
 }
 console.log('GEN-004/006/007 generated schedules and their source');
 {
-  const G = await import('../src/workspace/logic/genSource.js');
+  const G = await import('../src/workspace/logic/genSource.ts');
   const d = G.compareSourceDates([{ id: 'A', name: 'Pour', start: '2025-03-10', finish: '2025-03-20' }, { id: 'B', name: 'Cure', start: '2025-03-20', finish: '2025-03-27' }, { id: 'C', name: 'x', start: '2025-01-01', finish: '2025-01-02' }],
     { A: { start: '2025-03-10', finish: '2025-03-14' }, B: { start: '2025-03-18', finish: 'bad' } });
   eq(d.map(x => x.id + x.field + x.days), ['Afinish6', 'Bstart2'], 'GEN-004: only differing dates, largest first; bad dates and ids without a source date skipped');

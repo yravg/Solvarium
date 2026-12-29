@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import { tr } from '../i18n/index.js';
-import { ganttPhoneModel } from '../workspace/logic/phoneCards.js';
+import { ganttPhoneModel } from '../workspace/logic/phoneCards.ts';
 
 interface PhoneGanttItem {
   id: string;

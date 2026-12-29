@@ -5,7 +5,7 @@
 import { zipSync, strToU8 } from 'fflate';
 import { ganttSvgPages } from '../../analysis/gantt/svgExport.ts';
 import { simpleGanttModel, firstWorkDay } from './ganttModel.ts';
-import { tableToCsv } from './tableExport.js';
+import { tableToCsv } from './tableExport.ts';
 import { isoAddDays as isoOf } from '../../util/dates.ts';
 import { digestModel } from './digest.js';
 

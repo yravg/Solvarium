@@ -5,7 +5,7 @@
 import React from 'react';
 import * as RM from '../logic/resModel.js';
 import { defaultUnits, unitsForAssign } from '../../analysis/alice/assignDefault.ts';
-import * as CALC from '../logic/assignCalc.js';
+import * as CALC from '../logic/assignCalc.ts';
 import { resizePreview, variableRows } from '../logic/resize.ts';
 import { planContext, usageOf, spiderOn } from '../logic/plan.js';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, n3, saveProject } from './c05ui.tsx';

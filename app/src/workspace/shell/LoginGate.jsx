@@ -9,7 +9,7 @@ import { isDemoSandbox, readAccount } from '../../projects/account.ts';
 import { bestEffort } from '../../util/safe.ts';
 import { makeApi } from '../api.js';
 import { G } from './glyphs.jsx';
-import * as LG from '../logic/loginGate.js';
+import * as LG from '../logic/loginGate.ts';
 
 const keyOf = (app) => String((app.gtProjectKey && app.gtProjectKey()) || (app.project && app.project.name) || '');
 const orgOf = (app) => { const x = app.project && app.project.ext && app.project.ext.F74; return (x && x.org) || null; };

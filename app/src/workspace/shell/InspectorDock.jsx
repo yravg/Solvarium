@@ -10,7 +10,7 @@ import { activityFacts, freeFloatOf } from './inspectorFeed.ts';
 import { stamp } from './bits.tsx';
 import * as I from '../logic/inspector.js';
 import * as H from '../logic/histogram.ts';
-import { listTags, tagProject } from '../logic/schedulePage.js';
+import { listTags, tagProject } from '../logic/schedulePage.ts';
 import { parseDateLoose } from '../logic/selectionOps.js';
 import ActivityComments from './ActivityComments.tsx';
 import { actFinishDay } from '../../util/finishDay.js';

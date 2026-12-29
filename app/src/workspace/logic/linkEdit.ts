@@ -5,7 +5,7 @@
 // patch for setLinkSource = { calendar?: code, lagUnit?: 'Hour' | 'Day' (volume lag: '% of volume' | 'Unit of volume'), lagRaw?: number (the Lag value on the link row), lag2?: '' | number }. A blank lag2 switches the second lag off (f_Double = No).
 // Every result is { project } or { error }.
 import { spiderToProject } from '../../io/spider.js';
-import { cloneSrc } from './c02common.js';
+import { cloneSrc } from './c02common.ts';
 
 export const LAG_UNITS: string[] = ['Hour', 'Day'];
 export const VOLUME_UNITS: string[] = ['% of volume', 'Unit of volume'];

@@ -18,7 +18,7 @@ import { spiderFingerprint, spiderResourceFingerprint, spiderLoad } from '../../
 import { parseContentCodes, stepsWork } from '../../analysis/parity/spiderRsc.ts';
 import { calendarFactor, normalizeRule, extendShifts } from './overtime.js';
 import { weekShifts } from './calShifts.ts';
-import { ruleForResource, readOvertimeObjects } from './overtimeObjects.js';
+import { ruleForResource, readOvertimeObjects } from './overtimeObjects.ts';
 import { resourceDayCost } from './periods.js';
 import { syncActivityAsgFromReq, resourceCalendarOf, resourceOvertimeRateOf } from './parityResCal.ts';
 

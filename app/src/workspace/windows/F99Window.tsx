@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Chip, Btn, Sec, Callout, lead, Check, download, useRev, f70Get, f70Set } from './c07kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import S from '../../i18n/ws/sreport.json' with { type: 'json' };
-import * as G from '../logic/generalReport.js';
+import * as G from '../logic/generalReport.ts';
 import { docTable, exportDoc } from '../logic/docSheets.js';
 addStrings(S);
 

@@ -4,12 +4,12 @@
 import React, { useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import * as LK from '../logic/links.js';
-import '../logic/logicStrings.js';
+import '../logic/logicStrings.ts';
 import { setSoft } from '../logic/logicReview.js';
 import * as X from '../logic/linkExtras.ts';
 import F15Pair from './F15Pair.tsx';
-import { solve, fmtWhen } from '../logic/c02common.js';
-import { tableToCsv } from '../logic/tableExport.js';
+import { solve, fmtWhen } from '../logic/c02common.ts';
+import { tableToCsv } from '../logic/tableExport.ts';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 

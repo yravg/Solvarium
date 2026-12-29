@@ -1,7 +1,7 @@
 // I-09 3D IFC viewer: element extents read from the file (ifcBind.js), the supported-schema list and its refusal, the BIM edition lock, the camera / projection maths
 // (logic/ifcView.js) and the strings. Pure logic, no DOM. Run from app/: node --no-warnings scripts/test-ifc3d.mjs
 import { readIfc, IFC_SCHEMAS, schemaSupported, MAX_BOXES } from '../src/workspace/logic/ifcBind.js';
-import * as V from '../src/workspace/logic/ifcView.js';
+import * as V from '../src/workspace/logic/ifcView.ts';
 import { readFileSync } from 'node:fs';
 
 let fails = 0;

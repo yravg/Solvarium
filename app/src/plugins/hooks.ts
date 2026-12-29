@@ -117,7 +117,7 @@ export async function runHook(api: any, h: Partial<ExtensionHook> & Record<strin
   }
   const text = rec && textOf(rec.files && rec.files[h.file || '']);
   if (text == null) throw new Error('the script ' + h.file + ' is not installed');
-  const [{ runProposal }, { demoFs }] = await Promise.all([import('../workspace/logic/scriptBindings.js'), import('../workspace/logic/cmdDemo.js')]);
+  const [{ runProposal }, { demoFs }] = await Promise.all([import('../workspace/logic/scriptBindings.ts'), import('../workspace/logic/cmdDemo.js')]);
   const base = api.project();
   const env = { E: api.engine(), project: base, startDate: api.app.state.startDate, fs: demoFs(), role: api.role(), user: 'x:' + h.key + '@' + h.version };
   const r = runProposal({ trigger: h.point || 'cadence' }, { id: h.id, name: h.name, text }, env, { trigger: h.point || 'cadence', ...ev });
@@ -153,7 +153,7 @@ const report = (api: any, out: HookRunnerResult[]) => {
 // so a hook that is not idempotent (+10 %) does not leave a fresh proposal after every Accept
 const fromHook = new WeakSet<object>();
 export async function acceptHook(api: any, p: any): Promise<boolean> {
-  const { applyProposal } = await import('../workspace/logic/bindingsRuntime.js');
+  const { applyProposal } = await import('../workspace/logic/bindingsRuntime.ts');
   if (!applyProposal(api, p)) return false;
   dropHook(p.id);
   const now = api.project();

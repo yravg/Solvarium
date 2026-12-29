@@ -1,7 +1,7 @@
 // Help wave E4 / export (Spider help: Export/import window "Full values", "Replace blank values with zeros", "Export hidden columns"; MS Project export "Spider_Code").
 // Hand-computed. Usage: node scripts/test-help-e4-export.mjs   (npm run test:help-e4-export)
 import * as E from '../src/engine/engine.js';
-import * as TX from '../src/workspace/logic/tableExport.js';
+import * as TX from '../src/workspace/logic/tableExport.ts';
 import { buildExport, DEFAULT_OPTIONS } from '../src/workspace/logic/exportFormats.js';
 import { mspxmlToTables } from '../src/io/mspxml.ts';
 

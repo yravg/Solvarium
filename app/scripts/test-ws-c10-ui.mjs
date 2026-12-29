@@ -3,7 +3,7 @@
 //
 // Usage: UI_URL=http://localhost:33120 PLAYWRIGHT_BROWSERS_PATH=... node scripts/test-ws-c10-ui.mjs      (npx vite --port 33120 first)
 import { chromium } from 'playwright';
-import { goldenText } from '../src/workspace/logic/goldenSet.js';
+import { goldenText } from '../src/workspace/logic/goldenSet.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33120';
 const SHOTS = process.env.SHOT_DIR || '';

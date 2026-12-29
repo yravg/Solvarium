@@ -10,7 +10,7 @@ import c05 from '../src/i18n/ws/c05.json' with { type: 'json' };
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
 import { BASE, act, link, build, sd, iso } from './spider-synth.mjs';
-import * as CALC from '../src/workspace/logic/assignCalc.js';
+import * as CALC from '../src/workspace/logic/assignCalc.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';

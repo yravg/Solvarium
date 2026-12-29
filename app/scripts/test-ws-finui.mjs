@@ -13,7 +13,7 @@ import * as M from '../src/workspace/logic/materials.js';
 import * as PV from '../src/workspace/logic/periodsView.js';
 import * as PX from '../src/workspace/logic/portfolioExpenses.js';
 import * as G from '../src/workspace/logic/costCentres.js';
-import { demoLoader, demoProgramme } from '../src/workspace/logic/portfolioDemo.js';
+import { demoLoader, demoProgramme } from '../src/workspace/logic/portfolioDemo.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

@@ -92,7 +92,7 @@ eq(S.areaResult(fake, { invert: true, params: [{ field: 'finish', cond: '<=', va
 eq(S.areaResult(fake, { params: [{ field: 'cost', cond: '>', value: 30 }] }).n, 1, 'strict condition: cost > 30 is only 40');
 
 console.log('probability distribution window: target value');
-const DI = await import('../src/workspace/logic/distribution.js');
+const DI = await import('../src/workspace/logic/distribution.ts');
 eq(DI.meetProb([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5), 0.5, 'probability of meeting 5 (value <= 5) = 5 / 10');
 eq(DI.meetProb([1, 2], ''), null, 'no target value: no probability');
 eq(DI.meetProb([], 3), null, 'no samples: no probability');

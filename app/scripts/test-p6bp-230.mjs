@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { P6_GLOBAL } from '../src/workspace/p6bp/p6Layouts.generated.js';
 import { PRESETS, p6LayoutPatch } from '../src/workspace/p6bp/layouts.js';
 import { layoutGroups, canDelete, openStep, visibleIds, moveSel, groupOf } from '../src/workspace/p6bp/openLayout.ts';
-import { layoutPatch, LAYOUTS } from '../src/workspace/logic/layoutPresets.js';
+import { layoutPatch, LAYOUTS } from '../src/workspace/logic/layoutPresets.ts';
 import { PROMPTS } from '../src/workspace/p6bp/prompts.ts';
 import pack from '../src/i18n/ws/p6bp230.json' with { type: 'json' };
 

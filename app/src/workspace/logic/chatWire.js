@@ -21,7 +21,7 @@ import { resolveGenerativeIntent } from '../../agent/agent.js';
 import { applyIntent, whatIfRows, whatIfTable } from './generative.js';
 import { tr } from '../../i18n/index.ts';
 import { finishDayOf } from '../../util/finishDay.js';
-import { scenarioEngine, planFor, planForAsync, PLAN_NAME } from './scenarioPlan.js';
+import { scenarioEngine, planFor, planForAsync, PLAN_NAME } from './scenarioPlan.ts';
 import { BIG } from './offPage.js';
 import { weatherStore, wxPerAct } from '../../analysis/risk/weather.ts';
 import { records } from '../../analysis/timecost/model.ts';

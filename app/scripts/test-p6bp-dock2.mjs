@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as P from '../src/workspace/logic/panels.js';
 import * as T from '../src/workspace/p6bp/tabs.ts';
-import { layoutPatch } from '../src/workspace/logic/layoutPresets.js';
+import { layoutPatch } from '../src/workspace/logic/layoutPresets.ts';
 import p6 from '../src/i18n/ws/p6bp.json' with { type: 'json' };
 import w2 from '../src/i18n/ws/w2.json' with { type: 'json' };
 

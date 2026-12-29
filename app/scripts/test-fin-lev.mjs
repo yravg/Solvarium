@@ -8,7 +8,7 @@ import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { runCommand, planOnScreen } from '../src/workspace/logic/calcCommands.js';
 import { normalizeCalcOptions, CALC_DEFAULTS } from '../src/workspace/logic/calcOptions.js';
-import { dayAdjust, adjustSkip, adjustSourceOf, setAdjustable, alignAdjust } from '../src/workspace/logic/dayAdjust.js';
+import { dayAdjust, adjustSkip, adjustSourceOf, setAdjustable, alignAdjust } from '../src/workspace/logic/dayAdjust.ts';
 import { propsOf, applyProps } from '../src/workspace/logic/activityProps.js';
 import { baselineOf, snapshotPlan, clearBaseline, compareBaseline, updateBaselineOn, BASE_KEY } from '../src/workspace/logic/calcBaseline.ts';
 import { verifyTeams } from '../src/workspace/logic/teamVerify.ts';

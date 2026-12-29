@@ -1,6 +1,6 @@
 // Open Layout dialog (P6BP-230): the groups of the one list, what Delete may touch, Open vs Apply, arrow keys. Pure: no React.
 import { P6_GLOBAL } from './p6Layouts.generated.js';
-import { layoutOpenDecision, layoutPatch } from '../logic/layoutPresets.js';
+import { layoutOpenDecision, layoutPatch } from '../logic/layoutPresets.ts';
 import { modesOf, modeSettings } from '../../dashboard/panes.js';
 import { parsePlf, findNode, getPair, setPair, writePlfBytes } from '../../io/plf.ts';
 import { plfFromLayout } from '../../io/plfLayout.ts';

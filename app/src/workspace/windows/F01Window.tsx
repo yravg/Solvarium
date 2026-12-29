@@ -13,7 +13,7 @@ import * as SW from '../logic/switches.js';
 import { defaultNewActivity, cloneProject, isoOfDay } from '../logic/projectEdit.ts';
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
-import { calcMoreOf, linksOf, additionalOf } from '../logic/activityCalc.js';
+import { calcMoreOf, linksOf, additionalOf } from '../logic/activityCalc.ts';
 import { hpdFor } from '../logic/activityTypes.js';
 import { LAG_UNITS, VOLUME_UNITS } from '../logic/linkEdit.ts';
 import { useRelTarget, useProduction } from '../logic/engineOptions.js';

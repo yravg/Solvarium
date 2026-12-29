@@ -3,13 +3,13 @@
 // commands, which only report: a member project is READ here and never changed. The programme lives in ext.F75; every figure is recomputed from the members on each render.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { demoLoader, demoProgramme } from '../logic/portfolioDemo.js';
+import { demoLoader, demoProgramme } from '../logic/portfolioDemo.ts';
 import * as PF from '../logic/portfolio.js';
 import F75Pbs from './F75Pbs.tsx';
 import { PortfolioProps, ResourceAssignments, TreeDiagram } from './F75Props.tsx';
 import GroupWork from './F75Group.tsx';
 import * as PP from '../logic/portfolioProps.js';
-import { getSession } from '../logic/loginGate.js';
+import { getSession } from '../logic/loginGate.ts';
 import { canEditNow } from '../logic/appOps.js';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Kpi, Check, Row, Lab, download, copyText } from './c11kit.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';

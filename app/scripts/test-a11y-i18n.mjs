@@ -6,7 +6,7 @@ import { wrapIndex } from '../src/util/modalFocus.ts';
 import { TABLES, loadTable } from '../src/i18n/index.ts';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import a11y from '../src/i18n/ws/a11y.json' with { type: 'json' };
-import { CMD_LABELS } from '../src/workspace/logic/commandLabels.js';
+import { CMD_LABELS } from '../src/workspace/logic/commandLabels.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };

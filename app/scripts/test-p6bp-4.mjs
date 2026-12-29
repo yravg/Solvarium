@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { xerUserData } from '../src/workspace/logic/importWizard.js';
-import { codeRows, setCode } from '../src/workspace/logic/inspectorDetail.js';
+import { codeRows, setCode } from '../src/workspace/logic/inspectorDetail.ts';
 import * as W from '../src/workspace/p6bp/w4.js';
 import { CODE_CATALOGUE, CODE_GRID, STEP_CATALOGUE, STEP_DEFAULT, UDF_CATALOGUE, UDF_GRID } from '../src/workspace/p6bp/columns4.ts';
 import strings from '../src/i18n/ws/p6bp4.json' with { type: 'json' };

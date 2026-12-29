@@ -8,7 +8,7 @@ import * as W from '../src/workspace/logic/chatWire.js';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import * as O from '../src/workspace/logic/optRun.js';
 import { progressOf, sparkPoints } from '../src/workspace/logic/optOverlay.js';
-import { normalizeLevers } from '../src/workspace/logic/optSoft.js';
+import { normalizeLevers } from '../src/workspace/logic/optSoft.ts';
 import { libraryOf } from '../src/analysis/tlchart/derive.ts';
 import { keyOutputs } from '../src/agent/keyOutputs.ts';
 
@@ -113,7 +113,7 @@ console.log('OPT-005 levers kept on the schedule, CMP-001 screen wiring');
 
 console.log('OPT-006 exclusion groups from the levers screen');
 {
-  const { normalizeExclusion, exclusionViolations } = await import('../src/workspace/logic/optSoft.js');
+  const { normalizeExclusion, exclusionViolations } = await import('../src/workspace/logic/optSoft.ts');
   const cpm = E.solveCPM(p0), w = p0.activities.filter(x => x.dur > 0);
   const [a, b] = w.flatMap((x, i) => w.slice(i + 1).map(y => [x.id, y.id])).find(([x, y]) => cpm.S[x] < cpm.F[y] && cpm.S[y] < cpm.F[x]);
   const groups = normalizeExclusion(`${a}, ${b}, ZZ; ${a}; `, p0);

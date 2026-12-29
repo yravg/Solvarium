@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
-import * as D from '../src/workspace/logic/inspectorDetail.js';
+import * as D from '../src/workspace/logic/inspectorDetail.ts';
 import * as X from '../src/io/xer.js';
 import { xerUserData } from '../src/workspace/logic/importWizard.js';
 import { applyProps, propsOf } from '../src/workspace/logic/activityProps.js';

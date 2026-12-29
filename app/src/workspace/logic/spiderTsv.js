@@ -7,7 +7,7 @@ import { safeUnzip } from '../../io/safeZip.ts';
 import { spiderToProject, formatSpiderDate, parseSpiderDate, projectToSpiderJSON, parseSpiderJSON, KEEP_COLS } from '../../io/spider.js';
 import { SPIDER_TABLES, TABLE_JSON, JSON_TABLE, MAPPED, MODEL_TABLES, MINIMAL_SET, tableInfo, tableStatus } from './spiderSchema.js';
 import { spiderOrder } from './spiderColumns.ts';
-import { modelTables, mergeByCode } from './spiderTsvModel.js';
+import { modelTables, mergeByCode } from './spiderTsvModel.ts';
 import { exportOptsOf } from './finance.js';
 
 export const CARRY_MAX_CHARS = 1200000; // the carry is saved with every version (browser storage): above this only the report is kept

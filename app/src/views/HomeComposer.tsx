@@ -34,7 +34,7 @@ import { prepareAuto, skillsPrompt } from './chat/skillStore.ts';
 import { LocalCliSection, FolderPick, SolvMcpChip } from './HomeDeskChips.tsx';
 import { useDesk } from './homeDesk.ts';
 import { useAttach, FileChips, MentionList } from './HomeMentions.tsx';
-import * as M from '../workspace/logic/chatMentions.js';
+import * as M from '../workspace/logic/chatMentions.ts';
 import { persistRun } from './chat/CompareColumns.tsx';
 import { BillingSwitch, BalanceChip, KeyChip, GateCard, LowBalanceBanner, OutOfCredits, PlansSheet, KeySheet, TopUpSheet, WalletSheet } from './chat/billing/index.ts';
 import { isDemoSandbox } from '../projects/account.ts';

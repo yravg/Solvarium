@@ -7,7 +7,7 @@ import { multiplierPreview, multipliersCsv } from '../src/workspace/logic/curren
 import * as E from '../src/engine/engine.js';
 import * as PX from '../src/workspace/logic/portfolioExpenses.js';
 import * as PF from '../src/workspace/logic/portfolio.js';
-import { demoLoader, demoProgramme } from '../src/workspace/logic/portfolioDemo.js';
+import { demoLoader, demoProgramme } from '../src/workspace/logic/portfolioDemo.ts';
 import { dayToIso } from '../src/workspace/logic/ctx.js';
 import * as K from '../src/workspace/logic/financeCommands.js';
 import * as NF from '../src/workspace/logic/npvFields.ts';

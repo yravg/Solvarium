@@ -9,7 +9,7 @@ import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Tabs, Table, Paste, Btn, Err, Note } from './fieldkit.tsx';
 import { logbookRows, writeBackPlan } from '../../analysis/xlg/fieldActuals.ts';
 import { statusUpdate } from '../../analysis/progress/status.ts';
-import { toSchedule, forecastFor, bookRows, writeOps } from '../logic/fieldSchedule.js';
+import { toSchedule, forecastFor, bookRows, writeOps } from '../logic/fieldSchedule.ts';
 import { dsvBookFor } from '../logic/dsvStore.js';
 import { WriteBtn } from './dsvkit.tsx';
 import { downtimeEvents, downtimeSummary } from '../../analysis/xlg/fieldDowntime.ts';

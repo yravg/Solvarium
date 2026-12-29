@@ -9,7 +9,7 @@ import { readAccount, pickOrg, savedOrg } from '../projects/account.ts';
 import { ROLES } from '../projects/role.ts';
 import { bestEffort } from '../util/safe.ts';
 import { createLessons } from '../agent/brain.js';
-import { seatStatus, canInvite, canRemove, addShared, removeShared, loadShared, saveShared, SHARED_KINDS } from '../workspace/logic/team.js';
+import { seatStatus, canInvite, canRemove, addShared, removeShared, loadShared, saveShared, SHARED_KINDS } from '../workspace/logic/team.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface TeamMessage {

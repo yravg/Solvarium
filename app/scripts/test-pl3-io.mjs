@@ -93,7 +93,7 @@ for (const [label, p] of [['construction', E.buildConstruction()], ['synthetic 6
 
 console.log('GEN-006 template picker: a corporate template filled from project parameters');
 {
-  const T = await import('../src/workspace/logic/templateLib.js');
+  const T = await import('../src/workspace/logic/templateLib.ts');
   const { openBuilt, trIn } = await import('../src/agent/scheduleBuilder.js');
   const { createStore } = await import('../src/projects/store.ts');
   const { readFileSync } = await import('node:fs');

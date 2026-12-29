@@ -21,7 +21,7 @@ const renv = (extra = {}) => ({ E, project: chain(), startDate: '2024-07-15', no
 
 // ------------------------------------------------------------------------------------------------ S-02
 await t('S-02 USERFIELDS: off by default, applied behind the switch', async () => {
-  const G = await import('../src/workspace/logic/generalReport.js');
+  const G = await import('../src/workspace/logic/generalReport.ts');
   const { docTable } = await import('../src/workspace/logic/docSheets.js');
   const def = { ...G.defaults(), unit: 'DAY', common: ['DurSum'], delBlankCol: true };
   eq(def.userFields, false, 'the switch is off in the window defaults');
@@ -88,7 +88,7 @@ await t('S-04 Monte Carlo write allowlist: durations by default, costs and any n
 // ------------------------------------------------------------------------------------------------ T-07
 await t('T-07 relative priority and target dates: off by default, opt-in behind ext.F01.useRelTarget', async () => {
   const O = await import('../src/workspace/logic/engineOptions.js');
-  const { calcMoreOf } = await import('../src/workspace/logic/activityCalc.js');
+  const { calcMoreOf } = await import('../src/workspace/logic/activityCalc.ts');
   const mk = (id, m = {}) => ({ id, name: id, dur: 3, preds: [], req: { R: 1 }, crash: null, cal: 'all7', wbs: 'Ph1', ...m });
   const two = (relY, ext) => { const p = chain({ ext }); p.activities = [mk('X'), mk('Y', relY ? { relPriority: relY } : {})]; return p; };
   eq(O.useRelTarget(two(5)), false, 'default: off');

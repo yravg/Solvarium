@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { QUESTIONS } from '../../../analysis/newschedule/questions.ts';
-import { sourceBadge, reviewModel, dcmaCard, barModel, missingKeys } from '../../logic/newScheduleUi.js';
+import { sourceBadge, reviewModel, dcmaCard, barModel, missingKeys } from '../../logic/newScheduleUi.ts';
 
 type TranslateFn = (k: string, v?: Record<string, unknown>) => string;
 

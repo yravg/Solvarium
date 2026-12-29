@@ -12,8 +12,8 @@ import { fnv1a } from '../../analysis/risk/fingerprint.ts';
 import { hasPost } from '../../analysis/risk/qsra.ts';
 import { spiderOf, isEmpty as spiderEmpty, compileEvents } from '../../analysis/risk/spiderRisk.ts';
 import { actCost, setDur, scenOf } from './riskScenarios.js';
-import { DEFAULT, THREE, setupOf, inputsOf } from './mcInputs.js';
-export { MODES, DIST_LABELS, FIELDS, setupOf, inputsOf } from './mcInputs.js'; // the setup reader lives in mcInputs.js (no simulation in it, bundle plan step 5)
+import { DEFAULT, THREE, setupOf, inputsOf } from './mcInputs.ts';
+export { MODES, DIST_LABELS, FIELDS, setupOf, inputsOf } from './mcInputs.ts'; // the setup reader lives in mcInputs.js (no simulation in it, bundle plan step 5)
 
 /** The Setup "Defaults" button: the run settings back to their defaults; the inputs, events, groups, runs and trends the user built are kept. */
 export const DEFAULTS_PATCH = () => ({ mode: DEFAULT.mode, base: DEFAULT.base, tpl: { ...DEFAULT.tpl }, dist: DEFAULT.dist, iterations: DEFAULT.iterations, seed: DEFAULT.seed, corr: { ...DEFAULT.corr }, fieldDist: {}, select: null, stop: { ...DEFAULT.stop } });

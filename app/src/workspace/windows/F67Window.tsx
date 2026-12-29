@@ -5,7 +5,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as M from '../logic/measure.js';
 import * as P from '../logic/perfInput.js';
-import { applyPeriod } from '../logic/perfApply.js';
+import { applyPeriod } from '../logic/perfApply.ts';
 import { nextPeriod, fmtDate } from '../../projects/store.ts';
 import { writeXlsx, download } from '../../analysis/forensics/xlsx.ts';
 import F67Targets from './F67Targets.tsx';

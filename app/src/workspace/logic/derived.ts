@@ -2,7 +2,7 @@
 // what-if) records which source it came from and that source's content hash at that moment. The panel lists the derived schedules of the
 // selected source; one whose source changed since is flagged Outdated. The hash is the logic hash (refBooks.projectHash: ids, names,
 // durations, links, demand), so a view-only change does not outdate anything. Pure.
-import { projectHash } from './refBooks.js';
+import { projectHash } from './refBooks.ts';
 
 export interface DerivedRecord {
   id: string;

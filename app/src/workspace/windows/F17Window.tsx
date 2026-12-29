@@ -16,7 +16,7 @@ import { levelAsync } from '../../analysis/parity/spiderDragPool.ts';
 import { BIG } from '../logic/offPage.js';
 import { parseXER } from '../../io/xer.js';
 import { fmtDay } from '../../i18n/format.js';
-import { tableToXlsx, tableToCsv } from '../logic/tableExport.js';
+import { tableToXlsx, tableToCsv } from '../logic/tableExport.ts';
 import { download as saveFile, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, saveProject } from './c05ui.tsx';
 import NotCalculated from './NotCalculated.tsx';

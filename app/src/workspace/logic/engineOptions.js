@@ -24,7 +24,7 @@
 //   Per-day availability (F57): periods in ext.F57.avail (+ dated production events) give the quantity of each day; AIRL books against it.
 import { effectivePriority as phasePriority } from './structures.js';
 import { availabilityFn, parseDay } from './periods.js';
-import { levelAroundLOE } from './loeLoading.js';
+import { levelAroundLOE } from './loeLoading.ts';
 import { varLoadOption } from './varLoad.ts';
 import { calcEngineOptions } from './calcEngine.js';
 

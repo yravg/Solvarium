@@ -21,7 +21,7 @@ import { runHealth } from '../src/agent/dcma.js';
 import w2 from '../src/i18n/ws/w2.json' with { type: 'json' };
 import './test-v3-navfilters.mjs';
 import { migrateV3Frame } from '../src/workspace/logic/v3frame.ts';
-import * as LP from '../src/workspace/logic/layoutPresets.js';
+import * as LP from '../src/workspace/logic/layoutPresets.ts';
 const { layoutPatch } = LP;
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -649,7 +649,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
     eq(ribbonGroup({ state: { fuseMode: true, tab: 'projects' } }), 'plan', 'Guided review on Projects marks Plan, its true group');
     eq(ribbonGroup({ state: { fuseMode: true, tab: 'assurance' } }), 'analyse', 'and on a health screen, Analyse');
     eq(ribbonGroup({ state: { fuseMode: true, tab: 'gantt' } }), 'schedule', 'leaving the flow falls back to the tab group'); }
-  const QP = await import('../src/workspace/logic/quickPins.js');
+  const QP = await import('../src/workspace/logic/quickPins.ts');
   const cat = QP.pinCatalog(ctx, { gantt: { label: 'Gantt' } });
   ok(QP.DEFAULT_PINS.filter(k => cat.has(k)).length >= 3, 'at least three default pins are real ribbon commands');
   ok(!cat.has('undo') && ![...cat.keys()].some(k => k.startsWith('m:') || k.startsWith('sub:')), 'special items, submenus and sub-screens are not pinnable');

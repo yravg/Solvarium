@@ -27,7 +27,7 @@
 //   resourcePeaks(project, res)                         [{ res, peak, cap }] of a plan (CPM or levelled)
 import * as E from '../../engine/engine.js';
 import { changeSet, compareRows } from './scenarioOps.js';
-import { sequenceLinks, addLinks, normalizeExclusion, exclusionViolations, resolveExclusion } from './optSoft.js';
+import { sequenceLinks, addLinks, normalizeExclusion, exclusionViolations, resolveExclusion } from './optSoft.ts';
 import { GENERATIVE_KINDS } from '../../agent/intents.ts';
 import { methodsOf, findMethod, resolveMethods, methodOn, methodLabel, scopeLabel, scopeIds, normalizeMethods } from './methods.js';
 

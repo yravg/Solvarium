@@ -2,7 +2,7 @@
 // to list or download. A distribution package written to a box reads back through the Receive logic unchanged. Synthetic data.   Usage: node scripts/test-help-e4-transport.mjs
 import assert from 'node:assert/strict';
 import * as T from '../src/workspace/logic/transport.ts';
-import * as DP from '../src/workspace/logic/distPack.js';
+import * as DP from '../src/workspace/logic/distPack.ts';
 import * as AC from '../src/workspace/logic/access.js';
 
 let n = 0;

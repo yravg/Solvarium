@@ -7,11 +7,11 @@ import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { generateStrategies, enumerateStrategySpace, strategyTable, orderTable } from '../src/workspace/logic/generate.js';
 import { generateAsync } from '../src/workspace/logic/generateAsync.ts';
-import { JOBS } from '../src/workspace/logic/offPageJobs.js';
+import { JOBS } from '../src/workspace/logic/offPageJobs.ts';
 import { resolveGenerativeIntent, resolveEditIntent } from '../src/agent/agent.js';
 import * as W from '../src/workspace/logic/chatWire.js';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
-import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.js';
+import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.ts';
 import { CLARIFY_KIND } from '../src/agent/intents.ts';
 import { buildOffshore } from './fixture-offshore.mjs';
 
