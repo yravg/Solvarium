@@ -19,6 +19,50 @@ import { durCode, durXml, pctCode, pctXml, fieldsFromRow, taskPatch } from '../s
 import { deriveDemand } from '../src/io/assignments.ts';
 import { checkExport } from '../src/io/xerCheck.ts';
 import { parseXER } from '../src/io/xer.js';
+// Wave 2 JS/TS reference imports (read-only)
+import { zipNames, safeUnzip } from '../src/io/safeZip.ts';
+import { readXerArchive } from '../src/io/xerArchive.ts';
+import {
+  layoutFromPlf,
+  barSettingsFromPlf,
+  timescaleSettingsFromPlf,
+  layoutPatchFromPlf,
+  plfFromLayout,
+  applyActivityDetails,
+} from '../src/io/plfLayout.ts';
+import { readAfwMetrics, readRiskOutputs } from '../src/io/afw.ts';
+import {
+  suggestFixForWarning,
+  normalizeWarnings,
+  buildSkippedAndChanged,
+  buildImportLogText,
+  buildImportErrorSummary,
+} from '../src/io/importSummary.ts';
+import { pptxParts, toPptx } from '../src/io/pptxWrite.ts';
+import {
+  exportSiteProgressSheetXlsx,
+  parseSiteProgressSheetXlsx,
+  applySiteProgressDiff,
+} from '../src/io/progressSheetXlsx.ts';
+import { normHeader, cellSerial, headerFingerprint } from '../src/io/xlsxTemplates.ts';
+import {
+  shapeOf,
+  parseUncertaintyTemplate,
+  parseEventTemplate,
+  scoreColor,
+  impactRange,
+  probRange,
+  riskScore,
+  durText,
+  sniffAcumen,
+} from '../src/io/acumenRisk.ts';
+import sprjKnowledge from '../src/io/sprjKnowledge.ts';
+import { buildSpiderCarry, spiderFromSource, carriedAttributes } from '../src/io/spiderCarry.ts';
+import { addUserFields } from '../src/io/xerUdf.ts';
+import { safeMemo, applyW4Import } from '../src/io/p6Memo.ts';
+import { applyP6Aliases } from '../src/io/p6Alias.ts';
+import { makeCalendar } from '../src/engine/engine.js';
+import { zipSync, strToU8, strFromU8 } from 'fflate';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
@@ -212,6 +256,193 @@ const requests = [
   { op: 'xer_check_export', payload: { project: SAMPLE_EXPORT_PROJECT, hoursPerDay: 8 } },
 ];
 
+// Wave 2 fixtures
+const W2_PLF_LAYOUT =
+  '(0||ViewSettings(view_name|Classic WBS)(' +
+  '(0||TaskView()(' +
+  '(0||Columns()((0||task_code(width|110|column_title|Activity ID)())(0||task_name(width|240|column_title|Activity Name)())(0||custom_col(width|90|column_title|Custom)())))' +
+  '(0||GroupSortBy(show_group_totals|Y)((0||GroupBys()((0||Item1(join_path|PROJWBS|show_code_value|B)())))(0||SortBys()((0||Item1(source_field|start_date|sort_type|ASC)())))))' +
+  '))' +
+  '(0||DateRange(major_date_unit|M|minor_date_unit|W)())' +
+  '(0||Settings(active_tab|tbsTaskPred|show_bottom|Y)())' +
+  '(0||TaskTabs()((0||tbsGeneral(width|80)())(0||tbsTaskPred(width|90)())))' +
+  '(0||TaskPredColumns()((0||task_code(width|95|column_title|Pred ID)())))' +
+  '))\r\n';
+
+const W2_AFW_BYTES = (() => {
+  const b = [];
+  const pushM = (name) => {
+    const l = name.length * 2;
+    b.push(l & 0xff, (l >> 8) & 0xff, (l >> 16) & 0xff);
+    for (let i = 0; i < name.length; i++) b.push(name.charCodeAt(i), 0);
+  };
+  const pushS = (id, s) => {
+    b.push(2, id & 0xff, (id >> 8) & 0xff, (id >> 16) & 0xff, (id >>> 24) & 0xff);
+    const l = s.length * 2;
+    b.push(l & 0xff, (l >> 8) & 0xff, (l >> 16) & 0xff);
+    for (let i = 0; i < s.length; i++) b.push(s.charCodeAt(i) & 0xff, s.charCodeAt(i) >> 8);
+  };
+  pushM('AdvancedPrimaryFormula');
+  b.push(1);
+  pushM('Formula');
+  pushS(1, 'COUNT');
+  pushM('Name');
+  pushS(2, 'Missing Logic');
+  pushM('Weight');
+  b.push(10, 0, 0, 0);
+  pushM('Name');
+  pushS(3, 'DCMA');
+  return b;
+})();
+
+const W2_RISK_OUTPUTS = (() => {
+  const s1 = 44n;
+  const s2 = 44n + 4n + 18n;
+  const s3 = s2 + 4n + 4n + 8n;
+  const buf = new ArrayBuffer(Number(s3) + 8);
+  const dv = new DataView(buf);
+  dv.setUint32(0, 3, true);
+  dv.setBigUint64(12, s1, true);
+  dv.setBigUint64(24, s2, true);
+  dv.setBigUint64(36, s3, true);
+  dv.setUint32(44, 2, true);
+  dv.setUint32(48, 0, true);
+  dv.setUint32(52, 0, true);
+  dv.setUint8(56, 1);
+  dv.setUint32(57, 0, true);
+  dv.setUint32(61, 1, true);
+  dv.setUint8(65, 0);
+  dv.setUint32(Number(s2), 1, true);
+  dv.setUint32(Number(s2) + 4, 1, true);
+  dv.setUint32(Number(s2) + 8, 7, true);
+  dv.setInt32(Number(s2) + 12, -120, true);
+  dv.setUint32(Number(s3), 1, true);
+  dv.setUint32(Number(s3) + 4, 0, true);
+  return Array.from(new Uint8Array(buf));
+})();
+
+const W2_PPTX_MODEL = {
+  title: 'Executive Schedule Brief',
+  subtitle: 'Data Date 2027-01-04',
+  sections: [
+    {
+      heading: 'DCMA 14 Summary',
+      note: 'All checks passed',
+      kpis: [
+        { label: 'Score', value: '94%' },
+        { label: 'Activities', value: 120 },
+      ],
+      cols: ['Check', 'Count'],
+      rows: [
+        ['Missing Logic', 0],
+        ['High Float', 3],
+      ],
+      bullets: ['Critical path unchanged', 'No negative float'],
+      image: { alt: 'S-Curve chart' },
+    },
+  ],
+};
+
+const W2_PROGRESS_PROJ = {
+  code: 'BRG1',
+  name: 'Bridge Package',
+  dataDate: 0,
+  activities: [
+    { id: 'A10', name: 'Mobilise', wbs: '1.1', dur: 5, pct: 0, status: 'Not Started' },
+    { id: 'A20', name: 'Excavate', wbs: '1.2', dur: 8, pct: 25, status: 'In Progress', remDur: 6 },
+  ],
+};
+const W2_PROGRESS_MODIFIED_PROJ = {
+  ...W2_PROGRESS_PROJ,
+  activities: [
+    { id: 'A10', name: 'Mobilise', wbs: '1.1', dur: 5, pct: 100, status: 'Complete', actualStartISO: '2026-01-05', actualFinishISO: '2026-01-09', remDur: 0, siteNotes: 'Done' },
+    { id: 'A20', name: 'Excavate', wbs: '1.2', dur: 8, pct: 50, status: 'In Progress', remDur: 4, siteNotes: 'On track' },
+  ],
+};
+const W2_PROGRESS_XLSX_MOD = Array.from(exportSiteProgressSheetXlsx(W2_PROGRESS_MODIFIED_PROJ, null, '2026-01-05').bytes);
+
+const W2_UNCERTAINTY_XML =
+  '<RiskDistributionTemplate><Size>1</Size><TemplatedRiskDistribution><Index>0</Index><Name>Moderate</Name><Type>BetaPert</Type><Min>90</Min><Mode>100</Mode><Max>120</Max></TemplatedRiskDistribution></RiskDistributionTemplate>';
+const W2_EVENT_XML =
+  '<RiskEventTemplate><RiskImpact><Name>Schedule</Name><Type>Schedule</Type><IsRelative>false</IsRelative><ImpactCell><Index>0</Index><ImpactName>Low</ImpactName><Value>40</Value></ImpactCell><ImpactCell><Index>1</Index><ImpactName>Medium</ImpactName><Value>60</Value></ImpactCell></RiskImpact><ImpactRanges><string>Low</string><string>Medium</string></ImpactRanges><RiskProbabilityImpact><Name>Likely</Name><MinValue>0.5</MinValue><MaxValue>0.75</MaxValue><ProbabilityImpactCell><ImpactName>Low</ImpactName><Value>6</Value></ProbabilityImpactCell><ProbabilityImpactCell><ImpactName>Medium</ImpactName><Value>12</Value></ProbabilityImpactCell></RiskProbabilityImpact></RiskEventTemplate>';
+
+const W2_XER_ZIP = Array.from(
+  zipSync({
+    '__MACOSX/._skip.xer': strToU8('junk'),
+    'sub/bridge.xer': strToU8(SAMPLE_XER),
+    'readme.txt': strToU8('hi'),
+  }),
+);
+
+const W2_SPIDER_SP = {
+  project: { Code: 'P1', ExtraMeta: 'keep' },
+  activities: [
+    { Code: 'A1', Name: 'Dig', VolPlan: 100, Alap: 'ALAP', CustomCol: 'X' },
+  ],
+  customTable: [{ k: 1 }],
+};
+const W2_SPIDER_KEEP = { activities: ['Code', 'Name'] };
+const W2_SPIDER_REDUCED = {
+  project: { Code: 'P1' },
+  activities: [{ Code: 'A1', Name: 'Dig Edited' }],
+};
+
+const W2_UDF_PROJ = {
+  activities: [{ id: 'A100', uf: { Chainage: 120.5, Zone: 'North' } }],
+  f16: {
+    values: {},
+    codes: { A100: { Discipline: 'Civil' } },
+    codeTypes: [{ name: 'Discipline', values: ['Civil', 'MEP'] }],
+  },
+};
+
+const W2_MEMO_XER =
+  'ERMHDR\t20.12\r\n' +
+  '%T\tMEMOTYPE\r\n%F\tmemo_type_id\tmemo_type\r\n%R\t1\tScope\r\n' +
+  '%T\tTASKMEMO\r\n%F\tmemo_id\ttask_id\tmemo_type_id\ttask_memo\r\n%R\t55\t1001\t1\t<p>Install&nbsp;deck</p>\r\n' +
+  '%T\tTASKPROC\r\n%F\tproc_id\ttask_id\tseq_num\tproc_descr\r\n%R\t9\t1001\t2\t<div>Weld</div>\r\n%R\t8\t1001\t1\t<div>Fit</div>\r\n%E\r\n';
+
+const W2_ALIAS_PROJ = {
+  activities: [
+    { id: 'A1', dur: 5, preds: [] },
+    { id: 'A2', dur: 5, preds: [{ id: 'A1', type: 'FS', lag: 0 }], expFinish: 9 },
+  ],
+  defaultCal: 'STD',
+  dataDate: 0,
+  schedOptions: { useExpectEnd: true },
+};
+
+requests.push(
+  { op: 'safe_zip_roundtrip', payload: { entries: [['a.txt', 'hello'], ['sub/b.xml', '<x/>']] } },
+  { op: 'xer_archive_read', payload: { bytes: W2_XER_ZIP } },
+  { op: 'plf_layout', payload: { text: W2_PLF_LAYOUT, state: { name: 'Renamed' } } },
+  { op: 'afw_metrics', payload: { bytes: W2_AFW_BYTES } },
+  { op: 'afw_risk_outputs', payload: { bytes: W2_RISK_OUTPUTS } },
+  {
+    op: 'import_summary',
+    payload: {
+      diagnostics: [{ code: 'XER_MISSING_END_MARKER', severity: 'warning', message: 'XER file is missing the trailing %E end marker' }],
+      warnings: ['XER file is missing the trailing %E end marker', 'Unknown table FOO preserved verbatim'],
+      sampleWarn: 'XER file is missing the trailing %E end marker',
+      kind: 'XER',
+      meta: { diagnostics: [{ code: 'XER_MISSING_END_MARKER' }] },
+      errName: 'plan.mpp',
+      errMsg: 'Native .mpp binary',
+      errSize: 1024,
+      logSummary: { name: 'bridge.xer', kind: 'XER', status: 'ok', rows: [['Activities', 2]], warningItems: [] },
+    },
+  },
+  { op: 'pptx_write', payload: { model: W2_PPTX_MODEL } },
+  { op: 'progress_sheet_xlsx', payload: { project: W2_PROGRESS_PROJ, startISO: '2026-01-05', parseBytes: W2_PROGRESS_XLSX_MOD } },
+  { op: 'xlsx_templates', payload: { header: 'Activity % Complete!', cell: '28-Oct-25 06:00*', date1904: false, rows: { 1: { 1: 'Activity ID', 2: 'Start', 3: 'Finish' } } } },
+  { op: 'acumen_risk', payload: { shape: 'Beta Pert', dur: '12h', uncertaintyXml: W2_UNCERTAINTY_XML, eventXml: W2_EVENT_XML } },
+  { op: 'sprj_knowledge', payload: {} },
+  { op: 'spider_carry', payload: { sp: W2_SPIDER_SP, keep: W2_SPIDER_KEEP, reduced: W2_SPIDER_REDUCED } },
+  { op: 'xer_udf', payload: { xer: SAMPLE_XER, project: W2_UDF_PROJ } },
+  { op: 'p6_memo', payload: { html: '<style>a{}</style><p>Hello &amp; <b>world</b><script>x</script></p><br/>Line&#32;2', xer: W2_MEMO_XER, taskIdMap: { 1001: 'A10' }, stepCounts: { A10: 2 } } },
+  { op: 'p6_alias', payload: { project: W2_ALIAS_PROJ } },
+);
+
 const jsT0 = performance.now();
 const jsResults = {
   plfStr: (() => {
@@ -269,6 +500,102 @@ const jsResults = {
   },
   demand: deriveDemand(SAMPLE_ASSIGNMENTS),
   xerCheck: checkExport(SAMPLE_EXPORT_PROJECT, { hoursPerDay: 8 }),
+  // Wave 2 JS references
+  w2ZipArchive: readXerArchive(new Uint8Array(W2_XER_ZIP)).map((e) => ({ name: e.name, text: strFromU8(e.bytes) })),
+  w2PlfLayout: (() => {
+    const doc = parsePlf(W2_PLF_LAYOUT);
+    const lay = layoutFromPlf(doc);
+    const prefs = {};
+    applyActivityDetails({ set: (k, v) => { prefs[k] = v; } }, lay.details);
+    return {
+      name: lay.name,
+      columns: lay.columns,
+      unknownColumns: lay.unknownColumns,
+      group: lay.group,
+      bars: barSettingsFromPlf(lay),
+      timescale: timescaleSettingsFromPlf(lay),
+      patch: layoutPatchFromPlf(lay),
+      prefs,
+      writtenText: strFromU8(plfFromLayout(lay, { name: 'Renamed' })),
+    };
+  })(),
+  w2AfwMetrics: readAfwMetrics(new Uint8Array(W2_AFW_BYTES)),
+  w2AfwRiskOutputs: (() => {
+    const r = readRiskOutputs(new Uint8Array(W2_RISK_OUTPUTS));
+    return {
+      version: r.version,
+      iterations: r.iterations,
+      activities: r.activities,
+      critical: Array.from(r.critical),
+      driving: r.driving.map((m) => Object.fromEntries(m)),
+      records: r.records,
+    };
+  })(),
+  w2ImportSummary: (() => {
+    const diags = [{ code: 'XER_MISSING_END_MARKER', severity: 'warning', message: 'XER file is missing the trailing %E end marker' }];
+    return {
+      fix: suggestFixForWarning('XER file is missing the trailing %E end marker', diags),
+      warnings: normalizeWarnings(['XER file is missing the trailing %E end marker', 'Unknown table FOO preserved verbatim'], diags),
+      skipped: buildSkippedAndChanged('XER', null, { diagnostics: [{ code: 'XER_MISSING_END_MARKER' }] }),
+      err: buildImportErrorSummary('plan.mpp', 'Native .mpp binary', { size: 1024 }),
+      log: buildImportLogText({ name: 'bridge.xer', kind: 'XER', status: 'ok', rows: [['Activities', 2]], warningItems: [] }),
+    };
+  })(),
+  w2Pptx: { parts: pptxParts(W2_PPTX_MODEL), zipLen: toPptx(W2_PPTX_MODEL).length },
+  w2Progress: (() => {
+    const exp = exportSiteProgressSheetXlsx(W2_PROGRESS_PROJ, null, '2026-01-05');
+    const parsedSelf = parseSiteProgressSheetXlsx(exp.bytes, W2_PROGRESS_PROJ, '2026-01-05');
+    const parsedExt = parseSiteProgressSheetXlsx(new Uint8Array(W2_PROGRESS_XLSX_MOD), W2_PROGRESS_PROJ, '2026-01-05');
+    const applied = applySiteProgressDiff(W2_PROGRESS_PROJ, parsedExt, '2026-01-05');
+    return { filename: exp.filename, rowCount: exp.rowCount, parsedSelf, parsedExt, applied };
+  })(),
+  w2XlsxTpl: (() => {
+    const rows = new Map([[1, new Map([[1, { v: 'Activity ID' }], [2, { v: 'Start' }], [3, { v: 'Finish' }]])]]);
+    return {
+      norm: normHeader('Activity % Complete!'),
+      serial: cellSerial('28-Oct-25 06:00*', false),
+      fp: headerFingerprint(rows, 60),
+    };
+  })(),
+  w2AcumenRisk: (() => {
+    const u = parseUncertaintyTemplate(W2_UNCERTAINTY_XML);
+    const e = parseEventTemplate(W2_EVENT_XML);
+    const sc = riskScore(e, 'Likely', 'Low', 'Medium');
+    return {
+      shape: shapeOf('Beta Pert'),
+      dur: durText('12h'),
+      sniff: sniffAcumen(strToU8(W2_EVENT_XML)),
+      uncertainty: u,
+      event: e,
+      impactRange: impactRange(e, 'Schedule', 'Medium'),
+      probRange: probRange(e, 'Likely'),
+      riskScore: sc,
+      scoreColor: scoreColor(e.thresholds, sc),
+    };
+  })(),
+  w2SprjKnowledge: sprjKnowledge,
+  w2SpiderCarry: (() => {
+    const carry = buildSpiderCarry(W2_SPIDER_SP, W2_SPIDER_KEEP, []);
+    const rebuilt = spiderFromSource(W2_SPIDER_REDUCED, carry);
+    const attrs = carriedAttributes(rebuilt, carry);
+    return { carry, rebuilt, attrs };
+  })(),
+  w2XerUdf: addUserFields(SAMPLE_XER, {
+    activities: W2_UDF_PROJ.activities,
+    ext: { F16: W2_UDF_PROJ.f16 },
+  }),
+  w2P6Memo: (() => {
+    const sm = safeMemo('<style>a{}</style><p>Hello &amp; <b>world</b><script>x</script></p><br/>Line&#32;2');
+    const w4 = applyW4Import(
+      { project: { activities: [{ id: 'A10', steps: [{ name: 'S1' }, { name: 'S2' }] }] }, meta: { taskIdMap: { 1001: 'A10' } } },
+      W2_MEMO_XER,
+    );
+    return { safeMemo: sm, w4 };
+  })(),
+  w2P6Alias: (() => {
+    const cal = makeCalendar('STD', 'Standard', [true, true, true, true, true, false, false], 0, 200);
+    return applyP6Aliases({ ...W2_ALIAS_PROJ, calendars: { STD: cal } });
+  })(),
 };
 const jsElapsedMs = performance.now() - jsT0;
 
@@ -333,6 +660,77 @@ check('xer_check_export_parity', () => {
     jsResults.xerCheck.errors.map((e) => e.code).sort(),
   );
   assert.deepEqual(rs[21].warnings, jsResults.xerCheck.warnings);
+});
+
+// Wave 2 parity checks (indices 22..36)
+check('w2_safe_zip_cross_compat', () => {
+  assert.deepEqual(rs[22].names, ['a.txt', 'sub/b.xml']);
+  assert.deepEqual(rs[22].unpacked, { 'a.txt': 'hello', 'sub/b.xml': '<x/>' });
+  // Cross-language ZIP check: JS safeUnzip reads Rust-written ZIP bytes
+  const jsUnpacked = safeUnzip(new Uint8Array(rs[22].bytes));
+  assert.deepEqual(zipNames(new Uint8Array(rs[22].bytes)), ['a.txt', 'sub/b.xml']);
+  assert.equal(strFromU8(jsUnpacked['a.txt']), 'hello');
+  assert.equal(strFromU8(jsUnpacked['sub/b.xml']), '<x/>');
+});
+check('w2_xer_archive_parity', () => {
+  assert.equal(rs[23].ok, true);
+  assert.equal(rs[23].pack, false);
+  assert.deepEqual(rs[23].entries, jsResults.w2ZipArchive);
+});
+check('w2_plf_layout_parity', () => {
+  assert.equal(rs[24].ok, true);
+  assert.equal(rs[24].name, jsResults.w2PlfLayout.name);
+  assert.deepEqual(rs[24].columns, jsResults.w2PlfLayout.columns);
+  assert.deepEqual(rs[24].unknownColumns, jsResults.w2PlfLayout.unknownColumns);
+  assert.deepEqual(rs[24].group, jsResults.w2PlfLayout.group);
+  assert.deepEqual(rs[24].bars, jsResults.w2PlfLayout.bars);
+  assert.deepEqual(rs[24].timescale, jsResults.w2PlfLayout.timescale);
+  assert.deepEqual(rs[24].patch, jsResults.w2PlfLayout.patch);
+  assert.deepEqual(rs[24].prefs, jsResults.w2PlfLayout.prefs);
+  assert.equal(rs[24].writtenText, jsResults.w2PlfLayout.writtenText);
+});
+check('w2_afw_metrics_parity', () => assert.deepEqual(rs[25], jsResults.w2AfwMetrics));
+check('w2_afw_risk_outputs_parity', () => {
+  assert.equal(rs[26].ok, true);
+  assert.deepEqual(rs[26].result, jsResults.w2AfwRiskOutputs);
+});
+check('w2_import_summary_parity', () => assert.deepEqual(rs[27], jsResults.w2ImportSummary));
+check('w2_pptx_write_parts_exact_parity', () => {
+  assert.deepEqual(rs[28].parts, jsResults.w2Pptx.parts);
+  assert.ok(rs[28].zipLen > 0);
+});
+check('w2_progress_sheet_xlsx_parity', () => {
+  assert.equal(rs[29].filename, jsResults.w2Progress.filename);
+  assert.equal(rs[29].rowCount, jsResults.w2Progress.rowCount);
+  assert.deepEqual(rs[29].parsedSelf, jsResults.w2Progress.parsedSelf);
+  assert.deepEqual(rs[29].parsedExt, jsResults.w2Progress.parsedExt);
+  assert.deepEqual(rs[29].applied, jsResults.w2Progress.applied);
+});
+check('w2_xlsx_templates_parity', () => assert.deepEqual(rs[30], jsResults.w2XlsxTpl));
+check('w2_acumen_risk_parity', () => assert.deepEqual(rs[31], jsResults.w2AcumenRisk));
+check('w2_sprj_knowledge_exact_parity', () => assert.deepEqual(rs[32], jsResults.w2SprjKnowledge));
+check('w2_spider_carry_parity', () => {
+  assert.deepEqual(rs[33].carry.counts, jsResults.w2SpiderCarry.carry.counts);
+  assert.deepEqual(rs[33].carry.extras, jsResults.w2SpiderCarry.carry.extras);
+  assert.deepEqual(rs[33].carry.whole, jsResults.w2SpiderCarry.carry.whole);
+  assert.deepEqual(rs[33].rebuilt, jsResults.w2SpiderCarry.rebuilt);
+  assert.deepEqual(rs[33].attrs, jsResults.w2SpiderCarry.attrs);
+});
+check('w2_xer_udf_parity', () => assert.equal(rs[34].xer, jsResults.w2XerUdf));
+check('w2_p6_memo_parity', () => {
+  assert.equal(rs[35].safeMemo, jsResults.w2P6Memo.safeMemo);
+  assert.deepEqual(rs[35].w4.memos, jsResults.w2P6Memo.w4.project.ext.P6BP.memos);
+  assert.deepEqual(rs[35].w4.topics, jsResults.w2P6Memo.w4.project.ext.P6BP.topics);
+  assert.deepEqual(
+    rs[35].w4.step_descs.A10,
+    jsResults.w2P6Memo.w4.project.activities[0].steps.map((s) => s.desc),
+  );
+});
+check('w2_p6_alias_parity', () => {
+  assert.deepEqual(
+    rs[36].activities.map((a) => ({ id: a.id, dur: a.dur })),
+    jsResults.w2P6Alias.activities.map((a) => ({ id: a.id, dur: a.dur })),
+  );
 });
 
 console.log(

@@ -8,6 +8,7 @@
 pub mod calendar;
 pub mod float_paths;
 pub mod rng;
+pub mod safe_zip;
 pub mod shared_dicts;
 pub mod slv_adapters;
 pub mod slv_codec;
