@@ -88,6 +88,7 @@ import { howActions } from './state/how.ts';
 import { scenarioActions } from './state/scenarios.ts';
 import { agentActions } from './state/agent.ts';
 import { agentChatActions } from './state/agentChat.ts';
+import { bridgeSettingsOpen } from './views/settings/open.js';
 import { settingsActions } from './state/settings.ts';
 import { dashboardActions } from './state/dashboard.ts';
 import { spiderActions } from './state/spider.ts';
@@ -142,6 +143,7 @@ export default class App extends React.Component {
   // ---------- lifecycle ----------
   smFileRef = React.createRef();
   componentDidMount() {
+    this._unSettings = bridgeSettingsOpen(this);
     this._unLoc = onLocale(() => this.forceUpdate()); // T-17-01: a language change re-renders every tab, no reload
     this._unCalc = calcState.subscribe(() => { const f = !!calcState.get().failed; if (f !== !!this._calcStale) { this._calcStale = f; this.forceUpdate(); } }); // review stale-KPI: an abort or the next good run flips the marker
     if (import.meta.env && import.meta.env.DEV && typeof window !== 'undefined') window.__wsApp = this; // UI tests' handle (dev only), set before the lazy window layer arrives
@@ -240,7 +242,7 @@ export default class App extends React.Component {
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
-  componentWillUnmount() { setContextSource(null); if (this._unLoc) this._unLoc(); if (this._unCalc) this._unCalc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); if (this._onStorage) window.removeEventListener('storage', this._onStorage); if (this._touch) { window.removeEventListener('pagehide', this._touch); document.removeEventListener('visibilitychange', this._touch); } }
+  componentWillUnmount() { this._unSettings?.(); setContextSource(null); if (this._unLoc) this._unLoc(); if (this._unCalc) this._unCalc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); if (this._onStorage) window.removeEventListener('storage', this._onStorage); if (this._touch) { window.removeEventListener('pagehide', this._touch); document.removeEventListener('visibilitychange', this._touch); } }
   /** Hosted: the organisation's model requests against its limit (T-12-02); a no-op elsewhere. */
   refreshAiUsage() {
     if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(bestEffort('AI usage counter: no API in this build'));
