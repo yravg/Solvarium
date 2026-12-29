@@ -11,7 +11,7 @@
 //     the activity it is filed on (tried as written, then with "#<id>" in front)
 // Refusals: a server that does not answer gives its reason in the reply (never a silent empty list).
 import * as Agent from './agent.js';
-import { routePeople, routeOf, pendingProposals, queueText, p6Lookup, termLookup, vocabText, commentsText, notesText, spiderText, SHARE_TEXT } from './peopleChat.js';
+import { routePeople, routeOf, pendingProposals, queueText, p6Lookup, termLookup, vocabText, commentsText, notesText, spiderText, SHARE_TEXT } from './peopleChat.ts';
 import { bestEffort } from '../util/safe.js';
 
 export interface PeopleTurnDeps {
@@ -103,7 +103,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
     return reply;
   },
   async share(app) {
-    const { factsOf } = await import('./answersApp.js'), f = app.project ? factsOf(app) : { rev: 'the open schedule' };
+    const { factsOf } = await import('./answersApp.ts'), f = app.project ? factsOf(app) : { rev: 'the open schedule' };
     return { role: 'agent', mode: 'rules', chips: [], text: SHARE_TEXT(f.rev === 'open schedule' ? 'the open schedule' : f.rev), opens: [{ feature: 'F65' }] };
   },
   async spider(app, msg) {

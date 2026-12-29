@@ -5,7 +5,7 @@ import { RIBBON } from '../../../analysis/quality/demo.ts';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { PRESETS } from '../../../analysis/quality/metrics.js';
-import { buildRibbon, axisBlock, cellActs, ribbonOrder, ribbonCsv, ribbonMarkdown, wbsDepth, PERIODS } from '../../../analysis/quality/ribbon.js';
+import { buildRibbon, axisBlock, cellActs, ribbonOrder, ribbonCsv, ribbonMarkdown, wbsDepth, PERIODS } from '../../../analysis/quality/ribbon.ts';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { Stepper, schemeOf } from './Metrics.tsx';
 import { assureReadError, assureDemoBand } from './Quality.jsx';

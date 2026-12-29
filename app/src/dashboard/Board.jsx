@@ -1,8 +1,8 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Select, Input } from '../design/ui';
-import { PageBar } from '../views/DashCompose.jsx';
-import DashCompose from '../views/DashCompose.jsx';
+import { PageBar } from '../views/DashCompose.tsx';
+import DashCompose from '../views/DashCompose.tsx';
 import * as DC from '../workspace/logic/dashboardCompose.js';
 import * as B from './board.js';
 import { CATALOGUE } from './catalogue.js';

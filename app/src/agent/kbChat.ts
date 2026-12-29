@@ -50,4 +50,4 @@ export function openOutput(app: Record<string, any>, o: KeyOutputTarget): void {
   app.setState((s: Record<string, any>) => ({ tab: o.tab, menu: null, ...(o.ids && o.ids[0] ? { selection: o.ids[0] } : {}), sub: o.sub && o.tab ? { ...s.sub, [o.tab]: o.sub } : s.sub }));
 }
 // The live analysis answers (analysisLive.js) load through this chunk, so their chunk list stays out of the entry script.
-export const live = (...a: unknown[]): Promise<any> => import('./analysisLive.js').then(L => (L.live as (...args: unknown[]) => any)(...a));
+export const live = (...a: unknown[]): Promise<any> => import('./analysisLive.ts').then(L => (L.live as (...args: unknown[]) => any)(...a));

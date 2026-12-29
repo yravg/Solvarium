@@ -3,7 +3,7 @@
 import { generate, toDayProject } from '../src/analysis/gen/generate.ts';
 import { toDays, lagToDays, toMinutes, pctLagHours } from '../src/analysis/gen/units.ts';
 import { solveCPM } from '../src/engine/engine.js';
-import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../src/analysis/gen/boq.js';
+import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../src/analysis/gen/boq.ts';
 import { rateDurations } from '../src/analysis/alice/rateDur.ts';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 

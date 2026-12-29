@@ -5,11 +5,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Sec, Kpi, Btn, Chip } from './c04kit.tsx';
 import { useRules, keyOf, labelOf, StdPick, Table, muted } from './F137kit.tsx';
-import { effectiveRules } from '../../analysis/xlg/rulesStd.js';
-import { fmtDay, unapply, riskRun, ldTotal } from '../../analysis/xlg/rulesApply.js';
+import { effectiveRules } from '../../analysis/xlg/rulesStd.ts';
+import { fmtDay, unapply, riskRun, ldTotal } from '../../analysis/xlg/rulesApply.ts';
 import { previewApply, applyNow, runMany } from '../logic/xlgRules.js';
-import { TARGETS, SOURCES, FACTS, SCOPE_KM, RUN_SOURCES } from '../../analysis/xlg/rulesDemo.js';
-import { PFCC } from '../../analysis/xlg/contractDemo.js';
+import { TARGETS, SOURCES, FACTS, SCOPE_KM, RUN_SOURCES } from '../../analysis/xlg/rulesDemo.ts';
+import { PFCC } from '../../analysis/xlg/contractDemo.ts';
 
 type TranslateFn = (k: string, v?: Record<string, unknown>) => string;
 
@@ -119,15 +119,15 @@ export default function F139Window({ api, props }: F139WindowProps) {
   const pv = useMemo<PreviewState>(() => { try { return { ok: true, ...previewApply(lib, std, ctx) } as unknown as PreviewState; } catch (e) { return { ok: false, error: (e as Error).message }; } }, [lib, std, tg, core]); // eslint-disable-line react-hooks/exhaustive-deps
   const write = (records: Record<string, AppliedRecord>, label: string): boolean => { const r = api.setExt('F139', { records }, label); if (r && r.ok === false) { setMsg({ bad: true, text: r.error || t('ws.xlgrules.refused') }); return false; } return true; };
   const doApply = () => {
-    const r = applyNow(lib, std, { ...ctx, current: rec ? rec.state : undefined }, now()); // the state on the project now: applied, restored or (first time) the book's
-    if (!r.ok || !r.record) { setMsg({ bad: true, text: t('ws.xlgrules.apply_stopped', { s: r.step, r: r.reason }) }); return; }
-    if (write({ ...(ext.records || {}), [tg]: { ...r.record, history: [...((rec && rec.history) || []), ...r.record.history] } }, t('ws.xlgrules.applied_label', { s: labelOf(std), p: target.project }))) {
-      setOpen(false); setMsg({ text: t('ws.xlgrules.applied_msg', { s: labelOf(std), p: target.project, v: target.version, n: r.record.state.stamps.length }) });
+    const r = applyNow(lib as never, std as never, { ...ctx, current: rec ? rec.state : undefined } as never, now()); // the state on the project now: applied, restored or (first time) the book's
+    if (!r.ok) { setMsg({ bad: true, text: t('ws.xlgrules.apply_stopped', { s: r.step, r: r.reason }) }); return; }
+    if (write({ ...(ext.records || {}), [tg]: { ...r.record, history: [...((rec && rec.history) || []), ...r.record.history] } as unknown as AppliedRecord }, t('ws.xlgrules.applied_label', { s: labelOf(std), p: target.project }))) {
+      setOpen(false); setMsg({ text: t('ws.xlgrules.applied_msg', { s: labelOf(std), p: target.project, v: target.version, n: (r.record.state.stamps || []).length }) });
     }
   };
   const doUnapply = () => {
-    const u = unapply(rec, now());
-    if (write({ ...(ext.records || {}), [tg]: { unapplied: true, state: u.state, history: u.history } }, t('ws.xlgrules.unapplied_label', { p: target.project }))) setMsg({ text: t('ws.xlgrules.unapplied_msg', { v: target.version }) });
+    const u = unapply(rec as never, now());
+    if (write({ ...(ext.records || {}), [tg]: { unapplied: true, state: u.state, history: u.history } as unknown as AppliedRecord }, t('ws.xlgrules.unapplied_label', { p: target.project }))) setMsg({ text: t('ws.xlgrules.unapplied_msg', { v: target.version }) });
   };
   const tests = pv.ok && pv.tests ? pv.tests : [], tPass = tests.filter((x) => x.pass).length, b = pv.ok ? pv.bindings || null : null;
   const steps = pv.ok && b ? [
@@ -136,15 +136,15 @@ export default function F139Window({ api, props }: F139WindowProps) {
     { n: 3, label: t('ws.xlgrules.step_preview'), ok: true }, { n: 4, label: t('ws.xlgrules.step_apply'), ok: tPass === tests.length && b.ok },
   ] : [];
   const applied = rec && rec.standard && !rec.unapplied ? rec : null;
-  const effRules: { id: string }[] = pv.ok ? effectiveRules(lib, std).rules : [];
+  const effRules = pv.ok ? effectiveRules(lib as never, std as never).rules : [];
   const rr = pv.ok && pv.state ? (pv.state.options['risk.run'] as { p: number; iterations: number; seed: number } | undefined) || null : null;
   const risk = useMemo<{ rows?: Record<string, unknown>[]; pk?: string; ld?: { lines: { key: string; days: number; amount: number | null }[]; total: number | null; flagged?: boolean; reason?: string }; error?: string } | null>(() => {
     if (!applied || !rr) return null;
     try {
-      const openCds = (applied.state.cds as Array<{ key: string; forecast?: string; required: string }>).filter((c) => c.forecast), spread = { min: -5, max: 15 };
-      const rows = riskRun({ cds: openCds, dataDate: applied.state.dataDate, iterations: rr.iterations, seed: rr.seed, spread }) as Record<string, unknown>[];
+      const openCds = (applied.state.cds as Array<{ key: string; forecast?: string; required: string }>).filter((c): c is { key: string; forecast: string; required: string } => Boolean(c.forecast)), spread = { min: -5, max: 15 };
+      const rows = riskRun({ cds: openCds, dataDate: applied.state.dataDate, iterations: rr.iterations, seed: rr.seed, spread }) as unknown as Record<string, unknown>[];
       const pk = 'p' + rr.p, lines = rows.map((r) => ({ key: String(r.key), days: Math.round((Date.parse(String(r[pk])) - Date.parse(openCds.find((c) => c.key === r.key)!.required)) / 864e5) }));
-      return { rows, pk, ld: ldTotal({ lines, rate: effRules.find((x) => x.id === 'LD-01'), cap: effRules.find((x) => x.id === 'LD-02') }) };
+      return { rows, pk, ld: ldTotal({ lines, rate: effRules.find((x) => x.id === 'LD-01')!, cap: effRules.find((x) => x.id === 'LD-02') }) };
     } catch (e) { return { error: (e as Error).message }; }
   }, [applied, rr]); // eslint-disable-line react-hooks/exhaustive-deps
   const money = (v: number | null | undefined): string => (v == null ? '-' : 'USD ' + v.toLocaleString('en-GB'));
@@ -159,7 +159,7 @@ export default function F139Window({ api, props }: F139WindowProps) {
         <Btn disabled={rules.viewer} onClick={doUnapply} title={t('ws.xlgrules.unapply_tip')} data-testid="f139-unapply">{t('ws.xlgrules.unapply', { v: target.version })}</Btn>
         {risk && !risk.error && risk.rows && risk.ld && risk.pk && rr ? (<>
           <Table testid="f139-risk" caption={t('ws.xlgrules.risk_caption', { p: rr.p, n: rr.iterations.toLocaleString('en-GB'), s: rr.seed })} cols={[['key', t('ws.xlgrules.cd')], ['p50', 'P50'], ['p80', 'P80'], ['p90', 'P90'], ['meet', t('ws.xlgrules.meet')]]}
-            rows={risk.rows.map((r) => ({ key: r.key, p50: fmtDay(r.p50), p80: fmtDay(r.p80), p90: fmtDay(r.p90), meet: Math.round(Number(r.meet) * 100) + ' %' }))} />
+            rows={risk.rows.map((r) => ({ key: r.key, p50: fmtDay(r.p50 as string | null | undefined), p80: fmtDay(r.p80 as string | null | undefined), p90: fmtDay(r.p90 as string | null | undefined), meet: Math.round(Number(r.meet) * 100) + ' %' }))} />
           <Table testid="f139-ld" caption={t('ws.xlgrules.ld_caption', { p: risk.pk.toUpperCase() })} cols={[['key', t('ws.xlgrules.cd')], ['days', t('ws.xlgrules.days_late')], ['amount', t('ws.xlgrules.amount')]]}
             rows={risk.ld.lines.map((l) => ({ key: l.key, days: l.days, amount: money(l.amount) }))} />
           <div className={'c4-note' + (risk.ld.flagged ? ' c4-bad' : '')} data-testid="f139-ld-total">{t('ws.xlgrules.ld_total', { v: money(risk.ld.total) })}{risk.ld.reason ? ' · ' + risk.ld.reason : ''}</div>

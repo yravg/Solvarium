@@ -200,7 +200,7 @@ export const CADENCE_PLAYBOOKS = [
 ];
 
 export async function runCadencePlaybook(id, { E, project, versions, startISO = '2024-01-08' }) {
-  const { runDailyPlannerWork, runWeeklyPlannerWork, runMonthlyPlannerWork } = await import('./workflow/plannerCadence.js');
+  const { runDailyPlannerWork, runWeeklyPlannerWork, runMonthlyPlannerWork } = await import('./workflow/plannerCadence.ts');
   if (id === 'cadence-daily') {
     const res = await runDailyPlannerWork({ E, project, startDate: startISO });
     if (!res.ok) return { id, ok: false, engine: 'Skedy Cadence', title: 'Daily Field Planner', summary: res.error, changes: [] };

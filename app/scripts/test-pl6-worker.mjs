@@ -14,7 +14,7 @@ import { parseDisruption } from '../src/alerts/disruption.js';
 import { candidatePlan, contextOf, computeCandidate } from '../src/alerts/recommend.js';
 import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.js';
 import { optimiseScenario } from '../src/workspace/logic/optRun.js';
-import { draftFragnet } from '../src/agent/analysisLive.js';
+import { draftFragnet } from '../src/agent/analysisLive.ts';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { createSolver } from '../src/engine/arcl.ts';
 import { LAZY } from '../src/analysis/gantt/rowWindow.ts';
@@ -82,7 +82,7 @@ export { reviewModel } from ${at('workspace/logic/floatReview.js')};
 export { levelAsync as spiderLevelAsync } from ${at('analysis/parity/spiderDragPool.js')};
 export { planFor, planForAsync } from ${at('workspace/logic/scenarioPlan.js')};
 export * as MC from ${at('analysis/risk/mcPool.js')};
-export { fragnetAnswer } from ${at('agent/analysisLive.js')};
+export { fragnetAnswer } from ${at('agent/analysisLive.ts')};
 ` }), E = kit.E;
 
 const act = (id, dur, preds = [], more = {}) => ({ id, name: id, dur, preds: preds.map(p => ({ id: p, type: 'FS', lag: 0 })), req: {}, ...more });
@@ -447,7 +447,7 @@ console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and t
   eq([typeof pp.then, ...used(s0)], ['function', 1, 0, 0], 'the parity card levelled trial of 2,000 activities: one offPage worker, no RSC run on the page');
   const pres = await pp, pref = spiderParityRsc(sp, { tolH: 0.5 });
   eq([pres && pres.state, pres && pres.pct, pres && pres.options], [pref && pref.state, pref && pref.pct, pref && pref.options], 'its verdict, score and options equal the page trial');
-  const win = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8'), f80 = win('F80Window.jsx'), spj = readFileSync(new URL('../src/state/spider.js', import.meta.url), 'utf8');
+  const win = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8'), f80 = win('F80Window.jsx'), spj = readFileSync(new URL('../src/state/spider.ts', import.meta.url), 'utf8');
   const spl = readFileSync(new URL('../src/workspace/logic/scenarioPlan.js', import.meta.url), 'utf8');
   ok(spl.includes("offPage('levelPlan', [p, o]") && spl.includes('spiderLevelAsync(sp, lo)') && spl.includes('p.activities.length >= BIG') && f80.includes('later: laterPlan') && /memo\.later/.test(f80) && /t\('ws\.pls\.plan_wait'/.test(f80), 'F80 planOf goes through scenarioPlan.planFor: from BIG activities the AIRL and Spider scenario plans come from workers, held in memo.later, with a wait note (ws.pls.plan_wait)');
   // the one plan function (F80 and the chat what-if table): planFor with a later() cache starts one worker and levels nothing on the page

@@ -87,7 +87,7 @@ test('PEF-09: viewState decodeView handles ?r=209 query deep-links as well as #r
 test('PEF-10: F34 and F218 link directly to each other and P6 menus show keyboard shortcut hints', () => {
   const f34p6 = read('src/workspace/windows/F34P6Progress.tsx');
   const f34w = read('src/workspace/windows/F34Window.jsx');
-  const f218 = read('src/views/simple/SimpleProgressTab.jsx');
+  const f218 = read('src/views/simple/SimpleProgressTab.tsx');
   const mi = read('src/workspace/p6mode/menuItems.js');
   assert.match(f34p6, /data-testid="f34-open-f218"/);
   assert.match(f34p6, /api\.open\('F218'\)/);

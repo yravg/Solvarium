@@ -21,7 +21,7 @@ import LayoutPresets from './LayoutPresets.jsx';
 import ToolbarList from './ToolbarList.jsx';
 import UndoMenu from '../../views/UndoMenu.tsx';
 import BackNav from '../quick/BackNav.jsx';
-import { StartDate } from '../../views/KpiStrip.jsx';
+import { StartDate } from '../../views/KpiStrip.tsx';
 import { useFuse, fuseOn } from '../logic/fusePref.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { openGuideById } from '../../help/plannerGuidesMap.js';

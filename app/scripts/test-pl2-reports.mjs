@@ -6,7 +6,7 @@ import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { expandTemplate } from '../src/analysis/risk/uncertainty.js';
 import { facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
-import * as A from '../src/analysis/reports/audience.js';
+import * as A from '../src/analysis/reports/audience.ts';
 import { lobDemo } from '../src/workspace/logic/lob.js';
 import * as TIA from '../src/analysis/forensics/tia.js';
 import * as AC from '../src/workspace/logic/activity.js';
@@ -14,8 +14,8 @@ import { scenarioNameFrom } from '../src/agent/wording.js';
 import { riverside, rev, edit } from './forensics-fixture.mjs';
 import * as Q from '../src/analysis/risk/qsra.ts';
 import * as MS from '../src/workspace/logic/mcSetup.js';
-import * as L from '../src/agent/analysisLive.js';
-import { detectAnalysisIntent } from '../src/agent/analysisTools.js';
+import * as L from '../src/agent/analysisLive.ts';
+import { detectAnalysisIntent } from '../src/agent/analysisTools.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + got : '')); if (!c) fails++; };
@@ -166,9 +166,9 @@ section('AST-005 on Accept the change set lands in a new scenario named from the
   ok(cur.id === 's1' && cur.name === 'Recovery A' && cur.base === 'b0' && cur.creator === 'user' && cur.changeBaseline === 'cb0' && base.project.v === 1, 'it keeps its id, name, base, creator and change baseline (review and merge still compare against its own base)');
   const none = acceptInto([base], null, entry, true);
   ok(none.scenarios.length === 1 && none.scenarios[0] === base && none.activeId === null && none.name === null, 'current draft with no scenario open: the working plan is the draft, no scenario is made or changed');
-  const tab = read('../src/views/AgentTab.jsx');
+  const tab = read('../src/views/AgentTab.tsx');
   ok(chat.includes('agentDecide(msgT, accept, draft = false, by = ') && chat.includes('acceptInto(this.scenarios, this.activeScenarioId, entry, draft)') && chat.includes('this.agentDecide(msgT, true, draft, by, undefined, rationale)'),'Accept routes through acceptInto with the choice, also after a large set streamed in (static wiring)');
-  ok(tab.includes('const accept = (draft) => onDecide(p.t, true, !!draft') && tab.includes('onClick={() => accept(true)}') && tab.includes('agent-accept-draft') && tab.includes('onDecide(p.t, true)}'),'the proposal card has Accept (new scenario) and Into current draft (static wiring)');
+  ok(/const accept = \(draft(?:: boolean)?\) => onDecide\(p\.t, true, !!draft/.test(tab) && tab.includes('onClick={() => accept(true)}') && tab.includes('agent-accept-draft') && tab.includes('onDecide(p.t, true)}'),'the proposal card has Accept (new scenario) and Into current draft (static wiring)');
 }
 
 // ------------------------------------------------------------------ QSRA chart, grouping, agent report
@@ -278,8 +278,8 @@ section('AST-012 thread auto-title; tags');
   ok(S.fork(a.id, 0).tags.join() === 'claim,recovery plan', 'a fork keeps the tags');
   S.setTags(a.id, '');
   ok(S.get(a.id).tags.length === 0 && hits('recovery').length === 1, 'clearing the field removes the tags (only the fork still matches)');
-  const chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), tab = read('../src/views/AgentTab.jsx');
-  ok(/tags: s\.tags/.test(chat) && /onTags: /.test(chat) && /agentSessionTags/.test(read('../src/state/agent.js')), 'the history rows carry the tags and the handler (static wiring)');
+  const chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), tab = read('../src/views/AgentTab.tsx');
+  ok(/tags: s\.tags/.test(chat) && /onTags: /.test(chat) && /agentSessionTags/.test(read('../src/state/agent.ts')), 'the history rows carry the tags and the handler (static wiring)');
   ok(/hist-tags/.test(tab) && /agenttab\.tags/.test(tab) && /s\.onTags\(/.test(tab), 'the Agent tab shows the tags and edits them on the open thread (static wiring)');
 }
 

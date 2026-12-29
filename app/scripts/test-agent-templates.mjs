@@ -10,14 +10,14 @@ import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
 import * as T from '../src/agent/templates.js';
-import { PACK_TEMPLATES, PACK_CATEGORIES, fillTemplate, packStarters } from '../src/agent/templatePack.js';
+import { PACK_TEMPLATES, PACK_CATEGORIES, fillTemplate, packStarters } from '../src/agent/templatePack.ts';
 import { createStore, isDemoGalleryProject } from '../src/projects/store.js';
 import { SAMPLE_BUILDERS, SPIDER_SAMPLES, buildSample } from '../src/projects/samples.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { WANTS_GENERATIVE } from '../src/workspace/logic/generativeGate.js';
-import { detectAnalysisIntent } from '../src/agent/analysisTools.js';
+import { detectAnalysisIntent } from '../src/agent/analysisTools.ts';
 import { loadKit } from './agent-harness.mjs';
 
 let fails = 0;
@@ -168,7 +168,7 @@ for (const [label, k, spider] of [['AIRL levelled offshore', 'offshore', false],
 { // wiring: the Agent tab and the dock fill the template prompts from the open project (v.agProject), not with {placeholders}
   const src = (p) => fs.readFileSync(new URL('../src/' + p, import.meta.url), 'utf8'), card = '<TemplatesCard compact';
   const has = (p, a) => src(p).split('\n').some(l => l.includes(card) && l.includes(a));
-  ok((src('state/agentChat.ts') + src('state/agentChatTurns.ts')).includes('out.agProject = this.project') && src('views/AgentTab.jsx').includes('templateGroups(project)') && has('views/AgentTab.jsx', 'project={v.agProject}') && has('views/DockAgent.jsx', 'project={v.agProject}'), 'wiring: both template cards get the open project');
+  ok((src('state/agentChat.ts') + src('state/agentChatTurns.ts')).includes('out.agProject = this.project') && src('views/AgentTab.tsx').includes('templateGroups(project)') && has('views/AgentTab.tsx', 'project={v.agProject}') && has('views/DockAgent.tsx', 'project={v.agProject}'), 'wiring: both template cards get the open project');
 }
 globalThis.setTimeout = realSet;
 

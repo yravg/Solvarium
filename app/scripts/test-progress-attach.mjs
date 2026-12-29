@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import * as L from '../src/agent/analysisLive.js';
+import * as L from '../src/agent/analysisLive.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { returnTemplateCsv } from '../src/analysis/reports/portfolio.js';

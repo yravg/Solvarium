@@ -5,7 +5,7 @@ import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
 import { resolveEditIntent, collectChips, chipsToFilter, filterIsEmpty, filterActivities } from '../src/agent/agent.js';
 import { expandShorthand } from '../src/agent/shorthand.ts';
-import { OFFSHORE_SCENARIOS, TODAY } from '../src/agent/samples/offshoreScenarios.js';
+import { OFFSHORE_SCENARIOS, TODAY } from '../src/agent/samples/offshoreScenarios.ts';
 import { INDUSTRY_PACKS } from '../src/agent/industry/index.js';
 
 let fail = 0;

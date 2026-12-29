@@ -10,8 +10,8 @@
 //   notify within notifyDays, EoT notice within noticeDays of the event's first day (calendar days); a notice after its due date is time-barred.
 // paymentShifts(contract, registerRows)  -> [{ id, label, amount, plan, forecast, delta }]: last handover of the phase (planned / actual or forecast) + offset.
 
-import { acumenPValue } from '../risk/acumen.js';
-import { cdRegister } from './cdRegister.js';
+import { acumenPValue } from '../risk/acumen.ts';
+import { cdRegister } from './cdRegister.ts';
 import { daysBetween } from './cdRules.js';
 import { isoAddDays } from '../../util/dates.js';
 

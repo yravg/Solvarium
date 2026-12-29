@@ -2,13 +2,13 @@
 // engine-rs/golden/xlg-plv.json (gen-engine-golden.mjs): { label, fn, args, output } per call, a refusal as { error }. The synthetic PLB
 // Kestrel book of plvSample.js (the calls of test-xlg-plv.mjs), edges, every refusal and seeded synthetic calls (seed 4243). Synthetic
 // names only.
-import { toMin, DAY } from '../src/analysis/xlg/fieldTime.js';
+import { toMin, DAY } from '../src/analysis/xlg/fieldTime.ts';
 import * as PK from '../src/analysis/xlg/plvKp.ts';
-import * as PL from '../src/analysis/xlg/plvLayLog.js';
+import * as PL from '../src/analysis/xlg/plvLayLog.ts';
 import * as PT from '../src/analysis/xlg/plvTally.ts';
 import * as PC from '../src/analysis/xlg/plvCross.ts';
 import * as PD from '../src/analysis/xlg/plvDash.ts';
-import * as S from '../src/analysis/xlg/plvSample.js';
+import * as S from '../src/analysis/xlg/plvSample.ts';
 
 const FNS = { ...PK, ...PL, ...PT, ...PC, ...PD };
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }

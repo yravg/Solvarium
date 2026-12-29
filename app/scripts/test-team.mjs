@@ -97,7 +97,7 @@ console.log('wiring');
   ok(/teamActions/.test(app) && /mixin\(this,[^\n]*teamActions/.test(app), 'state/team.js is in the App.jsx mixin list');
   ok(/<TeamTab v=\{v\} \/>/.test(app), 'TeamTab renders from App.jsx');
   ok(/'team'/.test(read('src/state/viewUrl.ts')), '#tab=team is a valid link target');
-  const view = read('src/views/TeamTab.jsx');
+  const view = read('src/views/TeamTab.tsx');
   for (const t of ['team-tab', 'team-members', 'team-invite-email', 'team-invite', 'team-add-seats', 'team-shared', 'team-shared-add']) ok(view.includes('"' + t + '"') || view.includes("'" + t + "'"), 'TeamTab has data-testid ' + t);
   ok(/data-tip=|api\.tip\(|tip\(/.test(view) || /title=\{tr\(/.test(view), 'controls carry a tooltip');
   const keys = Object.keys(en).filter(k => k.startsWith('team.'));

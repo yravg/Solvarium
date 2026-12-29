@@ -21,7 +21,7 @@ import { pct } from '../analysis/risk/sample.js';
 import { runHealth, dcmaHealthScore } from '../agent/dcma.js';
 import { evaluateProjectValue, evaluateValueDistribution, computeActivityValueImpact, optimizeValue, computeSdpmLifecycleState } from '../analysis/value/valueFunction.js';
 import { matchQuery } from '../agent/agent.js';
-import { TOOL_TIER } from '../agent/tiers.js';
+import { TOOL_TIER } from '../agent/tiers.ts';
 import { REPORTS_MENU, actOf } from '../workspace/logic/reportsMenu.js';
 import { downloadFile } from '../util/download.js';
 import { finishDayOf, actFinishDay, actStartDay } from '../util/finishDay.js';

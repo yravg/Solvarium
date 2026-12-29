@@ -6,29 +6,21 @@
 import React, { useState, useEffect, Fragment } from 'react';
 import { Tabs, Sec, Kpi, Btn, Chip } from './c04kit.tsx';
 import { useRules, keyOf, labelOf, UserPick, Table, muted } from './F137kit.tsx';
-import { effectiveRules, effectiveBindings, sectionCounts, SECTIONS, overridesOf, removeOverride, canEdit, newerOf, rulesChanged, upgradePin, findStd, validate } from '../../analysis/xlg/rulesStd.js';
-import { bindsRow, releaseGate, resolveBindings, diffStates, fmtDay, BIND_COLUMNS } from '../../analysis/xlg/rulesApply.js';
+import { effectiveRules, effectiveBindings, sectionCounts, SECTIONS, overridesOf, removeOverride, canEdit, newerOf, rulesChanged, upgradePin, findStd, validate } from '../../analysis/xlg/rulesStd.ts';
+import type { StandardDef } from '../../analysis/xlg/rulesStd.ts';
+import { bindsRow, releaseGate, resolveBindings, diffStates, fmtDay, BIND_COLUMNS } from '../../analysis/xlg/rulesApply.ts';
+import type { CoreManifest } from '../../analysis/xlg/rulesApply.ts';
 import { stateUnder } from '../logic/xlgRules.js';
 import { withStd, solstdZip, solstdName, readSolstd, TENANT } from '../logic/xlgRulesStore.js';
-import { BUILDS, TARGETS, SOURCES, FACTS, SCOPE_KM } from '../../analysis/xlg/rulesDemo.js';
-import { PFCC } from '../../analysis/xlg/contractDemo.js';
+import { BUILDS, TARGETS, SOURCES, FACTS, SCOPE_KM } from '../../analysis/xlg/rulesDemo.ts';
+import { PFCC } from '../../analysis/xlg/contractDemo.ts';
 import { downloadFile } from '../../util/download.js';
 
 type TFunc = (k: string, v?: Record<string, unknown>) => string;
 
-interface StdRecord {
-  id: string;
-  name: string;
-  version: string;
-  level: string;
-  parent?: { id: string; version: string } | null;
-  effective?: string;
+interface StdRecord extends StandardDef {
   pins?: string;
   state?: string;
-  owner?: string;
-  sources?: string[];
-  rights?: { editors?: string[]; viewers?: string[] };
-  tests?: unknown[];
 }
 
 interface PinRecord {
@@ -64,7 +56,7 @@ interface RulesHook {
   lib: StdRecord[];
   listed: { rows: StdRecord[]; hidden: number };
   state: { user: string; pins: PinRecord[]; [k: string]: unknown };
-  core: { version: string; [k: string]: unknown };
+  core: CoreManifest;
   viewer: boolean;
   save: (next: unknown) => void;
 }
@@ -158,7 +150,7 @@ function Pins({ api, t, rules }: { api: F137Api; t: TFunc; rules: RulesHook }) {
     const cur = findStd(lib, p.std, p.pinned) as StdRecord | null;
     const nx = !p.closed && cur ? (newerOf(lib, p.std, p.pinned) as StdRecord | null) : null;
     const ctx = nx && ctxFor(rules, p);
-    const d: StateDiff | null = ctx && cur ? diffStates(stateUnder(lib, cur, ctx).state, stateUnder(lib, nx, ctx).state) : null;
+    const d: StateDiff | null = ctx && cur ? (diffStates(stateUnder(lib, cur, ctx).state as never, stateUnder(lib, nx, ctx).state as never) as StateDiff) : null;
     return { ...p, cur, nx, d, newer: nx ? nx.version : p.closed ? t('ws.xlgrules.kept') : '-', move: d ? t('ws.xlgrules.would_move', { c: d.cds.length, k: d.fail.length + d.pass.length }) : p.closed ? t('ws.xlgrules.closed_stays') : '-', since: fmtDay(p.since) };
   });
   const pick = rows.find((r) => r.project === open && r.nx);
@@ -221,8 +213,8 @@ function Packs({ t, rules }: { t: TFunc; rules: RulesHook }) {
       {client ? <Table testid="f137-client-ovr" caption={t('ws.xlgrules.client_overrides', { n: (overridesOf(lib, client) as OverrideItem[]).length })}
         cols={[['id', t('ws.xlgrules.rule')], ['co', t('ws.xlgrules.company_value')], ['cl', t('ws.xlgrules.client_value')], ['effect', t('ws.xlgrules.effect')]]}
         rows={(overridesOf(lib, client) as OverrideItem[]).map((o) => ({ id: o.id + ' ' + o.label, co: o.parent ? String(o.parent.value) : '-', cl: String(o.value), effect: o.effect || '-' }))} /> : null}
-      {(BUILDS as Array<{ id: string; name: string; storage: string; ribbon: string[] }>).map((b) => {
-        const g = releaseGate(lib, b, core) as { ok: boolean; packs: Array<{ name: string; version: string }>; vectors: { pass: number; total: number }; bindings: { unresolved: string[] }; foreign: string[] };
+      {(BUILDS as unknown as Array<{ id: string; name: string; storage: string; ribbon: string[] }>).map((b) => {
+        const g = releaseGate(lib, b as never, core) as { ok: boolean; packs: Array<{ name: string; version: string }>; vectors: { pass: number; total: number }; bindings: { unresolved: string[] }; foreign: string[] };
         return (
           <Sec key={b.id} title={t('ws.xlgrules.build', { n: b.name })} testid={'f137-build-' + b.id} right={<Chip kind={g.ok ? 'good' : 'bad'} testid={'f137-gate-' + b.id}>{g.ok ? t('ws.xlgrules.gate_pass') : t('ws.xlgrules.gate_fail')}</Chip>}>
             <div style={muted}>{t('ws.xlgrules.build_packs', { p: g.packs.map((p) => p.name + ' ' + p.version).join(' · ') })}</div>

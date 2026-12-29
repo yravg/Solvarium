@@ -1,5 +1,5 @@
 // PLV book, Dashboard (canvas row 9, board 45, cards XLG-96..99). Pure; moments in minutes, hours decimal.
-import { round } from './fieldTime.js';
+import { round } from './fieldTime.ts';
 
 export interface PlvLineSpec {
   line: string;

@@ -147,7 +147,7 @@ eq(Object.keys(S.en).sort(), Object.keys(S.id).sort(), 'plparity: English and In
 ok(Object.values(S.en).every(v => typeof v === 'string' && v.length) && Object.values(S.id).every(v => typeof v === 'string' && v.length), 'no empty string');
 ok(!Object.values({ ...S.en, ...S.id }).some(v => /[\u{1F300}-\u{1FAFF}☀-➿]/u.test(v)), 'no emoji in UI text');
 
-// ---- the tab: registered through headerNav / ids without Header.jsx, one window descriptor
+// ---- the tab: registered through headerNav / ids without Header.tsx, one window descriptor
 ok(TAB.planlab === 'planlab' && TABS.includes('planlab') && tabLabelKey('planlab') === 'ws.tab.planlab', 'ids: planlab tab');
 ok(HN.MAIN_TABS.includes('planlab') && HN.groupOf('planlab') === 'analyse' && !HN.GROUPS.some(g => g.id === 'planlab'), 'headerNav: PlanLab parity is a screen of Analyse, not a group of its own (owner, 2026-11-07)');
 ok(HN.GO_KEYS.planlab && HN.goTab(HN.GO_KEYS.planlab) === 'planlab', 'headerNav: G then a letter opens it');
@@ -157,7 +157,7 @@ ok(f90 && f90.d.category === 'workspace' && f90.d.name === 'PlanLab parity' && t
 ok(existsSync(windowFile('F90Window.jsx')), 'F90Window.jsx exists');
 const appSrc = readFileSync(app('src/App.jsx'), 'utf8');
 ok(/state\.tab === 'planlab'/.test(appSrc) && /F90Window/.test(appSrc), 'App.jsx renders the planlab tab body from F90Window');
-const header = readFileSync(app('src/views/Header.jsx'), 'utf8');
+const header = readFileSync(app('src/views/Header.tsx'), 'utf8');
 ok(!/planlab/i.test(header), 'Header.jsx is not touched by this tab');
 
 console.log('test-ws-planlab: ' + n + ' checks passed');

@@ -6,7 +6,7 @@ import type { ChangeEvent, CSSProperties } from 'react';
 import { EmptyState, Field, Input, Select, StatusPill, Table } from '../../../design/ui';
 import { addStrings } from '../../../i18n/index.js';
 import S from '../../../i18n/ws/contractAgreement.json' with { type: 'json' };
-import { milestoneView } from '../../../analysis/contract/view.js';
+import { milestoneView } from '../../../analysis/contract/view.ts';
 import { MILESTONE_TYPES, RATE_UNITS, blankCT01, validate } from '../../../analysis/contract/model.js';
 import { formFor } from '../../../analysis/contract/forms.js';
 import { inputsFor, saveSetup } from '../../../analysis/timecost/model.js';
@@ -200,7 +200,7 @@ export default function Milestones({ ctx: rawCtx }: MilestonesProps) {
   const [tick, setTick] = useState<number>(0);
   const [edit, setEdit] = useState<string | null>(null); // edit: null | 'new' | row id
   let setup: SetupBundle, rows: MilestoneViewRow[], fail: string | null = null;
-  try { setup = load(ctx.api); rows = milestoneView(ctx.project, setup.inputs, setup.reg, ct01) as MilestoneViewRow[]; } catch (e) { setup = { base: null, inputs: null, reg: null }; rows = []; fail = String((e && (e as Error).message) || e); }
+  try { setup = load(ctx.api); rows = milestoneView(ctx.project, setup.inputs, setup.reg as never, ct01) as MilestoneViewRow[]; } catch (e) { setup = { base: null, inputs: null, reg: null }; rows = []; fail = String((e && (e as Error).message) || e); }
   void tick;
   const done = () => { setEdit(null); setTick((n) => n + 1); };
   const drafts = rows.filter((r) => r.ldStatus === 'draft');

@@ -83,11 +83,11 @@ console.log('Cross-package wiring (WP12)');
   const has = (f, re, m) => ok(re.test(src(f)), m);
   has('state/dashboard.ts', /exportXer: \(cid(?:: string)?, pid(?:: string)?\) => this\.openXerDialog\(cid, pid\)/, 'analysis ctx.store.exportXer opens the Export-to-P6 dialog (Cleanse button)');
   has('state/dashboard.ts', /p6Dates: \(c && c\.meta && c\.meta\.p6Dates\) \|\| null/, 'analysis ctx.meta carries the import\'s p6Dates (crash driving flags need no re-parse)');
-  for (const f of ['views/AgentTab.jsx', 'views/analysis/projects/Portfolio.tsx', 'views/analysis/forensics/Compare.tsx', 'views/Header.jsx', 'projects/ProjectsTab.tsx']) has(f, /\.p6xml/i, f + ' accepts .p6xml');
+  for (const f of ['views/AgentTab.tsx', 'views/analysis/projects/Portfolio.tsx', 'views/analysis/forensics/Compare.tsx', 'views/Header.tsx', 'projects/ProjectsTab.tsx']) has(f, /\.p6xml/i, f + ' accepts .p6xml');
   has('projects/ProjectsTab.tsx', /OPENABLE = \/[^\n]*p6xml/, 'the library shelf can open .p6xml');
-  ok(/<ImportTemplatesMenu project=\{v\.importTplProject/.test(src('views/Header.jsx')) || /<ImportTemplatesMenu project=\{v\.importTplProject/.test(src('views/ProjectSwitcher.jsx')), 'Import menu mounts the Templates menu with the open project');
+  ok(/<ImportTemplatesMenu project=\{v\.importTplProject/.test(src('views/Header.tsx')) || /<ImportTemplatesMenu project=\{v\.importTplProject/.test(src('views/ProjectSwitcher.jsx')), 'Import menu mounts the Templates menu with the open project');
   has('App.jsx', /importTplProject: this\.project/, 'App passes the open project to the Import menu');
-  has('views/ImportPreview.jsx', /stubProjects/, 'import preview filters stub projects out of the project selector');
+  has('views/ImportPreview.tsx', /stubProjects/, 'import preview filters stub projects out of the project selector');
   has('views/analysis/parity/Parity.tsx', /t\.status === 'Active' \? 3/, 'Parity marks in-progress rows as scored (EF · LF · TF)');
   has('state/scenarios.ts', /logAudit\('dcma', \{[^}]*subject: 'DCMA 14-point'/, 'a DCMA run writes an audit row');
   has('state/projects.js', /recordSpreadDays\(this\.projApi, cid, project, c\.meta, label\)/, 'an XLSX import records its marine spread days on the new version');
@@ -96,7 +96,7 @@ console.log('Cross-package wiring (WP12)');
 
 console.log('Main Gantt follows the crash step (opt-in)');
 {
-  const { scheduleActions } = await import('../src/state/schedule.js');
+  const { scheduleActions } = await import('../src/state/schedule.ts');
   const crit0 = new Set(['A']), critC = new Set(['B']);
   const base = { S: { A: 0, B: 0 }, F: { A: 5, B: 3 }, makespan: 5, usage: {}, overloads: [], kind: 'cpm', partial: null, res: { critical: crit0 } };
   const res = { ok: true, S: { A: 0, B: 0 }, F: { A: 2, B: 3 }, makespan: 3, critical: critC };

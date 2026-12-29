@@ -18,7 +18,7 @@
 //   min from the P90 rate, ml from the P50, max from the P10. Weather sits inside u; with the weather event on, the durations are scaled by
 //   u / uFree (weather-free utilisation) so weather is counted once.
 
-import { r1, r2, convertRate } from './rateProfile.js';
+import { r1, r2, convertRate } from './rateProfile.ts';
 
 export interface RateSpec {
   value: number;

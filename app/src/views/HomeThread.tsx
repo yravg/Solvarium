@@ -1,6 +1,6 @@
 // Home chat inline (owner 2026-11-03, board https://claude.ai/artifact/UkHgrxVMht4frMH3W39jPR): after a send on Home the centre column shows the
 // thread of the active Assist session, as Claude Code does. The message pieces are Assist's own (AgentTab / AgentBits exports) and every action goes
-// through v (send, Accept / Reject, feedback), so there is one chat engine and one session store; this file only lays the turns out. Lazy (HomeTab.jsx).
+// through v (send, Accept / Reject, feedback), so there is one chat engine and one session store; this file only lays the turns out. Lazy (HomeTab.tsx).
 import type { ReactElement } from 'react';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../i18n/index.js';
@@ -8,13 +8,13 @@ import { formatAgentTime } from '../agent/steps.js';
 import { pillLabels } from '../agent/mentions.js';
 import { InlineHashes as RawInlineHashes, PillLabels, AgentAvatar, MatchRows } from './AgentBits.jsx';
 import RawLazyBoundary from './LazyBoundary.jsx';
-import { ProposalCard as RawProposalCard, RefChips, MsgTools } from './AgentTab.jsx';
+import { ProposalCard as RawProposalCard, RefChips, MsgTools } from './AgentTab.tsx';
 import CompareColumns from './chat/CompareColumns.tsx';
 import { AgentRun, agentRunProps } from './chat/agent/index.ts';
 import { makeApi } from '../workspace/api.js';
 
 const AgentCards = lazy(() => import('./AgentCards.tsx'));
-const ScheduleBuilder = lazy(() => import('./ScheduleBuilder.jsx'));
+const ScheduleBuilder = lazy(() => import('./ScheduleBuilder.tsx'));
 const InlineHashes = RawInlineHashes as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const LazyBoundary = RawLazyBoundary as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const ProposalCard = RawProposalCard as unknown as (props: Record<string, unknown>) => ReactElement | null;

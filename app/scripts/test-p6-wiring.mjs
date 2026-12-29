@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { loadKit } from './agent-harness.mjs';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
-import { runParity } from '../src/analysis/parity/parity.js';
+import { runParity } from '../src/analysis/parity/parity.ts';
 import { analysisDates } from '../src/analysis/parity/api.js';
 import { cpmForApp } from '../src/analysis/parity/spiderLevel.js';
 import { xerToProject, parseXER } from '../src/io/xer.js';

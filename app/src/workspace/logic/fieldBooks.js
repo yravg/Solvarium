@@ -3,20 +3,20 @@
 // through the pure cores. Pure; the windows only render these objects and validate an edit with the same core before saving it.
 //   HLV edits { daf: { liftId: x }, ticks: [{ no, key }], moves: [{ leg, depth, shift }] }
 //   PLV edits { kp: { rowId: { kpFrom, kpTo } }, standby: { 'line:day:shift': code } }
-import { DAY, toMin } from '../../analysis/xlg/fieldTime.js';
+import { DAY, toMin } from '../../analysis/xlg/fieldTime.ts';
 import { alignCutoff, timescale, pairLegacyRows, printPlan } from '../../analysis/xlg/hlvGantt.ts';
-import { liftRegister, liftKpis } from '../../analysis/xlg/hlvLifts.js';
-import { tick, counts, delays, stepPlan, rollup, importRemainingWorks } from '../../analysis/xlg/hlvHookup.js';
-import { shiftHours, moveCut, checkMain, bargeScenario, vesselPool, fuelPlan } from '../../analysis/xlg/hlvSimops.js';
+import { liftRegister, liftKpis } from '../../analysis/xlg/hlvLifts.ts';
+import { tick, counts, delays, stepPlan, rollup, importRemainingWorks } from '../../analysis/xlg/hlvHookup.ts';
+import { shiftHours, moveCut, checkMain, bargeScenario, vesselPool, fuelPlan } from '../../analysis/xlg/hlvSimops.ts';
 import { vesselTime, wbsRows, weightedProgress, hlvTiles } from '../../analysis/xlg/hlvDash.ts';
 import { changeLog, checkIssue } from '../../analysis/xlg/fieldIssue.ts';
 import { plvBook, kpRows, setKp, rollingRate, scenarios, startGates, arTicks, kpStrip } from '../../analysis/xlg/plvKp.ts';
-import { layLog, closeOut, dayRate, lineQty } from '../../analysis/xlg/plvLayLog.js';
+import { layLog, closeOut, dayRate, lineQty } from '../../analysis/xlg/plvLayLog.ts';
 import { tallyRows, cargo, pipeOnBoard, mom } from '../../analysis/xlg/plvTally.ts';
 import { crossingRegister, arLog, headBox, handover } from '../../analysis/xlg/plvCross.ts';
 import { kmWeights, sCurve, forecastHistory, vesselTimePlv, plvTiles, signOff } from '../../analysis/xlg/plvDash.ts';
-import * as H from '../../analysis/xlg/hlvSample.js';
-import * as P from '../../analysis/xlg/plvSample.js';
+import * as H from '../../analysis/xlg/hlvSample.ts';
+import * as P from '../../analysis/xlg/plvSample.ts';
 
 export const HLV_WINDOW = toMin('2026-01-30 06:00');
 const CUT_DAY = Math.floor(H.CUTOFF / DAY);

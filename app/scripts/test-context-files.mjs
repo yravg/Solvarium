@@ -10,7 +10,7 @@ import * as E from '../src/engine/engine.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { fileRole, sheetKind, refusal, textTable } from '../src/agent/fileRole.js';
 import { readContextFile, readDocument, docFacts, emlText, dateOf, textRows } from '../src/agent/contextRead.js';
-import { contextTurn, contextChatTurn, applyProgressFix, refRole, progressLines } from '../src/agent/contextAnswer.js';
+import { contextTurn, contextChatTurn, applyProgressFix, refRole, progressLines } from '../src/agent/contextAnswer.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { docsBlock, refsNote } from '../src/agent/docsBlock.ts';
 import { guardUpload, CONTEXT_EXTS } from '../src/io/uploadGuard.js';
@@ -227,7 +227,7 @@ ok(/No letter date found/.test(contextTurn({ ...ctx, msg: 'x', refs: [{ name: 'n
 ok(contextTurn({ ...ctx, msg: 'x', refs: [] }) === null, 'no references: no turn');
 
 console.log('contracts');
-for (const f of ['fileRole.js', 'contextRead.js', 'contextAnswer.js', 'docsBlock.ts']) {
+for (const f of ['fileRole.js', 'contextRead.js', 'contextAnswer.ts', 'docsBlock.ts']) {
   const src = readFileSync(new URL('../src/agent/' + f, import.meta.url), 'utf8');
   ok(/\/\/ .*Contract|\/\/ Contract/.test(src) && !/engine\/engine\.js/.test(src) && !/connect a model/i.test(src) && !/\bcatch\s*\{\s*\}/.test(src), f + ': contract header, no engine import, no "connect a model", no bare catch');
 }

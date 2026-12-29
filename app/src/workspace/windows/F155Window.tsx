@@ -5,7 +5,7 @@
 // (logic/chatWire.js addScenario) and opens Compare. The synthetic sample campaign without a linked workbook (preview only).
 import React, { useMemo, useState } from 'react';
 import { weatherDowntime } from '../../analysis/xlg/weather.js';
-import { platformOf } from '../../analysis/xlg/sequence.js';
+import { platformOf } from '../../analysis/xlg/sequence.ts';
 import { vesselSource, weatherInput, withWeather, shareDowntime, parseSeries, demoSeries, LIMITS } from '../logic/xlgVessel.js';
 import { useAppRev, Sec, Kpi, Btn, Radio, signed } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';

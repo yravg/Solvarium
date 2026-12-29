@@ -14,7 +14,7 @@ import { diffRevisions } from '../src/analysis/forensics/diff.js';
 import { tiaRun } from '../src/analysis/forensics/tia.js';
 import { buildKernel } from '../src/analysis/risk/cpmKernel.ts';
 import { blockRng, inverse, pct } from '../src/analysis/risk/sample.js';
-import { acumenPValue } from '../src/analysis/risk/acumen.js';
+import { acumenPValue } from '../src/analysis/risk/acumen.ts';
 import { spiderToProject } from '../src/io/spider.js';
 
 const here = dirname(fileURLToPath(import.meta.url));

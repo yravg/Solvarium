@@ -4,9 +4,9 @@
 // Iterations: contract.risk.samples[cd] (finish days since 1970-01-01) when the contract carries them, else the demo's anchor-built samples.
 import React, { useMemo } from 'react';
 import type { ReactNode, RefObject } from 'react';
-import { cdRegister } from '../../analysis/xlg/cdRegister.js';
+import { cdRegister } from '../../analysis/xlg/cdRegister.ts';
 import { pDates, ldExposure, disputeReadings, eotTracker, paymentShifts } from '../../analysis/xlg/cdRisk.ts';
-import { demoSamples } from '../../analysis/xlg/contractDemo.js';
+import { demoSamples } from '../../analysis/xlg/contractDemo.ts';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
 import { contractOf, withOpenSchedule, driverOf, dmy, usdM } from '../logic/xlgContract.js';

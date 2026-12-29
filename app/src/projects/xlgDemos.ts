@@ -17,10 +17,10 @@ import { safeUnzip } from '../io/safeZip.js';
 import * as E from '../engine/engine.js';
 import { readSchedule } from '../io/readSchedule.js';
 import { projectToGanttWorkbook, readGanttWorkbook, isoToSerial, idxToCol, xml } from '../io/xlsxGantt.js';
-import * as S from '../analysis/xlg/dsvSample.js';
-import * as H from '../analysis/xlg/hlvSample.js';
-import * as P from '../analysis/xlg/plvSample.js';
-import { PFCC, PFDD } from '../analysis/xlg/contractDemo.js';
+import * as S from '../analysis/xlg/dsvSample.ts';
+import * as H from '../analysis/xlg/hlvSample.ts';
+import * as P from '../analysis/xlg/plvSample.ts';
+import { PFCC, PFDD } from '../analysis/xlg/contractDemo.ts';
 
 export interface BarSpec {
   id: string;

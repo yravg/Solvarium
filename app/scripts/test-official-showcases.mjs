@@ -164,10 +164,10 @@ check(turn.rlMakespan <= 30 && turn.savedDays >= 2 && turn.shiftedCount > 0, `Re
 
 // 4. UI surface & server release sync checks
 const readText = (rel) => fs.readFileSync(path.join(REPO_DIR, rel), 'utf8');
-check(readText('app/src/views/Header.jsx').includes('WhatsNewHeaderButton'), 'Full Mode Header wires WhatsNewHeaderButton (flat + grouped)');
-check(readText('app/src/views/HomeTab.jsx').includes('<OfficialUpdatesShowcase'), 'Full Mode HomeTab renders OfficialUpdatesShowcase');
-check(readText('app/src/views/simple/SimpleTopBar.jsx').includes('smw-whatsnew-btn') && readText('app/src/views/simple/SimpleTopBar.jsx').includes('smw-whatsnew-pop'), 'Simple Mode top bar renders What\'s New button + popover');
-check(readText('app/src/views/simple/SimpleHomeTab.jsx').includes('<OfficialUpdatesShowcase'), 'Simple Mode HomeTab renders OfficialUpdatesShowcase');
+check(readText('app/src/views/Header.tsx').includes('WhatsNewHeaderButton'), 'Full Mode Header wires WhatsNewHeaderButton (flat + grouped)');
+check(readText('app/src/views/HomeTab.tsx').includes('<OfficialUpdatesShowcase'), 'Full Mode HomeTab renders OfficialUpdatesShowcase');
+check(readText('app/src/views/simple/SimpleTopBar.tsx').includes('smw-whatsnew-btn') && readText('app/src/views/simple/SimpleTopBar.tsx').includes('smw-whatsnew-pop'), 'Simple Mode top bar renders What\'s New button + popover');
+check(readText('app/src/views/simple/SimpleHomeTab.tsx').includes('<OfficialUpdatesShowcase'), 'Simple Mode HomeTab renders OfficialUpdatesShowcase');
 check(readText('app/src/workspace/windows/F102Window.tsx').includes('wn-showcase-deck') && readText('app/src/workspace/windows/F102Window.tsx').includes('<RcpspRlLiveShowcase'), 'F102 What\'s New window embeds Official Release Showcase Deck + Live rcpsp-rl lab');
 
 const serverReleases = JSON.parse(readText('engine-rs/crates/solvarium-server/data/releases.json'));

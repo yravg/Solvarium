@@ -64,13 +64,13 @@ const DENY = ['Total cost', 'Optimize ▸', 'Ask agent to accelerate', 'Rules (b
   "'⇄ links on'", "'▦ WBS on'", 'AIRL leveled — resource-feasible', "'Overloaded res-days'", "label: 'activity'", "label: 'critical'", "'How it works'", "'Drag Lab'"];
 const viewSrc = src('App.jsx') + src('state/ganttView.js') + src('workspace/shell/HeaderNav.jsx') + (src('state/agentChat.ts') + src('state/agentChatTurns.ts'));
 for (const w of DENY) ok(!viewSrc.includes(w), 'no hard-coded English left: ' + w);
-ok(!src('views/AgentTab.jsx').includes('{greetingText()}'), 'agent greeting goes through tr()');
+ok(!src('views/AgentTab.tsx').includes('{greetingText()}'), 'agent greeting goes through tr()');
 ok(id['ws.hdr.g_assist'] !== id['ws.rb.c_help'], 'Assist and Help have different Indonesian names (' + id['ws.hdr.g_assist'] + ')');
 ok(en['ws.gt.g_activities'].includes('{n}') && id['ws.gt.g_activities'].includes('{n}'), 'slots kept in both languages');
 
 // ---- UX-19: visible EN | ID toggle, palette command, bilingual search
 ok(src('views/LangPick.tsx').includes('export function LangToggle'), 'LangToggle exists');
-ok(!(src('views/Header.jsx').match(/<LangToggle /g) || []).length && /<LangSettings/.test(src('views/Header.jsx')), 'language lives in Settings, not the header row');
+ok(!(src('views/Header.tsx').match(/<LangToggle /g) || []).length && /<LangSettings/.test(src('views/Header.tsx')), 'language lives in Settings, not the header row');
 ok(CMD_LABELS['lang-id'] && /Indonesia/.test(CMD_LABELS['lang-id'][0]), 'palette has Interface language: Bahasa Indonesia');
 const cmds = src('workspace/logic/commands.js');
 ok(cmds.includes("id: 'lang-id'") && cmds.includes("'Alt+Shift+I'"), 'lang-id on Alt+Shift+I');
@@ -81,7 +81,7 @@ const small = /(font-size:\s*|font:\s*(?:[a-z]+\s+)?(?:\d{3}\s+)?)((?:[5-8](?:\.
 for (const f of ['styles.css', 'workspace/ws.css', 'projects/projects.css']) { const m = src(f).match(small) || []; ok(m.length === 0, f + ': no font size under 9.5px (' + m.slice(0, 3).join(' | ') + ')'); }
 
 // ---- UX-24: icon-only buttons carry an aria-label
-const hdr = src('views/Header.jsx');
+const hdr = src('views/Header.tsx');
 ok(!hdr.includes('aria-label="Export"') && !hdr.includes('aria-label="More actions"'), 'header icon labels go through tr()');
 ok((hdr.match(/data-testid="search-settings"/g) || []).length === (hdr.match(/aria-label=\{tr\('ws\.a11y\.search_settings'\)\}/g) || []).length, 'every search-settings caret has a label');
 ok(src('views/Rail.tsx').includes("aria-label={tr('ws.a11y.collapse'"), 'rail toggles are labelled');
@@ -89,7 +89,7 @@ ok(src('onboarding/TourLaunch.jsx').includes("aria-label={tr('tour.take')}"), 't
 ok(/aria-label=\{[^}]*api\.t\('ws\.a11y\.layout_menu'\)/.test(src('workspace/components/SelectorBar.jsx')), 'layout ▾ is labelled');
 // static sweep: a <button> whose only child is a glyph must have aria-label (the files this track touched)
 const GLYPH = /<button\b((?:(?!>)[\s\S])*)>\s*(?:[▾▴▸◂‹›⤓⋯↑×✕?]|\{[^{}]*'[▾▴▸‹›]'[^{}]*\})\s*<\/button>/g;
-for (const f of ['views/Header.jsx', 'views/Rail.tsx', 'workspace/components/SelectorBar.jsx', 'views/AgentTab.jsx']) {
+for (const f of ['views/Header.tsx', 'views/Rail.tsx', 'workspace/components/SelectorBar.jsx', 'views/AgentTab.tsx']) {
   for (const m of src(f).matchAll(GLYPH)) ok(/aria-label=/.test(m[1]), f + ': icon-only button has aria-label: ' + m[0].slice(0, 90));
 }
 

@@ -6,7 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { vesselTracks } from '../../analysis/xlg/tracks.js';
-import { simopsWindows } from '../../analysis/xlg/vesselUse.js';
+import { simopsWindows } from '../../analysis/xlg/vesselUse.ts';
 import { engineApi } from '../../engine/engineApi.js';
 import { tracksInput, projector, chainX } from '../logic/xlgMap.js';
 import { useAppRev, Sec, Kpi } from './c04kit.tsx';

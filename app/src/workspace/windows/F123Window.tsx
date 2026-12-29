@@ -7,10 +7,10 @@ import { Sec, Kpi, Chip, Btn, Tabs } from './c04kit.tsx';
 import { useBook, Empty, Tbl as RawTbl, fmt, fmtDay, n1 } from './F122kit.tsx';
 import type { BookApi } from './F122kit.tsx';
 import { hlvModel, hookupPlatform } from '../logic/fieldBooks.js';
-import { liftRow, closePile } from '../../analysis/xlg/hlvLifts.js';
-import { tick, STEPS, COATS, STEP_NAMES, COAT_NAMES } from '../../analysis/xlg/hlvHookup.js';
-import { releaseBarge } from '../../analysis/xlg/hlvSimops.js';
-import { DAY } from '../../analysis/xlg/fieldTime.js';
+import { liftRow, closePile } from '../../analysis/xlg/hlvLifts.ts';
+import { tick, STEPS, COATS, STEP_NAMES, COAT_NAMES } from '../../analysis/xlg/hlvHookup.ts';
+import { releaseBarge } from '../../analysis/xlg/hlvSimops.ts';
+import { DAY } from '../../analysis/xlg/fieldTime.ts';
 import { useHostView } from '../logic/hostView.js';
 
 const Tbl = RawTbl as unknown as <R = Record<string, unknown>>(props: {

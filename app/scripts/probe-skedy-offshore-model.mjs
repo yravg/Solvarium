@@ -15,7 +15,7 @@ import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { checkSpec, generate } from '../src/agent/scheduleBuilder.js';
 import { scoreBuild } from '../src/agent/builderScore.ts';
-import { OFFSHORE_SCENARIOS, TODAY, scenarioById } from '../src/agent/samples/offshoreScenarios.js';
+import { OFFSHORE_SCENARIOS, TODAY, scenarioById } from '../src/agent/samples/offshoreScenarios.ts';
 import { claudeChat, claudeStatus } from '../claudeCli.mjs';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '..');

@@ -6,7 +6,7 @@ import type { Ct01Context } from './useCt01.ts';
 import { EmptyState, Field, Input, KpiBand, KpiTile, Section, Select, StatusPill, Table, Th, ExpandRow } from '../../../design/ui';
 import { addStrings } from '../../../i18n/index.js';
 import S from '../../../i18n/ws/contractExhibits.json' with { type: 'json' };
-import { RESPONSIBILITY, packForForm, seedScope, scopeCoverage, validateScope, filterScope, scopeCsv } from '../../../analysis/contract/scopeView.js';
+import { RESPONSIBILITY, packForForm, seedScope, scopeCoverage, validateScope, filterScope, scopeCsv } from '../../../analysis/contract/scopeView.ts';
 addStrings(S);
 
 const TONE: Record<string, string | undefined> = { contractor: 'ok', employer: 'warn', shared: undefined };

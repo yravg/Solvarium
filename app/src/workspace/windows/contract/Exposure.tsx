@@ -7,7 +7,7 @@ import { EmptyState, KpiBand, KpiTile, Meter, Section, Skeleton, StatusPill, Tab
 import { addStrings } from '../../../i18n/index.js';
 import S from '../../../i18n/ws/contractExposure.json' with { type: 'json' };
 import { exposureFor, exposureByPeriod, exposureByScenario, exposureSummary, forecastOf, toExposureMilestones } from '../../../analysis/contract/exposure.ts';
-import { milestoneView } from '../../../analysis/contract/view.js';
+import { milestoneView } from '../../../analysis/contract/view.ts';
 import { baseOf, inputsFor } from '../../../analysis/timecost/model.js';
 import { wholeKey } from '../../../analysis/timecost/costs.js';
 import { loadRegister, contractCalendar } from '../../../analysis/forensics/eot.js';

@@ -6,8 +6,8 @@ import React, { useState, useMemo, useRef } from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.tsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n1 } from './dsvkit.tsx';
 import { ganttModel, revModel, heldFolder, holdFolder, dropBook } from '../logic/dsvStore.js';
-import { scrollView } from '../../analysis/xlg/dsvGantt.js';
-import { MIN_DAY } from '../../analysis/xlg/dsvTime.js';
+import { scrollView } from '../../analysis/xlg/dsvGantt.ts';
+import { MIN_DAY } from '../../analysis/xlg/dsvTime.ts';
 import { useHostView } from '../logic/hostView.js';
 
 interface DsvRow {
@@ -127,7 +127,7 @@ export default function F118Window({ api, props }: F118WindowProps) {
   const go = (v: string) => { pf.set('tab', v); setTab(v); setMsg(null); };
   const set = (patch: Record<string, unknown>, label: string) => save({ ...st, ...patch }, label);
   const view = scrollView(g.view.from + shift * MIN_DAY, 4), vFrom = view.start, vTo = vFrom + 4 * MIN_DAY;
-  const rows = (g.dec.rows as DsvRow[]).filter((r) => filter === 'all' || r.bar === filter || r.kind === filter);
+  const rows = (g.dec.rows as unknown as DsvRow[]).filter((r) => filter === 'all' || r.bar === filter || r.kind === filter);
   const dirAttr = { webkitdirectory: '' } as Record<string, string>;
 
   return (

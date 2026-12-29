@@ -1,8 +1,8 @@
 // Routines (AGT-005): a cadence or an event trigger, a list of tool steps, and an approval boundary. A routine runs unattended, so it may only use tools up to
 // its approval tier; a step above it is BLOCKED and becomes a confirmation card the planner answers in the app. Pure logic; the window and the host
 // supply exec(tool, args). The tier table (agent/tiers.js) is shared with the chat agent.
-import { TIERS, TIER_LABEL, tierOf, tierRank } from '../../agent/tiers.js';
-export { TIERS, TIER_LABEL, TOOL_TIER, tierOf, tierRank } from '../../agent/tiers.js'; // one table for routines and the chat agent (AGT-002)
+import { TIERS, TIER_LABEL, tierOf, tierRank } from '../../agent/tiers.ts';
+export { TIERS, TIER_LABEL, TOOL_TIER, tierOf, tierRank } from '../../agent/tiers.ts'; // one table for routines and the chat agent (AGT-002)
 
 export const CADENCES = ['hourly', 'daily', 'weekly', 'monthly'];
 export const TRIGGERS = ['cadence', 'schedule-update', 'email'];

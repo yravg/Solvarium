@@ -9,7 +9,7 @@ import { readLiveTrainOn } from './agent/trainMeta.ts';
 import { createSessions } from './agent/sessions.js';
 import { PRESETS, fillPreset } from './agent/presets.js';
 import { createLessons, chipNodeIds } from './agent/brain.js';
-import Header from './views/Header.jsx';
+import Header from './views/Header.tsx';
 import PhoneShell from './workspace/phone/PhoneShell.jsx'; // phone shell below 600 px (html[data-phone]); desktop renders as before
 import NotFound from './views/NotFound.tsx';
 import { SettingsTab, AgentTab, AgentDrawer, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
@@ -20,10 +20,10 @@ const F171Window = React.lazy(() => import('./workspace/windows/F171Window.jsx')
 const F201Window = React.lazy(() => import('./workspace/windows/F201Window.jsx')); // F201: the Tutorials tab
 const F174Window = React.lazy(() => import('./workspace/windows/F174Window.jsx')); // CPA CP06: the Community tab // PlanLab parity tab (F90), lazy like the other tabs
 const TeamChatWindow = React.lazy(() => import('./workspace/windows/TeamChatWindow.tsx')); // ADR 0010: the Teams group's empty page
-const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FEAT-10 /#tab=mobile
-const loadHome = () => import('./views/HomeTab.jsx');
+const MobileDigest = React.lazy(() => import('./views/MobileDigest.tsx')); // FEAT-10 /#tab=mobile
+const loadHome = () => import('./views/HomeTab.tsx');
 const HomeTab = React.lazy(loadHome); // Home tab (docs/requirements/home-tab.prd.md), the first screen
-import KpiStrip from './views/KpiStrip.jsx';
+import KpiStrip from './views/KpiStrip.tsx';
 const GanttTab = React.lazy(() => import('./views/GanttTab.jsx')); // the Gantt is not the first screen (Home is): its own chunk like the other tabs
 import Footer from './views/Footer.tsx';
 
@@ -39,10 +39,10 @@ import { openHelp } from './help/open.js';
 import ImportPanel from './views/ImportPanel.jsx';
 import LogicRepair from './views/LogicRepair.tsx';
 import logicActions from './state/logicRepair.ts';
-import SheetPick from './views/SheetPick.jsx';
-import SprjLogin from './views/SprjLogin.jsx';
-import ImportPreview from './views/ImportPreview.jsx';
-import ExportP6Dialog from './views/ExportP6Dialog.jsx';
+import SheetPick from './views/SheetPick.tsx';
+import SprjLogin from './views/SprjLogin.tsx';
+import ImportPreview from './views/ImportPreview.tsx';
+import ExportP6Dialog from './views/ExportP6Dialog.tsx';
 import { ProjectsDialogs } from './projects/ProjectsTab.tsx';
 import AnalysisShell from './views/analysis/Shell.tsx';
 import { LazyBody } from './workspace/shell/LazyBody.jsx';
@@ -81,29 +81,29 @@ import { ganttViewActions } from './state/ganttView.js';
 import { ganttLayoutActions } from './state/ganttLayouts.ts';
 import { ioActions } from './state/io.js';
 import { projectActions } from './state/projects.js';
-import { scheduleActions } from './state/schedule.js';
+import { scheduleActions } from './state/schedule.ts';
 import { dataTabActions } from './state/dataTab.ts';
 import { dragLabActions } from './state/dragLab.ts';
 import { howActions } from './state/how.ts';
 import { scenarioActions } from './state/scenarios.ts';
-import { agentActions } from './state/agent.js';
+import { agentActions } from './state/agent.ts';
 import { agentChatActions } from './state/agentChat.ts';
 import { settingsActions } from './state/settings.ts';
 import { dashboardActions } from './state/dashboard.ts';
-import { spiderActions } from './state/spider.js';
+import { spiderActions } from './state/spider.ts';
 import { workspaceActions } from './state/workspace.ts';
 import { historyActions } from './state/history.ts';
 import { viewUrlActions } from './state/viewUrl.ts';
 import { teamActions } from './state/team.ts';
 import { wsWindowActions, wsInitial } from './state/wsWindows.ts';
 import { simpleActions, simpleBoot, simpleSampleBoot } from './state/simple.ts';
-const SimpleReal = React.lazy(() => import('./views/simple/e/SimpleReal.jsx')); // Simple mode on a project: board E with the project's own cards, Skedy's chat and Run (stage 2); Full stays this file's render
+const SimpleReal = React.lazy(() => import('./views/simple/e/SimpleReal.tsx')); // Simple mode on a project: board E with the project's own cards, Skedy's chat and Run (stage 2); Full stays this file's render
 const SimpleSample = React.lazy(() => import('./views/simple/e/SimpleSample.tsx'));
 const WindowHost = React.lazy(() => import('./workspace/WindowHost.jsx')); // bundle plan step 4: the window layer, rail and panels are their own chunk
 import { StatusBar } from './workspace/ShellChrome.jsx';
 import ShellBar from './workspace/shell/ShellBar.jsx';
 import WorkflowBar from './workspace/shell/WorkflowBar.jsx';
-import { ganttEditActions } from './state/ganttEdit.js';
+import { ganttEditActions } from './state/ganttEdit.ts';
 import { ganttMotionActions } from './state/ganttMotion.ts';
 import { reportFailure, bestEffort } from './util/safe.js';
 import { signalsActions } from './state/signalsView.ts';

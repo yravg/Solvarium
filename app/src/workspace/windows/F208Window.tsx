@@ -1,6 +1,6 @@
 import React from 'react'; // F208 Now <-> Levelled: the Simple mode tab's view as a Full-mode window (Open in Full lands here)
 import type { ReactElement } from 'react';
-import RawSimpleCompare from '../../views/simple/SimpleCompare.jsx';
+import RawSimpleCompare from '../../views/simple/SimpleCompare.tsx';
 import '../../views/simple/simple.css';
 
 const SimpleCompare = RawSimpleCompare as unknown as (props: { app: unknown; onDone?: () => void }) => ReactElement | null;

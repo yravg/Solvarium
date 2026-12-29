@@ -4,7 +4,7 @@
 // The numbers come from analysis/reports/audience.js over pack.js facts(): this file only draws them.
 import React, { useState, useEffect, useMemo } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import * as A from '../../analysis/reports/audience.js';
+import * as A from '../../analysis/reports/audience.ts';
 import { facts, simFacts, narrative, traced, stamp } from '../../analysis/reports/pack.js';
 import { printHtml } from '../../analysis/forensics/print.ts';
 import { download } from '../../analysis/forensics/xlsx.js';
@@ -128,20 +128,21 @@ export default function F47Audience({ api }: F47AudienceProps) {
   }, [proj, prev, an, startDate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const all = A.listAudiences(store.templates) as AudienceTemplate[], tpl = all.find(o => o.id === tplId) || all[0];
-  const rep = useMemo<{ sections: ReportSection[] } | null>(() => (x.error ? null : A.audienceReport(tpl, x) as { sections: ReportSection[] }), [tpl, x]);
-  const html = (): string => A.audienceHtml(rep, x.st);
+  const rep = useMemo<{ sections: ReportSection[] } | null>(() => (x.error ? null : A.audienceReport(tpl as never, x as never) as unknown as { sections: ReportSection[] }), [tpl, x]);
+  const html = (): string => (rep ? A.audienceHtml(rep as never, x.st as never) : '');
   const post = async (url: string, body: unknown) => { const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok && r.status !== 429 && r.status < 500) throw new Error('HTTP ' + r.status); return r; };
   const share = async () => {
-    const res = ((await N.deliver(A.shareNotice(rep), N.webhookConfig(), { post, project: (proj && proj.name) || '' } as never)) as { channel: string; sent?: boolean; reason?: string }[]).filter(r => r.channel !== 'in_app');
+    if (!rep) return;
+    const res = ((await N.deliver(A.shareNotice(rep as never), N.webhookConfig(), { post, project: (proj && proj.name) || '' } as never)) as { channel: string; sent?: boolean; reason?: string }[]).filter(r => r.channel !== 'in_app');
     const okList = res.filter(r => r.sent).map(r => r.channel), no = res.filter(r => !r.sent).map(r => r.channel + ' (' + r.reason + ')');
     setMsg({ kind: okList.length ? 'good' : 'bad', text: t('ws.f47a.shared', { ok: okList.join(', ') || '—', no: no.join(', ') || '—' }) });
   };
   const source = (l: ReportLine) => { const b = A.basisTarget(l); if (b.feature) api.open(b.feature); else showInGantt(api, b.ids); };
 
   const saveTpl = () => {
-    const r = A.saveAudience(store.templates, draft, { at: new Date().toISOString() });
-    if (r.error || !r.list || !r.template) { setMsg({ kind: 'bad', text: t('ws.f47a.err_' + r.error) }); return; }
-    persist({ ...store, templates: r.list }, t('ws.f47a.saved', { name: r.template.name }));
+    const r = A.saveAudience(store.templates as never, draft as never, { at: new Date().toISOString() });
+    if ('error' in r) { setMsg({ kind: 'bad', text: t('ws.f47a.err_' + r.error) }); return; }
+    persist({ ...store, templates: r.list as unknown as AudienceTemplate[] }, t('ws.f47a.saved', { name: r.template.name }));
     setTplId(r.template.id); setMsg({ kind: 'good', text: t('ws.f47a.saved', { name: r.template.name }) });
   };
   const removeTpl = (id: string) => { persist({ ...store, templates: A.removeAudience(store.templates, id) }, t('ws.f47a.removed')); setTplId('starter:pmo'); };
@@ -149,8 +150,8 @@ export default function F47Audience({ api }: F47AudienceProps) {
   const rule = (k: keyof AudienceRules, v: string | boolean) => setDraft(d => ({ ...d, rules: { ...d.rules, [k]: v } }));
 
   const putDec = (d: Partial<DecisionItem>): boolean => {
-    const r = A.saveDecision(store.decisions, d);
-    if (r.error || !r.list || !r.decision) { setMsg({ kind: 'bad', text: t('ws.f47a.err_' + r.error) }); return false; }
+    const r = A.saveDecision(store.decisions as never, d as never);
+    if ('error' in r) { setMsg({ kind: 'bad', text: t('ws.f47a.err_' + r.error) }); return false; }
     persist({ ...store, decisions: r.list as unknown as DecisionItem[] }, t('ws.f47a.dec_saved', { id: r.decision.id })); setMsg(null); return true;
   };
   const track = A.decisionTracker(store.decisions, Date.now()) as unknown as { pending: number; totalWaitCost: number | null; rows: TrackedDecision[] };

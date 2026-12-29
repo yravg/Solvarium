@@ -6,7 +6,7 @@
 import { airl, makeOrder, computeCosts } from '../../engine/engine.js';
 import { costReport } from './costReport.ts';
 import { rebuild } from './recipeEdit.ts';
-import { resolveStock } from './materials.js';
+import { resolveStock } from './materials.ts';
 import { slug } from './recipeMatrix.js';
 import { saturateCaps } from '../saturateLock.js';
 

@@ -4,7 +4,7 @@
 // Risk impact analysis (sensitivity vs impact = sensitivity x trigger probability). Hand-computed on a chain on a 7-day calendar, day 0 = 2024-07-15:
 // A 5 wd [0,5) -> B 5 wd [5,10) -> C 5 wd [10,15), finish 15.
 import * as E from '../src/engine/engine.js';
-import * as S from '../src/analysis/risk/spiderRisk.js';
+import * as S from '../src/analysis/risk/spiderRisk.ts';
 import * as MS from '../src/workspace/logic/mcSetup.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 

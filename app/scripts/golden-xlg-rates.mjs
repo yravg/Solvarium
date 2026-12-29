@@ -1,13 +1,13 @@
 // RS-XLG.20 golden cases of the production-rate cores (analysis/xlg/rateProfile.js, rateImport.js, rateCurves.js, rateFeeds.js,
 // rateForecast.js, rateBench.js) for engine-rs/golden/xlg-rates.json (gen-engine-golden.mjs). Each case is { name, fn, input, out | error };
 // the synthetic library of rateDemo.js, hand-made refusals and seeded random series (seed 1515). Synthetic names only, never client data.
-import * as P from '../src/analysis/xlg/rateProfile.js';
-import * as D from '../src/analysis/xlg/rateDemo.js';
-import { kmFromJoints } from '../src/analysis/xlg/rateImport.js';
-import * as C from '../src/analysis/xlg/rateCurves.js';
+import * as P from '../src/analysis/xlg/rateProfile.ts';
+import * as D from '../src/analysis/xlg/rateDemo.ts';
+import { kmFromJoints } from '../src/analysis/xlg/rateImport.ts';
+import * as C from '../src/analysis/xlg/rateCurves.ts';
 import * as F from '../src/analysis/xlg/rateFeeds.ts';
-import * as R from '../src/analysis/xlg/rateForecast.js';
-import * as X from '../src/analysis/xlg/rateBench.js';
+import * as R from '../src/analysis/xlg/rateForecast.ts';
+import * as X from '../src/analysis/xlg/rateBench.ts';
 import { addDays } from '../src/analysis/xlg/fieldUtil.js';
 
 // one JSON object in per function, as the Rust dispatcher rates::run takes it

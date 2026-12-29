@@ -13,7 +13,7 @@ import type { GateRules } from './GateEditor.tsx';
 import Deficiencies from './Deficiencies.tsx';
 import PortfolioDash from './PortfolioDash.tsx';
 import ProgressRounds from './ProgressRounds.tsx';
-import { listRounds, stageReturn, proposalsOf, rejectProposals, acceptProposals } from '../../../analysis/reports/progressStore.js';
+import { listRounds, stageReturn, proposalsOf, rejectProposals, acceptProposals } from '../../../analysis/reports/progressStore.ts';
 import { demoEntry } from '../../../projects/demo.js';
 import { keyActivate } from '../../../util/keyActivate.js';
 import { fileStem } from '../../../util/fileStem.js';
@@ -281,7 +281,7 @@ export default function Portfolio({ ctx }: { ctx: Record<string, any> }): ReactE
   const rCid = openRow && latestCutoff(openRow) ? latestCutoff(openRow).id : null;
   const rnd = real && rCid && rsel ? (listRounds(ctx.store.api, rCid).find((r: { id: string; status: string }) => r.id === rsel.roundId && r.status === 'open') || null) : null;
   const staged = rnd ? proposalsOf(ctx.store.api, rCid, rnd.id, 'staged' as any).map((p: Record<string, any>) => ({ id: p.actId, recId: p.id, name: p.name, now: p.now, prop: p.prop, var: p.var, from: (rnd.leads.find((l: { id: string }) => l.id === p.leadId) || {}).discipline || '', notDue: false })) : null;
-  const prog = staged ? { ...prog0, rows: staged, sel: (prog0.sel as string[]).filter(id => staged.some((r: { id: string }) => r.id === id)), file: rnd.leads.map((l: { file?: string }) => l.file).filter(Boolean).join(', ') } : prog0;
+  const prog = staged && rnd ? { ...prog0, rows: staged, sel: (prog0.sel as string[]).filter(id => staged.some((r: { id: string }) => r.id === id)), file: rnd.leads.map((l: { file?: string }) => l.file).filter(Boolean).join(', ') } : prog0;
   const pRows: Array<Record<string, any>> = real ? (prog.rows as Array<Record<string, any>>).map(r => ({ ...r, sel: prog.sel.includes(r.id) })) : DEMO_PROG.rows;
   const nSel = pRows.filter(r => r.sel).length;
   const shownRows: Array<Record<string, any>> = filterProposals(pRows, pf);

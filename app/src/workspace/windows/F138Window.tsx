@@ -5,12 +5,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Tabs, Sec, Kpi, Btn, Chip } from './c04kit.tsx';
 import { useRules, keyOf, labelOf, StdPick, UserPick, Table, muted } from './F137kit.tsx';
-import { effectiveRules, effectiveBindings, SECTIONS, validate, editRule, canSave, canEdit, runTests, chainTests, ruleState } from '../../analysis/xlg/rulesStd.js';
-import { resolveBindings, fmtDay } from '../../analysis/xlg/rulesApply.js';
+import { effectiveRules, effectiveBindings, SECTIONS, validate, editRule, canSave, canEdit, runTests, chainTests, ruleState } from '../../analysis/xlg/rulesStd.ts';
+import { resolveBindings, fmtDay } from '../../analysis/xlg/rulesApply.ts';
 import { applyNow } from '../logic/xlgRules.js';
 import { withStd, addMetric } from '../logic/xlgRulesStore.js';
-import { TARGETS, SOURCES, FACTS, SCOPE_KM } from '../../analysis/xlg/rulesDemo.js';
-import { PFCC } from '../../analysis/xlg/contractDemo.js';
+import { TARGETS, SOURCES, FACTS, SCOPE_KM } from '../../analysis/xlg/rulesDemo.ts';
+import { PFCC } from '../../analysis/xlg/contractDemo.ts';
 
 type TranslateFn = (k: string, v?: Record<string, unknown>) => string;
 type RulesCtx = ReturnType<typeof useRules>;
@@ -78,18 +78,18 @@ const show = (v: unknown): string => (v == null ? '-' : Array.isArray(v) ? (type
 const STATE_KIND: Record<string, string> = { confirmed: 'good', draft: 'warn', out: 'bad' };
 
 function Rules({ t, rules, std }: { api: F138Api; t: TranslateFn; rules: RulesCtx; std: StdItem }) {
-  const { lib, state } = rules, eff = effectiveRules(lib, std).rules as RuleItem[], val = validate(eff), save = canSave(lib, std);
+  const { lib, state } = rules, eff = effectiveRules(lib as never, std as never).rules as unknown as RuleItem[], val = validate(eff as never), save = canSave(lib as never, std as never);
   const [sel, setSel] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ value?: unknown; clause?: string }>({});
   const [msg, setMsg] = useState<{ bad?: boolean; text: string } | null>(null);
-  const rule = eff.find((r) => r.id === sel), mine = canEdit(std, state.user) && !rules.viewer;
+  const rule = eff.find((r) => r.id === sel), mine = canEdit(std as never, state.user) && !rules.viewer;
   const pick = (r: Record<string, unknown>) => { setSel(String(r.id)); setDraft({ value: r.value, clause: String(r.clause || '') }); setMsg(null); };
   const apply = () => {
     if (!rule) return;
     const v = typeof rule.value === 'number' ? Number(draft.value) : draft.value;
     if (typeof rule.value === 'number' && !Number.isFinite(v)) { setMsg({ bad: true, text: t('ws.xlgrules.not_number') }); return; }
     let res: { ok: boolean; error?: string; std?: unknown; tests?: { id: string; pass: boolean }[] };
-    try { res = editRule(lib, std, rule.id, { value: v, clause: draft.clause }, state.user); } catch (e) { setMsg({ bad: true, text: (e as Error).message }); return; }
+    try { res = editRule(lib as never, std as never, rule.id, { value: v, clause: draft.clause } as never, state.user) as unknown as typeof res; } catch (e) { setMsg({ bad: true, text: (e as Error).message }); return; }
     if (!res.ok) { setMsg({ bad: true, text: res.error || '' }); return; }
     rules.save(withStd(state, res.std));
     const tests = res.tests || [];
@@ -103,7 +103,7 @@ function Rules({ t, rules, std }: { api: F138Api; t: TranslateFn; rules: RulesCt
         {(SECTIONS as string[]).map((sec) => { const rows = eff.filter((r) => r.section === sec); return rows.length ? (
           <Table key={sec} testid={'f138-sec-' + sec} caption={t('ws.xlgrules.sec_' + sec) + ' · ' + rows.length} onRow={pick} sel={rows.findIndex((r) => r.id === sel)}
             cols={[['id', t('ws.xlgrules.id')], ['label', t('ws.xlgrules.rule')], ['value', t('ws.xlgrules.value')], ['unit', t('ws.xlgrules.unit')], ['range', t('ws.xlgrules.range')], ['clause', t('ws.xlgrules.clause')], ['st', t('ws.xlgrules.state')], ['org', t('ws.xlgrules.origin')]]}
-            rows={rows.map((r) => { const s = ruleState(r); return { ...r, value: show(r.value), range: show(r.range), clause: r.clause || '-', st: t('ws.xlgrules.st_' + s.state) + (s.reason ? ' · ' + s.reason : ''), org: t('ws.xlgrules.org_' + r.origin) }; })} />) : null; })}
+            rows={rows.map((r) => { const s = ruleState(r as never); return { ...r, value: show(r.value), range: show(r.range), clause: r.clause || '-', st: t('ws.xlgrules.st_' + s.state) + (s.reason ? ' · ' + s.reason : ''), org: t('ws.xlgrules.org_' + r.origin) }; })} />) : null; })}
       </div>
       <div style={{ display: 'grid', gap: 8, alignContent: 'start', minWidth: 0, overflowX: 'auto' }}>
         <Sec title={t('ws.xlgrules.validation_of', { n: eff.length })} testid="f138-validation">
@@ -116,7 +116,7 @@ function Rules({ t, rules, std }: { api: F138Api; t: TranslateFn; rules: RulesCt
           <div style={muted}>{t('ws.xlgrules.draft_note')}</div>
         </Sec>
         {rule ? (
-          <Sec title={t('ws.xlgrules.edit_title', { id: rule.id, l: rule.label, s: t('ws.xlgrules.sec_' + rule.section) })} testid="f138-editor" right={<Chip kind={STATE_KIND[ruleState(rule).state]}>{t('ws.xlgrules.st_' + ruleState(rule).state)}</Chip>}>
+          <Sec title={t('ws.xlgrules.edit_title', { id: rule.id, l: rule.label, s: t('ws.xlgrules.sec_' + rule.section) })} testid="f138-editor" right={<Chip kind={STATE_KIND[ruleState(rule as never).state]}>{t('ws.xlgrules.st_' + ruleState(rule as never).state)}</Chip>}>
             <div style={muted}>{t('ws.xlgrules.edit_meta', { u: rule.unit || '-', r: show(rule.range), o: t('ws.xlgrules.org_' + rule.origin), f: rule.from })}</div>
             <label className="c4-field">{t('ws.xlgrules.value')}
               {Array.isArray(rule.range) && typeof rule.range[0] === 'string'
@@ -141,11 +141,11 @@ const ENGINE_ORDER = ['spider-cpm', 'spider-rsc', 'p6', 'register', 'airl', 'fus
 function Bindings({ api, t, rules, std }: { api: F138Api; t: TranslateFn; rules: RulesCtx; std: StdItem }) {
   const { lib, state } = rules;
   const core = rules.core as { version: string; schemes: Record<string, unknown> };
-  const eff = effectiveRules(lib, std).rules, res = resolveBindings(effectiveBindings(lib, std), eff, core) as { rows: BindingRow[]; resolved: number; draft: number; unresolved: number };
+  const eff = effectiveRules(lib as never, std as never).rules, res = resolveBindings(effectiveBindings(lib as never, std as never), eff, core as never) as unknown as { rows: BindingRow[]; resolved: number; draft: number; unresolved: number };
   const [cd, setCd] = useState<string>('E#5/CD2');
-  const run = useMemo<{ ok: boolean; reason?: string; record?: { state: { stamps: StampRow[] } } }>(() => { try { return applyNow(lib, std, { contract: PFCC, phases: TARGETS.E.phases, base: TARGETS.E.base, sources: SOURCES, facts: FACTS, core, km: SCOPE_KM }, '2026-09-15 08:12'); } catch (e) { return { ok: false, reason: (e as Error).message }; } }, [lib, std, core]);
-  const stamp = run.ok && run.record ? run.record.state.stamps.find((s) => s.cd === cd) || null : null;
-  const own = (id: string) => (std.bindings || []).some((b) => b.id === id), mine = canEdit(std, state.user) && !rules.viewer;
+  const run = useMemo<{ ok: boolean; reason?: string; record?: { state: { stamps?: StampRow[] } } }>(() => { try { return applyNow(lib as never, std as never, { contract: PFCC, phases: TARGETS.E.phases, base: TARGETS.E.base, sources: SOURCES, facts: FACTS, core, km: SCOPE_KM } as never, '2026-09-15 08:12') as unknown as { ok: boolean; reason?: string; record?: { state: { stamps?: StampRow[] } } }; } catch (e) { return { ok: false, reason: (e as Error).message }; } }, [lib, std, core]);
+  const stamp = run.ok && run.record ? (run.record.state.stamps || []).find((s) => s.cd === cd) || null : null;
+  const own = (id: string) => (std.bindings || []).some((b) => b.id === id), mine = canEdit(std as never, state.user) && !rules.viewer;
   const rows = [...res.rows].sort((a, b) => ENGINE_ORDER.indexOf(a.engine) - ENGINE_ORDER.indexOf(b.engine));
   const engines = ENGINE_ORDER.map((e) => ({ e, bs: res.rows.filter((b) => b.engine === e) })).filter((x) => x.bs.length);
   return (
@@ -168,7 +168,7 @@ function Bindings({ api, t, rules, std }: { api: F138Api; t: TranslateFn; rules:
               <Btn disabled={!mine || !own(b.id)} title={own(b.id) ? t('ws.xlgrules.remove_binding_tip') : t('ws.xlgrules.inherited_binding')} onClick={() => rules.save(withStd(state, { ...std, bindings: (std.bindings || []).filter((x) => x.id !== b.id) }))} data-testid={'f138-dropbind-' + b.id}>{t('ws.xlgrules.remove_binding')}</Btn>
             </div>
           </Sec>))}
-        <Sec title={t('ws.xlgrules.stamp_title')} testid="f138-stamp" right={run.ok && run.record ? <select value={cd} onChange={(e) => setCd(e.target.value)} aria-label={t('ws.xlgrules.cd')} data-testid="f138-stamp-cd">{run.record.state.stamps.map((s) => <option key={s.cd} value={s.cd}>{s.cd}</option>)}</select> : null}>
+        <Sec title={t('ws.xlgrules.stamp_title')} testid="f138-stamp" right={run.ok && run.record ? <select value={cd} onChange={(e) => setCd(e.target.value)} aria-label={t('ws.xlgrules.cd')} data-testid="f138-stamp-cd">{(run.record.state.stamps || []).map((s) => <option key={s.cd} value={s.cd}>{s.cd}</option>)}</select> : null}>
           {stamp ? (<>
             <div className="c4-mono" style={{ fontSize: 12 }} data-testid="f138-stamp-text">{stamp.text}</div>
             <div style={muted}>{t('ws.xlgrules.stamp_meta', { o: stamp.options || '-', d: fmtDay(stamp.dataDate), r: stamp.runAt, c: stamp.core })}</div>
@@ -181,7 +181,7 @@ function Bindings({ api, t, rules, std }: { api: F138Api; t: TranslateFn; rules:
 }
 
 function Tests({ t, rules, std }: { t: TranslateFn; rules: RulesCtx; std: StdItem }) {
-  const res = runTests(effectiveRules(rules.lib, std).rules, chainTests(rules.lib, std)) as { id: string; note: string; expected: unknown; got: unknown; error?: string; pass: boolean }[], pass = res.filter((x) => x.pass).length;
+  const res = runTests(effectiveRules(rules.lib as never, std as never).rules, chainTests(rules.lib as never, std as never)) as unknown as { id: string; note: string; expected: unknown; got: unknown; error?: string; pass: boolean }[], pass = res.filter((x) => x.pass).length;
   return (
     <div style={{ display: 'grid', gap: 6, alignContent: 'start', overflow: 'auto' }} data-testid="f138-tests">
       <div data-testid="f138-tests-summary" style={{ fontSize: 12 }}>{t('ws.xlgrules.tests_summary', { p: pass, n: res.length })}</div>

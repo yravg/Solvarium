@@ -1,8 +1,8 @@
 // Contract tab Exhibit A scope view + Exhibit C live run (CT-07). Synthetic data, hand-computed numbers.
-import { packForForm, seedScope, scopeCoverage, validateScope, filterScope, scopeCsv, RESPONSIBILITY } from '../src/analysis/contract/scopeView.js';
-import { factsFromProject, packFor } from '../src/analysis/contract/exhibitCRun.js';
-import { autoChecks, manualChecks, checkSummary, submissionCalendar } from '../src/analysis/xlg/excChecks.js';
-import { exhibitCFor } from '../src/analysis/contract/scheduleReq.js';
+import { packForForm, seedScope, scopeCoverage, validateScope, filterScope, scopeCsv, RESPONSIBILITY } from '../src/analysis/contract/scopeView.ts';
+import { factsFromProject, packFor } from '../src/analysis/contract/exhibitCRun.ts';
+import { autoChecks, manualChecks, checkSummary, submissionCalendar } from '../src/analysis/xlg/excChecks.ts';
+import { exhibitCFor } from '../src/analysis/contract/scheduleReq.ts';
 
 let fail = 0;
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ` got ${JSON.stringify(got)} want ${JSON.stringify(want)}`}`); };

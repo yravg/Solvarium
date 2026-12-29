@@ -1,6 +1,6 @@
 // XLG-32..39 the DSV Logbook (board 29) and the Charter summary (board 30). Pure; moments are integer minutes (dsvTime.js), hours are
 // minutes / 60 at the edge only.
-import { MIN_DAY } from './dsvTime.js';
+import { MIN_DAY } from './dsvTime.ts';
 
 export interface DsvLogInputRow {
   start: number;

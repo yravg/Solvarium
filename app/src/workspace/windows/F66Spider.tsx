@@ -3,7 +3,7 @@
 // Areas for risk analysis by MC (parameters, Invert) and the Risk Gantt. Logic: analysis/risk/spiderRisk.js. What the run reads: trigger states and the calendar
 // exceptions of common risks. Everything else is labelled on screen: "kept as data" (risk periods), "approximation" (exceptions), "read-out only".
 import React, { useState } from 'react';
-import * as S from '../../analysis/risk/spiderRisk.js';
+import * as S from '../../analysis/risk/spiderRisk.ts';
 import { Sec, Btn, Chip, Num, Txt, Sel, Check, HBars } from './c09kit.tsx';
 
 interface CommonRisk { id: string; name: string; start: string; prob: number; off?: boolean; mc?: boolean; }
@@ -43,7 +43,7 @@ const nextId = (list: { id: string }[], p: string): string => { let i = list.len
 const KINDS = ['cost', 'material', 'resource', 'productivity'] as const;
 
 export default function F66Spider({ api, project, setup, upd, view, ro }: F66SpiderProps) {
-  const t = api.t, sp = S.spiderOf(setup) as SpiderRiskData, probs = S.problems(sp) as { key: string; id: string }[];
+  const t = api.t, sp = S.spiderOf(setup as never) as unknown as SpiderRiskData, probs = S.problems(sp as never) as { key: string; id: string }[];
   const put = (patch: Partial<SpiderRiskData>, label?: string) => upd({ spider: { ...sp, day0: sp.day0 || new Date(api.app.startUTC ? api.app.startUTC() : Date.UTC(2024, 6, 15)).toISOString().slice(0, 10), ...patch } }, label || t('ws.wc.sr_title'));
   const [basis, setBasis] = useState<string>('ml');
   const [measure, setMeasure] = useState<string>('sensitivity');
@@ -56,11 +56,11 @@ export default function F66Spider({ api, project, setup, upd, view, ro }: F66Spi
   const setState = (tid: string, sid: string, patch: Partial<TriggerState>) => setTrig(tid, { states: sp.triggers.find(x => x.id === tid)!.states.map(s => (s.id === sid ? { ...s, ...patch } : s)) });
   const riskOpts = sp.risks.map(r => ({ v: r.id, label: r.id }));
   const ok = !probs.length;
-  const dg = (sp.triggers.length ? S.triggerDiagram(sp, project) : null) as { nodes: { id: string; col: number; row: number; label: string; prob: number }[]; edges: { from: string; to: string }[] } | null;
-  const impact = (ok && sp.triggers.length ? S.triggerImpact(sp, project, { basis, measure }) : []) as { trigger: string; state?: string; impact: number; sens: number }[];
+  const dg = (sp.triggers.length ? S.triggerDiagram(sp as never, project as never) : null) as { nodes: { id: string; col: number; row: number; label: string; prob: number }[]; edges: { from: string; to: string }[] } | null;
+  const impact = (ok && sp.triggers.length ? S.triggerImpact(sp as never, project as never, { basis, measure } as never) : []) as { trigger: string; state?: string; impact: number; sens: number }[];
   const res = view && view.res;
-  const area = (a: RiskArea): { n: number; prob: number; points: { x: number; y: number; in?: boolean }[] } | null => (res && a.params.length && !a.params.some(p => p.value === '') && (res.hasCost || !a.params.some(p => p.field === 'cost')) ? S.areaResult(res, a) : null);
-  const bars = S.riskGanttRows(sp) as { id: string; name: string; bars?: { kind: string; from: string; to: string }[] }[];
+  const area = (a: RiskArea): { n: number; prob: number; points: { x: number; y: number; in?: boolean }[] } | null => (res && a.params.length && !a.params.some(p => p.value === '') && (res.hasCost || !a.params.some(p => p.field === 'cost')) ? S.areaResult(res as never, a as never) as unknown as { n: number; prob: number; points: { x: number; y: number; in?: boolean }[] } : null);
+  const bars = S.riskGanttRows(sp as never) as unknown as { id: string; name: string; bars?: { kind: string; from: string; to: string }[] }[];
   return (
     <div data-testid="f66-spider">
       {probs.length ? <div role="alert" className="c4-note" data-testid="f66-sr-problems">{probs.map(p => t('ws.wc.sr_err_' + p.key) + ' (' + p.id + ')').join(' · ')}</div> : null}
@@ -75,7 +75,7 @@ export default function F66Spider({ api, project, setup, upd, view, ro }: F66Spi
               <td className="n"><Num value={r.prob} width={52} min={0} max={100} label={t('ws.wc.sr_prob')} onChange={v => setRisk(r.id, { prob: v ?? undefined })} testid={'f66-sr-risk-prob-' + r.id} /></td>
               <td><Check checked={!!r.off} onChange={v => setRisk(r.id, { off: v })} label={t('ws.wc.sr_off')} testid={'f66-sr-risk-off-' + r.id} /></td>
               <td><Check checked={r.mc !== false} onChange={v => setRisk(r.id, { mc: v })} label={t('ws.wc.sr_mc')} testid={'f66-sr-risk-mc-' + r.id} /></td>
-              <td><Btn kind="link" disabled={ro} onClick={() => put(S.removeRisk(sp, r.id))}>{t('ws.wc.sr_delete')}</Btn></td></tr>))}</tbody></table>
+              <td><Btn kind="link" disabled={ro} onClick={() => put(S.removeRisk(sp as never, r.id) as unknown as Partial<SpiderRiskData>)}>{t('ws.wc.sr_delete')}</Btn></td></tr>))}</tbody></table>
         <Btn disabled={ro} onClick={() => put({ risks: [...sp.risks, { id: nextId(sp.risks, 'R'), name: '', start: sp.day0 || '', prob: 0, off: false, mc: true }] })} data-testid="f66-sr-risk-add">{t('ws.wc.sr_risk_add')}</Btn>
 
         <div style={{ marginTop: 10 }}><b>{t('ws.wc.sr_periods')}</b> {tag('na', 'periods', t('ws.wc.sr_stored'))}</div>
@@ -130,7 +130,7 @@ export default function F66Spider({ api, project, setup, upd, view, ro }: F66Spi
         {sp.triggers.length ? (<>
           <div style={{ marginTop: 8 }}><b>{t('ws.wc.sr_table')}</b> {tag('na', 'table', t('ws.wc.sr_readout'))}
             <table className="c4-tbl" data-testid="f66-sr-desc"><thead><tr><th>{t('ws.wc.sr_trigger')}</th><th>{t('ws.wc.sr_state')}</th><th className="n">%</th></tr></thead>
-              <tbody>{(S.triggerTable(sp.triggers) as { trigger: string; state: string; name: string; stateName: string; prob: number }[]).map(r => <tr key={r.trigger + r.state}><td>{r.name}</td><td>{r.stateName}</td><td className="n">{r.prob}</td></tr>)}</tbody></table></div>
+              <tbody>{(S.triggerTable(sp.triggers as never) as { trigger: string; state: string; name: string; stateName: string; prob: number }[]).map(r => <tr key={r.trigger + r.state}><td>{r.name}</td><td>{r.stateName}</td><td className="n">{r.prob}</td></tr>)}</tbody></table></div>
 
           <div style={{ marginTop: 8 }}><b>{t('ws.wc.sr_diagram')}</b> {tag('na', 'diagram', t('ws.wc.sr_readout'))}
             {dg && dg.edges.length ? (
@@ -166,8 +166,8 @@ export default function F66Spider({ api, project, setup, upd, view, ro }: F66Spi
                 <Btn kind="link" disabled={ro} onClick={() => put({ areas: sp.areas.filter(x => x.id !== a.id) })}>{t('ws.wc.sr_delete')}</Btn></div>
               {a.params.map((q, i) => (
                 <div key={i} className="c4-row" data-testid={'f66-sr-param-' + a.id + '-' + i}>
-                  <Sel value={q.field} label={t('ws.wc.sr_field')} options={(S.AREA_FIELDS as string[]).map(f => ({ v: f, label: t(f === 'cost' ? 'ws.wc.sr_f_cost' : 'ws.wc.sr_f_finish') }))} onChange={v => setP(i, { field: v })} />
-                  <Sel value={q.cond} label={t('ws.wc.sr_cond')} options={(S.AREA_CONDS as string[]).map(c => ({ v: c, label: c }))} onChange={v => setP(i, { cond: v })} />
+                  <Sel value={q.field} label={t('ws.wc.sr_field')} options={(S.AREA_FIELDS as readonly string[]).map(f => ({ v: f, label: t(f === 'cost' ? 'ws.wc.sr_f_cost' : 'ws.wc.sr_f_finish') }))} onChange={v => setP(i, { field: v })} />
+                  <Sel value={q.cond} label={t('ws.wc.sr_cond')} options={(S.AREA_CONDS as readonly string[]).map(c => ({ v: c, label: c }))} onChange={v => setP(i, { cond: v })} />
                   <Txt value={String(q.value)} width={90} label={t('ws.wc.sr_value')} onChange={v => setP(i, { value: v })} testid={'f66-sr-param-val-' + a.id + '-' + i} />
                   <Btn kind="link" disabled={ro} onClick={() => setA({ params: a.params.filter((_, j) => j !== i) })}>{t('ws.wc.sr_delete')}</Btn></div>))}
               {r && res ? <div className="c4-mono" data-testid={'f66-sr-area-n-' + a.id}>{t('ws.wc.sr_hit')}: {r.n} / {res.iterations} ({(r.prob * 100).toFixed(1)} %)</div> : null}
@@ -184,7 +184,7 @@ export default function F66Spider({ api, project, setup, upd, view, ro }: F66Spi
         <div className="c4-note">{t('ws.wc.sr_gantt_hint')}</div>
         <table className="c4-tbl" data-testid="f66-sr-gantt-table"><tbody>{bars.map(r => (
           <tr key={r.id}><td className="c4-mono">{r.id}</td><td>{r.name}</td><td>{(r.bars || []).map(b => b.kind + ' ' + b.from + ' .. ' + b.to).join(' | ')}</td>
-            <td><Btn kind="link" disabled={ro} onClick={() => put(S.removeRisk(sp, r.id))} data-testid={'f66-sr-gantt-delete-' + r.id}>{t('ws.wc.sr_delete')}</Btn></td></tr>))}</tbody></table>
+            <td><Btn kind="link" disabled={ro} onClick={() => put(S.removeRisk(sp as never, r.id) as unknown as Partial<SpiderRiskData>)} data-testid={'f66-sr-gantt-delete-' + r.id}>{t('ws.wc.sr_delete')}</Btn></td></tr>))}</tbody></table>
         <Btn disabled={ro} onClick={() => put({ risks: [...sp.risks, { id: nextId(sp.risks, 'R'), name: '', start: sp.day0 || '', prob: 0, off: false, mc: true }] })} data-testid="f66-sr-gantt-create">{t('ws.wc.sr_gantt_create')}</Btn>
       </Sec>
     </div>

@@ -25,7 +25,7 @@ import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { createSession } from '../src/workspace/logic/cmdSession.js';
 import { effectOf } from '../src/workspace/logic/cmdRegistry.js';
-import { spiderFromSource } from '../src/io/spiderCarry.js';
+import { spiderFromSource } from '../src/io/spiderCarry.ts';
 import { SPIDER_DIR } from './fixtures.mjs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 

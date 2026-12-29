@@ -58,13 +58,13 @@ const view = read('src/views/HomeDrop.tsx');
 ok(/app\.importFile\(file, \{ preview: true \}\)/.test(view), 'HOM-021: HomeDrop imports through importFile(file, { preview: true })');
 ok(!/readSchedule|arrayBuffer|FileReader/.test(view), 'no new reader in the view');
 ok(/accept=\{D\.ACCEPT\}/.test(view) && /maxSize=\{D\.MAX_BYTES\}/.test(view), 'HOM-027: accept and maxSize come from the guard');
-ok(/<HomeDrop app=\{app\} v=\{v\} \/>/.test(read('src/views/HomeTab.jsx')), 'HomeTab mounts HomeDrop');
+ok(/<HomeDrop app=\{app\} v=\{v\} \/>/.test(read('src/views/HomeTab.tsx')), 'HomeTab mounts HomeDrop');
 ok(/v\.dropOver && st\.tab !== 'home'|v\.dropOver && this\.state\.tab !== 'home'/.test(read('src/App.jsx')), 'HOM-020: the global drop overlay does not show on Home');
 const css = read('src/views/home-page.css');
 ok(/max-width: 1099px\)[^}]*\.home-drop \.ui-dzc/.test(css.replace(/\n/g, ' ')), 'HOM-080: no Dropzone below 1100 px');
 ok(/prefers-reduced-motion: reduce/.test(css), 'HOM-073: the Home highlight does not animate under reduced motion');
 ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'home-page.css holds no hex colour (tokens only)');
-ok(/\.sprj/.test(read('src/views/Header.jsx')) && /\.sprj/.test(read('src/projects/ProjectsTab.tsx')), 'HOM-021: the Open file pickers accept .sprj too');
+ok(/\.sprj/.test(read('src/views/Header.tsx')) && /\.sprj/.test(read('src/projects/ProjectsTab.tsx')), 'HOM-021: the Open file pickers accept .sprj too');
 
 // ---- drop + ask: several files in one drop or pick (planBatch) — the schedule imports, table files become chat references
 eq(D.planBatch([]), { schedule: null, refs: [], compare: null, left: [] }, 'no file: nothing to do');
@@ -135,7 +135,7 @@ ok(/if \(this\.state\.projUi\.parentFor\) this\._afterParent = fn; else fn\(\);/
   eq(S.suggest(S.facts({ activities: [] }, 'XER')), { ask: [], open: [] }, 'no activities: nothing to suggest');
   eq(S.suggest(null), { ask: [], open: [] }, 'bad input: nothing');
   for (const it of [...s.ask, ...s.open, ...xl.ask, ...xl.open]) ok(home.en[it.label] && home.en[it.why] && home.id[it.label] && home.id[it.why], 'strings for ' + it.id + ' in en and id');
-  const tab = read('src/views/HomeTab.jsx');
+  const tab = read('src/views/HomeTab.tsx');
   ok(/if \(shownWin\(c\) && app\.wsClose\) \{ app\.wsClose\(c\.featureId\); return; \}/.test(tab), 'a Home menu item whose window shows closes it on the next click');
   ok(read('src/views/HomeImport.tsx').includes("data-testid=\"home-imp-fold\"") && home.en['ws.home.imp_sum'], 'the import check folds to one line');
 }

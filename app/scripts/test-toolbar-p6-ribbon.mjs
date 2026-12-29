@@ -16,7 +16,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
 
-const hdr = read('src/views/Header.jsx');
+const hdr = read('src/views/Header.tsx');
 const rb = read('src/workspace/shell/Ribbon.jsx');
 const hnav = read('src/workspace/shell/HeaderNav.jsx');
 const tlist = read('src/workspace/shell/ToolbarList.jsx');

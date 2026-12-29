@@ -3,7 +3,7 @@
 import * as SM from '../src/workspace/logic/simpleMode.js';
 import { sanitize as sanitizePanels, DEFAULTS } from '../src/workspace/logic/panels.js';
 import { simpleActions, simpleSampleBoot } from '../src/state/simple.ts';
-import { ganttEditActions } from '../src/state/ganttEdit.js';
+import { ganttEditActions } from '../src/state/ganttEdit.ts';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { mixin } from '../src/state/mixin.ts';
 

@@ -1,7 +1,7 @@
 // XLG-24..31 cut-offs read from DSV-Sch. sheet names across a folder of books (board 27) and the revision diff with stable activity IDs
 // (board 28). Pure; moments are integer minutes (dsvTime.js).
-import { decodeRows } from './dsvGantt.js';
-import { MIN_DAY } from './dsvTime.js';
+import { decodeRows } from './dsvGantt.ts';
+import { MIN_DAY } from './dsvTime.ts';
 
 export type ParsedSheetName = { day: number; mon: number } | { bare: true } | null;
 

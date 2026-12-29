@@ -5,7 +5,7 @@ import { tr } from '../../i18n/index.js';
 import { Sec, Btn, Chip, Check, Kpi, Radio } from './c04kit.tsx';
 import { costItemList, fromCostItems, checkMethodology, setLink, removeLink, methCounts, LINK_TYPES } from '../../analysis/gen/methodology.ts';
 import { matchSet, setsFromTag, locationCheck, applyFixes, setMembers, zonesOf } from '../../analysis/gen/scopeSets.ts';
-import { createRelations } from '../../analysis/gen/boq.js';
+import { createRelations } from '../../analysis/gen/boq.ts';
 import { settingsOf, roundingTable, DEFAULT_SETTINGS, buildInput } from '../../analysis/gen/template.ts';
 import { generate } from '../../analysis/gen/generate.ts';
 import { regenerate, diffRows } from '../../analysis/gen/regen.ts';

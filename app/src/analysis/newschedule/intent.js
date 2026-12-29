@@ -9,7 +9,7 @@
 //                                    identity (name, code) stays open: the wizard asks it first
 // shortcut: dates are day-month-year in words or ISO (no 5/1/2027, ambiguous); km is recorded in the scope answer, the template is not resized by it yet.
 import { detectIndustry, packById } from '../../agent/industry/index.js';
-import { startWizard, setAnswer } from './questions.js';
+import { startWizard, setAnswer } from './questions.ts';
 
 const ASKS = /\bnew\s+(?:schedule|programme)\s+(?:of|for|from|with)\b|\bjadwal\s+baru\s+(?:untuk|dari|dengan)\b|^\s*(?:new\s+schedule|jadwal\s+baru)\s*[.!]?\s*$/i;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may|mei', 'jun', 'jul', 'aug|agu', 'sep', 'oct|okt', 'nov', 'dec|des'];

@@ -15,7 +15,7 @@ import {
   addExternalLink,
   deleteExternalLink,
   runMultiProjectSchedule,
-} from '../../projects/eps.js';
+} from '../../projects/eps.ts';
 
 const fmtMoney = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
 

@@ -2,7 +2,7 @@
 // Fixtures that fail on not-started activities too are counted apart (their in-progress rows follow those). Prints the metric last.
 // Usage: node scripts/autoresearch-parity.mjs [-v]   (-v lists mismatches by fixture index; never prints file names)
 import { existsSync, readdirSync, readFileSync } from 'fs';
-import { runParity } from '../src/analysis/parity/parity.js';
+import { runParity } from '../src/analysis/parity/parity.ts';
 import { decodeXERBytes } from '../src/io/xer.js';
 import { P6_DIR } from './fixtures.mjs';
 

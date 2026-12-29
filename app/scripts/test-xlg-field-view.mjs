@@ -3,7 +3,7 @@
 import { parsePaste, pickRows, vesselFolders, readField, addFindings, MAX_PASTE, movesFrom, plansFrom, handoversFrom } from '../src/workspace/logic/fieldView.js';
 import { pobForecast } from '../src/analysis/xlg/fieldPob.js';
 import { passagePlans, handover } from '../src/analysis/xlg/fieldGates.ts';
-import { reviewQueue } from '../src/analysis/xlg/fieldReview.js';
+import { reviewQueue } from '../src/analysis/xlg/fieldReview.ts';
 import { xlsx, pdf, docx } from './xlg-field-synth.mjs';
 
 let pass = 0, fail = 0;

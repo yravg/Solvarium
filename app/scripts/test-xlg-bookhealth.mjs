@@ -5,7 +5,7 @@ import { readTemplate, bookHealth, fixOps, decide, reportSheet } from '../src/an
 import { stepTable, dashKpis, dprBlock, dashboardCells, staleCheck } from '../src/analysis/xlg/dsvDash.ts';
 import { register } from '../src/analysis/xlg/dsvRegisters.ts';
 import { deriveLog } from '../src/analysis/xlg/dsvLog.ts';
-import { tmin } from '../src/analysis/xlg/dsvTime.js';
+import { tmin } from '../src/analysis/xlg/dsvTime.ts';
 import { dsvBook, dsvSteps, dsvSpools, dsvLog, dsvDashSheet, SEALINES, CUTOFFS, PUNCH, DATA_DATE, SPOOL_MENTIONS } from './xlg-dsv-synth.mjs';
 
 let pass = 0, fail = 0;

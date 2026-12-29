@@ -3,7 +3,7 @@
 // campaign of test-xlg-vessels.mjs, edges and refusals (output { error }), and 30 seeded synthetic campaigns (seed 5150, the tracks generator).
 // Synthetic codes PF-01.. only.
 import { weatherDowntime } from '../src/analysis/xlg/weather.js';
-import { vesselUtilisation, simopsWindows } from '../src/analysis/xlg/vesselUse.js';
+import { vesselUtilisation, simopsWindows } from '../src/analysis/xlg/vesselUse.ts';
 import { vesselTracks, transitLeg, distanceTable } from '../src/analysis/xlg/tracks.js';
 import { synth } from './golden-xlg-tracks.mjs';
 

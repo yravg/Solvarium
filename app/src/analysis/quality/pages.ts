@@ -2,7 +2,7 @@
 // comes from data passed in (ratchet.json, autoresearch/results.tsv, bench/engines-summary.json, bench/spider-parity.json, a benchmark or
 // solver run made in this browser, the model setup state). Nothing here invents a result. Owner 2026-11-09: the Solvers page lists only
 // solvers and algorithms that exist in code; dropped research engines are never named.
-import { tierOf } from '../../agent/tiers.js';
+import { tierOf } from '../../agent/tiers.ts';
 
 export interface EvalSetDef {
   key: string;

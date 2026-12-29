@@ -7,7 +7,7 @@ import {
   serializeGlobalChangeSpecs,
   parseGlobalChangeSpecs,
   DEFAULT_GC_SPECS,
-} from '../src/analysis/globalChange/globalChange.js';
+} from '../src/analysis/globalChange/globalChange.ts';
 import {
   normalizeDockMode,
   buildTraceLogic,

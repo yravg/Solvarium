@@ -1,7 +1,7 @@
 // XLG-145..148 DSV profile of the report standard (board 57): section 5 of a diving vessel's DPR. Pure; clock times 'hh:mm' on the report
 // day that starts at the cut-off (06:00), minutes as integers, weights in work days to 0.1.
 import { clock, dayNo } from './fieldUtil.js';
-import { classRollup } from './stdCore.js';
+import { classRollup } from './stdCore.ts';
 
 export interface DiveLogInput {
   no: number | string;

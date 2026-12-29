@@ -6,7 +6,7 @@ import { createHost } from '../src/plugins/host.js';
 import { guardHost, fits, tierOfCall, LIMITS, resetRateLimits } from '../src/plugins/guard.js';
 import { ERROR_CODES } from '../src/plugins/schema.js';
 import { registry as cmdRegistry } from '../src/workspace/logic/cmdRegistry.js';
-import { callerMax, toolGate } from '../src/agent/tiers.js';
+import { callerMax, toolGate } from '../src/agent/tiers.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };

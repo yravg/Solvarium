@@ -59,7 +59,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
   ok(!!(msg && msg.res) && key(msg.res) === key(here) && here.length > 0, 'the worker job gives the same tests and results as the page call (' + here.length + ' tests)');
   let cloned = false; try { cloned = !!(msg && structuredClone(msg.res)); } catch { cloned = false; }
   ok(cloned, 'the results are plain data a worker can post');
-  ok(/offPage\('selfTests'/.test(readFileSync(join(app, 'src/state/schedule.js'), 'utf8')), 'schedule.js runs the first-load self-tests through offPage');
+  ok(/offPage\('selfTests'/.test(readFileSync(join(app, 'src/state/schedule.ts'), 'utf8')), 'schedule.js runs the first-load self-tests through offPage');
 }
 let tmp = null, dist = process.env.PERF_DIST ? resolve(app, process.env.PERF_DIST) : null;
 try {

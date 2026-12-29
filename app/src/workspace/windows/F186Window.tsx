@@ -11,7 +11,7 @@ import strings from '../../i18n/ws/gen.json' with { type: 'json' };
 import { Sec, Btn, Chip, Check, Kpi, useAppRev } from './c04kit.tsx';
 import { sampleEvent } from '../../projects/demoFiles.ts';
 import SampleChoice from './SampleChoice.tsx';
-import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../../analysis/gen/boq.js';
+import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../../analysis/gen/boq.ts';
 import { ifcClasses, scopeFromIfc } from '../../analysis/gen/period.ts';
 import { readIfc } from '../logic/ifcBind.js';
 
@@ -118,13 +118,13 @@ export default function F186Window({ api }: F186WindowProps) {
     }
     setIfc(null);
     const r = boqRows(buf);
-    if (!r.ok || !r.rows || !r.rows.length) { setErr(r.error || tr('ws.gen.empty')); return; }
+    if (!r.ok || !r.rows || !r.rows.length) { setErr((!r.ok && r.error) || tr('ws.gen.empty')); return; }
     const kept = (prefs.get<Record<string, BoqMapping>>('mappings', {}) || {})[mappingKey(r.rows[0])];
     setBook({ name: f.name, sheet: r.sheet || '', rows: r.rows }); setMap(kept || guessMapping(r.rows[0])); setFound(!!kept); setRel({}); setErr(''); setMsg('');
   };
   const setField = (f: BoqField, v: string) => { setMap(m => (m ? { ...m, [f]: +v } : m)); setRel({}); };
   const setZone = (c: number, on: boolean) => { setMap(m => (m ? { ...m, zones: on ? [...m.zones, c].sort((a, b) => a - b) : m.zones.filter(x => x !== c) } : m)); setRel({}); };
-  const relate = (z: ZoneSet) => { const r = createRelations(z); if (r.ok) { setRel(x => ({ ...x, [z.id]: r.zoneSet })); setErr(''); } else setErr(r.error || ''); };
+  const relate = (z: ZoneSet) => { const r = createRelations(z); if (r.ok && r.zoneSet) { setRel(x => ({ ...x, [z.id]: r.zoneSet as ZoneSet })); setErr(''); } else setErr((!r.ok && r.error) || ''); };
   const save = () => {
     if (!book || !map || !sc) return;
     prefs.set('mappings', { ...(prefs.get<Record<string, BoqMapping>>('mappings', {}) || {}), [mappingKey(head)]: map });

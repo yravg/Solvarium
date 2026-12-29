@@ -1,6 +1,6 @@
 // Progress rounds in the Projects store. Usage: node scripts/test-analysis-progress.mjs
 import * as E from '../src/engine/engine.js';
-import { assignLeads, leadOf, roundRecord, proposalRecord, LEAD_STATUS, openRound, listRounds, markSent, stageReturn, proposalsOf, rejectProposals, chase, chaseLog, overdue, acceptProposals } from '../src/analysis/reports/progressStore.js';
+import { assignLeads, leadOf, roundRecord, proposalRecord, LEAD_STATUS, openRound, listRounds, markSent, stageReturn, proposalsOf, rejectProposals, chase, chaseLog, overdue, acceptProposals } from '../src/analysis/reports/progressStore.ts';
 import { createStore } from '../src/projects/store.js';
 import { returnTemplateCsv, proposalsFromCsv, applyProposals, pctOf, filterProposals, flagged, finishPreview, FLAG_VAR } from '../src/analysis/reports/portfolio.js';
 

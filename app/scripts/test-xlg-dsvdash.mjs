@@ -5,7 +5,7 @@ import { weighted, stepTable, dprNo, dashKpis, dprBlock, dprText, dashboardCells
   forecastCurve, spoolCurve, logCharts, scurveSheet, scurveWrite } from '../src/analysis/xlg/dsvDash.ts';
 import { register } from '../src/analysis/xlg/dsvRegisters.ts';
 import { deriveLog } from '../src/analysis/xlg/dsvLog.ts';
-import { tmin, fmtMin } from '../src/analysis/xlg/dsvTime.js';
+import { tmin, fmtMin } from '../src/analysis/xlg/dsvTime.ts';
 import { dsvSteps, dsvSpools, dsvLog, SEALINES, CUTOFFS, PUNCH, DATA_DATE, PREV_DATE, SNAPSHOT_PCT, dsvDashSheet } from './xlg-dsv-synth.mjs';
 
 let pass = 0, fail = 0;

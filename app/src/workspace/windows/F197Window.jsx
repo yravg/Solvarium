@@ -13,7 +13,7 @@ import { taskDuration, taskCost, applyActivities, rowsBehind } from '../../analy
 import { levelRange, peaks } from '../../analysis/gen/levelRange.js';
 import { exportPackage, checkPackage, importPlan, applyImport, matchScope, updateScope } from '../../analysis/gen/library.ts';
 import { costVersion, bindCost, compareCost, snapshot } from '../../analysis/gen/costVersions.ts';
-import { boqRows, guessMapping, mappingKey, scopeFromRows } from '../../analysis/gen/boq.js';
+import { boqRows, guessMapping, mappingKey, scopeFromRows } from '../../analysis/gen/boq.ts';
 import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 
 addStrings(strings);

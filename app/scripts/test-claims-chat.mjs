@@ -16,9 +16,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { readContextFile, docFacts } from '../src/agent/contextRead.js';
-import * as C from '../src/agent/claims.js';
-import { claimsReply, ctPatch, claimPackInputs } from '../src/agent/claimsApp.js';
-import { toEvent } from '../src/agent/delayEvents.js';
+import * as C from '../src/agent/claims.ts';
+import { claimsReply, ctPatch, claimPackInputs } from '../src/agent/claimsApp.ts';
+import { toEvent } from '../src/agent/delayEvents.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { buildDraft } from '../src/agent/draftChat.js';
 import { periodsFor } from '../src/analysis/contract/notices.js';
@@ -124,7 +124,7 @@ ctPatch(app, k1.proposal.action, set, say);
 const k2 = await claimsReply(app, 'keydates', 'are we meeting the contract milestones?', {});
 ok(/Contract · Milestones \(F189\) KD-01/.test(k2.text) && !k2.proposal && /3 key dates, 2 late/.test(k2.text), 'after Accept: the key dates come from the Contract record, no new card');
 
-const { contextChatTurn } = await import('../src/agent/contextAnswer.js');
+const { contextChatTurn } = await import('../src/agent/contextAnswer.ts');
 const g1 = await contextChatTurn(app, { msg: 'Check the schedule against the contract key dates', refs: [rC.ref] });
 ok(g1 && g1.tool === 'q' && /\| Taking-Over of the Works \| 30\/10\/2024 \| A30 Handover \|/.test(g1.reply.text), 'chat with the contract attached (agent/contextAnswer.js): the key-date answer, read-only tool');
 ok((await contextChatTurn(app, { msg: 'draft the claim chronology for EV-01', refs: [rC.ref] })) === null, 'a draft asked with the contract attached stays the draft route\'s');
@@ -214,9 +214,9 @@ const q13 = await claimsReply(noLd, 'accelld', 'What is the break-even?', noLett
 ok(/^\*\*Break-even/.test(q13.text) && /93 working days/.test(q13.text) && /06\/11\/2024/.test(q13.text) && /crash/i.test(q13.text) && /one missing piece/.test(q13.text), 'CLAIMS-13 follow-up: forecast 93 wd to 06/11/2024; LD rate is the missing piece, no crash priced');
 
 console.log('contracts');
-for (const f of ['../src/agent/claims.js', '../src/agent/claimsApp.js', '../src/analysis/drafts/claimPack.ts']) {
+for (const f of ['../src/agent/claims.ts', '../src/agent/claimsApp.ts', '../src/analysis/drafts/claimPack.ts']) {
   const src = readFileSync(new URL(f, import.meta.url), 'utf8');
   ok(/\/\/ Contract/.test(src) && !/engine\/engine\.js/.test(src) && !/\bcatch\s*\{\s*\}/.test(src) && !/\.catch\(\(\)\s*=>\s*\{\s*\}\)/.test(src) && !/localStorage\.|document\.|from 'react'/.test(src), f + ': contract header, no engine import, no bare catch, no storage / DOM');
 }
-ok(!/Date\.now|new Date/.test(readFileSync(new URL('../src/agent/claims.js', import.meta.url), 'utf8')), 'claims.js reads no clock');
+ok(!/Date\.now|new Date/.test(readFileSync(new URL('../src/agent/claims.ts', import.meta.url), 'utf8')), 'claims.js reads no clock');
 console.log(`\n✓ claims-chat suite passed (${n} checks)`);

@@ -24,8 +24,8 @@ import { STORAGE_KEYS } from '../ids.js';
 import { load as loadStorages, defaultId as defaultStorage } from './storages.ts';
 import { importRedates } from './redate.ts';
 import { bestEffort } from '../util/safe.js';
-import { normalizeSharedDicts, migrateProjectToShared, restoreSharedBackup, deleteSharedItem } from './sharedDicts.js';
-import { normalizeEpsState } from './eps.js';
+import { normalizeSharedDicts, migrateProjectToShared, restoreSharedBackup, deleteSharedItem } from './sharedDicts.ts';
+import { normalizeEpsState } from './eps.ts';
 
 const KEY = STORAGE_KEYS.projects;
 const DAY = 86400000;

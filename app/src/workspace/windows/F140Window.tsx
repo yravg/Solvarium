@@ -4,9 +4,9 @@
 // the checks that hold curves, the OCR queue, the close-out tables, the L3-14 daily rows with remarks and the personal fields dropped.
 import React, { useState, useMemo } from 'react';
 import { ROOT, PANE, GRID2, Tabs, Kpis, Kpi, Sec, Table, Btn, Basis, Err, Note, muted, useAppRev, Txt } from './F140Kit.tsx';
-import { librarySummary, mapActivities, confirmKey, syntheticExport, seriesCurve, CONFIRM_BELOW } from '../../analysis/xlg/rateProfile.js';
-import { kestrelSeries, PLV_RULES, plvDprLines, P3_SOURCES, DPR_TEMPLATES, heronC2Files, L314_DAYS, IMPORT_CHECKS, shearwaterPdfs, DOC_CO_01, REMARK_DPR153, IMPORT_LOG_DROPPED, HERON } from '../../analysis/xlg/rateDemo.js';
-import { detectTemplate, onePerDay, pdfPlan, closeOutRows, checkSummary, kmFromJoints, fmtMinutes, addRemark } from '../../analysis/xlg/rateImport.js';
+import { librarySummary, mapActivities, confirmKey, syntheticExport, seriesCurve, CONFIRM_BELOW } from '../../analysis/xlg/rateProfile.ts';
+import { kestrelSeries, PLV_RULES, plvDprLines, P3_SOURCES, DPR_TEMPLATES, heronC2Files, L314_DAYS, IMPORT_CHECKS, shearwaterPdfs, DOC_CO_01, REMARK_DPR153, IMPORT_LOG_DROPPED, HERON } from '../../analysis/xlg/rateDemo.ts';
+import { detectTemplate, onePerDay, pdfPlan, closeOutRows, checkSummary, kmFromJoints, fmtMinutes, addRemark } from '../../analysis/xlg/rateImport.ts';
 import { rates140, libraryOf, demoImport } from '../logic/xlgRates.js';
 import { useHostView } from '../logic/hostView.js';
 
@@ -43,7 +43,7 @@ interface RatesExt {
   imports: unknown[];
   confirmed: Record<string, string>;
   accepted: string[];
-  remarks: { dpr: string; cell: string; text: string; author: string; at: string }[];
+  remarks: { dpr: string | null; cell: string; text: string; author: string; at: string }[];
 }
 
 export interface F140Api {
@@ -65,9 +65,9 @@ const TABS = ['vessels', 'import'] as const;
 const TODAY = '2026-09-14'; // the data date of the demo library
 const fix = (v: unknown): string | number => (v == null ? '' : v as string | number);
 // the curves whose trace is the Kestrel DPR series of the demo (the others trace to a table or a file shown in their trace column)
-const SERIES_TRACE: Record<string, string> = { 'R-K01': 'all', 'R-K02': 'full' };
+const SERIES_TRACE: Record<string, 'all' | 'full'> = { 'R-K01': 'all', 'R-K02': 'full' };
 function traceRows(id: string): Record<string, unknown>[] {
-  const s = kestrelSeries() as { dpr: string; [k: string]: unknown }[], ids = new Set(seriesCurve(s, { filter: SERIES_TRACE[id] }).trace);
+  const s = kestrelSeries() as Array<{ dpr: string; qty: number; [k: string]: unknown }>, ids = new Set(seriesCurve(s, { filter: SERIES_TRACE[id] }).trace);
   return s.filter(d => ids.has(d.dpr));
 }
 
@@ -78,7 +78,7 @@ function save(api: F140Api, t: TranslateFn, next: RatesExt, label: string, setEr
 }
 
 function Vessels({ api, t }: { api: F140Api; t: TranslateFn }) {
-  const ext = rates140(api) as RatesExt, lib = useMemo(() => libraryOf(ext) as { vessels: VesselProfile[] }, [ext.imports]), sum = librarySummary(lib);
+  const ext = rates140(api) as RatesExt, lib = useMemo(() => libraryOf(ext) as unknown as { vessels: VesselProfile[] }, [ext.imports]), sum = librarySummary(lib as never);
   const [sel, setSel] = useState<number>(0);
   const [ver, setVer] = useState<number | null>(null);
   const [curve, setCurve] = useState<number | null>(null);
@@ -97,7 +97,7 @@ function Vessels({ api, t }: { api: F140Api; t: TranslateFn }) {
   };
   const canImport = !!demoImport(v.id, TODAY);
   const exportSynthetic = () => {
-    const ex = syntheticExport(v, { index: sel + 1 });
+    const ex = syntheticExport(v as never, { index: sel + 1 });
     api.app.downloadText(ex.vessel.name + '-profile.json', JSON.stringify({ ...ex.vessel, versions: ex.vessel.versions }, null, 2), 'application/json');
     setMsg(t('ws.xlgrates.exported', { n: ex.replaced.length, name: ex.vessel.name }));
   };

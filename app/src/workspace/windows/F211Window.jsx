@@ -12,7 +12,7 @@ import {
   exportDiffCsv,
   serializeGlobalChangeSpecs,
   parseGlobalChangeSpecs,
-} from '../../analysis/globalChange/globalChange.js';
+} from '../../analysis/globalChange/globalChange.ts';
 import { useAppRev } from './c08kit.tsx';
 import './p6Wave3b.css';
 

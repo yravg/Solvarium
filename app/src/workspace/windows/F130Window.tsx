@@ -4,7 +4,7 @@
 // Numbers: analysis/xlg/cdRegister.js on project.contract, else the synthetic PFCC demo (workspace/logic/xlgContract.js).
 import React, { useState, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { cdRegister, ntpRegister, keyDates, scopeTree, strikeEffect, basesTable, cdTerms, cdHistory, addHistory } from '../../analysis/xlg/cdRegister.js';
+import { cdRegister, ntpRegister, keyDates, scopeTree, strikeEffect, basesTable, cdTerms, cdHistory, addHistory } from '../../analysis/xlg/cdRegister.ts';
 import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
@@ -24,25 +24,26 @@ interface CdRow {
   required: string;
   stated: string;
   delta: number;
-  actual?: string;
-  forecast?: string;
+  actual?: string | null;
+  forecast?: string | null;
   status: string;
   days?: number | null;
-  maps?: { p6?: string; spider?: string };
-  ldRef?: string;
+  maps?: { p6?: string; spider?: string } | null;
+  ldRef?: string | null;
 }
 
 interface NtpRow {
   id: string;
-  issued?: string;
-  stated?: string;
-  chain?: string;
-  delta: number;
+  phase: string;
+  issued?: string | null;
+  stated?: string | null;
+  chain?: string | null;
+  delta: number | null;
   interval: number;
   gap: number | null;
   flag?: boolean;
-  next?: string;
-  platforms: unknown[];
+  next?: string | null;
+  platforms?: unknown[];
 }
 
 interface KdRow {
@@ -51,8 +52,8 @@ interface KdRow {
   months: number;
   draft?: boolean;
   due: string;
-  actual?: string;
-  forecast?: string;
+  actual?: string | null;
+  forecast?: string | null;
   status: string;
   days?: number | null;
 }
@@ -74,8 +75,9 @@ interface ContractData {
   basis: string;
   dataDate?: string;
   sources?: { id: string; label?: string; status?: string }[];
-  ntps: NtpRow[];
+  ntps: Array<{ id: string; phase: string; issued?: string; platforms: unknown[]; [k: string]: unknown }>;
   lines?: ContractLine[];
+  [k: string]: unknown;
 }
 
 export interface F130Api {
@@ -106,18 +108,18 @@ export default function F130Window({ api, props }: F130WindowProps) {
   const driver = driverOf(contract, state);
   let model: { error?: string; reg?: { rows: CdRow[]; cds: number; ntps: number }; ntps?: NtpRow[]; kd?: KdRow[]; added?: unknown[] };
   try {
-    const reg = cdRegister(contract, { driver });
-    model = { reg, ntps: ntpRegister(contract), kd: keyDates(contract), added: state.history || [] };
+    const reg = cdRegister(contract as never, { driver });
+    model = { reg: reg as unknown as { rows: CdRow[]; cds: number; ntps: number }, ntps: ntpRegister(contract as never) as NtpRow[], kd: keyDates(contract as never) as KdRow[], added: state.history || [] };
   } catch (e) { model = { error: String((e && (e as Error).message) || e) }; }
   const wrap = (body: ReactNode) => <div className="c4" data-testid="f130" data-help="F130"><div className="c4-body">{body}</div></div>;
   if (model.error || !model.reg) return wrap(<div className="c4-note c4-bad" role="alert" data-testid="f130-error">{model.error}</div>);
   if (!model.reg.rows.length) return wrap(<div className="c4-note" data-testid="f130-empty">{t('ws.xlgcd.no_cds')}</div>);
-  const rows = model.reg.rows, cur = rows.find((r) => r.key === sel) || rows[0], hist = cdHistory(contract, cur.key, model.added) as { date: string; source: string; change: string; effect: string }[];
+  const rows = model.reg.rows, cur = rows.find((r) => r.key === sel) || rows[0], hist = cdHistory(contract as never, cur.key, (model.added || []) as never) as { date: string; source: string; change: string; effect: string }[];
   const add = () => {
-    try { const list = addHistory(model.added, { ...form, cd: cur.key }); saveState(api, state, { history: list }, t('ws.xlgcd.hist_added', { cd: cur.key })); setErr(''); setForm((f) => ({ ...f, source: '', change: '', effect: '' })); }
+    try { const list = addHistory((model.added || []) as never, { ...form, cd: cur.key }); saveState(api, state, { history: list }, t('ws.xlgcd.hist_added', { cd: cur.key })); setErr(''); setForm((f) => ({ ...f, source: '', change: '', effect: '' })); }
     catch (e) { setErr(String((e && (e as Error).message) || e)); }
   };
-  const allHist = rows.flatMap((r) => cdHistory(contract, r.key, model.added));
+  const allHist = rows.flatMap((r) => cdHistory(contract as never, r.key, (model.added || []) as never));
   const exportXlsx = () => downloadBytes(api, `${contract.id}-CD-register.xlsx`, writeXlsx(registerSheets(rows, allHist)), XLSX_MIME);
   const status = (r: { status: string; days?: number | null }) => <Chip kind={KIND[r.status]}>{t('ws.xlgcd.st_' + r.status)}{r.days != null && r.status !== 'achieved' ? ' ' + Math.abs(r.days) + ' d' : ''}</Chip>;
   const src = (contract.sources || []).find((s) => s.id === driver) || {} as { label?: string; status?: string };
@@ -193,8 +195,8 @@ function NtpPick({ t, contract, value, onChange }: { t: TranslateFn; contract: C
 
 function Scope({ t, contract, ntp, setNtp }: { t: TranslateFn; contract: ContractData; ntp: string; setNtp: (v: string) => void }) {
   let tree: { cd1: string; cd2: string; platforms: { id: string; part: string; days: number; items: { struck?: string; code?: string; qty?: number; label?: string; days: number }[] }[] };
-  try { tree = scopeTree(contract, ntp); } catch (e) { return <div className="c4-note c4-bad" role="alert">{String((e && (e as Error).message) || e)}</div>; }
-  const strikes = (contract.lines || []).filter((l) => l.ntp === ntp && l.code).map((l) => strikeEffect(contract, l.id)) as { line: string; key: string; with: string; without: string; delta: number }[];
+  try { tree = scopeTree(contract as never, ntp) as typeof tree; } catch (e) { return <div className="c4-note c4-bad" role="alert">{String((e && (e as Error).message) || e)}</div>; }
+  const strikes = (contract.lines || []).filter((l) => l.ntp === ntp && l.code).map((l) => strikeEffect(contract as never, l.id)) as { line: string; key: string; with: string; without: string; delta: number }[];
   return (
     <Sec title={t('ws.xlgcd.scope_title', { ntp, cd1: dmy(tree.cd1), cd2: dmy(tree.cd2) })} right={<NtpPick t={t} contract={contract} value={ntp} onChange={setNtp} />} testid="f130-scope">
       <table className="c4-tbl"><thead><tr><th>{t('ws.xlgcd.s_platform')}</th><th>{t('ws.xlgcd.s_part')}</th><th>{t('ws.xlgcd.s_items')}</th><th>{t('ws.xlgcd.s_days')}</th></tr></thead>
@@ -209,9 +211,9 @@ function Scope({ t, contract, ntp, setNtp }: { t: TranslateFn; contract: Contrac
 }
 
 function Calc({ t, contract, cdKey, rows, setSel }: { t: TranslateFn; contract: ContractData; cdKey: string; rows: CdRow[]; setSel: (k: string) => void }) {
-  let c: { effective: string; from?: { id: string; effective: string; interval: number } | null; months: number; base: string; terms: { struck?: string; platform?: string; label: string; days: number; code?: string; status?: string; qty?: number }[]; required: string; stated: string; differs?: string | null; delta: number };
+  let c: { effective: string; from?: { id: string; effective: string; interval: number } | null; months: number; base: string; terms: { struck?: string; platform?: string; label?: string; days: number; code?: string; status?: string; qty?: number }[]; required: string; stated: string; differs?: string | null; delta: number };
   let bt: { bases: { id: string; label: string; contract?: boolean }[]; rows: { ntp: string; values: Record<string, string>; delta: number }[] };
-  try { c = cdTerms(contract, cdKey); const ph = rows.find((r) => r.key === cdKey)!.phase; bt = basesTable(contract, { phase: ph, cd: cdKey.split('/')[1] }); }
+  try { c = cdTerms(contract as never, cdKey) as typeof c; const ph = rows.find((r) => r.key === cdKey)!.phase; bt = basesTable(contract as never, { phase: ph, cd: cdKey.split('/')[1] }) as typeof bt; }
   catch (e) { return <div className="c4-note c4-bad" role="alert">{String((e && (e as Error).message) || e)}</div>; }
   return (<>
     <Sec title={t('ws.xlgcd.calc_title', { cd: cdKey })} right={<label className="c4-field">{t('ws.xlgcd.pick_cd')}<select value={cdKey} onChange={(e) => setSel(e.target.value)} data-testid="f130-cd-pick">{rows.map((r) => <option key={r.key} value={r.key}>{r.key}</option>)}</select></label>} testid="f130-calc">

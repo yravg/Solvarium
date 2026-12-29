@@ -94,7 +94,7 @@ console.log('OPT-002 progress overlay numbers and Cancel');
   ok(pr.spark.every((v, i) => !i || v < pr.spark[i - 1]), 'the best never worsens');
   eq(E.airl(j30, opt.best.order).makespan, opt.best.res.makespan, 'Cancel keeps the best so far: a valid plan that replays through airl');
   const ov = src('workspace/logic/optOverlay.js');
-  ok(/opt-overlay-cancel/.test(ov) && /app\.completeSearch\(\)/.test(ov) && /import\('\.\.\/workspace\/logic\/optOverlay\.js'\)\.then\(m => m\.showOverlay\(this\)/.test(src('state/schedule.js')), 'runOptimize opens the overlay; its Cancel calls completeSearch');
+  ok(/opt-overlay-cancel/.test(ov) && /app\.completeSearch\(\)/.test(ov) && /import\('\.\.\/workspace\/logic\/optOverlay\.js'\)\.then\(\(?m\)? => m\.showOverlay\(this\)/.test(src('state/schedule.ts')), 'runOptimize opens the overlay; its Cancel calls completeSearch');
 }
 
 console.log('OPT-005 levers kept on the schedule, CMP-001 screen wiring');

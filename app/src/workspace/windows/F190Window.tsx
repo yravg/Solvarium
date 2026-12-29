@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { ButtonHTMLAttributes, ReactElement, ReactNode } from 'react';
 import { addStrings } from '../../i18n/index.js';
 import S from '../../i18n/ws/newschedule.json' with { type: 'json' };
-import { QUESTIONS, startWizard, setAnswer, skipQuestion, fillFrom, nextKey, summaryRows } from '../../analysis/newschedule/questions.js';
+import { QUESTIONS, startWizard, setAnswer, skipQuestion, fillFrom, nextKey, summaryRows } from '../../analysis/newschedule/questions.ts';
 import { prefillWizard } from '../../analysis/newschedule/intent.js';
 import { railItems, stepAfter, sourceBadge, mapNote } from '../logic/newScheduleUi.js';
 import { FORMS } from './newschedule/Screens.tsx';
@@ -68,7 +68,7 @@ void sourceBadge;
 
 export default function F190Window({ api, props }: F190WindowProps) {
   const t = api.t;
-  const [st, setSt] = useState<WizardState>(() => (props && props.prefill ? prefillWizard(props.prefill) : startWizard('none')) as WizardState); // prefill: the chat sentence (agent door)
+  const [st, setSt] = useState<WizardState>(() => (props && props.prefill ? prefillWizard(props.prefill) : startWizard('none')) as unknown as WizardState); // prefill: the chat sentence (agent door)
   const [cur, setCur] = useState<string>(props && props.drop ? 'drop' : 'identity'); // a file the chat read (WF-T17, a scope PDF): its answers first
   const [draft, setDraft] = useState<unknown>(() => st.answers.identity);
   const [err, setErr] = useState<{ field: string } | null>(null);
@@ -96,17 +96,17 @@ export default function F190Window({ api, props }: F190WindowProps) {
 
   const useDrop = () => {
     if (!drop) return;
-    const r = fillFrom(st, (drop.partial || {}) as Record<string, unknown>, drop.source, drop.cites as never) as { state: WizardState };
-    setSt(r.state); go(String(nextKey(r.state)), r.state);
+    const r = fillFrom(st as never, (drop.partial || {}) as Record<string, unknown>, (drop.source || 'file') as never, drop.cites as never) as unknown as { state: WizardState };
+    setSt(r.state); go(String(nextKey(r.state as never)), r.state);
   };
   const commit = (key: string): WizardState | null => {
     if (st.given[key] && st.given[key] !== 'user' && JSON.stringify(draft) === JSON.stringify(st.answers[key])) return st; // a file answer kept as is keeps its source and cite
-    const r = setAnswer(st, key, draft) as { error?: { field: string }; state: WizardState };
+    const r = setAnswer(st as never, key, draft) as unknown as { error?: { field: string }; state: WizardState };
     if (r.error) { setErr(r.error); return null; }
     setSt(r.state); return r.state;
   };
   const next = () => { const s = commit(cur); if (s) go(String(stepAfter(cur, 1)), s); };
-  const skip = () => { const s = skipQuestion(st, cur) as WizardState; setSt(s); go(String(stepAfter(cur, 1)), s); };
+  const skip = () => { const s = skipQuestion(st as never, cur as never) as unknown as WizardState; setSt(s); go(String(stepAfter(cur, 1)), s); };
   const back = () => go(String(stepAfter(cur, -1)));
 
   const build = async (keepUnmatched = keep) => {
@@ -142,7 +142,7 @@ export default function F190Window({ api, props }: F190WindowProps) {
         {err ? <div className="ns-err" role="alert" data-testid="ns-err">{errLabel}</div> : null}
       </div>);
   } else if (view === 'drop') body = <DropIn t={t} drop={drop as never} busy={busy} error={dropErr as never} st={st} onFile={onFile} onUse={useDrop} />;
-  else if (view === 'summary') body = <Summary t={t} rows={summaryRows(st) as never} onEdit={(k: string) => go(k)} />;
+  else if (view === 'summary') body = <Summary t={t} rows={summaryRows(st as never) as never} onEdit={(k: string) => go(k)} />;
   else if (view === 'thinking') body = <Thinking t={t} merging={!!(drop && drop.project)} />;
   else if (view === 'review' && res) body = <Review t={t} plan={res.plan} keep={keep} onKeep={onKeep} />;
   else if (res) body = <Result t={t} res={res} quality={quality} onFix={fixAt} error={fail} />;
@@ -154,7 +154,7 @@ export default function F190Window({ api, props }: F190WindowProps) {
     <Btn data-testid="ns-back" disabled={idx === 0} onClick={back}>{t('ws.ns.back')}</Btn><span className="sp" />
     {q && !q.required ? <Btn data-testid="ns-skip" onClick={skip}>{t('ws.ns.skip')}</Btn> : null}
     <Btn primary data-testid="ns-next" onClick={next}>{t('ws.ns.next')}</Btn></>);
-  else if (view === 'drop') foot = <Btn data-testid="ns-back" onClick={() => go(String(nextKey(st)))}>{t('ws.ns.back')}</Btn>;
+  else if (view === 'drop') foot = <Btn data-testid="ns-back" onClick={() => go(String(nextKey(st as never)))}>{t('ws.ns.back')}</Btn>;
   else if (view === 'summary') foot = (<><Btn data-testid="ns-back" onClick={() => go(questions[questions.length - 1].key)}>{t('ws.ns.back')}</Btn><span className="sp" />
     <label className="ns-check" title={t('ws.ns.realistic_hint')}><input type="checkbox" checked={real} data-testid="ns-realistic" onChange={e => setReal(e.target.checked)} />{t('ws.ns.realistic')}</label>
     <Btn primary data-testid="ns-build" onClick={() => build()}>{t('ws.ns.build')}</Btn></>);

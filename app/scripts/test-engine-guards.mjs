@@ -47,7 +47,7 @@ console.log('— D1: a precedence cycle is named, never a TypeError —');
 
 console.log('\n— D1: the Level and Optimize buttons show the reason on the toast —');
 {
-  const { scheduleActions } = await import('../src/state/schedule.js');
+  const { scheduleActions } = await import('../src/state/schedule.ts');
   const { settingsActions } = await import('../src/state/settings.ts');
   const mk = project => {
     const app = { E, project, order: project.activities.map(a => a.id), leveled: null, levelEvents: null, toasts: [], undos: 0, _opt: null,

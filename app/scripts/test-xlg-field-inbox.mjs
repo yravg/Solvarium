@@ -1,6 +1,6 @@
 // XLG-100..104 field report inbox (src/analysis/xlg/fieldInbox.js), board 46. Six synthetic watched folders built here from file names
 // only (9,032 files: Petrel 2,140, Aurora 1,580, Kestrel 352, Condor 1,260, Heron 2,940, Shearwater 760) plus the board's named files.
-import { classify, inbox, records, lifecycle, scans, missingDays, dayIn } from '../src/analysis/xlg/fieldInbox.js';
+import { classify, inbox, records, lifecycle, scans, missingDays, dayIn } from '../src/analysis/xlg/fieldInbox.ts';
 import { addDays } from '../src/analysis/xlg/fieldUtil.js';
 
 let pass = 0, fail = 0;

@@ -42,7 +42,7 @@ check('N1: TermPopover provides accessible hover/focus popover with Glossary and
   assert.match(rib, /TermPopover/);
   const ci = readFileSync(resolve(root, 'app/src/workspace/shell/CalcIndicator.jsx'), 'utf8');
   assert.match(ci, /TermPopover/);
-  const val = readFileSync(resolve(root, 'app/src/views/ValidationTab.jsx'), 'utf8');
+  const val = readFileSync(resolve(root, 'app/src/views/ValidationTab.tsx'), 'utf8');
   assert.match(val, /TermPopover/);
   const gen = readFileSync(resolve(root, 'app/src/workspace/p6bp/General.jsx'), 'utf8');
   assert.match(gen, /TermPopover/);
@@ -83,11 +83,11 @@ check('N3: Unified duration formatter produces consistent <n>d cells and Duratio
 });
 
 check('N4: /demo exposes visible How-to Center (F220) and Practice lessons (F221) in Header and SimpleTopBar', () => {
-  const hdr = readFileSync(resolve(root, 'app/src/views/Header.jsx'), 'utf8');
+  const hdr = readFileSync(resolve(root, 'app/src/views/Header.tsx'), 'utf8');
   assert.match(hdr, /data-testid="hdr-demo-howto"/);
   assert.match(hdr, /data-testid="hdr-demo-lessons"/);
   assert.match(hdr, /data-testid="hdr-help-f221"/);
-  const stb = readFileSync(resolve(root, 'app/src/views/simple/SimpleTopBar.jsx'), 'utf8');
+  const stb = readFileSync(resolve(root, 'app/src/views/simple/SimpleTopBar.tsx'), 'utf8');
   assert.match(stb, /data-testid="planner-help-f220"/);
   assert.match(stb, /data-testid="planner-help-f221"/);
 });

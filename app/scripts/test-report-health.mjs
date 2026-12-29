@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import * as A from '../src/analysis/reports/audience.js';
+import * as A from '../src/analysis/reports/audience.ts';
 import { facts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
 import { deliver } from '../src/alerts/notify.js';
 import S from '../src/i18n/ws/pl2r.json' with { type: 'json' };

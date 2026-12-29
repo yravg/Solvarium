@@ -1,7 +1,7 @@
 // F190 New schedule: the non-question screens: summary, drop-in (zone, reading, mapping preview), thinking, merge review, result.
 import React, { useState, useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
-import { QUESTIONS } from '../../../analysis/newschedule/questions.js';
+import { QUESTIONS } from '../../../analysis/newschedule/questions.ts';
 import { sourceBadge, reviewModel, dcmaCard, barModel, missingKeys } from '../../logic/newScheduleUi.js';
 
 type TranslateFn = (k: string, v?: Record<string, unknown>) => string;

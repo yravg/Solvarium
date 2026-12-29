@@ -9,9 +9,9 @@
 //     (then the CPI question is the answer route's, agent/answers.js). reply.proposal: { kind: 'cost', fix, edits, ... } through
 //     app.schedule().propose, without its project copy.
 //   Every number is read from the file or computed by eva.js / costActuals.js, and the reply says which.
-import { mapCostReport, costChanges, applyCostFix } from './costActuals.js';
+import { mapCostReport, costChanges, applyCostFix } from './costActuals.ts';
 import { evaCompute } from '../workspace/logic/eva.js';
-import { baselineRev } from './answersApp.js';
+import { baselineRev } from './answersApp.ts';
 import { bestEffort } from '../util/safe.js';
 
 export interface CostChatInput {

@@ -3,7 +3,7 @@
 // lookup and Grey-area notes, hours and cost by category and month, allowances, the charter period and the values-only summary sheet.
 import { deriveLog, lastDays, dayCheck, fixDays, breakdowns, typePicker, pickLists, logToSchedule, hoursBy, mapTypes, greyArea, charterTable,
   allowances, charterPeriod, charterSheet } from '../src/analysis/xlg/dsvLog.ts';
-import { tmin, fmtMin } from '../src/analysis/xlg/dsvTime.js';
+import { tmin, fmtMin } from '../src/analysis/xlg/dsvTime.ts';
 import { dsvLog, CATEGORIES } from './xlg-dsv-synth.mjs';
 
 let pass = 0, fail = 0;

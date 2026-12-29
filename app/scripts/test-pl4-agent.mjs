@@ -94,13 +94,13 @@ async function gated(f) {
 section('AGT-001 the chat agent reaches the engine and the open plan only through the typed schedule API (agent/scheduleApi.js)');
 {
   const { makeApp, E } = await loadKit();
-  const SA = await import('../src/agent/scheduleApi.js'), AT = await import('../src/agent/analysisTools.js'), SK = await import('../src/workspace/logic/skillWorkerCore.js');
+  const SA = await import('../src/agent/scheduleApi.js'), AT = await import('../src/agent/analysisTools.ts'), SK = await import('../src/workspace/logic/skillWorkerCore.js');
   const mk = () => { const app = makeApp(E.datasets.construction(), { startDate: '2024-07-01' }); app.agentAnalysis = async () => null; return app; };
   const send = async (app, q) => { const n = app.state.agent.msgs.length; await app.agentSend(q); return app.state.agent.msgs.slice(n).filter(m => m.role === 'agent'); };
   const throws = (f) => { try { f(); return false; } catch (e) { return e instanceof TypeError; } };
 
   // the source of the agent's turn code: no engine solve and no write of the plan outside the API
-  const CODE = ['state/agent.js', 'state/agentChat.ts', 'agent/agent.js', 'agent/analysisTools.js', 'agent/analysisLive.js', 'agent/sources.js', 'agent/spiderAnswers.js', 'agent/kbChat.ts', 'workspace/logic/chatWire.js', 'workspace/logic/editStream.js'];
+  const CODE = ['state/agent.ts', 'state/agentChat.ts', 'agent/agent.js', 'agent/analysisTools.ts', 'agent/analysisLive.ts', 'agent/sources.ts', 'agent/spiderAnswers.ts', 'agent/kbChat.ts', 'workspace/logic/chatWire.js', 'workspace/logic/editStream.js'];
   const SOLVE = /\.(solveCPM|airl|makeOrder|crashWhatIf|computeCosts)\(|\blevelPlan\(/, WRITE = /\b(this|app)\.(project|baseline|leveled|levelEvents|order|orderRule)\s*=(?!=)/;
   const own = (ln) => ln.replace(/\b(S|schedule\(\)|schedule)\.\w+\(/g, ''); // a call of the API itself
   const bad = [];
@@ -208,7 +208,7 @@ try {
     const cut = await mk('cut'), [c] = await send(cut, Q);
     ok(c.warn && c.mode === 'rules' && /unavailable/.test(c.text) && cut.state.agent.stream === '', 'a reply that drops mid-way is reported and the half text is cleared', c.text);
 
-    const tab = read('../src/views/AgentTab.jsx'), chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts'));
+    const tab = read('../src/views/AgentTab.tsx'), chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts'));
     ok(/v\.agStream \? <div data-testid="agent-stream" aria-live="polite"/.test(tab) && /out\.agStream = ag\.stream \|\| ''/.test(chat), 'the busy bubble of the thread renders the streamed text (announced politely to a screen reader)');
   }
 

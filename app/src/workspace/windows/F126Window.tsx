@@ -4,8 +4,8 @@
 import React, { useState } from 'react';
 import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Tabs, Table, FilePick, Btn, Err, Note } from './fieldkit.tsx';
-import { inbox, records, CLASSES } from '../../analysis/xlg/fieldInbox.js';
-import { reviewQueue, openBy, decide, downstream, recordValue } from '../../analysis/xlg/fieldReview.js';
+import { inbox, records, CLASSES } from '../../analysis/xlg/fieldInbox.ts';
+import { reviewQueue, openBy, decide, downstream, recordValue } from '../../analysis/xlg/fieldReview.ts';
 import { vesselFolders, fieldData } from '../logic/fieldView.js';
 import { useHostView } from '../logic/hostView.js';
 
