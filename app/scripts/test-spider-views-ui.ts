@@ -203,6 +203,36 @@ try {
     assert.ok(await snapshot()===before,'Reopening changed rendered source, rows or diagrams');
     console.log('Reload, separate demo, project reopen passed');
   }
+  if(!source){
+    const byId=(key:string)=>page.getByTestId(key);
+    await page.locator('[data-saved-presentation="sdpm"]').waitFor();
+    const menu=byId('diagram-context');
+    await byId('gantt-pane-add').click();
+    for(const name of ['workload','cost'])await byId('gantt-diagrams-kind-'+name).click();
+    await page.keyboard.press('Escape');
+    const pane=byId('gantt-panel-workload');
+    await pane.focus();
+    await page.keyboard.press('Shift+F10');
+    await menu.waitFor({timeout:2400});
+    assert.equal(await menu.getAttribute('data-pane'),'workload');
+    await page.keyboard.press('Escape');
+    assert.ok(await pane.evaluate(el=>document.activeElement===el));
+    await pane.locator('svg').last().click({button:'right'});
+    assert.equal(await menu.getAttribute('data-pane'),'workload');
+    await byId('diagram-down').click();
+    const paneIds=()=>page.locator('[data-diagram-pane]').evaluateAll(els=>els.map(el=>el.getAttribute('data-diagram-pane')));
+    assert.deepEqual((await paneIds()).slice(-2),['cost','workload']);
+    await pane.focus();
+    await page.keyboard.press('Shift+F10');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await pane.waitFor({state:'detached',timeout:2200});
+    assert.ok(await byId('gantt-panel-cost').evaluate(el=>document.activeElement===el));
+    await byId('hdr-mode').click();
+    await byId('mode-solvarium').click();
+    await page.locator('[data-saved-presentation="tokens"]').waitFor({timeout:3000});
+    assert.deepEqual((await paneIds()).slice(-1),['cost']);
+  }
   const builtin=await picker.locator('optgroup option:not([value^="m:"])').first().getAttribute('value');
   await picker.selectOption(builtin!,{force:true});
   await page.waitForFunction(id=>(window as any).__wsApp.state.gantt.layoutId===id,builtin);

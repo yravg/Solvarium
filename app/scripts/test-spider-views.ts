@@ -309,6 +309,8 @@ for(const digits of [true,false]){
   }
   for(const point of [6,20,38.9,96,144]){
     assert.ok(Math.abs(plot.y(plot.grid(point))-Math.round(plot.y(point))-0.5)<1e-8);
+    assert.ok(Math.abs(plot.y(plot.tick(point))-Math.ceil(plot.y(point)-1e-8)-0.5)<1e-8);
+    assert.equal(savedPlot(150,digits,false).tick(point),point);
     assert.equal(savedPlot(150,digits,false).grid(point),point);
   }
 }
