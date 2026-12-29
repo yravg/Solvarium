@@ -21,12 +21,12 @@ export function savedBars(bars:Row[], query:Row | undefined, capacity:ReturnType
   if (!query?.raw?.diag || hi<=lo || h<=12) return bars;
   const zero=h-6+lo*(h-12)/(hi-lo);
   const boundary=zero-(capacity?.limit ?? 0)*(h-12)/(hi-lo);
-  const project=savedPlot(h+strip,strip>0,!capacity).project(lo,hi,query.source==='cost' && query.cumulative===true);
+  const project=savedPlot(h+strip,strip>0,true).project(lo,hi,query.source==='cost' && query.cumulative===true);
   const result:Row[]=[];
   for (const [index,bar] of bars.entries()) {
     const {x,y,w,key}=bar;
     const rect={...bar,y,h:bar.h,x:bar.periodX ?? x-bar.gap,w:bar.periodW ?? w+bar.gap*2};
-    if(project && Number.isFinite(bar.baseValue) && Number.isFinite(bar.value)){
+    if(!capacity && project && Number.isFinite(bar.baseValue) && Number.isFinite(bar.value)){
       const a=project(bar.baseValue),b=project(bar.baseValue+bar.value);
       rect.y=Math.min(a,b)-strip;
       rect.h=Math.max(0.5,Math.abs(a-b));
@@ -41,7 +41,8 @@ export function savedBars(bars:Row[], query:Row | undefined, capacity:ReturnType
     }
     if (bar.value===0) continue;
     if (capacity && bar.value>capacity.limit) {
-      result.push({...rect,y:boundary,h:zero-boundary},{...rect,key:key+'-excess',h:boundary-y,color:'#ff0000'});
+      const excessY=strip && project?Math.min(boundary,project(bar.value)-strip):y;
+      result.push({...rect,y:boundary,h:zero-boundary},{...rect,key:key+'-excess',y:excessY,h:boundary-excessY,color:'#ff0000'});
     } else result.push(query.source==='material' && bar.value<0 ? {...rect,color:'#ff0000'} : rect);
   }
   return result;
@@ -81,8 +82,10 @@ export function overloadPath(pts:{t:number,v:number}[],limit:number,ppd:number,h
   return d;
 }
 
-export function capacityLine(bars:Row[] | null){
+export function capacityLine(bars:Row[] | null,height=0,strip=0){
   const levels=bars?.filter(b=>b.capacity);
   if(!levels?.length)return '';
-  return levels.map((b,i)=>(i?'V'+b.y:'M'+b.x+','+b.y)+'H'+(b.x+b.w)).join('');
+  const plot=savedPlot(height,strip>0,height>0);
+  const centre=(y:number)=>plot.grid(strip?Math.max(y,strip+7):y);
+  return levels.map((b,i)=>(i?'V'+centre(b.y):'M'+b.x+','+centre(b.y))+'H'+(b.x+b.w)).join('');
 }
