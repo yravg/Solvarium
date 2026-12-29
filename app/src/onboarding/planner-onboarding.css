@@ -354,7 +354,6 @@
   border: 2px solid var(--accent);
   border-radius: var(--radius-m);
   box-shadow: 0 0 0 4px var(--accent-soft);
-  transition: all 140ms ease;
 }
 
 .po-tour-card {
@@ -362,6 +361,8 @@
   z-index: 151;
   width: 340px;
   max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--accent);
@@ -371,6 +372,24 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.wn-tour-card {
+  position: fixed;
+  z-index: 540;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-pop);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .po-tour-meta {
@@ -395,6 +414,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 2px;
 }

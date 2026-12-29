@@ -58,7 +58,7 @@ export const RELEASES = [
     e('IMP-CLEAR-01', 'improved', 'Clear Import Results, Column-Mapping Preview & Plain-English Diagnostics (F16)', 'Inspect imported activity, link, resource, and calendar counts for XER, XML, XLSX, and CSV files, review plain-English error diagnostics, or map spreadsheet columns before committing an import.',
       s('F16', 'f16-steps', 'Walk the guided Import steps and dry-run conflict summary in F16.')),
     e('GLOSS-LVL-01', 'new', 'Cross-Tool Scheduling Glossary Drawer & Plain-Language Levelling', 'Translate industry scheduling terms side by side from any screen via the Glossary drawer, and review resource levelling deltas in plain language before applying.',
-      t('gantt', 'hdr-help-glossary', 'Open Help → Glossary from the top bar.')),
+      t('gantt', 'help-link', 'Open Help → Glossary from the top bar.')),
   ] },
   { id: 'fpso-lifecycle-skedy-2026-12-20', date: '2026-12-20', title: 'FPSO Full-Lifecycle EPCIC Demo (DEMO-FPSO) & Skedy Daily/Weekly/Monthly Planner Cadences', entries: [
     e('DEMO-FPSO', 'new', 'FPSO Atlantico Sul (DEMO-FPSO) & Skedy Daily / Weekly / Monthly Planner Cadences', 'Explore a beginning-to-end 180,000 bopd Deepwater Pre-Salt FPSO EPCIC project across 6 updates (FID Baseline 0% through MPF hull, 10 topside modules, wet tow, spread mooring, SURF hook-up, commissioning, First Oil, 72h test and PAC 100%) with pre-seeded MIP 3.4/3.7 forensics, EoT/LD register, IBTrACS weather Monte Carlo, F37/Starter reports, and 1-click Skedy Daily, Weekly, and Monthly planner cadences.',
@@ -66,7 +66,7 @@ export const RELEASES = [
   ] },
   { id: 'learn-lessons-2026-12-18', date: '2026-12-18', title: 'Hands-on Practice Lessons / Learn Mode (F221)', entries: [
     e('F221', 'new', 'Hands-on Practice Lessons (Learn Mode, F221)', 'Practice 8 short scheduling lessons (activities, FS/SS/FF + lag links, F9 CPM & float, calendars, baselines, weekly progress, 3-week look-ahead, and reports/export) on a safe throwaway sandbox copy with live auto-checking, spotlight guidance, Show me, Reset, and completion badges.',
-      s('F221', 'f221', 'Open Help → Practice Lessons (F221) or click Learn by doing on the Welcome screen to start a sandboxed lesson.')),
+      s('F221', 'f221-start-add-activities', 'Open Help → Practice Lessons (F221) or click Learn by doing on the Welcome screen to start a sandboxed lesson.')),
   ] },
   { id: 'planner-user-guide-2026-12-18', date: '2026-12-18', title: 'Task-Based Planner User Guide & In-App How-to Center (F220)', entries: [
     e('F220', 'new', 'In-App How-to Center & Task-Based Planner Guides (F220)', 'Browse and search 10 step-by-step planner guides (Getting Started, Demo, Import, Build from Scratch, F9 CPM & Float, Baselines, Weekly Progress & Look-Ahead, Recovery & TIA, Reports/Export, and P6/MS Project/Spider Glossary) inside a floating window with clickable F-number screen chips and live clean-room screenshots.',

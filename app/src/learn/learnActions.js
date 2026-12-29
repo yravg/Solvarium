@@ -137,9 +137,9 @@ export function runShowMe(app, lessonId, stepIndex) {
 
   if (lessonId === 'run-f9-cpm') {
     if (stepIndex === 0) {
-      applySandboxEdit(app, 'Learn: F9 Schedule Calculation', () => {});
-      recordLearnSignal({ f9Run: true });
-      return true;
+      const solved = applySandboxEdit(app, 'Learn: F9 Schedule Calculation', () => {});
+      if (solved) recordLearnSignal({ f9Run: true });
+      return solved;
     }
     if (stepIndex === 1) {
       const crit = app.baseline && app.baseline.critical ? [...app.baseline.critical] : [];
@@ -160,7 +160,7 @@ export function runShowMe(app, lessonId, stepIndex) {
 
   if (lessonId === 'calendars-basics') {
     if (stepIndex === 0) {
-      openWin(app, 'F24');
+      openWin(app, 'F03');
       recordLearnSignal({ openedCalendars: true });
       return true;
     }
@@ -246,7 +246,7 @@ export function runShowMe(app, lessonId, stepIndex) {
 
   if (lessonId === 'export-report') {
     if (stepIndex === 0) {
-      openWin(app, 'F26');
+      app.setState?.({ tab: 'valid', menu: null });
       recordLearnSignal({ ranHealthCheck: true });
       return true;
     }

@@ -197,7 +197,7 @@ function HelpMenu({ app, compact }: { app: any; compact?: boolean }) {
   const root = React.useRef<HTMLDivElement | null>(null), btn = React.useRef<HTMLButtonElement | null>(null);
   React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t as Node)), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
   const pick = (fn?: () => void) => () => { setOpen(false); if (fn) fn(); };
-  const tourId = app && app.state && app.state.tab === 'gantt' ? 'gantt' : app && app.state && app.state.tab === 'data' ? 'data' : 'home';
+  const tourId = app?.state?.tab === 'gantt' ? 'gantt' : app?.state?.tab === 'data' ? 'activities' : 'home';
   const isDemo = typeof window !== 'undefined' && (!!(window as any).__SOLV_DEMO__ || (window.location && /^\/demo(\/|$)/.test(window.location.pathname)));
   return (
     <div ref={root} className="hdr-help-cluster" data-testid="hdr-help-cluster">
