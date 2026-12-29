@@ -1,5 +1,13 @@
 const DAY=86400000;
 
+export function savedStepEnd(day0:number,t:number,period:string) {
+  if(!Number.isFinite(day0) || !Number.isFinite(t))return t;
+  const d=new Date(day0+t*DAY);
+  if(period==='month')return (Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)-day0)/DAY;
+  if(period==='week')return t+7-(d.getUTCDay()+6)%7;
+  return period==='day' ? t+1 : t;
+}
+
 export function calendarWeeks(day0:number,length:number){
   const edges:{t0:number;t1:number}[]=[];
   const first=7-(new Date(day0).getUTCDay()+6)%7;
