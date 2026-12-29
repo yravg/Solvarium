@@ -96,7 +96,15 @@ export function originalBars(rows:Row[] | undefined,origin:number,ppd:number) {
     if(!span || span.finish===span.start || !row.Code)continue;
     const x=(span.start*ppd).toFixed(1);
     const w=Math.max(2,(span.finish-span.start)*ppd).toFixed(1);
-    bars.set(row.Code,'position:absolute;left:'+x+'px;width:'+w+'px;top:11px;height:7px;background:#999;border-top:1px solid #777;box-sizing:border-box;');
+    bars.set(row.Code,'position:absolute;left:'+x+'px;width:'+w+'px;top:11px;height:7px;background:#9f9f9f;border-top:1px solid #777;box-sizing:border-box;');
   }
   return bars;
+}
+
+export function comparisonBar(start:unknown,finish:unknown,origin:number,ppd:number){
+  const span=sourceSpan({Start:start,Fin:finish},origin);
+  if(!span || span.finish===span.start || !Number.isFinite(ppd) || ppd<=0)return;
+  const x=(span.start*ppd).toFixed(1);
+  const w=Math.max(2,(span.finish-span.start)*ppd).toFixed(1);
+  return 'position:absolute;left:'+x+'px;width:'+w+'px;top:3px;height:3px;background:#ffebca;border-top:1px solid #808080;box-sizing:border-box;';
 }
