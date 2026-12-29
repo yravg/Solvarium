@@ -389,6 +389,13 @@ for (const period of ['day','week','month']) {
   }
 }
 
+const withDigits=savedPlot(150,true,true);
+const excess=savedBars([{...sample,value:60}],resourceQuery,{limit:40,background:true},136,0,60,14).at(-1)!;
+assert.equal(Math.round(withDigits.y(excess.y+14+withDigits.barOffset)),19);
+const contour=(boundary:number)=>withDigits.y(+capacityLine([{capacity:true,x:0,y:boundary,w:3}],150,14).split(',')[1].split('H')[0]);
+assert.equal(contour(20),19.5);
+assert.equal(contour(144),140.5);
+assert.equal(contour(20+124/3),59.5);
 const previous=JSON.parse(withBase.raw.comparison.key!);
 previous[0]=2;
 assert.equal(savedComparison(baseProject,{...withBase,raw:{...withBase.raw,comparison:{...withBase.raw.comparison,key:JSON.stringify(previous)}}}),undefined);
