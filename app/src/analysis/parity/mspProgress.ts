@@ -46,3 +46,12 @@ export function presentMspProgress(project: Fields, meta: Fields, network: Field
     if (task.suspend != null) a.suspend = task.suspend;
   }
 }
+
+export function mspFinishDay(project: Fields, result: Fields): number {
+  const end = result.makespan;
+  if (!project?.mspProgress || !end) return end;
+  const endsWithMilestone = project.activities.some(
+    (a: Fields) => result.F?.[a.id] === end && result.S?.[a.id] === end,
+  );
+  return endsWithMilestone ? end : end - 1;
+}
