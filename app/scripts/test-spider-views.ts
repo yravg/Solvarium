@@ -115,7 +115,7 @@ const resourceQuery = {source:'resource',measure:'units',raw:{diag:{Style1:10485
 const missing = spiderLoads(objProject,{...resourceQuery,measure:'hours'},start);
 assert.equal(missing?.series[0]?.pts.reduce((sum,p)=>sum+p.v,0),24);
 assert.equal(objProject.ext.SPMODES.loads[0].Number,2);
-import { savedCapacity, savedBars } from '../src/analysis/gantt/spiderBars.ts';
+import { savedCapacity, savedBars, savedPhaseEndpoint, savedLink } from '../src/analysis/gantt/spiderBars.ts';
 const limit = savedCapacity(objProject,resourceQuery);
 assert.deepEqual(limit,{limit:3,background:true});
 const sample = {x:10,y:6,w:8,h:100,gap:1,key:'k',color:'blue',value:5};
@@ -313,3 +313,10 @@ const compressed = { S:{a:0,b:7}, F:{a:0,b:8} };
 assert.deepEqual(savedSummary([{id:'a'},{id:'b'}],compressed,1,{x:0,w:8},'Short')?.blocks,
   [{left:0,right:4},{left:7,right:11}]);
 assert.deepEqual(compressed,{ S:{a:0,b:7}, F:{a:0,b:8} });
+
+const collapsedPhase={top:19,geo:{bar:{x:0,w:100}}};
+const endpoint=savedPhaseEndpoint('b',compressed,10,collapsedPhase,'phase');
+assert.deepEqual(endpoint,{S:70,F:80,y:29,g:'phase'});
+assert.deepEqual(savedPhaseEndpoint('missing',compressed,10,collapsedPhase,'phase'),{S:0,F:100,y:29,g:'phase'});
+assert.equal(savedLink('FS',{S:25,F:70,y:10},endpoint),'M70.0,14.0 L70.0,19.0 V24.0');
+assert.equal(savedLink('FF',endpoint,{S:0,F:80,y:10}),'M80.0,25.0 L80.0,20.0 V15.0');

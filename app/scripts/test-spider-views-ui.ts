@@ -9,7 +9,7 @@ assert.ok(['127.0.0.1','localhost'].includes(url.hostname));
 const source = process.env.SPIDER_VIEW_FILE ? fs.readFileSync(process.env.SPIDER_VIEW_FILE) : null;
 if (source && sprjAccess(source)) throw Error('Use the normal interactive login for protected files');
 const fixtures = ['Code 81 -1 Name 155 -1','Name 195 -1','Code 81 -1 Name 120 -1'].map((cols,i)=>({
-  Name:'Mode '+i, Source:'<Project><GantAct><Columns2>'+cols+'</Columns2><ScaleUnit>'+(i+1)*3600+'</ScaleUnit><SplitPos0>165</SplitPos0>'+(i===1?'':'<SplitPos1>'+(i===2?173:302)+'</SplitPos1><ColBound>1</ColBound>')+'<CurStruct>struct_main</CurStruct></GantAct></Project>'
+  Name:'Mode '+i, Source:'<Project><GantAct><VisObjStyle>'+(i===1?0:2147483648)+'</VisObjStyle><Columns2>'+cols+'</Columns2><ScaleUnit>'+(i+1)*3600+'</ScaleUnit><SplitPos0>165</SplitPos0>'+(i===1?'':'<SplitPos1>'+(i===2?173:302)+'</SplitPos1><ColBound>1</ColBound>')+'<CurStruct>struct_main</CurStruct></GantAct></Project>'
 }));
 const layouts = source ? sprjToSpiderJSON(source).layouts : fixtures;
 const expected = layouts.filter((r:any)=>['GanttAct','GanttRes','GanttMat'].some(k=>!String(r.f_DoNotShowInTables).split('|').includes(k)));
@@ -17,6 +17,7 @@ const browser = await chromium.launch({executablePath:process.env.CHROME});
 try {
   const page = await browser.newPage({viewport:{width:2040,height:960}});
   const errors:string[] = [];
+  page.on('console',m=>{if(/same key|duplicate key/i.test(m.text()))errors.push(m.text())});
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>{
     const u=new URL(route.request().url());
@@ -35,6 +36,8 @@ try {
       if(!await a._filing) throw Error('Project filing failed');
     }else{
       const project=structuredClone(a.project);
+      const duplicate=project.activities.find((a:any)=>a.preds?.length);
+      duplicate.preds.push({...duplicate.preds[0]});
       project.spiderSource={project:{Code:'fixture'}};
       project.ext={...project.ext,SPMODES:modes};
       a.finishImport('SPJ','fixture.sprj',project,{warnings:[]},null,{preview:true});
@@ -80,6 +83,11 @@ try {
         return [left.left-header.left,separator.left+3-left.right,right.left-left.right,right.right-box('gantt-chart-bg').left];
       });
       assert.ok(sides.every(x=>Math.abs(x)<1),'Divider alignment '+sides);
+    }
+    if(!source){
+      const rendered=await page.locator('path[marker-end="url(#garrSaved)"]').count();
+      if(i===1)assert.equal(rendered,0);
+      else assert.ok(rendered>0);
     }
     const state=await page.evaluate(()=>{
       const g=(window as any).__wsApp.state.gantt;

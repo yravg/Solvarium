@@ -1,4 +1,4 @@
-import {savedBar,savedLink} from '../analysis/gantt/spiderBars.ts';
+import {savedBar,savedLink,savedPhaseEndpoint} from '../analysis/gantt/spiderBars.ts';
 import {savedTiers} from '../analysis/gantt/spiderAxis.ts';
 import { defaultColumnView } from '../analysis/gantt/spiderDefaults.ts';
 import { startPositions, comparisonBar, originalBars, savedLabel, savedSummary, phaseMembers } from '../analysis/gantt/spiderDates.ts';
@@ -386,7 +386,8 @@ export const ganttViewActions = {
         if (yMid.has(id) && dd.S[id] !== undefined) return { S: dd.S[id] * ppd, F: dd.F[id] * ppd, y: yMid.get(id), g: null };
         const n = groupOfAct.get(id); if (!n || !gs.linksCollapsed) return null;
         const gr = grpRow.get(n.key); if (!gr || !gr.geo || !gr.geo.bar) return null;
-        return { S: gr.geo.bar.x, F: gr.geo.bar.x + gr.geo.bar.w, y: gr.top + (sourceMode ? 10 : 13), g: n.key };
+        if (sourceMode) return savedPhaseEndpoint(id,dd,ppd,gr,n.key);
+        return { S: gr.geo.bar.x, F: gr.geo.bar.x + gr.geo.bar.w, y: gr.top + 13, g: n.key };
       };
       const gtLinks = [];
       const drv = gs.drivingBold && layersOn ? this.memo('gtDrv', [p, bl], () => drivingLinkSet(p, bl)) : null;
@@ -397,11 +398,11 @@ export const ganttViewActions = {
         const seen = new Set();
         for (const a of p.activities) {
           const b2 = linkEnd(a.id); if (!b2) continue;
-          for (const pr of a.preds) {
+          for (const [predIndex,pr] of a.preds.entries()) {
             const b1 = linkEnd(pr.id); if (!b1) continue;
             if (b1.g && b1.g === b2.g) continue;
             const ty = pr.type || 'FS';
-            if (b1.g || b2.g) { const key = (b1.g || pr.id) + '>' + (b2.g || a.id) + ':' + ty; if (seen.has(key)) continue; seen.add(key); }
+            if (b1.g || b2.g) { const key = (b1.g || pr.id) + '>' + (b2.g || a.id) + ':' + ty + (sourceMode ? ':' + savedLink(ty,b1,b2) : ''); if (seen.has(key)) continue; seen.add(key); }
             const lagPx = gs.shiftLags && pr.lag ? pr.lag * ppd : 0;
             const dPath = sourceMode ? savedLink(ty,b1,b2) : linkPath(p6Classic ? 'p6' : gs.linkStyle, ty, { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH, shift: lagPx });
             const isCl = geom.crit.has(a.id) && geom.crit.has(pr.id), lk = pr.id + '>' + a.id;
@@ -409,7 +410,7 @@ export const ganttViewActions = {
             const isDrv = !!(drv && drv.has(lk)), isLp = !!(lpath && lpath.links.has(lk));
             const lp = ganttLinkPaint(pr, { critical: isCl, longest: isLp, driving: isDrv });
             const p6Paint = themeActive ? { ...lp, stroke: isCl || isDrv ? lc.linkCrit : lc.link, op: isCl || isDrv ? 0.95 : 0.85, w: isCl || isDrv ? 1.5 : 1.2 } : lp;
-            gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, ...p6Paint, mk: isCl || (themeActive && isDrv) ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null), soft: !!pr.soft, ...(sourceMode?{stroke:'#111',op:1,w:1,mk:'url(#garrSaved)'}:{}) });
+            gtLinks.push({ key: JSON.stringify([pr.id,a.id,ty,predIndex,!!(b1.g || b2.g)]), d: dPath, ...p6Paint, mk: isCl || (themeActive && isDrv) ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null), soft: !!pr.soft, ...(sourceMode?{stroke:'#111',op:1,w:1,mk:'url(#garrSaved)'}:{}) });
           }
         }
         if ((gs.resDeps || (sdv && sdv.run)) && this.leveled) {
