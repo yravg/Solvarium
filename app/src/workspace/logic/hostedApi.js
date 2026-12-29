@@ -9,6 +9,7 @@
 import { createSession, memFs, logLine } from './cmdSession.js';
 import { parseMacroFile } from './cmdScript.js';
 import { SERVER_ROLE } from './access.js';
+import { hostedClientLinkRoutes } from './hostedReviewRoutes.ts';
 import { guardUpload } from '../../io/uploadGuard.js'; // plan 2.6: the same size / extension / signature check as the browser import
 
 export const RANK = { viewer: 0, planner: 1, admin: 2 };
@@ -204,10 +205,7 @@ export const ROUTES = [
   R('GET', '/api/challenge', 'the solver challenges (F178)', 'session', null, 'community', [200, 401]),
   R('GET', '/api/challenge/:id/board', 'the leaderboard of a challenge: every order replayed through plain airl', 'session', null, 'community'),
   R('POST', '/api/challenge/:id/entries', 'enter a rule and its orders; the server replays them', 'session', null, 'community', [200, 400, 401, 404, 422, 429]),
-  R('POST', '/api/orgs/:org/client-link', 'make a sign-in-free read-only link to a schedule for a client (G8.1)', 'session', 'planner', 'community', [200, 400, 401, 403, 404]),
-  R('GET', '/api/client-link/:token/comments', 'the comment thread of a client link (no sign-in)', 'none', null, 'community', [200, 404]),
-  R('POST', '/api/client-link/:token/comments', 'leave a comment on a client link (no sign-in)', 'none', null, 'community', [200, 400, 404, 429]),
-  R('GET', '/r/:token', 'the client link page (HTML, no sign-in)', 'none', null, 'community', [200, 404]),
+  ...hostedClientLinkRoutes,
   R('POST', '/api/orgs/:org/review-links', 'create a 7-day read-only presentation review link (public or verified work domain)', 'session', 'editor', 'community', [200, 400, 401, 403, 404, 429]),
   R('GET', '/api/orgs/:org/review-links', 'list active presentation review links created by the current member', 'session', 'viewer', 'community', [200, 401, 404]),
   R('DELETE', '/api/orgs/:org/review-links/:id', 'revoke an active presentation review link', 'session', 'viewer', 'community', [200, 401, 404]),

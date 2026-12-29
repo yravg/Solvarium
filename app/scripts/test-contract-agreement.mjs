@@ -48,7 +48,7 @@ eq('strings both languages, same keys', [Object.keys(S.en).filter((k) => !k.star
 // every key the two section files ask for exists (literal k('x') and the known dynamic families)
 const used = [];
 for (const [file, ns] of [['Agreement', 'agreement'], ['Milestones', 'milestones']]) {
-  const src = readFileSync(new URL(`../src/workspace/windows/contract/${file}.jsx`, import.meta.url), 'utf8');
+  const src = readFileSync(new URL(`../src/workspace/windows/contract/${file}.tsx`, import.meta.url), 'utf8');
   for (const m of src.matchAll(/k\('([a-z_.\-]+)'/g)) if (!m[1].endsWith('_') && !m[1].endsWith('.')) used.push(`ws.ct.${ns}.${m[1]}`);
   for (const m of src.matchAll(/t\('ws\.ct\.(agreement|milestones)\.([a-z_]+)'/g)) used.push(`ws.ct.${m[1]}.${m[2]}`);
 }

@@ -156,7 +156,7 @@ const strings = (await import('../src/i18n/ws/pl2s.json', { with: { type: 'json'
 await import('../src/i18n/ws/register.js');
 const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-pl2s-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
-const winPath = (id) => join(here, '../src/workspace/windows/' + id + 'Window.jsx');
+const winPath = (id) => join(here, '../src/workspace/windows/' + id + (id === 'F84' ? 'Window.tsx' : 'Window.jsx'));
 const winKeys = (id) => [...new Set([...readFileSync(winPath(id), 'utf8').matchAll(/ws\.pl2s\.[a-z_0-9]+/g)].map(m => m[0]))].filter(k => !k.endsWith('_'));
 async function ssr(id) {
   const css = { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } };
@@ -399,7 +399,7 @@ console.log('F84 window (server-rendered against the real engine)');
   console.log('NFR-014 accessibility of the delta chips and the grid');
   const lum = (hex) => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
-  const tones = Object.fromEntries([...readFileSync(winPath('F84'), 'utf8').match(/TONE = \{([^}]*)\}/)[1].matchAll(/(\w+): '(#[0-9A-Fa-f]{6})'/g)].map(m => [m[1], m[2]]));
+  const tones = Object.fromEntries([...readFileSync(winPath('F84'), 'utf8').match(/TONE: Record<string, string> = \{([^}]*)\}/)[1].matchAll(/(\w+): '(#[0-9A-Fa-f]{6})'/g)].map(m => [m[1], m[2]]));
   eq(Object.keys(tones), ['late', 'early', 'same', 'none'], 'the Change column has one colour per tone');
   ok(Object.values(tones).every(c => contrast(c, '#FFFFFF') >= 4.5), 'WCAG 2.1 AA: every delta colour has a contrast of 4.5 or more on white (' + Object.values(tones).map(c => contrast(c, '#FFFFFF').toFixed(1)).join(', ') + ')');
   eq([V.fmtDelta(3).arrow, V.fmtDelta(-2).arrow, V.fmtDelta(3).text[0]], ['↑', '↓', '+'], 'a delta is never colour alone: sign and arrow say late or early');

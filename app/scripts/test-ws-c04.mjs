@@ -890,7 +890,7 @@ eq(RCS_SUPPORT.relativePriority, 'yes', 'relative priority is proven in test-rcs
 // ================================================================ strings
 await t('i18n: every static ws key the c04 windows use exists in English and Indonesian, and the dynamic families are complete', () => {
   const dir = new URL('../src/workspace/windows/', import.meta.url);
-  const files = readdirSync(dir).filter(f => /^(F10|F18|F19|F23|F25|F41|F44)Window\.jsx$|^c04kit\.tsx$/.test(f));
+  const files = readdirSync(dir).filter(f => /^(F10|F18|F19|F23|F25|F41|F44)Window\.[jt]sx$|^c04kit\.tsx$/.test(f));
   eq(files.length, 8, 'eight c04 window files');
   const missing = [];
   for (const f of files) for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/t\('(ws\.[a-z0-9_]+\.[a-z0-9_]+)'/g)) if (!m[1].endsWith('_') && (!(m[1] in c04strings.en) || !(m[1] in c04strings.id))) missing.push(f + ': ' + m[1]);
