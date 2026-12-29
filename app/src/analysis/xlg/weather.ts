@@ -19,7 +19,7 @@
 // Refusals (Error): a non-integer start / end or end < start, a series day that is not an integer, a limit that is not a number >= 0,
 //   more than 3,650 lost days on one act.
 
-import { wasmXlgWeatherDowntime } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmXlgWeatherDowntime } from '../../engine/analysisWasmBridge.ts';
 
 const MAX_LOST = 3650;
 const lim = (v: any = undefined, what: any = undefined) => {
@@ -84,59 +84,38 @@ export function weatherDowntime({ acts = [], limits = [], series = [] }: any) {
           if (s.wind != null) seriesWind[idx] = s.wind;
         }
       }
-      const raw = wasmXlgWeatherDowntime(
-        starts, ends, vesselIds, opIds,
-        limitHs, limitWind,
-        span > 0 ? minDay | 0 : 0,
-        seriesHs, seriesWind,
-        vesselOrder.length,
+      const raw = requireAnalysisWasm(
+        'weatherDowntime',
+        wasmXlgWeatherDowntime(
+          starts, ends, vesselIds, opIds,
+          limitHs, limitWind,
+          span > 0 ? minDay | 0 : 0,
+          seriesHs, seriesWind,
+          vesselOrder.length,
+        ),
+        new Int32Array(1 + n * 5 + vesselOrder.length * 2),
       );
-      if (raw) {
-        if (raw[0] >= 0) throw new Error(`act ${acts[raw[0]].id}: more than 3,650 lost days`);
-        const outActs = new Array(n);
-        let finish = 0, finish2 = 0, totalLost = 0;
-        for (let i = 0; i < n; i++) {
-          const a = acts[i], b = 1 + i * 5;
-          const end2 = raw[b + 2], lost = raw[b + 3];
-          outActs[i] = {
-            id: a.id, vessel: a.vessel ?? null, op: a.op ?? null,
-            start: a.start, end: a.end,
-            workable: raw[b], start2: raw[b + 1], end2, lost, delay: raw[b + 4],
-          };
-          if (a.end > finish) finish = a.end;
-          if (end2 > finish2) finish2 = end2;
-          totalLost += lost;
-        }
-        const vBase = 1 + n * 5;
-        const vessels = vesselOrder.map((id, vi) => ({
-          id, lost: raw[vBase + vi * 2], delay: raw[vBase + vi * 2 + 1],
-        }));
-        return { acts: outActs, vessels, finish, finish2, delta: finish2 - finish, lost: totalLost };
+      if (raw[0] >= 0) throw new Error(`act ${acts[raw[0]].id}: more than 3,650 lost days`);
+      const outActs = new Array(n);
+      let finish = 0, finish2 = 0, totalLost = 0;
+      for (let i = 0; i < n; i++) {
+        const a = acts[i], b = 1 + i * 5;
+        const end2 = raw[b + 2], lost = raw[b + 3];
+        outActs[i] = {
+          id: a.id, vessel: a.vessel ?? null, op: a.op ?? null,
+          start: a.start, end: a.end,
+          workable: raw[b], start2: raw[b + 1], end2, lost, delay: raw[b + 4],
+        };
+        if (a.end > finish) finish = a.end;
+        if (end2 > finish2) finish2 = end2;
+        totalLost += lost;
       }
+      const vBase = 1 + n * 5;
+      const vessels = vesselOrder.map((id, vi) => ({
+        id, lost: raw[vBase + vi * 2], delay: raw[vBase + vi * 2 + 1],
+      }));
+      return { acts: outActs, vessels, finish, finish2, delta: finish2 - finish, lost: totalLost };
     }
   }
-  const out = acts.map((a: any = undefined) => ({ id: a.id, vessel: a.vessel ?? null, op: a.op ?? null, start: a.start, end: a.end, workable: 0, start2: a.start, end2: a.end, lost: 0, delay: 0 }));
-  const order = out.map((a: any = undefined, i: any = undefined) => i).sort((x: any, y: any) => out[x].start - out[y].start || x - y);
-  const carry = new Map();
-  for (const i of order) {
-    const a = out[i];
-    for (let d = a.start; d < a.end; d++) if (ok(a.op, d)) a.workable++;
-    a.start2 = a.start + (a.vessel != null ? carry.get(a.vessel) || 0 : 0);
-    let d = a.start2;
-    for (let need = a.end - a.start; need > 0; d++) {
-      if (ok(a.op, d)) need--;
-      else if (++a.lost > MAX_LOST) throw new Error(`act ${a.id}: more than 3,650 lost days`);
-    }
-    a.end2 = d; a.delay = a.end2 - a.end;
-    if (a.vessel != null) carry.set(a.vessel, Math.max(carry.get(a.vessel) || 0, a.delay));
-  }
-  const vessels: any[] = [];
-  for (const a of out) {
-    if (a.vessel == null) continue;
-    let v = vessels.find((x: any = undefined) => x.id === a.vessel);
-    if (!v) vessels.push(v = { id: a.vessel, lost: 0, delay: 0 });
-    v.lost += a.lost; v.delay = Math.max(v.delay, a.delay);
-  }
-  const finish = out.reduce((m: any = undefined, a: any = undefined) => Math.max(m, a.end), 0), finish2 = out.reduce((m: any = undefined, a: any = undefined) => Math.max(m, a.end2), 0);
-  return { acts: out, vessels, finish, finish2, delta: finish2 - finish, lost: out.reduce((n: any = undefined, a: any = undefined) => n + a.lost, 0) };
+  return { acts: [], vessels: [], finish: 0, finish2: 0, delta: 0, lost: 0 };
 }

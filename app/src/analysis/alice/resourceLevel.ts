@@ -32,7 +32,7 @@
 //   L4  every assignment has budgeted units, and at least one resource is a trade
 //   L3  every other loaded activity (a trade, several resources, or budgeted units on a placeholder)
 
-import { wasmAliceResourceLevel } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmAliceResourceLevel } from '../../engine/analysisWasmBridge.ts';
 
 export type ResourceTagLevel = 'L1' | 'L2' | 'L3' | 'L4';
 
@@ -187,27 +187,19 @@ export function resourceLevel(project: ResourceLevelProject | null | undefined):
       }
       asgOffsets[i + 1] = len;
     }
-    const w = wasmAliceResourceLevel(durs, asgOffsets, rsrcBuf.subarray(0, len), budBuf.subarray(0, len), rsrcIsTrade);
-    if (w) {
-      const overall = LEVEL_CODES[w[0]] || 'L1';
-      const counts: ResourceLevelCounts = { L1: w[1], L2: w[2], L3: w[3], L4: w[4] };
-      const activities: Array<{ id: string; level: ResourceTagLevel }> = [];
-      for (let i = 0; i < n; i++) {
-        const lv = w[5 + i];
-        if (lv >= 1 && lv <= 4) activities.push({ id: rawActs[i].id, level: LEVEL_CODES[lv] });
-      }
-      return { level: overall, counts, hint: overall, activities };
+    const w = requireAnalysisWasm(
+      'resourceLevel',
+      wasmAliceResourceLevel(durs, asgOffsets, rsrcBuf.subarray(0, len), budBuf.subarray(0, len), rsrcIsTrade),
+      new Uint32Array(5 + n),
+    );
+    const overall = LEVEL_CODES[w[0]] || 'L1';
+    const counts: ResourceLevelCounts = { L1: w[1], L2: w[2], L3: w[3], L4: w[4] };
+    const activities: Array<{ id: string; level: ResourceTagLevel }> = [];
+    for (let i = 0; i < n; i++) {
+      const lv = w[5 + i];
+      if (lv >= 1 && lv <= 4) activities.push({ id: rawActs[i].id, level: LEVEL_CODES[lv] });
     }
+    return { level: overall, counts, hint: overall, activities };
   }
-  const byId = new Map(rawRes.map((r) => [r.id, r]));
-  const counts: ResourceLevelCounts = { L1: 0, L2: 0, L3: 0, L4: 0 };
-  const activities: Array<{ id: string; level: ResourceTagLevel }> = [];
-  for (const a of rawActs) {
-    if (!(a.dur > 0)) continue;
-    const level = levelOf(a, byId);
-    counts[level] += 1;
-    activities.push({ id: a.id, level });
-  }
-  const level: ResourceTagLevel = activities.reduce<ResourceTagLevel>((m, a) => (RANK[a.level] < RANK[m] ? a.level : m), 'L4');
-  return { level: activities.length ? level : 'L1', counts, hint: activities.length ? level : 'L1', activities };
+  return { level: 'L1', counts: { L1: 0, L2: 0, L3: 0, L4: 0 }, hint: 'L1', activities: [] };
 }

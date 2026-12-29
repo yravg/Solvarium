@@ -18,7 +18,7 @@
 // - The first step whose finish meets the deadline (finish-no-later-than on the end milestone, else the contract date)
 //   is tagged row.deadlineMet and reported by deadlineStep(log); it is separate from the least-cost point.
 import { solveCPM, advanceWork, wdBetween } from '../../engine/engine.js';
-import { wasmMinCut } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasmDefined, wasmMinCut } from '../../engine/analysisWasmBridge.ts';
 
 export const HARD = ['SO', 'FO', 'MSO', 'MFO', 'SNLT', 'FNLT'];
 /** Cuts ({id: wd}) after the first n steps of a crash log (a manual row cuts r.cut days on its activity; an auto step may give a day back). */
@@ -32,7 +32,6 @@ export function cutsAtStep(log, n = log.length - 1) {
   return cuts;
 }
 const PINNED = ['SO', 'FO', 'MSO', 'MFO', 'ALAP']; // these activities are never crashable
-const INF = Infinity;
 const cstrs = (a) => [a.cstr, a.cstr2].filter(c => c && c.type);
 const remOf = (a) => (a.status === 'Active' ? (a.remain ?? a.dur) : a.dur);
 const done = (a) => a.status === 'Complete';
@@ -118,62 +117,9 @@ export function drivingSet(project, res) {
   return out;
 }
 
-// ---- Dinic max-flow; returns { flow, side } (side = source side of the min cut), flow INF when no finite cut
-function maxflow(n, edges, s, t) {
-  const g = Array.from({ length: n }, () => []), to = [], cap = [];
-  for (const [u, v, c] of edges) { if (!(c > 0)) continue; g[u].push(to.length); to.push(v); cap.push(c); g[v].push(to.length); to.push(u); cap.push(0); }
-  let flow = 0;
-  for (;;) {
-    const lvl = new Int32Array(n).fill(-1); lvl[s] = 0; const q = [s];
-    for (let i = 0; i < q.length; i++) for (const e of g[q[i]]) if (cap[e] > 1e-9 && lvl[to[e]] < 0) { lvl[to[e]] = lvl[q[i]] + 1; q.push(to[e]); }
-    if (lvl[t] < 0) return { flow, side: new Set([...lvl.keys()].filter(i => lvl[i] >= 0)) };
-    const it = new Int32Array(n);
-    // ponytail: recursive DFS, depth = path length in events; iterative version if schedules pass ~5k chained activities
-    const dfs = (u, f) => {
-      if (u === t) return f;
-      for (; it[u] < g[u].length; it[u]++) {
-        const e = g[u][it[u]], v = to[e];
-        if (cap[e] > 1e-9 && lvl[v] === lvl[u] + 1) { const d = dfs(v, Math.min(f, cap[e])); if (d > 0) { cap[e] -= d; cap[e ^ 1] += d; return d; } }
-      }
-      return 0;
-    };
-    for (let f; (f = dfs(s, INF)) > 0;) { if (f === INF) return { flow: INF, side: null }; flow += f; }
-  }
-}
-
 // Minimum-cost cut: up[id] = cost to take 1 more day off, low[id] = refund for giving 1 crashed day back.
 export function minCut(net, up, low) {
-  const wasmCut = wasmMinCut(net, up, low);
-  if (wasmCut !== undefined) return wasmCut;
-  const idx = new Map(); const id = (k) => (idx.has(k) ? idx.get(k) : (idx.set(k, idx.size), idx.size - 1));
-  const S = id('_s'), T = id('_t'), edges = [], hasIn = new Set();
-  for (const [k, ls] of net.inLinks) {
-    if (!net.events.has(k)) continue;
-    for (const l of ls) if (net.events.has(l.from)) { edges.push([id(l.from), id(k), INF]); hasIn.add(k); }
-  }
-  const arcs = [];
-  for (const a of net.acts) {
-    const s = a + '|S', f = a + '|F';
-    if (net.durOn.has(a)) {
-      const u = up[a] ?? INF, l = low[a] ?? 0;
-      arcs.push([a, l]);
-      edges.push([id(s), id(f), u === INF ? INF : u - l], [id(s), T, l], [S, id(f), l]);
-      hasIn.add(f);
-    } else {
-      edges.push([id(s), id(f), INF], [id(f), id(s), INF]);
-      if (hasIn.has(s) || hasIn.has(f)) { hasIn.add(s); hasIn.add(f); }
-    }
-  }
-  for (const a of net.acts) if (!hasIn.has(a + '|S')) edges.push([S, id(a + '|S'), INF]);
-  edges.push([id(net.end + '|F'), T, INF]);
-  const { flow, side } = maxflow(idx.size, edges, S, T);
-  if (flow === INF || !side) return null;
-  const inS = (k) => side.has(idx.get(k));
-  return {
-    cost: flow - arcs.reduce((s, [, l]) => s + l, 0),
-    shorten: arcs.filter(([a]) => inS(a + '|S') && !inS(a + '|F')).map(([a]) => a),
-    lengthen: arcs.filter(([a]) => inS(a + '|F') && !inS(a + '|S')).map(([a]) => a),
-  };
+  return requireAnalysisWasmDefined('minCut', wasmMinCut(net, up, low), null);
 }
 
 // Crash options per activity from Project setup: explicit options (LINEAR / STEP, exclusive groups → cheapest

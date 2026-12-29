@@ -14,6 +14,7 @@ import { timeToCd, daysBetween, edate } from './cdRules.ts';
 import { DAY_MS, isoAddDays, utcOfIso } from '../../util/dates.ts';
 import { cdRegister, cdBook, defaultDriver, forecastOf } from './cdRegister.ts';
 import {
+  requireAnalysisWasm,
   wasmCdDrivingPath,
   wasmCdSeasonalInside,
   wasmCdSourceSpread,
@@ -122,13 +123,11 @@ export function sourceSpread(rows: Array<{ key: string; forecasts: Array<{ finis
     }
     offsets[rows.length] = flat.length;
     if (ok) {
-      const wr = wasmCdSourceSpread(offsets, Int32Array.from(flat));
-      if (wr && wr.length === rows.length * 3) {
-        return rows.map((r, i) => {
-          const mn = wr[i * 3], mx = wr[i * 3 + 1], sp = wr[i * 3 + 2];
-          return { key: r.key, earliest: mn === -2147483648 ? null : dayToIso(mn), latest: mx === -2147483648 ? null : dayToIso(mx), spread: sp === -2147483648 ? null : sp };
-        });
-      }
+      const wr = requireAnalysisWasm('sourceSpread', wasmCdSourceSpread(offsets, Int32Array.from(flat)), new Int32Array(rows.length * 3).fill(-2147483648));
+      return rows.map((r, i) => {
+        const mn = wr[i * 3], mx = wr[i * 3 + 1], sp = wr[i * 3 + 2];
+        return { key: r.key, earliest: mn === -2147483648 ? null : dayToIso(mn), latest: mx === -2147483648 ? null : dayToIso(mx), spread: sp === -2147483648 ? null : sp };
+      });
     }
   }
   return rows.map((r) => {
@@ -159,16 +158,12 @@ export function drivingPath(acts: DrivingPathActivity[], targetId: string) {
   }
   offsets[acts.length] = preds.length;
   if (ok) {
-    const wr = wasmCdDrivingPath(finishes, offsets, Uint32Array.from(preds), targetIdx);
-    if (wr && wr.length) {
-      if (wr[0] === -1) throw new Error(`logic loop at ${acts[wr[1]].id}`);
-      if (wr[0] >= 0) {
-        return Array.from(wr, (idx) => {
-          const a = acts[idx];
-          return { id: a.id, name: a.name, finish: a.finish, tf: a.tf, drag: a.drag ?? null };
-        });
-      }
-    }
+    const wr = requireAnalysisWasm('drivingPath', wasmCdDrivingPath(finishes, offsets, Uint32Array.from(preds), targetIdx), new Int32Array(0));
+    if (wr.length && wr[0] === -1) throw new Error(`logic loop at ${acts[wr[1]].id}`);
+    return Array.from(wr, (idx) => {
+      const a = acts[idx];
+      return { id: a.id, name: a.name, finish: a.finish, tf: a.tf, drag: a.drag ?? null };
+    });
   }
   const byAct = new Map(acts.map((a) => [a.id, a])), out: Array<{ id: string; name: string | undefined; finish: string | number | undefined; tf: number | undefined; drag: number | null }> = [], seen = new Set<string>();
   let a: DrivingPathActivity | null | undefined = byAct.get(targetId);
@@ -204,10 +199,10 @@ export function interfaces(
     const mmdd = (s: string): number => Number(s.slice(0, 2)) * 100 + Number(s.slice(3, 5));
     const reqArr = new Uint32Array(list.length);
     for (let i = 0; i < list.length; i++) reqArr[i] = mmdd(list[i].required.slice(5));
-    const wr = list.length ? wasmCdSeasonalInside(reqArr, mmdd(w.from), mmdd(w.to)) : null;
+    const wr = list.length ? requireAnalysisWasm('interfaces.seasonal', wasmCdSeasonalInside(reqArr, mmdd(w.from), mmdd(w.to)), new Uint8Array(list.length)) : null;
     out.seasonal = {
       from: w.from, to: w.to, clause: w.clause, status: w.status,
-      cds: list.map((r, i) => ({ key: r.key, required: r.required, inside: wr ? wr[i] !== 0 : inWindow(r.required, w.from, w.to) })),
+      cds: list.map((r, i) => ({ key: r.key, required: r.required, inside: wr ? wr[i] !== 0 : false })),
     };
   }
   return out;

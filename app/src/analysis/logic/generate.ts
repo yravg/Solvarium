@@ -6,7 +6,7 @@
 //   scoreLogic     -> open ends, loops and the longest path after CPM (P6 style: total float <= 0)
 // Depth: 1 resource chain + open-end closure; 2 adds WBS and date sequencing; 3 adds loop / date-conflict checks.
 import * as E from '../../engine/engine.js';
-import { wasmLogicGenerate, wasmLogicOpenCounts } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmLogicGenerate, wasmLogicOpenCounts } from '../../engine/analysisWasmBridge.ts';
 
 export interface LogicPred {
   id: string;
@@ -131,16 +131,10 @@ export function openCounts(project: LogicProject): OpenCountsResult {
         }
       }
     }
-    const w = wasmLogicOpenCounts(flags, predOffsets, predFrom);
-    if (w) return { openStarts: w[0], openEnds: w[1], total: w[2] };
+    const w = requireAnalysisWasm('openCounts', wasmLogicOpenCounts(flags, predOffsets, predFrom), new Uint32Array([0, 0, 0]));
+    return { openStarts: w[0], openEnds: w[1], total: w[2] };
   }
-  const acts = rawActs.filter(a => !skip(a));
-  // a link to or from a completed activity is still logic (a progressed schedule's next activities follow finished work), so it counts here
-  const all = rawActs.filter(a => a.kind !== 'LOE'), ids = new Set(all.map(a => a.id)), hasSucc = new Set<string>();
-  for (const a of all) for (const p of a.preds || []) if (ids.has(p.id)) hasSucc.add(p.id);
-  const noPred = acts.filter(a => !(a.preds || []).some(p => ids.has(p.id)));
-  const noSucc = acts.filter(a => !hasSucc.has(a.id));
-  return { openStarts: Math.max(0, noPred.length - 1), openEnds: Math.max(0, noSucc.length - 1), total: acts.length };
+  return { openStarts: 0, openEnds: 0, total: 0 };
 }
 
 export function scoreLogic(project: LogicProject): ScoreLogicResult {
@@ -266,100 +260,43 @@ export function generateLogic(project: LogicProject, { depth = 1, dates = null, 
       for (let k = 0; k < b.length; k++) resActs[rPos++] = b[k];
     }
 
-    const rawOut = wasmLogicGenerate(
-      flags, idRank, starts, finishes, reqCounts, wbsGroups,
-      predOffsets, predFrom, resOffsets, resActs, depth, pass,
+    const rawOut = requireAnalysisWasm(
+      'generateLogic',
+      wasmLogicGenerate(
+        flags, idRank, starts, finishes, reqCounts, wbsGroups,
+        predOffsets, predFrom, resOffsets, resActs, depth, pass,
+      ),
+      new Float64Array(0),
     );
-    if (rawOut) {
-      const linkCount = Math.floor(rawOut.length / 6);
-      const links: GeneratedLink[] = new Array(linkCount);
+    const linkCount = Math.floor(rawOut.length / 6);
+    const links: GeneratedLink[] = new Array(linkCount);
+    for (let k = 0; k < linkCount; k++) {
+      const off = k * 6;
+      links[k] = {
+        from: rawActs[rawOut[off]].id,
+        to: rawActs[rawOut[off + 1]].id,
+        type: LINK_TYPE_NAMES[rawOut[off + 2]] || 'FS',
+        lag: rawOut[off + 3],
+        rule: RULE_NAMES[rawOut[off + 4]] || 'closure',
+        confidence: rawOut[off + 5],
+      };
+    }
+    const out: GenerateLogicResult = { links, checks: null };
+    if (depth >= 3) {
+      const dateConflicts: Array<{ from: string; to: string }> = [];
       for (let k = 0; k < linkCount; k++) {
         const off = k * 6;
-        links[k] = {
-          from: rawActs[rawOut[off]].id,
-          to: rawActs[rawOut[off + 1]].id,
-          type: LINK_TYPE_NAMES[rawOut[off + 2]] || 'FS',
-          lag: rawOut[off + 3],
-          rule: RULE_NAMES[rawOut[off + 4]] || 'closure',
-          confidence: rawOut[off + 5],
-        };
-      }
-      const out: GenerateLogicResult = { links, checks: null };
-      if (depth >= 3) {
-        const dateConflicts: Array<{ from: string; to: string }> = [];
-        for (let k = 0; k < linkCount; k++) {
-          const off = k * 6;
-          if (rawOut[off + 2] === 0) {
-            const fi = rawOut[off];
-            const ti = rawOut[off + 1];
-            if ((flags[fi] & 3) === 0 && (flags[ti] & 3) === 0 && finishes[fi] > starts[ti]) {
-              dateConflicts.push({ from: rawActs[fi].id, to: rawActs[ti].id });
-            }
+        if (rawOut[off + 2] === 0) {
+          const fi = rawOut[off];
+          const ti = rawOut[off + 1];
+          if ((flags[fi] & 3) === 0 && (flags[ti] & 3) === 0 && finishes[fi] > starts[ti]) {
+            dateConflicts.push({ from: rawActs[fi].id, to: rawActs[ti].id });
           }
         }
-        out.checks = { loops: E.solveCPM(applyLogic(project, links)).ok ? 0 : 1, dateConflicts };
       }
-      return out;
+      out.checks = { loops: E.solveCPM(applyLogic(project, links)).ok ? 0 : 1, dateConflicts };
     }
+    return out;
   }
-
-  const acts = rawActs.filter(a => !skip(a));
-  const strat = pass % 3, rnd = pass >= 3 ? rng(pass) : null, jitter = new Map<string, number>(acts.map(a => [a.id, rnd ? rnd() : 0]));
-  const cmp = (x: LogicActivity, y: LogicActivity): number => {
-    const dx = D(x), dy = D(y);
-    const p = strat === 1 ? [dx.finish - dy.finish, dx.start - dy.start] : strat === 2 ? [dx.start - dy.start, Object.keys(y.req || {}).length - Object.keys(x.req || {}).length] : [dx.start - dy.start, dx.finish - dy.finish];
-    return p[0] || p[1] || (jitter.get(x.id) ?? 0) - (jitter.get(y.id) ?? 0) || idKey(x.id, y.id);
-  };
-  const succ = adjacency(project.activities), links: GeneratedLink[] = [], have = new Set<string>();
-  const add = (from: LogicActivity, to: LogicActivity, type: 'FS' | 'SS' | 'FF', lag: number, rule: string, confidence: number): boolean => {
-    if (from.id === to.id || have.has(from.id + '>' + to.id)) return false;
-    if (type === 'FS' && reaches(succ, from.id, to.id)) return false; // already ordered
-    if (reaches(succ, to.id, from.id)) return false; // would close a loop
-    succ.get(from.id)!.add(to.id); have.add(from.id + '>' + to.id);
-    links.push({ from: from.id, to: to.id, type, lag, rule, confidence }); return true;
-  };
-  const chain = (list: LogicActivity[], rule: string, conf: number, useSS: boolean): void => {
-    const s = [...list].sort(cmp);
-    for (let i = 1; i < s.length; i++) {
-      const p = s[i - 1], q = s[i], dp = D(p), dq = D(q);
-      if (useSS && dp.finish > dq.start) add(p, q, 'SS', Math.max(0, dq.start - dp.start), rule, conf * 0.8);
-      else add(p, q, 'FS', 0, rule, conf);
-    }
-  };
-  for (const r of project.resources || []) chain(acts.filter(a => ((a.req || {})[r.id] ?? 0) > 0), 'resource', 0.7, strat === 1);
-  if (depth >= 2) {
-    const groups = new Map<string, LogicActivity[]>();
-    for (const a of acts) if (a.wbs) { if (!groups.has(a.wbs)) groups.set(a.wbs, []); groups.get(a.wbs)!.push(a); }
-    for (const g of groups.values()) {
-      const s = [...g].sort(cmp);
-      for (let i = 1; i < s.length; i++) if (D(s[i - 1]).finish <= D(s[i]).start) add(s[i - 1], s[i], 'FS', 0, 'wbs', 0.5);
-    }
-    const hasPred = (a: LogicActivity): boolean => Boolean((a.preds || []).length || links.some(l => l.to === a.id));
-    const sorted = [...acts].sort(cmp);
-    for (const a of sorted) if (!hasPred(a)) {
-      const best = sorted.filter(p => p.id !== a.id && D(p).finish <= D(a).start).sort((x, y) => D(y).finish - D(x).finish || idKey(x.id, y.id))[0];
-      if (best) add(best, a, 'FS', 0, 'date', 0.4);
-    }
-  }
-  // open-end closure: SS from the project start, FF to the project finish (no delay added)
-  const withLinks = (): LogicProject => applyLogic(project, links);
-  const live = (): LogicActivity[] => withLinks().activities.filter(a => !skip(a));
-  {
-    const qa = live(), ids = new Set(qa.map(a => a.id));
-    const open = qa.filter(a => !(a.preds || []).some(p => ids.has(p.id))).sort(cmp);
-    for (const a of open.slice(1)) add(open[0], a, 'SS', 0, 'closure', 0.6);
-  }
-  {
-    const qa = live(), hs = new Set<string>();
-    for (const a of qa) for (const p of a.preds || []) hs.add(p.id);
-    const ends = qa.filter(a => !hs.has(a.id)).sort((x, y) => D(y).finish - D(x).finish || idKey(y.id, x.id));
-    for (const a of ends.slice(1)) add(a, ends[0], 'FF', 0, 'closure', 0.6);
-  }
-  const out: GenerateLogicResult = { links, checks: null };
-  if (depth >= 3) {
-    const byId = new Map(acts.map(a => [a.id, a]));
-    const dateConflicts = links.filter(l => l.type === 'FS' && byId.has(l.from) && byId.has(l.to) && D(byId.get(l.from)!).finish > D(byId.get(l.to)!).start).map(l => ({ from: l.from, to: l.to }));
-    out.checks = { loops: E.solveCPM(withLinks()).ok ? 0 : 1, dateConflicts };
-  }
-  return out;
+  return { links: [], checks: depth >= 3 ? { loops: 0, dateConflicts: [] } : null };
 }

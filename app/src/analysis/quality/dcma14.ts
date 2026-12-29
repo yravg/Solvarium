@@ -1,7 +1,7 @@
 // F06/F07 DCMA 14-point to specification (spec s2 point 4). Beside agent/dcma.js runHealth (the active metric set).
 import { population, linkPopulation, criticalPathTest, strictCpli, CSTR_LABEL, CSTR_ORDER, HARD } from './schedule.ts';
 import { engineApi } from '../../engine/engineApi.js';
-import { wasmDcma14Eval } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmDcma14Eval } from '../../engine/analysisWasmBridge.ts';
 
 // DCMA-EA PAM 200.1 (2012) 14-point limits: the default set. A project stores only the values it overrides.
 export const THRESHOLD_SET = 'DCMA-EA PAM 200.1';
@@ -271,8 +271,9 @@ export function evalDcma14Packed(
   floatWd: number = DEFAULT_THRESHOLDS.floatWd,
   durWd: number = DEFAULT_THRESHOLDS.durWd,
 ): Int32Array {
-  if (engineApi.enabled()) {
-    const wRes = wasmDcma14Eval(
+  return requireAnalysisWasm(
+    'evalDcma14Packed',
+    wasmDcma14Eval(
       packed.actFlags,
       packed.tfWd,
       packed.remDur,
@@ -287,71 +288,9 @@ export function evalDcma14Packed(
       packed.dataDate,
       floatWd,
       durWd,
-    );
-    if (wRes) return wRes;
-  }
-
-  const { nActs: n, nLinks: m, actFlags, tfWd, remDur, actStart, actFinish, esArr, blFinish, linkFlags, linkLag, hasCpm, hasResources, dataDate } = packed;
-  const out = new Int32Array(16 + n + m);
-  let popCount = 0, logicCount = 0, hardCount = 0, highFloatCount = 0, negFloatCount = 0;
-  let highDurCount = 0, invalidCount = 0, noResCount = 0, dueCount = 0, missedCount = 0, doneDueCount = 0, loeIncCount = 0;
-
-  for (let i = 0; i < n; i++) {
-    const fl = actFlags[i];
-    const incomplete = (fl & 1) !== 0;
-    const loe = (fl & 2) !== 0;
-    const done = (fl & 64) !== 0;
-    let mask = 0;
-    if (loe && incomplete) loeIncCount++;
-    if (incomplete && !loe) {
-      popCount++;
-      if (fl & 4) { logicCount++; mask |= 1; }
-      if (fl & 8) { hardCount++; mask |= 2; }
-      if (hasCpm) {
-        const tf = tfWd[i];
-        if (!Number.isNaN(tf)) {
-          if (tf > floatWd) { highFloatCount++; mask |= 4; }
-          if (tf < 0) { negFloatCount++; mask |= 8; }
-        }
-      }
-      const isTask = (fl & 16) !== 0;
-      if (isTask && remDur[i] > durWd) { highDurCount++; mask |= 16; }
-      const aS = actStart[i], aF = actFinish[i], es = esArr[i];
-      if ((!Number.isNaN(aS) && aS > dataDate) || (!Number.isNaN(aF) && aF > dataDate) || ((fl & 128) !== 0 && !Number.isNaN(es) && es < dataDate)) {
-        invalidCount++; mask |= 32;
-      }
-      if (hasResources && isTask && (fl & 32) === 0) { noResCount++; mask |= 64; }
-    }
-    if (!loe) {
-      const bf = blFinish[i];
-      if (!Number.isNaN(bf) && bf <= dataDate) {
-        dueCount++;
-        if (done) doneDueCount++;
-        else { missedCount++; mask |= 128; }
-      }
-    }
-    out[16 + i] = mask;
-  }
-
-  let lpCount = 0, leadsCount = 0, lagsCount = 0, fsCount = 0;
-  for (let j = 0; j < m; j++) {
-    const lf = linkFlags[j];
-    if ((lf & 1) === 0) continue;
-    lpCount++;
-    let lmask = 1;
-    const lag = linkLag[j];
-    if (lag < 0) { leadsCount++; lmask |= 2; }
-    else if (lag > 0) { lagsCount++; lmask |= 4; }
-    if (((lf >> 1) & 3) === 0) fsCount++;
-    else lmask |= 8;
-    out[16 + n + j] = lmask;
-  }
-
-  out[0] = popCount; out[1] = lpCount; out[2] = logicCount; out[3] = leadsCount;
-  out[4] = lagsCount; out[5] = fsCount; out[6] = hardCount; out[7] = highFloatCount;
-  out[8] = negFloatCount; out[9] = highDurCount; out[10] = invalidCount; out[11] = noResCount;
-  out[12] = dueCount; out[13] = missedCount; out[14] = doneDueCount; out[15] = loeIncCount;
-  return out;
+    ),
+    new Int32Array(16 + packed.nActs + packed.nLinks),
+  );
 }
 
 /** Run the 14 checks. Returns rows { no, key, name, num, den, value, fmt, thr, over, result, ids, cols } plus counts. */
@@ -370,27 +309,10 @@ export function runDcma14(s: any, thresholds?: Partial<DcmaThresholds> | null, o
   let dueLen = 0;
 
   // Zero-JSON Rust/WASM single-pass evaluator (caches read-only packed buffers on `s`, like metrics.js `_rows`)
-  let usedWasm = false;
-  if (nActs > 0 && engineApi.enabled()) {
+  {
     const packed: PackedDcma14Schedule = s._dcmaPacked || (s._dcmaPacked = packDcma14Schedule(s));
-    const wRes = wasmDcma14Eval(
-      packed.actFlags,
-      packed.tfWd,
-      packed.remDur,
-      packed.actStart,
-      packed.actFinish,
-      packed.esArr,
-      packed.blFinish,
-      packed.linkFlags,
-      packed.linkLag,
-      packed.hasCpm,
-      packed.hasResources,
-      packed.dataDate,
-      T.floatWd,
-      T.durWd,
-    );
-    if (wRes) {
-      usedWasm = true;
+    const wRes = evalDcma14Packed(packed, T.floatWd, T.durWd);
+    {
       P = wRes[0];
       L = wRes[1];
       const fsCount = wRes[5];
@@ -465,47 +387,6 @@ export function runDcma14(s: any, thresholds?: Partial<DcmaThresholds> | null, o
           rows.push({ no, key, name, num: null, den: null, value: null, fmt: '—', thr, over: 'no baseline dates in the file', result: 'n/c', ids: [] });
       }
     }
-  }
-
-  if (!usedWasm) {
-  const pop: any[] = population(s);
-  P = pop.length;
-  const lp: DcmaLinkItem[] = linkPopulation(s);
-  L = lp.length;
-  const act = (no: number, key: string, name: string, ids: string[], lim: number, thrTxt: string, extra?: Partial<DcmaRow>): void => {
-    const v = pct(ids.length, P);
-    rows.push({ no, key, name, num: ids.length, den: P, value: v, fmt: v.toFixed(1) + '%', thr: thrTxt, over: 'incomplete normal + milestones', result: P ? (lim === 0 ? (ids.length ? 'fail' : 'pass') : bandLow(v, lim, T.warnPt)) : 'n/c', ids, ...extra });
-  };
-  act(1, 'logic', 'Logic · missing predecessor or successor', pop.filter(a => a.openEnd).map(a => a.id), T.logicPct, '≤ ' + T.logicPct + '%');
-  const leads = lp.filter(l => l.lag < 0), lags = lp.filter(l => l.lag > 0), fs = lp.filter(l => l.type === 'FS');
-  const lk = (ls: DcmaLinkItem[]): string[] => [...new Set(ls.map(l => l.to))];
-  rows.push({ no: 2, key: 'leads', name: 'Leads', num: leads.length, den: L, value: pct(leads.length, L), fmt: pct(leads.length, L).toFixed(1) + '%', thr: '= 0%', over: 'links, successor incomplete', result: leads.length ? 'fail' : 'pass', ids: lk(leads), links: leads });
-  rows.push({ no: 3, key: 'lags', name: 'Lags', num: lags.length, den: L, value: pct(lags.length, L), fmt: pct(lags.length, L).toFixed(1) + '%', thr: '≤ ' + T.lagsPct + '%', over: 'links, successor incomplete', result: L ? bandLow(pct(lags.length, L), T.lagsPct, w) : 'n/c', ids: lk(lags), links: lags, overridden: T.lagsPct !== DEFAULT_THRESHOLDS.lagsPct });
-  rows.push({ no: 4, key: 'fs', name: 'Relationship types · FS share', num: fs.length, den: L, value: pct(fs.length, L), fmt: pct(fs.length, L).toFixed(1) + '%', thr: '≥ ' + T.fsPct + '%', over: 'links, successor incomplete', result: L ? bandHigh(pct(fs.length, L), T.fsPct, w) : 'n/c', ids: lk(lp.filter(l => l.type !== 'FS')), links: lp.filter(l => l.type !== 'FS') });
-  act(5, 'hard', 'Hard constraints · primary + secondary', pop.filter(a => a.hard).map(a => a.id), T.hardPct, '≤ ' + T.hardPct + '%');
-  act(6, 'float', `High float · TF > ${T.floatWd} wd on own calendar`, s.cpm ? pop.filter(a => a.tfWd > T.floatWd).map(a => a.id) : [], T.floatPct, '≤ ' + T.floatPct + '%');
-  const neg = s.cpm ? pop.filter(a => a.tfWd < 0) : [];
-  act(7, 'neg', 'Negative float' + (neg.length ? ' · ' + neg.slice(0, 3).map(a => a.id).join(', ') + (neg.length > 3 ? ' …' : '') : ''), neg.map(a => a.id), 0, '= 0%');
-  act(8, 'dur', `High duration · > ${T.durWd} wd on own calendar`, pop.filter(a => a.task && a.rem > T.durWd).map(a => a.id), T.durPct, '≤ ' + T.durPct + '%');
-  act(9, 'invalid', 'Invalid dates', pop.filter(a => (a.aS != null && a.aS > s.DD) || (a.aF != null && a.aF > s.DD) || (a.status === 'NotStart' && a.es != null && a.es < s.DD)).map(a => a.id), 0, '= 0%');
-  // #10 is informational in the specification: the count is shown and drillable, it never passes or fails.
-  if (s.hasResources) { const ids = pop.filter(a => a.task && !a.hasRes).map(a => a.id); rows.push({ no: 10, key: 'res', name: 'Resources · work without resources', num: ids.length, den: P, value: pct(ids.length, P), fmt: pct(ids.length, P).toFixed(1) + '%', thr: 'informational', over: 'incomplete normal + milestones · informational', result: 'info', ids }); }
-  else rows.push({ no: 10, key: 'res', name: 'Resources · work without resources', num: null, den: P, value: null, fmt: '—', thr: 'informational', over: 'no resources loaded', result: 'n/c', ids: [] });
-  // #11 / #14 need baseline finishes on or before the data date.
-  const due: any[] = s.acts.filter((a: any) => !a.loe && a.blF != null && a.blF <= s.DD);
-  dueLen = due.length;
-  if (dueLen) {
-    const missed = due.filter(a => !a.done); // baseline-due and NOT finished; finished-late activities are BEI's business, not #11's
-    const done = due.filter(a => a.done);
-    rows.push({ no: 11, key: 'missed', name: 'Missed tasks', num: missed.length, den: dueLen, value: pct(missed.length, dueLen), fmt: pct(missed.length, dueLen).toFixed(1) + '%', thr: '≤ ' + T.missedPct + '%', over: 'baseline finish ≤ data date, not finished', result: bandLow(pct(missed.length, dueLen), T.missedPct, w), ids: missed.map(a => a.id) });
-    const bei = done.length / dueLen;
-    rows.push({ no: 14, key: 'bei', name: 'BEI · baseline execution index', num: done.length, den: dueLen, value: bei, fmt: bei.toFixed(2), thr: '≥ ' + T.bei.toFixed(2), over: 'done ÷ baseline finish ≤ data date', result: bandHigh(bei, T.bei, w / 100), ids: due.filter(a => !a.done).map(a => a.id) });
-  } else {
-    const placeholders: Array<[number, string, string, string]> = [[11, 'missed', 'Missed tasks', '≤ ' + T.missedPct + '%'], [14, 'bei', 'BEI · baseline execution index', '≥ ' + T.bei.toFixed(2)]];
-    for (const [no, key, name, thr] of placeholders)
-      rows.push({ no, key, name, num: null, den: null, value: null, fmt: '—', thr, over: 'no baseline dates in the file', result: 'n/c', ids: [] });
-  }
-  loe = s.acts.filter((a: any) => a.loe && a.incomplete).length;
   }
   const cpt: DcmaCptResult | null = opts.cpt !== undefined ? opts.cpt : criticalPathTest(s); // opts.cpt: minuteCriticalPathTest (parity-gated)
   rows.push({ no: 12, key: 'cpt', name: 'Critical path test · delay inserted, CPM re-run', num: cpt ? '+' + cpt.finishShift : null, den: null, value: cpt ? cpt.finishShift : null, fmt: cpt ? '+' + cpt.finishShift : '—', thr: 'finish moves', over: cpt && cpt.gated ? `not run · P6 parity ${cpt.state}` : cpt && cpt.id ? `wd, +${cpt.delay} wd at ${cpt.id}${cpt.minute ? ' · minute CPM' : ''}` : 'no not-started critical activity', result: !cpt || cpt.gated ? 'n/c' : cpt.pass ? 'pass' : 'fail', ids: cpt && cpt.id && !cpt.pass ? [cpt.id] : [], cpt });

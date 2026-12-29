@@ -1,6 +1,5 @@
-import { inverse, pct } from './sample.ts';
-import { wdAt } from './sensitivity.ts';
-import { wasmScheduleContingency } from '../../engine/analysisWasmBridge.ts';
+import { inverse } from './sample.ts';
+import { requireAnalysisWasm, wasmScheduleContingency } from '../../engine/analysisWasmBridge.ts';
 
 export const CONTINGENCY_PLEVELS = [50, 75, 80, 85, 90] as const;
 export type ContingencyPLevel = (typeof CONTINGENCY_PLEVELS)[number];
@@ -47,63 +46,23 @@ export interface ContingencyApplyResult {
 
 export const CONTINGENCY_ACT_ID = 'CONT-BUF';
 
-function sortedFinish0(res: Record<string, any>): number[] {
-  return Array.from((res.finish && res.finish[0]) || [] as number[], (x) => Number(x)).sort((a, b) => a - b);
-}
-
 export function scheduleContingency(
   res: Record<string, any> | null | undefined,
   pLevel = 80,
   resPost: Record<string, any> | null | undefined = null,
 ): ScheduleContingencySummary | null {
-  if (!res || !res.finish || !res.finish[0] || !res.finish[0].length || !res.det || !res.tracked || !res.tracked.length) {
+  if (!res || !res.finish || !res.finish[0] || !res.finish[0].length || !res.det || !res.tracked || !res.tracked.length || !res.wdIdx) {
     return null;
   }
   const detDay = res.det.EF[res.tracked[0]];
   if (!Number.isFinite(detDay)) return null;
   const postFin = resPost && resPost.finish && resPost.finish[0] && resPost.finish[0].length ? resPost.finish[0] : null;
   const postWdIdx = postFin && resPost && resPost.wdIdx ? resPost.wdIdx : null;
-  if (res.wdIdx) {
-    const wasmRes = wasmScheduleContingency(res.finish[0], res.wdIdx, detDay, pLevel, postFin, postWdIdx);
-    if (wasmRes) return wasmRes;
-  }
-  const s = sortedFinish0(res);
-  const q = Math.min(0.99, Math.max(0.01, pLevel / 100));
-  const targetDay = pct(s, q);
-  if (!Number.isFinite(targetDay)) return null;
-  const detWd = wdAt(res, detDay);
-  const targetWd = wdAt(res, targetDay);
-  const signedBufferWd = targetWd - detWd;
-  const bufferWd = Math.max(0, signedBufferWd);
-
-  let postTargetDay: number | null = null;
-  let postTargetWd: number | null = null;
-  let postBufferWd: number | null = null;
-  let mitigationSavedWd: number | null = null;
-  if (resPost && resPost.finish && resPost.finish[0] && resPost.finish[0].length) {
-    const sp = sortedFinish0(resPost);
-    const pDay = pct(sp, q);
-    if (Number.isFinite(pDay)) {
-      const pWd = wdAt(resPost, pDay);
-      postTargetDay = pDay;
-      postTargetWd = pWd;
-      postBufferWd = Math.max(0, pWd - detWd);
-      mitigationSavedWd = targetWd - pWd;
-    }
-  }
-  return {
-    pLevel,
-    detDay,
-    targetDay,
-    detWd,
-    targetWd,
-    bufferWd,
-    signedBufferWd,
-    postTargetDay,
-    postTargetWd,
-    postBufferWd,
-    mitigationSavedWd,
-  };
+  return requireAnalysisWasm(
+    'scheduleContingency',
+    wasmScheduleContingency(res.finish[0], res.wdIdx, detDay, pLevel, postFin, postWdIdx),
+    null,
+  );
 }
 
 export function driverTornado(

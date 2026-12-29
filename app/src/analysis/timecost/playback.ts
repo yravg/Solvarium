@@ -5,7 +5,7 @@
 // until it exports a per-day series on this day grid, countCurve below follows its count rule (cumulative activities
 // finished, whole days, LOE excluded) and cost uses sCurve's even spread. Switch to cumulativePlan once it is available.
 
-import { wasmPlaybackCountCurve, wasmPlaybackSCurve } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmPlaybackCountCurve, wasmPlaybackSCurve } from '../../engine/analysisWasmBridge.ts';
 
 export const PERIOD = 7; // one tick = one week
 
@@ -69,28 +69,14 @@ export function sCurve(project: any, res: any, per: Record<string, ActivityCostP
         finishes[i] = res.F[a.id];
       }
     }
-    const w = wasmPlaybackSCurve(starts, finishes, costs, DD, t0, t1);
-    if (w) {
-      const any = w[0] > 0.5;
-      const len = t1 - t0 + 1;
-      const out: CurvePoint[] = new Array(len);
-      for (let i = 0; i < len; i++) out[i] = { t: t0 + i, v: any ? w[1 + i] : null };
-      return out;
-    }
+    const w = requireAnalysisWasm('playback.sCurve', wasmPlaybackSCurve(starts, finishes, costs, DD, t0, t1), new Float64Array(t1 - t0 + 2));
+    const any = w[0] > 0.5;
+    const len = t1 - t0 + 1;
+    const out: CurvePoint[] = new Array(len);
+    for (let i = 0; i < len; i++) out[i] = { t: t0 + i, v: any ? w[1 + i] : null };
+    return out;
   }
-  const daily = new Map<number, number>();
-  let any = false;
-  for (const a of acts) {
-    const c = per && per[a.id]; if (!c) continue;
-    const cost = (c.td || 0) + (c.fixed || 0); if (!cost) continue;
-    any = true;
-    const s = Math.max(DD, res.S[a.id]), f = Math.max(s + 1, res.F[a.id]);
-    for (let t = s; t < f; t++) daily.set(t, (daily.get(t) || 0) + cost / (f - s));
-  }
-  const out: CurvePoint[] = [];
-  let v = 0;
-  for (let t = t0; t <= t1; t++) { v += daily.get(t - 1) || 0; out.push({ t, v: any ? v : null }); }
-  return out;
+  return [];
 }
 
 /**
@@ -160,19 +146,14 @@ export function countCurve(project: any, res: any, t0: number, t1: number): Curv
       const a = acts[i];
       if (a.kind !== 'LOE' && res.F[a.id] != null) finBuf[count++] = res.F[a.id];
     }
-    const w = wasmPlaybackCountCurve(finBuf.subarray(0, count), t0, t1);
-    if (w) {
-      const hasAny = w[0] > 0.5;
-      const len = t1 - t0 + 1;
-      const out: CurvePoint[] = new Array(len);
-      for (let i = 0; i < len; i++) out[i] = { t: t0 + i, v: hasAny ? w[1 + i] : null };
-      return out;
-    }
+    const w = requireAnalysisWasm('playback.countCurve', wasmPlaybackCountCurve(finBuf.subarray(0, count), t0, t1), new Float64Array(t1 - t0 + 2));
+    const hasAny = w[0] > 0.5;
+    const len = t1 - t0 + 1;
+    const out: CurvePoint[] = new Array(len);
+    for (let i = 0; i < len; i++) out[i] = { t: t0 + i, v: hasAny ? w[1 + i] : null };
+    return out;
   }
-  const fin: number[] = acts.filter((a: any) => a.kind !== 'LOE' && res.F[a.id] != null).map((a: any) => res.F[a.id]);
-  const out: CurvePoint[] = [];
-  for (let t = t0; t <= t1; t++) out.push({ t, v: fin.length ? fin.filter(f => f <= t).length : null });
-  return out;
+  return [];
 }
 
 // ---- S-curve basis (US-CC06): cumulative planned direct cost, else labour-hours, else activity count when nothing is costed.

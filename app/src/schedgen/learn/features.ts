@@ -12,7 +12,7 @@
 //          progress: { ratio: [actual/planned], slip: [wd], curve: [[time fraction, done fraction]] }, spider: spiderPatterns | null }
 import { solveCPM } from '../../engine/engine.js';
 import { engineApi } from '../../engine/engineApi.js';
-import { wasmSchedgenNetMetrics } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSchedgenNetMetrics } from '../../engine/analysisWasmBridge.ts';
 import { ROLES, industryOf } from '../knowledge.ts';
 import { classify, tokens } from './classify.ts';
 import type { NameClassifier } from './classify.ts';
@@ -138,35 +138,18 @@ export function computeNetMetrics(
       critFlags[i] = crit.has(a.id) ? 1 : 0;
     }
 
-    const wRes = wasmSchedgenNetMetrics(durs, reqTotals, es, ef, tfs, critFlags, span);
-    if (wRes) {
-      return {
-        smooth: Number.isNaN(wRes[0]) ? null : wRes[0],
-        critShare: Number.isNaN(wRes[1]) ? null : wRes[1],
-        floatRatio: Number.isNaN(wRes[2]) ? null : wRes[2],
-      };
-    }
+    const wRes = requireAnalysisWasm(
+      'computeNetMetrics',
+      wasmSchedgenNetMetrics(durs, reqTotals, es, ef, tfs, critFlags, span),
+      new Float64Array([Number.NaN, 0, Number.NaN]),
+    );
+    return {
+      smooth: Number.isNaN(wRes[0]) ? null : wRes[0],
+      critShare: Number.isNaN(wRes[1]) ? null : wRes[1],
+      floatRatio: Number.isNaN(wRes[2]) ? null : wRes[2],
+    };
   }
-
-  let smooth: number | null = null;
-  if (cpm.ES && span > 1) {
-    const d = new Float64Array(span + 1);
-    for (const a of real) {
-      const req = (Object.values(a.req || {}) as number[]).reduce((s, x) => s + (x > 0 ? x : 0), 0);
-      if (!req) continue;
-      for (let t = cpm.ES[a.id]; t < (cpm.EF ? cpm.EF[a.id] : cpm.ES[a.id] + a.dur) && t <= span; t++) d[t] += req;
-    }
-    let ch = 0, tot = 0;
-    for (let t = 1; t < d.length; t++) { ch += Math.abs(d[t] - d[t - 1]); tot += d[t]; }
-    smooth = tot > 0 ? ch / (tot / d.length) / d.length : null;
-  }
-  const tfList: number[] = cpm.TF ? real.map((a) => cpm.TF[a.id]).filter(Number.isFinite) : [];
-  const medTf = median(tfList);
-  return {
-    smooth,
-    critShare: real.filter((a) => crit.has(a.id)).length / n,
-    floatRatio: medTf != null && span ? medTf / span : null,
-  };
+  return { smooth: null, critShare: null, floatRatio: null };
 }
 
 export function extractFeatures({ project: p, spider = null, industry = null, cls, siblings = {}, versions = [] }: { project: any; spider?: any; industry?: string | null; cls: NameClassifier; siblings?: { opt?: any; pes?: any; exp?: any }; versions?: any[] }): ProjectFeatures {

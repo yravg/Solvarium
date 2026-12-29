@@ -1,4 +1,4 @@
-import { wasmParetoOptimal } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmParetoOptimal } from '../../engine/analysisWasmBridge.ts';
 
 export interface SolutionRecord {
   key?: string;
@@ -108,12 +108,10 @@ export function paretoOptimal(recs: SolutionRecord[] | null | undefined, xKey: s
       ys[i] = pts[i].y;
       ns[i] = pts[i].r.n || 0;
     }
-    const wasmIdx = wasmParetoOptimal(xs, ys, ns, dx, dy);
-    if (wasmIdx) {
-      const out: string[] = new Array(wasmIdx.length);
-      for (let i = 0; i < wasmIdx.length; i++) out[i] = pts[wasmIdx[i]].r.key || '';
-      return out;
-    }
+    const wasmIdx = requireAnalysisWasm('paretoOptimal', wasmParetoOptimal(xs, ys, ns, dx, dy), new Uint32Array(0));
+    const out: string[] = new Array(wasmIdx.length);
+    for (let i = 0; i < wasmIdx.length; i++) out[i] = pts[wasmIdx[i]].r.key || '';
+    return out;
   }
   const front = pts.filter((a) => !pts.some((b) => {
     if (b.r.key === a.r.key) return false;

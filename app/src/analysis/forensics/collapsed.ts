@@ -15,8 +15,7 @@
 //     reason: 'no-events' (no event is in the as-built) | 'no-solve' (the model does not schedule: a loop, bad data).
 //   MIP_COLLAPSED, MIP_COLLAPSED_NOTE
 import * as E from '../../engine/engine.js';
-import { wasmCollapse } from '../../engine/analysisWasmBridge.ts';
-import { prep, finishActivity, finishIso, wdDiff } from './rev.ts';
+import { requireAnalysisWasm, wasmCollapse } from '../../engine/analysisWasmBridge.ts';
 
 export interface CollapsedPred {
   id: string;
@@ -128,71 +127,7 @@ export function asBuiltModel(project: CollapsedProject): CollapsedProject {
   return { ...project, dataDate: 0, activities: acts };
 }
 
-const eventActs = (p: CollapsedProject, ev: DelayEventInput): string[] =>
-  p.activities.filter(a => a.tia === ev.id || a.wbs === 'TIA ' + ev.id).map(a => a.id);
-
-function withoutActs(p: CollapsedProject, ids: string[]): CollapsedProject {
-  const gone = new Set(ids), byId = new Map(p.activities.map(a => [a.id, a]));
-  const predsOf = (id: string, seen: Set<string> = new Set()): string[] => { // the live predecessors of a removed activity, through chains of removed ones
-    const out: string[] = [];
-    for (const l of byId.get(id)?.preds || []) {
-      if (seen.has(l.id)) continue;
-      seen.add(l.id);
-      if (gone.has(l.id)) out.push(...predsOf(l.id, seen));
-      else out.push(l.id);
-    }
-    return out;
-  };
-  const acts = p.activities.filter(a => !gone.has(a.id)).map(a => {
-    const keep: CollapsedPred[] = [], seen = new Set<string>();
-    const put = (l: CollapsedPred): void => {
-      const k = l.id + '|' + (l.type || 'FS');
-      if (seen.has(k)) return;
-      seen.add(k);
-      keep.push(l);
-    };
-    for (const l of a.preds || []) {
-      if (!gone.has(l.id)) put(l);
-      else for (const q of predsOf(l.id)) put({ id: q, type: l.type || 'FS', lag: l.lag || 0 });
-    }
-    return { ...a, preds: keep };
-  });
-  return { ...p, activities: acts };
-}
-
 export function collapse(rev: CollapsedRevision, events: DelayEventInput[] | null | undefined, { only = null }: CollapseOptions = {}): CollapseResult {
   const pick = (events || []).filter(ev => !only || only(ev));
-  const wasmRes = wasmCollapse<CollapseResult>(rev, pick);
-  if (wasmRes) return wasmRes;
-  let base: unknown;
-  try { base = prep(rev); } catch { return { ok: false, reason: 'no-solve' }; }
-  const removed: CollapseRemovedEvent[] = [], missing: CollapseMissingEvent[] = [];
-  for (const ev of pick) {
-    const ids = eventActs(rev.project, ev);
-    if (ids.length) removed.push({ id: ev.id, title: ev.title || '', tag: ev.tag || 'neutral', acts: ids });
-    else missing.push({ id: ev.id, title: ev.title || '', tag: ev.tag || 'neutral' });
-  }
-  if (!removed.length) return { ok: false, reason: 'no-events', missing };
-  const model = asBuiltModel(rev.project);
-  const solve = (p: CollapsedProject, label: string): unknown | null => {
-    try { return prep({ ...rev, project: p, label, cpm: undefined, byId: undefined }); } catch { return null; }
-  };
-  const M = solve(model, 'as-built model');
-  if (!M) return { ok: false, reason: 'no-solve' };
-  const end = (r: unknown): string | null => finishIso(r, finishActivity(r));
-  const mFin = end(M), aFin = end(base);
-  const cut = (evs: CollapseRemovedEvent[]): unknown | null => solve(withoutActs(model, evs.flatMap(e => e.acts)), 'collapsed');
-  const C = cut(removed);
-  if (!C) return { ok: false, reason: 'no-solve' };
-  const cFin = end(C);
-  const wd = (a: string | null, b: string | null): number | null => wdDiff(M, a, b);
-  const each: CollapseEachResult[] = removed.map(e => {
-    const x = cut([e]);
-    return { id: e.id, title: e.title, tag: e.tag, deltaWd: x ? wd(mFin, end(x)) : null };
-  });
-  return {
-    ok: true, method: MIP_COLLAPSED, note: MIP_COLLAPSED_NOTE,
-    model: { finish: mFin }, actual: { finish: aFin }, fidelityWd: wd(aFin, mFin),
-    butFor: { finish: cFin }, deltaWd: wd(mFin, cFin), removed, missing, each,
-  };
+  return requireAnalysisWasm('collapse', wasmCollapse<CollapseResult>(rev, pick), { ok: false, reason: 'no-events', missing: [] });
 }

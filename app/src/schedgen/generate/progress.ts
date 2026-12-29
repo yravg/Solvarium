@@ -9,7 +9,7 @@
 //   threePoint(project, meta, tpOf)    -> { id: { o, ml, p, e } } working days; tpOf(type) -> [o ratio, p ratio]
 //   scenarioProjects(project, tp)      -> { opt, exp, pes } copies with those durations (plan only, no progress)
 import { solveCPM } from '../../engine/engine.js';
-import { wasmSchedgenProgressSnapshots, wasmSchedgenThreePoint } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSchedgenProgressSnapshots, wasmSchedgenThreePoint } from '../../engine/analysisWasmBridge.ts';
 import type { Rng } from '../rng.ts';
 
 export interface ProgressVersionEntry {
@@ -44,38 +44,11 @@ export function computeProgressSnapshots(
   const isWork = cal.isWork instanceof Uint8Array
     ? cal.isWork
     : Uint8Array.from({ length: cal.isWork.length }, (_, i) => (cal.isWork[i] ? 1 : 0));
-  const raw = wasmSchedgenProgressSnapshots(dur, es, ef, idxBefore, isWork, cal.horizon, span, count);
-  if (raw) return raw;
-  const out = new Int32Array(count * 4 + count * n * 3);
-  let last = 0;
-  for (let k = 0; k < count; k++) {
-    const frac = 0.12 + (count > 1 ? (0.68 * k) / (count - 1) : 0.4);
-    const dd = Math.max(last + 1, nextWork(cal, Math.round(frac * span)));
-    last = dd;
-    let done = 0, active = 0;
-    const baseOff = count * 4 + k * n * 3;
-    for (let i = 0; i < n; i++) {
-      const d = dur[i], s = es[i], f = ef[i], o = baseOff + i * 3;
-      if (d === 0) {
-        if (s < dd) { done++; out[o] = 2; out[o + 1] = 0; out[o + 2] = 100; }
-        else { out[o] = 0; out[o + 1] = 0; out[o + 2] = 0; }
-      } else if (f <= dd) {
-        done++; out[o] = 2; out[o + 1] = 0; out[o + 2] = 100;
-      } else if (s < dd) {
-        active++;
-        out[o] = 1;
-        out[o + 1] = Math.max(1, wd(cal, dd, f));
-        out[o + 2] = Math.round((100 * wd(cal, s, dd)) / Math.max(1, wd(cal, s, f)));
-      } else {
-        out[o] = 0; out[o + 1] = d; out[o + 2] = 0;
-      }
-    }
-    out[k * 4] = dd;
-    out[k * 4 + 1] = done;
-    out[k * 4 + 2] = active;
-    out[k * 4 + 3] = Math.round((100 * dd) / span);
-  }
-  return out;
+  return requireAnalysisWasm(
+    'computeProgressSnapshots',
+    wasmSchedgenProgressSnapshots(dur, es, ef, idxBefore, isWork, cal.horizon, span, count),
+    new Int32Array(count * 4 + count * n * 3),
+  );
 }
 
 export function progressVersions(project: any, _meta: any, { count = 5, ratio = 1.08, sig = 0.18, rng }: { count?: number; ratio?: number; sig?: number; rng: Rng }): ProgressVersionEntry[] {
@@ -126,21 +99,12 @@ export function threePoint(project: any, meta: Record<string, any>, tpOf: (type:
       rpArr[i] = rp;
     }
   }
-  const raw = wasmSchedgenThreePoint(durArr, roArr, rpArr);
+  const raw = requireAnalysisWasm('threePoint', wasmSchedgenThreePoint(durArr, roArr, rpArr), new Int32Array(n * 4).fill(-1));
   const out: Record<string, ThreePointEstimate> = {};
-  if (raw) {
-    for (let i = 0; i < n; i++) {
-      const o = raw[i * 4];
-      if (o < 0) continue;
-      out[acts[i].id] = { o, ml: raw[i * 4 + 1], p: raw[i * 4 + 2], e: raw[i * 4 + 3] };
-    }
-    return out;
-  }
   for (let i = 0; i < n; i++) {
-    const d = durArr[i];
-    if (!(d > 0)) continue;
-    const o = Math.max(1, Math.min(d, Math.round(d * roArr[i]))), p = Math.max(d, Math.round(d * rpArr[i]));
-    out[acts[i].id] = { o, ml: d, p, e: Math.round((o + 4 * d + p) / 6) };
+    const o = raw[i * 4];
+    if (o < 0) continue;
+    out[acts[i].id] = { o, ml: raw[i * 4 + 1], p: raw[i * 4 + 2], e: raw[i * 4 + 3] };
   }
   return out;
 }

@@ -14,6 +14,7 @@
 //   book: { rows: [{ id, progress, start: { value, f }, finish: { value, f } }] }; matched by the stable ID, never by the activity text.
 import { clock, span, moment, momentIso, h2, dayNo, isoOf } from './fieldUtil.ts';
 import {
+  requireAnalysisWasm,
   wasmFieldActualsFromLog,
   wasmFieldForecastRerun,
   wasmFieldInWindow,
@@ -130,36 +131,22 @@ export function actualsFromLog(rows: LogbookRow[], plan: Record<string, number> 
       ends[i] = r.end;
       isOp[i] = r.category === 'Operational' ? 1 : 0;
     }
-    const wr = wasmFieldActualsFromLog(actIds, starts, ends, isOp, planHours, cutoff ?? null);
-    if (wr) {
-      const ST: Array<'Not started' | 'In progress' | 'Complete'> = ['Not started', 'In progress', 'Complete'];
-      const out: Record<string, ActivityActualEntry> = {};
-      for (let i = 0; i < ids.length; i++) {
-        const o = i * 5;
-        out[ids[i]] = {
-          start: Number.isNaN(wr[o]) ? null : (momentIso(wr[o]) as string),
-          finish: Number.isNaN(wr[o + 1]) ? null : (momentIso(wr[o + 1]) as string),
-          progress: wr[o + 2],
-          remainingH: wr[o + 3],
-          status: ST[wr[o + 4]] ?? 'Not started',
-        };
-      }
-      return out;
+    const wr = requireAnalysisWasm('actualsFromLog', wasmFieldActualsFromLog(actIds, starts, ends, isOp, planHours, cutoff ?? null), new Float64Array(ids.length * 5));
+    const ST: Array<'Not started' | 'In progress' | 'Complete'> = ['Not started', 'In progress', 'Complete'];
+    const out: Record<string, ActivityActualEntry> = {};
+    for (let i = 0; i < ids.length; i++) {
+      const o = i * 5;
+      out[ids[i]] = {
+        start: Number.isNaN(wr[o]) ? null : (momentIso(wr[o]) as string),
+        finish: Number.isNaN(wr[o + 1]) ? null : (momentIso(wr[o + 1]) as string),
+        progress: wr[o + 2],
+        remainingH: wr[o + 3],
+        status: ST[wr[o + 4]] ?? 'Not started',
+      };
     }
+    return out;
   }
-  const out: Record<string, ActivityActualEntry> = {};
-  for (const id of Object.keys(plan)) {
-    const mine = rows.filter((r) => r.activity === id && (cutoff == null || r.start < cutoff));
-    if (!mine.length) { out[id] = { start: null, finish: null, progress: 0, remainingH: plan[id], status: 'Not started' }; continue; }
-    const work = mine.filter((r) => r.category === 'Operational');
-    const done = work.reduce((s, r) => s + r.end - r.start, 0) / 60, progress = Math.min(1, Math.round(done / plan[id] * 100) / 100);
-    const finish = progress >= 1 ? Math.max(...mine.map((r) => r.end)) : null;
-    out[id] = {
-      start: momentIso(Math.min(...mine.map((r) => r.start))) as string, finish: finish == null ? null : (momentIso(finish) as string), progress,
-      remainingH: Math.max(0, Math.round((plan[id] - done) * 100) / 100), status: progress >= 1 ? 'Complete' : 'In progress',
-    };
-  }
-  return out;
+  return {};
 }
 
 export function forecastRerun({ finish, dprs = [], buffer = null, open = [] }: {
@@ -195,41 +182,27 @@ export function forecastRerun({ finish, dprs = [], buffer = null, open = [] }: {
     }
     const openOff = new Uint8Array(open.length);
     for (let i = 0; i < open.length; i++) openOff[i] = open[i].offPath ? 1 : 0;
-    const wr = wasmFieldForecastRerun(before, rConf, rOp, rRew, rStart, rEnd, rUntil, !!buffer, buffer ? buffer.remainingH : 0, openOff);
-    if (wr && wr.length >= 6) {
-      const lines: Array<{ dpr: string | null; activity: string | null; text: string; h: number }> = [];
-      const nLines = wr[5];
-      for (let k = 0; k < nLines; k++) {
-        const m = flatMeta[wr[6 + k * 2]];
-        lines.push({ dpr: m.dpr, activity: m.activity, text: m.text, h: wr[7 + k * 2] });
-      }
-      if (buffer) lines.push({ dpr: null, activity: buffer.id, text: 'Buffer ' + buffer.id + ' absorbed', h: wr[2] });
-      return {
-        before: momentIso(before) as string,
-        after: momentIso(wr[0]) as string,
-        deltaH: wr[1],
-        lines,
-        shifted: wr[3],
-        stay: wr[4],
-      };
+    const wr = requireAnalysisWasm('forecastRerun', wasmFieldForecastRerun(before, rConf, rOp, rRew, rStart, rEnd, rUntil, !!buffer, buffer ? buffer.remainingH : 0, openOff), new Float64Array([before, 0, 0, 0, 0, 0]));
+    const lines: Array<{ dpr: string | null; activity: string | null; text: string; h: number }> = [];
+    const nLines = wr[5];
+    for (let k = 0; k < nLines; k++) {
+      const m = flatMeta[wr[6 + k * 2]];
+      lines.push({ dpr: m.dpr, activity: m.activity, text: m.text, h: wr[7 + k * 2] });
     }
+    if (buffer) lines.push({ dpr: null, activity: buffer.id, text: 'Buffer ' + buffer.id + ' absorbed', h: wr[2] });
+    return {
+      before: momentIso(before) as string,
+      after: momentIso(wr[0]) as string,
+      deltaH: wr[1],
+      lines,
+      shifted: wr[3],
+      stay: wr[4],
+    };
   }
-  const lines: Array<{ dpr: string | null; activity: string | null; text: string; h: number }> = [];
-  for (const d of dprs) {
-    if (!d.confirmed) continue;
-    for (const r of d.rows) {
-      if (r.category === 'Operational' && !r.rework) continue;
-      let mins = r.end - r.start;
-      if (r.until) { const u = clock(r.until) as number; let t = Math.floor(r.end / 1440) * 1440 + u; if (t < r.end) t += 1440; mins += t - r.end; }
-      lines.push({ dpr: d.id, activity: r.activity, text: r.desc || r.written, h: Math.round(mins / 6) / 10 });
-    }
-  }
-  const sum = lines.reduce((s, l) => s + l.h, 0);
-  if (buffer) lines.push({ dpr: null, activity: buffer.id, text: 'Buffer ' + buffer.id + ' absorbed', h: -Math.min(buffer.remainingH, sum) });
-  const deltaH = Math.round(lines.reduce((s, l) => s + l.h, 0) * 10) / 10;
   return {
-    before: momentIso(before) as string, after: momentIso(before + Math.round(deltaH * 60)) as string, deltaH, lines,
-    shifted: open.filter((o) => !o.offPath).length, stay: open.filter((o) => o.offPath).length,
+    before: momentIso(before) as string, after: momentIso(before) as string, deltaH: 0,
+    lines: buffer ? [{ dpr: null, activity: buffer.id, text: 'Buffer ' + buffer.id + ' absorbed', h: 0 }] : [],
+    shifted: 0, stay: 0,
   };
 }
 
@@ -255,20 +228,16 @@ export function writeBackPlan(book: { rows: WriteBackBookRow[] }, { logbook = []
 
 /** the cut-off window: confirmed DPRs whose report day falls in [from, to) (ISO days); an unconfirmed one is never posted */
 export function inWindow<T extends { confirmed?: boolean; date: string }>(dprs: T[], from: string, to: string): { posted: T[]; waiting: T[] } {
+  if (!dprs.length) return { posted: [], waiting: [] };
   const a = dayNo(from) as number, b = dayNo(to) as number;
-  if (dprs.length) {
-    const conf = new Uint8Array(dprs.length);
-    const days = new Int32Array(dprs.length);
-    for (let i = 0; i < dprs.length; i++) { conf[i] = dprs[i].confirmed ? 1 : 0; days[i] = dayNo(dprs[i].date) as number; }
-    const wr = wasmFieldInWindow(conf, days, a, b);
-    if (wr) {
-      const posted: T[] = [], waiting: T[] = [];
-      for (let i = 0; i < dprs.length; i++) {
-        if (wr[i] === 1) posted.push(dprs[i]);
-        else if (wr[i] === 2) waiting.push(dprs[i]);
-      }
-      return { posted, waiting };
-    }
+  const conf = new Uint8Array(dprs.length);
+  const days = new Int32Array(dprs.length);
+  for (let i = 0; i < dprs.length; i++) { conf[i] = dprs[i].confirmed ? 1 : 0; days[i] = dayNo(dprs[i].date) as number; }
+  const wr = requireAnalysisWasm('inWindow', wasmFieldInWindow(conf, days, a, b), new Uint8Array(dprs.length));
+  const posted: T[] = [], waiting: T[] = [];
+  for (let i = 0; i < dprs.length; i++) {
+    if (wr[i] === 1) posted.push(dprs[i]);
+    else if (wr[i] === 2) waiting.push(dprs[i]);
   }
-  return { posted: dprs.filter((d) => d.confirmed && (dayNo(d.date) as number) >= a && (dayNo(d.date) as number) < b), waiting: dprs.filter((d) => !d.confirmed && (dayNo(d.date) as number) >= a && (dayNo(d.date) as number) < b) };
+  return { posted, waiting };
 }

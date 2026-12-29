@@ -15,7 +15,7 @@
 //   level-of-effort activities, ALAP constraints, non-integer durations or remaining durations, a missing
 //   calendar, an unknown link type, a precedence loop. Resource-levelled iterations (opts.rc) never use it.
 import { topoOrder } from '../../engine/engine.js';
-import { wasmCpmKernelSolveBatch } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmCpmKernelSolveBatch } from '../../engine/analysisWasmBridge.ts';
 
 export interface CsrGraph {
   pS: Int32Array;
@@ -345,38 +345,30 @@ export function buildKernel(project: any): CpmKernelResult {
   }
 
   function solveBatch(dBatch: Int32Array, remBatch: Int32Array, nIters: number): CpmKernelBatchResult {
-    if (nIters > 0 && n > 0) {
-      const fc = getFlatCals();
-      const raw = wasmCpmKernelSolveBatch(
+    if (!(nIters > 0 && n > 0)) return { makespans: new Int32Array(nIters), critCounts: new Int32Array(n) };
+    const fc = getFlatCals();
+    const raw = requireAnalysisWasm(
+      'cpmKernel.solveBatch',
+      wasmCpmKernelSolveBatch(
         ord, pS, pA, pT, pL, sS, sA, sT, sL,
         cal, status, s0, hasFin, actFin, cOff, cType, cDay,
         fc.wlOff, fc.wlData, fc.fiOff, fc.fiData, fc.ibOff, fc.ibData, HZ,
         DD, allowNeg, nIters, dBatch, remBatch,
-      );
-      if (raw) {
-        const makespans = raw.slice(0, nIters);
-        const critCounts = raw.slice(nIters, nIters + n);
-        let pos = nIters + n;
-        ES.set(raw.subarray(pos, pos + n)); pos += n;
-        EF.set(raw.subarray(pos, pos + n)); pos += n;
-        S.set(raw.subarray(pos, pos + n)); pos += n;
-        F.set(raw.subarray(pos, pos + n)); pos += n;
-        LS.set(raw.subarray(pos, pos + n)); pos += n;
-        LF.set(raw.subarray(pos, pos + n)); pos += n;
-        RLS.set(raw.subarray(pos, pos + n)); pos += n;
-        for (let i = 0; i < n; i++) crit[i] = raw[pos + i];
-        makespan = makespans[nIters - 1];
-        return { makespans, critCounts };
-      }
-    }
-    const makespans = new Int32Array(nIters);
-    const critCounts = new Int32Array(n);
-    for (let it = 0; it < nIters; it++) {
-      const off = it * n;
-      solve(dBatch.subarray(off, off + n), remBatch.subarray(off, off + n));
-      makespans[it] = makespan;
-      for (let i = 0; i < n; i++) critCounts[i] += crit[i];
-    }
+      ),
+      new Int32Array(nIters + n * 9),
+    );
+    const makespans = raw.slice(0, nIters);
+    const critCounts = raw.slice(nIters, nIters + n);
+    let pos = nIters + n;
+    ES.set(raw.subarray(pos, pos + n)); pos += n;
+    EF.set(raw.subarray(pos, pos + n)); pos += n;
+    S.set(raw.subarray(pos, pos + n)); pos += n;
+    F.set(raw.subarray(pos, pos + n)); pos += n;
+    LS.set(raw.subarray(pos, pos + n)); pos += n;
+    LF.set(raw.subarray(pos, pos + n)); pos += n;
+    RLS.set(raw.subarray(pos, pos + n)); pos += n;
+    for (let i = 0; i < n; i++) crit[i] = raw[pos + i];
+    makespan = makespans[nIters - 1];
     return { makespans, critCounts };
   }
 

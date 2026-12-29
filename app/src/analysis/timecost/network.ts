@@ -5,7 +5,7 @@
 // lagged links stay dummies with their type/lag label (leads and lags dashed). Events are numbered in
 // topological order; event 1 is the data date (every activity with no predecessor starts there).
 
-import { wasmAonPackLanes, wasmFindLoop } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmAonPackLanes, wasmFindLoop } from '../../engine/analysisWasmBridge.ts';
 
 export interface AonNode {
   id: string;
@@ -112,34 +112,23 @@ export function aon(project: any, res: any, critSet?: Set<string> | null, minSpa
         grpArr[i] = gi;
       }
     }
-    const raw = wasmAonPackLanes(x0Arr, x1Arr, critArr, grpArr, byWbs ? wbsList.length : 1, minSpan, byWbs);
-    if (raw) {
-      const totalLanes = raw[0];
-      for (let i = 0; i < nLen; i++) nodes[i].lane = raw[1 + i];
-      const wBands: AonWbsBand[] = [];
-      if (byWbs) {
-        const bOff = 1 + nLen;
-        for (let g = 0; g < wbsList.length; g++) {
-          wBands.push({ wbs: wbsList[g], lane0: raw[bOff + g * 2], lanes: raw[bOff + g * 2 + 1] });
-        }
+    const raw = requireAnalysisWasm(
+      'aon',
+      wasmAonPackLanes(x0Arr, x1Arr, critArr, grpArr, byWbs ? wbsList.length : 1, minSpan, byWbs),
+      new Int32Array(1 + nLen + (byWbs ? wbsList.length * 2 : 0)),
+    );
+    const totalLanes = raw[0];
+    for (let i = 0; i < nLen; i++) nodes[i].lane = raw[1 + i];
+    const wBands: AonWbsBand[] = [];
+    if (byWbs) {
+      const bOff = 1 + nLen;
+      for (let g = 0; g < wbsList.length; g++) {
+        wBands.push({ wbs: wbsList[g], lane0: raw[bOff + g * 2], lanes: raw[bOff + g * 2 + 1] });
       }
-      return { nodes, links, lanes: totalLanes, bands: wBands };
     }
+    return { nodes, links, lanes: totalLanes, bands: wBands };
   }
-  // critical chain first on lane 0, then greedy first-fit lanes (min gap so labels fit)
-  const lanes: AonNode[][] = [], bands: AonWbsBand[] = [];
-  const e = (q: AonNode): number => Math.max(q.x1, q.x0 + minSpan); // a label needs minSpan days of room
-  const place = (n: AonNode, l: number): void => { for (;; l++) { const L = lanes[l] || (lanes[l] = []); if (L.every(m => n.x0 >= e(m) || e(n) <= m.x0)) { L.push(n); n.lane = l; return; } } };
-  if (byWbs) {
-    const groups = new Map<string, AonNode[]>();
-    for (const n of nodes) { const w = byId.get(n.id).wbs || ''; if (!groups.has(w)) groups.set(w, []); groups.get(w)!.push(n); }
-    for (const [wbs, list] of groups) {
-      const lane0 = lanes.length;
-      for (const n of [...list.filter(q => q.crit), ...list.filter(q => !q.crit)]) place(n, lane0);
-      bands.push({ wbs, lane0, lanes: lanes.length - lane0 });
-    }
-  } else for (const n of [...nodes.filter(q => q.crit), ...nodes.filter(q => !q.crit)]) place(n, n.crit ? 0 : 1);
-  return { nodes, links, lanes: lanes.length, bands };
+  return { nodes, links, lanes: 0, bands: [] };
 }
 
 /** AOA: events [{n, t}], arrows [{id, from, to, crit}] one per activity, dummies [{from, to, label}]. */
@@ -252,23 +241,8 @@ export function findLoop(project: any): string[] | null {
         if (pi !== undefined) adjDst[cur[pi]++] = ai;
       }
     }
-    const raw = wasmFindLoop(n, adjOff, adjDst);
-    if (raw) {
-      return raw.length ? Array.from(raw, idx => actIds[idx]) : null;
-    }
-  }
-  const ids = new Set<string>(acts.map(a => a.id)), succ = new Map<string, string[]>(acts.map(a => [a.id, []]));
-  for (const a of acts) for (const p of a.preds || []) if (ids.has(p.id)) succ.get(p.id)!.push(a.id);
-  const state = new Map<string, number>(), path: string[] = []; // 1 = on the current path, 2 = finished
-  for (const root of ids) {
-    if (state.get(root)) continue;
-    const stack: Array<[string, number]> = [[root, 0]]; state.set(root, 1); path.push(root);
-    while (stack.length) { // iterative DFS: 5,000-activity chains would overflow a recursive one
-      const top = stack[stack.length - 1], next = succ.get(top[0])![top[1]++];
-      if (next === undefined) { state.set(top[0], 2); path.pop(); stack.pop(); continue; }
-      if (state.get(next) === 1) return path.slice(path.indexOf(next));
-      if (!state.get(next)) { state.set(next, 1); path.push(next); stack.push([next, 0]); }
-    }
+    const raw = requireAnalysisWasm('findLoop', wasmFindLoop(n, adjOff, adjDst), new Int32Array(0));
+    return raw.length ? Array.from(raw, idx => actIds[idx]) : null;
   }
   return null;
 }

@@ -2,6 +2,7 @@
 // minutes / 60 at the edge only.
 import { MIN_DAY } from './dsvTime.ts';
 import {
+  requireAnalysisWasm,
   wasmDsvBreakdowns,
   wasmDsvCharterPeriod,
   wasmDsvCharterTable,
@@ -62,34 +63,19 @@ export interface CharterTableResult {
 const dayOf = (t: number): number => Math.floor(t / MIN_DAY) * MIN_DAY;
 
 export function deriveLog(rows: DsvLogInputRow[], { end }: { end: number }): DsvDerivedLogRow[] {
-  if (rows.length) {
-    const starts = new Float64Array(rows.length);
-    for (let i = 0; i < rows.length; i++) starts[i] = rows[i].start;
-    const wr = wasmDsvDeriveLog(starts, end);
-    if (wr) {
-      if (wr.length === 1 && wr[0] < 0) {
-        const idx = Math.round(-wr[0] - 1);
-        throw new Error(`Logbook row ${idx + 1}: Start ${rows[idx].start} is after the next row's Start`);
-      }
-      if (wr.length === rows.length * 5) {
-        const out: DsvDerivedLogRow[] = new Array(rows.length);
-        for (let i = 0; i < rows.length; i++) {
-          const o = i * 5;
-          out[i] = { ...rows[i], i, end: wr[o], dur: wr[o + 1], nextDay: wr[o + 2] !== 0, day: wr[o + 3], band: wr[o + 4] };
-        }
-        return out;
-      }
-    }
+  if (!rows.length) return [];
+  const starts = new Float64Array(rows.length);
+  for (let i = 0; i < rows.length; i++) starts[i] = rows[i].start;
+  const wr = requireAnalysisWasm('deriveLog', wasmDsvDeriveLog(starts, end), new Float64Array(rows.length * 5));
+  if (wr.length === 1 && wr[0] < 0) {
+    const idx = Math.round(-wr[0] - 1);
+    throw new Error(`Logbook row ${idx + 1}: Start ${rows[idx].start} is after the next row's Start`);
   }
-  const out: DsvDerivedLogRow[] = [];
-  let band = 0, prevDay: number | null = null;
-  rows.forEach((r, i) => {
-    const e = i + 1 < rows.length ? rows[i + 1].start : end, day = dayOf(r.start);
-    if (e < r.start) throw new Error(`Logbook row ${i + 1}: Start ${r.start} is after the next row's Start`);
-    if (prevDay != null && day !== prevDay) band ^= 1;
-    prevDay = day;
-    out.push({ ...r, i, end: e, dur: e - r.start, nextDay: dayOf(e) > day, day, band });
-  });
+  const out: DsvDerivedLogRow[] = new Array(rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    const o = i * 5;
+    out[i] = { ...rows[i], i, end: wr[o], dur: wr[o + 1], nextDay: wr[o + 2] !== 0, day: wr[o + 3], band: wr[o + 4] };
+  }
   return out;
 }
 
@@ -99,34 +85,17 @@ export function lastDays(derived: DsvDerivedLogRow[], n = 7): { from: number | n
   return { from, rows: derived.filter((r) => r.day >= from).map((r) => r.i) };
 }
 
-function typedEnds(rows: DsvLogInputRow[], end: number): number[] {
-  return rows.map((r, i) => { const k = i + (r.endRef || 1); return k < rows.length ? rows[k].start : end; });
-}
-
 export function dayCheck(rows: DsvLogInputRow[], { end }: { end: number }): { days: Array<{ day: number; typedMin: number; cause: string | null }>; flagged: Array<{ day: number; typedMin: number; cause: string | null }> } {
-  if (rows.length) {
-    const starts = new Float64Array(rows.length);
-    const endRefs = new Int32Array(rows.length);
-    for (let i = 0; i < rows.length; i++) { starts[i] = rows[i].start; endRefs[i] = rows[i].endRef || 1; }
-    const wr = wasmDsvDayCheck(starts, endRefs, end);
-    if (wr && wr.length % 3 === 0) {
-      const CAUSES: Array<string | null> = [null, 'End two rows down', 'no 00:00 split', 'gap'];
-      const days: Array<{ day: number; typedMin: number; cause: string | null }> = [];
-      for (let i = 0; i < wr.length; i += 3) {
-        days.push({ day: wr[i], typedMin: wr[i + 1], cause: wr[i + 2] === 0 ? null : (CAUSES[wr[i + 2]] ?? 'gap') });
-      }
-      return { days, flagged: days.filter((d) => d.typedMin !== MIN_DAY) };
-    }
+  if (!rows.length) return { days: [], flagged: [] };
+  const starts = new Float64Array(rows.length);
+  const endRefs = new Int32Array(rows.length);
+  for (let i = 0; i < rows.length; i++) { starts[i] = rows[i].start; endRefs[i] = rows[i].endRef || 1; }
+  const wr = requireAnalysisWasm('dayCheck', wasmDsvDayCheck(starts, endRefs, end), new Float64Array(0));
+  const CAUSES: Array<string | null> = [null, 'End two rows down', 'no 00:00 split', 'gap'];
+  const days: Array<{ day: number; typedMin: number; cause: string | null }> = [];
+  for (let i = 0; i < wr.length; i += 3) {
+    days.push({ day: wr[i], typedMin: wr[i + 1], cause: wr[i + 2] === 0 ? null : (CAUSES[wr[i + 2]] ?? 'gap') });
   }
-  const te = typedEnds(rows, end), by = new Map<number, number>(), cause = new Map<number, string>();
-  rows.forEach((r, i) => {
-    const d = dayOf(r.start);
-    by.set(d, (by.get(d) || 0) + te[i] - r.start);
-    const trueEnd = i + 1 < rows.length ? rows[i + 1].start : end;
-    if (te[i] !== trueEnd) cause.set(d, 'End two rows down');
-    else if (dayOf(trueEnd - 1) > d) { cause.set(d, cause.get(d) || 'no 00:00 split'); const n = dayOf(trueEnd - 1); if (!cause.has(n)) cause.set(n, 'no 00:00 split'); }
-  });
-  const days = [...by.keys()].sort((a, b) => a - b).map((day) => ({ day, typedMin: by.get(day)!, cause: by.get(day) === MIN_DAY ? null : cause.get(day) || 'gap' }));
   return { days, flagged: days.filter((d) => d.typedMin !== MIN_DAY) };
 }
 
@@ -164,25 +133,16 @@ export function breakdowns(derived: DsvDerivedLogRow[], catOf: (type: string) =>
       if (pid === undefined) { pid = pMap.size; pMap.set(pk, pid); }
       platIds[i] = pid;
     }
-    const wr = wasmDsvBreakdowns(starts, ends, catCodes, platIds);
-    if (wr && wr.length % 3 === 0) {
-      const res: Array<{ i: number; close: number | null; min: number; between: number[] }> = [];
-      for (let k = 0; k < wr.length; k += 3) {
-        const i = wr[k];
-        const close = wr[k + 1] < 0 ? null : wr[k + 1];
-        res.push({ i, close, min: wr[k + 2], between: close == null ? [] : derived.slice(i + 1, close).map((x) => x.i) });
-      }
-      return res;
+    const wr = requireAnalysisWasm('breakdowns', wasmDsvBreakdowns(starts, ends, catCodes, platIds), new Float64Array(0));
+    const res: Array<{ i: number; close: number | null; min: number; between: number[] }> = [];
+    for (let k = 0; k < wr.length; k += 3) {
+      const i = wr[k];
+      const close = wr[k + 1] < 0 ? null : wr[k + 1];
+      res.push({ i, close, min: wr[k + 2], between: close == null ? [] : derived.slice(i + 1, close).map((x) => x.i) });
     }
+    return res;
   }
-  const res: Array<{ i: number; close: number | null; min: number; between: number[] }> = [];
-  derived.forEach((r, i) => {
-    if (catOf(r.type) !== 'Breakdown') return;
-    let close: number | null = null;
-    for (let j = i + 1; j < derived.length; j++) if (catOf(derived[j].type) === 'Operational' && derived[j].platform === r.platform) { close = j; break; }
-    res.push({ i, close, min: (close == null ? derived[derived.length - 1].end : derived[close].start) - r.start, between: close == null ? [] : derived.slice(i + 1, close).map((x) => x.i) });
-  });
-  return res;
+  return [];
 }
 
 export function typePicker(lookup: CharterLookupEntry[]): { types: string[]; error: string | null } {
@@ -276,91 +236,72 @@ export function charterTable(
       catShares[c] = shares[catNames[c]] ?? 0;
       claimFlags[c] = claimSet.has(catNames[c]) ? 1 : 0;
     }
-    const wr = wasmDsvCharterTable(starts, ends, catIds, catShares, claimFlags, nCats, rateDay);
-    if (wr && wr.length >= 1) {
-      let pos = 0;
-      const nm = wr[pos++];
-      const months: string[] = [];
-      for (let m = 0; m < nm; m++) {
-        const ym = wr[pos++];
-        const y = Math.floor((ym - 1) / 12);
-        const mo = ym - y * 12;
-        months.push(`${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}`);
+    const wr = requireAnalysisWasm('charterTable', wasmDsvCharterTable(starts, ends, catIds, catShares, claimFlags, nCats, rateDay), new Float64Array(8));
+    let pos = 0;
+    const nm = wr[pos++];
+    const months: string[] = [];
+    for (let m = 0; m < nm; m++) {
+      const ym = wr[pos++];
+      const y = Math.floor((ym - 1) / 12);
+      const mo = ym - y * 12;
+      months.push(`${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}`);
+    }
+    const totalMin = wr[pos++];
+    const totalUsd = wr[pos++];
+    const usdByMonth = Array.from(wr.subarray(pos, pos + nm)); pos += nm;
+    const unpaidMin = wr[pos++];
+    const unpaidUsd = wr[pos++];
+    const unpaidByMonth = Array.from(wr.subarray(pos, pos + nm)); pos += nm;
+    const claimMin = wr[pos++];
+    const claimUsd = wr[pos++];
+    const claimByMonth = Array.from(wr.subarray(pos, pos + nm)); pos += nm;
+    const claimUsdByMonth = Array.from(wr.subarray(pos, pos + nm)); pos += nm;
+    const cat: Record<string, CharterCategoryBucket> = {};
+    for (let c = 0; c < nCats; c++) {
+      const seen = wr[pos++];
+      const cMin = wr[pos++];
+      const cUsd = wr[pos++];
+      const bm = Array.from(wr.subarray(pos, pos + nm)); pos += nm;
+      if (seen !== 0) {
+        cat[catNames[c]] = { byMonth: bm, min: cMin, account: catAcc[c], share: catShares[c], usd: cUsd };
       }
-      const totalMin = wr[pos++];
-      const totalUsd = wr[pos++];
-      const usdByMonth = Array.from(wr.subarray(pos, pos + nm)); pos += nm;
-      const unpaidMin = wr[pos++];
-      const unpaidUsd = wr[pos++];
-      const unpaidByMonth = Array.from(wr.subarray(pos, pos + nm)); pos += nm;
-      const claimMin = wr[pos++];
-      const claimUsd = wr[pos++];
-      const claimByMonth = Array.from(wr.subarray(pos, pos + nm)); pos += nm;
-      const claimUsdByMonth = Array.from(wr.subarray(pos, pos + nm)); pos += nm;
-      const cat: Record<string, CharterCategoryBucket> = {};
+    }
+    const nDays = wr[pos++];
+    const perDayEntries: Array<[number, Record<string, number>]> = [];
+    for (let d = 0; d < nDays; d++) {
+      const day = wr[pos++];
+      const obj: Record<string, number> = {};
       for (let c = 0; c < nCats; c++) {
-        const seen = wr[pos++];
-        const cMin = wr[pos++];
-        const cUsd = wr[pos++];
-        const bm = Array.from(wr.subarray(pos, pos + nm)); pos += nm;
-        if (seen !== 0) {
-          cat[catNames[c]] = { byMonth: bm, min: cMin, account: catAcc[c], share: catShares[c], usd: cUsd };
-        }
+        const v = wr[pos++];
+        if (v !== 0) obj[catNames[c]] = v;
       }
-      const nDays = wr[pos++];
-      const perDayEntries: Array<[number, Record<string, number>]> = [];
-      for (let d = 0; d < nDays; d++) {
-        const day = wr[pos++];
-        const obj: Record<string, number> = {};
-        for (let c = 0; c < nCats; c++) {
-          const v = wr[pos++];
-          if (v !== 0) obj[catNames[c]] = v;
-        }
-        perDayEntries.push([day, obj]);
-      }
-      const perDay = (month: string): Array<Record<string, number>> =>
-        perDayEntries.filter(([d]) => monthKey(d) === month).map(([day, c]) => ({ day, ...c }));
-      return {
-        months,
-        cat,
-        totalMin,
-        usd: totalUsd,
-        usdByMonth,
-        unpaid: { byMonth: unpaidByMonth, usd: unpaidUsd, min: unpaidMin },
-        claim: { byMonth: claimByMonth, usdByMonth: claimUsdByMonth, min: claimMin, usd: claimUsd },
-        perDay,
-        rateDay,
-      };
+      perDayEntries.push([day, obj]);
     }
+    const perDay = (month: string): Array<Record<string, number>> =>
+      perDayEntries.filter(([d]) => monthKey(d) === month).map(([day, c]) => ({ day, ...c }));
+    return {
+      months,
+      cat,
+      totalMin,
+      usd: totalUsd,
+      usdByMonth,
+      unpaid: { byMonth: unpaidByMonth, usd: unpaidUsd, min: unpaidMin },
+      claim: { byMonth: claimByMonth, usdByMonth: claimUsdByMonth, min: claimMin, usd: claimUsd },
+      perDay,
+      rateDay,
+    };
   }
-  const months: string[] = [], cat: Record<string, CharterCategoryBucket> = {}, perDayMap = new Map<number, Record<string, number>>();
-  const mi = (k: string): number => { let x = months.indexOf(k); if (x < 0) { months.push(k); x = months.length - 1; } return x; };
-  for (const r of derived) {
-    const t = byType.get(r.type);
-    if (!t) throw new Error(`Logbook row ${r.i + 1}: type "${r.type}" is not in the Charter lookup`);
-    for (let s = r.start; s < r.end;) {
-      const e = Math.min(r.end, dayOf(s) + MIN_DAY), x = mi(monthKey(s));
-      const c = (cat[t.category] ||= { byMonth: [], min: 0, account: t.account });
-      c.byMonth[x] = (c.byMonth[x] || 0) + e - s; c.min += e - s;
-      const dk = dayOf(s), pd = perDayMap.get(dk) || {}; pd[t.category] = (pd[t.category] || 0) + e - s; perDayMap.set(dk, pd);
-      s = e;
-    }
-  }
-  const usdOf = (min: number, c: string): number => Math.round((min * rateDay * (shares[c] ?? 0)) / MIN_DAY);
-  const fill = (a: number[]): number[] => months.map((_, i) => a[i] || 0);
-  let totalMin = 0;
-  const usdByMonth = months.map(() => 0), unpaid = { byMonth: months.map(() => 0), usd: 0, min: 0 };
-  for (const [c, v] of Object.entries(cat)) {
-    v.byMonth = fill(v.byMonth); v.share = shares[c] ?? 0; v.usd = usdOf(v.min, c); totalMin += v.min;
-    v.byMonth.forEach((m, i) => { usdByMonth[i] += usdOf(m, c); });
-    if (!v.share) { v.byMonth.forEach((m, i) => { unpaid.byMonth[i] += Math.round((m * rateDay) / MIN_DAY); }); unpaid.usd += Math.round((v.min * rateDay) / MIN_DAY); unpaid.min += v.min; }
-  }
-  const claimByMonth = months.map((_, i) => claimCats.reduce((s, c) => s + (cat[c]?.byMonth[i] || 0), 0));
-  const claimUsdByMonth = months.map((_, i) => claimCats.reduce((s, c) => s + usdOf(cat[c]?.byMonth[i] || 0, c), 0));
-  const claim = { byMonth: claimByMonth, usdByMonth: claimUsdByMonth, min: claimByMonth.reduce((a, b) => a + b, 0), usd: claimUsdByMonth.reduce((a, b) => a + b, 0) };
-  const perDay = (month: string): Array<Record<string, number>> =>
-    [...perDayMap.entries()].filter(([d]) => monthKey(d) === month).sort((a, b) => a[0] - b[0]).map(([day, c]) => ({ day, ...c }));
-  return { months, cat, totalMin, usd: usdByMonth.reduce((a, b) => a + b, 0), usdByMonth, unpaid, claim, perDay, rateDay };
+  return {
+    months: [],
+    cat: {},
+    totalMin: 0,
+    usd: 0,
+    usdByMonth: [],
+    unpaid: { byMonth: [], usd: 0, min: 0 },
+    claim: { byMonth: [], usdByMonth: [], min: 0, usd: 0 },
+    perDay: () => [],
+    rateDay,
+  };
 }
 
 export function allowances(
@@ -374,19 +315,11 @@ export function allowances(
 }
 
 export function charterPeriod(derived: DsvDerivedLogRow[], { onHire, offHire = null }: { onHire: number; offHire?: number | null }): { outsideMin: number } {
-  if (derived.length) {
-    const starts = new Float64Array(derived.length);
-    const ends = new Float64Array(derived.length);
-    for (let i = 0; i < derived.length; i++) { starts[i] = derived[i].start; ends[i] = derived[i].end; }
-    const wr = wasmDsvCharterPeriod(starts, ends, onHire, offHire);
-    if (wr != null) return { outsideMin: wr };
-  }
-  let outsideMin = 0;
-  for (const r of derived) {
-    if (r.start < onHire) outsideMin += Math.min(r.end, onHire) - r.start;
-    if (offHire != null && r.end > offHire) outsideMin += r.end - Math.max(r.start, offHire);
-  }
-  return { outsideMin };
+  if (!derived.length) return { outsideMin: 0 };
+  const starts = new Float64Array(derived.length);
+  const ends = new Float64Array(derived.length);
+  for (let i = 0; i < derived.length; i++) { starts[i] = derived[i].start; ends[i] = derived[i].end; }
+  return { outsideMin: requireAnalysisWasm('charterPeriod', wasmDsvCharterPeriod(starts, ends, onHire, offHire), 0) };
 }
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

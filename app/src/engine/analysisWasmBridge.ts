@@ -14,17 +14,64 @@ import { engineApi } from './engineApi.js';
 
 interface WasmEngineDoor {
   enabled: () => boolean;
+  isLoaded: () => boolean;
+  isIoLoaded: () => boolean;
+  load: (mod?: unknown) => Promise<boolean>;
+  loadNodeSync: () => boolean;
   analysisCall: (fnName: string, payload: unknown, jsFallback: null) => Record<string, unknown>;
   analysisRawCall: (fnName: string, args: unknown[]) => { ok: boolean; fallback: boolean; value: unknown };
+  ioRawCall: (fnName: string, args: unknown[]) => { ok: boolean; fallback: boolean; value: unknown };
 }
 
 const door: WasmEngineDoor = {
   enabled: () => (engineApi as unknown as WasmEngineDoor).enabled(),
+  isLoaded: () => (engineApi as unknown as WasmEngineDoor).isLoaded(),
+  isIoLoaded: () => (engineApi as unknown as WasmEngineDoor).isIoLoaded(),
+  load: (mod) => (engineApi as unknown as WasmEngineDoor).load(mod),
+  loadNodeSync: () => (engineApi as unknown as WasmEngineDoor).loadNodeSync(),
   analysisCall: (fnName, payload, jsFallback) =>
     (engineApi as unknown as WasmEngineDoor).analysisCall(fnName, payload, jsFallback),
   analysisRawCall: (fnName, args) =>
     (engineApi as unknown as WasmEngineDoor).analysisRawCall(fnName, args),
+  ioRawCall: (fnName, args) =>
+    (engineApi as unknown as WasmEngineDoor).ioRawCall(fnName, args),
 };
+
+export function isAnalysisWasmReady(): boolean {
+  if (!door.enabled()) return false;
+  if (door.isIoLoaded()) return true;
+  return door.loadNodeSync();
+}
+
+export function preloadAnalysisWasm(): Promise<boolean> {
+  if (!door.enabled()) return Promise.resolve(false);
+  if (door.isIoLoaded() || door.loadNodeSync()) return Promise.resolve(true);
+  return door.load();
+}
+
+export function requireAnalysisWasm<T>(op: string, result: T | null | undefined, preBootEmpty?: T): T {
+  if (result !== null && result !== undefined) return result;
+  if (preBootEmpty !== undefined && typeof globalThis.window !== 'undefined' && door.enabled() && !door.isLoaded()) {
+    void door.load();
+    return preBootEmpty;
+  }
+  if (!door.enabled()) {
+    throw new Error(`[analysisWasm] ${op} requires Rust/WASM (disabled via SOLV_ENGINE=js or ?engine=js)`);
+  }
+  throw new Error(`[analysisWasm] ${op} requires solvarium-wasm (run: node scripts/build-engine-wasm.mjs)`);
+}
+
+export function requireAnalysisWasmDefined<T>(op: string, result: T | undefined, preBootEmpty?: T): T {
+  if (result !== undefined) return result;
+  if (preBootEmpty !== undefined && typeof globalThis.window !== 'undefined' && door.enabled() && !door.isLoaded()) {
+    void door.load();
+    return preBootEmpty;
+  }
+  if (!door.enabled()) {
+    throw new Error(`[analysisWasm] ${op} requires Rust/WASM (disabled via SOLV_ENGINE=js or ?engine=js)`);
+  }
+  throw new Error(`[analysisWasm] ${op} requires solvarium-wasm (run: node scripts/build-engine-wasm.mjs)`);
+}
 
 export interface PackedCalendar {
   id: string;
@@ -172,14 +219,37 @@ export function packProjectForAnalysis(
 
 function callWasm<T>(fnName: string, payload: unknown): T | null {
   if (!door.enabled()) return null;
-  const res = door.analysisCall(fnName, payload, null);
-  if (!res || res.fallback === true) return null;
-  return res as unknown as T;
+  if (door.isLoaded()) {
+    const res = door.analysisCall(fnName, payload, null);
+    if (!res || res.fallback === true) return null;
+    return res as unknown as T;
+  }
+  if (!door.loadNodeSync()) {
+    door.analysisCall(fnName, payload, null);
+    return null;
+  }
+  const json = typeof payload === 'string' ? payload : JSON.stringify(payload);
+  const raw = door.ioRawCall(fnName, [json]);
+  if (!raw || !raw.ok || raw.fallback || typeof raw.value !== 'string') return null;
+  try {
+    return JSON.parse(raw.value) as T;
+  } catch {
+    return null;
+  }
 }
 
 function callWasmRaw<T>(fnName: string, args: unknown[]): T | null {
   if (!door.enabled()) return null;
-  const res = door.analysisRawCall(fnName, args);
+  if (door.isLoaded()) {
+    const res = door.analysisRawCall(fnName, args);
+    if (!res || !res.ok || res.fallback) return null;
+    return res.value as T;
+  }
+  if (!door.loadNodeSync()) {
+    door.analysisRawCall(fnName, args);
+    return null;
+  }
+  const res = door.ioRawCall(fnName, args);
   if (!res || !res.ok || res.fallback) return null;
   return res.value as T;
 }

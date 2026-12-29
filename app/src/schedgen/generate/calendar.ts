@@ -6,7 +6,7 @@
 //   dayIndex(startIso, iso) / isoOf(startIso, day)
 //   buildCalendar({ start, week, hours, region, weather, horizon, rng }) -> engine calendar 'SG1' + { hoursPerDay, holidays: n, weatherDays: n }
 import { makeCalendar } from '../../engine/engine.js';
-import { wasmSchedgenCalendarScan } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSchedgenCalendarScan } from '../../engine/analysisWasmBridge.ts';
 import type { Rng } from '../rng.ts';
 
 export interface RegionDef {
@@ -67,27 +67,23 @@ export function buildCalendar({ start, week, hours, region = 'generic', weather 
 
   const { holMd, seasonMask } = packedRegion(regKey, R);
   const wkU8 = Uint8Array.from(wk);
-  const scanned = wasmSchedgenCalendarScan(Math.round(startMs / DAY), wkU8, day0, holMd, seasonMask, weather, horizon);
-  if (scanned) {
-    holidays = scanned[0];
-    const nHol = scanned[1];
-    const nWx = scanned[2];
-    for (let i = 0; i < nHol; i++) off.add(scanned[3 + i]);
-    if (weather > 0 && nWx > 0) {
-      const thresh = Math.min(0.6, weather * 2.5);
-      const wxStart = 3 + nHol;
-      for (let i = 0; i < nWx; i++) {
-        if (rng.next() < thresh) {
-          off.add(scanned[wxStart + i]);
-          weatherDays++;
-        }
+  const scanned = requireAnalysisWasm(
+    'buildCalendar',
+    wasmSchedgenCalendarScan(Math.round(startMs / DAY), wkU8, day0, holMd, seasonMask, weather, horizon),
+    new Uint32Array([0, 0, 0]),
+  );
+  holidays = scanned[0];
+  const nHol = scanned[1];
+  const nWx = scanned[2];
+  for (let i = 0; i < nHol; i++) off.add(scanned[3 + i]);
+  if (weather > 0 && nWx > 0) {
+    const thresh = Math.min(0.6, weather * 2.5);
+    const wxStart = 3 + nHol;
+    for (let i = 0; i < nWx; i++) {
+      if (rng.next() < thresh) {
+        off.add(scanned[wxStart + i]);
+        weatherDays++;
       }
-    }
-  } else {
-    for (let t = 0; t <= horizon + 1; t++) {
-      const d = new Date(startMs + t * DAY), md = d.toISOString().slice(5, 10);
-      if (R.holidays.includes(md)) { if (wk[(day0 + t) % 7]) holidays++; off.add(t); continue; }
-      if (weather > 0 && R.season.includes(d.getUTCMonth()) && wk[(day0 + t) % 7] && rng.next() < Math.min(0.6, weather * 2.5)) { off.add(t); weatherDays++; }
     }
   }
   const name = wk.filter(Boolean).length + '-day week, ' + hours + ' h' + (holidays ? ', ' + R.label + ' holidays' : '') + (weatherDays ? ', weather allowance' : '');

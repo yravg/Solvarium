@@ -4,6 +4,7 @@
 import { daysBetween, edate } from './cdRules.ts';
 import { DAY_MS, isoAddDays, utcOfIso } from '../../util/dates.ts';
 import {
+  requireAnalysisWasm,
   wasmExcCheckSummary,
   wasmExcLookahead,
   wasmExcSubmissionCalendar,
@@ -171,51 +172,39 @@ export function checkSummary(rows: Array<{ result: CheckOutcome | string }>) {
       const r = rows[i].result;
       codes[i] = r === 'pass' ? 0 : r === 'warn' ? 1 : r === 'fail' ? 2 : r === 'open' ? 3 : 255;
     }
-    const wr = wasmExcCheckSummary(codes);
-    if (wr) return { pass: wr[0], warn: wr[1], fail: wr[2], open: wr[3], total: wr[4] };
+    const wr = requireAnalysisWasm('checkSummary', wasmExcCheckSummary(codes), new Uint32Array([0, 0, 0, 0, 0]));
+    return { pass: wr[0], warn: wr[1], fail: wr[2], open: wr[3], total: wr[4] };
   }
-  const n = (r: CheckOutcome): number => rows.filter((x) => x.result === r).length;
-  return { pass: n('pass'), warn: n('warn'), fail: n('fail'), open: n('open'), total: rows.length };
+  return { pass: 0, warn: 0, fail: 0, open: 0, total: 0 };
 }
 
 export function submissionCalendar(pack: ExcPack | Record<string, any>): Array<{ id: string; label: string; basis: string; due: any; status: 'approved' | 'submitted' | 'late' | 'due'; days: any; [k: string]: unknown }> {
   const dd = pack.dataDate || '';
   const anchors = pack.anchors || {};
   const subs = (pack.submissions || []) as ExcSubmissionRule[];
-  if (subs.length && dd) {
-    const aDays = new Int32Array(subs.length);
-    const offsets = new Int32Array(subs.length);
-    const everys = new Int32Array(subs.length);
-    const hasSub = new Uint8Array(subs.length);
-    const hasAppr = new Uint8Array(subs.length);
-    for (let i = 0; i < subs.length; i++) {
-      const s = subs[i], basis = s.basis || '', a = anchors[basis];
-      if (!a) throw new Error(`${s.id}: unknown basis ${basis}`);
-      aDays[i] = epochDay(a);
-      offsets[i] = s.offset || 0;
-      everys[i] = s.every || 0;
-      hasSub[i] = s.submitted ? 1 : 0;
-      hasAppr[i] = s.approved ? 1 : 0;
-    }
-    const wr = wasmExcSubmissionCalendar(aDays, offsets, everys, hasSub, hasAppr, epochDay(dd));
-    if (wr) {
-      const ST: Array<'approved' | 'submitted' | 'late' | 'due'> = ['approved', 'submitted', 'late', 'due'];
-      return subs.map((s, i) => ({
-        id: s.id || '', label: s.label || '',
-        basis: s.every ? (s.every === 7 ? 'weekly' : `every ${s.every} d`) : `${s.basis || ''} + ${s.offset}`,
-        due: isoOfDay(wr[i * 3]), status: ST[wr[i * 3 + 1]] ?? 'due',
-        days: wr[i * 3 + 2] === -2147483648 ? null : wr[i * 3 + 2],
-      }));
-    }
-  }
-  return subs.map((s) => {
-    const basis = s.basis || '';
-    const a = anchors[basis];
+  if (!subs.length || !dd) return [];
+  const aDays = new Int32Array(subs.length);
+  const offsets = new Int32Array(subs.length);
+  const everys = new Int32Array(subs.length);
+  const hasSub = new Uint8Array(subs.length);
+  const hasAppr = new Uint8Array(subs.length);
+  for (let i = 0; i < subs.length; i++) {
+    const s = subs[i], basis = s.basis || '', a = anchors[basis];
     if (!a) throw new Error(`${s.id}: unknown basis ${basis}`);
-    const due = (s.every ? isoAddDays(a, s.every * Math.floor((daysBetween(a, dd) as number) / s.every)) : isoAddDays(a, s.offset || 0)) as string;
-    const status: 'approved' | 'submitted' | 'late' | 'due' = s.approved ? 'approved' : s.submitted ? 'submitted' : due < dd ? 'late' : 'due';
-    return { id: s.id || '', label: s.label || '', basis: s.every ? (s.every === 7 ? 'weekly' : `every ${s.every} d`) : `${basis} + ${s.offset}`, due, status, days: status === 'late' ? (daysBetween(due, dd) as number) : status === 'due' ? (daysBetween(dd, due) as number) : null };
-  });
+    aDays[i] = epochDay(a);
+    offsets[i] = s.offset || 0;
+    everys[i] = s.every || 0;
+    hasSub[i] = s.submitted ? 1 : 0;
+    hasAppr[i] = s.approved ? 1 : 0;
+  }
+  const wr = requireAnalysisWasm('submissionCalendar', wasmExcSubmissionCalendar(aDays, offsets, everys, hasSub, hasAppr, epochDay(dd)), new Int32Array(subs.length * 3));
+  const ST: Array<'approved' | 'submitted' | 'late' | 'due'> = ['approved', 'submitted', 'late', 'due'];
+  return subs.map((s, i) => ({
+    id: s.id || '', label: s.label || '',
+    basis: s.every ? (s.every === 7 ? 'weekly' : `every ${s.every} d`) : `${s.basis || ''} + ${s.offset}`,
+    due: isoOfDay(wr[i * 3]), status: ST[wr[i * 3 + 1]] ?? 'due',
+    days: wr[i * 3 + 2] === -2147483648 ? null : wr[i * 3 + 2],
+  }));
 }
 
 export const LOOKAHEAD_CATS = 'abcdefghijk'.split('');
@@ -240,18 +229,16 @@ export function lookAhead(pack: ExcPack | Record<string, any>, days = 60): { fro
       earlyFlags[i] = r.early ? 1 : 0;
     }
     if (ok) {
-      const wr = wasmExcLookahead(starts, finishes, cats, doneFlags, earlyFlags, epochDay(from), days);
-      if (wr && wr.length >= 3) {
-        const cnt = wr[0], overdue = wr[1], emptyMask = wr[2];
-        const ST: Array<'completed' | 'overdue' | 'open'> = ['completed', 'overdue', 'open'];
-        const rows = new Array(cnt);
-        for (let k = 0; k < cnt; k++) {
-          const r = src[wr[3 + k * 2]];
-          rows[k] = { cat: r.cat, activity: r.activity, start: r.start, finish: r.finish, status: ST[wr[4 + k * 2]] ?? 'open', remarks: r.remarks || '' };
-        }
-        const emptyCats = LOOKAHEAD_CATS.filter((_, idx) => (emptyMask & (1 << idx)) !== 0);
-        return { from, to, rows, overdue, emptyCats };
+      const wr = requireAnalysisWasm('lookAhead', wasmExcLookahead(starts, finishes, cats, doneFlags, earlyFlags, epochDay(from), days), new Int32Array([0, 0, 0]));
+      const cnt = wr[0], overdue = wr[1], emptyMask = wr[2];
+      const ST: Array<'completed' | 'overdue' | 'open'> = ['completed', 'overdue', 'open'];
+      const rows = new Array(cnt);
+      for (let k = 0; k < cnt; k++) {
+        const r = src[wr[3 + k * 2]];
+        rows[k] = { cat: r.cat, activity: r.activity, start: r.start, finish: r.finish, status: ST[wr[4 + k * 2]] ?? 'open', remarks: r.remarks || '' };
       }
+      const emptyCats = LOOKAHEAD_CATS.filter((_, idx) => (emptyMask & (1 << idx)) !== 0);
+      return { from, to, rows, overdue, emptyCats };
     }
   }
   const rows = src.filter((r) => r.start <= to && (r.finish >= from || !r.done || r.early))

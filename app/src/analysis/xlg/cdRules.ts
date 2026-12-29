@@ -20,6 +20,7 @@
 
 import { isoAddDays, utcOfIso, DAY_MS } from '../../util/dates.ts';
 import {
+  requireAnalysisWasm,
   wasmCdFromNtp,
   wasmCdNtpChain,
   wasmCdTimeToCd,
@@ -113,75 +114,56 @@ export function cdFromNtp(ntp: any = undefined, catalogue: any = DEFAULT_ADJ): a
     eCd[i] = x.cd === 'CD1' ? 1 : x.cd === 'CD2' ? 2 : 0;
     eAppr[i] = x.status === 'approved' ? 1 : 0;
   }
-  const wr = wasmCdFromNtp(effDay, ntp.months, fQty, fRule, fStruck, uQty, uRule, uStruck, eDays, eCd, eAppr);
-  if (wr && wr.length >= 3) {
-    if (wr[0] === -2147483648) throw new Error(`edate: ${ntp.effective} + ${ntp.months} months is outside the years 0000-9999`);
-    const terms: any[] = [];
-    let ti = 3;
-    for (let i = 0; i < first.length; i++) {
-      const it = first[i], rule = catalogue[it.code];
-      terms.push({ cd: 'CD1', label: rule.label, platform: it.platform || '', code: it.code, qty: it.qty, days: wr[ti++], ...(it.struck ? { struck: it.struck } : {}), counted: !it.struck });
-    }
-    for (let i = 0; i < exts.length; i++) {
-      const x = exts[i];
-      if (x.cd !== 'CD1') continue;
-      terms.push({ cd: 'CD1', label: x.id, platform: '', code: 'EXT', qty: 1, days: wr[ti++], status: x.status, counted: x.status === 'approved' });
-    }
-    for (let i = 0; i < further.length; i++) {
-      const it = further[i], rule = catalogue[it.code];
-      terms.push({ cd: 'CD2', label: rule.label, platform: it.platform || '', code: it.code, qty: it.qty, days: wr[ti++], ...(it.struck ? { struck: it.struck } : {}), counted: !it.struck });
-    }
-    for (let i = 0; i < exts.length; i++) {
-      const x = exts[i];
-      if (x.cd !== 'CD2') continue;
-      terms.push({ cd: 'CD2', label: x.id, platform: '', code: 'EXT', qty: 1, days: wr[ti++], status: x.status, counted: x.status === 'approved' });
-    }
-    return { base: isoFromEpochDay(wr[0]), cd1: isoFromEpochDay(wr[1]), cd2: isoFromEpochDay(wr[2]), terms };
+  const wr = requireAnalysisWasm(
+    'cdFromNtp',
+    wasmCdFromNtp(effDay, ntp.months, fQty, fRule, fStruck, uQty, uRule, uStruck, eDays, eCd, eAppr),
+    new Int32Array(3 + first.length + further.length + exts.length),
+  );
+  if (wr[0] === -2147483648) throw new Error(`edate: ${ntp.effective} + ${ntp.months} months is outside the years 0000-9999`);
+  const terms: any[] = [];
+  let ti = 3;
+  for (let i = 0; i < first.length; i++) {
+    const it = first[i], rule = catalogue[it.code];
+    terms.push({ cd: 'CD1', label: rule.label, platform: it.platform || '', code: it.code, qty: it.qty, days: wr[ti++], ...(it.struck ? { struck: it.struck } : {}), counted: !it.struck });
   }
-  const base = edate(ntp.effective, ntp.months);
-  const t1 = [...itemTerms(ntp.first, catalogue, 'CD1'), ...extTerms(ntp.extensions, 'CD1')];
-  const t2 = [...itemTerms(ntp.further, catalogue, 'CD2'), ...extTerms(ntp.extensions, 'CD2')];
-  const cd1 = isoAddDays(base, sum(t1));
-  return { base, cd1, cd2: isoAddDays(cd1, sum(t2)), terms: [...t1, ...t2] };
+  for (let i = 0; i < exts.length; i++) {
+    const x = exts[i];
+    if (x.cd !== 'CD1') continue;
+    terms.push({ cd: 'CD1', label: x.id, platform: '', code: 'EXT', qty: 1, days: wr[ti++], status: x.status, counted: x.status === 'approved' });
+  }
+  for (let i = 0; i < further.length; i++) {
+    const it = further[i], rule = catalogue[it.code];
+    terms.push({ cd: 'CD2', label: rule.label, platform: it.platform || '', code: it.code, qty: it.qty, days: wr[ti++], ...(it.struck ? { struck: it.struck } : {}), counted: !it.struck });
+  }
+  for (let i = 0; i < exts.length; i++) {
+    const x = exts[i];
+    if (x.cd !== 'CD2') continue;
+    terms.push({ cd: 'CD2', label: x.id, platform: '', code: 'EXT', qty: 1, days: wr[ti++], status: x.status, counted: x.status === 'approved' });
+  }
+  return { base: isoFromEpochDay(wr[0]), cd1: isoFromEpochDay(wr[1]), cd2: isoFromEpochDay(wr[2]), terms };
 }
 
 export function ntpChain(ntps: any = undefined): any {
-  if (ntps && ntps.length) {
-    const statedDays = new Int32Array(ntps.length);
-    const hasStated = new Uint8Array(ntps.length);
-    const intervals = new Int32Array(ntps.length);
-    for (let i = 0; i < ntps.length; i++) {
-      const n = ntps[i];
-      intervals[i] = Array.isArray(n.interval) ? sum(n.interval) : checkInt(n.interval, `${n.id} interval`);
-      if (n.stated) {
-        statedDays[i] = Math.round(checkIso(n.stated, `${n.id} stated`) / DAY_MS);
-        hasStated[i] = 1;
-      }
-    }
-    const wr = wasmCdNtpChain(statedDays, hasStated, intervals);
-    if (wr && wr.length >= 2) {
-      if (wr[0] === -2147483648) throw new Error(`${ntps[wr[1]].id}: the first NTP of a chain needs a stated effective date`);
-      if (wr.length === ntps.length * 2) {
-        const out: any[] = new Array(ntps.length);
-        for (let i = 0; i < ntps.length; i++) {
-          const n = ntps[i];
-          const computed = isoFromEpochDay(wr[i * 2]);
-          const delta = wr[i * 2 + 1] === -2147483648 ? null : wr[i * 2 + 1];
-          out[i] = { id: n.id, stated: n.stated || null, computed, delta, interval: intervals[i] };
-        }
-        return out;
-      }
+  if (!ntps || !ntps.length) return [];
+  const statedDays = new Int32Array(ntps.length);
+  const hasStated = new Uint8Array(ntps.length);
+  const intervals = new Int32Array(ntps.length);
+  for (let i = 0; i < ntps.length; i++) {
+    const n = ntps[i];
+    intervals[i] = Array.isArray(n.interval) ? sum(n.interval) : checkInt(n.interval, `${n.id} interval`);
+    if (n.stated) {
+      statedDays[i] = Math.round(checkIso(n.stated, `${n.id} stated`) / DAY_MS);
+      hasStated[i] = 1;
     }
   }
-  const out: any[] = [];
-  let next: any = null;
-  for (const n of ntps) {
-    const interval = Array.isArray(n.interval) ? sum(n.interval) : checkInt(n.interval, `${n.id} interval`);
-    if (n.stated) checkIso(n.stated, `${n.id} stated`);
-    const computed = next || n.stated;
-    if (!computed) throw new Error(`${n.id}: the first NTP of a chain needs a stated effective date`);
-    out.push({ id: n.id, stated: n.stated || null, computed, delta: n.stated ? daysBetween(computed, n.stated) : null, interval });
-    next = isoAddDays(computed, interval);
+  const wr = requireAnalysisWasm('ntpChain', wasmCdNtpChain(statedDays, hasStated, intervals), new Int32Array(ntps.length * 2));
+  if (wr[0] === -2147483648) throw new Error(`${ntps[wr[1]].id}: the first NTP of a chain needs a stated effective date`);
+  const out: any[] = new Array(ntps.length);
+  for (let i = 0; i < ntps.length; i++) {
+    const n = ntps[i];
+    const computed = isoFromEpochDay(wr[i * 2]);
+    const delta = wr[i * 2 + 1] === -2147483648 ? null : wr[i * 2 + 1];
+    out[i] = { id: n.id, stated: n.stated || null, computed, delta, interval: intervals[i] };
   }
   return out;
 }
@@ -192,30 +174,25 @@ export function timeToCd({ start, required, dataDate, progress = null, actual = 
   const dDay = Math.round(checkIso(dataDate, 'daysBetween') / DAY_MS);
   const fcFinish = new Int32Array(forecasts.length);
   for (let i = 0; i < forecasts.length; i++) fcFinish[i] = Math.round(checkIso(forecasts[i].finish, 'daysBetween') / DAY_MS);
-  const wr = wasmCdTimeToCd(
-    Int32Array.of(sDay),
-    Int32Array.of(rDay),
-    Int32Array.of(dDay),
-    Uint8Array.of(actual ? 1 : 0),
-    Uint32Array.of(0, forecasts.length),
-    fcFinish,
+  const wr = requireAnalysisWasm(
+    'timeToCd',
+    wasmCdTimeToCd(
+      Int32Array.of(sDay),
+      Int32Array.of(rDay),
+      Int32Array.of(dDay),
+      Uint8Array.of(actual ? 1 : 0),
+      Uint32Array.of(0, forecasts.length),
+      fcFinish,
+    ),
+    new Float64Array(3 + forecasts.length),
   );
-  if (wr && wr.length >= 2) {
-    if (Number.isNaN(wr[0])) throw new Error(`timeToCd: required ${required} is not after start ${start}`);
-    const BANDS = ['achieved', 'overdue', '<=30', '31-90', '>90'];
-    return {
-      left: wr[0],
-      used: wr[1],
-      progress,
-      band: BANDS[wr[2]] ?? '>90',
-      forecasts: forecasts.map((f: any, i: number) => ({ source: f.source, finish: f.finish, stamp: f.stamp || '', float: wr[3 + i] })),
-    };
-  }
-  const left = daysBetween(dataDate, required), span = daysBetween(start, required);
-  if (span <= 0) throw new Error(`timeToCd: required ${required} is not after start ${start}`);
-  const band = actual ? 'achieved' : left < 0 ? 'overdue' : left <= 30 ? '<=30' : left <= 90 ? '31-90' : '>90';
+  if (Number.isNaN(wr[0])) throw new Error(`timeToCd: required ${required} is not after start ${start}`);
+  const BANDS = ['achieved', 'overdue', '<=30', '31-90', '>90'];
   return {
-    left, used: daysBetween(start, dataDate) / span, progress, band,
-    forecasts: forecasts.map((f: any = undefined) => ({ source: f.source, finish: f.finish, stamp: f.stamp || '', float: daysBetween(f.finish, required) })),
+    left: wr[0],
+    used: wr[1],
+    progress,
+    band: BANDS[wr[2]] ?? '>90',
+    forecasts: forecasts.map((f: any, i: number) => ({ source: f.source, finish: f.finish, stamp: f.stamp || '', float: wr[3 + i] })),
   };
 }
