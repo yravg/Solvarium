@@ -11,13 +11,14 @@
 //
 // ASSUMED (the mock is hand-worked sample data, Spider documents no result layout): float is the engine's total float, which is against the target finish when
 // one is set (the solve is given the target); the unit label is wd as in the mock; drag is the removal drag of the CPM drag table in days, blank for a milestone.
+import { lastWorkedDay } from './reportDates.ts';
+
 export function dgResultModel({ project, cpm, dg, drag, floats = true }) {
   if (!project || !cpm || !cpm.ok) return null;
   const src = dg && dg.res ? dg.res : cpm, byDrag = new Map(((drag && drag.rows) || []).map(r => [r.id, r.drag]));
   const alap = !!(dg && dg.opts.asap === 'alap'), backward = !!(dg && dg.opts.direction === 'backward');
-  const last = (a, x) => (a.dur > 0 && x > 0 ? x - 1 : x);
   const rows = project.activities.filter(a => src.ES[a.id] !== undefined).map(a => ({
-    id: a.id, name: a.name || a.id, dur: a.dur, es: src.ES[a.id], ef: last(a, src.EF[a.id]), ls: src.LS[a.id], lf: last(a, src.LF[a.id]),
+    id: a.id, name: a.name || a.id, dur: a.dur, es: src.ES[a.id], ef: lastWorkedDay(a, src.ES[a.id], src.EF[a.id]), ls: src.LS[a.id], lf: lastWorkedDay(a, src.LS[a.id], src.LF[a.id]),
     tf: floats ? src.TF[a.id] : null, drag: floats && byDrag.get(a.id) > 0 ? byDrag.get(a.id) : null, critical: src.critical instanceof Set ? src.critical.has(a.id) : !!(src.critical && src.critical[a.id]),
   }));
   const target = dg && dg.opts.targetFinish != null ? dg.opts.targetFinish : null;

@@ -1,3 +1,4 @@
+import './test-parity-cpm-engine.mjs';
 // Headless engine verification: runs the in-app self-test suite plus the two
 // deterministic search checks the design leans on (j30 optimum = 43, and the
 // stored 227-day order for j12051_2 replaying exactly through airl()).
