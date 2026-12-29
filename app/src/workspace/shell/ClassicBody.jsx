@@ -8,7 +8,7 @@ import { useBus } from '../components/useBus.js';
 import { problemsOf } from './problemsFeed.ts';
 import { activityFacts, freeFloatOf } from './inspectorFeed.ts';
 import { planFacts } from './runs.ts';
-import { Chips, stamp } from './bits.jsx';
+import { Chips, stamp } from './bits.tsx';
 
 const hhmm = (ms) => (ms ? stamp(ms).slice(11) : '');
 // The mock's .bmain (and .bside beside it): every tab is a main column, a side panel is its sibling inside the dock's .bbody.

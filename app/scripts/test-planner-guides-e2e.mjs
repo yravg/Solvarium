@@ -3,7 +3,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import path from 'node:path';
-import { PLANNER_GUIDES } from '../src/help/plannerGuidesMap.js';
+import { PLANNER_GUIDES } from '../src/help/plannerGuidesMap.ts';
 
 let BASE_URL = (process.env.BASE_URL || '').replace(/\/$/, '');
 let DEMO_URL = process.env.DEMO_URL || (BASE_URL ? `${BASE_URL}/demo` : '');

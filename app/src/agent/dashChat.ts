@@ -8,7 +8,7 @@
 //   dashTurn(env, msg)                               -> { tool, reply } | null; env = { project, schedule, shown?, ctx?, dash }
 // The agent writes widget descriptions only, never code (DSH-032).
 import { DASH_TOOLS, DASH_REFUSE } from './intents.ts';
-import { runDashTool, findPage, findWidget, dashHash } from '../dashboard/tools.js';
+import { runDashTool, findPage, findWidget, dashHash } from '../dashboard/tools.ts';
 import { boardsOf, filterOptions, evaluateWidget } from '../dashboard/board.ts';
 import { CATALOGUE } from '../dashboard/catalogue.ts';
 import { TEMPLATES } from '../dashboard/templates.ts';

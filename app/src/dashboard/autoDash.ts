@@ -11,7 +11,7 @@ import { gatePage } from './gate.ts';
 import type { GateResult } from './gate.ts';
 import type { BoardPage } from './board.ts';
 import { proposalOf } from './draftGen.ts';
-import { dashHash } from './tools.js';
+import { dashHash } from './tools.ts';
 
 export interface GalleryItem {
   spec: TemplateSpec;

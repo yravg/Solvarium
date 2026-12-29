@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { PLANNER_GUIDES, TASK_GUIDES, SECONDARY_SCREEN_GUIDES } from '../src/help/plannerGuidesMap.js';
+import { PLANNER_GUIDES, TASK_GUIDES, SECONDARY_SCREEN_GUIDES } from '../src/help/plannerGuidesMap.ts';
 
 const BASE = (process.env.SOLV_URL || 'https://solvarium.tail314bf8.ts.net').replace(/\/$/, '');
 const SHOT_DIR = process.env.SHOT_DIR || '';

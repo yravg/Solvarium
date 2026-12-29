@@ -135,7 +135,7 @@ ok(/modeOptions\(\)/.test(sw) && !/['"](solvarium|p6|spider|planlab)['"]/.test(s
 ok(['hdr-mode', 'mode-bar', "'mode-' + o.id", 'mode-note', "'mode-act-' + a.key", 'hdr-mode-chip'].every(t => sw.includes(t)), 'ModeSwitch keeps the test ids of the old Mode tab');
 ok((hdr.match(/<ModeSwitch /g) || []).length === 2, 'Header mounts the switch in the top bar row of both header layouts');
 ok(hdr.indexOf('<ModeSwitch ') < hdr.indexOf('{BarComp ?'), 'the grouped header draws it in gt-row, above the P6 / Spider menu bars');
-const back = [src('workspace/p6mode/menuItems.js'), src('workspace/spidermode/Bar.tsx')];
+const back = [src('workspace/p6mode/menuItems.ts'), src('workspace/spidermode/Bar.tsx')];
 ok(back.every(s => !/tab: 'mode'|g: 'mode'/.test(s)), 'the P6 and Spider "Solvarium > Mode" routes no longer set tab or group mode');
 
 console.log('test-nav-ia: ' + n + ' checks passed');

@@ -8,9 +8,9 @@ import { createMcp, mcpCaller } from './mcp.ts';
 import { CPA_TOOLS, cpaRegistry } from '../cpa/registry.ts';
 import { cpaEnv, cpaFragnet } from '../cpa/fragnet.ts';
 import { cpaProgress } from '../cpa/progress.ts';
-import { cpaHelp } from '../cpa/help.js';
+import { cpaHelp } from '../cpa/help.ts';
 import { DASH_TOOLS } from '../agent/intents.ts';
-import { runDashTool } from '../dashboard/tools.js';
+import { runDashTool } from '../dashboard/tools.ts';
 import { normalizeDashArgs } from '../agent/dashChat.ts';
 
 export type RegisterWebMcpResult =

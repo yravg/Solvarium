@@ -1,10 +1,10 @@
-// IFC / BIM 3D step 3a (docs/roadmap/ifc-bim-3d.md, boards BM01 / BM16): the three.js scene of src/bim/scene3d.js, without a GPU.
+// IFC / BIM 3D step 3a (docs/roadmap/ifc-bim-3d.md, boards BM01 / BM16): the three.js scene of src/bim/scene3d.ts, without a GPU.
 // Meshes in the shape engine.js meshes() returns become one three.js mesh per part, keyed by element; the bounds, fit and the
 // predefined views put the whole model in the frustum; render mode, opacity and the selection change the materials and undo cleanly.
 // Node only (fast gate).
 import * as THREE from 'three';
-import { buildModel, boundsOf, viewPose, VIEWS, RENDER_MODES, setRenderMode, setOpacity, select, setHidden, setStates, setColours, setOwnColours, setDim, elementAt, elementsInRect, combineSel, disposeModel } from '../src/bim/scene3d.js';
-import { clipPlanes, boxOf, faceOf, withFace, planeFromHit, hitAt, snap } from '../src/bim/section.js';
+import { buildModel, boundsOf, viewPose, VIEWS, RENDER_MODES, setRenderMode, setOpacity, select, setHidden, setStates, setColours, setOwnColours, setDim, elementAt, elementsInRect, combineSel, disposeModel } from '../src/bim/scene3d.ts';
+import { clipPlanes, boxOf, faceOf, withFace, planeFromHit, hitAt, snap } from '../src/bim/section.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };

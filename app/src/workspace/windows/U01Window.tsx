@@ -11,7 +11,7 @@ import { unsavedEdits } from '../shell/adapter.js';
 import { problemsOf } from '../shell/problemsFeed.ts';
 import * as PB from '../logic/problems.js';
 import { Icon as RawIcon } from '../icons.jsx';
-import { TI } from '../shell/treeIcons.jsx';
+import { TI } from '../shell/treeIcons.tsx';
 import { SideNav, Segmented } from '../../design/ui';
 import css from './w1win.css?inline';
 import { injectCss } from './injectCss.ts';

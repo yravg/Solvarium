@@ -8,8 +8,8 @@ import { tr } from '../../i18n/index.js';
 import { G as RawG } from '../shell/glyphs.jsx';
 const G = RawG as unknown as (p: { n: string; s?: number; style?: unknown; cls?: string }) => ReactElement | null;
 import { Dialog } from './imexKit.tsx';
-import { rows as flatRows, dot } from '../../bim/explorer.js';
-import { RULE_MODES, SET_FIELDS, SET_OPS, ruleIds, setTree } from '../../bim/sets.js';
+import { rows as flatRows, dot } from '../../bim/explorer.ts';
+import { RULE_MODES, SET_FIELDS, SET_OPS, ruleIds, setTree } from '../../bim/sets.ts';
 
 export interface BimRule {
   mode: string;

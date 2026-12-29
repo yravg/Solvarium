@@ -12,7 +12,7 @@ addStrings(strings);
 const Sec = RawSec as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;
 
-const logic = () => import('../../community/challenge.js');
+const logic = () => import('../../community/challenge.ts');
 const errText = (e: unknown): string => String((e && typeof e === 'object' && 'message' in e && (e as { message?: unknown }).message) || e);
 
 async function api(method: string, path: string, body?: unknown): Promise<Record<string, unknown>> {

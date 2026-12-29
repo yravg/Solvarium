@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.ts';
 import { openGlossaryDrawer, requestOpenGuide } from './plannerGlossaryCore.js';
-import { openGuideById } from './plannerGuidesMap.js';
+import { openGuideById } from './plannerGuidesMap.ts';
 import { resolveTermInfo } from './termInfo.ts';
 import './termPopover.css';
 

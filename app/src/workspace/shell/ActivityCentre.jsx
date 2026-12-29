@@ -4,12 +4,12 @@ import React, { Suspense, lazy, useEffect, useReducer, useSyncExternalStore } fr
 import { tr } from '../../i18n/index.ts';
 import { G } from './glyphs.jsx';
 import { usePanels } from './adapter.js';
-import { runningOf, notesOf } from './activityFeed.js';
+import { runningOf, notesOf } from './activityFeed.ts';
 import { toasts } from './toastStore.ts';
 import { jobs } from './jobStore.ts';
 import * as AC from '../logic/activity.js';
 
-const Centre = lazy(() => import('./ActivityList.jsx'));
+const Centre = lazy(() => import('./ActivityList.tsx'));
 const useToasts = () => { useSyncExternalStore(toasts.subscribe, toasts.version, toasts.version); return toasts.list(); };
 const useJobs = () => { useSyncExternalStore(jobs.subscribe, jobs.version, jobs.version); return jobs.list(); };
 

@@ -1,6 +1,6 @@
 // U13 as a window: the project tree (shell/SpiderTree.jsx) with the header tabs it launches.
 import React from 'react';
-import SpiderTree from '../shell/SpiderTree.jsx';
+import SpiderTree from '../shell/SpiderTree.tsx';
 
 export interface U13WindowProps {
   api: {

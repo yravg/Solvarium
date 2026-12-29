@@ -6,7 +6,7 @@ import type { CSSProperties, FormEvent, ReactElement, ReactNode } from 'react';
 import { tr } from '../../i18n/index.js';
 import { G as RawG } from '../shell/glyphs.jsx';
 import { Dialog } from './imexKit.tsx';
-import { nextStoreyGuid } from '../../bim/spatial.js';
+import { nextStoreyGuid } from '../../bim/spatial.ts';
 
 const G = RawG as (props: { n: string; s?: number; style?: CSSProperties; cls?: string }) => ReactElement | null;
 

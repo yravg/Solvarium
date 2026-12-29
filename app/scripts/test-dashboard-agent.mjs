@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { TEMPLATES } from '../src/dashboard/templates.ts';
-import { runDashTool, dashHash } from '../src/dashboard/tools.js';
+import { runDashTool, dashHash } from '../src/dashboard/tools.ts';
 import { WANTS_DASH, parseDashIntent, normalizeDashArgs, resolveDash, dashTurn } from '../src/agent/dashChat.ts';
 import { openDashProposal, dashRevise } from '../src/agent/dashApp.ts';
 import { DASH_TOOLS } from '../src/agent/intents.ts';

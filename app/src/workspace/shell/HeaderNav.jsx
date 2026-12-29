@@ -14,8 +14,8 @@ import { RIBBON_PRESETS, activeRibbonPreset, applyRibbonPreset } from '../logic/
 import { tabLabelKey } from '../../ids.ts';
 import { useRibbonPref, setRibbon } from '../logic/ribbonPref.js';
 import { maintainOn } from '../logic/ribbon.js';
-import ToolbarList from './ToolbarList.jsx';
-import UiModeToggle from './UiModeToggle.jsx';
+import ToolbarList from './ToolbarList.tsx';
+import UiModeToggle from './UiModeToggle.tsx';
 
 addStrings(hx);
 

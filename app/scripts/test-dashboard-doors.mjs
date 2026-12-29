@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import * as E from '../src/engine/engine.js';
 import { DASH_TOOLS } from '../src/agent/intents.ts';
-import { runDashTool, dashHash } from '../src/dashboard/tools.js';
+import { runDashTool, dashHash } from '../src/dashboard/tools.ts';
 import { normalizeDashArgs } from '../src/agent/dashChat.ts';
 import { dashEvalBoard } from '../src/agent/evalset.ts';
 import { ganttViewHelpers } from '../src/state/ganttViewHelpers.ts';

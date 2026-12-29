@@ -12,7 +12,7 @@ import type { GateResult } from './gate.ts';
 import { fillTile, AUDIENCES, KINDS } from './templateGen.ts';
 import { boardsOf, newPage } from './board.ts';
 import type { BoardPage, WidgetLayout } from './board.ts';
-import { dashHash } from './tools.js';
+import { dashHash } from './tools.ts';
 
 export interface DraftSlot {
   catalogue: string;

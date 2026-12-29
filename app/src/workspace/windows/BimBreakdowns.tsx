@@ -8,8 +8,8 @@ import { tr } from '../../i18n/index.js';
 import { G as RawG } from '../shell/glyphs.jsx';
 const G = RawG as unknown as (p: { n: string; s?: number; style?: unknown; cls?: string }) => ReactElement | null;
 import { Dialog } from './imexKit.tsx';
-import { rows as flatRows, dot } from '../../bim/explorer.js';
-import { GROUP_BY, COLOUR_RULES } from '../../bim/breakdowns.js';
+import { rows as flatRows, dot } from '../../bim/explorer.ts';
+import { GROUP_BY, COLOUR_RULES } from '../../bim/breakdowns.ts';
 
 export interface BreakdownRule {
   by: string;

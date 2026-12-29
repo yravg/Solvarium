@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { tr } from '../../i18n/index.js';
-import { fmtQty } from '../../bim/panes.js';
+import { fmtQty } from '../../bim/panes.ts';
 import { Dialog } from './imexKit.tsx';
 import BimMenu from './BimMenu.tsx';
 

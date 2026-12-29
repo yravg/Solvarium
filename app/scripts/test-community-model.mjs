@@ -4,8 +4,8 @@
 //   node scripts/test-community-model.mjs
 import { GROUPS, CHANNEL_IDS, WIRE, postableChannels, isChannel, TABS, STATUSES, defaultType, ck } from '../src/community/channels.ts';
 import { relAge, initials, encodeState, decodeState, filterPosts, tabCounts, rowOf, statusOf, canAnswer, threadOf, relatedOf, maybeAnswered, threadForListing, sandboxResult, packCard } from '../src/community/model.ts';
-import { buildReproPack, leaks } from '../src/community/repro.js';
-import { EMOJI_KINDS, emojiCounts, faceOf } from '../src/community/reactions.js';
+import { buildReproPack, leaks } from '../src/community/repro.ts';
+import { EMOJI_KINDS, emojiCounts, faceOf } from '../src/community/reactions.ts';
 import { driveLinksIn } from '../src/community/drive.ts';
 import { postIn, commentIn } from '../src/community/client.ts';
 import { buildConstruction } from '../src/engine/engine.js';

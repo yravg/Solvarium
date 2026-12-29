@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MENUS } from '../src/workspace/p6mode/menu.js';
-import { ACTIONS } from '../src/workspace/p6mode/actions.js';
-import { keyOf } from '../src/workspace/p6mode/mechanics.js';
-import { toContextMenuItems } from '../src/workspace/p6mode/menuItems.js';
+import { ACTIONS } from '../src/workspace/p6mode/actions.ts';
+import { keyOf } from '../src/workspace/p6mode/mechanics.ts';
+import { toContextMenuItems } from '../src/workspace/p6mode/menuItems.ts';
 import { runP6Key, p6OwnsEvent } from '../src/workspace/p6mode/keys.js';
 import { setMode } from '../src/workspace/logic/modes.js';
 import { promptOf } from '../src/workspace/p6bp/prompts.ts';
@@ -45,7 +45,7 @@ eq(ACTIONS.mnuToolsScheduling({ project: {}, state: {}, wsRole: () => 'viewer' }
 eq(ACTIONS.mnuToolsScheduling(null), null, 'Schedule guards a missing app');
 const ba = readFileSync(new URL('../src/workspace/shell/barActions.ts', import.meta.url), 'utf8');
 ok(/case 'calc':[^\n]*\n[^\n]*shellCalc\(app\.wsApi\(\), act\.cmd/.test(ba), "barActions 'calc' goes through F10Window shellCalc");
-const toolsSrc = readFileSync(new URL('../src/workspace/p6mode/actionsTools.js', import.meta.url), 'utf8');
+const toolsSrc = readFileSync(new URL('../src/workspace/p6mode/actionsTools.ts', import.meta.url), 'utf8');
 ok(!/engine/.test(toolsSrc.replace(/\/\/[^\n]*/g, '')), 'actionsTools never imports the engine');
 
 const opened = [];
@@ -78,7 +78,7 @@ eq(ran.length, 0, 'with no project F9 / Shift+F9 run nothing; Alt+F1 / Shift+F12
 setMode('solvarium');
 eq(p6OwnsEvent(ev({ key: 'F9' })), false, 'F9 stays Solvarium outside P6 Mode');
 eq(p6OwnsEvent(ev({ key: 'F9', ctrlKey: true })), false, 'Ctrl+F9 (Solvarium levelling) is not a P6 key');
-const bar = readFileSync(new URL('../src/workspace/p6mode/Bar.jsx', import.meta.url), 'utf8');
+const bar = readFileSync(new URL('../src/workspace/p6mode/Bar.tsx', import.meta.url), 'utf8');
 ok(/if \(map\[k\] != null\) \{[\s\S]*?return;\s*\}\s*\}/.test(bar), 'an Alt key that opens no menu (Alt+F1) reaches the P6 keys');
 
 console.log('--- Prompts (PM-022) ---');
@@ -86,7 +86,7 @@ eq(promptOf('p6.closeAll').def, 'no', 'Close All: default No');
 eq(promptOf('p6.resetToolbars').def, 'no', 'Reset the Toolbars: default No');
 eq(p6bp11.en['ws.p6bp11.prompt'], 'Would you like to save the changes to this layout?', 'Open Layout: the P6BP-305 save question is P6\'s text');
 eq([layoutOpenDecision(true, 'yes'), layoutOpenDecision(true, 'no'), layoutOpenDecision(true, 'cancel'), layoutOpenDecision(false)], ['save', 'discard', 'keep', 'open'], 'Open Layout: Yes saves, No discards, Cancel keeps, a clean layout opens at once');
-const viewSrc = readFileSync(new URL('../src/workspace/p6mode/actionsView.js', import.meta.url), 'utf8');
+const viewSrc = readFileSync(new URL('../src/workspace/p6mode/actionsView.ts', import.meta.url), 'utf8');
 ok(/dxBarButtonLayoutOpen: act\(\{ do: 'layout-open' \}\)/.test(viewSrc), 'View > Layout > Open runs the layout flow that asks it');
 
 console.log(`\ntest-p6mode-m5: ${checks} checks passed`);

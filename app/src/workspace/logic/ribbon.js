@@ -6,7 +6,7 @@ import { canOpen, CATEGORIES } from '../registry.js';
 import { lockOf } from './editions.js';
 import { CALC, buildMenuBar, calcOff } from './menuBar.js';
 import { recentEntries } from './whatsNewLazy.js';
-import { getModernAiAgentsItems } from '../p6mode/actionsAiAgents.js';
+import { getModernAiAgentsItems } from '../p6mode/actionsAiAgents.ts';
 import { AREAS } from '../../analysis/context.ts';
 
 // 16x16 stroke paths (same look as the canvas icons)

@@ -3,8 +3,8 @@
 // Worksets: IFC carries none (as the Building Explorer says); materials come with the Materials tab (B3).
 import React, { useMemo } from 'react';
 import { tr } from '../../i18n/index.js';
-import { levelsOf } from '../../bim/links.js';
-import { setTree } from '../../bim/sets.js';
+import { levelsOf } from '../../bim/links.ts';
+import { setTree } from '../../bim/sets.ts';
 
 export interface BimSystemRef {
   id: number | string;

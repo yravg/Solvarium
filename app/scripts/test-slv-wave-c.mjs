@@ -25,7 +25,7 @@ import {
   runMultiProjectSchedule,
 } from '../src/projects/eps.ts';
 import { createStore } from '../src/projects/store.ts';
-import actionsEnterprise from '../src/workspace/p6mode/actionsEnterprise.js';
+import actionsEnterprise from '../src/workspace/p6mode/actionsEnterprise.ts';
 
 let passed = 0;
 const check = (cond, msg) => {

@@ -88,7 +88,7 @@ test('PEF-10: F34 and F218 link directly to each other and P6 menus show keyboar
   const f34p6 = read('src/workspace/windows/F34P6Progress.tsx');
   const f34w = read('src/workspace/windows/F34Window.tsx');
   const f218 = read('src/views/simple/SimpleProgressTab.tsx');
-  const mi = read('src/workspace/p6mode/menuItems.js');
+  const mi = read('src/workspace/p6mode/menuItems.ts');
   assert.match(f34p6, /data-testid="f34-open-f218"/);
   assert.match(f34p6, /api\.open\('F218'\)/);
   assert.match(f34w, /data-testid="f34-btn-f218"/);
@@ -97,7 +97,7 @@ test('PEF-10: F34 and F218 link directly to each other and P6 menus show keyboar
   assert.match(mi, /MENU_HINTS/);
   assert.match(mi, /dxBarButtonCut:\s*'Ctrl\+X'/);
   assert.match(mi, /mnuLinkActivities:\s*'Ctrl\+L'/);
-  assert.match(mi, /hint:\s*n\.sc \|\| MENU_HINTS\[key\] \|\| ''/);
+  assert.match(mi, /hint:\s*n\.sc \|\| .*MENU_HINTS\[key\].* \|\| ''/);
 });
 
 console.log(`\n${pass}/${pass} planner-e2e-friction unit checks passed.`);

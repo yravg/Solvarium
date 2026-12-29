@@ -1,7 +1,7 @@
 // Spider Mode menu bar (PRD SM-001..003, SM-008; decisions S2, S7).
 import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.ts';
-import { Pop } from '../shell/ShellBar.jsx';
+import { Pop } from '../shell/ShellBar.tsx';
 import { runAct } from '../shell/barActions.ts';
 import { setMode, registerMenuBar, MODE_MENU } from '../logic/modes.js';
 import { reportFailure } from '../../util/safe.ts';

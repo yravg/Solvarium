@@ -3,7 +3,7 @@
 // the same. Read only: nothing is written, not even in the workspace.
 import { cpaEnv, cpaFragnet } from '../../app/src/cpa/fragnet.ts';
 import { cpaProgress } from '../../app/src/cpa/progress.ts';
-import { cpaHelp } from '../../app/src/cpa/help.js';
+import { cpaHelp } from '../../app/src/cpa/help.ts';
 import { cpaRegistry, CPA_TOOLS } from '../../app/src/cpa/registry.ts';
 import { E, obj, out, PROJECT, DATASETS, DEFAULT_START, load, ann } from './tools.mjs';
 import { fail, APP, BRIDGE_VERSION } from './core.mjs';

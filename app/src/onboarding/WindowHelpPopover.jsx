@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { tr, useLocale } from '../i18n/index.ts';
 import { openHelp } from '../help/open.js';
 import { openGlossaryDrawer } from '../help/plannerGlossaryCore.js';
-import { openGuideForScreen, resolveGuideTargetForScreen } from '../help/plannerGuidesMap.js';
+import { openGuideForScreen, resolveGuideTargetForScreen } from '../help/plannerGuidesMap.ts';
 import { getScreenHelp } from './screenHelp.ts';
 import { startGuidedTour } from './plannerOnboarding.ts';
 

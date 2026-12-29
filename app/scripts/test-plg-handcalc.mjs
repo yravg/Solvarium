@@ -37,7 +37,7 @@ import { spiderActions } from '../src/state/spider.ts';
 import { ioActions } from '../src/state/io.js';
 import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
 import { stamp, execHtml } from '../src/analysis/reports/pack.js';
-import { rankBoard } from '../src/community/challenge.js';
+import { rankBoard } from '../src/community/challenge.ts';
 import { tr } from '../src/i18n/index.ts';
 
 globalThis.Worker = function NodeWorker() { return nodeRuleWorker(); };

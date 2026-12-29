@@ -1,12 +1,12 @@
 // F187 dialogs (IFC / BIM 3D step 4): Find Elements (BM14, BIM-133), Project Information and Rename Project (BM18, BIM-170), General
 // Settings, Viewport Settings and Units (BM25, BIM-207), Link by Rule (BM05, BIM-041). Find > Create Selection Set opens the set dialog (B2). All on the shared modal (imexKit Dialog: Escape closes, focus returns).
-import { TEXTURES, TEX_SIZES, TEX_PX, texturePixels } from '../../bim/textures.js';
+import { TEXTURES, TEX_SIZES, TEX_PX, texturePixels } from '../../bim/textures.ts';
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Dialog } from './imexKit.tsx';
-import { BACKGROUNDS, UNIT_SYSTEMS, QTY_KINDS, SHOW_AS, cleanSettings, modelStats, unitOf } from '../../bim/panes.js';
-import { RULE_FIELDS, RULE_OPS, previewRule } from '../../bim/links.js';
-import { setsOf } from '../../bim/sets.js';
+import { BACKGROUNDS, UNIT_SYSTEMS, QTY_KINDS, SHOW_AS, cleanSettings, modelStats, unitOf } from '../../bim/panes.ts';
+import { RULE_FIELDS, RULE_OPS, previewRule } from '../../bim/links.ts';
+import { setsOf } from '../../bim/sets.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 const FIELDS = ['Name', 'GlobalId', 'Family', 'Property'];

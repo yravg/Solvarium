@@ -18,7 +18,7 @@ import { proposeRisks, validateRisk, acceptProposal, CATEGORIES as RISK_CATEGORI
 import { scopeLessons, lessonLine } from './brain.ts';
 import { docRisks, kbFacts } from './docRisks.ts';
 import { buildGrounding } from './models.js';
-import { cpaHelp } from '../cpa/help.js';
+import { cpaHelp } from '../cpa/help.ts';
 
 import { ANALYSIS_INTENTS, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion } from './analysisIntents.ts';
 export { ANALYSIS_INTENTS, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion };

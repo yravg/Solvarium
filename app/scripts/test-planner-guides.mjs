@@ -12,7 +12,7 @@ import {
   openGuideForScreen,
   searchPlannerGuides,
   parseGuideMarkdown,
-} from '../src/help/plannerGuidesMap.js';
+} from '../src/help/plannerGuidesMap.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
