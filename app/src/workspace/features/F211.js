@@ -8,5 +8,5 @@ export default defineFeature({
   stories: ['PXO-56'],
   size: { w: 1040, h: 680 },
   minRole: 'viewer',
-  load: () => import('../windows/F211Window.jsx'),
+  load: () => import('../windows/F211Window.tsx'),
 });

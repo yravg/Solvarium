@@ -700,7 +700,7 @@ checks += 2;
   const fwd = (rel) => JSON.stringify(path.join(here, rel).split('\\').join('/'));
   fs.writeFileSync(
     entry,
-    `export { default as F222Window } from ${fwd('../src/workspace/windows/F222Window.jsx')};\n` +
+    `export { default as F222Window } from ${fwd('../src/workspace/windows/F222Window.tsx')};\n` +
     `export { default as ProposalValueStrip } from ${fwd('../src/views/ProposalValueStrip.tsx')};\n` +
     `export { setLocale, loadTable, LOADERS } from ${fwd('../src/i18n/index.js')};\n` +
     `export { createElement } from 'react';\n` +

@@ -8,5 +8,5 @@ export default defineFeature({
   stories: ['SDV01', 'SDV02', 'SDV03', 'SDV04', 'SDV06', 'SDV07', 'SDV08', 'SDV09', 'SDV10', 'SDV11', 'SDV12', 'SDV13', 'SDV14'],
   size: { w: 1200, h: 760 },
   minRole: 'viewer',
-  load: () => import('../windows/F222Window.jsx'),
+  load: () => import('../windows/F222Window.tsx'),
 });

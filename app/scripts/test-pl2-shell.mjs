@@ -107,12 +107,12 @@ console.log('WS-006 a tag as the baseline');
   const gone = V.baselineStatus(ref, rows, 'BLD', tagsOf);
   ok(gone.missing && /Tender/.test(gone.reason), 'a deleted tag is reported as a missing baseline (' + gone.reason + ')');
   for (const f of ['F36', 'F46']) ok(/tagProject\(/.test(src('workspace/windows/' + f + 'Window.jsx')), f + ' reads the tag when the baseline is one');
-  ok(/f05-tag-setbl-/.test(src('workspace/windows/F05Window.jsx')), 'a saved tag has Set as baseline');
+  ok(/f05-tag-setbl-/.test(src('workspace/windows/F05Window.tsx')), 'a saved tag has Set as baseline');
 }
 
 console.log('F05 window wiring (WS-003 / 004 / 006 / 007 / 010, HCK-008)');
 {
-  const w = src('workspace/windows/F05Window.jsx');
+  const w = src('workspace/windows/F05Window.tsx');
   for (const id of ['f05-schedules', 'f05-caret-', 'f05-tag-name', 'f05-tag-save', 'f05-tags', 'f05-checks']) ok(w.includes(id), 'the Versions tab has ' + id);
   ok(/scheduleRows\(/.test(w) && /openMenu\(/.test(w) && /saveTag\(/.test(w), 'the table, the caret and Save as tag come from logic/schedulePage.js');
   ok(/api\.open\('F85', \{ tab: 'all', run: true \}\)/.test(w), 'HCK-008: the Checks button of the project page opens the checks across all schedules and runs them');
@@ -198,7 +198,7 @@ console.log('IMP-006 "Rescheduling finished" toast after the import re-solve');
 
 console.log('GNT-018 the time-location chart follows and sets the selection');
 {
-  const w = src('workspace/windows/F72Window.jsx'), api = src('workspace/api.js');
+  const w = src('workspace/windows/F72Window.tsx'), api = src('workspace/api.js');
   ok(w.includes("const picked = (l) => l.kind === 'seg' && api.selection().includes(l.id.slice(4));") && w.includes('strokeWidth={picked(l) ? l.w + 3 : l.w} data-selected={picked(l) || undefined}'), 'the activity selected in the table is the marked line on the chart');
   eq(w.split('onClick={() => api.select([l.id.slice(4)])}').length - 1 + w.split('? () => api.select([l.id.slice(4)]) : undefined}').length - 1, 2, 'a click on a chart line (or its wider hit line) selects that activity');
   ok(w.includes('useAppRev(api)') && /key = \[[^\]]*st\.selection/.test(src('workspace/windows/c03ui.tsx')), 'the chart redraws when the selection changes');

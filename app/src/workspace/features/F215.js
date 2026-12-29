@@ -8,5 +8,5 @@ export default defineFeature({
   stories: ['AHR-01', 'AHR-02', 'AHR-03', 'AHR-04', 'AHR-05', 'AHR-06', 'AHR-07', 'AHR-08', 'AHR-09', 'AHR-10'],
   size: { w: 1080, h: 700 },
   minRole: 'viewer',
-  load: () => import('../windows/F215Window.jsx'),
+  load: () => import('../windows/F215Window.tsx'),
 });

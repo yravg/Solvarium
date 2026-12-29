@@ -303,11 +303,11 @@ console.log('NFR-003 the scoring of an alert leaves the page');
   eq(said, 0, 'an answer that is used does not say dropped');
   let now = null; s0 = none();
   eq([score(tiny, 'createAlert', [mk], () => true, (a) => { now = a; }), now, spawned.offpage - s0, page.airl], [undefined, ST.createAlert(PE, tiny, mk), 0, 2], 'under 2,000 activities: scored at once on the page, as before');
-  const f76 = win('F76Window.jsx');
+  const f76 = win('F76Window.tsx');
   ok(!/S\.(scoreAlert|createAlert|answerAlert|changeSpec)\(/.test(f76) && /offPageThen\(project\.activities\.length, 'alert', \[name, project, \.\.\.args\]/.test(f76) && /M\.fingerprint\(app\.project\) === fp/.test(f76),
     'F76 scores every alert through that call (new, answered, edited, recomputed); the schedule is the same while its fingerprint is');
   ok(/\(\) => \{ dropped = true; \}\)/.test(f76) && /dropped \? t\('ws\.alr\.score_dropped'\)/.test(f76), 'F76: a dropped score is said in the note (ws.alr.score_dropped), not swallowed');
-  const f80 = win('F80Window.jsx');
+  const f80 = win('F80Window.tsx');
   ok(/live\.activities\.length >= BIG \? t\('ws\.pls\.opt_wait'/.test(f80) && /if \(app\.project !== live\) \{ setMsg\(t\('ws\.pls\.opt_dropped'\)\); return; \}/.test(f80),
     'F80: a worker run shows a wait note (ws.pls.opt_wait) and a dropped result is said (ws.pls.opt_dropped)');
   const { default: pls } = await import('../src/i18n/ws/pls.json', { with: { type: 'json' } }), { default: alr } = await import('../src/i18n/ws/alerts.json', { with: { type: 'json' } });
@@ -357,7 +357,7 @@ console.log('NFR-003 the levellings of F17 and F25 outside the recorded Level ru
   const sm = spiderProject(50); s0 = none();
   const pvs = kit.MST.flagPreview(sm, 'CREW', 'use', { usage: {} }, { runLevel: (pr) => runSpiderLevel(pr, {}) });
   eq([pvs.levelled, ...used(s0)], [MST.flagPreview(sm, 'CREW', 'use', { usage: {} }, { runLevel: (pr) => runSpiderLevel(pr, {}) }).levelled, 0, 0, 0, 0], 'under 2,000 activities (runSpiderLevel) the line is there at once, as before');
-  const f17 = win('F17Window.jsx');
+  const f17 = win('F17Window.tsx');
   ok(['const big = !!src && p.activities.length >= BIG', 'big ? levelAsync(pr, {}) : runSpiderLevel(pr, {})', "t('ws.f17.fx_use_wait'", 'if (live) setUseFx'].every(x => f17.includes(x)),
     'F17 hands the preview to levelAsync from BIG activities, shows a wait line (ws.f17.fx_use_wait) and drops an answer for a panel that moved on');
 
@@ -447,7 +447,7 @@ console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and t
   eq([typeof pp.then, ...used(s0)], ['function', 1, 0, 0], 'the parity card levelled trial of 2,000 activities: one offPage worker, no RSC run on the page');
   const pres = await pp, pref = spiderParityRsc(sp, { tolH: 0.5 });
   eq([pres && pres.state, pres && pres.pct, pres && pres.options], [pref && pref.state, pref && pref.pct, pref && pref.options], 'its verdict, score and options equal the page trial');
-  const win = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8'), f80 = win('F80Window.jsx'), spj = readFileSync(new URL('../src/state/spider.ts', import.meta.url), 'utf8');
+  const win = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8'), f80 = win('F80Window.tsx'), spj = readFileSync(new URL('../src/state/spider.ts', import.meta.url), 'utf8');
   const spl = readFileSync(new URL('../src/workspace/logic/scenarioPlan.js', import.meta.url), 'utf8');
   ok(spl.includes("offPage('levelPlan', [p, o]") && spl.includes('spiderLevelAsync(sp, lo)') && spl.includes('p.activities.length >= BIG') && f80.includes('later: laterPlan') && /memo\.later/.test(f80) && /t\('ws\.pls\.plan_wait'/.test(f80), 'F80 planOf goes through scenarioPlan.planFor: from BIG activities the AIRL and Spider scenario plans come from workers, held in memo.later, with a wait note (ws.pls.plan_wait)');
   // the one plan function (F80 and the chat what-if table): planFor with a later() cache starts one worker and levels nothing on the page

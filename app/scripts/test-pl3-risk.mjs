@@ -27,7 +27,7 @@ const evs = [
 ];
 const withSetup = (patch) => ({ ...p, ext: { F66: { base: 'template', iterations: 1000, seed: 42, events: evs, ...patch } } });
 const pl = MS.payloadOf(withSetup({}));
-const scr = read('../src/workspace/windows/F66Qsra.tsx'), win = read('../src/workspace/windows/F66Window.jsx');
+const scr = read('../src/workspace/windows/F66Qsra.tsx'), win = read('../src/workspace/windows/F66Window.tsx');
 const p90 = (r, k = 0) => { const s = Array.from(r.finish[k]).sort((a, b) => a - b); return r.wdIdx[s[Math.max(0, Math.ceil(0.9 * s.length) - 1)]]; };
 
 section('Wave 2 finding: the F66 post-mitigation pass runs in the worker pool, not on the page');

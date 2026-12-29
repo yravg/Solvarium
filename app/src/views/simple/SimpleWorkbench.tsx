@@ -45,7 +45,7 @@ export interface SimpleWorkbenchProps {
   pv: any;
 }
 
-const F207Window = React.lazy(() => import('../../workspace/windows/F207Window.jsx'));
+const F207Window = React.lazy(() => import('../../workspace/windows/F207Window.tsx'));
 const WindowHost = React.lazy(() => import('../../workspace/WindowHost.jsx'));
 const CommandPalette = React.lazy(() => import('../../commands/CommandPalette.tsx'));
 const FloatPathsPanel = React.lazy(() => import('../analysis/FloatPathsPanel.tsx'));

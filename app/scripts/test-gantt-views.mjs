@@ -139,7 +139,7 @@ console.log('G-05 2D zone editing');
   const Z = [{ id: 'z1', name: 'One', rect: { x: 0, y: 0, w: 50, h: 50 } }, { id: 'z2', name: 'Two', rect: { x: 40, y: 40, w: 20, h: 20 } }, { id: 'z3', name: 'Three', rect: { x: 70, y: 70, w: 5, h: 5 } }];
   eq(overlaps(Z, 'z2'), [{ id: 'z1', name: 'One', pct: 25 }], 'overlap is listed with the shared area as % of the edited zone; a touching or distant zone is not');
   eq(overlaps(Z, 'nope'), [], 'unknown zone: no overlaps');
-  const w = read('workspace/windows/F72Window.jsx');
+  const w = read('workspace/windows/F72Window.tsx');
   ok(/f72-select/.test(w) && /f72-handle-/.test(w) && /f72-zone-undo/.test(w) && /f72-snap/.test(w) && /onZoneKey/.test(w), 'F72 2D tab carries the Select and edit tool, handles, snap, undo and keyboard');
   // board G-05 round 1: states and plan furniture
   ok(/f72-grid/.test(w) && /f72-north/.test(w) && /f72-axis-min/.test(w) && /f72-axis-max/.test(w), 'the plan draws a faint grid, the N marker and the two axis labels');

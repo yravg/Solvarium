@@ -41,7 +41,7 @@ console.log('production: the engine runs in its own worker, with its own policy 
   ok(S.cspFor('/assets/ifc.worker-x.js.map', '.map', page) === null && S.cspFor('/assets/other.worker-x.js', '.js', page) === null, 'only that worker gets it');
   const src = (f) => readFileSync(join(APP, f), 'utf8');
   ok(/new Worker\(new URL\('\.\/ifc\.worker\.js', import\.meta\.url\), \{ type: 'module' \}\)/.test(src('src/bim/ifcClient.js')), 'the page opens models through src/bim/ifc.worker.js');
-  ok(!/bim\/engine\.js/.test(src('src/workspace/windows/F187Window.jsx')), 'the window does not load the engine on the page');
+  ok(!/bim\/engine\.js/.test(src('src/workspace/windows/F187Window.tsx')), 'the window does not load the engine on the page');
   const dep = readFileSync(join(APP, '..', 'deploy', 'deploy.sh'), 'utf8');
   ok(/cadcraft_output\(\)/.test(dep) && /app\/public\/cadcraft/.test(dep) && /cadcraft\.build\.json/.test(dep) && /^\s*cadcraft_output$/m.test(dep), 'deploy.sh copies the stamped engine output into the build, like GridCraft');
 }

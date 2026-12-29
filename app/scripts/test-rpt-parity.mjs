@@ -106,7 +106,7 @@ eq(R.actOf(byId.s3_report), { do: 'open', id: 'F63', props: { tab: 'export' } },
 eq(all.filter(i => i.status === 'soon').map(i => i.id), ['d_dur', 'd_res'], 'still soon: duration and resource-peak distributions (per-iteration values are not kept); Transfer and the finish / cost distributions are open (test:imex)');
 
 console.log('Part 7: F47 window wiring');
-const w = src('workspace/windows/F47Window.jsx');
+const w = src('workspace/windows/F47Window.tsx');
 ok(/const TABS = \[[^\]]*'avail'[^\]]*'aggregate'/.test(w), 'F47 has the avail and aggregate tabs');
 ok(w.includes('RS.availabilityReport') && w.includes('RS.aggregateReport') && w.includes('RS.unitsRows'), 'the tabs are built on the pure functions');
 for (const id of ['f47-print-report', 'f47-print-pivot', 'f47-print-vrun', 'f47-print-units']) ok(w.includes(id), 'a Print button: ' + id);

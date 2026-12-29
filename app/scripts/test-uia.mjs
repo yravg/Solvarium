@@ -159,7 +159,7 @@ await t('A-02 the keys of the mock: every one moves the cursor where it says', (
   eq(GA.moveCursor('ArrowDown', { r: 0, c: 0 }, { rows: 0, cols: 0, page: 1 }), { r: 0, c: 0 }, 'an empty grid keeps the cursor at 0,0');
 });
 await t('A-02 F09Window wiring: grid roles, indexes, names, roving tabindex, the new keys, the way out', () => {
-  const src = read('../src/workspace/windows/F09Window.jsx');
+  const src = read('../src/workspace/windows/F09Window.tsx');
   for (const [re, m] of [[/role="grid"/, 'table role=grid'], [/aria-rowcount=\{rowCount\(rows\.length\)\}/, 'aria-rowcount from the helper'], [/aria-colcount=\{colCount\(cols\.length\)\}/, 'aria-colcount from the helper'], [/aria-rowindex=\{rowIndex\(ri\)\}/, 'absolute aria-rowindex'],
     [/aria-colindex=\{colIndex\(i\)\}/, 'absolute aria-colindex'], [/aria-sort=\{ariaSort/, 'aria-sort'], [/aria-selected=\{sel\.ids\.includes/, 'aria-selected on rows'], [/aria-expanded=\{!x\.closed\}/, 'aria-expanded on group rows'],
     [/aria-label=\{cellName\(/, 'a name per cell'], [/'rowheader'/, 'ID and Name are row headers'], [/tabIndex=\{isCur \? 0 : -1\}/, 'roving tabindex'], [/aria-busy=/, 'aria-busy'], [/aria-describedby=\{descId\}/, 'description names F6'],

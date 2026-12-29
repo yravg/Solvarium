@@ -7,5 +7,5 @@ export default defineFeature({
   keywords: ['time-location', 'time location', 'line of balance', 'lob', 'linear', 'location', 'team clash', 'series', 'production rate', '2d', 'zones', 'playback', 'deliveries'],
   stories: ['SP-11-14', 'SP-11-15', 'SP-11-16', 'SP-18-25', 'SP-20-25'],
   size: { w: 1280, h: 780 },
-  load: () => import('../windows/F72Window.jsx'),
+  load: () => import('../windows/F72Window.tsx'),
 });

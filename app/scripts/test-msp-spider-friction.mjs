@@ -41,7 +41,7 @@ const dataTab = read('../src/views/DataTab.jsx');
 assert.match(dataTab, /readPlannerOnboarding\(\)\.role === 'msp'/, 'DataTab must default to progress columns for msp role');
 
 // MSF-03: F16 Step 3 has Open in Gantt button after import
-const f16 = read('../src/workspace/windows/F16Window.jsx');
+const f16 = read('../src/workspace/windows/F16Window.tsx');
 assert.match(f16, /data-testid="f16-open-gantt"/, 'F16Window must render f16-open-gantt after import');
 
 // SPF-01: F44 uses hours (cpm.h / finish.h) and real makespan/hour delta for spider-rsc

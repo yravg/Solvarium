@@ -34,7 +34,7 @@ console.log('FEAT-01 the chat what-if table scores on the levelled plan (AIRL by
   const fi = head.indexOf('Finish'), ci = head.indexOf('Change (days)');
   ok(Number(base[fi]) === app.span(levelled(off)), 'the open schedule row is its AIRL levelled finish (' + base[fi] + '), not CPM (' + E.solveCPM(off).makespanWd + ')');
   ok(Number(sc[ci]) < 0, 'a second HLV gives a negative change in the chat table (' + sc[ci] + ')');
-  ok(src('workspace/logic/chatWire.js').includes('planFor(') && src('workspace/windows/F80Window.jsx').includes('planFor('), 'chat and F80 share one plan function (scenarioPlan.planFor)');
+  ok(src('workspace/logic/chatWire.js').includes('planFor(') && src('workspace/windows/F80Window.tsx').includes('planFor('), 'chat and F80 share one plan function (scenarioPlan.planFor)');
   const cpmApp = fakeApp(off), x = planFor(cpmApp, off, { engine: 'cpm' });
   ok(x.used === 'cpm' && x.res.makespanWd === E.solveCPM(off).makespanWd, 'the CPM engine choice of F80 still scores on CPM');
   ok(PLAN_NAME.airl === 'SolvaLevel (AIRL)' && PLAN_NAME.spider === 'SolvaSpider · RSC', 'plan names for the header');
@@ -174,8 +174,8 @@ console.log('FEAT-28 the scenario cap keeps pinned, active and parent scenarios 
   ok(['s0', 's1', 's2', 's3'].every(x => ids.includes(x)) && ids.includes('s13') && ids.includes('s12'), 'pinned, active, parent and weather twin survive: ' + ids.join(','));
   ok(dropped.length + keep.length === 14 && dropped.every(s => !s.pinned) && ids.join() === L.filter(s => ids.includes(s.id)).map(s => s.id).join(), 'the rest is dropped, list order kept');
   ok(pruneScenarios(L.slice(0, 5), 10).dropped.length === 0, 'under the cap nothing is dropped');
-  ok(src('workspace/windows/F80Window.jsx').includes("'f80-pin-' + s.id") && src('i18n/en.json').includes('"scenarios.pruned"') && src('i18n/id.json').includes('"scenarios.pruned"'), 'F80 has a Pin box; the prune line is EN + ID');
-  ok(src('workspace/windows/F80Window.jsx').includes('data-testid="f80-base"'), 'F80 offers a way back to the base schedule');
+  ok(src('workspace/windows/F80Window.tsx').includes("'f80-pin-' + s.id") && src('i18n/en.json').includes('"scenarios.pruned"') && src('i18n/id.json').includes('"scenarios.pruned"'), 'F80 has a Pin box; the prune line is EN + ID');
+  ok(src('workspace/windows/F80Window.tsx').includes('data-testid="f80-base"'), 'F80 offers a way back to the base schedule');
   const K = await loadKit(), app = K.makeApp(E.buildConstruction()), base = app.project;
   app.scenarios = [];
   await app.agentSend('What if we run two steel crews in parallel?');
