@@ -5,7 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import * as CB from '../logic/calendarBook.js';
 import { solve, effect, fmtWhen, setDateConstraint, dateConstraints } from '../logic/c02common.js';
-import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, DayBar, inp, lbl, mono } from './c02ui.jsx';
+import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, DayBar, inp, lbl, mono } from './c02ui.tsx';
 import css from './f03.css?inline';
 import { injectCss } from './injectCss.ts';
 

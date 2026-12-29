@@ -3,7 +3,7 @@
 // the user, project scripts in ext.F71); only PROJECT scripts run as hooks (help: the Scripts Table is the project's).
 import React, { useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement, ReactNode } from 'react';
-import { Btn as RawBtn, Sec as RawSec, Row as RawRow, Check as RawCheck, Chip as RawChip, Lab as RawLab, download } from './c11kit.jsx';
+import { Btn as RawBtn, Sec as RawSec, Row as RawRow, Check as RawCheck, Chip as RawChip, Lab as RawLab, download } from './c11kit.tsx';
 import { TRIGGERS, groupsOf, inGroup, sameCode, fileListText, loadFileList, historyRepeat } from '../logic/scriptHooks.js';
 
 const Btn = RawBtn as (props: { kind?: string; children?: ReactNode; testid?: string; disabled?: boolean; onClick?: () => void }) => ReactElement | null;

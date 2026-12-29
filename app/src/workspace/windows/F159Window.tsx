@@ -3,11 +3,11 @@
 // (exportMenuItems), the F116 report writers (saveReport on the same model), or by opening the window that writes it; nothing is re-implemented.
 import React, { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { useAppRev, Btn } from './c08kit.jsx';
+import { useAppRev, Btn } from './c08kit.tsx';
 import { createAuditLog } from '../../projects/auditLog.js';
 import { WRITERS, GROUPS, KEEP_DAYS, exportRuns, lastRuns, writerOf, sizeText, whenText } from '../logic/exportCenter.js';
 import { TYPES, offReason, reportModelFor, reportBase } from '../logic/xlgReport.js';
-import { saveReport } from './F116Window.jsx';
+import { saveReport } from './F116Window.tsx';
 import { addStrings } from '../../i18n/index.js';
 import xlgrep from '../../i18n/ws/xlgrep.json' with { type: 'json' };
 addStrings(xlgrep);

@@ -713,13 +713,14 @@ console.log('report formats');
 // ============================================================ tooltips: every interactive control of a c08 window has a ws.tip string (en + id)
 console.log('tooltips');
 {
-  const { readFileSync } = await import('node:fs');
+  const { readFileSync, existsSync } = await import('node:fs');
   const { tr, setLocale } = await import('../src/i18n/index.js');
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
   const has = (id) => { let k = slug(id); while (k) { const key = 'ws.tip.' + k; if (tr(key) !== key) return true; const i = k.lastIndexOf('_'); if (i < 0) break; k = k.slice(0, i); } return false; };
   const missing = [];
   for (const f of ['F05', 'F31', 'F34', 'F36', 'F46', 'F54', 'F62', 'F67']) {
-    const src = readFileSync(new URL('../src/workspace/windows/' + f + 'Window.jsx', import.meta.url), 'utf8');
+    const tsxUrl = new URL('../src/workspace/windows/' + f + 'Window.tsx', import.meta.url);
+    const src = readFileSync(existsSync(tsxUrl) ? tsxUrl : new URL('../src/workspace/windows/' + f + 'Window.jsx', import.meta.url), 'utf8');
     for (const line of src.split('\n')) {
       if (!/<(Btn|button|input|select|textarea|Check|Radio)\b|<a /.test(line)) continue;
       for (const m of line.matchAll(/data-testid=(?:"([^"]+)"|\{'([^']+)'(?: \+ [^}]*)?\}|\{testid \+ '([^']+)'\})|testid="([^"]+)"/g)) {

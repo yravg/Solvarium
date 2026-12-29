@@ -5,7 +5,7 @@
 import { toMin, DAY } from '../src/analysis/xlg/fieldTime.js';
 import * as PK from '../src/analysis/xlg/plvKp.ts';
 import * as PL from '../src/analysis/xlg/plvLayLog.js';
-import * as PT from '../src/analysis/xlg/plvTally.js';
+import * as PT from '../src/analysis/xlg/plvTally.ts';
 import * as PC from '../src/analysis/xlg/plvCross.ts';
 import * as PD from '../src/analysis/xlg/plvDash.ts';
 import * as S from '../src/analysis/xlg/plvSample.js';

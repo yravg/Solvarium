@@ -116,7 +116,7 @@ await t('A-01 audit: the old AA switch column, the now / proposed counts, the cu
   eq(AY.colourChecks(AY.contrastRows({}), {}, {}), [], 'nothing custom, nothing listed');
 });
 await t('A-01 strings: every ws.uia.a1_* key the windows use exists in en and id', () => {
-  const src = read('../src/workspace/windows/F56Themes.jsx') + read('../src/workspace/windows/F56Window.jsx');
+  const src = read('../src/workspace/windows/F56Themes.tsx') + read('../src/workspace/windows/F56Window.jsx');
   const keys = new Set([...src.matchAll(/ws\.uia\.(a1_[a-z0-9_]+)/g)].map(m => m[1]));
   for (const th of TH.NAMED) { keys.add('a1_kind_' + (th.kind.startsWith('hc') ? 'hc' : th.kind)); for (const r of TH.auditTheme(th.id)) keys.add('a1_pair_' + r.id); }
   for (const a of ['original', 'aa', 'system']) { keys.add('a1_opt_' + a); keys.add('a1_opt_' + a + '_sub'); }
@@ -250,7 +250,7 @@ await t('A-03 review translations: placeholders, decisions, sign-off, export', a
 });
 
 await t('A-03 the tab is wired and its strings exist in en and id', () => {
-  const win = read('../src/workspace/windows/F50Window.jsx'), rev = read('../src/workspace/windows/F50Review.jsx');
+  const win = read('../src/workspace/windows/F50Window.tsx'), rev = read('../src/workspace/windows/F50Review.jsx');
   for (const [re, m] of [[/<Tabs tabs=/, 'F50 has tabs'], [/F50Review/, 'the review tab is mounted'], [/usePref\(api, 'F50', 'review'/, 'decisions are a per-user pref'], [/signedCodes\(TABLES, review, signed\)/, 'the Languages chip follows the sign-off']]) ok(re.test(win), m);
   for (const [re, m] of [[/aria-live="polite"/, 'the batch result is a live region'], [/aria-describedby="f50r-reason"/, 'the Mark button names its reason'], [/dir=\{dir\}/, 'the translation cell carries the locale direction'], [/ws\.bar\.viewer_ro/, 'the viewer reason is the existing string'], [/disabled=\{ro/, 'the viewer cannot decide'], [/c4-skel/, 'the loading state draws skeleton bars'], [/aria-invalid/, 'an invalid edit marks the field']]) ok(re.test(rev), m);
   const used = new Set([...rev.matchAll(/ws\.uia\.(a3_[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_')));
@@ -397,7 +397,7 @@ await t('A-04 hotkey scheme: Solvarium (default, today) / Spider; keys remappabl
 });
 
 await t('A-04 the dialog and the sheet are wired and their strings exist in en and id', () => {
-  const win = read('../src/workspace/windows/F13Window.jsx'), txt = read('../src/workspace/windows/F13Text.tsx'), f28 = read('../src/workspace/windows/F28Window.jsx');
+  const win = read('../src/workspace/windows/F13Window.tsx'), txt = read('../src/workspace/windows/F13Text.tsx'), f28 = read('../src/workspace/windows/F28Window.jsx');
   for (const [re, m] of [[/F13Text/, 'F13 mounts the text tab'], [/\['text', api\.t\('ws\.uia\.a4_tab'\)\]/, 'F13 lists the tab'], [/tab === 'text'/, 'F13 renders it']]) ok(re.test(win), m);
   for (const [re, m] of [[/api\.commit\(res\.project/, 'import is one commit, one undo step'], [/api\.role\(\) === 'viewer'/, 'a viewer cannot import'], [/role="alert"/, 'refused lines are an alert'], [/role="status"/, 'the ready count is a live status'], [/aria-describedby=\{why/, 'the Import button names its reason'], [/aria-hidden="true">✕/, 'the icon is hidden from the reader, the reason is text']]) ok(re.test(txt), m);
   for (const [re, m] of [[/closeBinding\(cmds, km, f50\)/, 'the option reads the F50 language keys'], [/km\.set\('close-project', \[CLOSE_KEY\]\)/, 'Bind writes a keymap binding'], [/disabled=\{!!cf\}/, 'Bind is off while a key conflict exists'], [/role="alert" id="f28-x-why"/, 'the conflict is an alert']]) ok(re.test(f28), m);

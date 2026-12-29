@@ -11,7 +11,7 @@
 // writeOps(dsv, plan, logbook) -> { ops, appended, already }: patchXlsx ops: the posted rows after the book's Last Row appended to the Logbook
 //   (logRowsOp, End formulas kept), progress and actual cells set on the row of their ID; an actual whose cell holds a formula is written to
 //   the Solvarium notes sheet instead, so no formula is overwritten.
-import { actualsFromLog, forecastRerun } from '../../analysis/xlg/fieldActuals.js';
+import { actualsFromLog, forecastRerun } from '../../analysis/xlg/fieldActuals.ts';
 import { clock, moment } from '../../analysis/xlg/fieldUtil.js';
 import { hpdFor } from './activityTypes.js';
 import { logRowsOp } from '../../io/xlsxPatch.ts';

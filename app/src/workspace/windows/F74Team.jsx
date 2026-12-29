@@ -12,7 +12,7 @@ import { useRole } from '../../projects/role.js';
 import * as AC from '../logic/access.js';
 import { mainTree } from '../logic/structures.js';
 import { orgRequest, collabClient, targetOf, threads, liveChannel, savedByOther, phaseInfo, oldServerRefusal, commentCounts, commentStamp, hereChip } from '../logic/collab.js';
-import { Chip, Btn, Sec, Row, Lab, Check } from './c11kit.jsx';
+import { Chip, Btn, Sec, Row, Lab, Check } from './c11kit.tsx';
 addStrings(strings);
 
 const POLL_MS = 20000;

@@ -113,7 +113,7 @@ eq(a11y.en['ws.ag.rt_none'], 'Skedy did not answer. Your text is kept.', 'nothin
 eq(a11y.en['ws.ag.rt_btn_model'], 'Retry with the model', 'the fallback button');
 
 // ---- the view: the Assist send path, no direct edit, mounted once on Home
-const view = src('views/HomeComposer.jsx');
+const view = src('views/HomeComposer.tsx');
 ok(/v\.onAgentSend\(/.test(view), 'HOM-011: Send calls v.onAgentSend, the Assist path (normalizeArgs then resolveEditIntent live inside it)');
 ok(!/normalizeArgs|resolveEditIntent|modelStore|api\.commit|\.project\s*=[^=]/.test(view.replace(/\/\/[^\n]*/g, '')), 'the composer never edits or calls a model itself');
 ok(/v\.onAgAttach/.test(view), 'Attach uses the Assist attach (import with preview)');

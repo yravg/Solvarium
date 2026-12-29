@@ -1,7 +1,7 @@
 // ALICE automatic parametrization on upload (G11, docs/roadmap/alice-parity.md; One Pager: every task gets a variable range without manual
 // setup): any schedule, not only a Recipe Matrix, gets per task a crew range (half to double its crew, within the pool) as strategy modes,
 // duration scaled by crew count; done, started, zero-length and crew-less tasks are left alone; modes already set are kept. Usage: npm run test:alice
-import { autoParametrize } from '../src/analysis/alice/autoParam.js';
+import { autoParametrize } from '../src/analysis/alice/autoParam.ts';
 import { generateStrategies } from '../src/workspace/logic/generate.js';
 import { airl, makeOrder, makeCalendar } from '../src/engine/engine.js';
 

@@ -1,7 +1,7 @@
 // F102 What's new tour: every recorded update grouped by release, with New / Improved / Soon chips, search, a status filter, a Play button per update, a Seen mark and Start tour
 // for all of them. The registry is logic/whatsNew.js; the player (spotlight card) is onboarding/UpdatesTour.jsx and runs on the 1km road #5 demo.
 import React from 'react';
-import { Chip, Btn } from './c07kit.jsx';
+import { Chip, Btn } from './c07kit.tsx';
 import { RELEASES, STATUSES, allEntries, findEntry, filterReleases, unseenCount } from '../logic/whatsNew.js';
 import { featureTree } from '../logic/whatsNewTree.js';
 import { tabLabelKey } from '../../ids.js';

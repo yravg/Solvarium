@@ -6,7 +6,7 @@ import * as H from '../src/analysis/xlg/stdHlv.ts';
 import * as P from '../src/analysis/xlg/stdPlv.ts';
 import * as M from '../src/analysis/xlg/stdMomPob.js';
 import * as X from '../src/analysis/xlg/stdDemo.js';
-import * as V from '../src/analysis/xlg/stdView.js';
+import * as V from '../src/analysis/xlg/stdView.ts';
 import * as R from '../src/analysis/xlg/stdReports.js';
 
 let pass = 0, fail = 0;

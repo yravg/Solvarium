@@ -1,7 +1,7 @@
 // XLG-120..123 DPR to schedule (src/analysis/xlg/fieldActuals.js), board 51. Synthetic DSV Petrel tie-in book, cut-off 10 Feb 06:00 to
 // 14 Feb 06:00: DPR-109..112 confirmed (9 time-log rows each, day 06:00-06:00), DPR-113 not yet confirmed. DPR-112 is the board's log.
 // The tail runs the same log through workspace/logic/fieldSchedule.js (the F128 To schedule wiring) and the sample vessel book.
-import { logbookRows, actualsFromLog, forecastRerun, writeBackPlan, inWindow } from '../src/analysis/xlg/fieldActuals.js';
+import { logbookRows, actualsFromLog, forecastRerun, writeBackPlan, inWindow } from '../src/analysis/xlg/fieldActuals.ts';
 import { toSchedule, forecastFor, bookRows, writeOps } from '../src/workspace/logic/fieldSchedule.js';
 import { dsvBookFor, writeIntoBook } from '../src/workspace/logic/dsvStore.js';
 import { statusUpdate } from '../src/analysis/progress/status.js';

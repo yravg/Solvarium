@@ -7,7 +7,7 @@ import { tr } from '../../i18n/index.js';
 import * as SW from '../logic/switches.js';
 import { dphOf } from '../logic/activityTypes.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
-import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.jsx';
+import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.tsx';
 
 export default function F61Window({ api, props }) {
   const T = (k, v) => api.t('ws.switch.' + k, v);

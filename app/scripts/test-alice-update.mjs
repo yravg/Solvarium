@@ -2,7 +2,7 @@
 // started operations keep their actual dates and the data date through a rebuild from the recipes, a What If scenario and the strategy
 // generator; nothing new starts before the data date. Usage: npm run test:alice
 import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.js';
-import { rebuild, updateOp } from '../src/analysis/alice/recipeEdit.js';
+import { rebuild, updateOp } from '../src/analysis/alice/recipeEdit.ts';
 import { whatIf } from '../src/analysis/alice/whatIf.js';
 import { generateStrategies } from '../src/workspace/logic/generate.js';
 import { airl, makeOrder } from '../src/engine/engine.js';

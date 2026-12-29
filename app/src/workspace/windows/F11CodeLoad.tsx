@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import { codeTypes } from '../logic/codeLoad.js';
-import { S as RawS, Btn as RawBtn, Sel as RawSel } from './c05ui.jsx';
+import { S as RawS, Btn as RawBtn, Sel as RawSel } from './c05ui.tsx';
 
 const S = RawS as Record<string, CSSProperties>;
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;

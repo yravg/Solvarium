@@ -7,8 +7,8 @@ import './genBoard.css';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/genw.json' with { type: 'json' };
 import { Sec as RawSec, Btn as RawBtn, Kpi as RawKpi, Radio as RawRadio, Check as RawCheck, useAppRev } from './c04kit.tsx';
-import { libraryOf } from '../../analysis/gen/template.js';
-import { periods, periodMap, taskReport } from '../../analysis/gen/period.js';
+import { libraryOf } from '../../analysis/gen/template.ts';
+import { periods, periodMap, taskReport } from '../../analysis/gen/period.ts';
 import { baselineOf } from '../logic/calcBaseline.js';
 
 addStrings(strings);

@@ -31,7 +31,7 @@ import {
 } from './parallelSpecialists.ts';
 import './chat-blocks.css';
 
-const HomeThread = React.lazy(() => import('../HomeThread.jsx'));
+const HomeThread = React.lazy(() => import('../HomeThread.tsx'));
 const icons = {
   add: 'M5 12h14M12 5v14', folder: 'M3 6h7l2 2h9v11H3z', down: 'M6 9l6 6 6-6',
   safe: 'M12 3l8 3v6q0 6-8 9-8-3-8-9V6z M8 12l3 3 5-6',

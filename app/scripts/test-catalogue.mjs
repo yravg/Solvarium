@@ -165,7 +165,7 @@ const modPanel = { id: 'x:acme.lookahead:panel-lookahead', name: 'Weekly look-ah
   ok(a && a.reply.opens[0].feature === modPanel.id && a.reply.text.startsWith('Weekly look-ahead: A panel of the mod'), '"Open the look-ahead" -> the mod panel, with its Open chip', a && a.reply.text); }
 
 // ---- 12. HUB-024 in Assist: the reply's opens as Open chips in the thread (a float there, the kbChat path)
-{ const v = src('views/AgentCards.jsx');
+{ const v = src('views/AgentCards.tsx');
   ok(/m\.raw && m\.raw\.opens/.test(v) && /onAgentOpenOutput\(\{ feature: o\.feature/.test(v) && /'agent-open-' \+ o\.feature/.test(v) && /ws\.hub\.open_chip/.test(v), 'AgentCards renders the opens as Open chips through onAgentOpenOutput (kbChat.openOutput -> wsOpen, a float off Home)'); }
 
 // ---- 13. the chat: pane tab (HUB-009), drive (HUB-025), mods (MOD-011)

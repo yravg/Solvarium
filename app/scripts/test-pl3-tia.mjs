@@ -121,7 +121,7 @@ section('TIA-004 impact outputs: completion shift, float used per affected path,
   const { build } = await import('esbuild'), { pathToFileURL, fileURLToPath } = await import('node:url');
   const P = (f) => fileURLToPath(new URL(f, import.meta.url)).replace(/\\/g, '/'), tmp = fs.mkdtempSync(P('../node_modules/.sm-pl3-tia-'));
   process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
-  fs.writeFileSync(tmp + '/entry.jsx', `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import C from ${JSON.stringify(P('../src/views/AgentCards.jsx'))};\nexport default (m) => renderToStaticMarkup(React.createElement(C, { m, v: {} }));`);
+  fs.writeFileSync(tmp + '/entry.jsx', `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import C from ${JSON.stringify(P('../src/views/AgentCards.tsx'))};\nexport default (m) => renderToStaticMarkup(React.createElement(C, { m, v: {} }));`);
   await build({ entryPoints: [tmp + '/entry.jsx'], bundle: true, format: 'esm', platform: 'node', outfile: tmp + '/out.mjs', jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
     plugins: [{ name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const t = fs.readFileSync(a.path, 'utf8'); return t.includes('import.meta.glob(') ? { contents: t.replace(/import\.meta\.glob\([^)]*\)/g, '({})'), loader: 'jsx' } : null; }); } }] });
   const render = (await import(pathToFileURL(tmp + '/out.mjs').href)).default;

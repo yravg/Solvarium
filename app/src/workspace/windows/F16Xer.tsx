@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import * as X from '../logic/xerSync.js';
-import { Chip as RawChip, Btn as RawBtn, Sec as RawSec, Check as RawCheck, Kpi as RawKpi, Callout as RawCallout } from './c07kit.jsx';
+import { Chip as RawChip, Btn as RawBtn, Sec as RawSec, Check as RawCheck, Kpi as RawKpi, Callout as RawCallout } from './c07kit.tsx';
 import { tipProps } from './c10kit.tsx';
 import './imex.css';
 

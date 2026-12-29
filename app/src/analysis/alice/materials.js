@@ -12,7 +12,7 @@
 // Amount is a number. A formula string is read only through formula.js evalAmount (G38 assignment amounts) with a.alice.vars; recipe import already
 // stores the number. A failed formula counts as 0.
 import { airl, makeOrder, findCycle } from '../../engine/engine.js';
-import { evalAmount } from './formula.js';
+import { evalAmount } from './formula.ts';
 
 const pool = (p) => new Map(((p.alice && p.alice.materials) || []).map(m => [m.name, m]));
 const elementOf = (a) => (a.alice && a.alice.element) || a.wbs;

@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F104', name: 'Properties', category: 'resources',
   keywords: ['properties', 'resource properties', 'assignment properties', 'material properties', 'department', 'team assignment', 'link properties', 'group properties', 'cost period', 'sifat', 'properti'],
   stories: ['HELP-WAVE-B'], size: { w: 640, h: 560 }, minRole: 'planner',
-  load: () => import('../windows/F104Window.jsx'),
+  load: () => import('../windows/F104Window.tsx'),
 });

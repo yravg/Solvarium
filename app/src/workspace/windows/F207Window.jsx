@@ -10,7 +10,7 @@ import { bestEffort } from '../../util/safe.js';
 import { copyText } from '../../views/homeDesk.js';
 import Canvas, { Icon, Legend } from './F207Canvas.jsx';
 import { RightPane, Pinned, Details, Badge, kindName } from './F207Side.jsx';
-import { ChartView, chartTitle } from './F207Chart.jsx';
+import { ChartView, chartTitle } from './F207Chart.tsx';
 import './f207.css';
 addStrings(strings);
 

@@ -2,7 +2,7 @@
 // Distribution tab (io/transportClient.js). The password or key is typed here, kept in memory only. FTPS and cloud targets are not offered: the server transport has no client for them.
 import React, { useState, useEffect } from 'react';
 import type { ReactElement } from 'react';
-import { Btn as RawBtn, Sec as RawSec } from './c07kit.jsx';
+import { Btn as RawBtn, Sec as RawSec } from './c07kit.tsx';
 import { bestEffort } from '../../util/safe.js';
 import * as X from '../../io/transportClient.js';
 import { call } from './F67Targets.jsx';

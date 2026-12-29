@@ -11,7 +11,7 @@ import { loadBookmarks } from '../logic/viewState.ts';
 import { projectHash } from '../logic/refBooks.js';
 import { addStrings } from '../../i18n/index.js';
 import ui6 from '../../i18n/ws/ui6.json' with { type: 'json' };
-import { useWatch, useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, Check, stamp, hhmm, downloadText } from './c08kit.jsx';
+import { useWatch, useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, Check, stamp, hhmm, downloadText } from './c08kit.tsx';
 import { keyActivate } from '../../util/keyActivate.js';
 
 addStrings(ui6);

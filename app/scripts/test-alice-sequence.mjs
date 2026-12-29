@@ -2,8 +2,8 @@
 // elements (A before B before C); it is hard logic, so every search (strategy generator, adjacency fronts, What If) keeps it while it varies
 // the rest, and the best order of any search replays identically through plain airl(project, order). Usage: npm run test:alice
 import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.js';
-import { setSequences, rebuild } from '../src/analysis/alice/recipeEdit.js';
-import { solveAdjacency } from '../src/analysis/alice/adjacency.js';
+import { setSequences, rebuild } from '../src/analysis/alice/recipeEdit.ts';
+import { solveAdjacency } from '../src/analysis/alice/adjacency.ts';
 import { whatIf } from '../src/analysis/alice/whatIf.js';
 import { generateStrategies } from '../src/workspace/logic/generate.js';
 import { airl, makeOrder } from '../src/engine/engine.js';

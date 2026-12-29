@@ -11,7 +11,7 @@ import * as G from '../logic/costCentres.js';
 import * as M from '../logic/materials.js';
 import { makeCtx } from '../logic/ctx.js';
 import * as RF from '../logic/reportFormats.js';
-import { useAppRev, useVersionList, Btn, Chip, Sec, Tabs, Kpi, money, downloadText, downloadBytes, printHtml } from './c08kit.jsx';
+import { useAppRev, useVersionList, Btn, Chip, Sec, Tabs, Kpi, money, downloadText, downloadBytes, printHtml } from './c08kit.tsx';
 
 const nf = (v, d = 3) => (v == null ? '—' : v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }));
 const pct = (v) => (v == null ? '—' : (v * 100).toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%');

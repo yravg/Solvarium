@@ -8,7 +8,7 @@
 // shortcut: reviewers reach each other through the project (its saved version syncs for signed-in members); there is no inbox or e-mail
 // notice yet. Upgrade when the server has a review queue.
 import React from 'react';
-import { Btn, Chip, Tabs, useAppRev, useVersionList, downloadBytes } from './c08kit.jsx';
+import { Btn, Chip, Tabs, useAppRev, useVersionList, downloadBytes } from './c08kit.tsx';
 import { FilePick, muted, Err } from './fieldkit.tsx';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { addStrings } from '../../i18n/index.js';

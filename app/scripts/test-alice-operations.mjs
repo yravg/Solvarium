@@ -2,7 +2,7 @@
 // than one working period of its calendar: the 10 h pour on 8 h days), G19 calendar override per operation (Default / Night Shift / Overtime,
 // the crew keeps its own calendar elsewhere), G14 overtime as a lever for one crew. Usage: npm run test:alice
 import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.js';
-import { continuityCheck, setContinuity, setOperationCalendar, overtimeFor, WORKWEEKS } from '../src/analysis/alice/operations.js';
+import { continuityCheck, setContinuity, setOperationCalendar, overtimeFor, WORKWEEKS } from '../src/analysis/alice/operations.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };

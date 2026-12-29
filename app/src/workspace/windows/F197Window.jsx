@@ -7,12 +7,12 @@ import './genBoard.css';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/gen7.json' with { type: 'json' };
 import { Sec, Btn, Chip, Check, Kpi, Tabs, Radio, useAppRev } from './c04kit.tsx';
-import { downloadBytes } from './c08kit.jsx';
-import { libraryOf } from '../../analysis/gen/template.js';
-import { taskDuration, taskCost, applyActivities, rowsBehind } from '../../analysis/gen/taskActs.js';
+import { downloadBytes } from './c08kit.tsx';
+import { libraryOf } from '../../analysis/gen/template.ts';
+import { taskDuration, taskCost, applyActivities, rowsBehind } from '../../analysis/gen/taskActs.ts';
 import { levelRange, peaks } from '../../analysis/gen/levelRange.js';
-import { exportPackage, checkPackage, importPlan, applyImport, matchScope, updateScope } from '../../analysis/gen/library.js';
-import { costVersion, bindCost, compareCost, snapshot } from '../../analysis/gen/costVersions.js';
+import { exportPackage, checkPackage, importPlan, applyImport, matchScope, updateScope } from '../../analysis/gen/library.ts';
+import { costVersion, bindCost, compareCost, snapshot } from '../../analysis/gen/costVersions.ts';
 import { boqRows, guessMapping, mappingKey, scopeFromRows } from '../../analysis/gen/boq.js';
 import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 

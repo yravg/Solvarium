@@ -11,7 +11,7 @@ import { registry } from '../logic/cmdRegistry.js';
 import * as AD from '../logic/apiDoc.js';
 import { copyText } from './c10kit.tsx';
 import { usePref } from './c12kit.tsx';
-import { download } from './c07kit.jsx';
+import { download } from './c07kit.tsx';
 import { injectCss } from './injectCss.ts';
 import css from './w3win.css?inline';
 

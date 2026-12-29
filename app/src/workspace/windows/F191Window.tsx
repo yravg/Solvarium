@@ -4,7 +4,7 @@ import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import '../logic/logicStrings.js';
 import { reviewLinks, removeLinks, addChain, setSoft, drivingPath, suggestSoftLinks } from '../logic/logicReview.js';
 import { clearFilter } from '../logic/appOps.js';
-import { Root as RawRoot, Strip as RawStrip, Panel as RawPanel, Btn as RawBtn, Note as RawNote, Check as RawCheck } from './c02ui.jsx';
+import { Root as RawRoot, Strip as RawStrip, Panel as RawPanel, Btn as RawBtn, Note as RawNote, Check as RawCheck } from './c02ui.tsx';
 
 const Root = RawRoot as (props: { testid?: string; children?: ReactNode }) => ReactElement | null;
 const Strip = RawStrip as (props: { title?: ReactNode; sub?: ReactNode }) => ReactElement | null;

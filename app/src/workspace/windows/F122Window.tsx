@@ -6,8 +6,8 @@ import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.tsx';
 import { useBook, Empty, Tbl, Layers, fmt, n1 } from './F122kit.tsx';
 import type { BookApi } from './F122kit.tsx';
 import { hlvModel, HLV_WINDOW } from '../logic/fieldBooks.js';
-import { textOf, isInterface, closePeriod } from '../../analysis/xlg/hlvGantt.js';
-import { reissue, fileName } from '../../analysis/xlg/fieldIssue.js';
+import { textOf, isInterface, closePeriod } from '../../analysis/xlg/hlvGantt.ts';
+import { reissue, fileName } from '../../analysis/xlg/fieldIssue.ts';
 import { DAY } from '../../analysis/xlg/fieldTime.js';
 import { useHostView } from '../logic/hostView.js';
 

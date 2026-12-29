@@ -21,7 +21,7 @@ import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
 import { longLags, sortDrill, cpliMissing } from '../src/analysis/quality/dcma14.ts';
 import { STANDARDS, PRESETS, STARTER_NOTE } from '../src/analysis/quality/metrics.js';
 import { groupCards, PRD_GROUPS, xerVersionOf, scorecardMarkdown } from '../src/analysis/quality/scorecard.ts';
-import { negativeFloatGroups, constraintFloat, NEG_GROUPS } from '../src/analysis/quality/floatDiag.js';
+import { negativeFloatGroups, constraintFloat, NEG_GROUPS } from '../src/analysis/quality/floatDiag.ts';
 import { scoreTrend, sparkline } from '../src/analysis/quality/trend.ts';
 import { floatGradientRule, presetRule, colorOf, legendOf, ruleFor, FLOAT_GRADIENT } from '../src/analysis/gantt/colors.js';
 import { portfolioRow } from '../src/analysis/reports/portfolio.js';
@@ -700,7 +700,7 @@ if (sec('F33 benchmark', 'benchmark')) {
     ok(rt[0].sector === null && rt[0].contractor === 'Specialist' && rt[1] === L[1] && L[0].sector === 'Civils', 'T-55-02: tag editor retags one entry, others untouched');
   }
   {
-    const { openOrgLibrary } = await import('../src/analysis/quality/benchmarkSync.js');
+    const { openOrgLibrary } = await import('../src/analysis/quality/benchmarkSync.ts');
     const calls = [], org = { data: null };
     const jr = (status, body) => ({ ok: status < 400, status, json: async () => body });
     const fake = (signedIn) => async (u, init = {}) => {

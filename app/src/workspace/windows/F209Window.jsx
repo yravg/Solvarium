@@ -15,7 +15,7 @@ import {
   commitUpdateBaseline,
   computeBaselineEvm,
 } from '../../analysis/baselines/baselines.js';
-import { useAppRev } from './c08kit.jsx';
+import { useAppRev } from './c08kit.tsx';
 import { exportMultiBaseline } from '../../io/slvMultiBaseline.js';
 import { downloadFile } from '../../util/download.js';
 import './p6Wave2a.css';

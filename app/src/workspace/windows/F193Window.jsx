@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import '../../site/strings.js';
 import './site.css';
-import { Root, Strip, Panel, Btn, Seg, Check, Note, Tag } from './c02ui.jsx';
+import { Root, Strip, Panel, Btn, Seg, Check, Note, Tag } from './c02ui.tsx';
 import { clearFilter } from '../logic/appOps.js';
 import { cleanCanvas, addBlock, moveBlock, resizeBlock, setShape, setText, renameBlock, removeBlock, tieTasks, untieTasks, blocksOf, addSequence, removeSequence,
   sequenceChains, setImage, setLock, setPage, setSnap, blocksFromProperty, BOARD, GRID, TEXT_MIN, TEXT_MAX, MIN_SIZE } from '../../site/canvas.js';

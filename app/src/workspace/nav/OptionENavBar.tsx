@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 import { FEATURES } from '../features.js';
 import { bestEffort } from '../../util/safe.js';
-import { recentExports } from '../../analysis/reports/manifest.js';
+import { recentExports } from '../../analysis/reports/manifest.ts';
 import NavGlyph from './NavGlyph.tsx';
 import { usePanels } from '../shell/adapter.js';
 import * as D from '../logic/dock.js';

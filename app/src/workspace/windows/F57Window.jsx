@@ -11,7 +11,7 @@ import * as OB from '../logic/overtimeObjects.js';
 import * as CB from '../logic/calendarBook.js';
 import { usageOf, planContext } from '../logic/plan.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';
-import { S, mono, useLive, Btn, Pill, Tabs, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
+import { S, mono, useLive, Btn, Pill, Tabs, Check, Sel, n0, n1, n2, saveProject } from './c05ui.tsx';
 
 const DAY = 86400000;
 const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];

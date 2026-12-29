@@ -18,7 +18,7 @@ import { parseXER } from '../../io/xer.js';
 import { fmtDay } from '../../i18n/format.js';
 import { tableToXlsx, tableToCsv } from '../logic/tableExport.js';
 import { download as saveFile, XLSX_MIME } from '../../analysis/quality/xlsx.js';
-import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
+import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, saveProject } from './c05ui.tsx';
 import NotCalculated from './NotCalculated.tsx';
 import F51Window from './F51Window.jsx';
 import F57Window from './F57Window.jsx';

@@ -68,7 +68,7 @@ ok(/api\.open\('F175', \{ listing: c\.key, name: c\.name \}\)/.test(win), 'COM-0
 ok(/allows\(policy, 'install', \{ role \}\)/.test(win) && /allows\(policy, 'publicStore'\)/.test(win), 'admin approval and the public store switch are read from the policy');
 ok(/refusal\(pkg\.manifest, policy/.test(win), 'every install is checked against the policy and kill list first');
 ok(/props\.solx/.test(win), 'Dev Tools hands a built package to the Store');
-ok(!/PENDING/.test(read('src/workspace/windows/F172Window.jsx')), 'F172 shows no switch as "not enforced" any more');
+ok(!/PENDING/.test(read('src/workspace/windows/F172Window.tsx')), 'F172 shows no switch as "not enforced" any more');
 
 // CPA CP01: the Source filter (who made it) and the Coming rows (Follow, never Install)
 {

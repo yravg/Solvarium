@@ -7,7 +7,7 @@ import { scheduleSig } from '../../analysis/risk/runState.js';
 import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, subjectsOf, metricsOf, readout, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, snapshotOf, publishedRisk, withoutF66Run, compareRuns, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
 import { finishTriples } from '../logic/riskScenarios.js';
 import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.ts';
-import F66Qsra from './F66Qsra.jsx';
+import F66Qsra from './F66Qsra.tsx';
 import F66Dist from './F66Dist.tsx';
 import F66Spider from './F66Spider.jsx';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, money } from './c09kit.tsx';

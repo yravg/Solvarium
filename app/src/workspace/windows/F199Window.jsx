@@ -3,7 +3,7 @@
 // (the opened file is V-000 and is never dropped); any version can be shown again, downloaded, or attached to the Home chat.
 // shortcut: the versions live in this window only (not in the project), so closing the window drops them; upgrade when a document store exists.
 import React from 'react';
-import { Btn, useAppRev, downloadBytes } from './c08kit.jsx';
+import { Btn, useAppRev, downloadBytes } from './c08kit.tsx';
 import { FilePick, muted, Err } from './fieldkit.tsx';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { addStrings } from '../../i18n/index.js';

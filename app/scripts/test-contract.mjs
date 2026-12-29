@@ -112,7 +112,7 @@ console.log('read-only guarantee');
   const walk = (d) => { for (const f of readdirSync(d)) { const q = join(d, f); if (statSync(q).isDirectory()) walk(q); else if (/\.([jt]sx?|mjs)$/.test(f)) files.push(q); } };
   walk(src);
   const writers = files.filter(f => /saveRegister(Result)?\(|schedmate\.forensics\.eot/.test(readFileSync(f, 'utf8'))).map(f => relative(src, f).replace(/\\/g, '/')).sort();
-  ok(writers.join() === 'analysis/forensics/eot.js,views/analysis/forensics/EotRegister.tsx,workspace/windows/contract/Notices.jsx', 'only the EoT register screen and the Contract tab Notices (CT-07 EoT add) write the register (writers: ' + writers.join(', ') + ')');
+  ok(writers.join() === 'analysis/forensics/eot.js,views/analysis/forensics/EotRegister.tsx,workspace/windows/contract/Notices.tsx', 'only the EoT register screen and the Contract tab Notices (CT-07 EoT add) write the register (writers: ' + writers.join(', ') + ')');
   const engine = readFileSync(join(src, 'engine', 'engine.js'), 'utf8');
   ok(!/forensics|register/i.test(engine.replace(/\/\/.*$/gm, '')), 'the scheduling engine does not reference the register');
 }

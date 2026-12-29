@@ -2,7 +2,7 @@
 // example read from the open project) and the scope map from Spider MVP / v1 / v2 to SchedMate S1 .. S4. Reads three README files of src/io for the tag audit.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { printHtml } from '../../analysis/forensics/print.js';
+import { printHtml } from '../../analysis/forensics/print.ts';
 import { hubPrintHtml, TAGS, SOURCES, sourceCounts, SCHEMA, RESERVED, SCHEMA_VERSION, schemaStats, schemaCheck, REQUIREMENTS, reqState, coverage, FORMULAS, workedExample, SCOPE, PHASES, scopeCounts, EXIT,
   tagAudit, searchDocs, hubMarkdown, FORMAT_PAGES, ENGINE_PAGES, HUB } from '../logic/docsHub.js';
 import { EXPECT, fmtMs } from '../logic/acceptance.js';

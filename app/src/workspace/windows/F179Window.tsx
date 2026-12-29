@@ -4,7 +4,7 @@
 // (plugins/engineHost.js) on a copy; nothing here touches engine.js. Without a rule installed it says how to get one.
 import React, { useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
-import { useAppRev, Sec, Btn, downloadText } from './c08kit.jsx';
+import { useAppRev, Sec, Btn, downloadText } from './c08kit.tsx';
 import { engineRules, usedRules, missingRules } from '../../plugins/engineList.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgrule.json' with { type: 'json' };

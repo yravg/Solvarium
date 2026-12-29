@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F172', name: 'Extensions policy', category: 'automation',
   keywords: ['extension', 'plugin', 'policy', 'security', 'kill list', 'audit', 'dev tools', 'scope', 'ekstensi', 'kebijakan'],
   stories: ['PLG-041'], size: { w: 760, h: 640 },
-  load: () => import('../windows/F172Window.jsx'),
+  load: () => import('../windows/F172Window.tsx'),
 });

@@ -7,7 +7,7 @@ import { readAccount, pickOrg, savedOrg } from '../../projects/account.js';
 import { toCsv } from '../logic/feedbackCapture.js';
 import { solvariumAdapter } from '../logic/sharedAccessAdapter.js';
 import { readLocal, writeLocal } from '../shell/FeedbackButton.jsx';
-import { downloadText } from './c08kit.jsx';
+import { downloadText } from './c08kit.tsx';
 import './shared-access.css';
 addStrings(strings);
 

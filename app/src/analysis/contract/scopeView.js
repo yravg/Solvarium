@@ -3,7 +3,7 @@
 // record : ct01.exhibitA = { items:[item], general:{ deliverables, interfaces, exclusions } } (newline separated text)
 // packForForm(formId) -> pack id whose contract list holds the form | null ; seedScope(packId) -> record | null ; scopeCoverage(items, activityIds) -> { total, linked, unlinked:[id], broken:[id] }
 // validateScope(items) -> [{ path, code }] ; filterScope(items, responsibility|'') -> items ; scopeCsv(items) -> string
-import { exhibitAFor } from './exhibitA.js';
+import { exhibitAFor } from './exhibitA.ts';
 import { INDUSTRY_PACKS } from '../../agent/industry/index.js';
 
 export const RESPONSIBILITY = ['contractor', 'employer', 'shared'];

@@ -7,7 +7,7 @@ import { tr } from '../../i18n/index.js';
 import { pressable } from '../logic/gridA11y.js';
 import * as IN from '../logic/interruptions.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
-import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.jsx';
+import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.tsx';
 
 const DAY = 86400000;
 export default function F69Window({ api, props }) {

@@ -3,7 +3,7 @@
 // (expected or real, with a change set of fixes, and the connected model's wording of each flag on request); the organisation's own checks; the same set run on every version of the project; the
 // assurance report as Word or PDF. Pure logic: workspace/logic/healthView.js over analysis/quality and agent/dcma.js.
 import React from 'react';
-import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, showInGantt, downloadBytes, printHtml, useVersionList } from './c08kit.jsx';
+import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, showInGantt, downloadBytes, printHtml, useVersionList } from './c08kit.tsx';
 import { bus, useBus } from '../components/useBus.js';
 import * as H from '../logic/healthView.js';
 import { runHealth, dcmaHealthScore, schemeLabel } from '../../agent/dcma.js';

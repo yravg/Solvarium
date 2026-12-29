@@ -4,7 +4,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { metricsTable, toCsv, compareTwo, movedActivities } from '../../analysis/optimize/solutionSet.js';
 import { downloadFile } from '../../util/download.js';
-import { money } from './F192Chart.jsx';
+import { money } from './F192Chart.tsx';
 
 export interface OptSolutionRecord {
   key: string;

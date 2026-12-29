@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import * as GW from '../logic/groupWork.js';
 import { readSchedule } from '../../io/readSchedule.js';
-import { Btn as RawBtn, Sec as RawSec, Row as RawRow, Chip as RawChip, Lab as RawLab } from './c11kit.jsx';
+import { Btn as RawBtn, Sec as RawSec, Row as RawRow, Chip as RawChip, Lab as RawLab } from './c11kit.tsx';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const Sec = RawSec as unknown as (props: Record<string, unknown>) => ReactElement | null;

@@ -5,7 +5,7 @@ import { useRevisions, useOtherProject } from './useRevisions.js';
 import { defaultPair } from '../../../analysis/forensics/revisions.ts';
 import { baselineOf } from '../../../workspace/logic/versions.js';
 import { CATS, CAT_LABEL, CHIPS, FIELDS, MIP_DIFF, chipOf, defaultFieldSettings, diffRevisions, registerRows, registerHtml, changeListMd, changeListCsv } from '../../../analysis/forensics/diff.js';
-import { printHtml } from '../../../analysis/forensics/print.js';
+import { printHtml } from '../../../analysis/forensics/print.ts';
 import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, gridRows, movementRows, matrixRows, historyMd } from '../../../analysis/forensics/history.ts';
 import { prep, dataDateIso, dmy, dm, dmyShort, sgn, revisionFromRead } from '../../../analysis/forensics/rev.js';
 import { COMPARE, HISTORY, MOVEMENTS } from '../../../analysis/forensics/demo.ts';

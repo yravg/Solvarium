@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F123', name: 'HLV registers', category: 'resources',
   keywords: ['hlv', 'lift', 'daf', 'pile', 'hook-up', 'simops', 'barge', 'seafastening', 'fuel', 'bunker', 'vessel pool', 'angkat'],
   stories: ['XLG-65', 'XLG-66', 'XLG-67', 'XLG-68', 'XLG-69', 'XLG-70', 'XLG-71', 'XLG-72', 'XLG-73', 'XLG-74', 'XLG-75', 'XLG-166'], size: { w: 1200, h: 760 },
-  load: () => import('../windows/F123Window.jsx'),
+  load: () => import('../windows/F123Window.tsx'),
 });

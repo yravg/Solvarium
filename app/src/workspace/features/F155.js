@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F155', name: 'Weather windows', category: 'resources',
   keywords: ['weather', 'downtime', 'monsoon', 'hs', 'wave', 'wind', 'sea state', 'cuaca', 'muson'],
   stories: ['XLG-234'], size: { w: 900, h: 760 },
-  load: () => import('../windows/F155Window.jsx'),
+  load: () => import('../windows/F155Window.tsx'),
 });

@@ -1,4 +1,4 @@
-import Rail from './Rail.jsx';
+import Rail from './Rail.tsx';
 import React from 'react';
 import ParityBadge from '../projects/ParityBadge.tsx';
 import { Select, Segmented, Table, Th, Section } from '../design/ui';

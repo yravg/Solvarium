@@ -8,7 +8,7 @@ import { openHelp } from '../../help/open.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds } from './adapter.js';
 import { LazyBody } from './LazyBody.jsx';
-import DockAgentHead from '../../views/DockAgentHead.jsx';
+import DockAgentHead from '../../views/DockAgentHead.tsx';
 import RailActions from '../quick/RailActions.jsx';
 import { useBus } from '../components/useBus.js';
 import { INSP_PANES, INSP_W, INSP_KEYS, PANE_FOLD, togglePane, fitPanes, paneW } from '../logic/panels.js';

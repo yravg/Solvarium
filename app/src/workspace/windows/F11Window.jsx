@@ -4,11 +4,11 @@
 // Data model and every number: workspace/logic/resModel.js (assignments), assignCalc.js (the relation), resize.js (variable minimums), plan.js (the plan on screen).
 import React from 'react';
 import * as RM from '../logic/resModel.js';
-import { defaultUnits, unitsForAssign } from '../../analysis/alice/assignDefault.js';
+import { defaultUnits, unitsForAssign } from '../../analysis/alice/assignDefault.ts';
 import * as CALC from '../logic/assignCalc.js';
 import { resizePreview, variableRows } from '../logic/resize.js';
 import { planContext, usageOf, spiderOn } from '../logic/plan.js';
-import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, n3, saveProject } from './c05ui.jsx';
+import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, n3, saveProject } from './c05ui.tsx';
 import CodeLoad from './F11CodeLoad.tsx';
 import { loadByCode } from '../logic/codeLoad.js';
 import './f11.css';

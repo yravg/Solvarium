@@ -12,7 +12,7 @@ import { parityOf, cliLine } from '../logic/cmdCli.js';
 import { demoFs, NIGHTLY, MONTHLY } from '../logic/cmdDemo.js';
 import { seedScripts, stopOf } from '../logic/scriptRun.js';
 import { diagnose, completions, highlightLines, newScript, upsert, remove, visibleScripts, diffRows, diffToLines, runBatch } from '../logic/scriptLib.js';
-import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Check, Callout, copyText } from './c11kit.jsx';
+import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Check, Callout, copyText } from './c11kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.json' with { type: 'json' };
 import { auditOrg } from '../../projects/auditLog.js';
