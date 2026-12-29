@@ -1,5 +1,5 @@
-import { savedOrg } from '../../projects/account.js';
-import { canEdit, useRole } from '../../projects/role.js';
+import { savedOrg } from '../../projects/account.ts';
+import { canEdit, useRole } from '../../projects/role.ts';
 import { fetchJsonSafe } from './f215Model.ts';
 
 export function useChatAccess() {

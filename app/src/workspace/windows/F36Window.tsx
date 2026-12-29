@@ -5,7 +5,7 @@ import React from 'react';
 import * as C from '../logic/compare.js';
 import * as V from '../logic/versions.js';
 import { tagProject } from '../logic/schedulePage.js';
-import { fmtDate } from '../../projects/store.js';
+import { fmtDate } from '../../projects/store.ts';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { useAppRev, useRun, Btn, Chip, Sec, Kpi, Check, stamp } from './c08kit.tsx';
 import { TABLE_CATS } from '../../analysis/forensics/diffTables.ts';

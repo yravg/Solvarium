@@ -2,9 +2,9 @@
 // Clear, Select), the duration editor with activities that exist only in some versions, side-by-side results with the goal summary and buffers,
 // Save as scenario (CODE_opt / CODE_exp / CODE_pes saved versions), and Synchronize actual data. Every number is the engine CPM (riskScenarios.js).
 import React from 'react';
-import DeliveryRaw from '../../views/whatif/Delivery.jsx';
+import DeliveryRaw from '../../views/whatif/Delivery.tsx';
 const Delivery = DeliveryRaw as any;
-import { threeSpec } from '../../views/whatif/deliverySources.js';
+import { threeSpec } from '../../views/whatif/deliverySources.ts';
 import { tr } from '../../i18n/index.js';
 import { WHICH, scenOf, setDur, addActivity, removeActivity, setCodes, setVersions, variantProject, threeVersions, onlyIn, orderIssues, syncActuals } from '../logic/riskScenarios.js';
 import { scenarioVersionPlan, bindVersion, generateFromFactors, generateFromBooks, bookPreview, previewActivity, booksOf, withBooks, resolveBooks, linkedScenarios, syncVersionsPlan, syncVersions, goalSummary } from '../logic/riskVersions.js';

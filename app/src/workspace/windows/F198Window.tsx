@@ -10,7 +10,7 @@ import { ALL_KINDS as KINDS, anyKindOf as kindOf } from '../../analysis/drafts/r
 import { draftInputs, buildDraft } from '../../agent/draftChat.js';
 import { build, toHtml } from '../logic/reportFormats.js';
 import { toPptx, PPTX_MIME } from '../../io/pptxWrite.ts';
-import { logExport } from '../../util/download.js';
+import { logExport } from '../../util/download.ts';
 import { reportFailure } from '../../util/safe.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/drafts.json' with { type: 'json' };

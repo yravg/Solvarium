@@ -9,7 +9,7 @@ import { Sec, Btn, Tabs, Check, Radio } from './c08kit.tsx';
 import { normalizePolicy, refusal, trustOf } from '../../plugins/policy.js';
 import { orgStore, loadPolicy, setDevicePolicy } from '../../plugins/orgStore.js';
 import { pendingHooks, onHooks, dropHook, runHook, acceptHook } from '../../plugins/hooks.js';
-import { getRole } from '../../projects/role.js';
+import { getRole } from '../../projects/role.ts';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgpol.json' with { type: 'json' };
 import F172Connectors from './F172Connectors.tsx';

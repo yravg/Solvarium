@@ -11,7 +11,7 @@ import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
 import { contractOf, saveState, withOpenSchedule, driverOf, dmy, registerSheets } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, signed, downloadBytes } from './c08kit.tsx';
 import { useHostView } from '../logic/hostView.js';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 
 addStrings(strings);
 type TranslateFn = (k: string, v?: Record<string, unknown>) => string;

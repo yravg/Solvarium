@@ -3,7 +3,7 @@ import { runSimplePlaybook, runSdpmValuePlaybook } from '../../agent/simplePlayb
 import { runHealth } from '../../agent/dcma.js';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
 import { finishDayOf } from '../../util/finishDay.js';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import { cloneSimpleProject } from './simpleProposalOps.ts';
 import { buildFullDiffRows } from './chatBlockStore.ts';
 import type {
