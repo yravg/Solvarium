@@ -93,7 +93,7 @@ export function spiderView(mode: Row, project: Row) {
   let focus = null;
   if (filter) {
     const source = new Map<string,string>((project.spiderSource?.activities || []).map((a: Row) => [String(a.Code), a.DPH]));
-    focus = { label: g.filters?.[0], ids: project.activities.filter((a: Row) => filter({ code: a.id, name: a.name, dph: source.get(String(a.id)) })).map((a: Row) => a.id) };
+    focus = { label: g.filterName || g.filters?.[0], ids: project.activities.filter((a: Row) => filter({ code: a.id, name: a.name, dph: source.get(String(a.id)) })).map((a: Row) => a.id) };
   }
   const unit = Number(g.scale?.unit);
   const view = g.view === 'res' || g.view === 'mat' ? g.view : 'act';

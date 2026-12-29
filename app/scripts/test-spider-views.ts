@@ -38,7 +38,10 @@ const project = {activities:[{id:'a',name:'Rack'},{id:'b',name:'Other'}],ext:{SP
 assert.equal(trainingDemo(project),project);
 const mode = result.modes[0];
 mode.gantt.condition = condition;
+assert.equal(spiderView(mode,project).focus?.label,'F');
+mode.gantt.filterName = 'Work packages';
 const state = spiderView(mode,project);
+assert.equal(state.focus?.label,'Work packages');
 assert.deepEqual(state.focus?.ids,['a']);
 assert.equal(state.ppd,20);
 assert.equal(state.paneW,141);

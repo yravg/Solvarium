@@ -44,6 +44,7 @@ export interface SpiderGanttConfig {
   collapsed?: string[];
   expanded?: string[];
   condition?: string;
+  filterName?: string;
   paths?: Record<string, string>;
 }
 

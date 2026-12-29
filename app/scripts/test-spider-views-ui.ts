@@ -206,6 +206,13 @@ try {
   if(!source){
     const byId=(key:string)=>page.getByTestId(key);
     await page.locator('[data-saved-presentation="sdpm"]').waitFor();
+    const status=byId('saved-status-toggle');
+    await status.waitFor({state:'visible'});
+    await status.click();
+    assert.ok(await byId('ws-sb-settings').isVisible());
+    await page.keyboard.press('Escape');
+    assert.equal(await status.getAttribute('aria-expanded'),'false');
+    assert.ok(await status.evaluate(el=>document.activeElement===el));
     const glyphs=()=>page.locator('[data-testid^="gt-cell-"]').evaluateAll(nodes=>nodes.flatMap(node=>{
       const text=node.textContent??'',style=getComputedStyle(node);
       if(!/^[ -~]{2,512}$/.test(text))return [];
@@ -241,6 +248,8 @@ try {
     await byId('hdr-mode').click();
     await byId('mode-solvarium').click();
     await page.locator('[data-saved-presentation="tokens"]').waitFor({timeout:3000});
+    assert.equal(await byId('saved-status-toggle').count(),0);
+    assert.ok(await byId('ws-sb-settings').isVisible());
     assert.ok((await glyphs()).some(cell=>cell.kerning!=='none'));
     assert.deepEqual((await paneIds()).slice(-1),['cost']);
   }

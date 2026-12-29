@@ -228,7 +228,10 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
       }
     }
     const filter = g.filters[0] && filters.find(row => tag(row, 1) === g.filters[0]);
-    if (filter) g.condition = tag(filter, 23);
+    if (filter) {
+      g.condition = tag(filter, 23);
+      g.filterName = tag(filter, 2) || g.filters[0];
+    }
     if (!g.structure || g.structure === 'struct_main') continue;
     if (!paths.has(g.structure)) {
       const header = new TextEncoder().encode(g.structure);
