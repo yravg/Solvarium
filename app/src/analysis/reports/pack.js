@@ -2,29 +2,29 @@
 // Plain JS over engine output: screens and the agent tools call the same functions.
 // Every sentence carries a cite "<module> · <revision>"; nothing here writes to the project.
 import { runHealth, dcmaHealthScore, dcmaSummary, dcmaCounts, dcmaCoreFindings, buildHealthReportMd } from '../../agent/dcma.js';
-import { writeXlsx } from '../forensics/xlsx.js';
+import { writeXlsx } from '../forensics/xlsx.ts';
 import { CATEGORIES, isoAdd, dmy, TOP_RISK_SCORE } from './portfolio.js';
-import { fmtDmyHm } from './plan.js';
-import { loopBlock, runGuards, logicIntegrityMd } from '../quality/integrity.js';
+import { fmtDmyHm } from './plan.ts';
+import { loopBlock, runGuards, logicIntegrityMd } from '../quality/integrity.ts';
 import { sourceHtml, sourceRows } from './manifest.ts';
 import { costSummary, jcl } from '../risk/jcl.ts';
 import { DEMO_TAG } from './demoInputs.ts';
 import { HALFSTEP, TIA_ROWS, WINDOWS } from '../forensics/demo.ts';
-import { eotRows } from '../forensics/eot.js';
+import { eotRows } from '../forensics/eot.ts';
 import { ldDraftLines } from '../risk/exposure.ts';
 import { scheduleHtml } from './layout.ts';
 import { DEMO_RUN, DEMO_CONF, DEMO_SSI, DEMO_ACT_MAP } from '../risk/demo.ts';
 import { runDcma14, thresholdSetText, THRESHOLD_SET, gaoRef } from '../quality/dcma14.ts';
-import { scheduleOf } from '../quality/schedule.js';
+import { scheduleOf } from '../quality/schedule.ts';
 import { runScheme, DEFAULT_SCHEME, bandText, evaluate, libraryByCode, CATEGORIES as METRIC_CATEGORIES } from '../quality/metrics.js';
-import { histogram, ssiTornado, costTornado, probBy } from '../risk/sensitivity.js';
+import { histogram, ssiTornado, costTornado, probBy } from '../risk/sensitivity.ts';
 import { costHistogram } from '../risk/jcl.ts';
 import { score as riskScore, probBand, impactBand, PROB_BANDS, IMPACT_BANDS } from '../risk/register.js';
 import { distributionSvg, costDistributionSvg, tornadoSvg } from './charts.ts';
 import { ldShareOf, fmtLd, LD_BASIS } from './ldShare.ts';
-import { optionsOf, progressMode } from '../forensics/rev.js';
+import { optionsOf, progressMode } from '../forensics/rev.ts';
 import { withCover } from './cover.ts';
-import { MIN_SET } from '../quality/benchmark.js';
+import { MIN_SET } from '../quality/benchmark.ts';
 import { buildCoreReportHtml } from './coreReportPack.ts';
 
 export const VERSION = 'Solvarium 1.4.0'; // keep equal to package.json "version": release-note.mjs sets both, test-release-notes checks it

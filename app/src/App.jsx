@@ -2,7 +2,7 @@ import { buildDragLabVals } from './views/dragLabVals.ts';
 import React from 'react';
 import * as Engine from './engine/engine.js';
 import { engineApi } from './engine/engineApi.js';
-import { trendSelfTests } from './analysis/forensics/selftest.js';
+import { trendSelfTests } from './analysis/forensics/selftest.ts';
 import * as ARCL from './engine/arcl.ts';
 import { readModelConfig, activeProvider, providerReady, openModelStore, browserStore } from './agent/models.js';
 import { readLiveTrainOn } from './agent/trainMeta.ts';
@@ -46,7 +46,7 @@ import ExportP6Dialog from './views/ExportP6Dialog.tsx';
 import { ProjectsDialogs } from './projects/ProjectsTab.tsx';
 import AnalysisShell from './views/analysis/Shell.tsx';
 import { LazyBody } from './workspace/shell/LazyBody.jsx';
-import { ANALYSIS_TABS } from './analysis/context.js';
+import { ANALYSIS_TABS } from './analysis/context.ts';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
 import { generateActive } from './workspace/logic/ribbon.js';
 import { calcState, staleNote } from './workspace/logic/calcState.js';
@@ -55,9 +55,9 @@ import { visibleTab, checksName } from './workspace/logic/tenantConfig.js';
 import { chooseStorage } from './projects/remoteStorage.ts';
 import { openPlanApi } from './projects/planApi.ts';
 import { bindLayoutSync } from './workspace/logic/layoutPrefsSync.js';
-import { analysisDates } from './analysis/parity/api.js';
-import { fmtDate as fmtMoment } from './analysis/parity/units.js';
-import { baseOf as tcBaseOf, useRecordStore, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.js';
+import { analysisDates } from './analysis/parity/api.ts';
+import { fmtDate as fmtMoment } from './analysis/parity/units.ts';
+import { baseOf as tcBaseOf, useRecordStore, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.ts';
 import { createStore } from './projects/store.js';
 import { startMode, resumeChoice } from './workspace/logic/startOpen.js';
 import { decodeView } from './workspace/logic/viewState.ts';
@@ -119,7 +119,7 @@ export default class App extends React.Component {
   _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions, viewUrlActions, teamActions, p6DatesActions, scriptHookActions, simpleActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'home', datasetKey: 'construction', objective: 'time',
-    sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
+    sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.ts)
     display: 'cpm', anim: { phase: 'idle', playing: false, speed: 4, cursor: 0 },
     convRev: 0, tour: -1, selection: null, editRev: 0,
     dragLab: { sample: 'fig1', mode: 'cpm', zeroed: null, results: {} },

@@ -2,7 +2,7 @@
 // the ghost bars, the calculation toast (success 3 s with the delta, error persistent) and the progress toast (only after 300 ms).
 // Pure rules are in workspace/logic/motion.js; views/GanttTab.jsx draws. Mixed into App like the other state/*.ts groups.
 import { normalizeSettings } from '../analysis/gantt/settings.js';
-import { groupKeyOf, blockKeys } from '../analysis/gantt/filters.js';
+import { groupKeyOf, blockKeys } from '../analysis/gantt/filters.ts';
 import { collapseCommand, changedCells, toastModel, createProgress, motionMode, reducedNow } from '../workspace/logic/motion.js';
 import { finishDayOf } from '../util/finishDay.js';
 

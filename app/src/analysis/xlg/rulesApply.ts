@@ -3,7 +3,7 @@
 // in worked out (cdRegister.ts cdBook), the engines are named by a core manifest, nothing here reads the clock or a random source of its own.
 import { effectiveRules, effectiveBindings, findStd, runTests, ruleState, type StandardBinding, type StandardDef, type StandardRule, type TestVectorResult } from './rulesStd.ts';
 import { dotnetRandom, acumenPValue } from '../risk/acumen.ts';
-import { inverse } from '../risk/sample.js';
+import { inverse } from '../risk/sample.ts';
 
 export interface CoreManifest {
   version: string;

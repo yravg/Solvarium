@@ -1,7 +1,7 @@
 // F37 Plans, limits and editions: pure view logic on top of the real plan rules. The limits, the refusal wording and the status codes are NOT
-// recomputed here: decide() / planStatus() (analysis/reports/plan.js, F46), PLANS / BUYABLE (billing/plans.js) and the server's refusal codes
+// recomputed here: decide() / planStatus() (analysis/reports/plan.ts, F46), PLANS / BUYABLE (billing/plans.js) and the server's refusal codes
 // (server/plans.mjs) are called or cross-checked by scripts/test-ws-c10.mjs. SchedMate ships no edition flags (decision D4).
-import { FREE_PLAN, decide, planStatus } from '../../analysis/reports/plan.js';
+import { FREE_PLAN, decide, planStatus } from '../../analysis/reports/plan.ts';
 import { PLANS, BUYABLE } from '../../billing/plans.js';
 
 const inf = (n) => (n === Infinity ? null : n);

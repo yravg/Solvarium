@@ -1,4 +1,4 @@
-import { writeXlsx } from '../analysis/forensics/xlsx.js';
+import { writeXlsx } from '../analysis/forensics/xlsx.ts';
 
 const DAY_MS = 86400000;
 const isoDay = (day0Ms, d) => new Date(day0Ms + Math.round(d) * DAY_MS).toISOString().slice(0, 10);

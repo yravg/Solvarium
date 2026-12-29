@@ -2,11 +2,11 @@
 // nothing touches the source project; accepted proposals are applied to a clone (the draft revision)
 // with a change log, and DCMA-14 plus the scheme composite are re-run before and after.
 import { solveCPM } from '../../engine/engine.js';
-import { scheduleOf, dayFmt, HARD } from './schedule.js';
+import { scheduleOf, dayFmt, HARD } from './schedule.ts';
 import { runDcma14 } from './dcma14.ts';
 import { runScheme } from './metrics.js';
-import { contractMilestones } from '../forensics/windows.js';
-import { findRedundant, findReverse } from './integrity.js';
+import { contractMilestones } from '../forensics/windows.ts';
+import { findRedundant, findReverse } from './integrity.ts';
 
 export const SHORT = { SNLT: 'SOB', FNLT: 'FOB' };
 const ct = t => SHORT[t] || t;

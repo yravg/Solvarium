@@ -1,7 +1,7 @@
 // Pre-export validator for the P6 .xer export (F03). Lists what the file will carry and every value that
 // cannot be written exactly. Warnings let the planner continue; errors block the export.
 // Each finding: { code, ids, text }. Codes are stable so the dialog can translate them.
-import { findLoops } from '../analysis/quality/integrity.js';
+import { findLoops } from '../analysis/quality/integrity.ts';
 
 export interface ExportFinding {
   code: string;

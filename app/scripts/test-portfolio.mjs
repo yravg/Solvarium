@@ -79,7 +79,7 @@ console.log('Portfolio tab (server render)');
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { join, dirname } = await import('node:path');
   const { fileURLToPath, pathToFileURL } = await import('node:url');
-  const { makeAnalysisContext } = await import('../src/analysis/context.js');
+  const { makeAnalysisContext } = await import('../src/analysis/context.ts');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.pf-'));
   const src = JSON.stringify(join(here, '../src/views/analysis/projects/Portfolio.tsx').split(String.fromCharCode(92)).join('/'));

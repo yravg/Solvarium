@@ -12,12 +12,12 @@ import { loadKit } from './agent-harness.mjs';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { runParity } from '../src/analysis/parity/parity.ts';
-import { analysisDates } from '../src/analysis/parity/api.js';
+import { analysisDates } from '../src/analysis/parity/api.ts';
 import { cpmForApp } from '../src/analysis/parity/spiderLevel.js';
 import { xerToProject, parseXER } from '../src/io/xer.js';
-import { scheduleOf } from '../src/analysis/quality/schedule.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { runHealth, buildHealthReportMd, nearCritical } from '../src/agent/dcma.js';
-import { minuteFloatText } from '../src/analysis/gantt/layers.js';
+import { minuteFloatText } from '../src/analysis/gantt/layers.ts';
 import { tr } from '../src/i18n/index.js';
 import '../src/i18n/ws/index.js';
 

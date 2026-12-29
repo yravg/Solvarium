@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
 import f218Strings from '../../i18n/ws/f218.json' with { type: 'json' };
-import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { bestEffort } from '../../util/safe.js';
 import {
   fmtDayISO,

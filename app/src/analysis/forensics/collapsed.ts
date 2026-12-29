@@ -15,7 +15,7 @@
 //     reason: 'no-events' (no event is in the as-built) | 'no-solve' (the model does not schedule: a loop, bad data).
 //   MIP_COLLAPSED, MIP_COLLAPSED_NOTE
 import * as E from '../../engine/engine.js';
-import { prep, finishActivity, finishIso, wdDiff } from './rev.js';
+import { prep, finishActivity, finishIso, wdDiff } from './rev.ts';
 
 export interface CollapsedPred {
   id: string;

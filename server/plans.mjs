@@ -2,13 +2,13 @@
 // and downgrade. Each action is one write transaction that first takes the account's write lock (db.tx +
 // t.lockAccount, see db/index.mjs: BEGIN IMMEDIATE on SQLite, SELECT ... FOR UPDATE on the accounts row on
 // PostgreSQL), so two imports racing for one free slot create exactly one project. The rules are the app's own
-// decide() (analysis/reports/plan.js), never a second copy. Every allow and refuse decision is written to
+// decide() (analysis/reports/plan.ts), never a second copy. Every allow and refuse decision is written to
 // plan_audit with the user and the time.
 // The Monday 00:00 archive reset follows accounts.time_zone (Intl; UTC when it is unknown, the D8 fallback).
 // A 3rd archive in a week is allowed but its slot stays held until that reset (planStatus.pending).
 // A refusal answers HTTP 402 with an entitlement code (planRoutes); the decision is audited either way.
 import { createHash } from 'node:crypto';
-import { decide, planStatus as status } from '../app/src/analysis/reports/plan.js';
+import { decide, planStatus as status } from '../app/src/analysis/reports/plan.ts';
 import { HttpError } from './auth.mjs';
 
 const INF = (n) => (n == null ? Infinity : n);

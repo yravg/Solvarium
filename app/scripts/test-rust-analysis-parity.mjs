@@ -7,13 +7,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import * as E from '../src/engine/engine.js';
 import { engineApi } from '../src/engine/engineApi.js';
-import { scheduleOf } from '../src/analysis/quality/schedule.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
 import { evaCompute } from '../src/workspace/logic/eva.js';
-import { diffRevisions } from '../src/analysis/forensics/diff.js';
+import { diffRevisions } from '../src/analysis/forensics/diff.ts';
 import { tiaRun } from '../src/analysis/forensics/tia.js';
 import { buildKernel } from '../src/analysis/risk/cpmKernel.ts';
-import { blockRng, inverse, pct } from '../src/analysis/risk/sample.js';
+import { blockRng, inverse, pct } from '../src/analysis/risk/sample.ts';
 import { acumenPValue } from '../src/analysis/risk/acumen.ts';
 import { spiderToProject } from '../src/io/spider.js';
 

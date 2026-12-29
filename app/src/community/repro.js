@@ -10,7 +10,7 @@
 // ancestor reached through driving links, the same drivingPreds() test the F14 longest path uses). Links to activities left out are dropped
 // and counted in `counts.cutLinks`.
 import { makeCalendar, solveCPM } from '../engine/engine.js';
-import { drivingPreds } from '../analysis/forensics/windows.js';
+import { drivingPreds } from '../analysis/forensics/windows.ts';
 import { isoAddDays } from '../util/dates.js';
 
 export const FORMAT = 'solvarium-repro';

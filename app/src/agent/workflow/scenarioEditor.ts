@@ -13,7 +13,7 @@
 //          { type: 'avail' | 'rate' | 'mat' | 'lead' | 'prod', id, value } (value '' = back to the base) { type: 'text', value } (one sentence) { type: 'reset' }
 import { LAB } from './exploreDeep.js';
 import { kindOf, otFactor, gangRate, whatIfFromText, SYNTHETIC, HOURS } from './explore.js';
-import { lockedNames } from '../../analysis/saturateLock.js';
+import { lockedNames } from '../../analysis/saturateLock.ts';
 
 export { lockedNames };
 

@@ -12,10 +12,10 @@
 //
 // Usage: node scripts/test-sch005-013-007.mjs
 import * as SP from '../src/io/spider.js';
-import { spiderAnalysis, spiderF19Options } from '../src/analysis/parity/api.js';
-import { computeSpiderDrag, makeSpiderSolver } from '../src/analysis/parity/spiderDrag.js';
+import { spiderAnalysis, spiderF19Options } from '../src/analysis/parity/api.ts';
+import { computeSpiderDrag, makeSpiderSolver } from '../src/analysis/parity/spiderDrag.ts';
 import { linkDelayText } from '../src/analysis/parity/spiderDelay.ts';
-import { spiderCell } from '../src/analysis/gantt/spiderCols.js';
+import { spiderCell } from '../src/analysis/gantt/spiderCols.ts';
 import { checkAborts, checkWarnings, ABORT_RULES } from '../src/workspace/logic/calcReport.js';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 import { existsSync, readFileSync } from 'node:fs';

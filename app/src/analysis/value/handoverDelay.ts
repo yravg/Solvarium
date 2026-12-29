@@ -1,8 +1,8 @@
 import { makeCalendar } from '../../engine/engine.js';
-import { asPlannedAsBuilt, MIP_ASBUILT } from '../forensics/asBuilt.js';
+import { asPlannedAsBuilt, MIP_ASBUILT } from '../forensics/asBuilt.ts';
 import { tiaRun, validateFragnet, TIA_METHOD } from '../forensics/tia.js';
-import { concurrency, MIP_WINDOW } from '../forensics/windows.js';
-import { registerTotals, MIP_EOT } from '../forensics/eot.js';
+import { concurrency, MIP_WINDOW } from '../forensics/windows.ts';
+import { registerTotals, MIP_EOT } from '../forensics/eot.ts';
 
 export interface ForensicRevision {
   key: string;

@@ -5,8 +5,8 @@
 // formulas). Supports, ASSUMED (the sources show no rule): inside a level and section each recipe follows the one before it; the first
 // recipe of a level follows the last recipe of the same section on the level below. Re-zoning rebuilds with another section count and keeps
 // the level totals; zoneSweep scores each count with whatIf.evaluate (finish, cost).
-import { recipeProject } from './recipeMatrix.js';
-import { evaluate } from './whatIf.js';
+import { recipeProject } from './recipeMatrix.ts';
+import { evaluate } from './whatIf.ts';
 
 export interface PlaceholderSpec {
   levels: number;

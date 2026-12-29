@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement, ReactNode } from 'react';
 import { RiskStyle, riskState, currentResult, download, fmtFinish, dayIndex, LOW_ITERATIONS } from './common.tsx';
-import { startSimulation } from '../../../analysis/risk/mcPool.js';
+import { startSimulation } from '../../../analysis/risk/mcPool.ts';
 import BenchmarkCurve from './BenchmarkCurve.tsx';
 import type { BenchmarkDateMarker } from './BenchmarkCurve.tsx';
 import { riskCaption } from './Results.tsx';

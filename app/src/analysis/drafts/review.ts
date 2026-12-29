@@ -1,6 +1,6 @@
 // WF-T12 owner's-rep review of a contractor's update (CONTROL-19, UPDATE-10): the review comments register of the new update against the
 // accepted previous one. Each row names the activity, what the reviewer finds and the evidence (previous value -> new value), read from the
-// app's own calculations: the forensic compare (analysis/forensics/diff.js diffRevisions, AACE MIP 3.3), the engine CPM of both versions
+// app's own calculations: the forensic compare (analysis/forensics/diff.ts diffRevisions, AACE MIP 3.3), the engine CPM of both versions
 // (rev.js prep, tfWd), the period update (agent/update/periodUpdate.js runUpdate) and the health checks (agent/dcma.js runHealth, the default
 // metric set). Pure, deterministic, read-only: nothing here changes either schedule.
 //
@@ -16,8 +16,8 @@
 // Suggested status (a suggestion for the reviewer, never a decision): any high row -> 'Revise and resubmit'; any other row -> 'Accepted with
 //   comments'; none -> 'Accepted'.
 // Refuses: { code: 'two-versions' } without both versions; { code: 'cpm', error } when a version does not calculate.
-import { prep, tfWd, dataDateIso, dayIso, dmy, isDone, isLOE, finishActivity } from '../forensics/rev.js';
-import { diffRevisions } from '../forensics/diff.js';
+import { prep, tfWd, dataDateIso, dayIso, dmy, isDone, isLOE, finishActivity } from '../forensics/rev.ts';
+import { diffRevisions } from '../forensics/diff.ts';
 import { runUpdate, outOfSeq } from '../../agent/update/periodUpdate.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { bestEffort } from '../../util/safe.js';

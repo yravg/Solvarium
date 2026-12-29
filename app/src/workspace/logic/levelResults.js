@@ -1,7 +1,7 @@
 // F44 Levelling results: what the planner sees after levelling, for an AIRL plan (day grid) and a Spider RSC plan, from the engines' own results.
 //
 //   levelResults(app)       -> null (no levelled plan) | { mode, unit, finish, cpm, links, delays, rows, rcp, assign, unlimited, determinism }
-//     links   resource dependencies: AIRL = analysis/gantt/layers.js resourceDependencies (blocker -> delayed activity), Spider = the run's generated links
+//     links   resource dependencies: AIRL = analysis/gantt/layers.ts resourceDependencies (blocker -> delayed activity), Spider = the run's generated links
 //     rows    per activity: levelled start / finish, CPM float, RC float (total float of the logic network PLUS the resource dependencies), rcCritical
 //     rcp     the Resource Critical Path (RC float 0), in start order
 //     assign  assignment floats: per activity and resource, how far the assignment can slip before the next use of that resource or its RC float runs out
@@ -13,11 +13,11 @@
 //   withoutResourceLinks(project, pairs) -> the same links removed again (Disable)
 //   replayJ12051(E, smText, order)     -> { mk, ok }   the stored 227-day order through plain airl() (engine invariant chip)
 import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
-import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { stepsWork } from '../../analysis/parity/spiderRsc.ts';
 import { setResourceLevelling } from './calcOptions.js';
 import { offPage, BIG } from './offPage.js';
-import { resourceDependencies as airlDependencies } from '../../analysis/gantt/layers.js'; // the blocker of every delayed activity (SPG-16), shared with the Gantt arrows
+import { resourceDependencies as airlDependencies } from '../../analysis/gantt/layers.ts'; // the blocker of every delayed activity (SPG-16), shared with the Gantt arrows
 
 const r2 = (x) => (x == null ? null : Math.round(x * 100) / 100);
 

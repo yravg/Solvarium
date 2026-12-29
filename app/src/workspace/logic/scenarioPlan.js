@@ -16,7 +16,7 @@
 import { planEngine } from './scenarioOps.js';
 import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.js';
 import { BIG, offPage } from './offPage.js';
-import { levelAsync as spiderLevelAsync } from '../../analysis/parity/spiderDragPool.js';
+import { levelAsync as spiderLevelAsync } from '../../analysis/parity/spiderDragPool.ts';
 
 export const PLAN_NAME = { airl: 'SolvaLevel (AIRL)', cpm: 'SolvaCPM', spider: 'SolvaSpider · RSC' };
 

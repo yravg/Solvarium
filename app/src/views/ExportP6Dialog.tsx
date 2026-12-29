@@ -73,7 +73,7 @@ export const MOCK_EXPORT = {
 const mono: CSSProperties = { fontFamily: 'var(--font-mono)' };
 const chk = (r: ExportDcmaRow): string => '#' + r.no + ' ' + r.name;
 
-// AUD2-DCMA: dcma = preExportDcma (analysis/quality/preExport.js) on the version written; an N/A check is listed with its reason, never counted as a pass
+// AUD2-DCMA: dcma = preExportDcma (analysis/quality/preExport.ts) on the version written; an N/A check is listed with its reason, never counted as a pass
 export default function ExportP6Dialog({ versions, selected, format = 'xer', report, check: rt, dcma, onSelect, onFormat, onCancel, onExport, onCheck }: ExportP6DialogProps) {
   const check = report && report.check;
   const blocked = Boolean(check && check.errors.length > 0);

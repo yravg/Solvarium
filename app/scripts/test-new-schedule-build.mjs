@@ -5,7 +5,7 @@ import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { packById } from '../src/agent/industry/index.js';
 import { startWizard, setAnswer, fillFrom } from '../src/analysis/newschedule/questions.ts';
 import { fileToAnswers, parseDuration, parsePreds, parseDate } from '../src/analysis/newschedule/adapter.ts';
-import { pdfToAnswers } from '../src/analysis/newschedule/pdf.js';
+import { pdfToAnswers } from '../src/analysis/newschedule/pdf.ts';
 import { buildProject } from '../src/analysis/newschedule/build.ts';
 
 let fails = 0;

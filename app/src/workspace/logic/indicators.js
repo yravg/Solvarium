@@ -6,7 +6,7 @@
 //     state 'ok' | 'unavailable'; hit = { code, color, glyph } of the signal for `num`; title = the tooltip (what it is, the thresholds, the value)
 //   earnedFraction(a) / plannedFraction(...)   the pieces of SPI, exported for the tests
 import * as E from '../../engine/engine.js';
-import { probBy } from '../../analysis/risk/sensitivity.js';
+import { probBy } from '../../analysis/risk/sensitivity.ts';
 import { activityBac, progressPct } from '../../analysis/gantt/progress.ts';
 import { signalFor, describeSignal, markerOf, signalsOf } from './signals.js';
 import { projectBac, moneyShort } from '../../util/projFmt.ts';

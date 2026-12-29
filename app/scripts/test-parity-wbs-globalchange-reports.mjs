@@ -32,7 +32,7 @@ import {
   getActivityFieldsForProject,
 } from '../src/analysis/globalChange/globalChange.ts';
 import { PACKS, buildReport, facts, stamp } from '../src/analysis/reports/pack.js';
-import { runStarterReport } from '../src/analysis/reports/p6StarterReports.js';
+import { runStarterReport } from '../src/analysis/reports/p6StarterReports.ts';
 
 let passed = 0;
 function check(cond, msg) {

@@ -10,7 +10,7 @@ import { CATALOG, serializeProject } from '../src/projects/store.js';
 import { readIfc } from '../src/workspace/logic/ifcBind.js';
 import { ifcElements } from '../src/analysis/alice/ifcModel.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
-import { recipeProject } from '../src/analysis/alice/recipeMatrix.js';
+import { recipeProject } from '../src/analysis/alice/recipeMatrix.ts';
 import { boqRows, guessMapping, scopeFromRows, zoneSetsFrom } from '../src/analysis/gen/boq.ts';
 
 let fails = 0;

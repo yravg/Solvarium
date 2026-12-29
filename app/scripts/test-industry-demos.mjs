@@ -19,8 +19,8 @@ import { threePointInputs } from '../src/analysis/risk/scenarioSiblings.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { evaluate } from '../src/workspace/logic/costFormula.js';
 import { trendOverUpdates } from '../src/analysis/reports/controlKpis.ts';
-import { revisionFromRead } from '../src/analysis/forensics/rev.js';
-import { spiderParity } from '../src/analysis/parity/spiderParity.js';
+import { revisionFromRead } from '../src/analysis/forensics/rev.ts';
+import { spiderParity } from '../src/analysis/parity/spiderParity.ts';
 import KNOW from '../src/io/sprjKnowledge.ts';
 import * as E from '../src/engine/engine.js';
 

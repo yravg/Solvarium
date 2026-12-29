@@ -30,8 +30,8 @@
 //   applyProgressFix(project, fix) -> project   statusUpdate of the fix's rows on the project as it is at Accept (the Accept path's `edited`)
 //   Every number in a reply is read from the file or computed by statusUpdate / the caller's CPM, and says which.
 import { parseProgress, progressAnswer } from './analysisLive.ts';
-import { statusUpdate } from '../analysis/progress/status.js';
-import { addDaysIso, dmy } from '../analysis/forensics/rev.js';
+import { statusUpdate } from '../analysis/progress/status.ts';
+import { addDaysIso, dmy } from '../analysis/forensics/rev.ts';
 import { spanDays } from '../util/finishDay.js';
 import { sheetKind, refusal } from './fileRole.js';
 import { matchQuery, resolveEditIntent } from './agent.js';
@@ -206,7 +206,7 @@ export function contextTurn({ project, startDate, msg = '', refs = [], solve = n
 }
 
 // the delay event log of the open project (the TIA event library the Drafts EoT letter reads): [] when it cannot be read
-const logOf = (app: Record<string, any>) => import('../analysis/forensics/stores.js').then((m) => m.tiaStoreFor(app.analysisCtx(app.renderVals())).events() || []).catch((e) => { bestEffort('chat: the delay event log is not readable, every event counts as new')(e); return []; });
+const logOf = (app: Record<string, any>) => import('../analysis/forensics/stores.ts').then((m) => m.tiaStoreFor(app.analysisCtx(app.renderVals())).events() || []).catch((e) => { bestEffort('chat: the delay event log is not readable, every event counts as new')(e); return []; });
 export async function contextChatTurn(app: Record<string, any>, { msg = '', refs = [], live = false, events = null }: { msg?: string; refs?: ReadonlyArray<Record<string, any>>; live?: boolean; events?: Array<Record<string, any>> | null } = {}): Promise<Record<string, any> | null> {
   const p = app.project, startDate = app.state.startDate;
   { const pl = await import('./planApp.ts').then((m) => m.planDocTurn(app, msg, [...refs])); if (pl) return pl; } // WF-T17: a PDF Gantt, a scope / ITB PDF, a BoQ, a coding dictionary or a holiday list (agent/planApp.js)

@@ -2,7 +2,7 @@ import React from 'react';
 import type { ReactElement } from 'react';
 import { DG, boxInView } from '../../../analysis/timecost/network.ts';
 import type { ViewRect } from '../../../analysis/timecost/network.ts';
-import { idxDate } from '../../../analysis/timecost/model.js';
+import { idxDate } from '../../../analysis/timecost/model.ts';
 import { progressAt } from '../../../analysis/timecost/playback.ts';
 import { tr } from '../../../i18n/index.js';
 

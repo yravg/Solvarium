@@ -17,7 +17,7 @@ import { registry as cmdRegistry, effectOf } from '../workspace/logic/cmdRegistr
 import { normalizeProps, dayOf } from '../workspace/logic/projectProps.js';
 import { extOf as fieldsOf } from '../workspace/logic/userFields.js';
 import { simulate } from '../analysis/risk/mc.js';
-import { pct } from '../analysis/risk/sample.js';
+import { pct } from '../analysis/risk/sample.ts';
 import { runHealth, dcmaHealthScore } from '../agent/dcma.js';
 import { evaluateProjectValue, evaluateValueDistribution, computeActivityValueImpact, optimizeValue, computeSdpmLifecycleState } from '../analysis/value/valueFunction.js';
 import { matchQuery } from '../agent/agent.js';

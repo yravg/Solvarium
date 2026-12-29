@@ -831,7 +831,7 @@ const p = E.buildConstruction();
   const r = AT.answerAnalysis('Crash to least cost', { ...env, crash });
   check('analysis: crash returns a proposal, project unchanged', r.proposal && r.proposal.cuts.length > 0 && E.solveCPM(p).makespan === before && E.solveCPM(r.proposal.project).makespan < before);
   {
-    const TM = await import('../src/analysis/timecost/model.js'), TC = await import('../src/analysis/timecost/costs.js');
+    const TM = await import('../src/analysis/timecost/model.ts'), TC = await import('../src/analysis/timecost/costs.js');
     const inp = TC.emptyInputs(); for (const a of p.activities.filter(a => a.dur >= 5)) inp.activities[a.id] = { slope: 3 };
     TC.saveInputs('P', 'rev 01', inp);
     const slopes = TM.crashSlopes({ isDemo: false, project: p, meta, startDate: '2024-07-01' });
@@ -862,7 +862,7 @@ const p = E.buildConstruction();
   // T-28-11: 'health score' answers from the scorecard composite, cited with version and data date; the Markdown report carries both
   {
     const SC = await import('../src/analysis/quality/scorecard.ts');
-    const { scheduleOf } = await import('../src/analysis/quality/schedule.js');
+    const { scheduleOf } = await import('../src/analysis/quality/schedule.ts');
     const sc = SC.buildScorecard(scheduleOf(p, E.solveCPM(p)), { meta, startDate: meta.startDate });
     const h = AT.answerAnalysis('What is the health score?', { ...env, sc });
     check('analysis: health score answers the scorecard composite with version and data date', h.key === 'health' && h.text[1].b.startsWith(sc.score.toFixed(1) + ' · ' + sc.maturity.code) && h.meta.startsWith('Scorecard · rev 01 · DD 01/07/2024') && h.ref.to.join('/') === 'assurance/scorecard', h.meta);
@@ -1032,7 +1032,7 @@ const p = E.buildConstruction();
 }
 // 9b. DCMA 14-point to specification (Assurance > Quality): the construction dataset as the fixture
 {
-  const { scheduleOf } = await import('../src/analysis/quality/schedule.js');
+  const { scheduleOf } = await import('../src/analysis/quality/schedule.ts');
   const { runDcma14, dcmaMarkdown, DEFAULT_THRESHOLDS } = await import('../src/analysis/quality/dcma14.ts');
   const s = scheduleOf(p, E.solveCPM(p));
   const res = runDcma14(s);

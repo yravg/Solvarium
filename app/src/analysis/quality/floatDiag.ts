@@ -1,7 +1,7 @@
 // PRD US-DG02 float diagnostics: negative float grouped by magnitude, and the float impact of every hard constraint.
 // Reads the normalised schedule of schedule.js (working days on each activity's own calendar); never edits the project.
 import { solveCPM } from '../../engine/engine.js';
-import { scheduleOf, population, HARD } from './schedule.js';
+import { scheduleOf, population, HARD } from './schedule.ts';
 
 export interface NegFloatGroupDef {
   key: string;

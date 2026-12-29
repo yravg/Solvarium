@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { riskState, saveInputs } from './analysis/risk/common.tsx';
-import { checkRange, coverage, withFallback } from '../analysis/risk/uncertainty.js';
+import { checkRange, coverage, withFallback } from '../analysis/risk/uncertainty.ts';
 import { tr } from '../i18n/index.js';
 import { StatusPill, Th } from '../design/ui';
 

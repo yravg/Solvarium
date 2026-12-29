@@ -10,7 +10,7 @@
 // interfaces(contract, { driver?, register rows? })  -> { interchange: { cd, rftDue, forecast, margin }, storage: { freeEnd, loadOut, paid },
 //   seasonal: [{ key, required, inside }] with the window's clause and status }
 
-import { timeToCd, daysBetween, edate } from './cdRules.js';
+import { timeToCd, daysBetween, edate } from './cdRules.ts';
 import { isoAddDays } from '../../util/dates.js';
 import { cdRegister, cdBook, defaultDriver, forecastOf } from './cdRegister.ts';
 

@@ -7,7 +7,7 @@ import * as M from '../logic/measure.js';
 import * as P from '../logic/perfInput.js';
 import { applyPeriod } from '../logic/perfApply.js';
 import { nextPeriod, fmtDate } from '../../projects/store.js';
-import { writeXlsx, download } from '../../analysis/forensics/xlsx.js';
+import { writeXlsx, download } from '../../analysis/forensics/xlsx.ts';
 import F67Targets from './F67Targets.jsx';
 import F67Viewer from './F67Viewer.tsx';
 import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, downloadText, stamp, copyToClipboard } from './c08kit.tsx';

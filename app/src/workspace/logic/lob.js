@@ -107,7 +107,7 @@ export function segmentsCross(a, b) {
 }
 
 // ------------------------------------------------------------------------------------------------------------------ the model
-/** driving(id) -> the ids of the predecessors that drive the activity (analysis/forensics/windows.js drivingPreds); links are built only when setup.drivers is on */
+/** driving(id) -> the ids of the predecessors that drive the activity (analysis/forensics/windows.ts drivingPreds); links are built only when setup.drivers is on */
 export function lobModel(project, plan, setup, ext, { fmt = (d) => 'd' + d, critical = null, day = null, driving = null, ghost = null } = {}) {
   const crit = critical || new Set();
   const segs = [], unplaced = [];

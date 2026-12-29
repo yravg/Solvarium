@@ -1,8 +1,8 @@
 // Navigator model (U03): the WBS and the OBS (who does the work) as a tree of groups and activities, with counts and critical marks,
 // a filter, expand / collapse all, the re-parent edit for a dragged activity, and the recent-items list. Pure: no React, no engine.
 // WBS paths use ' / ' as the level separator (the Gantt's groupKeyOf / levelOf use the same). OBS groups an activity under the resource
-// it uses most (analysis/gantt/filters.js groupKeyOf 'obs'), named by the resource.
-import { wbsLabel, sortWbsPaths } from '../../analysis/gantt/filters.js';
+// it uses most (analysis/gantt/filters.ts groupKeyOf 'obs'), named by the resource.
+import { wbsLabel, sortWbsPaths } from '../../analysis/gantt/filters.ts';
 
 export const SEP = ' / ';
 export const ROOT = '·root';

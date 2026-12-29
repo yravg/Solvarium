@@ -9,7 +9,7 @@ import { scheduleApi } from '../src/agent/scheduleApi.js';
 import * as O from '../src/workspace/logic/optRun.js';
 import { progressOf, sparkPoints } from '../src/workspace/logic/optOverlay.js';
 import { normalizeLevers } from '../src/workspace/logic/optSoft.js';
-import { libraryOf } from '../src/analysis/tlchart/derive.js';
+import { libraryOf } from '../src/analysis/tlchart/derive.ts';
 import { keyOutputs } from '../src/agent/keyOutputs.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

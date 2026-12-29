@@ -6,7 +6,7 @@ import type { ButtonHTMLAttributes, ReactElement, ReactNode } from 'react';
 import { addStrings } from '../../i18n/index.js';
 import S from '../../i18n/ws/newschedule.json' with { type: 'json' };
 import { QUESTIONS, startWizard, setAnswer, skipQuestion, fillFrom, nextKey, summaryRows } from '../../analysis/newschedule/questions.ts';
-import { prefillWizard } from '../../analysis/newschedule/intent.js';
+import { prefillWizard } from '../../analysis/newschedule/intent.ts';
 import { railItems, stepAfter, sourceBadge, mapNote } from '../logic/newScheduleUi.js';
 import { FORMS } from './newschedule/Screens.tsx';
 import { Badge, Summary, DropIn, Thinking, Review, Result } from './newschedule/Panels.tsx';

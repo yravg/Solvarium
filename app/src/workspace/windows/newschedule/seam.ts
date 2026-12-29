@@ -66,7 +66,7 @@ export async function readDrop(file: DropFileLike): Promise<DropReadResult> {
     if (isPdfName(name) || (bytes[0] === 0x25 && bytes[1] === 0x50)) {
       const [{ pdfToText }, { pdfToAnswers }] = await Promise.all([
         import('../../../io/pdfText.js'),
-        import('../../../analysis/newschedule/pdf.js'),
+        import('../../../analysis/newschedule/pdf.ts'),
       ]);
       const r = pdfToAnswers((await pdfToText(bytes)).text, { name });
       if (r.status === 'unreadable') return { ok: false, error: 'pdf_unreadable', name };
@@ -106,7 +106,7 @@ export async function buildNow(api: SeamApi, st: unknown, drop: DropReadResult |
   const [{ buildProject }, { scheduleApi }, { preExportDcma }] = await Promise.all([
     import('../../../analysis/newschedule/build.ts'),
     import('../../../agent/scheduleApi.js'),
-    import('../../../analysis/quality/preExport.js'),
+    import('../../../analysis/quality/preExport.ts'),
   ]);
   const E = api.engine();
   const res = (buildProject as (s: unknown, o: Record<string, unknown>) => unknown)(st, {

@@ -12,7 +12,7 @@
 //   restart). The buffer absorbs min(its remaining hours, the sum of the lines). open: [{ id, offPath }].
 // writeBackPlan(book, { logbook, actuals }) -> { append, cells, progress, starts, finishes, formulasOverwritten, complete, wasComplete }
 //   book: { rows: [{ id, progress, start: { value, f }, finish: { value, f } }] }; matched by the stable ID, never by the activity text.
-import { clock, span, moment, momentIso, h2, dayNo, isoOf } from './fieldUtil.js';
+import { clock, span, moment, momentIso, h2, dayNo, isoOf } from './fieldUtil.ts';
 
 export interface LogbookTypeDef {
   name: string;
@@ -142,7 +142,7 @@ export function forecastRerun({ finish, dprs = [], buffer = null, open = [] }: {
   const sum = lines.reduce((s, l) => s + l.h, 0);
   if (buffer) lines.push({ dpr: null, activity: buffer.id, text: 'Buffer ' + buffer.id + ' absorbed', h: -Math.min(buffer.remainingH, sum) });
   const deltaH = Math.round(lines.reduce((s, l) => s + l.h, 0) * 10) / 10;
-  const [day, hm] = finish.split(' '), before = moment(day, clock(hm)) as number;
+  const [day, hm] = finish.split(' '), before = moment(day, clock(hm) as number) as number;
   return {
     before: momentIso(before) as string, after: momentIso(before + Math.round(deltaH * 60)) as string, deltaH, lines,
     shifted: open.filter((o) => !o.offPath).length, stay: open.filter((o) => o.offPath).length,

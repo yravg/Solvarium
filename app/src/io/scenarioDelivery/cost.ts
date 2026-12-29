@@ -1,6 +1,6 @@
 import { priceProject } from '../../analysis/timecost/costs.js';
 import { crashModel } from '../../analysis/timecost/crash.js';
-import { replay, tcResult } from '../../analysis/timecost/model.js';
+import { replay, tcResult } from '../../analysis/timecost/model.ts';
 import { need, stable } from './model.ts';
 
 export interface CrashOp {

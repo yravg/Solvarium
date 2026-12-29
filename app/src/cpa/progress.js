@@ -4,8 +4,8 @@
 //   cpaProgress({ csv | base64, name }, env) -> { ok, statusDate, matched, refused, changes, text } | { ok: false, reason }
 import { progressFromAttachment } from '../agent/progressAttach.ts';
 import { parseProgress, progressAnswer } from '../agent/analysisLive.ts';
-import { statusUpdate } from '../analysis/progress/status.js';
-import { addDaysIso } from '../analysis/forensics/rev.js';
+import { statusUpdate } from '../analysis/progress/status.ts';
+import { addDaysIso } from '../analysis/forensics/rev.ts';
 import { flatText } from './fragnet.js';
 
 const bytesOf = ({ csv, base64 }) => (csv != null ? new TextEncoder().encode(String(csv)) : Uint8Array.from(atob(String(base64 || '')), c => c.charCodeAt(0)));

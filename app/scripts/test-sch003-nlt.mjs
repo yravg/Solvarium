@@ -13,7 +13,7 @@
 //
 // Usage: node scripts/test-sch003-nlt.mjs
 import * as SP from '../src/io/spider.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;

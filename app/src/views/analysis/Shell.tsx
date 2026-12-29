@@ -4,7 +4,7 @@ import { setExportStamp, setCalcStamp } from '../../analysis/parity/stamp.ts';
 import { headerScore } from '../../analysis/quality/scorecard.ts';
 import { activeScheme } from '../../analysis/quality/schemeStore.ts';
 import { healthInput } from '../../agent/dcma.js';
-import { AREAS, ANALYSIS_TABS } from '../../analysis/context.js';
+import { AREAS, ANALYSIS_TABS } from '../../analysis/context.ts';
 import { REGISTRY, loadArea, loadAllAreas } from './areas.lazy.ts';
 import { tr, useLocale } from '../../i18n/index.js';
 import TermPopover from '../../help/TermPopover.jsx';

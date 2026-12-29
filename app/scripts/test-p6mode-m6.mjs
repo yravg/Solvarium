@@ -137,7 +137,7 @@ const ctTb = tbItems.find(i => i.label === tr('ws.p6.collapse_to_dlg'));
 eq(ctTb.act, { do: 'collapse-to' }, 'toolbar Collapse To... asks (barActions collapse-to)');
 ok(readFileSync(new URL('../src/workspace/shell/barActions.ts', import.meta.url), 'utf8').includes("case 'collapse-to'"), 'barActions knows collapse-to');
 const keys = ['Site', 'Site / Civil', 'Site / Civil / Piles', 'Plant', 'Plant / Pumps']; // group keys = WBS paths
-const { levelOf } = await import('../src/analysis/gantt/filters.js');
+const { levelOf } = await import('../src/analysis/gantt/filters.ts');
 const depth = Math.max(...keys.map(levelOf));
 const ctApp = (gantt) => { const log = []; return { log, project: { activities: [] }, _gtKeys: keys, state: { tab: 'gantt', gantt }, setState: (s) => log.push(typeof s === 'function' ? s({ gantt }) : s), wsRole: () => 'planner', wsToast() {} }; };
 eq(levelsOf(ctApp({})).levels.length, depth, 'the levels are those of the open structure');

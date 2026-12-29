@@ -24,7 +24,7 @@ import { applyInlineCellEdit } from '../src/views/table/gridKeyboard.ts';
 import { cpmWithCalc, setCalcEngineOptions } from '../src/workspace/logic/calcEngine.js';
 import { networkFromProject } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
-import { outOfSequence } from '../src/analysis/forensics/oos.js';
+import { outOfSequence } from '../src/analysis/forensics/oos.ts';
 import { evaCompute, indicators } from '../src/workspace/logic/eva.js';
 import { computeSimpleKpis, computeStatusPack } from '../src/analysis/reports/simpleBrief.ts';
 import { reviveProject, serializeProject } from '../src/projects/store.js';

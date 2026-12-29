@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ChangeEvent, Dispatch, SetStateAction } from 'react';
 import { RiskStyle, riskState, riskCaption, modelStore, inputsKey, matrixProblem, branchProblem, currentResult, templateInputs, download, fmtFinish, pctS, saveInputs, saveRiskModel } from './common.tsx';
 import type { RiskContext, RiskStateData } from './common.tsx';
-import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
-import { TEMPLATES, applyTemplate, coverage } from '../../../analysis/risk/uncertainty.js';
+import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.ts';
+import { TEMPLATES, applyTemplate, coverage } from '../../../analysis/risk/uncertainty.ts';
 import { tr } from '../../../i18n/index.js';
 import { FilterChips, Fold, Section, Select, StatusPill, Table, Th } from '../../../design/ui';
 import { spearman, checkMatrix } from '../../../analysis/risk/correlate.ts';
 import { uncertaintyToWorkbook, readUncertaintyWorkbook } from '../../../io/xlsxGantt.js';
-import { XLSX_MIME } from '../../../analysis/quality/xlsx.js';
+import { XLSX_MIME } from '../../../analysis/quality/xlsx.ts';
 import AcumenRun from './AcumenRun.tsx';
 
 export interface ImportReviewRow {

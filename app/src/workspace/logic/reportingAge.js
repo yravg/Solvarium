@@ -1,6 +1,6 @@
 // Reporting age (PlanLab: "how old is the status you are looking at"): the gap between the day the plan is read and the day its status was taken,
 // for the project (data date) and for each running activity (its own status date after a Partial update, else the data date), plus the work that
-// should have started by now and has no report. Pure: day indices on the engine's grid, finish exclusive, as in analysis/progress/status.js.
+// should have started by now and has no report. Pure: day indices on the engine's grid, finish exclusive, as in analysis/progress/status.ts.
 //
 //   reportingAge(project, { today, staleDays, solve }) -> { ok, dataDay, today, age, level, staleDays, active, staleCount, missing }
 //     level   fresh up to `staleDays` (default 7), stale up to twice that, overdue beyond

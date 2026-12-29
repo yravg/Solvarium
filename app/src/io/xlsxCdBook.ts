@@ -1,5 +1,5 @@
 // XLG-174 CD book import: one sheet of the planner's completion-date book (columns B-X) read into NTP groups, each CD recomputed
-// by the CD rule engine (analysis/xlg/cdRules.js) and compared with the book's own cached value.
+// by the CD rule engine (analysis/xlg/cdRules.ts) and compared with the book's own cached value.
 //   readCdBook(cells, catalogue?) -> [{ basis, ntp, rows: [first, last], platforms, effective, chain, interval, months,
 //     book: { cd1, cd2 }, stated: { cd1, cd2 }, engine: { cd1, cd2, terms } | null, match (true | false | null), constants, issues }]
 // cells = [{ ref, f, v }] as io/xlsxNtp.js ntpSheetCells gives them (dates are Excel serials). Layout (the book's, survey 2026-10-20):
@@ -11,7 +11,7 @@
 // A ref outside the group's rows is an issue ('K47 borrows U46'); so is a term the split does not cover. Nothing is guessed: a group
 // with an issue on K / L, or one the CD rule engine refuses (its message as the issue), is not recomputed (engine null, match null).
 
-import { cdFromNtp, DEFAULT_ADJ } from '../analysis/xlg/cdRules.js';
+import { cdFromNtp, DEFAULT_ADJ } from '../analysis/xlg/cdRules.ts';
 
 export interface SheetCell {
   ref: string;

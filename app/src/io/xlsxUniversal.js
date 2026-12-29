@@ -1,6 +1,6 @@
 import { strFromU8 } from 'fflate';
 import { safeUnzip } from './safeZip.js';
-import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.js';
+import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.ts';
 import { engineApi } from '../engine/engineApi.js';
 import { unxml } from './xlsxGantt.js';
 import { makeCalendar } from '../engine/engine.js';

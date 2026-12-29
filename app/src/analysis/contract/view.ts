@@ -1,14 +1,14 @@
 // Contract tab (CT-03) · view: one milestone list over three existing sources, no new store. Pure, no I/O.
 // input : milestoneView(project, inputs, reg, ct01)
 //   inputs: timecost setup inputs (analysis/timecost/costs.js ldRows: rate, cap, exhibit/clause/page, LD date, start)
-//   reg   : EoT register (analysis/forensics/eot.js: contract date, awarded wd -> LD date); may be null
+//   reg   : EoT register (analysis/forensics/eot.ts: contract date, awarded wd -> LD date); may be null
 //   project.contract: XLG contract (analysis/xlg/cdRegister.ts keyDates); may be absent
 //   ct01  : CT01 record (model.js); may be null
 // output: array (with .warnings: [text], e.g. a malformed XLG contract) of [{ id, name, type, activityId, contractDate, ldDate, awardedWd, rate, rateUnit, cap, start, ref (text | null), ldStatus:'empty'|'draft'|'referenced', keyDate ({due,status} | null), sources:['ct01'|'setup'|'register'|'xlg'] }]
 //   joined by milestone id; order = CT01, setup LD rows, register, key dates. LD rate / cap live in the setup rows only.
 //   contractDate: register > CT01 > XLG key date due. ldDate: register (contract + awarded wd) > setup > CT01 revisedDate > contractDate.
 import { ldRows, ldRefText } from '../timecost/costs.js';
-import { ldDate, calOf } from '../forensics/eot.js';
+import { ldDate, calOf } from '../forensics/eot.ts';
 import { keyDates, type CdContractInput } from '../xlg/cdRegister.ts';
 
 export type MilestoneSource = 'ct01' | 'setup' | 'register' | 'xlg';

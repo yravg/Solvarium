@@ -7,7 +7,7 @@
 import { dueNotReported, missingText, requestSheets, dataDateAsk, dataDateTurn, oosTurn, creditTurn, actualsTurn, chaseTurn, qtyTurn, asksActuals, asksChase, asksList, asksQty, PROGRESS_KEYS } from './progressChat.ts';
 import { sourceLine } from './answers.ts';
 import { dateOf } from './contextRead.js';
-import { daysBetweenIso, dmy, addDaysIso } from '../analysis/forensics/rev.js';
+import { daysBetweenIso, dmy, addDaysIso } from '../analysis/forensics/rev.ts';
 
 export interface ProgressChatReply {
   role: 'agent';
@@ -38,7 +38,7 @@ export async function progressReply(app: Record<string, any>, key: string, msg: 
       return reply((chaseTurn as (p: any, o: any) => any)(p, { startDate, msg, earlier: users.slice(0, -1).join('\n') }).text);
     }
     const m = AS_OF.exec(msg), asIso = m && dateOf(m[1]), day = asIso ? daysBetweenIso(startDate, asIso) : p.dataDate | 0;
-    const src = sourceLine('progress status check (analysis/progress/status.js, the logic\'s planned dates from the data date)', f);
+    const src = sourceLine('progress status check (analysis/progress/status.ts, the logic\'s planned dates from the data date)', f);
     if (day <= 0) return reply((asksList(msg) ? '**List for the update.** ' : '') + `The data date of ${f.rev} is the project start (${dmy(startDate)}), so nothing can be due yet. Ask with a status date ("what is due but not reported as of ${dmy(addDaysIso(startDate, 28))}?") or record progress first.\n\n${src}`);
     const rows = dueNotReported(p, { statusDay: day });
     const text = missingText(rows, { statusIso: addDaysIso(startDate, day), startDate, source: src });
@@ -47,7 +47,7 @@ export async function progressReply(app: Record<string, any>, key: string, msg: 
   if (key === 'progsheets') {
     const sheets = requestSheets(p, { startDate, statusDay: p.dataDate | 0 });
     if (!sheets.length) return reply('Every activity is complete: there is nothing to request progress for.\n\n' + sourceLine('the open schedule', f));
-    const { writeXlsx } = await import('../analysis/quality/xlsx.js'), buf = writeXlsx(sheets);
+    const { writeXlsx } = await import('../analysis/quality/xlsx.ts'), buf = writeXlsx(sheets);
     const name = (app.exportBase ? app.exportBase() : 'schedule') + '-progress-request.xlsx';
     if (app.downloadBlob && typeof Blob !== 'undefined') app.downloadBlob(name, new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     const n = sheets.reduce((t: number, s: { rows: unknown[] }) => t + s.rows.length - 4, 0);

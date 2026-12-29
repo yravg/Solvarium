@@ -3,10 +3,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as D from '../logic/distribution.js';
 import { summary } from '../logic/mcSetup.js';
-import { pct } from '../../analysis/risk/sample.js';
-import { wdAt } from '../../analysis/risk/sensitivity.js';
+import { pct } from '../../analysis/risk/sample.ts';
+import { wdAt } from '../../analysis/risk/sensitivity.ts';
 import { rasterizeSvg } from '../logic/exportRaster.js';
-import { download } from '../../analysis/forensics/xlsx.js';
+import { download } from '../../analysis/forensics/xlsx.ts';
 import { Chip, Btn, Sec, Check } from './c10kit.tsx';
 import { Select } from './imexKit.tsx';
 

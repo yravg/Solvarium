@@ -2,7 +2,7 @@
 // records (kind 'benchmark', id 'library'); a signed-out visitor, the single-file build and any API
 // failure keep the browser's localStorage (benchmark.js). Last write wins.
 import { readAccount, pickOrg, savedOrg } from '../../projects/account.js';
-import { STORE_KEY } from './benchmark.js';
+import { STORE_KEY } from './benchmark.ts';
 
 export interface OpenOrgLibraryOptions {
   embed?: boolean;

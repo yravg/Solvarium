@@ -3,7 +3,7 @@
 // DPR-013 then .xlsm), 113 + 1 Petrel (DSV-1 and the first-day DSV-0), a Heron coded DPR with Table1..3, and the hidden KES-10.02 sheet.
 import { strFromU8 } from 'fflate';
 import { openWorkbook, mapTemplate, PROFILES, profileFor, readCoded, runningTotals, normUnits } from '../src/io/fieldXlsx.js';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { safeUnzip } from '../src/io/safeZip.js';
 import { xlsx } from './xlg-field-synth.mjs';
 

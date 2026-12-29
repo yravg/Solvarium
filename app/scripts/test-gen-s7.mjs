@@ -2,7 +2,7 @@
 // and time-based cost, range levelling (delay, stretch, subsets), library packages, scope update and cost versions with snapshots. Hand-computed,
 // synthetic. Run through scripts/test-gen.mjs; exports run() -> failures.
 import { actDays, taskDuration, taskCost, applyActivities, rowsBehind } from '../src/analysis/gen/taskActs.ts';
-import { usage, levelRange } from '../src/analysis/gen/levelRange.js';
+import { usage, levelRange } from '../src/analysis/gen/levelRange.ts';
 import { exportPackage, checkPackage, importPlan, applyImport, matchScope, updateScope, KIND } from '../src/analysis/gen/library.ts';
 import { costVersion, bindCost, compareCost, snapshot } from '../src/analysis/gen/costVersions.ts';
 import { generate } from '../src/analysis/gen/generate.ts';

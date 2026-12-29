@@ -4,7 +4,7 @@
 import fs from 'fs';
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { expandTemplate } from '../src/analysis/risk/uncertainty.js';
+import { expandTemplate } from '../src/analysis/risk/uncertainty.ts';
 import { facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
 import * as A from '../src/analysis/reports/audience.ts';
 import { lobDemo } from '../src/workspace/logic/lob.js';

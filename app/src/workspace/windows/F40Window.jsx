@@ -5,7 +5,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as WS from '../logic/wsSettings.js';
-import { fmtFloatValue } from '../../analysis/gantt/spiderCols.js';
+import { fmtFloatValue } from '../../analysis/gantt/spiderCols.ts';
 import { applyAppearance } from '../logic/appearance.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import Startup from './F40Startup.tsx';

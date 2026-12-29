@@ -1,7 +1,7 @@
 // Weather windows (F50): workability and waiting time from a hindcast series (parseHindcastSeries rows).
 // An operation is workable at a step when Hs ≤ alpha × Hs limit and, when both are given, Tp lies in its
 // range. Pure and seeded: the same series, limits and seed give the same numbers.
-import { makeRng, pct } from './sample.js';
+import { makeRng, pct } from './sample.ts';
 
 export interface HindcastRow {
   t: number;

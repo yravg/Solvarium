@@ -18,11 +18,11 @@ import { runSimplePlaybook } from '../simplePlaybooks.js';
 import { scheduleApi } from '../scheduleApi.js';
 import { halfStep, planChanges } from '../../analysis/forensics/halfStep.ts';
 import { tiaRun } from '../../analysis/forensics/tia.js';
-import { registerTotals, ldDate, calOf } from '../../analysis/forensics/eot.js';
-import { expandTemplate } from '../../analysis/risk/uncertainty.js';
+import { registerTotals, ldDate, calOf } from '../../analysis/forensics/eot.ts';
+import { expandTemplate } from '../../analysis/risk/uncertainty.ts';
 import { simulate } from '../../analysis/risk/mc.js';
 import { simFacts, facts } from '../../analysis/reports/pack.js';
-import { STARTER_REPORTS, runBatchReports } from '../../analysis/reports/p6StarterReports.js';
+import { STARTER_REPORTS, runBatchReports } from '../../analysis/reports/p6StarterReports.ts';
 import { FPSO_RISK_REGISTER, FPSO_TIA_EVENTS, FPSO_EOT_REGISTER, FPSO_WEATHER_HINDCAST } from '../../demos/fpsoLifecycle.js';
 
 export type CadenceResult<T = any> = { ok: true; value: T } | { ok: false; code: string; error: string };

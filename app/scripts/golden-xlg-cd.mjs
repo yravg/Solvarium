@@ -1,7 +1,7 @@
-// RS-XLG.8 golden cases of the CD rule engine (analysis/xlg/cdRules.js) and the pure part of the CD book import (io/xlsxCdBook.js
+// RS-XLG.8 golden cases of the CD rule engine (analysis/xlg/cdRules.ts) and the pure part of the CD book import (io/xlsxCdBook.js
 // readCdBook) for engine-rs/golden/xlg-cd.json (gen-engine-golden.mjs). Hand-made cases with refusals (output { error }) plus seeded
 // synthetic NTPs and books (seed 4242). Synthetic platform codes PC-nn only, never client data.
-import { edate, cdFromNtp, ntpChain, timeToCd, DEFAULT_ADJ } from '../src/analysis/xlg/cdRules.js';
+import { edate, cdFromNtp, ntpChain, timeToCd, DEFAULT_ADJ } from '../src/analysis/xlg/cdRules.ts';
 import { readCdBook } from '../src/io/xlsxCdBook.ts';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }

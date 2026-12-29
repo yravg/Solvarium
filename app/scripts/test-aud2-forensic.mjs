@@ -2,8 +2,8 @@
 // D1 calculation options panel rows (what the engine honours), D2 out-of-sequence per FS/SS/FF/SF + lag, D3 as-planned vs as-built,
 // D4 TIA: completion delta in wd and cd, activities that became critical, the method name, the Markdown report. No client data.
 import * as E from '../src/engine/engine.js';
-import { outOfSequence, oosSummary } from '../src/analysis/forensics/oos.js';
-import { asPlannedAsBuilt, asBuiltMd } from '../src/analysis/forensics/asBuilt.js';
+import { outOfSequence, oosSummary } from '../src/analysis/forensics/oos.ts';
+import { asPlannedAsBuilt, asBuiltMd } from '../src/analysis/forensics/asBuilt.ts';
 import { solveFrom } from '../src/state/commit.ts';
 import { calcPanelRows, latestActual, readCalcOptions, commitCalcOption } from '../src/analysis/forensics/calcPanel.ts';
 import * as TIA from '../src/analysis/forensics/tia.js';

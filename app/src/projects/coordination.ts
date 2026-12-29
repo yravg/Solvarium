@@ -1,5 +1,5 @@
 import { solveCPM } from '../engine/engine.js';
-import { deriveChart } from '../analysis/tlchart/derive.js';
+import { deriveChart } from '../analysis/tlchart/derive.ts';
 import { actStartDay } from '../util/finishDay.js';
 import { runHealth, dcmaCounts, dcmaCoreFindings } from '../agent/dcma.js';
 import { isoOf, dayOf } from '../workspace/logic/projectProps.js';

@@ -1,7 +1,7 @@
 // Rank correlation groups (F31). Uncertainties that share a cause (all marine work, one crew)
 // move together: a one-factor Gaussian copula per group, with the Pearson factor chosen so the
 // Spearman rank correlation between any two members equals the group's target ρs.
-import { normal, normCdf } from './sample.js';
+import { normal, normCdf } from './sample.ts';
 
 export interface CorrGroup {
   id?: string;

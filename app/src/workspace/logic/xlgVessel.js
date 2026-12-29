@@ -1,4 +1,4 @@
-// XLG-234 scenario and vessel panes (F152-F158): the pure glue between the app and the cores (analysis/xlg/weather.js, vesselUse.js,
+// XLG-234 scenario and vessel panes (F152-F158): the pure glue between the app and the cores (analysis/xlg/weather.ts, vesselUse.js,
 // tracks.js), so the windows only draw. No React.
 //   LIMITS                                   synthetic default Hs / wind limits per operation (sequence.js phase keys); OTHER = no limit
 //   weatherInput(project, plan, limits, series)  weatherDowntime input: one act per activity booked on a vessel (its first vessel), op = phaseOf(name)
@@ -23,7 +23,7 @@
 import { phaseOf, platformOf } from '../../analysis/xlg/sequence.ts';
 import { vesselModel } from '../../analysis/xlg/reportModel.ts';
 import { sequenceOf } from './xlgSync.js';
-import { vesselTracks } from '../../analysis/xlg/tracks.js';
+import { vesselTracks } from '../../analysis/xlg/tracks.ts';
 import { tracksInput } from './xlgMap.js';
 
 export const LIMITS = [

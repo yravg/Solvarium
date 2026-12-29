@@ -6,7 +6,7 @@ import { RiskStyle, savedRiskInputs, sameRiskVersion, RunBar, riskState, current
 import type { RiskScenarioRecord } from './common.tsx';
 import { renameScenario, deleteScenario, SCENARIO_CAP, scenariosCsv, scenariosMd, compareRows, compareTsv, revisionRemoved, costOverlay } from '../../../analysis/risk/scenarios.ts';
 import { wdBefore } from '../../../engine/engine.js';
-import { records } from '../../../analysis/timecost/model.js';
+import { records } from '../../../analysis/timecost/model.ts';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
 

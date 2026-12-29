@@ -1,6 +1,6 @@
 // XLG-149..152 HLV profile of the report standard (board 58): section 5 of a heavy lift vessel's DPR. Pure; integer arithmetic (tonnes,
 // hundredths of DAF, weights in 1/10,000) so the JS and the Rust port round alike, half up.
-import { atMoment } from './fieldUtil.js';
+import { atMoment } from './fieldUtil.ts';
 import { classRollup, DOWNTIME_CLASSES, parseCode, rowMin } from './stdCore.ts';
 
 export interface HlvLiftInput {

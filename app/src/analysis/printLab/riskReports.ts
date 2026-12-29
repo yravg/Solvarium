@@ -1,7 +1,7 @@
 import { simulate } from '../risk/mc.js';
-import { checkOmlp } from '../risk/sample.js';
+import { checkOmlp } from '../risk/sample.ts';
 import { score, isOverdue } from '../risk/register.js';
-import { percentiles, histogram, ssiTornado, crucialityTornado, wdAt } from '../risk/sensitivity.js';
+import { percentiles, histogram, ssiTornado, crucialityTornado, wdAt } from '../risk/sensitivity.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import type { PrintContext, PrintReportData, PrintReportSection, PrintReportTemplate } from './context.ts';
 

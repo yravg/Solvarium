@@ -1,9 +1,9 @@
-import { fmtDate as fmtMoment } from '../../../analysis/parity/units.js';
+import { fmtDate as fmtMoment } from '../../../analysis/parity/units.ts';
 import React from 'react';
 import type { ReactNode } from 'react';
 import { RiskStyle, RunBar, ConvTile, riskCaption, riskTags, isStale, storedRun, riskState, currentResult, fmtFinish, dayIndex, pctS, download, downloadPng, LOW_ITERATIONS } from './common.tsx';
 import type { RiskContext, RiskStateData } from './common.tsx';
-import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt, confidenceResults, confidenceMd, magnitudeColor, CI_GRADIENT, TOP_CHOICES, topOf } from '../../../analysis/risk/sensitivity.js';
+import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt, confidenceResults, confidenceMd, magnitudeColor, CI_GRADIENT, TOP_CHOICES, topOf } from '../../../analysis/risk/sensitivity.ts';
 import { driverTornado } from '../../../analysis/risk/contingency.ts';
 import { ContingencyPanel } from './ContingencyPanel.tsx';
 import { DEMO_CONF, DEMO_EVENTS, DEMO_SSI, DEMO_PATHS, DEMO_RUN } from '../../../analysis/risk/demo.ts';

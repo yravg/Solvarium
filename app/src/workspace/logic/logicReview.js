@@ -15,8 +15,8 @@
 //   ganttLinkPaint(link, { critical, longest, driving }) -> { stroke, op, w, dash }
 //     A soft link is dashed #CA8A04. The dark theme inverts the page, so the dash stays visible there too.
 import { reaches, addLink } from './selectionOps.js';
-import { drivingPreds } from '../../analysis/forensics/windows.js';
-import { scheduleOf } from '../../analysis/quality/schedule.js';
+import { drivingPreds } from '../../analysis/forensics/windows.ts';
+import { scheduleOf } from '../../analysis/quality/schedule.ts';
 import { preferentialLinks } from '../../analysis/quality/metrics.js';
 
 const keyOf = (pred, succ, type) => pred + '>' + succ + ':' + (type || 'FS');

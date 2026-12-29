@@ -14,7 +14,7 @@ const bundlePath = path.join(tmpDir, 'bundle.mjs');
 const entry = `
 export { solveCPM, makeCalendar } from ${JSON.stringify(path.join(APP, 'src/engine/engine.js'))};
 export { simulate } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/mc.js'))};
-export { percentiles, ssiTornado, crucialityTornado, costTornado, confidenceResults, confidenceMd } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/sensitivity.js'))};
+export { percentiles, ssiTornado, crucialityTornado, costTornado, confidenceResults, confidenceMd } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/sensitivity.ts'))};
 export { registerToCsv, registerFromCsv, registerToXlsx, registerFromXlsx, validateRisk, score } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/register.js'))};
 export { impactBand } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/bands.ts'))};
 export { scheduleContingency, driverTornado, activityCriticalityRows, applyContingencyBuffer, applyMitigationToRegister, CONTINGENCY_ACT_ID } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/contingency.ts'))};

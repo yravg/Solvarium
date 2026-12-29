@@ -3,7 +3,7 @@
 // The numbers are the cards' "Done when" values (docs/plans/xlg-rates.prd.md); PLB Heron numbers are derived (PRD open point).
 // The Kestrel daily series was searched so that its statistics give the board numbers under the stated percentile method; it is data,
 // not a model. Read by the F140-F143 windows and by test-xlg-rates.mjs.
-import { addDays } from './fieldUtil.js';
+import { addDays } from './fieldUtil.ts';
 import type { ActivityMapRule, RateCurveItem, RateLibrary, SeriesDayRow, VesselProfileVersion } from './rateProfile.ts';
 import type { BenchmarkFactor, BenchmarkPair, TenderLesson } from './rateBench.ts';
 import type { CloseOutDoc, ImportCheckItem, PdfProbeItem, RateTemplateDef } from './rateImport.ts';

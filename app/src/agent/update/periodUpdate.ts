@@ -1,7 +1,7 @@
 // Periodic update cycle (Skedy C1): compare one status update with the last one and with the baseline, and explain the period in plain
 // planner English. Pure, no I/O, no model call. A version = { label, project (engine project), startDate }. Days are working days on the
 // activity's own calendar (forensics/rev.js); the numbers come from the engine CPM, nothing is re-estimated here.
-import { prep, finishActivity, finishIso, startIso, tfWd, wdDiff, dataDateIso, dayIso, daysBetweenIso, isLOE, isDone, dmy } from '../../analysis/forensics/rev.js';
+import { prep, finishActivity, finishIso, startIso, tfWd, wdDiff, dataDateIso, dayIso, daysBetweenIso, isLOE, isDone, dmy } from '../../analysis/forensics/rev.ts';
 
 export type UpdateCadence = 'weekly' | 'monthly';
 

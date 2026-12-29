@@ -1,9 +1,9 @@
 // ALICE manage update (G27, docs/roadmap/alice-parity.md; ETH talk 35:35): after progress, only the work left is re-planned. Completed and
 // started operations keep their actual dates and the data date through a rebuild from the recipes, a What If scenario and the strategy
 // generator; nothing new starts before the data date. Usage: npm run test:alice
-import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.js';
+import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.ts';
 import { rebuild, updateOp } from '../src/analysis/alice/recipeEdit.ts';
-import { whatIf } from '../src/analysis/alice/whatIf.js';
+import { whatIf } from '../src/analysis/alice/whatIf.ts';
 import { generateStrategies } from '../src/workspace/logic/generate.js';
 import { airl, makeOrder } from '../src/engine/engine.js';
 

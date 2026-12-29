@@ -1,9 +1,9 @@
 // F10 schedule health scorecard: file facts, 12 headline checks, WBS L1 roll-up, float and link profiles,
 // weighted composite with a maturity level, and an auto-written reading of the file with metric citations.
-import { runGuards } from './integrity.js';
+import { runGuards } from './integrity.ts';
 import { runDcma14, constraintMap, gaoRef, gaoTip } from './dcma14.ts';
 import type { DcmaRow, DcmaRunResult, DcmaThresholds } from './dcma14.ts';
-import { dayFmt, scheduleOf } from './schedule.js';
+import { dayFmt, scheduleOf } from './schedule.ts';
 import { runScheme, PRESETS, CATEGORIES, DCMA_MAP, libraryByCode } from './metrics.js';
 
 export interface PrdGroup {

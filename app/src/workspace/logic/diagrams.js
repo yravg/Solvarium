@@ -11,7 +11,7 @@
 //   sceneSvg(scene)                                                 the SVG text of a scene (export)
 //   DIAGRAMS                                                        the list of the View > Diagrams menu with what each entry opens
 import * as E from '../../engine/engine.js';
-import { drivingPreds } from '../../analysis/forensics/windows.js';
+import { drivingPreds } from '../../analysis/forensics/windows.ts';
 import { activityBac } from '../../analysis/gantt/progress.ts';
 import { planLink } from './ganttEdit.js';
 import { reparent } from './navTree.js';

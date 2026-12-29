@@ -9,8 +9,8 @@
 //   }
 // Formulas read the standard fields below and any user field by code; aggregates (Sum[Field], DurSum[Code, "Phase"]) read a column.
 import { compile, evaluate, fieldCycles, evalOrder } from './formula.js';
-import { freeFloats } from '../../analysis/gantt/layers.js';
-import { pathChain } from '../../analysis/gantt/filters.js';
+import { freeFloats } from '../../analysis/gantt/layers.ts';
+import { pathChain } from '../../analysis/gantt/filters.ts';
 
 import { actFinishDay } from '../../util/finishDay.js';
 export const TYPES = ['text', 'number', 'date', 'enum', 'signal', 'color', 'link', 'note']; // color / link / note: Spider's f_IsColor / f_IsLink / f_IsNote (FLD-002)

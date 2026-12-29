@@ -1,5 +1,5 @@
-import { inverse, pct } from './sample.js';
-import { wdAt } from './sensitivity.js';
+import { inverse, pct } from './sample.ts';
+import { wdAt } from './sensitivity.ts';
 
 export const CONTINGENCY_PLEVELS = [50, 75, 80, 85, 90] as const;
 export type ContingencyPLevel = (typeof CONTINGENCY_PLEVELS)[number];

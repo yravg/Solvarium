@@ -4,7 +4,7 @@
 // writes. A rate that is not confirmed stays labelled as a placeholder; a draft rate (no exhibit, clause and page) is
 // left out, as in every other money figure.
 import { ldRows, ldRefText } from '../timecost/costs.js';
-import { contractSelector } from '../forensics/eot.js';
+import { contractSelector } from '../forensics/eot.ts';
 
 export type LdContextStatus = 'none' | 'draft' | 'placeholder' | 'referenced' | 'confirmed';
 

@@ -6,13 +6,13 @@ import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { datasets, solveCPM, computeDragTable } from '../src/engine/engine.js';
 import { simulate, prepare } from '../src/analysis/risk/mc.js';
-import { checkOmlp, makeRng, inverse, pct } from '../src/analysis/risk/sample.js';
+import { checkOmlp, makeRng, inverse, pct } from '../src/analysis/risk/sample.ts';
 import { spearman } from '../src/analysis/risk/correlate.ts';
-import { fnv1a } from '../src/analysis/risk/fingerprint.js';
-import { confidenceMd, confidenceResults, percentiles, probBy, ssiTornado, crucialityTornado, costTornado, pathTable, nearCritical, mergeBias, convergence, heuristic } from '../src/analysis/risk/sensitivity.js';
-import { makeAnalysisContext } from '../src/analysis/context.js';
+import { fnv1a } from '../src/analysis/risk/fingerprint.ts';
+import { confidenceMd, confidenceResults, percentiles, probBy, ssiTornado, crucialityTornado, costTornado, pathTable, nearCritical, mergeBias, convergence, heuristic } from '../src/analysis/risk/sensitivity.ts';
+import { makeAnalysisContext } from '../src/analysis/context.ts';
 import { ldDays, ldSummary, contractTracked, contractActIssues, ldBasisOf, ldMoneyHistogram, ldDelayCurve, ldTradeoff, tradeoffExport, exposureMoney } from '../src/analysis/risk/exposure.ts';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -112,12 +112,12 @@ ok(rcst.hasCost && rcst.cost.length === 500 && rcst.cost.every(Number.isFinite),
   ok(ct.filter(x => x.kind === 'activity').every(x => x.id in cost.items ? x.r > 0 : true) && costTornado({ ...rcst, hasCost: false }).length === 0, 'cost tornado: time-dependent activities correlate positively; no cost, no bars'); }
 { const cp = rcst.costParts; ok(['risk', 'time', 'fixed'].every(k => cp[k].length === 500) && rcst.cost.every((c, i) => Math.abs(c - cp.risk[i] - cp.time[i] - cp.fixed[i]) < 1e-9) && cp.risk.some(x => x > 0) && cp.time.every(x => x > 0), 'per-iteration cost breakdown (risk + time + fixed) adds up to the cost'); }
 
-{ const S = await import('../src/analysis/risk/sensitivity.js');
+{ const S = await import('../src/analysis/risk/sensitivity.ts');
   const cr = S.confidenceResults(rcst, { targets: { 0: solveCPM(P).EF[rcst.tracked[0]] } }), r0 = cr.rows[0];
   ok(cr.schema === 'confidence.v1' && cr.iterations === 500 && cr.rows.length === rcst.tracked.length && r0.p[10] <= r0.p[50] && r0.p[80] <= r0.p[90] && r0.cost && r0.cost[50] <= r0.cost[90] && cr.rows.slice(1).every(x => x.cost === null), 'confidence record: P10–P90 dates per tracked row, cost on completion only');
   ok(r0.bins.reduce((a, b) => a + b.n, 0) === 500 && r0.probTarget === S.probBy(rcst, 0, r0.target) && cr.rows[1].probTarget === null, 'confidence record: histogram bins cover every iteration; probability only where a target is set');
   ok(cr.drivers.duration.length > 0 && cr.drivers.risk.length === 2 && cr.drivers.cost.length > 0 && JSON.stringify(S.confidenceResults(rcst)) === JSON.stringify(S.confidenceResults(rcst)), 'confidence record: duration, risk and cost drivers; same run → same record'); }
-{ const S = await import('../src/analysis/risk/sensitivity.js'), { createStore } = await import('../src/projects/store.js'), E = await import('../src/engine/engine.js');
+{ const S = await import('../src/analysis/risk/sensitivity.ts'), { createStore } = await import('../src/projects/store.js'), E = await import('../src/engine/engine.js');
   const cr = S.criticalityResults(rcst, { mode: 'pre', dataDate: 0 });
   ok(cr.schema === 'criticality.v1' && cr.iterations === 500 && cr.dataDate === 0 && Object.keys(cr.index).length === Object.keys(rcst.crit).length && Math.abs(cr.paths.reduce((a, p) => a + p.share, 0) - 1) < 1e-9, 'criticality record: index per activity, paths ranked by share (shares sum to 1), mode, iterations, data date');
   ok(cr.paths.every(p => p.hidden === (p.tf > 0 && p.share >= 0.1)) && cr.hidden.every(id => cr.paths.some(p => p.hidden && p.acts.includes(id))) && cr.merges.every(m => m.gap > 0), 'criticality record: hidden-critical = float > 0 and share ≥ 10 %; merge-bias points carry their gap');
@@ -143,7 +143,7 @@ export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';
 export { saveScenario, loadScenarios, dayIndex, buildCfg, trackedFor, pricedCost, startRun } from ${norm(join(here, '../src/views/analysis/risk/common.tsx'))};
 export { ldFigures, refusedText, loadSpread, exposureFile } from ${norm(join(here, '../src/views/analysis/risk/Exposure.tsx'))};
-export { records } from ${norm(join(here, '../src/analysis/timecost/model.js'))};
+export { records } from ${norm(join(here, '../src/analysis/timecost/model.ts'))};
 export * as costs from ${norm(join(here, '../src/analysis/timecost/costs.js'))};
 export { setupMoney, setupInputs } from ${norm(join(here, '../src/views/analysis/risk/common.tsx'))};
 export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.js'))};
@@ -256,7 +256,7 @@ console.log('F26 register');
     const h = txt(M.renderToString(M.createElement(M.RISK.register, { ctx: mkCtx('register', {}, Q, 'stored') })));
     const cellH = k => txt(M.renderToString(M.createElement(M.RISK.register, { ctx: mkCtx('register', { risk: { cell: k } }, Q, 'stored') })));
     const inCell = cellH('H:3'), outCell = cellH('VL:0');
-    { const S = await import('../src/analysis/risk/sensitivity.js'), sig = (await import('../src/analysis/risk/fingerprint.js')).fnv1a;
+    { const S = await import('../src/analysis/risk/sensitivity.ts'), sig = (await import('../src/analysis/risk/fingerprint.ts')).fnv1a;
       const c1 = { items: { A18: { timeDep: 1, fixed: 1 } } }, ctx1 = mkCtx('costrisk', { risk: { cost: c1 } }, Q, 'stored'), ctx2 = mkCtx('costrisk', { risk: { cost: { items: { A18: { timeDep: 2, fixed: 1 } } } } }, Q, 'stored');
       const stamp = { cid, cost: sig(JSON.stringify(c1)), rev: ctx1.meta.rev };
       ok(!M.isStale(ctx1, { stamp }) && M.isStale(ctx2, { stamp }) && M.isStale(ctx1, { stamp: { ...stamp, cid: cid + 999 } }), 'a run is stale once the cost inputs or the open project version change'); }
@@ -531,7 +531,7 @@ console.log('F28 cancel and engine self-tests (T-49-11)');
   ok(an.risk.running === null && an.risk.result === real && toasts[0] === 'Run cancelled', 'cancel stops the run, keeps the previous result and says why');
   M.cancelRun(cctx); ok(toasts.length === 1 && an.risk.running === null, 'a second cancel with nothing running is harmless and silent'); }
 console.log('F27 results store after a reload (T-48-10)');
-{ const S = await import('../src/analysis/risk/sensitivity.js'), st = M.records(), Q = datasets.construction();
+{ const S = await import('../src/analysis/risk/sensitivity.ts'), st = M.records(), Q = datasets.construction();
   const run = simulate(Q, { inputs: tri(0.9, 1.4) }, { iterations: 300, seed: 9 });
   const pj = await st.createProject({ project: Q, name: 'Stored run', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id;
   st.setSession(pj.id, cid);
@@ -778,7 +778,7 @@ console.log('WP10 follow-ups: merge bias on the exact P80, the audit row of a fi
 
 console.log('WP5 risk register generators, rows, tornado and paths');
 {
-  const R = await import('../src/analysis/risk/register.js'), S = await import('../src/analysis/risk/sensitivity.js'), E = await import('../src/engine/engine.js');
+  const R = await import('../src/analysis/risk/register.js'), S = await import('../src/analysis/risk/sensitivity.ts'), E = await import('../src/engine/engine.js');
   const { readFileSync } = await import('fs');
   // US-RR01: at least 10 meaningful items on the three sample projects, each with ID, title, category, source activities and P × I
   for (const k of ['construction', 'j30', 'j120']) {

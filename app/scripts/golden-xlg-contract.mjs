@@ -3,7 +3,7 @@
 // and variants of them) are stored once under `models`; a case names its model. Cases with refusals carry { error }. Synthetic codes only.
 import { PFCC, PFDD, demoSamples } from '../src/analysis/xlg/contractDemo.ts';
 import { cdBook, cdRegister, ntpRegister, keyDates, scopeTree, strikeEffect, basesTable, cdTerms, cdHistory, addHistory, defaultDriver, forecastOf } from '../src/analysis/xlg/cdRegister.ts';
-import { DEFAULT_ADJ } from '../src/analysis/xlg/cdRules.js';
+import { DEFAULT_ADJ } from '../src/analysis/xlg/cdRules.ts';
 import { monitorRows, sourceSpread, drivingPath, interfaces } from '../src/analysis/xlg/cdMonitor.ts';
 import { pDates, ldExposure, disputeReadings, eotTracker, paymentShifts } from '../src/analysis/xlg/cdRisk.ts';
 import { autoChecks, manualChecks, manualResult, attachEvidence, markPass, checkSummary, submissionCalendar, lookAhead } from '../src/analysis/xlg/excChecks.ts';

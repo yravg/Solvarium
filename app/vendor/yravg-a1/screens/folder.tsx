@@ -180,7 +180,7 @@ export function FolderView({ folder, start = [], rootLabel = "Files", onRoot, on
   };
   const upload = (files: FileList | null) => {
     if (!files?.length) return;
-    add([...files].map((x) => f(x.name, kindOf(x.name), "Maya Chen", 0, Math.max(1, Math.round(x.size / 1024)))), "Uploaded");
+    add(Array.from(files).map((x) => f(x.name, kindOf(x.name), "Maya Chen", 0, Math.max(1, Math.round(x.size / 1024)))), "Uploaded");
   };
   const create = (kind: string) => {
     const name = { doc: "Untitled document", sheet: "Untitled spreadsheet", slides: "Untitled presentation", folder: "New folder" }[kind]!;
@@ -203,10 +203,10 @@ export function FolderView({ folder, start = [], rootLabel = "Files", onRoot, on
 
   return (
     <div className="yr-folder" data-selecting={selected.length || undefined}
-      onKeyDown={(e) => { if (e.key === "Escape" && selected.length) setSelected([]); }}
-      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrop(true); } }}
-      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrop(false); }}
-      onDrop={(e) => { e.preventDefault(); setDrop(false); upload(e.dataTransfer.files); }}>
+      onKeyDown={(e: any) => { if (e.key === "Escape" && selected.length) setSelected([]); }}
+      onDragOver={(e: any) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrop(true); } }}
+      onDragLeave={(e: any) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrop(false); }}
+      onDrop={(e: any) => { e.preventDefault(); setDrop(false); upload(e.dataTransfer.files); }}>
       <div className="yr-folder__top">
         <nav className="yr-folder__crumbs" aria-label="Breadcrumb">
           <ol>

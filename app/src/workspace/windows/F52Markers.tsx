@@ -1,8 +1,8 @@
 // F52 > Marker table and Marker properties (Spider help "Markers"): dated lines / hatched bars on the Gantt, optionally recurring. Rows are kept in
-// project.ext.F52.markerTable (saved with every version); the Gantt draws them through analysis/gantt/markers.js. Display only: no engine reads them.
+// project.ext.F52.markerTable (saved with every version); the Gantt draws them through analysis/gantt/markers.ts. Display only: no engine reads them.
 import React, { useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
-import * as MK from '../../analysis/gantt/markers.js';
+import * as MK from '../../analysis/gantt/markers.ts';
 import { Field as RawField, NumInput as RawNumInput, Badge as RawBadge, Section as RawSection, C, mono, inputStyle, thStyle, tdStyle } from './c03ui.tsx';
 import { keyActivate } from '../../util/keyActivate.js';
 

@@ -7,7 +7,7 @@ import '../src/i18n/ws/register.js';
 import { tr, setTextFilter, setLocale } from '../src/i18n/index.js';
 import * as UP from '../src/util/userPrefs.ts';
 import { setDialogHandler } from '../src/util/appDialog.ts';
-import { fmtDate, DEFAULT_UNITS } from '../src/analysis/parity/units.js';
+import { fmtDate, DEFAULT_UNITS } from '../src/analysis/parity/units.ts';
 import { fmtDay } from '../src/i18n/format.js';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';

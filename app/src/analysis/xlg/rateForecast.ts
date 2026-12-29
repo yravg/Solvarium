@@ -8,8 +8,8 @@
 // actualsToDraft(days, { total, remainingDays, target }) -> { target, actualStart, firstDpr, done, pct, remainingDays, dprs }
 
 import { r1, r2 } from './rateProfile.ts';
-import { daysBetween, timeToCd } from './cdRules.js';
-import { addDays } from './fieldUtil.js';
+import { daysBetween, timeToCd } from './cdRules.ts';
+import { addDays } from './fieldUtil.ts';
 
 export interface EarnedDayInput {
   date: string;

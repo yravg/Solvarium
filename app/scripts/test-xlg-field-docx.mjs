@@ -2,7 +2,7 @@
 // tracked changes in the POB item with a comment), MOM-051 for the carried action, and Petrel / Kestrel MOMs with their own headings.
 // Attendee names are planted in the NAME column and must never come out.
 import { readDocx, momFromDocx, diffItems, STANDARD_ITEMS } from '../src/io/fieldDocx.ts';
-import { actionRegister, dueFromText } from '../src/analysis/xlg/fieldActions.js';
+import { actionRegister, dueFromText } from '../src/analysis/xlg/fieldActions.ts';
 import { docx } from './xlg-field-synth.mjs';
 
 let pass = 0, fail = 0;

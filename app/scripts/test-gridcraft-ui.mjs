@@ -6,7 +6,7 @@
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { OUT, STAMP } from './build-gridcraft.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33140';

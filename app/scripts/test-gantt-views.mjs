@@ -17,7 +17,7 @@ import { materialsReadable } from '../src/workspace/logic/materials.js';
 import { materialActRows, MAT_GREEN } from '../src/analysis/gantt/actSubRows.ts';
 import { lockOf } from '../src/workspace/logic/editions.js';
 import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, spiderPresetOf, spiderSourceOf, legendSchemeOf, paletteOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider, lowContrastKeys, rgbToHex } from '../src/workspace/logic/ganttPanes.js';
-import { showBarLabels, labelRowsPerCell, resolvedLabelPos, rowHeightFor } from '../src/analysis/gantt/colors.js';
+import { showBarLabels, labelRowsPerCell, resolvedLabelPos, rowHeightFor } from '../src/analysis/gantt/colors.ts';
 import { computePaneSplit, buildActRowCells, buildActRowDiff, buildCompareOnlyRow, buildSpiderGroupSpan, makeGanttSortVal, buildAsgSubRows, buildGanttLowerPanes, buildGanttHeadCols, buildGanttOverlays, buildGanttExportModel, buildGanttSummary, buildGanttIntrModel, buildGanttSpChooser, buildGanttFooters } from '../src/workspace/logic/ganttViewModel.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

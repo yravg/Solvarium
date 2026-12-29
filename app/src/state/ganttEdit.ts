@@ -4,7 +4,7 @@
 import { actFinishDay } from '../util/finishDay.js';
 import { tr } from '../i18n/index.js';
 import { getRole } from '../projects/role.js';
-import { FIELD_LABEL } from '../analysis/gantt/colors.js';
+import { FIELD_LABEL } from '../analysis/gantt/colors.ts';
 import { runtimeFeatures } from '../workspace/registry.js';
 import { placedAt, placementLabel } from '../plugins/commands.js';
 import { textsOfCol, rowText, fitWidth } from '../workspace/logic/ganttColFit.js'; // pure, small: the content measurements behind the column-width commands

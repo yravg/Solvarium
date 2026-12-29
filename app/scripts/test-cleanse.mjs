@@ -4,9 +4,9 @@
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
 import * as E from '../src/engine/engine.js';
 import { RULES, LAG_WD, GAIN_CAP, proposeCleanse, applyProposals, resolveAll, resolveProposal, contractIdsOf, logCsv, identityOf, stamp, fmtStamp, revisionLabel, gainsOf, gainsBatch, gainKey, cleanseRecords, LOCAL_USER, sourceKey } from '../src/analysis/quality/cleanse.js';
-import { runGuards } from '../src/analysis/quality/integrity.js';
+import { runGuards } from '../src/analysis/quality/integrity.ts';
 import { presetScheme } from '../src/analysis/quality/metrics.js';
-import { makeAnalysisContext } from '../src/analysis/context.js';
+import { makeAnalysisContext } from '../src/analysis/context.ts';
 import { build } from 'esbuild';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'fs';
 import { join, dirname } from 'path';

@@ -1,7 +1,7 @@
 // WF-T16 schedule risk from the chat (CLAIMS-15, CLAIMS-14, CLAIMS-16, CLAIMS-18). Pure part: the route tests and the answer texts. The
 // numbers come from the caller (agent/forensicApp.js): the register mapping (analysis/risk/registerMap.js), the uncertainty template
-// (analysis/risk/uncertainty.js expandTemplate), the seeded Monte Carlo of the Risk screens (the chat's own qsra answer, agent/analysisLive.js),
-// the schedule's risk findings (analysis/risk/register.js proposeRisks) and the weather walk (analysis/xlg/weather.js weatherDowntime).
+// (analysis/risk/uncertainty.ts expandTemplate), the seeded Monte Carlo of the Risk screens (the chat's own qsra answer, agent/analysisLive.js),
+// the schedule's risk findings (analysis/risk/register.js proposeRisks) and the weather walk (analysis/xlg/weather.ts weatherDowntime).
 // No React, no storage, no engine.
 //
 // Contract
@@ -16,7 +16,7 @@
 //   weatherNeeds(f) -> markdown              what a weather answer needs, and the wordings that work now
 //   weatherText(w, f) -> markdown            w = { file, limits, rows: weatherDowntime acts + names, from, to, days, scope, outside: [ids not covered] }
 //   limitsIn(msg) -> { hs, wind } | null     "Hs 1.5 m", "wind 12 m/s" read from the question
-import { WORKSHOP } from '../analysis/drafts/reviewDrafts.js'; // one wording for the route and the Drafts intent
+import { WORKSHOP } from '../analysis/drafts/reviewDrafts.ts'; // one wording for the route and the Drafts intent
 
 export type RiskRouteKey = 'riskimport' | 'riskworkshop' | 'weather' | 'qsra';
 
@@ -139,7 +139,7 @@ export function templateText(t: UncertaintyTemplateSummary, f: ForensicSourceFoo
   return [`No duration ranges and no accepted risk are set on **${t.rev}**, so a P-date would be the deterministic finish (${t.finish}) and say nothing about confidence.`,
     `Proposal: apply the **uncertainty template** to the ${plural(t.n, 'open activity', 'open activities')} of ${t.minDur} working days or more: optimistic ${Math.round(t.lo * 100)}% and pessimistic ${Math.round(t.hi * 100)}% of the remaining duration, most likely = the planned duration (the Risk · Inputs template).`,
     'Accept writes these ranges to Risk · Inputs (one undo step) and runs the seeded Monte Carlo of the Risk screen right away: the answer gives P50, P80 and P90 with the iterations and the seed. Your own ranges or a risk register ("load these risks" with the workbook attached) replace the template.',
-    '', `Source: uncertainty template (analysis/risk/uncertainty.js expandTemplate) on ${f.rev} · data date ${f.dataDate}.`].join('\n');
+    '', `Source: uncertainty template (analysis/risk/uncertainty.ts expandTemplate) on ${f.rev} · data date ${f.dataDate}.`].join('\n');
 }
 
 // ------------------------------------------------------------------ CLAIMS-18 weather
@@ -168,5 +168,5 @@ export function weatherText(w: WeatherSummaryPayload, f: ForensicSourceFoot): st
     ...hit.slice(0, 12).map(r => `  - ${r.id} ${r.name}: ${plural(r.lost, 'unworkable day')} on the way, finishes ${r.delay > 0 ? `${r.delay} day${r.delay === 1 ? '' : 's'} later` : 'on time'} (planned ${r.planned} days, ${r.workable} of them workable as planned).`),
     ...(hit.length > 12 ? [`  - … ${hit.length - 12} more`] : []),
     `- Each activity is walked alone from its CPM start (no carry between activities); the ripple through the logic is the scenario of Risk · Weather windows (F155, Apply as a scenario).`,
-    '', `Source: ${w.file}, weather walk (analysis/xlg/weather.js weatherDowntime) on the CPM dates of ${f.rev} · data date ${f.dataDate}.`].join('\n');
+    '', `Source: ${w.file}, weather walk (analysis/xlg/weather.ts weatherDowntime) on the CPM dates of ${f.rev} · data date ${f.dataDate}.`].join('\n');
 }

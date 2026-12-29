@@ -17,7 +17,7 @@ import { applyEdits, resolveEditIntent } from '../../app/src/agent/agent.js';
 import { runHealth, dcmaSummary, dcmaHealthScore, buildHealthReportMd } from '../../app/src/agent/dcma.js';
 import { DEFAULT_SCHEME } from '../../app/src/analysis/quality/metrics.js';
 import { simulate } from '../../app/src/analysis/risk/mc.js';
-import { percentiles } from '../../app/src/analysis/risk/sensitivity.js';
+import { percentiles } from '../../app/src/analysis/risk/sensitivity.ts';
 import { wbsPathName } from '../../app/src/workspace/logic/scenarioOps.js';
 import { PACK_TEMPLATES, PACK_CATEGORIES, fillTemplate } from '../../app/src/agent/templatePack.ts';
 import { createMcp, mcpCaller } from '../../app/src/plugins/mcp.js';

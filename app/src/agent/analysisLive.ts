@@ -3,13 +3,13 @@
 // chunk. Everything above `live` is pure: it answers from the project and the request, writes nothing, and asks when the request does not say
 // enough (AST-013: nothing is assumed). An answer is { text, meta?, ref?, ids?, state? } as analysisTools.js `answerCore` returns it.
 import { simFacts } from '../analysis/reports/pack.js';
-import { convergence } from '../analysis/risk/sensitivity.js';
-import { runFingerprint } from '../analysis/risk/fingerprint.js';
+import { convergence } from '../analysis/risk/sensitivity.ts';
+import { runFingerprint } from '../analysis/risk/fingerprint.ts';
 import { impact, validateFragnet, nextEventId, floatPaths, overlayRows, MIP_TIA } from '../analysis/forensics/tia.js';
-import { recoveryPlan, recoveryByOptimiser, recoveryAsync } from '../analysis/forensics/recovery.js';
+import { recoveryPlan, recoveryByOptimiser, recoveryAsync } from '../analysis/forensics/recovery.ts';
 import { BIG as BIG_RECOVERY } from '../workspace/logic/offPage.js';
-import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../analysis/forensics/rev.js';
-import { statusUpdate } from '../analysis/progress/status.js';
+import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../analysis/forensics/rev.ts';
+import { statusUpdate } from '../analysis/progress/status.ts';
 import { parseProgressCsv } from '../analysis/progress/pulls.ts';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
 
@@ -309,11 +309,11 @@ export function progressLive(app: Record<string, any>, q: string, env: Record<st
 // ------------------------------------------------------------------ glue (browser): fills env.sim / env.live for answerAnalysis
 export async function live(app: Record<string, any>, key: string, msg: string, env: Record<string, any>, ctx: Record<string, any>): Promise<void> {
   if (key === 'fragnet') {
-    let events: Array<Record<string, any>> = [], st: Record<string, any> | null = null; try { st = (await import('../analysis/forensics/stores.js')).tiaStoreFor(ctx); events = st!.events() || []; } catch { events = []; }
+    let events: Array<Record<string, any>> = [], st: Record<string, any> | null = null; try { st = (await import('../analysis/forensics/stores.ts')).tiaStoreFor(ctx); events = st!.events() || []; } catch { events = []; }
     env.live = await fragnetAnswer(msg, env, { events, save: canEditNow(app) && st ? (ev) => st!.saveEvent(ev) : null, offPage: true });
   } else if (key === 'progress') env.live = progressLive(app, msg, env);
   else {
-    const [C, { startSimulation }] = await Promise.all([import('../analysis/risk/runState.js'), import('../analysis/risk/mcPool.js')]);
+    const [C, { startSimulation }] = await Promise.all([import('../analysis/risk/runState.ts'), import('../analysis/risk/mcPool.ts')]);
     const st = C.riskState(ctx), p = env.project;
     const r = await qsra(msg, env, {
       register: st.register, saved: env.sim, contract: st.contract, mk: (register) => C.buildCfg({ ...st, register }, st.mode, p, ctx.cpm),

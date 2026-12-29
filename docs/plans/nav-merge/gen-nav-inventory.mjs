@@ -9,7 +9,7 @@ const RB=await import(R+'src/workspace/logic/ribbon.js');
 const SB=await import(R+'src/workspace/logic/styleBars.js');
 const MB=await import(R+'src/workspace/logic/menuBar.js');
 const MO=await import(R+'src/workspace/logic/modes.js');
-const { AREAS }=await import(R+'src/analysis/context.js');
+const { AREAS }=await import(R+'src/analysis/context.ts');
 const { CATEGORIES }=await import(R+'src/workspace/registry.js');
 const { loadFeatures }=await import(R+'scripts/lib-workspace.mjs');
 const feats=(await loadFeatures()).map(x=>x.d); const features=new Map(feats.map(f=>[f.id,f]));
@@ -18,8 +18,8 @@ const ALLT=[...HN.MAIN_TABS,...HN.LAB_TABS];
 const tabLabel=k=>tr('ws.tab.'+k);
 const tabsMap=Object.fromEntries(ALLT.map(k=>[k,{label:tabLabel(k),onClick:()=>{}}]));
 // sources
-const ctxLines=readFileSync(R+'src/analysis/context.js','utf8').split('\n');
-function subSrc(tab,key){ let start=ctxLines.findIndex(l=>l.startsWith('  '+tab+': {')); if(start<0) return null; for(let i=start;i<ctxLines.length;i++){ if(ctxLines[i].includes("s('"+key+"'")) return 'app/src/analysis/context.js:'+(i+1); if(i>start && /^  [a-z]+: \{/.test(ctxLines[i])) break;} return null; }
+const ctxLines=readFileSync(R+'src/analysis/context.ts','utf8').split('\n');
+function subSrc(tab,key){ let start=ctxLines.findIndex(l=>l.startsWith('  '+tab+': {')); if(start<0) return null; for(let i=start;i<ctxLines.length;i++){ if(ctxLines[i].includes("s('"+key+"'")) return 'app/src/analysis/context.ts:'+(i+1); if(i>start && /^  [a-z]+: \{/.test(ctxLines[i])) break;} return null; }
 const hnLines=readFileSync(R+'src/workspace/logic/headerNav.js','utf8').split('\n');
 const gLine=id=>{ const i=hnLines.findIndex(l=>l.includes("{ id: '"+id+"'")); return i<0?null:i+1; };
 // act -> opens

@@ -4,7 +4,7 @@
 import { logbookRows, actualsFromLog, forecastRerun, writeBackPlan, inWindow } from '../src/analysis/xlg/fieldActuals.ts';
 import { toSchedule, forecastFor, bookRows, writeOps } from '../src/workspace/logic/fieldSchedule.js';
 import { dsvBookFor, writeIntoBook } from '../src/workspace/logic/dsvStore.js';
-import { statusUpdate } from '../src/analysis/progress/status.js';
+import { statusUpdate } from '../src/analysis/progress/status.ts';
 import { makeCalendar } from '../src/engine/engine.js';
 import { hpdFor } from '../src/workspace/logic/activityTypes.js';
 import { readDsvBook } from '../src/io/xlsxDsvBook.ts';

@@ -1,7 +1,7 @@
 // FEAT-25 chat: "3-week lookahead for HLV", "look-ahead 3 minggu". A read-only answer (no proposal, nothing to Accept) from the plan on screen:
 // the levelled plan when one exists, else the CPM. Hook point (coordinator): in state/agentChat.js agentSend, before Agent.matchQuery:
 //   const la = lookaheadReply(this, msg); if (la) { await this.agentReply(la); return; }
-import { lookahead, parseLookahead, lookaheadMarkdown } from '../analysis/lookahead/lookahead.js';
+import { lookahead, parseLookahead, lookaheadMarkdown } from '../analysis/lookahead/lookahead.ts';
 
 export interface LookaheadAppLike {
   project?: {

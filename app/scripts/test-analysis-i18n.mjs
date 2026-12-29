@@ -14,7 +14,7 @@ import id from '../src/i18n/id.js';
 import { GLOSSARY, glossaryGuard, guardTranslation } from '../src/i18n/glossary.js';
 import { fmt, localeFromNavigator, LOCALES, translationCoverage, loadTable } from '../src/i18n/index.js';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
-import { AREAS, ANALYSIS_TABS, makeAnalysisContext } from '../src/analysis/context.js';
+import { AREAS, ANALYSIS_TABS, makeAnalysisContext } from '../src/analysis/context.ts';
 const traverse = _traverse.default;
 
 let fails = 0;

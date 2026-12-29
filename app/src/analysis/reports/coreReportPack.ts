@@ -2,7 +2,7 @@ import { escapeHtml as esc } from '../../util/html.ts';
 import { isoOfDay } from '../../util/dates.js';
 import { activityPctComplete, computeWbsTreeRollups, type WbsActivityLike, type WbsCpmLike, type WbsProjectLike } from '../wbs/wbsRollups.ts';
 import { runDcma14, gaoRef, THRESHOLD_SET } from '../quality/dcma14.ts';
-import { scheduleOf } from '../quality/schedule.js';
+import { scheduleOf } from '../quality/schedule.ts';
 
 export type CoreReportKey =
   | 'lookahead'

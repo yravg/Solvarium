@@ -639,7 +639,7 @@ console.log('F67 Measurement round');
   eq(bad.errors.map(e => e.code), ['phase', 'unknown', 'value'], 'rows outside the phase, unknown and out-of-range rows are named; the valid rows are still read');
   ok(bad.entries.length === 2, 'valid rows survive');
   // a workbook form filled in Excel comes back: numbers as numbers, a typed date as an Excel serial (45488 = 2024-07-15)
-  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
+  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.ts');
   const sheet = M.formSheets(form)[0], xl = { ...sheet, rows: sheet.rows.map((r, i) => (i === 2 ? [...r.slice(0, 4), 100, 45488, '', ''] : i === 3 ? [...r.slice(0, 4), 40, '', '', 16] : r)) };
   const back = M.parseReturn(M.readFormXlsx(writeXlsx([xl])), { project: proj, round, manager: m1 });
   eq(back.entries, [{ id: 'A', pct: 100, actStart: '2024-07-15' }, { id: 'B', pct: 40, durSpentH: 16 }], 'a returned Excel form is read: values, and a typed date as a serial');

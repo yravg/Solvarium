@@ -12,7 +12,7 @@ import { acceptInto } from '../src/agent/wording.js';
 import { softRuns, exclusionViolations, normalizeLevers } from '../src/workspace/logic/optSoft.js';
 import { changeSet, applyItems } from '../src/workspace/logic/scenarioOps.js';
 import { parseXER, xerToProject } from '../src/io/xer.js';
-import { diffRevisions } from '../src/analysis/forensics/diff.js';
+import { diffRevisions } from '../src/analysis/forensics/diff.ts';
 import { compare as sideBySide } from '../src/workspace/logic/sideBySide.js';
 import { dragTable } from '../src/workspace/logic/floatReview.js';
 import { tableToCsv, tableToXlsx } from '../src/workspace/logic/tableExport.js';
@@ -255,7 +255,7 @@ console.log('DRG-003 drag table download');
   ok(tableToCsv(t).includes('A1,"Mobilise, ""site""",2,0,Yes,5-day'), 'CSV'); ok(tableToXlsx(t).length > 500, 'XLSX');
   const win = src('workspace/windows/F06Window.jsx');
   ok(/data-testid="f06-drag-csv"/.test(win) && /data-testid="f06-drag-xlsx"/.test(win) && /dragTable\(rows, unit\)/.test(win), 'the F06 window downloads the table on screen as CSV and XLSX');
-  ok(/'drag'/.test(src('analysis/gantt/spiderCols.js')) && /spiderCols: \['ff', 'drag', 'crit'\]/.test(src('analysis/gantt/settings.js')), 'the drag column is in the Gantt grid by default');
+  ok(/'drag'/.test(src('analysis/gantt/spiderCols.ts')) && /spiderCols: \['ff', 'drag', 'crit'\]/.test(src('analysis/gantt/settings.js')), 'the drag column is in the Gantt grid by default');
 }
 
 console.log(`\npl2-optim: ${n} checks passed`);

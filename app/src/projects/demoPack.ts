@@ -6,7 +6,7 @@
 // A demo that states a limit in the catalog (`scope`) gets no pack: projects/store.js decides.
 import * as Alerts from '../alerts/store.js';
 import { snapshotOf } from '../alerts/rules.js';
-import { expandTemplate } from '../analysis/risk/uncertainty.js';
+import { expandTemplate } from '../analysis/risk/uncertainty.ts';
 import { registerStore } from '../analysis/risk/register.js';
 import { saveTag } from '../workspace/logic/schedulePage.js';
 import { withBaseline } from '../workspace/logic/versions.js';

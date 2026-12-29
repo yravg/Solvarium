@@ -19,7 +19,7 @@ import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
 import { ganttSvgPages } from '../../analysis/gantt/svgExport.ts';
 import { rasterJob, pdfInfo } from './exportRaster.js';
 import { PAPERS } from './printSetup.js';
-import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { withResourceLinks } from './levelResults.js';
 import { projectToTsv, tsvZip, readTsvSet } from './spiderTsv.js';
 import { resourceIcs, icsResources, icsSched, activityIcs } from './ics.js';

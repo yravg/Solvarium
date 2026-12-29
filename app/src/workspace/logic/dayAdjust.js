@@ -1,4 +1,4 @@
-// F19 "Adjust activity durations" on the day grid (board L-04, option B). Spider does this on its minute CPM (analysis/parity/spiderDrag.js rule 4); this is the same rule on the
+// F19 "Adjust activity durations" on the day grid (board L-04, option B). Spider does this on its minute CPM (analysis/parity/spiderDrag.ts rule 4); this is the same rule on the
 // day-grid CPM, so a project without a Spider file can use it too. The owner chose to keep both: F19 `adjustEngine` 'spider' (default while the project has a Spider source) or 'airl'.
 //
 //   dayAdjust(project) -> null | { rows: [{ id, name, stored, adjusted, window, state }], durOverride: { id: days }, converged }

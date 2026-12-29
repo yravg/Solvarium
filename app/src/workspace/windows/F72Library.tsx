@@ -1,9 +1,9 @@
 // F72 "From schedule" tab: make a time-location chart from where the schedule already records positions (UDFs, then codes, then names), show the mapping used,
 // save it to the chart library as a new chart, open one in the chart tab, rename or delete it, and write its positions back as UDFs (one named, undoable change).
-// Maths and rules: analysis/tlchart/derive.js. A schedule with no position data gets a refusal and one question, never an invented axis.
+// Maths and rules: analysis/tlchart/derive.ts. A schedule with no position data gets a refusal and one question, never an invented axis.
 import React, { useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
-import { parseGeometry, deriveChart, libraryOf, addChart, removeChart, renameChart, toF72, writeBackUdfs } from '../../analysis/tlchart/derive.js';
+import { parseGeometry, deriveChart, libraryOf, addChart, removeChart, renameChart, toF72, writeBackUdfs } from '../../analysis/tlchart/derive.ts';
 import { Section as RawSection, Badge as RawBadge, C, thStyle, tdStyle, inputStyle } from './c03ui.tsx';
 
 const Section = RawSection as unknown as (props: Record<string, unknown>) => ReactElement | null;

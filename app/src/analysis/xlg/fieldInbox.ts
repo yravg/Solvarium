@@ -5,7 +5,7 @@
 // records(files) -> [{ key, vessel, type, no, day, files, native, twins }] one record per (vessel, type, day, number by value), native first
 // lifecycle(record, probes) -> { states: { path: state }, events } (superseded, native source, signed from the signature, e-mailed, final)
 // scans(files, recs) -> per vessel { scans, twin, ocr }; missingDays(recs, vessel, type, from, to) -> ISO days with no record
-import { textDate, dayNo, isoOf } from './fieldUtil.js';
+import { textDate, dayNo, isoOf } from './fieldUtil.ts';
 
 export interface ExcludedFile {
   path: string;

@@ -1,6 +1,6 @@
-import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { daygridAnalysis } from '../logic/reserveView.js';
-import { fmtFloatValue, spiderSortValue } from '../../analysis/gantt/spiderCols.js';
+import { fmtFloatValue, spiderSortValue } from '../../analysis/gantt/spiderCols.ts';
 import { actFinishDay, actStartDay } from '../../util/finishDay.js';
 
 export interface InspectorActivityLike {

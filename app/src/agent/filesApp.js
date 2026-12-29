@@ -2,8 +2,8 @@
 // answerTurn hands a FILE_KEYS route to filesReply and its 'export' route to exportReply; actionDecide hands an accepted 'merge_sub' to mergeDecide;
 // views/HomeComposer.jsx hands "merge this into the master" over a file waiting in the import check to mergeDropped. Every number comes from the
 // app's own code: the file the export writes (state/io.js xerTextOpen, io/xerExport.js exportVersionXER), read back through io/xer.js and compared
-// by io/xerExport.js roundTripCheck, the pre-export checks (io/xerCheck.js, analysis/quality/preExport.js), the CPM (engine solveCPM), the look-ahead
-// (analysis/lookahead/lookahead.js). Nothing here edits the schedule: export and merge are proposals the planner Accepts (merge: wsCommit, one undo step).
+// by io/xerExport.js roundTripCheck, the pre-export checks (io/xerCheck.js, analysis/quality/preExport.ts), the CPM (engine solveCPM), the look-ahead
+// (analysis/lookahead/lookahead.ts). Nothing here edits the schedule: export and merge are proposals the planner Accepts (merge: wsCommit, one undo step).
 //
 // Contract
 //   filesReply(app, key, msg, f) -> Promise<reply | null>     key in filesChat.js FILE_KEYS; f = answersApp.js factsOf(app)
@@ -14,7 +14,7 @@ import { FILE_KEYS, printAsk, laAsk, lookaheadBook, roundTripText, MPP_TEXT, MPP
 import { planSubMerge, mergeImpact } from './subMerge.ts';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { finishDayOf } from '../util/finishDay.js';
-import { dmy, daysBetweenIso } from '../analysis/forensics/rev.js';
+import { dmy, daysBetweenIso } from '../analysis/forensics/rev.ts';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
 import { bestEffort } from '../util/safe.js';
 
@@ -42,7 +42,7 @@ export async function filesReply(app, key, msg, f) {
 const counts = (p) => { const A = p.activities.filter(a => a.kind !== 'WBS'); return { acts: A.length, links: A.reduce((s, a) => s + (a.preds || []).length, 0), actuals: A.filter(a => a.actStart != null).length, complete: A.filter(a => a.status === 'Complete').length, active: A.filter(a => a.status === 'Active').length, cals: Object.keys(p.calendars || {}).length }; };
 const finishIso = (E, p, day0) => { try { const c = E.solveCPM(p); return c && c.ok ? isoOf(finishDayOf(c.makespan), day0) : ''; } catch (e) { bestEffort('chat round trip: CPM')(e); return ''; } };
 async function roundTrip(app, f) {
-  const [{ roundTripCheck, exportVersionXER, provenance }, { xerToProject }, { checkExport }, { preExportDcma }] = await Promise.all([import('../io/xerExport.ts'), import('../io/xer.js'), import('../io/xerCheck.ts'), import('../analysis/quality/preExport.js')]);
+  const [{ roundTripCheck, exportVersionXER, provenance }, { xerToProject }, { checkExport }, { preExportDcma }] = await Promise.all([import('../io/xerExport.ts'), import('../io/xer.js'), import('../io/xerCheck.ts'), import('../analysis/quality/preExport.ts')]);
   const act = app.projActive ? app.projActive() : null, E = app.E;
   let s, text, check, rt, changed = null, changedFrom = '', file;
   if (act && act.cutoff && app.projApi) { // a saved version: the very file the Export to P6 dialog writes (state/io.js xerSelect)
@@ -101,7 +101,7 @@ async function printReply(app, msg, f) {
 async function laReply(app, msg, f) {
   const q = laAsk(msg), p = f.p, lev = app.leveled, cpm = app.baseline;
   if (!q || !cpm) return null;
-  const [{ lookahead }, { writeXlsx }] = await Promise.all([import('../analysis/lookahead/lookahead.js'), import('../analysis/quality/xlsx.js')]);
+  const [{ lookahead }, { writeXlsx }] = await Promise.all([import('../analysis/lookahead/lookahead.ts'), import('../analysis/quality/xlsx.ts')]);
   const sched = lev && lev.S ? { S: lev.S, F: lev.F, critical: cpm.critical, TF: cpm.TF } : { S: cpm.ES || cpm.S, F: cpm.EF || cpm.F, critical: cpm.critical, TF: cpm.TF };
   const la = lookahead(p, sched, { weeks: q.weeks, resource: q.resource, wbs: q.wbs, startISO: f.startDate });
   const sheets = lookaheadBook(la, { byArea: q.byArea, title: f.name || f.rev, dataDate: f.ddIso });

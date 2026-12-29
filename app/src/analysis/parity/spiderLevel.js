@@ -222,7 +222,7 @@ export function runSpiderRscDrag(run, { only } = {}) {
 /** AUD2-C9 resource-critical path test (DCMA #12 on a Spider RSC run): delay the earliest not-started resource-critical activity by `delay`
  *  working days of its calendar, re-level with the same options, and compare the project finish shift with the activity's own, both in
  *  working days of that calendar. Pass = the finish moves by at least the delay: re-levelling may reorder the work (the delayed activity can
- *  lose its turn on the resource), so its own shift is reported but not required to equal the finish shift. Shape of quality/schedule.js
+ *  lose its turn on the resource), so its own shift is reported but not required to equal the finish shift. Shape of quality/schedule.ts
  *  criticalPathTest; null without a run. */
 export function rscCriticalPathTest(run, delay = 10) {
   if (!run || !run.ok) return null;

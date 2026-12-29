@@ -1,6 +1,6 @@
 // Cost risk and joint confidence (F45). Cost comes from the same iterations as the finish dates,
 // so every figure here carries that run's seed and iteration count. LD is never part of it.
-import { pct } from './sample.js';
+import { pct } from './sample.ts';
 
 export interface CostItemSpec {
   timeDep?: number | string;

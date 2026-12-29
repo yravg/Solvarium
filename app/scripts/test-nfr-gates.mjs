@@ -17,7 +17,7 @@ import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
 import { synthDayProject, runBench } from '../src/workspace/logic/perfMonitor.js';
 import { levelJob, levelOptions } from '../src/analysis/parity/spiderLevel.js';
-import { networkFromSpider, solveTimeCpm } from '../src/analysis/parity/api.js';
+import { networkFromSpider, solveTimeCpm } from '../src/analysis/parity/api.ts';
 import { solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
 import { commitEdit } from '../src/state/commit.ts';
 import { currentHashes, spiderFixture } from './test-determinism-x.mjs';

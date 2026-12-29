@@ -9,7 +9,7 @@ import * as C from '../src/workspace/logic/compare.js';
 import { tutorialResult } from '../src/workspace/logic/tutorials.js';
 import { solve as c02solve } from '../src/workspace/logic/c02common.js';
 import { actFinishDay, actStartDay, isFinishMilestone, spanDays } from '../src/util/finishDay.js';
-import { prep, finishIso } from '../src/analysis/forensics/rev.js';
+import { prep, finishIso } from '../src/analysis/forensics/rev.ts';
 import { finishDay as evaFinishDay } from '../src/workspace/logic/eva.js';
 import { fragnetAnswer } from '../src/agent/analysisLive.ts';
 

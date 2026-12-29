@@ -3,7 +3,7 @@
 // round trip, tenant storage, rights, overrides of the client pack. Every expected number is hand-computed from the boards (66, 67, 70).
 import * as S from '../src/analysis/xlg/rulesStd.ts';
 import { LIBRARY, PFCC_STD, PFCC_STD_13, COMPANY, CLIENT, REPORT_STD, DSV_STD, HLV_STD, PLV_STD, PFDD_STD } from '../src/analysis/xlg/rulesDemo.ts';
-import { cdFromNtp } from '../src/analysis/xlg/cdRules.js';
+import { cdFromNtp } from '../src/analysis/xlg/cdRules.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };

@@ -1,8 +1,8 @@
 // ALICE What If (G25) and solution card (G12), docs/roadmap/alice-parity.md: a scenario changes crews / equipment counts (LABOR, EQUIPMENT),
 // reusable material stock (MATERIALS) and production rates (RATES, the schedule is rebuilt from the recipes), or saturates every resource;
 // each is scored as working days + cost, and compared with the base (deltas as on the card: "+$53m, -32 days"). Usage: npm run test:alice
-import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.js';
-import { evaluate, whatIf, compare } from '../src/analysis/alice/whatIf.js';
+import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.ts';
+import { evaluate, whatIf, compare } from '../src/analysis/alice/whatIf.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };

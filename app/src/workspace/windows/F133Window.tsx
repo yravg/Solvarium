@@ -5,7 +5,7 @@
 import React, { useMemo, useReducer, useState } from 'react';
 import type { ReactNode } from 'react';
 import { autoChecks, manualChecks, attachEvidence, markPass, checkSummary, submissionCalendar, lookAhead } from '../../analysis/xlg/excChecks.ts';
-import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
 import { contractOf, saveState, dmy, lookAheadSheet } from '../logic/xlgContract.js';

@@ -1,7 +1,7 @@
-// RS-XLG.4 golden cases of the vessel tracks core (analysis/xlg/tracks.js) for engine-rs/golden/xlg-tracks.json (gen-engine-golden.mjs):
+// RS-XLG.4 golden cases of the vessel tracks core (analysis/xlg/tracks.ts) for engine-rs/golden/xlg-tracks.json (gen-engine-golden.mjs):
 // utmToLatLon points (north, south, zone edges) and vesselTracks runs: the hand-computed campaign of test-xlg-tracks.mjs, edges and
 // refusals (output { error }), and 30 seeded synthetic campaigns (seed 4711). Synthetic codes PF-01.. and coordinates only.
-import { utmToLatLon, vesselTracks } from '../src/analysis/xlg/tracks.js';
+import { utmToLatLon, vesselTracks } from '../src/analysis/xlg/tracks.ts';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 const run = (input) => { try { return vesselTracks(input); } catch (e) { return { error: e.message }; } };

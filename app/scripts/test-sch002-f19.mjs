@@ -10,7 +10,7 @@
 //
 // Usage: node scripts/test-sch002-f19.mjs
 import * as SP from '../src/io/spider.js';
-import { spiderAnalysis, spiderF19Options } from '../src/analysis/parity/api.js';
+import { spiderAnalysis, spiderF19Options } from '../src/analysis/parity/api.ts';
 import { normalizeCalcOptions, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.js';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 
