@@ -1,5 +1,7 @@
 // F06/F07 DCMA 14-point to specification (spec s2 point 4). Beside agent/dcma.js runHealth (the active metric set).
 import { population, linkPopulation, criticalPathTest, strictCpli, CSTR_LABEL, CSTR_ORDER, HARD } from './schedule.ts';
+import { engineApi } from '../../engine/engineApi.js';
+import { wasmDcma14Eval } from '../../engine/analysisWasmBridge.ts';
 
 // DCMA-EA PAM 200.1 (2012) 14-point limits: the default set. A project stores only the values it overrides.
 export const THRESHOLD_SET = 'DCMA-EA PAM 200.1';
@@ -185,17 +187,295 @@ export function longLags(s: any, wd = DEFAULT_THRESHOLDS.lagWd): { wd: number; n
   return { wd, n: links.length, links, ids: [...new Set(links.map(l => l.to))] };
 }
 
+export interface PackedDcma14Schedule {
+  nActs: number;
+  nLinks: number;
+  actFlags: Uint8Array;
+  tfWd: Float64Array;
+  remDur: Float64Array;
+  actStart: Float64Array;
+  actFinish: Float64Array;
+  esArr: Float64Array;
+  blFinish: Float64Array;
+  linkFlags: Uint8Array;
+  linkLag: Float64Array;
+  hasCpm: boolean;
+  hasResources: boolean;
+  dataDate: number;
+}
+
+export function packDcma14Schedule(s: any): PackedDcma14Schedule {
+  const allActs: any[] = s.acts || [];
+  const allLinks: DcmaLinkItem[] = s.links || [];
+  const nActs = allActs.length;
+  const nLinks = allLinks.length;
+  const actFlags = new Uint8Array(nActs);
+  const tfWd = new Float64Array(nActs);
+  const remDur = new Float64Array(nActs);
+  const actStart = new Float64Array(nActs);
+  const actFinish = new Float64Array(nActs);
+  const esArr = new Float64Array(nActs);
+  const blFinish = new Float64Array(nActs);
+
+  for (let i = 0; i < nActs; i++) {
+    const a = allActs[i];
+    let fl = 0;
+    if (a.incomplete) fl |= 1;
+    if (a.loe) fl |= 2;
+    if (a.openEnd) fl |= 4;
+    if (a.hard) fl |= 8;
+    if (a.task) fl |= 16;
+    if (a.hasRes) fl |= 32;
+    if (a.done) fl |= 64;
+    if (a.status === 'NotStart') fl |= 128;
+    actFlags[i] = fl;
+    tfWd[i] = a.tfWd != null ? a.tfWd : Number.NaN;
+    remDur[i] = a.rem != null ? a.rem : 0;
+    actStart[i] = a.aS != null ? a.aS : Number.NaN;
+    actFinish[i] = a.aF != null ? a.aF : Number.NaN;
+    esArr[i] = a.es != null ? a.es : Number.NaN;
+    blFinish[i] = a.blF != null ? a.blF : Number.NaN;
+  }
+
+  const linkFlags = new Uint8Array(nLinks);
+  const linkLag = new Float64Array(nLinks);
+  const byId = s.byId;
+  for (let j = 0; j < nLinks; j++) {
+    const l = allLinks[j];
+    const b = byId ? byId.get(l.to) : null;
+    const tCode = l.type === 'FS' ? 0 : l.type === 'SS' ? 1 : l.type === 'FF' ? 2 : 3;
+    linkFlags[j] = (b && b.incomplete ? 1 : 0) | (tCode << 1);
+    linkLag[j] = l.lag || 0;
+  }
+
+  return {
+    nActs,
+    nLinks,
+    actFlags,
+    tfWd,
+    remDur,
+    actStart,
+    actFinish,
+    esArr,
+    blFinish,
+    linkFlags,
+    linkLag,
+    hasCpm: !!s.cpm,
+    hasResources: !!s.hasResources,
+    dataDate: s.DD,
+  };
+}
+
+export function evalDcma14Packed(
+  packed: PackedDcma14Schedule,
+  floatWd: number = DEFAULT_THRESHOLDS.floatWd,
+  durWd: number = DEFAULT_THRESHOLDS.durWd,
+): Int32Array {
+  if (engineApi.enabled()) {
+    const wRes = wasmDcma14Eval(
+      packed.actFlags,
+      packed.tfWd,
+      packed.remDur,
+      packed.actStart,
+      packed.actFinish,
+      packed.esArr,
+      packed.blFinish,
+      packed.linkFlags,
+      packed.linkLag,
+      packed.hasCpm,
+      packed.hasResources,
+      packed.dataDate,
+      floatWd,
+      durWd,
+    );
+    if (wRes) return wRes;
+  }
+
+  const { nActs: n, nLinks: m, actFlags, tfWd, remDur, actStart, actFinish, esArr, blFinish, linkFlags, linkLag, hasCpm, hasResources, dataDate } = packed;
+  const out = new Int32Array(16 + n + m);
+  let popCount = 0, logicCount = 0, hardCount = 0, highFloatCount = 0, negFloatCount = 0;
+  let highDurCount = 0, invalidCount = 0, noResCount = 0, dueCount = 0, missedCount = 0, doneDueCount = 0, loeIncCount = 0;
+
+  for (let i = 0; i < n; i++) {
+    const fl = actFlags[i];
+    const incomplete = (fl & 1) !== 0;
+    const loe = (fl & 2) !== 0;
+    const done = (fl & 64) !== 0;
+    let mask = 0;
+    if (loe && incomplete) loeIncCount++;
+    if (incomplete && !loe) {
+      popCount++;
+      if (fl & 4) { logicCount++; mask |= 1; }
+      if (fl & 8) { hardCount++; mask |= 2; }
+      if (hasCpm) {
+        const tf = tfWd[i];
+        if (!Number.isNaN(tf)) {
+          if (tf > floatWd) { highFloatCount++; mask |= 4; }
+          if (tf < 0) { negFloatCount++; mask |= 8; }
+        }
+      }
+      const isTask = (fl & 16) !== 0;
+      if (isTask && remDur[i] > durWd) { highDurCount++; mask |= 16; }
+      const aS = actStart[i], aF = actFinish[i], es = esArr[i];
+      if ((!Number.isNaN(aS) && aS > dataDate) || (!Number.isNaN(aF) && aF > dataDate) || ((fl & 128) !== 0 && !Number.isNaN(es) && es < dataDate)) {
+        invalidCount++; mask |= 32;
+      }
+      if (hasResources && isTask && (fl & 32) === 0) { noResCount++; mask |= 64; }
+    }
+    if (!loe) {
+      const bf = blFinish[i];
+      if (!Number.isNaN(bf) && bf <= dataDate) {
+        dueCount++;
+        if (done) doneDueCount++;
+        else { missedCount++; mask |= 128; }
+      }
+    }
+    out[16 + i] = mask;
+  }
+
+  let lpCount = 0, leadsCount = 0, lagsCount = 0, fsCount = 0;
+  for (let j = 0; j < m; j++) {
+    const lf = linkFlags[j];
+    if ((lf & 1) === 0) continue;
+    lpCount++;
+    let lmask = 1;
+    const lag = linkLag[j];
+    if (lag < 0) { leadsCount++; lmask |= 2; }
+    else if (lag > 0) { lagsCount++; lmask |= 4; }
+    if (((lf >> 1) & 3) === 0) fsCount++;
+    else lmask |= 8;
+    out[16 + n + j] = lmask;
+  }
+
+  out[0] = popCount; out[1] = lpCount; out[2] = logicCount; out[3] = leadsCount;
+  out[4] = lagsCount; out[5] = fsCount; out[6] = hardCount; out[7] = highFloatCount;
+  out[8] = negFloatCount; out[9] = highDurCount; out[10] = invalidCount; out[11] = noResCount;
+  out[12] = dueCount; out[13] = missedCount; out[14] = doneDueCount; out[15] = loeIncCount;
+  return out;
+}
+
 /** Run the 14 checks. Returns rows { no, key, name, num, den, value, fmt, thr, over, result, ids, cols } plus counts. */
 export function runDcma14(s: any, thresholds?: Partial<DcmaThresholds> | null, opts: { cpt?: DcmaCptResult | null } = {}): DcmaRunResult {
   const T: DcmaThresholds = { ...DEFAULT_THRESHOLDS, ...(thresholds || {}) };
-  const pop: any[] = population(s), P = pop.length;
-  const lp: DcmaLinkItem[] = linkPopulation(s), L = lp.length;
+  const allActs: any[] = s.acts || [];
+  const allLinks: DcmaLinkItem[] = s.links || [];
+  const nActs = allActs.length;
+  const nLinks = allLinks.length;
   const rows: DcmaRow[] = [];
+  const w = T.warnPt;
+
+  let P = 0;
+  let L = 0;
+  let loe = 0;
+  let dueLen = 0;
+
+  // Zero-JSON Rust/WASM single-pass evaluator (caches read-only packed buffers on `s`, like metrics.js `_rows`)
+  let usedWasm = false;
+  if (nActs > 0 && engineApi.enabled()) {
+    const packed: PackedDcma14Schedule = s._dcmaPacked || (s._dcmaPacked = packDcma14Schedule(s));
+    const wRes = wasmDcma14Eval(
+      packed.actFlags,
+      packed.tfWd,
+      packed.remDur,
+      packed.actStart,
+      packed.actFinish,
+      packed.esArr,
+      packed.blFinish,
+      packed.linkFlags,
+      packed.linkLag,
+      packed.hasCpm,
+      packed.hasResources,
+      packed.dataDate,
+      T.floatWd,
+      T.durWd,
+    );
+    if (wRes) {
+      usedWasm = true;
+      P = wRes[0];
+      L = wRes[1];
+      const fsCount = wRes[5];
+      dueLen = wRes[12];
+      const doneDue = wRes[14];
+      loe = wRes[15];
+
+      const logicIds: string[] = [];
+      const hardIds: string[] = [];
+      const highFloatIds: string[] = [];
+      const negIds: string[] = [];
+      const highDurIds: string[] = [];
+      const invalidIds: string[] = [];
+      const noResIds: string[] = [];
+      const missedIds: string[] = [];
+
+      for (let i = 0; i < nActs; i++) {
+        const mask = wRes[16 + i];
+        if (mask === 0) continue;
+        const id = allActs[i].id;
+        if (mask & 1) logicIds.push(id);
+        if (mask & 2) hardIds.push(id);
+        if (mask & 4) highFloatIds.push(id);
+        if (mask & 8) negIds.push(id);
+        if (mask & 16) highDurIds.push(id);
+        if (mask & 32) invalidIds.push(id);
+        if (mask & 64) noResIds.push(id);
+        if (mask & 128) missedIds.push(id);
+      }
+
+      const leads: DcmaLinkItem[] = [];
+      const lags: DcmaLinkItem[] = [];
+      const nonFs: DcmaLinkItem[] = [];
+      const leadSet = new Set<string>();
+      const lagSet = new Set<string>();
+      const nonFsSet = new Set<string>();
+      const linkOff = 16 + nActs;
+      for (let j = 0; j < nLinks; j++) {
+        const lm = wRes[linkOff + j];
+        if (lm === 0) continue;
+        const l = allLinks[j];
+        if (lm & 2) { leads.push(l); leadSet.add(l.to); }
+        if (lm & 4) { lags.push(l); lagSet.add(l.to); }
+        if (lm & 8) { nonFs.push(l); nonFsSet.add(l.to); }
+      }
+
+      const act = (no: number, key: string, name: string, ids: string[], lim: number, thrTxt: string, extra?: Partial<DcmaRow>): void => {
+        const v = pct(ids.length, P);
+        rows.push({ no, key, name, num: ids.length, den: P, value: v, fmt: v.toFixed(1) + '%', thr: thrTxt, over: 'incomplete normal + milestones', result: P ? (lim === 0 ? (ids.length ? 'fail' : 'pass') : bandLow(v, lim, T.warnPt)) : 'n/c', ids, ...extra });
+      };
+      act(1, 'logic', 'Logic · missing predecessor or successor', logicIds, T.logicPct, '≤ ' + T.logicPct + '%');
+      rows.push({ no: 2, key: 'leads', name: 'Leads', num: leads.length, den: L, value: pct(leads.length, L), fmt: pct(leads.length, L).toFixed(1) + '%', thr: '= 0%', over: 'links, successor incomplete', result: leads.length ? 'fail' : 'pass', ids: [...leadSet], links: leads });
+      rows.push({ no: 3, key: 'lags', name: 'Lags', num: lags.length, den: L, value: pct(lags.length, L), fmt: pct(lags.length, L).toFixed(1) + '%', thr: '≤ ' + T.lagsPct + '%', over: 'links, successor incomplete', result: L ? bandLow(pct(lags.length, L), T.lagsPct, w) : 'n/c', ids: [...lagSet], links: lags, overridden: T.lagsPct !== DEFAULT_THRESHOLDS.lagsPct });
+      rows.push({ no: 4, key: 'fs', name: 'Relationship types · FS share', num: fsCount, den: L, value: pct(fsCount, L), fmt: pct(fsCount, L).toFixed(1) + '%', thr: '≥ ' + T.fsPct + '%', over: 'links, successor incomplete', result: L ? bandHigh(pct(fsCount, L), T.fsPct, w) : 'n/c', ids: [...nonFsSet], links: nonFs });
+      act(5, 'hard', 'Hard constraints · primary + secondary', hardIds, T.hardPct, '≤ ' + T.hardPct + '%');
+      act(6, 'float', `High float · TF > ${T.floatWd} wd on own calendar`, highFloatIds, T.floatPct, '≤ ' + T.floatPct + '%');
+      act(7, 'neg', 'Negative float' + (negIds.length ? ' · ' + negIds.slice(0, 3).join(', ') + (negIds.length > 3 ? ' …' : '') : ''), negIds, 0, '= 0%');
+      act(8, 'dur', `High duration · > ${T.durWd} wd on own calendar`, highDurIds, T.durPct, '≤ ' + T.durPct + '%');
+      act(9, 'invalid', 'Invalid dates', invalidIds, 0, '= 0%');
+      if (s.hasResources) {
+        rows.push({ no: 10, key: 'res', name: 'Resources · work without resources', num: noResIds.length, den: P, value: pct(noResIds.length, P), fmt: pct(noResIds.length, P).toFixed(1) + '%', thr: 'informational', over: 'incomplete normal + milestones · informational', result: 'info', ids: noResIds });
+      } else {
+        rows.push({ no: 10, key: 'res', name: 'Resources · work without resources', num: null, den: P, value: null, fmt: '—', thr: 'informational', over: 'no resources loaded', result: 'n/c', ids: [] });
+      }
+      if (dueLen) {
+        rows.push({ no: 11, key: 'missed', name: 'Missed tasks', num: missedIds.length, den: dueLen, value: pct(missedIds.length, dueLen), fmt: pct(missedIds.length, dueLen).toFixed(1) + '%', thr: '≤ ' + T.missedPct + '%', over: 'baseline finish ≤ data date, not finished', result: bandLow(pct(missedIds.length, dueLen), T.missedPct, w), ids: missedIds });
+        const bei = doneDue / dueLen;
+        rows.push({ no: 14, key: 'bei', name: 'BEI · baseline execution index', num: doneDue, den: dueLen, value: bei, fmt: bei.toFixed(2), thr: '≥ ' + T.bei.toFixed(2), over: 'done ÷ baseline finish ≤ data date', result: bandHigh(bei, T.bei, w / 100), ids: missedIds });
+      } else {
+        const placeholders: Array<[number, string, string, string]> = [[11, 'missed', 'Missed tasks', '≤ ' + T.missedPct + '%'], [14, 'bei', 'BEI · baseline execution index', '≥ ' + T.bei.toFixed(2)]];
+        for (const [no, key, name, thr] of placeholders)
+          rows.push({ no, key, name, num: null, den: null, value: null, fmt: '—', thr, over: 'no baseline dates in the file', result: 'n/c', ids: [] });
+      }
+    }
+  }
+
+  if (!usedWasm) {
+  const pop: any[] = population(s);
+  P = pop.length;
+  const lp: DcmaLinkItem[] = linkPopulation(s);
+  L = lp.length;
   const act = (no: number, key: string, name: string, ids: string[], lim: number, thrTxt: string, extra?: Partial<DcmaRow>): void => {
     const v = pct(ids.length, P);
     rows.push({ no, key, name, num: ids.length, den: P, value: v, fmt: v.toFixed(1) + '%', thr: thrTxt, over: 'incomplete normal + milestones', result: P ? (lim === 0 ? (ids.length ? 'fail' : 'pass') : bandLow(v, lim, T.warnPt)) : 'n/c', ids, ...extra });
   };
-  const w = T.warnPt;
   act(1, 'logic', 'Logic · missing predecessor or successor', pop.filter(a => a.openEnd).map(a => a.id), T.logicPct, '≤ ' + T.logicPct + '%');
   const leads = lp.filter(l => l.lag < 0), lags = lp.filter(l => l.lag > 0), fs = lp.filter(l => l.type === 'FS');
   const lk = (ls: DcmaLinkItem[]): string[] => [...new Set(ls.map(l => l.to))];
@@ -213,16 +493,19 @@ export function runDcma14(s: any, thresholds?: Partial<DcmaThresholds> | null, o
   else rows.push({ no: 10, key: 'res', name: 'Resources · work without resources', num: null, den: P, value: null, fmt: '—', thr: 'informational', over: 'no resources loaded', result: 'n/c', ids: [] });
   // #11 / #14 need baseline finishes on or before the data date.
   const due: any[] = s.acts.filter((a: any) => !a.loe && a.blF != null && a.blF <= s.DD);
-  if (due.length) {
+  dueLen = due.length;
+  if (dueLen) {
     const missed = due.filter(a => !a.done); // baseline-due and NOT finished; finished-late activities are BEI's business, not #11's
     const done = due.filter(a => a.done);
-    rows.push({ no: 11, key: 'missed', name: 'Missed tasks', num: missed.length, den: due.length, value: pct(missed.length, due.length), fmt: pct(missed.length, due.length).toFixed(1) + '%', thr: '≤ ' + T.missedPct + '%', over: 'baseline finish ≤ data date, not finished', result: bandLow(pct(missed.length, due.length), T.missedPct, w), ids: missed.map(a => a.id) });
-    const bei = done.length / due.length;
-    rows.push({ no: 14, key: 'bei', name: 'BEI · baseline execution index', num: done.length, den: due.length, value: bei, fmt: bei.toFixed(2), thr: '≥ ' + T.bei.toFixed(2), over: 'done ÷ baseline finish ≤ data date', result: bandHigh(bei, T.bei, w / 100), ids: due.filter(a => !a.done).map(a => a.id) });
+    rows.push({ no: 11, key: 'missed', name: 'Missed tasks', num: missed.length, den: dueLen, value: pct(missed.length, dueLen), fmt: pct(missed.length, dueLen).toFixed(1) + '%', thr: '≤ ' + T.missedPct + '%', over: 'baseline finish ≤ data date, not finished', result: bandLow(pct(missed.length, dueLen), T.missedPct, w), ids: missed.map(a => a.id) });
+    const bei = done.length / dueLen;
+    rows.push({ no: 14, key: 'bei', name: 'BEI · baseline execution index', num: done.length, den: dueLen, value: bei, fmt: bei.toFixed(2), thr: '≥ ' + T.bei.toFixed(2), over: 'done ÷ baseline finish ≤ data date', result: bandHigh(bei, T.bei, w / 100), ids: due.filter(a => !a.done).map(a => a.id) });
   } else {
     const placeholders: Array<[number, string, string, string]> = [[11, 'missed', 'Missed tasks', '≤ ' + T.missedPct + '%'], [14, 'bei', 'BEI · baseline execution index', '≥ ' + T.bei.toFixed(2)]];
     for (const [no, key, name, thr] of placeholders)
       rows.push({ no, key, name, num: null, den: null, value: null, fmt: '—', thr, over: 'no baseline dates in the file', result: 'n/c', ids: [] });
+  }
+  loe = s.acts.filter((a: any) => a.loe && a.incomplete).length;
   }
   const cpt: DcmaCptResult | null = opts.cpt !== undefined ? opts.cpt : criticalPathTest(s); // opts.cpt: minuteCriticalPathTest (parity-gated)
   rows.push({ no: 12, key: 'cpt', name: 'Critical path test · delay inserted, CPM re-run', num: cpt ? '+' + cpt.finishShift : null, den: null, value: cpt ? cpt.finishShift : null, fmt: cpt ? '+' + cpt.finishShift : '—', thr: 'finish moves', over: cpt && cpt.gated ? `not run · P6 parity ${cpt.state}` : cpt && cpt.id ? `wd, +${cpt.delay} wd at ${cpt.id}${cpt.minute ? ' · minute CPM' : ''}` : 'no not-started critical activity', result: !cpt || cpt.gated ? 'n/c' : cpt.pass ? 'pass' : 'fail', ids: cpt && cpt.id && !cpt.pass ? [cpt.id] : [], cpt });
@@ -233,10 +516,9 @@ export function runDcma14(s: any, thresholds?: Partial<DcmaThresholds> | null, o
   rows.sort((a, b) => a.no - b.no);
   const counts: DcmaCounts = { pass: 0, warn: 0, fail: 0, 'n/c': 0, info: 0 };
   for (const r of rows) counts[r.result]++;
-  const loe = s.acts.filter((a: any) => a.loe && a.incomplete).length;
   return {
     rows, counts, thresholds: T, set: { name: THRESHOLD_SET, overrides: overriddenKeys(T), text: thresholdSetText(T) },
-    denomNote: `denominators: ${s.acts.length} activities · ${s.acts.filter((a: any) => a.incomplete).length} incomplete → ${P} normal + milestones (LOE / WBS summary ${loe} excluded) · #2–4: ${L} links` + (due.length ? ` · #11/#14: ${due.length} with baseline finish ≤ data date` : ''),
+    denomNote: `denominators: ${s.acts.length} activities · ${s.acts.filter((a: any) => a.incomplete).length} incomplete → ${P} normal + milestones (LOE / WBS summary ${loe} excluded) · #2–4: ${L} links` + (dueLen ? ` · #11/#14: ${dueLen} with baseline finish ≤ data date` : ''),
   };
 }
 

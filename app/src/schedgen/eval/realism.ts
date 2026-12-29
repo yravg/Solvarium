@@ -8,6 +8,8 @@
 //   ruleChecks(project, cpm)          -> the rules part alone (user-field formulas, formula table, saved filters, scripts through the app's evaluators)
 //   coverageOf(spider, lib)           -> { have, richest, missing } non-empty tables of the file against the richest corpus project (counts only)
 import { solveCPM } from '../../engine/engine.js';
+import { engineApi } from '../../engine/engineApi.js';
+import { wasmSchedgenRealismDurFit } from '../../engine/analysisWasmBridge.ts';
 import { runHealth, dcmaHealthScore } from '../../agent/dcma.js';
 import { DEFAULT_SCHEME } from '../../analysis/quality/metrics.js';
 import { computeTable } from '../../workspace/logic/userFields.js';
@@ -69,21 +71,72 @@ export function coverageOf(spider: Record<string, any> | null | undefined, lib: 
   return { have: have.length, richest: sv.richest || corpus.length, missing: corpus.filter(k => !have.includes(k)).sort() };
 }
 
-export function realism(gen: any, { lib, spider = null, mc = null }: { lib: any; spider?: Record<string, any> | null; mc?: any } = {} as any): RealismResult {
-  const p = gen.project, cpm = solveCPM(p), ind = gen.spec.industry, metrics: RealismMetric[] = [];
-  const add = (key: string, label: string, value: number | null, ref: number | null | undefined, score: number | null, weight: number): void => {
-    metrics.push({ key, label, value: r3(value), ref: ref == null ? null : r3(ref), score: score == null ? null : r3(score), weight });
-  };
-  // durations per work type against the learned lognormal (types read by the library's classifier, so any project can be scored)
-  const f = extractFeatures({ project: p, cls: lib.cls, industry: ind }), nv = netView(lib, ind), byType: Record<string, number[]> = {};
-  for (const a of f.acts) if (a.type && a.type !== 'MS' && a.type !== 'UNK' && a.dur > 0) (byType[a.type] ||= []).push(a.dur);
+export function computeRealismDurFit(
+  acts: Array<{ type: string; dur: number }>,
+  lib: any,
+  ind: string,
+): number | null {
+  if (engineApi.enabled() && acts.length > 0) {
+    const typeList: string[] = [];
+    const typeIdMap = new Map<string, number>();
+    const refDursArr: number[] = [];
+    const refSigsArr: number[] = [];
+    const refNsArr: number[] = [];
+
+    const n = acts.length;
+    const typeIds = new Int32Array(n);
+    const durs = new Float64Array(n);
+    let valid = 0;
+
+    for (let i = 0; i < n; i++) {
+      const a = acts[i];
+      if (!a.type || a.type === 'MS' || a.type === 'UNK' || !(a.dur > 0)) continue;
+      let tid = typeIdMap.get(a.type);
+      if (tid === undefined) {
+        tid = typeList.length;
+        typeList.push(a.type);
+        typeIdMap.set(a.type, tid);
+        const v = typeView(lib, ind, a.type);
+        refDursArr.push(v && v.dur ? v.dur : 0);
+        refSigsArr.push(v && v.durSig != null ? v.durSig : 0);
+        refNsArr.push(v ? v.n : 0);
+      }
+      typeIds[valid] = tid;
+      durs[valid] = a.dur;
+      valid++;
+    }
+    if (!valid || !typeList.length) return null;
+
+    const wRes = wasmSchedgenRealismDurFit(
+      typeIds.subarray(0, valid),
+      durs.subarray(0, valid),
+      Float64Array.from(refDursArr),
+      Float64Array.from(refSigsArr),
+      Int32Array.from(refNsArr),
+    );
+    if (wRes) return Number.isNaN(wRes[0]) ? null : wRes[0];
+  }
+
+  const byType: Record<string, number[]> = {};
+  for (const a of acts) if (a.type && a.type !== 'MS' && a.type !== 'UNK' && a.dur > 0) (byType[a.type] ||= []).push(a.dur);
   let ds = 0, dw = 0;
   for (const [t, ds0] of Object.entries(byType)) {
     const v = typeView(lib, ind, t); if (!v || !v.dur || v.n < 2) continue;
     const med = [...ds0].sort((a, b) => a - b)[ds0.length >> 1];
     ds += gauss(Math.log(med), Math.log(v.dur), v.durSig, 0.35) * ds0.length; dw += ds0.length;
   }
-  add('durFit', 'Durations per work type vs corpus', dw ? ds / dw : null, null, dw ? ds / dw : null, 3);
+  return dw ? ds / dw : null;
+}
+
+export function realism(gen: any, { lib, spider = null, mc = null }: { lib: any; spider?: Record<string, any> | null; mc?: any } = {} as any): RealismResult {
+  const p = gen.project, cpm = solveCPM(p), ind = gen.spec.industry, metrics: RealismMetric[] = [];
+  const add = (key: string, label: string, value: number | null, ref: number | null | undefined, score: number | null, weight: number): void => {
+    metrics.push({ key, label, value: r3(value), ref: ref == null ? null : r3(ref), score: score == null ? null : r3(score), weight });
+  };
+  // durations per work type against the learned lognormal (types read by the library's classifier, so any project can be scored)
+  const f = extractFeatures({ project: p, cls: lib.cls, industry: ind }), nv = netView(lib, ind);
+  const durFit = computeRealismDurFit(f.acts, lib, ind);
+  add('durFit', 'Durations per work type vs corpus', durFit, null, durFit, 3);
   // network shape
   const NET: [string, string, number][] = [['linksPerAct', 'Links per activity', 0.35], ['fsShare', 'Finish-to-start share', 0.05], ['lagShare', 'Links with a lag', 0.04], ['critShare', 'Critical share', 0.12], ['floatRatio', 'Median float / duration', 0.06], ['smooth', 'Resource curve roughness', 0.25]];
   for (const [k, label, floor] of NET) { const x = (f.net as Record<string, any>)[k], ref = nv[k]; add(k, label, x, ref && ref.mean, ref && ref.n >= 2 && ref.mean != null && Number.isFinite(x) ? gauss(x, ref.mean, ref.sd, floor) : null, 1); }

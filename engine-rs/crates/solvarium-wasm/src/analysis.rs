@@ -7,23 +7,27 @@ use solvarium_analysis::forensics::{
     as_planned_vs_as_built, window_attribution, AsBuiltRequest, WindowAttributionRequest,
 };
 use solvarium_analysis::{
-    acumen_histogram_typed, acumen_summary_typed, aon_pack_lanes_typed, check_matrix,
-    compute_collapsed, compute_drag, compute_float_diag, cost_histogram_typed, cost_summary_typed,
-    cost_tornado_events_typed, cpm_kernel_solve_batch_typed, crash_curve, cumulative_plan_typed,
-    detect_shape_typed, diff_revisions, earned_schedule_batch_typed, eva_compute, find_loop_typed,
+    acumen_histogram_typed, acumen_summary_typed, aon_pack_lanes_typed, baseline_evm_typed,
+    check_matrix, compute_collapsed, compute_drag, compute_float_diag, cost_histogram_typed,
+    cost_summary_typed, cost_tornado_events_typed, cpm_kernel_solve_batch_typed, crash_curve,
+    cumulative_plan_typed, dcma14_eval_typed, detect_shape_typed, diff_revisions,
+    dsv_actual_curve_typed, dsv_forecast_curve_typed, dsv_planned_curve_typed,
+    dsv_spool_curve_typed, earned_schedule_batch_typed, eva_compute, find_loop_typed,
     float_bands_typed, histogram_typed, jcl_typed, late_buckets_typed, ld_delay_curve_typed,
     ld_histogram_typed, ld_money_histogram_typed, ld_summary_typed, ld_tradeoff_typed,
     manpower_peak_typed, measured_mile, measured_mile_typed, min_cut, monthly_workability_typed,
     norm_cdf_batch_typed, norm_inv_batch_typed, out_of_sequence_run, pareto_optimal_typed,
     risk_benchmark_curve_typed, risk_inverse_batch_typed, run_dcma14, run_guards,
-    schedgen_classify_batch_typed, schedgen_progress_snapshots_typed, schedgen_three_point_typed,
-    schedule_contingency_typed, simulate_mc, spearman, spider_area_typed, stock_check_typed,
-    tail_analysis_typed, tia_run, tighten_float_typed, value_dist_samples_typed, verify_schedule,
-    waiting_time_typed, walk_cash_typed, wbs_rollups_typed, xlg_curve_stats_typed,
-    xlg_learning_curve_typed, xlg_weather_downtime_typed, AnalysisProject, CollapsedRequest,
-    CorrGroupInput, CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest,
-    FloatDiagRequest, ForensicRevision, IntegrityRequest, MeasuredMileRequest, MinCutRequest,
-    RiskRequest, TiaRequest, VerifyRequest,
+    schedgen_classify_batch_typed, schedgen_net_metrics_typed, schedgen_progress_snapshots_typed,
+    schedgen_realism_dur_fit_typed, schedgen_three_point_typed, schedule_contingency_typed,
+    simulate_mc, spearman, spider_area_typed, spider_summary_union_typed, spider_topo_order_typed,
+    spider_work_days_batch_typed, stock_check_typed, tail_analysis_typed, tia_run,
+    tighten_float_typed, value_dist_samples_typed, verify_schedule, waiting_time_typed,
+    walk_cash_typed, wbs_rollups_typed, xlg_curve_stats_typed, xlg_learning_curve_typed,
+    xlg_weather_downtime_typed, AnalysisProject, CollapsedRequest, CorrGroupInput,
+    CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest, FloatDiagRequest,
+    ForensicRevision, IntegrityRequest, MeasuredMileRequest, MinCutRequest, RiskRequest,
+    TiaRequest, VerifyRequest,
 };
 use solvarium_core::{compute_multiple_float_paths, FloatPathRequest};
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -833,6 +837,173 @@ pub fn analysis_schedgen_progress_snapshots_typed(
 #[wasm_bindgen]
 pub fn analysis_schedgen_three_point_typed(dur: &[i32], ro: &[f64], rp: &[f64]) -> Vec<i32> {
     schedgen_three_point_typed(dur, ro, rp)
+}
+
+/// Zero-JSON Baseline EVM, WBS Rollup & S-Curve kernel (Wave 8: `baselines/baselineSync.ts`).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_baseline_evm_typed(
+    starts: &[f64],
+    finishes: &[f64],
+    live_finishes: &[f64],
+    bacs: &[f64],
+    pcts: &[f64],
+    acs: &[f64],
+    wbs_indices: &[u32],
+    num_wbs: u32,
+    data_date: f64,
+    bl_finish_day: f64,
+    buckets: u32,
+) -> Vec<f64> {
+    baseline_evm_typed(
+        starts,
+        finishes,
+        live_finishes,
+        bacs,
+        pcts,
+        acs,
+        wbs_indices,
+        num_wbs as usize,
+        data_date,
+        bl_finish_day,
+        buckets as usize,
+    )
+}
+
+/// Zero-JSON DCMA 14-point schedule quality evaluator (Wave 8: `quality/dcma14.ts`).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_dcma14_eval_typed(
+    act_flags: &[u8],
+    tf_wd: &[f64],
+    rem_dur: &[f64],
+    act_start: &[f64],
+    act_finish: &[f64],
+    es: &[f64],
+    bl_finish: &[f64],
+    link_flags: &[u8],
+    link_lag: &[f64],
+    has_cpm: u8,
+    has_resources: u8,
+    data_date: f64,
+    float_wd: f64,
+    dur_wd: f64,
+) -> Vec<i32> {
+    dcma14_eval_typed(
+        act_flags,
+        tf_wd,
+        rem_dur,
+        act_start,
+        act_finish,
+        es,
+        bl_finish,
+        link_flags,
+        link_lag,
+        has_cpm,
+        has_resources,
+        data_date,
+        float_wd,
+        dur_wd,
+    )
+}
+
+/// Zero-JSON XLG DSV planned cumulative S-curve (Wave 8: `xlg/dsvDash.ts`).
+#[wasm_bindgen]
+pub fn analysis_dsv_planned_curve_typed(
+    weights: &[f64],
+    p_starts: &[f64],
+    p_finishes: &[f64],
+    end_ats: &[f64],
+) -> Vec<f64> {
+    dsv_planned_curve_typed(weights, p_starts, p_finishes, end_ats)
+}
+
+/// Zero-JSON XLG DSV forecast cumulative S-curve (Wave 8: `xlg/dsvDash.ts`).
+#[wasm_bindgen]
+pub fn analysis_dsv_forecast_curve_typed(
+    weights: &[f64],
+    prog14: &[f64],
+    f_starts: &[f64],
+    f_finishes: &[f64],
+    end_ats: &[f64],
+    data_date: f64,
+) -> Vec<f64> {
+    dsv_forecast_curve_typed(weights, prog14, f_starts, f_finishes, end_ats, data_date)
+}
+
+/// Zero-JSON XLG DSV actual cumulative S-curve interpolation (Wave 8: `xlg/dsvDash.ts`).
+#[wasm_bindgen]
+pub fn analysis_dsv_actual_curve_typed(
+    pt_ats: &[f64],
+    pt_pcts: &[f64],
+    end_ats: &[f64],
+    data_date: f64,
+) -> Vec<f64> {
+    dsv_actual_curve_typed(pt_ats, pt_pcts, end_ats, data_date)
+}
+
+/// Zero-JSON XLG DSV spool cumulative curve (Wave 8: `xlg/dsvDash.ts`).
+#[wasm_bindgen]
+pub fn analysis_dsv_spool_curve_typed(
+    statuses: &[u8],
+    dates: &[f64],
+    end_ats: &[f64],
+    data_date: f64,
+) -> Vec<i32> {
+    dsv_spool_curve_typed(statuses, dates, end_ats, data_date)
+}
+
+/// Zero-JSON Spider interval union summary (Wave 8: `parity/spiderFloats.ts`).
+#[wasm_bindgen]
+pub fn analysis_spider_summary_union_typed(
+    seg_starts: &[f64],
+    seg_ends: &[f64],
+    extra_days: &[i32],
+) -> Vec<f64> {
+    spider_summary_union_typed(seg_starts, seg_ends, extra_days)
+}
+
+/// Zero-JSON Spider Kahn topological order (Wave 8: `parity/spiderFloats.ts`).
+#[wasm_bindgen]
+pub fn analysis_spider_topo_order_typed(n: u32, from_idx: &[u32], to_idx: &[u32]) -> Vec<i32> {
+    spider_topo_order_typed(n as usize, from_idx, to_idx)
+}
+
+/// Zero-JSON Spider batch calendar working-days counter (Wave 8: `parity/spiderFloats.ts`).
+#[wasm_bindgen]
+pub fn analysis_spider_work_days_batch_typed(
+    cal_starts: &[f64],
+    cal_ends: &[f64],
+    req_a: &[f64],
+    req_b: &[f64],
+) -> Vec<i32> {
+    spider_work_days_batch_typed(cal_starts, cal_ends, req_a, req_b)
+}
+
+/// Zero-JSON SchedGen network smoothness, critical share & float ratio (Wave 8: `schedgen/learn/features.ts`).
+#[wasm_bindgen]
+pub fn analysis_schedgen_net_metrics_typed(
+    durs: &[f64],
+    req_totals: &[f64],
+    es: &[i32],
+    ef: &[i32],
+    tfs: &[f64],
+    crit_flags: &[u8],
+    makespan: i32,
+) -> Vec<f64> {
+    schedgen_net_metrics_typed(durs, req_totals, es, ef, tfs, crit_flags, makespan)
+}
+
+/// Zero-JSON SchedGen realism log-normal duration fit (Wave 8: `schedgen/eval/realism.ts`).
+#[wasm_bindgen]
+pub fn analysis_schedgen_realism_dur_fit_typed(
+    type_ids: &[i32],
+    durs: &[f64],
+    ref_durs: &[f64],
+    ref_sigs: &[f64],
+    ref_ns: &[i32],
+) -> Vec<f64> {
+    schedgen_realism_dur_fit_typed(type_ids, durs, ref_durs, ref_sigs, ref_ns)
 }
 
 /// Stateful WASM handle caching a parsed `AnalysisProject` (and optional comparison revision)
