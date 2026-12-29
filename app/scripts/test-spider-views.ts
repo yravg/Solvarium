@@ -297,3 +297,10 @@ const periods=paneShapes('histogram',[{color:'blue',pts:Array.from({length:250},
 const adjacent=savedBars(periods.bars,resourceQuery,null,112,0,2);
 assert.equal(adjacent.filter((r,i)=>i && Math.round(adjacent[i-1].x+adjacent[i-1].w)!==Math.round(r.x)).length,0);
 assert.equal(spiderCell('DurPlan','1234.5'),'1 234.50');
+import {savedPlot} from '../src/analysis/gantt/spiderAxis.ts';
+for(const digits of [true,false]){
+  const plot=savedPlot(150,digits,true);
+  assert.ok(Math.abs(plot.y(digits?20:6)-(digits?18:8))<1e-8);
+  assert.ok(Math.abs(plot.y(144)-140)<1e-8);
+  assert.equal(savedPlot(150,digits,false).y(144),144);
+}
