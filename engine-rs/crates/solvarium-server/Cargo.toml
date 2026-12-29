@@ -45,8 +45,14 @@ ring = "0.17"
 yravg-access-core = { git = "https://github.com/yravg/yravg-extensions", rev = "70580ba51641dbd440ee5254eeecaea5c38bcd6e" }
 yravg-feedback-core = { git = "https://github.com/yravg/yravg-extensions", rev = "70580ba51641dbd440ee5254eeecaea5c38bcd6e" }
 solvarium-airl = { path = "../solvarium-airl" }
+solvarium-analysis = { path = "../solvarium-analysis" }
+solvarium-bridge = { path = "../solvarium-bridge" }
 solvarium-core = { path = "../solvarium-core" }
 solvarium-cpm = { path = "../solvarium-cpm" }
+solvarium-io = { path = "../solvarium-io" }
+solvarium-p6-cpm = { path = "../solvarium-p6-cpm" }
+solvarium-sprj = { path = "../solvarium-sprj" }
+solvarium-xer = { path = "../solvarium-xer" }
 
 [dev-dependencies]
 rcgen = { version = "0.14", default-features = false, features = ["ring"] }

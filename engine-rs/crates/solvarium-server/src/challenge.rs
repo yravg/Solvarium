@@ -206,13 +206,13 @@ fn rank_board(c: &Challenge, rows: &[Row]) -> (Vec<BoardRow>, String) {
 
 fn row_json(r: &BoardRow) -> String {
     js::object(vec![
+        ("rank".into(), json!(r.rank)),
         ("id".into(), json!(r.id)),
         ("label".into(), json!(r.label)),
         ("ruleRef".into(), json!(r.rule_ref)),
         ("makespan".into(), json!(r.makespan)),
         ("at".into(), json!(r.at)),
         ("author".into(), json!(r.author)),
-        ("rank".into(), json!(r.rank)),
     ])
 }
 
