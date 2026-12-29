@@ -2,7 +2,7 @@
 
 > Continue prompt
 >
-> In yravg/Solvarium on yravg/fix-gantt-spider-view, read AGENTS.md, this handoff, app/src/io/spiderModes.ts, app/src/analysis/gantt/spiderView.ts and app/src/dashboard/query.js. Check claims and use Node 24. Compare each saved layout in Aside at 2040 × 960 with authorized native references outside git. Start with resource child rows, alternative grouping, calendar ticks, period totals, relationships and default columns. Check restricted folder authorization and sibling comparisons using normal interactive sign-in. Rerun the checks below before release. Keep all real files and evidence private.
+> In yravg/Solvarium on yravg/fix-gantt-spider-view, read AGENTS.md, this handoff, app/src/io/spiderModes.ts, app/src/analysis/gantt/spiderView.ts and app/src/dashboard/query.js. Check claims and use Node 24. Compare each saved layout in Aside at 2040 × 960 with authorized native references outside git. Start with native calendar grids, weekly period boundaries, resource ordering, relationship paths and chart scales. Verify each column, cell and geometry after reimport. Keep the release on hold until all differences are resolved. Check restricted folder authorization and sibling comparisons using normal interactive sign-in. Rerun the checks below before release. Keep all real files and evidence private.
 
 | State | Revision | Evidence |
 | --- | --- | --- |
@@ -13,6 +13,15 @@
 | Done | 3425e2e6c | Preserve version suffixes in newly generated codes. Existing codes remain stable. |
 | Part open | 43106058a | Restricted folder list and binary download tests passed in Rust. Verify owner and unauthorized sessions end to end, including sibling sign-in. Check storage visibility before filing any restricted data remotely. |
 | Open | 43106058a | Native comparisons show differences in field formatting, alternative structures, calendar grids, summary colors, links, lower series and default columns. No release or live parity claim. |
+
+## Latest verification
+
+| State | Revision | Evidence |
+| --- | --- | --- |
+| Done | 7187bf400, a54069600 | The signed-in account control stays within the status bar. A pending or visible tooltip is discarded if its target disappears or a modal covers it. Run node scripts/test-status-tip.ts and node scripts/test-parent-layout.ts with the same Aside setup as the view UI test. |
+| Done | 95560ed5c, bc787ded0 | Decode early, scheduled and previous date pairs independently. Compare calendar working fractions and round midpoint values to even. Original activity dates stay unchanged. A fresh protected import restored identical rendered comparison data after reload and after switching projects. |
+| Done | a3dea87a7, bc787ded0 | Checked default field order and widths against the original default column export. Splitters and table scrollbars include the same gutter as the visible table. Source material centre captions and root totals were checked after reimport. |
+| Part open | 51c5a1b04, 78f7fc56d, e2c57c9, bc787ded0 | Saved supply, consumption and partial shift hours use source quantities and calendars. Verify period boundaries, capacity segments, style and exact placement before release. Local deployment checks passed with Docker enabled. No live comparison or PDF yet. |
 
 ## Source boundary
 
