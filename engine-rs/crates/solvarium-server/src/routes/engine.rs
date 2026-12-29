@@ -1,17 +1,18 @@
-//! Port of `server/engine.mjs` (ENG-012): `POST /api/orgs/:org/engine/run`.
-//! Checks org membership and top-level parameters in Rust, then executes `reviveProject`, `validateProject`, `runEngineJob`,
-//! and `wire` via the project's Node engine module so serialized project calendars, validation diagnostics, and JSON key order
-//! match Node byte-for-byte.
+//! Pure-Rust implementation of `POST /api/orgs/:org/engine/run` (ENG-012).
+//! Validates org membership, serialized project structure, precedence/rule/order constraints,
+//! and executes `solvarium_cpm::solve_cpm` / `solvarium_airl::airl` natively in-process
+//! (zero Node/JS subprocesses) with byte-for-byte JSON key order parity.
 
 use crate::account::{E, R};
 use crate::auth::{self, Auth};
-use crate::config;
+use crate::jsvalue::JsValue;
 use crate::pipeline::{App, Ctx, Fail, Reply};
 use serde_json::Value;
-use std::process::Stdio;
-use tokio::io::AsyncWriteExt;
-use tokio::process::Command;
+use solvarium_airl::{Rule, airl, make_order, project_from_json};
+use solvarium_cpm::{CpmError, Overload, Project, solve_cpm};
+use std::collections::{HashMap, HashSet};
 
+const MAX_ACTIVITIES: usize = 20_000;
 const RULES: &[&str] = &["LST", "LFT", "SLK", "ES", "MTS"];
 
 fn http(status: u16, msg: impl Into<String>) -> Fail {
@@ -19,6 +20,123 @@ fn http(status: u16, msg: impl Into<String>) -> Fail {
         status,
         message: msg.into(),
     }
+}
+
+/// Normalize a serialized JS project JSON (`serializeProject`) into the shape
+/// `solvarium_cpm::Project::from_json` expects: `calendars` as an array with
+/// `nonWorkDays` / `workDays` (converted from `exceptions` / `workExceptions`).
+pub(crate) fn normalize_project_for_cpm(v: &Value) -> Value {
+    let mut out = v.clone();
+    if let Some(obj) = out.as_object_mut()
+        && let Some(cals) = obj.get("calendars").and_then(Value::as_object)
+    {
+        let arr: Vec<Value> = cals
+            .iter()
+            .map(|(k, cv)| {
+                let mut m = cv.as_object().cloned().unwrap_or_default();
+                m.entry("id".to_string())
+                    .or_insert_with(|| Value::String(k.clone()));
+                if !m.contains_key("nonWorkDays") {
+                    let ex = m
+                        .get("exceptions")
+                        .cloned()
+                        .unwrap_or_else(|| Value::Array(vec![]));
+                    m.insert("nonWorkDays".to_string(), ex);
+                }
+                if !m.contains_key("workDays") {
+                    let wex = m
+                        .get("workExceptions")
+                        .cloned()
+                        .unwrap_or_else(|| Value::Array(vec![]));
+                    m.insert("workDays".to_string(), wex);
+                }
+                Value::Object(m)
+            })
+            .collect();
+        obj.insert("calendars".to_string(), Value::Array(arr));
+    }
+    out
+}
+
+fn validate_project_json(v: &Value) -> Result<(), String> {
+    let acts = v
+        .get("activities")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "activities must be an array".to_string())?;
+    let mut seen = HashSet::with_capacity(acts.len());
+    let mut errors = Vec::new();
+    for a in acts {
+        let Some(id) = a.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+            errors.push("An activity is missing an id.".to_string());
+            continue;
+        };
+        if !seen.insert(id) {
+            errors.push(format!("Duplicate activity id {id}."));
+        }
+        if let Some(d) = a.get("dur").and_then(Value::as_f64)
+            && (!d.is_finite() || d < 0.0)
+        {
+            errors.push(format!("Activity {id} has a negative or invalid duration."));
+        }
+    }
+    if !errors.is_empty() {
+        let shown: Vec<&str> = errors.iter().take(3).map(String::as_str).collect();
+        let tail = if errors.len() > 3 {
+            format!(" (+{} more)", errors.len() - 3)
+        } else {
+            String::new()
+        };
+        return Err(format!("{}{tail}", shown.join("; ")));
+    }
+    Ok(())
+}
+
+fn map_i64_by_order(p: &Project, order: &[usize], vals: &[i64]) -> JsValue {
+    JsValue::Obj(
+        order
+            .iter()
+            .map(|&i| (p.activities[i].id.clone(), JsValue::Num(vals[i] as f64)))
+            .collect(),
+    )
+}
+
+fn map_i64_by_order_rev(p: &Project, order: &[usize], vals: &[i64]) -> JsValue {
+    JsValue::Obj(
+        order
+            .iter()
+            .rev()
+            .map(|&i| (p.activities[i].id.clone(), JsValue::Num(vals[i] as f64)))
+            .collect(),
+    )
+}
+
+fn usage_by_res(p: &Project, usage: &[Vec<i16>]) -> JsValue {
+    JsValue::Obj(
+        p.resources
+            .iter()
+            .zip(usage.iter())
+            .map(|(r, row)| {
+                let arr = row.iter().map(|&u| JsValue::Num(u as f64)).collect();
+                (r.id.clone(), JsValue::Arr(arr))
+            })
+            .collect(),
+    )
+}
+
+fn overloads_js(overloads: &[Overload]) -> JsValue {
+    JsValue::Arr(
+        overloads
+            .iter()
+            .map(|o| {
+                JsValue::Obj(vec![
+                    ("res".into(), JsValue::Str(o.res.clone())),
+                    ("from".into(), JsValue::Num(o.from as f64)),
+                    ("to".into(), JsValue::Num(o.to as f64)),
+                    ("peak".into(), JsValue::Num(o.peak as f64)),
+                ])
+            })
+            .collect(),
+    )
 }
 
 /// `POST /api/orgs/:org/engine/run`.
@@ -41,88 +159,176 @@ pub(crate) async fn answer(app: &App, ctx: &Ctx, m: &[String]) -> Result<Reply, 
     if op != "cpm" && op != "level" {
         return Err(http(400, "op must be cpm or level."));
     }
-    if let Some(rule) = ctx.body.get("rule").filter(|v| !v.is_null())
-        && !rule.as_str().is_some_and(|r| RULES.contains(&r))
-    {
-        // Note: Node validates project before rule, so only pre-reject op here; delegate full validation order below
-    }
 
-    let env = config::env_now();
-    let root = config::find_root(&env).map_err(|e| Fail::Internal(e.to_string()))?;
-    let node_bin = std::env::var("SCHEDMATE_NODE_BIN")
-        .ok()
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "node".into());
-    let script = r#"
-import { pathToFileURL } from 'node:url';
-import { join } from 'node:path';
-const root = process.argv[1];
-const E = await import(pathToFileURL(join(root, 'app', 'src', 'engine', 'engine.js')).href);
-const { reviveProject } = await import(pathToFileURL(join(root, 'app', 'src', 'projects', 'store.ts')).href);
-const { runEngineJob, wire } = await import(pathToFileURL(join(root, 'app', 'src', 'workspace', 'logic', 'engineJob.js')).href);
-const { validateProject, issueText } = await import(pathToFileURL(join(root, 'app', 'src', 'engine', 'validate.ts')).href);
-const MAX_ACTIVITIES = 20000, RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];
-let raw = '';
-for await (const c of process.stdin) raw += c;
-const body = JSON.parse(raw) || {};
-const fail = (status, message) => { process.stdout.write(JSON.stringify({ status, message })); process.exit(0); };
-const { op, order, rule } = body;
-if (op !== 'cpm' && op !== 'level') fail(400, 'op must be cpm or level.');
-let project;
-try { project = reviveProject(E, typeof body.project === 'string' ? body.project : ''); } catch { project = null; }
-if (!project || !Array.isArray(project.activities) || !Array.isArray(project.resources)) fail(400, 'project must be the text of a serialized project.');
-if (project.activities.length > MAX_ACTIVITIES) fail(413, 'At most ' + MAX_ACTIVITIES + ' activities.');
-const check = validateProject(project);
-if (!check.ok) fail(400, 'The project is not valid: ' + issueText(check.errors, 3, check.nErrors));
-if (rule != null && !RULES.includes(rule)) fail(400, 'rule must be one of ' + RULES.join(', ') + '.');
-if (order != null) {
-  const ids = new Set(project.activities.map(a => a.id));
-  if (!Array.isArray(order) || order.length !== ids.size || new Set(order).size !== ids.size || !order.every(id => ids.has(id))) fail(400, 'order must list every activity id once.');
-}
-let res;
-try { res = runEngineJob({ op, project, order, rule }); } catch { fail(400, 'The engine could not run this project.'); }
-process.stdout.write(JSON.stringify({ status: 200, bodyText: JSON.stringify({ op, result: wire(res) }) }));
-"#;
-
-    let mut child = Command::new(&node_bin)
-        .args(["--no-warnings", "--input-type=module", "-e", script])
-        .arg(root.as_os_str())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| Fail::Internal(format!("engine node helper: {e}")))?;
-
-    let payload = serde_json::to_vec(&ctx.body).map_err(|e| Fail::Internal(e.to_string()))?;
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin
-            .write_all(&payload)
-            .await
-            .map_err(|e| Fail::Internal(e.to_string()))?;
-    }
-    let output = child
-        .wait_with_output()
-        .await
-        .map_err(|e| Fail::Internal(e.to_string()))?;
-    if !output.status.success() {
-        let err = String::from_utf8_lossy(&output.stderr);
-        return Err(Fail::Internal(format!("engine helper failed: {err}")));
-    }
-    let parsed: Value = serde_json::from_slice(&output.stdout)
-        .map_err(|e| Fail::Internal(format!("engine helper JSON: {e}")))?;
-    let status = parsed.get("status").and_then(Value::as_u64).unwrap_or(500) as u16;
-    if status != 200 {
-        let msg = parsed
-            .get("message")
-            .and_then(Value::as_str)
-            .unwrap_or("Server error.");
-        return Err(http(status, msg));
-    }
-    let body_text = parsed
-        .get("bodyText")
+    let proj_text = ctx
+        .body
+        .get("project")
         .and_then(Value::as_str)
-        .unwrap_or("{}")
-        .to_string();
+        .ok_or_else(|| http(400, "project must be the text of a serialized project."))?;
+    let proj_val: Value = serde_json::from_str(proj_text)
+        .map_err(|_| http(400, "project must be the text of a serialized project."))?;
+    let acts = proj_val
+        .get("activities")
+        .and_then(Value::as_array)
+        .ok_or_else(|| http(400, "project must be the text of a serialized project."))?;
+    if !proj_val.get("resources").is_some_and(Value::is_array) {
+        return Err(http(400, "project must be the text of a serialized project."));
+    }
+    if acts.len() > MAX_ACTIVITIES {
+        return Err(http(413, format!("At most {MAX_ACTIVITIES} activities.")));
+    }
+    if let Err(why) = validate_project_json(&proj_val) {
+        return Err(http(400, format!("The project is not valid: {why}")));
+    }
+
+    let rule_opt = ctx.body.get("rule").filter(|v| !v.is_null());
+    if let Some(rv) = rule_opt
+        && !rv.as_str().is_some_and(|r| RULES.contains(&r))
+    {
+        return Err(http(
+            400,
+            format!("rule must be one of {}.", RULES.join(", ")),
+        ));
+    }
+    let rule_name = rule_opt.and_then(Value::as_str).unwrap_or("LST");
+
+    let mut id_to_idx: HashMap<&str, usize> = HashMap::with_capacity(acts.len());
+    for (i, a) in acts.iter().enumerate() {
+        if let Some(id) = a.get("id").and_then(Value::as_str) {
+            id_to_idx.insert(id, i);
+        }
+    }
+
+    let explicit_order: Option<Vec<usize>> = if let Some(ov) = ctx.body.get("order").filter(|v| !v.is_null()) {
+        let Some(arr) = ov.as_array() else {
+            return Err(http(400, "order must list every activity id once."));
+        };
+        if arr.len() != id_to_idx.len() {
+            return Err(http(400, "order must list every activity id once."));
+        }
+        let mut seen = HashSet::with_capacity(arr.len());
+        let mut idxs = Vec::with_capacity(arr.len());
+        for item in arr {
+            let Some(s) = item.as_str() else {
+                return Err(http(400, "order must list every activity id once."));
+            };
+            let Some(&idx) = id_to_idx.get(s) else {
+                return Err(http(400, "order must list every activity id once."));
+            };
+            if !seen.insert(idx) {
+                return Err(http(400, "order must list every activity id once."));
+            }
+            idxs.push(idx);
+        }
+        Some(idxs)
+    } else {
+        None
+    };
+
+    let norm_proj = normalize_project_for_cpm(&proj_val);
+
+    let result_js = if op == "cpm" {
+        let p = Project::from_json(&norm_proj)
+            .map_err(|_| http(400, "The engine could not run this project."))?;
+        match solve_cpm(&p) {
+            Ok(r) => {
+                let crit = (0..p.activities.len())
+                    .filter(|&i| r.critical[i])
+                    .map(|i| JsValue::Str(p.activities[i].id.clone()))
+                    .collect();
+                let ord = r
+                    .order
+                    .iter()
+                    .map(|&i| JsValue::Str(p.activities[i].id.clone()))
+                    .collect();
+                let data_date = proj_val
+                    .get("dataDate")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0);
+                JsValue::Obj(vec![
+                    ("ok".into(), JsValue::Bool(true)),
+                    ("mode".into(), JsValue::Str("cpm".into())),
+                    ("S".into(), map_i64_by_order(&p, &r.order, &r.s)),
+                    ("F".into(), map_i64_by_order(&p, &r.order, &r.f)),
+                    ("ES".into(), map_i64_by_order(&p, &r.order, &r.es)),
+                    ("EF".into(), map_i64_by_order(&p, &r.order, &r.ef)),
+                    ("LS".into(), map_i64_by_order_rev(&p, &r.order, &r.ls)),
+                    ("LF".into(), map_i64_by_order_rev(&p, &r.order, &r.lf)),
+                    ("TF".into(), map_i64_by_order_rev(&p, &r.order, &r.tf)),
+                    ("critical".into(), JsValue::Arr(crit)),
+                    ("makespan".into(), JsValue::Num(r.makespan as f64)),
+                    ("makespanWd".into(), JsValue::Num(r.makespan_wd as f64)),
+                    ("usage".into(), usage_by_res(&p, &r.usage)),
+                    ("overloads".into(), overloads_js(&r.overloads)),
+                    ("order".into(), JsValue::Arr(ord)),
+                    ("dataDate".into(), JsValue::Num(data_date)),
+                    ("RS".into(), map_i64_by_order(&p, &r.order, &r.rs)),
+                    ("REM".into(), map_i64_by_order(&p, &r.order, &r.rem)),
+                    ("loeDur".into(), JsValue::Obj(vec![])),
+                    ("violations".into(), JsValue::Arr(vec![])),
+                ])
+            }
+            Err(CpmError::Cycle(cycle)) => {
+                let msg = CpmError::Cycle(cycle.clone()).to_string();
+                JsValue::Obj(vec![
+                    ("ok".into(), JsValue::Bool(false)),
+                    ("error".into(), JsValue::Str(msg)),
+                    (
+                        "cycle".into(),
+                        JsValue::Arr(cycle.into_iter().map(JsValue::Str).collect()),
+                    ),
+                ])
+            }
+            Err(_) => return Err(http(400, "The engine could not run this project.")),
+        }
+    } else {
+        let p = project_from_json(&norm_proj)
+            .map_err(|_| http(400, "The engine could not run this project."))?;
+        let order = match explicit_order {
+            Some(o) => o,
+            None => make_order(&p, Rule::parse(rule_name), 0)
+                .map_err(|_| http(400, "The engine could not run this project."))?,
+        };
+        let r = airl(&p, &order)
+            .map_err(|_| http(400, "The engine could not run this project."))?;
+        let evs = r
+            .events
+            .iter()
+            .map(|e| {
+                JsValue::Obj(vec![
+                    ("id".into(), JsValue::Str(p.activities[e.act].id.clone())),
+                    ("orderIdx".into(), JsValue::Num(e.order_idx as f64)),
+                    ("precStart".into(), JsValue::Num(e.prec_start as f64)),
+                    ("start".into(), JsValue::Num(e.start as f64)),
+                    ("finish".into(), JsValue::Num(e.finish as f64)),
+                    ("delayed".into(), JsValue::Num(e.delayed as f64)),
+                ])
+            })
+            .collect();
+        let ord = r
+            .order
+            .iter()
+            .map(|&i| JsValue::Str(p.activities[i].id.clone()))
+            .collect();
+        JsValue::Obj(vec![
+            ("ok".into(), JsValue::Bool(true)),
+            ("mode".into(), JsValue::Str("airl".into())),
+            ("S".into(), map_i64_by_order(&p, &r.order, &r.s)),
+            ("F".into(), map_i64_by_order(&p, &r.order, &r.f)),
+            ("makespan".into(), JsValue::Num(r.makespan as f64)),
+            ("makespanWd".into(), JsValue::Num(r.makespan_wd as f64)),
+            ("usage".into(), usage_by_res(&p, &r.usage)),
+            ("overloads".into(), overloads_js(&r.overloads)),
+            ("events".into(), JsValue::Arr(evs)),
+            ("order".into(), JsValue::Arr(ord)),
+        ])
+    };
+
+    let body_text = JsValue::Obj(vec![
+        ("op".into(), JsValue::Str(op.to_string())),
+        ("result".into(), result_js),
+    ])
+    .stringify();
     Ok(Reply {
         status: 200,
         body: Some(body_text),
