@@ -87,6 +87,21 @@ export function savedPeriodLabels(bars:{value:number;key:string;x:number;gap:num
   });
 }
 
+function pixelProduct(a:number,b:number){
+  const product=a*b;
+  if(!Number.isInteger(product) || product===0)return Math.floor(product);
+  const split=134217729;
+  const ah=split*a-(split*a-a),bh=split*b-(split*b-b);
+  const al=a-ah,bl=b-bh;
+  const remainder=(((ah*bh-product)+ah*bl)+al*bh)+al*bl;
+  return remainder<0?product-1:product;
+}
+
+function displayValue(value:number){
+  const rounded=Number(value.toPrecision(15));
+  return Math.abs(value-rounded)<=4*Number.EPSILON*Math.abs(value)?rounded:value;
+}
+
 export function savedPlot(height:number,digits:boolean,enabled:boolean){
   const start=digits?20:6;
   const scale=enabled && height>start+12 ? (height-10-(digits?18:8))/(height-6-start) : 1;
@@ -94,5 +109,12 @@ export function savedPlot(height:number,digits:boolean,enabled:boolean){
   const y=(v:number)=>v*scale+shift;
   const grid=(v:number)=>enabled?(Math.round(y(v))+0.5-shift)/scale:v;
   const barOffset=enabled?(0.5-1/256)/scale:0;
-  return {barOffset,transform:scale===1?undefined:'translate(0 '+shift+') scale(1 '+scale+')',y,grid};
+  const project=(low:number,high:number)=>{
+    const lo=displayValue(low),span=displayValue(high)-lo;
+    const pixels=height-10-(digits?18:8);
+    if(!enabled || !(pixels>0 && span>0 && Number.isFinite(span) && Number.isFinite(pixels/span)))return null;
+    const factor=pixels/span;
+    return (value:number)=>height-6-pixelProduct(displayValue(value)-lo,factor)/scale-barOffset;
+  };
+  return {project,barOffset,transform:scale===1?undefined:'translate(0 '+shift+') scale(1 '+scale+')',y,grid};
 }
