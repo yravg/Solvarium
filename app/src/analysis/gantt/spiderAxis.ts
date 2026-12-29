@@ -80,3 +80,10 @@ export function savedPeriodLabels(bars:{value:number;key:string;x:number;gap:num
     return [{key:b.key,x:b.periodX ?? b.x-b.gap,w,text}];
   });
 }
+
+export function savedPlot(height:number,digits:boolean,enabled:boolean){
+  const start=digits?20:6;
+  const scale=enabled && height>start+12 ? (height-10-(digits?18:8))/(height-6-start) : 1;
+  const shift=scale===1?0:(digits?18:8)-scale*start;
+  return {transform:scale===1?undefined:'translate(0 '+shift+') scale(1 '+scale+')',y:(v:number)=>v*scale+shift};
+}
