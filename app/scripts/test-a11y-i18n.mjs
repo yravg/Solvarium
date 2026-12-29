@@ -46,7 +46,7 @@ for (const s of ['role="menuitem" tabIndex={-1}', "case 'ArrowDown'", "case 'Arr
 // ---- QA-18: focus trap and return
 ok(wrapIndex(3, 2, false) === 0 && wrapIndex(3, 0, true) === 2, 'Tab wraps at both ends');
 ok(wrapIndex(3, 1, false) === -1 && wrapIndex(3, -1, false) === 0 && wrapIndex(3, -1, true) === 2 && wrapIndex(0, 0, false) === -1, 'Tab inside the list is left to the browser; from outside it enters');
-ok(src('main.jsx').includes('installModalFocus()'), 'main.jsx installs the dialog focus manager');
+ok(src('main.tsx').includes('installModalFocus()'), 'main.jsx installs the dialog focus manager');
 
 // ---- UX-18: Indonesian coverage of the strings the review saw in English
 const en = TABLES.en, id = TABLES.id;
@@ -62,7 +62,7 @@ const SAME_OK = new Set(['ws.tab.gantt', 'ws.tab.data', 'ws.gt.h_dur', 'ws.kpi.s
 for (const key of Object.keys(a11y.en)) if (!SAME_OK.has(key)) ok(a11y.en[key] !== a11y.id[key], 'translated, not copied: ' + key);
 const DENY = ['Total cost', 'Optimize ▸', 'Ask agent to accelerate', 'Rules (built-in)', "'Activities'", "'Resources'", "'Timeline'", "'Materials'", "'ACTIVITY'", "'CHANGE'",
   "'⇄ links on'", "'▦ WBS on'", 'AIRL leveled — resource-feasible', "'Overloaded res-days'", "label: 'activity'", "label: 'critical'", "'How it works'", "'Drag Lab'"];
-const viewSrc = src('App.jsx') + src('state/ganttView.js') + src('workspace/shell/HeaderNav.jsx') + (src('state/agentChat.ts') + src('state/agentChatTurns.ts'));
+const viewSrc = src('App.tsx') + src('state/ganttView.js') + src('workspace/shell/HeaderNav.jsx') + (src('state/agentChat.ts') + src('state/agentChatTurns.ts'));
 for (const w of DENY) ok(!viewSrc.includes(w), 'no hard-coded English left: ' + w);
 ok(!src('views/AgentTab.tsx').includes('{greetingText()}'), 'agent greeting goes through tr()');
 ok(id['ws.hdr.g_assist'] !== id['ws.rb.c_help'], 'Assist and Help have different Indonesian names (' + id['ws.hdr.g_assist'] + ')');

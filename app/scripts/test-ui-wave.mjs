@@ -145,7 +145,7 @@ console.log('UI-004 / WS-002 tenant set and workspace home');
   const reg = [...src('workspace/logic/tenantConfig.ts').matchAll(/feature: '(F\d+)'/g)].map(m => m[1]);
   ok(reg.every(f => existsSync(new URL('../src/workspace/features/' + f + '.js', import.meta.url)) || existsSync(new URL('../src/workspace/features/' + f + '.ts', import.meta.url))), 'every section feature is registered: ' + reg.join(' '));
   ok(existsSync(new URL('../src/workspace/features/F89.ts', import.meta.url)) && src('workspace/features/F89.ts').includes("'WS-002'"), 'F89 Workspace home exists and names WS-002');
-  const app = src('App.jsx');
+  const app = src('App.tsx');
   ok(app.includes('visibleTab'), 'App filters the header tabs by the tenant set');
 }
 
@@ -192,7 +192,7 @@ console.log('DRG-004 public drag tool');
   const page = src('landing/DragPage.jsx') + src('workspace/logic/publicDrag.ts');
   ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|navigator\.sendBeacon/.test(page), 'the page cannot send the file anywhere (no network call in its code)');
   ok(page.includes('readSchedule') && page.includes('FileReader') || page.includes('arrayBuffer'), 'the file is read in the browser');
-  const m = src('main.jsx');
+  const m = src('main.tsx');
   ok(m.includes('/drag') && m.includes("import('./landing/DragPage.jsx')"), 'main.jsx serves /drag, lazily');
 }
 

@@ -2,7 +2,7 @@
 // Pure: applyPreset returns the previous slice so the caller can put it back. The Gantt reads layCols.
 import { progressPct } from '../../analysis/gantt/progress.ts';
 import { P6_DEFAULT } from './tabs.ts';
-import { P6_GLOBAL } from './p6Layouts.generated.js';
+import { P6_GLOBAL } from './p6Layouts.generated.ts';
 
 const num = (v) => { const n = +v; return Number.isFinite(n) ? n : 0; };
 const show = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));

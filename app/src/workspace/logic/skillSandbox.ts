@@ -57,7 +57,7 @@ export interface SkillRunHandle {
 }
 
 function browserWorker(): SkillWorkerLike | null {
-  try { return typeof Worker === 'undefined' ? null : (new Worker(new URL('./skillSandbox.worker.js', import.meta.url), { type: 'module' }) as unknown as SkillWorkerLike); } catch { return null; }
+  try { return typeof Worker === 'undefined' ? null : (new Worker(new URL('./skillSandbox.worker.ts', import.meta.url), { type: 'module' }) as unknown as SkillWorkerLike); } catch { return null; }
 }
 export const clampBudget = (ms: unknown): number => Math.max(100, Math.min(MAX_BUDGET_MS, Math.round(+(ms as number)) || DEFAULT_BUDGET_MS));
 

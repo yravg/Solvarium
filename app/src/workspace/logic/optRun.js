@@ -186,7 +186,7 @@ export function restart(project, o = {}) {
   const r = o.engine === 'anneal' ? leverAnnealer(project, cfg, h) : airlOptimize(project, cfg, h);
   return { seed: cfg.seed, score: r.score ?? r.changeSet.makespanWd, order: r.order, state: r.state || noLevers(), evals: r.stats.evals };
 }
-const browserWorker = () => { try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./optRun.worker.js', import.meta.url), { type: 'module' }); } catch { return null; } };
+const browserWorker = () => { try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./optRun.worker.ts', import.meta.url), { type: 'module' }); } catch { return null; } };
 export async function parallelRestarts(project, o = {}, spawn = browserWorker) {
   const seeds = Array.from({ length: Math.max(1, o.restarts || 4) }, (_, i) => (o.seed ?? 12) + i);
   const one = (seed) => new Promise((resolve) => {

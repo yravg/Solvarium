@@ -97,7 +97,7 @@ ok(/share of the volume/.test(c02.en['ws.links.vol_tip']) && c02.id['ws.links.vo
 console.log('benchmark figures (B9): only what a test reproduces');
 // test:engine replays the stored j12051_2 order to 227 d (and j301_1 to 43); the P6 / Spider / MS Project makespans
 // on j12051_2 and the old annealer's 267 d come from published comparisons no suite reproduces
-const B9 = ['App.jsx', 'state/validView.ts', 'views/ValidationTab.tsx', 'projects/store.ts', 'workspace/windows/F41Window.tsx', 'workspace/logic/levelBench.ts'];
+const B9 = ['App.tsx', 'state/validView.ts', 'views/ValidationTab.tsx', 'projects/store.ts', 'workspace/windows/F41Window.tsx', 'workspace/logic/levelBench.ts'];
 const uncited = /\b(312|249|248|275|286|267)\s?w?d\b|P6 312|Spider 249|', (312|249),|\+(9|21|26) ?%/;
 for (const f of B9) { const s = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'); const m = s.match(uncited); ok(!m, f + ' shows no uncited benchmark figure' + (m ? ' (found "' + m[0] + '")' : '')); }
 const keys = Object.keys(en).filter(k => k.startsWith('fmt.'));

@@ -103,7 +103,7 @@ console.log('one look');
   const css = readFileSync(join(src, 'design/ui/ui.css'), 'utf8'), code = readFileSync(join(src, 'design/ui/index.jsx'), 'utf8');
   const missing = [...new Set(code.match(/\bui-[a-z]+(?:-[a-z]+)*/g))].filter(c => !css.includes('.' + c));
   ok(!missing.length, 'every class the pieces use has a rule' + (missing.length ? ': ' + missing.join(' ') : ''));
-  ok(/import '\.\/design\/ui\/ui\.css'/.test(readFileSync(join(src, 'main.jsx'), 'utf8')), 'main.jsx loads ui.css');
+  ok(/import '\.\/design\/ui\/ui\.css'/.test(readFileSync(join(src, 'main.tsx'), 'utf8')), 'main.jsx loads ui.css');
 }
 
 // Raw selects in src/views: pages use <Select>. The baseline only falls; lower it when a page moves over.

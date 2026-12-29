@@ -5,7 +5,7 @@ import { registerRuntime, unregister, runtimeFeatures, onRuntimeChange, defineFe
 import { wsWindowActions, wsInitial } from '../src/state/wsWindows.ts';
 import { buildCommands, overlayColumns } from '../src/workspace/logic/commands.js';
 import { buildEntries, searchEntries } from '../src/workspace/logic/projectWindow.ts';
-import { CATALOG } from '../src/workspace/catalog.js';
+import { CATALOG } from '../src/workspace/catalog.ts';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { bootExtensions } from '../src/plugins/boot.ts';
 import { descriptorsOf, recordOf, frameDoc, frameGuard, FRAME_CSP, FRAME_SANDBOX } from '../src/plugins/runtime.ts';

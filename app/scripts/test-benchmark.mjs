@@ -23,7 +23,7 @@ import { TAB, TABS, tabLabelKey } from '../src/ids.ts';
 import * as HN from '../src/workspace/logic/headerNav.js';
 import { PAGE_TABS } from '../src/workspace/logic/focusTabs.js';
 import { resolveTab } from '../src/state/viewUrl.ts';
-import { CATALOG } from '../src/workspace/catalog.js';
+import { CATALOG } from '../src/workspace/catalog.ts';
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const baselinePath = join(appDir, 'bench', 'baseline.json');
@@ -168,7 +168,7 @@ eq(resolveTab('benchmark'), { tab: 'benchmark' }, 'viewUrl: #tab=benchmark resol
 ok(CATALOG.some((c) => c.id === 'F212' && c.short === 'Engine Benchmark'), 'catalog: F212 Engine Benchmark registered');
 const fidLock = JSON.parse(readFileSync(fidLockPath, 'utf8'));
 eq(fidLock.fids.F212, 'Engine Benchmark', 'fid-lock: F212 locked as Engine Benchmark');
-const appSrc = readFileSync(join(appDir, 'src', 'App.jsx'), 'utf8');
+const appSrc = readFileSync(join(appDir, 'src', 'App.tsx'), 'utf8');
 ok(/state\.tab === 'benchmark'/.test(appSrc) && /F212Window/.test(appSrc), 'App.jsx renders dedicated benchmark tab via F212Window');
 
 console.log(`test-benchmark: ${passed} checks passed (wasm=${wasmMod ? 'verified' : 'skipped'})`);

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 // no import of i18n/ws/register.js (the lazy window strings): the reason must read from the bundled shell strings, as in the browser menus built before the lazy chunk loads
 import { loadFeatures } from './lib-workspace.mjs';
-import { CATALOG } from '../src/workspace/catalog.js';
+import { CATALOG } from '../src/workspace/catalog.ts';
 import { canOpen } from '../src/workspace/registry.js';
 import * as E from '../src/workspace/logic/editions.js';
 import { EDITION_MATRIX } from '../src/workspace/logic/plansView.ts';

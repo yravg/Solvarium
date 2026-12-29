@@ -41,7 +41,7 @@ for (const { file, d } of all) {
 }
 
 // catalog: the 75 feature screens and 13 workspace screens, each in one category; every descriptor belongs to the catalog
-import { CATALOG } from '../src/workspace/catalog.js';
+import { CATALOG } from '../src/workspace/catalog.ts';
 ok(CATALOG.filter(c => c.id[0] === 'F').length >= 75 && CATALOG.filter(c => c.id[0] === 'U').length === 13, 'catalog: 75 F + 13 U');
 ok(new Set(CATALOG.map(c => c.id)).size === CATALOG.length, 'catalog ids unique');
 ok(CATALOG.every(c => CATEGORIES.some(g => g.id === c.category)), 'catalog categories valid');

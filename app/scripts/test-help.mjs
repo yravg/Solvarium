@@ -174,7 +174,7 @@ console.log('landing page (T-15-01)');
   ok(d.best === Math.min(d.first, wd(ref.best.res.makespan)), 'the AIRL finish is in working days too: ' + d.best + ' wd (' + ref.best.res.makespan + ' d elapsed), ' + (d.first - d.best) + ' wd saved');
   const html = await render('src/landing/Landing.tsx', { autoRun: false });
   ok(['landing-cpm', 'landing-first', 'landing-best', 'landing-gap', 'landing-open'].every(id => html.includes('data-testid="' + id + '"')) && html.includes(d.cpm + ' wd') && !html.includes(cpmGrid + ' wd'), 'the landing page shows the CPM bound, the serial and AIRL finishes, the gap and an Open SchedMate link; no calendar-day count is labelled wd');
-  const main = readFileSync(join(here, '../src/main.jsx'), 'utf8'), src = readFileSync(join(here, '../src/landing/Landing.tsx'), 'utf8') + readFileSync(join(here, '../src/landing/demo.ts'), 'utf8');
+  const main = readFileSync(join(here, '../src/main.tsx'), 'utf8'), src = readFileSync(join(here, '../src/landing/Landing.tsx'), 'utf8') + readFileSync(join(here, '../src/landing/demo.ts'), 'utf8');
   ok(/\/welcome/.test(main) && main.includes("has('landing')") && !/projects\/store|localStorage|sessionStorage|fetch\(/.test(src), 'a visitor opens /welcome without signing in; the demo reads no store and saves nothing');
 }
 

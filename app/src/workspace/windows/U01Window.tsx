@@ -3,7 +3,7 @@
 // the project health strip and a role preview. Model: workspace/logic/projectWindow.js.
 import React, { useMemo, useRef, useState, Fragment } from 'react';
 import type { KeyboardEvent, SyntheticEvent, DragEvent, ReactElement } from 'react';
-import { CATALOG } from '../catalog.js';
+import { CATALOG } from '../catalog.ts';
 import * as P from '../logic/projectWindow.ts';
 import { getPins } from '../logic/pins.js';
 import { ROLES } from '../registry.js';

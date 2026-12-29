@@ -115,7 +115,7 @@ const codesOf = (text) => { const u = xerUserData(X.parseXER(text), X.xerToProje
 console.log('3 the footer Play / Pause holds a search in the worker');
 {
   // the hold itself (runOptimize while searching tells the worker to pause) is exercised in test:pl5-worker; here: the footer goes through it
-  const read = (p) => readFileSync(join(here, p), 'utf8'), app = read('../src/App.jsx'), at = app.indexOf('onPlayPause: () => {', app.indexOf('// footer'));
+  const read = (p) => readFileSync(join(here, p), 'utf8'), app = read('../src/App.tsx'), at = app.indexOf('onPlayPause: () => {', app.indexOf('// footer'));
   const body = app.slice(at, app.indexOf('onStepOnce', at));
   ok(at > 0 && body.includes("if (phase === 'searching') this.runOptimize();"), 'the footer Play / Pause of a search is the header toggle (runOptimize)');
   const run = read('../src/state/schedule.ts'), tg = run.indexOf('{ // toggle pause');

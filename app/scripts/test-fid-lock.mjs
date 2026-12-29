@@ -8,7 +8,7 @@
 //   node scripts/test-fid-lock.mjs --lock   append the new numbers (never rewrites or drops a line)
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CATALOG } from '../src/workspace/catalog.js';
+import { CATALOG } from '../src/workspace/catalog.ts';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const LOCK = here('./fid-lock.json');

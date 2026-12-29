@@ -1,5 +1,5 @@
 // Cluster c03 UI smoke: every window of F06 F07 F22 F39 F52 F53 F55 F72 in a real Chromium, through the dev harness
-// (src/workspace/dev/harness.jsx) with the real App underneath. Edit -> commit -> numbers change -> undo works.
+// (src/workspace/dev/harness.tsx) with the real App underneath. Edit -> commit -> numbers change -> undo works.
 // Usage: UI_URL=http://localhost:33113 PLAYWRIGHT_BROWSERS_PATH=... node scripts/test-ws-c03-ui.mjs [F06 F22 ...]
 import { chromium } from 'playwright';
 import * as E from '../src/engine/engine.js';

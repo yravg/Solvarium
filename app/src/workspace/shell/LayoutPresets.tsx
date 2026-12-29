@@ -8,7 +8,7 @@ import p6bp10 from '../../i18n/ws/p6bp10.json' with { type: 'json' };
 import p6bp11 from '../../i18n/ws/p6bp11.json' with { type: 'json' };
 import p6bp230 from '../../i18n/ws/p6bp230.json' with { type: 'json' };
 import p6bp232 from '../../i18n/ws/p6bp232.json' with { type: 'json' };
-import { P6_GLOBAL } from '../p6bp/p6Layouts.generated.js';
+import { P6_GLOBAL } from '../p6bp/p6Layouts.generated.ts';
 import { parsePlf } from '../../io/plf.ts';
 import { layoutFromPlf, layoutPatchFromPlf, plfFromLayout, applyActivityDetails } from '../../io/plfLayout.ts';
 import { getPanels, BOTTOM_TABS } from '../logic/panels.js';

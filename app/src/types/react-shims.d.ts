@@ -82,6 +82,21 @@ declare module 'react' {
   export function createContext<T = any>(defaultValue: T): Context<T extends null | undefined ? any : T>;
   export function useContext<T>(context: Context<T>): T;
   export function isValidElement(object: unknown): object is ReactElement;
+  export function createRef<T = any>(): { current: T | null };
+  export class Component<P = Record<string, any>, S = Record<string, any>> {
+    props: Readonly<P>;
+    state: S;
+    constructor(props: P);
+    setState(
+      state: ((prevState: Readonly<S>, props: Readonly<P>) => Partial<S> | S | null) | Partial<S> | S | null,
+      callback?: () => void
+    ): void;
+    forceUpdate(callback?: () => void): void;
+    render(): ReactNode;
+    componentDidMount?(): void;
+    componentDidUpdate?(prevProps: Readonly<P>, prevState: Readonly<S>): void;
+    componentWillUnmount?(): void;
+  }
 }
 
 declare module 'react-dom' {

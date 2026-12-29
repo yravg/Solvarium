@@ -85,7 +85,7 @@ export const serveBig = (post: (msg: any, transfer?: Transferable[]) => void): (
   };
 };
 
-const browserWorker = (): CpmWorkerLike | null => { try { return typeof Worker === 'undefined' ? null : (new Worker(new URL('./cpmBig.worker.js', import.meta.url), { type: 'module' }) as unknown as CpmWorkerLike); } catch { return null; } };
+const browserWorker = (): CpmWorkerLike | null => { try { return typeof Worker === 'undefined' ? null : (new Worker(new URL('./cpmBig.worker.ts', import.meta.url), { type: 'module' }) as unknown as CpmWorkerLike); } catch { return null; } };
 
 export async function cpmBigAsync(
   project: any,

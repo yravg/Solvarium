@@ -314,8 +314,8 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(HN.visibleGroups(1100).shown.length === 6 && HN.visibleGroups(1100).more.length === 4 && HN.visibleGroups(1280).more.join() === 'learn' && HN.visibleGroups(1360).more.length === 0 && HN.visibleGroups(1920).shown.length === 10 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1440).more.length === 0, 'narrow window: 1100 px shows six groups and folds four into More; 1280 px folds Learn; every width from 1360 px shows all ten');
   ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
   // App.jsx builds its tabs from the same lists
-  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-  ok(/mainTabs: MAIN_TABS\.filter\(k => visibleTab\(tenant, k\)\)/.test(app) && /LAB_TABS\.filter\(k => visibleTab\(tenant, k\)\)\.map\(tabItem\)/.test(app), 'App.jsx builds the header tabs from MAIN_TABS / LAB_TABS');
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  ok(/mainTabs: MAIN_TABS\.filter\(\(?k(?::\s*\w+)?\)?\s*=> visibleTab\(tenant, k\)\)/.test(app) && /LAB_TABS\.filter\(\(?k(?::\s*\w+)?\)?\s*=> visibleTab\(tenant, k\)\)\.map\(tabItem\)/.test(app), 'App.jsx builds the header tabs from MAIN_TABS / LAB_TABS');
   // header settings are validated like every other panel setting
   const st = mem(), hp = P.createPanels(st, 'h');
   eq(hp.get('header').nav, 'groups', 'the grouped ribbon (Option A) is the default navigation (owner choice 3 Oct); the flat tab row stays as nav tabs');

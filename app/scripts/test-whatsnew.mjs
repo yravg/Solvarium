@@ -15,7 +15,7 @@ const eq = (a, b, m) => { const s = JSON.stringify(a) === JSON.stringify(b); ok(
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => (x.isDirectory() ? walk(path.join(d, x.name)) : /\.(jsx?|mjs)$/.test(x.name) ? [path.join(d, x.name)] : []));
 const srcText = walk(path.join(ROOT, 'src')).map(f => fs.readFileSync(f, 'utf8')).join('\n');
-const catalog = fs.readFileSync(path.join(ROOT, 'src/workspace/catalog.js'), 'utf8');
+const catalog = fs.readFileSync(path.join(ROOT, 'src/workspace/catalog.ts'), 'utf8');
 const windowIds = new Set([...catalog.matchAll(/"id":\s*"([FU]\d+)"/g)].map(m => m[1]));
 const targetOk = (tg) => srcText.includes(`"${tg}"`) || srcText.includes(`'${tg}'`) || srcText.includes(`'${tg}-`); // literal testid, or the prefix of a built one
 

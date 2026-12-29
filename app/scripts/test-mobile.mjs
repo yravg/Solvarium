@@ -47,7 +47,7 @@ ok(!g.includes('id="digest"') && /<section id="gantt">/.test(g), 'Gantt-only pag
 
 // in-app phone view
 ok(src('state/viewUrl.ts').includes("'mobile'"), '/#tab=mobile is an accepted tab');
-const app = src('App.jsx');
+const app = src('App.tsx');
 ok(app.includes("import('./views/MobileDigest.tsx')") && app.includes("this.state.tab === 'mobile'"), 'App renders the lazy phone view instead of the desktop shell');
 const mv = src('views/MobileDigest.tsx');
 ok(mv.includes('digestModel(') && mv.includes('data-testid="mobile-digest"') && !/commit\(|agentDecide|onAccept/.test(mv), 'the phone view renders the digest and edits nothing (no commit, no Accept)');

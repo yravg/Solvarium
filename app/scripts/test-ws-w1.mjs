@@ -11,7 +11,7 @@ import { createPins } from '../src/workspace/logic/pins.js';
 import * as V from '../src/workspace/logic/viewMenu.js';
 import * as SH from '../src/workspace/logic/shell.js';
 import { defineFeature, CATEGORIES } from '../src/workspace/registry.js';
-import { CATALOG } from '../src/workspace/catalog.js';
+import { CATALOG } from '../src/workspace/catalog.ts';
 import { wsWindowActions, wsInitial } from '../src/state/wsWindows.ts';
 import w1 from '../src/i18n/ws/w1.json' with { type: 'json' };
 import { loadFeatures } from './lib-workspace.mjs';

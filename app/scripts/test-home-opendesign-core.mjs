@@ -5,7 +5,7 @@ import { initialSide, sideOnChat, sideOnHide, sideOnShow, readHistoryDefault, wr
 import * as ST from '../src/workspace/logic/homeStrip.ts';
 import { parseAnsi, cliProviderId, parseCliProviderId, cliAuthBadge, buildEngineMenu, resolveCurrentEngine, slashCommandsFor, mergeTermBuffer, stripAnsiPlain, formatTermSelectionForChat, cliStudioVisible, cliPickRows } from '../src/workspace/logic/homeCli.ts';
 import { QUICK_SCREENS, FILE_FILTERS, PLUS_CATS, fileKindOf, fileMatches, normalizeBrowserUrl, shouldAutoOpenWork, plusRows, tabKindBadge, clampSplitWidth, filterTreeEntries } from '../src/workspace/logic/homeWorkTabs.js';
-import { CATALOG } from '../src/workspace/catalog.js';
+import { CATALOG } from '../src/workspace/catalog.ts';
 import fs from 'node:fs';
 
 test('initialSide: only a remembered manual hide starts hidden', () => {

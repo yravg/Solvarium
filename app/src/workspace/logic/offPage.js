@@ -8,7 +8,7 @@
 // ponytail: one worker per job, started on demand and ended with its answer; a pool if a screen ever fires many at once.
 export const BIG = 2000;
 
-const browserWorker = () => { try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./offPage.worker.js', import.meta.url), { type: 'module' }); } catch { return null; } };
+const browserWorker = () => { try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./offPage.worker.ts', import.meta.url), { type: 'module' }); } catch { return null; } };
 export const offPage = (name, args, here, spawn = browserWorker) => new Promise((resolve, reject) => {
   const w = spawn(), local = () => { try { resolve(here()); } catch (e) { reject(e); } };
   if (!w) return local();
