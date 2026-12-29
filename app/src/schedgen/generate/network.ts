@@ -16,6 +16,7 @@ import { typeView, succView } from '../learn/library.ts';
 import type { PatternLibrary, TypeViewResult } from '../learn/library.ts';
 import type { Rng } from '../rng.ts';
 import { solveCPM } from '../../engine/engine.js';
+import { wasmTightenFloat } from '../../engine/analysisWasmBridge.ts';
 
 export interface ZoneEntry {
   label: string;
@@ -181,7 +182,95 @@ export function buildNetwork({ ind, indId, size, detail, lib, rng }: { ind: Indu
   return { acts, meta, milestones, zones };
 }
 
+const TF_LINK: Record<string, number> = { FS: 0, SS: 1, FF: 2, SF: 3 };
+
+function tryTightenFloatWasm(project: any, meta: Record<string, NetworkMeta>, limitDays: number): number | null {
+  const acts: any[] = project && project.activities;
+  const calsObj = project && project.calendars;
+  if (!Array.isArray(acts) || !acts.length || !calsObj) return null;
+  const n = acts.length;
+  const at = new Map<string, number>();
+  const calKeys: string[] = [];
+  const calIdx = new Map<string, number>();
+  for (let i = 0; i < n; i++) {
+    const a = acts[i];
+    if (!Number.isInteger(a.dur) || a.kind === 'LOE' || (a.status && a.status !== 'NotStart') || (a.cstr && a.cstr.type) || (a.cstr2 && a.cstr2.type) || (a.intr && a.intr.continuous)) return null;
+    const ck = a.cal || project.defaultCal;
+    const cal = calsObj[ck];
+    if (!cal || !cal.workList || !cal.firstIdxAtOrAfter || !cal.idxBefore) return null;
+    if (!calIdx.has(ck)) { calIdx.set(ck, calKeys.length); calKeys.push(ck); }
+    at.set(a.id, i);
+  }
+  const durs = new Int32Array(n), calIds = new Uint32Array(n), itemOrder = new Int32Array(n), zoneIds = new Int32Array(n);
+  const sortedIds = acts.map((a, i) => ({ id: String(a.id), i })).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : a.i - b.i));
+  const idRanks = new Uint32Array(n);
+  for (let r = 0; r < n; r++) idRanks[sortedIds[r].i] = r;
+
+  const predOffsets = new Uint32Array(n + 1);
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const a = acts[i], mt = meta[a.id];
+    durs[i] = a.dur | 0;
+    calIds[i] = calIdx.get(a.cal || project.defaultCal)!;
+    itemOrder[i] = mt && mt.item != null ? mt.item | 0 : -1;
+    zoneIds[i] = !mt ? -2 : mt.zone != null ? mt.zone | 0 : -1;
+    predOffsets[i] = m;
+    for (const p of a.preds || []) {
+      if (!at.has(p.id)) continue;
+      if (!((p.type || 'FS') in TF_LINK)) return null;
+      m++;
+    }
+  }
+  predOffsets[n] = m;
+  const predFrom = new Uint32Array(m), predTypes = new Uint8Array(m), predLags = new Int32Array(m);
+  let q = 0;
+  for (let i = 0; i < n; i++) {
+    for (const p of acts[i].preds || []) {
+      const pi = at.get(p.id);
+      if (pi === undefined) continue;
+      predFrom[q] = pi;
+      predTypes[q] = TF_LINK[p.type || 'FS'];
+      predLags[q] = (p.lag || 0) | 0;
+      q++;
+    }
+  }
+
+  const nc = calKeys.length;
+  const wlOffsets = new Uint32Array(nc + 1), fiOffsets = new Uint32Array(nc + 1), ibOffsets = new Uint32Array(nc + 1), horizons = new Int32Array(nc);
+  let wlLen = 0, fiLen = 0, ibLen = 0;
+  for (let c = 0; c < nc; c++) {
+    const cal = calsObj[calKeys[c]];
+    wlOffsets[c] = wlLen; wlLen += cal.workList.length;
+    fiOffsets[c] = fiLen; fiLen += cal.firstIdxAtOrAfter.length;
+    ibOffsets[c] = ibLen; ibLen += cal.idxBefore.length;
+    horizons[c] = cal.horizon | 0;
+  }
+  wlOffsets[nc] = wlLen; fiOffsets[nc] = fiLen; ibOffsets[nc] = ibLen;
+  const wlData = new Int32Array(wlLen), fiData = new Int32Array(fiLen), ibData = new Int32Array(ibLen);
+  for (let c = 0; c < nc; c++) {
+    const cal = calsObj[calKeys[c]];
+    wlData.set(cal.workList, wlOffsets[c]);
+    fiData.set(cal.firstIdxAtOrAfter, fiOffsets[c]);
+    ibData.set(cal.idxBefore, ibOffsets[c]);
+  }
+
+  const pairs = wasmTightenFloat(
+    durs, calIds, itemOrder, zoneIds, idRanks,
+    predOffsets, predFrom, predTypes, predLags,
+    wlOffsets, wlData, fiOffsets, fiData, ibOffsets, ibData, horizons,
+    (project.dataDate || 0) | 0, limitDays | 0,
+  );
+  if (!pairs) return null;
+  const added = pairs.length >> 1;
+  for (let k = 0; k < pairs.length; k += 2) {
+    acts[pairs[k + 1]].preds.push({ id: acts[pairs[k]].id, type: 'FS', lag: 0 });
+  }
+  return added;
+}
+
 export function tightenFloat(project: any, meta: Record<string, NetworkMeta>, limitDays: number): number {
+  const wasmAdded = tryTightenFloatWasm(project, meta, limitDays);
+  if (wasmAdded !== null) return wasmAdded;
   let added = 0;
   const skip = new Set<string>(), byId = new Map<string, any>(project.activities.map((a: any) => [a.id, a])), order = (a: any): number => (meta[a.id] && meta[a.id].item != null ? meta[a.id].item! : -1); // milestones may feed any later work
   while (added < 400) {

@@ -15,6 +15,7 @@
 //   level-of-effort activities, ALAP constraints, non-integer durations or remaining durations, a missing
 //   calendar, an unknown link type, a precedence loop. Resource-levelled iterations (opts.rc) never use it.
 import { topoOrder } from '../../engine/engine.js';
+import { wasmCpmKernelSolveBatch } from '../../engine/analysisWasmBridge.ts';
 
 export interface CsrGraph {
   pS: Int32Array;
@@ -24,9 +25,15 @@ export interface CsrGraph {
   at: Map<string, number>;
 }
 
+export interface CpmKernelBatchResult {
+  makespans: Int32Array;
+  critCounts: Int32Array;
+}
+
 export interface CpmKernelOk {
   ok: true;
   solve: (D: Int32Array, REM: Int32Array) => void;
+  solveBatch: (dBatch: Int32Array, remBatch: Int32Array, nIters: number) => CpmKernelBatchResult;
   update: (D: Int32Array, REM: Int32Array, changed: Iterable<number>) => { fwd: number; bwd: number };
   ES: Int32Array;
   EF: Int32Array;
@@ -310,5 +317,68 @@ export function buildKernel(project: any): CpmKernelResult {
     }
     return { fwd: nf, bwd: nb };
   }
-  return { ok: true, solve, update, ES, EF, S, F, LS, LF, RLS, crit, n, order: ord, get makespan() { return makespan; } };
+
+  let flatCals: {
+    wlOff: Uint32Array; wlData: Int32Array;
+    fiOff: Uint32Array; fiData: Int32Array;
+    ibOff: Uint32Array; ibData: Int32Array;
+  } | null = null;
+  function getFlatCals() {
+    if (flatCals) return flatCals;
+    const nc = WL.length;
+    const wlOff = new Uint32Array(nc + 1), fiOff = new Uint32Array(nc + 1), ibOff = new Uint32Array(nc + 1);
+    let wLen = 0, fLen = 0, iLen = 0;
+    for (let c = 0; c < nc; c++) {
+      wlOff[c] = wLen; wLen += WL[c].length;
+      fiOff[c] = fLen; fLen += FI[c].length;
+      ibOff[c] = iLen; iLen += IB[c].length;
+    }
+    wlOff[nc] = wLen; fiOff[nc] = fLen; ibOff[nc] = iLen;
+    const wlData = new Int32Array(wLen), fiData = new Int32Array(fLen), ibData = new Int32Array(iLen);
+    for (let c = 0; c < nc; c++) {
+      wlData.set(WL[c], wlOff[c]);
+      fiData.set(FI[c], fiOff[c]);
+      ibData.set(IB[c], ibOff[c]);
+    }
+    flatCals = { wlOff, wlData, fiOff, fiData, ibOff, ibData };
+    return flatCals;
+  }
+
+  function solveBatch(dBatch: Int32Array, remBatch: Int32Array, nIters: number): CpmKernelBatchResult {
+    if (nIters > 0 && n > 0) {
+      const fc = getFlatCals();
+      const raw = wasmCpmKernelSolveBatch(
+        ord, pS, pA, pT, pL, sS, sA, sT, sL,
+        cal, status, s0, hasFin, actFin, cOff, cType, cDay,
+        fc.wlOff, fc.wlData, fc.fiOff, fc.fiData, fc.ibOff, fc.ibData, HZ,
+        DD, allowNeg, nIters, dBatch, remBatch,
+      );
+      if (raw) {
+        const makespans = raw.slice(0, nIters);
+        const critCounts = raw.slice(nIters, nIters + n);
+        let pos = nIters + n;
+        ES.set(raw.subarray(pos, pos + n)); pos += n;
+        EF.set(raw.subarray(pos, pos + n)); pos += n;
+        S.set(raw.subarray(pos, pos + n)); pos += n;
+        F.set(raw.subarray(pos, pos + n)); pos += n;
+        LS.set(raw.subarray(pos, pos + n)); pos += n;
+        LF.set(raw.subarray(pos, pos + n)); pos += n;
+        RLS.set(raw.subarray(pos, pos + n)); pos += n;
+        for (let i = 0; i < n; i++) crit[i] = raw[pos + i];
+        makespan = makespans[nIters - 1];
+        return { makespans, critCounts };
+      }
+    }
+    const makespans = new Int32Array(nIters);
+    const critCounts = new Int32Array(n);
+    for (let it = 0; it < nIters; it++) {
+      const off = it * n;
+      solve(dBatch.subarray(off, off + n), remBatch.subarray(off, off + n));
+      makespans[it] = makespan;
+      for (let i = 0; i < n; i++) critCounts[i] += crit[i];
+    }
+    return { makespans, critCounts };
+  }
+
+  return { ok: true, solve, solveBatch, update, ES, EF, S, F, LS, LF, RLS, crit, n, order: ord, get makespan() { return makespan; } };
 }

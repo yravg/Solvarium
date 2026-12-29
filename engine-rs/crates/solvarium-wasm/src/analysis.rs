@@ -9,14 +9,16 @@ use solvarium_analysis::forensics::{
 use solvarium_analysis::{
     acumen_histogram_typed, acumen_summary_typed, check_matrix, compute_collapsed, compute_drag,
     compute_float_diag, cost_histogram_typed, cost_summary_typed, cost_tornado_events_typed,
-    crash_curve, cumulative_plan_typed, detect_shape_typed, diff_revisions,
-    earned_schedule_batch_typed, eva_compute, float_bands_typed, histogram_typed, jcl_typed,
-    late_buckets_typed, ld_delay_curve_typed, ld_histogram_typed, ld_money_histogram_typed,
-    ld_summary_typed, ld_tradeoff_typed, manpower_peak_typed, measured_mile, measured_mile_typed,
-    min_cut, monthly_workability_typed, out_of_sequence_run, pareto_optimal_typed, run_dcma14,
-    run_guards, schedule_contingency_typed, simulate_mc, spearman, spider_area_typed,
-    stock_check_typed, tail_analysis_typed, tia_run, verify_schedule, waiting_time_typed,
-    walk_cash_typed, wbs_rollups_typed, AnalysisProject, CollapsedRequest, CorrGroupInput,
+    cpm_kernel_solve_batch_typed, crash_curve, cumulative_plan_typed, detect_shape_typed,
+    diff_revisions, earned_schedule_batch_typed, eva_compute, float_bands_typed, histogram_typed,
+    jcl_typed, late_buckets_typed, ld_delay_curve_typed, ld_histogram_typed,
+    ld_money_histogram_typed, ld_summary_typed, ld_tradeoff_typed, manpower_peak_typed,
+    measured_mile, measured_mile_typed, min_cut, monthly_workability_typed, norm_cdf_batch_typed,
+    norm_inv_batch_typed, out_of_sequence_run, pareto_optimal_typed, risk_inverse_batch_typed,
+    run_dcma14, run_guards, schedgen_classify_batch_typed, schedule_contingency_typed, simulate_mc,
+    spearman, spider_area_typed, stock_check_typed, tail_analysis_typed, tia_run,
+    tighten_float_typed, verify_schedule, waiting_time_typed, walk_cash_typed, wbs_rollups_typed,
+    xlg_weather_downtime_typed, AnalysisProject, CollapsedRequest, CorrGroupInput,
     CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest, FloatDiagRequest,
     ForensicRevision, IntegrityRequest, MeasuredMileRequest, MinCutRequest, RiskRequest,
     TiaRequest, VerifyRequest,
@@ -540,6 +542,198 @@ pub fn analysis_wbs_rollups_typed(
         idx_before,
         cal_horizon,
         phase_costs,
+    )
+}
+
+/// Run SchedGen float-tightening network pass (`tightenFloat`) and return `[from, to, ...]` pairs.
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_tighten_float_typed(
+    durs: &[i32],
+    cal_ids: &[u32],
+    item_order: &[i32],
+    zone_ids: &[i32],
+    id_ranks: &[u32],
+    pred_offsets: &[u32],
+    pred_from: &[u32],
+    pred_types: &[u8],
+    pred_lags: &[i32],
+    wl_offsets: &[u32],
+    wl_data: &[i32],
+    fi_offsets: &[u32],
+    fi_data: &[i32],
+    ib_offsets: &[u32],
+    ib_data: &[i32],
+    horizons: &[i32],
+    data_date: i32,
+    limit_days: i32,
+) -> Vec<i32> {
+    tighten_float_typed(
+        durs,
+        cal_ids,
+        item_order,
+        zone_ids,
+        id_ranks,
+        pred_offsets,
+        pred_from,
+        pred_types,
+        pred_lags,
+        wl_offsets,
+        wl_data,
+        fi_offsets,
+        fi_data,
+        ib_offsets,
+        ib_data,
+        horizons,
+        data_date,
+        limit_days,
+    )
+}
+
+/// Batch multinomial Naive Bayes activity-name classification (`classifyBatch`).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_schedgen_classify_batch_typed(
+    doc_counts: &[f64],
+    tot_counts: &[f64],
+    vocab_size: u32,
+    tok_offsets: &[u32],
+    tok_types: &[u32],
+    tok_counts: &[f64],
+    act_durs: &[f64],
+    act_tok_offsets: &[u32],
+    act_tok_ids: &[u32],
+) -> Vec<f64> {
+    schedgen_classify_batch_typed(
+        doc_counts,
+        tot_counts,
+        vocab_size,
+        tok_offsets,
+        tok_types,
+        tok_counts,
+        act_durs,
+        act_tok_offsets,
+        act_tok_ids,
+    )
+}
+
+/// Batch Monte Carlo inverse-CDF distribution sampling (`Triangular`, `Uniform`, `PERT`, `Lognormal`).
+#[wasm_bindgen]
+pub fn analysis_risk_inverse_batch_typed(
+    dist_codes: &[u8],
+    o: &[f64],
+    ml: &[f64],
+    p: &[f64],
+    u: &[f64],
+) -> Vec<f64> {
+    risk_inverse_batch_typed(dist_codes, o, ml, p, u)
+}
+
+/// Batch standard normal inverse CDF (Acklam rational approximation).
+#[wasm_bindgen]
+pub fn analysis_risk_norm_inv_batch_typed(ps: &[f64]) -> Vec<f64> {
+    norm_inv_batch_typed(ps)
+}
+
+/// Batch standard normal CDF (Abramowitz–Stegun 7.1.26).
+#[wasm_bindgen]
+pub fn analysis_risk_norm_cdf_batch_typed(xs: &[f64]) -> Vec<f64> {
+    norm_cdf_batch_typed(xs)
+}
+
+/// F155 Offshore/Marine Weather Windows & Downtime simulation (`weatherDowntime`).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_xlg_weather_downtime_typed(
+    starts: &[i32],
+    ends: &[i32],
+    vessel_ids: &[i32],
+    op_ids: &[i32],
+    limit_hs: &[f64],
+    limit_wind: &[f64],
+    series_min_day: i32,
+    series_hs: &[f64],
+    series_wind: &[f64],
+    num_vessels: u32,
+) -> Vec<i32> {
+    xlg_weather_downtime_typed(
+        starts,
+        ends,
+        vessel_ids,
+        op_ids,
+        limit_hs,
+        limit_wind,
+        series_min_day,
+        series_hs,
+        series_wind,
+        num_vessels,
+    )
+}
+
+/// Batch Monte Carlo CPM forward + backward kernel over `n_iters` duration vectors (`solveBatch`).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_cpm_kernel_solve_batch_typed(
+    ord: &[i32],
+    p_s: &[i32],
+    p_a: &[i32],
+    p_t: &[i8],
+    p_l: &[i32],
+    s_s: &[i32],
+    s_a: &[i32],
+    s_t: &[i8],
+    s_l: &[i32],
+    cal: &[i32],
+    status: &[u8],
+    s0: &[i32],
+    has_fin: &[u8],
+    act_fin: &[i32],
+    c_off: &[i32],
+    c_type: &[i8],
+    c_day: &[i32],
+    wl_off: &[u32],
+    wl_data: &[i32],
+    fi_off: &[u32],
+    fi_data: &[i32],
+    ib_off: &[u32],
+    ib_data: &[i32],
+    hz: &[i32],
+    data_date: i32,
+    allow_neg: u8,
+    n_iters: u32,
+    d_batch: &[i32],
+    rem_batch: &[i32],
+) -> Vec<i32> {
+    cpm_kernel_solve_batch_typed(
+        ord,
+        p_s,
+        p_a,
+        p_t,
+        p_l,
+        s_s,
+        s_a,
+        s_t,
+        s_l,
+        cal,
+        status,
+        s0,
+        has_fin,
+        act_fin,
+        c_off,
+        c_type,
+        c_day,
+        wl_off,
+        wl_data,
+        fi_off,
+        fi_data,
+        ib_off,
+        ib_data,
+        hz,
+        data_date,
+        allow_neg,
+        n_iters,
+        d_batch,
+        rem_batch,
     )
 }
 
