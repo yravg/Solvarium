@@ -5,7 +5,7 @@
 // per call, held by the caller in memory only, goes into the request body and nowhere else: not into the project, not into a log, not into an error text (every message is
 // scrubbed of it). SFTP is pinned on first use: no upload or test goes out without a pinned host key fingerprint, and a key that differs from the pin is reported as 'hostkey'.
 // Error codes (TransportError.code): network, noserver, signin, role, org, size, bad, noSftp, remote, timeout, hostkey, nopin, type.
-import { readAccount, pickOrg, savedOrg } from '../projects/account.js';
+import { readAccount, pickOrg, savedOrg } from '../projects/account.ts';
 
 export const MAX_BYTES = 5 * 1024 * 1024;
 const BY_STATUS = { 400: 'bad', 401: 'signin', 403: 'role', 404: 'org', 413: 'size', 501: 'noSftp', 502: 'remote', 504: 'timeout' };
