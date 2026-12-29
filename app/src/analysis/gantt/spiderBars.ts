@@ -23,7 +23,7 @@ export function savedBars(bars:Row[], query:Row | undefined, capacity:ReturnType
   const result:Row[]=[];
   for (const [index,bar] of bars.entries()) {
     const {x,y,w,key}=bar;
-    const rect={...bar,x:x-bar.gap,w:w+bar.gap*2};
+    const rect={...bar,x:bar.periodX ?? x-bar.gap,w:bar.periodW ?? w+bar.gap*2};
     if (capacity?.background) {
       const from=bar.t,to=bars[index+1]?.t;
       const end=Number.isFinite(to)?to:from+1;
