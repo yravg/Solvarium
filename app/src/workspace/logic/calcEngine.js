@@ -46,7 +46,7 @@ export function setCalcEngineOptions(project, patch = {}) {
 
 export function needsP6Cpm(project, extra = {}) {
   if (!project || extra.durOverride || extra.profile === 'spider') return false;
-  if (extra.p6Mode || extra.xer) return true;
+  if (extra.p6Mode || extra.xer || project.mspProgress) return true;
   const o = calcEngineOptions(project);
   if (o.progress === 'Actual dates' || o.useExpectEnd || o.multiPath || needsLagCalendar(project)) return true;
   return (project.activities || []).some(a => a && (a.type === 'TT_Rsrc' || a.kind === 'rsrc'));

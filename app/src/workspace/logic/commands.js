@@ -3,6 +3,7 @@
 // mirror all read this list. Commands come from three places: the built-ins below (Spider's menus and hot keys, SP-17-01), the
 // feature registry (workspace/features/*.js: one "open" command per screen, keyed by its hotkey) and the View menu sections
 // (logic/viewMenu.js) plus the main tabs. Pure JS (the App instance is duck-typed): node tests build it on a stub app.
+import { mspFinishDay } from '../../analysis/parity/mspProgress.ts';
 import { tr, LOCALES } from '../../i18n/index.js';
 import { setLocale } from '../../i18n/index.js';
 import { normCombo } from './locale.js';
@@ -110,7 +111,7 @@ function cpm(app) {
   const longUnit = expandDurationUnit(unit, span);
   const baseIso = app.project && (app.project.startDate || app.project.dataDate);
   const calDays = c && c.makespan != null ? c.makespan : null;
-  const finishIso = baseIso && calDays != null ? isoAddDays(baseIso, calDays) : '';
+  const finishIso = baseIso && calDays != null ? isoAddDays(baseIso, mspFinishDay(app.project, c)) : '';
   const finishDate = formatFinishDate(finishIso);
   const finish = finishDate ? `${finishDate} (${span} ${longUnit})` : (span !== '' ? `${span} ${longUnit}`.trim() : null);
   const warnings = (c && Array.isArray(c.warnings) ? c.warnings.length : 0);

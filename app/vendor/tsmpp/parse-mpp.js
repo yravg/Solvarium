@@ -1536,6 +1536,11 @@ var FIELD = {
   row: 23,
   milestone: 24,
   duration: 29,
+  actualStart: 41,
+  actualFinish: 42,
+  remainingDuration: 31,
+  percentComplete: 32,
+  physicalPercentComplete: 1119,
   start: 35,
   finish: 36,
   baselineStart: 43,
@@ -1591,6 +1596,7 @@ function tableValue(value) {
 function storedTask(record, compatibility, minutesPerDay, customColumns) {
   const fallback = compatibility?.get(record.uid);
   const fallbackDate = (value) => value === void 0 ? null : mppTimestampToISO(value);
+  const remaining = record.integer(FIELD.remainingDuration);
   const duration = record.integer(FIELD.duration);
   const scheduledDays = duration === null ? null : duration / (minutesPerDay * 10);
   const manual = record.boolean(FIELD.taskMode) === true ? record.integer(FIELD.manualDuration) : null;
@@ -1616,6 +1622,13 @@ function storedTask(record, compatibility, minutesPerDay, customColumns) {
     finish: record.string(FIELD.finish2010) ?? record.string(FIELD.finish) ?? fallbackDate(fallback?.finish),
     baselineStart: record.string(FIELD.baselineStart2010) ?? record.string(FIELD.baselineStart),
     baselineFinish: record.string(FIELD.baselineFinish2010) ?? record.string(FIELD.baselineFinish),
+    progress: {
+      actualStart: record.string(FIELD.actualStart),
+      actualFinish: record.string(FIELD.actualFinish),
+      remainingDurationDays: remaining === null ? null : remaining / (minutesPerDay * 10),
+      percentComplete: record.integer(FIELD.percentComplete),
+      physicalPercentComplete: record.integer(FIELD.physicalPercentComplete)
+    },
     durationDays,
     scheduledDays,
     predecessors: [],
@@ -1757,6 +1770,7 @@ function parseMPPSync(buffer) {
       level: t.level ?? 1,
       startDate,
       finishDate,
+      ...t.progress,
       durationDays: t.durationDays ?? 0,
       baselineStartDate: t.baselineStart,
       baselineFinishDate: t.baselineFinish,
