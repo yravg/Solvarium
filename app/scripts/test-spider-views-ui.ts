@@ -152,6 +152,13 @@ try {
   await picker.selectOption('',{force:true});
   assert.ok(await page.evaluate(()=>{const g=(window as any).__wsApp.state.gantt;return g.view==='act' && !g.layoutId && !g.spiderFields && !g.focus && !g.paneW;}));
   if(hadDetails) await details.waitFor({state:'visible'});
+  const headers=page.locator('[data-testid^=gt-head-]');
+  assert.equal(await headers.count(),47);
+  await picker.selectOption('',{force:true});
+  assert.equal(await headers.count(),47);
+  await page.reload();
+  await picker.waitFor({timeout:12000});
+  await page.waitForFunction(()=>document.querySelectorAll('[data-testid^=gt-head-]').length===47,null,{timeout:8000});
   assert.equal(errors.length,0);
   console.log('Passed',expected.length,'modes and',panes,'panes, return, built-in and Standard');
 }finally{await browser.close();}

@@ -88,7 +88,7 @@ export const projectActions = {
       this.setState(s => ({ customName: project.name, customKind: 'PRJ', importError: '', startDate: startDate || s.startDate, projUi: { ...s.projUi, error: '' } }));
       this.initDataset('custom', false);
       const mode = sessionMode(this);
-      if (mode) this.gtApplyMode(mode);
+      if (mode === '') this.gtApplyLayout(''); else if (mode) this.gtApplyMode(mode);
       const found = this.project && validateProject(this.project, { cpm: this.baseline }); // D2: a saved version with invalid values opens, and says so
       if (found && !found.ok && this.toastUndo) this.toastUndo('Opened with problems: ' + issueText(found.errors, 3, found.nErrors), 12000);
       this.projApi.setSession(p.id, cutoff.id);

@@ -494,7 +494,7 @@ export const ganttViewActions = {
         gtModeChips: [['act', tr('ws.gt.mode_act')], ['res', tr('ws.gt.mode_res')], ['tl', tr('ws.gt.mode_tl')], ['mat', tr('ws.gt.mode_mat')]].map(([k, label]) => {
           const on = k === 'mat' ? gt.view === 'mat' && !matBad : k === 'act' ? view === 'act' && !matMode : k === 'res' ? view === 'res' && !matx : view === k;
           const off = k === 'mat' && !on && (!!matLock || (!matCount && !matInvalid));
-          return { key: k, label, on, off, lock: k === 'mat' && !on && !!matLock, reason: off ? (matLock ? matLock.tip : tr('ws.gt.mat_none')) : '', onClick: () => { if (saved) sessionMode(this, ''); this.setState({ gantt: saved ? { view: k, zoom: 'week', links: null } : { ...gt, view: k } }); }, style: chipG(on) };
+          return { key: k, label, on, off, lock: k === 'mat' && !on && !!matLock, reason: off ? (matLock ? matLock.tip : tr('ws.gt.mat_none')) : '', onClick: () => { if (saved) sessionMode(this, null); this.setState({ gantt: saved ? { view: k, zoom: 'week', links: null } : { ...gt, view: k } }); }, style: chipG(on) };
         }),
         gtMatInfo: matBad ? { kind: 'error', open: typeof this.wsOpen === 'function' ? () => this.wsOpen('F59') : null } : view === 'act' && !matMode && matLock ? { kind: 'locked' } : view === 'act' && !matMode && !matCount && !matInvalid ? { kind: 'empty', open: typeof this.wsOpen === 'function' ? () => this.wsOpen('F59') : null } : null,
         gtIdW: eW.id, gtNameW: eW.name, gtCodeW: eW.code, gtSdW: eW.sd, gtFdW: eW.fd, gtDurW: eW.dur, gtTfW: eW.tf, gtSumNameW: eW.id + eW.name, gtGrpNameW: eW.id + eW.name, gtResNameW: eW.rname, gtChgW: eW.chg,

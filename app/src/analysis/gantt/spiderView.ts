@@ -149,13 +149,13 @@ export function fileLocalView(kind: string, project: Row, opts?: Row) {
     && document.documentElement.dataset.store === 'local' && !/^\/demo(?:\/|$)/.test(location.pathname);
 }
 
-export function sessionMode(app: Row, code?: string): string | null {
+export function sessionMode(app: Row, code?: string | null): string | null {
   const ref = app._custom?.proj;
   if (!ref || !app.project?.ext?.SPMODES?.modes?.length) return null;
   const key = 'solv.spiderView.v1.' + JSON.stringify([ref.id, ref.cutoffId, ref.code, app.project.spiderSource?.project?.Code]);
   try {
     if (code === undefined) return sessionStorage.getItem(key);
-    if (code) sessionStorage.setItem(key, code);
+    if (code !== null) sessionStorage.setItem(key, code);
     else sessionStorage.removeItem(key);
   } catch { return null; }
   return null;
