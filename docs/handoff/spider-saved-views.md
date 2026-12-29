@@ -58,6 +58,9 @@ export UI_URL=http://localhost:5219
 unset SPIDER_VIEW_FILE
 node scripts/test-grid-draft-burst.ts
 node scripts/test-mode-visibility.ts
+node scripts/test-cold-overlay.ts
+node scripts/test-pl2-wire.mjs && node scripts/test-pl2-wire-ui.mjs
+npm run test:resmat-gantt-ui
 node scripts/test-spider-views-ui.ts
 npm run test:ui-props
 cd ../engine-rs && cargo test -p solvarium-server private_demos
@@ -119,4 +122,7 @@ Hold release while native differences remain. After all checks pass and the auth
 | Done | a5bf7b6a0, 333743ed6, c4f95e3f1, 5a8ff0312, 99966aca7 | Restored the header fill, narrow word wrapping, bottom rule and comparison outline. Verified unchanged rendered measurements and comparison paths through both reload and a different project. |
 | Done | f2ef528dd, c5f5c9d3e | Measure tick widths by glyph and align saved chart legends to the native reference. Matched every visible swatch location outside comparison exceptions. |
 | Part open | 598d3af9b, bad4ef0ae | Preserved source quantities while adjusting histogram pixel placement. In the local image sample, exact top edges improved from 433 to 614 out of 766 measurable bars. Three centers were ambiguous. Check the remaining peaks and the capacity contour against native period readouts. |
-| Part open | bad4ef0ae | Latest local comparison checked all saved layouts and default columns. Saved labels, widths, current and comparison paths, reload and separate project reopen passed. Native lower plots outside the captured viewport still need a scrolled reference. Remaining differences include text rasterization and clipping, divider bevels, selected-cell outlines and some one-pixel link and chart edges. No release or live comparison document until native and release checks pass. |
+| Done | 5805e334c | A cold optimization overlay could render raw locale keys. Await the existing workspace translations before mounting. Cold start, Cancel and the wiring checks passed. |
+| Done | 3c69d77b8, aa4d0bbe6 | The demo test now dismisses Welcome and checks the selection state before clicking. The previous resource reveal already selected the first material activity. Verified clearing, selecting, double-click navigation, rollups and toggles in Aside. |
+| Done | acef11108, bcaf103b9, f033e7827 | Resource and material rows omitted the saved axis lead, labels and root comparison. Verified the start coordinate against the project boundary, labels at segment ends and one comparison after each collapse and reopen. Saved and built-in view tests passed. |
+| Part open | f033e7827 | Latest local comparison checked all saved layouts and default columns. Saved labels, widths, current and comparison paths, reload and separate project reopen passed. Native lower plots outside the captured viewport still need a scrolled reference. Remaining differences include text rasterization and clipping, divider bevels, selected-cell outlines and some one-pixel link and chart edges. No release or live comparison document until native and release checks pass. |
