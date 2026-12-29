@@ -37,6 +37,7 @@ try {
     }else{
       const project=structuredClone(a.project);
       const duplicate=project.activities.find((a:any)=>a.preds?.length);
+      duplicate.name="Long synthetic row name ".repeat(8);
       duplicate.preds.push({...duplicate.preds[0]});
       project.spiderSource={project:{Code:'fixture'}};
       project.ext={...project.ext,SPMODES:modes};
@@ -65,6 +66,13 @@ try {
       assert.equal(lines.map(([text])=>text).join(''),'COMPRESSION');
     }
     if(!source && i===0){
+      const clipped=await page.locator('[data-testid="gt-cell-name"]').evaluateAll(nodes=>nodes.some(cell=>{
+        const inner=cell.firstElementChild;
+        if(!inner||inner.scrollWidth<=inner.clientWidth)return false;
+        return getComputedStyle(inner).textOverflow==='clip'&&getComputedStyle(inner).overflow==='hidden'
+          &&cell.getBoundingClientRect().right-inner.getBoundingClientRect().right>=3&&cell.title===inner.textContent;
+      }));
+      assert.ok(clipped,'Long names must stop before the saved column divider and retain the full title');
       const rules=await page.getByTestId('gantt-chart-bg').evaluate(bg=>{
         const table=bg.parentElement!.querySelector('[role=gridcell][data-gt-table]')!;
         return [getComputedStyle(table).borderTop, getComputedStyle(bg).backgroundPositionY,
