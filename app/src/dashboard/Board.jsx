@@ -19,7 +19,7 @@ import { ADDIN } from './describe.js';
 import { galleryTemplates, tileState, tileWindows, codeTileDescription, sharePost, sourceOf } from './addins.js';
 import { recordOf } from '../plugins/runtime.js';
 import { runtimeFeatures } from '../workspace/registry.js';
-import { openDashProposal } from '../agent/dashApp.js';
+import { openDashProposal } from '../agent/dashApp.ts';
 import WidgetEditor from './WidgetEditor.jsx';
 import StylePicker from './StylePicker.jsx';
 import { STYLES, normalizeStyle, tokensOf, densityOf, styleLabel, directionOf } from './styles.js';

@@ -6,7 +6,7 @@ import { createHmac } from 'node:crypto';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { openRemoteStorage } from '../src/projects/remoteStorage.js';
+import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
 import { openPlanApi } from '../src/projects/planApi.ts';

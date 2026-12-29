@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findViolations, sanitize } from '../src/agent/knowledge/sanitize.js';
+import { findViolations, sanitize } from '../src/agent/knowledge/sanitize.ts';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'agent', 'knowledge');
 export const MAX_CHARS = 6000;

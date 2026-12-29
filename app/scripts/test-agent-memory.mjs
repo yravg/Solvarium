@@ -11,7 +11,7 @@ import * as E from '../src/engine/engine.js';
 import * as ARCL from '../src/engine/arcl.ts';
 import * as M from '../src/agent/memory/index.js';
 import { tokenize, projectClass, classSim, gainOf, guessOp } from '../src/agent/memory/similarity.ts';
-import { SEED } from '../src/agent/memory/seed.js';
+import { SEED } from '../src/agent/memory/seed.ts';
 
 let fail = 0;
 const check = (name, cond, got) => { if (!cond) fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${got !== undefined && !cond ? '  -> ' + JSON.stringify(got) : ''}`); };

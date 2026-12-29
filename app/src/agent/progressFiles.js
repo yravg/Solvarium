@@ -16,7 +16,7 @@
 //   progressLines(text) -> [{ line, page }]   a report's lines that report progress, dates written dd/mm/yyyy (the form parseProgress reads)
 //   withIds(line, project) -> line   the id of the activity the line names in front ('' change when the line has an id or the name is ambiguous)
 // Refusals: nothing throws; nothing to read gives null (contextAnswer.js answers the files as context).
-import { progressFromGrid } from './progressAttach.js';
+import { progressFromGrid } from './progressAttach.ts';
 import { sheetKind } from './fileRole.js';
 import { dateOf } from './contextRead.js';
 import { dmy } from '../analysis/forensics/rev.js';

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as R from '../src/workspace/logic/sessionRail.js';
 import { createSessions, mergeSessionLists, mergeSessionText } from '../src/agent/sessions.js';
-import { openRemoteStorage } from '../src/projects/remoteStorage.js';
+import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import { createJobs } from '../src/workspace/shell/jobStore.ts';
 import { runningJobs } from '../src/workspace/logic/activity.js';
 import { buildGrounding, chatHistory } from '../src/agent/models.js';

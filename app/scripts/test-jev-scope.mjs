@@ -3,7 +3,7 @@
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
-import { amountOf, expandShorthand, candidateActivities, jevEdit } from '../src/agent/jevEdit.js';
+import { amountOf, expandShorthand, candidateActivities, jevEdit } from '../src/agent/jevEdit.ts';
 import { OFFSHORE_SCENARIOS, TODAY } from '../src/agent/samples/offshoreScenarios.js';
 
 let fail = 0;

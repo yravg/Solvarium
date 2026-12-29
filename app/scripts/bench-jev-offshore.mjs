@@ -9,7 +9,7 @@ import { checkSpec } from '../src/agent/scheduleBuilder.js';
 import { resolveEditIntent } from '../src/agent/agent.js';
 import { providerFor } from '../src/agent/models.js';
 import { askSystemOne } from '../src/agent/systemOne.ts';
-import { jevEdit } from '../src/agent/jevEdit.js';
+import { jevEdit } from '../src/agent/jevEdit.ts';
 import { OFFSHORE_SCENARIOS, TODAY } from '../src/agent/samples/offshoreScenarios.js';
 import { loadSetup } from '../modelsetup.mjs';
 

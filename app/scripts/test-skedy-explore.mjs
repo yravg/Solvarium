@@ -8,7 +8,7 @@ import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
 import { packById } from '../src/agent/industry/index.js';
 import { planWhatIfs, whatIfFromText, findSolutions, solutionStream, exploreScenarios, compareSolutions, solutionProject, solutionDetail, applyLevers, savedPlan } from '../src/agent/workflow/explore.js';
 import { LAB, crewDur, NOMINAL } from '../src/agent/workflow/exploreDeep.js';
-import { editorFor, editorReduce, leversOf, rowsOf, isBase, scenarioTitle, describeFromSettings } from '../src/agent/workflow/scenarioEditor.js';
+import { editorFor, editorReduce, leversOf, rowsOf, isBase, scenarioTitle, describeFromSettings } from '../src/agent/workflow/scenarioEditor.ts';
 
 const schedule = scheduleApi({ E });
 let n = 0, fails = 0;

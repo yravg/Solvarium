@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as L from '../src/workspace/p6bp/layouts.js';
-import { layoutPatchFromPlf } from '../src/io/plfLayout.js';
+import { layoutPatchFromPlf } from '../src/io/plfLayout.ts';
 import { layoutPatch } from '../src/workspace/logic/layoutPresets.js';
 import { bandColor, P6_PASTEL, P6_BANDS } from '../src/analysis/gantt/groupSort.ts';
 import { OPEN_FILTERS, normalizeSettings, DEFAULT_SETTINGS } from '../src/analysis/gantt/settings.js';

@@ -2,7 +2,7 @@
 // and Update cycle on a project with two versions shows a narrative. Usage: node scripts/test-devfolder-ui.mjs (dev server on UI_URL, default :33033)
 import { chromium } from 'playwright';
 import { openTab } from './nav-lib.mjs';
-import { runScenario } from '../src/agent/workflow/scenarioRun.js';
+import { runScenario } from '../src/agent/workflow/scenarioRun.ts';
 import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOT = process.env.SHOT_DIR || '.';

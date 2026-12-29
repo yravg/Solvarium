@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parsePlf, findNode, getPair } from '../src/io/plf.ts';
-import { layoutFromPlf, layoutPatchFromPlf } from '../src/io/plfLayout.js';
+import { layoutFromPlf, layoutPatchFromPlf } from '../src/io/plfLayout.ts';
 import { p6LayoutPatch } from '../src/workspace/p6bp/layouts.js';
 import strings from '../src/i18n/ws/p6bp10.json' with { type: 'json' };
 

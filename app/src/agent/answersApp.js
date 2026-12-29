@@ -12,7 +12,7 @@
 // Refusals: a route with nothing to answer from returns null (the turn goes on as before); a failing calculation answers with its reason.
 import * as Agent from './agent.js';
 import { routeAnswer, routeOf, reviewText, evmText, evmIds, updateText, cpChangeText, tooFewVersions, varianceText, withSource, finishExtra, sourceLine, wantsFinish } from './answers.js';
-import { answerKey } from './followUp.js';
+import { answerKey } from './followUp.ts';
 import { runHealth, dcmaSummary, dcmaHealthScore, schemeLabel } from './dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { isoOf } from '../workspace/logic/projectProps.js';
@@ -201,7 +201,7 @@ export async function answerTurn(app, msg, deps = {}) {
   if (!key || !app.project || (key !== 'newsched' && (!hasActs || !app.baseline))) return null;
   if (hasActs && Agent.resolveEditIntent(app.project, msg).kind !== 'unknown') return null; // an edit stays an edit
   if (key === 'evm' && /\b(?:red|amber|green)\b/i.test(msg) && boardsOf((app.project.ext || {}).DASH).pages.some(pg => (pg.widgets || []).length)) return null; // "why is SPI red" on a dashboard tile is the dashboard's to explain
-  const f = factsOf(app), r = FILE_KEYS.has(key) ? await import('./filesApp.js').then(m => m.filesReply(app, key, msg, f)) : PROGRESS_KEYS.has(key) ? await import('./progressApp.js').then(m => m.progressReply(app, key, msg, f)) : PLAN_KEYS.has(key) ? await import('./planApp.js').then(m => m.planReply(app, key, msg, f)) : await HANDLERS[key](app, msg, f, deps); // WF-T13 progress answers
+  const f = factsOf(app), r = FILE_KEYS.has(key) ? await import('./filesApp.js').then(m => m.filesReply(app, key, msg, f)) : PROGRESS_KEYS.has(key) ? await import('./progressApp.ts').then(m => m.progressReply(app, key, msg, f)) : PLAN_KEYS.has(key) ? await import('./planApp.js').then(m => m.planReply(app, key, msg, f)) : await HANDLERS[key](app, msg, f, deps); // WF-T13 progress answers
   if (r && key === 'review') import('../onboarding/checklist.js').then(m => m.tickChecklist('health'), bestEffort('setup checklist: the health item stays unticked')); // WF-T20 day one
   return r ? { key, tool: routeOf(key).tool, reply: { ...r, record: { v: 1, key, module: MODULE[key] || 'Progress', q: msg, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } } : null;
 }

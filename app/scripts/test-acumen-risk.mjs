@@ -7,7 +7,7 @@ import { parseUncertaintyTemplate, parseEventTemplate, impactRange, probRange, r
 import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel, acumenDrivers, riskRangeFactor, acumenMitigation, acumenHistogram, dotnetRandom, roundEven } from '../src/analysis/risk/acumen.js';
 import { normalizeSettings, normalizeFiles, saveAcumen, loadAcumen } from '../src/analysis/risk/acumenState.ts';
 import { networkFromProject } from '../src/analysis/parity/network.js';
-import { readAfwTree, readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.js';
+import { readAfwTree, readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

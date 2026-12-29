@@ -5,7 +5,7 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import * as E from '../src/engine/engine.js';
-import { DASH_TOOLS } from '../src/agent/intents.js';
+import { DASH_TOOLS } from '../src/agent/intents.ts';
 import { runDashTool, dashHash } from '../src/dashboard/tools.js';
 import { normalizeDashArgs } from '../src/agent/dashChat.js';
 import { dashEvalBoard } from '../src/agent/evalset.js';

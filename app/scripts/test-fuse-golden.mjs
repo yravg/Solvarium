@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { unzipSync, strFromU8 } from 'fflate';
 import { parseXER, decodeXERBytes } from '../src/io/xer.js';
-import { readAfwMetrics } from '../src/io/afw.js';
+import { readAfwMetrics } from '../src/io/afw.ts';
 import { fuseRowsFromXer, evalMetric, fuseScore, fusePhases, phaseRows } from '../src/analysis/quality/fuse.js';
 
 const LOCAL = new URL('./fixtures.local.json', import.meta.url);

@@ -1,7 +1,7 @@
 import { priceProject } from '../../analysis/timecost/costs.js';
 import { crashModel } from '../../analysis/timecost/crash.js';
 import { replay,tcResult } from '../../analysis/timecost/model.js';
-import { need,stable } from './model.js';
+import { need,stable } from './model.ts';
 
 export function repeatCuts(project,cpm,setup){
   const {inputs,ops,softened,result}=setup;
