@@ -1,3 +1,4 @@
+import { savedPlot } from './spiderAxis.ts';
 import { sourceSeries } from '../../dashboard/spiderLoads.ts';
 
 type Row = Record<string,any>;
@@ -16,14 +17,20 @@ export function savedCapacity(project:Row,query?:Row,index?:number) {
   return {limit,...(calendar?{calendar}:{}), background:!!(Number(query.raw?.diag?.Style1)&1048576)};
 }
 
-export function savedBars(bars:Row[], query:Row | undefined, capacity:ReturnType<typeof savedCapacity>, h:number, lo:number, hi:number) {
+export function savedBars(bars:Row[], query:Row | undefined, capacity:ReturnType<typeof savedCapacity>, h:number, lo:number, hi:number, strip=0) {
   if (!query?.raw?.diag || hi<=lo || h<=12) return bars;
   const zero=h-6+lo*(h-12)/(hi-lo);
   const boundary=zero-(capacity?.limit ?? 0)*(h-12)/(hi-lo);
+  const project=savedPlot(h+strip,strip>0,!capacity).project(lo,hi);
   const result:Row[]=[];
   for (const [index,bar] of bars.entries()) {
     const {x,y,w,key}=bar;
-    const rect={...bar,x:bar.periodX ?? x-bar.gap,w:bar.periodW ?? w+bar.gap*2};
+    const rect={...bar,y,h:bar.h,x:bar.periodX ?? x-bar.gap,w:bar.periodW ?? w+bar.gap*2};
+    if(project && Number.isFinite(bar.baseValue) && Number.isFinite(bar.value)){
+      const a=project(bar.baseValue),b=project(bar.baseValue+bar.value);
+      rect.y=Math.min(a,b)-strip;
+      rect.h=Math.max(0.5,Math.abs(a-b));
+    }
     if (capacity?.background) {
       const from=bar.t,to=bars[index+1]?.t;
       const end=Number.isFinite(to)?to:from+1;
