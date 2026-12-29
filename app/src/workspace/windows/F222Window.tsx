@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useAppRev } from './c08kit.tsx';
 import { Chip, Btn, Sec, Kpi, Tabs } from './c07kit.tsx';
 import { tr, useLocale } from '../../i18n/index.js';
-import { createAuditLog } from '../../projects/auditLog.js';
+import { createAuditLog } from '../../projects/auditLog.ts';
 import { solveRcpspRlJs } from '../../engine/rcpspRl.js';
 import { loadEvents } from '../../analysis/forensics/tia.js';
 import { loadRegister } from '../../analysis/forensics/eot.ts';

@@ -9,7 +9,7 @@ import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/bim.json' with { type: 'json' };
 import { G as GGlyph } from '../shell/glyphs.jsx';
 const G: any = GGlyph;
-import { downloadFile } from '../../util/download.js';
+import { downloadFile } from '../../util/download.ts';
 import { BIM_RIBBON, APP_MENU, DOCKS, VIEW_TABS, VIEW_TOOLS, cleanLayout, DEFAULT_LAYOUT, LAYOUT_KIND } from '../logic/bimRibbon.js';
 import { MAX_BYTES } from '../logic/ifcBind.js';
 import { openIfc as openInWorker, LICENCE } from '../../bim/ifcClient.js';

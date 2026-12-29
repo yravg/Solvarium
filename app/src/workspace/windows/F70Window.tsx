@@ -11,7 +11,7 @@ import * as DS from '../logic/docSheets.js';
 import { bookToDoc } from '../logic/normBooks.js';
 import { applyBook, parseBook, auditRecord, updateBookVersion } from '../logic/refBooks.js';
 import { useT, useRev, Chip, Btn, Sec, Callout, lead, Tabs, Kpi, download, exportCtx, f70Get, f70Set } from './c07kit.tsx';
-import { logAudit } from '../../projects/auditLog.js';
+import { logAudit } from '../../projects/auditLog.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 const ST: any = { implemented: 'good', stub: 'warn', unsupported: 'bad' };

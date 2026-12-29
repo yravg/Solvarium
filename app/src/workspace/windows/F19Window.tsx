@@ -16,7 +16,7 @@ import { calcCommand } from './F10Window.tsx';
 import F19Adjust from './F19Adjust.tsx';
 import { adjustChanged, alignAdjust } from '../logic/dayAdjust.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.tsx';
-import { isoOfDay } from '../../util/dates.js';
+import { isoOfDay } from '../../util/dates.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 // L-02 mock order and wording of the restore choices (the engine record and RESTORE_MODES are unchanged; F18 keeps its own list)

@@ -18,7 +18,7 @@ import strings from '../../i18n/ws/pl2o.json' with { type: 'json' };
 import ugw from '../../i18n/ws/ugw.json' with { type: 'json' };
 import { Seg, Field, NumInput, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.tsx';
 import boards from '../../i18n/ws/boards.json' with { type: 'json' };
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 import { confirmDialog, promptDialog } from '../../util/appDialog.ts';
 import type { WinWindowProps } from './winApi.ts';
 

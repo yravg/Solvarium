@@ -4,7 +4,7 @@
 import React from 'react';
 import { useAppRev, Chip, Btn, Sec, Tabs, Check } from './c09kit.tsx';
 import { Num, Sel, Txt } from './c09kit.tsx';
-import { auditUser, auditOrg } from '../../projects/auditLog.js';
+import { auditUser, auditOrg } from '../../projects/auditLog.ts';
 import * as M from '../../alerts/metrics.js';
 import * as S from '../../alerts/store.js';
 import * as R from '../../alerts/recommend.js';
@@ -19,7 +19,7 @@ import * as B from '../../alerts/board.js';
 import { addStrings } from '../../i18n/index.js';
 import boards from '../../i18n/ws/boards.json' with { type: 'json' };
 import './F76Board.css';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 addStrings(boards);

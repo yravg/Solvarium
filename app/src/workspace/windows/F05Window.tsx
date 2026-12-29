@@ -5,14 +5,14 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as V from '../logic/versions.js';
 import * as S from '../logic/schedulePage.js';
-import { fmtDate, nextPeriod, latestCutoff, reviveProject } from '../../projects/store.js';
-import { createAuditLog, auditUser } from '../../projects/auditLog.js';
+import { fmtDate, nextPeriod, latestCutoff, reviveProject } from '../../projects/store.ts';
+import { createAuditLog, auditUser } from '../../projects/auditLog.ts';
 import { loadBookmarks } from '../logic/viewState.ts';
 import { projectHash } from '../logic/refBooks.js';
 import { addStrings } from '../../i18n/index.js';
 import ui6 from '../../i18n/ws/ui6.json' with { type: 'json' };
 import { useWatch, useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, Check, stamp, hhmm, downloadText } from './c08kit.tsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 addStrings(ui6);

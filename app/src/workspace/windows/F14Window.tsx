@@ -17,7 +17,7 @@ import NotCalculated from './NotCalculated.tsx';
 import { deptTreeRows, rowMenu, EditDialog, EditBar, makeRun } from './F14Edit.tsx';
 import * as PK from '../logic/propsKit.js';
 import * as OB from '../../analysis/gantt/overloadBar.ts';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 import F14StackedHist from './F14StackedHist.tsx';
 import { computeWorkdayMask } from '../logic/parityResCal.ts';
 import type { WinWindowProps } from './winApi.ts';

@@ -336,7 +336,7 @@ await t('F60 saved versions: CODE_opt / CODE_exp / CODE_pes, binding, factor gen
 });
 
 await t('c09 strings: same keys in en and id, every key the windows use exists', async () => {
-  await import('../src/i18n/ws/register.js');
+  await import('../src/i18n/ws/register.ts');
   const { default: S } = await import('../src/i18n/ws/c09.json', { with: { type: 'json' } });
   const fs = await import('node:fs');
   const ke = Object.keys(S.en).sort(), ki = Object.keys(S.id).sort();

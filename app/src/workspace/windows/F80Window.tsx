@@ -1,7 +1,7 @@
-import DeliveryMod from '../../views/whatif/Delivery.jsx';
+import DeliveryMod from '../../views/whatif/Delivery.tsx';
 const Delivery: any = DeliveryMod;
-import { savedPlans } from '../../views/whatif/deliverySources.js';
-import WhatIfButtonMod from '../../views/whatif/WhatIfButton.jsx';
+import { savedPlans } from '../../views/whatif/deliverySources.ts';
+import WhatIfButtonMod from '../../views/whatif/WhatIfButton.tsx';
 const WhatIfButton: any = WhatIfButtonMod;
 // F80 Scenarios, derived schedules and bookmarks (PlanLab parity: SCN-001..005, WS-008, WS-009, GNT-022 chip, UI-002 link).
 // Scenarios are the app's own named forks (state/scenarios.js): a scenario keeps its edited project and `base`, the activities it was forked
@@ -15,7 +15,7 @@ import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, plan
 import { scenariosToGanttWorkbook, addDays } from '../../io/xlsxGantt.js';
 import { planFor, PLAN_NAME as planName } from '../logic/scenarioPlan.js';
 import { loadRegister } from '../../analysis/forensics/eot.ts';
-import { projectKey } from '../../views/analysis/forensics/useRevisions.js';
+import { projectKey } from '../../views/analysis/forensics/useRevisions.ts';
 import { derivedOf } from '../logic/derived.js';
 import { finishShift } from '../logic/finishShift.js';
 import { addBookmark, removeBookmark, loadBookmarks, saveBookmarks } from '../logic/viewState.ts';

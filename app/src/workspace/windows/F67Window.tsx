@@ -6,12 +6,12 @@ import { tr } from '../../i18n/index.js';
 import * as M from '../logic/measure.js';
 import * as P from '../logic/perfInput.js';
 import { applyPeriod } from '../logic/perfApply.js';
-import { nextPeriod, fmtDate } from '../../projects/store.js';
+import { nextPeriod, fmtDate } from '../../projects/store.ts';
 import { writeXlsx, download } from '../../analysis/forensics/xlsx.ts';
 import F67Targets from './F67Targets.tsx';
 import F67Viewer from './F67Viewer.tsx';
 import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, downloadText, stamp, copyToClipboard } from './c08kit.tsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 const dmy: any = (iso: any) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');

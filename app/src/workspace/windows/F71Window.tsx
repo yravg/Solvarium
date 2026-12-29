@@ -15,12 +15,12 @@ import { diagnose, completions, highlightLines, newScript, upsert, remove, visib
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Check, Callout, copyText } from './c11kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.json' with { type: 'json' };
-import { auditOrg } from '../../projects/auditLog.js';
+import { auditOrg } from '../../projects/auditLog.ts';
 import BindingsTab from './F71Bindings.tsx';
 import { ScriptProps, ScriptsTab } from './F71Scripts.tsx'; // wave D
 import { putInGroup, executeGroup as execGroup } from '../logic/scriptHooks.js';
 import { orgRequest, collabClient, workflowOf, workflowId } from '../logic/collab.js';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 import type { WinWindowProps } from './winApi.ts';
 addStrings(pl3c);
 

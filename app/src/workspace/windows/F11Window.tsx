@@ -12,7 +12,7 @@ import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n
 import CodeLoad from './F11CodeLoad.tsx';
 import { loadByCode } from '../logic/codeLoad.js';
 import './f11.css';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 const TOPT: any = new Set(CALC.OPTIONAL_COLUMNS);

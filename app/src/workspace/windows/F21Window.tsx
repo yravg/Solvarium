@@ -11,7 +11,7 @@ import { savedOf } from '../logic/filterBuilder.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
 import { computeWbsRollup, readWbsCollapsed, writeWbsCollapsed, wbsStorageScope } from '../../analysis/wbs/wbsRollups.ts';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, inp, lbl, mono } from './c02ui.tsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 const money: any = (x: any) => (x ? Math.round(x).toLocaleString('en-GB') : '–');
