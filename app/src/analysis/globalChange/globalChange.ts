@@ -1,4 +1,5 @@
 import { engineApi } from '../../engine/engineApi.js';
+import { assignActivityCode, getActivityCodeValue, getResponsibleOf, listCodeTypes, type ProjectWithCodes } from '../codes/activityCodes.ts';
 
 export type GlobalChangeSubject = 'activities' | 'assignments' | 'expenses';
 export type GlobalChangeFieldKind = 'text' | 'num' | 'day';
@@ -122,6 +123,7 @@ export const GC_FIELDS: Record<GlobalChangeSubject, GlobalChangeFieldDef[]> = {
     { id: 'wbs', label: 'WBS', kind: 'text' },
     { id: 'name', label: 'Activity Name', kind: 'text' },
     { id: 'pct', label: '% Complete', kind: 'num' },
+    { id: 'responsible', label: 'Responsible / Contractor', kind: 'text' },
     { id: 'type', label: 'Activity Type', kind: 'text' },
     { id: 'udf:Risk Flag', label: 'UDF: Risk Flag', kind: 'text' },
     { id: 'udf:Notes', label: 'UDF: Notes', kind: 'text' },
@@ -214,9 +216,24 @@ export function resolveRelativeDay(raw: unknown, ctx: GlobalChangeContext = {}):
   return null;
 }
 
+export function getActivityFieldsForProject(project: GlobalChangeProject | null | undefined): GlobalChangeFieldDef[] {
+  const base = GC_FIELDS.activities.slice();
+  const seen = new Set(base.map((f) => f.id));
+  for (const ct of listCodeTypes(project as ProjectWithCodes)) {
+    const id = `code:${ct.name}`;
+    if (!seen.has(id)) {
+      seen.add(id);
+      base.push({ id, label: `Code: ${ct.name}`, kind: 'text' });
+    }
+  }
+  return base;
+}
+
 function statusOf(act: Record<string, unknown>): string {
-  if (act.status === 'Complete' || act.status === 'TK_Complete' || Number(act.pct) >= 100 || act.actualFinish != null) return 'Complete';
-  if (act.status === 'In Progress' || act.status === 'TK_Active' || Number(act.pct) > 0 || act.actualStart != null) return 'In Progress';
+  const pctRaw = act.pctComplete ?? act.percentComplete ?? act.pct;
+  const pct = Number.isFinite(Number(pctRaw)) ? Number(pctRaw) : 0;
+  if (act.status === 'Complete' || act.status === 'TK_Complete' || pct >= 100 || act.actualFinish != null) return 'Complete';
+  if (act.status === 'In Progress' || act.status === 'Active' || act.status === 'TK_Active' || pct > 0 || act.actualStart != null) return 'In Progress';
   return 'Not Started';
 }
 
@@ -225,24 +242,27 @@ function isMilestone(act: Record<string, unknown>): boolean {
   return t.includes('mile') || t === 'tt_mile' || t === 'tt_finmile' || (Number(act.dur) === 0 && (act.milestone === true || t !== ''));
 }
 
-function readActField(act: Record<string, unknown>, field: string, ctx: GlobalChangeContext): unknown {
+function readActField(act: Record<string, unknown>, field: string, ctx: GlobalChangeContext, project?: GlobalChangeProject | null): unknown {
   const cpm = ctx.cpm || {};
   const S = ctx.S || cpm.ES || {};
   const F = ctx.F || cpm.EF || {};
   const TF = cpm.TF || {};
   const FF = cpm.FF || {};
   const id = String(act.id);
+  const pctRaw = act.pctComplete ?? act.percentComplete ?? act.pct;
+  const pctVal = Number.isFinite(Number(pctRaw)) ? Number(pctRaw) : (act.status === 'Complete' || act.actualFinish != null ? 100 : 0);
   if (field === 'status') return statusOf(act);
   if (field === 'dur') return Number(act.dur) || 0;
-  if (field === 'remDur') return act.remDur != null ? Number(act.remDur) : Math.max(0, Math.round((Number(act.dur) || 0) * (1 - (Number(act.pct) || 0) / 100)));
+  if (field === 'remDur') return act.remDur != null ? Number(act.remDur) : (act.remain != null ? Number(act.remain) : Math.max(0, Math.round((Number(act.dur) || 0) * (1 - pctVal / 100))));
   if (field === 'tf') return Number.isFinite(TF[id]) ? TF[id] : (typeof act.tf === 'number' && Number.isFinite(act.tf) ? act.tf : 0);
   if (field === 'ff') return Number.isFinite(FF[id]) ? FF[id] : (typeof act.ff === 'number' && Number.isFinite(act.ff) ? act.ff : 0);
   if (field === 'start') return Number.isFinite(S[id]) ? S[id] : (typeof act.es === 'number' && Number.isFinite(act.es) ? act.es : 0);
   if (field === 'finish') return Number.isFinite(F[id]) ? F[id] : ((Number.isFinite(S[id]) ? S[id] : 0) + (Number(act.dur) || 0));
-  if (field === 'calendar') return String(act.calendar || act.cal || '5D-8H Standard');
+  if (field === 'calendar') return String(act.cal || act.calendar || (project && (project as Record<string, unknown>).defaultCal) || 'wd5');
   if (field === 'wbs') return String(act.wbs || '');
   if (field === 'name') return String(act.name || '');
-  if (field === 'pct') return Number(act.pct) || 0;
+  if (field === 'pct') return pctVal;
+  if (field === 'responsible') return getResponsibleOf(project as ProjectWithCodes, act as { id: string });
   if (field === 'type') return String(act.type || act.taskType || 'Task Dependent');
   if (field.startsWith('udf:')) {
     const k = field.slice(4);
@@ -251,12 +271,7 @@ function readActField(act: Record<string, unknown>, field: string, ctx: GlobalCh
   }
   if (field.startsWith('code:')) {
     const k = field.slice(5);
-    if (Array.isArray(act.codes)) {
-      const hit = (act.codes as Array<Record<string, unknown>>).find((c) => Boolean(c && (c.type === k || c.name === k || c.id === k)));
-      return hit ? String(hit.value || hit.val || hit.code || '') : '';
-    }
-    const codes = act.codes as Record<string, unknown> | undefined;
-    return codes && codes[k] != null ? String(codes[k]) : '';
+    return getActivityCodeValue(project as ProjectWithCodes, act as { id: string }, k);
   }
   return act[field] != null ? act[field] : '';
 }
@@ -265,6 +280,12 @@ function fieldMeta(subject: GlobalChangeSubject, fieldId: string): GlobalChangeF
   const list = GC_FIELDS[subject] || [];
   const hit = list.find((f) => f.id === fieldId);
   if (hit) return hit;
+  if (subject === 'activities' && fieldId.startsWith('code:')) {
+    return { id: fieldId, label: `Code: ${fieldId.slice(5)}`, kind: 'text' };
+  }
+  if (subject === 'activities' && fieldId.startsWith('udf:')) {
+    return { id: fieldId, label: `UDF: ${fieldId.slice(4)}`, kind: 'text' };
+  }
   return { id: fieldId, label: fieldId, kind: 'text' };
 }
 
@@ -381,7 +402,7 @@ export function evaluateGlobalChange(project: GlobalChangeProject | null | undef
     spec: { subject, matchMode: spec.matchMode || 'all', ifRows, thenRows, elseRows },
     items: items.map((item) => {
       const fields: Record<string, unknown> = {};
-      for (const f of usedFields) fields[f] = subject === 'activities' ? readActField(item.raw, f, ctx) : item.raw[f];
+      for (const f of usedFields) fields[f] = subject === 'activities' ? readActField(item.raw, f, ctx, project) : item.raw[f];
       return {
         itemId: item.itemId, itemLabel: item.itemLabel, actId: item.actId ?? null, resId: item.resId ?? null, expIdx: item.expIdx ?? null,
         milestone: subject === 'activities' ? isMilestone(item.raw) : false,
@@ -391,7 +412,7 @@ export function evaluateGlobalChange(project: GlobalChangeProject | null | undef
     }),
     dataDate, projectStart: 0, projectFinish,
   };
-  return engineApi.globalChange(wasmInput, () => evaluateGlobalChangeJs(subject, items, ifRows, thenRows, elseRows, spec.matchMode, ctx)) as GlobalChangeReport;
+  return engineApi.globalChange(wasmInput, () => evaluateGlobalChangeJs(subject, items, ifRows, thenRows, elseRows, spec.matchMode, ctx, project)) as GlobalChangeReport;
 }
 
 function evaluateGlobalChangeJs(
@@ -402,6 +423,7 @@ function evaluateGlobalChangeJs(
   elseRows: GlobalChangeAssignRow[],
   matchMode: GlobalChangeMatchMode | undefined,
   ctx: GlobalChangeContext,
+  project?: GlobalChangeProject | null,
 ): GlobalChangeReport {
   const matchAll = (matchMode || 'all') !== 'any';
   const diffs: GlobalChangeDiffRow[] = [];
@@ -409,7 +431,7 @@ function evaluateGlobalChangeJs(
   for (const item of items) {
     const evalRow = (cond: GlobalChangeConditionRow): boolean => {
       const meta = fieldMeta(subject, cond.field);
-      const val = subject === 'activities' ? readActField(item.raw, cond.field, ctx) : item.raw[cond.field];
+      const val = subject === 'activities' ? readActField(item.raw, cond.field, ctx, project) : item.raw[cond.field];
       return compareVal(val, cond.op || 'eq', cond.value, meta.kind, ctx);
     };
     const matched = !ifRows.length ? true : (matchAll ? ifRows.every(evalRow) : ifRows.some(evalRow));
@@ -418,7 +440,7 @@ function evaluateGlobalChangeJs(
 
     for (const asg of assigns) {
       const meta = fieldMeta(subject, asg.field);
-      const oldVal = subject === 'activities' ? readActField(item.raw, asg.field, ctx) : item.raw[asg.field];
+      const oldVal = subject === 'activities' ? readActField(item.raw, asg.field, ctx, project) : item.raw[asg.field];
       if (subject === 'activities' && isMilestone(item.raw) && (asg.field === 'calendar' || asg.field === 'dur' || asg.field === 'remDur')) {
         diffs.push({ itemId: item.itemId, itemLabel: item.itemLabel, field: asg.field, fieldLabel: meta.label, oldVal, newVal: 'Skipped (Milestone)', status: 'warning', reason: 'Milestone activity cannot change duration or calendar', branch });
         continue;
@@ -476,26 +498,51 @@ export function commitGlobalChange(project: GlobalChangeProject, spec: Partial<G
   }));
   const byId = new Map(nextActs.map((a) => [a.id, a]));
 
+  let nextProject: GlobalChangeProject = { ...project, activities: nextActs };
+
   for (const d of okDiffs) {
     if (subject === 'activities') {
       const a = byId.get(d.itemId);
       if (!a) continue;
-      if (d.field === 'dur') a.dur = Math.max(0, Math.round(Number(d.newVal) || 0));
-      else if (d.field === 'remDur') a.remDur = Math.max(0, Math.round(Number(d.newVal) || 0));
-      else if (d.field === 'pct') a.pct = Math.max(0, Math.min(100, Number(d.newVal) || 0));
-      else if (d.field === 'calendar') a.calendar = String(d.newVal);
-      else if (d.field === 'wbs') a.wbs = String(d.newVal);
+      if (d.field === 'dur') {
+        const nextDur = Math.max(0, Math.round(Number(d.newVal) || 0));
+        a.dur = nextDur;
+        if (statusOf(a) === 'Not Started') {
+          a.remain = nextDur;
+          a.remDur = nextDur;
+        }
+      } else if (d.field === 'remDur') {
+        const nextRem = Math.max(0, Math.round(Number(d.newVal) || 0));
+        a.remDur = nextRem;
+        a.remain = nextRem;
+      } else if (d.field === 'pct') {
+        const nextPct = Math.max(0, Math.min(100, Number(d.newVal) || 0));
+        a.pct = nextPct;
+        a.pctComplete = nextPct;
+        a.percentComplete = nextPct;
+        a.status = nextPct >= 100 ? 'Complete' : nextPct > 0 ? 'Active' : 'NotStart';
+        const nextRem = nextPct >= 100 ? 0 : Math.max(0, Math.round((Number(a.dur) || 0) * (1 - nextPct / 100)));
+        a.remain = nextRem;
+        a.remDur = nextRem;
+      } else if (d.field === 'calendar') {
+        const calVal = String(d.newVal);
+        a.cal = calVal;
+        a.calendar = calVal;
+      } else if (d.field === 'wbs') a.wbs = String(d.newVal);
       else if (d.field === 'name') a.name = String(d.newVal);
+      else if (d.field === 'responsible') a.responsible = String(d.newVal);
       else if (d.field === 'status') a.status = String(d.newVal);
       else if (d.field.startsWith('udf:')) {
         a.udf = { ...((a.udf as Record<string, unknown>) || {}), [d.field.slice(4)]: String(d.newVal) };
       } else if (d.field.startsWith('code:')) {
         const k = d.field.slice(5);
+        const valStr = String(d.newVal);
+        nextProject = assignActivityCode(nextProject as ProjectWithCodes, [a.id], k, valStr) as GlobalChangeProject;
         if (Array.isArray(a.codes)) {
           const rest = (a.codes as Array<Record<string, unknown>>).filter((c) => !(c && (c.type === k || c.name === k || c.id === k)));
-          a.codes = [...rest, { type: k, value: String(d.newVal) }];
-        } else {
-          a.codes = { ...((a.codes as Record<string, unknown>) || {}), [k]: String(d.newVal) };
+          a.codes = valStr ? [...rest, { type: k, value: valStr }] : rest;
+        } else if (a.codes && typeof a.codes === 'object') {
+          a.codes = { ...(a.codes as Record<string, unknown>), [k]: valStr };
         }
       }
     } else if (subject === 'assignments' && d.actId && d.resId) {
@@ -512,7 +559,7 @@ export function commitGlobalChange(project: GlobalChangeProject, spec: Partial<G
 
   return {
     ok: true,
-    project: { ...project, activities: nextActs },
+    project: { ...nextProject, activities: nextActs },
     applied: okDiffs.length,
     warnings: report.warnCount,
     errors: report.errCount,

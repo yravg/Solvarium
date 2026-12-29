@@ -140,7 +140,22 @@ export function setAssignment(project, actId, index, patch) {
       const n = +v;
       if (!Number.isFinite(n)) return { error: k + ' must be a number' };
       row[k] = k === 'lag' || k === 'start' || k === 'finish' ? Math.round(n) : n;
-      if (k === 'unitsPerDay') { delete row.formula; delete row.formulaError; }
+      const dur = Math.max(0, Number(a.dur) || 0);
+      if (k === 'unitsPerDay') {
+        delete row.formula; delete row.formulaError;
+        const b = Math.round(n * dur * 100) / 100;
+        row.budgeted = b;
+        row.remaining = a.status === 'Complete' ? 0 : Math.max(0, Math.round((b - (Number(row.actual) || 0)) * 100) / 100);
+      } else if (k === 'budgeted') {
+        if (dur > 0) {
+          row.unitsPerDay = Math.round((n / dur) * 1000) / 1000;
+          delete row.formula; delete row.formulaError;
+        }
+        row.remaining = a.status === 'Complete' ? 0 : Math.max(0, Math.round((n - (Number(row.actual) || 0)) * 100) / 100);
+      } else if (k === 'actual') {
+        const b = row.budgeted != null ? Number(row.budgeted) : Math.round((Number(row.unitsPerDay) || 0) * dur * 100) / 100;
+        row.remaining = a.status === 'Complete' ? 0 : Math.max(0, Math.round((b - n) * 100) / 100);
+      }
     }
     asg[index] = row;
     return applyDemand({ ...a, asg });

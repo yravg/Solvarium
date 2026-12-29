@@ -8,10 +8,19 @@ addStrings(w3b);
 
 export default function UsageProfilePane({ app }) {
   const resources = (app.project && app.project.resources) || [];
-  const [resId, setResId] = useState(() => (resources[0] && resources[0].id) || '');
+  const roles = (app.project && app.project.roles) || [];
+  const [resId, setResId] = useState(() => (resources[0] && resources[0].id) || '__all__');
+  const [roleFilter, setRoleFilter] = useState('all');
   const [showCum, setShowCum] = useState(true);
+  const [pickedBucket, setPickedBucket] = useState(null);
   const dd = app.displayData ? app.displayData() : null;
-  const profile = useMemo(() => buildUsageProfile(app.project, dd, resId || (resources[0] && resources[0].id)), [app.project, dd, resId, resources]);
+  const profile = useMemo(
+    () => buildUsageProfile(app.project, dd, resId || '__all__', { roleFilter }),
+    [app.project, dd, resId, roleFilter, resources],
+  );
+  const selBucket = pickedBucket != null && profile.buckets[pickedBucket]
+    ? profile.buckets[pickedBucket]
+    : (profile.buckets.find((b) => b.overload > 0) || null);
 
   const w = 640;
   const h = 130;
@@ -24,15 +33,26 @@ export default function UsageProfilePane({ app }) {
     const y = h - (b.cumUnits / maxCum) * (h - 24) - 18;
     return `${Math.round(x)},${Math.round(y)}`;
   }).join(' ');
+  const api = app.wsApi ? app.wsApi() : null;
 
   return (
     <div className="p6w3-wrap" data-testid="p6bp-profile-pane" data-feature="PXO35">
       <div className="p6w3-acts">
         <label>
           {tr('ws.w3b.res_lbl')}{' '}
-          <select className="p6w3-select" value={profile.resourceId || ''} onChange={(e) => setResId(e.target.value)} data-testid="p6bp-profile-res">
+          <select className="p6w3-select" value={profile.resourceId || '__all__'} onChange={(e) => { setResId(e.target.value); setPickedBucket(null); }} data-testid="p6bp-profile-res">
+            <option value="__all__">{tr('ws.w3b.all_res') + ' (Stacked)'}</option>
             {resources.map((r) => <option key={r.id} value={r.id}>{r.name || r.id}</option>)}
-            {!resources.length ? <option value="">{tr('ws.w3b.all_res')}</option> : null}
+          </select>
+        </label>
+        <label>
+          Role/Type{' '}
+          <select className="p6w3-select" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPickedBucket(null); }} data-testid="p6bp-profile-role">
+            <option value="all">All</option>
+            <option value="type:labour">Labor</option>
+            <option value="type:nonlabour">Equipment</option>
+            <option value="type:material">Material</option>
+            {roles.map((r) => <option key={r.id} value={'role:' + r.id}>{r.name || r.code || r.id}</option>)}
           </select>
         </label>
         <label>
@@ -50,10 +70,22 @@ export default function UsageProfilePane({ app }) {
           const totalH = (b.units / maxUnits) * (h - 24);
           const capH = (Math.min(b.units, b.cap) / maxUnits) * (h - 24);
           const overH = Math.max(0, totalH - capH);
+          const active = selBucket && selBucket.index === b.index;
           return (
-            <g key={b.index}>
-              <rect x={x} y={h - 18 - capH} width={barW} height={capH} fill="var(--accent)" opacity="0.82" />
+            <g
+              key={b.index}
+              data-testid={'p6bp-profile-bar-' + b.index}
+              data-over={b.overload > 0 ? '1' : '0'}
+              role="button"
+              tabIndex={0}
+              style={{ cursor: 'pointer' }}
+              onClick={() => setPickedBucket(b.index)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPickedBucket(b.index); } }}
+            >
+              <title>{`${b.label}: ${b.units}/${b.cap} units${b.overload > 0 ? ` (+${b.overload} over)` : ''}`}</title>
+              <rect x={x} y={h - 18 - capH} width={barW} height={capH} fill="var(--accent)" opacity={active ? '1' : '0.82'} />
               {overH > 0 ? <rect x={x} y={h - 18 - totalH} width={barW} height={overH} fill="var(--bad, var(--accent-2))" /> : null}
+              {active ? <rect x={x - 1} y={4} width={barW + 2} height={h - 22} fill="none" stroke="var(--ink)" strokeWidth="1.2" /> : null}
               <text x={x + barW / 2} y={h - 4} textAnchor="middle" fill="var(--muted)" fontSize="10">{b.label}</text>
             </g>
           );
@@ -61,6 +93,22 @@ export default function UsageProfilePane({ app }) {
         <line x1="20" x2={w - 10} y1={limitY} y2={limitY} stroke="var(--bad, var(--ink))" strokeWidth="1.5" strokeDasharray="5 3" data-testid="p6bp-profile-limit" />
         {showCum && cumPts ? <polyline fill="none" stroke="var(--ink)" strokeWidth="2" points={cumPts} data-testid="p6bp-profile-scurve" /> : null}
       </svg>
+      {selBucket ? (
+        <div style={{ fontSize: 11.5, paddingTop: 4, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }} data-testid="p6bp-profile-drivers">
+          <b>{`${selBucket.label} (${selBucket.units}/${selBucket.cap})`}</b>
+          {selBucket.drivers && selBucket.drivers.length > 0 ? selBucket.drivers.slice(0, 8).map((d) => (
+            <button
+              key={`${d.actId}:${d.resId}`}
+              type="button"
+              className="btn sm"
+              onClick={() => api && api.select && api.select([d.actId])}
+              data-testid={'p6bp-profile-driver-' + d.actId}
+            >
+              {`${d.actId} (${d.unitsPerDay}/d)`}
+            </button>
+          )) : <span style={{ color: 'var(--muted)' }}>No driving activities</span>}
+        </div>
+      ) : null}
     </div>
   );
 }

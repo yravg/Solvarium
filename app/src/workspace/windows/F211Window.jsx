@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
 import w3b from '../../i18n/ws/p6Wave3b.json' with { type: 'json' };
 import {
   GC_SUBJECTS,
   GC_OPERATORS,
   GC_FIELDS,
+  getActivityFieldsForProject,
   readGlobalChangeSpecs,
   saveGlobalChangeSpecs,
   evaluateGlobalChange,
@@ -13,6 +14,7 @@ import {
   serializeGlobalChangeSpecs,
   parseGlobalChangeSpecs,
 } from '../../analysis/globalChange/globalChange.ts';
+import { listCodeTypes } from '../../analysis/codes/activityCodes.ts';
 import { useAppRev } from './c08kit.tsx';
 import './p6Wave3b.css';
 
@@ -51,9 +53,24 @@ export default function F211Window({ api }) {
   const [ioOpen, setIoOpen] = useState(false);
   const [ioText, setIoText] = useState('');
   const [banner, setBanner] = useState('');
+  const [canUndoLast, setCanUndoLast] = useState(false);
+  const projectKey = project ? String(project.id || project.code || project.name || '') : '';
+
+  useEffect(() => {
+    setSpecs(savedSpecs);
+    if (savedSpecs.length && !savedSpecs.some((s) => s.id === activeId)) {
+      setActiveId(savedSpecs[0].id);
+    }
+    setReport(null);
+    setMode('builder');
+    setCanUndoLast(false);
+  }, [projectKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const spec = specs.find((s) => s.id === activeId) || specs[0];
-  const fields = GC_FIELDS[(spec && spec.subject) || 'activities'] || GC_FIELDS.activities;
+  const actFields = useMemo(() => getActivityFieldsForProject(project), [project]);
+  const fields = (spec && spec.subject === 'activities') ? actFields : (GC_FIELDS[(spec && spec.subject) || 'activities'] || actFields);
+  const calIds = useMemo(() => Object.keys((project && project.calendars) || {}), [project]);
+  const codeTypes = useMemo(() => listCodeTypes(project), [project]);
 
   const updateSpec = (patch) => {
     setSpecs((list) => list.map((s) => (s.id === spec.id ? { ...s, ...patch } : s)));
@@ -109,7 +126,17 @@ export default function F211Window({ api }) {
     }
     setReport(res.report);
     setMode('builder');
+    setCanUndoLast(true);
     setBanner(tr('ws.w3b.gc_commit', { n: res.applied }));
+  };
+
+  const onUndoCommit = () => {
+    const fn = (api.app && api.app.undo) || api.undo;
+    if (typeof fn !== 'function') return;
+    fn();
+    setCanUndoLast(false);
+    setReport(null);
+    setBanner('Undid last Global Change batch');
   };
 
   const onCancelDryRun = () => {
@@ -162,6 +189,7 @@ export default function F211Window({ api }) {
         <div className="p6w3-acts">
           {mode === 'builder' ? (
             <>
+              {canUndoLast ? <button type="button" className="btn sm" data-testid="f211-undo" onClick={onUndoCommit}>Undo Last Apply</button> : null}
               <button type="button" className="btn sm" data-testid="f211-new-rule" data-feature="PXO56" onClick={onNewRule}>{tr('ws.w3b.gc_new')}</button>
               <button type="button" className="btn sm" data-testid="f211-io" data-feature="PXO56" onClick={onOpenIo}>{tr('ws.w3b.gc_io')}</button>
               <button type="button" className="btn sm primary" data-testid="f211-preview" data-feature="PXO56" onClick={onPreview}>{tr('ws.w3b.gc_preview')}</button>
@@ -279,7 +307,7 @@ export default function F211Window({ api }) {
                         </select>
                       </td>
                       <td>
-                        <input className="p6w3-input p6w3-mono" value={row.value} onChange={(e) => updateSpec({ thenRows: spec.thenRows.map((r, i) => (i === idx ? { ...r, value: e.target.value } : r)) })} />
+                        <input className="p6w3-input p6w3-mono" list={row.field === 'calendar' ? 'f211-cal-list' : row.field.startsWith('code:') ? 'f211-code-' + row.field.slice(5) : undefined} value={row.value} onChange={(e) => updateSpec({ thenRows: spec.thenRows.map((r, i) => (i === idx ? { ...r, value: e.target.value } : r)) })} />
                       </td>
                       <td>
                         <button type="button" className="btn sm ghost" onClick={() => updateSpec({ thenRows: spec.thenRows.filter((_, i) => i !== idx) })}>{tr('ws.w3b.gc_remove')}</button>
@@ -352,6 +380,14 @@ export default function F211Window({ api }) {
           </table>
         </div>
       ) : null}
+      <datalist id="f211-cal-list">
+        {calIds.map((id) => <option key={id} value={id} />)}
+      </datalist>
+      {codeTypes.map((ct) => (
+        <datalist key={ct.name} id={'f211-code-' + ct.name}>
+          {ct.values.map((v) => <option key={v} value={v} />)}
+        </datalist>
+      ))}
     </div>
   );
 }

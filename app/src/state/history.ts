@@ -117,13 +117,13 @@ export const historyActions: MethodGroup = {
   },
   histRestore(this: any, snap: Record<string, any>, text: string): void {
     this.stopLoop(); this._opt = null;
-    Object.assign(this, { project: snap.project, baseline: snap.baseline, order: snap.order.slice(), orderRule: snap.orderRule, leveled: snap.leveled, levelEvents: snap.levelEvents, changeBaseline: snap.changeBaseline });
+    Object.assign(this, { project: snap.project, baseline: snap.baseline, order: snap.order.slice(), orderRule: snap.orderRule, leveled: snap.leveled, levelEvents: snap.levelEvents, changeBaseline: snap.changeBaseline, _p6Level: snap.p6Level || null, _p6Live: snap.p6Live || null });
     this._dragCache = {}; this._critCache = null; this._draft = null;
     if (this.wsBigCatchUp) this.wsBigCatchUp(); // IMP-007: a large project restored before its CPM came back
     clearTimeout(this._toastT);
     this.setState((s: Record<string, any>) => ({
       display: snap.display, anim: { ...s.anim, phase: 'idle', playing: false, cursor: snap.levelEvents ? snap.levelEvents.length : 0 },
-      editRev: s.editRev + 1, convRev: s.convRev + 1, toast: null, draft: null, draftErrors: [], selection: null, lastMove: null,
+      editRev: s.editRev + 1, calcRev: (s.calcRev || 0) + 1, convRev: s.convRev + 1, toast: null, draft: null, draftErrors: [], selection: null, lastMove: null,
     }));
     this.pushUpdate('reset', text, 'back to ' + snap.before + ' ' + this.unit());
   },

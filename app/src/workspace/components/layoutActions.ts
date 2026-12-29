@@ -43,6 +43,7 @@ export interface LayoutActionsApi {
     gtIsAdmin?: () => boolean;
     gtSettingsNow?: () => Record<string, unknown>;
     gtApplyLayout?: (id: string) => void;
+    startUTC?: () => number;
   };
   prefs: (id: string) => {
     get: <T>(key: string, fallback: T) => T;
@@ -106,7 +107,8 @@ export function applyLayout(api: LayoutActionsApi, id: string): LayoutRecord | n
   for (const v of VIEWS as string[]) bus.set('sort.' + v, (s.sorts || {})[v] || null);
   if (s.filterDef) {
     const p = api.project();
-    const r = p ? evalFilter(p, s.filterDef, { cpm: api.cpm(), E: api.engine() }) : null;
+    const day0 = api.app && typeof api.app.startUTC === 'function' ? api.app.startUTC() : Date.UTC(2024, 6, 15);
+    const r = p ? evalFilter(p, s.filterDef, { cpm: api.cpm(), E: api.engine(), day0 }) : null;
     bus.set('filterDef', s.filterDef);
     bus.set(
       'filter',

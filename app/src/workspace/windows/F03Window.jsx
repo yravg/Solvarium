@@ -148,7 +148,7 @@ export default function F03Window({ api }) {
       right={<Seg testid="f03-page" value={page} onChange={setPage} options={[{ k: 'data', label: '1 ' + T('page_data') }, { k: 'exc', label: '2 ' + T('page_exc') + ' (' + cur.exceptions.length + ')' }]} />}>
       {page === 'data' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '90px 1fr 1fr 70px', gap: 10, alignItems: 'end' }}>
+          <div className="f03-form-row" style={{ display: 'grid', gap: 10, alignItems: 'end' }}>
             <Field label={T('code')}><input style={{ ...inp, background: 'var(--card-2)' }} value={cur.code} readOnly /></Field>
             <Field label={T('name')}><input style={inp} data-testid="f03-name" defaultValue={cur.name} key={cur.code + cur.name} onBlur={(e) => e.target.value !== cur.name && op(b => CB.renameCalendar(b, cur.code, e.target.value))} /></Field>
             <Field label={T('week')}>
@@ -170,20 +170,20 @@ export default function F03Window({ api }) {
           </div>
           {curWeek && book.calendars.filter(c => c.weekCode === curWeek.code).length > 1 ? <Note kind="warn">{T('week_shared', { list: book.calendars.filter(c => c.weekCode === curWeek.code).map(c => c.code).join(', ') })}</Note> : null}
           <div style={{ border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '46px 1fr 56px 200px', gap: 10, padding: '0 10px', height: 22, alignItems: 'center', background: 'var(--card)' }}>
-              <span style={lbl}>{T('day')}</span><span style={lbl}>{T('intervals')}</span><span style={{ ...lbl, textAlign: 'right' }}>{T('hours')}</span><span style={lbl}>0 · 6 · 12 · 18 · 24</span>
+            <div className="f03-day-grid" style={{ display: 'grid', gap: 10, padding: '0 10px', height: 22, alignItems: 'center', background: 'var(--card)' }}>
+              <span style={lbl}>{T('day')}</span><span style={lbl}>{T('intervals')}</span><span style={{ ...lbl, textAlign: 'right' }}>{T('hours')}</span><span className="f03-day-bar" style={lbl}>0 · 6 · 12 · 18 · 24</span>
             </div>
             {DAYS.map((d, i) => {
               const iv = curWeek ? curWeek.days[i] : [];
               return (
-                <div key={d} data-testid={'f03-day-' + d} style={{ display: 'grid', gridTemplateColumns: '46px 1fr 56px 200px', gap: 10, padding: '0 10px', minHeight: 30, alignItems: 'center', borderTop: '1px solid var(--card-2)' }}>
+                <div key={d} data-testid={'f03-day-' + d} className="f03-day-grid" style={{ display: 'grid', gap: 10, padding: '0 10px', minHeight: 30, alignItems: 'center', borderTop: '1px solid var(--card-2)' }}>
                   <b>{T('d_' + d.toLowerCase())}</b>
                   <input style={{ ...inp, height: 24 }} data-testid={'f03-iv-' + d} key={cur.weekCode + d + JSON.stringify(iv)} defaultValue={iv.map(CB.fmtInterval).join(', ')} placeholder={T('non_working')}
                     disabled={!curWeek || curWeek.code === '0'}
                     onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }}
                     onBlur={(e) => { const p = CB.parseIntervals(e.target.value); if (!p) { setMsg({ kind: 'bad', text: T('bad_intervals') }); return; } if (JSON.stringify(p) !== JSON.stringify(iv)) op(b => CB.setWeekDay(b, cur.weekCode, i, p)); }} />
                   <span style={{ ...mono, textAlign: 'right' }}>{CB.dayHours(iv).toFixed(2)}</span>
-                  <DayBar ivals={iv} w={200} />
+                  <span className="f03-day-bar"><DayBar ivals={iv} w={200} /></span>
                 </div>
               );
             })}
@@ -309,10 +309,10 @@ export default function F03Window({ api }) {
               );
             })()}
           </Panel>
-          {isSpider ? (
-            <Panel testid="f03-overlap" title={T('overlap')} sub={T('overlap_sub')}>
-              <Seg testid="f03-overlap-rule" value={book.overlap || 'default'} onChange={(k) => op(b => CB.setOverlap(b, k))} options={[{ k: 'default', label: T('ov_default'), title: T('ov_default_t') }, { k: 'activity', label: T('ov_activity'), title: T('ov_activity_t') }, { k: 'code', label: T('ov_code'), title: T('ov_code_t') }]} />
-              {book.overlap === 'code' ? <div style={{ marginTop: 6, display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 12 }} data-testid="f03-overlap-codes"><span>{T('ov_codes')}</span>{[...new Set(book.resources.map(r => r.cal).filter(Boolean))].map(c => <label key={c}><input type="checkbox" checked={(book.overlapCodes || []).includes(c)} onChange={e => op(b => CB.setOverlap(b, 'code', e.target.checked ? [...new Set([...(b.overlapCodes || []), c])] : (b.overlapCodes || []).filter(x => x !== c)))} /> {c}</label>)}</div> : null}
+          {(isSpider || (book.resources && book.resources.length > 0)) ? (
+            <Panel testid="f03-overlap" title={isSpider ? T('overlap') : T('resources')} sub={isSpider ? T('overlap_sub') : T('calendar')}>
+              {isSpider ? <Seg testid="f03-overlap-rule" value={book.overlap || 'default'} onChange={(k) => op(b => CB.setOverlap(b, k))} options={[{ k: 'default', label: T('ov_default'), title: T('ov_default_t') }, { k: 'activity', label: T('ov_activity'), title: T('ov_activity_t') }, { k: 'code', label: T('ov_code'), title: T('ov_code_t') }]} /> : null}
+              {isSpider && book.overlap === 'code' ? <div style={{ marginTop: 6, display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 12 }} data-testid="f03-overlap-codes"><span>{T('ov_codes')}</span>{[...new Set(book.resources.map(r => r.cal).filter(Boolean))].map(c => <label key={c}><input type="checkbox" checked={(book.overlapCodes || []).includes(c)} onChange={e => op(b => CB.setOverlap(b, 'code', e.target.checked ? [...new Set([...(b.overlapCodes || []), c])] : (b.overlapCodes || []).filter(x => x !== c)))} /> {c}</label>)}</div> : null}
               <div style={{ marginTop: 6 }}>
                 <Table cols={[{ k: 'code', label: T('resource'), w: '70px', mono: true }, { k: 'name', label: T('name'), w: '1fr' },
                   { k: 'cal', label: T('calendar'), w: '96px', render: r => (

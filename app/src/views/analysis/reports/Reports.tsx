@@ -289,7 +289,7 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
           <Select data-testid="pack-revision" value={R.real ? R.cid || '' : DEMO_REVS[DEMO_REVS.length - 1]} onChange={(e: ChangeEvent<HTMLSelectElement>) => (R.real && R.row ? ctx.store.open(R.row, e.target.value) : ctx.toast(tr('reports.demo_revision')))}
             options={R.real ? (R.cuts || []).map(c => ({ value: c.id, label: c.label + ' · ' + c.cutoff_date })) : DEMO_REVS} />
         </Row></div>
-        <div role="radiogroup" aria-label={tr('reports.report_pack')}>
+        <div className="rp-packlist" role="radiogroup" aria-label={tr('reports.report_pack')}>
           {(PACKS as PackEntry[]).map(p => {
             const on = p.key === pick, missing = needOf(p.key, R);
             const act = !missing ? null

@@ -3,6 +3,7 @@ import { engineApi } from '../../engine/engineApi.js';
 import { networkFromProject, networkFromXer } from '../../analysis/parity/network.js';
 import { solveTimeCpm, levelP6Resources } from '../../analysis/parity/timeCpm.js';
 import { PROGRESS_MODES, CRITICAL_TYPES, registerP6LiveSolver } from './calcEngine.js';
+import { resourceCalendarOf } from './parityResCal.ts';
 
 const DAY = 86400000;
 
@@ -111,11 +112,14 @@ export function p6LevelProject(project, extra = {}) {
   const net = applyP6Overrides(rawNet, project);
   const unit = net.unit || 60000;
   const defCalKey = (net.options && net.options.projCal && net.cals[net.options.projCal]) ? net.options.projCal : Object.keys(net.cals)[0];
-  const resList = (project.resources || []).map(r => ({
-    id: String(r.id), name: String(r.name || r.id),
-    cal: r.cal && net.cals[r.cal] ? r.cal : defCalKey,
-    maxUnitsPerHour: Math.max(0, Number(r.cap) || 1),
-  }));
+  const resList = (project.resources || []).map(r => {
+    const rc = resourceCalendarOf(project, r);
+    return {
+      id: String(r.id), name: String(r.name || r.id),
+      cal: rc && net.cals[rc] ? rc : defCalKey,
+      maxUnitsPerHour: Math.max(0, Number(r.cap) || 1),
+    };
+  });
   const resIdx = new Map(resList.map((r, i) => [r.id, i]));
   const taskIdx = new Map(net.tasks.map((t, i) => [t.code, i]));
   const curves = ((project.ext && project.ext.F210 && project.ext.F210.curves) || []).filter(c => Array.isArray(c.points) && c.points.length === 21);

@@ -63,8 +63,19 @@ export function parseIntervals(text) {
 // ---------------------------------------------------------------- read
 // the day grid only knows working weekdays: 24 h for a calendar that works every day round the clock (the built-in all7), 8 h with lunch otherwise
 function gridWeek(c) {
-  const allDay = (c.id === 'all7' || /24/.test(c.name || '')) && c.week.every(Boolean);
-  return c.week.map(w => (w ? (allDay ? [[0, 1440]] : I8.map(x => x.slice())) : []));
+  const hpd = Number(c.hoursPerDay);
+  const allDay = (c.id === 'all7' || /24/.test(c.name || '') || hpd >= 24) && c.week.every(Boolean);
+  const dayIvals = () => {
+    if (allDay) return [[0, 1440]];
+    if (Number.isFinite(hpd) && hpd > 0 && Math.abs(hpd - 8) > 1e-6) {
+      const mins = Math.min(1440, Math.round(hpd * 60));
+      if (mins <= 240) return [[480, 480 + mins]];
+      if (480 + mins + 60 <= 1440) return [[480, 720], [780, 780 + (mins - 240)]];
+      return [[480, Math.min(1440, 480 + mins)]];
+    }
+    return I8.map(x => x.slice());
+  };
+  return c.week.map(w => (w ? dayIvals() : []));
 }
 function exceptionsFromGrid(c, startIso) {
   const out = [], d0 = msOf(startIso);
@@ -80,13 +91,21 @@ function exceptionsFromGrid(c, startIso) {
   runs(c.workExceptions, '~' + c.id, 'W');
   return out;
 }
+function gridResources(project) {
+  const x17 = (project && project.ext && project.ext.F17 && project.ext.F17.res) || {};
+  return (project.resources || []).map(r => ({
+    code: String(r.id),
+    name: String(r.name || r.id),
+    cal: String(r.cal || (x17[r.id] && x17[r.id].calendar) || ''),
+  }));
+}
 function bookFromGrid(project, startIso) {
   const weeks = [{ code: '0', name: 'Blank week', days: PRESETS.blank.days.map(d => d.slice()) }], calendars = [];
   for (const [id, c] of Object.entries(project.calendars || {})) {
     weeks.push({ code: '~' + id, name: c.name || id, days: gridWeek({ ...c, id }) });
     calendars.push({ code: id, name: c.name || id, weekCode: '~' + id, main: id === project.defaultCal, exceptions: exceptionsFromGrid({ ...c, id }, startIso) });
   }
-  return { source: 'grid', weeks, calendars, resources: [], overlap: 'default' };
+  return { source: 'grid', weeks, calendars, resources: gridResources(project), overlap: 'default' };
 }
 function bookFromSpider(src) {
   const m = readSpiderCalendarModel(src);
@@ -116,6 +135,7 @@ export function readBook(project, { startIso } = {}) {
     const grid = bookFromGrid(project, start);
     for (const c of grid.calendars) if (!book.calendars.some(x => x.code === c.code)) { book.calendars.push(c); book.weeks.push(grid.weeks.find(w => w.code === c.weekCode)); }
     book.calendars.forEach(c => { c.main = c.code === project.defaultCal; });
+    book.resources = gridResources(project);
     return book;
   }
   return bookFromGrid(project, start);
@@ -296,7 +316,7 @@ export const removeException = (book, calCode, excCode) => edit(book, b => {
   c.exceptions = c.exceptions.filter(e => e.code !== excCode);
 });
 export const setResourceCalendar = (book, resCode, calCode) => edit(book, b => {
-  const r = b.resources.find(x => x.code === resCode); if (!r) return 'no resource ' + resCode + ' with a calendar slot (Spider projects only)';
+  const r = b.resources.find(x => x.code === resCode); if (!r) return 'no resource ' + resCode;
   if (calCode && !C(b, calCode)) return 'no calendar ' + calCode;
   r.cal = calCode || '';
 });
@@ -313,7 +333,10 @@ export function gridCalendar(E, book, code, { startIso, horizon }) {
     const works = fn(d0 + t * DAY).length > 0, base = week[(day0 + t) % 7];
     if (base && !works) nonWorkDays.push(t); else if (!base && works) workDays.push(t);
   }
-  return E.makeCalendar(code, c ? c.name : code, week, day0, horizon, { nonWorkDays, workDays });
+  const cal = E.makeCalendar(code, c ? c.name : code, week, day0, horizon, { nonWorkDays, workDays });
+  const hpd = meanWorkDay(w);
+  if (hpd > 0) cal.hoursPerDay = Math.round(hpd * 10000) / 10000;
+  return cal;
 }
 function spiderTables(book, src) {
   const out = clone(src);
@@ -368,8 +391,23 @@ export function writeBook(project, book, { E, startIso } = {}) {
     if (wasLive) out.spiderFp = spiderFingerprint(out);
     if (project.spiderFpR === spiderResourceFingerprint(project)) out.spiderFpR = spiderResourceFingerprint(out);
   } else {
-    const keep = { weeks: book.weeks, calendars: book.calendars, resources: [], overlap: 'default' };
-    out.ext = { ...(project.ext || {}), F03: { ...((project.ext || {}).F03 || {}), book: clone(keep) } };
+    const resCal = new Map((book.resources || []).map(r => [r.code, r.cal && calendars[r.cal] ? r.cal : '']));
+    out.resources = (project.resources || []).map(r => {
+      const cal = resCal.has(r.id) ? resCal.get(r.id) : (r.cal && calendars[r.cal] ? r.cal : '');
+      const nr = { ...r };
+      if (cal) nr.cal = cal; else delete nr.cal;
+      return nr;
+    });
+    const x17 = clone((project.ext && project.ext.F17) || { v: 1 });
+    const x17Res = { ...(x17.res || {}) };
+    for (const [rid, cal] of resCal) {
+      const e = { ...(x17Res[rid] || {}) };
+      if (cal) e.calendar = cal; else delete e.calendar;
+      if (Object.keys(e).length) x17Res[rid] = e; else delete x17Res[rid];
+    }
+    if (Object.keys(x17Res).length) x17.res = x17Res; else delete x17.res;
+    const keep = { weeks: book.weeks, calendars: book.calendars, resources: book.resources || [], overlap: 'default' };
+    out.ext = { ...(project.ext || {}), F03: { ...((project.ext || {}).F03 || {}), book: clone(keep) }, F17: x17 };
   }
   return { project: out };
 }
