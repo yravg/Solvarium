@@ -79,15 +79,16 @@ function splitKey(nudge, fit, e) {
   else if (e.key === 'Home') { e.preventDefault(); if (nudge) nudge(-1e9); }
   else if (e.key === 'End' || e.key === 'Enter') { e.preventDefault(); if (fit) fit(); }
 }
-function TSplit({ v, n, al = 'center', children }) {
+function TSplit({ v, n, al = 'center', children, index, expanded }) {
   const two = v.gtTwo;
-  if (!two) return children;
+  const gutter = v.gtGutter ? <span aria-hidden="true" style={{ width:v.gtGutter, flex:'none', alignSelf:'stretch', display:'flex', alignItems:'center', justifyContent:'end', font:'12px Arial', background:'#dadad0', color:'#111', borderInlineEnd:'1px solid #777', boxSizing:'border-box' }}>{index}<span style={{width:16,textAlign:'center'}}>{expanded == null ? '' : expanded ? '−' : '+'}</span></span> : null;
+  if (!two) return gutter ? <>{gutter}{children}</> : children;
   // toArray keeps a Fragment as one child: open it, or every cell lands in the left pane
   const flat = k => React.Children.toArray(k).flatMap(c => (c.type === React.Fragment ? flat(c.props.children) : [c]));
   if (two.bound) n = two.bound;
   const a = flat(children).flatMap(c => two.bound && c.type === LaySpans ? LaySpans(c.props) : [c]);
   const pane = (w, x, kids, edge) => <div style={{ width: w, flex: 'none', alignSelf: 'stretch', overflow: 'hidden', display: 'flex', boxSizing: 'border-box', borderInlineEnd: edge ? '2px solid var(--line-2)' : undefined }}><div style={{ display: 'flex', alignItems: al, flex: 'none', transform: x ? 'translateX(' + -x + 'px)' : undefined }}>{kids}</div></div>;
-  return <>{pane(two.l, two.xl, a.slice(0, n), true)}{pane(two.r, v.gtTableX, a.slice(n), false)}</>;
+  return <>{gutter}{pane(two.l, two.xl, a.slice(0, n), true)}{pane(two.r, v.gtTableX, a.slice(n), false)}</>;
 }
 const PANE_CLIP = '[data-testid="gantt-scroll"] [data-gt-table]{overflow:hidden}';
 const PANE_SHIFT = '[data-testid="gantt-scroll"] [data-gt-table]>*{transform:translateX(calc(var(--gt-tx,0px) * -1))}';
@@ -644,7 +645,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 {v.gtHeadCols.map(c => {
                   const gt = glossaryTermForColumn(c.k);
                   return (
-                  <div key={c.key} role={v.gtActMode ? 'columnheader' : undefined} aria-sort={v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? (v.gtSort.dir === 'asc' ? 'ascending' : 'descending') : undefined} data-testid={'gt-head-' + c.k} data-colkey={c.sortKey || c.k} data-hideable={String(c.k).startsWith('sp_') || c.hideable ? '1' : '0'} title={c.title} style={{ width: c.w, flex: 'none', position: 'relative', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: c.just, padding: '0 6px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? 'var(--text)' : 'var(--dim)', fontWeight: v.gtSort && v.gtSort.key === c.sortKey ? 700 : undefined, userSelect: 'none', borderRight: '1px solid var(--line)', overflow: 'hidden', whiteSpace: c.wrap ? 'normal' : 'nowrap', ...(c.wrap ? { lineHeight: 1.15, letterSpacing: 0, fontSize: 8.5, textAlign: 'end' } : {}), ...(v.gtSavedLayout ? {textAlign:'start', alignItems:'flex-start', padding:'3px 2px', fontSize:11, fontFamily:'Arial, sans-serif', color:'var(--text)', overflowWrap:'anywhere'} : {}) }}>
+                  <div key={c.key} role={v.gtActMode ? 'columnheader' : undefined} aria-sort={v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? (v.gtSort.dir === 'asc' ? 'ascending' : 'descending') : undefined} data-testid={'gt-head-' + c.k} data-colkey={c.sortKey || c.k} data-hideable={String(c.k).startsWith('sp_') || c.hideable ? '1' : '0'} title={c.title} style={{ width: c.w, flex: 'none', position: 'relative', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: c.just, padding: '0 6px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? 'var(--text)' : 'var(--dim)', fontWeight: v.gtSort && v.gtSort.key === c.sortKey ? 700 : undefined, userSelect: 'none', borderRight: '1px solid var(--line)', overflow: 'hidden', whiteSpace: c.wrap ? 'normal' : 'nowrap', ...(c.wrap ? { lineHeight: 1.15, letterSpacing: 0, fontSize: 8.5, textAlign: 'end' } : {}), ...(v.gtSavedLayout ? {background:'#dadad0', textAlign:'start', alignItems:'flex-start', padding:'3px 2px', fontSize:11, fontFamily:'Arial, sans-serif', color:'var(--text)', overflowWrap:'anywhere'} : {}) }}>
                     {c.sortKey && v.gtSort ? <button type="button" style={{ ...HEAD_SORT_BTN, justifyContent: c.just }} onClick={() => v.gtSort.onSort(c.sortKey)}>{c.label}{v.gtSort.key === c.sortKey ? <span aria-hidden="true" style={{ marginInlineStart: 3 }}>{v.gtSort.dir === 'asc' ? '\u25B2' : '\u25BC'}</span> : null}</button> : c.label}
                     {gt ? <GlossaryHint query={gt.query} label={gt.label} testid={'gt-gl-' + c.k} /> : null}
                     {v.gtColDown ? <div onPointerDown={e => v.gtColDown(c.k, c.w, e)} title={tr('gantttab.drag_to_resize_table')} className="hv-split" style={{ position: 'absolute', insetInlineEnd: -4, top: 0, bottom: 0, width: 9, cursor: 'col-resize', zIndex: 5, touchAction: 'none' }} /> : null}
@@ -711,7 +712,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   // taste-ignore U02 treegrid row stays a div with role=row
                   <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} data-wbs-lvl={r.wbsLvl || 1} data-feature="P6C-07" style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div role="gridcell" dir={td} data-gt-table="1" style={{ marginRight: v.gtLead, position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.band ? r.band.bg : 'var(--card-2)', paddingInlineStart: v.gtSavedLayout ? 0 : (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--line-2)' }}>
-                    <TSplit v={v} n={2}>
+                    <TSplit v={v} n={2} index={(win?.from || 0) + k + 1} expanded={r.gOpen}>
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} level={r.lvl} fs={11} ink={r.band && r.band.ink} /> : <>
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'center', gap: 5, padding: '0 6px 0 10px', minWidth: 0 }}>
                         {v.gtP6Classic ? <span className="p6c-tree" data-feature="P6C-08">{r.gOpen ? '−' : '+'}</span> : null}
@@ -783,7 +784,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   // taste-ignore U02 treegrid row stays a div with role=row
                   <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} data-ws-found={qFindSet && r.aid && qFindSet.has(r.aid) ? '1' : undefined} data-ws-find-cur={qFindCur && r.aid === qFindCur ? '1' : undefined} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div role="gridcell" className={'hv-rowcell' + (revealFlash && r.aid === revealFlash.id ? ' gt-flash' : '')} dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ marginRight: v.gtLead, position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtP6Mode ? (r.aid ? 'var(--schedule-row)' : 'var(--gt-weekend)') : r.tblBg, borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--card)' }}>
-                    <TSplit v={v} n={3}>
+                    <TSplit v={v} n={3} index={(win?.from || 0) + k + 1}>
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} level={r.lvl} fs={r.fs} /> : <>
                       <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: cellInk(aaInk(r.idColor)) }}>{r.id}</span>
                       <span data-ckey="name" title={typeof r.name === 'string' ? r.name : undefined} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: cellInk(aaInk(r.nameColor || 'var(--text-2)')), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

@@ -46,6 +46,11 @@ export function spiderView(mode: Row, project: Row) {
   const collapsed = Object.fromEntries([...phases].filter(([code]) => open ? !open.has(code) : closed.has(code)).map(([, path]) => [path, true]));
   const patch = modeSettings({ ...mode, panes: mode.panes.map((pane: Row) => {
     let q = pane.query;
+    if (q.raw?.series?.length > 1 && q.cumulative && q.source === 'resource') pane = {...pane,form:'line'};
+    if (q.raw?.series && (pane.form === 'line' || pane.form === 'banana')) {
+      q = {...q,raw:{...q.raw,stepped:true}};
+      pane = {...pane,query:q};
+    }
     const key = q.owner?.type === 'phase' && tree?.keys.get(q.owner.id);
     if (key) {
       const members = Object.entries(tree!.paths).filter(([,path])=>path===key || path.startsWith(key+' / ')).map(([id])=>id);

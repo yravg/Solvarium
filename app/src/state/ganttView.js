@@ -134,7 +134,8 @@ export const ganttViewActions = {
       const chartW = Math.max(Math.ceil(win * ppd) + 170, Math.max(0, st.gtViewW || 0));
       const tierWin = ppd > 0 ? Math.max(win, Math.ceil(chartW / ppd)) : win;
       const lead = savedLeadDays(gt, day0);
-      const { tableW, two, leftCols, rightCols, paneL, paneR, tableXL, paneW, tableX } = savedSplit(gt, saved, computePaneSplit({ view, matx, layOn, gtView: gt.view, eW, spW, mW, layDefs, tableW0, gt, hostW: st.gtHostW || 0 }));
+      const { tableW, two, leftCols, rightCols, paneL, paneR, tableXL, paneW: contentW, tableX } = savedSplit(gt, saved, computePaneSplit({ view, matx, layOn, gtView: gt.view, eW, spW, mW, layDefs, tableW0, gt, hostW: st.gtHostW || 0 }));
+      const gutter = saved && view === 'act' ? 68 : 0, paneW = contentW + gutter;
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1;
       const crk = critKind();
       const baseRowH = saved && !gt.rowH ? 19 : p6Classic && !gt.rowH ? 24 : activityRowPx(gt.rowH, userPref('density', 'auto'), nAct, denseK);
@@ -516,7 +517,7 @@ export const ganttViewActions = {
         gtScroll: saved ? { key: gt.layoutId, x: range.from * ppd + 20 } : gs.zoom === 'fromDD' ? { key: 'dd' + (p.dataDate | 0) + ':' + ppd.toFixed(2), x: (p.dataDate | 0) * ppd } : range.from > 0 ? { key: 'rg' + range.from + ':' + ppd.toFixed(2), x: range.from * ppd } : null,
         gtScaleMenu: gt.scaleMenu || null, gtScaleMenuOpen: (x, y) => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: { x, y } } })), gtScaleMenuClose: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: null } })),
         gtLegend: buildGanttLegend({ view, gtStyle: gt.style, showBase, actLegend, gs, matx, MG }),
-        gtTableW: paneW, gtColsW: tableW, gtTableX: tableX,
+        gtTableW: paneW, gtGutter: gutter, gtColsW: tableW + gutter, gtTableX: tableX,
         gtTwo: two ? { bound: saved && gt.spiderBound, l: paneL, r: paneR, lCols: leftCols, rCols: rightCols, xl: tableXL, setXL: (x) => { if (Math.round(x) !== tableXL) this.gtSet('tableXL', Math.round(x)); },
           onDownL: (e) => this.gtPaneDown('paneL', paneL, leftCols, e), onFitL: () => { if (!(this._gtEd && this._gtEd.autofitAll())) this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: null, tableXL: 0 } })); },
           onNudgeL: (dx) => { const w = Math.max(40, Math.round(paneL + dx)); this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: w >= leftCols ? null : w } })); } } : null, gtChartW: chartW, gtLead: lead * ppd, gtTotalW: paneW + chartW + lead * ppd,

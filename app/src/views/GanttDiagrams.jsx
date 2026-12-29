@@ -111,7 +111,7 @@ const STEP = 8;
 export function DiagramPanes({ v, app, gs, td, maxH }) {
   const [hideEmpty] = useHideEmptyTrends();
   const rawAll = v.gtPanels || [], all = hideEmpty ? rawAll.filter(pn => !isEmptyTrendPane(pn)) : rawAll;
-  const sum = all.reduce((a, q) => a + q.h, 0), cap = maxH ? Math.max(120, Math.floor(maxH * 0.45)) : 0;
+  const sum = all.reduce((a, q) => a + q.h, 0), cap = maxH ? Math.max(120, v.gtSavedLayout ? maxH - 120 : Math.floor(maxH * 0.45)) : 0;
   // the stack never takes more than 45 % of the scroller, so the rows stay in reach on a short window; a height the owner set by hand is kept
   const own = (q) => !!(gs.panelHs || {})[q.key], fixedSum = all.reduce((a, q) => a + (own(q) ? q.h : 0), 0), freeSum = sum - fixedSum, room = Math.max(40 * all.filter(q => !own(q)).length, cap - fixedSum);
   // DSH-014: more panes than the cap allows (description panes have none) do not squeeze: they keep their height and flow under the rows, the Gantt scrolls to them
@@ -119,6 +119,7 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
   const list = !flow && cap && sum > cap && freeSum > room ? all.map(q => (own(q) ? q : { ...q, h: Math.max(40, Math.floor(q.h * room / freeSum)) })) : all;
   const setH = (key, h) => app.gtSet('panelHs', { ...(gs.panelHs || {}), [key]: Math.max(40, Math.min(600, Math.round(h))) });
   return list.map((pn, pi) => {
+    const fullHeight = all[pi].h;
     const sticky = v.gtStick === false ? 'relative' : 'sticky', titleW = Math.round(v.gtTableW * 0.42), below = list.slice(pi + 1).reduce((a, q) => a + q.h, 0);
     const resizeDown = (e) => {
       const y0 = e.clientY, h0 = pn.h, el = e.currentTarget; let h = h0;
@@ -154,18 +155,18 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
                 {l.end ? <span data-testid="gantt-panel-legend-end" style={{ fontFamily: mono, fontSize: 10 }}>{l.end}</span> : null}
               </span>)}
             </div> : null}
-            {(pn.axis || []).map((t, i) => <span key={i} data-testid={'gantt-panel-axis-label-' + pn.key} style={{ position: 'absolute', insetInlineEnd: 4, top: Math.max(0, Math.min(pn.h - 14, t.y - 7)), fontFamily: mono, fontSize: 10, color: 'var(--text)', whiteSpace: 'nowrap' }}>{t.label}</span>)}
+            {(pn.axis || []).map((t, i) => <span key={i} data-testid={'gantt-panel-axis-label-' + pn.key} style={{ position: 'absolute', insetInlineEnd: 4, top: Math.max(0, Math.min(pn.h - 14, t.y * pn.h / fullHeight - 7)), fontFamily: mono, fontSize: 10, color: 'var(--text)', whiteSpace: 'nowrap' }}>{t.label}</span>)}
           </div>
         </div>
-        <svg width={v.gtChartW} height={pn.h} role="img" aria-label={pn.title} style={{ marginLeft: v.gtLead, flex: 'none', display: 'block' }}>
+        <svg width={v.gtChartW} height={pn.h} viewBox={`0 0 ${v.gtChartW} ${fullHeight}`} preserveAspectRatio="none" role="img" aria-label={pn.title} style={{ marginLeft: v.gtLead, flex: 'none', display: 'block' }}>
           {(v.gtVLines || []).map(vl => <line key={vl.key} x1={vl.x + 0.5} x2={vl.x + 0.5} y1="0" y2={pn.h} stroke={vl.color} strokeWidth="1" opacity="0.7" />)}
           {(pn.overBands || []).map(ob => <rect key={ob.key} data-testid="gantt-panel-over" x={ob.x} y="0" width={ob.w} height={pn.h} fill="color-mix(in srgb, var(--bad) 10%, transparent)" />)}
           {pn.overBars ? <OverBars pn={pn} /> : null}
           {(pn.axis || []).map((t, i) => <g key={'ax' + i} data-testid={'gantt-panel-axis-' + pn.key}><line x1="0" x2={v.gtChartW} y1={t.y} y2={t.y} stroke="var(--text)" strokeWidth="0.5" opacity="0.14" /></g>)}
           {pn.capY != null ? <line x1="0" x2={v.gtChartW} y1={pn.capY} y2={pn.capY} stroke="var(--text)" strokeDasharray="3 3" opacity="0.4" /> : null}
           {pn.budgetLine ? <g data-testid={'gantt-panel-budget-' + pn.key}><line x1="0" x2={v.gtChartW} y1={pn.budgetLine.y} y2={pn.budgetLine.y} stroke="var(--text)" strokeWidth="0.5" strokeDasharray="1 3" opacity="0.35" /><text x={v.gtChartW - 4} y={Math.max(10, pn.budgetLine.y - 3)} textAnchor="end" fontFamily={mono} fontSize="9.5" fill="var(--muted)">{pn.budgetLine.text}</text></g> : null}
-          {pn.band ? <path data-testid={'gantt-panel-band-' + pn.key} d={pn.band.d} fill={pn.band.color} opacity="0.15" stroke="none" /> : null}
-          {(pn.bars || []).map(b => <rect key={b.key} data-testid={'gantt-panel-bar-' + pn.key} x={b.x} y={b.y} width={b.w} height={b.h} fill={b.color} />)}
+          {pn.band && !v.gtSavedLayout ? <path data-testid={'gantt-panel-band-' + pn.key} d={pn.band.d} fill={pn.band.color} opacity="0.15" stroke="none" /> : null}
+          {(pn.bars || []).map(b => <rect key={b.key} data-testid={'gantt-panel-bar-' + pn.key} x={b.x} y={b.y} width={v.gtSavedLayout ? b.w + 1 : b.w} height={b.h} fill={b.color} />)}
           {pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={q.d} fill="none" stroke={q.color} strokeWidth="1.6" strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={q.color} />))}
           {pn.ddLabel ? <g data-testid={'gantt-panel-ddlabel-' + pn.key}><circle cx={pn.ddLabel.x} cy={pn.ddLabel.y} r="3.5" fill={pn.paths[0] && pn.paths[0].color} /><text x={pn.ddLabel.x - 6} y={Math.max(10, pn.ddLabel.y - 6)} textAnchor="end" fontFamily={mono} fontSize="9.5" fontWeight="600" fill="var(--text)">{pn.ddLabel.text}</text></g> : null}
           {v.gtDd ? <line data-testid={'gantt-panel-dd-' + pn.key} x1={v.gtDd.x} x2={v.gtDd.x} y1="0" y2={pn.h} stroke="var(--bad)" strokeWidth="1" strokeDasharray="4 3" /> : null}

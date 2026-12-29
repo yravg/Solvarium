@@ -123,7 +123,7 @@ function material(p, s, q, env) {
   const series = mats.flatMap(m => {
     if (!q.measure && !q.cumulative && q.raw?.series?.length === 1 && m) {
       const ms = materialSeries(model,ctx,m.id,span);
-      const signed = model.entries.some(e=>e.mat===m.id && e.qty<0);
+      const signed = (Number(q.raw.diag?.Style) & 1024) || ms.sup.some(n=>n>0);
       return [{name:m.name,agg:'sum',pts:ms.cons.map((v,t)=>({t,v:signed ? ms.sup[t]-v : v}))}];
     }
     if (!q.measure || q.measure === 'balance') return [{ ...materialPanel(p, ctx, m ? m.id : '', span).series[0], agg: 'last' }];
@@ -424,6 +424,9 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
     if (q.baseline && !env.baseline && Array.isArray(q.raw?.comparison?.pts)) series.push({ ...q.raw.comparison, name: 'Baseline · ' + q.raw.comparison.name, dash: '4 3' });
   }
   const clean = series.map(({ agg, ...s }) => s);
+  if (q.raw?.stepped === true) for (const s of clean) {
+    s.pts = s.pts.flatMap((pt,i,pts)=>i ? [{t:pt.t,v:pts[i-1].v},pt] : [pt]);
+  }
   const res = out(clean, r.unit || '', notes.join(' · ') || undefined);
   if (r.text != null) res.text = r.text;
   if (r.indexed) res.indexed = true; // not on the time axis: a Gantt pane spaces the points evenly
