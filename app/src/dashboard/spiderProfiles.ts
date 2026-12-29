@@ -19,16 +19,32 @@ export function workProfile(project:Row,origin:number) {
   for(const list of shifts.values())list.sort((a,b)=>a[0]-b[0]);
   const day0=new Date(origin).getUTCDay();
   const slots=(id:string,d:number)=>shifts.get(week.get(id)+':'+((day0+d)%7+1)) || [];
-  const weights=(id:string,span:Span)=>{
+  const resources=new Map<string,string>((src?.resources || []).map((r:Row)=>[r.Code,r.Calen]));
+  const assigned=new Map<string,Set<string>>();
+  for(const row of project.ext?.SPMODES?.loads || []){
+    const cal=resources.get(row.ResCode);
+    if(!cal || !week.has(cal))continue;
+    if(!assigned.has(row.OperCode))assigned.set(row.OperCode,new Set());
+    assigned.get(row.OperCode)!.add(cal);
+  }
+  const weights=(id:string,span:Span,activity?:string)=>{
     const cal=project.calendars?.[id];
     const days:{d:number;share:number}[]=[];
     let sum=0;
     if(!(span.start>=0 && span.finish>=span.start && span.finish<=36525))return days;
     for(let d=Math.floor(span.start);d<Math.ceil(span.finish);d++){
       if(!(cal?.isWork?.[d] ?? cal?.week?.[(d+cal.day0)%7] ?? true))continue;
-      const work=slots(id,d);
+      let work=slots(id,d);
+      const hasShifts=work.length>0;
+      for(const code of activity && assigned.get(activity) || []){
+        if(code===id || !hasShifts)continue;
+        const resource=project.calendars?.[code];
+        if(resource && !(resource.isWork?.[d] ?? resource.week?.[(d+resource.day0)%7] ?? true)){work=[];break}
+        const available=slots(code,d);
+        work=work.flatMap(([s,f])=>available.map(([a,b])=>[Math.max(s,a),Math.min(f,b)]).filter(([a,b])=>a<b));
+      }
       const start=Math.round((span.start-d)*86400), end=Math.round((span.finish-d)*86400);
-      const share=work.length?work.reduce((n,[s,f])=>n+Math.max(0,Math.min(end,f)-Math.max(start,s)),0):1;
+      const share=hasShifts?work.reduce((n,[s,f])=>n+Math.max(0,Math.min(end,f)-Math.max(start,s)),0):1;
       if(share>0){days.push({d,share});sum+=share}
     }
     for(const day of days)day.share/=sum;
@@ -46,17 +62,22 @@ export function materialProfile(project:Row,schedule:Row,query:Row,origin:number
   const points=new Float64Array(end);
   const {weights}=workProfile(project,origin);
   const sign=(Number(query.raw.diag.Style)&1024)?-1:1;
+  const fixed=project.ext.SPMODES.values?.['m_fix_'+code];
   let found=false;
   for(const a of project.activities){
     if(!Object.hasOwn(plan,a.id))continue;
     const amount=Number(plan[a.id])*sign;
     if(!Number.isFinite(amount))continue;
     const start=schedule.S[a.id],finish=schedule.F[a.id];
-    const fractions=weights(a.cal,{start,finish});
+    const fractions=weights(a.cal,{start,finish},a.id);
     if(!fractions.length && start>=0 && start<end)fractions.push({d:Math.floor(start),share:1});
     if(!fractions.length)continue;
     found=true;
-    for(const {d,share} of fractions)if(d<end)points[d]+=amount*share;
+    const quantity=Number(fixed?.[a.id] || 0);
+    const once=Number.isFinite(quantity) && quantity!==Number(plan[a.id]) ? sign*quantity : 0;
+    const last=fractions[fractions.length-1].d;
+    if(last<end)points[last]+=once;
+    for(const {d,share} of fractions)if(d<end)points[d]+=(amount-once)*share;
   }
   return found ? Array.from(points,(v,t)=>({t,v})) : null;
 }
