@@ -511,7 +511,7 @@ export const ganttViewActions = {
         gtAsg: view === 'act' ? { on: asgNew, has: !!(AA && AA.byAct.size), all: !!gs.asgRows } : null,
         gtAsgAll: (open) => this.setState(s => ({ gantt: { ...(s.gantt || {}), asgRows: !!open, asgOpen: {}, asgShut: {} } })),
         gtAsgShow: (on) => this.gtSet('asgShow', !!on),
-        gtLayOn: layOn, gtSavedLayout: !!saved && !gt.spiderDefaults,
+        gtLayOn: layOn, gtSavedLayout: !!saved,
         gtSpActive: !!sdv || dgOk || dgLater, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
         gtP6Cols: p6W ? [{ key: 'p6s', w: p6W.s }, { key: 'p6f', w: p6W.f }, { key: 'p6d', w: p6W.d }] : null,
         gtP6Toggle: view === 'act' && this.p6DatesHas && this.p6DatesHas() ? { on: !!p6v, onClick: () => this.p6DatesToggle(), label: tr('ws.p6d.toggle'), title: tr('ws.p6d.toggle_t') } : null,

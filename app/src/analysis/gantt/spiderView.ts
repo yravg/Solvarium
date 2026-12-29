@@ -39,15 +39,20 @@ export function materialRollup(tree:Row,field:string,amounts:Row) {
   for(const [key,value] of totals)if(tree.groups[key][field]==null)tree.groups[key]={...tree.groups[key],[field]:value};
 }
 
-export function spiderView(mode: Row, project: Row) {
-  const g: SpiderGanttConfig = mode.gantt;
-  const tree = savedTree(project.spiderSource,g.structure || '');
-  const alternate = !tree && g.paths ? alternateBands(project.activities,g.paths) : null;
+export function projectTree(project: Row, structure: string) {
+  const tree = savedTree(project.spiderSource,structure);
   if (tree && project.ext?.SPMODES?.groupFields) {
     for (const [key,row] of Object.entries(tree.groups)) {
       tree.groups[key]=earlyDates({...row,...project.ext.SPMODES.groupFields[row.Code]});
     }
   }
+  return tree;
+}
+
+export function spiderView(mode: Row, project: Row) {
+  const g: SpiderGanttConfig = mode.gantt;
+  const tree = projectTree(project,g.structure || '');
+  const alternate = !tree && g.paths ? alternateBands(project.activities,g.paths) : null;
   const phases = new Map<string, string>(), stack: { level: number; name: string }[] = [];
   for (const row of project.spiderSource?.wbsCont || []) {
     const level = Number(row.Level) || 1;
@@ -128,7 +133,7 @@ export function savedColumns(gt: Row, fields: Row | null, project?: Row) {
     const k = keyOf(field), r = byId.get(field);
     return { k, key: k, field, wrap: true, w: gt.colW?.[k] || 90, just: r?.field?.num || field==='LocStart' || field==='LocFin' || /^(Level|Start_DIFF|Fin_DIFF|Number|NumPlan|WorkLoadPlan|f_(pln|act)_(Consum|Supply))$/.test(field) || project?.ext?.SPMODES?.numericFields?.includes(field) || /^[cmsz]_(fix|vol|pln|prf|tim)_/.test(field) ? 'flex-end' : 'flex-start',
       label: project?.ext?.SPMODES?.viewLabels?.[gt.view]?.[field] || project?.ext?.SPMODES?.labels?.[field] || comparisonLabel(field,project?.ext?.SPMODES?.labels) || r?.name || field, title: field, sortKey: r ? 'f:' + field : undefined,
-      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : spiderCell(field,savedValue(r && fields!.text(r, a), (field==='Start'||field==='Fin' ? constrained?.get(a.id)?.[field] : undefined) ?? source?.[field]?.[a.id] ?? (source?.[field] && ['f_Critical','f_FreeReservD','ReservD','f_DRAGD','DurPlanD','WorkLoadPlan'].includes(field) ? '' : undefined)),project?.ext?.SPMODES?.numericFields) };
+      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : spiderCell(field,savedValue(r && fields!.text(r, a), (field==='Start'||field==='Fin' ? constrained?.get(a.id)?.[field] : undefined) ?? source?.[field]?.[a.id] ?? (source?.[field] && ['f_Critical','f_FreeReservD','ReservD','f_DRAGD','DurPlanD','DurPlan','WorkLoadPlan'].includes(field) ? '' : undefined)),project?.ext?.SPMODES?.numericFields) };
   });
 }
 
@@ -270,7 +275,7 @@ export function spiderCell(field:string, value:unknown, numeric:string[] = []):s
   const stamp = /^(\d{2}\/\d{2}\/\d{2,4})\s+(\d{2}:\d{2}):\d{2}$/.exec(text);
   if(stamp) return stamp[1]+' '+stamp[2];
   if(!/^-?\d+(?:\.\d+)?$/.test(text)) return text;
-  if(!numeric.includes(field) && !/^(?:[cmsz]_(?:pln|fix|tim|vol)_|DurPlanD$|Prior$|Start_DIFF$|Fin_DIFF$|VolPlan$|f_(?:pln|act)_(?:Consum|Supply)$|LocStart$|LocFin$|ReservD$|f_FreeReservD$|f_DRAGD$|WorkLoadSum$|WorkLoadPlan$|CostTotal$)/.test(field)) return text;
+  if(!numeric.includes(field) && !/^(?:[cmsz]_(?:pln|fix|tim|vol)_|DurPlanD?$|Prior$|Start_DIFF$|Fin_DIFF$|VolPlan$|f_(?:pln|act)_(?:Consum|Supply)$|LocStart$|LocFin$|ReservD$|f_FreeReservD$|f_DRAGD$|WorkLoadSum$|WorkLoadPlan$|CostTotal$)/.test(field)) return text;
   const number = Number(text);
   const hundredths = Math.abs(number)*100;
   const rounded = hundredths%2===0.5 ? Math.sign(number)*Math.floor(hundredths)/100 : number;
