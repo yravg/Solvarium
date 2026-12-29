@@ -361,6 +361,65 @@ check('safety: malformed JSON, empty/short inputs, and multibyte UTF-8 never pan
   assert.equal(claimRoute(''), null);
 });
 
+check('W7 plugin_scan: short inputs len 0..20 & UTF-8 zero-panic without JS padding', () => {
+  for (let len = 0; len <= 20; len++) {
+    const r = scanPackage({}, { 'short.js': 'x'.repeat(len), 'short.svg': 's'.repeat(len) });
+    assert.equal(r.ok, true);
+    assert.equal(r.scanned, 2);
+  }
+  const hit = scanPackage({}, { 'imp.js': 'importScripts', 'utf8.js': '🚀é日' });
+  assert.equal(hit.ok, false);
+  assert.equal(hit.findings.length, 1);
+  assert.equal(hit.findings[0].rule, 'importScripts');
+});
+
+check('W7 agent_core: detectIntent matches all 37 EVAL_CASES phrasings via Rust/WASM', () => {
+  const cases = [
+    ['Add 50% to the duration of all #Piling activities', 'multiply_duration', 1.5],
+    ['Add 3 days lag after every #Piling activity', 'add_lag_after', 3],
+    ['Delay #Superstructure by 10 days', 'delay_start', 10],
+    ['Reduce the duration of #A14 by 20%', 'multiply_duration', 0.8],
+    ['Set the duration of #A20 to 4 days', 'set_duration', 4],
+    ['Add 2 days to the duration of #A3', 'add_duration_days', 2],
+    ['Double the duration of #A5', 'multiply_duration', 2],
+    ['Halve the duration of #A27', 'multiply_duration', 0.5],
+    ['Increase the duration of #MEP by 10%', 'multiply_duration', 1.1],
+    ['#"Steel frame A" needs 3 Steel crew', 'unknown', 0],
+    ['Extend #A7 by 3 days', 'add_duration_days', 3],
+    ['Make #A12 take 2 days longer', 'add_duration_days', 2],
+    ['Shorten #A16 by 2 days', 'add_duration_days', -2],
+    ['Crash #A24 by 1 day', 'add_duration_days', -1],
+    ['Push #A18 back by 5 days', 'delay_start', 5],
+    ['Postpone #Envelope by 4 days', 'delay_start', 4],
+    ['Slip #A21 by 3 days', 'delay_start', 3],
+    ['#A9 should take 5 days', 'set_duration', 5],
+    ['Change #A26 to 4 days', 'set_duration', 4],
+    ['Make the steel frames 10% faster', 'multiply_duration', 0.9],
+    ['Piling will be 25% slower', 'multiply_duration', 1.25],
+    ['Extend #Envelope by 20%', 'multiply_duration', 1.2],
+    ['Make #A17 twice as long', 'multiply_duration', 2],
+    ['Put a 2 day gap after #A11', 'add_lag_after', 2],
+    ['Add a 1 week buffer before #A29', 'add_lag_before', 7],
+    ['Lengthen #A2 by 1 week', 'add_duration_days', 7],
+    ['Give #A6 3 more days', 'add_duration_days', 3],
+    ['#A10 needs 2 extra days', 'add_duration_days', 2],
+    ['Cut 2 days off #A4', 'add_duration_days', -2],
+    ['Reduce #Piling by 1 day', 'add_duration_days', -1],
+    ['Speed up #A25 by 15%', 'multiply_duration', 0.85],
+    ['Excavation will take 30% longer', 'multiply_duration', 1.3],
+    ['Hold #A19 for 2 days', 'delay_start', 2],
+    ['Make #A28 last 7 days', 'set_duration', 7],
+    ['Change the duration of #A3 to 4', 'set_duration', 4],
+    ['Add 2 days to #A13', 'add_duration_days', 2],
+    ['Add 1 week to #A23', 'add_duration_days', 7],
+  ];
+  for (const [q, kind, value] of cases) {
+    const got = detectIntent(q);
+    assert.equal(got.kind, kind, `kind mismatch for "${q}": got ${got.kind}`);
+    assert.ok(Math.abs(got.value - value) < 1e-9, `value mismatch for "${q}": got ${got.value}`);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // 5. JSON extraction hydration check
 // ---------------------------------------------------------------------------

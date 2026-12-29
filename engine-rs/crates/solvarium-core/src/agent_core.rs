@@ -607,41 +607,385 @@ pub fn parse_duration_intent(message: &str) -> Option<DetectedIntent> {
         }
     }
 
-    // Plain-language fallbacks: "extend X by N days", "shorten X by N days", "twice as long", "half as long"
+    parse_plain_duration(&lower, &toks)
+}
+
+fn is_day_or_week(u: &str) -> bool {
+    matches!(u, "day" | "days" | "week" | "weeks")
+}
+
+fn parse_f64_req_unit(toks: &[&str], idx: usize) -> Option<(f64, String, usize)> {
+    let v = toks.get(idx)?.parse::<f64>().ok()?;
+    let &u = toks.get(idx + 1)?;
+    if is_day_or_week(u) {
+        Some((v, u.to_string(), idx + 2))
+    } else {
+        None
+    }
+}
+
+fn find_pct_with_following_words(lower: &str) -> Vec<(f64, String, String)> {
+    let bytes = lower.as_bytes();
+    let mut out = Vec::new();
+    for i in 0..bytes.len() {
+        if bytes[i] == b'%' {
+            let mut end = i;
+            while end > 0 && bytes[end - 1].is_ascii_whitespace() {
+                end -= 1;
+            }
+            let mut start = end;
+            while start > 0 && (bytes[start - 1].is_ascii_digit() || bytes[start - 1] == b'.') {
+                start -= 1;
+            }
+            if start < end
+                && let Ok(v) = lower[start..end].parse::<f64>()
+            {
+                let rest = &lower[i + 1..];
+                let mut words = rest
+                    .split(|c: char| !c.is_ascii_alphanumeric())
+                    .filter(|s| !s.is_empty());
+                let w1 = words.next().unwrap_or("").to_string();
+                let w2 = words.next().unwrap_or("").to_string();
+                out.push((v, w1, w2));
+            }
+        }
+    }
+    out
+}
+
+fn find_by_pct_after(lower: &str, verb_end_byte: usize) -> Option<f64> {
+    let rest = lower.get(verb_end_byte..)?;
+    let bytes = rest.as_bytes();
+    let mut i = 0;
+    while i + 2 < bytes.len() {
+        if bytes[i..].starts_with(b"by")
+            && (i == 0 || !bytes[i - 1].is_ascii_alphanumeric())
+            && !bytes[i + 2].is_ascii_alphanumeric()
+        {
+            let mut k = i + 2;
+            while k < bytes.len() && bytes[k].is_ascii_whitespace() {
+                k += 1;
+            }
+            let start = k;
+            while k < bytes.len() && (bytes[k].is_ascii_digit() || bytes[k] == b'.') {
+                k += 1;
+            }
+            if k > start {
+                let mut p = k;
+                while p < bytes.len() && bytes[p].is_ascii_whitespace() {
+                    p += 1;
+                }
+                if p < bytes.len() && bytes[p] == b'%'
+                    && let Ok(v) = rest[start..k].parse::<f64>()
+                {
+                    return Some(v);
+                }
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+fn word_pos(lower: &str, word: &str) -> Option<usize> {
+    let b = lower.as_bytes();
+    let w = word.as_bytes();
+    if b.len() < w.len() {
+        return None;
+    }
+    for i in 0..=b.len() - w.len() {
+        if &b[i..i + w.len()] == w {
+            let before_ok = i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_');
+            let after_ok = i + w.len() == b.len()
+                || !(b[i + w.len()].is_ascii_alphanumeric() || b[i + w.len()] == b'_');
+            if before_ok && after_ok {
+                return Some(i + w.len());
+            }
+        }
+    }
+    None
+}
+
+fn parse_plain_duration(lower: &str, toks: &[&str]) -> Option<DetectedIntent> {
+    // 1. LONGER:
+    // - (extend|lengthen|prolong|stretch) X by N (day|days|week|weeks)
+    // - N (day|days|week|weeks) (longer|more)
+    // - N (more|extra|additional) (day|days|week|weeks)
+    // - add N (day|days|week|weeks) to (?! (the)? (lag|start|finish))
     for i in 0..toks.len() {
         if matches!(toks[i], "extend" | "lengthen" | "prolong" | "stretch") {
             for j in i + 1..toks.len() {
                 if toks[j] == "by"
-                    && let Some((amt, unit, _)) = parse_f64_unit(&toks, j + 1) {
-                        return Some(DetectedIntent {
-                            kind: "add_duration_days".to_string(),
-                            value: days_from(amt, &unit),
-                            source: None,
-                            pct: None,
-                        });
-                    }
+                    && let Some((amt, unit, _)) = parse_f64_req_unit(toks, j + 1)
+                {
+                    return Some(DetectedIntent {
+                        kind: "add_duration_days".to_string(),
+                        value: days_from(amt, &unit),
+                        source: None,
+                        pct: None,
+                    });
+                }
             }
         }
-        if matches!(toks[i], "reduce" | "decrease" | "shorten" | "cut" | "compress" | "crash" | "accelerate" | "expedite") {
-            for j in i + 1..toks.len() {
-                if toks[j] == "by"
-                    && let Some((amt, unit, _)) = parse_f64_unit(&toks, j + 1) {
-                        return Some(DetectedIntent {
-                            kind: "add_duration_days".to_string(),
-                            value: -days_from(amt, &unit),
-                            source: None,
-                            pct: None,
-                        });
-                    }
+        if let Ok(amt) = toks[i].parse::<f64>() {
+            if let Some(&u) = toks.get(i + 1)
+                && is_day_or_week(u)
+                && let Some(&nxt) = toks.get(i + 2)
+                && matches!(nxt, "longer" | "more")
+            {
+                return Some(DetectedIntent {
+                    kind: "add_duration_days".to_string(),
+                    value: days_from(amt, u),
+                    source: None,
+                    pct: None,
+                });
+            }
+            if let Some(&mod_w) = toks.get(i + 1)
+                && matches!(mod_w, "more" | "extra" | "additional")
+                && let Some(&u) = toks.get(i + 2)
+                && is_day_or_week(u)
+            {
+                return Some(DetectedIntent {
+                    kind: "add_duration_days".to_string(),
+                    value: days_from(amt, u),
+                    source: None,
+                    pct: None,
+                });
+            }
+        }
+        if toks[i] == "add"
+            && let Some((amt, unit, nxt)) = parse_f64_req_unit(toks, i + 1)
+            && toks.get(nxt) == Some(&"to")
+        {
+            let mut after_to = nxt + 1;
+            if toks.get(after_to) == Some(&"the") {
+                after_to += 1;
+            }
+            let blocked = matches!(
+                toks.get(after_to).copied(),
+                Some("lag" | "start" | "finish")
+            );
+            if !blocked {
+                return Some(DetectedIntent {
+                    kind: "add_duration_days".to_string(),
+                    value: days_from(amt, &unit),
+                    source: None,
+                    pct: None,
+                });
             }
         }
     }
+
+    // 2. SHORTER:
+    // - (reduce|decrease|shorten|cut|compress|crash|accelerate|expedite|speed up|pull in) X by N (day|days|week|weeks)
+    // - (cut|take|knock|shave) N (day|days|week|weeks) off
+    // - N (day|days|week|weeks) (shorter|less|fewer|quicker|faster|earlier)
+    for i in 0..toks.len() {
+        let is_short_verb = matches!(
+            toks[i],
+            "reduce" | "decrease" | "shorten" | "cut" | "compress" | "crash" | "accelerate" | "expedite"
+        ) || (toks[i] == "speed" && toks.get(i + 1) == Some(&"up"))
+            || (toks[i] == "pull" && toks.get(i + 1) == Some(&"in"));
+        if is_short_verb {
+            let start_j = if matches!(toks[i], "speed" | "pull") { i + 2 } else { i + 1 };
+            for j in start_j..toks.len() {
+                if toks[j] == "by"
+                    && let Some((amt, unit, _)) = parse_f64_req_unit(toks, j + 1)
+                {
+                    return Some(DetectedIntent {
+                        kind: "add_duration_days".to_string(),
+                        value: -days_from(amt, &unit),
+                        source: None,
+                        pct: None,
+                    });
+                }
+            }
+        }
+        if matches!(toks[i], "cut" | "take" | "knock" | "shave")
+            && let Some((amt, unit, nxt)) = parse_f64_req_unit(toks, i + 1)
+            && toks.get(nxt) == Some(&"off")
+        {
+            return Some(DetectedIntent {
+                kind: "add_duration_days".to_string(),
+                value: -days_from(amt, &unit),
+                source: None,
+                pct: None,
+            });
+        }
+        if let Ok(amt) = toks[i].parse::<f64>()
+            && let Some(&u) = toks.get(i + 1)
+            && is_day_or_week(u)
+            && let Some(&nxt) = toks.get(i + 2)
+            && matches!(nxt, "shorter" | "less" | "fewer" | "quicker" | "faster" | "earlier")
+        {
+            return Some(DetectedIntent {
+                kind: "add_duration_days".to_string(),
+                value: -days_from(amt, u),
+                source: None,
+                pct: None,
+            });
+        }
+    }
+
+    // 3. PCT_UP:
+    // - (extend|lengthen|prolong|stretch|increase) X by N%
+    // - N% (longer|slower|more time)
+    for verb in ["extend", "lengthen", "prolong", "stretch", "increase"] {
+        if let Some(pos) = word_pos(lower, verb)
+            && let Some(pct) = find_by_pct_after(lower, pos)
+        {
+            return Some(DetectedIntent {
+                kind: "multiply_duration".to_string(),
+                value: 1.0 + pct / 100.0,
+                source: None,
+                pct: None,
+            });
+        }
+    }
+    let pct_hits = find_pct_with_following_words(lower);
+    for (pct, w1, w2) in &pct_hits {
+        if matches!(w1.as_str(), "longer" | "slower") || (w1 == "more" && w2 == "time") {
+            return Some(DetectedIntent {
+                kind: "multiply_duration".to_string(),
+                value: 1.0 + pct / 100.0,
+                source: None,
+                pct: None,
+            });
+        }
+    }
+
+    // 4. PCT_DOWN:
+    // - (speed up|expedite) X by N%
+    // - N% (shorter|faster|quicker|less time)
+    if let Some(pos) = lower.find("speed up").map(|i| i + "speed up".len())
+        && let Some(pct) = find_by_pct_after(lower, pos)
+    {
+        return Some(DetectedIntent {
+            kind: "multiply_duration".to_string(),
+            value: (1.0 - pct / 100.0).max(0.0),
+            source: None,
+            pct: None,
+        });
+    }
+    if let Some(pos) = word_pos(lower, "expedite")
+        && let Some(pct) = find_by_pct_after(lower, pos)
+    {
+        return Some(DetectedIntent {
+            kind: "multiply_duration".to_string(),
+            value: (1.0 - pct / 100.0).max(0.0),
+            source: None,
+            pct: None,
+        });
+    }
+    for (pct, w1, w2) in &pct_hits {
+        if matches!(w1.as_str(), "shorter" | "faster" | "quicker") || (w1 == "less" && w2 == "time")
+        {
+            return Some(DetectedIntent {
+                kind: "multiply_duration".to_string(),
+                value: (1.0 - pct / 100.0).max(0.0),
+                source: None,
+                pct: None,
+            });
+        }
+    }
+
+    // 5. twice / half as long
     if lower.contains("twice as long") {
-        return Some(DetectedIntent { kind: "multiply_duration".to_string(), value: 2.0, source: None, pct: None });
+        return Some(DetectedIntent {
+            kind: "multiply_duration".to_string(),
+            value: 2.0,
+            source: None,
+            pct: None,
+        });
     }
     if lower.contains("half as long") {
-        return Some(DetectedIntent { kind: "multiply_duration".to_string(), value: 0.5, source: None, pct: None });
+        return Some(DetectedIntent {
+            kind: "multiply_duration".to_string(),
+            value: 0.5,
+            source: None,
+            pct: None,
+        });
     }
+
+    // 6. SET_TO:
+    // - (set|change) (the)? duration of X to N
+    // - (should|will|must|to|make \S+|let \S+) (only)? (take|last) N (working)? days?
+    // - (change|set|make) X (duration)? (to|into) N (working)? days? [.!]?$
+    for i in 0..toks.len() {
+        if matches!(toks[i], "set" | "change") {
+            let mut d = i + 1;
+            if toks.get(d) == Some(&"the") {
+                d += 1;
+            }
+            if toks.get(d) == Some(&"duration") && toks.get(d + 1) == Some(&"of") {
+                for j in d + 2..toks.len() {
+                    if toks[j] == "to"
+                        && let Some(&nv) = toks.get(j + 1)
+                        && let Ok(v) = nv.parse::<f64>()
+                    {
+                        return Some(DetectedIntent {
+                            kind: "set_duration".to_string(),
+                            value: v,
+                            source: None,
+                            pct: None,
+                        });
+                    }
+                }
+            }
+        }
+        if matches!(toks[i], "take" | "last") {
+            let prev_ok = i > 0
+                && (matches!(toks[i - 1], "should" | "will" | "must" | "to")
+                    || (toks[i - 1] == "only"
+                        && i > 1
+                        && matches!(toks[i - 2], "should" | "will" | "must" | "to"))
+                    || (i >= 2 && matches!(toks[i - 2], "make" | "let"))
+                    || (toks[i - 1] == "only"
+                        && i >= 3
+                        && matches!(toks[i - 3], "make" | "let")));
+            if prev_ok
+                && let Some(&nv) = toks.get(i + 1)
+                && let Ok(v) = nv.parse::<f64>()
+            {
+                let mut u_idx = i + 2;
+                if toks.get(u_idx) == Some(&"working") {
+                    u_idx += 1;
+                }
+                if matches!(toks.get(u_idx).copied(), Some("day" | "days")) {
+                    return Some(DetectedIntent {
+                        kind: "set_duration".to_string(),
+                        value: v,
+                        source: None,
+                        pct: None,
+                    });
+                }
+            }
+        }
+        if matches!(toks[i], "change" | "set" | "make") {
+            for j in i + 1..toks.len() {
+                if matches!(toks[j], "to" | "into")
+                    && let Some(&nv) = toks.get(j + 1)
+                    && let Ok(v) = nv.parse::<f64>()
+                {
+                    let mut u_idx = j + 2;
+                    if toks.get(u_idx) == Some(&"working") {
+                        u_idx += 1;
+                    }
+                    if matches!(toks.get(u_idx).copied(), Some("day" | "days"))
+                        && u_idx + 1 == toks.len()
+                    {
+                        return Some(DetectedIntent {
+                            kind: "set_duration".to_string(),
+                            value: v,
+                            source: None,
+                            pct: None,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
     None
 }
 
@@ -656,17 +1000,46 @@ pub fn parse_delay_intent(message: &str) -> Option<f64> {
         if toks[i] == "delay" {
             for j in i + 1..toks.len() {
                 if toks[j] == "by"
-                    && let Some((amt, unit, _)) = parse_f64_unit(&toks, j + 1) {
+                    && let Some((amt, unit, _)) = parse_f64_req_unit(&toks, j + 1) {
                         return Some(days_from(amt, &unit));
                     }
+            }
+        }
+        if matches!(toks[i], "push" | "force") {
+            let mut k = i + 1;
+            if toks[i] == "push" && toks.get(k) == Some(&"out") {
+                k += 1;
+            }
+            if toks.get(k) == Some(&"the") {
+                k += 1;
+            }
+            if matches!(toks.get(k).copied(), Some("start" | "finish")) {
+                for j in k + 1..toks.len() {
+                    if let Some((amt, unit, _)) = parse_f64_req_unit(&toks, j) {
+                        return Some(days_from(amt, &unit));
+                    }
+                }
             }
         }
         if matches!(toks[i], "push" | "move" | "shift" | "slip" | "postpone" | "defer" | "hold") {
             for j in i + 1..toks.len() {
                 if (toks[j] == "by" || toks[j] == "for")
-                    && let Some((amt, unit, _)) = parse_f64_unit(&toks, j + 1) {
+                    && let Some((amt, unit, _)) = parse_f64_req_unit(&toks, j + 1) {
                         return Some(days_from(amt, &unit));
                     }
+            }
+        }
+        if matches!(toks[i], "add" | "insert")
+            && let Some((amt, unit, mut nxt)) = parse_f64_req_unit(&toks, i + 1)
+        {
+            if toks.get(nxt) == Some(&"of") {
+                nxt += 1;
+            }
+            if toks.get(nxt) == Some(&"weather") {
+                nxt += 1;
+            }
+            if matches!(toks.get(nxt).copied(), Some("downtime" | "delay")) {
+                return Some(days_from(amt, &unit));
             }
         }
     }

@@ -7,6 +7,7 @@ import { wbsCodes } from '../workspace/logic/wbsCodes.js'; // FEAT-15: "WBS 1.2"
 import { methodsOf, scopeIds } from '../workspace/logic/methods.ts';
 import { applyExt } from '../plugins/extEdits.ts';
 import { expandShorthand, phraseScope } from './shorthand.ts'; // P5: planner shorthand and head-word scope
+import { requireAgentWasm, wasmCoreDetectIntent } from '../engine/agentWasmBridge.ts';
 
 // Scheduling agent — deterministic core, ported from the Python
 // "Scheduling Agents" backend (intent.py / edits.py / agent.py fallback path)
@@ -238,92 +239,19 @@ export function coerceFilter(f, message, kind) {
   return f;
 }
 
-// ----------------------------------------------------------- intent parsing (regex port of intent.py)
+// ----------------------------------------------------------- intent parsing (Rust/WASM solvarium-core::agent_core)
 function daysFrom(amount, unit) { return (unit || '').toLowerCase().startsWith('week') ? amount * 7 : amount; }
 
 export function parseLagIntent(message) {
-  const lower = message.toLowerCase();
-  let m = lower.match(/(?:add|increase|set|put|insert)\s+(\d+(?:\.\d+)?)\s*(day|days|week|weeks)?\s*(?:of\s+)?lag\s+(after|before)\s+(?:every|each|all\s+)?/);
-  if (!m) m = lower.match(/lag\s+(?:of\s+)?(\d+(?:\.\d+)?)\s*(day|days|week|weeks)?\s+(after|before)\s+(?:every|each|all\s+)?/);
-  if (!m) m = lower.match(/(\d+(?:\.\d+)?)\s*(day|days|week|weeks)\s+lag\s+(after|before)\s+(?:every|each|all\s+)?/);
-  // plain-language lag: "a 2 day gap after X", "3 days buffer before X"
-  if (!m) m = lower.match(/(\d+(?:\.\d+)?)[\s-]*(day|days|week|weeks)?\s+(?:of\s+)?(?:gap|buffer|wait(?:ing)?(?:\s+time)?)\s+(after|before)\b/);
-  if (!m) return null;
-  const days = daysFrom(parseFloat(m[1]), m[2] || 'days');
-  return { kind: m[3] === 'after' ? 'add_lag_after' : 'add_lag_before', value: days };
+  const r = detectIntent(message);
+  return r && (r.kind === 'add_lag_after' || r.kind === 'add_lag_before') ? r : null;
 }
 
 /** UX-03: duration factor of a productivity drop of pct % (duration = work / productivity), 4 decimals */
 export const productivityFactor = (pct) => Math.round(10000 / (1 - pct / 100)) / 10000;
 export function parseDurationIntent(message) {
-  const lower = message.toLowerCase();
-  // Productivity down N% means the same work takes longer: duration = work / productivity, so x 1 / (1 - N) (UX-03: 20% -> x 1.25, not x 1.2).
-  let m = lower.match(/\bproductivity\b.+?\b(?:is\s+)?(?:down|drops?|falls?|decreases?|reduced)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%/);
-  if (m && parseFloat(m[1]) < 100) return { kind: 'multiply_duration', value: productivityFactor(parseFloat(m[1])), source: 'productivity_down', pct: parseFloat(m[1]) };
-  m = lower.match(/(?:reduce|decrease|shorten|cut|compress|crash|accelerate)\s+(?:the\s+)?duration\s+of\s+.+?\s+by\s+(\d+(?:\.\d+)?)\s*%/)
-    || lower.match(/(?:reduce|decrease|shorten|cut|compress|crash|accelerate)\s+(?:the\s+)?duration\s+by\s+(\d+(?:\.\d+)?)\s*%/)
-    || lower.match(/(?:reduce|decrease|shorten|cut|compress|crash|accelerate)\s+.+?\s+by\s+(\d+(?:\.\d+)?)\s*%/);
-  if (m) return { kind: 'multiply_duration', value: Math.max(0, 1 - parseFloat(m[1]) / 100) };
-  m = lower.match(/(?:add|increase)\s+(\d+(?:\.\d+)?)\s*%\s*(?:to\s+)?(?:the\s+)?duration/)
-    || lower.match(/(?:increase|raise)\s+(?:the\s+)?duration\s+(?:of\s+.+?\s+)?by\s+(\d+(?:\.\d+)?)\s*%/);
-  if (m) return { kind: 'multiply_duration', value: 1 + parseFloat(m[1]) / 100 };
-  if (/\bhalve\b.+\bduration\b|\bduration\b.+\bhalve\b|\bhalf\b.+\bduration\b/.test(lower)) return { kind: 'multiply_duration', value: 0.5 };
-  if (/\bdouble\b.+\bduration\b|\bduration\b.+\bdouble\b/.test(lower)) return { kind: 'multiply_duration', value: 2 };
-  m = lower.match(/(?:multiply|scale)\s+(?:the\s+)?duration\s+(?:by\s+)?(\d+(?:\.\d+)?)/);
-  if (m) return { kind: 'multiply_duration', value: parseFloat(m[1]) };
-  m = lower.match(/(?:subtract|remove|cut)\s+(\d+(?:\.\d+)?)\s*(?:day|days)\s+(?:from\s+)?(?:the\s+)?duration/)
-    || lower.match(/(?:reduce|decrease|shorten|compress|crash|pull\s+in)\s+(?:the\s+)?duration\s+(?:of\s+.+?\s+)?by\s+(\d+(?:\.\d+)?)\s*(?:day|days)/);
-  if (m) return { kind: 'add_duration_days', value: -parseFloat(m[1]) };
-  m = lower.match(/(?:add|increase)\s+(\d+(?:\.\d+)?)\s*(?:day|days)\s+(?:to\s+)?(?:the\s+)?duration/);
-  if (m) return { kind: 'add_duration_days', value: parseFloat(m[1]) };
-  m = lower.match(/set\s+(?:the\s+)?duration\s+(?:to\s+|of\s+)?(\d+(?:\.\d+)?)\s*(?:day|days)?/);
-  if (m) return { kind: 'set_duration', value: parseFloat(m[1]) };
-  return parsePlainDuration(lower);
-}
-
-// Everyday wording the PlanLab templates do not cover. Runs only after every
-// canonical pattern missed, so template phrasing keeps its exact meaning.
-const N = String.raw`(\d+(?:\.\d+)?)`;
-const UNIT = String.raw`\s*(day|days|week|weeks)\b`;
-const LONGER = new RegExp(String.raw`\b(?:extend|lengthen|prolong|stretch)\s+.+?\s+by\s+${N}${UNIT}|${N}${UNIT}\s+(?:longer|more)\b|${N}\s+(?:more|extra|additional)\s+(day|days|week|weeks)\b|\badd\s+${N}${UNIT}\s+to\b(?!\s+(?:the\s+)?(?:lag|start|finish))`);
-const SHORTER = new RegExp(String.raw`\b(?:reduce|decrease|shorten|cut|compress|crash|accelerate|expedite|speed\s+up|pull\s+in)\s+.+?\s+by\s+${N}${UNIT}|\b(?:cut|take|knock|shave)\s+${N}${UNIT}\s+off\b|${N}${UNIT}\s+(?:shorter|less|fewer|quicker|faster|earlier)\b`);
-const PCT_UP = new RegExp(String.raw`\b(?:extend|lengthen|prolong|stretch|increase)\s+.+?\s+by\s+${N}\s*%|${N}\s*%\s+(?:longer|slower|more\s+time)\b`);
-const PCT_DOWN = new RegExp(String.raw`\b(?:speed\s+up|expedite)\s+.+?\s+by\s+${N}\s*%|${N}\s*%\s+(?:shorter|faster|quicker|less\s+time)\b`);
-const SET_TO = new RegExp(String.raw`\b(?:set|change)\s+(?:the\s+)?duration\s+of\s+.+?\s+to\s+${N}|\b(?:should|will|must|to|make\s+\S+|let\s+\S+)\s+(?:only\s+)?(?:take|last)\s+${N}\s*(?:working\s+)?days?\b|\b(?:change|set|make)\s+.+?\s+(?:duration\s+)?(?:to|into)\s+${N}\s*(?:working\s+)?days?\s*[.!]?$`);
-function parsePlainDuration(lower) {
-  const num = (m) => { const i = m.findIndex((x, k) => k > 0 && x != null && /^\d/.test(x)); return { v: parseFloat(m[i]), unit: m[i + 1] }; };
-  let m = lower.match(LONGER);
-  if (m) { const { v, unit } = num(m); return { kind: 'add_duration_days', value: daysFrom(v, unit) }; }
-  m = lower.match(SHORTER);
-  if (m) { const { v, unit } = num(m); return { kind: 'add_duration_days', value: -daysFrom(v, unit) }; }
-  m = lower.match(PCT_UP);
-  if (m) return { kind: 'multiply_duration', value: 1 + num(m).v / 100 };
-  m = lower.match(PCT_DOWN);
-  if (m) return { kind: 'multiply_duration', value: Math.max(0, 1 - num(m).v / 100) };
-  if (/\btwice\s+as\s+long\b/.test(lower)) return { kind: 'multiply_duration', value: 2 };
-  if (/\bhalf\s+as\s+long\b/.test(lower)) return { kind: 'multiply_duration', value: 0.5 };
-  m = lower.match(SET_TO);
-  if (m) return { kind: 'set_duration', value: num(m).v };
-  return null;
-}
-
-export function parseDelayIntent(message) {
-  const lower = message.toLowerCase();
-  let m = lower.match(/delay\s+.+?\s+by\s+(\d+(?:\.\d+)?)\s*(day|days|week|weeks)/);
-  if (m) return daysFrom(parseFloat(m[1]), m[2]);
-  m = lower.match(/(?:push(?:\s+out)?|force)\s+(?:the\s+)?(?:start|finish)\s+(?:of\s+.+?\s+)?(?:by\s+)?(\d+(?:\.\d+)?)\s*(day|days|week|weeks)/);
-  if (m) return daysFrom(parseFloat(m[1]), m[2]);
-  m = lower.match(/\b(?:push|move|shift|slip|postpone|defer|hold)\s+.+?\s+(?:back\s+|out\s+|later\s+)?(?:by|for)\s+(\d+(?:\.\d+)?)\s*(day|days|week|weeks)\b/);
-  if (m) return daysFrom(parseFloat(m[1]), m[2]);
-  m = lower.match(/(?:weather\s+)?(?:downtime|delay|hold|stoppage)\s+(?:of\s+)?(\d+(?:\.\d+)?)\s*(day|days|week|weeks)/);
-  if (m && (lower.includes('weather') || lower.includes('downtime'))) return daysFrom(parseFloat(m[1]), m[2]);
-  m = lower.match(/(?:add|insert)\s+(\d+(?:\.\d+)?)\s*(day|days|week|weeks)\s+(?:of\s+)?(?:weather\s+)?(?:downtime|delay)/);
-  if (m) return daysFrom(parseFloat(m[1]), m[2]);
-  if (/\bweather\b.+\b(downtime|delay|hold|stoppage)\b/.test(lower) || /\bdowntime\b/.test(lower)) {
-    m = lower.match(/(\d+(?:\.\d+)?)\s*(day|days|week|weeks)/);
-    return m ? daysFrom(parseFloat(m[1]), m[2]) : 5;
-  }
-  return null;
+  const r = detectIntent(message);
+  return r && (r.kind === 'multiply_duration' || r.kind === 'add_duration_days' || r.kind === 'set_duration') ? r : null;
 }
 
 // ADM-002: date constraints by prompt. "Set #Envelope to start no earlier than day 40", "#A18 must finish on day 90",
@@ -377,14 +305,20 @@ export function parseConstraintIntent(message, ctx = {}) { // ctx.startDate: 'yy
   return { cstr, label: cstrLabel(cstr) + ' (' + date.iso + ')', date: date.iso };
 }
 
+/** @returns {{ kind: 'multiply_duration' | 'add_duration_days' | 'set_duration' | 'delay_start' | 'add_lag_after' | 'add_lag_before' | 'unknown', value: number, source?: string, pct?: number }} */
 export function detectIntent(message) {
-  const lag = parseLagIntent(message);
-  if (lag) return lag;
-  const dur = parseDurationIntent(message);
-  if (dur) return dur;
-  const delay = parseDelayIntent(message);
-  if (delay != null) return { kind: 'delay_start', value: delay };
-  return { kind: 'unknown', value: 0 };
+  const r = requireAgentWasm(
+    'detectIntent',
+    wasmCoreDetectIntent(String(message || '')),
+    () => ({ kind: 'unknown', value: 0 }),
+  );
+  const out = /** @type {{ kind: 'multiply_duration' | 'add_duration_days' | 'set_duration' | 'delay_start' | 'add_lag_after' | 'add_lag_before' | 'unknown', value: number, source?: string, pct?: number }} */ ({
+    kind: r && r.kind ? r.kind : 'unknown',
+    value: Number(r && r.value) || 0,
+  });
+  if (r && r.source != null) out.source = r.source;
+  if (r && r.pct != null) out.pct = r.pct;
+  return out;
 }
 
 // ----------------------------------------------------------- crews ("Curing needs 2 laborers")
@@ -599,7 +533,7 @@ export function resolveEditIntent(project, rawMessage, filtOverride, opOverride,
     ({ kind, value } = opOverride);
     if (kind === 'set_resource') {
       const r = project.resources.find(x => eqi(x.id, opOverride.resourceId || ''));
-      if (!r) return { kind: 'unknown', ok: false };
+      if (!r) return { kind: 'unknown', value: 0, ok: false };
       crew = { qty: Math.max(0, Math.round(value)), resource: r, scopeText: message };
       value = crew.qty;
     }
@@ -608,7 +542,7 @@ export function resolveEditIntent(project, rawMessage, filtOverride, opOverride,
     cons = { cstr: { type: opOverride.cstr.type, day: Math.round(opOverride.cstr.day) }, label: cstrLabel(opOverride.cstr) + (opOverride.date ? ' (' + opOverride.date + ')' : ''), date: opOverride.date || null };
     kind = 'set_constraint'; value = cons.cstr.day;
   }
-  if (kind === 'unknown') return { kind, ok: false };
+  if (kind === 'unknown') return { kind, value: 0, ok: false };
   // the crew words name the resource being set, not the scope
   const chips = collectChips(project, crew ? crew.scopeText : message, true);
   let filt = filtOverride || chipsToFilter(chips);

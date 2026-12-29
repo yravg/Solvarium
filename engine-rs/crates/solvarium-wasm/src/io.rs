@@ -356,10 +356,12 @@ pub fn io_safe_zip_entries(bytes: &[u8]) -> String {
     }
 }
 
-/// Safely unzip a ZIP archive (with bomb/ratio limits) into `{ ok, files: { name: base64 } }`.
+/// Safely unzip a ZIP archive (with bomb/ratio limits and optional `includeNames` filter)
+/// into `{ ok, files: { name: base64 } }`.
 #[wasm_bindgen]
 pub fn io_safe_unzip(bytes: &[u8], opts_json: &str) -> String {
     let mut opts = SafeUnzipOpts::default();
+    let mut include_names: Option<std::collections::HashSet<String>> = None;
     if !opts_json.trim().is_empty() {
         match serde_json::from_str::<Value>(opts_json) {
             Ok(v) => {
@@ -372,11 +374,27 @@ pub fn io_safe_unzip(bytes: &[u8], opts_json: &str) -> String {
                 {
                     opts.max_entry_mb = m as usize;
                 }
+                if let Some(arr) = v["includeNames"]
+                    .as_array()
+                    .or_else(|| v["include_names"].as_array())
+                {
+                    let set: std::collections::HashSet<String> = arr
+                        .iter()
+                        .filter_map(|x| x.as_str().map(ToString::to_string))
+                        .collect();
+                    include_names = Some(set);
+                }
             }
             Err(e) => return err_json(format!("bad SafeUnzipOpts JSON ({e})")),
         }
     }
-    match safe_unzip(bytes, opts) {
+    let res = match include_names {
+        Some(set) => solvarium_core::safe_zip::safe_unzip_filtered(bytes, opts, |e| {
+            set.contains(&e.name)
+        }),
+        None => safe_unzip(bytes, opts),
+    };
+    match res {
         Ok(map) => {
             let encoded: BTreeMap<String, String> = map
                 .into_iter()

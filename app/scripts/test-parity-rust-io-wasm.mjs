@@ -518,6 +518,46 @@ check('Malformed inputs: zero-panic across binary & text WASM entrypoints', () =
   assert.equal(ioWasm.wasmExifDate(junk), '');
 });
 
+check('W7 safeZip: safeUnzip opts.filter routed cleanly through Rust/WASM', () => {
+  const z = ioWasm.wasmSafeZipWrite([
+    { name: 'keep.txt', data: 'alpha' },
+    { name: 'skip.bin', data: new Uint8Array([1, 2, 3, 4]) },
+    { name: 'dir/keep2.txt', data: 'beta' },
+  ]);
+  assert.ok(z && z.length > 0);
+  const filtered = safeUnzip(z, { filter: (f) => f.name.endsWith('.txt') });
+  assert.deepStrictEqual(Object.keys(filtered).sort(), ['dir/keep2.txt', 'keep.txt']);
+  assert.equal(strFromU8(filtered['keep.txt']), 'alpha');
+  assert.equal(strFromU8(filtered['dir/keep2.txt']), 'beta');
+  const none = safeUnzip(z, { filter: () => false });
+  assert.deepStrictEqual(Object.keys(none), []);
+});
+
+check('W7 xerExport: xerToP6XML emits EarlyStartDate & canonical single-line Activity XML via Rust/WASM', () => {
+  const xer = [
+    'ERMHDR\t19.12\t2024-07-15\tProject\tadmin\tadmin\tAIRL\tProject Management\tUSD',
+    '%T\tCALENDAR',
+    '%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt\tclndr_data',
+    '%R\t1\tY\tStd\tCA_Base\t8\t',
+    '%T\tPROJECT',
+    '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date',
+    '%R\t10\tDEMO\t1\t2024-07-15 08:00\t2024-07-15 08:00',
+    '%T\tPROJWBS',
+    '%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id',
+    '%R\t100\t10\tY\tDEMO\tDemo\t',
+    '%T\tTASK',
+    '%F\ttask_id\tproj_id\twbs_id\tclndr_id\ttask_code\ttask_name\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\tremain_drtn_hr_cnt\tearly_start_date\tearly_end_date\tcstr_type\tcstr_date',
+    '%R\t4001\t10\t100\t1\tLATE\tLevelled Late\tTT_Task\tTK_NotStart\t32\t32\t2024-07-23 08:00\t2024-07-26 17:00\tCS_MSOA\t2024-07-23 08:00',
+    '%E',
+  ].join('\r\n');
+  const out = xerToP6XML(xer);
+  assert.ok(out.text.includes('<EarlyStartDate>2024-07-23T08:00:00</EarlyStartDate>'));
+  assert.ok(out.text.includes('<PrimaryConstraintType>Start On or After</PrimaryConstraintType>'));
+  assert.ok(out.text.includes('<PrimaryConstraintDate>2024-07-23T08:00:00</PrimaryConstraintDate>'));
+  assert.ok(out.text.includes('<Activity><ObjectId>4001</ObjectId><Id>LATE</Id>'));
+  assert.ok(!out.text.includes('<Activity>\n'));
+});
+
 // ---------------------------------------------------------------------------
 // 7. WASM Throughput Benchmark on Real Binary/Compute IO Workloads
 // ---------------------------------------------------------------------------
