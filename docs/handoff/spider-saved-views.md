@@ -2,7 +2,7 @@
 
 > Continue prompt
 >
-> In yravg/Solvarium on yravg/fix-gantt-spider-view, read AGENTS.md, this handoff, app/src/io/spiderModes.ts, app/src/analysis/gantt/spiderView.ts and app/src/dashboard/query.js. Check claims and use Node 24. Compare each saved layout in Aside at 2040 × 960 with authorized native references outside git. Start with native calendar grids, weekly period boundaries, resource ordering, relationship paths and chart scales. Verify each column, cell and geometry after reimport. Keep the release on hold until all differences are resolved. Check restricted folder authorization and sibling comparisons using normal interactive sign-in. Rerun the checks below before release. Keep all real files and evidence private.
+> In yravg/Solvarium on yravg/fix-gantt-spider-view, read AGENTS.md, this handoff, app/src/io/spiderModes.ts, app/src/analysis/gantt/spiderView.ts and app/src/dashboard/query.js. Check claims and use Node 24. Compare each saved layout in Aside at 2040 × 960 with authorized native references outside git. First verify the loaded module filename against the new build before importing. Check paired quantity profiles, resource order, link geometry, summary colors, daily boundaries and chart ticks. Reconcile active migration claims before integrating newer main. Verify each column, cell and geometry after reimport. Keep the release on hold until all differences are resolved. Check restricted folder authorization and sibling comparisons using normal interactive sign-in. Rerun the checks below before release. Keep all real files and evidence private.
 
 | State | Revision | Evidence |
 | --- | --- | --- |
@@ -18,6 +18,9 @@
 
 | State | Revision | Evidence |
 | --- | --- | --- |
+| Done | d70c12e1a, 26cbe8ce4 | A rapid search after Undo reproduced a passive update warning. Move selection resets to the input event. Both the direct replay of the typed characters and the full randomized suite passed. The full saved trace diverged during replay. |
+| Part open | e0d96a262, 540c55e42, 8cabec9ba, 366e6187a, e3af3c077, 4baefd7d8 | Source tests cover shared shifts, concurrent resource demand, saved grids, signed ticks and paired profile tags. Local rendered panel extrema checked against native examples. Verify each view again after a fresh authenticated import. A preview fallback once served an older entry under a new URL. Compare the loaded script with the build manifest before collecting evidence. |
+| Open | 4baefd7d8 | Newer main through 4d8ab4544 merges without textual conflicts in a temporary tree. Active migration claims blocked the merge commit. Repeat coordination checks when those claims clear. Private overlay built against both isolated trees. |
 | Done | 7187bf400, a54069600 | The signed-in account control stays within the status bar. A pending or visible tooltip is discarded if its target disappears or a modal covers it. Run node scripts/test-status-tip.ts and node scripts/test-parent-layout.ts with the same Aside setup as the view UI test. |
 | Done | 95560ed5c, bc787ded0 | Decode early, scheduled and previous date pairs independently. Compare calendar working fractions and round midpoint values to even. Original activity dates stay unchanged. A fresh protected import restored identical rendered comparison data after reload and after switching projects. |
 | Done | a3dea87a7, bc787ded0 | Checked default field order and widths against the original default column export. Splitters and table scrollbars include the same gutter as the visible table. Source material centre captions and root totals were checked after reimport. |
