@@ -1,26 +1,26 @@
 // Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
-import { ANALYSIS_PRESETS, presetQuestion } from '../agent/analysisIntents.js';
+import { ANALYSIS_PRESETS, presetQuestion } from '../agent/analysisIntents.ts';
 import * as Agent from '../agent/agent.js';
 import AR_BEST from '../../autoresearch/best.json'; // autoresearch best score, bundled at build
-import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.js';
+import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.ts';
 import { PRESETS, buildPrompt } from '../agent/presets.js';
 import { PROVIDER_PRESETS, LOGIN_PRESET, activeProvider, providerFor, providerReady, readModelConfig, isDecisionProvider } from '../agent/models.js';
 import { loginVendorOf } from '../views/settings/model.ts';
-import { runModelLogin, runModelLogout } from '../agent/modelLogin.js';
+import { runModelLogin, runModelLogout } from '../agent/modelLogin.ts';
 import { agoLabel, historySections, providerOf } from '../agent/sessions.js';
 import { lastTurnSnippet } from '../chat/homeChat.js';
 import { buildMatchGroups, chatToMarkdown } from '../agent/steps.js';
-import { buildProjectSummary, inferSoftCodes } from '../agent/projectSummary.js';
+import { buildProjectSummary, inferSoftCodes } from '../agent/projectSummary.ts';
 import { chipNodeIds, localGraph } from '../agent/brain.js';
 import { tr, getLocale } from '../i18n/index.js';
 import { getPanels, togglePane, agentDockOn } from '../workspace/logic/panels.js';
 import { ANALYSIS_TABS } from '../analysis/context.js';
-import { accessReason, autoApplyVerdict, readApplyMode, writeApplyMode } from '../agent/autoApply.js';
+import { accessReason, autoApplyVerdict, readApplyMode, writeApplyMode } from '../agent/autoApply.ts';
 import { getRole } from '../projects/role.js';
-import { memoryLabel } from '../agent/rosterChat.js';
+import { memoryLabel } from '../agent/rosterChat.ts';
 import { ROSTER, packInfo, rosterText } from '../agent/roster.js';
-import { readReplySpeed, writeReplySpeed } from '../agent/replySpeed.js';
-import { examplesFor, CONSTRUCTION_EXAMPLES } from '../agent/answerExamples.js';
+import { readReplySpeed, writeReplySpeed } from '../agent/replySpeed.ts';
+import { examplesFor, CONSTRUCTION_EXAMPLES } from '../agent/answerExamples.ts';
 import { fwd } from './agentTurnsLoader.ts';
 import '#agent-turns-preload'; // loads the turns: idle in the browser, up front in Node
 import type { MethodGroup } from './mixin.ts';
@@ -60,8 +60,8 @@ export const agentChatActions: MethodGroup = {
     if (on && open !== true) P.patch('insp', togglePane(P.get('insp'), 'agent'));
     else if (!on) { P.patchView('insp', 'gantt', { tab: 'agent' }); P.patch('insp', { open: true, folded: false }); }
   },
-  agentAnswerCard(this: any, t: number, optionId: string): void { import('../agent/kbChat.js').then(k => k.answerCardFor(this, t, optionId)); },
-  agentOpenOutput(this: any, o: Record<string, any>): void { import('../agent/kbChat.js').then(k => k.openOutput(this, o)); },
+  agentAnswerCard(this: any, t: number, optionId: string): void { import('../agent/kbChat.ts').then(k => k.answerCardFor(this, t, optionId)); },
+  agentOpenOutput(this: any, o: Record<string, any>): void { import('../agent/kbChat.ts').then(k => k.openOutput(this, o)); },
   // An analysis screen hands the agent a ready proposal (weather lag, acceleration plan): it lands as a normal
   // pending proposal card in the thread; nothing changes until the planner presses Accept.
   proposeFromAnalysis(this: any, { summary, edits, kind, scenarioName }: AnalysisProposalInput): boolean {
@@ -307,7 +307,7 @@ export const agentChatActions: MethodGroup = {
         list.push({ t: Date.now(), msgKey, vote, version: LIVE_TRAIN_VERSION });
         localStorage.setItem('airl.agent.feedback', JSON.stringify(list.slice(-200)));
       } catch { /* ignore */ }
-      import('../agent/agentCards.js').then(c => this.setState((s: Record<string, any>) => ({ agent: { ...s.agent, msgs: c.setFeedback(s.agent.msgs, msgKey, vote) } })));
+      import('../agent/agentCards.ts').then(c => this.setState((s: Record<string, any>) => ({ agent: { ...s.agent, msgs: c.setFeedback(s.agent.msgs, msgKey, vote) } })));
     };
     // ----- history (sessions) -----
     if (this.sessions) {

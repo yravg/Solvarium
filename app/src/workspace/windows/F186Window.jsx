@@ -10,8 +10,8 @@ import strings from '../../i18n/ws/gen.json' with { type: 'json' };
 import { Sec, Btn, Chip, Check, Kpi, useAppRev } from './c04kit.tsx';
 import { sampleEvent } from '../../projects/demoFiles.ts';
 import SampleChoice from './SampleChoice.tsx';
-import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../../analysis/gen/boq.js';
-import { ifcClasses, scopeFromIfc } from '../../analysis/gen/period.js';
+import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../../analysis/gen/boq.ts';
+import { ifcClasses, scopeFromIfc } from '../../analysis/gen/period.ts';
 import { readIfc } from '../logic/ifcBind.js';
 
 addStrings(strings);

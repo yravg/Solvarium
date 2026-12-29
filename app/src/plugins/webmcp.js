@@ -9,9 +9,9 @@ import { CPA_TOOLS, cpaRegistry } from '../cpa/registry.js';
 import { cpaEnv, cpaFragnet } from '../cpa/fragnet.js';
 import { cpaProgress } from '../cpa/progress.js';
 import { cpaHelp } from '../cpa/help.js';
-import { DASH_TOOLS } from '../agent/intents.js';
+import { DASH_TOOLS } from '../agent/intents.ts';
 import { runDashTool } from '../dashboard/tools.js';
-import { normalizeDashArgs } from '../agent/dashChat.js';
+import { normalizeDashArgs } from '../agent/dashChat.ts';
 
 export const WEBMCP_PREF = 'solvarium.webmcp';
 

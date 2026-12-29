@@ -8,7 +8,7 @@
 //   the findings of a file already in the list replaced (a file read twice is not queued twice).
 // movesFrom / plansFrom / handoversFrom(rows): pasted F129 registers (pickRows rows) to the inputs of pobForecast, passagePlans and handover.
 import { isIdentity } from '../../analysis/xlg/fieldPob.js';
-import { classify } from '../../analysis/xlg/fieldInbox.js';
+import { classify } from '../../analysis/xlg/fieldInbox.ts';
 import { dueFromText } from '../../analysis/xlg/fieldActions.js';
 import { textDate } from '../../analysis/xlg/fieldUtil.js';
 import { probeLayer, readSignatures, readPdf, ocrPlan, ocrScan } from '../../io/fieldPdf.ts';

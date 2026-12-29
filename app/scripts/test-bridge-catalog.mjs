@@ -7,7 +7,7 @@ import { solvBridge } from '../../server/bridge/index.mjs';
 import { createMcpHandler } from '../../server/bridge/mcp.mjs';
 import { REGIONS, regionOf, catalogIndex, resetCatalogIndex, OPENXER_COVERAGE_DOMAINS } from '../../server/bridge/catalog.mjs';
 import { P6_CRUD_TOOL_NAMES } from '../../server/bridge/p6CrudTools.mjs';
-import { MULTI_FORMAT_SKILLS, multiFormatSkillPack, renderMultiFormatSkillsMarkdown } from '../src/views/skilllab/multiFormatSkills.js';
+import { MULTI_FORMAT_SKILLS, multiFormatSkillPack, renderMultiFormatSkillsMarkdown } from '../src/views/skilllab/multiFormatSkills.ts';
 import { PRESETS } from '../src/agent/presets.js';
 import { allSkills, healthReport, autoPick } from '../src/workspace/logic/skillGroups.js';
 

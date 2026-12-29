@@ -2,8 +2,8 @@
 // no state, no engine. It reads the agent state the app already has (state/agentChat.js agentVals: agMsgs, agBusy, agBusySteps, agStream)
 // and builds the `run` the AgentRun view draws (shape: ./index.ts). It adds no edit path: a proposal is applied only by the existing
 // Accept (agentDecide); the model never edits (app/src/agent/CLAUDE.md).
-import { toolGate, tierOf } from '../../../agent/tiers.js';
-import { AUTO_APPLY_MAX } from '../../../agent/autoApply.js';
+import { toolGate, tierOf } from '../../../agent/tiers.ts';
+import { AUTO_APPLY_MAX } from '../../../agent/autoApply.ts';
 import { buildProcessingSteps } from '../../../agent/steps.js';
 
 export type AgentRunPhase = 'plan' | 'running' | 'waiting' | 'done' | 'stopped' | 'failed';

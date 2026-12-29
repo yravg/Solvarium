@@ -10,8 +10,8 @@
 // Dates are `MM/DD/YY  HH:MM:SS` (two spaces). CurTime is unix seconds.
 
 import { makeCalendar, makeCalendarWithExceptions, solveCPM } from '../engine/engine.js';
-import { branchState, linkLive } from '../analysis/parity/branches.js';
-import { buildSpiderCarry } from './spiderCarry.js';
+import { branchState, linkLive } from '../analysis/parity/branches.ts';
+import { buildSpiderCarry } from './spiderCarry.ts';
 import { spiderModelExt } from './spiderModel.ts';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.ts';

@@ -1,8 +1,8 @@
 // Row 15 windows F140-F143 (XLG-207..230): the profile library as the windows see it. Pure; the demo library of rateDemo.js plus what the
 // planner did, kept on the project with api.setExt('F140', ...): { confirmed: { [line key]: type }, accepted: [check id], remarks: [...],
 // imports: [{ vessel, made, from, curves }] } (replayed in order through importActuals, so a frozen version is never edited).
-import { demoLibrary, kestrelSeries, L314_DAYS, HERON } from '../../analysis/xlg/rateDemo.js';
-import { importActuals, seriesCurve, learning } from '../../analysis/xlg/rateProfile.js';
+import { demoLibrary, kestrelSeries, L314_DAYS, HERON } from '../../analysis/xlg/rateDemo.ts';
+import { importActuals, seriesCurve, learning } from '../../analysis/xlg/rateProfile.ts';
 
 export const F140_EMPTY = { confirmed: {}, accepted: [], remarks: [], imports: [] };
 export const rates140 = (api) => ({ ...F140_EMPTY, ...(api.ext('F140') || {}) });

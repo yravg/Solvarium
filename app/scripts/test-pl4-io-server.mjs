@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { openRemoteStorage } from '../src/projects/remoteStorage.js';
+import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import { orgRequest, collabClient, liveChannel, savedByOther, LIVE_EVENTS } from '../src/workspace/logic/collab.js';
 import { ROUTES } from '../src/workspace/logic/hostedApi.js';
 import pl3c from '../src/i18n/ws/pl3c.json' with { type: 'json' };

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement, ReactNode } from 'react';
 import { scoreColor, riskScore, DEFAULT_THRESHOLDS } from '../../../io/acumenRisk.js';
-import { acumenMitigation } from '../../../analysis/risk/acumen.js';
+import { acumenMitigation } from '../../../analysis/risk/acumen.ts';
 import { SCENARIOS, driversOf } from '../../../analysis/risk/acumenState.ts';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';

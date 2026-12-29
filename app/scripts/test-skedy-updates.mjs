@@ -5,7 +5,7 @@ import fs from 'fs';
 import { spiderToProject } from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';
 import { cloneProject } from '../src/analysis/forensics/rev.js';
-import { cadenceDates, updateCycle, runUpdate } from '../src/agent/update/periodUpdate.js';
+import { cadenceDates, updateCycle, runUpdate } from '../src/agent/update/periodUpdate.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  PASS ' : '  FAIL ') + m); if (!c) fails++; };

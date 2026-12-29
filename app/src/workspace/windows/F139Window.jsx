@@ -5,11 +5,11 @@
 import React from 'react';
 import { Sec, Kpi, Btn, Chip } from './c04kit.tsx';
 import { useRules, keyOf, labelOf, StdPick, Table, muted } from './F137kit.tsx';
-import { effectiveRules } from '../../analysis/xlg/rulesStd.js';
-import { fmtDay, unapply, riskRun, ldTotal } from '../../analysis/xlg/rulesApply.js';
+import { effectiveRules } from '../../analysis/xlg/rulesStd.ts';
+import { fmtDay, unapply, riskRun, ldTotal } from '../../analysis/xlg/rulesApply.ts';
 import { previewApply, applyNow, runMany } from '../logic/xlgRules.js';
-import { TARGETS, SOURCES, FACTS, SCOPE_KM, RUN_SOURCES } from '../../analysis/xlg/rulesDemo.js';
-import { PFCC } from '../../analysis/xlg/contractDemo.js';
+import { TARGETS, SOURCES, FACTS, SCOPE_KM, RUN_SOURCES } from '../../analysis/xlg/rulesDemo.ts';
+import { PFCC } from '../../analysis/xlg/contractDemo.ts';
 
 const now = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 const show = (v) => (v == null ? '-' : typeof v === 'object' ? Object.entries(v).map(([k, x]) => k + ' ' + x).join(' · ') : String(v));

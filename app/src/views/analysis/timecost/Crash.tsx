@@ -199,7 +199,7 @@ export default function Crash({ ctx }: { ctx: Record<string, any> }): ReactEleme
           <button className="btn primary sm" type="button" onClick={openSave} data-testid="tc-save-scenario">{tr('timecost.save_as_scenario')}</button>
           <button className="btn sm" type="button" disabled={now.step === 0 || !!ctx.isDemo || !ctx.proposeEdits} title={ctx.isDemo ? tr('timecost.demo_read_only') : now.step === 0 ? tr('timecost.take_a_step_first') : ctx.proposeEdits ? tr('timecost.send_to_review_title') : tr('timecost.crash_proposal_unavailable')} onClick={sendReview} data-testid="tc-send-review">{tr('timecost.send_to_review')}</button>
           {scenarios.length > 0 && <DeliveryBtn test="tc-present" count={scenarios.length} disabled={blocked} make={async () => {
-            const { crashSpec } = await import('../../../io/scenarioDelivery/cost.js');
+            const { crashSpec } = await import('../../../io/scenarioDelivery/cost.ts');
             return crashSpec(mo, scenarios, tr('timecost.normal'));
           }} />}
           {scenarios.length > 0 && <button className="btn sm" type="button" onClick={() => setScOpen(o => !o)}>{tr('timecost.scenarios', { length: scenarios.length })}</button>}

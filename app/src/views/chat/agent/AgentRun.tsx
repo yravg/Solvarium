@@ -7,7 +7,7 @@ import { bestEffort } from '../../../util/safe.js';
 import { tr, addStrings, useLocale } from '../../../i18n/index.js';
 import strings from '../../../i18n/ws/agentrun.json' with { type: 'json' };
 import { AgentAvatar, Markdown } from '../../AgentBits.jsx';
-import { AUTO_APPLY_MAX } from '../../../agent/autoApply.js';
+import { AUTO_APPLY_MAX } from '../../../agent/autoApply.ts';
 import { formatAgentTime } from '../../../agent/steps.js';
 import { headerOf, traceOf, approvalRows, impactLevel, changeSummary, dialRows, DIAL_STOPS, fmtSec } from './runModel.ts';
 import type { AgentProposal, AgentRunModel, AgentStepState, AgentToolTier, ChangeSummaryRow } from './runModel.ts';

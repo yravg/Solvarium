@@ -143,8 +143,8 @@ console.log('GEN-006 template picker: a corporate template filled from project p
   ok((await store.projects()).some(p => p.id === opened.projectId && p.name === b.project.name), 'Accept opens the template result as a new project');
   let refused = false; try { await openBuilt(store, bad, 'new', { today: '2026-01-01' }); } catch { refused = true; } ok(refused, 'a result with problems cannot be opened');
   // the screen: the builder offers the picker and loads it on demand
-  const sb = readFileSync(new URL('../src/views/ScheduleBuilder.jsx', import.meta.url), 'utf8'), tp = readFileSync(new URL('../src/views/TemplatePicker.jsx', import.meta.url), 'utf8');
-  ok(/lazy\(\(\) => import\('\.\/TemplatePicker\.jsx'\)\)/.test(sb) && sb.includes('data-testid="builder-template"'), 'the builder has a "From a template" button and loads the picker on demand');
+  const sb = readFileSync(new URL('../src/views/ScheduleBuilder.tsx', import.meta.url), 'utf8'), tp = readFileSync(new URL('../src/views/TemplatePicker.tsx', import.meta.url), 'utf8');
+  ok(/lazy\(\(\) => import\('\.\/TemplatePicker\.tsx'\)\)/.test(sb) && sb.includes('data-testid="builder-template"'), 'the builder has a "From a template" button and loads the picker on demand');
   ok(['tpl-select', 'tpl-file', 'tpl-build'].every(k => tp.includes(k)) && tp.includes('buildTemplate') && tp.includes('aria-label'), 'the picker has the template list, the file input, labelled parameter inputs and Build');
 }
 console.log('pl3-io: ' + n + ' checks passed');

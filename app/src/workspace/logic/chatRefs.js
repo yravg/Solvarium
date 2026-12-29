@@ -19,7 +19,7 @@
 // Date cells: readDsvBook gives a date-formatted number as integer minutes since 1970. A whole number of days (minutes % 1440 === 0) between
 //   2000-01-01 and 2100-01-01 is read as a date; a plain number in that range would also need to be a multiple of 1440 above 15.7 million.
 // Refusals: nothing throws; missing input gives an empty ref.
-import { docsBlock, refsNote } from '../../agent/docsBlock.js'; // pure, no imports
+import { docsBlock, refsNote } from '../../agent/docsBlock.ts'; // pure, no imports
 import { readCsv } from '../../util/csv.js'; // RFC 4180 (WF-T21: quoted commas stay in their cell)
 
 export const REF_MAX_CHARS = 20000;

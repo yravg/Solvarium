@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as R from '../src/workspace/logic/sessionRail.js';
 import { createSessions, mergeSessionLists, mergeSessionText } from '../src/agent/sessions.js';
-import { openRemoteStorage } from '../src/projects/remoteStorage.js';
+import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import { createJobs } from '../src/workspace/shell/jobStore.ts';
 import { runningJobs } from '../src/workspace/logic/activity.js';
 import { buildGrounding, chatHistory } from '../src/agent/models.js';
@@ -318,10 +318,10 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
 
 // ---- wiring: one slot in HomeTab, lazy view, Accept through agentDecide, strings in EN and ID
 {
-  const home = src('workspace/shell/InspectorPanel.jsx'), view = src('views/SessionRail.jsx');
-  ok(/lazy\(\(\) => import\('\.\.\/\.\.\/views\/SessionRail\.jsx'\)\)/.test(home), 'the right panel loads the rail with React.lazy (X-003)');
+  const home = src('workspace/shell/InspectorPanel.jsx'), view = src('views/SessionRail.tsx');
+  ok(/lazy\(\(\) => import\('\.\.\/\.\.\/views\/SessionRail\.tsx'\)\)/.test(home), 'the right panel loads the rail with React.lazy (X-003)');
   eq((home.match(/<SessionRail /g) || []).length, 1, 'the right panel has one slot for the rail, on top of the Home column');
-  ok(!/SessionRail/.test(src('views/HomeTab.jsx')), 'HomeTab no longer mounts the rail itself');
+  ok(!/SessionRail/.test(src('views/HomeTab.tsx')), 'HomeTab no longer mounts the rail itself');
   ok(/app\.agentDecide\(/.test(view) && !/\.commit\(|resolveEditIntent|engine\.js/.test(view), 'Accept and Reject call agentDecide, the proposal path itself; the rail never commits');
   ok(!/className="(home|overlay)[ "]|className=\{?'(home|overlay)[ ']/.test(view), 'no global .home / .overlay class reused');
   ok(/aria-expanded/.test(view) && /Escape/.test(view), 'the toggle carries aria-expanded; Esc closes the overlay');

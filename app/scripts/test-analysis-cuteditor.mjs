@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { solveCPM } from '../src/engine/engine.js';
-import { DEMO, demoInputs } from '../src/analysis/timecost/demo.js';
+import { DEMO, demoInputs } from '../src/analysis/timecost/demo.ts';
 import { priceProject } from '../src/analysis/timecost/costs.js';
 import { crashModel } from '../src/analysis/timecost/crash.js';
 import { accelCandidates, editorCuts, seedPicks, accelPlan, ACCEL_PCT } from '../src/analysis/timecost/accel.ts';

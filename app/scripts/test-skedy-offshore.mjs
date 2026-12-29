@@ -3,8 +3,8 @@
 // Pending turns (rule-parser misses) are expected and listed, not failures.
 // Run: node scripts/test-skedy-offshore.mjs [--write-floors]
 import fs from 'node:fs';
-import { runScenario } from '../src/agent/workflow/scenarioRun.js';
-import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
+import { runScenario } from '../src/agent/workflow/scenarioRun.ts';
+import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.ts';
 
 const FLOORS = new URL('./skedy-offshore.floors.json', import.meta.url);
 const floors = fs.existsSync(FLOORS) ? JSON.parse(fs.readFileSync(FLOORS, 'utf8')) : {};

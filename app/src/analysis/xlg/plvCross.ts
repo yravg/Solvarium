@@ -1,5 +1,5 @@
 // PLV book, Crossings, A&R Log, heads, deliverables and punch list (canvas row 9, board 44, cards XLG-92..95). Pure; moments in minutes.
-import { DAY, round } from './fieldTime.js';
+import { DAY, round } from './fieldTime.ts';
 
 export interface PlvCrossingInput {
   id: string;

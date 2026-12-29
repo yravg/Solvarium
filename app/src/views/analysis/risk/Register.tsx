@@ -4,7 +4,7 @@ import { RiskStyle, RunStamp, riskState, riskCaption, riskTags, download, startR
 import type { RiskContext, RiskStateData } from './common.tsx';
 import { PROB_BANDS, IMPACT_BANDS, CATEGORIES, cellOf, score, heat, scoreHeat, sortRegister, parseDue, isOverdue, proposeRisks, p6Risks, acceptProposal, validateRisk, registerToCsv, registerFromCsv, registerToXlsx, registerFromXlsx } from '../../../analysis/risk/register.js';
 import { DEMO_PROPOSED, DEMO_ACT_MAP } from '../../../analysis/risk/demo.ts';
-import { docRisks, applyDocRisks, kbFacts } from '../../../agent/docRisks.js';
+import { docRisks, applyDocRisks, kbFacts } from '../../../agent/docRisks.ts';
 import { percentiles } from '../../../analysis/risk/sensitivity.js';
 import { XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';

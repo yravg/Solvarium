@@ -2,9 +2,9 @@
 // through the ALICE IFC reader), periods, the zone x period status map with a baseline compare, and the task report per period. Hand-computed,
 // synthetic IFC text. Run through scripts/test-gen.mjs; exports run() -> failures.
 import { readIfc } from '../src/workspace/logic/ifcBind.js';
-import { ifcClasses, scopeFromIfc, periods, periodMap, taskReport } from '../src/analysis/gen/period.js';
-import { generate } from '../src/analysis/gen/generate.js';
-import { writeGenerated } from '../src/analysis/gen/template.js';
+import { ifcClasses, scopeFromIfc, periods, periodMap, taskReport } from '../src/analysis/gen/period.ts';
+import { generate } from '../src/analysis/gen/generate.ts';
+import { writeGenerated } from '../src/analysis/gen/template.ts';
 import { solveCPM } from '../src/engine/engine.js';
 
 export async function run() {

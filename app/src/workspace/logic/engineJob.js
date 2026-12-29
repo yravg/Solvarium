@@ -12,7 +12,7 @@ import { levelWithOptions, engineOptionsOn } from './engineOptions.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { hasResourceDemand, shortCircuitZeroDemand } from '../../engine/resourceDemand.ts';
 import { parseXER } from '../../io/xer.js';
-import { evaluateGlobalChange } from '../../analysis/globalChange/globalChange.js';
+import { evaluateGlobalChange } from '../../analysis/globalChange/globalChange.ts';
 
 export function runEngineJob(job) {
   if (!job || !job.op) throw new Error('The job needs an op.');

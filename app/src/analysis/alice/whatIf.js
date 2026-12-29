@@ -5,8 +5,8 @@
 // (unit-days in use x rate) + engine.computeCosts total (time cost, idle, penalty), the same split as the cost report.
 import { airl, makeOrder, computeCosts } from '../../engine/engine.js';
 import { costReport } from './costReport.ts';
-import { rebuild } from './recipeEdit.js';
-import { resolveStock } from './materials.js';
+import { rebuild } from './recipeEdit.ts';
+import { resolveStock } from './materials.ts';
 import { slug } from './recipeMatrix.js';
 import { saturateCaps } from '../saturateLock.js';
 

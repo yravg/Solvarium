@@ -15,7 +15,7 @@
 // ASSUMED (no export has them): an activity or material Hour rate x the activity's hours; assignment entries are not multiplied by Number;
 // a blank unit cost is 1; Load scales resource-hours as it does WorkLoadPlan. Not modelled: cost periods (costsPeriods, resourcesPeriodsCosts,
 // materialsPeriodsCosts: empty in every export) and overtime.
-import { spiderFromSource } from '../../../io/spiderCarry.js';
+import { spiderFromSource } from '../../../io/spiderCarry.ts';
 import { spiderLoad } from '../../../io/spider.js';
 import { evaluate } from '../costFormula.js';
 

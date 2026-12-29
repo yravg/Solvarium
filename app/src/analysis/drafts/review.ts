@@ -18,7 +18,7 @@
 // Refuses: { code: 'two-versions' } without both versions; { code: 'cpm', error } when a version does not calculate.
 import { prep, tfWd, dataDateIso, dayIso, dmy, isDone, isLOE, finishActivity } from '../forensics/rev.js';
 import { diffRevisions } from '../forensics/diff.js';
-import { runUpdate, outOfSeq } from '../../agent/update/periodUpdate.js';
+import { runUpdate, outOfSeq } from '../../agent/update/periodUpdate.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { bestEffort } from '../../util/safe.js';
 import { finishDayOf } from '../../util/finishDay.js';

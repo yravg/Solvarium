@@ -3,14 +3,14 @@
 import fs from 'fs';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import * as E from '../src/engine/engine.js';
-import * as L from '../src/agent/analysisLive.js';
+import * as L from '../src/agent/analysisLive.ts';
 import * as TIA from '../src/analysis/forensics/tia.js';
 import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.js';
 import { fragnetTieIns, TIE_LINK } from '../src/analysis/gantt/layers.js';
 import { mixin } from '../src/state/mixin.ts';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { historyActions } from '../src/state/history.ts';
-import { scheduleActions } from '../src/state/schedule.js';
+import { scheduleActions } from '../src/state/schedule.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + got : '')); if (!c) fails++; };
@@ -58,7 +58,7 @@ section('PRG-006 progress from the chat: preview, commit as one named transactio
   const V = mkApp(); V.wsRole = () => 'viewer';
   const ro = L.progressLive(V, 'Commit ' + upd, envOf(V));
   ok(V.project === p0 && !V.histInfo().canUndo && /Not committed/.test(flat(ro)), 'a viewer cannot commit: the answer says so and nothing changes');
-  const tools = read('../src/agent/analysisIntents.js'), liveSrc = read('../src/agent/analysisLive.js');
+  const tools = read('../src/agent/analysisIntents.ts'), liveSrc = read('../src/agent/analysisLive.ts');
   ok(/commit\) progress/.test(tools) && /env\.live = progressLive\(app, msg, env\)/.test(liveSrc), 'the chat routes "commit progress" and "undo the progress update" to the live progress answer');
 }
 
@@ -85,7 +85,7 @@ const fq = `fragnet: late steel delivery, 8 days before ${host.id} on 14/08/2024
   ok(small.data && small.name === 'SI-014.pdf' && small.size === 1200 && small.type === 'application/pdf' && !('data' in big) && big.name === 'site-photos.zip', 'an attachment keeps name, size and type; the content only up to ' + TIA.ATTACH_MAX / 1000 + ' kB');
   st.saveEvent({ ...e1, attachments: [small, big] });
   ok(JSON.stringify(TIA.tiaStore('pl3-tia').events().find(e => e.id === 'EV-01').attachments) === JSON.stringify([small, big]), 'attachments are stored with the event and read back');
-  const ui = read('../src/views/analysis/forensics/Tia.tsx'), liveSrc = read('../src/agent/analysisLive.js');
+  const ui = read('../src/views/analysis/forensics/Tia.tsx'), liveSrc = read('../src/agent/analysisLive.ts');
   ok(/type="file"/.test(ui) && /attachmentOf\(/.test(ui) && /data-testid="fx-tia-attach"/.test(ui) && /patch\(\{ attachments:/.test(ui), 'the TIA event editor has the attachments field (add, list, remove)');
   ok(['en', 'id'].every(l => /"forensics\.attachments"/.test(read(`../src/i18n/${l}.json`))), 'the field label exists in English and Indonesian');
   ok(/save: canEditNow\(app\)/.test(liveSrc), 'the chat saves into the TIA store of the open version, only for a role that can edit');
@@ -121,7 +121,7 @@ section('TIA-004 impact outputs: completion shift, float used per affected path,
   const { build } = await import('esbuild'), { pathToFileURL, fileURLToPath } = await import('node:url');
   const P = (f) => fileURLToPath(new URL(f, import.meta.url)).replace(/\\/g, '/'), tmp = fs.mkdtempSync(P('../node_modules/.sm-pl3-tia-'));
   process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
-  fs.writeFileSync(tmp + '/entry.jsx', `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import C from ${JSON.stringify(P('../src/views/AgentCards.jsx'))};\nexport default (m) => renderToStaticMarkup(React.createElement(C, { m, v: {} }));`);
+  fs.writeFileSync(tmp + '/entry.jsx', `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import C from ${JSON.stringify(P('../src/views/AgentCards.tsx'))};\nexport default (m) => renderToStaticMarkup(React.createElement(C, { m, v: {} }));`);
   await build({ entryPoints: [tmp + '/entry.jsx'], bundle: true, format: 'esm', platform: 'node', outfile: tmp + '/out.mjs', jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
     plugins: [{ name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const t = fs.readFileSync(a.path, 'utf8'); return t.includes('import.meta.glob(') ? { contents: t.replace(/import\.meta\.glob\([^)]*\)/g, '({})'), loader: 'jsx' } : null; }); } }] });
   const render = (await import(pathToFileURL(tmp + '/out.mjs').href)).default;

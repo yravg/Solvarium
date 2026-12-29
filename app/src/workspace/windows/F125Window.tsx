@@ -6,8 +6,8 @@ import React, { useMemo, useState } from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs } from './c04kit.tsx';
 import { useBook, Empty, Tbl, fmt, fmtDay, n0, n1 } from './F122kit.tsx';
 import { plvModel } from '../logic/fieldBooks.js';
-import { heatSearch } from '../../analysis/xlg/plvTally.js';
-import { DAY } from '../../analysis/xlg/fieldTime.js';
+import { heatSearch } from '../../analysis/xlg/plvTally.ts';
+import { DAY } from '../../analysis/xlg/fieldTime.ts';
 import { useHostView } from '../logic/hostView.js';
 
 const VIEWS = ['tally', 'cargo', 'cross', 'handover'] as const;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import './quality.css';
-import { CLEANSE } from '../../../analysis/quality/demo.js';
+import { CLEANSE } from '../../../analysis/quality/demo.ts';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { RULES, LAG_WD, LOCAL_USER, proposeCleanse, applyProposals, scoreProject, gainsOf, gainsBatch, gainKey, resolveAll, contractIdsOf, identityOf, stamp, fmtStamp, revisionLabel, worse, logCsv, sourceKey, cleanseRecords, saveCleanseRecords } from '../../../analysis/quality/cleanse.js';
 import { download } from '../../../analysis/quality/xlsx.js';

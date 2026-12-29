@@ -8,7 +8,7 @@ import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { setPlan, auditLog, canPlanPreview, applyPlanPreview, PLAN_PREVIEW_MODES, OWNER_PLAN_PREVIEW_SHA256 } from '../../server/plans.mjs';
 import { trialState } from '../src/workspace/logic/trial.js';
-import { openRemoteStorage } from '../src/projects/remoteStorage.js';
+import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
 import { openPlanApi } from '../src/projects/planApi.ts';

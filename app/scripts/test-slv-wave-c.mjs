@@ -11,7 +11,7 @@ import {
   migrateProjectToShared,
   restoreSharedBackup,
   listAllSharedRows,
-} from '../src/projects/sharedDicts.js';
+} from '../src/projects/sharedDicts.ts';
 import {
   createDefaultEpsState,
   upsertEpsNode,
@@ -23,7 +23,7 @@ import {
   addExternalLink,
   deleteExternalLink,
   runMultiProjectSchedule,
-} from '../src/projects/eps.js';
+} from '../src/projects/eps.ts';
 import { createStore } from '../src/projects/store.js';
 import actionsEnterprise from '../src/workspace/p6mode/actionsEnterprise.js';
 

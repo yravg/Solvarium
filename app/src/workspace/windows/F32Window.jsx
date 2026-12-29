@@ -6,7 +6,7 @@ import * as C from '../logic/costModel.js';
 import * as G from '../logic/costCentres.js';
 import * as M from '../logic/materials.js';
 import { phaseOf, fmtDate, dayToIso, projectDays, actDays } from '../logic/ctx.js';
-import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Kpi, Check, Field, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
+import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Kpi, Check, Field, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.tsx';
 
 const KINDS = ['activity', 'resource', 'assignment', 'material', 'phase', 'project'];
 

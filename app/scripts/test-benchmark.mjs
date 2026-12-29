@@ -17,7 +17,7 @@ import {
   runAllBenchSuites,
   runAllSuites,
   runSuite,
-} from '../src/analysis/benchmark/engineBench.js';
+} from '../src/analysis/benchmark/engineBench.ts';
 import { loadFixtures, loadWasmForBench } from './bench-engine.mjs';
 import { TAB, TABS, tabLabelKey } from '../src/ids.js';
 import * as HN from '../src/workspace/logic/headerNav.js';

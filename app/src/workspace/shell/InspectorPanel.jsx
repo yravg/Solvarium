@@ -8,7 +8,7 @@ import { openHelp } from '../../help/open.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds } from './adapter.js';
 import { LazyBody } from './LazyBody.jsx';
-import DockAgentHead from '../../views/DockAgentHead.jsx';
+import DockAgentHead from '../../views/DockAgentHead.tsx';
 import RailActions from '../quick/RailActions.jsx';
 import { useBus } from '../components/useBus.js';
 import { INSP_PANES, INSP_W, INSP_KEYS, PANE_FOLD, togglePane, fitPanes, paneW } from '../logic/panels.js';
@@ -17,7 +17,7 @@ import * as I from '../logic/inspector.js';
 import { formatToolbarTip } from '../../onboarding/p6Tooltips.js';
 
 const InspectorBody = lazy(() => import('./InspectorBody.jsx'));
-const SessionRail = lazy(() => import('../../views/SessionRail.jsx')); // home-hub SES-001: the Session rail, a chunk of its own (X-003); on Home it heads the right panel (owner 2026-11-03)
+const SessionRail = lazy(() => import('../../views/SessionRail.tsx')); // home-hub SES-001: the Session rail, a chunk of its own (X-003); on Home it heads the right panel (owner 2026-11-03)
 const PANE_ICON = { filters: 'filter', display: 'display', props: 'sliders', why: 'route', notes: 'note', agent: 'spark', loading: 'bars', tags: 'tag', expect: 'check' };
 export const PANE_KEY = { filters: 'ws.insp.filters', display: 'ws.insp.display', props: 'ws.insp.tab_props', why: 'ws.insp.tab_why', notes: 'ws.insp.tab_notes', agent: 'ws.insp.tab_agent', loading: 'ws.insp.tab_loading', tags: 'ws.insp.tab_tags', expect: 'ws.insp.tab_expect' };
 const OF_ACT = ['props', 'why', 'notes', 'loading', 'tags', 'expect']; // the panes about the selected activity: its id sits in the header

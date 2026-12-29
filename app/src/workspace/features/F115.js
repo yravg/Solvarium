@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F115', name: 'Workbook viewer: the vessel workbook as Solvarium writes it', category: 'compare',
   keywords: ['excel', 'xlsm', 'workbook', 'viewer', 'sheet', 'formula', 'ntp', 'gridcraft', 'penampil'],
   stories: ['XLG-5'], size: { w: 1100, h: 720 },
-  load: () => import('../windows/F115Window.jsx'),
+  load: () => import('../windows/F115Window.tsx'),
 });

@@ -6,7 +6,7 @@ import type { InboxItem } from './simpleCollabStore.ts';
 import type { SimpleCollabController } from './useSimpleCollab.ts';
 import CollabInbox from './CollabInbox.tsx';
 import SolvariumDriveDrawer from './SolvariumDriveDrawer.tsx';
-import type { DriveRunPayload } from './SolvariumDriveDrawer.tsx';
+import type { DriveRunPayload } from './driveTypes.ts';
 import { WATCHDOG_LOG_EVENT, loadLocalTriggerStore } from './triggerStore.ts';
 import type { WatchdogLogEntry } from './triggerTypes.ts';
 import { resolveActiveOrg } from './workflowStore.ts';
@@ -15,7 +15,7 @@ import './planner-desk.css';
 
 const Coordination = React.lazy(() => import('./Coordination.tsx'));
 const Comparison = React.lazy(() => import('./DemoScenarios.tsx'));
-const PlannerWorkflows = React.lazy(() => import('./PlannerWorkflows.jsx'));
+const PlannerWorkflows = React.lazy(() => import('./PlannerWorkflows.tsx'));
 
 export interface PlannerDeskHandle {
   open: (key: string, q?: string, extra?: { target?: string | null }) => void;
@@ -229,7 +229,7 @@ export default function PlannerDesk({
                     app={app}
                     scope={scope}
                     project={project}
-                    health={health}
+                    health={health || []}
                     hideAi={hideAi}
                     hideRep={hideRep}
                     hideRes={hideRes}
@@ -246,8 +246,8 @@ export default function PlannerDesk({
               {!comparing && panel !== 'coord' && panel !== 'workflows' && collab && (
                 <CollabInbox
                   project={project}
-                  health={health}
-                  msgs={hideAi ? [] : msgs}
+                  health={health || []}
+                  msgs={hideAi ? [] : (msgs || [])}
                   watchdogs={watchdogLogs}
                   collab={collab}
                   onBack={() => show('')}

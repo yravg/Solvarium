@@ -21,9 +21,9 @@ setRole('viewer'); ok(getRole() === 'viewer', 'setRole stores the role'); setRol
 
 console.log('the screens read the role');
 const src = (f) => readFileSync(new URL('../src/views/' + f, import.meta.url), 'utf8');
-ok(/viewOnly = !canEdit\(useRole\(\)\)/.test(src('AgentTab.jsx')) && /viewOnly \? <span[^>]*data-testid="agent-view-only"/.test(src('AgentTab.jsx')), 'AgentTab shows "View only" instead of Accept for a viewer');
+ok(/viewOnly = !canEdit\(useRole\(\)\)/.test(src('AgentTab.tsx')) && /viewOnly \? <span[^>]*data-testid="agent-view-only"/.test(src('AgentTab.tsx')), 'AgentTab shows "View only" instead of Accept for a viewer');
 ok(/<fieldset disabled=\{viewOnly\}/.test(src('DataTab.jsx')), 'DataTab disables every input and button for a viewer');
-ok(/member-role-/.test(src('AccountSettings.jsx')) && /member-invite-/.test(src('AccountSettings.jsx')), 'the Members panel has a role picker and an invite form for owners');
+ok(/member-role-/.test(src('AccountSettings.tsx')) && /member-invite-/.test(src('AccountSettings.tsx')), 'the Members panel has a role picker and an invite form for owners');
 
 console.log('the API refuses the same actions');
 const mailer = memoryMailer();

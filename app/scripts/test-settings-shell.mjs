@@ -17,7 +17,7 @@ eq(M.PAGES, ['models', 'capabilities', 'memory', 'permissions', 'developers', 'q
 const settingsTabSrc = fs.readFileSync(new URL('../src/views/settings/SettingsTab.tsx', import.meta.url), 'utf8');
 const settingsCssSrc = fs.readFileSync(new URL('../src/views/settings/settings.css', import.meta.url), 'utf8');
 ok(settingsTabSrc.includes('data-settings-pages={NAV.reduce'), 'SettingsTab renders NAV unconditionally (exact 9 pages for signed-in org and /demo alike)');
-const seam = fs.readFileSync(new URL('../src/views/skilllab/index.js', import.meta.url), 'utf8');
+const seam = fs.readFileSync(new URL('../src/views/skilllab/index.ts', import.meta.url), 'utf8');
 ok(seam.includes("SETTINGS_EVENT = '" + M.SETTINGS_OPEN + "'"), 'Settings listens to the Skill Lab seam event (' + M.SETTINGS_OPEN + ')');
 ok(M.NAV.every(g => strings.en['ws.set.g_' + g.id] && strings.id['ws.set.g_' + g.id]), 'every group has an EN and ID label');
 ok(M.PAGES.every(p => strings.en['ws.set.p_' + p] && strings.id['ws.set.p_' + p] && strings.en['ws.set.d_' + p] && strings.id['ws.set.d_' + p]), 'every page has a title and a one-line description in EN and ID');

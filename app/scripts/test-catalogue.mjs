@@ -3,7 +3,7 @@
 // Usage: node scripts/test-catalogue.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as K from '../src/agent/catalogue.js';
+import * as K from '../src/agent/catalogue.ts';
 import * as C from '../src/workspace/logic/commands.js';
 import { MENU } from '../src/workspace/logic/homeMenu.js';
 import { MAIN_TABS } from '../src/workspace/logic/headerNav.js';
@@ -100,7 +100,7 @@ ok(hi && hi.reply.opens[0].feature === 'F03' && hi.reply.text.includes('Letak: '
 
 // ---- 6. bundle: the catalogue loads on demand only
 const chat = (src('state/agentChat.ts') + src('state/agentChatTurns.ts'));
-ok(!/^import[^\n]*catalogue/m.test(chat) && /import\('\.\.\/agent\/catalogue\.js'\)/.test(chat) && /import\('\.\.\/agent\/catalogueApp\.js'\)/.test(chat), 'agentChat.js loads the catalogue with import() only');
+ok(!/^import[^\n]*catalogue/m.test(chat) && /import\('\.\.\/agent\/catalogue\.[jt]s'\)/.test(chat) && /import\('\.\.\/agent\/catalogueApp\.[jt]s'\)/.test(chat), 'agentChat.js loads the catalogue with import() only');
 
 // ---- 7. the chat (HUB-021 to HUB-023) through the headless App
 const { loadKit } = await import('./agent-harness.mjs');
@@ -165,7 +165,7 @@ const modPanel = { id: 'x:acme.lookahead:panel-lookahead', name: 'Weekly look-ah
   ok(a && a.reply.opens[0].feature === modPanel.id && a.reply.text.startsWith('Weekly look-ahead: A panel of the mod'), '"Open the look-ahead" -> the mod panel, with its Open chip', a && a.reply.text); }
 
 // ---- 12. HUB-024 in Assist: the reply's opens as Open chips in the thread (a float there, the kbChat path)
-{ const v = src('views/AgentCards.jsx');
+{ const v = src('views/AgentCards.tsx');
   ok(/m\.raw && m\.raw\.opens/.test(v) && /onAgentOpenOutput\(\{ feature: o\.feature/.test(v) && /'agent-open-' \+ o\.feature/.test(v) && /ws\.hub\.open_chip/.test(v), 'AgentCards renders the opens as Open chips through onAgentOpenOutput (kbChat.openOutput -> wsOpen, a float off Home)'); }
 
 // ---- 13. the chat: pane tab (HUB-009), drive (HUB-025), mods (MOD-011)

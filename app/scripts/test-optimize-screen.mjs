@@ -5,8 +5,8 @@ import { findSolutions, solutionProject } from '../src/agent/workflow/explore.js
 import {
   DEFAULT_AXES, axisChoices, axisValue, normalizeAxes, solutionType, clusterNear, clusterLabel, filterSolutions, setFavourite,
   metricsTable, toCsv, compareTwo, movedActivities, rangeSummary,
-} from '../src/analysis/optimize/solutionSet.js';
-import { metricsOf, scoreSolution, optimizeAcrossPlans, scoreTargeted } from '../src/analysis/optimize/solutionMetrics.js';
+} from '../src/analysis/optimize/solutionSet.ts';
+import { metricsOf, scoreSolution, optimizeAcrossPlans, scoreTargeted } from '../src/analysis/optimize/solutionMetrics.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

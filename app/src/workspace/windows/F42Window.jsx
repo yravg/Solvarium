@@ -4,7 +4,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { STAGES, blankTutorial, advance, skipTutorial, replayTutorial, tutorialFinished, tutorialResult, assertTutorial, fmtDate, fmtMoney, WORKFLOWS, filterWorkflows, casaWalk, cents, CF_PEAKS, MP_PARTS, finMatCheck, PERSONAS, personaById, roleFor } from '../logic/tutorials.js';
 import { SAMPLES, NEW_SAMPLES, fileRange } from '../logic/sampleSets.js';
-import { download } from './c07kit.jsx';
+import { download } from './c07kit.tsx';
 import { Chip, Btn, Sec, Kpi, Tabs, readFile, winTip, onCtx, tipProps } from './c10kit.tsx';
 
 const SAMPLE_NOTE = { ctl: 'info', sdpm: 'info', finmat: 'warn' };   // sample keys with a card note (what the download holds; for the stand-in, why its counts differ from the vendor file)

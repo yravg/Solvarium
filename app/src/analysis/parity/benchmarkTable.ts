@@ -8,7 +8,7 @@
 import { spiderParity, spiderParityRsc } from './spiderParity.js';
 import { spiderAnalysis } from './api.js';
 import { spiderCosts } from '../../workspace/logic/spiderFields/cost.js';
-import { spiderFromSource } from '../../io/spiderCarry.js';
+import { spiderFromSource } from '../../io/spiderCarry.ts';
 import { hasP6Dates, p6Of, p6Delta, type P6ExactRecord } from '../p6dates/p6dates.ts';
 
 export interface BenchTolerance {

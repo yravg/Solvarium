@@ -11,7 +11,7 @@
 //   mergeDropped(app, pv, typed) -> Promise<bool>             pv = state.importPreview; false when there is no master open (the import goes on)
 //   mergeDecide(app, action, set, say) -> void                Accept of a merge proposal
 import { FILE_KEYS, printAsk, laAsk, lookaheadBook, roundTripText, MPP_TEXT, MPP_NODATES, MERGE_HOW, mergeText, TWO_REV_TEXT, LOGIC_TEXT, BLANK_COLS_TEXT, IFACE_MS_TEXT, exportTail, fileFollow } from './filesChat.js';
-import { planSubMerge, mergeImpact } from './subMerge.js';
+import { planSubMerge, mergeImpact } from './subMerge.ts';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { finishDayOf } from '../util/finishDay.js';
 import { dmy, daysBetweenIso } from '../analysis/forensics/rev.js';

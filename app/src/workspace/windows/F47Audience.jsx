@@ -4,9 +4,9 @@
 // The numbers come from analysis/reports/audience.js over pack.js facts(): this file only draws them.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import * as A from '../../analysis/reports/audience.js';
+import * as A from '../../analysis/reports/audience.ts';
 import { facts, simFacts, narrative, traced, stamp } from '../../analysis/reports/pack.js';
-import { printHtml } from '../../analysis/forensics/print.js';
+import { printHtml } from '../../analysis/forensics/print.ts';
 import { download } from '../../analysis/forensics/xlsx.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl2r.json' with { type: 'json' };

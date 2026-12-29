@@ -1,13 +1,13 @@
 // XLG-207..230 vessel profiles and production rates (src/analysis/xlg/rate*.js): profile library, rate basis rule, percentiles (type 9),
 // learning, imports from field reports, dashboard panels, feeds into P6 / Spider / AIRL / risk, earned rate and forecast, benchmark and
 // tender. Every number is a card's "Done when" value on the synthetic library of rateDemo.js (no client data).
-import * as P from '../src/analysis/xlg/rateProfile.js';
-import * as D from '../src/analysis/xlg/rateDemo.js';
-import * as I from '../src/analysis/xlg/rateImport.js';
-import * as C from '../src/analysis/xlg/rateCurves.js';
-import * as F from '../src/analysis/xlg/rateFeeds.js';
-import * as R from '../src/analysis/xlg/rateForecast.js';
-import * as X from '../src/analysis/xlg/rateBench.js';
+import * as P from '../src/analysis/xlg/rateProfile.ts';
+import * as D from '../src/analysis/xlg/rateDemo.ts';
+import * as I from '../src/analysis/xlg/rateImport.ts';
+import * as C from '../src/analysis/xlg/rateCurves.ts';
+import * as F from '../src/analysis/xlg/rateFeeds.ts';
+import * as R from '../src/analysis/xlg/rateForecast.ts';
+import * as X from '../src/analysis/xlg/rateBench.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };

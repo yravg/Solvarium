@@ -1,6 +1,6 @@
 // XLG-118..119 Extraction review queue (src/analysis/xlg/fieldReview.js), board 50. Synthetic findings built here: 138 open in 7 queues,
 // Aurora DPR-051 R3 vs Final (214 of 214 equal) that closes with no person, and R-0412 Heron 12 Jun weather standby 6.5 h vs 7.0 h.
-import { QUEUES, reviewQueue, needsPerson, compareFields, autoClose, openBy, decide, downstream, recordValue } from '../src/analysis/xlg/fieldReview.js';
+import { QUEUES, reviewQueue, needsPerson, compareFields, autoClose, openBy, decide, downstream, recordValue } from '../src/analysis/xlg/fieldReview.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };

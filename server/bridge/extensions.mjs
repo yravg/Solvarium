@@ -11,7 +11,7 @@ import { newExtension } from '../../app/src/plugins/devtools.js';
 import { publicStore, toCatalogue } from '../../app/src/plugins/storePublic.js';
 import { testExtension, fixtureProjects } from '../../app/scripts/solvarium-ext.mjs';
 import { detectBook, bookFacts, compareSections } from '../../app/src/workspace/logic/xlgBook.js';
-import { revisionCompare } from '../../app/src/analysis/xlg/xlgBook.js';
+import { revisionCompare } from '../../app/src/analysis/xlg/xlgBook.ts';
 import { readFileSync } from 'node:fs';
 import { fail } from './core.mjs';
 import { obj, out, str, int, arr, PROJECT, ann, MAX_INLINE, MAX_TEXT, load } from './tools.mjs';

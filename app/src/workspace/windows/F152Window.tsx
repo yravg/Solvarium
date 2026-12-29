@@ -7,7 +7,7 @@ import { savedPlans } from '../../views/whatif/deliverySources.js';
 import React, { useState } from 'react';
 import type { ChangeEvent, FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
 import { Markdown as RawMarkdown } from '../../views/AgentBits.jsx';
-import { useAppRev, Sec as RawSec, Btn as RawBtn, copyToClipboard, hhmm } from './c08kit.jsx';
+import { useAppRev, Sec as RawSec, Btn as RawBtn, copyToClipboard, hhmm } from './c08kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };
 addStrings(strings);

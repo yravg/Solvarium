@@ -1,4 +1,4 @@
-import { deliveryLabels } from './deliveryLabels.js';
+import { deliveryLabels } from './deliveryLabels.ts';
 
 export const modeOf=r=>r?.mode==='spider-rsc'?'spider':r?.mode==='airl'?'airl':'cpm';
 function entry(app,s){

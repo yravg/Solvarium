@@ -11,7 +11,7 @@ import { xerToProject, xerWithDataDate } from '../src/io/xer.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { solveCPM, solveCPMFrom, datasets, makeOrder, airl, wdBetween, computeDragTable, createOptimizer } from '../src/engine/engine.js';
-import { scheduleActions } from '../src/state/schedule.js';
+import { scheduleActions } from '../src/state/schedule.ts';
 import { dragLabActions } from '../src/state/dragLab.ts';
 import { scheduleOf, criticalPathTest } from '../src/analysis/quality/schedule.js';
 import { runScheme, presetScheme } from '../src/analysis/quality/metrics.js';

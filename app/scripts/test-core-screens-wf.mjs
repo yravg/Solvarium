@@ -199,7 +199,7 @@ test('openWorkflowStage opens mapped F-numbers and real reports/gantt tabs', () 
 });
 
 test('Header hosts Old/New UI switch inside Settings menu and compact help pills under 150px budget', () => {
-  const headerSrc = fs.readFileSync(path.join(ROOT, 'src/views/Header.jsx'), 'utf8');
+  const headerSrc = fs.readFileSync(path.join(ROOT, 'src/views/Header.tsx'), 'utf8');
   const settingsIdx = headerSrc.indexOf('function SettingsMenu');
   const defaultIdx = headerSrc.indexOf('export default function Header');
   assert.ok(settingsIdx >= 0 && defaultIdx > settingsIdx);

@@ -1,10 +1,10 @@
 // XLG-183..186 Exhibit C compliance (src/analysis/xlg/excChecks.js) on the synthetic PFDD pack (contractDemo.js): automatic checks C-01..C-15,
 // manual checks with evidence C-16..C-22, the submission calendar from EFFECTIVE DATE / NTP, the 60-day look-ahead in contract format. Board 65.
-import { PFDD } from '../src/analysis/xlg/contractDemo.js';
+import { PFDD } from '../src/analysis/xlg/contractDemo.ts';
 import { unzipSync, strFromU8 } from 'fflate';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { lookAheadSheet } from '../src/workspace/logic/xlgContract.js';
-import { autoChecks, manualChecks, manualResult, attachEvidence, markPass, checkSummary, submissionCalendar, lookAhead } from '../src/analysis/xlg/excChecks.js';
+import { autoChecks, manualChecks, manualResult, attachEvidence, markPass, checkSummary, submissionCalendar, lookAhead } from '../src/analysis/xlg/excChecks.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { openRemoteStorage } from '../src/projects/remoteStorage.js';
+import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import '../src/i18n/ws/register.js';
 import { tr } from '../src/i18n/index.js';
 import * as E from '../src/engine/engine.js';

@@ -5,7 +5,7 @@ import { P6_GLOBAL } from './p6Layouts.generated.js';
 import { layoutOpenDecision, layoutPatch } from '../logic/layoutPresets.js';
 import { modesOf, modeSettings } from '../../dashboard/panes.js';
 import { parsePlf, findNode, getPair, setPair, writePlfBytes } from '../../io/plf.ts';
-import { plfFromLayout } from '../../io/plfLayout.js';
+import { plfFromLayout } from '../../io/plfLayout.ts';
 import { bestEffort } from '../../util/safe.js';
 
 /** Grouped by the app a layout comes from (owner, 2026-11-07): Solvarium (the presets, `presets` = [{ id, name }]), SDPM Layout

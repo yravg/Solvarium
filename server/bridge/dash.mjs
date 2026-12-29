@@ -2,9 +2,9 @@
 // the in-app chat and WebMCP run (app/src/dashboard/tools.js runDashTool) after the same trust boundary (agent/dashChat.js normalizeDashArgs),
 // on a shipped dataset or a staged project, so every door gives the same dashHash. Nothing is written: a proposal tool returns the board it
 // would make (before / after); only the app applies it, on Accept, as one named undo step.
-import { DASH_TOOLS } from '../../app/src/agent/intents.js';
+import { DASH_TOOLS } from '../../app/src/agent/intents.ts';
 import { runDashTool } from '../../app/src/dashboard/tools.js';
-import { normalizeDashArgs } from '../../app/src/agent/dashChat.js';
+import { normalizeDashArgs } from '../../app/src/agent/dashChat.ts';
 import { ganttViewHelpers } from '../../app/src/state/ganttViewHelpers.ts';
 import { baseOf } from '../../app/src/analysis/timecost/model.js';
 import { E, obj, out, PROJECT, DATASETS, DEFAULT_START, load, ann } from './tools.mjs';

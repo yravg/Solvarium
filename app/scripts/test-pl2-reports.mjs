@@ -6,7 +6,7 @@ import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { expandTemplate } from '../src/analysis/risk/uncertainty.js';
 import { facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
-import * as A from '../src/analysis/reports/audience.js';
+import * as A from '../src/analysis/reports/audience.ts';
 import { lobDemo } from '../src/workspace/logic/lob.js';
 import * as TIA from '../src/analysis/forensics/tia.js';
 import * as AC from '../src/workspace/logic/activity.js';
@@ -14,8 +14,8 @@ import { scenarioNameFrom } from '../src/agent/wording.js';
 import { riverside, rev, edit } from './forensics-fixture.mjs';
 import * as Q from '../src/analysis/risk/qsra.ts';
 import * as MS from '../src/workspace/logic/mcSetup.js';
-import * as L from '../src/agent/analysisLive.js';
-import { detectAnalysisIntent } from '../src/agent/analysisTools.js';
+import * as L from '../src/agent/analysisLive.ts';
+import { detectAnalysisIntent } from '../src/agent/analysisTools.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + got : '')); if (!c) fails++; };
@@ -166,9 +166,9 @@ section('AST-005 on Accept the change set lands in a new scenario named from the
   ok(cur.id === 's1' && cur.name === 'Recovery A' && cur.base === 'b0' && cur.creator === 'user' && cur.changeBaseline === 'cb0' && base.project.v === 1, 'it keeps its id, name, base, creator and change baseline (review and merge still compare against its own base)');
   const none = acceptInto([base], null, entry, true);
   ok(none.scenarios.length === 1 && none.scenarios[0] === base && none.activeId === null && none.name === null, 'current draft with no scenario open: the working plan is the draft, no scenario is made or changed');
-  const tab = read('../src/views/AgentTab.jsx');
+  const tab = read('../src/views/AgentTab.tsx');
   ok(chat.includes('agentDecide(msgT, accept, draft = false, by = ') && chat.includes('acceptInto(this.scenarios, this.activeScenarioId, entry, draft)') && chat.includes('this.agentDecide(msgT, true, draft, by, undefined, rationale)'),'Accept routes through acceptInto with the choice, also after a large set streamed in (static wiring)');
-  ok(tab.includes('const accept = (draft) => onDecide(p.t, true, !!draft') && tab.includes('onClick={() => accept(true)}') && tab.includes('agent-accept-draft') && tab.includes('onDecide(p.t, true)}'),'the proposal card has Accept (new scenario) and Into current draft (static wiring)');
+  ok(/const accept = \(draft(?:: boolean)?\) => onDecide\(p\.t, true, !!draft/.test(tab) && tab.includes('onClick={() => accept(true)}') && tab.includes('agent-accept-draft') && tab.includes('onDecide(p.t, true)}'),'the proposal card has Accept (new scenario) and Into current draft (static wiring)');
 }
 
 // ------------------------------------------------------------------ QSRA chart, grouping, agent report
@@ -205,7 +205,7 @@ section('QSR-004 CDF chart: Deterministic, Pre P90 and Post P90 markers, Density
   ok(sum(tail.density.pre) < 1 && tail.density.pre.every(b => b.from >= tail.range[0]), 'the zoomed density counts only the runs in the range');
   ok(ch.grid.map(r => r.p).join() === '10,20,30,40,50,60,70,80,90' && ch.grid[8].preWd === pw(pre, 0.9) && ch.grid[8].postWd === pw(post, 0.9) && ch.grid[4].preWd === pw(pre, 0.5), 'Grid: one row per percentile with the pre and post working days');
   ok(ch.grid.every((r, i) => !i || (r.preWd >= ch.grid[i - 1].preWd && r.postWd >= ch.grid[i - 1].postWd)) && ch.grid.every(r => r.deltaWd === r.postWd - r.preWd) && one.grid[0].postWd === null, 'the grid rises with the percentile and gives the difference; no post column without a post run');
-  const scr = read('../src/workspace/windows/F66Qsra.jsx'), win = read('../src/workspace/windows/F66Window.jsx');
+  const scr = read('../src/workspace/windows/F66Qsra.tsx'), win = read('../src/workspace/windows/F66Window.jsx');
   ok(['"f66-cdf"', 'testid="f66-cdf-density"', 'testid="f66-cdf-zoom"', 'testid="f66-cdf-view"', '"f66-cdf-grid"', "'f66-cdf-m-' + m.key"].every(k => scr.includes(k)), 'the F66 results screen draws the chart, the markers, the Density switch, the zoom and the Chart / Grid switch');
   ok(/view\.post/.test(scr) && /cfg: \{ \.\.\.payload\.cfg, mode: 'post' \}/.test(read('../src/workspace/logic/mcSetup.js')),'the post curve is the same run in post-mitigation mode (same inputs, same seed)');
   ok(win.includes('testid="f66-ev-post"') && win.includes('testid="f66-ev-type"'), 'the F66 risk table takes the type of a risk and its probability after mitigation');
@@ -218,7 +218,7 @@ section('QSR-008 removal rows grouped: none / by type');
   ok(Q.GROUPINGS.join() === 'none,type' && none.length === 1 && none[0].rows === rows && none[0].type === null, 'none: one list in the order of the run');
   ok(byType.map(g => g.type).join('|') === 'Ground|Supply||' && byType.map(g => g.rows.map(r => r.id).join('+')).join('|') === 'R-02|R-01+R-03|R-04|ALL', 'by type: one group per risk type in name order, risks without a type after them, every risk removed last', JSON.stringify(byType.map(g => [g.type, g.rows.map(r => r.id)])));
   ok(byType[3].all === true && byType.flatMap(g => g.rows).length === rows.length && byType.every(g => g.rows.every(r => rows.includes(r))), 'every row is in exactly one group; the rows are the removal rows themselves');
-  const scr = read('../src/workspace/windows/F66Qsra.jsx');
+  const scr = read('../src/workspace/windows/F66Qsra.tsx');
   ok(scr.includes('testid="f66-group"') && /groupRemoval\(rows, view\.setup\.events, group\)/.test(scr) && scr.includes("'f66-grp-' +"), 'the removal table has the None / By type switch and a header row per group');
   const s = (await import('../src/i18n/ws/pl2r.json', { with: { type: 'json' } })).default;
   const keys = ['ws.qs.c_title', 'ws.qs.c_det', 'ws.qs.c_pre90', 'ws.qs.c_post90', 'ws.qs.c_density', 'ws.qs.c_chart', 'ws.qs.c_grid', 'ws.qs.c_zoom_full', 'ws.qs.c_zoom_body', 'ws.qs.c_zoom_tail', 'ws.qs.c_nopost', 'ws.qs.g_none', 'ws.qs.g_type', 'ws.qs.g_untyped', 'ws.qs.e_type', 'ws.qs.e_post'];
@@ -278,8 +278,8 @@ section('AST-012 thread auto-title; tags');
   ok(S.fork(a.id, 0).tags.join() === 'claim,recovery plan', 'a fork keeps the tags');
   S.setTags(a.id, '');
   ok(S.get(a.id).tags.length === 0 && hits('recovery').length === 1, 'clearing the field removes the tags (only the fork still matches)');
-  const chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), tab = read('../src/views/AgentTab.jsx');
-  ok(/tags: s\.tags/.test(chat) && /onTags: /.test(chat) && /agentSessionTags/.test(read('../src/state/agent.js')), 'the history rows carry the tags and the handler (static wiring)');
+  const chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), tab = read('../src/views/AgentTab.tsx');
+  ok(/tags: s\.tags/.test(chat) && /onTags: /.test(chat) && /agentSessionTags/.test(read('../src/state/agent.ts')), 'the history rows carry the tags and the handler (static wiring)');
   ok(/hist-tags/.test(tab) && /agenttab\.tags/.test(tab) && /s\.onTags\(/.test(tab), 'the Agent tab shows the tags and edits them on the open thread (static wiring)');
 }
 

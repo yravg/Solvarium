@@ -50,7 +50,7 @@ export function releaseNotes(md, n = 3) {
 export const OFFLINE = [
   { id: 'planning', optional: false, state: 'works', evidence: [{ file: 'src/projects/store.js', has: 'localStorage' }] },
   { id: 'signin', optional: true, state: 'falls-back', evidence: [{ file: 'src/projects/account.js', has: '/api/auth/me' }] },
-  { id: 'sync', optional: true, state: 'open', evidence: [{ file: 'src/projects/remoteStorage.js', has: '/records/' }] },
+  { id: 'sync', optional: true, state: 'open', evidence: [{ file: 'src/projects/remoteStorage.ts', has: '/records/' }] },
   { id: 'ai', optional: true, state: 'falls-back', evidence: [{ file: 'src/agent/models.js', has: 'providerReady' }] },
   { id: 'pdf', optional: true, state: 'falls-back', evidence: [{ file: 'src/views/analysis/reports/Reports.tsx', has: 'pdf_fallback' }] },
 ];

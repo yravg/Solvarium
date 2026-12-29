@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const REPO = join(here, '..', '..');
-export const LAYOUT_SRC = join(REPO, 'app', 'src', 'io', 'plfLayout.js');
+export const LAYOUT_SRC = join(REPO, 'app', 'src', 'io', 'plfLayout.ts');
 const DEFAULT_PLF = 'G:\\My Drive\\(00) yravergework\\devSchedule\\PrimaveraP6\\docs\\p6-layout';
 
 // Snippet must occur in plfLayout.js. The test refuses a mapped setting without one.
@@ -74,8 +74,9 @@ export function specDir() {
 }
 
 export function objectKeys(src, name) {
-  const start = src.indexOf('const ' + name + ' = {');
-  if (start < 0) throw new Error('plfLayout.js has no ' + name);
+  const m = new RegExp('const ' + name + '(?:\\s*:[^=]+)?\\s*=\\s*\\{').exec(src);
+  const start = m ? m.index : -1;
+  if (start < 0) throw new Error('plfLayout.ts has no ' + name);
   let depth = 0;
   for (let j = src.indexOf('{', start); j < src.length; j++) {
     if (src[j] === '{') depth++;

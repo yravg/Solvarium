@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { generateTemplates, fillTemplate } from '../src/dashboard/templateGen.js';
 import { checkDraft, fillDraft, draftTemplate, MAX_REPAIRS, MAX_PAGES } from '../src/dashboard/draftGen.js';
-import { dashDoor } from '../src/agent/dashApp.js';
+import { dashDoor } from '../src/agent/dashApp.ts';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { boardsOf } from '../src/dashboard/board.js';
 

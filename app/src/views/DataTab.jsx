@@ -1,8 +1,8 @@
 import './nativeScheduleTheme.css';
 import { selectedIds } from '../workspace/shell/adapter.js';
-import Rail from './Rail.jsx';
+import Rail from './Rail.tsx';
 import React from 'react';
-import { useUncertainty, UncHead, UncCols, UncCells, UncBar } from './DataUncertainty.jsx';
+import { useUncertainty, UncHead, UncCols, UncCells, UncBar } from './DataUncertainty.tsx';
 import { tr } from '../i18n/index.js';
 import { canEdit, useRole } from '../projects/role.js';
 import WsEmbed from '../workspace/components/WsEmbed.jsx';

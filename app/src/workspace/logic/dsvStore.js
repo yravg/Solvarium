@@ -8,13 +8,13 @@ import { readDsvBook } from '../../io/xlsxDsvBook.ts';
 import { patchXlsx, bookToXlsx, logRowsOp } from '../../io/xlsxPatch.ts';
 import { readTemplate, bookHealth, fixOps, decide, reportSheet } from '../../analysis/xlg/bookHealth.ts';
 import { bookInputs } from '../../analysis/xlg/dsvBookInputs.ts';
-import { openView, timescale, dataDateCheck, printSetup, decodeRows, summaryPct, formulaLinks } from '../../analysis/xlg/dsvGantt.js';
+import { openView, timescale, dataDateCheck, printSetup, decodeRows, summaryPct, formulaLinks } from '../../analysis/xlg/dsvGantt.ts';
 import { parseSheetName, fileStamp, sheetStats, readCutoffs, finishTrend, matchSheets, pairKey, chainIds, revDiff, pickBaseline } from '../../analysis/xlg/dsvRevisions.ts';
 import { deriveLog, lastDays, dayCheck, fixDays, breakdowns, typePicker, logToSchedule, hoursBy, mapTypes, greyArea, charterTable, allowances, charterPeriod, charterSheet } from '../../analysis/xlg/dsvLog.ts';
 import { register, tieInCounts, removalLog, mergeVariants, spoolChain, liftCheck, punchSummary, closePunch, certificates, fragnet, deliverables, archiveSheet } from '../../analysis/xlg/dsvRegisters.ts';
 import { stepTable, dashKpis, dprBlock, dprText, dashboardCells, staleCheck, writePlan, periodEnds, plannedCurve, actualCurve, forecastCurve, spoolCurve, logCharts, scurveSheet, scurveWrite } from '../../analysis/xlg/dsvDash.ts';
-import { tmin, MIN_DAY } from '../../analysis/xlg/dsvTime.js';
-import * as S from '../../analysis/xlg/dsvSample.js';
+import { tmin, MIN_DAY } from '../../analysis/xlg/dsvTime.ts';
+import * as S from '../../analysis/xlg/dsvSample.ts';
 
 export const DSV_EXT = 'F118';
 export const DUE_BY = tmin('2026-02-22');

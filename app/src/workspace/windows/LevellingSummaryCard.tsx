@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { tr, useLocale } from '../../i18n/index.js';
-import { explainLevelling } from '../../analysis/explain/levellingExplain.js';
+import { explainLevelling } from '../../analysis/explain/levellingExplain.ts';
 import { resourceDependencies } from '../../analysis/gantt/layers.js';
 import { showInGantt, Chip, Btn } from './c04kit.tsx';
 import type { C04Api } from './c04kit.tsx';

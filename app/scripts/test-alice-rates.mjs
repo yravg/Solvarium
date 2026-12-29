@@ -1,11 +1,11 @@
 // ALICE durations from production rates on any schedule (G5, docs/roadmap/alice-parity.md; TCM paper: duration = work / (rate x crews)):
 // a task with a quantity and a crew that has a rate gets dur = ceil(quantity / (rate x crews)) working days; a task marked fixed, without a
 // quantity or without a rated crew keeps its duration; the crew ranges of G11 follow the rate. Deterministic, on a copy. Usage: npm run test:alice
-import { rateDurations } from '../src/analysis/alice/rateDur.js';
-import { autoParametrize } from '../src/analysis/alice/autoParam.js';
-import { roundUpDays } from '../src/analysis/alice/roundUp.js';
+import { rateDurations } from '../src/analysis/alice/rateDur.ts';
+import { autoParametrize } from '../src/analysis/alice/autoParam.ts';
+import { roundUpDays } from '../src/analysis/alice/roundUp.ts';
 import { recipeProject } from '../src/analysis/alice/recipeMatrix.js';
-import { rebuild } from '../src/analysis/alice/recipeEdit.js';
+import { rebuild } from '../src/analysis/alice/recipeEdit.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };

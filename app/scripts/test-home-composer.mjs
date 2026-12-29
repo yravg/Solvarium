@@ -113,19 +113,19 @@ eq(a11y.en['ws.ag.rt_none'], 'Skedy did not answer. Your text is kept.', 'nothin
 eq(a11y.en['ws.ag.rt_btn_model'], 'Retry with the model', 'the fallback button');
 
 // ---- the view: the Assist send path, no direct edit, mounted once on Home
-const view = src('views/HomeComposer.jsx');
+const view = src('views/HomeComposer.tsx');
 ok(/v\.onAgentSend\(/.test(view), 'HOM-011: Send calls v.onAgentSend, the Assist path (normalizeArgs then resolveEditIntent live inside it)');
 ok(!/normalizeArgs|resolveEditIntent|modelStore|api\.commit|\.project\s*=[^=]/.test(view.replace(/\/\/[^\n]*/g, '')), 'the composer never edits or calls a model itself');
 ok(/v\.onAgAttach/.test(view), 'Attach uses the Assist attach (import with preview)');
 ok(/tab: 'models'|onAgOpenModels/.test(view), 'HOM-012: the status chip opens Models');
 ok(/aria-live="polite"/.test(view), 'HOM-014: the working line is a polite live region');
 ok(/v\.onAgentStop\(/.test(view) && (src('state/agentChat.ts') + src('state/agentChatTurns.ts')).includes('onAgentStop: this.agentStop'), 'HOM-014: Stop on Home is the Assist agentStop');
-const assist = src('views/AgentTab.jsx');
+const assist = src('views/AgentTab.tsx');
 ok((assist.match(/data-testid=\{ctl\.mode === 'stop' \? 'ag-stop'/g) || []).length === 2 && /sendControl/.test(assist), 'HOM-014: both Assist composers use the same Send or Stop rule, Stop has a test id');
 ok(/retryPrompt/.test(assist) && /retryPrompt/.test(view) && /'ag-retry'|"ag-retry"/.test(assist) && /home-cmp-retry-model/.test(view), 'the Retry rule: Home and Assist both render retryPrompt (ag-retry, home-cmp-retry, home-cmp-retry-model)');
 ok(/v\.onAgentSend\(/.test(assist) && !/normalizeArgs|resolveEditIntent/.test(assist.replace(/\/\/[^\n]*/g, '')), 'Retry on Assist resends through v.onAgentSend, never edits itself');
 ok(/projRequestOpen/.test(view), 'HOM-013: picking a schedule opens it through the Projects requestOpen');
-const tab = src('views/HomeTab.jsx');
+const tab = src('views/HomeTab.tsx');
 eq((tab.match(/<HomeComposer app=\{app\} /g) || []).length, 1, 'HomeTab mounts the composer once');
 ok((src('state/agentChat.ts') + src('state/agentChatTurns.ts')).includes('onAgentSend: this.agentSend'), 'onAgentSend is the Assist agentSend');
 

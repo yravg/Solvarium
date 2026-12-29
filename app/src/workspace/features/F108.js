@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F108', name: 'Formulas', category: 'plan',
   keywords: ['formula', 'formulas', 'formula table', 'action formulas', 'execute formula', 'execute group', 'execute automatically', 'rumus', 'tabel rumus'],
   stories: ['HELP-WAVE-E2'], size: { w: 900, h: 600 }, minRole: 'planner',
-  load: () => import('../windows/F108Window.jsx'),
+  load: () => import('../windows/F108Window.tsx'),
 });

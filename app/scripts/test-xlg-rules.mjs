@@ -1,8 +1,8 @@
 // XLG-187..195, 204, 205 add-in standards as Rules (src/analysis/xlg/rulesStd.js) on the synthetic library (rulesDemo.js): package and section
 // counts, inheritance 41 + 15 + 8, validation 53 / 10 / 1, test vectors TV-1..6 and the ADJ-04 edit, version diff inputs, sharing file
 // round trip, tenant storage, rights, overrides of the client pack. Every expected number is hand-computed from the boards (66, 67, 70).
-import * as S from '../src/analysis/xlg/rulesStd.js';
-import { LIBRARY, PFCC_STD, PFCC_STD_13, COMPANY, CLIENT, REPORT_STD, DSV_STD, HLV_STD, PLV_STD, PFDD_STD } from '../src/analysis/xlg/rulesDemo.js';
+import * as S from '../src/analysis/xlg/rulesStd.ts';
+import { LIBRARY, PFCC_STD, PFCC_STD_13, COMPANY, CLIENT, REPORT_STD, DSV_STD, HLV_STD, PLV_STD, PFDD_STD } from '../src/analysis/xlg/rulesDemo.ts';
 import { cdFromNtp } from '../src/analysis/xlg/cdRules.js';
 
 let pass = 0, fail = 0;

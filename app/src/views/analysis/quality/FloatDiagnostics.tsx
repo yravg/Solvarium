@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import './quality.css';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
-import { negativeFloatGroups, constraintFloat } from '../../../analysis/quality/floatDiag.js';
+import { negativeFloatGroups, constraintFloat } from '../../../analysis/quality/floatDiag.ts';
 import { tr } from '../../../i18n/index.js';
 import { keyActivate } from '../../../util/keyActivate.js';
 import FloatPathsPanel from '../FloatPathsPanel.tsx';

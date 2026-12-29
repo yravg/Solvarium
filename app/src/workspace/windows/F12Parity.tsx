@@ -2,7 +2,7 @@
 // logic/xerParity.js (a test project is written and read back), not listed by hand. Shown under the XER fidelity report.
 import React from 'react';
 import type { ReactElement } from 'react';
-import { Chip as RawChip, Sec as RawSec } from './c07kit.jsx';
+import { Chip as RawChip, Sec as RawSec } from './c07kit.tsx';
 
 type JsxComp = (props: Record<string, unknown>) => ReactElement | null;
 const Chip = RawChip as unknown as JsxComp;

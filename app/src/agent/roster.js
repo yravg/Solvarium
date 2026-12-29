@@ -2,8 +2,8 @@
 // Pure data, JSX-free, no secrets, no personal paths, no personal Hermes host bots.
 // kind 'team' : in-app specialist under Skedy backed by real chat tools and any connected model.
 // kind 'app'  : in-app specialist with a bundled knowledge pack + any connected model.
-import { PACK_INFO } from './knowledge/info.js';
-import { tierOf, tierRank } from './tiers.js';
+import { PACK_INFO } from './knowledge/info.ts';
+import { tierOf, tierRank } from './tiers.ts';
 
 const APP_MEM = {
   en: 'Answers from a bundled knowledge pack (facts, methods, definitions, sources) and any connected model. It does not keep private host memory; the Audit log records actions when enabled.',

@@ -19,7 +19,7 @@
 // (the SDK records them), and storage.collection takes [name, op, ...args]; the guard turns both back into the host's own calls.
 import { METHODS, TX_METHODS, COLLECTION_METHODS } from './schema.js';
 import { scopeTier } from './manifest.js';
-import { tierRank, callerMax } from '../agent/tiers.js';
+import { tierRank, callerMax } from '../agent/tiers.ts';
 import { entryOf, policyOf, argDigest } from '../workspace/logic/cmdRegistry.js';
 import { parseScript } from '../workspace/logic/cmdScript.js';
 import { makeApi } from '../workspace/api.js';

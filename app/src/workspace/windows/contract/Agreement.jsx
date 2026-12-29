@@ -8,8 +8,8 @@ import S from '../../../i18n/ws/contractAgreement.json' with { type: 'json' };
 import { CONTRACTS, INDUSTRY_PACKS, detectIndustry, packById } from '../../../agent/industry/index.js';
 import { CONTRACT_FAMILIES } from '../../../agent/industry/contracts.js';
 import { formFor } from '../../../analysis/contract/forms.js';
-import { defaultFormFor } from '../../../analysis/contract/exhibitA.js';
-import { makeAgreement } from '../../../analysis/contract/seed.js';
+import { defaultFormFor } from '../../../analysis/contract/exhibitA.ts';
+import { makeAgreement } from '../../../analysis/contract/seed.ts';
 import { EXHIBIT_ROLES, validate } from '../../../analysis/contract/model.js';
 addStrings(S);
 

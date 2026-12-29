@@ -6,8 +6,8 @@ import React from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.tsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n1 } from './dsvkit.tsx';
 import { ganttModel, revModel, heldFolder, holdFolder, dropBook } from '../logic/dsvStore.js';
-import { scrollView } from '../../analysis/xlg/dsvGantt.js';
-import { MIN_DAY } from '../../analysis/xlg/dsvTime.js';
+import { scrollView } from '../../analysis/xlg/dsvGantt.ts';
+import { MIN_DAY } from '../../analysis/xlg/dsvTime.ts';
 import { useHostView } from '../logic/hostView.js';
 
 const W = 420, BAR = { complete: '#2F7D4F', active: '#C98A1B', planned: '#2F6FB0' };

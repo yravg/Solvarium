@@ -26,7 +26,7 @@ import { getRole } from '../../projects/role.js';
 import { bestEffort } from '../../util/safe.js';
 import { auditOrg } from '../../projects/auditLog.js';
 import { inspectPackage, consentModel, installPackage, uninstallPackage, appCtx } from '../logic/extInstall.js';
-import { Btn, Sec, Callout, Chip, Check, Tabs, Row, copyText } from './c11kit.jsx';
+import { Btn, Sec, Callout, Chip, Check, Tabs, Row, copyText } from './c11kit.tsx';
 import { Dialog } from './imexKit.tsx';
 import { useWsStrings } from '../strings.js';
 addStrings(strings); addStrings(modStrings); addStrings(researchStrings);

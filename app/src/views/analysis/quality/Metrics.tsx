@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
 import './quality.css';
-import { METRICS } from '../../../analysis/quality/demo.js';
+import { METRICS } from '../../../analysis/quality/demo.ts';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme, bandText, storedText, validateDef, exportScheme, importScheme, libraryByCode, schemeMarkdown, failingFirst, versionDelta, editableScheme, aliceBand, aliceIssueSheets, ACT_FIELDS, LINK_FIELDS, clauseOf } from '../../../analysis/quality/metrics.js';
@@ -10,7 +10,7 @@ import { maturity } from '../../../analysis/quality/scorecard.ts';
 import { useRevisions } from '../forensics/useRevisions.js';
 import { confirmDialog } from '../../../util/appDialog.ts';
 import { download, writeXlsx, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
-import { cellActs, actsCsv } from '../../../analysis/quality/ribbon.js';
+import { cellActs, actsCsv } from '../../../analysis/quality/ribbon.ts';
 import { healthInput } from '../../../agent/dcma.js';
 import { tr } from '../../../i18n/index.js';
 import { Input, Select, Stepper as Steps, Tabs } from '../../../design/ui';

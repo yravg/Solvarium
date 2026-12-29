@@ -1,12 +1,12 @@
 // Intelligent Scheduling S7 (docs/roadmap/intelligent-scheduling.md; boards IS10, IS13, IS15, IS16, IS17): task activities with daily output Sum / Max
 // and time-based cost, range levelling (delay, stretch, subsets), library packages, scope update and cost versions with snapshots. Hand-computed,
 // synthetic. Run through scripts/test-gen.mjs; exports run() -> failures.
-import { actDays, taskDuration, taskCost, applyActivities, rowsBehind } from '../src/analysis/gen/taskActs.js';
+import { actDays, taskDuration, taskCost, applyActivities, rowsBehind } from '../src/analysis/gen/taskActs.ts';
 import { usage, levelRange } from '../src/analysis/gen/levelRange.js';
-import { exportPackage, checkPackage, importPlan, applyImport, matchScope, updateScope, KIND } from '../src/analysis/gen/library.js';
-import { costVersion, bindCost, compareCost, snapshot } from '../src/analysis/gen/costVersions.js';
-import { generate } from '../src/analysis/gen/generate.js';
-import { writeGenerated } from '../src/analysis/gen/template.js';
+import { exportPackage, checkPackage, importPlan, applyImport, matchScope, updateScope, KIND } from '../src/analysis/gen/library.ts';
+import { costVersion, bindCost, compareCost, snapshot } from '../src/analysis/gen/costVersions.ts';
+import { generate } from '../src/analysis/gen/generate.ts';
+import { writeGenerated } from '../src/analysis/gen/template.ts';
 import { solveCPM, makeCalendar } from '../src/engine/engine.js';
 
 export async function run() {

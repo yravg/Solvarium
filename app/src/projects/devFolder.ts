@@ -1,10 +1,10 @@
 // Development shelf on Projects home (C2, docs/roadmap/skedy-principal-planner.md): the Skedy scenario runs and the road update cycle,
 // saved runs, and the periodic update of a real project. Logic only; the panels are DevFolder.jsx. Agent code loads on first run.
-import { OFFSHORE_SCENARIOS } from '../agent/samples/offshoreScenarios.js';
+import { OFFSHORE_SCENARIOS } from '../agent/samples/offshoreScenarios.ts';
 import { latestCutoff, fmtDate, addDays } from './store.js';
 import { planWhatIfs, savedPlan } from '../agent/workflow/explore.js';
 import { tr } from '../i18n/index.js';
-import { withDevAgreement } from '../analysis/contract/devAgreement.js'; // CT-08: every development project carries a synthetic agreement
+import { withDevAgreement } from '../analysis/contract/devAgreement.ts'; // CT-08: every development project carries a synthetic agreement
 import { INDUSTRY_PACKS, detectIndustry, packById } from '../agent/industry/index.js';
 
 export interface DevItem {
@@ -95,10 +95,10 @@ async function roadVersions(): Promise<Array<{ label: string; project: Record<st
 export async function runDev(item: DevItem): Promise<Record<string, any>> {
   await sleep();
   if (item.kind === 'cycle') {
-    const { updateCycle } = await import('../agent/update/periodUpdate.js');
+    const { updateCycle } = await import('../agent/update/periodUpdate.ts');
     return { kind: 'cycle', id: item.key, periods: updateCycle(await roadVersions()) };
   }
-  const { runScenario } = await import('../agent/workflow/scenarioRun.js');
+  const { runScenario } = await import('../agent/workflow/scenarioRun.ts');
   return { kind: 'scenario', ...(await runScenario(item.scenario)) };
 }
 
@@ -146,7 +146,7 @@ export const defaultCadence = (name: string): DevCadence => { const p = INDUSTRY
 export async function nextDue(p: Record<string, any>, cadence: string): Promise<string | null> {
   const last = latestCutoff(p);
   if (!last) return null;
-  const { cadenceDates } = await import('../agent/update/periodUpdate.js');
+  const { cadenceDates } = await import('../agent/update/periodUpdate.ts');
   return cadenceDates(last.cutoff_date, cadence, addDays(last.cutoff_date, 62))[0] || null;
 }
 
@@ -156,7 +156,7 @@ export async function runProjectUpdate(pv: Record<string, any>, p: Record<string
   if (cuts.length < 2) throw new Error(tr('ws.dv.uc_need'));
   const revs: Array<{ label: string; cutoff: string; project: Record<string, any>; startDate: string }> = [];
   for (const c of cuts) { const v = await pv.store.loadVersion(c.id); revs.push({ label: c.label, cutoff: c.cutoff_date, project: v.project, startDate: v.startDate || c.cutoff_date }); }
-  const [{ runUpdate }, { runPeriod, periodRecord, savePeriod }] = await Promise.all([import('../agent/update/periodUpdate.js'), import('../analysis/forensics/monthly.js')]);
+  const [{ runUpdate }, { runPeriod, periodRecord, savePeriod }] = await Promise.all([import('../agent/update/periodUpdate.ts'), import('../analysis/forensics/monthly.js')]);
   const upd = runUpdate({ baseline: revs[0], previous: revs[revs.length - 2], current: revs[revs.length - 1] });
   let saved: { ym: string } | { error: string } | null = null;
   try {

@@ -2,8 +2,8 @@
 // scroll, A3 print titles, durations in three spellings, actual rows that never move, WBS colours, status codes, buffers, the shutdown window,
 // summary AVERAGE vs duration-weighted, and links read from cell formulas. Hand-computed vectors and the synthetic book (scripts/xlg-dsv-synth.mjs).
 import { parseDuration, fmtDuration, openView, timescale, scrollView, dataDateCheck, printSetup, decodeRows, summaryPct, locationColor, wbsColor,
-  formulaLinks, parseFormula, placeHours } from '../src/analysis/xlg/dsvGantt.js';
-import { tmin, fmtMin } from '../src/analysis/xlg/dsvTime.js';
+  formulaLinks, parseFormula, placeHours } from '../src/analysis/xlg/dsvGantt.ts';
+import { tmin, fmtMin } from '../src/analysis/xlg/dsvTime.ts';
 import { dsvGanttSheets, CAMPAIGN_START } from './xlg-dsv-synth.mjs';
 
 let pass = 0, fail = 0;

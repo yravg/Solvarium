@@ -4,10 +4,10 @@
 // names Solvarium rewrote marked as moved; dependents = the formula cells that read it, directly or through another dependent (ntpDependents).
 import React, { useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
-import { Btn as RawBtn } from './c08kit.jsx';
+import { Btn as RawBtn } from './c08kit.tsx';
 import { useLinked, useFacts, gate, useView, Tabs as RawTabs, val } from './xlgbookkit.tsx';
 import { stepKind } from '../logic/xlgBook.js';
-import { traceNtp, ntpDependents } from '../../io/xlsxNtp.js';
+import { traceNtp, ntpDependents } from '../../io/xlsxNtp.ts';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const Tabs = RawTabs as unknown as (props: Record<string, unknown>) => ReactElement | null;

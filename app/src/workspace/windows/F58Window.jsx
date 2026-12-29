@@ -6,7 +6,7 @@ import { tr } from '../../i18n/index.js';
 import * as C from '../logic/costModel.js';
 import * as G from '../logic/costCentres.js';
 import * as M from '../logic/materials.js';
-import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Check, Txt, Sel, Err, money, download, csvOf } from './c06kit.jsx';
+import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Check, Txt, Sel, Err, money, download, csvOf } from './c06kit.tsx';
 
 export default function F58Window({ api }) {
   const t = api.t;

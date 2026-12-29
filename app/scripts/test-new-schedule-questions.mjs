@@ -1,5 +1,5 @@
 // New schedule wizard question set (NS-04): defaults from packs, validation, answer state, drop-in fill. Usage: node scripts/test-new-schedule-questions.mjs
-import { QUESTIONS, defaultsFor, validateAnswer, startWizard, setAnswer, skipQuestion, fillFrom, nextKey, summaryRows } from '../src/analysis/newschedule/questions.js';
+import { QUESTIONS, defaultsFor, validateAnswer, startWizard, setAnswer, skipQuestion, fillFrom, nextKey, summaryRows } from '../src/analysis/newschedule/questions.ts';
 import { INDUSTRY_PACKS } from '../src/agent/industry/index.js';
 
 let fails = 0;

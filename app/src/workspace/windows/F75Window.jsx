@@ -6,12 +6,12 @@ import { tr } from '../../i18n/index.js';
 import { demoLoader, demoProgramme } from '../logic/portfolioDemo.js';
 import * as PF from '../logic/portfolio.js';
 import F75Pbs from './F75Pbs.jsx';
-import { PortfolioProps, ResourceAssignments, TreeDiagram } from './F75Props.jsx';
+import { PortfolioProps, ResourceAssignments, TreeDiagram } from './F75Props.tsx';
 import GroupWork from './F75Group.tsx';
 import * as PP from '../logic/portfolioProps.js';
 import { getSession } from '../logic/loginGate.js';
 import { canEditNow } from '../logic/appOps.js';
-import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Kpi, Check, Row, Lab, download, copyText } from './c11kit.jsx';
+import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Kpi, Check, Row, Lab, download, copyText } from './c11kit.tsx';
 
 const TABS = ['gantt', 'pbs', 'tree', 'links', 'dash', 'report', 'commands', 'props', 'resources', 'diagram'];
 const HWD_TABS = { props: 'pf_tab_props', resources: 'pf_tab_resources', diagram: 'pf_tab_diagram' }; // Wave D tabs (strings ws.hwd.*)

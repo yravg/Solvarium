@@ -3,7 +3,7 @@
 // a level per base height, supports from what each element stands on. Usage: npm run test:alice
 import { readIfc } from '../src/workspace/logic/ifcBind.js';
 import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.js';
-import { ifcElements } from '../src/analysis/alice/ifcModel.js';
+import { ifcElements } from '../src/analysis/alice/ifcModel.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };

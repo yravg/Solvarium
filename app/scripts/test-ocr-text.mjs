@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { ocrText, OcrUnavailable, ocrPaths, despeckle, inkOf } from '../src/io/fieldPdf.ts';
 import { pdfToText } from '../src/io/pdfText.js';
 import { readDocument, readContextFile } from '../src/agent/contextRead.js';
-import { refsNote, docsBlock } from '../src/agent/docsBlock.js';
-import { contextTurn } from '../src/agent/contextAnswer.js';
+import { refsNote, docsBlock } from '../src/agent/docsBlock.ts';
+import { contextTurn } from '../src/agent/contextAnswer.ts';
 import * as A from './ocr-assets.mjs';
 import * as S from '../../deploy/serve.mjs';
 

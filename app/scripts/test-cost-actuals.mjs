@@ -11,11 +11,11 @@ import * as E from '../src/engine/engine.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { refFromBook } from '../src/workspace/logic/chatRefs.js';
-import { amountOf, costSheet, mapCostReport, costChanges, applyCostFix } from '../src/agent/costActuals.js';
-import { costChatTurn } from '../src/agent/costChat.js';
+import { amountOf, costSheet, mapCostReport, costChanges, applyCostFix } from '../src/agent/costActuals.ts';
+import { costChatTurn } from '../src/agent/costChat.ts';
 import { fileRole, sheetKind, refusal } from '../src/agent/fileRole.js';
 import { evaCompute } from '../src/workspace/logic/eva.js';
-import { evmText } from '../src/agent/answers.js';
+import { evmText } from '../src/agent/answers.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };

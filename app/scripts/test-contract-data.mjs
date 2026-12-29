@@ -3,9 +3,9 @@
 import { CONTRACTS } from '../src/agent/industry/contracts.js';
 import { INDUSTRY_PACKS } from '../src/agent/industry/index.js';
 import { FORMS, FORM_FIELDS, formFor, missingForms } from '../src/analysis/contract/forms.js';
-import { exhibitCFor, scheduleReqFor } from '../src/analysis/contract/scheduleReq.js';
-import { exhibitAFor, defaultFormFor } from '../src/analysis/contract/exhibitA.js';
-import { autoChecks, manualChecks, submissionCalendar } from '../src/analysis/xlg/excChecks.js';
+import { exhibitCFor, scheduleReqFor } from '../src/analysis/contract/scheduleReq.ts';
+import { exhibitAFor, defaultFormFor } from '../src/analysis/contract/exhibitA.ts';
+import { autoChecks, manualChecks, submissionCalendar } from '../src/analysis/xlg/excChecks.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { createAuditLog, auditCsv } from '../projects/auditLog.js';
 import { policyOf, isPast } from '../analysis/retention.ts';
-import { syncRetention } from '../analysis/retentionSync.js';
+import { syncRetention } from '../analysis/retentionSync.ts';
 import { OFFLINE_BUILD } from '../analysis/context.js';
 import { tr } from '../i18n/index.js';
 

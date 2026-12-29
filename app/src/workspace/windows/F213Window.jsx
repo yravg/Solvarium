@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useAppRev } from './c08kit.jsx';
-import { Chip, Btn, Sec, Kpi, Tabs, Callout } from './c07kit.jsx';
+import { useAppRev } from './c08kit.tsx';
+import { Chip, Btn, Sec, Kpi, Tabs, Callout } from './c07kit.tsx';
 import {
   SHARED_DICT_KINDS,
   normalizeSharedDicts,
@@ -11,7 +11,7 @@ import {
   migrateProjectToShared,
   restoreSharedBackup,
   listAllSharedRows,
-} from '../../projects/sharedDicts.js';
+} from '../../projects/sharedDicts.ts';
 import { STORAGE_KEYS } from '../../ids.js';
 import { bestEffort } from '../../util/safe.js';
 import {
@@ -34,7 +34,7 @@ import {
   collectProjectExpenses,
   upsertProjectExpense,
   deleteProjectExpense,
-} from '../../io/slvDictionaries.js';
+} from '../../io/slvDictionaries.ts';
 
 const fmtMoney = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
 

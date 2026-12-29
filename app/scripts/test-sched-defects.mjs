@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 import { formFor } from '../src/analysis/contract/forms.js';
-import { makeAgreement } from '../src/analysis/contract/seed.js';
+import { makeAgreement } from '../src/analysis/contract/seed.ts';
 import { periodsFor, noticeRows } from '../src/analysis/contract/notices.js';
-import { noticeText } from '../src/agent/claims.js';
-import { progressAnswer } from '../src/agent/analysisLive.js';
-import { agentActions } from '../src/state/agent.js';
-import { baselineRev } from '../src/agent/answersApp.js';
+import { noticeText } from '../src/agent/claims.ts';
+import { progressAnswer } from '../src/agent/analysisLive.ts';
+import { agentActions } from '../src/state/agent.ts';
+import { baselineRev } from '../src/agent/answersApp.ts';
 
 const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
 const kit = await loadKit({ extra: `export { Markdown } from ${here('views/AgentBits.jsx')};\n` });
@@ -137,8 +137,8 @@ console.log('--- Defect 5: Prefixes plain answers with Earlier on similar projec
 
 console.log('--- Defect 6: costControlChat imports and reuses baselineRev from answersApp.js ---');
 {
-  const src = (await import('node:fs')).readFileSync(fileURLToPath(new URL('../src/agent/costControlChat.js', import.meta.url)), 'utf8');
-  ok(/import\s*\{[^}]*baselineRev[^}]*\}\s*from\s*['"]\.\/answersApp\.js['"]/.test(src), 'costControlChat imports baselineRev from ./answersApp.js');
+  const src = (await import('node:fs')).readFileSync(fileURLToPath(new URL('../src/agent/costControlChat.ts', import.meta.url)), 'utf8');
+  ok(/import\s*\{[^}]*baselineRev[^}]*\}\s*from\s*['"]\.\/answersApp\.[jt]s['"]/.test(src), 'costControlChat imports baselineRev from ./answersApp.ts');
   ok(/baselineRev\(app,\s*revs\)/.test(src), 'costControlChat reuses baselineRev in basisOf');
 }
 

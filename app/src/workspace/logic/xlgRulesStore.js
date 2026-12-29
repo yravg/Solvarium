@@ -6,8 +6,8 @@
 import { strToU8, strFromU8, zipSync } from 'fflate';
 import { writeXlsx } from '../../analysis/quality/xlsx.js';
 import { safeUnzip } from '../../io/safeZip.js';
-import { toSolstd, fromSolstd } from '../../analysis/xlg/rulesStd.js';
-import { LIBRARY, PINS, SCHEMES } from '../../analysis/xlg/rulesDemo.js';
+import { toSolstd, fromSolstd } from '../../analysis/xlg/rulesStd.ts';
+import { LIBRARY, PINS, SCHEMES } from '../../analysis/xlg/rulesDemo.ts';
 import { buildCore } from './xlgRules.js';
 
 export const TENANT = 'Contractor A';

@@ -2,8 +2,8 @@
 // a reusable material is held from the operation that Requires it to the operation of the same element that Supplies it back; the pool
 // quantity caps what is held at once. A consumable is totalled and costed; with a Provides delivery it is also a balance that may not go below 0. Usage: npm run test:alice
 import * as E from '../src/engine/engine.js';
-import { stockCheck, resolveStock, cashCheck } from '../src/analysis/alice/materials.js';
-import { describeFromSettings, editorFor, editorReduce } from '../src/agent/workflow/scenarioEditor.js';
+import { stockCheck, resolveStock, cashCheck } from '../src/analysis/alice/materials.ts';
+import { describeFromSettings, editorFor, editorReduce } from '../src/agent/workflow/scenarioEditor.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };

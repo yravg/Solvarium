@@ -4,10 +4,10 @@
 // Semantics: TriGen, Normal, the help's spread example, the 1 % P-value window, Probability of Existence, events on the minute CPM.
 import { strToU8, zipSync } from 'fflate';
 import { parseUncertaintyTemplate, parseEventTemplate, impactRange, probRange, riskScore, readBook, readActivityUncertainty, readRiskRegister, sniffAcumen, scoreColor } from '../src/io/acumenRisk.js';
-import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel, acumenDrivers, riskRangeFactor, acumenMitigation, acumenHistogram, dotnetRandom, roundEven } from '../src/analysis/risk/acumen.js';
+import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel, acumenDrivers, riskRangeFactor, acumenMitigation, acumenHistogram, dotnetRandom, roundEven } from '../src/analysis/risk/acumen.ts';
 import { normalizeSettings, normalizeFiles, saveAcumen, loadAcumen } from '../src/analysis/risk/acumenState.ts';
 import { networkFromProject } from '../src/analysis/parity/network.js';
-import { readAfwTree, readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.js';
+import { readAfwTree, readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

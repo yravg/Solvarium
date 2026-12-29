@@ -6,12 +6,12 @@
 import React from 'react';
 import { Tabs, Sec, Kpi, Btn, Chip } from './c04kit.tsx';
 import { useRules, keyOf, labelOf, UserPick, Table, muted } from './F137kit.tsx';
-import { effectiveRules, effectiveBindings, sectionCounts, SECTIONS, overridesOf, removeOverride, canEdit, newerOf, rulesChanged, upgradePin, findStd, validate } from '../../analysis/xlg/rulesStd.js';
-import { bindsRow, releaseGate, resolveBindings, diffStates, fmtDay, BIND_COLUMNS } from '../../analysis/xlg/rulesApply.js';
+import { effectiveRules, effectiveBindings, sectionCounts, SECTIONS, overridesOf, removeOverride, canEdit, newerOf, rulesChanged, upgradePin, findStd, validate } from '../../analysis/xlg/rulesStd.ts';
+import { bindsRow, releaseGate, resolveBindings, diffStates, fmtDay, BIND_COLUMNS } from '../../analysis/xlg/rulesApply.ts';
 import { stateUnder } from '../logic/xlgRules.js';
 import { withStd, solstdZip, solstdName, readSolstd, TENANT } from '../logic/xlgRulesStore.js';
-import { BUILDS, TARGETS, SOURCES, FACTS, SCOPE_KM } from '../../analysis/xlg/rulesDemo.js';
-import { PFCC } from '../../analysis/xlg/contractDemo.js';
+import { BUILDS, TARGETS, SOURCES, FACTS, SCOPE_KM } from '../../analysis/xlg/rulesDemo.ts';
+import { PFCC } from '../../analysis/xlg/contractDemo.ts';
 import { downloadFile } from '../../util/download.js';
 
 const LEVELS = ['company', 'shipped', 'client', 'project'];

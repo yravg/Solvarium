@@ -4,7 +4,7 @@ import { spiderToProject } from '../src/io/spider.js';
 import { prep, finishActivity } from '../src/analysis/forensics/rev.js';
 import { forecastOf, exposureFor, exposureByPeriod, exposureSummary, toExposureMilestones } from '../src/analysis/contract/exposure.ts';
 import { noticeRows, periodsFor } from '../src/analysis/contract/notices.js';
-import { milestoneView } from '../src/analysis/contract/view.js';
+import { milestoneView } from '../src/analysis/contract/view.ts';
 
 let fail = 0;
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ` got ${JSON.stringify(got)} want ${JSON.stringify(want)}`}`); };

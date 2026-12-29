@@ -3,7 +3,7 @@
 // over the sections, a level standing on the one below; re-zoning rebuilds with another section count and keeps the totals; a sweep scores
 // each count. Usage: npm run test:alice
 import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.js';
-import { placeholderElements, placeholderProject, rezone, zoneSweep } from '../src/analysis/alice/zones.js';
+import { placeholderElements, placeholderProject, rezone, zoneSweep } from '../src/analysis/alice/zones.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };

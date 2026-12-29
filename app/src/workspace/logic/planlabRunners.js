@@ -14,9 +14,9 @@ import { shiftAdvisor } from './shiftAdvisor.js';
 import { optimizeObjective, mobilisation, buildObjective, ALICE_PRESETS } from '../../analysis/optimize/objective.ts';
 import { minCrews } from '../../analysis/alice/crews.ts';
 import { costReport } from '../../analysis/alice/costReport.ts';
-import { solveAdjacency } from '../../analysis/alice/adjacency.js';
-import { stockCheck, resolveStock } from '../../analysis/alice/materials.js';
-import { continuityCheck } from '../../analysis/alice/operations.js';
+import { solveAdjacency } from '../../analysis/alice/adjacency.ts';
+import { stockCheck, resolveStock } from '../../analysis/alice/materials.ts';
+import { continuityCheck } from '../../analysis/alice/operations.ts';
 
 const MOB_MAX_ACTS = 300; // the search re-levels the plan hundreds of times: keep a click under a couple of seconds
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));

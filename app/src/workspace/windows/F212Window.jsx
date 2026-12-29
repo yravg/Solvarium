@@ -8,8 +8,8 @@ import {
   compareToBaseline,
   formatReportMarkdown,
   runAllBenchSuites,
-} from '../../analysis/benchmark/engineBench.js';
-import { BENCH_BASELINE, BENCH_FIXTURES } from '../../analysis/benchmark/fixturesBrowser.js';
+} from '../../analysis/benchmark/engineBench.ts';
+import { BENCH_BASELINE, BENCH_FIXTURES } from '../../analysis/benchmark/fixturesBrowser.ts';
 import SolverPluginPanel from '../../views/SolverPluginPanel.jsx';
 import './benchmarkTab.css';
 

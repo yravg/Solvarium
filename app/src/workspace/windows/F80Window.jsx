@@ -22,7 +22,7 @@ import { markSoftXer, compareTwo } from '../logic/optRun.js';
 import { optimiseAsync } from '../logic/optAsync.js';
 import { BIG } from '../logic/offPage.js';
 import { normalizeLevers, normalizeExclusion, LEVER_KINDS } from '../logic/optSoft.js';
-import F80Methods from './F80Methods.jsx';
+import F80Methods from './F80Methods.tsx';
 import { evalTotal, critRows, resultGuards, measures } from '../logic/boardsOpt.js';
 import { runHealth, dcmaHealthScore } from '../../agent/dcma.js';
 import { evaluateProjectValue, evaluateValueDistribution, diffProjectValue, attributeValueDelta } from '../../analysis/value/valueFunction.js';

@@ -539,7 +539,7 @@ await t('F16 Undo import restores the previous state (SP-14-05)', async () => {
 
 // ================================================================ F45 fidelity, Spider-only carry
 const FD = await import('../src/workspace/logic/fidelity.js');
-const { buildSpiderCarry, spiderFromSource, carriedAttributes, CARRY_MAX_CHARS } = await import('../src/io/spiderCarry.js');
+const { buildSpiderCarry, spiderFromSource, carriedAttributes, CARRY_MAX_CHARS } = await import('../src/io/spiderCarry.ts');
 const { stripCarry, pickCarry } = await import('../src/workspace/logic/carry.js');
 const { readFileSync } = await import('node:fs');
 // canonical form for comparing two exports: sorted keys, empty arrays and empty strings dropped (the export omits them)
@@ -834,7 +834,7 @@ await t('Strings: every key the windows use exists in English and Indonesian wit
   const { default: c07 } = await import('../src/i18n/ws/c07.json', { with: { type: 'json' } });
   const { readdirSync } = await import('node:fs');
   const dir = new URL('../src/workspace/windows/', import.meta.url), used = new Set();
-  for (const f of readdirSync(dir).filter(x => /^F(12|13|16|45|65|70)Window\.jsx$/.test(x))) {
+  for (const f of readdirSync(dir).filter(x => /^F(12|13|16|45|65|70)Window\.(jsx|tsx)$/.test(x))) {
     const src = readFileSync(new URL(f, dir), 'utf8');
     for (const m of src.matchAll(/\bt\('([a-z0-9_]+)'/g)) used.add(m[1]);
   }

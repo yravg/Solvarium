@@ -18,7 +18,7 @@ import { makeCtx } from '../src/workspace/logic/ctx.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { threeVersions, setDur } from '../src/workspace/logic/riskScenarios.js';
 import { elementData } from '../src/workspace/logic/dashboardCompose.js';
-import { DEMO } from '../src/analysis/timecost/demo.js';
+import { DEMO } from '../src/analysis/timecost/demo.ts';
 import { sampleResult } from '../src/dashboard/forms/sample.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

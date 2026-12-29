@@ -1,7 +1,7 @@
 // What the Time–Cost screens work on: the demo engine project (Riverside · 30, rev 07) or the open project,
 // plus its stored inputs. Plain JS so tests can call it.
 import { solveCPM } from '../../engine/engine.js';
-import { DEMO, demoInputs, isoToUtc, isRoadDemo, roadDemoInputs } from './demo.js';
+import { DEMO, demoInputs, isoToUtc, isRoadDemo, roadDemoInputs } from './demo.ts';
 import { loadInputs, saveInputs, emptyInputs, priceProject, ldReferenced, ldExposure } from './costs.js';
 import { createStore } from '../../projects/store.js';
 import { appStoreSet, useAppStore } from '../../projects/appStore.ts';

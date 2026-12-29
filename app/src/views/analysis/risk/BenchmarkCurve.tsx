@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { fmtFinish } from './common.jsx';
+import { fmtFinish } from './common.tsx';
 import { percentiles } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
 

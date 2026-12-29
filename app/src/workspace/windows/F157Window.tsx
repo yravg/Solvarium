@@ -3,10 +3,10 @@
 // OIM notice 14 days ahead), a calendar per platform, the 500 m zone rule and the checklist before the window opens. The planner's marks
 // (permit requested / approved, checklist ticks) are feature data (api.setExt('F157')), saved with the version. Synthetic sample without a linked book.
 import React, { useMemo, useState } from 'react';
-import { simopsWindows } from '../../analysis/xlg/vesselUse.js';
+import { simopsWindows } from '../../analysis/xlg/vesselUse.ts';
 import { vesselSource, tracksOf, simopsBoard } from '../logic/xlgVessel.js';
 import { tracksInput } from '../logic/xlgMap.js';
-import { platformOf } from '../../analysis/xlg/sequence.js';
+import { platformOf } from '../../analysis/xlg/sequence.ts';
 import { useAppRev, Sec, Kpi, Btn, Chip } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };

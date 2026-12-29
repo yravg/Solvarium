@@ -1,9 +1,9 @@
 // Row 13 windows (F130..F133, Solvarium Contract): which contract and Exhibit C pack the windows read, the open schedule as one more
 // forecast source, the live driving path into a CD milestone, and the Excel sheets the windows export. The numbers come from the pure cores
 // (analysis/xlg/cdRegister.js, cdMonitor.js, cdRisk.js, excChecks.js); nothing here computes a CD.
-import { PFCC, PFDD } from '../../analysis/xlg/contractDemo.js';
-import { drivingPath } from '../../analysis/xlg/cdMonitor.js';
-import { defaultDriver } from '../../analysis/xlg/cdRegister.js';
+import { PFCC, PFDD } from '../../analysis/xlg/contractDemo.ts';
+import { drivingPath } from '../../analysis/xlg/cdMonitor.ts';
+import { defaultDriver } from '../../analysis/xlg/cdRegister.ts';
 import { isoAddDays } from '../../util/dates.js';
 
 // the user's additions, kept on the project (api.setExt: saved with the version, undoable): { history: [entry], driver, evidence: { [check]: [file] }, ticks: { [check]: who } }

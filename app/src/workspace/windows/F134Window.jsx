@@ -2,13 +2,13 @@
 // (DPR core, DSV, HLV, PLV, MOM and POB, report numbers and spread XLG-160..164), plus the file-name check and the revision / sign-off flow,
 // kept with the project (api.setExt).
 import React from 'react';
-import { useAppRev } from './c08kit.jsx';
+import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Table, Btn, Err, Note } from './fieldkit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import xlgstd from '../../i18n/ws/xlgstd.json' with { type: 'json' };
-import { canEdit, issue, parseFileName, ROLES, HLV_ROLES, SECTIONS, sign } from '../../analysis/xlg/stdCore.js';
-import { coreView, dsvView, hlvView, plvView, momView, reportsView, SAMPLES } from '../../analysis/xlg/stdView.js';
-import { nextDpr, readForecast, momWeather, recordFinal } from '../../analysis/xlg/stdReports.js';
+import { canEdit, issue, parseFileName, ROLES, HLV_ROLES, SECTIONS, sign } from '../../analysis/xlg/stdCore.ts';
+import { coreView, dsvView, hlvView, plvView, momView, reportsView, SAMPLES } from '../../analysis/xlg/stdView.ts';
+import { nextDpr, readForecast, momWeather, recordFinal } from '../../analysis/xlg/stdReports.ts';
 import { useHostView } from '../logic/hostView.js';
 addStrings(xlgstd);
 

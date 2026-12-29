@@ -18,7 +18,7 @@ import { VIEWS, RENDER_MODES, SEL_MODES, combineSel } from '../../bim/scene3d.js
 import Bim3dView, { ROTATE_TYPES } from './Bim3dView.jsx';
 import BimMenu from './BimMenu.tsx';
 import BimExplorer from './BimExplorer.jsx';
-import BimProps from './BimProps.jsx';
+import BimProps from './BimProps.tsx';
 import BimSelInfo from './BimSelInfo.tsx';
 import BimLevelMap from './BimLevelMap.tsx';
 import BimSchedule from './BimSchedule.tsx';

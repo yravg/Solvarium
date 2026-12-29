@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 
 const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
-const kit = await loadKit({ extra: `export * as PA from ${here('agent/answersApp.js')};\nexport * as AN from ${here('agent/answers.js')};\nexport * as FC from ${here('agent/filesChat.js')};\nexport * as FA from ${here('agent/filesApp.js')};\nexport * as SM from ${here('agent/subMerge.js')};\nexport * as PR from ${here('agent/progressAttach.js')};\nexport * as HD from ${here('workspace/logic/homeDrop.js')};\nexport * as XR from ${here('io/xer.js')};\nexport * as XP from ${here('io/xerPlan.ts')};\n` });
+const kit = await loadKit({ extra: `export * as PA from ${here('agent/answersApp.ts')};\nexport * as AN from ${here('agent/answers.ts')};\nexport * as FC from ${here('agent/filesChat.js')};\nexport * as FA from ${here('agent/filesApp.js')};\nexport * as SM from ${here('agent/subMerge.ts')};\nexport * as PR from ${here('agent/progressAttach.ts')};\nexport * as HD from ${here('workspace/logic/homeDrop.js')};\nexport * as XR from ${here('io/xer.js')};\nexport * as XP from ${here('io/xerPlan.ts')};\n` });
 const { E, PA, AN, FC, FA, SM, PR, HD, XR, XP } = kit;
 let n = 0; const ok = (c, m, extra = '') => { assert.ok(c, m + (extra ? ' :: ' + extra : '')); n++; };
 

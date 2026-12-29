@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F117', name: 'Vessel movement', category: 'resources',
   keywords: ['vessel', 'ship', 'map', 'field map', 'platform', 'coordinates', 'utm', 'transit', 'simops', 'time location', 'marine', 'offshore', 'kapal', 'peta'],
   stories: ['XLG-9'], size: { w: 1100, h: 720 },
-  load: () => import('../windows/F117Window.jsx'),
+  load: () => import('../windows/F117Window.tsx'),
 });

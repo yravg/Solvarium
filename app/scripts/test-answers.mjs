@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 
 const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
-const kit = await loadKit({ extra: `export * as PA from ${here('agent/answersApp.js')};\nexport * as AN from ${here('agent/answers.js')};\nexport * as AG from ${here('agent/agent.js')};\nexport * as FU from ${here('agent/followUp.js')};\n` });
+const kit = await loadKit({ extra: `export * as PA from ${here('agent/answersApp.ts')};\nexport * as AN from ${here('agent/answers.ts')};\nexport * as AG from ${here('agent/agent.js')};\nexport * as FU from ${here('agent/followUp.ts')};\n` });
 const { E, PA, AN, AG, FU } = kit;
 let n = 0; const ok = (c, m, extra = '') => { assert.ok(c, m + (extra ? ' :: ' + extra : '')); n++; };
 
@@ -168,7 +168,7 @@ ok(await PA.answerTurn(app(), 'Double the duration of #B') === null && await PA.
 // --- the chat turn itself (state/agentChat.js agentSend, once the WF-T03 hook is in): with a model connected the answer still comes from the rules,
 //     the model is never asked, and the help examples name the open project's ids
 import { readFileSync } from 'node:fs';
-if ((readFileSync(new URL('../src/state/agentChat.ts', import.meta.url), 'utf8') + readFileSync(new URL('../src/state/agentChatTurns.ts', import.meta.url), 'utf8')).includes("import('../agent/answersApp.js')")) {
+if ((readFileSync(new URL('../src/state/agentChat.ts', import.meta.url), 'utf8') + readFileSync(new URL('../src/state/agentChatTurns.ts', import.meta.url), 'utf8')).includes("import('../agent/answersApp.ts')")) {
   const a = app(); let calls = 0;
   a.agentAnalysis = async () => null; a.refreshAiUsage = () => {};
   a.state.agent.model = { on: true, providerId: 'ollama', providers: { ollama: { connected: true, model: 'test' } } };

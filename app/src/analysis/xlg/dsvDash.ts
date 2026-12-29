@@ -1,6 +1,6 @@
 // XLG-40..49 the DSV book Dashboard (board 31) and S-curve (board 32), computed from the Gantt cut-offs, the Spools register and the
 // Logbook instead of typed copies. Pure; moments are integer minutes (dsvTime.js), percentages 0..100, weights in planned work days.
-import { MIN_DAY, fmtMin } from './dsvTime.js';
+import { MIN_DAY, fmtMin } from './dsvTime.ts';
 import { punchSummary } from './dsvRegisters.ts';
 
 type AnyRecord = Record<string, any>;

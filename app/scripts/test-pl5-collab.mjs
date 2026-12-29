@@ -6,7 +6,7 @@ import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { mergeEdits as serverMergeEdits } from '../../server/collab.mjs';
-import { openRemoteStorage } from '../src/projects/remoteStorage.js';
+import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import { mergeEdits, merge3, mergeText } from '../src/projects/merge3.ts';
 import { blankProject, serializeProject } from '../src/projects/store.js';
 import { startLive } from '../src/projects/live.ts';

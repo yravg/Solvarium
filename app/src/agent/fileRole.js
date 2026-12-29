@@ -14,8 +14,8 @@
 //     MS Project "Save As XML", the chat as context); '' for a file that does import
 // Refusals never mention connecting a model: every role here has an offline path.
 import { grids } from '../io/importTemplates.js';
-import { progressFromGrid } from './progressAttach.js';
-import { costSheet } from './costActuals.js';
+import { progressFromGrid } from './progressAttach.ts';
+import { costSheet } from './costActuals.ts';
 
 export const SCHEDULE_EXTS = ['xer', 'xml', 'p6xml', 'sprj', 'sm', 'json', 'mpp']; // .mpp: IMP-004 reads Project 2010+ (io/mpp.js)
 export const SHEET_EXTS = ['xlsx', 'xlsm', 'csv'];

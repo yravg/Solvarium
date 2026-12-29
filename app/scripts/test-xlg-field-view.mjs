@@ -2,8 +2,8 @@
 // paths, readField on synthetic PDF / workbook / Word files (findings for Review, no person name), addFindings numbering and no double queue.
 import { parsePaste, pickRows, vesselFolders, readField, addFindings, MAX_PASTE, movesFrom, plansFrom, handoversFrom } from '../src/workspace/logic/fieldView.js';
 import { pobForecast } from '../src/analysis/xlg/fieldPob.js';
-import { passagePlans, handover } from '../src/analysis/xlg/fieldGates.js';
-import { reviewQueue } from '../src/analysis/xlg/fieldReview.js';
+import { passagePlans, handover } from '../src/analysis/xlg/fieldGates.ts';
+import { reviewQueue } from '../src/analysis/xlg/fieldReview.ts';
 import { xlsx, pdf, docx } from './xlg-field-synth.mjs';
 
 let pass = 0, fail = 0;

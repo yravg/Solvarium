@@ -2,7 +2,7 @@
 // Only rules the app enforces are listed. The board's run plan, per-agent settings, objection loop and Stop all need a multi-agent run, which does not exist.
 import React from 'react';
 import type { ReactElement } from 'react';
-import { Btn as RawBtn, Chip as RawChip, Sec as RawSec } from './c07kit.jsx';
+import { Btn as RawBtn, Chip as RawChip, Sec as RawSec } from './c07kit.tsx';
 import { Table as RawTable, Th as RawTh } from '../../design/ui/index.jsx';
 import { addStrings, getLocale } from '../../i18n/index.js';
 import { ROSTER, LEAD, rosterText, tierRange } from '../../agent/roster.js';

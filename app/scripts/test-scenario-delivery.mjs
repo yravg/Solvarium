@@ -71,7 +71,7 @@ for(const example of examples){const replay=await buildPack(example);eq(replay.b
 risk.curve[16]++;await assert.rejects(buildPack(riskCase),/differ/);
 console.log('PASS: three zones, original layout, per-case privacy, invalid inputs, seeded risk, board, three-point, optimiser, recovery, TIA and early-date comparison');
 
-const {crashSpec}=await import('../src/io/scenarioDelivery/cost.js');
+const {crashSpec}=await import('../src/io/scenarioDelivery/cost.ts');
 const {emptyInputs,priceProject}=await import('../src/analysis/timecost/costs.js');
 const {crashModel}=await import('../src/analysis/timecost/crash.js');
 const {scenarioRecord}=await import('../src/analysis/timecost/model.js');

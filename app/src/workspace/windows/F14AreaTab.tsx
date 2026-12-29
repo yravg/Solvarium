@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import { areaDensity } from '../logic/areaDensity.js';
-import { S as RawS, Pill as RawPill, NumCell as RawNumCell } from './c05ui.jsx';
+import { S as RawS, Pill as RawPill, NumCell as RawNumCell } from './c05ui.tsx';
 
 const S = RawS as Record<string, CSSProperties>;
 const Pill = RawPill as unknown as (props: Record<string, unknown>) => ReactElement | null;

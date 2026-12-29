@@ -7,9 +7,9 @@
 //                               IFC baseline), the BoQ scope and zone sets with Level relations (ext.F186), and the BIM workspace model reference
 //                               and element links (ext.F187), so every Model tab screen opens with the same building and nothing is re-entered.
 import { csvRows, parseRecipeMatrix, recipeProject } from '../analysis/alice/recipeMatrix.js';
-import { ifcElements } from '../analysis/alice/ifcModel.js';
+import { ifcElements } from '../analysis/alice/ifcModel.ts';
 import { readIfc } from '../workspace/logic/ifcBind.js';
-import { guessMapping, scopeFromRows, zoneSetsFrom, createRelations } from '../analysis/gen/boq.js';
+import { guessMapping, scopeFromRows, zoneSetsFrom, createRelations } from '../analysis/gen/boq.ts';
 import { MODEL_SAMPLES as MODEL_FILES } from './demoFiles.ts';
 
 export type ModelElementTuple = [string, string, number, number, number, number, number, number];

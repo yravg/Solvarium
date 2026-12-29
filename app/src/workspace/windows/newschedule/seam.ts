@@ -62,7 +62,7 @@ export async function readDrop(file: DropFileLike): Promise<DropReadResult> {
     if (file.size > MAX_UPLOAD_BYTES) return { ok: false, error: 'too_large', name };
     const buf = await file.arrayBuffer();
     const bytes = new Uint8Array(buf);
-    const A = await import('../../../analysis/newschedule/adapter.js');
+    const A = await import('../../../analysis/newschedule/adapter.ts');
     if (isPdfName(name) || (bytes[0] === 0x25 && bytes[1] === 0x50)) {
       const [{ pdfToText }, { pdfToAnswers }] = await Promise.all([
         import('../../../io/pdfText.js'),
@@ -104,7 +104,7 @@ const pick = (r: { project?: DropReadResult['project']; partial?: unknown; cites
 
 export async function buildNow(api: SeamApi, st: unknown, drop: DropReadResult | null | undefined, mergeOpts: SeamMergeOpts = {}): Promise<SeamBuildResult> {
   const [{ buildProject }, { scheduleApi }, { preExportDcma }] = await Promise.all([
-    import('../../../analysis/newschedule/build.js'),
+    import('../../../analysis/newschedule/build.ts'),
     import('../../../agent/scheduleApi.js'),
     import('../../../analysis/quality/preExport.js'),
   ]);

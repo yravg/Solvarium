@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import type { ReactElement } from 'react';
 import * as GW from '../logic/groupWork.js';
-import { useRev, Btn as RawBtn, Sec as RawSec, Row as RawRow, Chip as RawChip, Lab as RawLab } from './c11kit.jsx';
+import { useRev, Btn as RawBtn, Sec as RawSec, Row as RawRow, Chip as RawChip, Lab as RawLab } from './c11kit.tsx';
 
 type JsxComp = (props: Record<string, unknown>) => ReactElement | null;
 const Btn = RawBtn as unknown as JsxComp;

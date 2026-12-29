@@ -1,10 +1,10 @@
 // XLG-175..178 time to CD per schedule (src/analysis/xlg/cdMonitor.js) on the synthetic PFCC contract: days left, time used against progress,
 // countdown bands, forecast and float per source with the driver, the driving path with drag, the interfaces. Hand-computed from board 63.
-import { PFCC } from '../src/analysis/xlg/contractDemo.js';
-import { defaultDriver } from '../src/analysis/xlg/cdRegister.js';
+import { PFCC } from '../src/analysis/xlg/contractDemo.ts';
+import { defaultDriver } from '../src/analysis/xlg/cdRegister.ts';
 import * as E from '../src/engine/engine.js';
 import { withOpenSchedule, liveTarget, livePath, driverOf } from '../src/workspace/logic/xlgContract.js';
-import { monitorRows, sourceSpread, drivingPath, interfaces } from '../src/analysis/xlg/cdMonitor.js';
+import { monitorRows, sourceSpread, drivingPath, interfaces } from '../src/analysis/xlg/cdMonitor.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };

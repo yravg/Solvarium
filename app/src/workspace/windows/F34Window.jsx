@@ -6,7 +6,7 @@ import { applyPeriod, dryRun, defaultApply, normalizeApply } from '../logic/perf
 import { fmtDate, nextPeriod } from '../../projects/store.js';
 import F34Pages from './F34Pages.tsx';
 import F34P6Progress from './F34P6Progress.jsx';
-import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Check, Kpi, money } from './c08kit.jsx';
+import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Check, Kpi, money } from './c08kit.tsx';
 import { keyActivate } from '../../util/keyActivate.js';
 
 // editable yellow cell: the value is held locally and written (one undo step) when the cell loses focus with a changed value

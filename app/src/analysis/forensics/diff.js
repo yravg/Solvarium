@@ -3,7 +3,7 @@
 // An activity that disappears while one with the same name + WBS appears is a renumber, not delete + add.
 import { rowsCsv, rowsMd } from './xlsx.js';
 import { prep, optionsOf, progressMode, optionChanges, finishIso, startIso, dataDateIso, finishActivity, tfWd, wdDiff, fin, sta, sgn, isLOE } from './rev.js';
-import { printPage, escHtml } from './print.js';
+import { printPage, escHtml } from './print.ts';
 import { TABLES, TABLE_CATS, diffTables } from './diffTables.ts';
 
 export const MIP_DIFF = 'MIP 3.3';

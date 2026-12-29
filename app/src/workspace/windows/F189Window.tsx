@@ -20,10 +20,10 @@ type SectionComp = (props: { ctx: Ct01Context }) => ReactElement | null;
 const LOAD: Record<ContractSectionKey, SectionComp> = {
   agreement: lazy(() => import('./contract/Agreement.jsx') as Promise<{ default: SectionComp }>),
   milestones: lazy(() => import('./contract/Milestones.jsx') as Promise<{ default: SectionComp }>),
-  exhibitA: lazy(() => import('./contract/ExhibitA.jsx') as Promise<{ default: SectionComp }>),
-  exhibitC: lazy(() => import('./contract/ExhibitC.jsx') as Promise<{ default: SectionComp }>),
-  exposure: lazy(() => import('./contract/Exposure.jsx') as Promise<{ default: SectionComp }>),
-  notices: lazy(() => import('./contract/Notices.jsx') as Promise<{ default: SectionComp }>),
+  exhibitA: lazy(() => import('./contract/ExhibitA.tsx') as Promise<{ default: SectionComp }>),
+  exhibitC: lazy(() => import('./contract/ExhibitC.tsx') as Promise<{ default: SectionComp }>),
+  exposure: lazy(() => import('./contract/Exposure.tsx') as Promise<{ default: SectionComp }>),
+  notices: lazy(() => import('./contract/Notices.tsx') as Promise<{ default: SectionComp }>),
 };
 
 export interface F189WindowProps {

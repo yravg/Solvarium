@@ -1,7 +1,7 @@
 // XLG-50..57 the DSV book registers (boards 33 / 34): the Spools register linked to the Gantt by spool ID, the flange-class gasket rule and
 // computed tie-in counts, removal spools and their events, the spool name-variant merge, the chain per sealine and the lift check, the Punch
 // List, the Mech. Connector repair as a fragnet, and the leftover deliverables sheet. Pure; moments are integer minutes (dsvTime.js).
-import { placeHours } from './dsvGantt.js';
+import { placeHours } from './dsvGantt.ts';
 
 export interface DsvSpoolRecord {
   id: string;

@@ -14,7 +14,7 @@ import {
   storePeriodPerformance,
   topDownEstimate,
 } from '../../analysis/progress/financialPeriods.ts';
-import { useAppRev } from './c08kit.jsx';
+import { useAppRev } from './c08kit.tsx';
 import './p6Wave2a.css';
 
 addStrings(w2a);

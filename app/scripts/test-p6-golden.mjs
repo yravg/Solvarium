@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseXER, decodeXERBytes } from '../src/io/xer.js';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.js';
-import { checkPreconditions } from '../src/analysis/parity/parity.js';
+import { checkPreconditions } from '../src/analysis/parity/parity.ts';
 import { p6Certificates } from '../src/analysis/parity/certify.ts';
 import { P6_DIR } from './fixtures.mjs';
 import { categorize } from '../src/projects/libraryCats.ts';

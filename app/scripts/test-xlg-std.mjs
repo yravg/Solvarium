@@ -1,13 +1,13 @@
 // XLG-140..159 report standard (boards 56-60): src/analysis/xlg/stdCore.js, stdDsv.js, stdHlv.js, stdPlv.js, stdMomPob.js on the synthetic
 // data of stdDemo.js. Every expected number is the card's "Done when" (docs/plans/xlg-field.prd.md section 12), hand-computed in the comments.
-import * as C from '../src/analysis/xlg/stdCore.js';
+import * as C from '../src/analysis/xlg/stdCore.ts';
 import * as D from '../src/analysis/xlg/stdDsv.ts';
 import * as H from '../src/analysis/xlg/stdHlv.ts';
 import * as P from '../src/analysis/xlg/stdPlv.ts';
-import * as M from '../src/analysis/xlg/stdMomPob.js';
-import * as X from '../src/analysis/xlg/stdDemo.js';
-import * as V from '../src/analysis/xlg/stdView.js';
-import * as R from '../src/analysis/xlg/stdReports.js';
+import * as M from '../src/analysis/xlg/stdMomPob.ts';
+import * as X from '../src/analysis/xlg/stdDemo.ts';
+import * as V from '../src/analysis/xlg/stdView.ts';
+import * as R from '../src/analysis/xlg/stdReports.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };

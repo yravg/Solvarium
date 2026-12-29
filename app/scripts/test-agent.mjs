@@ -310,8 +310,8 @@ const p = E.buildConstruction();
 
 // 13. Behavior matrix — #drainage / soft codes / samples / pills / UI wiring
 {
-  const { inferSoftCodes } = await import('../src/agent/projectSummary.js');
-  const { MODES_SAMPLE } = await import('../src/agent/samples/modesSample.js');
+  const { inferSoftCodes } = await import('../src/agent/projectSummary.ts');
+  const { MODES_SAMPLE } = await import('../src/agent/samples/modesSample.ts');
   const fs = await import('node:fs');
   const path = await import('node:path');
   const { fileURLToPath } = await import('node:url');
@@ -359,7 +359,7 @@ const p = E.buildConstruction();
 
   // 4–5 / UI wiring (static source checks)
   const appSrc = appSource();
-  const agentTabSrc = fs.readFileSync(path.join(root, 'src/views/AgentTab.jsx'), 'utf8');
+  const agentTabSrc = fs.readFileSync(path.join(root, 'src/views/AgentTab.tsx'), 'utf8');
   const ganttSrc = fs.readFileSync(path.join(root, 'src/views/GanttTab.jsx'), 'utf8');
   check('Gantt embeds AgentTab sidebar', /ganttVisible[\s\S]*AgentTab[\s\S]*compact/s.test(appSrc) || /AgentTab v=\{v\} compact/.test(appSrc), 'App.jsx split wiring');
   check('AgentTab examples use InlineHashes', /InlineHashes text=\{ex\}/.test(agentTabSrc));
@@ -378,7 +378,7 @@ const p = E.buildConstruction();
 
   // PlanLab-style chat: templates, processing steps, match groups, mention composer
   const ids = T.allTemplateIds();
-  const PACK = (await import('../src/agent/templatePack.js')).PACK_TEMPLATES.length; // the planner-job pack extends the 73 (test:agent-templates)
+  const PACK = (await import('../src/agent/templatePack.ts')).PACK_TEMPLATES.length; // the planner-job pack extends the 73 (test:agent-templates)
   check('templates: 73 + ' + PACK + ' pack unique ids', ids.length === 73 + PACK && new Set(ids).size === ids.length, ids.length);
   const cls = (m, ctx) => T.classifyQuery(m, ctx).templateId;
   const expect = [
@@ -519,7 +519,7 @@ const p = E.buildConstruction();
   const fs = await import('node:fs');
   const appSrc = appSource();
   check('App answers crash_advice with a duration proposal', /q\.type === 'crash_advice'/.test(appSrc) && /Agent\.crashAdvice\(/.test(appSrc));
-  check('App blocks chat switching while a reply is pending', /agentSessionNew(?: = \(\) => |\(\) \{ return \()!this\.state\.agent\.busy/.test(appSrc) && /agentSessionOpen(?: = \(id\) =>|\(id\)) \{\s*if \(this\.state\.agent\.busy\) return;/.test(appSrc));
+  check('App blocks chat switching while a reply is pending', /agentSessionNew(?: = \(\) => |\((?:this:\s*any)?\)(?::\s*\w+)?\s*\{\s*return\s*\()!this\.state\.agent\.busy/.test(appSrc) && /agentSessionOpen(?: = \(id\) =>|\((?:this:\s*any,\s*)?id(?::\s*\w+)?\)(?::\s*\w+)?)\s*\{\s*if \(this\.state\.agent\.busy\) return;/.test(appSrc));
   check('App persists updates feed and scenarios', /lsWrite\(UPDATES_KEY/.test(appSrc) && /this\.saveScenarios\(\)/.test(appSrc) && /this\.scenarios = this\.loadScenarios\(\)/.test(appSrc));
 }
 
@@ -816,7 +816,7 @@ const p = E.buildConstruction();
 
 // F39 analysis tools: intents, cited answers, proposals never applied
 {
-  const AT = await import('../src/agent/analysisTools.js');
+  const AT = await import('../src/agent/analysisTools.ts');
   const { RIVERSIDE } = await import('../src/analysis/demo/riverside.ts');
   const PK = await import('../src/analysis/reports/pack.js');
   check('analysis: eval intents', AT.ANALYSIS_EVAL.every(c => AT.detectAnalysisIntent(c.q) === c.key));
@@ -947,7 +947,7 @@ const p = E.buildConstruction();
   check('sessions: analysis answers are saved with their record and sources', saved.length === 1 && saved[0].module === 'Assurance · DCMA' && saved[0].refs[0].label === 'P6 parity: not checked');
   // App and Agent tab wiring (static): chips from the record, Rerun, the Analysis preset group, cleanse accept + loop guard
   check('wiring: chips name module/version/data date, parity and activity IDs', /kind: 'source', label: `\$\{R\.module\} · \$\{R\.rev\} · DD \$\{R\.dataDate\}`/.test(app) && /'P6 parity: ' \+ R\.parity/.test(app) && /R\.ids\.map\(id => \(\{ kind: 'activity', id/.test(app));
-  const tabSrc = fs0.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
+  const tabSrc = fs0.readFileSync(new URL('../src/views/AgentTab.tsx', import.meta.url), 'utf8');
   check('wiring: Identify risks feeds lessons and earlier register decisions and uses the model only through answerRisksWithModel', /key === 'risks' && !ctx\.isDemo && p/.test(app) && /env\.lessons = this\.lessons/.test(app) && /riskHistoryFrom\(ctx\.store\.api/.test(app) && /await answerRisksWithModel\(msg, env/.test(app) && /providerReady\(prov\)/.test(app));
   check('wiring: Rerun re-asks the question; the Agent tab lists the Analysis presets', /onRerun: m\.role === 'agent' && m\.analysis && m\.q \? \(\) => this\.agentSend\(m\.q\)/.test(app) && /agAnalysisPresets = ANALYSIS_PRESETS/.test(app) && /data-testid="agent-rerun"/.test(tabSrc) && /agent-analysis-presets/.test(tabSrc));
   check('wiring: cleanse Accept re-applies the fixes and refuses a loop', /prop\.fix \? cleanseApply\(this\.project, prop\.fix\.props\)\.project/.test(app) && /loopBlock\(edited\)/.test(app));
@@ -1084,7 +1084,7 @@ const p = E.buildConstruction();
   check('modes: Ask leaves a plain answer untouched', (() => { const q = { text: 'x' }; return modeReply(q, 'ask') === q && modeReply(q, 'plan') === q; })());
   const plan = modeReply(msg, 'plan');
   check('modes: Plan only proposes (pending, review only)', plan.proposal.status === 'pending' && plan.proposal.planOnly === true && plan.text === msg.text && !msg.proposal.planOnly);
-  const chatSrc = (fs.readFileSync(new URL('../src/state/agentChat.ts', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/state/agentChatTurns.ts', import.meta.url), 'utf8')), agentSrc = fs.readFileSync(new URL('../src/state/agent.js', import.meta.url), 'utf8');
+  const chatSrc = (fs.readFileSync(new URL('../src/state/agentChat.ts', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/state/agentChatTurns.ts', import.meta.url), 'utf8')), agentSrc = fs.readFileSync(new URL('../src/state/agent.ts', import.meta.url), 'utf8');
   check('modes: every reply passes through the mode; Accept refuses a Plan proposal', agentSrc.includes('msg = modeReply(msg, this.state.agent.chatMode);') && chatSrc.includes('if (accept && prop.planOnly) return;'));
 }
 // ---- GEN-001: a CSV activity table attached in the chat is read by the Excel readers (no reader of its own)
@@ -1100,12 +1100,12 @@ const p = E.buildConstruction();
   check('csv: semicolon file reads the same', semi.project.activities.filter(a => /^A\d0$/.test(a.id)).length === 3);
   let err = null; try { readSchedule(bytes('a,b\n1,2\n'), 'notes.csv'); } catch (e) { err = e; }
   check('csv: a table that is no schedule fails with a message', !!err && err.message.length > 10);
-  const ioSrc = fs.readFileSync(new URL('../src/state/io.js', import.meta.url), 'utf8'), tabSrc = fs.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
+  const ioSrc = fs.readFileSync(new URL('../src/state/io.js', import.meta.url), 'utf8'), tabSrc = fs.readFileSync(new URL('../src/views/AgentTab.tsx', import.meta.url), 'utf8');
   check('csv: the chat import and the paperclip take .csv', ioSrc.includes('read = readSchedule(buf, name,') && fs.readFileSync(new URL('../src/io/readSchedule.js', import.meta.url), 'utf8').includes('return READERS.XLSX(bytes, csvToWorkbook(buf), opts)') && tabSrc.includes('.xlsm,.csv,'));
 }
 // 12. reply speed: slow (default) asks the model first, fast answers from the rules when they find an intent and asks the model only when they find nothing
 {
-  const RS = await import('../src/agent/replySpeed.js');
+  const RS = await import('../src/agent/replySpeed.ts');
   const { loadKit } = await import('./agent-harness.mjs');
   const kit = await loadKit();
   const mem = new Map(), st = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
@@ -1136,7 +1136,7 @@ const p = E.buildConstruction();
 }
 // 13. Stop (HOM-014): a turn is a token; Stop ends it at once, aborts the model call, and whatever the stopped turn produces later is dropped
 {
-  const T = await import('../src/agent/turn.js');
+  const T = await import('../src/agent/turn.ts');
   const t = T.openTurn();
   check('turn: a new turn is live and its signal is not aborted', !t.stopped && !!t.signal && !t.signal.aborted);
   check('turn: stop() ends it once and aborts its signal', t.stop() === true && t.stopped && t.signal.aborted && t.stop() === false);
@@ -1198,10 +1198,10 @@ const p = E.buildConstruction();
 }
 // 15. WF-T03: every plain question of ANSWER_CASES routes to its answer (agent/answers.js); no edit case, catalogue case, analysis preset or broad case is taken
 {
-  const AN = await import('../src/agent/answers.js');
-  const { ANALYSIS_PRESETS, detectAnalysisIntent } = await import('../src/agent/analysisTools.js');
+  const AN = await import('../src/agent/answers.ts');
+  const { ANALYSIS_PRESETS, detectAnalysisIntent } = await import('../src/agent/analysisTools.ts');
   const { BROAD_CASES } = await import('../src/agent/evalset.broad.js');
-  const { TOOL_TIER } = await import('../src/agent/tiers.js');
+  const { TOOL_TIER } = await import('../src/agent/tiers.ts');
   const miss = EV.ANSWER_CASES.filter(c => AN.routeAnswer(c.q) !== c.route).map(c => c.q + ' -> ' + AN.routeAnswer(c.q));
   check(`eval: answer cases ${EV.ANSWER_CASES.length - miss.length}/${EV.ANSWER_CASES.length} route to their answer`, !miss.length, miss.join(' | '));
   check('eval: every answer route is covered by a case and names a tier tool', AN.ANSWER_ROUTES.every(r => EV.ANSWER_CASES.some(c => c.route === r.key) && TOOL_TIER[r.tool]));

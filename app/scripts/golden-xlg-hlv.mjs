@@ -2,14 +2,14 @@
 // hlvSimops.js, hlvDash.js) for engine-rs/golden/xlg-hlv.json (gen-engine-golden.mjs): { label, fn, args, output } per call, a refusal
 // as { error }. The synthetic HLV Aurora book of hlvSample.js (the calls of test-xlg-hlv.mjs), edges, every refusal and seeded
 // synthetic calls (seed 9091). Synthetic names only.
-import * as FT from '../src/analysis/xlg/fieldTime.js';
-import * as FI from '../src/analysis/xlg/fieldIssue.js';
-import * as HG from '../src/analysis/xlg/hlvGantt.js';
-import * as HL from '../src/analysis/xlg/hlvLifts.js';
-import * as HH from '../src/analysis/xlg/hlvHookup.js';
-import * as HS from '../src/analysis/xlg/hlvSimops.js';
+import * as FT from '../src/analysis/xlg/fieldTime.ts';
+import * as FI from '../src/analysis/xlg/fieldIssue.ts';
+import * as HG from '../src/analysis/xlg/hlvGantt.ts';
+import * as HL from '../src/analysis/xlg/hlvLifts.ts';
+import * as HH from '../src/analysis/xlg/hlvHookup.ts';
+import * as HS from '../src/analysis/xlg/hlvSimops.ts';
 import * as HD from '../src/analysis/xlg/hlvDash.ts';
-import * as S from '../src/analysis/xlg/hlvSample.js';
+import * as S from '../src/analysis/xlg/hlvSample.ts';
 
 const FNS = { ...FT, ...FI, ...HG, ...HL, ...HH, ...HS, ...HD };
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }

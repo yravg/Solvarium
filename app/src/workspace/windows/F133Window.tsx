@@ -4,12 +4,12 @@
 // Numbers: analysis/xlg/excChecks.js on project.exhibitC, else the synthetic PFDD pack.
 import React, { useMemo, useReducer, useState } from 'react';
 import type { ReactNode } from 'react';
-import { autoChecks, manualChecks, attachEvidence, markPass, checkSummary, submissionCalendar, lookAhead } from '../../analysis/xlg/excChecks.js';
+import { autoChecks, manualChecks, attachEvidence, markPass, checkSummary, submissionCalendar, lookAhead } from '../../analysis/xlg/excChecks.ts';
 import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
 import { contractOf, saveState, dmy, lookAheadSheet } from '../logic/xlgContract.js';
-import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, downloadBytes } from './c08kit.jsx';
+import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, downloadBytes } from './c08kit.tsx';
 import { useHostView } from '../logic/hostView.js';
 
 addStrings(strings);

@@ -8,10 +8,10 @@ import { readFileSync } from 'node:fs';
 import { zipSync, strToU8 } from 'fflate';
 import * as E from '../src/engine/engine.js';
 import { readContextFile } from '../src/agent/contextRead.js';
-import { delayCandidates, logProposal, toEvent, isLogged, eotPick, eotNeed, eotAnswer, namedActs } from '../src/agent/delayEvents.js';
-import { contextTurn, contextChatTurn } from '../src/agent/contextAnswer.js';
-import { actionDecide } from '../src/agent/answersApp.js';
-import { routeAnswer } from '../src/agent/answers.js';
+import { delayCandidates, logProposal, toEvent, isLogged, eotPick, eotNeed, eotAnswer, namedActs } from '../src/agent/delayEvents.ts';
+import { contextTurn, contextChatTurn } from '../src/agent/contextAnswer.ts';
+import { actionDecide } from '../src/agent/answersApp.ts';
+import { routeAnswer } from '../src/agent/answers.ts';
 import { buildDraft } from '../src/agent/draftChat.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { historyActions } from '../src/state/history.ts';
@@ -165,6 +165,6 @@ const d2 = buildDraft('eot-letter', { revisions: [rev], contract: [], events: st
 ok(/EV-02 "Suspension of zone B excavation"/.test(d2.value.text) && /Record: si-014\.docx · "The Engineer suspended/.test(d2.value.text), 'EV-02: the site instruction is cited as its record');
 
 console.log('contracts');
-const src = readFileSync(new URL('../src/agent/delayEvents.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../src/agent/delayEvents.ts', import.meta.url), 'utf8');
 ok(/\/\/ Contract/.test(src) && !/engine\/engine\.js/.test(src) && !/\bcatch\s*\{\s*\}/.test(src) && !/localStorage\.|document\.|from 'react'/.test(src), 'delayEvents.js: contract header, pure (no engine import, no storage, no DOM)');
 console.log(`\n✓ delay-events suite passed (${n} checks)`);

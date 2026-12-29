@@ -5,7 +5,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../src/styles.css';
 import { setLocale } from '../../src/i18n/index.js';
-import * as B from '../../src/views/chat/billing/index.js';
+import * as B from '../../src/views/chat/billing/index.ts';
 
 const q = new URLSearchParams(location.search);
 const view = q.get('view') || 'composer', who = q.get('me') || 'online';

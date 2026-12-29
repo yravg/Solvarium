@@ -5,7 +5,7 @@
 //   tracks.js      transitLeg (sailing, weather allowance, ETA, input errors) and distanceTable
 // Synthetic only. Usage: node scripts/test-xlg-vessels.mjs
 import { weatherDowntime } from '../src/analysis/xlg/weather.js';
-import { vesselUtilisation, simopsWindows } from '../src/analysis/xlg/vesselUse.js';
+import { vesselUtilisation, simopsWindows } from '../src/analysis/xlg/vesselUse.ts';
 import { vesselTracks, transitLeg, distanceTable } from '../src/analysis/xlg/tracks.js';
 import { weatherInput, withWeather, parseSeries, demoSeries, compareScenarios, LIMITS, rates, shareDowntime, simopsBoard, vesselSource, SAMPLE, transitBar } from '../src/workspace/logic/xlgVessel.js';
 

@@ -1,7 +1,7 @@
 // Agent memory / best results: the learning store of the scheduling agent. Pure logic, no network, no DOM.
 // The module functions below use one lazy default instance on localStorage (`airl.agent.memory.v1`); createMemory() makes another
 // (tests, a worker). Docs and wiring notes: docs/superpowers/specs/2026-10-12-agent-memory-design.md.
-import { createMemory } from './store.js';
+import { createMemory } from './store.ts';
 
 export { createMemory };
 export { memoryLine, memoryRefs, applyRerank } from './recall.ts';

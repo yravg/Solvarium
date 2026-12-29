@@ -4,7 +4,7 @@
 // and the exact activities touched. test:agent holds the rule parser to
 // 100 %; the Models tab runs the same cases through the connected model.
 import { resolveEditIntent } from './agent.js';
-import { parseDashIntent, resolveDash } from './dashChat.js';
+import { parseDashIntent, resolveDash } from './dashChat.ts';
 import { TEMPLATES } from '../dashboard/templates.js';
 import { CATALOGUE } from '../dashboard/catalogue.js';
 

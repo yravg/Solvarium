@@ -15,7 +15,7 @@ import { writeXlsx, download } from '../../analysis/forensics/xlsx.js';
 import { fmtDate, nextPeriod, latestCutoff } from '../../projects/store.js';
 import { createAuditLog } from '../../projects/auditLog.js';
 import { approvalError } from '../logic/approve.js';
-import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, Kpi, Check, Radio, money, downloadText } from './c08kit.jsx';
+import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, Kpi, Check, Radio, money, downloadText } from './c08kit.tsx';
 
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');
 const nf = (v, d = 3) => (v == null ? '—' : v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }));

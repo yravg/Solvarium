@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import * as L from '../src/agent/analysisLive.js';
+import * as L from '../src/agent/analysisLive.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { returnTemplateCsv } from '../src/analysis/reports/portfolio.js';
 import { buildImportTemplate } from '../src/io/importTemplates.js';
-import { progressFromAttachment, progressFromGrid, cellDate } from '../src/agent/progressAttach.js';
+import { progressFromAttachment, progressFromGrid, cellDate } from '../src/agent/progressAttach.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const u8 = (x) => new Uint8Array(x instanceof ArrayBuffer ? x : x.buffer ? x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength) : x);
@@ -57,7 +57,7 @@ ok(!progressFromAttachment(new Uint8Array([1, 2]), 'x.xer').ok && !progressFromA
 ok(!progressFromGrid([['Name', 'Owner'], ['x', 'y']]).ok, 'no id + progress column: no return');
 
 // the hook point and the strings of the module
-const src = readFileSync(new URL('../src/agent/progressAttach.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../src/agent/progressAttach.ts', import.meta.url), 'utf8');
 ok(src.includes('Hook point (coordinator)') && src.includes('onAgAttach'), 'the hook into the chat paperclip is written down');
 ok(!readFileSync(new URL('../src/engine/engine.js', import.meta.url), 'utf8').includes('progressAttach'), 'engine untouched');
 console.log('progress-attach: ' + n + ' checks passed');

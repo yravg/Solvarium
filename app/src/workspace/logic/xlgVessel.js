@@ -20,7 +20,7 @@
 //   simopsBoard(windows, acts, platforms, marks)  F157 status per window: 'approved' when it ends before the first jacket lift at its
 //                                            platform, 'permit' when the lift vessel (vessel of the first jacket act) is in it, else 'notify'
 //                                            (OIM notice 14 days ahead: due = from - 14); marks[key] = { status, checks } the planner set wins
-import { phaseOf, platformOf } from '../../analysis/xlg/sequence.js';
+import { phaseOf, platformOf } from '../../analysis/xlg/sequence.ts';
 import { vesselModel } from '../../analysis/xlg/reportModel.ts';
 import { sequenceOf } from './xlgSync.js';
 import { vesselTracks } from '../../analysis/xlg/tracks.js';

@@ -2,11 +2,11 @@
 // naming rule (stdMomPob newBook); a name already in the folder is never overwritten. Names only: the workbook templates are not written.
 import React, { useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
-import { useAppRev } from './c08kit.jsx';
+import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Table, Btn, Err, Note } from './fieldkit.tsx';
 import { StdTabs as RawStdTabs } from './F134Window.jsx';
-import { newBook } from '../../analysis/xlg/stdMomPob.js';
-import { NEW_BOOK } from '../../analysis/xlg/stdDemo.js';
+import { newBook } from '../../analysis/xlg/stdMomPob.ts';
+import { NEW_BOOK } from '../../analysis/xlg/stdDemo.ts';
 import { useHostView } from '../logic/hostView.js';
 
 const StdTabs = RawStdTabs as (props: { t: (k: string, p?: Record<string, unknown>) => string; tabs: readonly string[]; tab: string; setTab: (v: string) => void; id: string }) => ReactElement | null;

@@ -19,7 +19,7 @@ import { DEFAULT_SCHEME } from '../../app/src/analysis/quality/metrics.js';
 import { simulate } from '../../app/src/analysis/risk/mc.js';
 import { percentiles } from '../../app/src/analysis/risk/sensitivity.js';
 import { wbsPathName } from '../../app/src/workspace/logic/scenarioOps.js';
-import { PACK_TEMPLATES, PACK_CATEGORIES, fillTemplate } from '../../app/src/agent/templatePack.js';
+import { PACK_TEMPLATES, PACK_CATEGORIES, fillTemplate } from '../../app/src/agent/templatePack.ts';
 import { createMcp, mcpCaller } from '../../app/src/plugins/mcp.js';
 import { stubApp } from '../../app/src/plugins/testKit.js';
 import { fail, REPO, APP, BRIDGE_VERSION } from './core.mjs';

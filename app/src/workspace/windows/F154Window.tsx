@@ -8,7 +8,7 @@ import React, { useEffect, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { listWorkbookSheets } from '../../io/xlsxGantt.js';
 import { finishDayOf } from '../../util/finishDay.js';
-import { useAppRev, Sec as RawSec, Btn as RawBtn, downloadBytes, signed } from './c08kit.jsx';
+import { useAppRev, Sec as RawSec, Btn as RawBtn, downloadBytes, signed } from './c08kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };
 addStrings(strings);

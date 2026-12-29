@@ -11,7 +11,7 @@ import { solve as c02solve } from '../src/workspace/logic/c02common.js';
 import { actFinishDay, actStartDay, isFinishMilestone, spanDays } from '../src/util/finishDay.js';
 import { prep, finishIso } from '../src/analysis/forensics/rev.js';
 import { finishDay as evaFinishDay } from '../src/workspace/logic/eva.js';
-import { fragnetAnswer } from '../src/agent/analysisLive.js';
+import { fragnetAnswer } from '../src/agent/analysisLive.ts';
 
 let fail = 0;
 const ok = (c, m) => { if (!c) fail++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
@@ -73,7 +73,7 @@ ok(bad.length === 0, 'no finish printed from the exclusive index directly' + (ba
   ok(iso(s1.finish) === kpi && iso(s1.start) === kpi, 'span of the closing milestone alone prints ' + iso(s1.finish) + ' = KPI finish ' + kpi);
   ok(iso(s2.finish) === kpi && s2.start === cpm.S.A29, 'span of A29 + A30 ends on the status-bar finish ' + iso(s2.finish));
   // (ganttView's compare-only rows keep no activity kind, so they stay as they are; the WBS group row of the table uses spanDays)
-  const spanFiles = ['state/agent.js', 'state/ganttEdit.js', 'workspace/logic/appOps.js', 'agent/contextAnswer.js'], offBy = [];
+  const spanFiles = ['state/agent.ts', 'state/ganttEdit.ts', 'workspace/logic/appOps.js', 'agent/contextAnswer.ts'], offBy = [];
   for (const f of spanFiles) readFileSync(join(root, f), 'utf8').split(/\r?\n/).forEach((l, i) => { if (/Math\.max\([^()]*\b(?:E?F|F\[[^\]]+\]|F\.\w+\[[^\]]+\])\s*-\s*1\)/.test(l)) offBy.push(f + ':' + (i + 1)); });
   ok(/spanDays\(node\.all, dd\.S, dd\.F\)\.finish/.test(readFileSync(join(root, 'state/ganttView.js'), 'utf8')), 'the Gantt table WBS group row prints its span through spanDays');
   ok(offBy.length === 0, 'no span prints Math.max(start, F - 1) (a closing milestone one day late)' + (offBy.length ? ': ' + offBy.join(', ') : '')); }

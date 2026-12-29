@@ -5,12 +5,12 @@
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { runHealth } from '../src/agent/dcma.js';
-import { industryScheme } from '../src/agent/industryScheme.js';
+import { industryScheme } from '../src/agent/industryScheme.ts';
 import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
 import { generate, builderPrompt, parseReply, checkSpec } from '../src/agent/scheduleBuilder.js';
 import { plannerReview } from '../src/agent/plannerChecks.ts';
 import { INDUSTRY_PACKS } from '../src/agent/industry/index.js';
-import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
+import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.ts';
 
 const TODAY = '2026-11-02';
 const schedule = scheduleApi({ E });

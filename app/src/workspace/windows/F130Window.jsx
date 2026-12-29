@@ -3,12 +3,12 @@
 // the project), the scope tree with the instructions that strike an item, and the calculation of one CD as terms beside the four bases.
 // Numbers: analysis/xlg/cdRegister.js on project.contract, else the synthetic PFCC demo (workspace/logic/xlgContract.js).
 import React from 'react';
-import { cdRegister, ntpRegister, keyDates, scopeTree, strikeEffect, basesTable, cdTerms, cdHistory, addHistory } from '../../analysis/xlg/cdRegister.js';
+import { cdRegister, ntpRegister, keyDates, scopeTree, strikeEffect, basesTable, cdTerms, cdHistory, addHistory } from '../../analysis/xlg/cdRegister.ts';
 import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
 import { contractOf, saveState, withOpenSchedule, driverOf, dmy, registerSheets } from '../logic/xlgContract.js';
-import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, signed, downloadBytes } from './c08kit.jsx';
+import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, signed, downloadBytes } from './c08kit.tsx';
 import { useHostView } from '../logic/hostView.js';
 import { keyActivate } from '../../util/keyActivate.js';
 

@@ -1,5 +1,5 @@
 import { OPEN } from '../../alerts/store.js';
-import { current, nextStep } from '../../analysis/review/workflow.js';
+import { current, nextStep } from '../../analysis/review/workflow.ts';
 import type { ScheduleProject } from './scenarioTypes.ts';
 
 export interface InboxRow {

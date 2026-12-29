@@ -1,8 +1,8 @@
 // XLG-167..170, 172, 173 CD register (src/analysis/xlg/cdRegister.js) on the synthetic PFCC contract (contractDemo.js): register of 18 CDs and
 // 9 NTPs, NTP register with the chain and the broken interval, key dates, scope tree with struck items, the four bases, the terms of one CD,
 // extension lines and the append-only history. Hand-computed from the design boards 61 / 62.
-import { PFCC } from '../src/analysis/xlg/contractDemo.js';
-import { cdBook, cdRegister, ntpRegister, keyDates, scopeTree, strikeEffect, basesTable, cdTerms, cdHistory, addHistory, defaultDriver } from '../src/analysis/xlg/cdRegister.js';
+import { PFCC } from '../src/analysis/xlg/contractDemo.ts';
+import { cdBook, cdRegister, ntpRegister, keyDates, scopeTree, strikeEffect, basesTable, cdTerms, cdHistory, addHistory, defaultDriver } from '../src/analysis/xlg/cdRegister.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };

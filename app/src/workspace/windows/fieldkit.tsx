@@ -1,7 +1,7 @@
 // Shared bits of the field windows F126-F129 (XLG-100..139): tabs, a plain table, a file / folder picker and a paste box. Strings ws.xlgfield.*.
 import React, { useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
-import { Btn as RawBtn } from './c08kit.jsx';
+import { Btn as RawBtn } from './c08kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import xlgfield from '../../i18n/ws/xlgfield.json' with { type: 'json' };
 import { keyActivate } from '../../util/keyActivate.js';
