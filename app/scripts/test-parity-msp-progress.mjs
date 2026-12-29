@@ -35,16 +35,20 @@ const split = progressed
     '<Stop>2026-02-12T17:00:00</Stop><Resume>2026-02-16T08:00:00</Resume><RemainingDuration>',
   )
   .replace('18T17:', '19T17:');
+const laterStatus = progressed.replace('13T08:', '16T08:').replace('18T17:', '19T17:');
 const planned = MSP_XML.replace(/<PercentComplete>\d+/g, '<PercentComplete>0');
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const binary = mppToProject(readFileSync(new URL('./fixtures/msp-progress.mpp', import.meta.url))).project;
   const [task] = binary.activities;
-  assert.deepEqual([task.actualStart,task.remain,task.pctComplete,task.physicalPercentComplete], ['2026-02-09T08:00',4,50,37]);
-  assert.equal(solveTimeCpm(networkFromProject(binary,binary.startDate)).EF[0], Date.UTC(2026,1,18,16));
+  assert.deepEqual(
+    [task.actualStart, task.remain, task.pctComplete, task.physicalPercentComplete],
+    ['2026-02-09T08:00', 4, 50, 37],
+  );
+  assert.equal(solveTimeCpm(networkFromProject(binary, binary.startDate)).EF[0], Date.UTC(2026, 1, 18, 16));
   const mod = await import('../src/engine/wasm/pkg/solvarium_wasm.js');
   mod.initSync({ module: readFileSync(new URL('../src/engine/wasm/pkg/solvarium_wasm_bg.wasm', import.meta.url)) });
   await engineApi.load(mod);
-  for (const [label, xml] of Object.entries({ planned, percentages: MSP_XML, progressed, split })) {
+  for (const [label, xml] of Object.entries({ planned, percentages: MSP_XML, progressed, split, laterStatus })) {
     for (const [parser, { px }] of Object.entries({
       ts: mspxmlToTables(xml),
       rust: JSON.parse(mod.io_mspxml_parse(xml)),
@@ -58,6 +62,11 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
         );
         assert.equal(net.tasks[1].dur, 1920);
       }
+      if (label === 'progressed') {
+        assert.equal(net.dataDate, Date.UTC(2026, 1, 13, 8));
+        assert.equal(px.tables.TASK.rows[1].phys_complete_pct, '37');
+        assert.equal(px.tables.TASK.rows[1].msp_percent_complete, '50');
+      }
       if (label === 'percentages') assert.equal(px.tables.TASK.rows[1].act_start_date, '');
       for (const backend of ['js', 'wasm']) {
         engineApi.flag = backend === 'wasm';
@@ -70,7 +79,13 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
             net.tasks.map((t) => t.p6[key]),
             label + parser + backend + key,
           );
-        if (label !== 'planned') assert.equal(r.RS[1], Date.UTC(2026, 1, label === 'split' ? 16 : 13, 8));
+        if (label !== 'planned')
+          assert.equal(r.RS[1], Date.UTC(2026, 1, label === 'split' || label === 'laterStatus' ? 16 : 13, 8));
+        if (label === 'progressed') {
+          const changed = networkFromXer(px, { unit: 60000 });
+          changed.tasks[1].dur -= 480;
+          assert.equal(engineApi.p6Cpm(changed, {}, solveTimeCpm).EF[1], Date.UTC(2026, 1, 17, 17));
+        }
         console.log(label, parser, backend, '4/4');
       }
     }
