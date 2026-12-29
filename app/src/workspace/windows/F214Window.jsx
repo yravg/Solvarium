@@ -148,7 +148,7 @@ export default function F214Window({ api, props }) {
 
   const treeRows = useMemo(() => buildEpsTreeRows(epsState), [epsState]);
   const rollups = useMemo(() => computeEpsRollups(epsState, projectsMap), [epsState, projectsMap]);
-  const rootRollup = rollups[treeRows[0] && treeRows[0].id] || { projectCount: 0, activityCount: 0, makespanDays: 0, minTotalFloat: 0, totalCost: 0, healthScore: 100 };
+  const rootRollup = rollups[treeRows[0] && treeRows[0].id] || { projectCount: 0, activityCount: 0, earlyStart: 0, earlyFinish: 0, makespanDays: 0, minTotalFloat: 0, totalCost: 0, healthScore: 100, uniqueResources: 0, occupancyPct: 0 };
 
   const onAddNode = () => {
     const r = upsertEpsNode(epsState, {
@@ -161,6 +161,22 @@ export default function F214Window({ api, props }) {
     setNodeDraft((d) => ({ ...d, code: '', name: '', manager: '' }));
     setSelNodeId(r.node.id);
     persistEps(r.state, `Added EPS node ${r.node.code} · ${r.node.name}`);
+  };
+
+  const onRenameNode = () => {
+    const existing = epsState.nodes.find((n) => n.id === selNodeId);
+    if (!existing) { setGuardError('Select an EPS node to rename.'); return; }
+    const r = upsertEpsNode(epsState, {
+      id: existing.id,
+      code: nodeDraft.code.trim() || existing.code,
+      name: nodeDraft.name.trim() || existing.name,
+      manager: nodeDraft.manager.trim() || existing.manager,
+      parentId: nodeDraft.parentId || existing.parentId,
+      projectIds: existing.projectIds,
+      sortOrder: existing.sortOrder,
+    });
+    if (!r.ok) { setGuardError(r.error); return; }
+    persistEps(r.state, `Renamed EPS node ${r.node.code} · ${r.node.name}`);
   };
 
   const onDeleteNode = (nodeId) => {
@@ -303,10 +319,12 @@ export default function F214Window({ api, props }) {
             <div className="c7-kpis" style={{ marginBottom: 8 }}>
               <Kpi label="Portfolio Projects" value={rootRollup.projectCount} testid="f214-kpi-projects" />
               <Kpi label="Total Activities" value={rootRollup.activityCount} testid="f214-kpi-activities" />
+              <Kpi label="ES–EF" value={`${rootRollup.earlyStart}–${rootRollup.earlyFinish}d`} testid="f214-kpi-finish-range" />
               <Kpi label="Makespan" value={rootRollup.makespanDays + 'd'} />
-              <Kpi label="Min Float" value={rootRollup.minTotalFloat + 'd'} />
+              <Kpi label="Min Float" value={rootRollup.minTotalFloat + 'd'} testid="f214-kpi-variance" />
               <Kpi label="Portfolio Cost" value={fmtMoney(rootRollup.totalCost)} />
-              <Kpi label="Health" value={rootRollup.healthScore + '%'} />
+              <Kpi label="Health" value={rootRollup.healthScore + '%'} testid="f214-kpi-status" />
+              <Kpi label="Rsrc" value={`${rootRollup.occupancyPct}% · ${rootRollup.uniqueResources}`} testid="f214-kpi-occupancy" />
             </div>
 
             <Sec title="EPS Hierarchy Tree Editor (SLV-23 / SLV-25)" testid="f214-eps-sec">
@@ -321,6 +339,7 @@ export default function F214Window({ api, props }) {
                   </select>
                 </label>
                 <Btn kind="primary" disabled={locked} onClick={onAddNode} data-testid="f214-eps-add">Add EPS Node</Btn>
+                <Btn disabled={locked || !selNodeId} onClick={onRenameNode} data-testid="f214-eps-rename">✓</Btn>
               </div>
 
               <table className="c7-tbl" style={{ marginTop: 8 }}>
@@ -331,7 +350,10 @@ export default function F214Window({ api, props }) {
                   {treeRows.map((n) => {
                     const rk = rollups[n.id] || { projectCount: 0, activityCount: 0, makespanDays: 0, totalCost: 0, healthScore: 100 };
                     return (
-                      <tr key={n.id} onClick={() => setSelNodeId(n.id)} data-testid={'f214-eps-row-' + n.id}>
+                      <tr key={n.id} onClick={() => {
+                        setSelNodeId(n.id);
+                        setNodeDraft({ code: n.code, name: n.name, manager: n.manager || '', parentId: n.parentId || '' });
+                      }} data-testid={'f214-eps-row-' + n.id}>
                         <td className="c7-mono" style={{ paddingLeft: 8 + n.depth * 16 }}>{n.code}</td>
                         <td>{n.name}</td>
                         <td>{n.manager || '—'}</td>
