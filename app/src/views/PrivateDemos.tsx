@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { readAccount } from '../projects/account.js';
+import { readAccount } from '../projects/account.ts';
 import { tr } from '../i18n/index.js';
 
 type Folder = { folder:string; files:string[] };

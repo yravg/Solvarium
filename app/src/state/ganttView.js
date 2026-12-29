@@ -7,7 +7,7 @@ import { emptyBands, savedExceptions, objectRows, spiderBand, spiderCell as save
 // Spider parity (F47-F53): every display option comes from st.gantt through analysis/gantt/settings.js, so a saved layout reproduces the view.
 import { S } from './shared.ts';
 import { dayMonth, monthShort } from '../i18n/format.js';
-import { exportTimelinePng } from '../views/TimelineView.jsx';
+import { exportTimelinePng } from '../views/TimelineView.tsx';
 import { getLocale, tr } from '../i18n/index.js';
 import { actionMarker } from '../analysis/xlg/fieldActions.ts';
 import { layoutTimeline } from '../views/timelineLayout.ts';

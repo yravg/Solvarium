@@ -1,8 +1,8 @@
 import { sessionMode, spiderProjectCode } from '../analysis/gantt/spiderView.ts';
 // Projects workspace: the projects collection, open/leave, create, import as version, save version, the AI schedule builder hand-off. Mixed into App (T-08-01).
 import { tr as trWs } from '../i18n/index.js';
-import { CATALOG, isTutorial, latestCutoff, blankProject } from '../projects/store.js';
-import { openDemoProject, openBenchmark } from '../projects/demo.js';
+import { CATALOG, isTutorial, latestCutoff, blankProject } from '../projects/store.ts';
+import { openDemoProject, openBenchmark } from '../projects/demo.ts';
 import { activeProvider, providerReady } from '../agent/models.js';
 import { saveScheduleModel } from '../projects/p6schedule.ts';
 import { saveSourceXer, loadSourceXer } from '../projects/sourceXer.ts';
@@ -10,7 +10,7 @@ import { saveSourceXlsx, loadSourceXlsx } from '../projects/sourceXlsx.ts';
 import { readSchedule } from '../io/readSchedule.js';
 import { findParent, idsOf, newSchedmateId } from '../projects/parentMatch.ts';
 import { startTab, spiderOpt, lastTab } from '../util/userPrefs.ts';
-import { logAudit, createAuditLog } from '../projects/auditLog.js';
+import { logAudit, createAuditLog } from '../projects/auditLog.ts';
 import { bestEffort } from '../util/safe.js';
 import { saveRefusal } from '../workspace/logic/editions.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.ts';
@@ -126,9 +126,10 @@ export const projectActions = {
   // Save of the built-in Riverside demo on screen: a My project of the schedule as it is now, edits included (a template clone would drop them).
   async projSaveDemo() {
     try {
-      await this.projApi.createProject({ from_template: 'demo-riv', project: this.project, startDate: /^\d{4}-\d{2}-\d{2}$/.test(this.state.startDate || '') ? this.state.startDate : undefined });
+      const created = await this.projApi.createProject({ from_template: 'demo-riv', project: this.project, startDate: /^\d{4}-\d{2}-\d{2}$/.test(this.state.startDate || '') ? this.state.startDate : undefined });
       this.projUiSet({ new: false });
       await this.projLoad();
+      return created;
     } catch (err) { this.projErr(err); }
   },
   // Project folders shelf: stream the file from its folder (library.mjs) and import it in place;

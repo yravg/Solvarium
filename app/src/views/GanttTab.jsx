@@ -4,11 +4,11 @@ import './nativeScheduleTheme.css';
 import WsEmbed from '../workspace/components/WsEmbed.jsx';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import LazyBoundary from './LazyBoundary.jsx';
-const WhyPanel = React.lazy(() => import('./WhyPanel.jsx')); // F53: loads when a date is first explained
+import LazyBoundary from './LazyBoundary.tsx';
+const WhyPanel = React.lazy(() => import('./WhyPanel.tsx')); // F53: loads when a date is first explained
 import sx from '../util/sx.ts';
 import { bus } from '../workspace/logic/viewBus.js';
-import TimelineView from './TimelineView.jsx';
+import TimelineView from './TimelineView.tsx';
 // T-08-11: the criticality colour mode (GanttCrit.jsx pulls the Risk screens) loads the first time it is switched on
 let crit = null, critLoading = null;
 export const loadCrit = () => critLoading || (critLoading = import('./GanttCrit.jsx').then(m => { crit = m; }, () => { critLoading = null; }));
@@ -23,7 +23,7 @@ import { G } from '../workspace/shell/glyphs.jsx';
 import { Select, Input, Tabs, StatusPill } from '../design/ui';
 import './GanttTab.css';
 import PhoneGanttList from './PhoneGanttList.tsx';
-import CoreStatusStrip from './CoreStatusStrip.jsx';
+import CoreStatusStrip from './CoreStatusStrip.tsx';
 import CalcProfileBar from './CalcProfileBar.tsx';
 import ContextMenu from '../workspace/quick/ContextMenu.jsx';
 import { useUiMode } from '../workspace/shell/useUiMode.js';
@@ -43,7 +43,7 @@ function useSlot(id) {
 import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
 import GanttColChooser from './GanttColChooser.jsx';
-import GroupSortDialog from './GroupSortDialog.jsx';
+import GroupSortDialog from './GroupSortDialog.tsx';
 import EditDialogs from '../workspace/p6mode/EditDialogs.jsx';
 const GanttSelectFields = React.lazy(() => import('./GanttSelectFields.tsx')); // the Select fields pane loads when it opens (bundle plan step 5)
 import GanttViewLens from './GanttViewLens.tsx';

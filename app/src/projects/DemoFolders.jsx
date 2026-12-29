@@ -3,7 +3,7 @@ import { PrivateDemos } from '../views/PrivateDemos.tsx';
 // The files ship with the app, so they reach every account; opening one goes through the normal import. Spider's demo users have no password, so Admin skips the login window.
 import React, { useState } from 'react';
 import { Icon, k, tint } from '../../vendor/yravg-a1/screens/app-shell';
-import { stop } from './a1.jsx';
+import { stop } from './a1.tsx';
 import { fmtSize } from './ProjectsTab.tsx';
 import { DEMO_FOLDERS, demoFileUrl } from './demoFiles.ts';
 import { INDUSTRY_SPECS, industryFiles } from '../demos/industry/catalog.js';

@@ -22,13 +22,13 @@ import BottomPanel from './shell/BottomPanel.jsx';
 import { OPEN_EVENT } from './open.js';
 import UnsavedPrompt from './shell/UnsavedPrompt.jsx';
 import UnsavedBanner from './quick/UnsavedBanner.jsx';
-import BenchmarkDialog from '../views/BenchmarkDialog.jsx';
+import BenchmarkDialog from '../views/BenchmarkDialog.tsx';
 import { runAct } from './shell/barActions.ts';
 const HomePanePlus = React.lazy(() => import('./HomePanePlus.jsx')); // HOD-023: loads with the first work pane
 import { getPanels, toggleMaximise } from './logic/panels.js';
 import { isP6ClassicActive, isP6ChromeClassic } from './logic/ganttPanes.js';
 import * as HN from './logic/headerNav.js';
-import { openDemoProject } from '../projects/demo.js';
+import { openDemoProject } from '../projects/demo.ts';
 import { onRuntimeChange } from './registry.js';
 import { watchEngineRules } from '../plugins/engineList.js';
 
