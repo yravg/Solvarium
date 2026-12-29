@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { Tag, download } from '../reports/bits.tsx';
 import { identityOf, fmtDmy, fmtDmyHm } from '../../../analysis/reports/plan.ts';
-import { latestCutoff } from '../../../projects/store.js';
+import { latestCutoff } from '../../../projects/store.ts';
 import { tr } from '../../../i18n/index.js';
 import { isUnlimited } from '../../../billing/plans.js';
 import { openHelp } from '../../../help/open.js';
