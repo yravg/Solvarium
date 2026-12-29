@@ -2,7 +2,7 @@
 
 > Continue prompt
 >
-> In yravg/Solvarium on yravg/fix-gantt-spider-view, read AGENTS.md, this handoff, app/src/io/spiderModes.ts, app/src/state/spiderView.ts and app/src/dashboard/query.js. Check claims and use Node 24. Compare each saved layout in Aside at 2040 × 960 with authorized native references outside git. Start with resource center membership, period totals, signed material flows and saved colors. Check restricted folder authorization and sibling comparisons using normal interactive sign-in. Rerun the checks below before release. Keep all real files and evidence private.
+> In yravg/Solvarium on yravg/fix-gantt-spider-view, read AGENTS.md, this handoff, app/src/io/spiderModes.ts, app/src/analysis/gantt/spiderView.ts and app/src/dashboard/query.js. Check claims and use Node 24. Compare each saved layout in Aside at 2040 × 960 with authorized native references outside git. Start with resource center membership, period totals, signed material flows and saved colors. Check restricted folder authorization and sibling comparisons using normal interactive sign-in. Rerun the checks below before release. Keep all real files and evidence private.
 
 | State | Revision | Evidence |
 | --- | --- | --- |
@@ -43,3 +43,14 @@ cd ../engine-rs && cargo test -p solvarium-server private_demos
 ```
 
 The build completed with dynamic import and chunk size warnings. The native default-column reference was taken over an existing layout. Do not treat its lower panes or scale as Standard defaults. Verify workflow triggers before publishing. Keep release gated on native review, access checks and a clean build.
+
+## Verification checkpoint
+
+| State | Revision | Evidence |
+| --- | --- | --- |
+| Done | 82931e739, f4b3c547f, acb6931d5 | Calendar-aware assignment series, declared centers, source phase membership, saved colors, number and date rendering. Scoped plots still approximate missing intraday allocations. |
+| Done | 6dc547a3e, e696dc77d | Rapid-edit regression waits for rendered restoration. Lower pane SVG and axis scale together. Native bar intervals, signs, stepped lines and row gutter reviewed in Aside. |
+| Done | ccea3ab41 | All authorized versions opened in an isolated account through the regular project login. All restricted downloads matched original hashes. Anonymous and regular accounts denied. Structure-only outline visible. Compact resource and material rows, ordered identifiers, widths, lower pane counts and hidden extra Details verified in every saved Gantt mode. |
+| Part open | ccea3ab41 | Repeated UI property checks, synthetic grid and reload, rules, type, engine, workspace, shell and 478 deployment checks passed. The optional Docker layer was unavailable on that run. Native recalculation, chart quantity allocation, visual labels, calendar ticks, resource capacity and the default-column reference require further work. Hold release until verified. |
+
+For release run the isolated build and test sequence from docs/ops/SYNC-LIVE.md, including npm run test:shell and npm run test:deploy. Use DEPLOY_TEST_DOCKER=1 to require the image and container checks on a working local Docker engine. The shell test scans state modules for mixin actions. Keep standalone Gantt calculations in app/src/analysis/gantt/.
