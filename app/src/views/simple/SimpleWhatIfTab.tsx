@@ -747,7 +747,10 @@ export default function SimpleWhatIfTab({
                     data-feature="SMW56"
                     data-testid="smw-tia-discard"
                     onClick={() => {
+                      setEvId('VO-04');
+                      setEvName('Primary Steel Mill Delivery Slip');
                       setEvDur(12);
+                      setEvType('FS');
                       setEvLag(0);
                       setEvTargets(defaultTarget ? [defaultTarget] : []);
                       notify(tr('ws.f219.toast_discarded'));

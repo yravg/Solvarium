@@ -3,6 +3,9 @@
 
 use serde::Deserialize;
 use serde_json::json;
+use solvarium_analysis::forensics::{
+    AsBuiltRequest, WindowAttributionRequest, as_planned_vs_as_built, window_attribution,
+};
 use solvarium_analysis::{
     AnalysisProject, DcmaThresholds, DiffRequest, EvaRequest, ForensicRevision, RiskRequest,
     TiaRequest, VerifyRequest, diff_revisions, eva_compute, run_dcma14, simulate_mc, tia_run,
@@ -75,6 +78,28 @@ pub fn analysis_forensics_tia(input: &str) -> String {
         Err(e) => return err_json(format!("bad Forensics TIA input JSON ({e})")),
     };
     serde_json::to_string(&tia_run(&req))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Run Windows delay attribution & concurrency analysis (AACE 29R-03 MIP 3.3).
+#[wasm_bindgen]
+pub fn analysis_forensics_windows(input: &str) -> String {
+    let req: WindowAttributionRequest = match serde_json::from_str(input) {
+        Ok(r) => r,
+        Err(e) => return err_json(format!("bad Forensics windows input JSON ({e})")),
+    };
+    serde_json::to_string(&window_attribution(&req))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Run As-Planned vs As-Built variance analysis (AACE 29R-03 MIP 3.1 / 3.2).
+#[wasm_bindgen]
+pub fn analysis_forensics_as_built(input: &str) -> String {
+    let req: AsBuiltRequest = match serde_json::from_str(input) {
+        Ok(r) => r,
+        Err(e) => return err_json(format!("bad Forensics as-built input JSON ({e})")),
+    };
+    serde_json::to_string(&as_planned_vs_as_built(&req))
         .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
 }
 

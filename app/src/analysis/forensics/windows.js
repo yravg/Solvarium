@@ -1,3 +1,4 @@
+import { resolveEventVias as evVias, resolveEventSpan, computeWindowAttribution } from './windowAttribution.ts';
 // F14 · Update window analysis (MIP 3.3): longest path before/after, milestone float erosion
 // against typed contract dates, and a concurrency flag from tagged delay events (flag only).
 import * as E from '../../engine/engine.js';
@@ -103,13 +104,10 @@ export function floatTrend(revs0, register) {
 export function concurrency(A0, B0, events, paths) {
   const A = prep(A0), B = prep(B0), p = paths || windowPaths(A, B);
   const from = dataDateIso(A), to = dataDateIso(B);
-  const onPath = new Set([...p.before.map(c => c.id), ...p.before.map(c => c.now).filter(Boolean), ...p.after.map(c => c.id)]);
-  const hits = (events || []).filter(ev => ev.via && onPath.has(ev.via) && (ev.tag === 'employer' || ev.tag === 'contractor')
-    && (ev.from || ev.date) <= to && (ev.to || ev.from || ev.date) >= from);
-  const tags = new Set(hits.map(e => e.tag));
-  if (tags.size < 2) return { flag: false, events: hits };
-  const s = hits.map(e => e.from || e.date).sort().pop(), f = hits.map(e => e.to || e.from || e.date).sort()[0];
-  return { flag: true, wording: CONCURRENCY_WORDING, note: CONCURRENCY_NOTE, events: hits, overlap: s <= f ? [s, f] : null, from, to };
+  const row = computeWindowAttribution([A, B], events).windows[0];
+  const hits = windowEvents(A, B, events, p).filter(e => e.onPath && (e.tag === 'employer' || e.tag === 'contractor'));
+  if (!row.concurrencyFlag) return { flag: false, events: hits };
+  return { flag: true, wording: CONCURRENCY_WORDING, note: CONCURRENCY_NOTE, events: hits, overlap: [row.overlapFrom, row.overlapTo], from, to };
 }
 
 // T-32-04 · delay list of one window: every event whose dates overlap the window, whatever its party tag,
@@ -117,8 +115,8 @@ export function concurrency(A0, B0, events, paths) {
 export function windowEvents(A0, B0, events, paths) {
   const A = prep(A0), B = prep(B0), p = paths || windowPaths(A, B), from = dataDateIso(A), to = dataDateIso(B);
   const path = new Set([...p.before.map(c => c.id), ...p.before.map(c => c.now).filter(Boolean), ...p.after.map(c => c.id)]);
-  return (events || []).filter(ev => (ev.from || ev.date) <= to && (ev.to || ev.from || ev.date) >= from)
-    .map(ev => ({ ...ev, onPath: !!(ev.via && path.has(ev.via)) }))
+  return (events || []).filter(ev => { const [s, e] = resolveEventSpan(ev, B) || []; return s && e && s <= to && e >= from; })
+    .map(ev => { const vias = evVias(ev); return { ...ev, via: ev.via || vias[0] || '', onPath: vias.some(v => path.has(v)) }; })
     .sort((x, y) => String(x.from || x.date).localeCompare(String(y.from || y.date)) || String(x.id).localeCompare(String(y.id)));
 }
 
