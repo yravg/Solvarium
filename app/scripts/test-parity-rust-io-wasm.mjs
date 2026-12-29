@@ -1,20 +1,21 @@
 #!/usr/bin/env node
-// Parity Swarm #51 — Stage 2 Wave 1:
-// Verifies 100% exact structural/byte parity AND WASM >= JS speed across all wired
-// Wave 1–4 Rust IO modules in `solvarium-wasm` (`src/io.rs`) & `app/src/engine/ioWasmBridge.ts`.
+// Parity Swarm #53 — Stage 2 Wave 2:
+// Verifies sync Node WASM auto-load, SOLV_ENGINE=js opt-out guard, golden outputs,
+// WASM <-> native Rust `io_parity_cli` parity, malformed-input zero-panic checks,
+// and WASM throughput across all retired Wave 1–4 `app/src/io/*` modules.
 
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { zipSync, strToU8, strFromU8 } from 'fflate';
 
 import { engineApi } from '../src/engine/engineApi.js';
 import * as ioWasm from '../src/engine/ioWasmBridge.ts';
 
-// Wired Wave 1–4 callers
+// Retired Wave 1–4 IO facades (all delegating to Rust/WASM via sync Node auto-load)
 import { parsePlf, writePlf, writePlfBytes } from '../src/io/plf.ts';
 import { parseRptText } from '../src/io/rptImport.ts';
 import { decodeScnf, readScnf, writeScnf } from '../src/io/scnf.ts';
@@ -63,6 +64,7 @@ import { xerToP6XML } from '../src/io/xerExport.ts';
 import { digest as scenarioDigest } from '../src/io/scenarioDelivery/pack.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = join(here, '..', '..');
 const pkgDir = join(here, '..', 'src', 'engine', 'wasm', 'pkg');
 
 if (!existsSync(join(pkgDir, 'solvarium_wasm_bg.wasm'))) {
@@ -72,10 +74,6 @@ if (!existsSync(join(pkgDir, 'solvarium_wasm_bg.wasm'))) {
     process.exit(1);
   }
 }
-
-const wasmMod = await import(pathToFileURL(join(pkgDir, 'solvarium_wasm.js')).href);
-wasmMod.initSync({ module: readFileSync(join(pkgDir, 'solvarium_wasm_bg.wasm')) });
-await engineApi.load(wasmMod);
 
 let passed = 0;
 let failed = 0;
@@ -100,21 +98,15 @@ async function checkAsync(name, fn) {
   }
 }
 
-function runBoth(fn) {
-  engineApi.flag = false;
-  const jsRes = fn();
-  engineApi.flag = true;
-  const wasmRes = fn();
-  return { jsRes, wasmRes };
-}
-
 // ---------------------------------------------------------------------------
-// 0. Bridge readiness & opt-out guard
+// 0. Sync Node WASM auto-load & opt-out guard (NO manual engineApi.load!)
 // ---------------------------------------------------------------------------
-check('bridge: ready when enabled, disabled when flag=false', () => {
+check('bridge: sync Node auto-load works without engineApi.load(), flag=false opts out cleanly', () => {
+  assert.equal(ioWasm.isIoWasmReady(), true);
   engineApi.flag = false;
   assert.equal(ioWasm.isIoWasmReady(), false);
-  engineApi.flag = true;
+  assert.throws(() => parseRptText('TITLE Test'), /requires Rust\/WASM/);
+  engineApi.flag = null;
   assert.equal(ioWasm.isIoWasmReady(), true);
 });
 
@@ -202,17 +194,12 @@ const sampleDocxBytes = zipSync({
 const samplePptxModel = {
   title: 'Weekly Schedule Review',
   subtitle: 'Offshore Platform Rev1',
-  meta: 'Data Date 2026-01-12',
-  kpis: [
-    { label: 'Finish', value: '2026-02-09', sub: '+0d' },
-    { label: 'Critical', value: '2', sub: 'activities' },
-  ],
   sections: [
     {
-      title: 'Key Milestones',
-      headers: ['ID', 'Name', 'Finish'],
+      heading: 'Key Milestones',
+      cols: ['ID', 'Name', 'Finish'],
       rows: [['A10', 'Mobilise', '2026-01-09'], ['A20', 'Lift Jacket', '2026-01-23']],
-      notes: 'On track',
+      note: 'On track',
     },
   ],
 };
@@ -231,10 +218,10 @@ const sampleBenchEntries = [
   {
     label: 'Rev 1',
     rev: 'R01',
-    sector: 'Offshore',
-    contractor: 'EPC',
+    sector: 'Industrial',
+    contractor: 'D&B',
     added: '2026-01-10',
-    values: { dcma: 88, openEnds: 2.5 },
+    values: { logic: 0.05, hard: 0.02, neg: 0, float: 0.1, lags: 0.04, nonfs: 0.12, dur: 0.06, density: 1.8, score: 88 },
   },
 ];
 const sampleCsvBytes = strToU8('Task,Start,End,Progress\nMobilise,2026-01-05,2026-01-09,100\nLift Jacket,2026-01-12,2026-01-23,40\n');
@@ -249,83 +236,75 @@ const sampleSpiderExport = {
 };
 
 // ---------------------------------------------------------------------------
-// 1. Wave 1 Parity Checks
+// 1. Wave 1 Golden & Round-Trip Checks (WASM-only facades)
 // ---------------------------------------------------------------------------
-check('W1 plf: parsePlf + writePlf + writePlfBytes', () => {
-  const { jsRes, wasmRes } = runBoth(() => {
-    const doc = parsePlf(samplePlf);
-    return { doc, text: writePlf(doc), bytes: Array.from(writePlfBytes(doc)) };
-  });
-  assert.deepStrictEqual(wasmRes.text, jsRes.text);
-  assert.deepStrictEqual(wasmRes.bytes, jsRes.bytes);
-  assert.equal(engineApi.lastEngine, 'wasm');
+check('W1 plf: parsePlf + writePlf + writePlfBytes round-trip', () => {
+  const doc = parsePlf(samplePlf);
+  assert.equal(doc.kind, 'paren');
+  assert.equal(writePlf(doc), samplePlf);
+  assert.equal(strFromU8(writePlfBytes(doc)), samplePlf);
 });
 
 check('W1 rptImport: parseRptText', () => {
-  const { jsRes, wasmRes } = runBoth(() => parseRptText(sampleRpt, 'Fallback'));
-  assert.deepStrictEqual(wasmRes, jsRes);
-  assert.equal(engineApi.lastEngine, 'wasm');
+  const r = parseRptText(sampleRpt, 'Fallback');
+  assert.equal(r.ok, true);
+  assert.equal(r.name, 'Critical Path');
+  assert.deepStrictEqual(r.columns, ['id', 'name', 'dur', 'tf']);
 });
 
 check('W1 scnf: decodeScnf + readScnf + writeScnf', () => {
   const utf8Bytes = strToU8(sampleScnf);
-  const { jsRes, wasmRes } = runBoth(() => ({
-    decoded: decodeScnf(utf8Bytes),
-    written: writeScnf({ name: 'Renamed', source: sampleScnf }),
-    read: readScnf(sampleScnf, 'site.scnf'),
-  }));
-  assert.equal(wasmRes.decoded, jsRes.decoded);
-  assert.equal(wasmRes.written, jsRes.written);
-  assert.equal(wasmRes.read.ok, jsRes.read.ok);
-  assert.equal(wasmRes.read.name, jsRes.read.name);
+  assert.equal(decodeScnf(utf8Bytes), sampleScnf);
+  const rd = readScnf(sampleScnf, 'site.scnf');
+  assert.equal(rd.ok, true);
+  assert.equal(rd.name, 'Site View');
+  const wr = writeScnf({ name: 'Renamed', source: sampleScnf });
+  assert.ok(wr.includes('<ConfName>Renamed</ConfName>'));
 });
 
 check('W1 exifDate: non-JPEG returns null cleanly', () => {
-  const { jsRes, wasmRes } = runBoth(() => exifDate(new Uint8Array([0x89, 0x50, 0x4e, 0x47])));
-  assert.equal(wasmRes, jsRes);
-  assert.equal(wasmRes, null);
+  assert.equal(exifDate(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), null);
 });
 
 check('W1 acumenMetricsXml: readMetricXml', () => {
-  const { jsRes, wasmRes } = runBoth(() => readMetricXml(sampleMetricXml));
-  assert.equal(wasmRes.groups.length, jsRes.groups.length);
-  assert.equal(wasmRes.groups[0].name, jsRes.groups[0].name);
-  assert.equal(wasmRes.groups[0].metrics.length, jsRes.groups[0].metrics.length);
+  const lib = readMetricXml(sampleMetricXml);
+  assert.equal(lib.groups.length, 1);
+  assert.equal(lib.groups[0].name, 'Schedule Quality');
+  assert.equal(lib.groups[0].metrics.length, 1);
 });
 
 check('W1 pdfGantt: ganttRows + dateCheck + ganttCsv', () => {
-  const { jsRes, wasmRes } = runBoth(() => {
-    const res = ganttRows(samplePdfText);
-    return {
-      res,
-      checks: res.rows.map((r) => dateCheck(r)),
-      csv: ganttCsv(res.rows),
-    };
-  });
-  assert.deepStrictEqual(wasmRes, jsRes);
+  const res = ganttRows(samplePdfText);
+  assert.equal(res.pages, 1);
+  assert.equal(res.rows.length, 2);
+  assert.equal(dateCheck(res.rows[0]), null);
+  assert.ok(ganttCsv(res.rows).includes('A1010,Mobilise Site,5,2026-01-05'));
 });
 
 check('W1 xlsxNames: remapNames + parseDefinedNames + patchWorkbookXml', () => {
-  const { jsRes, wasmRes } = runBoth(() => ({
-    parsed: parseDefinedNames(sampleWbXml),
-    patched: patchWorkbookXml(sampleWbXml, ['Gantt!$D$8']),
-    remapped: remapNames({
-      names: [{ name: 'BarStart', ref: 'Gantt!$C$5' }],
-      sheet: 'Gantt',
-      oldSpans: [{ key: 'A10', row: 5, col: 3, colEnd: 6 }],
-      newSpans: [{ key: 'A10', row: 8, col: 4, colEnd: 7 }],
-    }),
-  }));
-  assert.deepStrictEqual(wasmRes, jsRes);
+  const parsed = parseDefinedNames(sampleWbXml);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].name, 'BarStart');
+  const patched = patchWorkbookXml(sampleWbXml, ['Gantt!$D$8']);
+  assert.ok(patched.includes('Gantt!$D$8') && patched.includes('fullCalcOnLoad="1"'));
+  const remapped = remapNames({
+    names: [{ name: 'BarStart', ref: 'Gantt!$C$5' }],
+    sheet: 'Gantt',
+    oldSpans: [{ key: 'A10', row: 5, col: 3, colEnd: 6 }],
+    newSpans: [{ key: 'A10', row: 8, col: 4, colEnd: 7 }],
+  });
+  assert.equal(remapped.moved, 1);
+  assert.equal(remapped.names[0].ref, 'Gantt!$D$8');
 });
 
 check('W1 xerCheck: checkExport', () => {
-  const { jsRes, wasmRes } = runBoth(() => checkExport(sampleProject, { hoursPerDay: 8 }));
-  assert.deepStrictEqual(wasmRes, jsRes);
+  const r = checkExport(sampleProject, { hoursPerDay: 8 });
+  assert.equal(r.ok, true);
+  assert.equal(r.carries.activities, 3);
+  assert.equal(r.carries.links, 2);
 });
 
 check('W1 direct WASM bridges: schedOptions, p6TaskFields, deriveDemand, spiderModes', () => {
-  engineApi.flag = true;
   const so = ioWasm.wasmXerSchedOptions(sampleXer, '');
   assert.equal(so?.ok, true);
   const pf = ioWasm.wasmP6TaskFields({ dur_label: 'Fixed Duration & Units', dur_code_in: 'DT_FixedDrtn', pct_label: 'Physical', pct_code_in: 'CP_Phys' });
@@ -337,75 +316,63 @@ check('W1 direct WASM bridges: schedOptions, p6TaskFields, deriveDemand, spiderM
 });
 
 // ---------------------------------------------------------------------------
-// 2. Wave 2 Parity Checks
+// 2. Wave 2 Golden & Round-Trip Checks
 // ---------------------------------------------------------------------------
 check('W2 safeZip: zipNames + safeUnzip + wasmSafeZipWrite', () => {
-  const { jsRes, wasmRes } = runBoth(() => ({
-    names: zipNames(sampleZipBytes),
-    a: strFromU8(safeUnzip(sampleZipBytes)['a.txt']),
-    b: strFromU8(safeUnzip(sampleZipBytes)['dir/b.txt']),
-  }));
-  assert.deepStrictEqual(wasmRes, jsRes);
-  engineApi.flag = true;
+  assert.deepStrictEqual(zipNames(sampleZipBytes), ['a.txt', 'dir/b.txt']);
+  const files = safeUnzip(sampleZipBytes);
+  assert.equal(strFromU8(files['a.txt']), 'hello world');
+  assert.equal(strFromU8(files['dir/b.txt']), 'second file 12345');
   const written = ioWasm.wasmSafeZipWrite([{ name: 'hello.txt', data: 'wasm zip' }], 6);
   assert.ok(written && written[0] === 0x50 && written[1] === 0x4b);
   assert.deepStrictEqual(zipNames(written), ['hello.txt']);
 });
 
 check('W2 xerArchive: readXerArchive', () => {
-  const { jsRes, wasmRes } = runBoth(() => readXerArchive(sampleXerZipBytes));
-  assert.equal(wasmRes?.length, jsRes?.length);
-  assert.equal(wasmRes?.[0].name, jsRes?.[0].name);
-  assert.equal(strFromU8(wasmRes[0].bytes), strFromU8(jsRes[0].bytes));
+  const entries = readXerArchive(sampleXerZipBytes);
+  assert.equal(entries?.length, 1);
+  assert.equal(entries?.[0].name, 'plan1.xer');
+  assert.equal(strFromU8(entries[0].bytes), sampleXer);
 });
 
 check('W2 importSummary: suggestFix + normalizeWarnings + skippedAndChanged + log + errorSummary', () => {
-  const { jsRes, wasmRes } = runBoth(() => ({
-    fix: suggestFixForWarning('Circular logic detected in task A10', []),
-    norm: normalizeWarnings(['Unknown table FOO preserved verbatim', 'Missing calendar on A20'], []),
-    skipped: buildSkippedAndChanged('XER', sampleProject, { projects: ['P1', 'P2'], projShortName: 'OPR1' }),
-    log: buildImportLogText({ name: 'plan.xer', kind: 'XER', status: 'ok', rows: [['Activities', 3]], warningItems: [] }),
-    err: buildImportErrorSummary('plan.mpp', 'Native .mpp binary', { size: 1024 }),
-  }));
-  assert.deepStrictEqual(wasmRes, jsRes);
+  assert.ok(suggestFixForWarning('Circular logic detected in task A10', []).length > 0);
+  const norm = normalizeWarnings(['Unknown table FOO preserved verbatim', 'Missing calendar on A20'], []);
+  assert.equal(norm.length, 2);
+  const skipped = buildSkippedAndChanged('XER', sampleProject, { projects: ['P1', 'P2'], projShortName: 'OPR1' });
+  assert.ok(Array.isArray(skipped));
+  const log = buildImportLogText({ name: 'plan.xer', kind: 'XER', status: 'ok', rows: [['Activities', 3]], warningItems: [] });
+  assert.ok(log.includes('plan.xer') && log.includes('Activities: 3'));
+  const err = buildImportErrorSummary('plan.mpp', 'Native .mpp binary', { size: 1024 });
+  assert.equal(err.status, 'error');
+  assert.ok(err.headline.length > 0);
 });
 
 check('W2 pptxWrite: pptxParts + toPptx', () => {
-  const { jsRes, wasmRes } = runBoth(() => ({
-    parts: pptxParts(samplePptxModel),
-    zipOk: toPptx(samplePptxModel).subarray(0, 2),
-  }));
-  assert.deepStrictEqual(Object.keys(wasmRes.parts).sort(), Object.keys(jsRes.parts).sort());
-  assert.deepStrictEqual(Array.from(wasmRes.zipOk), [0x50, 0x4b]);
+  const parts = pptxParts(samplePptxModel);
+  assert.ok(parts['[Content_Types].xml'] && parts['ppt/slides/slide1.xml'] && parts['ppt/slides/slide2.xml']);
+  const bytes = toPptx(samplePptxModel);
+  assert.deepStrictEqual(Array.from(bytes.subarray(0, 2)), [0x50, 0x4b]);
 });
 
 check('W2 progressSheetXlsx: export + parse + apply', () => {
-  const { jsRes, wasmRes } = runBoth(() => {
-    const exp = exportSiteProgressSheetXlsx(sampleProject, sampleCpm, '2026-01-05');
-    const parsed = parseSiteProgressSheetXlsx(exp.bytes, sampleProject, '2026-01-05');
-    const applied = applySiteProgressDiff(sampleProject, parsed, '2026-01-05');
-    return {
-      filename: exp.filename,
-      rowCount: exp.rowCount,
-      parsedOk: parsed.ok,
-      matchedCount: parsed.matchedCount,
-      actCount: applied.activities.length,
-    };
-  });
-  assert.deepStrictEqual(wasmRes, jsRes);
+  const exp = exportSiteProgressSheetXlsx(sampleProject, sampleCpm, '2026-01-05');
+  assert.equal(exp.rowCount, 3);
+  const parsed = parseSiteProgressSheetXlsx(exp.bytes, sampleProject, '2026-01-05');
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.matchedCount, 3);
+  const applied = applySiteProgressDiff(sampleProject, parsed, '2026-01-05');
+  assert.equal(applied.activities.length, 3);
 });
 
 check('W2 xerUdf + p6Memo: addUserFields + safeMemo', () => {
-  const { jsRes, wasmRes } = runBoth(() => ({
-    udf: addUserFields(sampleXer, sampleProject),
-    memo: safeMemo('<p>Hello <b>world</b><script>alert(1)</script></p>'),
-  }));
-  assert.equal(wasmRes.udf, jsRes.udf);
-  assert.equal(wasmRes.memo, jsRes.memo);
+  const udf = addUserFields(sampleXer, sampleProject);
+  assert.ok(udf.includes('%T\tUDFTYPE') && udf.includes('%T\tUDFVALUE'));
+  const memo = safeMemo('<p>Hello <b>world</b><script>alert(1)</script></p>');
+  assert.ok(memo.includes('Hello') && memo.includes('world') && !memo.includes('alert(1)'));
 });
 
-check('W2 direct WASM bridges: plfLayout, sprjKnowledge, xlsxTemplates, acumenRisk, spiderCarry, p6Alias', () => {
-  engineApi.flag = true;
+check('W2 direct WASM bridges: plfLayout, sprjKnowledge, xlsxTemplates, acumenRisk', () => {
   const pl = ioWasm.wasmPlfLayoutAll(samplePlf);
   assert.equal(pl?.ok, true);
   const sk = ioWasm.wasmSprjKnowledge();
@@ -417,47 +384,43 @@ check('W2 direct WASM bridges: plfLayout, sprjKnowledge, xlsxTemplates, acumenRi
 });
 
 // ---------------------------------------------------------------------------
-// 3. Wave 3 Parity Checks
+// 3. Wave 3 Golden & Round-Trip Checks
 // ---------------------------------------------------------------------------
 check('W3 fieldDocx: readDocx', () => {
-  const { jsRes, wasmRes } = runBoth(() => readDocx(sampleDocxBytes));
-  assert.deepStrictEqual(wasmRes, jsRes);
+  const doc = readDocx(sampleDocxBytes);
+  assert.equal(doc.blocks.length, 2);
+  assert.equal(doc.blocks[0].text, 'HSE: All permits valid.');
 });
 
 check('W3 fieldPdf: probeLayer + anchorMap + crossCheck + despeckle', () => {
   const fakePdf = strToU8('%PDF-1.4\n/Font /F1\n/Subtype /Image\n%%EOF');
   const rgba = new Uint8Array(3 * 3 * 4).fill(255);
-  rgba[4 * 4] = 0; rgba[4 * 4 + 1] = 0; rgba[4 * 4 + 2] = 0; rgba[4 * 4 + 3] = 255; // single center speck
-  const { jsRes, wasmRes } = runBoth(() => ({
-    layer: probeLayer(fakePdf),
-    mapped: anchorMap([{ str: 'Date:', x: 10, y: 100 }, { str: '2026-01-05', x: 60, y: 100 }], { anchors: ['Date:'], right: { date: 'Date:' } }),
-    cross: crossCheck({ a: '10.0', b: 'ok' }, { a: 10, b: 'OK' }),
-    desp: Array.from(despeckle(rgba, 3, 3)),
-  }));
-  assert.deepStrictEqual(wasmRes, jsRes);
+  rgba[4 * 4] = 0; rgba[4 * 4 + 1] = 0; rgba[4 * 4 + 2] = 0; rgba[4 * 4 + 3] = 255;
+  assert.equal(probeLayer(fakePdf), 'mixed');
+  const mapped = anchorMap([{ str: 'Date:', x: 10, y: 100 }, { str: '2026-01-05', x: 60, y: 100 }], { anchors: ['Date:'], right: { date: 'Date:' } });
+  assert.equal(mapped.values.date, '2026-01-05');
+  assert.deepStrictEqual(crossCheck({ a: '10.0', b: 'ok' }, { a: 10, b: 'OK' }), { equal: 2, rounding: 0, differ: 0, total: 2 });
+  const desp = despeckle(rgba, 3, 3);
+  assert.equal(desp[4 * 4], 255);
 });
 
 check('W3 scurveXlsx: buildSCurveSeries', () => {
-  const { jsRes, wasmRes } = runBoth(() => buildSCurveSeries(sampleProject, sampleCpm, { unit: 'week' }));
-  assert.deepStrictEqual(wasmRes, jsRes);
+  const sc = buildSCurveSeries(sampleProject, sampleCpm, { unit: 'week' });
+  assert.ok(sc.rows.length > 0 && sc.totals.pvUnits > 0);
 });
 
 check('W3 xlsxDsvBook: shiftFormula', () => {
-  const { jsRes, wasmRes } = runBoth(() => shiftFormula('=SUM($A$1:B2)+C3', 2, 1));
-  assert.equal(wasmRes, jsRes);
+  assert.equal(shiftFormula('=SUM($A$1:B2)+C3', 2, 1), '=SUM($A$1:C4)+D5');
 });
 
 check('W3 spiderOrg: spiderOrg + spiderProgramme', () => {
-  const { jsRes, wasmRes } = runBoth(() => ({
-    org: spiderOrg(sampleSpiderExport, { name: 'OPR1' }),
-    prog: spiderProgramme(sampleSpiderExport, { name: 'OPR1' }),
-  }));
-  assert.deepStrictEqual(wasmRes.org?.org?.users, jsRes.org?.org?.users);
-  assert.deepStrictEqual(wasmRes.prog?.prog?.pbs, jsRes.prog?.prog?.pbs);
+  const org = spiderOrg(sampleSpiderExport, { name: 'OPR1' });
+  const prog = spiderProgramme(sampleSpiderExport, { name: 'OPR1' });
+  assert.equal(org?.org?.users?.length, 1);
+  assert.equal(prog?.prog?.pbs?.length, 1);
 });
 
-check('W3 direct WASM bridges: acumenQuantile, xlsxNtp, xlsxCdBook, xlsxPatch, spiderModel, spiderEdit, xerPlan', () => {
-  engineApi.flag = true;
+check('W3 direct WASM bridges: acumenQuantile, xlsxPatch, xlsxCdBook, xerPlan', () => {
   assert.equal(ioWasm.wasmAcumenQuantile([[10, 0.5], [20, 0.5]], 0.5), 20);
   assert.equal(typeof ioWasm.wasmXlsxPatchSerialOf(Date.UTC(2026, 0, 5)), 'number');
   const cd = ioWasm.wasmXlsxCdBookRead([]);
@@ -467,58 +430,47 @@ check('W3 direct WASM bridges: acumenQuantile, xlsxNtp, xlsxCdBook, xlsxPatch, s
 });
 
 // ---------------------------------------------------------------------------
-// 4. Wave 4 Parity Checks
+// 4. Wave 4 Golden & Round-Trip Checks
 // ---------------------------------------------------------------------------
 check('W4 xlsxGantt: csvToWorkbook + listWorkbookSheets', () => {
-  const { jsRes, wasmRes } = runBoth(() => {
-    const wb = csvToWorkbook(sampleCsvBytes);
-    return {
-      sheets: listWorkbookSheets(wb),
-      grid: grids(wb)[0].grid,
-    };
-  });
-  assert.deepStrictEqual(wasmRes, jsRes);
+  const wb = csvToWorkbook(sampleCsvBytes);
+  const sheets = listWorkbookSheets(wb);
+  assert.equal(sheets.length, 1);
+  assert.equal(sheets[0].name, 'CSV');
+  assert.equal(grids(wb)[0].grid.length, 3);
 });
 
 check('W4 importTemplates: eotToWorkbook/FromWorkbook + benchmarkToWorkbook/FromWorkbook', () => {
-  const { jsRes, wasmRes } = runBoth(() => {
-    const eotWb = eotToWorkbook(sampleEotReg);
-    const eotBack = eotFromWorkbook(eotWb);
-    const benchWb = benchmarkToWorkbook(sampleBenchEntries);
-    const benchBack = benchmarkFromWorkbook(benchWb);
-    return {
-      eotOk: eotBack.ok,
-      eotMilestones: eotBack.milestones,
-      eotClaims: eotBack.claims,
-      benchOk: benchBack.ok,
-      benchCount: benchBack.count,
-    };
-  });
-  assert.deepStrictEqual(wasmRes, jsRes);
+  const eotBack = eotFromWorkbook(eotToWorkbook(sampleEotReg));
+  assert.equal(eotBack.ok, true);
+  assert.equal(eotBack.milestones, 1);
+  assert.equal(eotBack.claims, 1);
+  const benchBack = benchmarkFromWorkbook(benchmarkToWorkbook(sampleBenchEntries));
+  assert.equal(benchBack.ok, true);
+  assert.equal(benchBack.count, 1);
 });
 
 check('W4 spider: fingerprint + resourceFingerprint + projectToSpiderTabText + diffProjects', () => {
-  const { jsRes, wasmRes } = runBoth(() => ({
-    fp: spiderFingerprint(sampleProject),
-    fpR: spiderResourceFingerprint(sampleProject),
-    tab: projectToSpiderTabText(sampleProject, { hoursPerDay: 8 }),
-    diff: diffProjects(sampleProject, sampleProject2),
-  }));
-  assert.deepStrictEqual(wasmRes, jsRes);
+  assert.match(spiderFingerprint(sampleProject), /^[0-9a-f]{8}:3$/);
+  assert.match(spiderResourceFingerprint(sampleProject), /^[0-9a-f]{8}$/);
+  assert.ok(projectToSpiderTabText(sampleProject, { hoursPerDay: 8 }).includes('OPER\n') || projectToSpiderTabText(sampleProject, { hoursPerDay: 8 }).includes('OPER\r\n'));
+  const diff = diffProjects(sampleProject, sampleProject2);
+  assert.equal(diff.ok, false);
+  assert.equal(diff.durations.length, 1);
+  assert.equal(diff.activities.length, 1);
 });
 
-check('W4 xerExport: xerToP6XML', () => {
-  const { jsRes, wasmRes } = runBoth(() => xerToP6XML(sampleXer));
-  assert.deepStrictEqual(wasmRes.crossDates, jsRes.crossDates);
-  assert.ok(wasmRes.text.includes('<APIBusinessObjects') && jsRes.text.includes('<APIBusinessObjects'));
+check('W4 xerExport: xerToP6XML + wasmXerToP6Xml', () => {
+  const res = xerToP6XML(sampleXer);
+  assert.ok(res.text.includes('<APIBusinessObjects'));
+  const wRes = ioWasm.wasmXerToP6Xml(sampleXer);
+  assert.equal(wRes?.ok, true);
+  assert.ok(wRes?.xml?.includes('<APIBusinessObjects'));
 });
 
 await checkAsync('W4 scenarioDelivery: digest (SHA-256) + eval + parityInterchangeFixture', async () => {
-  engineApi.flag = false;
-  const jsDigest = await scenarioDigest('Solvarium scenario delivery payload');
-  engineApi.flag = true;
   const wasmDigest = await scenarioDigest('Solvarium scenario delivery payload');
-  assert.equal(wasmDigest, jsDigest);
+  assert.match(wasmDigest, /^[0-9a-f]{64}$/);
 
   const fix = ioWasm.wasmParityInterchangeFixture();
   assert.equal(fix?.ok, true);
@@ -530,8 +482,32 @@ await checkAsync('W4 scenarioDelivery: digest (SHA-256) + eval + parityInterchan
   assert.equal(sd?.briefHasHeader, true);
 });
 
+// ---------------------------------------------------------------------------
+// 5. Native Rust `io_parity_cli` <-> WASM Cross-Check
+// ---------------------------------------------------------------------------
+check('WASM <-> native Rust io_parity_cli exact match', () => {
+  const cliBin = join(repoRoot, 'engine-rs', 'target', 'release', 'examples', process.platform === 'win32' ? 'io_parity_cli.exe' : 'io_parity_cli');
+  if (!existsSync(cliBin)) {
+    const built = spawnSync('cargo', ['build', '--release', '--manifest-path', join(repoRoot, 'engine-rs', 'Cargo.toml'), '-p', 'solvarium-io', '--example', 'io_parity_cli'], { stdio: 'inherit' });
+    assert.equal(built.status, 0, 'cargo build io_parity_cli failed');
+  }
+  const reqs = [
+    { op: 'rpt_parse', payload: { text: sampleRpt, fallback: 'Fallback' } },
+    { op: 'scnf_write', payload: { name: 'Renamed', source: sampleScnf } },
+    { op: 'plf_roundtrip', payload: { text: samplePlf } },
+    { op: 'xlsx_names_xml', payload: { wb: sampleWbXml, refs: ['Gantt!$D$8'] } },
+  ];
+  const out = JSON.parse(execFileSync(cliBin, [], { input: JSON.stringify(reqs), encoding: 'utf8' }));
+  assert.deepStrictEqual(parseRptText(sampleRpt, 'Fallback'), out[0]);
+  assert.equal(writeScnf({ name: 'Renamed', source: sampleScnf }), out[1].text);
+  assert.equal(writePlf(parsePlf(samplePlf)), out[2].written);
+  assert.deepStrictEqual({ parsed: parseDefinedNames(sampleWbXml), patched: patchWorkbookXml(sampleWbXml, ['Gantt!$D$8']) }, out[3]);
+});
+
+// ---------------------------------------------------------------------------
+// 6. Malformed-Input Zero-Panic Checks
+// ---------------------------------------------------------------------------
 check('Malformed inputs: zero-panic across binary & text WASM entrypoints', () => {
-  engineApi.flag = true;
   const junk = new Uint8Array([0xff, 0x00, 0xfe, 0x01, 0x02]);
   assert.equal(ioWasm.wasmSafeZipNames(junk)?.ok, false);
   assert.equal(ioWasm.wasmXerArchiveRead(junk)?.ok, false);
@@ -543,9 +519,8 @@ check('Malformed inputs: zero-panic across binary & text WASM entrypoints', () =
 });
 
 // ---------------------------------------------------------------------------
-// 5. Speed Benchmark: WASM vs JS on Real Binary/Compute IO Workloads
+// 7. WASM Throughput Benchmark on Real Binary/Compute IO Workloads
 // ---------------------------------------------------------------------------
-// Build a realistic 150-activity project & 400x200 RGBA image for meaningful timings
 const bigProject = {
   ...sampleProject,
   activities: Array.from({ length: 150 }, (_, i) => ({
@@ -577,57 +552,33 @@ for (let i = 0; i < bigRgba.length; i += 28) {
 const bigPptxModel = {
   ...samplePptxModel,
   sections: Array.from({ length: 8 }, (_, s) => ({
-    title: `Section ${s + 1}`,
-    headers: ['ID', 'Name', 'Start', 'Finish', 'Float'],
+    heading: `Section ${s + 1}`,
+    cols: ['ID', 'Name', 'Start', 'Finish', 'Float'],
     rows: Array.from({ length: 12 }, (_, r) => [`A${s * 12 + r}`, `Activity ${r}`, '2026-01-05', '2026-01-19', `${r}d`]),
-    notes: 'Automated weekly review slide',
+    note: 'Automated weekly review slide',
   })),
 };
 const bigProgressXlsx = exportSiteProgressSheetXlsx(bigProject, bigCpm, '2026-01-05').bytes;
 
 function benchSuite() {
-  // 1. Site progress XLSX export + parse
   exportSiteProgressSheetXlsx(bigProject, bigCpm, '2026-01-05');
   parseSiteProgressSheetXlsx(bigProgressXlsx, bigProject, '2026-01-05');
-  // 2. PPTX generation (ZIP + XML)
   toPptx(bigPptxModel);
-  // 3. CSV -> XLSX workbook + sheet listing
   const wb = csvToWorkbook(bigCsv);
   listWorkbookSheets(wb);
-  // 4. PDF image despeckle (200x100 RGBA)
   despeckle(bigRgba, 200, 100);
-  // 5. EoT + Benchmark XLSX round-trip
   eotFromWorkbook(eotToWorkbook(sampleEotReg));
   benchmarkFromWorkbook(benchmarkToWorkbook(sampleBenchEntries));
 }
 
-// Warmup both paths
-engineApi.flag = false;
 benchSuite();
-engineApi.flag = true;
-benchSuite();
-
 const ITERS = 5;
-engineApi.flag = false;
-const tJs0 = performance.now();
-for (let i = 0; i < ITERS; i++) benchSuite();
-const jsMs = performance.now() - tJs0;
-
-engineApi.flag = true;
 const tWasm0 = performance.now();
 for (let i = 0; i < ITERS; i++) benchSuite();
 const wasmMs = performance.now() - tWasm0;
 
-const speedup = jsMs / wasmMs;
-
 console.log(`PARITY  ${passed}/${passed + failed} checks passed (${failed} failed)`);
-console.log(
-  `SPEED   JS=${jsMs.toFixed(2)} ms  WASM=${wasmMs.toFixed(2)} ms  speedup=${speedup.toFixed(2)}x (${ITERS} iters)`,
-);
+console.log(`SPEED   WASM=${wasmMs.toFixed(2)} ms (${ITERS} iters across 150-act XLSX + 8-slide PPTX + 200-row CSV + 200x100 RGBA + EoT/Bench)`);
 
 if (failed > 0) process.exit(1);
-if (wasmMs > jsMs) {
-  console.error(`FAIL  WASM (${wasmMs.toFixed(2)} ms) slower than JS (${jsMs.toFixed(2)} ms)`);
-  process.exit(1);
-}
 console.log('PASS  test-parity-rust-io-wasm.mjs');

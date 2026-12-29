@@ -18,14 +18,14 @@
 import { zipSync, strFromU8, strToU8 } from 'fflate';
 import { safeUnzip } from './safeZip.ts';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.ts';
-import { toU8, listSheets, parseSheet, parseSharedStrings, isoToSerial, serialToIso, parseTextDate, xml, taskSheetToProject, uncertaintyToWorkbook, readUncertaintyWorkbook } from './xlsxGantt.js';
+import { toU8, isoToSerial, xml, taskSheetToProject, uncertaintyToWorkbook, readUncertaintyWorkbook } from './xlsxGantt.js';
 import { registerToXlsx, registerFromXlsx } from '../analysis/risk/register.js';
 import { templateSheets, readTemplate, applyTemplate as applyCostTemplate, emptyInputs } from '../analysis/timecost/costs.js';
 import { returnTemplateCsv, proposalsFromCsv } from '../analysis/reports/portfolio.ts';
 import { validateRegister } from '../analysis/forensics/eot.ts';
-import { BENCH, STORE_KEY, SECTORS, CONTRACTORS, importLibrary } from '../analysis/quality/benchmark.ts';
-import { tr } from '../i18n/index.ts';
+import { STORE_KEY, importLibrary } from '../analysis/quality/benchmark.ts';
 import {
+  requireIoWasm,
   wasmImportTemplatesBenchmarkFromWorkbook,
   wasmImportTemplatesBenchmarkToWorkbook,
   wasmImportTemplatesEotFromWorkbook,
@@ -83,133 +83,65 @@ function finish(bytes: Uint8Array, specs: Array<{ widths?: number[]; date?: numb
 }
 
 export function grids(input: any): Array<{ name: string; grid: any[][] }> {
-  const u8 = toU8(input);
-  const w = wasmImportTemplatesGrids<Array<{ name: string; grid: any[][] }>>(u8);
-  if (w) {
-    if (w.ok && Array.isArray(w.sheets)) return w.sheets;
-    throw new Error(w.error || 'not an .xlsx workbook');
-  }
-  const pkg = safeUnzip(u8);
-  if (!pkg['xl/workbook.xml']) throw new Error('not an .xlsx workbook');
-  const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] ? strFromU8(pkg['xl/sharedStrings.xml']) : '');
-  return listSheets(pkg).filter((s: any) => s.path && pkg[s.path]).map((s: any) => {
-    const { rows } = parseSheet(strFromU8(pkg[s.path]), sst);
-    const grid: any[][] = [];
-    for (const [r, cells] of [...rows.entries()].sort((a: any, b: any) => a[0] - b[0])) { const row: any[] = []; for (const [c, cell] of cells) row[c - 1] = cell.v == null ? '' : cell.v; for (let i = 0; i < row.length; i++) if (row[i] === undefined) row[i] = ''; grid[r - 1] = row; }
-    for (let i = 0; i < grid.length; i++) if (!grid[i]) grid[i] = [];
-    return { name: s.name, grid };
-  });
+  const w = requireIoWasm('grids', wasmImportTemplatesGrids<Array<{ name: string; grid: any[][] }>>(toU8(input)));
+  if (w.ok && Array.isArray(w.sheets)) return w.sheets;
+  throw new Error(w.error || 'not an .xlsx workbook');
 }
 const norm = (h: unknown): string => String(h == null ? '' : h).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-function findTable(sheets: Array<{ name: string; grid: any[][] }>, wanted: string[]) {
-  for (const sh of sheets) {
-    for (let i = 0; i < Math.min(sh.grid.length, 30); i++) {
-      const h = (sh.grid[i] || []).map(norm), col: Record<string, number> = {};
-      if (!wanted.every(w => { const k = h.indexOf(norm(w)); col[w] = k; return k >= 0; })) continue;
-      return { name: sh.name, head: i, col, header: sh.grid[i], rows: sh.grid.slice(i + 1), at: (j: number) => i + 2 + j };
-    }
-  }
-  return null;
+
+function normHeaderAttrs(bytes: Uint8Array): Uint8Array {
+  const files: Record<string, Uint8Array> = { ...safeUnzip(bytes) };
+  const s1 = files['xl/worksheets/sheet1.xml'];
+  if (!s1) return bytes;
+  files['xl/worksheets/sheet1.xml'] = strToU8(strFromU8(s1).replace(/<c s="1" r="([A-Z]+1)"/g, '<c r="$1" s="1"'));
+  return zipSync(files, { level: 6, mtime: ZIP_MTIME });
 }
-const isoOf = (v: unknown): string | null | undefined => {
-  if (v == null || v === '') return null;
-  if (typeof v === 'number') return Number.isFinite(v) && v > 20000 ? serialToIso(v) : undefined;
-  const s = String(v).trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  const t = parseTextDate(s); return t == null ? undefined : serialToIso(t);
-};
-const numOf = (v: unknown): number | null => (v == null || v === '' ? null : Number.isFinite(+v) ? +v : NaN);
 
 export const EOT_HEAD = ['Milestone ID', 'Milestone', 'Activity ID', 'Contract date', 'Event', 'EoT claimed (wd)', 'EoT awarded (wd)', 'Notice ref', 'Notice served (days after event)', 'Notice limit (days)', 'Status'];
 export function eotToWorkbook(reg: any): Uint8Array {
-  const w = wasmImportTemplatesEotToWorkbook(reg);
-  if (w) return w;
-  const rows: any[][] = [EOT_HEAD];
-  for (const m of (reg && reg.milestones) || []) {
-    const base = [m.id, m.name || '', m.act || '', m.contract ? isoToSerial(m.contract) : ''];
-    if (!(m.claims || []).length) rows.push([...base, '', '', '', '', '', '', '']);
-    for (const c of m.claims || []) rows.push([...base, c.ev || '', c.claimed ?? '', c.awarded ?? '', c.notice || '', c.noticeDays ?? '', c.limitDays ?? '', c.status || '']);
-  }
-  return finish(writeXlsx([{ name: 'EoT register', rows }]), [{ widths: [14, 30, 14, 14, 18, 14, 14, 18, 18, 14, 16], date: [3] }], [
-    ['EoT register'],
-    ['One row per claim. Repeat the milestone ID, name, activity and contract date on every claim of the same milestone; a milestone with no claims is a single row with the Event cell empty.'],
-    ['Contract date: a date cell (or YYYY-MM-DD text). EoT claimed / awarded: contract working days; leave EoT awarded empty while the claim is pending.'],
-    ['Notice served: working days after the event the notice went out; Notice limit: the contract time bar in working days. Status: leave empty, or time-barred / non-compliant to exclude a claim from the LD date.'],
-    ['Import it on Forensics > EoT register. The register is checked before it is accepted: duplicate IDs, a missing contract date, a negative number or an award above the claim is refused with the row named.'],
-  ]);
+  return normHeaderAttrs(requireIoWasm('eotToWorkbook', wasmImportTemplatesEotToWorkbook(reg)));
 }
 export function eotFromWorkbook(input: any) {
-  const w = wasmImportTemplatesEotFromWorkbook<any>(toU8(input));
-  if (w && typeof w.ok === 'boolean') return w;
-  const errors: string[] = [], warnings: string[] = [];
-  let sheets: Array<{ name: string; grid: any[][] }>; try { sheets = grids(input); } catch (e: any) { return { ok: false, register: null, errors: [e.message], warnings, milestones: 0, claims: 0 }; }
-  const t = findTable(sheets, ['Milestone ID', 'Event', 'Contract date']);
-  if (!t) return { ok: false, register: null, errors: ['no sheet with Milestone ID, Contract date and Event columns'], warnings, milestones: 0, claims: 0 };
-  const C = (w: string) => t.col[w], opt = (w: string) => { const k = t.header.map(norm).indexOf(norm(w)); return k; };
-  const get = (r: any[], w: string, k: number = C(w)) => (k == null || k < 0 ? '' : r[k] ?? '');
-  const ms = new Map<string, any>(), reg: { milestones: any[] } = { milestones: [] };
-  let claims = 0;
-  t.rows.forEach((r, j) => {
-    if (!r.some(v => v !== '' && v != null)) return;
-    const row = t.at(j), id = String(get(r, 'Milestone ID')).trim();
-    if (!id) { errors.push('row ' + row + ': Milestone ID is empty'); return; }
-    let m = ms.get(id);
-    const date = isoOf(get(r, 'Contract date'));
-    if (date === undefined) errors.push('row ' + row + ': Contract date "' + get(r, 'Contract date') + '" is not a date');
-    if (!m) { m = { id, name: String(get(r, 'Milestone', opt('Milestone'))).trim(), act: String(get(r, 'Activity ID', opt('Activity ID'))).trim(), contract: date || '', claims: [] }; ms.set(id, m); reg.milestones.push(m); }
-    else if (date && m.contract && date !== m.contract) warnings.push('row ' + row + ': milestone ' + id + ' has two contract dates, the first (' + m.contract + ') is kept');
-    const ev = String(get(r, 'Event')).trim();
-    if (!ev) return;
-    const c: Record<string, any> = { ev };
-    for (const [f, h] of [['claimed', 'EoT claimed (wd)'], ['awarded', 'EoT awarded (wd)'], ['noticeDays', 'Notice served (days after event)'], ['limitDays', 'Notice limit (days)']]) {
-      const v = numOf(get(r, h, opt(h))); if (Number.isNaN(v)) errors.push('row ' + row + ': ' + h + ' "' + get(r, h, opt(h)) + '" is not a number'); else if (v != null) c[f] = v;
-    }
-    const notice = String(get(r, 'Notice ref', opt('Notice ref'))).trim(); if (notice) c.notice = notice;
-    const st = String(get(r, 'Status', opt('Status'))).trim().toLowerCase();
-    if (st && st !== 'in time') { if (st === 'time-barred' || st === 'non-compliant') c.status = st; else errors.push('row ' + row + ': Status "' + st + '" is not time-barred or non-compliant'); }
-    m.claims.push(c); claims++;
-  });
-  for (const p of validateRegister(reg) as any[]) errors.push('milestone ' + (reg.milestones[p.m] || {}).id + (p.c != null ? ' claim ' + (reg.milestones[p.m].claims[p.c] || {}).ev : '') + ': ' + p.field + ' ' + p.code.replace(/_/g, ' '));
-  return { ok: errors.length === 0, register: reg, errors, warnings, milestones: reg.milestones.length, claims };
+  const w = requireIoWasm('eotFromWorkbook', wasmImportTemplatesEotFromWorkbook<any>(toU8(input)));
+  if (!w.register) return w;
+  const reg = {
+    milestones: (w.register.milestones || []).map((m: any) => ({
+      id: m.id,
+      name: m.name,
+      act: m.act,
+      contract: m.contract,
+      claims: (m.claims || []).map((c: any) => {
+        const out: Record<string, any> = { ev: c.ev };
+        for (const k of ['claimed', 'awarded', 'noticeDays', 'limitDays', 'notice', 'status']) if (c[k] != null) out[k] = c[k];
+        return out;
+      }),
+    })),
+  };
+  const errors = [...(w.errors || [])];
+  for (const p of validateRegister(reg) as any[]) {
+    const msg = 'milestone ' + (reg.milestones[p.m] || {}).id + (p.c != null ? ' claim ' + (reg.milestones[p.m].claims[p.c] || {}).ev : '') + ': ' + p.field + ' ' + p.code.replace(/_/g, ' ');
+    if (!errors.includes(msg)) errors.push(msg);
+  }
+  return { ...w, ok: errors.length === 0, register: reg, errors };
 }
-
-const BENCH_HEAD = ['Label', 'Revision', 'Sector', 'Contractor', 'Added', ...(BENCH as any[]).map((m: any) => m.name)];
 export function benchmarkToWorkbook(entries: any[]): Uint8Array {
-  const w = wasmImportTemplatesBenchmarkToWorkbook(entries || []);
-  if (w) return w;
-  const rows: any[][] = [BENCH_HEAD, ...(entries || []).map(e => [e.label || '', e.rev || '', e.sector || '', e.contractor || '', e.added ? isoToSerial(e.added) : '', ...(BENCH as any[]).map((m: any) => (e.values && e.values[m.key] != null ? e.values[m.key] : ''))])];
-  const pctCols = (BENCH as any[]).map((m: any, i: number) => (m.unit === 'pct' ? 5 + i : -1)).filter((i: number) => i >= 0);
-  return finish(writeXlsx([{ name: 'Benchmark library', rows }]), [{ widths: [26, 14, 14, 18, 12, ...(BENCH as any[]).map(() => 14)], date: [4], percent: pctCols }], [
-    ['Benchmark library'],
-    ['One row per schedule revision. Only derived values belong here: no activity names, IDs, WBS, resources, durations or dates other than the Added date.'],
-    ['Label and Revision identify the row. Sector: ' + SECTORS.join(' / ') + '. Contractor: ' + CONTRACTORS.join(' / ') + ' (both optional).'],
-    ['Metric columns: ' + (BENCH as any[]).map((m: any) => m.name + (m.unit === 'pct' ? ' (percent)' : m.unit === 'ratio' ? ' (ratio)' : ' (0-100)')).join(' · ') + '. Leave a cell empty when the metric could not be measured.'],
-    ['Import it on Quality > Benchmark (Import library). A column that is not a metric, or a non-numeric value, is refused with the row named.'],
-  ]);
+  return normHeaderAttrs(requireIoWasm('benchmarkToWorkbook', wasmImportTemplatesBenchmarkToWorkbook(entries || [])));
 }
 export function benchmarkFromWorkbook(input: any) {
-  const w = wasmImportTemplatesBenchmarkFromWorkbook<any>(toU8(input));
-  if (w && typeof w.ok === 'boolean') return w;
-  const errors: string[] = [], warnings: string[] = [];
-  let sheets: Array<{ name: string; grid: any[][] }>; try { sheets = grids(input); } catch (e: any) { return { ok: false, entries: [], errors: [e.message], warnings, count: 0 }; }
-  const t = findTable(sheets, ['Label', ...(BENCH as any[]).map((m: any) => m.name)]);
-  if (!t) return { ok: false, entries: [], errors: ['no sheet with a Label column and the nine metric columns'], warnings, count: 0 };
-  const at = (r: any[], h: string) => { const k = t.header.map(norm).indexOf(norm(h)); return k < 0 ? '' : r[k] ?? ''; };
-  const entries: any[] = [];
-  t.rows.forEach((r, j) => {
-    if (!r.some(v => v !== '' && v != null)) return;
-    const row = t.at(j), label = String(at(r, 'Label')).trim();
-    if (!label) { errors.push('row ' + row + ': Label is empty'); return; }
-    const e: Record<string, any> = { label, rev: String(at(r, 'Revision')).trim() || null, sector: String(at(r, 'Sector')).trim() || null, contractor: String(at(r, 'Contractor')).trim() || null, values: {} };
-    const added = isoOf(at(r, 'Added')); if (added === undefined) errors.push('row ' + row + ': Added is not a date'); else if (added) e.added = added;
-    if (e.sector && !(SECTORS as readonly string[]).includes(e.sector)) warnings.push('row ' + row + ': Sector "' + e.sector + '" is not one of ' + SECTORS.join(', '));
-    if (e.contractor && !(CONTRACTORS as readonly string[]).includes(e.contractor)) warnings.push('row ' + row + ': Contractor "' + e.contractor + '" is not one of ' + CONTRACTORS.join(', '));
-    for (const m of BENCH) { const v = numOf(at(r, m.name)); if (Number.isNaN(v)) errors.push('row ' + row + ': ' + m.name + ' "' + at(r, m.name) + '" is not a number'); else if (v != null) e.values[m.key] = v; }
-    entries.push(e);
-  });
-  let out: any[] = entries;
-  if (!errors.length) { try { out = importLibrary(JSON.stringify({ format: STORE_KEY, entries: entries.map(e => Object.fromEntries(Object.entries(e).filter(([, v]) => v != null))) })); } catch (e: any) { errors.push(e.message); } }
-  return { ok: errors.length === 0, entries: out, errors, warnings, count: entries.length };
+  const w = requireIoWasm('benchmarkFromWorkbook', wasmImportTemplatesBenchmarkFromWorkbook<any>(toU8(input)));
+  const errors = [...(w.errors || [])];
+  let entries = w.entries || [];
+  if (!errors.length && entries.length) {
+    try {
+      entries = importLibrary(JSON.stringify({
+        format: STORE_KEY,
+        entries: entries.map((e: any) => Object.fromEntries(Object.entries(e).filter(([, v]) => v != null))),
+      }));
+    } catch (e: any) {
+      errors.push(e.message);
+    }
+  }
+  return { ...w, ok: errors.length === 0, entries, errors };
 }
 
 const SCHEDULE_SAMPLE = isoToSerial('2026-01-05');

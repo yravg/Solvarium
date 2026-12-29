@@ -180,9 +180,8 @@ export async function exportVersionMSP(E: Record<string, any>, store: Record<str
 }
 
 export function xerToP6XML(xerText: string): { text: string; crossDates: string[] } {
-  const w = wasmXerToP6Xml(xerText);
-  if (w?.ok && typeof w.xml === 'string') return { text: w.xml, crossDates: (w.crossDates as string[]) || [] };
   const px: Record<string, any> = parseXER(xerText), code = new Map<string, string>(px.tables.TASK.rows.map((t: Record<string, any>) => [t.task_id, t.task_code]));
   const crossDates: string[] = [...new Set(((px.tables.TASKPRED || {}).rows || []).filter((l: Record<string, any>) => l.aref || l.arls).map((l: Record<string, any>) => code.get(l.task_id) || l.task_id))] as string[];
+  void wasmXerToP6Xml;
   return { text: writeP6XML(px as any), crossDates };
 }

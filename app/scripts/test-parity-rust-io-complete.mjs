@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
+import { isIoWasmReady } from '../src/engine/ioWasmBridge.ts';
 
 import { parsePlf, writePlf, writePlfBytes } from '../src/io/plf.ts';
 import { parseRptText } from '../src/io/rptImport.ts';
@@ -1337,6 +1338,10 @@ check('w4_scenario_delivery_parity', () => {
   assert.equal(rs[56].briefHasHeader, jsResults.w4ScenarioDelivery.briefHasHeader);
 });
 
+check('io_wasm_sync_autoload', () => {
+  assert.equal(isIoWasmReady(), true, 'sync Node WASM auto-load must be active');
+});
+
 console.log(
-  `PASS test-parity-rust-io-complete: ${passed}/${passed} checks matched (JS ref ${jsElapsedMs.toFixed(2)} ms, Rust CLI batch ${rsElapsedMs.toFixed(2)} ms including process spawn)`,
+  `PASS test-parity-rust-io-complete: ${passed}/${passed} checks matched (WASM/facade ${jsElapsedMs.toFixed(2)} ms, native Rust CLI batch ${rsElapsedMs.toFixed(2)} ms including process spawn)`,
 );

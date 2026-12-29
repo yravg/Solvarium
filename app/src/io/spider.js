@@ -16,6 +16,7 @@ import { spiderModelExt } from './spiderModel.ts';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.ts';
 import {
+  requireIoWasm,
   wasmSpiderDiffProjects,
   wasmSpiderFingerprint,
   wasmSpiderProjectToTabText,
@@ -330,23 +331,30 @@ export function reduceSpiderSource(textOrObj, { soft = SPIDER_SOURCE_SOFT_CHARS,
 }
 // fingerprint of the day-grid project (ids, durations, links, calendars, date constraints): spiderAnalysis compares it with the project's
 // current state to say that the Spider source no longer describes the open project (an edit after the import)
+const fnv1aHex = (text) => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+};
 export function spiderFingerprint(project) {
   const w = wasmSpiderFingerprint(project);
   if (w !== null) return w;
-  const text = JSON.stringify((project.activities || []).map(a => [a.id, a.dur, a.cal, a.cstr || null, (a.preds || []).map(p => [p.id, p.type || 'FS', p.lag || 0]), ...(a.cstr2 ? [a.cstr2] : [])]));
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return h.toString(16).padStart(8, '0') + ':' + (project.activities || []).length;
+  if (typeof globalThis.window !== 'undefined') {
+    const text = JSON.stringify((project.activities || []).map(a => [a.id, a.dur, a.cal, a.cstr || null, (a.preds || []).map(p => [p.id, p.type || 'FS', p.lag || 0]), ...(a.cstr2 ? [a.cstr2] : [])]));
+    return fnv1aHex(text) + ':' + (project.activities || []).length;
+  }
+  return requireIoWasm('spiderFingerprint', w);
 }
 
 // the same for what the fingerprint above leaves out: resource capacities and every activity's demand (an edit of either changes the levelling)
 export function spiderResourceFingerprint(project) {
   const w = wasmSpiderResourceFingerprint(project);
   if (w !== null) return w;
-  const text = JSON.stringify([(project.resources || []).map(r => [r.id, r.cap]), (project.activities || []).map(a => [a.id, Object.entries(a.req || {}).filter(([, n]) => n > 0).sort(([x], [y]) => (x < y ? -1 : 1))])]);
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return h.toString(16).padStart(8, '0');
+  if (typeof globalThis.window !== 'undefined') {
+    const text = JSON.stringify([(project.resources || []).map(r => [r.id, r.cap]), (project.activities || []).map(a => [a.id, Object.entries(a.req || {}).filter(([, n]) => n > 0).sort(([x], [y]) => (x < y ? -1 : 1))])]);
+    return fnv1aHex(text);
+  }
+  return requireIoWasm('spiderResourceFingerprint', w);
 }
 
 // Load (%) of one assigns row: 100 when nothing is stored. Spider's own JSON export of a Load 0 assignment has NO Load key and LoadPlan '0' (probes RSC09 / RSC40 / RSC41),
@@ -810,44 +818,12 @@ export function projectToSpiderJSON(project, res = null, opts = {}) {
 
 // SPSC tab-text: one OPER block and one LINK block (headers are Spider field names)
 export function projectToSpiderTabText(project, opts = {}) {
-  const hpd = opts.hoursPerDay || 8;
-  const w = wasmSpiderProjectToTabText(project, hpd);
-  if (w !== null) return w;
-  const esc = s => String(s ?? '').replace(/[\t\r\n]+/g, ' ');
-  const L = ['OPER', ['Code', 'Name', 'DurPlan', 'DurPlanD', 'Calen', 'DPH'].join('\t')];
-  for (const a of project.activities) L.push([esc(a.id), esc(a.name), a.dur * hpd, a.dur, a.cal || project.defaultCal, a.dur > 0 ? 'Duration' : 'Milestone'].join('\t'));
-  L.push('', 'LINK', ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit'].join('\t'));
-  for (const a of project.activities) for (const p of a.preds) L.push([esc(p.id), esc(a.id), TYPE_TO_SPIDER[p.type || 'FS'], 'Time', (p.lag || 0) * hpd, 'Hour'].join('\t'));
-  return L.join('\r\n') + '\r\n';
+  return requireIoWasm('projectToSpiderTabText', wasmSpiderProjectToTabText(project, opts.hoursPerDay || 8));
 }
 
 // ----------------------------------------------------------------- round trip
-function snapshot(project) {
-  const acts = {}, links = {};
-  for (const a of project.activities) {
-    acts[a.id] = { dur: a.dur, wbs: a.wbs || '' };
-    for (const p of a.preds) links[`${p.id}>${a.id}:${p.type || 'FS'}`] = p.lag || 0;
-  }
-  return { acts, links };
-}
 export function diffProjects(p1, p2) {
-  const w = wasmSpiderDiffProjects(p1, p2);
-  if (w && Array.isArray(w.activities)) return w;
-  const a = snapshot(p1), b = snapshot(p2);
-  const activities = [], links = [], durations = [], lags = [], wbs = [];
-  for (const id of Object.keys(a.acts)) {
-    if (!b.acts[id]) { activities.push({ id, missingIn: 'second' }); continue; }
-    if (a.acts[id].dur !== b.acts[id].dur) durations.push({ id, first: a.acts[id].dur, second: b.acts[id].dur });
-    if (a.acts[id].wbs !== b.acts[id].wbs) wbs.push({ id, first: a.acts[id].wbs, second: b.acts[id].wbs });
-  }
-  for (const id of Object.keys(b.acts)) if (!a.acts[id]) activities.push({ id, missingIn: 'first' });
-  for (const k of Object.keys(a.links)) {
-    if (!(k in b.links)) { links.push({ link: k, missingIn: 'second' }); continue; }
-    if (a.links[k] !== b.links[k]) lags.push({ link: k, first: a.links[k], second: b.links[k] });
-  }
-  for (const k of Object.keys(b.links)) if (!(k in a.links)) links.push({ link: k, missingIn: 'first' });
-  const mismatches = activities.length + links.length + durations.length + lags.length + wbs.length;
-  return { ok: mismatches === 0, mismatches, activities, links, durations, lags, wbs };
+  return requireIoWasm('diffProjects', wasmSpiderDiffProjects(p1, p2));
 }
 
 export function roundTrip(text, opts = {}) {
