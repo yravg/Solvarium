@@ -3,6 +3,8 @@
 //
 // Contract: exifDate(bytes) -> 'YYYY-MM-DD' | null   (null for a PNG / HEIC / a JPEG without EXIF or with an unreadable block; never throws)
 
+import { wasmExifDate } from '../engine/ioWasmBridge.ts';
+
 export type ExifBytesInput = Uint8Array | ArrayBuffer | ArrayLike<number> | null | undefined;
 
 interface TiffEntry {
@@ -13,6 +15,8 @@ interface TiffEntry {
 
 export function exifDate(bytes: ExifBytesInput): string | null {
   const b = bytes instanceof Uint8Array ? bytes : bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : new Uint8Array(bytes || []);
+  const w = wasmExifDate(b);
+  if (w !== null) return w || null;
   if (b.length < 4 || b[0] !== 0xFF || b[1] !== 0xD8) return null;
   let i = 2;
   while (i + 4 <= b.length && b[i] === 0xFF) {

@@ -3,8 +3,14 @@
 // the project (project.ext.F16: values, codes). The engine export does not write them; this adds them to the final text (after task ids are
 // settled). Nothing to write, or a file that already carries the tables (an export with its source file), no change.
 import { parseXER, writeXER } from './xer.js';
+import { wasmXerAddUserFields } from '../engine/ioWasmBridge.ts';
 
 export function addUserFields(text: string, project: Record<string, any>): string {
+  const w = wasmXerAddUserFields(text, {
+    activities: (project?.activities || []).map((a: Record<string, any>) => ({ id: String(a.id ?? ''), uf: a.uf || {} })),
+    f16: (project?.ext && project.ext.F16) || project?.f16 || null,
+  });
+  if (w !== null) return w;
   const kept: Record<string, any> = (project.ext && project.ext.F16) || {};
   const ufOf = (a: Record<string, any>): Record<string, any> => ({ ...(kept.values && kept.values[a.id]), ...a.uf });
   const keys = new Map<string, boolean>(); // label -> every value numeric?

@@ -6,9 +6,11 @@
 //! then solves it with the JS engine (`app/src/engine/engineApi.js`). `SearchRun` is the memetic ordering search.
 
 pub mod analysis;
+pub mod io;
 pub mod io_schedgen;
 pub mod slv;
 pub use analysis::*;
+pub use io::*;
 pub use io_schedgen::*;
 pub use slv::*;
 

@@ -25,6 +25,13 @@ import { returnTemplateCsv, proposalsFromCsv } from '../analysis/reports/portfol
 import { validateRegister } from '../analysis/forensics/eot.ts';
 import { BENCH, STORE_KEY, SECTORS, CONTRACTORS, importLibrary } from '../analysis/quality/benchmark.ts';
 import { tr } from '../i18n/index.ts';
+import {
+  wasmImportTemplatesBenchmarkFromWorkbook,
+  wasmImportTemplatesBenchmarkToWorkbook,
+  wasmImportTemplatesEotFromWorkbook,
+  wasmImportTemplatesEotToWorkbook,
+  wasmImportTemplatesGrids,
+} from '../engine/ioWasmBridge.ts';
 
 const ZIP_MTIME = new Date(2000, 0, 1);
 
@@ -76,7 +83,13 @@ function finish(bytes: Uint8Array, specs: Array<{ widths?: number[]; date?: numb
 }
 
 export function grids(input: any): Array<{ name: string; grid: any[][] }> {
-  const pkg = safeUnzip(toU8(input));
+  const u8 = toU8(input);
+  const w = wasmImportTemplatesGrids<Array<{ name: string; grid: any[][] }>>(u8);
+  if (w) {
+    if (w.ok && Array.isArray(w.sheets)) return w.sheets;
+    throw new Error(w.error || 'not an .xlsx workbook');
+  }
+  const pkg = safeUnzip(u8);
   if (!pkg['xl/workbook.xml']) throw new Error('not an .xlsx workbook');
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] ? strFromU8(pkg['xl/sharedStrings.xml']) : '');
   return listSheets(pkg).filter((s: any) => s.path && pkg[s.path]).map((s: any) => {
@@ -109,6 +122,8 @@ const numOf = (v: unknown): number | null => (v == null || v === '' ? null : Num
 
 export const EOT_HEAD = ['Milestone ID', 'Milestone', 'Activity ID', 'Contract date', 'Event', 'EoT claimed (wd)', 'EoT awarded (wd)', 'Notice ref', 'Notice served (days after event)', 'Notice limit (days)', 'Status'];
 export function eotToWorkbook(reg: any): Uint8Array {
+  const w = wasmImportTemplatesEotToWorkbook(reg);
+  if (w) return w;
   const rows: any[][] = [EOT_HEAD];
   for (const m of (reg && reg.milestones) || []) {
     const base = [m.id, m.name || '', m.act || '', m.contract ? isoToSerial(m.contract) : ''];
@@ -124,6 +139,8 @@ export function eotToWorkbook(reg: any): Uint8Array {
   ]);
 }
 export function eotFromWorkbook(input: any) {
+  const w = wasmImportTemplatesEotFromWorkbook<any>(toU8(input));
+  if (w && typeof w.ok === 'boolean') return w;
   const errors: string[] = [], warnings: string[] = [];
   let sheets: Array<{ name: string; grid: any[][] }>; try { sheets = grids(input); } catch (e: any) { return { ok: false, register: null, errors: [e.message], warnings, milestones: 0, claims: 0 }; }
   const t = findTable(sheets, ['Milestone ID', 'Event', 'Contract date']);
@@ -158,6 +175,8 @@ export function eotFromWorkbook(input: any) {
 
 const BENCH_HEAD = ['Label', 'Revision', 'Sector', 'Contractor', 'Added', ...(BENCH as any[]).map((m: any) => m.name)];
 export function benchmarkToWorkbook(entries: any[]): Uint8Array {
+  const w = wasmImportTemplatesBenchmarkToWorkbook(entries || []);
+  if (w) return w;
   const rows: any[][] = [BENCH_HEAD, ...(entries || []).map(e => [e.label || '', e.rev || '', e.sector || '', e.contractor || '', e.added ? isoToSerial(e.added) : '', ...(BENCH as any[]).map((m: any) => (e.values && e.values[m.key] != null ? e.values[m.key] : ''))])];
   const pctCols = (BENCH as any[]).map((m: any, i: number) => (m.unit === 'pct' ? 5 + i : -1)).filter((i: number) => i >= 0);
   return finish(writeXlsx([{ name: 'Benchmark library', rows }]), [{ widths: [26, 14, 14, 18, 12, ...(BENCH as any[]).map(() => 14)], date: [4], percent: pctCols }], [
@@ -169,6 +188,8 @@ export function benchmarkToWorkbook(entries: any[]): Uint8Array {
   ]);
 }
 export function benchmarkFromWorkbook(input: any) {
+  const w = wasmImportTemplatesBenchmarkFromWorkbook<any>(toU8(input));
+  if (w && typeof w.ok === 'boolean') return w;
   const errors: string[] = [], warnings: string[] = [];
   let sheets: Array<{ name: string; grid: any[][] }>; try { sheets = grids(input); } catch (e: any) { return { ok: false, entries: [], errors: [e.message], warnings, count: 0 }; }
   const t = findTable(sheets, ['Label', ...(BENCH as any[]).map((m: any) => m.name)]);

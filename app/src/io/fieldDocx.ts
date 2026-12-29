@@ -13,6 +13,8 @@ import { MAX_UPLOAD_BYTES } from './uploadGuard.ts';
 import { isIdentity } from '../analysis/xlg/fieldPob.ts';
 import { textDate, clock } from '../analysis/xlg/fieldUtil.ts';
 
+import { wasmFieldDocxRead } from '../engine/ioWasmBridge.ts';
+
 export interface DocxChange {
   from: string;
   to: string;
@@ -109,6 +111,11 @@ function paragraph(px: string): DocxParagraphBlock {
 
 export function readDocx(bytes: Uint8Array | ArrayBuffer | ArrayLike<number>): DocxDocument {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes as ArrayBuffer);
+  const w = wasmFieldDocxRead<DocxDocument>(u8);
+  if (w) {
+    if (w.ok && w.doc) return w.doc;
+    throw new Error(w.error || 'not a Word document (.docx)');
+  }
   if (u8.length > MAX_UPLOAD_BYTES) throw new Error('the document is larger than ' + Math.round(MAX_UPLOAD_BYTES / 1048576) + ' MB');
   if (!(u8[0] === 0x50 && u8[1] === 0x4B)) throw new Error('not a Word document (.docx)');
   const parts = safeUnzip(u8, { filter: (f: { name: string }) => f.name === 'word/document.xml' || f.name === 'word/comments.xml' });

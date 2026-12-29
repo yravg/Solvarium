@@ -1,4 +1,5 @@
 import { writeXlsx } from '../analysis/forensics/xlsx.ts';
+import { wasmScurveBuildSeries } from '../engine/ioWasmBridge.ts';
 
 const DAY_MS = 86400000;
 const isoDay = (day0Ms: any, d: any) => new Date(day0Ms + Math.round(d) * DAY_MS).toISOString().slice(0, 10);
@@ -29,6 +30,8 @@ function taskPctComplete(a: any) {
 }
 
 export function buildSCurveSeries(project: any, cpm: any, opts: any = {}) {
+  const w = wasmScurveBuildSeries<any>(project, cpm, opts);
+  if (w && Array.isArray(w.rows) && w.totals) return w;
   const acts = (project && project.activities) || [];
   const stepDays = opts.unit === 'month' ? 30 : 7;
   const day0Ms = opts.day0Ms || Date.UTC(2024, 6, 15);
@@ -139,7 +142,7 @@ export function exportSCurveXlsx(project: any, cpm: any, opts: any = {}) {
   const slug = String((project && project.name) || 'schedule').replace(/[^\w.-]+/g, '_');
   const curveRows = [
     ['Period', 'Planned Units', 'Cum Planned Units', 'Earned Units', 'Cum Earned Units', 'Actual Units', 'Cum Actual Units', 'Planned %', 'Earned %'],
-    ...s.rows.map(r => [r.period, r.pvUnits, r.cumPvUnits, r.evUnits, r.cumEvUnits, r.acUnits, r.cumAcUnits, r.pctPlanned, r.pctEarned]),
+    ...s.rows.map((r: any) => [r.period, r.pvUnits, r.cumPvUnits, r.evUnits, r.cumEvUnits, r.acUnits, r.cumAcUnits, r.pctPlanned, r.pctEarned]),
   ];
   const summaryRows = [
     ['Metric', 'Value'],
@@ -161,11 +164,11 @@ export function exportEarnedHoursXlsx(project: any, cpm: any, opts: any = {}) {
   const slug = String((project && project.name) || 'schedule').replace(/[^\w.-]+/g, '_');
   const ehRows = [
     ['Period', 'Planned Hours', 'Cum Planned Hours', 'Earned Hours', 'Cum Earned Hours', 'Actual Hours', 'Cum Actual Hours', 'SPI', 'CPI'],
-    ...s.rows.map(r => [r.period, r.pvUnits, r.cumPvUnits, r.evUnits, r.cumEvUnits, r.acUnits, r.cumAcUnits, r.spi, r.cpi]),
+    ...s.rows.map((r: any) => [r.period, r.pvUnits, r.cumPvUnits, r.evUnits, r.cumEvUnits, r.acUnits, r.cumAcUnits, r.spi, r.cpi]),
   ];
   const wbsRows = [
     ['WBS', 'Planned Hours', 'Earned Hours', 'Actual Hours', 'Earned %'],
-    ...s.wbs.map(w => [w.wbs, w.pvUnits, w.evUnits, w.acUnits, w.pctEarned]),
+    ...s.wbs.map((w: any) => [w.wbs, w.pvUnits, w.evUnits, w.acUnits, w.pctEarned]),
   ];
   const sheets = [{ name: 'Earned Hours', rows: ehRows }, { name: 'By WBS', rows: wbsRows }];
   return { name: slug + '-earned-hours.xlsx', bytes: writeXlsx(sheets), sheets, rows: s.rows, wbs: s.wbs };

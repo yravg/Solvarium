@@ -5,6 +5,8 @@
 //   toPptx(model) -> Uint8Array          pptxParts(model) -> { path: xml text } (the zip content, for tests)
 import { zipSync, strToU8 } from 'fflate';
 
+import { wasmPptxParts, wasmPptxToBytes } from '../engine/ioWasmBridge.ts';
+
 export interface PptxKpiItem {
   label: string;
   value: string | number;
@@ -116,6 +118,8 @@ const THEME = HEAD + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawin
 
 /** The package parts as text, path -> xml. */
 export function pptxParts(m: PptxReportModel): Record<string, string> {
+  const w = wasmPptxParts(m);
+  if (w) return w;
   const slides = [titleSlide(m), ...m.sections.map(sectionSlide)], parts: Record<string, string> = {};
   parts['[Content_Types].xml'] = HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
     + '<Override PartName="/ppt/presentation.xml" ContentType="' + CT + 'presentationml.presentation.main+xml"/>'
@@ -144,4 +148,8 @@ export function pptxParts(m: PptxReportModel): Record<string, string> {
 }
 
 export const PPTX_MIME = CT + 'presentationml.presentation';
-export const toPptx = (m: PptxReportModel): Uint8Array => zipSync(Object.fromEntries(Object.entries(pptxParts(m)).map(([k, v]) => [k, strToU8(v)])), { level: 6, mtime: ZIP_MTIME });
+export const toPptx = (m: PptxReportModel): Uint8Array => {
+  const w = wasmPptxToBytes(m);
+  if (w) return w;
+  return zipSync(Object.fromEntries(Object.entries(pptxParts(m)).map(([k, v]) => [k, strToU8(v)])), { level: 6, mtime: ZIP_MTIME });
+};

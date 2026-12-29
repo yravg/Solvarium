@@ -4,6 +4,8 @@
 // Each token keeps its source spelling (so \A9 stays \A9 until that value is set).
 // Pure: no DOM, no workspace imports. Untrusted input returns { error, offset }.
 
+import { wasmPlfParse, wasmPlfParseBytes, wasmPlfWrite, wasmPlfWriteBytes } from '../engine/ioWasmBridge.ts';
+
 export interface PlfNode {
   num: string;
   label: string;
@@ -218,6 +220,13 @@ function openPayload(input: unknown): { text: string; encoding: string; nul: boo
 export function parsePlf(input: unknown): PlfDoc {
   try {
     if (input == null) throw fail('expected text or bytes', 0);
+    if (typeof input === 'string') {
+      const w = wasmPlfParse(input);
+      if (w) return (w.ok && w.doc ? w.doc : { error: w.error || 'parse error', offset: w.offset ?? 0 }) as PlfDoc;
+    } else if (input instanceof Uint8Array || input instanceof ArrayBuffer) {
+      const w = wasmPlfParseBytes(input);
+      if (w) return (w.ok && w.doc ? w.doc : { error: w.error || 'parse error', offset: w.offset ?? 0 }) as PlfDoc;
+    }
     const opened = openPayload(input);
     const { text, encoding, nul, crlf } = opened;
     if (text.length === 0) return { kind: 'empty', root: null, nul, crlf, encoding };
@@ -231,6 +240,8 @@ export function parsePlf(input: unknown): PlfDoc {
 /** Re-emit the payload. Unchanged tokens keep their source spelling; a set value is escaped. */
 export function writePlf(doc: PlfDoc | null | undefined): string {
   if (!doc || 'error' in doc) return '';
+  const w = wasmPlfWrite(doc);
+  if (w !== null) return w;
   let s = '';
   if (doc.kind === 'xml') s = doc.text || '';
   else if (doc.kind === 'paren' && doc.root) s = encodeTree(doc.root);
@@ -241,6 +252,10 @@ export function writePlf(doc: PlfDoc | null | undefined): string {
 
 /** Bytes of writePlf in the encoding parsePlf recorded. */
 export function writePlfBytes(doc: PlfDoc | null | undefined): Uint8Array {
+  if (doc && !('error' in doc)) {
+    const w = wasmPlfWriteBytes(doc);
+    if (w !== null) return w;
+  }
   const s = writePlf(doc);
   if (doc && !('error' in doc) && doc.encoding === 'cp1252') return encodeCp1252(s);
   return new TextEncoder().encode(s);

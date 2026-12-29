@@ -15,6 +15,12 @@ import { buildSpiderCarry } from './spiderCarry.ts';
 import { spiderModelExt } from './spiderModel.ts';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.ts';
+import {
+  wasmSpiderDiffProjects,
+  wasmSpiderFingerprint,
+  wasmSpiderProjectToTabText,
+  wasmSpiderResourceFingerprint,
+} from '../engine/ioWasmBridge.ts';
 
 // ----------------------------------------------------------------- helpers
 const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -325,6 +331,8 @@ export function reduceSpiderSource(textOrObj, { soft = SPIDER_SOURCE_SOFT_CHARS,
 // fingerprint of the day-grid project (ids, durations, links, calendars, date constraints): spiderAnalysis compares it with the project's
 // current state to say that the Spider source no longer describes the open project (an edit after the import)
 export function spiderFingerprint(project) {
+  const w = wasmSpiderFingerprint(project);
+  if (w !== null) return w;
   const text = JSON.stringify((project.activities || []).map(a => [a.id, a.dur, a.cal, a.cstr || null, (a.preds || []).map(p => [p.id, p.type || 'FS', p.lag || 0]), ...(a.cstr2 ? [a.cstr2] : [])]));
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -333,6 +341,8 @@ export function spiderFingerprint(project) {
 
 // the same for what the fingerprint above leaves out: resource capacities and every activity's demand (an edit of either changes the levelling)
 export function spiderResourceFingerprint(project) {
+  const w = wasmSpiderResourceFingerprint(project);
+  if (w !== null) return w;
   const text = JSON.stringify([(project.resources || []).map(r => [r.id, r.cap]), (project.activities || []).map(a => [a.id, Object.entries(a.req || {}).filter(([, n]) => n > 0).sort(([x], [y]) => (x < y ? -1 : 1))])]);
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -801,6 +811,8 @@ export function projectToSpiderJSON(project, res = null, opts = {}) {
 // SPSC tab-text: one OPER block and one LINK block (headers are Spider field names)
 export function projectToSpiderTabText(project, opts = {}) {
   const hpd = opts.hoursPerDay || 8;
+  const w = wasmSpiderProjectToTabText(project, hpd);
+  if (w !== null) return w;
   const esc = s => String(s ?? '').replace(/[\t\r\n]+/g, ' ');
   const L = ['OPER', ['Code', 'Name', 'DurPlan', 'DurPlanD', 'Calen', 'DPH'].join('\t')];
   for (const a of project.activities) L.push([esc(a.id), esc(a.name), a.dur * hpd, a.dur, a.cal || project.defaultCal, a.dur > 0 ? 'Duration' : 'Milestone'].join('\t'));
@@ -819,6 +831,8 @@ function snapshot(project) {
   return { acts, links };
 }
 export function diffProjects(p1, p2) {
+  const w = wasmSpiderDiffProjects(p1, p2);
+  if (w && Array.isArray(w.activities)) return w;
   const a = snapshot(p1), b = snapshot(p2);
   const activities = [], links = [], durations = [], lags = [], wbs = [];
   for (const id of Object.keys(a.acts)) {

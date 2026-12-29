@@ -11,6 +11,8 @@
 //   ganttCsv(rows) -> string   header "Activity ID,Activity Name,Original Duration,Start"; each start becomes the row's start-no-earlier-than
 // Refusals: nothing throws; text with no rows gives rows [].
 
+import { wasmPdfGanttCsv, wasmPdfGanttDateCheck, wasmPdfGanttExtract } from '../engine/ioWasmBridge.ts';
+
 export interface PdfGanttRow {
   id: string;
   name: string;
@@ -41,7 +43,10 @@ function dateIso(s: unknown): string | null {
 }
 
 export function ganttRows(text: unknown): PdfGanttRowsResult {
-  const rows: PdfGanttRow[] = [], seen = new Set<string>(), src = String(text || '');
+  const src = String(text || '');
+  const w = wasmPdfGanttExtract<{ ok: boolean; rows: PdfGanttRow[]; pages: number }>(src);
+  if (w && w.ok) return { rows: w.rows, pages: w.pages };
+  const rows: PdfGanttRow[] = [], seen = new Set<string>();
   const blocks = src.split(/(?=\[page \d+\])/);
   for (const b of blocks) {
     const pg = /^\[page (\d+)\]/.exec(b), page = pg ? +pg[1] : 1, body = pg ? b.slice(pg[0].length) : b;
@@ -58,10 +63,16 @@ export function ganttRows(text: unknown): PdfGanttRowsResult {
 const DAY = 86400000;
 const wdays = (a: string, b: string, n: number): number => { let c = 0; for (let t = Date.parse(a + 'T00:00:00Z'); t <= Date.parse(b + 'T00:00:00Z'); t += DAY) { const w = (new Date(t).getUTCDay() + 6) % 7; if (w < n) c++; } return c; }; // Mon-first; n working weekdays
 export function dateCheck(r: Pick<PdfGanttRow, 'dur' | 'start' | 'finish'>): string | null {
+  const wr = wasmPdfGanttDateCheck({ id: '', name: '', page: 1, ...r });
+  if (wr && wr.ok) return wr.issue ?? null;
   if (!(r.dur > 0)) return null; // a milestone prints one date (or the same twice)
   const w = [5, 6, 7].map(n => wdays(r.start, r.finish, n));
   if (w.includes(r.dur)) return null;
   return `${r.dur} d printed, ${w[0]} working days on a 5-day week (${w[2]} on 7) from ${r.start} to ${r.finish}`;
 }
 const q = (s: unknown): string => (/[",\n]/.test(String(s)) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s));
-export const ganttCsv = (rows: ReadonlyArray<Pick<PdfGanttRow, 'id' | 'name' | 'dur' | 'start'>>): string => ['Activity ID,Activity Name,Original Duration,Start', ...rows.map(r => [r.id, r.name, r.dur, r.start].map(q).join(','))].join('\n');
+export const ganttCsv = (rows: ReadonlyArray<Pick<PdfGanttRow, 'id' | 'name' | 'dur' | 'start'>>): string => {
+  const w = wasmPdfGanttCsv(rows.map((r) => ({ finish: '', page: 1, ...r })));
+  if (w !== null) return w;
+  return ['Activity ID,Activity Name,Original Duration,Start', ...rows.map(r => [r.id, r.name, r.dur, r.start].map(q).join(','))].join('\n');
+};

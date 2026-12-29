@@ -13,6 +13,7 @@ import { MAX_UPLOAD_BYTES } from './uploadGuard.ts';
 import { listSheets, parseSharedStrings, unxml, colToIdx, isDate1904 } from './xlsxGantt.js';
 import { parseDefinedNames, type NamedRef } from './xlsxNames.ts';
 import { PERSONAL_SHEET } from './fieldXlsx.ts';
+import { wasmXlsxDsvBookRead, wasmXlsxDsvShiftFormula } from '../engine/ioWasmBridge.ts';
 
 export type DsvCellScalar = string | number | boolean | null;
 export type DsvCellValue = DsvCellScalar | { v: DsvCellScalar; f: string };
@@ -90,6 +91,8 @@ const relsOf = (path: string): string => path.replace(/([^/]+)$/, '_rels/$1.rels
 /** shift the relative A1 references of a shared formula by dr rows and dc columns (absolute $ parts stay) */
 export function shiftFormula(f: string, dr: number, dc: number): string {
   if (!dr && !dc) return f;
+  const w = wasmXlsxDsvShiftFormula(f, dr, dc);
+  if (w !== null) return w;
   return f.replace(/("[^"]*")|(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\d(A-Za-z_])/g, (all, str: string, c$: string, c: string, r$: string, r: string, off: number, s: string) => {
     if (str) return str;
     if (off > 0 && /[A-Za-z0-9_.]/.test(s[off - 1])) return all;
@@ -138,6 +141,11 @@ function readCells(x: string, sst: string[], isDate: boolean[], epoch: number): 
 export function readDsvBook(bytes: Uint8Array | ArrayBuffer | ArrayLike<number>): DsvBook {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes as ArrayBuffer);
   if (u8.length > MAX_UPLOAD_BYTES) throw new Error('the workbook is larger than ' + Math.round(MAX_UPLOAD_BYTES / 1048576) + ' MB');
+  const w = wasmXlsxDsvBookRead<DsvBook>(u8);
+  if (w) {
+    if (w.ok && w.book) return w.book;
+    throw new Error(w.error || 'not an Excel workbook (.xlsx / .xlsm)');
+  }
   if (!(u8[0] === 0x50 && u8[1] === 0x4B)) throw new Error('not an Excel workbook (.xlsx / .xlsm)');
   const meta = safeUnzip(u8, { filter: (f: { name: string }) => /^(xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml)|docProps\/core\.xml)$/.test(f.name) });
   if (!meta['xl/workbook.xml'] || !meta['xl/_rels/workbook.xml.rels']) throw new Error('not an Excel workbook (no xl/workbook.xml)');

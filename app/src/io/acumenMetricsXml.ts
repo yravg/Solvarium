@@ -1,3 +1,5 @@
+import { wasmAcumenMetricsXmlRead } from '../engine/ioWasmBridge.ts';
+
 export interface XmlNode {
   tag: string;
   attrs: Record<string, string>;
@@ -207,6 +209,11 @@ function named<T extends { name: string }>(nodes: XmlNode[], read: (node: XmlNod
 }
 
 export function readMetricXml(text: string): { groups: MetricGroup[] } {
+  const w = wasmAcumenMetricsXmlRead<{ groups: MetricGroup[] }>(text);
+  if (w) {
+    if (w.ok && w.library) return w.library;
+    invalid(w.error || 'invalid Acumen metric XML');
+  }
   const root = documentRoot(text);
   const { version } = validate(root, 'MetricLibrary', ['version'], [], ['Group']);
   if (version !== '1') invalid('unsupported library version');

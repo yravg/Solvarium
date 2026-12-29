@@ -17,6 +17,13 @@
 //   when the engine, its worker or its language data cannot load (offline, desktop): the caller shows it and goes on without OCR.
 import { MAX_UPLOAD_BYTES } from './uploadGuard.ts';
 
+import {
+  wasmFieldPdfAnchorMap,
+  wasmFieldPdfCrossCheck,
+  wasmFieldPdfDespeckle,
+  wasmFieldPdfProbe,
+} from '../engine/ioWasmBridge.ts';
+
 export type PdfLayerKind = 'text' | 'image' | 'mixed' | 'none';
 
 export interface PdfWord {
@@ -54,7 +61,10 @@ function guard(bytes: Uint8Array | ArrayBuffer | ArrayLike<number>): Uint8Array 
 const latin1 = (u8: Uint8Array): string => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000) as unknown as number[]); return s; };
 
 export function probeLayer(bytes: Uint8Array | ArrayBuffer | ArrayLike<number>): PdfLayerKind {
-  const raw = latin1(guard(bytes)), font = /\/Font\b/.test(raw), img = /\/Subtype\s*\/Image\b/.test(raw);
+  const u8 = guard(bytes);
+  const w = wasmFieldPdfProbe<{ ok: boolean; layer?: PdfLayerKind | null }>(u8);
+  if (w?.ok && w.layer) return w.layer;
+  const raw = latin1(u8), font = /\/Font\b/.test(raw), img = /\/Subtype\s*\/Image\b/.test(raw);
   return font && img ? 'mixed' : font ? 'text' : img ? 'image' : 'none';
 }
 
@@ -101,6 +111,8 @@ export async function readPdf(bytes: Uint8Array | ArrayBuffer | ArrayLike<number
 const norm = (s: unknown): string => String(s).trim().toUpperCase().replace(/\s+/g, ' ');
 const sameLine = (a: PdfWord, b: PdfWord): boolean => Math.abs(a.y - b.y) <= 3;
 export function anchorMap(words: PdfWord[], profile: Record<string, any>): { anchors: { label: string; x: number; y: number }[]; missing: string[]; columns: Record<string, number>; values: Record<string, any> } {
+  const w = wasmFieldPdfAnchorMap<{ anchors: { label: string; x: number; y: number }[]; missing: string[]; columns: Record<string, number>; values: Record<string, any> }>(words, profile);
+  if (w && Array.isArray(w.anchors)) return w;
   const find = (label: string) => words.find(w => norm(w.str) === norm(label)) || null;
   const anchors: { label: string; x: number; y: number }[] = [], missing: string[] = [];
   for (const l of profile.anchors || []) { const w = find(l); if (w) anchors.push({ label: l, x: w.x, y: w.y }); else missing.push(l); }
@@ -134,6 +146,8 @@ export function anchorMap(words: PdfWord[], profile: Record<string, any>): { anc
 
 const num = (v: unknown): number | null => { const s = String(v == null ? '' : v).replace(/,/g, '').trim(); return s !== '' && isFinite(+s) ? +s : null; };
 export function crossCheck(pdfVals: Record<string, any>, twinVals: Record<string, any>): { equal: number; rounding: number; differ: number; total: number } {
+  const w = wasmFieldPdfCrossCheck<{ equal: number; rounding: number; differ: number; total: number }>(pdfVals, twinVals);
+  if (w && typeof w.total === 'number') return w;
   let equal = 0, rounding = 0, differ = 0;
   for (const k of Object.keys(twinVals)) {
     const a = pdfVals[k], b = twinVals[k], na = num(a), nb = num(b);
@@ -241,6 +255,9 @@ export async function ocrScan(bytes: Uint8Array | ArrayBuffer | ArrayLike<number
 /** a copy of the page with speckle removed: a dark pixel (luminance < 160) with at most 4 dark pixels in its 3 x 3 block, itself included,
  *  becomes white. Dots and 2 x 2 specks go; a printed stroke keeps its body (it can thin hairlines, so it is only a second reading). */
 export function despeckle(rgba: ArrayLike<number>, w: number, h: number): Uint8ClampedArray {
+  const u8 = rgba instanceof Uint8Array ? rgba : new Uint8Array(rgba);
+  const res = wasmFieldPdfDespeckle(u8, w, h);
+  if (res && res.length === u8.length) return new Uint8ClampedArray(res);
   const dark = new Uint8Array(w * h), out = new Uint8ClampedArray(rgba);
   for (let p = 0, i = 0; p < w * h; p++, i += 4) dark[p] = 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2] < 160 ? 1 : 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {

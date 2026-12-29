@@ -3,6 +3,8 @@
 
 import { parseXER, memoText } from './xer.js';
 
+import { wasmP6SafeMemo } from '../engine/ioWasmBridge.ts';
+
 export interface P6MemoItem {
   id: string;
   topic: string;
@@ -35,6 +37,8 @@ export interface W4ImportResult {
 const num = (v: unknown): number => { const n = +(v as number | string); return Number.isFinite(n) ? n : 0; };
 
 export function safeMemo(html: unknown): string {
+  const w = wasmP6SafeMemo(String(html == null ? '' : html));
+  if (w !== null) return w;
   const raw = String(html == null ? '' : html)
     .replace(/<script\b[^>]*>[\s\S]*?(?:<\/script>|$)/gi, '')
     .replace(/<style\b[^>]*>[\s\S]*?(?:<\/style>|$)/gi, '');

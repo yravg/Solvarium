@@ -9,6 +9,8 @@
 //   parseDefinedNames(workbookXml) -> [{ name, ref, localSheetId }]   in document order
 //   patchWorkbookXml(workbookXml, refs) -> workbookXml                  refs[k] replaces the k-th definedName's text; sets fullCalcOnLoad="1"
 
+import { wasmXlsxNamesParse, wasmXlsxNamesPatch, wasmXlsxNamesRemap } from '../engine/ioWasmBridge.ts';
+
 export interface NamedRef {
   name: string;
   ref: string;
@@ -49,6 +51,8 @@ const low = (s: string): string => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
 const colName = (n: number): string => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
 
 export function remapNames({ names, sheet, oldSpans, newSpans }: RemapNamesInput): RemapNamesResult {
+  const w = wasmXlsxNamesRemap<RemapNamesResult>({ names, sheet, oldSpans, newSpans });
+  if (w) return w;
   const target = low(sheet);
   const fresh = new Map(newSpans.map((s) => [s.key, s]));
   const out: NamedRef[] = [];
@@ -78,6 +82,8 @@ const xml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'
 const DN = /<definedName\b([^>]*?)(?:\/>|>([\s\S]*?)<\/definedName>)/g;
 
 export function parseDefinedNames(wb: string): DefinedNameEntry[] {
+  const w = wasmXlsxNamesParse<DefinedNameEntry[]>(wb);
+  if (w) return w;
   return [...wb.matchAll(DN)].map((m) => {
     const ls = /\blocalSheetId="(\d+)"/.exec(m[1]);
     return { name: unxml((/\bname="([^"]*)"/.exec(m[1]) || ['', ''])[1]), ref: unxml(m[2] || ''), localSheetId: ls ? +ls[1] : null };
@@ -85,6 +91,8 @@ export function parseDefinedNames(wb: string): DefinedNameEntry[] {
 }
 
 export function patchWorkbookXml(wb: string, refs: ReadonlyArray<string | null | undefined>): string {
+  const w = wasmXlsxNamesPatch(wb, refs.map((r) => (r == null ? null : r)));
+  if (w !== null) return w;
   let k = 0;
   let out = wb.replace(DN, (all, attrs: string) => { const r = refs[k++]; return r == null ? all : `<definedName${attrs}>${xml(r)}</definedName>`; });
   if (/<calcPr\b/.test(out)) out = out.replace(/<calcPr\b([^>]*?)(\/?)>/, (_, a: string, sl: string) => `<calcPr${a.replace(/\s*\bfullCalcOnLoad="[^"]*"/, '')} fullCalcOnLoad="1"${sl}>`);

@@ -17,6 +17,8 @@
 import { importModes, type SpiderGanttConfig, type SpiderMode, type SpiderModeReport } from './spiderModes.ts';
 import { ZOOM_PPD } from '../analysis/gantt/settings.js';
 
+import { wasmScnfDecode, wasmScnfRead, wasmScnfWrite } from '../engine/ioWasmBridge.ts';
+
 export const MAX_BYTES = 5 * 1024 * 1024;
 const FIXED = ['Name', 'Code'] as const; // the Gantt table always shows them; Spider's own files list them first
 
@@ -46,6 +48,8 @@ export interface WriteScnfInput {
 export function decodeScnf(bytes: ScnfBytesInput): string {
   if (typeof bytes === 'string') return bytes.replace(/^\uFEFF/, '');
   const b = bytes instanceof Uint8Array ? bytes : bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : new Uint8Array(bytes || []);
+  const w = wasmScnfDecode(b);
+  if (w !== null) return w;
   const le = (b[0] === 0xFF && b[1] === 0xFE) || (b.length > 3 && b[0] !== 0 && b[1] === 0 && b[3] === 0);
   const be = (b[0] === 0xFE && b[1] === 0xFF) || (b.length > 3 && b[0] === 0 && b[1] !== 0 && b[2] === 0);
   const enc = le ? 'utf-16le' : be ? 'utf-16be' : 'utf-8';
@@ -58,6 +62,8 @@ const baseName = (f: unknown): string => String(f || '').replace(/^.*[\\/]/, '')
 
 export function readScnf(text: unknown, fileName?: string): ScnfReadResult {
   const s = typeof text === 'string' ? text : '';
+  const w = wasmScnfRead<ScnfReadResult>(s, fileName || '');
+  if (w) return w;
   if (s.length > MAX_BYTES) return { ok: false, error: 'too large' };
   if (!/<GantAct>/.test(s)) return { ok: false, error: 'no Gantt layout (GantAct)' };
   const conf = /<ConfName>([\s\S]*?)<\/ConfName>/.exec(s), name = (conf && unesc(conf[1]).trim()) || baseName(fileName) || 'Layout';
@@ -76,6 +82,8 @@ export function ganttOfSettings(st: GanttSettingsInput = {}): SpiderGanttConfig 
 }
 
 export function writeScnf({ name, gantt, source }: WriteScnfInput = {}): string {
+  const w = wasmScnfWrite({ name, gantt, source });
+  if (w !== null) return w;
   const nm = esc(String(name || 'Layout').trim() || 'Layout');
   if (typeof source === 'string' && /<GantAct>/.test(source)) {
     return /<ConfName>[\s\S]*?<\/ConfName>/.test(source) ? source.replace(/<ConfName>[\s\S]*?<\/ConfName>/, '<ConfName>' + nm + '</ConfName>') : '<ConfName>' + nm + '</ConfName>' + source;
