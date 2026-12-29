@@ -1,4 +1,4 @@
-import { SavedChartScroll, SavedNumber } from './SavedRibbon.tsx';
+import { SavedChartScroll, SavedNumber, SavedDividerRail, SavedTableEdge, useSavedDividerHeight } from './SavedRibbon.tsx';
 import './nativeScheduleTheme.css';
 import WsEmbed from '../workspace/components/WsEmbed.jsx';
 import React from 'react';
@@ -270,6 +270,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   const virt = !!v.gtActMode && rows.length > VIRT_ROWS;
   const [vs, setVs] = React.useState({ top: 0, h: 900 });
   const [scH, setScH] = React.useState(0);
+  useSavedDividerHeight(!!(v.ganttVisible && v.gtSavedLayout && !v.gtTlMode),scRef,contentRef);
   React.useEffect(() => {
     const el = scRef.current; if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(() => setScH(el.clientHeight)); ro.observe(el); setScH(el.clientHeight);
@@ -622,9 +623,9 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             {/* the table dividers ride a zero-width sticky strip: fixed while the chart scrolls, as tall as the header and rows (not the panes under them) */}
             {v.gtStick !== false ? <div style={{ position: 'sticky', left: 0, width: 0, height: 0, zIndex: 45 }}>
               {v.gtTwo && v.gtStick !== false ? <div data-testid="gantt-splitter-l" role="separator" aria-orientation="vertical" tabIndex={0} aria-valuemin={40} aria-valuenow={v.gtTwo.l} aria-valuemax={v.gtTwo.lCols} title={tr('ws.f07.splitter_title')} className="hv-split" onPointerDown={v.gtTwo.onDownL} onDoubleClick={v.gtTwo.onFitL} onKeyDown={e => splitKey(v.gtTwo.onNudgeL, v.gtTwo.onFitL, e)}
-          style={{ position: 'absolute', left: (v.gtGutter || 0) + v.gtTwo.l - (v.gtSavedLayout && v.gtTwo.lCols>v.gtTwo.l ? 7 : 3), top: 0, height: v.gtLinksTop + v.gtLinksH, width: 7, cursor: 'col-resize', zIndex: 45, touchAction: 'none', display: 'flex', justifyContent: 'center' }}><span /></div> : null}
+          style={{ position: 'absolute', left: (v.gtGutter || 0) + v.gtTwo.l - (v.gtSavedLayout && v.gtTwo.lCols>v.gtTwo.l ? 7 : 3), top: 0, height: v.gtSavedLayout?'var(--gt-divider-height)':v.gtLinksTop + v.gtLinksH, width: 7, cursor: 'col-resize', zIndex: 45, touchAction: 'none', display: 'flex', justifyContent: 'center' }}>{v.gtSavedLayout?<SavedDividerRail split={v.gtTwo}/>:<span />}</div> : null}
               {v.gtSplit && v.gtStick !== false ? <div data-testid="gantt-splitter" role="separator" aria-orientation="vertical" tabIndex={0} aria-valuemin={40} aria-valuenow={v.gtTableW} aria-valuemax={v.gtColsW} title={tr('ws.f07.splitter_title')} className="hv-split" onPointerDown={v.gtSplit.onDown} onDoubleClick={v.gtSplit.onFit} onKeyDown={e => splitKey(v.gtSplit.onNudge, v.gtSplit.onFit, e)}
-          style={{ position: 'absolute', left: v.gtTableW - 3, top: 0, height: v.gtLinksTop + v.gtLinksH, width: 7, cursor: 'col-resize', zIndex: 45, touchAction: 'none', display: 'flex', justifyContent: 'center' }}><span style={v.gtSavedLayout?{transform:'translateX(-2px)',boxShadow:'inset 1px 0 white, inset -1px 0 #777'}:undefined}/></div> : null}
+          style={{ position: 'absolute', left: v.gtTableW - 3, top: 0, height: v.gtSavedLayout?'var(--gt-divider-height)':v.gtLinksTop + v.gtLinksH, width: 7, cursor: 'col-resize', zIndex: 45, touchAction: 'none', display: 'flex', justifyContent: 'center' }}>{v.gtSavedLayout?<SavedDividerRail/>:<span />}</div> : null}
             </div> : null}
             <style>{'@keyframes gtFlash{from{background-color:var(--track)}to{background-color:transparent}}.gt-flash{animation:gtFlash 800ms ease-out}@keyframes gtGhost{from{opacity:.95}to{opacity:0}}.gt-ghostbar{border:1.5px dashed var(--line-2);background:color-mix(in srgb, var(--muted) 35%, transparent);border-radius:2px;z-index:1;pointer-events:none;animation:gtGhost 600ms ease-out forwards}@keyframes gtRowIn{from{opacity:0}to{opacity:1}}.gt-rowin{animation:gtRowIn 120ms ease-out}@media (prefers-reduced-motion:reduce){.gt-flash,.gt-ghostbar,.gt-rowin{animation:none!important}}'}</style>
 
@@ -991,6 +992,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               </div>
             ) : null}
 
+            {v.gtSavedLayout && <SavedTableEdge />}
             {v.gtActMode ? (
               <svg width={v.gtChartW} height={v.gtLinksH} style={{ position: 'absolute', left: v.gtTableW + (v.gtLead || 0), top: v.gtLinksTop, zIndex: 15, pointerEvents: 'none', overflow: 'visible' }}>
                 <defs>

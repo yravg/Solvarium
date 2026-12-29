@@ -79,6 +79,9 @@ try {
         const box=(id:string)=>document.querySelector('[data-testid="'+id+'"]')!.getBoundingClientRect();
         const left=box('gantt-table-scroll-l'),right=box('gantt-table-scroll');
         const separator=box('gantt-splitter-l');
+        const pane=document.querySelector('[data-testid="gantt-scroll"]')!;
+        const height=Math.max(pane.clientHeight,pane.firstElementChild!.getBoundingClientRect().height);
+        if(Math.abs(height-separator.height)>1 || Math.abs(height-box('gantt-splitter').height)>1)throw Error('Short divider');
         const header=document.querySelector('[data-testid^="gt-head-"]')!.getBoundingClientRect();
         return [left.left-header.left,separator.left+3-left.right,right.left-left.right,right.right-box('gantt-chart-bg').left];
       });
