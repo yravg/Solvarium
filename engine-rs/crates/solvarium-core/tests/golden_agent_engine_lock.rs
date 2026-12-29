@@ -1239,3 +1239,505 @@ fn golden_50_wave3_malformed_and_utf8_zero_panic_sweep() {
     let _ = mode_reply(&Value::Null, Some("ask"));
     assert!(!plan_sub_merge(&Value::Null, &Value::Null, 0, None, None).ok);
 }
+
+#[test]
+fn golden_51_agent_named_acts_lock() {
+    use solvarium_core::agent_named_acts::{esc, named_acts};
+
+    assert_eq!(esc("A.1+2*(x)"), r"A\.1\+2\*\(x\)");
+    let proj = json!({
+        "activities": [
+            { "id": "A1", "name": "Short" },
+            { "id": "A10", "name": "Foundation concrete pour" },
+            { "id": "B2", "name": "Structural steel erection" }
+        ]
+    });
+    let hits = named_acts("Delay on A10 and Structural steel erection", Some(&proj));
+    assert_eq!(hits.len(), 2);
+    assert_eq!(hits[0]["id"], "A10");
+    assert_eq!(hits[1]["id"], "B2");
+    assert!(named_acts("A10 only", Some(&proj)).iter().all(|a| a["id"] != "A1"));
+}
+
+#[test]
+fn golden_52_agent_industry_scheme_lock() {
+    use solvarium_core::agent_industry_scheme::{IndustryDcmaOverrides, industry_scheme};
+
+    let base = json!({
+        "name": "DCMA 14",
+        "metrics": [
+            { "code": "EX2" },
+            { "code": "FL1" },
+            { "code": "DU1" }
+        ]
+    });
+    let defs = json!({
+        "EX2": { "bands": { "pass": 15, "warn": 25 } },
+        "FL1": { "filter": "tf_wd > 44" },
+        "DU1": { "filter": "rem > 44" }
+    });
+    let ov = IndustryDcmaOverrides {
+        critical_density_max: Some(30.0),
+        high_float_days: Some(60),
+        long_duration_days: Some(20),
+    };
+    let out = industry_scheme(Some("Offshore Oil & Gas (EPCI)"), Some(&ov), &base, &defs);
+    assert_eq!(out["name"], "DCMA 14 · Offshore Oil & Gas");
+    assert_eq!(out["metrics"][0]["bands"]["pass"], 30.0);
+    assert_eq!(out["metrics"][0]["bands"]["warn"], 30.0);
+    assert_eq!(out["metrics"][1]["filter"], "tf_wd > 60");
+    assert_eq!(out["metrics"][2]["filter"], "rem > 20");
+    assert_eq!(industry_scheme(None, None, &base, &defs), base);
+}
+
+#[test]
+fn golden_53_agent_check_reply_lock() {
+    use solvarium_core::agent_check_reply::{check_reply, iso_of};
+
+    assert_eq!(iso_of(7, Some("2026-01-01")).as_deref(), Some("2026-01-08"));
+    let proj = json!({ "activities": [{ "id": "A1", "dur": 5 }, { "id": "A2", "dur": 3 }] });
+    let cpm = json!({ "ok": true, "makespan": 8, "ES": { "A1": 0, "A2": 5 }, "EF": { "A1": 5, "A2": 8 }, "TF": { "A1": 0, "A2": 0 } });
+    assert_eq!(
+        check_reply(
+            "CPM finish is day 8; 2 activities. A1 takes 5 working days and has 0 days of total float.",
+            Some(&proj),
+            Some(&cpm),
+            Some("2026-01-01")
+        ),
+        None
+    );
+    let blocked = check_reply("CPM finish is day 42.", Some(&proj), Some(&cpm), Some("2026-01-01"));
+    assert!(blocked.as_deref().unwrap().contains("Engine: CPM finish day 8 (2026-01-08)."));
+}
+
+#[test]
+fn golden_54_agent_skedy_compare_lock() {
+    use solvarium_core::agent_skedy_compare::{
+        RankedScheduleCandidate, learned_order, rank_schedule_candidates, validate_compare_inputs,
+    };
+
+    let proj = json!({
+        "resources": [{ "id": "R1", "cap": 2 }],
+        "activities": [
+            { "id": "A1", "dur": 4, "preds": [], "req": { "R1": 1 } },
+            { "id": "A2", "dur": 6, "preds": [{ "id": "A1" }], "req": { "R1": 2 } }
+        ]
+    });
+    assert!(validate_compare_inputs(&proj).is_ok());
+    let cpm = json!({
+        "makespan": 10,
+        "ES": { "A1": 0, "A2": 4 },
+        "LF": { "A1": 4, "A2": 10 },
+        "TF": { "A1": 0, "A2": 0 }
+    });
+    assert_eq!(learned_order(&proj, &cpm), vec!["A1", "A2"]);
+    let outcome = rank_schedule_candidates(vec![
+        RankedScheduleCandidate { label: "Latest finish".into(), days: 12.0, moved: 1, sources: vec!["A2".into()] },
+        RankedScheduleCandidate { label: "Latest start".into(), days: 10.0, moved: 0, sources: vec![] },
+    ]);
+    assert!(outcome.ok);
+    assert!(outcome.summary.starts_with("Best checked: Latest start, finish day 10."));
+}
+
+#[test]
+fn golden_55_agent_schedule_api_lock() {
+    use solvarium_core::agent_schedule_api::{
+        CHAT_SCHEDULE_API, PLAN_KEYS, validate_change_set, validate_commit, validate_propose,
+    };
+
+    assert_eq!(CHAT_SCHEDULE_API.len(), 17);
+    assert_eq!(PLAN_KEYS.len(), 6);
+    assert_eq!(validate_change_set(&json!({ "label": "Fix", "edits": [] })), None);
+    assert!(validate_propose(&json!({ "summary": "Add lag", "edits": [] })).is_ok());
+    assert!(validate_commit(
+        &json!({ "label": "Fix", "edits": [] }),
+        &json!({ "project": { "activities": [] } }),
+        "planner"
+    ).is_ok());
+    assert!(validate_commit(
+        &json!({ "label": "Fix", "edits": [] }),
+        &json!({ "project": { "activities": [] } }),
+        "model"
+    ).is_err());
+}
+
+#[test]
+fn golden_56_agent_insights_lock() {
+    use solvarium_core::agent_insights::{
+        DEFAULT_PICK, InsightFacts, InsightItem, assemble_insights, has_agent_history,
+        start_here_from_facts, wants_overview,
+    };
+
+    assert_eq!(DEFAULT_PICK, &["critical", "health", "drag", "resources"]);
+    assert!(wants_overview("Analyze this schedule"));
+    assert!(!wants_overview("Analyze #A10 schedule"));
+    assert!(has_agent_history(
+        &[json!({ "project": "p1", "version": "v1", "turns": [{ "role": "agent" }] })],
+        "p1",
+        "v1"
+    ));
+    let sh = start_here_from_facts(&InsightFacts { over: true, ..Default::default() });
+    assert!(sh.contains("Level resources"));
+    let bundle = assemble_insights(
+        Some("Demo"),
+        vec![InsightItem { id: "critical".into(), title: "Critical".into(), q: None, lines: vec!["- A1".into()] }],
+        sh,
+    );
+    assert!(bundle.markdown.starts_with("**Insights for Demo**"));
+}
+
+#[test]
+fn golden_57_agent_skill_eval_lock() {
+    use solvarium_core::agent_skill_eval::{
+        SkillCaseExpect, SkillEvalCaseResult, SkillEvalRun, SkillRouteResult, check_case,
+        compare_runs, fill_skill, moved_cases, suggest_edit,
+    };
+
+    let mut vars = HashMap::new();
+    vars.insert("wbs".into(), "Deck works".into());
+    vars.insert("pct".into(), "20".into());
+    assert_eq!(fill_skill("Cut {wbs} by {pct}%", &vars, ("#S1", "#A1", "Pour"), ""), "Cut #\"Deck works\" by 20%");
+
+    let exp = SkillCaseExpect { route: "edit".into(), kind: Some("multiply_duration".into()), value: Some(0.8), ids: Some(vec!["A1".into()]) };
+    let got_ok = SkillRouteResult { route: "edit".into(), kind: Some("multiply_duration".into()), value: Some(0.8), ids: vec!["A1".into()], summary: "cut".into() };
+    let got_bad = SkillRouteResult { route: "none".into(), kind: None, value: None, ids: vec![], summary: "".into() };
+    let c_ok = check_case(&exp, &got_ok);
+    let c_bad = check_case(&exp, &got_bad);
+    assert!(c_ok.iter().all(|c| c.pass));
+    assert_eq!(suggest_edit(Some(&SkillEvalCaseResult { case_id: "c1".into(), pass: false, got: Some(got_bad.clone()), checks: c_bad.clone() })).unwrap().key, "sug_none");
+
+    let run_a = SkillEvalRun { ms: 10.0, total: 1, results: vec![SkillEvalCaseResult { case_id: "c1".into(), pass: false, got: Some(got_bad), checks: c_bad }] };
+    let run_b = SkillEvalRun { ms: 8.0, total: 1, results: vec![SkillEvalCaseResult { case_id: "c1".into(), pass: true, got: Some(got_ok), checks: c_ok }] };
+    let cmp = compare_runs(Some(&run_a), Some(&run_b), &["c1".into()]);
+    assert_eq!(cmp.delta, 100);
+    assert_eq!(cmp.fixed, vec!["c1"]);
+    assert_eq!(moved_cases(&cmp, &[("c1".into(), "Cut".into())]).len(), 1);
+}
+
+#[test]
+fn golden_58_agent_progress_files_lock() {
+    use solvarium_core::agent_progress_files::{ProgressRequestRow, dmy, progress_lines, request_of, with_ids};
+
+    assert_eq!(dmy("2025-02-10"), "10/02/2025");
+    let lines = progress_lines("[page 3]\nFoundation concrete 120 of 300 m3\nSteel started 2025-02-10");
+    assert_eq!(lines.len(), 2);
+    assert_eq!(lines[0].page, Some(3));
+    assert!(lines[0].line.contains("40% (120 of 300 m3)"));
+    let proj = json!({ "activities": [{ "id": "A10", "name": "Foundation concrete" }] });
+    assert_eq!(with_ids("Foundation concrete 40%", Some(&proj)), "A10 Foundation concrete 40%");
+    let req = request_of("10/02/2025", "full", &[ProgressRequestRow { id: "A10".into(), pct: "40".into(), start: "".into(), finish: "".into(), remain: "".into() }]);
+    assert!(req.starts_with("Record progress as of 10/02/2025 full\n"));
+}
+
+#[test]
+fn golden_59_agent_context_read_lock() {
+    use solvarium_core::agent_context_read::{DOC_MAX_CHARS, date_of, doc_facts, eml_text, text_rows};
+
+    assert_eq!(DOC_MAX_CHARS, 24_000);
+    assert_eq!(date_of("7 February 2025").as_deref(), Some("2025-02-07"));
+    let f = doc_facts(
+        "Date: 7 February 2025\nSubject: Late steel\nUnder Clause 20.1 the Contractor shall notify within 14 calendar days of 7 February 2025 on the delayed steel.",
+        None,
+    );
+    assert_eq!(f.subject, "Late steel");
+    assert_eq!(f.clauses, vec!["20.1"]);
+    assert_eq!(f.periods[0].due.as_ref().unwrap().iso, "2025-02-21");
+
+    let eml = eml_text("From: a@b.com\nTo: c@d.com\nSubject: Notice\nDate: 7 Feb 2025\n\nBody text.");
+    assert_eq!(eml.meta.subject, "Notice");
+    assert_eq!(eml.text, "Body text.");
+
+    let tr = text_rows(&[
+        vec![json!("ID"), json!("Start Date"), json!("Actual Cost")],
+        vec![json!("A1"), json!(45695), json!(30000)],
+    ]);
+    assert_eq!(tr[1][1], "2025-02-07");
+    assert_eq!(tr[1][2], "30000");
+}
+
+#[test]
+fn golden_60_agent_delay_events_lock() {
+    use solvarium_core::agent_delay_events::{delay_candidates, eot_need, eot_pick, is_logged};
+
+    let doc = json!({
+        "name": "letter.pdf",
+        "facts": {
+            "subject": "Steel delay",
+            "dated": { "iso": "2025-02-07", "text": "7 February 2025" },
+            "dates": [{ "iso": "2025-02-07", "text": "7 February 2025", "page": 1 }],
+            "events": [{ "quote": "Steel delivery for A10 is delayed by 8 working days.", "page": 1 }]
+        }
+    });
+    let proj = json!({ "activities": [{ "id": "A10", "name": "Structural steel" }] });
+    let cands = delay_candidates(&doc, &proj);
+    assert_eq!(cands.len(), 1);
+    assert_eq!(cands[0].wd, Some(8));
+    assert!(is_logged(&cands[0], &[]).is_none());
+    assert!(eot_need(eot_pick(&cands, "EoT for A10")).is_empty());
+}
+
+#[test]
+fn golden_61_agent_catalogue_lock() {
+    use solvarium_core::agent_catalogue::{
+        CatalogueNeeds, CatalogueOpen, CatalogueRecord, CatalogueWhere, FeatureCatalogue,
+        drive_splits, find_feature, is_feature_question, is_here, unknown_features,
+    };
+
+    let cat = FeatureCatalogue {
+        lang: "en".into(),
+        records: vec![CatalogueRecord {
+            id: "F209".into(),
+            name: "Baselines Manager".into(),
+            purpose: "Manage baselines.".into(),
+            where_info: CatalogueWhere::default(),
+            needs: CatalogueNeeds::default(),
+            open: CatalogueOpen { window: Some("F209".into()), command: None },
+            keywords: vec!["baseline".into()],
+            lang: "en".into(),
+            en: None,
+            locked: None,
+        }],
+    };
+    assert!(is_feature_question("Where is Baselines Manager?"));
+    assert!(is_here("What is this screen?"));
+    assert_eq!(find_feature(&cat, "baselines")[0].id, "F209");
+    assert_eq!(unknown_features(&cat, "F209 and F999"), vec!["F999"]);
+    assert_eq!(drive_splits(&cat, "Open Baselines Manager and compare")[0].id, "F209");
+}
+
+#[test]
+fn golden_62_agent_sources_lock() {
+    use solvarium_core::agent_sources::{find_unknown_ids, parse_sourced_num, scan_numeric_tokens, tip_of};
+
+    let toks = scan_numeric_tokens("A10 takes 1,250.5 days on 22-Aug-24");
+    assert_eq!(toks.len(), 2);
+    assert_eq!(parse_sourced_num(&toks[0].raw), Some(1250.5));
+    assert_eq!(tip_of("A10 Pour", &["duration".into(), "duration".into()], Some("CPM")), "A10 Pour · duration (CPM)");
+    let known: HashSet<String> = ["A10", "A20"].iter().map(|s| (*s).into()).collect();
+    assert_eq!(find_unknown_ids("Check A10 and A99", &known, "", ""), vec!["A99"]);
+}
+
+#[test]
+fn golden_63_agent_schedule_builder_lock() {
+    use solvarium_core::agent_schedule_builder::{
+        answer_step, change_count, columns_for, detect_lang, loop_members, parse_reply, skip_step,
+        start_builder, start_of, step_key, workdays_of,
+    };
+
+    assert_eq!(detect_lang("Membangun gedung kantor 4 lantai"), "id");
+    let st = skip_step(&answer_step(&start_builder("en"), "Office tower"));
+    assert_eq!(step_key(&st), "location");
+    assert_eq!(columns_for("cost").len(), 7);
+    assert_eq!(workdays_of(Some("6 days")), 6);
+    assert_eq!(start_of(Some("2026-04-01"), "2026-01-01"), "2026-04-01");
+    assert!(parse_reply(&json!({ "text": "{\"activities\":[{\"id\":\"A1\"}]}" })).is_ok());
+    assert_eq!(
+        loop_members(&[("A".into(), vec!["B".into()]), ("B".into(), vec!["A".into()])]),
+        vec!["A", "B"]
+    );
+    assert_eq!(change_count(&json!({ "resources": [{}], "activities": [{ "preds": [{}] }] })), 3);
+}
+
+#[test]
+fn golden_64_agent_answers_lock() {
+    use solvarium_core::agent_answers::{
+        cp_change_text, evm_ids, finish_extra, route_answer_core, source_line, too_few_versions,
+        wants_finish,
+    };
+
+    assert_eq!(route_answer_core("What is the CPI?"), Some("evm"));
+    assert_eq!(route_answer_core("When is the forecast finish?"), Some("finish"));
+    assert!(wants_finish("forecast finish"));
+    assert_eq!(source_line("CPM", Some("Rev 1"), Some("14/10/2024")), "Source: CPM · Rev 1 · data date 14/10/2024.");
+    assert!(too_few_versions(1, "V1").contains("Only one version (V1)"));
+    assert!(finish_extra("14/10/2024", 40, Some("23/11/2024"), Some("BL1"), Some(5)).contains("+5 working days"));
+    assert!(cp_change_text(&["A5".into()], &[], &[], 3, "V1", "V2", Some("V2"), Some("14/10/2024")).contains("+3 working days"));
+    assert_eq!(evm_ids(&json!({ "ok": true, "acts": [{ "id": "A1", "cv": -10.0 }] })), vec!["A1"]);
+}
+
+#[test]
+fn golden_65_agent_explore_lock() {
+    use solvarium_core::agent_explore::{
+        compare_solutions, gang_rate, has_own_rates, kind_of, ot_factor, what_if_from_text,
+    };
+
+    let proj = json!({
+        "defaultCal": "main",
+        "calendars": { "main": { "isWork": [true, true, true, true, true, false, false] } },
+        "resources": [
+            { "id": "R1", "name": "Heavy Lift Vessel", "cap": 1, "rate": 0 },
+            { "id": "R2", "name": "Concrete crew", "cap": 2, "rate": 1200 }
+        ]
+    });
+    assert_eq!(kind_of(&proj["resources"][0], None), "hlv");
+    assert!(has_own_rates(&proj));
+    assert!((ot_factor(&proj).unwrap() - 5.0 / 6.0).abs() < 1e-9);
+    assert_eq!(gang_rate(&proj), 1200.0);
+    let delta = compare_solutions(20.0, 28.0, 100_000.0, 18.0, 25.0, 110_000.0);
+    assert_eq!(delta.days, -2.0);
+    assert_eq!(delta.cost, 10_000.0);
+    let wi = what_if_from_text(&proj, "Add a second heavy lift vessel");
+    assert_eq!(wi.levers.unwrap()["caps"]["R1"], 2);
+}
+
+#[test]
+fn golden_66_agent_simple_playbooks_lock() {
+    use solvarium_core::agent_simple_playbooks::{
+        CADENCE_PLAYBOOKS, SDPM_VALUE_PLAYBOOKS, SIMPLE_PLAYBOOKS, route_offline_playbook,
+    };
+
+    assert_eq!(SIMPLE_PLAYBOOKS.len(), 6);
+    assert_eq!(CADENCE_PLAYBOOKS.len(), 3);
+    assert_eq!(SDPM_VALUE_PLAYBOOKS.len(), 6);
+    assert_eq!(route_offline_playbook("Run daily 48h lookahead", true), "cadence-daily");
+    assert_eq!(route_offline_playbook("Rank top pDRAG", false), "vbp-pdrag");
+    assert_eq!(route_offline_playbook("Level resource overloads", false), "pb-level");
+    assert_eq!(route_offline_playbook("Baseline variance report", false), "pb-bl");
+}
+
+#[test]
+fn golden_67_agent_cost_control_lock() {
+    use solvarium_core::agent_cost_control::{
+        PaymentForecastItem, cash_in_table, control_intent, eac_methods, money_in, month_label,
+        parse_variation,
+    };
+
+    assert_eq!(control_intent("Show EAC methods"), Some("eacmethods"));
+    assert_eq!(money_in("USD 1.2m"), Some(1_200_000.0));
+    let v = parse_variation("add 10 days to Site clearing and 50k").unwrap();
+    assert_eq!(v.days, 10);
+    assert_eq!(v.amount, 50_000.0);
+    assert_eq!(month_label("2026-02"), "Feb 2026");
+    let eac = eac_methods(100_000.0, 40_000.0, 50_000.0, 0.8, Some(0.9), None, None).unwrap();
+    assert_eq!(eac.rows.len(), 3);
+    let ci = cash_in_table(
+        &[PaymentForecastItem { label: "M1".into(), amount: 50_000.0, id: Some("A1".into()), by: None, contract: None, forecast: Some("2026-02-15".into()), shift: None }],
+        &[("2026-02".into(), 30_000.0)],
+    );
+    assert_eq!(ci[0].net, 20_000.0);
+}
+
+#[test]
+fn golden_68_agent_control_answers_lock() {
+    use solvarium_core::agent_control_answers::{
+        control_follow, decisions_slide_text, most_moved_missing, parse_weights, route_control,
+        too_few_text, worst_kpi_text,
+    };
+
+    assert_eq!(route_control("Show milestone trend over updates"), Some("mta"));
+    assert_eq!(control_follow("Which KPI is the worst?"), Some("worst-kpi"));
+    assert!(parse_weights("weights: piping: erect 60, weld 30, test 10").ok);
+    assert!(!parse_weights("weights: erect 60, weld 10").ok);
+    assert!(too_few_text(0, "Trend").contains("at least two saved versions"));
+    assert!(most_moved_missing(1).contains("1 is saved"));
+    assert!(decisions_slide_text().contains("Decisions needed slide"));
+    assert!(worst_kpi_text(&json!({ "cpi": 0.82, "spi": 0.95 }), None, None).contains("CPI 0.82"));
+}
+
+#[test]
+fn golden_69_agent_analysis_live_lock() {
+    use solvarium_core::agent_analysis_live::{
+        draft_fragnet, parse_progress_free_text, qsra_report, register_edit,
+    };
+
+    let reg = vec![json!({ "id": "R-03", "prob": 20, "status": "open" })];
+    let ed = register_edit("R-03 probability 40% and R-99", &reg);
+    assert_eq!(ed.changes, vec!["R-03 probability 20% → 40%"]);
+    assert_eq!(ed.unknown, vec!["R-99"]);
+
+    let proj = json!({
+        "dataDate": 0,
+        "activities": [{ "id": "A10", "name": "Excavation", "dur": 5, "preds": [] }]
+    });
+    let dr = draft_fragnet("fragnet: late steel, 8 days before A10 on 14/10/2024", &proj, "2024-10-01");
+    assert!(dr.need.is_none());
+    let pr = parse_progress_free_text("as of 14/10/2024: A10 50%", &proj, "2024-10-01");
+    assert_eq!(pr.rows.len(), 1);
+    let rep = qsra_report(
+        &json!({ "raw": { "80": 25 }, "p50": "20/10/2024", "p80": "25/10/2024", "p90": "28/10/2024", "crit": [["A10", 0.9]] }),
+        20, 1, 0, &[], 0, 0.2, 500, true, &[], None, None,
+    );
+    assert!(!rep.impact.is_empty());
+    assert!(!rep.actions.is_empty());
+}
+
+#[test]
+fn golden_70_wave4_malformed_and_utf8_zero_panic_sweep() {
+    use solvarium_core::{
+        agent_analysis_live::{draft_fragnet, parse_progress_free_text, register_edit},
+        agent_answers::{evm_ids, route_answer_core, variance_text},
+        agent_catalogue::{FeatureCatalogue, drive_splits, find_feature, is_feature_question, unknown_features},
+        agent_check_reply::check_reply,
+        agent_context_read::{date_of, doc_facts, eml_text, text_rows},
+        agent_control_answers::{control_follow, parse_weights, route_control, worst_kpi_text},
+        agent_cost_control::{control_intent, eac_methods, money_in, month_label, parse_variation},
+        agent_delay_events::{delay_candidates, eot_need, eot_pick},
+        agent_explore::{gang_rate, kind_of, ot_factor, what_if_from_text},
+        agent_industry_scheme::industry_scheme,
+        agent_insights::{has_agent_history, wants_overview},
+        agent_named_acts::{esc, named_acts},
+        agent_progress_files::{progress_lines, with_ids},
+        agent_schedule_api::{validate_change_set, validate_commit, validate_propose},
+        agent_schedule_builder::{detect_lang, loop_members, parse_reply, workdays_of},
+        agent_simple_playbooks::route_offline_playbook,
+        agent_skedy_compare::{learned_order, rank_schedule_candidates, validate_compare_inputs},
+        agent_skill_eval::{compare_runs, suggest_edit},
+        agent_sources::{find_unknown_ids, scan_numeric_tokens},
+    };
+
+    let junk = "💥 日本語 🚀 \0\n\t{}[]<>'\"\\";
+    let _ = esc(junk);
+    assert!(named_acts(junk, Some(&Value::Null)).is_empty());
+    assert_eq!(industry_scheme(Some(junk), None, &Value::Null, &Value::Null), Value::Null);
+    let _ = check_reply(junk, Some(&Value::Null), Some(&Value::Null), Some(junk));
+    assert!(validate_compare_inputs(&Value::Null).is_err());
+    assert!(learned_order(&Value::Null, &Value::Null).is_empty());
+    assert!(!rank_schedule_candidates(vec![]).ok);
+    assert!(validate_change_set(&Value::Null).is_some());
+    assert!(validate_propose(&Value::Null).is_err());
+    assert!(validate_commit(&Value::Null, &Value::Null, junk).is_err());
+    assert!(!wants_overview(junk));
+    assert!(!has_agent_history(&[Value::Null], junk, junk));
+    assert_eq!(compare_runs(None, None, &[junk.into()]).before.total, 0);
+    assert!(suggest_edit(None).is_none());
+    assert!(progress_lines(junk).is_empty());
+    assert_eq!(with_ids(junk, Some(&Value::Null)), junk);
+    assert!(date_of(junk).is_none());
+    let _ = doc_facts(junk, None);
+    let _ = eml_text(junk);
+    let _ = text_rows(&[vec![Value::Null, json!(junk)]]);
+    assert!(delay_candidates(&Value::Null, &Value::Null).is_empty());
+    assert!(eot_pick(&[], junk).is_none());
+    assert_eq!(eot_need(None).len(), 2);
+    let empty_cat = FeatureCatalogue::default();
+    assert!(!is_feature_question(junk));
+    assert!(find_feature(&empty_cat, junk).is_empty());
+    assert!(drive_splits(&empty_cat, junk).is_empty());
+    assert!(unknown_features(&empty_cat, junk).is_empty());
+    let _ = scan_numeric_tokens(junk);
+    assert!(find_unknown_ids(junk, &HashSet::new(), junk, junk).is_empty());
+    let _ = detect_lang(junk);
+    let _ = workdays_of(Some(junk));
+    assert!(parse_reply(&Value::Null).is_err());
+    assert!(loop_members(&[]).is_empty());
+    assert!(route_answer_core(junk).is_none());
+    let _ = variance_text(&Value::Null, junk, None, None, 5);
+    assert!(evm_ids(&Value::Null).is_empty());
+    let _ = kind_of(&Value::Null, None);
+    let _ = ot_factor(&Value::Null);
+    let _ = gang_rate(&Value::Null);
+    assert!(what_if_from_text(&Value::Null, junk).levers.is_none());
+    let _ = route_offline_playbook(junk, false);
+    assert!(control_intent(junk).is_none());
+    let _ = money_in(junk);
+    assert!(parse_variation(junk).is_none());
+    assert!(eac_methods(0.0, 0.0, 0.0, 0.0, None, None, None).is_none());
+    let _ = month_label(junk);
+    assert!(route_control(junk).is_none());
+    assert!(control_follow(junk).is_none());
+    assert!(!parse_weights(junk).ok);
+    let _ = worst_kpi_text(&Value::Null, None, None);
+    let _ = register_edit(junk, &[]);
+    assert!(draft_fragnet(junk, &Value::Null, junk).need.is_some());
+    assert!(parse_progress_free_text(junk, &Value::Null, junk).rows.is_empty());
+}

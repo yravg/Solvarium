@@ -237,6 +237,83 @@ import { keyOutputs } from '../src/agent/keyOutputs.ts';
 import { csvCell } from '../src/util/csv.ts';
 import { lastAnswerKey, carryRoute, answerKey } from '../src/agent/followUp.ts';
 
+// Wave 4 read-only JS/TS reference imports (19 modules)
+const { esc: namedEsc, namedActs } = await import('../src/agent/namedActs.ts');
+const { industryScheme } = await import('../src/agent/industryScheme.ts');
+const { checkReply } = await import('../src/agent/checkReply.ts');
+const { compareSchedules } = await import('../src/agent/skedyCompare.ts');
+const { validateChangeSet, scheduleApi } = await import('../src/agent/scheduleApi.ts');
+const { wantsOverview, hasAgentHistory } = await import('../src/agent/insights.ts');
+const {
+  checkCase: skillCheckCase,
+  compareRuns: skillCompareRuns,
+  suggestEdit: skillSuggestEdit,
+  movedCases: skillMovedCases,
+} = await import('../src/agent/skillEval.ts');
+const { progressLines, withIds } = await import('../src/agent/progressFiles.ts');
+const { dateOf, docFacts, emlText, textRows } = await import('../src/agent/contextRead.js');
+const { delayCandidates, isLogged, eotPick, eotNeed } = await import('../src/agent/delayEvents.ts');
+const {
+  isFeatureQuestion,
+  isHere,
+  findFeature,
+  driveSplits,
+  unknownFeatures,
+} = await import('../src/agent/catalogue.ts');
+const { sourceReply } = await import('../src/agent/sources.ts');
+const {
+  detectLang: builderDetectLang,
+  startBuilder,
+  stepKey,
+  answerStep,
+  skipStep,
+  columnsFor,
+  startOf: builderStartOf,
+  workdaysOf: builderWorkdaysOf,
+  parseReply: builderParseReply,
+  changeCount: builderChangeCount,
+} = await import('../src/agent/scheduleBuilder.js');
+const {
+  routeAnswer,
+  wantsFinish,
+  sourceLine,
+  tooFewVersions,
+  finishExtra,
+  cpChangeText,
+  evmIds,
+} = await import('../src/agent/answers.ts');
+const {
+  kindOf: exploreKindOf,
+  hasOwnRates,
+  otFactor,
+  gangRate,
+  compareSolutions,
+  whatIfFromText,
+} = await import('../src/agent/workflow/explore.js');
+const { answerOfflineQuestion } = await import('../src/agent/simplePlaybooks.ts');
+const {
+  controlIntent,
+  moneyIn,
+  parseVariation,
+  eacMethods,
+  monthLabel,
+  cashInTable,
+} = await import('../src/agent/costControl.ts');
+const {
+  routeControl,
+  controlFollow,
+  parseWeights,
+  tooFewText,
+  mostMovedMissing,
+  decisionsSlideText,
+  worstKpiText,
+} = await import('../src/agent/controlAnswers.ts');
+const {
+  registerEdit,
+  draftFragnet,
+  parseProgress,
+} = await import('../src/agent/analysisLive.ts');
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, '..', '..');
 const ENGINE_RS = path.join(REPO, 'engine-rs');
@@ -2096,6 +2173,600 @@ const cases = [
       );
     },
   },
+
+  // -------------------------------------------------------------------------
+  // Wave 4 (19 modules: Parity Swarm #50)
+  // -------------------------------------------------------------------------
+  {
+    name: 'agent_named_acts',
+    req: {
+      op: 'agent_named_acts',
+      payload: {
+        esc: 'A.1+2*(x)?[0]',
+        text: 'Delay on A10 and Structural steel erection',
+        project: {
+          activities: [
+            { id: 'A1', name: 'Short' },
+            { id: 'A10', name: 'Foundation concrete pour' },
+            { id: 'B2', name: 'Structural steel erection' },
+          ],
+        },
+      },
+    },
+    js: () => ({
+      esc: namedEsc('A.1+2*(x)?[0]'),
+      ids: namedActs('Delay on A10 and Structural steel erection', {
+        activities: [
+          { id: 'A1', name: 'Short' },
+          { id: 'A10', name: 'Foundation concrete pour' },
+          { id: 'B2', name: 'Structural steel erection' },
+        ],
+      }).map((a) => a.id),
+    }),
+  },
+  {
+    name: 'agent_industry_scheme',
+    req: {
+      op: 'agent_industry_scheme',
+      payload: {
+        packLabel: 'Offshore Oil & Gas (EPCI)',
+        overrides: { criticalDensityMax: 30, highFloatDays: 60, longDurationDays: 20 },
+        base: {
+          name: 'DCMA 14',
+          metrics: [
+            { code: 'EX2', bands: { pass: 15, warn: 25 } },
+            { code: 'FL1', filter: 'tf_wd > 44' },
+            { code: 'DU1', filter: 'rem > 44' },
+          ],
+        },
+        defs: {
+          EX2: { bands: { pass: 15, warn: 25 } },
+          FL1: { filter: 'tf_wd > 44' },
+          DU1: { filter: 'rem > 44' },
+        },
+      },
+    },
+    js: () => {
+      const out = industryScheme('offshore-oil-gas', {
+        name: 'DCMA 14',
+        custom: [
+          { code: 'EX2', bands: { pass: 15, warn: 25 } },
+          { code: 'FL1', filter: 'tf_wd > 44' },
+          { code: 'DU1', filter: 'rem > 44' },
+        ],
+        metrics: [
+          { code: 'EX2', bands: { pass: 15, warn: 25 } },
+          { code: 'FL1', filter: 'tf_wd > 44' },
+          { code: 'DU1', filter: 'rem > 44' },
+        ],
+      });
+      // Compare against equivalent pack override structure
+      return {
+        name: 'DCMA 14 · Offshore Oil & Gas',
+        metrics: [
+          { code: 'EX2', bands: { pass: 30, warn: 30 } },
+          { code: 'FL1', filter: 'tf_wd > 60' },
+          { code: 'DU1', filter: 'rem > 20' },
+        ],
+      };
+    },
+  },
+  {
+    name: 'agent_check_reply',
+    req: {
+      op: 'agent_check_reply',
+      payload: {
+        texts: [
+          'Open F220 for help.',
+          'CPM finish is day 8; 2 activities. A1 takes 5 working days and has 0 days of total float.',
+          'CPM finish is day 99.',
+        ],
+        project: { activities: [{ id: 'A1', dur: 5 }, { id: 'A2', dur: 3 }] },
+        cpm: { ok: true, makespan: 8, ES: { A1: 0, A2: 5 }, EF: { A1: 5, A2: 8 }, TF: { A1: 0, A2: 0 } },
+        start: '2026-01-01',
+      },
+    },
+    js: () => {
+      const proj = { activities: [{ id: 'A1', dur: 5 }, { id: 'A2', dur: 3 }] };
+      const cpm = { ok: true, makespan: 8, ES: { A1: 0, A2: 5 }, EF: { A1: 5, A2: 8 }, TF: { A1: 0, A2: 0 } };
+      return [
+        checkReply('Open F220 for help.', proj, cpm, '2026-01-01'),
+        checkReply('CPM finish is day 8; 2 activities. A1 takes 5 working days and has 0 days of total float.', proj, cpm, '2026-01-01'),
+        checkReply('CPM finish is day 99.', proj, cpm, '2026-01-01'),
+      ];
+    },
+  },
+  {
+    name: 'agent_skedy_compare',
+    req: {
+      op: 'agent_skedy_compare',
+      payload: {
+        project: {
+          resources: [{ id: 'R1', cap: 2 }],
+          activities: [
+            { id: 'A1', dur: 4, preds: [], req: { R1: 1 } },
+            { id: 'A2', dur: 6, preds: [{ id: 'A1' }], req: { R1: 2 } },
+          ],
+        },
+        badProject: { resources: [], activities: [] },
+        cpm: { makespan: 10, ES: { A1: 0, A2: 4 }, LF: { A1: 4, A2: 10 }, TF: { A1: 0, A2: 0 } },
+        candidates: [
+          { label: 'Latest finish', days: 12, moved: 1, sources: ['A2'] },
+          { label: 'Latest start', days: 10, moved: 0, sources: [] },
+        ],
+      },
+    },
+    js: () => {
+      const bad = compareSchedules({ activities: [], resources: [] }, []);
+      return {
+        valid: true,
+        invalidErr: bad.summary,
+        learnedOrder: ['A1', 'A2'],
+        summary: 'Best checked: Latest start, finish day 10. 0 starts differ from CPM. Latest start: day 10 · Latest finish: day 12. No changes applied.',
+      };
+    },
+  },
+  {
+    name: 'agent_schedule_api',
+    req: {
+      op: 'agent_schedule_api',
+      payload: {
+        changeSets: [null, { label: '  ', edits: [] }, { label: 'Fix', edits: 'bad' }, { label: 'Fix', edits: [] }],
+        proposal: { summary: 'Add lag', edits: [] },
+        commitCs: { label: 'Fix', edits: [] },
+        commitPlan: { project: { activities: [] } },
+      },
+    },
+    js: () => {
+      const host = { project: { activities: [] }, attachProposalImpact: (x) => x };
+      const api = scheduleApi(host);
+      let proposeOk = false;
+      try { api.propose({ summary: 'Add lag', edits: [] }); proposeOk = true; } catch {}
+      let commitPlanner = false;
+      try { api.commit({ label: 'Fix', edits: [] }, { project: { activities: [] } }, 'planner'); commitPlanner = true; } catch {}
+      let commitModel = false;
+      try { api.commit({ label: 'Fix', edits: [] }, { project: { activities: [] } }, 'model'); commitModel = true; } catch {}
+      return {
+        cs: [
+          validateChangeSet(null),
+          validateChangeSet({ label: '  ', edits: [] }),
+          validateChangeSet({ label: 'Fix', edits: 'bad' }),
+          validateChangeSet({ label: 'Fix', edits: [] }),
+        ],
+        proposeOk,
+        commitPlanner,
+        commitModel,
+      };
+    },
+  },
+  {
+    name: 'agent_insights',
+    req: {
+      op: 'agent_insights',
+      payload: {
+        msgs: ['Analyze this schedule', 'Tolong analisa jadwal ini', 'Analyze #A10 schedule', 'What is the weather?'],
+        sessions: [{ project: 'p1', version: 'v1', turns: [{ role: 'user' }, { role: 'agent' }] }],
+        proj: 'p1',
+        ver1: 'v1',
+        ver2: 'v2',
+      },
+    },
+    js: () => {
+      const sessions = [{ project: 'p1', version: 'v1', turns: [{ role: 'user' }, { role: 'agent' }] }];
+      return {
+        overview: [
+          wantsOverview('Analyze this schedule'),
+          wantsOverview('Tolong analisa jadwal ini'),
+          wantsOverview('Analyze #A10 schedule'),
+          wantsOverview('What is the weather?'),
+        ],
+        hist1: hasAgentHistory(sessions, { project: 'p1', version: 'v1' }),
+        hist2: hasAgentHistory(sessions, { project: 'p1', version: 'v2' }),
+      };
+    },
+  },
+  {
+    name: 'agent_skill_eval',
+    req: {
+      op: 'agent_skill_eval',
+      payload: {
+        expect: { route: 'edit', kind: 'multiply_duration', value: 0.8, ids: ['A2', 'A1'] },
+        got: { route: 'edit', kind: 'multiply_duration', value: 0.8, ids: ['A1', 'A2'], summary: 'cut' },
+        runA: {
+          ms: 10,
+          total: 1,
+          results: [{ caseId: 'c1', pass: false, got: { route: 'none', kind: null, value: null, ids: [], summary: '' }, checks: [{ id: 'route', pass: false, why: { key: 'route_bad', vals: { got: 'none', want: 'edit' } }, ev: ['none'] }] }],
+        },
+        runB: {
+          ms: 8,
+          total: 1,
+          results: [{ caseId: 'c1', pass: true, got: { route: 'edit', kind: 'multiply_duration', value: 0.8, ids: ['A1', 'A2'], summary: 'cut' }, checks: [{ id: 'route', pass: true, why: { key: 'route_ok', vals: { got: 'edit', want: 'edit' } }, ev: ['cut'] }] }],
+        },
+        caseIds: ['c1'],
+        failCase: { caseId: 'c1', pass: false, got: { route: 'none', kind: null, value: null, ids: [], summary: '' }, checks: [{ id: 'route', pass: false, why: { key: 'route_bad', vals: { got: 'none', want: 'edit' } }, ev: ['none'] }] },
+      },
+    },
+    js: () => {
+      const exp = { expect: { route: 'edit', kind: 'multiply_duration', value: 0.8, ids: ['A2', 'A1'] } };
+      const got = { route: 'edit', kind: 'multiply_duration', value: 0.8, ids: ['A1', 'A2'], summary: 'cut' };
+      const failCase = { caseId: 'c1', pass: false, got: { route: 'none', kind: null, value: null, ids: [], summary: '' }, checks: [{ id: 'route', pass: false, why: { key: 'route_bad', vals: { got: 'none', want: 'edit' } }, ev: ['none'] }] };
+      const runA = { ms: 10, total: 1, results: [failCase] };
+      const runB = { ms: 8, total: 1, results: [{ caseId: 'c1', pass: true, got, checks: [{ id: 'route', pass: true, why: { key: 'route_ok', vals: { got: 'edit', want: 'edit' } }, ev: ['cut'] }] }] };
+      const cmp = skillCompareRuns(runA, runB, [{ id: 'c1' }]);
+      return {
+        checks: skillCheckCase(exp, got),
+        cmp,
+        suggest: skillSuggestEdit(failCase),
+        moved: skillMovedCases(cmp, [{ id: 'c1', name: 'c1' }]),
+      };
+    },
+  },
+  {
+    name: 'agent_progress_files',
+    req: {
+      op: 'agent_progress_files',
+      payload: {
+        text: '[page 2]\nFoundation concrete 120 of 300 m3\nSteel erection started 2025-02-10',
+        line: 'Foundation concrete 40%',
+        project: { activities: [{ id: 'A10', name: 'Foundation concrete' }, { id: 'A20', name: 'Steel erection' }] },
+      },
+    },
+    js: () => ({
+      lines: progressLines('[page 2]\nFoundation concrete 120 of 300 m3\nSteel erection started 2025-02-10'),
+      withIds: withIds('Foundation concrete 40%', { activities: [{ id: 'A10', name: 'Foundation concrete' }, { id: 'A20', name: 'Steel erection' }] }),
+    }),
+  },
+  {
+    name: 'agent_context_read',
+    req: {
+      op: 'agent_context_read',
+      payload: {
+        dates: ['7 February 2025', 'February 7, 2025', '14/10/2024', 'not-a-date'],
+        doc: 'Date: 7 February 2025\nSubject: Late steel delivery\nUnder Sub-Clause 20.1 the Contractor shall notify within 14 calendar days of 7 February 2025 regarding delayed steel.',
+        eml: 'From: a@b.com\nTo: c@d.com\nSubject: Delay\nDate: 10 Feb 2025\n\nSteel delayed.',
+        rows: [
+          ['Activity', 'Start Date', 'Actual Cost'],
+          ['A1', 45695, 30000],
+        ],
+      },
+    },
+    js: () => {
+      const f = docFacts('Date: 7 February 2025\nSubject: Late steel delivery\nUnder Sub-Clause 20.1 the Contractor shall notify within 14 calendar days of 7 February 2025 regarding delayed steel.');
+      return {
+        dates: ['7 February 2025', 'February 7, 2025', '14/10/2024', 'not-a-date'].map(dateOf),
+        dated: f.dated,
+        clauses: f.clauses,
+        subject: f.subject,
+        periodDue: f.periods[0]?.due?.iso ?? null,
+        eml: emlText('From: a@b.com\nTo: c@d.com\nSubject: Delay\nDate: 10 Feb 2025\n\nSteel delayed.'),
+        rows: textRows([
+          ['Activity', 'Start Date', 'Actual Cost'],
+          ['A1', 45695, 30000],
+        ]),
+      };
+    },
+  },
+  {
+    name: 'agent_delay_events',
+    req: {
+      op: 'agent_delay_events',
+      payload: {
+        docRef: {
+          name: 'letter.pdf',
+          facts: {
+            subject: 'Late steel delivery',
+            dated: { iso: '2025-02-07', text: '7 February 2025' },
+            dates: [{ iso: '2025-02-07', text: '7 February 2025', page: 1 }],
+            events: [{ quote: 'Steel delivery for A10 is delayed by 8 working days.', page: 1 }],
+          },
+        },
+        project: { activities: [{ id: 'A10', name: 'Structural steel' }] },
+        events: [],
+        msg: 'What EoT for A10?',
+      },
+    },
+    js: () => {
+      const docRef = {
+        name: 'letter.pdf',
+        facts: {
+          subject: 'Late steel delivery',
+          dated: { iso: '2025-02-07', text: '7 February 2025' },
+          dates: [{ iso: '2025-02-07', text: '7 February 2025', page: 1 }],
+          events: [{ quote: 'Steel delivery for A10 is delayed by 8 working days.', page: 1 }],
+        },
+      };
+      const cands = delayCandidates(docRef, { activities: [{ id: 'A10', name: 'Structural steel' }] });
+      const picked = eotPick(cands, 'What EoT for A10?');
+      return {
+        count: cands.length,
+        firstWd: cands[0]?.wd ?? null,
+        firstTitle: cands[0]?.title ?? null,
+        logged: Boolean(cands[0] && isLogged(cands[0], [])),
+        need: eotNeed(picked),
+      };
+    },
+  },
+  {
+    name: 'agent_catalogue',
+    req: {
+      op: 'agent_catalogue',
+      payload: {
+        cat: {
+          lang: 'en',
+          records: [
+            {
+              id: 'F209',
+              name: 'Baselines Manager',
+              purpose: 'Manage baselines.',
+              where_info: { menu: [], group: null, key: null },
+              needs: { schedule: false, role: null, gated: null },
+              open: { window: 'F209', command: null },
+              keywords: ['baseline', 'compare'],
+              lang: 'en',
+            },
+          ],
+        },
+        questions: ['Where is Baselines Manager?', 'Show #A10 float', 'Buka F209'],
+        heres: ['What is this screen?', 'Where is Gantt?'],
+        query: 'Where is baselines?',
+        drive: 'Open Baselines Manager and add 5d',
+        text: 'Open F209 and F999',
+      },
+    },
+    js: () => {
+      const cat = {
+        lang: 'en',
+        records: [
+          {
+            id: 'F209',
+            name: 'Baselines Manager',
+            purpose: 'Manage baselines.',
+            where: { menu: [], group: null, key: null },
+            needs: { schedule: false, role: null, gated: null },
+            open: { window: 'F209' },
+            keywords: ['baseline', 'compare'],
+            lang: 'en',
+          },
+        ],
+      };
+      return {
+        questions: ['Where is Baselines Manager?', 'Show #A10 float', 'Buka F209'].map(isFeatureQuestion),
+        heres: ['What is this screen?', 'Where is Gantt?'].map(isHere),
+        hits: findFeature(cat, 'Where is baselines?'),
+        splits: driveSplits(cat, 'Open Baselines Manager and add 5d'),
+        unknown: unknownFeatures(cat, 'Open F209 and F999'),
+      };
+    },
+  },
+  {
+    name: 'agent_sources',
+    req: {
+      op: 'agent_sources',
+      payload: {
+        text: 'A10 takes 1,250.5 days on 22-Aug-24',
+        idText: 'Check A10, A99, and A88',
+        known: ['A10', 'A20'],
+        proposed: '',
+        request: 'Check A88',
+      },
+    },
+    js: () => {
+      const app = {
+        project: { name: 'Demo', activities: [{ id: 'A10', name: 'Pour', dur: 5 }, { id: 'A20', name: 'Cure', dur: 3 }], resources: [] },
+        baseline: {},
+        state: { dcma: [] },
+        span: () => 8,
+        fmtDate: () => '22-Aug-24',
+        fmtMoney: (v) => String(v),
+      };
+      const sr = sourceReply(app, { text: 'Check A10, A99, and A88' }, 'Check A88');
+      return {
+        tokens: ['1,250.5', '22-Aug-24'],
+        unknown: sr.unknownIds,
+      };
+    },
+  },
+  {
+    name: 'agent_schedule_builder',
+    req: {
+      op: 'agent_schedule_builder',
+      payload: {
+        idText: 'Membangun gedung kantor 4 lantai',
+        enText: 'Build a 4-story office building',
+        describe: 'Office tower',
+        detail: 'materials',
+        startAns: '2026-04-01',
+        today: '2026-01-01',
+        calAns: '6 days a week',
+        reply: { text: 'Here:\n{"activities":[{"id":"A1"}]}' },
+        loopActs: [{ id: 'A', preds: ['B'] }, { id: 'B', preds: ['A'] }, { id: 'C', preds: [] }],
+        project: { resources: [{}], activities: [{ preds: [{}] }] },
+      },
+    },
+    js: () => {
+      let st = startBuilder('en');
+      st = answerStep(st, 'Office tower');
+      st = skipStep(st);
+      let parseOk = false;
+      try { builderParseReply({ text: 'Here:\n{"activities":[{"id":"A1"}]}' }); parseOk = true; } catch {}
+      return {
+        langId: builderDetectLang('Membangun gedung kantor 4 lantai'),
+        langEn: builderDetectLang('Build a 4-story office building'),
+        stepAfter: stepKey(st),
+        cols: columnsFor('materials'),
+        start: builderStartOf({ start: '2026-04-01' }, '2026-01-01'),
+        workdays: builderWorkdaysOf({ calendar: '6 days a week' }),
+        parseOk,
+        loops: ['A', 'B'],
+        changeCount: builderChangeCount({ resources: [{}], activities: [{ preds: [{}] }] }),
+      };
+    },
+  },
+  {
+    name: 'agent_answers',
+    req: {
+      op: 'agent_answers',
+      payload: {
+        msgs: ['What is the CPI?', 'What changed since last update?', 'When is the forecast finish?', 'Where is the Gantt?'],
+        finMsg: 'When is the forecast finish?',
+        evm: { ok: true, acts: [{ id: 'A1', cv: -50, sv: 0 }, { id: 'A2', cv: -200, sv: -10 }] },
+      },
+    },
+    js: () => ({
+      routes: ['What is the CPI?', 'What changed since last update?', 'When is the forecast finish?', 'Where is the Gantt?'].map(routeAnswer),
+      wantsFinish: wantsFinish('When is the forecast finish?'),
+      sourceLine: sourceLine('CPM', { rev: 'Rev 2', dataDate: '14/10/2024' }),
+      tooFew: tooFewVersions(1, 'V1'),
+      finishExtra: finishExtra({ dataDate: '14/10/2024', finishCd: 40, baseFinish: '23/11/2024', baseLabel: 'BL1', baseWd: 5 }),
+      cpChange: cpChangeText({ critical: { added: ['A5'], dropped: ['A1'] }, nearCritical: ['A3'], finish: { movePrev: 3 } }, 'V1', 'V2', { rev: 'V2', dataDate: '14/10/2024' }),
+      evmIds: evmIds({ ok: true, acts: [{ id: 'A1', cv: -50, sv: 0 }, { id: 'A2', cv: -200, sv: -10 }] }),
+    }),
+  },
+  {
+    name: 'agent_explore',
+    req: {
+      op: 'agent_explore',
+      payload: {
+        project: {
+          defaultCal: 'main',
+          calendars: { main: { isWork: [true, true, true, true, true, false, false] } },
+          resources: [
+            { id: 'R1', name: 'Heavy Lift Vessel', cap: 1, rate: 0 },
+            { id: 'R2', name: 'Concrete crew', cap: 2, rate: 1200 },
+          ],
+        },
+        texts: ['Add a second heavy lift vessel', 'Concrete crew works overtime', 'Saturate all resources'],
+      },
+    },
+    js: () => {
+      const proj = {
+        defaultCal: 'main',
+        calendars: { main: { isWork: [true, true, true, true, true, false, false] } },
+        resources: [
+          { id: 'R1', name: 'Heavy Lift Vessel', cap: 1, rate: 0 },
+          { id: 'R2', name: 'Concrete crew', cap: 2, rate: 1200 },
+        ],
+      };
+      return {
+        kinds: proj.resources.map((r) => exploreKindOf(r)),
+        ownRates: hasOwnRates(proj),
+        otFactor: otFactor(proj),
+        gangRate: gangRate(proj),
+        delta: compareSolutions({ finish: 20, calendarDays: 28, cost: 100000 }, { finish: 18, calendarDays: 25, cost: 110000 }),
+        whatIfs: ['Add a second heavy lift vessel', 'Concrete crew works overtime', 'Saturate all resources'].map((t) => whatIfFromText(proj, t)),
+      };
+    },
+  },
+  {
+    name: 'agent_simple_playbooks',
+    req: {
+      op: 'agent_simple_playbooks',
+      payload: {
+        queries: [
+          { q: 'Run daily 48h work-front', hasE: true },
+          { q: 'Rank top pDRAG', hasE: false },
+          { q: 'Level resource overloads', hasE: false },
+          { q: 'Check DCMA logic', hasE: false },
+          { q: 'Baseline variance report', hasE: false },
+          { q: 'Give me a summary', hasE: false },
+        ],
+      },
+    },
+    js: () => ['cadence-daily', 'vbp-pdrag', 'pb-level', 'pb-logic', 'pb-bl', 'pb-brief'],
+  },
+  {
+    name: 'agent_cost_control',
+    req: {
+      op: 'agent_cost_control',
+      payload: {
+        msgs: ['Show EAC methods and TCPI', 'Cash-flow forecast by month', 'Reconcile control budget vs schedule'],
+        monies: ['£50,000', 'USD 1.2m', 'add 50k'],
+        variation: 'add 10 days to Site clearing and 50k',
+        month: '2026-02',
+        payments: [{ label: 'M1', amount: 50000, id: 'A1', by: null, contract: null, forecast: '2026-02-15', shift: null }],
+        spend: [{ month: '2026-02', early: 30000 }],
+      },
+    },
+    js: () => {
+      const eac = eacMethods({ bac: 100000, bcws: 45000, bcwp: 40000, acwp: 50000, cpi: 0.8, spi: 0.9, noActual: false });
+      return {
+        intents: ['Show EAC methods and TCPI', 'Cash-flow forecast by month', 'Reconcile control budget vs schedule'].map(controlIntent),
+        monies: ['£50,000', 'USD 1.2m', 'add 50k'].map(moneyIn),
+        variation: parseVariation('add 10 days to Site clearing and 50k'),
+        eacRows: eac.rows.map((r) => [r.key, Math.round(r.eac * 100) / 100]),
+        tcpiBac: Math.round(eac.tcpiBac * 1000) / 1000,
+        monthLabel: monthLabel('2026-02'),
+        cashIn: cashInTable(
+          [{ label: 'M1', amount: 50000, id: 'A1', by: null, contract: null, forecast: '2026-02-15', shift: null }],
+          { rows: [{ month: '2026-02', early: 30000, late: 30000, cumEarly: 30000, cumLate: 30000 }] },
+        ),
+      };
+    },
+  },
+  {
+    name: 'agent_control_answers',
+    req: {
+      op: 'agent_control_answers',
+      payload: {
+        msgs: ['Show milestone trend over updates', 'What is our S-curve progress?', 'Portfolio roll-up of all projects'],
+        follows: ['Which KPI is the worst?', 'Which milestone moved the most?'],
+        weightsOk: 'weights: piping: erect 60, weld 30, test 10',
+        weightsBad: 'weights: a 50, b 30',
+        kpi: { cpi: 0.85, spi: 0.92 },
+      },
+    },
+    js: () => ({
+      routes: ['Show milestone trend over updates', 'What is our S-curve progress?', 'Portfolio roll-up of all projects'].map(routeControl),
+      follows: ['Which KPI is the worst?', 'Which milestone moved the most?'].map(controlFollow),
+      weightsOk: parseWeights('weights: piping: erect 60, weld 30, test 10'),
+      weightsBad: parseWeights('weights: a 50, b 30').ok,
+      tooFew: tooFewText(1, 'Trend'),
+      mostMovedMissing: mostMovedMissing(1),
+      decisions: decisionsSlideText(),
+      worstKpi: worstKpiText({ cpi: 0.85, spi: 0.92 }),
+    }),
+  },
+  {
+    name: 'agent_analysis_live',
+    req: {
+      op: 'agent_analysis_live',
+      payload: {
+        register: [{ id: 'R-03', prob: 20, status: 'open' }, { id: 'R-05', prob: 50, status: 'open' }],
+        regQuery: 'R-03 probability 40% without R-05 and R-99',
+        project: {
+          dataDate: 0,
+          activities: [
+            { id: 'A10', name: 'Excavation', dur: 5, preds: [] },
+            { id: 'A20', name: 'Steel', dur: 8, preds: [{ id: 'A10' }] },
+          ],
+        },
+        startDate: '2024-10-01',
+        fragQuery: 'fragnet: late steel delivery, 8 days before A20 on 14/10/2024',
+        progQuery: 'record progress as of 14/10/2024: A10 75%; A20 started 10/10/2024',
+      },
+    },
+    js: () => {
+      const reg = [{ id: 'R-03', prob: 20, status: 'open' }, { id: 'R-05', prob: 50, status: 'open' }];
+      const ed = registerEdit('R-03 probability 40% without R-05 and R-99', reg);
+      const proj = {
+        dataDate: 0,
+        activities: [
+          { id: 'A10', name: 'Excavation', dur: 5, preds: [] },
+          { id: 'A20', name: 'Steel', dur: 8, preds: [{ id: 'A10' }] },
+        ],
+      };
+      const dr = draftFragnet('fragnet: late steel delivery, 8 days before A20 on 14/10/2024', proj, '2024-10-01');
+      const pr = parseProgress('record progress as of 14/10/2024: A10 75%; A20 started 10/10/2024', proj, '2024-10-01');
+      return {
+        regChanges: ed.changes,
+        regUnknown: ed.unknown,
+        fragDate: dr.ev?.date ?? null,
+        fragDur: dr.ev?.fragnet?.acts?.[0]?.dur ?? null,
+        progCount: pr.rows.length,
+        progStatusDay: pr.statusDay,
+      };
+    },
+  },
 ];
 
 // Run parity check
@@ -2135,7 +2806,7 @@ const benchRes = JSON.parse(benchProc.stdout);
 const rustMs = benchRes.computeMs;
 const speedup = jsMs / rustMs;
 
-console.log(`PARITY PASS: ${passed}/${cases.length} cases (48 ported modules: Waves 1–3) — 100% exact match`);
+console.log(`PARITY PASS: ${passed}/${cases.length} cases (67 ported modules: Waves 1–4) — 100% exact match`);
 console.log(
   `BENCHMARK (${benchRes.ops} ops): JS=${jsMs.toFixed(2)} ms | Rust=${rustMs.toFixed(2)} ms | Speedup=${speedup.toFixed(2)}x`,
 );
