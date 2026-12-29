@@ -88,7 +88,7 @@ function TSplit({ v, n, al = 'center', children, index, expanded }) {
   const flat = k => React.Children.toArray(k).flatMap(c => (c.type === React.Fragment ? flat(c.props.children) : [c]));
   if (two.bound) n = two.bound;
   const a = flat(children).flatMap(c => two.bound && c.type === LaySpans ? LaySpans(c.props) : [c]);
-  const pane = (w, x, kids, edge) => <div style={{ width: w, flex: 'none', alignSelf: 'stretch', overflow: 'hidden', display: 'flex', boxSizing: 'border-box', borderInlineEnd: edge ? '2px solid var(--line-2)' : undefined }}><div style={{ display: 'flex', alignItems: al, flex: 'none', transform: x ? 'translateX(' + -x + 'px)' : undefined }}>{kids}</div></div>;
+  const pane = (w, x, kids, edge) => <div style={{ width: w, flex: 'none', alignSelf: 'stretch', overflow: 'hidden', display: 'flex', boxSizing: 'border-box', borderInlineEnd: edge ? v.gtSavedLayout && two.lCols>w ? '7px solid #dadad0' : '2px solid var(--line-2)' : undefined }}><div style={{ display: 'flex', alignItems: al, flex: 'none', transform: x ? 'translateX(' + -x + 'px)' : undefined }}>{kids}</div></div>;
   return <>{gutter}{pane(two.l, two.xl, a.slice(0, n), true)}{pane(two.r, v.gtTableX, a.slice(n), false)}</>;
 }
 const PANE_CLIP = '[data-testid="gantt-scroll"] [data-gt-table]{overflow:hidden}';
@@ -622,7 +622,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             {/* the table dividers ride a zero-width sticky strip: fixed while the chart scrolls, as tall as the header and rows (not the panes under them) */}
             {v.gtStick !== false ? <div style={{ position: 'sticky', left: 0, width: 0, height: 0, zIndex: 45 }}>
               {v.gtTwo && v.gtStick !== false ? <div data-testid="gantt-splitter-l" role="separator" aria-orientation="vertical" tabIndex={0} aria-valuemin={40} aria-valuenow={v.gtTwo.l} aria-valuemax={v.gtTwo.lCols} title={tr('ws.f07.splitter_title')} className="hv-split" onPointerDown={v.gtTwo.onDownL} onDoubleClick={v.gtTwo.onFitL} onKeyDown={e => splitKey(v.gtTwo.onNudgeL, v.gtTwo.onFitL, e)}
-          style={{ position: 'absolute', left: (v.gtGutter || 0) + v.gtTwo.l - 3, top: 0, height: v.gtLinksTop + v.gtLinksH, width: 7, cursor: 'col-resize', zIndex: 45, touchAction: 'none', display: 'flex', justifyContent: 'center' }}><span /></div> : null}
+          style={{ position: 'absolute', left: (v.gtGutter || 0) + v.gtTwo.l - (v.gtSavedLayout && v.gtTwo.lCols>v.gtTwo.l ? 7 : 3), top: 0, height: v.gtLinksTop + v.gtLinksH, width: 7, cursor: 'col-resize', zIndex: 45, touchAction: 'none', display: 'flex', justifyContent: 'center' }}><span /></div> : null}
               {v.gtSplit && v.gtStick !== false ? <div data-testid="gantt-splitter" role="separator" aria-orientation="vertical" tabIndex={0} aria-valuemin={40} aria-valuenow={v.gtTableW} aria-valuemax={v.gtColsW} title={tr('ws.f07.splitter_title')} className="hv-split" onPointerDown={v.gtSplit.onDown} onDoubleClick={v.gtSplit.onFit} onKeyDown={e => splitKey(v.gtSplit.onNudge, v.gtSplit.onFit, e)}
           style={{ position: 'absolute', left: v.gtTableW - 3, top: 0, height: v.gtLinksTop + v.gtLinksH, width: 7, cursor: 'col-resize', zIndex: 45, touchAction: 'none', display: 'flex', justifyContent: 'center' }}><span /></div> : null}
             </div> : null}
