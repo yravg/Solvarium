@@ -64,10 +64,50 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   for (const [table, prefix] of [['resources','res'],['materials','mat']]) {
     for (const row of json[table] || []) for (const field of Object.keys(row)) put(field, prefix + ':' + row.Code, row[field]);
   }
+  const layout = sprjLayout(bytes);
+  const labels = new Map<string,string>();
+  const custom = new Map<string,string>();
+  for (const entry of layout.entries) {
+    if (!wanted.has(entry.code)) continue;
+    if (entry.caption && !labels.has(entry.code)) labels.set(entry.code,entry.caption);
+    if (entry.typ === 257 || entry.typ === 261) custom.set(entry.tag + '/' + entry.typ,entry.code);
+  }
+  for (const record of (layout.tables as Table[]).find(t=>t.kind===111)?.records || []) {
+    const id=tag(record,1);
+    for (const [key,type,value] of record.tags) {
+      const field=custom.get(key+'/'+type);
+      if (id && field) put(field,id,value);
+    }
+  }
+  const descriptors = new Map([['pln','Remaining'],['fix','Fixed'],['vol','Per volume unit'],['prf','Profile']]);
+  const dictionaries = [['c',json.costs],['s',json.costCenters],['m',json.materials]] as const;
+  for(const [prefix,items] of dictionaries) for(const item of items || []) {
+    for(const [suffix,label] of descriptors) {
+      const field=prefix+'_'+suffix+'_'+item.Code;
+      if(wanted.has(field) && item.Name && !labels.has(field)) labels.set(field,item.Name+' ['+label+']');
+    }
+  }
+  const groups = new Map<string,Record<string,string>>();
+  for (const row of json.wbsCont || []) {
+    if(row.StructCode!=='struct_main') continue;
+    groups.set(row.Code,Object.fromEntries(Object.entries(row).filter(([field,v])=>wanted.has(field) && v!=null).map(([field,v])=>[field,String(v)])));
+  }
+  for (const record of (layout.tables as Table[]).find(t=>t.kind===118)?.records || []) {
+    const group=groups.get(tag(record,1));
+    if(!group) continue;
+    for (const [key,type,value] of record.tags) {
+      const field=custom.get(key+'/'+type);
+      if(field && field!=='__proto__' && value!=null) group[field]=String(value);
+    }
+  }
+  imported.groupFields=Object.fromEntries(groups);
+  imported.labels = Object.fromEntries(labels);
   imported.values = Object.fromEntries([...values].map(([field, map]) => [field, Object.fromEntries(map)]));
   if (!imported.modes.some((m: any) => m.gantt.filters.length || m.gantt.structure && m.gantt.structure !== 'struct_main' || m.panes.length)) return;
-  const tables: Table[] = sprjLayout(bytes).tables;
-  const plans = savedPlans(tables);
+  const tables: Table[] = layout.tables;
+  const baseline = layout.project?.tags?.find(([key, type]: number[]) => key === 330 && type === 3)?.[2];
+  if (baseline && imported.modes.some((m:any)=>m.panes.some((p:any)=>p.query.baseline))) imported.baselineVersion=String(baseline);
+  const plans = savedPlans(tables, groups, wanted);
   if (plans.length) imported.plans = plans;
   for (const plan of plans) {
     const field = 's_pln_' + plan.code;
@@ -109,7 +149,7 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   }
 }
 
-export function savedPlans(tables: Table[]) {
+export function savedPlans(tables: Table[], groups?: Map<string,Record<string,string>>, wanted?: Set<string>) {
   const entries = new Map<number, {code:string; centre:boolean; name:string; amounts:Map<string, number>}>();
   for (const table of tables) {
     if (table.kind !== 126 && table.kind !== 130) continue;
@@ -131,5 +171,21 @@ export function savedPlans(tables: Table[]) {
       if (id && type === 0x1001 && typeof value === 'number' && Number.isFinite(value)) entries.get(key)?.amounts.set(id,value);
     }
   }
+  if(groups && wanted) for (const row of tables.find(t=>t.kind===118)?.records || []) {
+    const group=groups.get(tag(row,1));
+    if(!group) continue;
+    for(const [key,type,value] of row.tags) {
+      const plan=entries.get(key);
+      if(!plan || type!==0x1001 || typeof value!=='number' || !Number.isFinite(value)) continue;
+      const field=(plan.centre?'s_pln_':'c_pln_')+plan.code;
+      if(wanted.has(field)) group[field]=String(value);
+    }
+  }
   return [...entries.values()].filter(p => p.amounts.size).map(p => ({...p, amounts:Object.fromEntries(p.amounts)}));
+}
+
+export function structureOnly(json: any) {
+  return !!json.project?.Code && !!json.wbsCont?.length && !!json.layouts?.length && !!json.calendars?.length &&
+    !json.activities?.length && !json.wbsObjects?.length && !json.links?.length && !json.assignments?.length &&
+    !!json._decoder?.errors?.length && json._decoder.errors.every((s:string) => s.startsWith('an activities dictionary was found but no activities table was read'));
 }

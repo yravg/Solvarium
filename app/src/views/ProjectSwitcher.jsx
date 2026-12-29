@@ -1,3 +1,4 @@
+import { PrivateDemos } from './PrivateDemos.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { CATALOG, fmtDate } from '../projects/store.js';
@@ -445,6 +446,7 @@ export default function ProjectSwitcher({ v, pv, app, pillLabel }) {
         <div ref={menuRef} className="cps-drop cps-drop-projects" role="menu" data-testid="switch-menu">
           {renderGroup(groups.real, 'real', 'ws.cps.real_projects', 'switch-group-real')}
           {renderGroup(groups.demo, 'demo', 'ws.cps.demo_projects', 'switch-group-demo')}
+          <PrivateDemos app={app} close={closeAll} />
           <div className="cps-drop-sep" />
           <div className="cps-row">
             <button

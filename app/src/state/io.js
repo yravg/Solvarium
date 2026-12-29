@@ -1,5 +1,6 @@
 // Import (.sm / .xer / P6 and MS Project XML / Spider / Excel) and every export of the open schedule. Mixed into App (T-08-01).
 import { jobs as wsJobs } from '../workspace/shell/jobStore.ts';
+import { fileLocalView } from './spiderView.ts';
 import { tr as trWs } from '../i18n/index.js';
 import { writeBackXER, markSoftLinks, parseXER, xerWithDataDate } from '../io/xer.js';
 import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck, xerToP6XML } from '../io/xerExport.ts';
@@ -123,7 +124,7 @@ export const ioActions = {
       // a .sprj with users (access restrictions): Spider's Login window first (views/SprjLogin.jsx)
       if (isSprj(bytes) && !(opts && opts.sprjLogin)) {
         let access = null; try { access = sprjAccess(bytes); } catch (e) { bestEffort('sprj access unreadable: the reader reports the broken file')(e); }
-        if (access) return void this.setState({ sprjLogin: { file, opts: opts || {}, access } });
+        if (access) return void this.setState({ sprjLogin: { file: new File([buf], file.name, { type: file.type, lastModified: file.lastModified }), opts: opts || {}, access } });
       }
       // the one reader dispatch (io/readSchedule.js); a workbook with no known layout comes back as ImportError NO_TASK_TABLE and the
       // configured model maps its columns (the planner confirms in the preview)
@@ -149,6 +150,7 @@ export const ioActions = {
         }
         read = completeRead('XLSX', await this.importAiMap(err, name), { buf: err.detail.buf });
       }
+      if (opts?.onSpiderSibling) return opts.onSpiderSibling(read.project);
       if (read.kind === 'SM') return this.importSM(read.text, name, opts);
       let { kind, project, meta, xerText } = read;
       if (opts?.trainingDemo && project) {
@@ -183,6 +185,7 @@ export const ioActions = {
       };
       // a file the planner picked, dropped or attached is previewed first (T-21-01): nothing loads until Import
       if (opts && opts.preview) return void this.setState({ importError: '', importPreview: { kind, name, project, meta, file, opts, load, ...(tabular ? { tabular } : {}) } });
+      if (opts?.privateFolder && project?.ext?.SPMODES?.baselineVersion) return await (await import('../io/spiderSibling.ts')).loadSibling(this, project, opts.privateFolder.folder, opts.privateFolder.files, load);
       load();
     } catch (err) {
       const msg = name + ': ' + (err && err.message || String(err));
@@ -229,6 +232,7 @@ export const ioActions = {
     return t;
   },
   finishImport(kind, name, project, meta, raw, opts) {
+    if (fileLocalView(kind, project, opts)) opts = { ...opts, toProject: true };
     if (kind === 'XER' && project && project.wbsRootName) project.name = importedProjectName(project, meta, name);
     const day0Init = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}$/.test(String(meta.day0).slice(0, 10)) ? String(meta.day0).slice(0, 10) : (this.state && this.state.startDate) || '2024-07-15';
     project = attachRecordedDates(project, meta, day0Init, kind);

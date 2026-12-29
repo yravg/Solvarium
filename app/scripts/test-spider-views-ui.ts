@@ -12,9 +12,9 @@ const fixtures = ['Code 81 -1 Name 155 -1','Name 195 -1'].map((cols,i)=>({
 }));
 const layouts = source ? sprjToSpiderJSON(source).layouts : fixtures;
 const expected = layouts.filter((r:any)=>['GanttAct','GanttRes','GanttMat'].some(k=>!String(r.f_DoNotShowInTables).split('|').includes(k)));
-const browser = await chromium.launch({channel:'chrome'});
+const browser = await chromium.launch({executablePath:process.env.CHROME});
 try {
-  const page = await browser.newPage({viewport:{width:2040,height:1000}});
+  const page = await browser.newPage({viewport:{width:2040,height:960}});
   const errors:string[] = [];
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>{
@@ -33,11 +33,17 @@ try {
       a.finishImport('SPJ','fixture.sprj',project,meta,null,{toProject:true});
       if(!await a._filing) throw Error('Project filing failed');
     }else{
-      a.project.ext={...a.project.ext,SPMODES:modes};
+      const project=structuredClone(a.project);
+      project.spiderSource={project:{Code:'fixture'}};
+      project.ext={...project.ext,SPMODES:modes};
+      a.finishImport('SPJ','fixture.sprj',project,{warnings:[]},null,{preview:true});
+      if(!await a._filing) throw Error('Local view filing failed');
     }
     a.setState({tab:'gantt',menu:null,tour:-1,importPanel:false});
   },{data:source?.toString('base64'),modes:importModes(fixtures)});
   const picker=page.getByTestId('gantt-pane-mode');
+  const details=page.getByTestId('bp-panel');
+  const hadDetails=await details.isVisible();
   await picker.waitFor();
   const options=await picker.locator('option[value^="m:"]').evaluateAll(nodes=>nodes.map(o=>[(o as HTMLOptionElement).value,o.textContent]));
   assert.equal(options.length,expected.length);
@@ -52,7 +58,7 @@ try {
     const state=await page.evaluate(()=>{
       const g=(window as any).__wsApp.state.gantt;
       const count=(selector:string)=>document.querySelectorAll(selector).length;
-      return {view:g.view,ppd:g.ppd,split:g.paneW,rows:count('[data-gt-table][data-aid]'),groups:count('[data-gkey]'),
+      return {view:g.view,ppd:g.ppd,split:g.paneL || g.paneW,splitEnd:g.spiderBound ? g.paneL+g.paneW : null,rows:count('[data-gt-table][data-aid]'),groups:count('[data-gkey]'),
         bars:count('[data-gt-chart][data-aid] .gt-bar, [data-gt-chart][data-aid] [data-bar]'),
         res:count('[data-testid="gantt-res-row"]'),mat:count('[data-testid="gantt-mat-mat"]'),
         titles:Array.from(document.querySelectorAll('[data-testid^="gt-head-"]'),el=>el.getAttribute('title')),
@@ -86,18 +92,20 @@ try {
     assert.ok(state.titles.join(' ')===xml('Columns2').trim().split(/\s+/).filter((_:string,i:number)=>i%3===0).join(' '));
     if(state.charts)assert.ok(state.drawn>=state.charts);
     assert.equal(state.split,+xml('SplitPos0'));
+    if(state.splitEnd)assert.equal(state.splitEnd,+xml('SplitPos1'));
     assert.equal(state.ppd,86400/+xml('ScaleUnit'));
     assert.equal(state.charts,+xml('DiagsNum'));
     const excluded=String(def.f_DoNotShowInTables).split('|');
     const view=!excluded.includes('GanttAct')?'act':!excluded.includes('GanttRes')?'res':'mat';
     assert.equal(state.view,view);
+    assert.equal(await details.isVisible(),false);
     assert.ok(view==='act' ? state.rows && state.bars || state.groups : state[view]);
     if(!i){first=JSON.stringify(state);assert.ok(state.bars);}
     if(i===options.length)assert.ok(JSON.stringify(state)===first,'Return to first layout');
     else panes+=state.charts;
     console.log(i,view,state.rows,state.groups,state.res,state.mat,state.charts,state.drawn);
   }
-  if(source){
+  {
     console.log('Matched cells',matched);
     const selected=options.find(([id])=>id==='m:050')?.[0] || options[0][0]!;
     const snapshot=()=>page.evaluate(()=>{
@@ -119,7 +127,7 @@ try {
       const demo=await a.projApi.createProject({from_template:'demo-meupredio'});
       await a.projLoad();
       if(!await a.projOpen(demo)) throw Error('Demo open failed');
-      await new Promise(resolve=>requestAnimationFrame(resolve));
+      await new Promise(resolve=>a.setState({},resolve));
       if(a.state.gantt.layoutId) throw Error('Leaked layout');
       if(!await a.projOpen(row)) throw Error('Reopen failed');
     });
@@ -132,6 +140,7 @@ try {
   await page.waitForFunction(id=>(window as any).__wsApp.state.gantt.layoutId===id,builtin);
   await picker.selectOption('',{force:true});
   assert.ok(await page.evaluate(()=>{const g=(window as any).__wsApp.state.gantt;return g.view==='act' && !g.layoutId && !g.spiderFields && !g.focus && !g.paneW;}));
+  if(hadDetails) await details.waitFor({state:'visible'});
   assert.equal(errors.length,0);
   console.log('Passed',expected.length,'modes and',panes,'panes, return, built-in and Standard');
 }finally{await browser.close();}

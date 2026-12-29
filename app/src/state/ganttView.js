@@ -1,4 +1,4 @@
-import { savedColumns, savedGroup, savedObjectCells, sessionMode } from './spiderView.ts';
+import { savedSchedule, sourceSpan, savedSplit, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from './spiderView.ts';
 // Gantt tab values: the P6-style activity table, timeline geometry, links, bands and filters, computed for renderVals. Mixed into App (T-08-01).
 // Spider parity (F47-F53): every display option comes from st.gantt through analysis/gantt/settings.js, so a saved layout reproduces the view.
 import { S } from './shared.ts';
@@ -72,8 +72,11 @@ export const ganttViewActions = {
       const calG = p.calendars[p.defaultCal];
       const dlElapsed = p.deadlineWd ? (calG.workList[Math.min(p.deadlineWd - 1, calG.workList.length - 1)] + 1) : null;
       const day0 = this.startUTC(), DAY = DAYMS, DT = t => new Date(day0 + t * DAY);
+      const sourceMode = gt.layoutId?.startsWith?.('m:') && gt.spiderFields?.length;
+      if (sourceMode) dd = savedSchedule(p, dd, day0);
       const actMk = actionMarker(p.ext, DT(p.dataDate | 0).toISOString().slice(0, 10));
-      const bl = dd.crashed ? dd.res : this.baseline;
+      const base = dd.crashed ? dd.res : this.baseline;
+      const bl = sourceMode && base ? savedSchedule(p, base, day0, true) : base;
       const showBase = dd.kind !== 'cpm';
       const revCmp = gs.showCompared && gs.compareKey !== 'baseline' ? this.gtCompared(gs.compareKey, p, st.startDate) : null;
       const cmpFinish = revCmp ? Math.max(0, ...Object.values(revCmp.F)) : 0;
@@ -130,13 +133,14 @@ export const ganttViewActions = {
       const mW = matx ? { lvl: cwv('m_lvl', MAT_COL_W.lvl), name: cwv('m_name', MAT_COL_W.name), code: cwv('m_code', MAT_COL_W.code), nums: matCols().map(c => ({ ...c, w: cwv('m_' + c.k, MAT_COL_W.num) })) } : null;
       const chartW = Math.max(Math.ceil(win * ppd) + 170, Math.max(0, st.gtViewW || 0));
       const tierWin = ppd > 0 ? Math.max(win, Math.ceil(chartW / ppd)) : win;
-      const { tableW, two, leftCols, rightCols, paneL, paneR, tableXL, paneW, tableX } = computePaneSplit({ view, matx, layOn, gtView: gt.view, eW, spW, mW, layDefs, tableW0, gt, hostW: st.gtHostW || 0 });
+      const lead = savedLeadDays(gt, day0);
+      const { tableW, two, leftCols, rightCols, paneL, paneR, tableXL, paneW, tableX } = savedSplit(gt, saved, computePaneSplit({ view, matx, layOn, gtView: gt.view, eW, spW, mW, layDefs, tableW0, gt, hostW: st.gtHostW || 0 }));
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1;
       const crk = critKind();
-      const baseRowH = p6Classic && !gt.rowH ? 24 : activityRowPx(gt.rowH, userPref('density', 'auto'), nAct, denseK);
+      const baseRowH = saved && !gt.rowH ? 19 : p6Classic && !gt.rowH ? 24 : activityRowPx(gt.rowH, userPref('density', 'auto'), nAct, denseK);
       const labelRows = labelRowsPerCell(gs), rowH = rowHeightFor(baseRowH, labelRows);
       const fsN = nAct <= 45 ? 11.5 : nAct <= 80 ? 10.5 : 9.5;
-      const headerH = 46, sumH = p6Classic ? 24 : 30;
+      const headerH = 46, sumH = saved ? 0 : p6Classic ? 24 : 30;
       const MO = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], en = getLocale() === 'en';
       const mon = (m) => (en ? MO[m] : monthShort(m));
       const rowsInView = () => {
@@ -150,11 +154,11 @@ export const ganttViewActions = {
         return { all, kept: all, selSet };
       };
       const kept0 = rowsInView().kept, calShade = this.memo('gtShade', [p, kept0], () => shadingCalendar(p, kept0));
-      const isWorkDay = t => (t <= calShade.horizon ? !!calShade.isWork[t] : !!calShade.week[(calShade.day0 + t) % 7]);
-      const tiers = buildTiers({ day0, win: tierWin, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: gs.shadeNonWork ? isWorkDay : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
+      const isWorkDay = t => (t >= 0 && t <= calShade.horizon ? !!calShade.isWork[t] : !!calShade.week[(calShade.day0 + t % 7 + 7) % 7]);
+      const tiers = buildTiers({ day0: day0 - lead * DAY, win: tierWin + lead, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: gs.shadeNonWork ? (t) => isWorkDay(t - lead) : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
       const months = tiers.top, t2 = tiers.bottom, vlines = tiers.vlines.slice();
       const bands = gs.shadeNonWork ? nonWorkBands(calShade, tierWin, ppd) : [];
-      const chrome = rowChrome(baseRowH), barH = p6Classic ? 11 : chrome.barH;
+      const chrome = rowChrome(baseRowH), barH = saved ? 5 : p6Classic ? 11 : chrome.barH;
       const yPad = (p6Classic ? 3 : chrome.yPad) + (labelRows > 1 ? rowH - baseRowH : 0);
       const showLbl = showBarLabels(gs);
       const hasWbs = p.activities.some(a => a.wbs), useWbs = gs.structure !== 'wbs' ? true : hasWbs && gt.wbs !== false;
@@ -261,7 +265,9 @@ export const ganttViewActions = {
       const groupRowFor = (node, isCol, showRow) => {
         let minS = Infinity, maxF = -Infinity, placedN = 0, gdur = 0;
         for (const a of node.all) { const Sv = dd.S[a.id]; if (Sv === undefined) continue; placedN++; if (Sv < minS) minS = Sv; if (dd.F[a.id] > maxF) maxF = dd.F[a.id]; }
-        const placed = placedN > 0;
+        const span = saved && sourceSpan(gt.spiderGroups?.[node.key], day0);
+        if (span) { minS = span.start; maxF = span.finish; }
+        const placed = !!span || placedN > 0;
         if (placed) { if (isConG) { for (const t of calG.workList) { if (t >= maxF) break; if (t >= minS) gdur++; } } else gdur = maxF - minS; }
         const gx = placed ? minS * ppd : 0, gw2 = placed ? Math.max(2, (maxF - minS) * ppd) : 0;
         const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => (saved && savedGroup(gt, gs.structure, a.id)) || groupKeyOf(gs.structure, a, blockOf), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
@@ -270,7 +276,7 @@ export const ganttViewActions = {
         const band = p6Classic ? (gs.bandColors && gs.bandPalette !== 'classic' ? bandColor(node.level, gs) : classicWbsBand(node.level)) : bandColor(node.level, gs);
         const wbsLvl = Math.min(4, Math.max(1, node.level)), gLabel = bandLabel(p, node.key, gs);
         const grow = {
-          key: 'g_' + node.key, isGroup: true, isAct: false, h: p6Classic ? 24 : Math.round(26 * denseK), lvl: indentTo(node.level - 1), wbsLvl, gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band,
+          key: 'g_' + node.key, isGroup: true, isAct: false, h: saved ? rowH : p6Classic ? 24 : Math.round(26 * denseK), lvl: indentTo(node.level - 1), wbsLvl, gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band,
           gName: p6Classic ? gLabel : (isCol ? '▸ ' : '▾ ') + gLabel, gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
           dur: !gs.groupTotals ? '' : spg ? spg.dur : placed ? gdur + unit : '—', sd: !gs.groupTotals ? '' : spg ? spg.sd : placed ? this.fmtDate(minS) : '—', fd: !gs.groupTotals ? '' : spg ? spg.fd : placed ? this.fmtDate(spanDays(node.all, dd.S, dd.F).finish) : '—',
           change: '—', changeColor: null, spCells: [],
@@ -282,7 +288,7 @@ export const ganttViewActions = {
           gBarStyle: placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:' + (p6Classic ? 5 : 10) + 'px; width:' + gw2.toFixed(1) + 'px; height:' + (p6Classic ? 5 : 6) + 'px; border-radius:' + (p6Classic ? '0' : '1px') + '; background:' + barCol('summary', pal.group) + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
         };
-        if (layOn) grow.layCells = rollCells(p, node.all, layDefs, { name: grow.gName, sd: grow.sd, fd: grow.fd, dur: grow.dur });
+        if (saved && gt.spiderGroups?.[node.key]) grow.layCells = saved.map(c => String(gt.spiderGroups[node.key][c.field] ?? "")); else if (layOn) grow.layCells = rollCells(p, node.all, layDefs, { name: grow.gName, sd: grow.sd, fd: grow.fd, dur: grow.dur });
         return grow;
       };
       let gtRows = [], groupOfAct = new Map();
@@ -295,10 +301,10 @@ export const ganttViewActions = {
       } else if (view === 'act') {
         const build = () => {
           if (useWbs || gs.groupInterval === 'week' || gs.groupInterval === 'month') {
-            const sortIn = gs.sortKey ? (l) => { const m = new Map(l.map(a => [a.id, a])); return sortCodes(l.map(a => a.id), id => sortVal(m.get(id)), gs.sortDir).map(id => m.get(id)); } : null;
+            const sortIn = gs.sortKey ? (l) => { const m = new Map(l.map(a => [a.id, a])); return sortCodes(l.map(a => a.id), id => sortVal(m.get(id)), gs.sortDir).map(id => m.get(id)); } : saved && gt.spiderRank ? l => [...l].sort((a,b)=>(gt.spiderRank[a.id] ?? Infinity)-(gt.spiderRank[b.id] ?? Infinity)) : null;
             const { nodes, order } = (gs.groupInterval === 'week' || gs.groupInterval === 'month')
               ? dateIntervalBandTree(gtActs, (a) => (dd.S[a.id] ?? 0), this.startUTC(), gs.groupInterval, gs, sortIn)
-              : bandTree(p, gtActs, gs, a => (saved && savedGroup(gt, gs.structure, a.id)) || groupKeyOf(gs.structure, a, blockOf), sortIn);
+              : bandTree(saved && gt.spiderOrder ? { ...p, wbsOrder: gt.spiderOrder } : p, gtActs, gs, a => (saved && savedGroup(gt, gs.structure, a.id)) || groupKeyOf(gs.structure, a, blockOf), sortIn);
             this._gtKeys = order;
             const emit = (key) => {
               const n = nodes.get(key), gv = groupVisibility(n.level, gs, collapsed[key]);
@@ -487,7 +493,7 @@ export const ganttViewActions = {
         gtAsg: view === 'act' ? { on: asgNew, has: !!(AA && AA.byAct.size), all: !!gs.asgRows } : null,
         gtAsgAll: (open) => this.setState(s => ({ gantt: { ...(s.gantt || {}), asgRows: !!open, asgOpen: {}, asgShut: {} } })),
         gtAsgShow: (on) => this.gtSet('asgShow', !!on),
-        gtLayOn: layOn,
+        gtLayOn: layOn, gtSavedLayout: !!saved,
         gtSpActive: !!sdv || dgOk || dgLater, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
         gtP6Cols: p6W ? [{ key: 'p6s', w: p6W.s }, { key: 'p6f', w: p6W.f }, { key: 'p6d', w: p6W.d }] : null,
         gtP6Toggle: view === 'act' && this.p6DatesHas && this.p6DatesHas() ? { on: !!p6v, onClick: () => this.p6DatesToggle(), label: tr('ws.p6d.toggle'), title: tr('ws.p6d.toggle_t') } : null,
@@ -511,9 +517,9 @@ export const ganttViewActions = {
         gtScaleMenu: gt.scaleMenu || null, gtScaleMenuOpen: (x, y) => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: { x, y } } })), gtScaleMenuClose: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: null } })),
         gtLegend: buildGanttLegend({ view, gtStyle: gt.style, showBase, actLegend, gs, matx, MG }),
         gtTableW: paneW, gtColsW: tableW, gtTableX: tableX,
-        gtTwo: two ? { l: paneL, r: paneR, lCols: leftCols, rCols: rightCols, xl: tableXL, setXL: (x) => { if (Math.round(x) !== tableXL) this.gtSet('tableXL', Math.round(x)); },
+        gtTwo: two ? { bound: saved && gt.spiderBound, l: paneL, r: paneR, lCols: leftCols, rCols: rightCols, xl: tableXL, setXL: (x) => { if (Math.round(x) !== tableXL) this.gtSet('tableXL', Math.round(x)); },
           onDownL: (e) => this.gtPaneDown('paneL', paneL, leftCols, e), onFitL: () => { if (!(this._gtEd && this._gtEd.autofitAll())) this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: null, tableXL: 0 } })); },
-          onNudgeL: (dx) => { const w = Math.max(40, Math.round(paneL + dx)); this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: w >= leftCols ? null : w } })); } } : null, gtChartW: chartW, gtTotalW: paneW + chartW,
+          onNudgeL: (dx) => { const w = Math.max(40, Math.round(paneL + dx)); this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: w >= leftCols ? null : w } })); } } : null, gtChartW: chartW, gtLead: lead * ppd, gtTotalW: paneW + chartW + lead * ppd,
         gtSetTableX: (x) => { if (Math.round(x) !== tableX) this.gtSet('tableX', Math.round(x)); },
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),

@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict';
 import { importModes } from '../src/io/spiderModes.ts';
 import { spiderCosts } from '../src/dashboard/spiderCosts.ts';
-import { savedPlans, structurePaths } from '../src/io/spiderViewSource.ts';
-import { savedColumns, savedFilter, spiderView } from '../src/state/spiderView.ts';
+import { savedPlans, structurePaths, structureOnly } from '../src/io/spiderViewSource.ts';
+import { savedSchedule, sourceSpan, savedSplit, savedColumns, savedFilter, savedTree, savedLeadDays, savedSpiderActive, spiderView } from '../src/state/spiderView.ts';
 import { trainingDemo } from '../src/projects/demoTraining.ts';
 
+const start=Date.UTC(2022,0,1);
+const dated={Code:'a',Start:'01/02/22  06:00:00',Fin:'01/03/22  18:00:00',DurPlanD:'2'};
+assert.deepEqual(sourceSpan(dated,start),{start:1.25,finish:2.75});
+assert.equal(sourceSpan({...dated,Fin:'02/31/22  09:00:00'},start),null);
+const live={S:{a:0},F:{a:2},makespan:2};
+const input={activities:[{id:'a',dur:2}],spiderSource:{activities:[dated]}};
+assert.equal(savedSchedule(input,live,start).S.a,1.25);
+assert.equal(savedSchedule(input,live,start,true).F.a,3);
+assert.equal(live.S.a,0);
+assert.equal(savedSchedule({...input,activities:[{id:'a',dur:4}]},live,start).S.a,0);
 const row = (name: string, data: number[]) => ({
   tags: [[2, 5, name] as [number, number, string]], blob: new Uint8Array(new Uint32Array(data).buffer)
 });
@@ -28,6 +38,10 @@ const state = spiderView(mode,project);
 assert.deepEqual(state.focus?.ids,['a']);
 assert.equal(state.ppd,20);
 assert.equal(state.paneW,141);
+const divided=spiderView({...mode,gantt:{...mode.gantt,bound:1,splitEnd:201}},project);
+const panes=savedSplit(divided,savedColumns(divided,null),{tableW:228});
+assert.deepEqual([panes.paneL,panes.paneR,panes.leftCols,panes.rightCols,panes.paneW],[141,60,155,73,201]);
+assert.equal(savedSplit(state,savedColumns(state,null),{two:false}).two,false);
 assert.deepEqual(state.collapsed,{Plant:true});
 assert.deepEqual(savedColumns(state,null)?.map(c=>[c.field,c.w]),[['Name',155],['Code',73]]);
 assert.equal(state.diagrams,false);
@@ -47,3 +61,18 @@ const chart = spiderCosts({...project,ext:{SPMODES:{plans}}},{S:{a:0},F:{a:2},ma
 assert.deepEqual(chart?.series.map((s:any)=>s.pts.at(-1).v),[4,-8]);
 const column = savedColumns({...state,spiderFields:['UF']},{cols:[{id:'UF'}],text:()=> '—'},{ext:{SPMODES:{values:{UF:{a:'Value'}}}}});
 assert.equal(column?.[0].text({id:'a'}),'Value');
+
+const structure = 'struct_main';
+const wbsCont = ['0','2','1','1.2','1.1'].map(BSC=>({Code:'P'+BSC,BSC,Name:'Repeated',StructCode:structure}));
+const wbsObjects = ['1.1','1.2'].map(n=>({ObjCode:'A'+n,ParentCode:'P'+n,StructCode:structure}));
+const main=savedTree({wbsCont,wbsObjects},structure)!;
+assert.deepEqual(main.order,['0','0 / 1','0 / 1 / 1.1','0 / 1 / 1.2','0 / 2']);
+assert.equal(main.numbers['A1.1'],'1.1.1');
+assert.equal(savedTree({wbsCont,wbsObjects},'other'),null);
+assert.equal(savedLeadDays({layoutId:'m:abc',rangeFrom:'2025-01-01'},Date.UTC(2025,1,1)),31);
+assert.equal(savedSpiderActive({tab:'gantt',gantt:state}),true);
+assert.equal(savedSpiderActive({tab:'data',gantt:state}),false);
+const empty={project:{Code:'Demo'},wbsCont,layouts:[{Source}],calendars:[{}],_decoder:{errors:['an activities dictionary was found but no activities table was read']}};
+assert.ok(structureOnly(empty));
+assert.ok(!structureOnly({...empty,wbsObjects}));
+assert.ok(!structureOnly({...empty,_decoder:{errors:['truncated']}}));

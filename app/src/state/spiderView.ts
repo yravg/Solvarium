@@ -24,6 +24,12 @@ export function savedFilter(source: string) {
 
 export function spiderView(mode: Row, project: Row) {
   const g: SpiderGanttConfig = mode.gantt;
+  const tree = savedTree(project.spiderSource,g.structure || '');
+  if (tree && project.ext?.SPMODES?.groupFields) {
+    for (const [key,row] of Object.entries(tree.groups)) {
+      tree.groups[key]={...row,...project.ext.SPMODES.groupFields[row.Code]};
+    }
+  }
   const phases = new Map<string, string>(), stack: { level: number; name: string }[] = [];
   for (const row of project.spiderSource?.wbsCont || []) {
     const level = Number(row.Level) || 1;
@@ -31,6 +37,8 @@ export function spiderView(mode: Row, project: Row) {
     stack.push({ level, name: row.Name || row.Code });
     phases.set(row.Code, stack.map(x => x.name).join(' / '));
   }
+  const queryPhases = new Map(phases);
+  if(tree) for(const [code,path] of tree.keys) phases.set(code,path);
   const closed = new Set(Array.isArray(g.collapsed) ? g.collapsed : []);
   const open = Array.isArray(g.expanded) ? new Set(g.expanded) : null;
   const collapsed = Object.fromEntries([...phases].filter(([code]) => open ? !open.has(code) : closed.has(code)).map(([, path]) => [path, true]));
@@ -38,10 +46,10 @@ export function spiderView(mode: Row, project: Row) {
     const q = pane.query;
     if (q.source === 'material' && Array.isArray(q.ids)) {
       const ids = q.ids.map((id: string) => project.ext?.F59?.materials?.find((m: Row) => m.code === id)?.id || id);
-      return { ...pane, query: { ...q, ids } };
+      return { ...pane, query: { ...q, ids, ...(!q.measure && !q.cumulative && q.raw?.series?.length===1 ? {measure:'out'} : {}) } };
     }
-    if (q.owner?.type !== 'phase' || !phases.has(q.owner.id)) return pane;
-    return { ...pane, query: { ...q, owner: { ...q.owner, id: phases.get(q.owner.id) } } };
+    if (q.owner?.type !== 'phase' || !queryPhases.has(q.owner.id)) return pane;
+    return { ...pane, query: { ...q, owner: { ...q.owner, id: queryPhases.get(q.owner.id) } } };
   }) });
   const cols = (Array.isArray(g.columns) ? g.columns : []).filter(c => typeof c?.field === 'string' && /^\S{1,100}$/.test(c.field)).slice(0, 200);
   const widths = Object.fromEntries(cols.map(c => [keyOf(c.field), Math.min(4096, Math.max(1, Number(c.width) || 90))]));
@@ -53,10 +61,13 @@ export function spiderView(mode: Row, project: Row) {
   }
   const unit = Number(g.scale?.unit);
   const view = g.view === 'res' || g.view === 'mat' ? g.view : 'act';
-  return { ...DEFAULT_SETTINGS, ...patch, view, diagrams: !!patch.panels.length, focus, asgShow: false,
-    ppd: unit > 0 && Number.isFinite(unit) ? 86400 / unit : null, paneW: Number(g.split) > 0 ? Number(g.split) : null,
+  const bound = Number(g.bound), end = Number(g.splitEnd), start = Number(g.split);
+  const split = Number.isInteger(bound) && bound > 0 && bound <= cols.length && start > 0 && end > start && end <= 16384;
+  return { ...DEFAULT_SETTINGS, spiderBound: split ? bound : null, paneL: split ? start : null, ...patch, view, diagrams: !!patch.panels.length, focus, asgShow: false,
+    ppd: unit > 0 && Number.isFinite(unit) ? 86400 / unit : null, paneW: split ? end-start : Number(g.split) > 0 ? Number(g.split) : null,
+    resFold: view === 'mat' ? Object.fromEntries((project.ext?.F59?.materials || []).map((m:Row)=>['m:'+m.id,true])) : {},
     rowsPerCell: Number(g.lines) || 1, collapsed, expandLevel: !open && !g.collapsed && Number(g.detail) > 0 ? Number(g.detail) : null,
-    wbs: true, colW: widths, spiderCols: [], spiderFields: cols.map(c => c.field), spiderPaths: g.paths,
+    wbs: true, colW: widths, spiderCols: [], spiderFields: cols.map(c => c.field), spiderPaths: g.paths || tree?.paths, spiderGroups: tree?.groups, spiderOrder: tree?.order, spiderNumbers: tree?.numbers, spiderRank: tree?.rank,
     sortKey: g.sort && patch.fieldCols.includes(g.sort) ? 'f:' + g.sort : null };
 }
 
@@ -72,9 +83,9 @@ export function savedColumns(gt: Row, fields: Row | null, project?: Row) {
   const source = project?.ext?.SPMODES?.values;
   return gt.spiderFields.map((field: string) => {
     const k = keyOf(field), r = byId.get(field);
-    return { k, key: k, field, w: gt.colW?.[k] || 90, just: r?.field?.num ? 'flex-end' : 'flex-start',
-      label: r?.name || field, title: field, sortKey: r ? 'f:' + field : undefined,
-      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderPaths[a.id] : savedValue(r && fields!.text(r, a), source?.[field]?.[a.id]) };
+    return { k, key: k, field, wrap: true, w: gt.colW?.[k] || 90, just: r?.field?.num ? 'flex-end' : 'flex-start',
+      label: project?.ext?.SPMODES?.labels?.[field] || r?.name || field, title: field, sortKey: r ? 'f:' + field : undefined,
+      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : savedValue(r && fields!.text(r, a), source?.[field]?.[a.id]) };
   });
 }
 
@@ -86,7 +97,13 @@ export function savedObjectCells(row: Row, cols: Row[], project: Row, fmt: (day:
     Start: raw.S == null ? '' : fmt(raw.S), Fin: raw.F == null ? '' : fmt(Math.max(raw.S, raw.F - 1)) };
   const key = row.kind ? 'mat:' + row.code : 'res:' + row.key;
   const source = project.ext?.SPMODES?.values;
-  return cols.map(c => String(values[c.field] || resource?.[c.field] || source?.[c.field]?.[key] || ''));
+  return cols.map(c => String(values[c.field] ?? resource?.[c.field] ?? source?.[c.field]?.[key] ?? ''));
+}
+
+export function fileLocalView(kind: string, project: Row, opts?: Row) {
+  return kind === 'SPJ' && opts?.preview && opts.toProject === undefined && !opts.toVersion && !opts.asRef
+    && project.ext?.SPMODES?.modes?.length && typeof document !== 'undefined'
+    && document.documentElement.dataset.store === 'local' && !/^\/demo(?:\/|$)/.test(location.pathname);
 }
 
 export function sessionMode(app: Row, code?: string): string | null {
@@ -103,5 +120,91 @@ export function sessionMode(app: Row, code?: string): string | null {
 
 function savedValue(display: unknown, original: unknown): string {
   const value = String(display ?? '');
-  return original != null && ['', '—', '–', '#ERR'].includes(value.trim()) ? String(original) : value;
+  return original != null ? String(original) : value;
+}
+
+export function savedSpiderActive(state: Row) {
+  return state.tab === 'gantt' && state.gantt?.layoutId?.startsWith?.('m:') && Array.isArray(state.gantt.spiderFields);
+}
+
+export function savedLeadDays(gt: Row, day0: number) {
+  if (!gt.layoutId?.startsWith?.('m:') || !gt.rangeFrom) return 0;
+  const days = Math.round((day0 - Date.parse(gt.rangeFrom + 'T00:00:00Z')) / 86400000);
+  return Number.isFinite(days) && days > 0 && days <= 36525 ? days : 0;
+}
+
+export function savedTree(source: Row, structure: string) {
+  if (structure !== 'struct_main' || !source?.wbsObjects?.length) return null;
+  const nodes: Row[] = (source.wbsCont || []).filter((r:Row)=>r.StructCode===structure && /^\d+(\.\d+)*$/.test(r.BSC));
+  const keys = new Map<string,string>();
+  const groups = new Map<string,Row>();
+  const paths = new Map<string,string>();
+  const numbers = new Map<string,string>();
+  const positions = new Map<string,number>();
+  const rank = new Map<string,number>();
+  const byNumber = new Map<string,string>();
+  nodes.sort((a,b)=>a.BSC.localeCompare(b.BSC,'en',{numeric:true}));
+  for(const row of nodes) {
+    const parent = row.BSC.includes('.') ? row.BSC.slice(0,row.BSC.lastIndexOf('.')) : '0';
+    const key = row.BSC==='0' ? '0' : byNumber.get(parent)+' / '+row.BSC;
+    if ((row.BSC!=='0' && !byNumber.has(parent)) || byNumber.has(row.BSC)) return null;
+    keys.set(row.Code,key);
+    groups.set(key,row);
+    byNumber.set(row.BSC,key);
+  }
+  for(const row of source.wbsObjects) {
+    if(row.StructCode!==structure) continue;
+    const key=keys.get(row.ParentCode);
+    if(!key) return null;
+    const index=(positions.get(key)||0)+1;
+    positions.set(key,index);
+    rank.set(row.ObjCode,rank.size);
+    paths.set(row.ObjCode,key);
+    numbers.set(row.ObjCode,(key==='0'?'':groups.get(key)!.BSC+'.')+index);
+  }
+  return paths.size ? {rank:Object.fromEntries(rank),paths:Object.fromEntries(paths),numbers:Object.fromEntries(numbers),groups:Object.fromEntries(groups),order:[...groups.keys()],keys} : null;
+}
+
+export function savedSplit(gt: Row, cols: Row[] | null, base: Row) {
+  const n=gt.spiderBound;
+  if (!cols || !Number.isInteger(n) || n<=0 || n>cols.length) return base;
+  const leftCols=cols.slice(0,n).reduce((w,c)=>w+c.w,0), rightCols=base.tableW-leftCols;
+  const paneL=gt.paneL || leftCols, paneR=gt.paneW || rightCols;
+  return {...base, two:true, leftCols,rightCols,paneL,paneR,paneW:paneL+paneR,
+    tableXL:Math.max(0,Math.min(gt.tableXL || 0,leftCols-paneL)),
+    tableX:Math.max(0,Math.min(gt.tableX || 0,rightCols-paneR))};
+}
+
+function sourceDay(value: unknown, origin: number) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{2}|\d{4})\s+(\d{2}):(\d{2}):(\d{2})$/.exec(String(value));
+  if (!m) return NaN;
+  const year = m[3].length === 4 ? +m[3] : Math.round((new Date(origin).getUTCFullYear() - +m[3]) / 100) * 100 + +m[3];
+  const time = Date.UTC(year,+m[1]-1,+m[2],+m[4],+m[5],+m[6]);
+  const date = new Date(time);
+  if (date.getUTCMonth() !== +m[1]-1 || date.getUTCDate() !== +m[2] || +m[4]>23 || +m[5]>59 || +m[6]>59) return NaN;
+  return (time-origin)/86400000;
+}
+
+export function sourceSpan(row: Row | undefined, origin: number) {
+  if (!row) return null;
+  const start=sourceDay(row.Start,origin), finish=sourceDay(row.Fin,origin);
+  return start>=0 && finish>=start && finish<=36525 ? {start,finish} : null;
+}
+
+export function savedSchedule(project: Row, current: Row, origin: number, wholeDays=false) {
+  const rows: Row[] = project.spiderSource?.activities;
+  if (!Array.isArray(rows) || !rows.length) return current;
+  const byCode = new Map(rows.map(r=>[r.Code,r]));
+  const S={...current.S}, F={...current.F};
+  let makespan=0;
+  for(const a of project.activities) {
+    const row=byCode.get(a.id);
+    const span=sourceSpan(row,origin);
+    if (span && (!row?.DurPlanD || Math.abs(Number(row.DurPlanD)-a.dur)<0.0001)) {
+      S[a.id]=wholeDays ? Math.floor(span.start) : span.start;
+      F[a.id]=wholeDays ? Math.ceil(span.finish) : span.finish;
+    }
+    if (Number.isFinite(F[a.id])) makespan=Math.max(makespan,F[a.id]);
+  }
+  return {...current,S,F,makespan:Math.max(current.makespan || 0,Math.ceil(makespan))};
 }

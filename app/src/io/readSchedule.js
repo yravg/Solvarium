@@ -11,7 +11,7 @@ import { mppToProject, isOleCompound } from './mpp.ts';
 import { xmlProblem, noActivities } from './importCheck.ts';
 import { guardUpload } from './uploadGuard.js';
 import { spiderToProject } from './spider.js';
-import { attachViewSource } from './spiderViewSource.ts';
+import { attachViewSource, structureOnly } from './spiderViewSource.ts';
 import { isSprj, sprjToSpiderJSON } from './sprj.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, csvToWorkbook } from './xlsxGantt.js';
 import { importWithTemplates } from './xlsxTemplates.ts';
@@ -85,7 +85,7 @@ export function readWorkbook(buf, opts = {}) {
 /** The common tail of every read: a workbook lists its sheet names, a project with nothing to schedule is refused. */
 export function completeRead(kind, { project, meta }, extra = {}) {
   const none = noActivities(project);
-  if (none) throw new Error(none);
+  if (none && !(kind === 'SPJ' && extra.structureOnly === true)) throw new Error(none);
   meta = meta || {};
   if (kind === 'XLSX') meta.sheetNames = meta.sheetNames || [meta.sheetName];
   return { kind, project, meta, xerText: null, ...extra };
@@ -158,7 +158,7 @@ const READERS = {
       let j;
       try { j = sprjToSpiderJSON(bytes, { name: opts.name || '' }); }
       catch (e) { throw new Error('Spider .sprj not read: ' + (e && e.message || String(e))); }
-      if (j._decoder.status === 'ERROR') throw new Error('Spider .sprj not read: ' + j._decoder.errors.join('; '));
+      if (j._decoder.status === 'ERROR' && !structureOnly(j)) throw new Error('Spider .sprj not read: ' + j._decoder.errors.join('; '));
       const r = spiderToProject(j, {});
       attachViewSource(bytes, j, r.project);
       const rv = engineApi.validateSprj(bytes, 'windows-1252');
@@ -172,7 +172,7 @@ const READERS = {
       }
       const encDiag = diags.find(d => d.code === 'SPRJ_ENCODING_REPLACEMENT');
       r.meta.encoding = { encoding: 'windows-1252', fallback: !!encDiag, replacementChars: encDiag ? 1 : 0 };
-      return ['SPJ', r, {}];
+      return ['SPJ', r, structureOnly(j) ? { structureOnly: true } : {}];
     }
     const text = new TextDecoder('utf-8').decode(bytes);
     let obj; try { obj = JSON.parse(text); } catch (e) { throw new Error(tr('parity.import_json_malformed', { detail: e.message })); }

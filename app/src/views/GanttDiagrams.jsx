@@ -157,7 +157,7 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
             {(pn.axis || []).map((t, i) => <span key={i} data-testid={'gantt-panel-axis-label-' + pn.key} style={{ position: 'absolute', insetInlineEnd: 4, top: Math.max(0, Math.min(pn.h - 14, t.y - 7)), fontFamily: mono, fontSize: 10, color: 'var(--text)', whiteSpace: 'nowrap' }}>{t.label}</span>)}
           </div>
         </div>
-        <svg width={v.gtChartW} height={pn.h} role="img" aria-label={pn.title} style={{ flex: 'none', display: 'block' }}>
+        <svg width={v.gtChartW} height={pn.h} role="img" aria-label={pn.title} style={{ marginLeft: v.gtLead, flex: 'none', display: 'block' }}>
           {(v.gtVLines || []).map(vl => <line key={vl.key} x1={vl.x + 0.5} x2={vl.x + 0.5} y1="0" y2={pn.h} stroke={vl.color} strokeWidth="1" opacity="0.7" />)}
           {(pn.overBands || []).map(ob => <rect key={ob.key} data-testid="gantt-panel-over" x={ob.x} y="0" width={ob.w} height={pn.h} fill="color-mix(in srgb, var(--bad) 10%, transparent)" />)}
           {pn.overBars ? <OverBars pn={pn} /> : null}

@@ -35,6 +35,8 @@ export interface SpiderGanttConfig {
   view?: 'act' | 'res' | 'mat' | 'table';
   structure?: string;
   split?: number | null;
+  splitEnd?: number | null;
+  bound?: number | null;
   lines?: number | null;
   detail?: number | null;
   collapsed?: string[];
@@ -170,7 +172,7 @@ function ganttOf(g: XmlNode, hidden?: string): SpiderGanttConfig {
   const style = n('VisObjStyle');
   const view = !excluded.has('GanttAct') ? 'act' : !excluded.has('GanttRes') ? 'res' : !excluded.has('GanttMat') ? 'mat' : 'table';
   return { ...(style != null || excluded.size || txt(g, 'CurStruct') || n('SplitPos0') != null
-    ? { view, structure: txt(g, 'CurStruct'), split: n('SplitPos0'), collapsed: groups('CollapsedGroups'), expanded: groups('ExpandedGroups'), lines: n('RowLines'), detail: n('LastDetailLevel') } : {}),
+    ? { view, structure: txt(g, 'CurStruct'), split: n('SplitPos0'), splitEnd: n('SplitPos1'), bound: n('ColBound'), collapsed: groups('CollapsedGroups'), expanded: groups('ExpandedGroups'), lines: n('RowLines'), detail: n('LastDetailLevel') } : {}),
     columns, filters: txt(g, 'Filter') ? [txt(g, 'Filter')] : [], sort: txt(g, 'Sort') || null, scale: { unit: n('ScaleUnit'), begin: n('ScaleBegin'), end: n('ScaleEnd') } };
 }
 
@@ -221,7 +223,7 @@ function paneOf(d: XmlNode, id: string, unknown: SpiderUnknownBit[]): SpiderPane
   if (spends.length === 1) query.spend = spends[0];
   query.raw = raw;
 
-  const form: SpiderPaneDescription['form'] = spends.length ? 'flow' : alap && mapped.some(s => !yes(s.f.Alap)) ? 'banana' : query.split === 'component' ? 'stacked' : base || /^line$/i.test(shape) ? 'line' : 'histogram';
+  const form: SpiderPaneDescription['form'] = spends.length ? 'flow' : alap && mapped.some(s => !yes(s.f.Alap)) ? 'banana' : query.split === 'component' && (mapped.some(s=>s.sub) || !query.cumulative) && query.source !== 'cost' ? 'stacked' : mapped.length > 1 && query.split === 'component' || base || /^line$/i.test(shape) ? 'line' : 'histogram';
   const options: SpiderPaneDescription['options'] = {};
   const h = Number(txt(d, 'Height'));
   if (Number.isFinite(h) && h > 0) options.height = h;
