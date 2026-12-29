@@ -1,3 +1,4 @@
+import { materialProfile } from './spiderProfiles.ts';
 // DSH-010: evaluate a widget query to series. Pure, deterministic. Never re-derives a calculation: every source calls the builder the Gantt
 // panes, playback, the custom dashboard page or the risk screens already use, then this file only cuts the result into periods
 // (day / week / month / project) and adds it up (cumulative).
@@ -121,10 +122,12 @@ function material(p, s, q, env) {
   }
   const mats = q.split === 'member' ? model.materials.filter(m => !ids.length || ids.includes(m.id)) : [model.materials.find(m => m.id === ids[0]) || null];
   const series = mats.flatMap(m => {
+    const planned = m && q.raw?.series?.length===1 && materialProfile(p,s,q,env.day0,m.code);
+    if(planned)return [{name:m.name,agg:'sum',pts:planned}];
     if (!q.measure && !q.cumulative && q.raw?.series?.length === 1 && m) {
       const ms = materialSeries(model,ctx,m.id,span);
-      const signed = (Number(q.raw.diag?.Style) & 1024) || ms.sup.some(n=>n>0);
-      return [{name:m.name,agg:'sum',pts:ms.cons.map((v,t)=>({t,v:signed ? ms.sup[t]-v : v}))}];
+      const signed = Number(q.raw.diag?.Style) & 1024;
+      return [{name:m.name,agg:'sum',pts:ms.cons.map((v,t)=>({t,v:signed ? ms.sup[t]-v : v-ms.sup[t]}))}];
     }
     if (!q.measure || q.measure === 'balance') return [{ ...materialPanel(p, ctx, m ? m.id : '', span).series[0], agg: 'last' }];
     const ms = materialSeries(model, ctx, m ? m.id : null, span), nm = m ? m.name + ' · ' : '', pts = (a) => a.map((v, t) => ({ t, v }));

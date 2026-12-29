@@ -1,3 +1,4 @@
+import { defaultColumnView } from '../analysis/gantt/spiderDefaults.ts';
 import { savedLabel, savedSummary } from '../analysis/gantt/spiderDates.ts';
 import { emptyBands, objectRows, spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from '../analysis/gantt/spiderView.ts';
 // Gantt tab values: the P6-style activity table, timeline geometry, links, bands and filters, computed for renderVals. Mixed into App (T-08-01).
@@ -60,7 +61,7 @@ const DAYMS = 86400000;
 export const ganttViewActions = {
   ...ganttViewHelpers,
   ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit, sdv }) {
-    const gt = st.gantt || { zoom: 'week', links: null };
+    const gt = defaultColumnView(st.gantt || { zoom: 'week', links: null },p);
     const gs = withPanes(normalizeSettings(gt), !!p.spiderSource);
     if (!gs.rcpHighlight && dd.kind !== 'cpm' && !dd.crashed && this.baseline) geom = { ...geom, crit: this.baseline.critical };
     const nAct = p.activities.length;
@@ -157,9 +158,9 @@ export const ganttViewActions = {
       };
       const kept0 = rowsInView().kept, calShade = this.memo('gtShade', [p, kept0], () => shadingCalendar(p, kept0));
       const isWorkDay = t => (t >= 0 && t <= calShade.horizon ? !!calShade.isWork[t] : !!calShade.week[(calShade.day0 + t % 7 + 7) % 7]);
-      const tiers = buildTiers({ day0: day0 - lead * DAY, win: tierWin + lead, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: gs.shadeNonWork ? (t) => isWorkDay(t - lead) : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
-      const months = tiers.top, t2 = tiers.bottom, vlines = tiers.vlines.slice();
-      const bands = gs.shadeNonWork ? nonWorkBands(calShade, tierWin, ppd) : [];
+      const tiers = buildTiers({ day0: day0 - lead * DAY, win: tierWin + lead, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: saved || gs.shadeNonWork ? (t) => isWorkDay(t - lead) : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
+      const months = tiers.top, t2 = tiers.bottom, vlines = saved ? t2.map(t=>({key:t.key,x:t.x,color:'#cccccc'})) : tiers.vlines.slice();
+      const bands = !saved && gs.shadeNonWork ? nonWorkBands(calShade, tierWin, ppd) : [];
       const chrome = rowChrome(baseRowH), barH = saved ? 8 : p6Classic ? 11 : chrome.barH;
       const yPad = saved ? 5 : (p6Classic ? 3 : chrome.yPad) + (labelRows > 1 ? rowH - baseRowH : 0);
       const showLbl = showBarLabels(gs);
@@ -443,7 +444,7 @@ export const ganttViewActions = {
           material: () => materialPanel(p, matCtx(p, bl, startIso), gs.panelMat, Math.max(1, Math.ceil(bl.makespan))),
           userfield: () => userFieldPanel(p, bl, computeTable(p, { cpm: bl, day0 }).values, gs.panelField),
           cashflow: () => cashFlowPanel(p, bl, dataP, startIso) };
-        const descCtx = { priced: dataP, startIso, day0, usage: dd.usage, win, revisions: this._gtTrend || [] };
+        const descCtx = { viewSchedule: sourceMode ? dd : null, priced: dataP, startIso, day0, usage: dd.usage, win, revisions: this._gtTrend || [] };
         gtPanels = buildGanttLowerPanes({ paneKeys, panelDefs, descCtx, p, bl, gs, ppd, fmtDate: (d) => this.fmtDate(d), onToggle: (k) => this.gtPaneEdit(!!p.spiderSource, 'toggle', k), onMove: (k, d) => this.gtPaneEdit(!!p.spiderSource, 'move', { key: k, d }), onPlace: (pe, title) => this.gtPlacePanes([pe], [title]), wsOpen: typeof this.wsOpen === 'function' ? (id, arg) => this.wsOpen(id, arg) : null, isLeveled: () => !!this.leveled });
       }
       const floatHead = { tf: 'TF', ff: 'FF', tff: 'TF-F' }[gs.floatKind];
@@ -498,7 +499,7 @@ export const ganttViewActions = {
         gtAsg: view === 'act' ? { on: asgNew, has: !!(AA && AA.byAct.size), all: !!gs.asgRows } : null,
         gtAsgAll: (open) => this.setState(s => ({ gantt: { ...(s.gantt || {}), asgRows: !!open, asgOpen: {}, asgShut: {} } })),
         gtAsgShow: (on) => this.gtSet('asgShow', !!on),
-        gtLayOn: layOn, gtSavedLayout: !!saved,
+        gtLayOn: layOn, gtSavedLayout: !!saved && !gt.spiderDefaults,
         gtSpActive: !!sdv || dgOk || dgLater, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
         gtP6Cols: p6W ? [{ key: 'p6s', w: p6W.s }, { key: 'p6f', w: p6W.f }, { key: 'p6d', w: p6W.d }] : null,
         gtP6Toggle: view === 'act' && this.p6DatesHas && this.p6DatesHas() ? { on: !!p6v, onClick: () => this.p6DatesToggle(), label: tr('ws.p6d.toggle'), title: tr('ws.p6d.toggle_t') } : null,
@@ -531,7 +532,7 @@ export const ganttViewActions = {
         gtChanges: view === 'act' && !dd.crashed && !lazy ? this.gtChangeTrack({ p, dd, cpm: bl }) : null, gtReduced: this.gtReduced(), gtCollapseCmd: (cmd) => this.gtCollapseCmd(cmd),
         gtEdit: view === 'act' ? this.gtEditApi({ p, cpm: this.cpmForView() || bl, dd, ppd, fvs, gs, rows: gtRows, cols: headCols, lists: { sp: spCols, lay: layDefs }, expand: rowOf, colText: colTextOf, sum: gtSumObj }) : null,
         gtDateAt: (t) => this.fmtDate(Math.max(0, Math.floor(t))), gtShowCursor: gs.showCursor && view === 'act',
-        gtMatNote: matNote,
+        gtMatNote: saved ? null : matNote,
         gtResX: (gt.view === 'res' || gt.view === 'mat') && !matBad ? this.gtResXModel({ matx, view, gs, rows: gtResRows, mats: mgr ? mgr.data.mats : null }) : null,
         gtStatus: statusLine({ n: nAct, dataDate: p.dataDate > 0 ? this.fmtDate(p.dataDate) : '', linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? this.memoCpm('gtDcma', [p, bl], () => dcmaCounts(p, bl)) : null, tableW, ppd, materials: view === 'act' && !matMode && !matCount && !matInvalid && !matBad && !matLock ? '' : gs.showMaterials ? (matStatus || tr('ws.f07.lg_nomaterials')) : (matMode ? matStatus : view === 'act' && !matCount ? tr('ws.f07.lg_nomaterials') : '') }),
         gtSplit: view !== 'tl' ? {

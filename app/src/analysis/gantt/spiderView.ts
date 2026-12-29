@@ -28,6 +28,7 @@ export function savedFilter(source: string) {
 export function spiderView(mode: Row, project: Row) {
   const g: SpiderGanttConfig = mode.gantt;
   const tree = savedTree(project.spiderSource,g.structure || '');
+  const alternate = !tree && g.paths ? alternateBands(project.activities,g.paths) : null;
   if (tree && project.ext?.SPMODES?.groupFields) {
     for (const [key,row] of Object.entries(tree.groups)) {
       tree.groups[key]=earlyDates({...row,...project.ext.SPMODES.groupFields[row.Code]});
@@ -82,7 +83,7 @@ export function spiderView(mode: Row, project: Row) {
     ppd: unit > 0 && Number.isFinite(unit) ? 86400 / unit : null, paneW: split ? end-start : Number(g.split) > 0 ? Number(g.split) : null,
     resFold: view === 'mat' ? Object.fromEntries((project.ext?.F59?.materials || []).map((m:Row)=>['m:'+m.id,true])) : {},
     rowsPerCell: Number(g.lines) || 1, collapsed, expandLevel: !open && !g.collapsed && Number(g.detail) > 0 ? Number(g.detail) : null,
-    wbs: true, colW: widths, spiderCols: [], spiderFields: cols.map(c => c.field), spiderPaths: g.paths || tree?.paths, spiderGroups: tree?.groups, spiderOrder: tree?.order, spiderNumbers: tree?.numbers, spiderRank: tree?.rank,
+    wbs: true, colW: widths, spiderCols: [], spiderFields: cols.map(c => c.field), spiderPaths: g.paths || tree?.paths, spiderGroups: tree?.groups ?? alternate?.groups, spiderOrder: tree?.order ?? alternate?.order, spiderNumbers: tree?.numbers ?? alternate?.numbers, spiderRank: tree?.rank,
     sortKey: g.sort && patch.fieldCols.includes(g.sort) ? 'f:' + g.sort : null };
 }
 
@@ -92,8 +93,14 @@ export function savedGroup(gt: Row, structure: string, id: string) {
   return typeof path === 'string' && path.length <= 4096 ? path : '';
 }
 
+export function comparisonLabel(field:string,labels:Row={}) {
+  const parts=/^(Start|Fin)_(COMP|DIFF)$/.exec(field);
+  if(!parts || !labels[parts[1]])return;
+  return (parts[2]==='COMP'?'BASELINE':'DIFFERENCE')+' - '+labels[parts[1]];
+}
+
 export function savedColumns(gt: Row, fields: Row | null, project?: Row) {
-  if (!gt.layoutId?.startsWith?.('m:') || !Array.isArray(gt.spiderFields) || !gt.spiderFields.length) return null;
+  if ((!gt.spiderDefaults && !gt.layoutId?.startsWith?.('m:')) || !Array.isArray(gt.spiderFields) || !gt.spiderFields.length) return null;
   const byId = new Map<string, Row>(fields?.cols.map((r: Row) => [r.id, r]));
   const source = project?.ext?.SPMODES?.values;
   const constrained = project && gt.spiderFields.some((f:string)=>f==='Start'||f==='Fin')
@@ -101,8 +108,8 @@ export function savedColumns(gt: Row, fields: Row | null, project?: Row) {
   return gt.spiderFields.map((field: string) => {
     const k = keyOf(field), r = byId.get(field);
     return { k, key: k, field, wrap: true, w: gt.colW?.[k] || 90, just: r?.field?.num ? 'flex-end' : 'flex-start',
-      label: project?.ext?.SPMODES?.labels?.[field] || r?.name || field, title: field, sortKey: r ? 'f:' + field : undefined,
-      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : spiderCell(field,savedValue(r && fields!.text(r, a), (field==='Start'||field==='Fin' ? constrained?.get(a.id)?.[field] : undefined) ?? source?.[field]?.[a.id]),project?.ext?.SPMODES?.numericFields) };
+      label: project?.ext?.SPMODES?.labels?.[field] || comparisonLabel(field,project?.ext?.SPMODES?.labels) || r?.name || field, title: field, sortKey: r ? 'f:' + field : undefined,
+      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : spiderCell(field,savedValue(r && fields!.text(r, a), (field==='Start'||field==='Fin' ? constrained?.get(a.id)?.[field] : undefined) ?? source?.[field]?.[a.id] ?? (source?.[field] && ['f_Critical','f_FreeReservD','ReservD','f_DRAGD','DurPlanD'].includes(field) ? '' : undefined)),project?.ext?.SPMODES?.numericFields) };
   });
 }
 
@@ -211,7 +218,7 @@ export function savedSchedule(project: Row, current: Row, origin: number, wholeD
   let makespan=0;
   for(const a of project.activities) {
     const row=byCode.get(a.id);
-    const span=sourceSpan(constrained.get(a.id) ?? row,origin);
+    const span=sourceSpan(constrained.get(a.id) ?? project.ext?.SPMODES?.viewDates?.[a.id] ?? row,origin);
     if (span && (!row?.DurPlanD || Math.abs(Number(row.DurPlanD)-a.dur)<0.0001)) {
       S[a.id]=wholeDays ? Math.floor(span.start) : span.start;
       F[a.id]=wholeDays ? Math.ceil(span.finish) : span.finish;
@@ -237,9 +244,11 @@ export function spiderCell(field:string, value:unknown, numeric:string[] = []) {
   const stamp = /^(\d{2}\/\d{2}\/\d{2,4})\s+(\d{2}:\d{2}):\d{2}$/.exec(text);
   if(stamp) return stamp[1]+' '+stamp[2];
   if(!/^-?\d+(?:\.\d+)?$/.test(text)) return text;
-  if(!numeric.includes(field) && !/^(?:[cms]_(?:pln|fix|tim|vol)_|DurPlanD$|VolPlan$|ReservD$|f_FreeReservD$|f_DRAGD$|WorkLoadSum$|WorkLoadPlan$|CostTotal$)/.test(field)) return text;
+  if(!numeric.includes(field) && !/^(?:[cmsz]_(?:pln|fix|tim|vol)_|DurPlanD$|Prior$|Start_DIFF$|Fin_DIFF$|VolPlan$|ReservD$|f_FreeReservD$|f_DRAGD$|WorkLoadSum$|WorkLoadPlan$|CostTotal$)/.test(field)) return text;
   const number = Number(text);
-  return Number.isFinite(number) ? number.toFixed(2).replace(/\B(?=(\d{3})+\.)/g,' ') : text;
+  const hundredths = Math.abs(number)*100;
+  const rounded = hundredths%2===0.5 ? Math.sign(number)*Math.floor(hundredths)/100 : number;
+  return Number.isFinite(number) ? rounded.toFixed(2).replace(/\B(?=(\d{3})+\.)/g,' ') : text;
 }
 
 export function spiderBand(level:number) {
@@ -265,7 +274,7 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
     return span ? [{x:span.start*ppd,w:Math.max(2,(span.finish-span.start)*ppd),color}] : [];
   };
   if (gt.view === 'mat') return rows.map(r=>({...r,h:19,
-    savedValues:r.kind==='root'?dates(root):r.kind==='mat'?{Start:'',Fin:''}:{},
+    savedValues:r.kind==='root'?{...dates(root),...project.ext?.SPMODES?.materialRoot}:r.kind==='mat'?{Start:'',Fin:''}:{},
     segs:r.kind==='root'?seg(root,'#000080'):r.kind==='mat'?[]:r.segs}));
   const loads = assignmentRows(project);
   if (!loads.length) return rows;
@@ -302,4 +311,35 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
     }
   }
   return out.length ? out : rows;
+}
+
+export function alternateBands(activities:Row[],paths:Record<string,string>) {
+  const nodes=new Map<string,{name:string,children:string[],items:string[]}>();
+  const roots:string[]=[];
+  for(const {id} of activities || []) {
+    const path=Object.hasOwn(paths,id) && paths[id];
+    if(typeof path!=='string'||!path||path.length>4096)continue;
+    const parts=path.split(' / ');
+    if(parts.length>100)continue;
+    let parent='';
+    for(const name of parts) {
+      const key=parent?parent+' / '+name:name;
+      if(!nodes.has(key)){
+        nodes.set(key,{name,children:[],items:[]});
+        (parent ? nodes.get(parent)!.children : roots).push(key);
+      }
+      parent=key;
+    }
+    nodes.get(parent)!.items.push(id);
+  }
+  const groups=new Map<string,Row>(),numbers=new Map<string,string>();
+  function assign(key:string,bsc:string){
+    const node=nodes.get(key)!;
+    groups.set(key,{Name:node.name,BSC:bsc});
+    const prefix=bsc==='0'?'':bsc+'.';
+    node.items.forEach((id,i)=>numbers.set(id,prefix+(i+1)));
+    node.children.forEach((child,i)=>assign(child,prefix+(node.items.length+i+1)));
+  }
+  roots.forEach((root,i)=>assign(root,String(i)));
+  return {groups:Object.fromEntries(groups),order:[...groups.keys()],numbers:Object.fromEntries(numbers)};
 }

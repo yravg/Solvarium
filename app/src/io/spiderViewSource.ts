@@ -1,3 +1,5 @@
+import {dateDecoder} from './spiderDateFields.ts';
+import {defaultSpiderColumns} from '../analysis/gantt/spiderDefaults.ts';
 import { sprjLayout } from './sprj.js';
 
 type RecordRow = { tags: [number, number, unknown][]; blob: Uint8Array };
@@ -42,7 +44,7 @@ export function structurePaths(records: RecordRow[], codes: string[]) {
 export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   const imported = project.ext?.SPMODES;
   if (!imported?.modes?.length) return;
-  const wanted = new Set<string>();
+  const wanted = new Set(defaultSpiderColumns.map(c=>c.field));
   for (const mode of imported.modes) for (const col of mode.gantt.columns) wanted.add(col.field);
   const values = new Map<string, Map<string, string>>();
   const put = (field: string, id: string, value: unknown) => {
@@ -65,6 +67,8 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
     for (const row of json[table] || []) for (const field of Object.keys(row)) put(field, prefix + ':' + row.Code, row[field]);
   }
   const layout = sprjLayout(bytes);
+  const decodeDates=dateDecoder(project);
+  const viewDates=new Map<string,Record<string,string>>();
   const labels = new Map<string,string>();
   imported.numericFields = layout.entries.filter((e:any)=>e.typ===257 && wanted.has(e.code)).map((e:any)=>e.code);
   const custom = new Map<string,string>();
@@ -75,12 +79,18 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   }
   for (const record of (layout.tables as Table[]).find(t=>t.kind===111)?.records || []) {
     const id=tag(record,1);
+    const stamps=decodeDates(record.tags);
+    if(id && stamps.Start && stamps.Fin){
+      viewDates.set(id,stamps);
+      for(const [field,value] of Object.entries(stamps))put(field,id,value);
+    }
     for (const [key,type,value] of record.tags) {
       const field=custom.get(key+'/'+type);
       if (id && field) put(field,id,value);
     }
   }
-  const descriptors = new Map([['pln','Remaining'],['fix','Fixed'],['vol','Per volume unit'],['prf','Profile']]);
+  if(viewDates.size)imported.viewDates=Object.fromEntries(viewDates);
+  const descriptors = new Map([['pln','Remaining'],['fix','Fixed'],['tim','Per hour'],['vol','Per volume unit'],['prf','Profile']]);
   const dictionaries = [['c',json.costs],['s',json.costCenters],['m',json.materials]] as const;
   for(const [prefix,items] of dictionaries) for(const item of items || []) {
     for(const [suffix,label] of descriptors) {
@@ -96,11 +106,42 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   for (const record of (layout.tables as Table[]).find(t=>t.kind===118)?.records || []) {
     const group=groups.get(tag(record,1));
     if(!group) continue;
+    Object.assign(group,decodeDates(record.tags));
     for (const [key,type,value] of record.tags) {
       const field=custom.get(key+'/'+type);
       if(field && field!=='__proto__' && value!=null) group[field]=String(value);
     }
   }
+  const root=Array.from(groups.values()).find(group=>group.BSC==='0');
+  const centresByMember=new Map<string,string[]>();
+  for(const record of (layout.tables as Table[]).find(t=>t.kind===125)?.records || []){
+    const field='z_pln_'+tag(record,1), name=tag(record,2);
+    if(!wanted.has(field) || !name)continue;
+    labels.set(field,name+' [Remaining]');
+    const total=record.tags.find(([k,t])=>k===145 && t===4097)?.[2];
+    if(root && typeof total==='number' && Number.isFinite(total))root[field]=String(total);
+    const members=record.tags.find(([k,t])=>k===160 && t===2053)?.[2];
+    if(typeof members!=='string')continue;
+    for(const code of new Set(members.split('|')))centresByMember.set(code,[...(centresByMember.get(code)||[]),field]);
+  }
+  for(const row of json.activitiesMaterials || []){
+    if(!row.OperCode || !(Number(row.Plan)>0))continue;
+    for(const field of centresByMember.get(row.MatCode)||[])put(field,row.OperCode,Number(values.get(field)?.get(row.OperCode)||0)+Number(row.Plan));
+  }
+  const materialCodes = new Set<string>();
+  for (const mode of imported.modes) for (const pane of mode.panes) {
+    if(pane.query.source==='material')for(const id of pane.query.ids || [])materialCodes.add(id);
+  }
+  const materials = new Map<string,Map<string,number>>();
+  for(const row of json.activitiesMaterials || []){
+    if(!materialCodes.has(row.MatCode) || !row.OperCode || row.Plan==null || !Number.isFinite(+row.Plan))continue;
+    if(!materials.has(row.MatCode))materials.set(row.MatCode,new Map());
+    const plan=materials.get(row.MatCode)!;
+    plan.set(row.OperCode,(plan.get(row.OperCode)||0)+Number(row.Plan));
+  }
+  if(materials.size)imported.materialPlans=Object.fromEntries([...materials].map(([code,plan])=>[code,Object.fromEntries(plan)]));
+  const materialRoot=json.mbsCont?.find((r:any)=>r.BSC==='0');
+  if(materialRoot?.Code) imported.materialRoot={Code:materialRoot.Code,Name:materialRoot.Name};
   imported.groupFields=Object.fromEntries(groups);
   imported.labels = Object.fromEntries(labels);
   imported.values = Object.fromEntries([...values].map(([field, map]) => [field, Object.fromEntries(map)]));

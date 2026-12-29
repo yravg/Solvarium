@@ -2,7 +2,7 @@
 // right-aligned) and a chart aligned to the Gantt time axis with the data-date line. Plus the "Diagrams" toolbar menu (a checkbox per pane kind,
 // "Add all Spider panes", "Hide all", the switch "Show diagrams under the Gantt"). Dumb renderers of v.gtPanels / v.gtDiagrams (state/ganttView.js).
 import React from 'react';
-import { SavedRibbon } from './SavedRibbon.tsx';
+import { SavedPaneStack, SavedRibbon } from './SavedRibbon.tsx';
 import { SpiderSource } from './SpiderSource.tsx';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
@@ -110,7 +110,7 @@ export function PaneStrip({ v, app }) {
 const STEP = 8;
 
 /** The panes, sticky at the bottom of the Gantt scroller (same width as the rows, so they scroll sideways with them). */
-export function DiagramPanes({ v, app, gs, td, maxH }) {
+export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
   const [hideEmpty] = useHideEmptyTrends();
   const rawAll = v.gtPanels || [], all = hideEmpty ? rawAll.filter(pn => !isEmptyTrendPane(pn)) : rawAll;
   const sum = all.reduce((a, q) => a + q.h, 0), cap = maxH ? Math.max(120, v.gtSavedLayout ? maxH - 120 : Math.floor(maxH * 0.45)) : 0;
@@ -118,9 +118,9 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
   const own = (q) => !!(gs.panelHs || {})[q.key], fixedSum = all.reduce((a, q) => a + (own(q) ? q.h : 0), 0), freeSum = sum - fixedSum, room = Math.max(40 * all.filter(q => !own(q)).length, cap - fixedSum);
   // DSH-014: more panes than the cap allows (description panes have none) do not squeeze: they keep their height and flow under the rows, the Gantt scrolls to them
   const flow = !!cap && sum > cap && all.length > MAX_PANES;
-  const list = !flow && cap && sum > cap && freeSum > room ? all.map(q => (own(q) ? q : { ...q, h: Math.max(40, Math.floor(q.h * room / freeSum)) })) : all;
+  const list = !v.gtSavedLayout && !flow && cap && sum > cap && freeSum > room ? all.map(q => (own(q) ? q : { ...q, h: Math.max(40, Math.floor(q.h * room / freeSum)) })) : all;
   const setH = (key, h) => app.gtSet('panelHs', { ...(gs.panelHs || {}), [key]: Math.max(40, Math.min(600, Math.round(h))) });
-  return list.map((pn, pi) => {
+  const panes = list.map((pn, pi) => {
     const fullHeight = all[pi].h;
     const sticky = v.gtStick === false ? 'relative' : 'sticky', titleW = Math.round(v.gtTableW * 0.42), below = list.slice(pi + 1).reduce((a, q) => a + q.h, 0);
     const resizeDown = (e) => {
@@ -132,7 +132,7 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
     };
     const btn = { border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 12, color: 'var(--muted)', padding: '0 2px', lineHeight: 1 };
     return (
-      <div key={pn.key} data-testid={'gantt-panel-' + pn.key} style={{ position: flow ? 'relative' : 'sticky', bottom: flow ? undefined : below, zIndex: 24, display: 'flex', width: v.gtTotalW, height: pn.h, background: 'var(--panel)', borderTop: '2px solid var(--line-2)' }}>
+      <div key={pn.key} data-testid={'gantt-panel-' + pn.key} style={{ position: v.gtSavedLayout || flow ? 'relative' : 'sticky', bottom: v.gtSavedLayout || flow ? undefined : below, zIndex: 24, display: 'flex', width: v.gtTotalW, height: pn.h, background: 'var(--panel)', borderTop: '2px solid var(--line-2)' }}>
         <div role="separator" aria-orientation="horizontal" aria-label={tr('ws.panes.resize')} title={tr('ws.panes.resize')} tabIndex={0} data-testid={'gantt-panel-resize-' + pn.key} aria-valuenow={pn.h} aria-valuemin={40} aria-valuemax={600}
           onPointerDown={resizeDown} onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setH(pn.key, pn.h + (e.key === 'ArrowUp' ? STEP : -STEP)); } }}
           style={{ position: 'absolute', insetInlineStart: 0, insetInlineEnd: 0, top: -4, height: 6, cursor: 'ns-resize', zIndex: 27, touchAction: 'none', borderTop: '2px solid transparent' }} />
@@ -176,6 +176,8 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
       </div>
     );
   });
+  if(!v.gtSavedLayout || !panes.length)return panes;
+  return <SavedPaneStack key={app.state.gantt.layoutId} scrollRef={scrollRef} total={sum}>{panes}</SavedPaneStack>;
 }
 
 /** The red bars of the Resource overloads indicator: right-click (or the context-menu key) on a bar offers the Resource overloads report of that period. */

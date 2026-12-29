@@ -1,3 +1,4 @@
+import {savedSchedule} from '../analysis/gantt/spiderView.ts';
 import { solveCPM } from '../engine/engine.js';
 import { evaluateQuery } from '../dashboard/query.js';
 
@@ -5,7 +6,7 @@ export function attachSibling(project:any, sibling:any) {
   const source=project.spiderSource?.project, other=sibling.spiderSource?.project;
   const modes=project.ext?.SPMODES;
   if (!source?.Code || source.Code!==other?.Code || String(other.Version)!==modes?.baselineVersion) return false;
-  const schedule=solveCPM(sibling);
+  const schedule=savedSchedule(sibling,solveCPM(sibling),Date.parse(sibling.startDate));
   const offset=Math.round((Date.parse(sibling.startDate)-Date.parse(project.startDate))/86400000);
   if (!Number.isFinite(offset)) return false;
   for(const mode of modes.modes) for(const {query} of mode.panes){

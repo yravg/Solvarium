@@ -9,7 +9,7 @@ assert.ok(['127.0.0.1','localhost'].includes(url.hostname));
 const source = process.env.SPIDER_VIEW_FILE ? fs.readFileSync(process.env.SPIDER_VIEW_FILE) : null;
 if (source && sprjAccess(source)) throw Error('Use the normal interactive login for protected files');
 const fixtures = ['Code 81 -1 Name 155 -1','Name 195 -1'].map((cols,i)=>({
-  Name:'Mode '+i, Source:'<Project><GantAct><Columns2>'+cols+'</Columns2><ScaleUnit>'+(i+1)*3600+'</ScaleUnit><SplitPos0>165</SplitPos0><CurStruct>struct_main</CurStruct></GantAct></Project>'
+  Name:'Mode '+i, Source:'<Project><GantAct><Columns2>'+cols+'</Columns2><ScaleUnit>'+(i+1)*3600+'</ScaleUnit><SplitPos0>165</SplitPos0>'+(i?'':'<SplitPos1>302</SplitPos1><ColBound>1</ColBound>')+'<CurStruct>struct_main</CurStruct></GantAct></Project>'
 }));
 const layouts = source ? sprjToSpiderJSON(source).layouts : fixtures;
 const expected = layouts.filter((r:any)=>['GanttAct','GanttRes','GanttMat'].some(k=>!String(r.f_DoNotShowInTables).split('|').includes(k)));
@@ -56,6 +56,16 @@ try {
     const widths=xml('Columns2').trim().split(/\s+/).filter((_:string,i:number)=>i%3===1).map(Number);
     await picker.selectOption(id!,{force:true});
     await page.waitForFunction(id=>(window as any).__wsApp.state.gantt.layoutId===id,id);
+    if(Number(xml('ColBound'))>0 && Number(xml('SplitPos1'))>Number(xml('SplitPos0'))){
+      const sides=await page.evaluate(()=>{
+        const box=(id:string)=>document.querySelector('[data-testid="'+id+'"]')!.getBoundingClientRect();
+        const left=box('gantt-table-scroll-l'),right=box('gantt-table-scroll');
+        const separator=box('gantt-splitter-l');
+        const header=document.querySelector('[data-testid^="gt-head-"]')!.getBoundingClientRect();
+        return [left.left-header.left,separator.left+3-left.right,right.left-left.right,right.right-box('gantt-chart-bg').left];
+      });
+      assert.ok(sides.every(x=>Math.abs(x)<1),'Divider alignment '+sides);
+    }
     const state=await page.evaluate(()=>{
       const g=(window as any).__wsApp.state.gantt;
       const count=(selector:string)=>document.querySelectorAll(selector).length;

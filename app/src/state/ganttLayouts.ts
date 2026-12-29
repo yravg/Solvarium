@@ -118,10 +118,10 @@ export const ganttLayoutActions: MethodGroup = {
   gtExpandOne(collapsed: unknown, key: string, keys: string[]): unknown { return expandOneLevel(collapsed, key, keys); },
   gtApplyLayout(this: any, id: string): void {
     sessionMode(this, '');
-    if (!id) { this.setState({ gantt: { ...DEFAULT_SETTINGS, layoutId: null } }); return; }
+    if (!id) { this.setState({ gantt: { ...DEFAULT_SETTINGS, layoutId: null, spiderDefaults: !!this.state.gantt?.layoutId?.startsWith('m:') } }); return; }
     const l = this.gtLayouts().find((x: any) => x.id === id);
     if (!l) { this.setState((s: any) => ({ gantt: { ...(s.gantt || {}), layoutId: null } })); return; }
-    this.setState((s: any) => ({ gantt: { ...(s.gantt?.layoutId?.startsWith('m:') ? {} : s.gantt || {}), ...l.settings, layoutId: l.id, links: l.settings.links } }));
+    this.setState((s: any) => ({ gantt: { ...(s.gantt?.layoutId?.startsWith('m:') || s.gantt?.spiderDefaults ? {} : s.gantt || {}), ...l.settings, layoutId: l.id, links: l.settings.links } }));
     const gone = unsupportedSettings(l.settings, this.project);
     if (gone.length) this.gtToast(T('notSupported', { list: gone.join(', ') }));
   },
