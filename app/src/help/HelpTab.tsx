@@ -93,8 +93,8 @@ export default function HelpTab({ guides, guide, section }: HelpTabProps): React
   const hits = useMemo(() => searchGuides(guides, q) as GuideSearchHit[], [guides, q]);
   const g = guides.find((x) => x.id === cur.guide) || guides[0];
   return (
-    <div data-testid="help-centre" style={{ display: 'grid', gridTemplateColumns: '240px minmax(0, 1fr)', gap: 14, minHeight: '100%' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div data-testid="help-centre" className="help-centre">
+      <div className="help-guide-list">
         <input
           type="search"
           value={q}
@@ -122,13 +122,13 @@ export default function HelpTab({ guides, guide, section }: HelpTabProps): React
           <span className="cap">{tr('help.no_guide_matches', { q })}</span>
         )}
       </div>
-      <article ref={ref} data-testid={'help-open-' + g.id} style={{ fontSize: 12.5, lineHeight: 1.5 }}>
+      <article ref={ref} data-testid={'help-open-' + g.id} className="help-guide-article" style={{ fontSize: 12.5, lineHeight: 1.5 }}>
         <h2 style={{ fontSize: 18, margin: '0 0 8px' }}>{g.title}</h2>
         {g.sections.map((s) => (
           <section
             key={s.id}
             data-section={s.id}
-            style={{ padding: '6px 10px', margin: '0 -10px 6px', borderRadius: 8, background: s.id === cur.section ? 'var(--accent-soft, #FBEFE9)' : 'transparent' }}
+            style={{ padding: '6px 10px', marginBottom: 6, borderRadius: 8, background: s.id === cur.section ? 'var(--accent-soft, #FBEFE9)' : 'transparent' }}
           >
             <h3 style={{ fontSize: 13.5, margin: '0 0 2px' }}>{s.title}</h3>
             <Body text={s.body} />

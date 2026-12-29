@@ -104,11 +104,11 @@ export const LEARN_LESSONS = [
     guideId: 'build-schedule-from-scratch',
     steps: [
       {
-        id: 'open-f24',
+        id: 'open-f03',
         titleKey: 'learn.l4.s1.title',
         bodyKey: 'learn.l4.s1.body',
         hintKey: 'learn.l4.s1.hint',
-        selector: '.ws-win[data-fid="F24"], [data-testid="tab-data"]',
+        selector: '.ws-win[data-fid="F03"], [data-testid="tab-data"]',
       },
       {
         id: 'assign-cal',
@@ -201,7 +201,7 @@ export const LEARN_LESSONS = [
         titleKey: 'learn.l7.s1.title',
         bodyKey: 'learn.l7.s1.body',
         hintKey: 'learn.l7.s1.hint',
-        selector: '.ws-win[data-fid="F218"], .ws-win[data-fid="F48"]',
+        selector: '.ws-win[data-fid="F218"]',
       },
       {
         id: 'select-3w',
@@ -232,7 +232,7 @@ export const LEARN_LESSONS = [
         titleKey: 'learn.l8.s1.title',
         bodyKey: 'learn.l8.s1.body',
         hintKey: 'learn.l8.s1.hint',
-        selector: '.ws-win[data-fid="F26"], [data-testid="tab-valid"]',
+        selector: '[data-testid="tab-valid"]',
       },
       {
         id: 'open-f85',
@@ -285,7 +285,8 @@ export function checkLessonStep(lessonId, stepIndex, snap = {}, signals = {}) {
   const acts = Array.isArray(project.activities) ? project.activities : [];
   const byId = Object.fromEntries(acts.map((a) => [a.id, a]));
   const baseline = snap.baseline || null;
-  const changeBaseline = snap.changeBaseline || null;
+  const savedBaseline = project.ext?.F209?.list?.[0];
+  const changeBaseline = snap.changeBaseline || (savedBaseline && { makespan: savedBaseline.finishDay });
   const tab = snap.tab || '';
   const sel = snap.selection || null;
 
@@ -324,8 +325,8 @@ export function checkLessonStep(lessonId, stepIndex, snap = {}, signals = {}) {
     const critSet = baseline && baseline.critical ? (baseline.critical instanceof Set ? baseline.critical : new Set(baseline.critical)) : new Set();
     const tfMap = (baseline && baseline.TF) || {};
     if (stepIndex === 0) {
-      const ok = Boolean(signals.f9Run || isWindowOpen(snap, 'F10') || isWindowOpen(snap, 'F09'));
-      return { passed: ok, detail: ok ? 'F9 CPM calculation run' : 'Run F9 calculation or open F10' };
+      const ok = Boolean(signals.f9Run);
+      return { passed: ok, detail: ok ? 'F9 CPM calculation run' : 'Run a CPM calculation' };
     }
     if (stepIndex === 1) {
       const selCrit = Boolean(sel && (critSet.has(sel) || tfMap[sel] === 0));
@@ -341,8 +342,8 @@ export function checkLessonStep(lessonId, stepIndex, snap = {}, signals = {}) {
 
   if (lessonId === 'calendars-basics') {
     if (stepIndex === 0) {
-      const ok = Boolean(isWindowOpen(snap, 'F24') || signals.openedCalendars);
-      return { passed: ok, detail: ok ? 'Calendars (F24) opened' : 'Open Calendars (F24)' };
+      const ok = Boolean(isWindowOpen(snap, 'F03') || signals.openedCalendars);
+      return { passed: ok, detail: ok ? 'Calendars (F03) opened' : 'Open Calendars (F03)' };
     }
     if (stepIndex === 1) {
       const a4 = byId.A4;
@@ -392,8 +393,8 @@ export function checkLessonStep(lessonId, stepIndex, snap = {}, signals = {}) {
 
   if (lessonId === 'three-week-lookahead') {
     if (stepIndex === 0) {
-      const ok = Boolean(isWindowOpen(snap, 'F218') || isWindowOpen(snap, 'F48') || signals.openedLookahead);
-      return { passed: ok, detail: ok ? 'Look-Ahead workspace open' : 'Open F218 or F48 Look-Ahead' };
+      const ok = Boolean(isWindowOpen(snap, 'F218') || signals.openedLookahead);
+      return { passed: ok, detail: ok ? 'Look-Ahead workspace open' : 'Open F218 Look-Ahead' };
     }
     if (stepIndex === 1) {
       const ok = Boolean(Number(signals.lookaheadWeeks) === 3);
@@ -407,8 +408,8 @@ export function checkLessonStep(lessonId, stepIndex, snap = {}, signals = {}) {
 
   if (lessonId === 'export-report') {
     if (stepIndex === 0) {
-      const ok = Boolean(isWindowOpen(snap, 'F26') || tab === 'valid' || signals.ranHealthCheck);
-      return { passed: ok, detail: ok ? 'Schedule health check opened' : 'Open F26 Health Check or Validation tab' };
+      const ok = Boolean(tab === 'valid' || signals.ranHealthCheck);
+      return { passed: ok, detail: ok ? 'Schedule health check opened' : 'Open the Validation tab' };
     }
     if (stepIndex === 1) {
       const ok = Boolean(isWindowOpen(snap, 'F85') || signals.openedReports);

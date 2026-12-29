@@ -28,45 +28,18 @@ import { GUIDE_OPEN_EVENT } from '../help/plannerGlossaryCore.js';
 import { setMode } from '../workspace/logic/modes.js';
 import { readLearnProgress, learnProgressSummary } from '../learn/learnStore.js';
 import { lt } from '../learn/learnI18n.js';
+import { tourTarget, tourTargetBox, useTourCardPosition } from './tourGeometry.ts';
 import './planner-onboarding.css';
-
-function computeSpotlight(selector) {
-  if (!selector || typeof document === 'undefined') return null;
-  const parts = selector.split(',').map(s => s.trim()).filter(Boolean);
-  for (const sel of parts) {
-    const el = document.querySelector(sel);
-    if (!el || el.offsetParent === null) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) {
-      return {
-        top: Math.max(4, r.top - 4),
-        left: Math.max(4, r.left - 4),
-        width: Math.min(window.innerWidth - 8, r.width + 8),
-        height: Math.min(window.innerHeight - 8, r.height + 8),
-      };
-    }
-  }
-  return null;
-}
-
-function cardPositionFor(rect) {
-  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
-  const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-  const cardW = Math.min(340, vw - 24);
-  if (!rect) {
-    return { left: Math.max(12, Math.round((vw - cardW) / 2)), top: Math.max(64, Math.round(vh * 0.24)) };
-  }
-  const below = rect.top + rect.height + 12;
-  const top = below + 210 < vh ? below : Math.max(12, rect.top - 220);
-  const left = Math.max(12, Math.min(vw - cardW - 12, rect.left));
-  return { left, top };
-}
 
 export default function PlannerOnboardingHost({ app }) {
   useLocale();
   const [state, setState] = useState(() => readPlannerOnboarding());
   const [activeTour, setActiveTour] = useState(null);
   const [spot, setSpot] = useState(null);
+  const [checkingReport, setCheckingReport] = useState(false);
+  const tourCard = React.useRef(null);
+  const tourOpener = React.useRef(null);
+  const tourWindow = React.useRef(null);
   const [suppressDeepLink, setSuppressDeepLink] = useState(() => (
     typeof window !== 'undefined' && (/[?&]r=/.test(window.location.search) || /[#&]r=/.test(window.location.hash))
   ));
@@ -77,6 +50,7 @@ export default function PlannerOnboardingHost({ app }) {
       const d = (e && e.detail) || {};
       if (d.action === 'close') { setActiveTour(null); return; }
       if (d.action === 'start' && d.tourId) {
+        tourOpener.current = document.activeElement?.getAttribute('data-testid');
         setActiveTour({ tourId: d.tourId, index: d.stepIndex || 0 });
       }
     };
@@ -95,28 +69,80 @@ export default function PlannerOnboardingHost({ app }) {
   }, []);
 
   const tourView = activeTour ? getTourStep(activeTour.tourId, activeTour.index) : null;
+  const tourCardPos = useTourCardPosition(tourCard, !!tourView, spot?.box ?? null);
+  const closeTour = () => {
+    setActiveTour(null);
+    requestAnimationFrame(() => {
+      if (tourOpener.current) tourTarget(`[data-testid="${CSS.escape(tourOpener.current)}"]`)?.focus({ preventScroll: true });
+    });
+  };
+
+  const project = app?.project;
+  const projectCode = project?.code;
+  const dataDate = project?.dataDate;
+  const baseline = app?.changeBaseline || project?.ext?.F209?.list?.[0];
+  const importSummary = app?.state?.importSummary;
+  const tab = app?.state?.tab;
+  const priorProgress = React.useRef(null);
+  useEffect(() => {
+    if (!project || project._learnSandbox) return;
+    if (importSummary?.status === 'ok') tickPlannerStep('import');
+    if (tab === 'gantt' && project.activities?.length) tickPlannerStep('gantt');
+    if (baseline) tickPlannerStep('baseline');
+    if (priorProgress.current && priorProgress.current.code === projectCode && Number(dataDate) > Number(priorProgress.current.date ?? 0)) tickPlannerStep('progress');
+    priorProgress.current = { code: projectCode, date: dataDate };
+  }, [projectCode, dataDate, baseline, importSummary, tab, project?._learnSandbox]);
 
   useEffect(() => {
+    if (!checkingReport) return;
+    const check = () => {
+      const score = document.querySelector('[data-testid="f85-score"] b');
+      if (!score || !/\d/.test(score.textContent || '') || app?.project?._learnSandbox) return;
+      tickPlannerStep('report');
+      setCheckingReport(false);
+    };
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    const timeout = setTimeout(() => setCheckingReport(false), 5000);
+    check();
+    return () => { observer.disconnect(); clearTimeout(timeout); };
+  }, [checkingReport, app]);
+
+  useEffect(() => {
+    const feature = tourView && (document.documentElement.dataset.phone === '1' && tourView.step.phoneFeature || tourView.step.fallbackFeature);
+    if (tourWindow.current && feature !== tourWindow.current) {
+      app?.wsClose(tourWindow.current);
+      tourWindow.current = null;
+    }
     if (!tourView) { setSpot(null); return; }
     const { step } = tourView;
-    if (step.fallbackFeature && app && app.wsOpen) {
-      app.wsOpen(step.fallbackFeature);
+    if (feature && app && app.wsOpen) {
+      if (!document.querySelector(`[data-testid="ws-win-${feature}"]`)) tourWindow.current = feature;
+      app.wsOpen(feature);
     } else if (step.fallbackTab && app && app.setState && app.state && app.state.tab !== step.fallbackTab) {
       app.setState({ tab: step.fallbackTab, menu: null });
     }
-    const update = () => setSpot(computeSpotlight(step.selector));
-    const t = setTimeout(update, 180);
+    const update = () => {
+      const target = tourTarget(step.selector);
+      const box = tourTargetBox(target);
+      const next = box && { box, target: target.getAttribute('data-testid') };
+      setSpot(current => JSON.stringify(current) === JSON.stringify(next) ? current : next);
+    };
+    const t = setInterval(update, 180);
+    update();
+    const focus = requestAnimationFrame(() => tourCard.current?.querySelector('.po-tour-foot .primary')?.focus({ preventScroll: true }));
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
     const onKey = (e) => {
-      if (e.key === 'Escape') setActiveTour(null);
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeTour(); }
     };
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
     return () => {
-      clearTimeout(t);
+      clearInterval(t);
+      cancelAnimationFrame(focus);
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
     };
   }, [tourView && tourView.tour.id, tourView && tourView.index]);
 
@@ -138,39 +164,35 @@ export default function PlannerOnboardingHost({ app }) {
     }
   };
 
-  const runStepAction = (stepId) => {
+  const runStepAction = async (stepId) => {
     if (stepId === 'demo') {
-      if (app) openDemoProject(app, { key: 'demo-meupredio' });
-      tickPlannerStep('demo');
+      if (app && await openDemoProject(app, { key: 'demo-meupredio' })) tickPlannerStep('demo');
       return;
     }
     if (stepId === 'import') {
       if (app && app.smFileRef && app.smFileRef.current) app.smFileRef.current.click();
       else if (app && app.wsOpen) app.wsOpen('F16');
-      tickPlannerStep('import');
       return;
     }
     if (stepId === 'gantt') {
       if (app && app.setState) app.setState({ tab: 'gantt', menu: null });
-      tickPlannerStep('gantt');
       return;
     }
     if (stepId === 'baseline') {
       if (app && app.wsOpen) app.wsOpen('F209');
       else if (app && app.setChangeBaselineNow) app.setChangeBaselineNow();
-      tickPlannerStep('baseline');
       return;
     }
     if (stepId === 'progress') {
       if (app && app.wsOpen) app.wsOpen('F218');
       else if (app && app.setState) app.setState({ tab: 'data', menu: null });
-      tickPlannerStep('progress');
       return;
     }
     if (stepId === 'report') {
-      if (app && app.wsOpen) app.wsOpen('F85');
-      else if (app && app.setState) app.setState({ tab: 'valid', menu: null });
-      tickPlannerStep('report');
+      if (app && app.wsOpen) {
+        const result = app.wsOpen('F85');
+        if (result?.ok !== false) setCheckingReport(true);
+      } else if (app && app.setState) app.setState({ tab: 'valid', menu: null });
     }
   };
 
@@ -206,8 +228,7 @@ export default function PlannerOnboardingHost({ app }) {
     dismissPlannerWelcome();
     if (isDemoSandbox()) setChecklistOpen(false);
   };
-  const showChecklist = !showWelcome && !suppressDeepLink && state.checklistOpen && !state.checklistMinimized;
-  const tourCardPos = cardPositionFor(spot);
+  const showChecklist = !tourView && !showWelcome && !suppressDeepLink && state.checklistOpen && !state.checklistMinimized;
 
   return (
     <>
@@ -373,14 +394,14 @@ export default function PlannerOnboardingHost({ app }) {
         </aside>
       ) : null}
 
-      {!showWelcome && !showChecklist ? (
+      {!tourView && !showWelcome && !showChecklist ? (
         <button
           type="button"
           className="po-pill"
           data-testid="planner-checklist-pill"
           title={tr('ws.ph.onb_open_pill_tip')}
           aria-label={tr('ws.ph.onb_open_pill_tip')}
-          onClick={() => setChecklistOpen(true)}
+          onClick={() => { setSuppressDeepLink(false); setChecklistOpen(true); }}
         >
           <span>{tr('ws.ph.onb_checklist_title')}</span>
           <span className="po-badge">{`${prog.doneCount}/${prog.total}`}</span>
@@ -393,15 +414,18 @@ export default function PlannerOnboardingHost({ app }) {
             <div
               className="po-spot-ring"
               data-testid="guided-tour-spotlight"
-              style={{ top: spot.top, left: spot.left, width: spot.width, height: spot.height }}
+              data-target={spot.target}
+              style={spot.box}
               aria-hidden="true"
             />
           ) : null}
           <div
+            ref={tourCard}
             className="po-tour-card"
             role="dialog"
             aria-label={tourTitle(tourView.tour)}
             data-testid="guided-tour-card"
+            data-step={tourView.step.id}
             style={{ left: tourCardPos.left, top: tourCardPos.top }}
           >
             <div className="po-tour-meta">
@@ -412,7 +436,7 @@ export default function PlannerOnboardingHost({ app }) {
                 data-testid="guided-tour-close"
                 title={tr('ws.ph.tour_close')}
                 aria-label={tr('ws.ph.tour_close')}
-                onClick={() => setActiveTour(null)}
+                onClick={closeTour}
               >
                 ×
               </button>
@@ -450,7 +474,7 @@ export default function PlannerOnboardingHost({ app }) {
                       data-testid="guided-tour-guide"
                       onClick={() => {
                         markTourDone(tourView.tour.id);
-                        setActiveTour(null);
+                        closeTour();
                         openGuideById(app, tourView.tour.guideId);
                       }}
                     >
@@ -463,7 +487,7 @@ export default function PlannerOnboardingHost({ app }) {
                     data-testid="guided-tour-finish"
                     onClick={() => {
                       markTourDone(tourView.tour.id);
-                      setActiveTour(null);
+                      closeTour();
                     }}
                   >
                     {tr('ws.ph.tour_finish')}
