@@ -8,28 +8,35 @@
 //! - [`forensics`] — Baseline vs current schedule diff (`MIP 3.3`) & Time Impact Analysis (`MIP 3.6 / 3.7`)
 //! - [`verify`] — Deterministic schedule & resource feasibility verifier + research benchmark KPI scorer
 
+pub mod acumen_stats;
 pub mod collapsed;
+pub mod contingency;
 pub mod correlate;
 pub mod cpm_fast;
 pub mod crash;
 pub mod dcma;
 pub mod drag;
 pub mod eva;
+pub mod exposure;
 pub mod float_diag;
 pub mod forensics;
 pub mod integrity;
+pub mod jcl;
 pub mod measured_mile;
 pub mod model;
+pub mod pareto;
 pub mod qsra;
 pub mod risk;
 pub mod sensitivity;
 pub mod verify;
 pub mod weather;
 
+pub use acumen_stats::{acumen_histogram_typed, acumen_p_value_sorted, acumen_summary_typed};
 pub use collapsed::{
     CollapsedEachResult, CollapsedEventInput, CollapsedFinish, CollapsedMissingEvent,
     CollapsedRemovedEvent, CollapsedRequest, CollapsedResult, compute_collapsed,
 };
+pub use contingency::schedule_contingency_typed;
 pub use correlate::{
     CheckMatrixResult, CorrGroupInput, GroupConflict, MatrixChange, MatrixSuggestion, check_matrix,
     eig_sym, pearson_for, spearman, spearman_for,
@@ -41,6 +48,10 @@ pub use crash::{
 pub use dcma::{DcmaResult, DcmaThresholds, run_dcma14};
 pub use drag::{DragRequest, DragResult, DragRow, compute_drag};
 pub use eva::{EvaRequest, EvaResult, eva_compute, indicators};
+pub use exposure::{
+    ld_delay_curve_typed, ld_histogram_typed, ld_money_histogram_typed, ld_summary_typed,
+    ld_tradeoff_typed,
+};
 pub use float_diag::{
     ConstraintFloatResult, ConstraintFloatRow, FloatDiagRequest, FloatDiagResult, NegFloatGroup,
     NegFloatRow, NegativeFloatGroupsResult, compute_float_diag,
@@ -54,6 +65,7 @@ pub use integrity::{
     RedundantRow, ReverseRow, find_loops, find_open_ends, find_redundant, find_reverse,
     out_of_sequence, out_of_sequence_run, run_guards,
 };
+pub use jcl::{cost_histogram_typed, cost_summary_typed, jcl_typed, late_buckets_typed};
 pub use measured_mile::{
     MeasuredMileRef, MeasuredMileRequest, MeasuredMileResult, MeasuredMileRow, MeasuredMileSheet,
     measured_mile, measured_mile_typed,
@@ -62,6 +74,7 @@ pub use model::{
     ActivityStatus, AnalysisActivity, AnalysisCalendar, AnalysisConstraint, AnalysisLink,
     AnalysisProject, AnalysisResource, LinkKind,
 };
+pub use pareto::pareto_optimal_typed;
 pub use qsra::{
     ShapeOutcome, ShapeResult, TailAnalysisResult, TailGroupRow, detect_shape_typed,
     tail_analysis_typed,

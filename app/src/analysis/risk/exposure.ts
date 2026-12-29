@@ -2,6 +2,13 @@
 // Contract/EoT register (engine day index); nothing here derives it from the schedule.
 import { pct } from './sample.ts';
 import { ldRows, ldRefText, ldComplete, ldMissingParts, LD_REF_FIELDS } from '../timecost/costs.js';
+import {
+  wasmLdSummary,
+  wasmLdHistogram,
+  wasmLdMoneyHistogram,
+  wasmLdDelayCurve,
+  wasmLdTradeoff,
+} from '../../engine/analysisWasmBridge.ts';
 
 export interface PercentilesTriple {
   p50: number;
@@ -105,6 +112,8 @@ export function ldDays(res: any, k: number, ldDay: number | null | undefined): n
 // P50/P80/P90 LD-days, share of iterations owing LD, cap use at P90 and iterations hitting the cap.
 export function ldSummary(days: number[] | null | undefined, capDays?: number | null): LdSummaryResult {
   if (!days) return { refused: 'no LD date in the Contract/EoT register' };
+  const wasmRes = wasmLdSummary(days, capDays);
+  if (wasmRes) return wasmRes;
   const s = days.slice().sort((a, b) => a - b), n = s.length;
   const p = (q: number): number => pct(s, q);
   const cap = capDays && capDays > 0 ? capDays : null;
@@ -117,6 +126,8 @@ export function ldSummary(days: number[] | null | undefined, capDays?: number | 
 // Histogram in the board's bins: 0, 1–2, 3–4, … 11–12, 13+.
 export const LD_BINS = ['0', '1–2', '3–4', '5–6', '7–8', '9–10', '11–12', '13+'];
 export function ldHistogram(days: number[]): number[] {
+  const wasmRes = wasmLdHistogram(days);
+  if (wasmRes) return wasmRes;
   const h = LD_BINS.map(() => 0);
   for (const d of days) h[d === 0 ? 0 : Math.min(7, Math.ceil(d / 2))]++;
   return h;
@@ -350,6 +361,8 @@ const niceStep = (x: number): number => { if (!(x > 0)) return 1; const e = Math
  *  is given and reached (the cap kink as its own bar). → { edges: [lo..], counts, cap, atCap, step, nb, n } or null without money. */
 export function ldMoneyHistogram(ld: number[] | null | undefined, { cap = null, bins = 6 }: { cap?: number | null; bins?: number } = {}): LdMoneyHistogramResult | null {
   if (!ld || !ld.length) return null;
+  const wasmRes = wasmLdMoneyHistogram(ld, cap, bins);
+  if (wasmRes) return wasmRes;
   let max = 0; for (const v of ld) if (v > max) max = v;
   const capOk = cap != null && isFinite(cap), top = capOk ? Math.min(cap as number, max) : max;
   const step = niceStep(top / bins), nb = Math.max(1, Math.ceil(top / step - 1e-9));
@@ -368,6 +381,8 @@ export function ldMoneyHistogram(ld: number[] | null | undefined, { cap = null, 
  *  the cap starts to bite { x, money } or null. days = ldDays(); o = { ldRate, capDays, ldCap }. money is null without a rate. */
 export function ldDelayCurve(days: number[] | null | undefined, o: { ldRate?: number | null; capDays?: number | null; ldCap?: number | null } = {}): LdDelayCurveResult | null {
   if (!days || !days.length) return null;
+  const wasmRes = wasmLdDelayCurve(days, o.ldRate, o.capDays, o.ldCap);
+  if (wasmRes) return wasmRes;
   const n = days.length, rate = o.ldRate, capD = o.capDays && o.capDays > 0 ? o.capDays : Infinity, capM = o.ldCap != null ? +o.ldCap : Infinity;
   let hi = 0; for (const d of days) if (d > hi) hi = d;
   const kinkX = rate != null && rate > 0 ? Math.min(capD, capM / rate) : (isFinite(capD) ? capD : null);
@@ -397,8 +412,22 @@ export function ldTradeoff(rows: any[] | null | undefined, res: any, o: { k?: nu
   if (o.ldDay == null || !isFinite(o.ldDay)) return { rows: [], best: null, bestRow: null, refused: 'no-ld-date' };
   const fin = res.finish[o.k || 0], n = fin.length, rate = o.ldRate, capD = o.capDays && o.capDays > 0 ? o.capDays : Infinity, capM = o.ldCap != null ? +o.ldCap : Infinity;
   const base = rows[0], t0 = rows[0].total;
+  const gains = new Float64Array(rows.length);
+  for (let i = 0; i < rows.length; i++) gains[i] = Math.max(0, (base.end ?? 0) - (rows[i].end ?? base.end ?? 0));
+  const wasmPacked = wasmLdTradeoff(fin, gains, o.ldDay as number, rate, o.capDays, o.ldCap);
   const money = (x: number): number => Math.min(Math.min(x, capD) * (rate as number), capM);
-  const out: LdTradeoffRow[] = rows.map(r => {
+  const out: LdTradeoffRow[] = wasmPacked
+    ? rows.map((r, idx) => {
+        const gain = gains[idx];
+        const p80Days = wasmPacked[idx * 3];
+        const rawEld = wasmPacked[idx * 3 + 1];
+        const rawP80Ld = wasmPacked[idx * 3 + 2];
+        const eld = Number.isNaN(rawEld) ? null : rawEld;
+        const p80Ld = Number.isNaN(rawP80Ld) ? null : rawP80Ld;
+        const crashCost = r.total == null || t0 == null ? null : r.total - t0;
+        return { step: r.step, acts: r.acts || [], gain, wd: r.wd, direct: r.direct, indirect: r.indirect, crashCost, eld, p80Days, p80Ld, total: crashCost == null || eld == null ? null : crashCost + eld };
+      })
+    : rows.map(r => {
     const gain = Math.max(0, (base.end ?? 0) - (r.end ?? base.end ?? 0));
     const d = new Float64Array(n);
     for (let i = 0; i < n; i++) d[i] = Math.max(0, fin[i] - gain - 1 - (o.ldDay as number));

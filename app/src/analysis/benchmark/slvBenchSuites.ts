@@ -10,25 +10,43 @@ import { checkMatrix, spearman } from '../risk/correlate.ts';
 import { monthlyWorkability, waitingTime } from '../risk/weather.ts';
 import { detectShape, tailAnalysis } from '../risk/qsra.ts';
 import { costTornado, histogram } from '../risk/sensitivity.ts';
+import { ldSummary, ldHistogram, ldMoneyHistogram, ldDelayCurve, ldTradeoff } from '../risk/exposure.ts';
+import { costSummary, costHistogram, jcl, lateBuckets } from '../risk/jcl.ts';
+import { acumenSummary, acumenHistogram } from '../risk/acumen.ts';
+import { scheduleContingency } from '../risk/contingency.ts';
+import { paretoOptimal, type SolutionRecord } from '../optimize/solutionSet.ts';
 import { crashModel, minCut } from '../timecost/crash.js';
 import {
+  wasmAcumenHistogram,
+  wasmAcumenSummary,
   wasmCheckMatrix,
   wasmCollapse,
   wasmComputeDrag,
+  wasmCostHistogram,
+  wasmCostSummary,
   wasmCostTornadoEvents,
   wasmCrashCurve,
   wasmDetectShape,
   wasmFloatDiag,
   wasmHistogram,
+  wasmJcl,
+  wasmLateBuckets,
+  wasmLdDelayCurve,
+  wasmLdHistogram,
+  wasmLdMoneyHistogram,
+  wasmLdSummary,
+  wasmLdTradeoff,
   wasmMeasuredMile,
   wasmMonthlyWorkability,
+  wasmParetoOptimal,
   wasmRunGuards,
+  wasmScheduleContingency,
   wasmSpearman,
   wasmTailAnalysis,
   wasmWaitingTime,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -86,7 +104,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -148,6 +166,19 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w3-weather', label: 'Weather Workability & Waiting (14.6k rows)', fixture: 'w3-weather', n: 14600, seed: 42, budgetMs: 100 },
       { id: 'w3-qsra', label: 'QSRA Shape & Tail Analysis (10k iters)', fixture: 'w3-qsra', n: 10000, seed: 42, budgetMs: 100 },
       { id: 'w3-sensitivity', label: 'MC Cost Tornado & Histogram (10k iters)', fixture: 'w3-sensitivity', n: 10000, seed: 42, budgetMs: 100 },
+    ],
+  },
+  'analysis-w4': {
+    id: 'analysis-w4',
+    name: 'Rust Analysis Wave 4 (WASM vs JS)',
+    short: 'Rust W4',
+    description: 'Head-to-head parity & speed gate for Wave 4 Rust/WASM analysis ports: LD Exposure & Tradeoff, JCL & Cost Risk, Acumen Risk Stats, Schedule Contingency, and 2D Pareto Frontier.',
+    cases: [
+      { id: 'w4-exposure', label: 'LD Exposure & Tradeoff (10k iters × 10 steps)', fixture: 'w4-exposure', n: 10000, seed: 42, budgetMs: 100 },
+      { id: 'w4-jcl', label: 'JCL & Cost Risk Analytics (10k iters)', fixture: 'w4-jcl', n: 10000, seed: 42, budgetMs: 100 },
+      { id: 'w4-acumen', label: 'Acumen Risk Summary & Histogram (10k iters)', fixture: 'w4-acumen', n: 10000, seed: 42, budgetMs: 100 },
+      { id: 'w4-contingency', label: 'Schedule Contingency Pre/Post (10k iters)', fixture: 'w4-contingency', n: 10000, seed: 42, budgetMs: 100 },
+      { id: 'w4-pareto', label: 'Multi-Objective Pareto Frontier (1.5k candidates)', fixture: 'w4-pareto', n: 1500, seed: 42, budgetMs: 100 },
     ],
   },
 });
@@ -1118,11 +1149,193 @@ export async function runAnalysisW3Suite(opts: SlvBenchOptions = {}): Promise<Sl
   return results;
 }
 
+export async function runAnalysisW4Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const runs = Math.max(1, Number(opts.runs) || 3);
+  const warmup = Math.max(0, opts.warmup == null ? 1 : Number(opts.warmup));
+  const now = opts.now || defaultNow;
+  const wasmReady = await ensureWasmReady(opts);
+  const meta = SLV_SUITE_META['analysis-w4'];
+  if (!wasmReady) {
+    return meta.cases.map((c) => ({
+      id: c.id,
+      suiteId: 'analysis-w4',
+      label: c.label,
+      fixture: c.fixture,
+      size: c.n || 0,
+      sizeUnit: 'items',
+      warmup: 0,
+      runs: 0,
+      stats: makeStats([0]),
+      throughput: 0,
+      throughputUnit: 'items/s',
+      budgetMs: c.budgetMs,
+      parityOk: null,
+      wasmUnavailable: true,
+      digest: { wasmUnavailable: true },
+    }));
+  }
+
+  const mcRes = buildW3McResult(10000, 8);
+  const postFin = new Float64Array(mcRes.finish[0].length);
+  for (let i = 0; i < postFin.length; i++) postFin[i] = Math.max(100, mcRes.finish[0][i] - 8);
+  const mcPost: AnyRecord = { ...mcRes, finish: [postFin] };
+
+  const ldDay = 152;
+  const ldDaysArr: number[] = Array.from(mcRes.finish[0] as Float64Array, (t) => Math.max(0, t - 1 - ldDay));
+  const ldMoneyArr: number[] = ldDaysArr.map((d) => Math.min(Math.min(d, 30) * 5000, 120000));
+  const crashRows = Array.from({ length: 10 }, (_, s) => ({
+    step: s,
+    acts: s ? [`A${s}`] : [],
+    end: 170 - s * 2,
+    wd: 120 - s,
+    direct: 50000 + s * 4000,
+    indirect: 10000 - s * 500,
+    total: 60000 + s * 3500,
+  }));
+  const crashGains = new Float64Array(crashRows.map((r) => Math.max(0, crashRows[0].end - r.end)));
+
+  const dayMs = 86_400_000;
+  const baseMs = Date.UTC(2026, 0, 1);
+  const acumenSamples = new Float64Array(10000);
+  for (let i = 0; i < 10000; i++) acumenSamples[i] = baseMs + mcRes.finish[0][i] * dayMs;
+
+  const paretoRecs: SolutionRecord[] = new Array(1500);
+  let ps = 424242;
+  const pNext = (): number => {
+    ps = (ps * 1664525 + 1013904223) >>> 0;
+    return ps / 4294967296;
+  };
+  const px = new Float64Array(1500);
+  const py = new Float64Array(1500);
+  const pn = new Float64Array(1500);
+  for (let i = 0; i < 1500; i++) {
+    const d = 100 + Math.floor(pNext() * 120);
+    const c = 80000 + Math.floor(pNext() * 90000) + Math.max(0, 180 - d) * 350;
+    px[i] = d;
+    py[i] = c;
+    pn[i] = i + 1;
+    paretoRecs[i] = { key: `S${i + 1}`, n: i + 1, calendarDays: d, cost: c };
+  }
+
+  const runWithJs = <T>(fn: () => T): T => {
+    const prev = (engineApi as AnyRecord).flag;
+    (engineApi as AnyRecord).flag = false;
+    try { return fn(); } finally { (engineApi as AnyRecord).flag = prev; }
+  };
+
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: AnyRecord, j: AnyRecord) => boolean }> = {
+    'w4-exposure': {
+      size: 10000,
+      unit: 'iters',
+      runWasm: () => ({
+        sum: wasmLdSummary(ldDaysArr, 30),
+        hist: wasmLdHistogram(ldDaysArr),
+        mHist: wasmLdMoneyHistogram(ldMoneyArr, 120000, 6),
+        curve: wasmLdDelayCurve(ldDaysArr, 5000, 30, 120000),
+        trade: wasmLdTradeoff(mcRes.finish[0], crashGains, ldDay, 5000, 30, 120000),
+      }),
+      runJs: () => runWithJs(() => ({
+        sum: ldSummary(ldDaysArr, 30),
+        hist: ldHistogram(ldDaysArr),
+        mHist: ldMoneyHistogram(ldMoneyArr, { cap: 120000, bins: 6 }),
+        curve: ldDelayCurve(ldDaysArr, { ldRate: 5000, capDays: 30, ldCap: 120000 }),
+        trade: ldTradeoff(crashRows, mcRes, { k: 0, ldDay, ldRate: 5000, capDays: 30, ldCap: 120000 }),
+      })),
+      check: (w, j) => !!w && !!w.sum && w.sum.p80 === j.sum.p80 && w.sum.capHits === j.sum.capHits && !!w.trade && Math.abs(w.trade[1] - j.trade.rows[0].eld) < 1e-6,
+    },
+    'w4-jcl': {
+      size: 10000,
+      unit: 'iters',
+      runWasm: () => ({
+        sum: wasmCostSummary(mcRes.cost, 130000),
+        hist: wasmCostHistogram(mcRes.cost, 24),
+        p: wasmJcl(mcRes.finish[0], mcRes.cost, 175, 130000),
+        late: wasmLateBuckets(mcRes.finish[0], mcRes.wdIdx, ldDay),
+      }),
+      runJs: () => runWithJs(() => ({
+        sum: costSummary(mcRes, 130000),
+        hist: costHistogram(mcRes, 24),
+        p: jcl(mcRes, 0, 175, 130000),
+        late: lateBuckets(mcRes, 0, ldDay),
+      })),
+      check: (w, j) => !!w && !!w.sum && w.sum.p80 === j.sum.p80 && Math.abs(w.p - j.p) < 1e-12 && w.hist.counts.every((c: number, i: number) => c === j.hist.counts[i]),
+    },
+    'w4-acumen': {
+      size: 10000,
+      unit: 'iters',
+      runWasm: () => ({
+        sum: wasmAcumenSummary(acumenSamples, baseMs + 155 * dayMs, [50, 75, 80, 90], baseMs),
+        hist: wasmAcumenHistogram(acumenSamples, dayMs),
+      }),
+      runJs: () => runWithJs(() => ({
+        sum: acumenSummary(acumenSamples, baseMs + 155 * dayMs, [50, 75, 80, 90], baseMs),
+        hist: acumenHistogram(acumenSamples, dayMs),
+      })),
+      check: (w, j) => !!w && !!w.sum && w.sum.detP === j.sum.detP && Math.abs(w.sum.p[80] - j.sum.p[80]) < 1e-6 && w.hist.hits.length === j.hist.hits.length,
+    },
+    'w4-contingency': {
+      size: 10000,
+      unit: 'iters',
+      runWasm: () => wasmScheduleContingency(mcRes.finish[0], mcRes.wdIdx, 155, 80, mcPost.finish[0], mcPost.wdIdx),
+      runJs: () => runWithJs(() => scheduleContingency(mcRes, 80, mcPost)),
+      check: (w, j) => !!w && w.bufferWd === j.bufferWd && w.mitigationSavedWd === j.mitigationSavedWd && w.targetDay === j.targetDay,
+    },
+    'w4-pareto': {
+      size: 1500,
+      unit: 'candidates',
+      runWasm: () => wasmParetoOptimal(px, py, pn, -1, -1),
+      runJs: () => runWithJs(() => paretoOptimal(paretoRecs, 'calendarDays', 'cost')),
+      check: (w, j) => !!w && w.length === j.length && Array.from(w as Uint32Array).every((idx, k) => paretoRecs[idx].key === j[k]),
+    },
+  };
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    let jOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs() as AnyRecord;
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id,
+      suiteId: 'analysis-w4',
+      label: c.label,
+      fixture: c.fixture,
+      size: spec.size,
+      sizeUnit: spec.unit,
+      warmup,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: `${spec.unit}/s`,
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
   if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
   if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
   if (suiteId === 'slv-formats') return runSlvFormatsSuite(opts);
   if (suiteId === 'analysis-w2') return runAnalysisW2Suite(opts);
   if (suiteId === 'analysis-w3') return runAnalysisW3Suite(opts);
+  if (suiteId === 'analysis-w4') return runAnalysisW4Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }
