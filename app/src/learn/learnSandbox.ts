@@ -1,10 +1,90 @@
 // Pure throwaway sandbox builder & session isolator for Practice Lessons (F221).
-// Always clones a clean-room mini Riverside Depot schedule in memory — never touches real user projects.
 import { makeCalendar } from '../engine/engine.js';
 
 export const LEARN_SANDBOX_START_DATE = '2026-06-15';
 
-function makeCalendars(horizon = 180) {
+export interface LearnSandboxPred {
+  id: string;
+  type: 'FS' | 'SS' | 'FF' | 'SF';
+  lag: number;
+}
+
+export interface LearnSandboxActivity {
+  id: string;
+  name: string;
+  wbs: string;
+  dur: number;
+  cal: string;
+  preds: LearnSandboxPred[];
+  req: Record<string, number>;
+  pct: number;
+  milestone?: boolean;
+}
+
+export interface LearnSandboxProject {
+  name: string;
+  code: string;
+  unit: string;
+  defaultCal: string;
+  calendars: Record<string, ReturnType<typeof makeCalendar>>;
+  resources: Array<{ id: string; name: string; cap: number; rate: number; color: string }>;
+  activities: LearnSandboxActivity[];
+  dayCost: number;
+  dataDate: number;
+  _learnSandbox: boolean;
+  _learnLessonId: string;
+}
+
+export interface LearnReturnSnapshot {
+  custom: Record<string, unknown> | null;
+  customName: unknown;
+  customText: unknown;
+  stateCustomName: unknown;
+  stateCustomKind: unknown;
+  working: unknown;
+  history: unknown;
+  historyDirty: unknown;
+  historyCleared: unknown;
+  undo: unknown;
+  datasetKey: string;
+  startDate: string;
+  tab: string;
+  simpleOn: boolean;
+  changeBaseline: unknown;
+}
+
+export interface LearnSandboxAppLike {
+  project?: { activities: Array<{ id: string; dur?: number }>; _learnSandbox?: boolean; _learnLessonId?: string; dataDate?: number } | null;
+  baseline?: { makespan?: number } | null;
+  state?: {
+    customName?: unknown;
+    customKind?: unknown;
+    datasetKey?: string;
+    startDate?: string;
+    tab?: string;
+    simple?: { on?: boolean };
+  };
+  _learnReturnSnapshot?: LearnReturnSnapshot | null;
+  _learnInitialBaselineSpan?: number | null;
+  _learnInitialA4Dur?: number;
+  _custom?: Record<string, unknown> | null;
+  _customName?: unknown;
+  _customText?: unknown;
+  _hist?: unknown;
+  _histDirty?: unknown;
+  _histCleared?: unknown;
+  _undo?: unknown;
+  changeBaseline?: unknown;
+  histCapture?: () => unknown;
+  histRestore?: (snap: unknown, label: string) => void;
+  simpleOn?: () => boolean;
+  simpleSet?: (on: boolean) => void;
+  setCustom?: (kind: string, name: string, proj: LearnSandboxProject, opts: Record<string, unknown>) => void;
+  setState?: (patch: Record<string, unknown>) => void;
+  initDataset?: (key: string, reset?: boolean) => void;
+}
+
+function makeCalendars(horizon = 180): Record<string, ReturnType<typeof makeCalendar>> {
   return {
     wd5: makeCalendar('wd5', '5-Day Standard (Mon-Fri)', [1, 1, 1, 1, 1, 0, 0], 0, horizon),
     wd6: makeCalendar('wd6', '6-Day Overtime (Mon-Sat)', [1, 1, 1, 1, 1, 1, 0], 0, horizon),
@@ -12,7 +92,7 @@ function makeCalendars(horizon = 180) {
   };
 }
 
-function baseActivities() {
+function baseActivities(): LearnSandboxActivity[] {
   return [
     { id: 'A1', name: 'Site Mobilisation', wbs: '1.1', dur: 4, cal: 'wd5', preds: [], req: { crew: 2 }, pct: 0 },
     { id: 'A2', name: 'Site Prep & Survey', wbs: '1.1', dur: 5, cal: 'wd5', preds: [{ id: 'A1', type: 'FS', lag: 0 }], req: { crew: 3 }, pct: 0 },
@@ -25,25 +105,21 @@ function baseActivities() {
   ];
 }
 
-export function buildLearnSandboxProject(lessonId) {
-  const activities = baseActivities().map((a) => ({
+export function buildLearnSandboxProject(lessonId: string): LearnSandboxProject {
+  const activities: LearnSandboxActivity[] = baseActivities().map((a) => ({
     ...a,
     preds: a.preds.map((p) => ({ ...p })),
     req: { ...a.req },
   }));
 
-  // Tailor starting sandbox state per lesson so the learner performs the real action cleanly.
   if (lessonId === 'add-activities') {
-    // Remove A8 milestone so learner adds a new activity + duration + zero-duration milestone.
     activities.pop();
   } else if (lessonId === 'link-relationships') {
-    // Strip the 3 target links (A2->A3 FS, A4->A5 SS+2, A5->A6 FF) so learner creates them.
     const byId = Object.fromEntries(activities.map((a) => [a.id, a]));
     byId.A3.preds = [];
     byId.A5.preds = [];
     byId.A6.preds = [{ id: 'A4', type: 'FS', lag: 0 }];
   } else if (lessonId === 'weekly-progress' || lessonId === 'three-week-lookahead') {
-    // Keep all activities at 0% and dataDate = 0 for weekly progress; 3-week look-ahead starts at day 7.
     if (lessonId === 'three-week-lookahead') {
       activities[0].pct = 100;
       activities[1].pct = 50;
@@ -67,7 +143,7 @@ export function buildLearnSandboxProject(lessonId) {
   };
 }
 
-export function captureUserProjectSnapshot(app) {
+export function captureUserProjectSnapshot(app: LearnSandboxAppLike | null | undefined): void {
   if (!app || app._learnReturnSnapshot) return;
   if (app.project && app.project._learnSandbox) return;
   app._learnReturnSnapshot = {
@@ -81,15 +157,15 @@ export function captureUserProjectSnapshot(app) {
     historyDirty: app._histDirty,
     historyCleared: app._histCleared,
     undo: app._undo,
-    datasetKey: app.state ? app.state.datasetKey : 'construction',
-    startDate: app.state ? app.state.startDate : LEARN_SANDBOX_START_DATE,
-    tab: app.state ? app.state.tab : 'gantt',
+    datasetKey: app.state?.datasetKey || 'construction',
+    startDate: app.state?.startDate || LEARN_SANDBOX_START_DATE,
+    tab: app.state?.tab || 'gantt',
     simpleOn: !!(app.state && app.state.simple && app.state.simple.on),
     changeBaseline: app.changeBaseline || null,
   };
 }
 
-export function enterLearnSandbox(app, lessonId) {
+export function enterLearnSandbox(app: LearnSandboxAppLike | null | undefined, lessonId: string): boolean {
   if (!app) return false;
   captureUserProjectSnapshot(app);
   app._hist = null;
@@ -100,7 +176,6 @@ export function enterLearnSandbox(app, lessonId) {
   }
   if (typeof app.setCustom === 'function') {
     app.setCustom('PRJ', proj.name, proj, {});
-    // Never associate sandbox with a real stored project row.
     if (app._custom) app._custom.proj = null;
   }
   if (typeof app.setState === 'function') {
@@ -120,12 +195,12 @@ export function enterLearnSandbox(app, lessonId) {
     app.project._learnLessonId = lessonId;
     app.project.dataDate = proj.dataDate;
   }
-  app._learnInitialBaselineSpan = app.baseline ? app.baseline.makespan : null;
-  app._learnInitialA4Dur = (app.project && app.project.activities.find((a) => a.id === 'A4') || {}).dur || 8;
+  app._learnInitialBaselineSpan = app.baseline?.makespan ?? null;
+  app._learnInitialA4Dur = app.project?.activities.find((a) => a.id === 'A4')?.dur || 8;
   return true;
 }
 
-export function exitLearnSandbox(app) {
+export function exitLearnSandbox(app: LearnSandboxAppLike | null | undefined): boolean {
   if (!app) return false;
   const snap = app._learnReturnSnapshot;
   app._learnReturnSnapshot = null;

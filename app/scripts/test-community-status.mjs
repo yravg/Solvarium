@@ -2,7 +2,7 @@
 // community status, never reopens a Closed post, and builds one Release notes post per What's new release.
 // The server side (POST /api/community/sync, release notes, Test It) is in test-server-community.mjs.
 // Usage: node scripts/test-community-status.mjs
-import { boardPhase, statusFor, nextStatus, entryFor, releaseNotePosts } from '../src/community/statusSync.js';
+import { boardPhase, statusFor, nextStatus, entryFor, releaseNotePosts } from '../src/community/statusSync.ts';
 import { RELEASES, allEntries } from '../src/workspace/logic/whatsNew.js';
 
 let fails = 0, n = 0;

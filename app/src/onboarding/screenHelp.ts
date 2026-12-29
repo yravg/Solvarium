@@ -1,6 +1,30 @@
 import { tr } from '../i18n/index.ts';
 
-const SCREEN_HELP = {
+export interface ScreenHelpRecord {
+  summary: string;
+  p6: string;
+  actions: string[];
+  guide: string;
+  tourId?: string | null;
+}
+
+export interface ScreenHelpFeatureLike {
+  short?: string;
+  name?: string;
+  category?: string;
+}
+
+export interface ScreenHelpResult {
+  id: string;
+  title: string;
+  summary: string;
+  p6: string;
+  actions: string[];
+  guide: string;
+  tourId: string | null;
+}
+
+const SCREEN_HELP: Record<string, ScreenHelpRecord> = {
   F01: {
     summary: 'Inspect and edit every property of a single activity: duration, WBS, calendar, constraints, predecessors, successors, and resource assignments.',
     p6: 'P6: Activity Details (bottom pane) · MSP: Task Information',
@@ -157,7 +181,7 @@ const SCREEN_HELP = {
   },
 };
 
-const CATEGORY_DEFAULTS = {
+const CATEGORY_DEFAULTS: Record<string, Omit<ScreenHelpRecord, 'summary'>> = {
   plan: {
     p6: 'P6: Planning & Scheduling View',
     actions: [
@@ -200,7 +224,7 @@ const CATEGORY_DEFAULTS = {
   },
 };
 
-export function getScreenHelp(id, feature = null) {
+export function getScreenHelp(id: unknown, feature: ScreenHelpFeatureLike | null = null): ScreenHelpResult {
   const code = String(id || '').toUpperCase();
   const known = SCREEN_HELP[code];
   const name = (feature && (feature.short || feature.name)) || code || tr('ws.ph.whelp_default_title');
@@ -231,6 +255,6 @@ export function getScreenHelp(id, feature = null) {
       tr(`ws.ph.sh_cat_${catKey}_a3`),
     ],
     guide: def.guide,
-    tourId: def.tourId,
+    tourId: def.tourId || null,
   };
 }

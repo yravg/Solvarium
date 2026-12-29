@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import * as E from '../src/bim/engine.js';
+import * as E from '../src/bim/engine.ts';
 import { APP, OUT } from './build-cadcraft.mjs';
 import { frame } from './lib/ifc-frame.mjs';
 
@@ -25,9 +25,9 @@ for (const bad of ['IFC4X1', 'IFC2X_PLATFORM', '']) {
 console.log('only engine.js imports upstream');
 {
   const { readdirSync } = await import('node:fs');
-  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : /\.(js|jsx|mjs)$/.test(e.name) ? [join(d, e.name)] : []);
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : /\.(js|jsx|mjs|ts|tsx)$/.test(e.name) ? [join(d, e.name)] : []);
   const users = walk(join(APP, 'src')).filter(f => /cadcraft\//.test(readFileSync(f, 'utf8')));
-  eq(users.map(f => f.slice(APP.length + 1).replace(/\\/g, '/')), ['src/bim/engine.js'], 'no other src file names the engine output');
+  eq(users.map(f => f.slice(APP.length + 1).replace(/\\/g, '/')), ['src/bim/engine.ts'], 'no other src file names the engine output');
 }
 
 console.log('production: the engine runs in its own worker, with its own policy (owner, 2026-11-04: engine in a worker)');
@@ -40,8 +40,8 @@ console.log('production: the engine runs in its own worker, with its own policy 
   ok(/script-src 'self' 'wasm-unsafe-eval'/.test(S.IFC_WORKER_CSP) && /connect-src 'self'/.test(S.IFC_WORKER_CSP) && /default-src 'none'/.test(S.IFC_WORKER_CSP) && !/https?:|\*|unsafe-eval'(?!.)|'unsafe-inline'/.test(S.IFC_WORKER_CSP.replace("'wasm-unsafe-eval'", '')), 'worker: wasm and this origin only, nothing from elsewhere');
   ok(S.cspFor('/assets/ifc.worker-x.js.map', '.map', page) === null && S.cspFor('/assets/other.worker-x.js', '.js', page) === null, 'only that worker gets it');
   const src = (f) => readFileSync(join(APP, f), 'utf8');
-  ok(/new Worker\(new URL\('\.\/ifc\.worker\.js', import\.meta\.url\), \{ type: 'module' \}\)/.test(src('src/bim/ifcClient.js')), 'the page opens models through src/bim/ifc.worker.js');
-  ok(!/bim\/engine\.js/.test(src('src/workspace/windows/F187Window.tsx')), 'the window does not load the engine on the page');
+  ok(/new Worker\(new URL\('\.\/ifc\.worker\.ts', import\.meta\.url\), \{ type: 'module' \}\)/.test(src('src/bim/ifcClient.js')), 'the page opens models through src/bim/ifc.worker.ts');
+  ok(!/bim\/engine\.(js|ts)/.test(src('src/workspace/windows/F187Window.tsx')), 'the window does not load the engine on the page');
   const dep = readFileSync(join(APP, '..', 'deploy', 'deploy.sh'), 'utf8');
   ok(/cadcraft_output\(\)/.test(dep) && /app\/public\/cadcraft/.test(dep) && /cadcraft\.build\.json/.test(dep) && /^\s*cadcraft_output$/m.test(dep), 'deploy.sh copies the stamped engine output into the build, like GridCraft');
 }

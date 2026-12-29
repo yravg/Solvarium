@@ -22,7 +22,7 @@ import {
   stepText,
   startGuidedTour,
 } from './plannerOnboarding.js';
-import { GUIDED_TOURS, getTourStep, roleNoteForStep, tourTitle, tourStepTitle, tourStepBody } from './guidedTours.js';
+import { GUIDED_TOURS, getTourStep, roleNoteForStep, tourTitle, tourStepTitle, tourStepBody } from './guidedTours.ts';
 import { openGuideById } from '../help/plannerGuidesMap.js';
 import { GUIDE_OPEN_EVENT } from '../help/plannerGlossaryCore.js';
 import { setMode } from '../workspace/logic/modes.js';
@@ -31,31 +31,80 @@ import { lt } from '../learn/learnI18n.js';
 import { tourTarget, tourTargetBox, useTourCardPosition } from './tourGeometry.ts';
 import './planner-onboarding.css';
 
-export default function PlannerOnboardingHost({ app }) {
+export interface PlannerOnboardingHostApp {
+  project?: {
+    code?: string;
+    dataDate?: number;
+    activities?: unknown[];
+    ext?: { F209?: { list?: unknown[] } };
+    _learnSandbox?: boolean;
+  } | null;
+  changeBaseline?: unknown;
+  state?: {
+    importSummary?: { status?: string } | null;
+    tab?: string;
+  };
+  smFileRef?: { current?: HTMLInputElement | null };
+  wsOpen?: (fid: string, props?: Record<string, unknown>) => { ok?: boolean } | void;
+  wsClose?: (fid: string) => void;
+  setState?: (patch: Record<string, unknown>) => void;
+  simpleOn?: () => boolean;
+  simpleSet?: (on: boolean) => void;
+  viewUrlWrite?: () => void;
+  setChangeBaselineNow?: () => void;
+  [k: string]: unknown;
+}
+
+export interface PlannerOnboardingHostProps {
+  app?: PlannerOnboardingHostApp | null;
+}
+
+interface ActiveTourState {
+  tourId: string;
+  index: number;
+}
+
+interface SpotState {
+  box: NonNullable<ReturnType<typeof tourTargetBox>>;
+  target: string | null;
+}
+
+interface TourEventDetail {
+  action?: string;
+  tourId?: string;
+  stepIndex?: number;
+}
+
+interface GuideEventDetail {
+  guideId?: string;
+  app?: PlannerOnboardingHostApp;
+}
+
+export default function PlannerOnboardingHost({ app }: PlannerOnboardingHostProps) {
   useLocale();
   const [state, setState] = useState(() => readPlannerOnboarding());
-  const [activeTour, setActiveTour] = useState(null);
-  const [spot, setSpot] = useState(null);
+  const [activeTour, setActiveTour] = useState<ActiveTourState | null>(null);
+  const [spot, setSpot] = useState<SpotState | null>(null);
   const [checkingReport, setCheckingReport] = useState(false);
-  const tourCard = React.useRef(null);
-  const tourOpener = React.useRef(null);
-  const tourWindow = React.useRef(null);
+  const tourCard = React.useRef<HTMLDivElement | null>(null);
+  const tourOpener = React.useRef<string | null>(null);
+  const tourWindow = React.useRef<string | null>(null);
   const [suppressDeepLink, setSuppressDeepLink] = useState(() => (
     typeof window !== 'undefined' && (/[?&]r=/.test(window.location.search) || /[#&]r=/.test(window.location.hash))
   ));
 
   useEffect(() => {
     const onChange = () => setState(readPlannerOnboarding());
-    const onTour = (e) => {
-      const d = (e && e.detail) || {};
+    const onTour = (e: Event) => {
+      const d = ((e as CustomEvent<TourEventDetail>).detail) || {};
       if (d.action === 'close') { setActiveTour(null); return; }
       if (d.action === 'start' && d.tourId) {
-        tourOpener.current = document.activeElement?.getAttribute('data-testid');
+        tourOpener.current = document.activeElement?.getAttribute('data-testid') ?? null;
         setActiveTour({ tourId: d.tourId, index: d.stepIndex || 0 });
       }
     };
-    const onGuide = (e) => {
-      const d = (e && e.detail) || {};
+    const onGuide = (e: Event) => {
+      const d = ((e as CustomEvent<GuideEventDetail>).detail) || {};
       if (d.guideId) openGuideById(d.app || app, d.guideId);
     };
     window.addEventListener(PLANNER_ONBOARDING_EVENT, onChange);
@@ -73,7 +122,7 @@ export default function PlannerOnboardingHost({ app }) {
   const closeTour = () => {
     setActiveTour(null);
     requestAnimationFrame(() => {
-      if (tourOpener.current) tourTarget(`[data-testid="${CSS.escape(tourOpener.current)}"]`)?.focus({ preventScroll: true });
+      if (tourOpener.current) (tourTarget(`[data-testid="${CSS.escape(tourOpener.current)}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
     });
   };
 
@@ -83,7 +132,7 @@ export default function PlannerOnboardingHost({ app }) {
   const baseline = app?.changeBaseline || project?.ext?.F209?.list?.[0];
   const importSummary = app?.state?.importSummary;
   const tab = app?.state?.tab;
-  const priorProgress = React.useRef(null);
+  const priorProgress = React.useRef<{ code?: string; date?: number } | null>(null);
   useEffect(() => {
     if (!project || project._learnSandbox) return;
     if (importSummary?.status === 'ok') tickPlannerStep('import');
@@ -109,9 +158,9 @@ export default function PlannerOnboardingHost({ app }) {
   }, [checkingReport, app]);
 
   useEffect(() => {
-    const feature = tourView && (document.documentElement.dataset.phone === '1' && tourView.step.phoneFeature || tourView.step.fallbackFeature);
+    const feature = tourView && ((document.documentElement.dataset.phone === '1' && tourView.step.phoneFeature) || tourView.step.fallbackFeature);
     if (tourWindow.current && feature !== tourWindow.current) {
-      app?.wsClose(tourWindow.current);
+      app?.wsClose?.(tourWindow.current);
       tourWindow.current = null;
     }
     if (!tourView) { setSpot(null); return; }
@@ -125,15 +174,15 @@ export default function PlannerOnboardingHost({ app }) {
     const update = () => {
       const target = tourTarget(step.selector);
       const box = tourTargetBox(target);
-      const next = box && { box, target: target.getAttribute('data-testid') };
+      const next: SpotState | null = box && target ? { box, target: target.getAttribute('data-testid') } : null;
       setSpot(current => JSON.stringify(current) === JSON.stringify(next) ? current : next);
     };
     const t = setInterval(update, 180);
     update();
-    const focus = requestAnimationFrame(() => tourCard.current?.querySelector('.po-tour-foot .primary')?.focus({ preventScroll: true }));
+    const focus = requestAnimationFrame(() => (tourCard.current?.querySelector('.po-tour-foot .primary') as HTMLElement | null)?.focus({ preventScroll: true }));
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeTour(); }
     };
     window.addEventListener('keydown', onKey, true);
@@ -146,7 +195,7 @@ export default function PlannerOnboardingHost({ app }) {
     };
   }, [tourView && tourView.tour.id, tourView && tourView.index]);
 
-  const pickRole = (roleId) => {
+  const pickRole = (roleId: string) => {
     setPlannerRole(roleId);
     if (roleId === 'p6') {
       setMode('p6');
@@ -164,9 +213,9 @@ export default function PlannerOnboardingHost({ app }) {
     }
   };
 
-  const runStepAction = async (stepId) => {
+  const runStepAction = async (stepId: string) => {
     if (stepId === 'demo') {
-      if (app && await openDemoProject(app, { key: 'demo-meupredio' })) tickPlannerStep('demo');
+      if (app && await openDemoProject(app as never, { key: 'demo-meupredio' } as never)) tickPlannerStep('demo');
       return;
     }
     if (stepId === 'import') {
@@ -205,17 +254,17 @@ export default function PlannerOnboardingHost({ app }) {
   };
   const roleMetaTx = roleText(roleMeta);
   const showWelcome = shouldShowWelcome(state) && !suppressDeepLink;
-  const welcome = React.useRef(null);
+  const welcome = React.useRef<HTMLElement | null>(null);
   React.useLayoutEffect(() => {
     const dialog = welcome.current;
     if (!showWelcome || !dialog) return;
     const backdrop = dialog.parentElement;
-    const contain = event => {
-      if (!dialog.isConnected || backdrop.contains(event.target)) return;
+    const contain = (event: Event) => {
+      if (!dialog.isConnected || (backdrop && backdrop.contains(event.target as Node | null))) return;
       if (event.target instanceof Element && event.target.closest('[role="dialog"][aria-modal="true"]')) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (!dialog.contains(document.activeElement)) dialog.querySelector('button')?.focus({ preventScroll: true });
+      if (!dialog.contains(document.activeElement)) (dialog.querySelector('button') as HTMLElement | null)?.focus({ preventScroll: true });
     };
     window.addEventListener('click', contain, true);
     window.addEventListener('focusin', contain, true);
@@ -252,7 +301,7 @@ export default function PlannerOnboardingHost({ app }) {
             <div className="po-body">
               <p className="po-sub">{tr('ws.ph.onb_welcome_sub')}</p>
               <div className="po-roles" role="group" aria-label={tr('ws.ph.onb_choose_bg')}>
-                {PLANNER_ROLES.map(r => {
+                {PLANNER_ROLES.map((r: { id: string }) => {
                   const rt = roleText(r);
                   return (
                   <button
@@ -319,7 +368,7 @@ export default function PlannerOnboardingHost({ app }) {
             </div>
 
             <ul className="po-steps">
-              {START_HERE_STEPS.map(step => {
+              {START_HERE_STEPS.map((step: { id: string; p6Term?: string; guideId?: string }) => {
                 const isDone = !!state.done[step.id];
                 const st = stepText(step);
                 return (
@@ -414,7 +463,7 @@ export default function PlannerOnboardingHost({ app }) {
             <div
               className="po-spot-ring"
               data-testid="guided-tour-spotlight"
-              data-target={spot.target}
+              data-target={spot.target ?? undefined}
               style={spot.box}
               aria-hidden="true"
             />

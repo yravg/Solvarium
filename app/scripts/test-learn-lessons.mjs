@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { solveCPM } from '../src/engine/engine.js';
 import { LEARN_LESSONS, checkLessonStep, getLessonById } from '../src/learn/learnCheckers.js';
-import { buildLearnSandboxProject, enterLearnSandbox, exitLearnSandbox } from '../src/learn/learnSandbox.js';
+import { buildLearnSandboxProject, enterLearnSandbox, exitLearnSandbox } from '../src/learn/learnSandbox.ts';
 import {
   readLearnProgress,
   markLessonComplete,

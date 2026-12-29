@@ -2,7 +2,7 @@
 // Node only (fast gate).
 import { GRID, snap, cleanCanvas, addBlock, moveBlock, resizeBlock, setShape, setText, renameBlock, removeBlock, blockAt, setPoints,
   tieTasks, untieTasks, tasksOf, blocksOf, addSequence, removeSequence, sequenceChains, setImage, setLock, setSnap, blocksFromWbs, blocksFromProperty } from '../src/site/canvas.js';
-import { markupRects } from '../src/site/markup.js';
+import { markupRects } from '../src/site/markup.ts';
 import { checkUpload, MAX_BYTES, MAX_PAGES, kindOf } from '../src/site/upload.js';
 import { blockSpan, blockPaint, readable, blockStateAt, stepDay, frameDays, groupByBlock, filterByBlocks, staleTies, sequenceLinks, applySequence, STATUS_COLOURS } from '../src/site/paint.js';
 import { makeCalendar } from '../src/engine/engine.js';

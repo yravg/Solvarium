@@ -2,7 +2,7 @@
 import { rowsCsv, rowsMd } from '../src/analysis/forensics/xlsx.ts';
 import { eotRows, noticeDeadlines, withNoticeDefault } from '../src/analysis/forensics/eot.ts';
 import { tiaRows } from '../src/analysis/forensics/tia.js';
-import { validateCrashInputs } from '../src/crash/validate.js';
+import { validateCrashInputs } from '../src/crash/validate.ts';
 import { logRows } from '../src/analysis/timecost/model.ts';
 
 let fails = 0;

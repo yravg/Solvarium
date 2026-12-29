@@ -57,7 +57,7 @@ check('S1: Header exposes always-visible HelpMenu with F220, Glossary, and /docs
 });
 
 check('S1/S4: Onboarding Welcome uses centered modal instead of right chat dock', () => {
-  const host = readFileSync(resolve(root, 'app/src/onboarding/PlannerOnboardingHost.jsx'), 'utf8');
+  const host = readFileSync(resolve(root, 'app/src/onboarding/PlannerOnboardingHost.tsx'), 'utf8');
   assert.match(host, /className="po-welcome-backdrop"/);
   assert.match(host, /className="po-welcome-modal"/);
   const css = readFileSync(resolve(root, 'app/src/onboarding/planner-onboarding.css'), 'utf8');

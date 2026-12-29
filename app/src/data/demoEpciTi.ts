@@ -1,23 +1,77 @@
 import { makeCalendar } from '../engine/engine.js';
 
-export const SIMPLE_DEMOS = [
+export interface SimpleDemoMeta {
+  key: string;
+  name: string;
+  tag: string;
+  acts: number;
+  desc: string;
+}
+
+export interface EpciTiResource {
+  id: string;
+  name: string;
+  cap: number;
+  rate: number;
+  unit: string;
+}
+
+export interface EpciTiPred {
+  id: string;
+  type: 'FS' | 'SS' | 'FF' | 'SF';
+  lag: number;
+}
+
+export interface EpciTiActivity {
+  id: string;
+  name: string;
+  wbs: string;
+  dur: number;
+  cal: string;
+  pct: number;
+  milestone: boolean;
+  preds: EpciTiPred[];
+  req: Record<string, number>;
+  blStart: number;
+  blFinish: number;
+  blDur: number;
+  cost: number;
+}
+
+export interface EpciTiDemoProject {
+  key: string;
+  name: string;
+  code: string;
+  unit: string;
+  horizon: number;
+  defaultCal: string;
+  currency: string;
+  dataDate: number;
+  calendars: Record<string, ReturnType<typeof makeCalendar>>;
+  resources: EpciTiResource[];
+  activities: EpciTiActivity[];
+}
+
+export const SIMPLE_DEMOS: SimpleDemoMeta[] = [
   { key: 'epci-ti', name: 'North Star Offshore EPCI & T&I', tag: 'EPCI / T&I', acts: 42, desc: 'Offshore platform fabrication, loadout, HLV heavy lift & hook-up with real crane/welding overloads' },
   { key: 'construction', name: 'Riverside Depot Commercial Build', tag: 'Construction', acts: 30, desc: 'Built-in construction schedule with crews, costs & S-curve' },
   { key: 'mfg', name: 'Equipment Assembly Line', tag: 'Manufacturing', acts: 18, desc: 'Discrete manufacturing & QA commissioning sequence' },
   { key: 'surgery', name: 'Hospital Wing Upgrade', tag: 'Healthcare', acts: 16, desc: 'Phased clinical turnaround with tight resource limits' },
 ];
 
-export function buildEpciTiDemo() {
+type RawEpciRow = [string, string, string, number, Array<[string, 'FS' | 'SS' | 'FF' | 'SF', number]>, Record<string, number>, number, string, number];
+
+export function buildEpciTiDemo(): EpciTiDemoProject {
   const H = 360;
   const wd5 = makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], 0, H);
   const all7 = makeCalendar('all7', '24/7 Offshore', [1, 1, 1, 1, 1, 1, 1], 0, H);
-  const resources = [
+  const resources: EpciTiResource[] = [
     { id: 'WELD-CRW', name: 'Structural Welding Crew', cap: 12, rate: 1850, unit: 'crew/d' },
     { id: 'CRN-400T', name: '400T Yard Crawler Crane', cap: 2, rate: 4200, unit: 'unit/d' },
     { id: 'HLV-VES', name: 'Heavy Lift Vessel (HLV)', cap: 1, rate: 95000, unit: 'ves/d' },
     { id: 'HUC-CRW', name: 'Offshore Hook-up Crew', cap: 16, rate: 2100, unit: 'crew/d' },
   ];
-  const raw = [
+  const raw: RawEpciRow[] = [
     ['M1000', 'Project Kick-off & Contract Award', '1.0 Engineering & Procurement', 0, [], {}, 100, 'wd5', 0],
     ['A1010', 'FEED Verification & Basis of Design', '1.0 Engineering & Procurement', 8, [['M1000', 'FS', 0]], {}, 100, 'wd5', 0],
     ['A1020', 'AFC Jacket Structural Drawings', '1.0 Engineering & Procurement', 14, [['A1010', 'FS', 0]], {}, 100, 'wd5', 8],
@@ -62,7 +116,7 @@ export function buildEpciTiDemo() {
     ['M4090', 'First Oil Ready / Handover Certificate', '4.0 Hook-up & Commissioning', 0, [['A4080', 'FS', 0]], {}, 0, 'all7', 144],
   ];
 
-  const activities = raw.map(([id, name, wbs, dur, preds, req, pct, cal, blS]) => ({
+  const activities: EpciTiActivity[] = raw.map(([id, name, wbs, dur, preds, req, pct, cal, blS]) => ({
     id,
     name,
     wbs,

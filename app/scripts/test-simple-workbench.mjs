@@ -1,5 +1,5 @@
 import * as E from '../src/engine/engine.js';
-import { buildEpciTiDemo, SIMPLE_DEMOS } from '../src/data/demoEpciTi.js';
+import { buildEpciTiDemo, SIMPLE_DEMOS } from '../src/data/demoEpciTi.ts';
 import { SIMPLE_PLAYBOOKS, runSimplePlaybook, answerOfflineQuestion } from '../src/agent/simplePlaybooks.js';
 import { computeSimpleKpis, buildLookaheadRows, buildExecutiveBriefHtml, buildLookaheadHtml, buildActivitiesCsv, buildSimpleXerText } from '../src/analysis/reports/simpleBrief.ts';
 import { runHealth } from '../src/agent/dcma.js';

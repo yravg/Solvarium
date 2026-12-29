@@ -10,7 +10,7 @@ import { HttpError } from './auth.mjs';
 import { mentionsIn } from './collab.mjs';
 import { out as auditOut } from './audit.mjs';
 import { FORMAT, packHash, validatePack } from '../app/src/community/repro.js';
-import { statusFor, nextStatus, entryFor, releaseNotePosts } from '../app/src/community/statusSync.js';
+import { statusFor, nextStatus, entryFor, releaseNotePosts } from '../app/src/community/statusSync.ts';
 import { EMOJI_KINDS } from '../app/src/community/reactions.js';
 
 

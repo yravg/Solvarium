@@ -1,7 +1,7 @@
 // IFC / BIM 3D: the page side of src/bim/ifc.worker.js. openIfc(arrayBuffer, { signal }) -> { schema, meshes, spatial, index, props(el), close() };
 // the buffer is transferred to the worker (the caller must not reuse it). Errors keep the engine's codes: 'engine' (also when the worker
 // itself fails to start), 'schema', 'broken'. The worker starts on the first open and lives as long as the page.
-export { LICENCE } from './engine.js';
+export { LICENCE } from './engine.ts';
 
 let w = null, seq = 0;
 const wait = new Map();
@@ -9,7 +9,7 @@ const fail = (message) => Object.assign(new Error(message), { code: 'engine' });
 
 function worker() {
   if (w) return w;
-  w = new Worker(new URL('./ifc.worker.js', import.meta.url), { type: 'module' });
+  w = new Worker(new URL('./ifc.worker.ts', import.meta.url), { type: 'module' });
   w.onmessage = ({ data }) => {
     const p = wait.get(data.id);
     if (!p) return;

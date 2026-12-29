@@ -1,6 +1,6 @@
 import { makeCalendar, solveCPM } from '../engine/engine.js';
 import { isoAddDays } from '../util/dates.ts';
-import { buildEpciTiDemo } from './demoEpciTi.js';
+import { buildEpciTiDemo } from './demoEpciTi.ts';
 
 export const SIMPLE_CALENDAR_PRESETS = [
   { id: 'wd5', name: '5-Day Standard (Mon-Fri)', short: '5d', workdays: [1, 1, 1, 1, 1, 0, 0] },

@@ -53,16 +53,16 @@ test('PEF-05: SimpleSwitch pill buttons expose descriptive tooltips', () => {
 });
 
 test('PEF-06: Onboarding role selection syncs Primavera P6 / Spider / New workspace mode', () => {
-  const host = read('src/onboarding/PlannerOnboardingHost.jsx');
-  assert.match(host, /const pickRole = \(roleId\) =>/);
+  const host = read('src/onboarding/PlannerOnboardingHost.tsx');
+  assert.match(host, /const pickRole = \(roleId(?::\s*string)?\) =>/);
   assert.match(host, /if \(roleId === 'p6'\)[\s\S]*?setMode\('p6'\)/);
   assert.match(host, /else if \(roleId === 'new'\)[\s\S]*?app\.simpleSet\(true\)/);
   assert.match(host, /onClick=\{\(\) => pickRole\(r\.id\)\}/);
 });
 
 test('PEF-07: Start Here Open demo loads demo-meupredio to match MeuPredio copy', () => {
-  const host = read('src/onboarding/PlannerOnboardingHost.jsx');
-  assert.match(host, /openDemoProject\(app,\s*\{\s*key:\s*'demo-meupredio'\s*\}\)/);
+  const host = read('src/onboarding/PlannerOnboardingHost.tsx');
+  assert.match(host, /openDemoProject\(app(?:\s+as\s+\w+)?,\s*\{\s*key:\s*'demo-meupredio'\s*\}/);
 });
 
 test('PEF-08: DataTab provides P6 Progress column preset (Orig Dur, Rem Dur, % Comp, Actual Start/Finish, Total Float)', () => {
