@@ -15,8 +15,8 @@ import React from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { tr } from '../../i18n/index.js';
-import { buildModel, boundsOf, boundsOfIds, viewPose, setRenderMode, setOpacity, select, setHidden, setStates, setColours, setOwnColours, setDim, elementsInRect, disposeModel } from '../../bim/scene3d.js';
-import { clipPlanes, boxOf, faceCentre, faceAxis, withFace, FACES, planeFromHit, hitAt, snap } from '../../bim/section.js';
+import { buildModel, boundsOf, boundsOfIds, viewPose, setRenderMode, setOpacity, select, setHidden, setStates, setColours, setOwnColours, setDim, elementsInRect, disposeModel } from '../../bim/scene3d.ts';
+import { clipPlanes, boxOf, faceCentre, faceAxis, withFace, FACES, planeFromHit, hitAt, snap } from '../../bim/section.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 const BUTTONS = {

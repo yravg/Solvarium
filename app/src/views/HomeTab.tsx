@@ -14,7 +14,7 @@ import HomeStarts from './HomeStarts.tsx';
 import HomeLowerStrip from './HomeLowerStrip.tsx';
 import HomeHistoryPane from './HomeHistoryPane.tsx';
 import { initialSide, sideOnChat, sideOnHide, sideOnShow, readHistoryDefault, writeHistoryDefault, historyVisible, readHomeDensity, writeHomeDensity, panesForDensity } from '../workspace/logic/homeSide.js';
-import { formFactor } from '../workspace/phone/phone-shell.js';
+import { formFactor } from '../workspace/phone/phone-shell.ts';
 import { shouldAutoOpenWork } from '../workspace/logic/homeWorkTabs.js';
 import { useDesk } from './homeDesk.ts';
 import HomeDrop from './HomeDrop.tsx';

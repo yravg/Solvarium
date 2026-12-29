@@ -9,9 +9,9 @@
 import { HttpError } from './auth.mjs';
 import { mentionsIn } from './collab.mjs';
 import { out as auditOut } from './audit.mjs';
-import { FORMAT, packHash, validatePack } from '../app/src/community/repro.js';
+import { FORMAT, packHash, validatePack } from '../app/src/community/repro.ts';
 import { statusFor, nextStatus, entryFor, releaseNotePosts } from '../app/src/community/statusSync.ts';
-import { EMOJI_KINDS } from '../app/src/community/reactions.js';
+import { EMOJI_KINDS } from '../app/src/community/reactions.ts';
 
 
 export const APP = 'solvarium';

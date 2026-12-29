@@ -1,25 +1,25 @@
-// IFC / BIM 3D step 4 (boards BM18, BM25): src/bim/panes.js. Settings are cleaned field by field (stored and imported values are a
+// IFC / BIM 3D step 4 (boards BM18, BM25): src/bim/panes.ts. Settings are cleaned field by field (stored and imported values are a
 // trust boundary); quantities convert from the file units to metric or imperial with the chosen decimals; Project Information counts
 // the model. Also the scene helpers the explorer menu and Lock use (zoom to a set of elements, picks that skip locked elements).
 // Node only (fast gate).
 import * as THREE from 'three';
-import { DEFAULT_SETTINGS, cleanSettings, fmtQty, modelStats, unitOf, storeysOf } from '../src/bim/panes.js';
-import { buildModel, boundsOf, boundsOfIds, elementAt } from '../src/bim/scene3d.js';
-import { levelsOf, linksOf, linkTo, unlink, countsOf, previewRule } from '../src/bim/links.js';
+import { DEFAULT_SETTINGS, cleanSettings, fmtQty, modelStats, unitOf, storeysOf } from '../src/bim/panes.ts';
+import { buildModel, boundsOf, boundsOfIds, elementAt } from '../src/bim/scene3d.ts';
+import { levelsOf, linksOf, linkTo, unlink, countsOf, previewRule } from '../src/bim/links.ts';
 import { groupKey, fourD } from '../src/workspace/logic/ifcBind.js';
-import { statesAt, overlayAt } from '../src/bim/fourd.js';
-import { parseAsk, runAsk, askUnderstood } from '../src/bim/assist.js';
-import { TEXTURES, TEX_SIZES, TEX_PX, texturePixels, cleanTextures, boxUVs } from '../src/bim/textures.js';
-import { cleanBreakdowns, groupTree, colourMap, propsOf, nextBreakdownId, PALETTE, FLOAT } from '../src/bim/breakdowns.js';
-import { cleanViews, viewsOf, addView, removeView, renameView, moveView, nextViewName, camAt, LEG_MS } from '../src/bim/views.js';
-import { assignmentOf, baselineOf } from '../src/bim/schemes.js';
-import { cleanSpatial, spatialOf, applySpatial, nextStoreyGuid, setLayout, moveTo, stepStorey } from '../src/bim/spatial.js';
-import { cleanSets, setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig, setTree } from '../src/bim/sets.js';
+import { statesAt, overlayAt } from '../src/bim/fourd.ts';
+import { parseAsk, runAsk, askUnderstood } from '../src/bim/assist.ts';
+import { TEXTURES, TEX_SIZES, TEX_PX, texturePixels, cleanTextures, boxUVs } from '../src/bim/textures.ts';
+import { cleanBreakdowns, groupTree, colourMap, propsOf, nextBreakdownId, PALETTE, FLOAT } from '../src/bim/breakdowns.ts';
+import { cleanViews, viewsOf, addView, removeView, renameView, moveView, nextViewName, camAt, LEG_MS } from '../src/bim/views.ts';
+import { assignmentOf, baselineOf } from '../src/bim/schemes.ts';
+import { cleanSpatial, spatialOf, applySpatial, nextStoreyGuid, setLayout, moveTo, stepStorey } from '../src/bim/spatial.ts';
+import { cleanSets, setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig, setTree } from '../src/bim/sets.ts';
 import { DEFAULT_SETTINGS as DEFAULT_GANTT, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { catalog } from '../src/workspace/logic/tableEngine.js';
 import { evalFilter } from '../src/workspace/logic/filterBuilder.js';
 import * as E from '../src/engine/engine.js';
-import { elementMilestones, addMilestone, lockMilestone, unlockMilestone } from '../src/bim/milestones.js';
+import { elementMilestones, addMilestone, lockMilestone, unlockMilestone } from '../src/bim/milestones.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
@@ -61,7 +61,7 @@ ok(Math.abs(boundsOf(m).min.x - 9.5) < 1e-6, 'Fit frames the visible elements on
 m.group.children[1].visible = false;
 ok(Math.abs(boundsOf(m).min.x + 0.5) < 1e-6, 'all hidden: Fit frames the whole model');
 
-// step 5 (board BM05): links between activities and elements (src/bim/links.js); kept in this suite while package.json is claimed elsewhere
+// step 5 (board BM05): links between activities and elements (src/bim/links.ts); kept in this suite while package.json is claimed elsewhere
 console.log('links: F12 group binds read through, GlobalId links, stale lists');
 const tree = { id: 1, type: 'IfcProject', children: [{ id: 2, type: 'IfcBuildingStorey', name: 'Level 1', children: [{ id: 11, type: 'IfcColumn' }, { id: 12, type: 'IfcColumn' }, { id: 13, type: 'IfcWall' }] },
   { id: 3, type: 'IfcBuildingStorey', name: 'Level 2', children: [{ id: 21, type: 'IfcColumn' }, { id: 22, type: 'IfcWallStandardCase' }] }] };
@@ -121,7 +121,7 @@ const ov = overlayAt(own, cpm4, '2024-07-15', 12);
 ok(ov.week === 2 && ov.month === 1 && ov.pct === 54.3, 'overlay: week 2, month 1, planned 54.3 % (duration weighted)');
 ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2024-07-15', 40).pct === 100, 'month follows the calendar; all done = 100 %');
 
-// B2 Selection Sets (BM14, BIM-020, 021, 130 to 132, 134): src/bim/sets.js
+// B2 Selection Sets (BM14, BIM-020, 021, 130 to 132, 134): src/bim/sets.ts
 {
   const ix = [{ id: 1, guid: 'g1', cls: 'IfcColumn' }, { id: 2, guid: 'g2', cls: 'IfcColumn' }, { id: 3, guid: 'g3', cls: 'IfcSlab' }, { id: 4, guid: 'g4', cls: 'IfcWall' }];
   const lv = new Map([[1, 'Level 1'], [2, 'Level 2'], [3, 'Level 2'], [4, 'Level 1']]);
@@ -148,7 +148,7 @@ ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2
   ok(setsOf({ ext: { F187: { sets: s } } }).length === 3 && setsOf(null).length === 0, 'setsOf reads ext.F187.sets');
 }
 
-// B2 Custom Breakdowns (BM15, BIM-140, 141): src/bim/breakdowns.js
+// B2 Custom Breakdowns (BM15, BIM-140, 141): src/bim/breakdowns.ts
 {
   const ix = [{ id: 1, cls: 'IfcColumn', family: 'Concrete:300' }, { id: 2, cls: 'IfcColumn', family: 'Concrete:300' }, { id: 3, cls: 'IfcSlab', family: 'Floor:200' }, { id: 4, cls: 'IfcWall', family: '' }];
   const lv = new Map([[1, 'Level 1'], [2, 'Level 2'], [3, 'Level 2'], [4, 'Level 1']]);

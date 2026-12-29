@@ -7,7 +7,7 @@ import { tr } from '../../i18n/index.ts';
 import { openHelp } from '../../help/open.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds } from './adapter.js';
-import { LazyBody } from './LazyBody.jsx';
+import { LazyBody } from './LazyBody.tsx';
 import DockAgentHead from '../../views/DockAgentHead.tsx';
 import RailActions from '../quick/RailActions.tsx';
 import { useBus } from '../components/useBus.js';

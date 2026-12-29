@@ -12,8 +12,8 @@ ok(F.LEFT_TEMPLATES.length >= 20, 'at least 20 templates (' + F.LEFT_TEMPLATES.l
 ok(F.SPIDER_STRIP.length === 20 && F.SPIDER_STRIP.every(k => F.resolveItem(k)), 'the Spider strip is 20 launchers that all resolve');
 const missing = F.LEFT_TEMPLATES.flatMap(t => t.items.filter(k => { const r = F.resolveItem(k); return !r || (r.type === 'win' && !ids.has(r.id)); }).map(k => t.id + ':' + k));
 ok(!missing.length, 'every template item is a real launcher or feature ' + missing.join(' '));
-const tiSrc = readFileSync(new URL('../src/workspace/shell/treeIcons.jsx', import.meta.url), 'utf8');
-const tiBlock = tiSrc.slice(tiSrc.indexOf('const ICONS = {'), tiSrc.indexOf('/** <TI'));
+const tiSrc = readFileSync(new URL('../src/workspace/shell/treeIcons.tsx', import.meta.url), 'utf8');
+const tiBlock = tiSrc.slice(tiSrc.indexOf('const ICONS'), tiSrc.indexOf('export function TI'));
 const tiNames = new Set([
   ...[...tiBlock.matchAll(/\b([a-z][a-z0-9_]*)\s*:/g)].map(m => m[1]),
   ...[...tiBlock.matchAll(/[{,]\s*([a-z][a-z0-9_]*)\s*[,}]/g)].map(m => m[1]), // shorthand keys (undo, lock)

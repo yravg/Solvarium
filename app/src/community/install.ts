@@ -10,7 +10,7 @@ import { openRegistry } from '../plugins/localRegistry.ts';
 import { activate as activateRecord } from '../plugins/runtime.ts';
 import { readSolx } from '../plugins/solx.ts';
 import { validateManifest } from '../plugins/manifest.js';
-import { openInSandbox } from './repro.js';
+import { openInSandbox } from './repro.ts';
 import { importTemplateFile } from '../dashboard/templates.ts';
 import { addTemplate } from '../dashboard/addins.ts';
 

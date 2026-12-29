@@ -19,7 +19,7 @@ const read = (p) => readFileSync(join(root, p), 'utf8');
 const hdr = read('src/views/Header.tsx');
 const rb = read('src/workspace/shell/Ribbon.jsx');
 const hnav = read('src/workspace/shell/HeaderNav.jsx');
-const tlist = read('src/workspace/shell/ToolbarList.jsx');
+const tlist = read('src/workspace/shell/ToolbarList.tsx');
 const gsrc = read('src/workspace/shell/glyphs.jsx');
 
 assert.ok(/<P6ChromeSwitch app=\{app\} \/>\s*\{app && app\.wsOpen \? <LayoutMenu app=\{app\} iconOnly[^>]*\/> : null\}\s*\{app && app\.wsOpen \? <SearchButton app=\{app\} \/> : null\}/.test(hdr), 'Header.jsx places P6ChromeSwitch and LayoutMenu directly left of SearchButton in .gt-row');

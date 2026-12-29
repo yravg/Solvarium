@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { CHALLENGES } from '../src/community/challenge.js';
-import { EMOJI_KINDS } from '../src/community/reactions.js';
-import { FORMAT } from '../src/community/repro.js';
+import { CHALLENGES } from '../src/community/challenge.ts';
+import { EMOJI_KINDS } from '../src/community/reactions.ts';
+import { FORMAT } from '../src/community/repro.ts';
 import { GROUPS, TYPES, STATUSES } from '../../server/community.mjs';
 import { openApi, ROUTES } from '../src/workspace/logic/hostedApi.js';
 import { RELEASES } from '../src/workspace/logic/whatsNew.js';

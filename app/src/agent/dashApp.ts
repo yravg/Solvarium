@@ -4,7 +4,7 @@ import { WANTS_DASH, dashTurn, parseDashIntent } from './dashChat.ts';
 import { autoDash } from '../dashboard/autoDash.ts';
 import { draftTemplate } from '../dashboard/draftGen.ts';
 import { activeProvider, providerReady } from './models.js';
-import { dashHash, runDashTool } from '../dashboard/tools.js';
+import { dashHash, runDashTool } from '../dashboard/tools.ts';
 import { boardsOf } from '../dashboard/board.ts';
 
 export interface DashEnv {

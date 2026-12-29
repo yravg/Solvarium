@@ -23,7 +23,7 @@ import { bestEffort } from '../util/safe.ts';
 import { CHANNEL_IDS, WIRE, STATUSES } from './channels.ts';
 import { filterPosts, tabCounts, packCard } from './model.ts';
 import { seedPosts, seedComments, SEED_REPORTS } from './seed.ts';
-import { EMOJI_KINDS, emojiCounts } from './reactions.js';
+import { EMOJI_KINDS, emojiCounts } from './reactions.ts';
 
 export const OFFLINE = 'OFFLINE';
 const CODE: Record<number, string> = { 400: 'VALIDATION', 401: 'SIGNED_OUT', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT', 413: 'TOO_LARGE', 429: 'RATE_LIMITED' };

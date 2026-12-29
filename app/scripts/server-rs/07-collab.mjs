@@ -1,4 +1,4 @@
-import { CHALLENGES, replay } from '../../src/community/challenge.js';
+import { CHALLENGES, replay } from '../../src/community/challenge.ts';
 
 const PW = 'Correct-Horse-7';
 const O = 'owner7@c7.test', E = 'editor7@c7.test', X = 'outsider7@c7.test', V = 'viewer7@c7.test';

@@ -40,7 +40,7 @@ console.log('production: the engine runs in its own worker, with its own policy 
   ok(/script-src 'self' 'wasm-unsafe-eval'/.test(S.IFC_WORKER_CSP) && /connect-src 'self'/.test(S.IFC_WORKER_CSP) && /default-src 'none'/.test(S.IFC_WORKER_CSP) && !/https?:|\*|unsafe-eval'(?!.)|'unsafe-inline'/.test(S.IFC_WORKER_CSP.replace("'wasm-unsafe-eval'", '')), 'worker: wasm and this origin only, nothing from elsewhere');
   ok(S.cspFor('/assets/ifc.worker-x.js.map', '.map', page) === null && S.cspFor('/assets/other.worker-x.js', '.js', page) === null, 'only that worker gets it');
   const src = (f) => readFileSync(join(APP, f), 'utf8');
-  ok(/new Worker\(new URL\('\.\/ifc\.worker\.ts', import\.meta\.url\), \{ type: 'module' \}\)/.test(src('src/bim/ifcClient.js')), 'the page opens models through src/bim/ifc.worker.ts');
+  ok(/new Worker\(new URL\('\.\/ifc\.worker\.ts', import\.meta\.url\), \{ type: 'module' \}\)/.test(src('src/bim/ifcClient.ts')), 'the page opens models through src/bim/ifc.worker.ts');
   ok(!/bim\/engine\.(js|ts)/.test(src('src/workspace/windows/F187Window.tsx')), 'the window does not load the engine on the page');
   const dep = readFileSync(join(APP, '..', 'deploy', 'deploy.sh'), 'utf8');
   ok(/cadcraft_output\(\)/.test(dep) && /app\/public\/cadcraft/.test(dep) && /cadcraft\.build\.json/.test(dep) && /^\s*cadcraft_output$/m.test(dep), 'deploy.sh copies the stamped engine output into the build, like GridCraft');

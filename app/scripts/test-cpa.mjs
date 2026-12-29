@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import * as E from '../src/engine/engine.js';
 import { cpaEnv, cpaFragnet } from '../src/cpa/fragnet.ts';
 import { cpaProgress } from '../src/cpa/progress.ts';
-import { cpaHelp, HELP_PAGES } from '../src/cpa/help.js';
+import { cpaHelp, HELP_PAGES } from '../src/cpa/help.ts';
 import { cpaRegistry, CPA_TOOLS } from '../src/cpa/registry.ts';
 import { webMcpTarget, registerWebMcp, WEBMCP_PREF } from '../src/plugins/webmcp.ts';
 import { stubApp, hash16 } from '../src/plugins/testKit.ts';

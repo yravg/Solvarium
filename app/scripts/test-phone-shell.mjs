@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { formFactor, PHONE_QUERY, PHONE_TABS, phoneTabOf, phoneReduce, PHONE_CLOSED } from '../src/workspace/phone/phone-shell.js';
+import { formFactor, PHONE_QUERY, PHONE_TABS, phoneTabOf, phoneReduce, PHONE_CLOSED } from '../src/workspace/phone/phone-shell.ts';
 import { primaryIndex, cardFromRow, cardsFromTable, projectSpan, barPct, rowCritical, ganttPhoneModel, tableMark } from '../src/workspace/logic/phoneCards.js';
 import { MAIN_TABS } from '../src/workspace/logic/headerNav.js';
 import { initialSide, sideOnChat, sideOnShow, sideOnHide } from '../src/workspace/logic/homeSide.js';
@@ -70,7 +70,7 @@ test('Home side menu on a phone starts hidden as an automatic hide; the saved de
 });
 
 test('D5: phone drawer and sheet state never reach the saved desktop panel layout', () => {
-  for (const f of ['../src/workspace/phone/phone-shell.js', '../src/workspace/phone/PhoneShell.jsx']) {
+  for (const f of ['../src/workspace/phone/phone-shell.ts', '../src/workspace/phone/PhoneShell.tsx']) {
     const src = readFileSync(new URL(f, import.meta.url), 'utf8');
     for (const bad of ['getPanels', 'usePanels', '.patch(', 'localStorage', 'sessionStorage', 'setItem(']) assert.ok(!src.includes(bad), f + ' must not use ' + bad);
   }

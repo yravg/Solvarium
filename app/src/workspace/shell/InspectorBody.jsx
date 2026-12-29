@@ -8,15 +8,15 @@ import { G } from './glyphs.jsx';
 import { usePanels, selectedIds, criticalIds, overloadDays } from './adapter.js';
 import { activityFacts, freeFloatOf } from './inspectorFeed.ts';
 import { problemCounts } from './problemsFeed.ts';
-import { Chips, Histogram, stamp } from './bits.jsx';
+import { Chips, Histogram, stamp } from './bits.tsx';
 import * as I from '../logic/inspector.js';
 import * as H from '../logic/histogram.js';
 import { DETAIL, nextDetail, codeRows, commitCode } from '../logic/inspectorDetail.js';
-import ActivityComments from './ActivityComments.jsx'; // FEAT-21: the organisation's comments on this activity
+import ActivityComments from './ActivityComments.tsx'; // FEAT-21: the organisation's comments on this activity
 import AgentTab from '../../views/AgentTab.tsx';
 import DockAgent from '../../views/DockAgent.tsx';
 import { Card, DAY, DockProps, DockWhy, DockNotes, DockTags, DockExpect, DockLoading, QuickVbpBody, peopleOf, cpmFacts, tagsOf } from './InspectorDock.jsx';
-import { DockFilters, DockDisplay } from './DockFilters.jsx';
+import { DockFilters, DockDisplay } from './DockFilters.tsx';
 import { CURVE_NAMES, setCurve } from '../logic/curves.js';
 import { propsOf, applyProps, activityState } from '../logic/activityProps.js';
 import { userFieldRows, setUserValue } from '../logic/userFields.js';

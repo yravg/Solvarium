@@ -145,7 +145,7 @@ section('AGT-004 background runs tray and notifications');
   const nf = AC.notifications({ problems: { error: 0, warn: 5 }, over: 29, proposal: { status: 'pending', summary: 'A12 duration +20%' } });
   ok(nf.map(n => n.key).join() === 'warnings,proposal' && AC.badgeCount({ running: jobs.length, notes: nf.length }) === 5, 'notifications: schedule warnings and a pending agent proposal; the bell badge counts jobs and notifications');
   ok(AC.notifications({ problems: { error: 0, warn: 5 }, over: 29, dismissed: new Set([nf[0].id]) }).length === 0, 'a dismissed notification stays dismissed');
-  const tray = read('../src/workspace/shell/ActivityList.jsx');
+  const tray = read('../src/workspace/shell/ActivityList.tsx');
   ok(/data-testid=\{'act-job-' \+ j\.id\}/.test(tray) && /data-testid=\{'act-cancel-' \+ j\.id\}/.test(tray) && /role="progressbar"/.test(tray) && /data-testid="act-proposal-accept"/.test(tray) && /data-testid=\{'act-note-' \+ n\.key\}/.test(tray), 'the tray screen draws the jobs (progress bar, Cancel) and the notifications (agent proposal with Accept / Reject)');
 }
 

@@ -7,7 +7,7 @@ import { openHelp } from '../../help/open.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { bus } from '../logic/viewBus.js';
 import { ZOOMS } from '../../analysis/gantt/settings.js';
-import { runAiAgentAction } from '../p6mode/actionsAiAgents.js';
+import { runAiAgentAction } from '../p6mode/actionsAiAgents.ts';
 
 export interface BarAction {
   do: string;
@@ -143,7 +143,7 @@ export function runAct(app: BarActionsAppLike | null | undefined, act: BarAction
     case 'gantt-opts': return app.setState?.((s) => ({ tab: 'gantt', menu: null, gtOptsOpen: !s.gtOptsOpen }));
     case 'gantt-columns': return app.setState?.({ tab: 'gantt', menu: null, gtColsOpen: true });
     case 'fill-down': return app.gtFillDown && app.gtFillDown();
-    case 'collapse-to': return import('../p6mode/collapseTo.js').then((m) => m.askCollapseTo(app));
+    case 'collapse-to': return import('../p6mode/collapseTo.ts').then((m) => m.askCollapseTo(app));
     case 'group-dialog': return app.setState?.({ tab: 'gantt', menu: null, gtGroupDlg: true });
     case 'gantt-panel':
       app.setState?.({ tab: 'gantt', menu: null });

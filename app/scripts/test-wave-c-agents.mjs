@@ -17,7 +17,7 @@ import {
   estimateTokens,
   formatTokenCount,
 } from '../src/workspace/windows/f217Model.ts';
-import { AI_AGENTS_ITEMS, getModernAiAgentsItems } from '../src/workspace/p6mode/actionsAiAgents.js';
+import { AI_AGENTS_ITEMS, getModernAiAgentsItems } from '../src/workspace/p6mode/actionsAiAgents.ts';
 
 // 1. F215 provider normalization supports both Rust object map and array
 const fromMap = normalizeProviders({

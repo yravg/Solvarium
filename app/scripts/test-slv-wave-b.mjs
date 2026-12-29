@@ -43,7 +43,7 @@ import {
 } from '../src/io/slvDictionaries.ts';
 import { addBaselineCopy, assignBaselineSlot } from '../src/analysis/baselines/baselines.js';
 import { P6_DOCK_MODES, normalizeDockMode } from '../src/workspace/p6bp/dockPanes.js';
-import { ACTIONS } from '../src/workspace/p6mode/actions.js';
+import { ACTIONS } from '../src/workspace/p6mode/actions.ts';
 
 let passed = 0;
 const check = (cond, msg) => {

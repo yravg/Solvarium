@@ -7,7 +7,7 @@ import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { buildConstruction } from '../src/engine/engine.js';
-import { buildReproPack } from '../src/community/repro.js';
+import { buildReproPack } from '../src/community/repro.ts';
 import { writeSolx } from '../src/plugins/solx.ts';
 import { seedPosts, seedComments, SEED_REPORTS } from '../src/community/seed.ts';
 import { chOut, textHtml } from '../src/community/client.ts';

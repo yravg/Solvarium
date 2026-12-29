@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync, copyFileSync, readdirSync, exis
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkDocs } from './check-docs.mjs';
-import { SECONDARY_SCREEN_GUIDES } from '../app/src/help/plannerGuidesMap.js';
+import { SECONDARY_SCREEN_GUIDES } from '../app/src/help/plannerGuidesMap.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');

@@ -5,8 +5,8 @@ import React, { useMemo } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import { tr } from '../../i18n/index.js';
 import { isoOf } from '../logic/projectProps.js';
-import { linksOf } from '../../bim/links.js';
-import { elementMilestones, addMilestone, lockMilestone, unlockMilestone } from '../../bim/milestones.js';
+import { linksOf } from '../../bim/links.ts';
+import { elementMilestones, addMilestone, lockMilestone, unlockMilestone } from '../../bim/milestones.ts';
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 

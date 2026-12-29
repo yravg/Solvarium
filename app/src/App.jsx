@@ -10,7 +10,7 @@ import { createSessions } from './agent/sessions.ts';
 import { PRESETS, fillPreset } from './agent/presets.ts';
 import { createLessons, chipNodeIds } from './agent/brain.ts';
 import Header from './views/Header.tsx';
-import PhoneShell from './workspace/phone/PhoneShell.jsx'; // phone shell below 600 px (html[data-phone]); desktop renders as before
+import PhoneShell from './workspace/phone/PhoneShell.tsx'; // phone shell below 600 px (html[data-phone]); desktop renders as before
 import NotFound from './views/NotFound.tsx';
 import { SettingsTab, AgentTab, AgentDrawer, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.ts'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.tsx'));
@@ -45,7 +45,7 @@ import ImportPreview from './views/ImportPreview.tsx';
 import ExportP6Dialog from './views/ExportP6Dialog.tsx';
 import { ProjectsDialogs } from './projects/ProjectsTab.tsx';
 import AnalysisShell from './views/analysis/Shell.tsx';
-import { LazyBody } from './workspace/shell/LazyBody.jsx';
+import { LazyBody } from './workspace/shell/LazyBody.tsx';
 import { ANALYSIS_TABS } from './analysis/context.ts';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
 import { generateActive } from './workspace/logic/ribbon.js';
@@ -102,8 +102,8 @@ const SimpleReal = React.lazy(() => import('./views/simple/e/SimpleReal.tsx')); 
 const SimpleSample = React.lazy(() => import('./views/simple/e/SimpleSample.tsx'));
 const WindowHost = React.lazy(() => import('./workspace/WindowHost.jsx')); // bundle plan step 4: the window layer, rail and panels are their own chunk
 import { StatusBar } from './workspace/ShellChrome.jsx';
-import ShellBar from './workspace/shell/ShellBar.jsx';
-import WorkflowBar from './workspace/shell/WorkflowBar.jsx';
+import ShellBar from './workspace/shell/ShellBar.tsx';
+import WorkflowBar from './workspace/shell/WorkflowBar.tsx';
 import { ganttEditActions } from './state/ganttEdit.ts';
 import { ganttMotionActions } from './state/ganttMotion.ts';
 import { reportFailure, bestEffort } from './util/safe.ts';

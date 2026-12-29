@@ -8,7 +8,7 @@ import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { sanitise } from '../../server/community.mjs';
 import { buildConstruction } from '../src/engine/engine.js';
-import { buildReproPack, packHash } from '../src/community/repro.js';
+import { buildReproPack, packHash } from '../src/community/repro.ts';
 import { RELEASES } from '../src/workspace/logic/whatsNew.js';
 
 let fails = 0, n = 0;

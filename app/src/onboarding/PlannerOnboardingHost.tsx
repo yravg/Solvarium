@@ -23,7 +23,7 @@ import {
   startGuidedTour,
 } from './plannerOnboarding.ts';
 import { GUIDED_TOURS, getTourStep, roleNoteForStep, tourTitle, tourStepTitle, tourStepBody } from './guidedTours.ts';
-import { openGuideById } from '../help/plannerGuidesMap.js';
+import { openGuideById } from '../help/plannerGuidesMap.ts';
 import { GUIDE_OPEN_EVENT } from '../help/plannerGlossaryCore.js';
 import { setMode } from '../workspace/logic/modes.js';
 import { readLearnProgress, learnProgressSummary } from '../learn/learnStore.ts';

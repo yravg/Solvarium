@@ -8,7 +8,7 @@ import {
   resolveGuideTargetForScreen,
   openGuideForScreen,
   openGuideById,
-} from '../src/help/plannerGuidesMap.js';
+} from '../src/help/plannerGuidesMap.ts';
 import { START_HERE_STEPS } from '../src/onboarding/plannerOnboarding.ts';
 import { GUIDED_TOURS } from '../src/onboarding/guidedTours.ts';
 import { searchCommands } from '../src/workspace/logic/commands.js';

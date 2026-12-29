@@ -7,7 +7,7 @@ import { driveLinksIn } from '../../community/drive.ts';
 import { useT, useCommunity, errText, Icon, ModeBanner, calcContext, packOf, useCmLook, lookProps } from './CommunityKit.tsx';
 import { COMPOSE_TYPES, PACK_ICON, postableChannels, defaultType, isChannel, ck } from '../../community/channels.ts';
 import { maybeAnswered, packLines } from '../../community/model.ts';
-import { leaks } from '../../community/repro.js';
+import { leaks } from '../../community/repro.ts';
 import { askDraft } from '../../community/ask.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
