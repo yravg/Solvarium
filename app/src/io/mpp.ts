@@ -61,7 +61,7 @@ export function mppDataToProject(data: Record<string, any>, o: MppImportOptions 
     const pctComplete = actualFinish ? 100 : Math.max(0, Math.min(100, Number(t.percentComplete) || 0));
     const complete = pctComplete === 100;
     const remDur = complete ? 0 : Math.max(0, t.remainingDurationDays ?? dur * (1 - pctComplete / 100));
-    const progress = !t.isSummary && (actualStart || pctComplete) ? {
+    const progress: { status?: string; actualStart?: string | null; actualFinish?: string | null; pctComplete?: number; physicalPercentComplete?: number; actStart?: number; actFinish?: number; remDur?: number; remain?: number } = !t.isSummary && (actualStart || pctComplete) ? {
       status: complete ? 'Complete' : 'Active', actualStart, actualFinish, pctComplete,
       physicalPercentComplete: t.physicalPercentComplete ?? pctComplete,
       actStart: daysBetween(startISO, actualStart || start), remDur,
