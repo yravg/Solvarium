@@ -8,10 +8,11 @@
 //! - Native Rust stdio MCP framing (`serve_stdio`)
 //! - Persistent Node bridge tool worker executing all `solv.*` tools from `server/bridge/index.mjs` + `mcp.mjs`
 
+use crate::bridge_oauth::OAuthServer;
 use crate::{config, crypto, migrate};
 use axum::Router;
 use axum::body::Body;
-use axum::extract::State;
+use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, Request, StatusCode, Uri};
 use axum::response::Response;
 use axum::routing::any;
@@ -20,7 +21,7 @@ use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, OpenOptions};
 use std::io::Write as _;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
@@ -273,6 +274,17 @@ impl KeyStore {
             .unwrap_or_default()
     }
 
+    /// Returns an active (non-revoked) key by id, or `None`.
+    pub fn get(&self, id: &str) -> Option<KeyInfo> {
+        let _g = self.lock.lock().ok()?;
+        let data = self.load();
+        let arr = data.get("keys")?.as_array()?;
+        arr.iter()
+            .find(|x| x.get("id").and_then(Value::as_str) == Some(id))
+            .map(Self::pub_of)
+            .filter(|k| !k.revoked)
+    }
+
     /// Revokes a key by id.
     pub fn revoke(&self, id: &str) -> Result<(), String> {
         let _g = self.lock.lock().map_err(|_| "lock poisoned".to_string())?;
@@ -414,7 +426,9 @@ for await (const line of rl) {
   let req;
   try { req = JSON.parse(line); } catch { process.stdout.write(JSON.stringify({ ok: false, error: 'bad worker json' }) + '\n'); continue; }
   try {
-    if (req.mode === 'stdio') {
+    if (req.mode === 'meta') {
+      process.stdout.write(JSON.stringify({ ok: true, toolsets: Array.isArray(bridge.toolsets) ? bridge.toolsets : [] }) + '\n');
+    } else if (req.mode === 'stdio') {
       if (!localHandler) {
         localHandler = createMcpHandler(bridge, localCtx(), {
           notify: m => { if (activeNotes && m) activeNotes.push(JSON.stringify(m)); },
@@ -447,6 +461,7 @@ for await (const line of rl) {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
+            .kill_on_drop(true)
             .spawn()
             .map_err(|e| format!("bridge worker spawn: {e}"))?;
         let stdin = child
@@ -508,6 +523,32 @@ for await (const line of rl) {
             .unwrap_or_default();
         Ok((ans, known, notes))
     }
+
+    async fn toolsets(&mut self) -> Vec<String> {
+        let line = r#"{"mode":"meta"}"#;
+        if self
+            .stdin
+            .write_all(format!("{line}\n").as_bytes())
+            .await
+            .is_err()
+            || self.stdin.flush().await.is_err()
+        {
+            return vec![];
+        }
+        let mut out = String::new();
+        if self.stdout.read_line(&mut out).await.unwrap_or(0) == 0 {
+            return vec![];
+        }
+        serde_json::from_str::<Value>(&out)
+            .ok()
+            .and_then(|v| v.get("toolsets").and_then(Value::as_array).cloned())
+            .map(|arr| {
+                arr.into_iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
 }
 
 /// Configuration for the Streamable HTTP bridge server.
@@ -521,6 +562,8 @@ pub struct HttpConfig {
     pub ws_root: PathBuf,
     /// Path to `keys.json`.
     pub keys_file: PathBuf,
+    /// Path to `oauth.json` (`SOLV_OAUTH_FILE`).
+    pub oauth_file: PathBuf,
     /// Access log file path.
     pub access_log: PathBuf,
     /// Max body bytes (default 45 MB).
@@ -533,6 +576,10 @@ pub struct HttpConfig {
     pub metrics_token: Option<String>,
     /// Allow non-loopback bind (`SOLV_HTTP_PUBLIC=1`).
     pub allow_public: bool,
+    /// Public origin URL (`SOLV_PUBLIC_URL`, trimmed of trailing slashes).
+    pub public_url: Option<String>,
+    /// Trust `X-Forwarded-For` last hop (`SOLV_TRUST_PROXY=1`).
+    pub trust_proxy: bool,
     /// Access log max bytes before rotation to `.1`.
     pub log_max: u64,
 }
@@ -550,6 +597,11 @@ impl HttpConfig {
             .filter(|s| !s.is_empty())
             .map(PathBuf::from)
             .unwrap_or_else(|| ws_root.join("keys.json"));
+        let oauth_file = std::env::var("SOLV_OAUTH_FILE")
+            .ok()
+            .filter(|s| !s.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| ws_root.join("oauth.json"));
         let access_log = std::env::var("SOLV_ACCESS_LOG")
             .ok()
             .filter(|s| !s.is_empty())
@@ -587,6 +639,11 @@ impl HttpConfig {
             .ok()
             .filter(|s| !s.is_empty());
         let allow_public = std::env::var("SOLV_HTTP_PUBLIC").is_ok_and(|v| v == "1");
+        let public_url = std::env::var("SOLV_PUBLIC_URL")
+            .ok()
+            .map(|s| s.trim().trim_end_matches('/').to_string())
+            .filter(|s| !s.is_empty());
+        let trust_proxy = std::env::var("SOLV_TRUST_PROXY").is_ok_and(|v| v == "1");
         let log_max = std::env::var("SOLV_ACCESS_LOG_MAX")
             .ok()
             .and_then(|s| s.parse().ok())
@@ -596,12 +653,15 @@ impl HttpConfig {
             port,
             ws_root,
             keys_file,
+            oauth_file,
             access_log,
             max_body,
             per_min,
             allowed_origins,
             metrics_token,
             allow_public,
+            public_url,
+            trust_proxy,
             log_max,
         }
     }
@@ -610,9 +670,61 @@ impl HttpConfig {
 struct HttpState {
     cfg: HttpConfig,
     keys: KeyStore,
+    oauth: OAuthServer,
     hits: Mutex<HashMap<String, (u64, u64)>>,
     stats: Mutex<HashMap<(String, String), (u64, f64)>>,
     worker: AsyncMutex<NodeWorker>,
+}
+
+/// Validates a tenant key id before it can be used as a workspace subdirectory name.
+pub fn is_safe_tenant_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 64
+        && !id.contains("..")
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
+fn strip_host_port(host: &str) -> String {
+    if let Some(rest) = host.strip_prefix('[')
+        && let Some(end) = rest.find(']')
+    {
+        return rest[..end].to_string();
+    }
+    match host.rsplit_once(':') {
+        Some((h, p)) if !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) => h.to_string(),
+        _ => host.to_string(),
+    }
+}
+
+fn base_of(cfg: &HttpConfig, peer: IpAddr, headers: &HeaderMap) -> Option<String> {
+    if let Some(ref pub_url) = cfg.public_url {
+        return Some(pub_url.clone());
+    }
+    if cfg.allow_public || !peer.is_loopback() {
+        return None;
+    }
+    let host = headers.get("host")?.to_str().ok()?.trim();
+    if host.is_empty() {
+        return None;
+    }
+    let bare = strip_host_port(host);
+    is_loopback_host(&bare).then(|| format!("http://{host}"))
+}
+
+fn ip_of(cfg: &HttpConfig, peer: IpAddr, headers: &HeaderMap) -> String {
+    if cfg.trust_proxy
+        && let Some(xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok())
+        && let Some(last) = xff
+            .split(',')
+            .next_back()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+    {
+        return last.to_string();
+    }
+    peer.to_string()
 }
 
 /// True for loopback HTTP/HTTPS origins (`http://localhost`, `http://127.0.0.1:3000`, `http://[::1]:8080`).
@@ -747,6 +859,7 @@ fn append_access_log(cfg: &HttpConfig, entry: &Value) {
 
 async fn handle_http(
     State(st): State<Arc<HttpState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     method: Method,
     uri: Uri,
     headers: HeaderMap,
@@ -765,8 +878,31 @@ async fn handle_http(
             .unwrap_or_else(|_| "0000000000000000".into())
     };
     let path = uri.path().to_string();
+    let base = base_of(&st.cfg, peer.ip(), &headers);
+
+    let log_if_needed = |status_code: u16,
+                         key_id: Option<&str>,
+                         rpc_method: Option<&str>,
+                         log_tool: Option<&str>,
+                         tool_status: Option<&str>| {
+        if status_code != 404 || key_id.is_some() {
+            let log_entry = json!({
+                "ts": migrate::iso_from_ms(migrate::now_ms()),
+                "rid": rid,
+                "method": method.as_str(),
+                "path": path,
+                "key": key_id,
+                "rpc": rpc_method,
+                "tool": log_tool,
+                "status": tool_status.map(|s| Value::String(s.to_string())).unwrap_or_else(|| json!(status_code)),
+                "ms": t0.elapsed().as_secs_f64() * 1000.0,
+            });
+            append_access_log(&st.cfg, &log_entry);
+        }
+    };
 
     if method == Method::GET && path == "/healthz" {
+        log_if_needed(200, None, None, None, None);
         return json_resp(
             StatusCode::OK,
             &rid,
@@ -784,6 +920,7 @@ async fn handle_http(
                 crypto::sha256_hex(expected).as_bytes(),
             )
         {
+            log_if_needed(401, None, None, None, None);
             return json_resp(
                 StatusCode::UNAUTHORIZED,
                 &rid,
@@ -797,6 +934,7 @@ async fn handle_http(
             .lock()
             .map(|m| render_metrics(&m))
             .unwrap_or_default();
+        log_if_needed(200, None, None, None, None);
         return Response::builder()
             .status(StatusCode::OK)
             .header("content-type", "text/plain; version=0.0.4")
@@ -805,6 +943,22 @@ async fn handle_http(
             .unwrap_or_else(|_| Response::new(Body::empty()));
     }
     if path != "/mcp" {
+        if let Some(ref base_url) = base {
+            let ip = ip_of(&st.cfg, peer.ip(), &headers);
+            let octx = crate::bridge_oauth::OAuthCtx {
+                base: base_url,
+                ip: &ip,
+                rid: &rid,
+            };
+            if let Some(resp) = st
+                .oauth
+                .route(&method, &uri, &headers, req.into_body(), &octx)
+                .await
+            {
+                log_if_needed(resp.status().as_u16(), None, None, None, None);
+                return resp;
+            }
+        }
         return json_resp(
             StatusCode::NOT_FOUND,
             &rid,
@@ -816,6 +970,7 @@ async fn handle_http(
         && !is_loopback_origin(origin)
         && !st.cfg.allowed_origins.contains(origin)
     {
+        log_if_needed(403, None, None, None, None);
         return json_resp(
             StatusCode::FORBIDDEN,
             &rid,
@@ -824,6 +979,7 @@ async fn handle_http(
         );
     }
     if method != Method::POST {
+        log_if_needed(405, None, None, None, None);
         return json_resp(
             StatusCode::METHOD_NOT_ALLOWED,
             &rid,
@@ -835,7 +991,33 @@ async fn handle_http(
         );
     }
     let bearer = bearer_of(&headers).unwrap_or_default();
-    let Some(key) = st.keys.check(&bearer) else {
+    let auth_pair: Option<(KeyInfo, Vec<String>)> = if let Some(k) = st.keys.check(&bearer) {
+        let ts = k.toolsets.clone();
+        Some((k, ts))
+    } else if let Some(g) = st.oauth.verify(&bearer) {
+        st.keys.get(&g.key_id).map(|k| {
+            let ts = if g.scope.iter().any(|s| s == "*") {
+                k.toolsets.clone()
+            } else {
+                let k_all = k.toolsets.iter().any(|s| s == "*");
+                g.scope
+                    .into_iter()
+                    .filter(|x| k_all || k.toolsets.contains(x))
+                    .collect()
+            };
+            (k, ts)
+        })
+    } else {
+        None
+    };
+    let Some((key, toolsets)) = auth_pair else {
+        log_if_needed(401, None, None, None, None);
+        let www = match base {
+            Some(ref b) => format!(
+                r#"Bearer realm="solvarium", resource_metadata="{b}/.well-known/oauth-protected-resource""#
+            ),
+            None => r#"Bearer realm="solvarium""#.into(),
+        };
         return json_resp(
             StatusCode::UNAUTHORIZED,
             &rid,
@@ -843,9 +1025,18 @@ async fn handle_http(
                 -32001,
                 "a valid Bearer solv_ key or OAuth access token is required (solv key add <label>)",
             ),
-            &[("www-authenticate", r#"Bearer realm="solvarium""#.into())],
+            &[("www-authenticate", www)],
         );
     };
+    if !is_safe_tenant_id(&key.id) {
+        log_if_needed(403, Some(&key.id), None, None, None);
+        return json_resp(
+            StatusCode::FORBIDDEN,
+            &rid,
+            rpc_err(-32000, "invalid tenant key id"),
+            &[],
+        );
+    }
 
     // Per-key per-minute rate limit
     let minute = (migrate::now_ms() / 60_000) as u64;
@@ -863,6 +1054,7 @@ async fn handle_http(
         })
         .unwrap_or(false);
     if over_limit {
+        log_if_needed(429, Some(&key.id), None, None, None);
         return json_resp(
             StatusCode::TOO_MANY_REQUESTS,
             &rid,
@@ -879,6 +1071,7 @@ async fn handle_http(
     let mut raw = Vec::new();
     while let Some(frame_res) = body_stream.frame().await {
         let Ok(frame) = frame_res else {
+            log_if_needed(400, Some(&key.id), None, None, None);
             return json_resp(
                 StatusCode::BAD_REQUEST,
                 &rid,
@@ -887,7 +1080,8 @@ async fn handle_http(
             );
         };
         if let Some(chunk) = frame.data_ref() {
-            if raw.len() + chunk.len() > st.cfg.max_body {
+            if raw.len().saturating_add(chunk.len()) > st.cfg.max_body {
+                log_if_needed(413, Some(&key.id), None, None, None);
                 return json_resp(
                     StatusCode::PAYLOAD_TOO_LARGE,
                     &rid,
@@ -901,6 +1095,7 @@ async fn handle_http(
     let msg: Value = match serde_json::from_slice(&raw) {
         Ok(v) => v,
         Err(_) => {
+            log_if_needed(400, Some(&key.id), None, None, None);
             return json_resp(
                 StatusCode::BAD_REQUEST,
                 &rid,
@@ -927,7 +1122,7 @@ async fn handle_http(
     let worker_req = json!({
         "mode": "http",
         "keyId": key.id,
-        "toolsets": key.toolsets,
+        "toolsets": toolsets,
         "msg": msg,
     });
     let result = {
@@ -1014,19 +1209,36 @@ async fn handle_http(
         ),
     };
 
-    let log_entry = json!({
-        "ts": migrate::iso_from_ms(migrate::now_ms()),
-        "rid": rid,
-        "method": method.as_str(),
-        "path": path,
-        "key": key.id,
-        "rpc": rpc_method,
-        "tool": log_tool,
-        "status": tool_status.map(Value::String).unwrap_or_else(|| json!(status_code)),
-        "ms": elapsed_secs * 1000.0,
-    });
-    append_access_log(&st.cfg, &log_entry);
+    log_if_needed(
+        status_code,
+        Some(&key.id),
+        rpc_method.as_deref(),
+        log_tool.as_deref(),
+        tool_status.as_deref(),
+    );
     resp
+}
+
+async fn bridge_shutdown_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        let mut term = signal(SignalKind::terminate()).ok();
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => {}
+            _ = async {
+                if let Some(ref mut s) = term {
+                    s.recv().await;
+                } else {
+                    std::future::pending::<()>().await;
+                }
+            } => {}
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = tokio::signal::ctrl_c().await;
+    }
 }
 
 /// Starts the Rust Streamable HTTP MCP bridge server (matches `server/bridge/http.mjs`).
@@ -1040,11 +1252,14 @@ pub async fn serve_http(cfg: HttpConfig) -> Result<(), String> {
     let env = config::env_now();
     let root = config::find_root(&env).map_err(|e| e.to_string())?;
     fs::create_dir_all(&cfg.ws_root).map_err(|e| e.to_string())?;
-    let worker = NodeWorker::spawn(&root, &cfg.ws_root, &cfg.keys_file).await?;
+    let mut worker = NodeWorker::spawn(&root, &cfg.ws_root, &cfg.keys_file).await?;
+    let toolsets = worker.toolsets().await;
     let keys = KeyStore::new(cfg.keys_file.clone());
+    let oauth = OAuthServer::new(cfg.oauth_file.clone(), keys.clone(), toolsets);
     let state = Arc::new(HttpState {
         cfg: cfg.clone(),
         keys,
+        oauth,
         hits: Mutex::new(HashMap::new()),
         stats: Mutex::new(HashMap::new()),
         worker: AsyncMutex::new(worker),
@@ -1066,7 +1281,13 @@ pub async fn serve_http(cfg: HttpConfig) -> Result<(), String> {
         .map_err(|e| format!("bind {addr}: {e}"))?;
     let local = listener.local_addr().map_err(|e| e.to_string())?;
     eprintln!("solvarium-bridge HTTP listening on http://{local}/mcp");
-    axum::serve(listener, app).await.map_err(|e| e.to_string())
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(bridge_shutdown_signal())
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// Runs the stdio MCP server (matches `server/bridge/stdio.mjs`): JSON-RPC lines on stdin/stdout only.
@@ -1164,5 +1385,9 @@ mod tests {
         assert!(!is_loopback_origin("http://localhost.evil.com"));
         assert!(is_loopback_host("127.0.0.1"));
         assert!(!is_loopback_host("0.0.0.0"));
+        assert!(is_safe_tenant_id("k-a1b2c3"));
+        assert!(!is_safe_tenant_id("../escape"));
+        assert!(!is_safe_tenant_id("k/sub"));
+        assert!(!is_safe_tenant_id(""));
     }
 }
