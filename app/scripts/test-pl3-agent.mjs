@@ -10,10 +10,10 @@ import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { loadKit } from './agent-harness.mjs';
 import * as Agent from '../src/agent/agent.js';
 import { EVAL_CASES, scoreCase } from '../src/agent/evalset.js';
-import { annotate, sourceReply } from '../src/agent/sources.js';
-import * as AT from '../src/agent/analysisTools.js';
+import { annotate, sourceReply } from '../src/agent/sources.ts';
+import * as AT from '../src/agent/analysisTools.ts';
 import * as SP from '../src/io/spider.js';
-import * as T from '../src/agent/tiers.js';
+import * as T from '../src/agent/tiers.ts';
 import * as R from '../src/workspace/logic/routines.js';
 import { validateChangeSet } from '../src/workspace/logic/skillWorkerCore.js';
 import { build, act, link } from './spider-synth.mjs';
@@ -88,7 +88,7 @@ section('AGT-010 / NFR-011 / AST-013 / NFR-012 every number of every query answe
       `${type}: "${q}" · ${r.nums.length} number${r.nums.length === 1 ? '' : 's'} sourced`, (parsed && parsed.type) + ' · ' + bad.join(', ') + ' · ' + r.nums.length + ' sourced · ' + m.text.slice(0, 200));
   }
   // a new query type cannot be added without a probe here
-  const src = read('../src/state/agent.js') + read('../src/agent/spiderAnswers.js');
+  const src = read('../src/state/agent.ts') + read('../src/agent/spiderAnswers.ts');
   const handled = [...new Set([...src.matchAll(/q\.type === '([a-z_]+)'/g)].map(x => x[1]))];
   const missing = handled.filter(t => !seen.has(t) && !NOT_PROBED[t]);
   ok(handled.length >= 24 && !missing.length, `every query type the agent answers is audited (${handled.length} types, ${Object.keys(NOT_PROBED).length} listed as not probed)`, missing.join(', '));

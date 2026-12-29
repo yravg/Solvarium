@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { TEMPLATES } from '../src/dashboard/templates.js';
 import { runDashTool, dashHash } from '../src/dashboard/tools.js';
-import { WANTS_DASH, parseDashIntent, normalizeDashArgs, resolveDash, dashTurn } from '../src/agent/dashChat.js';
+import { WANTS_DASH, parseDashIntent, normalizeDashArgs, resolveDash, dashTurn } from '../src/agent/dashChat.ts';
 import { openDashProposal, dashRevise } from '../src/agent/dashApp.ts';
 import { DASH_TOOLS } from '../src/agent/intents.ts';
 import { DASH_CASES, dashEvalBoard, dashCaseBoard, dashAnswer, scoreDashCase, EVAL_CASES, CATALOGUE_CASES } from '../src/agent/evalset.js';
 import { BROAD_CASES } from '../src/agent/evalset.broad.js';
-import { ANALYSIS_PRESETS } from '../src/agent/analysisTools.js';
+import { ANALYSIS_PRESETS } from '../src/agent/analysisTools.ts';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { loadKit } from './agent-harness.mjs';
 

@@ -6,7 +6,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import * as E from '../src/engine/engine.js';
 import { phaseOf, platformOf, sequenceCheck } from '../src/analysis/xlg/sequence.js';
 import { remapNames, parseDefinedNames, patchWorkbookXml } from '../src/io/xlsxNames.ts';
-import { evalNtp, ntpSheetCells, writeCachedValues } from '../src/io/xlsxNtp.js';
+import { evalNtp, ntpSheetCells, writeCachedValues } from '../src/io/xlsxNtp.ts';
 import { vesselRows, pushBar, sequenceOf, linkAfter } from '../src/workspace/logic/xlgSync.js';
 import { readBook, changedCells, dateStyles, cellText } from '../src/workspace/logic/xlgView.js';
 import { synthBook, colIdx, colName, mergesOf } from './xlg-synth.mjs';

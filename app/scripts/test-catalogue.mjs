@@ -3,7 +3,7 @@
 // Usage: node scripts/test-catalogue.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as K from '../src/agent/catalogue.js';
+import * as K from '../src/agent/catalogue.ts';
 import * as C from '../src/workspace/logic/commands.js';
 import { MENU } from '../src/workspace/logic/homeMenu.js';
 import { MAIN_TABS } from '../src/workspace/logic/headerNav.js';
@@ -100,7 +100,7 @@ ok(hi && hi.reply.opens[0].feature === 'F03' && hi.reply.text.includes('Letak: '
 
 // ---- 6. bundle: the catalogue loads on demand only
 const chat = (src('state/agentChat.ts') + src('state/agentChatTurns.ts'));
-ok(!/^import[^\n]*catalogue/m.test(chat) && /import\('\.\.\/agent\/catalogue\.js'\)/.test(chat) && /import\('\.\.\/agent\/catalogueApp\.js'\)/.test(chat), 'agentChat.js loads the catalogue with import() only');
+ok(!/^import[^\n]*catalogue/m.test(chat) && /import\('\.\.\/agent\/catalogue\.[jt]s'\)/.test(chat) && /import\('\.\.\/agent\/catalogueApp\.[jt]s'\)/.test(chat), 'agentChat.js loads the catalogue with import() only');
 
 // ---- 7. the chat (HUB-021 to HUB-023) through the headless App
 const { loadKit } = await import('./agent-harness.mjs');

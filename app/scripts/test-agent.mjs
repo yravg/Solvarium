@@ -310,7 +310,7 @@ const p = E.buildConstruction();
 
 // 13. Behavior matrix — #drainage / soft codes / samples / pills / UI wiring
 {
-  const { inferSoftCodes } = await import('../src/agent/projectSummary.js');
+  const { inferSoftCodes } = await import('../src/agent/projectSummary.ts');
   const { MODES_SAMPLE } = await import('../src/agent/samples/modesSample.ts');
   const fs = await import('node:fs');
   const path = await import('node:path');
@@ -378,7 +378,7 @@ const p = E.buildConstruction();
 
   // PlanLab-style chat: templates, processing steps, match groups, mention composer
   const ids = T.allTemplateIds();
-  const PACK = (await import('../src/agent/templatePack.js')).PACK_TEMPLATES.length; // the planner-job pack extends the 73 (test:agent-templates)
+  const PACK = (await import('../src/agent/templatePack.ts')).PACK_TEMPLATES.length; // the planner-job pack extends the 73 (test:agent-templates)
   check('templates: 73 + ' + PACK + ' pack unique ids', ids.length === 73 + PACK && new Set(ids).size === ids.length, ids.length);
   const cls = (m, ctx) => T.classifyQuery(m, ctx).templateId;
   const expect = [
@@ -519,7 +519,7 @@ const p = E.buildConstruction();
   const fs = await import('node:fs');
   const appSrc = appSource();
   check('App answers crash_advice with a duration proposal', /q\.type === 'crash_advice'/.test(appSrc) && /Agent\.crashAdvice\(/.test(appSrc));
-  check('App blocks chat switching while a reply is pending', /agentSessionNew(?: = \(\) => |\(\) \{ return \()!this\.state\.agent\.busy/.test(appSrc) && /agentSessionOpen(?: = \(id\) =>|\(id\)) \{\s*if \(this\.state\.agent\.busy\) return;/.test(appSrc));
+  check('App blocks chat switching while a reply is pending', /agentSessionNew(?: = \(\) => |\((?:this:\s*any)?\)(?::\s*\w+)?\s*\{\s*return\s*\()!this\.state\.agent\.busy/.test(appSrc) && /agentSessionOpen(?: = \(id\) =>|\((?:this:\s*any,\s*)?id(?::\s*\w+)?\)(?::\s*\w+)?)\s*\{\s*if \(this\.state\.agent\.busy\) return;/.test(appSrc));
   check('App persists updates feed and scenarios', /lsWrite\(UPDATES_KEY/.test(appSrc) && /this\.saveScenarios\(\)/.test(appSrc) && /this\.scenarios = this\.loadScenarios\(\)/.test(appSrc));
 }
 
@@ -816,7 +816,7 @@ const p = E.buildConstruction();
 
 // F39 analysis tools: intents, cited answers, proposals never applied
 {
-  const AT = await import('../src/agent/analysisTools.js');
+  const AT = await import('../src/agent/analysisTools.ts');
   const { RIVERSIDE } = await import('../src/analysis/demo/riverside.ts');
   const PK = await import('../src/analysis/reports/pack.js');
   check('analysis: eval intents', AT.ANALYSIS_EVAL.every(c => AT.detectAnalysisIntent(c.q) === c.key));
@@ -1084,7 +1084,7 @@ const p = E.buildConstruction();
   check('modes: Ask leaves a plain answer untouched', (() => { const q = { text: 'x' }; return modeReply(q, 'ask') === q && modeReply(q, 'plan') === q; })());
   const plan = modeReply(msg, 'plan');
   check('modes: Plan only proposes (pending, review only)', plan.proposal.status === 'pending' && plan.proposal.planOnly === true && plan.text === msg.text && !msg.proposal.planOnly);
-  const chatSrc = (fs.readFileSync(new URL('../src/state/agentChat.ts', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/state/agentChatTurns.ts', import.meta.url), 'utf8')), agentSrc = fs.readFileSync(new URL('../src/state/agent.js', import.meta.url), 'utf8');
+  const chatSrc = (fs.readFileSync(new URL('../src/state/agentChat.ts', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/state/agentChatTurns.ts', import.meta.url), 'utf8')), agentSrc = fs.readFileSync(new URL('../src/state/agent.ts', import.meta.url), 'utf8');
   check('modes: every reply passes through the mode; Accept refuses a Plan proposal', agentSrc.includes('msg = modeReply(msg, this.state.agent.chatMode);') && chatSrc.includes('if (accept && prop.planOnly) return;'));
 }
 // ---- GEN-001: a CSV activity table attached in the chat is read by the Excel readers (no reader of its own)
@@ -1198,10 +1198,10 @@ const p = E.buildConstruction();
 }
 // 15. WF-T03: every plain question of ANSWER_CASES routes to its answer (agent/answers.js); no edit case, catalogue case, analysis preset or broad case is taken
 {
-  const AN = await import('../src/agent/answers.js');
-  const { ANALYSIS_PRESETS, detectAnalysisIntent } = await import('../src/agent/analysisTools.js');
+  const AN = await import('../src/agent/answers.ts');
+  const { ANALYSIS_PRESETS, detectAnalysisIntent } = await import('../src/agent/analysisTools.ts');
   const { BROAD_CASES } = await import('../src/agent/evalset.broad.js');
-  const { TOOL_TIER } = await import('../src/agent/tiers.js');
+  const { TOOL_TIER } = await import('../src/agent/tiers.ts');
   const miss = EV.ANSWER_CASES.filter(c => AN.routeAnswer(c.q) !== c.route).map(c => c.q + ' -> ' + AN.routeAnswer(c.q));
   check(`eval: answer cases ${EV.ANSWER_CASES.length - miss.length}/${EV.ANSWER_CASES.length} route to their answer`, !miss.length, miss.join(' | '));
   check('eval: every answer route is covered by a case and names a tier tool', AN.ANSWER_ROUTES.every(r => EV.ANSWER_CASES.some(c => c.route === r.key) && TOOL_TIER[r.tool]));

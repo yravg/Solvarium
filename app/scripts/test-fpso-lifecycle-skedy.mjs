@@ -27,7 +27,7 @@ import {
   runWeeklyPlannerWork,
   runMonthlyPlannerWork,
   runFullCadenceSuite,
-} from '../src/agent/workflow/plannerCadence.js';
+} from '../src/agent/workflow/plannerCadence.ts';
 import { PACKS, facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
 import { sourceBlock, buildPack } from '../src/analysis/reports/manifest.ts';
 import { STARTER_REPORTS, runBatchReports } from '../src/analysis/reports/p6StarterReports.js';

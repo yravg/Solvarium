@@ -14,7 +14,7 @@ import { checkFields } from './engine-wasm-fields.mjs';
 import { evalMetrics } from '../src/analysis/quality/fuse.js';
 import { sequenceCheck } from '../src/analysis/xlg/sequence.js';
 import { remapNames } from '../src/io/xlsxNames.ts';
-import { evalNtp } from '../src/io/xlsxNtp.js';
+import { evalNtp } from '../src/io/xlsxNtp.ts';
 import { vesselTracks } from '../src/analysis/xlg/tracks.js';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm, solveTimeCpmFrom, WorkCalendar, levelP6Resources } from '../src/analysis/parity/timeCpm.js';

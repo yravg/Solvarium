@@ -20,7 +20,7 @@ import { mcpMiddleware } from '../mcpserver.mjs';
 import { runRelayed, approveTab, stopTab } from '../src/plugins/mcpRelay.js';
 import { extTools, pickTool, agentExtTurn } from '../src/plugins/agentTools.js';
 import { buildGrounding } from '../src/agent/models.js';
-import { callerMax } from '../src/agent/tiers.js';
+import { callerMax } from '../src/agent/tiers.ts';
 import { openTestDb } from '../../server/db/index.mjs';
 import { ruleFor } from '../../server/hardening.mjs';
 import { createClient } from '../src/community/client.js';

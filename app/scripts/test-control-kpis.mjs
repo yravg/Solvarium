@@ -113,9 +113,9 @@ console.log('steering committee deck (Drafts, CONTROL-16)');
   eq(deck.sections.map(s => s.heading), ['Status', 'Earned value', 'Trend over the updates', 'Key milestones', 'Top risks', 'Decisions needed', 'Sources', 'Not in the schedule'], 'PowerPoint: one slide per heading, then the sources and what is not in the schedule'); }
 
 console.log('chat routes');
-const { routeControl, CONTROL_ROUTES, controlFollow, parseWeights, progressByDiscipline } = await import('../src/agent/controlAnswers.js');
+const { routeControl, CONTROL_ROUTES, controlFollow, parseWeights, progressByDiscipline } = await import('../src/agent/controlAnswers.ts');
 const ES = await import('../src/agent/evalset.js');
-const { routeAnswer } = await import('../src/agent/answers.js');
+const { routeAnswer } = await import('../src/agent/answers.ts');
 for (const c of ES.CONTROL_CASES) ok(c.route === 'draft' ? routeControl(c.q) === null && routeAnswer(c.q) === 'draft' : routeControl(c.q) === c.route, `"${c.q}" -> ${c.route} (got ${routeControl(c.q) || routeAnswer(c.q)})`);
 for (const c of [...ES.ANSWER_CASES, ...ES.CATALOGUE_CASES, ...ES.DASH_CASES, ...ES.EVAL_CASES]) ok(routeControl(c.q) === null, `not taken by the controls routes: "${c.q}" (got ${routeControl(c.q)})`);
 for (const q of ['make a KPI dashboard', 'add an S-curve to the dashboard', 'Show the manpower histogram for next 3 months', 'Where is the trend window?', 'Open the portfolio', 'why is SPI red']) ok(routeControl(q) === null, `left to the dashboard / catalogue: "${q}" (got ${routeControl(q)})`);
@@ -135,7 +135,7 @@ const mem = new Map();
 globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 const { loadKit } = await import('./agent-harness.mjs');
 const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)));
-const kit = await loadKit({ extra: `export * as CC from ${here('agent/controlChat.js')};\n` });
+const kit = await loadKit({ extra: `export * as CC from ${here('agent/controlChat.ts')};\n` });
 const { CC } = kit;
 const appOf = (p) => kit.makeApp(p, { custom: true, startDate: '2024-07-01' });
 const ask = async (a, q, deps) => { const r = await CC.controlTurn(a, q, deps); return r && r.reply; };

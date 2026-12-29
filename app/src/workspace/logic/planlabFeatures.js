@@ -85,12 +85,12 @@ export const FEATURES = [
   ex('generate-compare-source', 'gen', 'GEN-004', 'Compare CPM dates with the dates in the source', 'Bandingkan tanggal CPM dengan tanggal di sumber', T('agent'), [L + 'genSource.js'], 'test:logic-gen'),
   ex('generate-constraint-aware', 'gen', 'GEN-005', 'Constraint-aware builds', 'Pembuatan yang sadar kendala', T('agent'), [L + 'generate.js', 'src/analysis/logic/generate.ts'], 'test:logic-gen'),
   ex('generate-templates', 'gen', 'GEN-006', 'Fill a corporate template from project parameters', 'Isi templat korporat dari parameter proyek', T('agent'), [L + 'templateLib.js', V + 'TemplatePicker.tsx']),
-  ex('generate-source-ref', 'gen', 'GEN-007', 'Generated activities carry a source reference', 'Aktivitas hasil buat membawa rujukan sumber', T('agent'), [L + 'genSource.js', A + 'sources.js']),
+  ex('generate-source-ref', 'gen', 'GEN-007', 'Generated activities carry a source reference', 'Aktivitas hasil buat membawa rujukan sumber', T('agent'), [L + 'genSource.js', A + 'sources.ts']),
 
   // ---- Gantt, grid, time-location
   ex('grid-gantt', 'gantt', 'GNT-001', 'Grid and Gantt in one scroll with a WBS tree', 'Tabel dan Gantt dalam satu gulir dengan pohon WBS', T('gantt'), [V + 'GanttTab.jsx', G + 'rowWindow.js'], 'test:gantt-parity'),
   ex('column-menu', 'gantt', 'GNT-002', 'Column menu: sort, filter, hide', 'Menu kolom: urut, saring, sembunyikan', T('gantt'), [V + 'GanttColChooser.jsx', L + 'colChooser.js', L + 'rowSort.js']),
-  ex('inline-edit', 'gantt', 'GNT-003', 'Inline edit of duration, dates and name', 'Ubah langsung durasi, tanggal dan nama', T('gantt'), [L + 'ganttEdit.js', 'src/state/ganttEdit.js']),
+  ex('inline-edit', 'gantt', 'GNT-003', 'Inline edit of duration, dates and name', 'Ubah langsung durasi, tanggal dan nama', T('gantt'), [L + 'ganttEdit.js', 'src/state/ganttEdit.ts']),
   ex('change-column', 'gantt', 'GNT-004', 'Change column and marks on changed rows', 'Kolom perubahan dan tanda pada baris yang berubah', T('gantt'), [L + 'compare.js', G + 'progress.js']),
   ex('ghost-bars', 'gantt', 'GNT-006', 'Ghost bars for the baseline position', 'Batang bayangan untuk posisi baseline', T('gantt'), [G + 'layers.js'], 'test:gantt-layers'),
   ex('links-milestones', 'gantt', 'GNT-007', 'Milestones, data date line and driving links', 'Milestone, garis tanggal data dan tautan penggerak', T('gantt'), [G + 'linkPath.js', G + 'colors.js'], 'test:gantt-parity'),
@@ -114,13 +114,13 @@ export const FEATURES = [
   ex('step-trace', 'agent', 'AST-003', 'Live step trace with run time', 'Jejak langkah langsung dengan waktu proses', T('agent'), [A + 'steps.js', V + 'AgentBits.jsx'], 'test:agent'),
   ex('edit-proposals', 'agent', 'AST-004', 'Edits come back as a proposal with Accept and Reject', 'Perubahan kembali sebagai usulan dengan Terima dan Tolak', T('agent'), [A + 'agent.js', A + 'agentCards.ts'], 'test:agent-apply'),
   ex('before-after', 'agent', 'AST-006', 'Before and after tables in the reply', 'Tabel sebelum dan sesudah dalam jawaban', T('agent'), [A + 'agentCards.ts', A + 'insights.js']),
-  ex('project-summary', 'agent', 'AST-007', 'AI project summary that agents read', 'Ringkasan proyek AI yang dibaca agen', T('agent'), [A + 'projectSummary.js']),
+  ex('project-summary', 'agent', 'AST-007', 'AI project summary that agents read', 'Ringkasan proyek AI yang dibaca agen', T('agent'), [A + 'projectSummary.ts']),
   ex('question-cards', 'agent', 'AST-009', 'Structured question cards with a recommended option', 'Kartu pertanyaan terstruktur dengan opsi yang disarankan', T('agent'), [A + 'agentCards.ts']),
   ex('key-outputs', 'agent', 'AST-010', 'Key outputs list with Open and Download', 'Daftar keluaran utama dengan Buka dan Unduh', T('agent'), [A + 'keyOutputs.js']),
   ex('asks-not-invents', 'agent', 'AST-013', 'The agent asks instead of inventing data', 'Agen bertanya, bukan mengarang data', T('agent'), [A + 'intents.ts', A + 'wording.js'], 'test:agent'),
-  ex('answer-sources', 'agent', 'NFR-011', 'Source chip on every answer', 'Chip sumber pada setiap jawaban', T('agent'), [A + 'sources.js', A + 'kbChat.ts'], 'test:agent'),
-  ex('agent-modes', 'agent', 'AGT-003', 'Ask, Plan and Agent modes with tool tiers', 'Mode Tanya, Rencana dan Agen dengan tingkat alat', T('agent'), [A + 'tiers.js', A + 'autoApply.js'], 'test:agent-apply'),
-  ex('number-links', 'agent', 'AGT-010', 'Every number links to the engine value', 'Setiap angka tertaut ke nilai mesin', T('agent'), [A + 'sources.js', A + 'analysisLive.js']),
+  ex('answer-sources', 'agent', 'NFR-011', 'Source chip on every answer', 'Chip sumber pada setiap jawaban', T('agent'), [A + 'sources.ts', A + 'kbChat.ts'], 'test:agent'),
+  ex('agent-modes', 'agent', 'AGT-003', 'Ask, Plan and Agent modes with tool tiers', 'Mode Tanya, Rencana dan Agen dengan tingkat alat', T('agent'), [A + 'tiers.ts', A + 'autoApply.ts'], 'test:agent-apply'),
+  ex('number-links', 'agent', 'AGT-010', 'Every number links to the engine value', 'Setiap angka tertaut ke nilai mesin', T('agent'), [A + 'sources.ts', A + 'analysisLive.ts']),
   ex('crew-edits', 'agent', 'BLK-001', 'Crew edits from chat through the same Accept path', 'Ubah regu dari obrolan lewat jalur Terima yang sama', T('agent'), [A + 'agent.js', L + 'crews.js'], 'test:agent-crew'),
   pa('routine-triggers', 'agent', 'ENG-004', 'Start a stage by button, chat or an event', 'Mulai tahap lewat tombol, obrolan atau peristiwa', W('F86'), [L + 'routines.js', 'src/analysis/progress/pulls.ts'],
     'Buttons and chat start every stage; no host fires email-in, schedule-update or cadence triggers.', 'Tombol dan obrolan memulai semua tahap; belum ada host yang memicu email masuk, pembaruan jadwal atau jadwal berkala.'),
@@ -193,7 +193,7 @@ export const FEATURES = [
 
   // ---- risk and QSRA
   ex('risk-register', 'risk', 'RSK-001', 'Risk register with assignment to activities', 'Register risiko dengan penugasan ke aktivitas', T('risk'), [R + 'register.js', R + 'sample.js'], 'test:risks'),
-  ex('register-from-docs', 'risk', 'RSK-002', 'Risks drafted from documents with sources', 'Risiko disusun dari dokumen dengan sumber', T('risk'), [A + 'docRisks.js'], 'test:agent'),
+  ex('register-from-docs', 'risk', 'RSK-002', 'Risks drafted from documents with sources', 'Risiko disusun dari dokumen dengan sumber', T('risk'), [A + 'docRisks.ts'], 'test:agent'),
   ex('monte-carlo', 'risk', 'QSR-001', 'Monte Carlo on full CPM with P-dates and chance of a target', 'Monte Carlo pada CPM penuh dengan tanggal P dan peluang target', T('risk'), [R + 'mc.js', R + 'mcPool.js'], 'test:montecarlo'),
   ex('removal-influence', 'risk', 'QSR-006', 'Removal influence per risk and group', 'Pengaruh penghapusan per risiko dan kelompok', T('risk'), [R + 'sensitivity.js', R + 'qsra.ts'], 'test:risks'),
   ex('tail-shape', 'risk', 'QSR-010', 'Tail analysis and shape detection', 'Analisis ekor dan deteksi bentuk', T('risk'), [R + 'uncertainty.js', R + 'qsra.ts']),
@@ -228,7 +228,7 @@ export const FEATURES = [
 
   // ---- knowledge base
   ex('wiki', 'kb', 'KB-001', 'Workspace wiki with pages, history and agent instructions', 'Wiki ruang kerja dengan halaman, riwayat dan instruksi agen', W('F87'), [L + 'wiki.js'], 'test:ws-c10'),
-  pa('kb-ingest', 'kb', 'KB-002', 'Ingest documents into cited facts', 'Serap dokumen menjadi fakta bersitasi', W('F87'), [A + 'knowledge/info.js', L + 'docSheets.js'],
+  pa('kb-ingest', 'kb', 'KB-002', 'Ingest documents into cited facts', 'Serap dokumen menjadi fakta bersitasi', W('F87'), [A + 'knowledge/info.ts', L + 'docSheets.js'],
     'Label: value lines and sheets are ingested; PDF, SharePoint and mail are not.', 'Baris Label: nilai dan lembar terserap; PDF, SharePoint dan email belum.'),
   ex('kb-conflicts', 'kb', 'KB-003', 'Keep conflicting versions and ask which one holds', 'Simpan versi yang bertentangan dan tanya mana yang berlaku', W('F87'), [A + 'kbChat.ts', L + 'wiki.js']),
   ex('errata', 'kb', 'KB-004', 'Errata index searchable by the wrong string', 'Indeks erata yang dapat dicari lewat teks yang salah', W('F87'), [L + 'wiki.js']),

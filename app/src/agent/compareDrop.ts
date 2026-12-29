@@ -115,7 +115,7 @@ export async function compareDropped(
   // not a later update of the open project: the two schedules as they stand, older data date first, then the dropped file opens on its own
   const open = { key: 'open', label: String((app.project && app.project.name) || 'open schedule'), project: app.project, startDate: app.state.startDate, dataDate: iso(app._custom && app._custom.meta && app._custom.meta.dataDate) };
   const dropped = { key: 'dropped', label: entry.name, project: read.project, startDate: iso(read.meta && read.meta.day0) || app.state.startDate, dataDate: iso(read.meta && read.meta.dataDate) };
-  const { answerTurn } = await import('./answersApp.js');
+  const { answerTurn } = await import('./answersApp.ts');
   const r = (await answerTurn(app, DEFAULT_Q, { revs: byDataDate(open, dropped) })) as { reply: { text: string; [key: string]: unknown } } | null;
   const why = !active ? 'The open schedule is not saved as a project, so the dropped file cannot be its next update.'
     : match && match.blocked ? `It matches ${match.code}, which is read-only here.`

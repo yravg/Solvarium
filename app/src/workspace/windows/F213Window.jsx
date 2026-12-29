@@ -11,7 +11,7 @@ import {
   migrateProjectToShared,
   restoreSharedBackup,
   listAllSharedRows,
-} from '../../projects/sharedDicts.js';
+} from '../../projects/sharedDicts.ts';
 import { STORAGE_KEYS } from '../../ids.js';
 import { bestEffort } from '../../util/safe.js';
 import {
@@ -34,7 +34,7 @@ import {
   collectProjectExpenses,
   upsertProjectExpense,
   deleteProjectExpense,
-} from '../../io/slvDictionaries.js';
+} from '../../io/slvDictionaries.ts';
 
 const fmtMoney = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
 

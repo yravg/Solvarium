@@ -83,7 +83,7 @@ console.log('DP2: Rename Simulate screen to levelling wording');
 
   const hdrSrc = readFileSync(join(root, 'src/views/Header.tsx'), 'utf8');
   const f42Src = readFileSync(join(root, 'src/workspace/windows/F42Window.jsx'), 'utf8');
-  const agSrc = readFileSync(join(root, 'src/state/agent.js'), 'utf8');
+  const agSrc = readFileSync(join(root, 'src/state/agent.ts'), 'utf8');
   check(/title="Levelling, How it works, Drag Lab, Validation"/.test(hdrSrc), 'Header lab-toggle tooltip uses Levelling');
   check(/sim:\s*'Levelling'/.test(f42Src), 'F42Window SCR.sim uses Levelling');
   check(/Levelling tab shows the live search/.test(agSrc), 'agent.js optimize message references Levelling tab');

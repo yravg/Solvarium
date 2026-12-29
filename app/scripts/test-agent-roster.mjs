@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { ROSTER, LEAD, FORBIDDEN_PERSONAL_BOT_IDS, rosterById, packInfo, workerFor, tierRange } from '../src/agent/roster.js';
 import { classifyQuery, QUERY_TEMPLATES } from '../src/agent/templates.js';
 import { buildProcessingSteps } from '../src/agent/steps.js';
-import { TOOL_TIER } from '../src/agent/tiers.js';
+import { TOOL_TIER } from '../src/agent/tiers.ts';
 import * as M from '../src/agent/mentions.js';
-import * as R from '../src/agent/rosterChat.js';
+import * as R from '../src/agent/rosterChat.ts';
 import { findViolations } from '../src/agent/knowledge/sanitize.ts';
-import { PACKS } from '../src/agent/knowledge/packs.js';
-import { PACK_INFO } from '../src/agent/knowledge/info.js';
+import { PACKS } from '../src/agent/knowledge/packs.ts';
+import { PACK_INFO } from '../src/agent/knowledge/info.ts';
 import { buildAll, MAX_CHARS } from './build-agent-knowledge.mjs';
 
 let fail = 0, pass = 0;
@@ -165,7 +165,7 @@ ok(R.splitProposeLine('plain answer').propose === null, 'splitProposeLine: no pr
 
 // ---- wiring (source level; browser smoke is separate)
 const ac = (read('src/state/agentChat.ts') + read('src/state/agentChatTurns.ts'));
-ok(ac.includes("from '../agent/rosterChat.js'") || ac.includes("import('../agent/rosterChat.js')"), 'agentChat routes @ messages through rosterChat');
+ok(ac.includes("from '../agent/rosterChat.ts'") || ac.includes("import('../agent/rosterChat.ts')"), 'agentChat routes @ messages through rosterChat');
 ok(/stripAgentMentions|routeMention/.test(ac), 'agentChat strips the pills before rule parsing');
 const ms = read('src/views/settings/aiPages.tsx');
 ok(ms.includes('testid="models-agents"') && ms.includes('Last refreshed') === false && ms.includes('onMention'), 'Settings › Agents (was the Models tab): Agents card with a Mention in chat button');

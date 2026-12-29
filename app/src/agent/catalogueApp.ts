@@ -1,6 +1,6 @@
 // The browser side of Skedy's feature catalogue (HUB-020): gathers the inputs of agent/catalogue.js from the running app. Loaded on demand by
 // state/agentChat.ts, only for a "where / how do I / what is" wording, so the catalogue stays out of the initial bundle.
-import { buildCatalogue, catalogueAnswer, driveSplits } from './catalogue.js';
+import { buildCatalogue, catalogueAnswer, driveSplits } from './catalogue.ts';
 import { resolveEditIntent } from './agent.js';
 import { bestEffort } from '../util/safe.js';
 import { buildCommands } from '../workspace/logic/commands.js';

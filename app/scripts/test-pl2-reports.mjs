@@ -14,8 +14,8 @@ import { scenarioNameFrom } from '../src/agent/wording.js';
 import { riverside, rev, edit } from './forensics-fixture.mjs';
 import * as Q from '../src/analysis/risk/qsra.ts';
 import * as MS from '../src/workspace/logic/mcSetup.js';
-import * as L from '../src/agent/analysisLive.js';
-import { detectAnalysisIntent } from '../src/agent/analysisTools.js';
+import * as L from '../src/agent/analysisLive.ts';
+import { detectAnalysisIntent } from '../src/agent/analysisTools.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + got : '')); if (!c) fails++; };
@@ -279,7 +279,7 @@ section('AST-012 thread auto-title; tags');
   S.setTags(a.id, '');
   ok(S.get(a.id).tags.length === 0 && hits('recovery').length === 1, 'clearing the field removes the tags (only the fork still matches)');
   const chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), tab = read('../src/views/AgentTab.tsx');
-  ok(/tags: s\.tags/.test(chat) && /onTags: /.test(chat) && /agentSessionTags/.test(read('../src/state/agent.js')), 'the history rows carry the tags and the handler (static wiring)');
+  ok(/tags: s\.tags/.test(chat) && /onTags: /.test(chat) && /agentSessionTags/.test(read('../src/state/agent.ts')), 'the history rows carry the tags and the handler (static wiring)');
   ok(/hist-tags/.test(tab) && /agenttab\.tags/.test(tab) && /s\.onTags\(/.test(tab), 'the Agent tab shows the tags and edits them on the open thread (static wiring)');
 }
 

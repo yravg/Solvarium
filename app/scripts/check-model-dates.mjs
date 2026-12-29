@@ -5,7 +5,7 @@
 //
 //   node scripts/check-model-dates.mjs
 import { TOOL, WHATIF_TOOL } from '../src/agent/models.js';
-import { syncFirstLook } from '../src/agent/firstLook.js';
+import { syncFirstLook } from '../src/agent/firstLook.ts';
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fail++; };

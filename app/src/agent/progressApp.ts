@@ -4,8 +4,8 @@
 // 'progress' -> contextAnswer.js applyProgressFix -> progressChat.js applyOp, one undo step. The request sheets are a download, nothing changes.
 //
 // Contract: progressReply(app, key, msg, f) -> Promise<reply | null>   f = answersApp.js factsOf(app); null for a key not answered here (progressChat.js PROGRESS_KEYS)
-import { dueNotReported, missingText, requestSheets, dataDateAsk, dataDateTurn, oosTurn, creditTurn, actualsTurn, chaseTurn, qtyTurn, asksActuals, asksChase, asksList, asksQty, PROGRESS_KEYS } from './progressChat.js';
-import { sourceLine } from './answers.js';
+import { dueNotReported, missingText, requestSheets, dataDateAsk, dataDateTurn, oosTurn, creditTurn, actualsTurn, chaseTurn, qtyTurn, asksActuals, asksChase, asksList, asksQty, PROGRESS_KEYS } from './progressChat.ts';
+import { sourceLine } from './answers.ts';
 import { dateOf } from './contextRead.js';
 import { daysBetweenIso, dmy, addDaysIso } from '../analysis/forensics/rev.js';
 
@@ -59,12 +59,12 @@ export async function progressReply(app: Record<string, any>, key: string, msg: 
   if (key === 'credit') return asksQty(msg) ? reply(qtyTurn(p, msg).text) : propose(app, creditTurn(p, msg));
   if (key === 'datadate') {
     let a = dataDateAsk(msg, p, startDate);
-    if (a.error && /\bprogress\s+override\b|\bretained\b/i.test(msg)) {
+    if ('error' in a && /\bprogress\s+override\b|\bretained\b/i.test(msg)) {
       const users = ((app.state && app.state.agent && app.state.agent.msgs) || []).filter((x: Record<string, any>) => x && x.role === 'user').map((x: Record<string, any>) => x.text);
       const earlier = users.slice(0, -1).join('\n');
       if (earlier) a = dataDateAsk(msg, p, startDate, earlier);
     }
-    if (a.error) return reply(`The data date is not moved: ${a.error}.`);
+    if ('error' in a) return reply(`The data date is not moved: ${a.error}.`);
     return propose(app, dataDateTurn(p, { startDate, day: a.day, logic: a.logic }));
   }
   return propose(app, oosTurn(p, { startDate, msg }));

@@ -3,7 +3,7 @@
 // pure, nothing is committed (the planner accepts "commit progress ..." in the app).
 //   cpaProgress({ csv | base64, name }, env) -> { ok, statusDate, matched, refused, changes, text } | { ok: false, reason }
 import { progressFromAttachment } from '../agent/progressAttach.ts';
-import { parseProgress, progressAnswer } from '../agent/analysisLive.js';
+import { parseProgress, progressAnswer } from '../agent/analysisLive.ts';
 import { statusUpdate } from '../analysis/progress/status.js';
 import { addDaysIso } from '../analysis/forensics/rev.js';
 import { flatText } from './fragnet.js';

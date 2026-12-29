@@ -117,7 +117,7 @@ const commands = {
   async update(...files) {
     if (files.length < 2) die('usage: skedy.mjs update <baseline> <v2> [<v3> ...]');
     files.forEach(needFile);
-    const U = (await load('src/agent/update/periodUpdate.js')) || unavailable('src/agent/update/periodUpdate.js');
+    const U = (await load('src/agent/update/periodUpdate.ts')) || unavailable('src/agent/update/periodUpdate.ts');
     const versions = [];
     for (const f of files) versions.push((await loadRevision(f)).rev);
     const rows = U.updateCycle(versions);
@@ -130,7 +130,7 @@ const commands = {
   },
   async scenario(id) {
     const S = await load('src/agent/workflow/scenarioRun.ts');
-    const O = await load('src/agent/samples/offshoreScenarios.js');
+    const O = await load('src/agent/samples/offshoreScenarios.ts');
     if (!S || !O) unavailable('src/agent/workflow/scenarioRun.ts');
     const list = id ? [O.scenarioById(id)] : O.OFFSHORE_SCENARIOS;
     if (list.some(s => !s)) die(`unknown scenario: ${id}. Ids: ${O.OFFSHORE_SCENARIOS.map(s => s.id).join(', ')}`);
@@ -149,7 +149,7 @@ const commands = {
       die('usage: skedy.mjs cadence <daily|weekly|monthly|all> <file1> [<file2> ...]');
     }
     files.forEach(needFile);
-    const C = (await load('src/agent/workflow/plannerCadence.js')) || unavailable('src/agent/workflow/plannerCadence.js');
+    const C = (await load('src/agent/workflow/plannerCadence.ts')) || unavailable('src/agent/workflow/plannerCadence.ts');
     const E = await import(pathToFileURL(path.join(APP, 'src/engine/engine.js')).href);
     const versions = [];
     for (const f of files) versions.push((await loadRevision(f)).rev);

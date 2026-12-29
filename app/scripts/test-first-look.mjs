@@ -4,7 +4,7 @@
 //
 // Usage: node scripts/test-first-look.mjs
 import * as Agent from '../src/agent/agent.js';
-import * as F from '../src/agent/firstLook.js';
+import * as F from '../src/agent/firstLook.ts';
 import * as On from '../src/agent/firstLookOn.js';
 import { buildInsights, readInsightsOn } from '../src/agent/insights.js';
 import { createSessions } from '../src/agent/sessions.js';

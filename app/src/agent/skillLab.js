@@ -7,7 +7,7 @@
 //   Version = { n, prompt, steps: [{ title, detail, mode: 'read'|'accept' }], tools: [toolId], at, note }
 // A built-in is not stored until it changes: allSkills() lays the stored record over the preset. Its shipped version is v1 in Production.
 import { PRESETS } from './presets.js';
-import { toolGate, tierOf } from './tiers.js';
+import { toolGate, tierOf } from './tiers.ts';
 
 export const STORE_KEY = 'airl.skilllab.v1';
 // Tools a skill may name, in the order the editor lists them. Allowed = a model may call it (toolGate caller 'model', at most T1):

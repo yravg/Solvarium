@@ -14,12 +14,12 @@ export async function loadKit({ plugins = [], extra = '' } = {}) { // plugins: e
   const dir = mkdtempSync(join(here, '../node_modules/.agentkit-')), entry = join(dir, 'entry.mjs'), out = join(dir, 'kit.mjs');
   writeFileSync(entry, `export * as E from ${fwd('../src/engine/engine.js')};
 export { mixin } from ${fwd('../src/state/mixin.ts')};
-export { scheduleActions } from ${fwd('../src/state/schedule.js')};
+export { scheduleActions } from ${fwd('../src/state/schedule.ts')};
 export { dragLabActions } from ${fwd('../src/state/dragLab.ts')};
 export { scenarioActions } from ${fwd('../src/state/scenarios.ts')};
-export { agentActions } from ${fwd('../src/state/agent.js')};
+export { agentActions } from ${fwd('../src/state/agent.ts')};
 export { agentChatActions } from ${fwd('../src/state/agentChat.ts')};
-export { spiderActions } from ${fwd('../src/state/spider.js')};
+export { spiderActions } from ${fwd('../src/state/spider.ts')};
 ` + extra);
   try { await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, plugins, jsx: 'automatic', external: ['react', 'react-dom'], logLevel: 'silent', loader: { '.md': 'text' }, define: { __SM_VERSION__: '"test"', __SM_COMMIT__: '"test"' } }); }
   catch (e) { rmSync(dir, { recursive: true, force: true }); throw e; }

@@ -9,7 +9,7 @@
 import { strFromU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.js';
 import { toU8, listSheets, parseSharedStrings, serialToIso } from '../../io/xlsxGantt.js';
-import { ntpSheetCells } from '../../io/xlsxNtp.js';
+import { ntpSheetCells } from '../../io/xlsxNtp.ts';
 
 const BUILTIN_DATES = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
 

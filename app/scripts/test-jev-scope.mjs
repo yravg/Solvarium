@@ -4,7 +4,7 @@ import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
 import { amountOf, expandShorthand, candidateActivities, jevEdit } from '../src/agent/jevEdit.ts';
-import { OFFSHORE_SCENARIOS, TODAY } from '../src/agent/samples/offshoreScenarios.js';
+import { OFFSHORE_SCENARIOS, TODAY } from '../src/agent/samples/offshoreScenarios.ts';
 
 let fail = 0;
 const check = (name, cond, got) => { if (!cond) fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${got !== undefined && !cond ? '  → ' + got : ''}`); };

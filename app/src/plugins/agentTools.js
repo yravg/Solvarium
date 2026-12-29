@@ -12,7 +12,7 @@ import { runJsCommand } from './jsCommand.js';
 import { dryRun } from './cmdRun.js';
 import { createHost } from './host.js';
 import { guardHost } from './guard.js';
-import { tierRank, callerMax, TIER_LABEL } from '../agent/tiers.js';
+import { tierRank, callerMax, TIER_LABEL } from '../agent/tiers.ts';
 import { commandId } from './commands.js';
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');

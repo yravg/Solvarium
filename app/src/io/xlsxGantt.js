@@ -12,7 +12,7 @@ import { writeXlsx } from '../analysis/quality/xlsx.js';
 import { DISTS } from '../analysis/risk/sample.js';
 import { ImportError, IMPORT_CODES } from './importError.ts';
 import { remapNames, parseDefinedNames, patchWorkbookXml } from './xlsxNames.ts';
-import { evalNtp, ntpSheetCells, writeCachedValues } from './xlsxNtp.js';
+import { evalNtp, ntpSheetCells, writeCachedValues } from './xlsxNtp.ts';
 import { engineApi } from '../engine/engineApi.js';
 import { parseUtmText } from '../analysis/xlg/tracks.js';
 // T-17-13: a fixed zip timestamp so the same schedule always exports the same bytes, in any language and at any time.

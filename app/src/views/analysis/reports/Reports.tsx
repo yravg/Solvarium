@@ -11,7 +11,7 @@ import { windowList } from '../../../analysis/forensics/windows.js';
 import { loadRevisions } from '../forensics/useRevisions.js';
 import { sourceBlock, recentExports, buildPack } from '../../../analysis/reports/manifest.ts';
 import { HALFSTEP_KIND } from '../../../analysis/forensics/halfStep.ts';
-import { proposalExpired, answerAnalysis } from '../../../agent/analysisTools.js';
+import { proposalExpired, answerAnalysis } from '../../../agent/analysisTools.ts';
 import { scheduleApi } from '../../../agent/scheduleApi.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { narrativeStore, narrativeRecord, toNarrative, narrativeBanners } from '../../../analysis/reports/narrativeStore.ts';

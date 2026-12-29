@@ -11,7 +11,7 @@ import { rulesOf, compareRules, usePriorityRule, priorityOrder, runPoint, planHa
 import { setEngineRules, engineRules, pointResults, ruleMenuItems, fieldCalcCols, usedRules, missingRules, watchEngineRules } from '../src/plugins/engineList.js';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
 import { ruleStampItems, ruleRef } from '../src/analysis/parity/stamp.ts';
-import { spiderActions } from '../src/state/spider.js';
+import { spiderActions } from '../src/state/spider.ts';
 import { ioActions } from '../src/state/io.js';
 import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
 import { catalog } from '../src/workspace/logic/tableEngine.js';

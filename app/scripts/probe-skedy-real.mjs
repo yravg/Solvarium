@@ -11,7 +11,7 @@ import { spiderToProject } from '../src/io/spider.js';
 import { runHealth, dcmaSummary } from '../src/agent/dcma.js';
 import { plannerReview } from '../src/agent/plannerChecks.ts';
 import { packById, detectIndustry } from '../src/agent/industry/index.js';
-import { updateCycle } from '../src/agent/update/periodUpdate.js';
+import { updateCycle } from '../src/agent/update/periodUpdate.ts';
 
 const LOCAL = new URL('./fixtures.local.json', import.meta.url);
 const list = existsSync(LOCAL) ? JSON.parse(readFileSync(LOCAL, 'utf8'))['skedy-real'] || [] : [];

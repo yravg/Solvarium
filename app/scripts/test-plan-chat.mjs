@@ -11,12 +11,12 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
-import * as P from '../src/agent/planChat.js';
+import * as P from '../src/agent/planChat.ts';
 import * as G from '../src/io/pdfGantt.ts';
 import { readActivityList } from '../src/io/activityList.ts';
 import { csvToWorkbook } from '../src/io/xlsxGantt.js';
 import { grids } from '../src/io/importTemplates.js';
-import { routeAnswer } from '../src/agent/answers.js';
+import { routeAnswer } from '../src/agent/answers.ts';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
@@ -24,7 +24,7 @@ const realTimeout = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a)
 let n = 0; const ok = (c, m, extra = '') => { assert.ok(c, m + (extra ? ' :: ' + String(extra).slice(0, 600) : '')); n++; };
 
 const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
-const kit = await loadKit({ extra: `export * as CA from ${here('agent/contextAnswer.js')};\nexport * as D from ${here('agent/dcma.js')};\n` });
+const kit = await loadKit({ extra: `export * as CA from ${here('agent/contextAnswer.ts')};\nexport * as D from ${here('agent/dcma.js')};\n` });
 const { E, CA, D } = kit;
 
 // --- routes: the workflow wordings reach their key; the chat's own wordings keep theirs
@@ -182,7 +182,7 @@ const notHelp = (t) => !/I can query the schedule or propose edits|I do not know
   ok(lead(m.text) && /activit|Activit|schedule|Schedule|programme|Programme|level|Level/.test(m.text) && notHelp(m.text) && snap(app) === before, 'PLAN-06 question: office programme preview', m && m.text);
   const [w] = await ask(mk(), 'Now add a commissioning phase at the end.');
   ok(lead(w.text) && /commission|Commission|activit|Activit/.test(w.text) && notHelp(w.text), 'PLAN-06 follow: commissioning phase', w && w.text); }
-{ const app = mk(), { factsOf } = await import('../src/agent/answersApp.js'), { planReply } = await import('../src/agent/planApp.js');
+{ const app = mk(), { factsOf } = await import('../src/agent/answersApp.ts'), { planReply } = await import('../src/agent/planApp.ts');
   const m = await planReply(app, 'cpreview', 'Review the driving path before issue: does the critical path make sense?', factsOf(app));
   ok(m && lead(m.text) && /critical|Critical|driving|Driving|path|Path/.test(m.text) && !/I do not know/.test(m.text), 'PLAN-12 question via the plan route (the chat gate may still steal "before issue")', m && m.text);
   const before = snap(app), [w] = await ask(app, 'Which links look questionable?');

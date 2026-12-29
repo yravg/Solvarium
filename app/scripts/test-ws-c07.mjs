@@ -539,7 +539,7 @@ await t('F16 Undo import restores the previous state (SP-14-05)', async () => {
 
 // ================================================================ F45 fidelity, Spider-only carry
 const FD = await import('../src/workspace/logic/fidelity.js');
-const { buildSpiderCarry, spiderFromSource, carriedAttributes, CARRY_MAX_CHARS } = await import('../src/io/spiderCarry.js');
+const { buildSpiderCarry, spiderFromSource, carriedAttributes, CARRY_MAX_CHARS } = await import('../src/io/spiderCarry.ts');
 const { stripCarry, pickCarry } = await import('../src/workspace/logic/carry.js');
 const { readFileSync } = await import('node:fs');
 // canonical form for comparing two exports: sorted keys, empty arrays and empty strings dropped (the export omits them)

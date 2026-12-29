@@ -5,7 +5,7 @@
 // Pure logic, no DOM, no client data.
 import fs from 'fs';
 import { loadKit } from './agent-harness.mjs';
-import { AUTO_APPLY_MAX, APPLY_MODES, autoApplyVerdict, readApplyMode, writeApplyMode } from '../src/agent/autoApply.js';
+import { AUTO_APPLY_MAX, APPLY_MODES, autoApplyVerdict, readApplyMode, writeApplyMode } from '../src/agent/autoApply.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + got : '')); if (!c) fails++; };
@@ -160,7 +160,7 @@ section('Model save clears an earlier refusal');
 
 section('Wiring');
 {
-  const chatSrc = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), agentSrc = read('../src/state/agent.js'), tab = read('../src/views/AgentTab.tsx'), models = read('../src/views/settings/aiPages.tsx');
+  const chatSrc = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), agentSrc = read('../src/state/agent.ts'), tab = read('../src/views/AgentTab.tsx'), models = read('../src/views/settings/aiPages.tsx');
   ok(agentSrc.includes('agentAutoApply(') && chatSrc.includes('agentAutoApply('), 'every chat reply passes the auto-apply check after the mode');
   ok(!/applyEdits\(|S\.commit\(/.test(chatSrc.split('agentAutoApply(t')[1] ? chatSrc.slice(chatSrc.indexOf('  agentAutoApply(t')).split('\n  },')[0] : 'applyEdits('), 'agentAutoApply has no second write path: it only calls agentDecide');
   ok(/<[sS]elect[^<]*data-testid="agent-apply-mode"/.test(tab), 'the composer has a real <select> agent-apply-mode next to the mode select');

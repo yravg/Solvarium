@@ -12,14 +12,14 @@ import * as Eng from '../src/engine/engine.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { refFromBook } from '../src/workspace/logic/chatRefs.js';
-import { controlIntent, moneyIn, parseVariation, eacMethods, monthlySpend } from '../src/agent/costControl.js';
-import { costControlTurn } from '../src/agent/costControlChat.js';
+import { controlIntent, moneyIn, parseVariation, eacMethods, monthlySpend } from '../src/agent/costControl.ts';
+import { costControlTurn } from '../src/agent/costControlChat.ts';
 import { costChatTurn } from '../src/agent/costChat.ts';
-import { applyCostFix, mapCostReport, valueSheet } from '../src/agent/costActuals.js';
+import { applyCostFix, mapCostReport, valueSheet } from '../src/agent/costActuals.ts';
 import { evaCompute } from '../src/workspace/logic/eva.js';
 import { finishDayOf } from '../src/util/finishDay.js';
 import { dmy } from '../src/analysis/forensics/rev.js';
-import { evmText, routeAnswer } from '../src/agent/answers.js';
+import { evmText, routeAnswer } from '../src/agent/answers.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
