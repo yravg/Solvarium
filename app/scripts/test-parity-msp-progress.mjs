@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { engineApi } from '../src/engine/engineApi.js';
-import { networkFromXer } from '../src/analysis/parity/network.js';
+import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { mspxmlToProject, mspxmlToTables } from '../src/io/mspxml.ts';
 import { mppDataToProject, mppToProject } from '../src/io/mpp.ts';
@@ -37,6 +37,10 @@ const split = progressed
   .replace('18T17:', '19T17:');
 const planned = MSP_XML.replace(/<PercentComplete>\d+/g, '<PercentComplete>0');
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const binary = mppToProject(readFileSync(new URL('./fixtures/msp-progress.mpp', import.meta.url))).project;
+  const [task] = binary.activities;
+  assert.deepEqual([task.actualStart,task.remain,task.pctComplete,task.physicalPercentComplete], ['2026-02-09T08:00',4,50,37]);
+  assert.equal(solveTimeCpm(networkFromProject(binary,binary.startDate)).EF[0], Date.UTC(2026,1,18,16));
   const mod = await import('../src/engine/wasm/pkg/solvarium_wasm.js');
   mod.initSync({ module: readFileSync(new URL('../src/engine/wasm/pkg/solvarium_wasm_bg.wasm', import.meta.url)) });
   await engineApi.load(mod);

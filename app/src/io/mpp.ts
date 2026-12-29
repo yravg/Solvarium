@@ -84,6 +84,13 @@ export function mppDataToProject(data: Record<string, any>, o: MppImportOptions 
     horizon,
     dayCost: 0,
   };
+  const active = activities.filter(a => a.status === 'Active');
+  for (const a of active) {
+    const worked = Math.max(0, Math.round(a.dur - (a.remDur ?? 0)));
+    const restart = E.addWork(project.calendars.wd5, a.actStart ?? 0, worked);
+    Object.assign(a, { resume: day0Ms + restart * 86400000 + 8 * 3600000 });
+  }
+  if (active.length) Object.assign(project, { mspProgress: true });
   return {
     project,
     meta: { kind: 'MPP', source: 'mpp', name: project.name, startISO, undatedTasks: data.undatedTasks || 0, taskCount: activities.length },
