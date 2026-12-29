@@ -7,6 +7,9 @@
 // xerToProject. MSP task types map to P6 activity types: a zero-duration milestone becomes a
 // start milestone when it has no predecessors, else a finish milestone; summary tasks become
 // WBS nodes; everything else is a task-dependent activity.
+import { engineApi } from '../engine/engineApi.js';
+import { networkFromXer } from '../analysis/parity/network.js';
+import { presentMspProgress } from '../analysis/parity/mspProgress.ts';
 import { xerToProject } from './xer.js';
 import { parseXML, kid, kidsOf, txt, findAll, xerDate, clndrData, tables, hoursOfWeek } from './p6xml.ts';
 import { calendarParts } from './p6xmlWrite.ts';
@@ -82,7 +85,7 @@ export function mspxmlToTables(text: string): MspXmlTablesResult {
     CAL.push({ clndr_id: uid, clndr_name: txt(c, 'Name') || 'Calendar ' + uid, clndr_type: txt(c, 'IsBaseCalendar') === '1' ? 'CA_Base' : 'CA_Rsrc', default_flag: uid === projCal ? 'Y' : 'N', day_hr_cnt: Object.values(week).some(d => d.length) ? hoursOfWeek(week).hpd : minPerDay / 60, clndr_data: clndrData(week, exc) });
   }
   const pid = '1';
-  const PROJECT = [{ proj_id: pid, proj_short_name: txt(P, 'Name') || txt(P, 'Title') || 'MSP', clndr_id: projCal, plan_start_date: xerDate(txt(P, 'StartDate')), plan_end_date: '', scd_end_date: xerDate(txt(P, 'FinishDate')), last_recalc_date: xerDate(txt(P, 'StatusDate') || txt(P, 'CurrentDate') || txt(P, 'StartDate')), export_flag: 'Y' }];
+  const PROJECT = [{ proj_id: pid, proj_short_name: txt(P, 'Name') || txt(P, 'Title') || 'MSP', clndr_id: projCal, plan_start_date: xerDate(txt(P, 'StartDate')), plan_end_date: '', scd_end_date: xerDate(txt(P, 'FinishDate')), last_recalc_date: xerDate(txt(P, 'StatusDate')) || xerDate(txt(P, 'CurrentDate')) || xerDate(txt(P, 'StartDate')), export_flag: 'Y' }];
   const SCHED = [{ proj_id: pid, sched_retained_logic: 'Y', sched_progress_override: 'N', sched_calendar_on_relationship_lag: 'rcal_Successor', sched_float_type: 'FT_FF', sched_open_critical_flag: 'N' }];
   const WBS: Record<string, any>[] = [{ wbs_id: 'W0', proj_id: pid, proj_node_flag: 'Y', wbs_short_name: PROJECT[0].proj_short_name, wbs_name: PROJECT[0].proj_short_name, parent_wbs_id: '' }];
   const TASK: Record<string, any>[] = [], PRED: Record<string, any>[] = [], TR: Record<string, any>[] = [], RSRC: Record<string, any>[] = [];
@@ -129,9 +132,10 @@ export function mspxmlToTables(text: string): MspXmlTablesResult {
       }
       else if (oc) { const c = oc.byValue.get(v); if (c) TAK.push({ task_id: uid, actv_code_type_id: oc.type.actv_code_type_id, actv_code_id: c.actv_code_id, proj_id: pid }); else badCode++; }
     }
-    const dur = hoursOf(txt(t, 'Duration')), rem = txt(t, 'RemainingDuration') ? hoursOf(txt(t, 'RemainingDuration')) : dur;
-    const pct = +txt(t, 'PercentComplete') || 0;
+    const dur = hoursOf(txt(t, 'Duration'));
     const aS = xerDate(txt(t, 'ActualStart')), aF = xerDate(txt(t, 'ActualFinish'));
+    const pct = aF ? 100 : Math.max(0, Math.min(100, +txt(t, 'PercentComplete') || 0));
+    const rem = pct === 100 ? 0 : txt(t, 'RemainingDuration') ? Math.max(0, hoursOf(txt(t, 'RemainingDuration'))) : dur * (100 - pct) / 100;
     const mile = txt(t, 'Milestone') === '1' && dur === 0;
     const preds = kidsOf(t, 'PredecessorLink');
     const ct = +txt(t, 'ConstraintType') || 0;
@@ -142,7 +146,8 @@ export function mspxmlToTables(text: string): MspXmlTablesResult {
     const cal = txt(t, 'CalendarUID');
     TASK.push({ task_id: uid, proj_id: pid, wbs_id: parent, clndr_id: cal && cal !== '-1' && cals[cal] ? cal : projCal, task_code: txt(t, 'WBS') || txt(t, 'ID') || uid, task_name: txt(t, 'Name'),
       task_type: mile ? (preds.length ? 'TT_FinMile' : 'TT_Mile') : 'TT_Task', status_code: aF || pct >= 100 ? 'TK_Complete' : aS || pct > 0 ? 'TK_Active' : 'TK_NotStart',
-      target_drtn_hr_cnt: dur, remain_drtn_hr_cnt: aF ? 0 : rem, phys_complete_pct: pct, act_start_date: aS, act_end_date: aF,
+      target_drtn_hr_cnt: dur, remain_drtn_hr_cnt: rem, phys_complete_pct: txt(t, 'PhysicalPercentComplete') || pct,
+      msp_percent_complete: pct, msp_start: xerDate(txt(t, 'Start')), suspend_date: xerDate(txt(t, 'Stop')), resume_date: xerDate(txt(t, 'Resume')), act_start_date: aS, act_end_date: aF,
       target_start_date: bl ? xerDate(txt(bl, 'Start')) : '', target_end_date: bl ? xerDate(txt(bl, 'Finish')) : '',
       early_start_date: xerDate(txt(t, 'EarlyStart') || txt(t, 'Start')), early_end_date: xerDate(txt(t, 'EarlyFinish') || txt(t, 'Finish')), late_start_date: xerDate(txt(t, 'LateStart')), late_end_date: xerDate(txt(t, 'LateFinish')),
       total_float_hr_cnt: txt(t, 'TotalSlack') ? +txt(t, 'TotalSlack') / 600 : '', cstr_type: CSTR[ct] || '', cstr_date: CSTR[ct] ? xerDate(txt(t, 'ConstraintDate')) : '' });
@@ -172,8 +177,15 @@ export function mspxmlToTables(text: string): MspXmlTablesResult {
 }
 
 export function mspxmlToProject(text: string, opts: Record<string, any> = {}): MspXmlProjectResult {
-  const { px, unmapped } = mspxmlToTables(text);
+  const parsed = /<(?:ActualStart|ActualFinish|PercentComplete|PhysicalPercentComplete|RemainingDuration|Resume)\b/.test(text)
+    ? engineApi.ioMspXmlParse(text)
+    : mspxmlToTables(text);
+  const { px, unmapped } = parsed?.px ? parsed : mspxmlToTables(text);
   const { project, meta }: { project: Record<string, any>; meta: Record<string, any> } = xerToProject(px, { targetIsBaseline: true, p6Exact: false, ...opts }) as any; // MSP baseline 0 rides in the planned dates; it is the baseline
+  if (px.tables.TASK?.rows.some((t: Record<string, string>) => t.status_code !== 'TK_NotStart')) {
+    project.mspProgress = true;
+    presentMspProgress(project, meta, networkFromXer(px, { unit: 60000 }));
+  }
   meta.source = 'MSP XML'; meta.unmapped = unmapped;
   for (const u of unmapped) meta.warnings.push('not mapped: ' + u);
   project.note = String(project.note || '').replace('Imported from XER', 'Imported from MS Project XML');
@@ -328,12 +340,15 @@ export function writeMSPXML(px: { header?: Record<string, any>; tables: Record<s
   const taskXml = (t: Record<string, any>, level: number, outline: string): string => {
     const mile = t.task_type === 'TT_Mile' || t.task_type === 'TT_FinMile';
     const tgt = num(t.target_drtn_hr_cnt), rem = t.status_code === 'TK_Complete' ? 0 : (t.remain_drtn_hr_cnt === '' || t.remain_drtn_hr_cnt == null ? tgt : num(t.remain_drtn_hr_cnt));
-    let pct: number | null = t.phys_complete_pct !== '' && t.phys_complete_pct != null ? num(t.phys_complete_pct) : null;
-    if (t.status_code === 'TK_Complete') pct = 100;
-    else if (pct == null || (t.status_code === 'TK_Active' && pct === 0)) pct = t.status_code === 'TK_Active' && tgt > 0 ? Math.max(1, Math.round(100 * (1 - rem / tgt))) : 0;
-    if (t.status_code === 'TK_NotStart') pct = 0;
-    const es = t.early_start_date || t.restart_date || t.target_start_date, ef = t.early_end_date || t.reend_date || t.target_end_date;
-    const aS = t.act_start_date || (t.status_code !== 'TK_NotStart' ? proj.last_recalc_date : ''), aF = t.act_end_date || (t.status_code === 'TK_Complete' ? ef : '');
+    let durationPercent: number | null = t.phys_complete_pct !== '' && t.phys_complete_pct != null ? num(t.phys_complete_pct) : null;
+    if (t.status_code === 'TK_Complete') durationPercent = 100;
+    else if (durationPercent == null || (t.status_code === 'TK_Active' && durationPercent === 0)) durationPercent = t.status_code === 'TK_Active' && tgt > 0 ? Math.max(1, Math.round(100 * (1 - rem / tgt))) : 0;
+    if (t.status_code === 'TK_NotStart') durationPercent = 0;
+    const pct = t.phys_complete_pct !== '' && t.phys_complete_pct != null ? num(t.phys_complete_pct) : durationPercent;
+    const imported = t.msp_percent_complete !== '' && t.msp_percent_complete != null;
+    if (imported) durationPercent = num(t.msp_percent_complete);
+    const es = t.msp_start || t.early_start_date || t.restart_date || t.target_start_date, ef = t.early_end_date || t.reend_date || t.target_end_date;
+    const aS = t.act_start_date || (!imported && t.status_code !== 'TK_NotStart' ? proj.last_recalc_date : ''), aF = t.act_end_date || (!imported && t.status_code === 'TK_Complete' ? ef : '');
     let cs: number | undefined = MSP_CSTR[t.cstr_type];
     const asDeadline = msp.deadline && t.cstr_type === 'CS_MEOB'; if (asDeadline) cs = undefined;
     const links = msp.links === false ? '' : (pred[t.task_id] || []).map(r => '<PredecessorLink><PredecessorUID>' + uidOf[r.pred_task_id] + '</PredecessorUID><Type>' + (MSP_LINK[r.pred_type] ?? 1) + '</Type><CrossProject>0</CrossProject><LinkLag>' + Math.round(lagHours(r, t) * 600) + '</LinkLag><LagFormat>' + lagFmt + '</LagFormat></PredecessorLink>').join('');
@@ -342,7 +357,7 @@ export function writeMSPXML(px: { header?: Record<string, any>; tables: Record<s
       + E('Start', mdate(es)) + E('Finish', mdate(ef)) + E('Duration', mdur(mile ? 0 : tgt)) + (msp.manual ? E('ManualStart', mdate(es)) + E('ManualFinish', mdate(ef)) + E('ManualDuration', mdur(mile ? 0 : tgt)) : '') + '<DurationFormat>' + durFmt + '</DurationFormat><Milestone>' + (mile ? 1 : 0) + '</Milestone><Summary>0</Summary>'
       + E('EarlyStart', mdate(t.early_start_date)) + E('EarlyFinish', mdate(t.early_end_date)) + E('LateStart', mdate(t.late_start_date)) + E('LateFinish', mdate(t.late_end_date))
       + (t.total_float_hr_cnt !== '' && t.total_float_hr_cnt != null ? '<TotalSlack>' + Math.round(num(t.total_float_hr_cnt) * 600) + '</TotalSlack>' : '')
-      + '<PercentComplete>' + pct + '</PercentComplete>' + E('ActualStart', mdate(aS)) + E('ActualFinish', mdate(aF)) + E('RemainingDuration', mdur(mile ? 0 : rem))
+      + '<PercentComplete>' + durationPercent + '</PercentComplete>' + E('ActualStart', mdate(aS)) + E('ActualFinish', mdate(aF)) + E('Stop', mdate(t.suspend_date)) + E('Resume', mdate(t.resume_date)) + E('RemainingDuration', mdur(mile ? 0 : rem))
       + '<ConstraintType>' + (cs != null ? cs : 0) + '</ConstraintType>' + (calUid.has(String(t.clndr_id)) ? '<CalendarUID>' + X(t.clndr_id) + '</CalendarUID>' : '') + (cs != null && cs !== 1 ? E('ConstraintDate', mdate(t.cstr_date)) : '') + (asDeadline ? E('Deadline', mdate(t.cstr_date)) : '')
       + (msp.costs && msp.costs[t.task_code] != null ? E('Cost', Math.round(num(msp.costs[t.task_code]) * 100)) : '') // MSPDI keeps a cost in hundredths of the currency unit
       + '<PhysicalPercentComplete>' + pct + '</PhysicalPercentComplete>' + links + (occ.get(t.task_id) || []).join('') + bl + '</Task>';
