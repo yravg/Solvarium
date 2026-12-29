@@ -8,6 +8,7 @@ import { guardUpload, sizeProblem } from '../../io/uploadGuard.js';
 import { decodeXERBytes, parseXER, xerToProject, parseP6Date, writeXER, CSTR_ENGINE } from '../../io/xer.js';
 import { applyW4Import } from '../../io/p6Memo.ts';
 import { mspxmlToProject, isMSPXML } from '../../io/mspxml.ts';
+import { mppToProject } from '../../io/mpp.ts';
 import { p6xmlToProject } from '../../io/p6xml.ts';
 import { xmlProblem, noActivities } from '../../io/importCheck.ts';
 import { spiderToProject, parseSpiderDate } from '../../io/spider.js';
@@ -21,7 +22,7 @@ import { readTsvSet, decodeTsvBytes, splitTableFiles } from './spiderTsv.js';
 import { TABLE_JSON } from './spiderSchema.js';
 import { readerGrid, learnedMapping } from './importMapping.js';
 
-export const FORMAT_LABEL = { SLV: 'Solvarium (.slv)', YRM: 'Milestonium (.yrm)', XER: 'Primavera XER', P6XML: 'P6 XML', MSPXML: 'MS Project XML', SPJ: 'Spider JSON', JSONT: 'JSON (tables as arrays)', XLSX: 'Excel', TSV: 'Spider tables (tab-text)', SM: 'PSPLIB .sm' };
+export const FORMAT_LABEL = { SLV: 'Solvarium (.slv)', YRM: 'Milestonium (.yrm)', XER: 'Primavera XER', P6XML: 'P6 XML', MSPXML: 'MS Project XML', MPP: 'Microsoft Project (.mpp)', SPJ: 'Spider JSON', JSONT: 'JSON (tables as arrays)', XLSX: 'Excel', TSV: 'Spider tables (tab-text)', SM: 'PSPLIB .sm' };
 const KNOWN = { task_type: ['TT_Task', 'TT_Rsrc', 'TT_LOE', 'TT_Mile', 'TT_FinMile', 'TT_WBS'], status_code: ['TK_NotStart', 'TK_Active', 'TK_Complete'], pred_type: ['PR_FS', 'PR_SS', 'PR_FF', 'PR_SF'] };
 const SPIDER_ENUM = { DPH: ['Duration', 'Productivity', 'Milestone', 'Hammock', 'Switch', 'Trigger'], TypeSF: ['Finish-Start', 'Start-Start', 'Finish-Finish', 'Start-Finish'], LagType: ['Time', 'Volume'], LagUnit: ['Hour', 'Day', '% of volume', 'Unit of volume'] };
 const SPIDER_DATES = ['Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'StartDir', 'FinDir'];
@@ -39,7 +40,7 @@ export function guardFile(bytes, name) {
   if (bom16 && ['txt', 'tsv', 'csv'].includes(ext(name))) return sizeProblem(b.length); // UTF-16 text has NUL bytes: the text signature check does not apply
   return guardUpload(b, name);
 }
-const KNOWN_EXT = new Set(['slv', 'yrm', 'xer', 'xml', 'p6xml', 'json', 'xlsx', 'xlsm', 'sm', 'txt', 'tsv', 'csv', 'zip']);
+const KNOWN_EXT = new Set(['slv', 'yrm', 'xer', 'xml', 'p6xml', 'mpp', 'json', 'xlsx', 'xlsm', 'sm', 'txt', 'tsv', 'csv', 'zip']);
 /** the checks run before any reader (F16 "File checks before parsing"): -> [{ id: 'size' | 'ext' | 'sig', ok, value }]; a failing one says why in `value` */
 export function fileChecks(bytes, name) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), e = ext(name), kb = Math.max(1, Math.round(b.length / 1024));
@@ -54,7 +55,7 @@ export function fileChecks(bytes, name) {
 export function sniff(bytes, name) {
   return WIZARD_KIND[detectFormat(bytes, name).kind]; // the one sniffer (io/readSchedule.js), in the wizard's coarser kinds
 }
-const WIZARD_KIND = { SLV: 'SLV', YRM: 'JSON', XLSX: 'XLSX', XER: 'XER', P6XML: 'XML', MSPXML: 'XML', SPJ: 'JSON', CSV: 'TEXT', SM: 'TEXT' };
+const WIZARD_KIND = { SLV: 'SLV', YRM: 'JSON', XLSX: 'XLSX', XER: 'XER', P6XML: 'XML', MSPXML: 'XML', MPP: 'MPP', SPJ: 'JSON', CSV: 'TEXT', SM: 'TEXT' };
 const isSM = (text) => /^\s*\*{20,}/.test(text) || /file with basedata|jobs \(incl\./.test(text.slice(0, 2000));
 // a Spider table file named without its table suffix: a tab-separated header of Spider field codes (oper Code + DPH / DurPlan / VolPlan, link PredCode + SuccCode, assign OperCode + ResCode)
 const spiderHeader = (text) => {
@@ -218,6 +219,10 @@ export function analyze(input, opts = {}) {
   for (const f of files) { const g = guardFile(f.bytes, f.name); if (g) { A.error = g; A.guard = g; return A; } }
   try {
     const bytes = first.bytes instanceof Uint8Array ? first.bytes : new Uint8Array(first.bytes), kind0 = sniff(bytes, first.name);
+    if (kind0 === 'MPP') {
+      const { project, meta } = mppToProject(bytes, { name: first.name });
+      return finish(A, project, meta, { kind: 'MPP', label: FORMAT_LABEL.MPP, encoding: 'binary' });
+    }
     const dec = kind0 === 'XLSX' ? { encoding: 'binary', eol: '' } : decodeTsvBytes(bytes);
     A.encoding = dec.encoding; A.eol = dec.eol;
     const tsvish = files.length > 1 || /\.zip$/i.test(first.name) || (kind0 === 'TEXT' && splitTableFiles(files.map(f => f.name)).files.some(x => x.table === 'oper'));
