@@ -5,7 +5,7 @@
 // shortcut: only the Gantt sheet is mappable (the importer detects the rows and columns itself); add column overrides when a book defeats it
 import React, { useMemo, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
-import { Btn, Kpi } from './c08kit.jsx';
+import { Btn, Kpi } from './c08kit.tsx';
 import { useLinked } from './xlgbookkit.tsx';
 import type { XlgApi } from './xlgbookkit.tsx';
 import { detectBook } from '../logic/xlgBook.js';

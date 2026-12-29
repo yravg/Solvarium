@@ -2,7 +2,7 @@
 // (DPR core, DSV, HLV, PLV, MOM and POB, report numbers and spread XLG-160..164), plus the file-name check and the revision / sign-off flow,
 // kept with the project (api.setExt).
 import React from 'react';
-import { useAppRev } from './c08kit.jsx';
+import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Table, Btn, Err, Note } from './fieldkit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import xlgstd from '../../i18n/ws/xlgstd.json' with { type: 'json' };

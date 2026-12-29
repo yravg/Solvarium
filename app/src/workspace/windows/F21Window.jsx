@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import * as ST from '../logic/structures.js';
 import { savedOf } from '../logic/filterBuilder.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
-import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, inp, lbl, mono } from './c02ui.jsx';
+import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, inp, lbl, mono } from './c02ui.tsx';
 import { keyActivate } from '../../util/keyActivate.js';
 
 const money = (x) => (x ? Math.round(x).toLocaleString('en-GB') : '–');

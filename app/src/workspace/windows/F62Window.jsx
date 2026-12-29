@@ -6,7 +6,7 @@ import * as T from '../logic/trendTable.js';
 import { baselineOf, baselineStatus } from '../logic/versions.js';
 import { dayIso } from '../../analysis/forensics/rev.js';
 import * as RF from '../logic/reportFormats.js';
-import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, downloadText, downloadBytes, printHtml } from './c08kit.jsx';
+import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, downloadText, downloadBytes, printHtml } from './c08kit.tsx';
 import { keyActivate } from '../../util/keyActivate.js';
 
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');

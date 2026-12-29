@@ -12,7 +12,7 @@ import { LOC_TEMPLATES, generateLocations, layoutsOf, snapshotLayout, applyLayou
 import { bestEffort } from '../../util/safe.js';
 import ui6 from '../../i18n/ws/ui6.json' with { type: 'json' };
 import { drivingPreds } from '../../analysis/forensics/windows.js';
-import { printHtml } from './c08kit.jsx';
+import { printHtml } from './c08kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl2o.json' with { type: 'json' };
 import ugw from '../../i18n/ws/ugw.json' with { type: 'json' };

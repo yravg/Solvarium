@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import type { ReactElement } from 'react';
 import * as P from '../logic/perfInput.js';
-import { Btn as RawBtn, Chip as RawChip } from './c08kit.jsx';
+import { Btn as RawBtn, Chip as RawChip } from './c08kit.tsx';
 
 type JsxComp = (props: Record<string, unknown>) => ReactElement | null;
 const Btn = RawBtn as unknown as JsxComp;

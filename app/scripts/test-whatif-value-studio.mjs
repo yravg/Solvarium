@@ -52,7 +52,7 @@ import F80Window from ${pSrc('../src/workspace/windows/F80Window.jsx')};
 import F208Window from ${pSrc('../src/workspace/windows/F208Window.tsx')};
 import SimpleCompare from ${pSrc('../src/views/simple/SimpleCompare.jsx')};
 import F192Window from ${pSrc('../src/workspace/windows/F192Window.jsx')};
-import { Scatter, Popover } from ${pSrc('../src/workspace/windows/F192Chart.jsx')};
+import { Scatter, Popover } from ${pSrc('../src/workspace/windows/F192Chart.tsx')};
 import ValuePDrag from ${pSrc('../src/workspace/p6bp/ValuePDrag.jsx')};
 import { DockProps } from ${pSrc('../src/workspace/shell/InspectorDock.jsx')};
 import U04Window from ${pSrc('../src/workspace/windows/U04Window.tsx')};

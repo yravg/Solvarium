@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F100', name: 'Execute script', category: 'automation',
   keywords: ['execute script', 'run script', 'script from file', 'script from project', 'run favourite', 'spd'],
   size: { w: 600, h: 520 },
-  load: () => import('../windows/F100Window.jsx'),
+  load: () => import('../windows/F100Window.tsx'),
 });

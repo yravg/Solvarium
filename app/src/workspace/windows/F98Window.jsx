@@ -4,7 +4,7 @@ import { threeSpec } from '../../views/whatif/deliverySources.js';
 // scenarios (a JSON file in the import format) and Delete risk results. Logic in logic/riskResults.js; every write saves a version first and is one
 // api.commit (one Undo step). Opened with props { dlg: 'setvalues' | 'import' | 'export' | 'delete', only?: 'mc' | 'impact' }.
 import React from 'react';
-import { Chip, Btn, Sec, Callout, lead, Check, useRev, download } from './c07kit.jsx';
+import { Chip, Btn, Sec, Callout, lead, Check, useRev, download } from './c07kit.tsx';
 import { setupOf } from '../logic/mcSetup.js';
 import * as R from '../logic/riskResults.js';
 

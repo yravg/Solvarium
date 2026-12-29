@@ -7,7 +7,7 @@ import './genBoard.css';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/genw.json' with { type: 'json' };
 import { Sec, Btn, Chip, Kpi, Tabs, Radio, useAppRev } from './c04kit.tsx';
-import { downloadBytes } from './c08kit.jsx';
+import { downloadBytes } from './c08kit.tsx';
 import { libraryOf } from '../../analysis/gen/template.js';
 import { genNames, lobByZone, lookahead, lookaheadRows, bulkSet, withGenCodes, biTables } from '../../analysis/gen/views.js';
 import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';

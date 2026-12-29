@@ -3,7 +3,7 @@
 // tracked changes). Each file is checked for size first; only values are kept (ext F126 extracts), never the file. Findings go to F126 Review.
 import React, { useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { useAppRev } from './c08kit.jsx';
+import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Table, FilePick, Err, Note } from './fieldkit.tsx';
 import { readField, addFindings, fieldData, twinsOf } from '../logic/fieldView.js';
 import { sizeProblem } from '../../io/uploadGuard.js';

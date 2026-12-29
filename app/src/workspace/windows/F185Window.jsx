@@ -21,7 +21,7 @@ import { autoParametrize } from '../../analysis/alice/autoParam.js';
 import { rateDurations } from '../../analysis/alice/rateDur.js';
 import { crewLike } from '../logic/generate.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
-import F185WhatIf from './F185WhatIf.jsx';
+import F185WhatIf from './F185WhatIf.tsx';
 import F185Zones from './F185Zones.tsx';
 
 addStrings(strings);

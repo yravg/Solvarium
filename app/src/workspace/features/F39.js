@@ -7,5 +7,5 @@ export default defineFeature({
   keywords: ['motion', 'animation', 'reduced motion', 'toast', 'progress', 'zoom', 'playback', 'scrub', 'collapse', 'expand', 'highlight', 'flash', 'ghost'],
   stories: ['SP-17-33', 'SP-17-45', 'SP-17-46', 'SP-17-47', 'SP-17-48'],
   size: { w: 960, h: 620 },
-  load: () => import('../windows/F39Window.jsx'),
+  load: () => import('../windows/F39Window.tsx'),
 });

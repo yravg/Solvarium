@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { cmdRecordOf } from '../../plugins/commands.js';
 import { dryRun, accept } from '../../plugins/cmdRun.js';
 import { logLine } from '../logic/cmdSession.js';
-import { useRev, Btn as RawBtn, Sec as RawSec, Callout as RawCallout } from './c11kit.jsx';
+import { useRev, Btn as RawBtn, Sec as RawSec, Callout as RawCallout } from './c11kit.tsx';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const Sec = RawSec as unknown as (props: Record<string, unknown>) => ReactElement | null;

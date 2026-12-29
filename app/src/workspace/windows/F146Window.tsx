@@ -4,7 +4,7 @@
 // the same save as F114 (xlgbookkit.tsx saveLinked); cmd 'save' runs it when the pane opens. The linked original is never changed.
 import React, { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { Btn as RawBtn, Kpi as RawKpi } from './c08kit.jsx';
+import { Btn as RawBtn, Kpi as RawKpi } from './c08kit.tsx';
 import { useLinked, useFacts, gate, saveLinked, val } from './xlgbookkit.tsx';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;

@@ -4,7 +4,7 @@
 // as a task pane, a dialog over the sheet or a sheet tab of its own (registry: xlhost/ribbon.js). Nothing is re-implemented here: the grid
 // is the book Save workbook would write (as F115 shows it), the panes are the feature windows.
 import React from 'react';
-import { useAppRev } from './c08kit.jsx';
+import { useAppRev } from './c08kit.tsx';
 import LazyWindow from '../LazyWindow.jsx';
 import { FEATURES } from '../features.js';
 import { TABS, keyOf, boardsOf, commandById } from '../xlhost/ribbon.ts';

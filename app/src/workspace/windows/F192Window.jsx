@@ -10,8 +10,8 @@ import { isDemoGalleryProject } from '../../projects/store.js';
 import { planWhatIfs, whatIfFromText, savedPlan } from '../../agent/workflow/explore.js';
 import { DEFAULT_AXES, axisChoices, axisValue, normalizeAxes, paretoOptimal, filterSolutions, setFavourite, rangeSummary, clusterNear } from '../../analysis/optimize/solutionSet.js';
 import { optimizeAcrossPlans, scoreTargeted } from '../../analysis/optimize/solutionMetrics.js';
-import { useAppRev, useVersionList, Btn, Chip } from './c08kit.jsx';
-import { Scatter, Popover, colorFor, axisName, fmtAxis, money } from './F192Chart.jsx';
+import { useAppRev, useVersionList, Btn, Chip } from './c08kit.tsx';
+import { Scatter, Popover, colorFor, axisName, fmtAxis, money } from './F192Chart.tsx';
 import Compare from './F192Compare.tsx';
 
 const dayIso = (start, d) => (start ? new Date(Date.parse(start + 'T00:00:00Z') + d * 86400000).toISOString().slice(0, 10) : String(d));

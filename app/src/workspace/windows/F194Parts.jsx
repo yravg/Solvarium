@@ -10,7 +10,7 @@ import { settingsOf, roundingTable, DEFAULT_SETTINGS, buildInput } from '../../a
 import { generate } from '../../analysis/gen/generate.js';
 import { regenerate, diffRows } from '../../analysis/gen/regen.js';
 import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
-import { downloadBytes } from './c08kit.jsx';
+import { downloadBytes } from './c08kit.tsx';
 
 const n0 = (v) => (+v || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 });
 const Sel = ({ label, value, onChange, options, testid }) => (

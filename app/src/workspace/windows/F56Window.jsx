@@ -11,7 +11,7 @@ import { reducedNow, keyCommand } from '../logic/motion.js';
 import { matchShellKey } from '../logic/shell.js';
 import * as TH from '../logic/themes.js';
 import { useAppRev, Chip, Btn, Sec, Radio, usePref, tp } from './c12kit.tsx';
-import { ContrastDefault, ThemePicker } from './F56Themes.jsx';
+import { ContrastDefault, ThemePicker } from './F56Themes.tsx';
 const sysMore = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-contrast: more)').matches); } catch { return false; } };
 
 const mono = { fontFamily: 'var(--font-mono, monospace)', fontSize: 11.5 };

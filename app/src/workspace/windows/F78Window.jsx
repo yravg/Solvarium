@@ -6,7 +6,7 @@ import * as PF from '../logic/portfolio.js';
 import { normalizeFunding, baseCodeOf } from '../logic/finance.js';
 import { flagLock } from '../logic/editions.js';
 import { demoLoader } from '../logic/portfolioDemo.js';
-import { useRev, useExt, Btn, Chip, Seg, Check, Sel, Tabs, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.jsx';
+import { useRev, useExt, Btn, Chip, Seg, Check, Sel, Tabs, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.tsx';
 
 const VW = 840, VH = 126, X0 = 56, X1 = 830, BASE_MIN = 6, BOT = 104;
 

@@ -7,7 +7,7 @@
 // to the follow-up vessel as rows, with the site and QC memo lag. Actions on the Gantt (XLG-135): an open action linked to an activity of
 // the open schedule, red once its due passes the activity start; Show on the Gantt selects that row.
 import React from 'react';
-import { useAppRev } from './c08kit.jsx';
+import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Tabs, Table, FilePick, Paste, Btn, Err, Note } from './fieldkit.tsx';
 import { readPobSheets } from '../../io/fieldXlsx.js';
 import { pobRoster, pobCapacity, certChecks, pobForecast } from '../../analysis/xlg/fieldPob.js';

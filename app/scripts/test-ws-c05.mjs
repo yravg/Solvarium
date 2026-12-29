@@ -658,7 +658,7 @@ section('F57 Save reaches the Spider levelling (savePeriods = setPeriods + apply
 section('i18n: every ws.f11 / f14 / f17 / f51 / f57 key used by the c05 windows exists in both languages');
 {
   const dir = fileURLToPath(new URL('../src/workspace/windows/', import.meta.url));
-  const files = readdirSync(dir).filter(f => /^F(11|14|17|51|57)Window\.jsx$|^c05.*\.jsx$/.test(f));
+  const files = readdirSync(dir).filter(f => /^F(11|14|17|51|57)Window\.(jsx|tsx)$|^c05.*\.(jsx|tsx)$/.test(f));
   ok(files.length >= 1, 'c05 windows found');
   const used = new Set(), dyn = new Set();
   for (const f of files) {

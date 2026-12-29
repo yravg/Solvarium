@@ -4,7 +4,7 @@
 // progress update), the forecast re-run with what moved it, and the write-back into the vessel book (a saved copy, formulas kept).
 // Downtime: downtime rows pasted from the vessel sheets, one event per row, causes mapped, per vessel campaign, claims and balance.
 import React from 'react';
-import { useAppRev } from './c08kit.jsx';
+import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Tabs, Table, Paste, Btn, Err, Note } from './fieldkit.tsx';
 import { logbookRows, writeBackPlan } from '../../analysis/xlg/fieldActuals.js';
 import { statusUpdate } from '../../analysis/progress/status.js';

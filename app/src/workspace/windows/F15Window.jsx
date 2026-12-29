@@ -10,7 +10,7 @@ import * as X from '../logic/linkExtras.js';
 import F15Pair from './F15Pair.tsx';
 import { solve, fmtWhen } from '../logic/c02common.js';
 import { tableToCsv } from '../logic/tableExport.js';
-import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.jsx';
+import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.tsx';
 
 const f2 = (x) => (x == null || !Number.isFinite(+x) ? '—' : String(+(+x).toFixed(3)));
 const UNIT_SHORT = { Hour: 'h', Day: 'd', '% of volume': '%', 'Unit of volume': 'u' };

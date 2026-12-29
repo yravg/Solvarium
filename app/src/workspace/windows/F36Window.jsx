@@ -7,7 +7,7 @@ import * as V from '../logic/versions.js';
 import { tagProject } from '../logic/schedulePage.js';
 import { fmtDate } from '../../projects/store.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
-import { useAppRev, useRun, Btn, Chip, Sec, Kpi, Check, stamp } from './c08kit.jsx';
+import { useAppRev, useRun, Btn, Chip, Sec, Kpi, Check, stamp } from './c08kit.tsx';
 import { TABLE_CATS } from '../../analysis/forensics/diffTables.ts';
 import './imex.css'; // the category rail (.imx-cmp) must be styled when F36 is the first imex window opened
 

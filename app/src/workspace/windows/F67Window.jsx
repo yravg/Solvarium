@@ -9,8 +9,8 @@ import { applyPeriod } from '../logic/perfApply.js';
 import { nextPeriod, fmtDate } from '../../projects/store.js';
 import { writeXlsx, download } from '../../analysis/forensics/xlsx.js';
 import F67Targets from './F67Targets.jsx';
-import F67Viewer from './F67Viewer.jsx';
-import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, downloadText, stamp, copyToClipboard } from './c08kit.jsx';
+import F67Viewer from './F67Viewer.tsx';
+import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, downloadText, stamp, copyToClipboard } from './c08kit.tsx';
 import { keyActivate } from '../../util/keyActivate.js';
 
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');

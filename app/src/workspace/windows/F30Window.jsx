@@ -13,7 +13,7 @@ import { scripts as PKG_SCRIPTS } from '../../../package.json';
 import { tokenClient, roleChoices, suitesFrom } from '../logic/tokenApi.js';
 import { roleOf } from '../logic/hostedApi.js';
 import { readAccount, savedOrg } from '../../projects/account.js';
-import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Kpi, Check, copyText, download } from './c11kit.jsx';
+import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Kpi, Check, copyText, download } from './c11kit.tsx';
 
 const EXTRA = { 'script1.pscript': SCRIPT_1, 'script2.pscript': SCRIPT_2, 'script3.pscript': SCRIPT_3 };
 const fsFor = () => demoFs(EXTRA);

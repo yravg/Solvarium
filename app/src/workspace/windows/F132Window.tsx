@@ -10,7 +10,7 @@ import { demoSamples } from '../../analysis/xlg/contractDemo.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
 import { contractOf, withOpenSchedule, driverOf, dmy, usdM } from '../logic/xlgContract.js';
-import { useAppRev, Sec, Kpi, Chip, signed } from './c08kit.jsx';
+import { useAppRev, Sec, Kpi, Chip, signed } from './c08kit.tsx';
 import { useHostScroll } from '../logic/hostView.js';
 
 addStrings(strings);

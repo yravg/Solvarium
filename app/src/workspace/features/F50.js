@@ -7,5 +7,5 @@ export default defineFeature({
   keywords: ['language', 'locale', 'date order', 'dmy', 'mdy', 'ymd', 'pt-br', 'portuguese', 'reais', 'hot key', 'hotkey', 'translation', 'coverage', 'localisation', 'localization', 'machine draft'],
   stories: ['SP-04-07', 'SP-02-03', 'SP-17-13', 'SP-19-12', 'SP-21-06'],
   size: { w: 980, h: 700 },
-  load: () => import('../windows/F50Window.jsx'),
+  load: () => import('../windows/F50Window.tsx'),
 });

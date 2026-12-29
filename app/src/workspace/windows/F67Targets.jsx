@@ -3,7 +3,7 @@
 // the tab says so and offers nothing to store. ASSUMED field list (Spider's F67 Web page is not documented here). The Upload section sends through the org transport routes
 // (io/transportClient.js): the secret is typed per use and kept in memory only; an SFTP server is pinned by its host key on first use.
 import React from 'react';
-import { Btn, Chip, Sec } from './c08kit.jsx';
+import { Btn, Chip, Sec } from './c08kit.tsx';
 import { bestEffort } from '../../util/safe.js';
 import * as X from '../../io/transportClient.js';
 import { readEffective } from '../logic/editions.js';
