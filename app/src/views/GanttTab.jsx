@@ -735,9 +735,9 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                     </TSplit>
                     </div>
                     <div role="gridcell" data-gt-chart="1" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: v.gtSavedLayout ? '1px solid #ccc' : '1px solid var(--line-2)', background: v.gtSavedLayout ? 'transparent' : v.gtP6Classic ? 'var(--p6c-tint-' + Math.min(4, Math.max(1, r.wbsLvl || 1)) + ')' : r.band ? r.band.bg + '2E' : r.tint ? 'color-mix(in srgb, var(--ink) 7%, transparent)' : undefined }}>
-                      {r.priorStyle && <div data-testid="saved-original-group" style={sx(r.priorStyle)}/>}
+                      {r.compareStyle && <div data-testid="saved-comparison-bar" style={sx(r.compareStyle)}/>}{r.priorStyle && <div data-testid="saved-original-group" style={sx(r.priorStyle)}/>}
                       <div className={v.gtP6Classic ? 'p6c-wbs-bar' : undefined} data-feature={v.gtP6Classic ? 'P6C-15' : undefined} style={sx(r.gBarStyle)} />
-                      {r.savedSummary && <>{r.savedSummary.blocks.map(b=><span key={b.left} style={{position:'absolute',left:b.left,width:b.right-b.left,top:5,height:8,boxSizing:"border-box",background:r.band.bar,borderTop:"1px solid #999",borderBottom:"1px solid #111",borderRight:'1px solid #111',zIndex:3}}/>)}{r.savedSummary.markers.map(x=><span key={'mark'+x} style={{position:'absolute',left:x-5,top:13,width:11,height:6,background:'#111',clipPath:'polygon(50% 0,100% 100%,0 100%)',zIndex:4}}><span style={{position:'absolute',inset:'1px 2px',background:'#ffff00',clipPath:'inherit'}}/></span>)}<span data-testid="saved-group-label" style={{position:'absolute',left:r.savedSummary.x,top:2,font:'bold 12px Arial,sans-serif',whiteSpace:'nowrap'}}>{r.savedSummary.label}</span></>}
+                      {r.savedSummary && <>{r.savedSummary.blocks.map(b=><span key={b.left} style={{position:'absolute',left:b.left,width:b.right-b.left,top:6,height:9,boxSizing:"border-box",background:r.band.bar,borderTop:"1px solid #c0c0c0",borderBottom:"1px solid #111",borderRight:'1px solid #111',zIndex:3}}/>)}{r.savedSummary.markers.map(x=><span key={'mark'+x} style={{position:'absolute',left:x-5,top:13,width:11,height:6,background:'#111',clipPath:'polygon(50% 0,100% 100%,0 100%)',zIndex:4}}><span style={{position:'absolute',inset:'1px 2px',background:'#ffff00',clipPath:'inherit'}}/></span>)}<span data-testid="saved-group-label" style={{position:'absolute',left:r.savedSummary.x,top:2,font:'bold 12px Arial,sans-serif',whiteSpace:'nowrap'}}>{r.savedSummary.label}</span></>}
                       {r.gSegs ? r.gSegs.map(sg => <div key={sg.key} style={sx(sg.style)} />) : null}
                       {fills && fills.get(r.key) ? <FillVeil f={fills.get(r.key)} group /> : null}
                     </div>
@@ -819,7 +819,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       <div style={sx(r.alapStyle)} />
                       <div style={sx(r.floatStyle)} />
                       <div style={sx(r.flexStyle)} />
-                      {r.priorStyle && <div data-testid="saved-original-activity" style={sx(r.priorStyle)}/>}
+                      {r.compareStyle && <div data-testid="saved-comparison-bar" style={sx(r.compareStyle)}/>}{r.priorStyle && <div data-testid="saved-original-activity" style={sx(r.priorStyle)}/>}
                       {r.savedStart != null && <span style={{position:'absolute',left:r.savedStart-5,top:13,width:11,height:6,background:'#111',clipPath:'polygon(50% 0,100% 100%,0 100%)',zIndex:4}}><span style={{position:'absolute',inset:'1px 2px',background:'#ffff00',clipPath:'inherit'}}/></span>}
                       <div data-feature={v.gtP6Classic ? 'P6C-14' : undefined} style={sx(r.ghostStyle)} />
                       {r.cxStyle && r.cxStyle !== 'display:none;' ? <div data-testid={'gt-cancelled-' + r.aid} title={tr('ws.switch.st_cancelled')} style={sx(r.cxStyle)} /> : null}
@@ -1000,7 +1000,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   <marker id="garrT" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#C27A0E" /></marker>
                 </defs>
                 {v.gtLinks.map(l => (
-                  <path key={l.key} d={l.d} fill="none" stroke={l.stroke} strokeWidth={l.w || 1.1} strokeDasharray={l.dash ? '3 3' : undefined} opacity={l.op} markerEnd={l.mk} data-soft={l.soft ? '1' : undefined} />
+                  <path key={l.key} d={l.d} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} fill="none" stroke={l.stroke} strokeWidth={l.w || 1.1} strokeDasharray={l.dash ? '3 3' : undefined} opacity={l.op} markerEnd={l.mk} data-soft={l.soft ? '1' : undefined} />
                 ))}
               </svg>
             ) : null}

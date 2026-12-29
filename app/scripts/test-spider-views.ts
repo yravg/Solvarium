@@ -304,3 +304,8 @@ for(const digits of [true,false]){
   assert.ok(Math.abs(plot.y(144)-140)<1e-8);
   assert.equal(savedPlot(150,digits,false).y(144),144);
 }
+import {comparisonBar} from '../src/analysis/gantt/spiderDates.ts';
+const reference=Date.UTC(2022,0,1);
+assert.match(comparisonBar('01/03/22 12:00:00','01/07/22 00:00:00',reference,10)!,/left:25.0px;width:35.0px;top:3px/);
+assert.equal(comparisonBar(undefined,'01/07/22 00:00:00',reference,10),undefined);
+assert.equal(comparisonBar('01/03/22 12:00:00','01/03/22 12:00:00',reference,10),undefined);

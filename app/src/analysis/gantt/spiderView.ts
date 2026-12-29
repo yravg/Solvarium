@@ -284,7 +284,7 @@ export function spiderCell(field:string, value:unknown, numeric:string[] = []):s
 
 export function spiderBand(level:number) {
   const bg = ['#f8edc9','#ccffcc','#e1e1ff','#ddffff','#dfecf1'][Math.min(4,Math.max(0,level-1))];
-  const bar = ['#000080','#00cc00','#0000ff','#00cccc','#9999ff'][Math.min(4,Math.max(0,level-1))];
+  const bar = ['#0000b0','#00d200','#0000ff','#00d9d9','#a4a4ff'][Math.min(4,Math.max(0,level-1))];
   return {bg,bar,ink:'#0000ff'};
 }
 
