@@ -19,7 +19,7 @@ import { LayoutChip } from '../ShellChrome.jsx';
 import NavSeg from './NavSeg.jsx';
 import LayoutPresets from './LayoutPresets.jsx';
 import ToolbarList from './ToolbarList.jsx';
-import UndoMenu from '../../views/UndoMenu.jsx';
+import UndoMenu from '../../views/UndoMenu.tsx';
 import BackNav from '../quick/BackNav.jsx';
 import { StartDate } from '../../views/KpiStrip.jsx';
 import { useFuse, fuseOn } from '../logic/fusePref.js';

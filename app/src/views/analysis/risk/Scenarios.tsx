@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import Delivery from '../../whatif/Delivery.jsx';
-import { deliveryLabels } from '../../whatif/deliveryLabels.js';
+import { deliveryLabels } from '../../whatif/deliveryLabels.ts';
 import { RiskStyle, savedRiskInputs, sameRiskVersion, RunBar, riskState, currentResult, fmtFinish, loadScenarios, saveScenario, scenarioKey, download } from './common.tsx';
 import type { RiskScenarioRecord } from './common.tsx';
 import { renameScenario, deleteScenario, SCENARIO_CAP, scenariosCsv, scenariosMd, compareRows, compareTsv, revisionRemoved, costOverlay } from '../../../analysis/risk/scenarios.ts';

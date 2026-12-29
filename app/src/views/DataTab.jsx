@@ -1,6 +1,6 @@
 import './nativeScheduleTheme.css';
 import { selectedIds } from '../workspace/shell/adapter.js';
-import Rail from './Rail.jsx';
+import Rail from './Rail.tsx';
 import React from 'react';
 import { useUncertainty, UncHead, UncCols, UncCells, UncBar } from './DataUncertainty.jsx';
 import { tr } from '../i18n/index.js';

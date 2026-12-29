@@ -37,7 +37,7 @@ import GlossaryDrawer from './help/GlossaryDrawer.tsx';
 import LearnLessonHost from './learn/LearnLessonHost.jsx';
 import { openHelp } from './help/open.js';
 import ImportPanel from './views/ImportPanel.jsx';
-import LogicRepair from './views/LogicRepair.jsx';
+import LogicRepair from './views/LogicRepair.tsx';
 import logicActions from './state/logicRepair.ts';
 import SheetPick from './views/SheetPick.jsx';
 import SprjLogin from './views/SprjLogin.jsx';
@@ -98,7 +98,7 @@ import { teamActions } from './state/team.ts';
 import { wsWindowActions, wsInitial } from './state/wsWindows.ts';
 import { simpleActions, simpleBoot, simpleSampleBoot } from './state/simple.ts';
 const SimpleReal = React.lazy(() => import('./views/simple/e/SimpleReal.jsx')); // Simple mode on a project: board E with the project's own cards, Skedy's chat and Run (stage 2); Full stays this file's render
-const SimpleSample = React.lazy(() => import('./views/simple/e/SimpleSample.jsx'));
+const SimpleSample = React.lazy(() => import('./views/simple/e/SimpleSample.tsx'));
 const WindowHost = React.lazy(() => import('./workspace/WindowHost.jsx')); // bundle plan step 4: the window layer, rail and panels are their own chunk
 import { StatusBar } from './workspace/ShellChrome.jsx';
 import ShellBar from './workspace/shell/ShellBar.jsx';

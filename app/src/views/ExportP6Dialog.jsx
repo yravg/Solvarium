@@ -1,7 +1,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Select } from '../design/ui/index.jsx';
-import RoundTripCheck from './RoundTripCheck.jsx';
+import RoundTripCheck from './RoundTripCheck.tsx';
 
 // Export to P6 dialog (F03): .xer or P6 XML. The planner picks a saved version and a format, reads the fidelity report
 // (what the file carries, named warnings with activity IDs, blocking errors) and cancels or exports.
