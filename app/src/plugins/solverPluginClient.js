@@ -5,6 +5,32 @@
 export const SOLVER_PROTOCOL = 'solvarium.solver.v1';
 const EPS = 1e-6;
 
+let wasmPkg = {};
+try { wasmPkg = import.meta.glob('../engine/wasm/pkg/solvarium_wasm.js'); } catch { /* Node: use setWasmSolverModule(mod) */ }
+let cachedWasmMod = null;
+let wasmLoadPromise = null;
+
+export function setWasmSolverModule(mod) {
+  cachedWasmMod = mod || null;
+}
+
+async function getWasmSolverModule() {
+  if (cachedWasmMod) return cachedWasmMod;
+  if (!wasmLoadPromise) {
+    const imp = Object.values(wasmPkg)[0];
+    wasmLoadPromise = !imp
+      ? Promise.resolve(null)
+      : imp()
+          .then(async (m) => {
+            if (typeof m.default === 'function') await m.default();
+            cachedWasmMod = m;
+            return m;
+          })
+          .catch(() => null);
+  }
+  return wasmLoadPromise;
+}
+
 function mulberry32(seed) {
   let a = (seed >>> 0) || 1;
   return function next() {
@@ -95,11 +121,20 @@ function solveSsgsLocal(request, solverMeta) {
     }
   }
 
+  const succCount = new Map(activities.map((a) => [a.id, 0]));
+  for (const act of activities) {
+    for (const p of act.predecessors || []) {
+      if (succCount.has(p.id)) succCount.set(p.id, succCount.get(p.id) + 1);
+    }
+  }
+
   const rng = mulberry32(seed);
   const tie = new Map(topo.map((id) => [id, rng()]));
+  const randomizedTie = Boolean(request.options && request.options.randomizedTieBreak);
   const scoreOf = (aid) => {
     if (rule === 'EST') return es.get(aid);
     if (rule === 'SPT') return Number(byId.get(aid).duration || 0);
+    if (rule === 'MTS') return -succCount.get(aid);
     return lf.get(aid);
   };
 
@@ -115,8 +150,11 @@ function solveSsgsLocal(request, solverMeta) {
     eligible.sort((a, b) => {
       const d = scoreOf(a) - scoreOf(b);
       if (d !== 0) return d;
-      const t = tie.get(a) - tie.get(b);
-      return t !== 0 ? t : a.localeCompare(b);
+      if (randomizedTie) {
+        const t = tie.get(a) - tie.get(b);
+        if (t !== 0) return t;
+      }
+      return a < b ? -1 : a > b ? 1 : 0;
     });
     const aid = eligible[0];
     remaining.delete(aid);
@@ -142,6 +180,9 @@ function solveSsgsLocal(request, solverMeta) {
         const need = Number(req.units || 0);
         if (need <= 0) continue;
         const cap = caps.has(req.id) ? caps.get(req.id) : Infinity;
+        if (need > cap + EPS) {
+          throw new Error(`Resource ${req.id} demand (${need}) exceeds capacity (${cap}).`);
+        }
         const ivs = usage.get(req.id) || [];
         const pts = [start];
         for (const iv of ivs) if (iv.finish > start + EPS && iv.start < finish - EPS && iv.start >= start) pts.push(iv.start);
@@ -304,6 +345,16 @@ export const BUILTIN_BROWSER_PLUGINS = [
     enabled: true,
     industries: ['construction', 'manufacturing', 'software', 'clinical', 'logistics'],
   },
+  {
+    protocol: SOLVER_PROTOCOL,
+    id: 'wasm-rust-ssgs',
+    name: 'Solvarium Rust/WASM SSGS Solver',
+    version: '1.0.0',
+    language: 'rust',
+    transport: 'wasm',
+    enabled: true,
+    industries: ['construction', 'manufacturing', 'software', 'clinical', 'logistics'],
+  },
 ];
 
 export function buildCleanRoomBenchSchedule(preset = 'riverside-rcpsp') {
@@ -384,6 +435,23 @@ export async function fetchServerSolverPlugins(baseUrl = '') {
   }
 }
 
+async function runWasmSsgsIfAvailable(request) {
+  try {
+    const mod = await getWasmSolverModule();
+    if (!mod || typeof mod.solve_plugin_ssgs !== 'function') return null;
+    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const raw = mod.solve_plugin_ssgs(JSON.stringify(request));
+    const elapsedMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
+    const parsed = JSON.parse(raw);
+    return {
+      ...parsed,
+      solverDurationMs: Math.round(elapsedMs * 1000) / 1000,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function runSolverPluginHeadToHead({
   plugin,
   project,
@@ -401,19 +469,39 @@ export async function runSolverPluginHeadToHead({
     project,
   };
 
-  if (!plugin || plugin.transport === 'browser') {
+  if (!plugin || plugin.transport === 'browser' || plugin.transport === 'wasm') {
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    const resp = solveSsgsLocal(request, BUILTIN_BROWSER_PLUGINS[0]);
-    const totalRoundTripMs = Math.round(((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0) * 1000) / 1000;
-    const verification = verifyScheduleClient(project, resp.schedule);
-    const baselineResp = solveSsgsLocal({ ...request, options: { priorityRule: 'LFT' } }, {
-      id: 'solvarium-baseline',
-      name: 'Solvarium Baseline',
-      version: '1.0.0',
-      language: 'rust',
-      transport: 'browser',
+    const wasmBaseline = await runWasmSsgsIfAvailable({
+      ...request,
+      options: { priorityRule },
     });
-    const baseVer = verifyScheduleClient(project, baselineResp.schedule);
+    let resp;
+    if (plugin && plugin.transport === 'wasm') {
+      if (wasmBaseline) {
+        resp = wasmBaseline;
+      } else {
+        resp = solveSsgsLocal(
+          { ...request, options: { priorityRule, deterministicTieBreak: true } },
+          plugin,
+        );
+        resp.warnings = [...(resp.warnings || []), 'WASM module unavailable; executed deterministic JS fallback.'];
+      }
+    } else {
+      resp = solveSsgsLocal(request, plugin || BUILTIN_BROWSER_PLUGINS[0]);
+    }
+    const totalRoundTripMs = Math.round(((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0) * 1000) / 1000;
+    const verification = verifyScheduleClient(project, resp.schedule || []);
+    const baselineResp = wasmBaseline || solveSsgsLocal(
+      { ...request, options: { priorityRule, deterministicTieBreak: true } },
+      {
+        id: 'solvarium-js-fallback',
+        name: 'Solvarium JS Fallback Baseline',
+        version: '1.0.0',
+        language: 'javascript',
+        transport: 'browser',
+      },
+    );
+    const baseVer = verifyScheduleClient(project, baselineResp.schedule || []);
     return {
       protocol: SOLVER_PROTOCOL,
       requestId,
@@ -425,12 +513,14 @@ export async function runSolverPluginHeadToHead({
       solverDurationMs: resp.solverDurationMs,
       totalRoundTripMs,
       schedule: resp.schedule,
+      warnings: resp.warnings || [],
       baseline: {
-        solverId: 'solvarium-rust-baseline',
+        solverId: wasmBaseline ? 'solvarium-wasm-baseline' : 'solvarium-js-fallback',
         feasible: baseVer.feasible,
         makespan: baseVer.kpis.makespan,
         durationMs: baselineResp.solverDurationMs,
         kpis: baseVer.kpis,
+        schedule: baselineResp.schedule,
       },
     };
   }
