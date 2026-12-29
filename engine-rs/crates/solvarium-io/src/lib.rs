@@ -4,14 +4,26 @@
 //! - CSV / tabular activity list & universal XLSX sheet normalizer (`tabular`)
 //! - Format detection & import precheck/XML validation (`import_check`)
 
+pub mod acumen_metrics;
 pub mod date;
+pub mod exif;
 pub mod ifc43;
 pub mod import_check;
 pub mod mpp;
 pub mod mspxml;
+pub mod pdf_gantt;
+pub mod plf;
+pub mod rpt;
+pub mod scnf;
 pub mod tabular;
+pub mod xlsx_names;
 pub mod yrm;
 
+pub use acumen_metrics::{
+    MetricDefinition, MetricExpression, MetricFilter, MetricFilters, MetricGroup, MetricLibrary,
+    MetricThreshold, MetricXmlError, read_metric_xml,
+};
+pub use exif::exif_date;
 pub use ifc43::{
     IfcCalendarDef, IfcPred, IfcReadResult, IfcScheduleInput, IfcTaskRecord, IfcWriteResult,
     parse_ifc43_schedule, write_ifc43_schedule,
@@ -23,6 +35,19 @@ pub use mspxml::{
     MspHeader, MspPx, MspTable, MspTablesResult, MspWriteOpts, MspWriteResult, MspWriteWarning,
     is_mspxml, parse_mspxml_tables, write_mspxml,
 };
+pub use pdf_gantt::{PdfGanttRow, PdfGanttRowsResult, date_check, gantt_csv, gantt_rows};
+pub use plf::{
+    PlfDoc, PlfError, PlfNode, find_node, get_pair, parse_plf, parse_plf_bytes, set_pair,
+    write_plf, write_plf_bytes,
+};
+pub use rpt::{ParsedRptError, ParsedRptResult, ParsedRptSuccess, parse_rpt_text};
+pub use scnf::{
+    ImportedSpiderModes, MAX_SCNF_BYTES, ScnfMode, ScnfReadResult, SpiderGanttColumn,
+    SpiderGanttConfig, SpiderGanttScale, SpiderLayoutRow, SpiderMode, SpiderModeReport,
+    SpiderPaneDescription, SpiderPaneOptions, SpiderPaneOwner, SpiderPaneQuery, SpiderPaneRaw,
+    SpiderRawSeries, SpiderUnknownBit, WriteScnfInput, decode_scnf, import_spider_modes, read_scnf,
+    write_scnf,
+};
 pub use tabular::{
     ActivityListOpts, ActivityListResult, DroppedLink, HeaderCols, HeaderMapping, ListSummary,
     RefusedRow, TabularActivity, TabularActivityExt, TabularAnalyzeOpts, TabularAnalyzeResult,
@@ -30,6 +55,10 @@ pub use tabular::{
     UniversalProject, UniversalResult, UniversalSheets, analyze_tabular_grid,
     auto_map_tabular_header, map_list_header, normalize_universal_sheets, parse_csv_rows,
     read_activity_list, read_csv_activity_list,
+};
+pub use xlsx_names::{
+    BarSpan, DefinedNameEntry, NamedRef, OrphanNamedRef, RemapNamesInput, RemapNamesResult,
+    parse_defined_names, patch_workbook_xml, remap_names,
 };
 pub use yrm::{
     SolvActivity, SolvCalSpec, SolvCstr, SolvPred, SolvProject, SolvResource, YrmDoc, YrmMeta,

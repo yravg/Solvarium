@@ -3,9 +3,12 @@
 //! Preserves exact `ERMHDR` line, `%T` table order, `%F` column order, `%R` row order,
 //! empty trailing fields, and unknown tables/columns/elements verbatim on round-trip.
 
+pub mod export_check;
 pub mod interchange;
 pub mod merge_policy;
 pub mod multi_baseline;
+pub mod p6_task_fields;
+pub mod sched_options;
 pub mod slv_bridge;
 
 use std::collections::{HashMap, HashSet};
@@ -13,6 +16,10 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+pub use export_check::{
+    ExportCarries, ExportCheckActivity, ExportCheckPred, ExportCheckProject, ExportCheckResource,
+    ExportCheckResult, ExportFinding, check_export,
+};
 pub use interchange::{
     InterchangeError, MppProbe, XmlNode, XmlValidation, inspect_mpp_bytes, parse_xml,
     preserve_xml_roundtrip, validate_xml, write_xml_node,
@@ -23,6 +30,16 @@ pub use merge_policy::{
 };
 pub use multi_baseline::{
     slv_to_multi_baseline_json, slv_to_multi_baseline_p6xml, slv_to_multi_baseline_xer,
+};
+pub use p6_task_fields::{
+    ACTIVITY_TYPES, AssignmentRow, DUR_TYPES, DerivedDemand, P6ActivityTaskFields, P6TaskPatchValue,
+    P6TaskRow, PCT_TYPES, derive_demand, dur_code, dur_xml, fields_from_row, pct_code, pct_xml,
+    task_patch,
+};
+pub use sched_options::{
+    ProjectSelection, ReadSchedOptionsResult, SchedOptionRow, SchedOpts, XER_MAX, XER_MIN,
+    XerRowMap, XerVersionInfo, pick_project, project_selection, read_sched_options,
+    xer_version_info,
 };
 pub use slv_bridge::{
     XlsxFieldDiff, XlsxSheet, XlsxWorkbook, diff_xlsx_workbooks, mpp_probe_to_slv, mspdi_to_slv,
