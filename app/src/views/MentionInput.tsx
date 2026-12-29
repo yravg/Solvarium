@@ -186,10 +186,11 @@ export default function MentionInput({
 }: MentionInputProps) {
   const editorRef = useRef<HTMLDivElement | null>(null);
   const composing = useRef(false);
-  const [frag, setFrag] = useState<string | null>(null);
+  const [dismissed, dismiss] = useState<'at' | 'hash' | null>(null);
   const [active, setActive] = useState(0);
-  const [atFrag, setAtFrag] = useState<string | null>(null);
   const [atActive, setAtActive] = useState(0);
+  const frag = dismissed === 'hash' ? null : trailingQuery(value);
+  const atFrag = dismissed === 'at' ? null : richAt ? richAtQuery(value) : atQuery(value);
   const labelId = useId();
   const extraIdsKey = Array.isArray(extraAtItems) ? extraAtItems.map((x) => x.id).join('|') : '';
 
@@ -213,16 +214,9 @@ export default function MentionInput({
   }, [inputRef]);
 
   useEffect(() => {
-    const q = trailingQuery(value);
-    if (q == null) { setFrag(null); return; }
-    setFrag(q);
-    setActive(0);
-  }, [value]);
-
-  useEffect(() => {
-    const q = richAt ? richAtQuery(value) : atQuery(value);
-    setAtFrag(q);
-    setAtActive(0);
+    if (dismissed) dismiss(null);
+    if (active) setActive(0);
+    if (atActive) setAtActive(0);
   }, [value, richAt]);
 
   const emit = () => { const el = editorRef.current; if (el) onChange(serialize(el)); };
@@ -233,7 +227,7 @@ export default function MentionInput({
     const cur = editorRef.current ? serialize(editorRef.current) : value;
     const next = applyPick(cur, en.insert);
     onChange(next);
-    setFrag(null);
+    dismiss('hash');
     requestAnimationFrame(() => { const el = editorRef.current; if (el) { el.focus(); caretToEnd(el); } });
   };
 
@@ -252,7 +246,7 @@ export default function MentionInput({
   const pickAt = (a: MentionAtItem) => {
     const cur = editorRef.current ? serialize(editorRef.current) : value;
     onChange(richAt ? applyRichAtPick(cur, a.id) : applyAtPick(cur, a.id));
-    setAtFrag(null);
+    dismiss('at');
     requestAnimationFrame(() => { const el = editorRef.current; if (el) { el.focus(); caretToEnd(el); } });
   };
 
@@ -261,13 +255,13 @@ export default function MentionInput({
       if (atList.length && e.key === 'ArrowDown') { e.preventDefault(); setAtActive((a) => (a + 1) % atList.length); return; }
       if (atList.length && e.key === 'ArrowUp') { e.preventDefault(); setAtActive((a) => (a - 1 + atList.length) % atList.length); return; }
       if (atList.length && ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab')) { e.preventDefault(); pickAt(atList[Math.min(atActive, atList.length - 1)]); return; }
-      if (e.key === 'Escape') { e.preventDefault(); setAtFrag(null); return; }
+      if (e.key === 'Escape') { e.preventDefault(); dismiss('at'); return; }
     }
     if (open && list.length) {
       if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => (a + 1) % list.length); return; }
       if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => (a - 1 + list.length) % list.length); return; }
       if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') { e.preventDefault(); pick(list[Math.min(active, list.length - 1)]); return; }
-      if (e.key === 'Escape') { e.preventDefault(); setFrag(null); return; }
+      if (e.key === 'Escape') { e.preventDefault(); dismiss('hash'); return; }
     }
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSubmit(); }
   };
