@@ -5,7 +5,7 @@ import strings from '../../i18n/ws/skills.json' with { type: 'json' };
 import { G } from '../../workspace/shell/glyphs.jsx';
 import { SKILL_SHORT, skillById } from '../../chat/homeChat.ts';
 import { openFeature } from '../../workspace/open.js';
-import * as S from '../../workspace/logic/skillGroups.js';
+import * as S from '../../workspace/logic/skillGroups.ts';
 import * as store from './skillStore.ts';
 import { bestEffort } from '../../util/safe.ts';
 import { useAbove } from './ModelPicker.tsx';

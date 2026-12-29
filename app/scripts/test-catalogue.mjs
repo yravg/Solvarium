@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as K from '../src/agent/catalogue.ts';
 import * as C from '../src/workspace/logic/commands.js';
-import { MENU } from '../src/workspace/logic/homeMenu.js';
+import { MENU } from '../src/workspace/logic/homeMenu.ts';
 import { MAIN_TABS } from '../src/workspace/logic/headerNav.js';
 import { allEntries } from '../src/workspace/logic/whatsNew.js';
 import home from '../src/i18n/ws/home.json' with { type: 'json' };

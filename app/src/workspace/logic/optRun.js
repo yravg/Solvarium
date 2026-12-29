@@ -14,7 +14,7 @@
 // cfg (never project facts in code): modes { actId: [{ dur, req?, cost? }] }, scale { resId: { max, perUnitDay } }, levers (optSoft.normalizeLevers),
 // plus the skillEngines.priceSchedule money terms. A mode / a resource is a lever only when the levers allow it; a link only when listed.
 import * as E from '../../engine/engine.js';
-import { airlOptimize, sequenceAnnealer, priceSchedule, caveatsFor } from './skillEngines.js';
+import { airlOptimize, sequenceAnnealer, priceSchedule, caveatsFor } from './skillEngines.ts';
 import { leverAllows, addLinks, writeSoftLogic, resolveExclusion } from './optSoft.ts';
 import { changeSet } from './scenarioOps.js';
 import { loeHold, reserveLOE, loeLoading } from './loeLoading.ts';

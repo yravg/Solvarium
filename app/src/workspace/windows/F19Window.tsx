@@ -10,7 +10,7 @@ import { createRunLog } from '../logic/calcReport.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { checkpointG1 } from '../logic/levelBench.js';
 import { effectiveReview, applyReview, BASES, DRAG_CALS } from '../logic/critThreshold.js';
-import { determinism } from '../logic/perfMonitor.js';
+import { determinism } from '../logic/perfMonitor.ts';
 import { costsOf } from '../logic/calcCommands.js';
 import { calcCommand } from './F10Window.tsx';
 import F19Adjust from './F19Adjust.tsx';

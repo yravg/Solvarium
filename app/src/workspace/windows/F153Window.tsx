@@ -8,7 +8,7 @@ import React, { useMemo, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { simopsWindows } from '../../analysis/xlg/vesselUse.ts';
 import { platformOf } from '../../analysis/xlg/sequence.ts';
-import { compareScenarios, tracksOf } from '../logic/xlgVessel.js';
+import { compareScenarios, tracksOf } from '../logic/xlgVessel.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { useAppRev, Sec, Btn, Chip, signed } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';

@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { analyze, loadImport, restoreAppState } from '../logic/importWizard.js';
 import { projectToTsv, readTsvSet, diffTables, tsvZip, tsvEffective } from '../logic/spiderTsv.js';
-import { SPIDER_TABLES, MAPPED, IGNORED, MINIMAL_SET } from '../logic/spiderSchema.js';
+import { SPIDER_TABLES, MAPPED, IGNORED, MINIMAL_SET } from '../logic/spiderSchema.ts';
 import F13Text from './F13Text.tsx';
 import { useT, useRev, Chip, Btn, Sec, Check, Kpi, Tabs, Findings, DropZone, download } from './c07kit.tsx';
 import type { C07Api, ReadFile } from './c07kit.tsx';

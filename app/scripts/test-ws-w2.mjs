@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as P from '../src/workspace/logic/panels.js';
-import * as R from '../src/workspace/logic/rail.js';
-import * as N from '../src/workspace/logic/navTree.js';
+import * as R from '../src/workspace/logic/rail.ts';
+import * as N from '../src/workspace/logic/navTree.ts';
 import * as PB from '../src/workspace/logic/problems.ts';
 import { readFileSync } from 'node:fs';
 import * as HN from '../src/workspace/logic/headerNav.js';

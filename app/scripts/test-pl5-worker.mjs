@@ -10,7 +10,7 @@ import { loadKit } from './agent-harness.mjs';
 import { scheduleActions } from '../src/state/schedule.ts';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
-import { runSearch, searchAsync } from '../src/workspace/logic/engineJob.js';
+import { runSearch, searchAsync } from '../src/workspace/logic/engineJob.ts';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { runCommand, runCommandAsync } from '../src/workspace/logic/calcCommands.js';
 import { CHAT_SCHEDULE_API, scheduleApi } from '../src/agent/scheduleApi.ts';

@@ -27,7 +27,7 @@ import { ProfileChip as RawProfileChip, ProfileChoice, SpiderLevelMenu as RawSpi
 import { ruleMenuItems } from '../plugins/engineList.js';
 import { HeaderButtons, ChromeToggles } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu as RawLayoutMenu, P6ChromeSwitch, SearchButton } from '../workspace/shell/HeaderNav.jsx';
-import { useNavMode } from '../workspace/logic/navMode.js';
+import { useNavMode } from '../workspace/logic/navMode.ts';
 import { Ribbon, GroupTabs, RibbonFold, RibbonMenus, DisplayMenu, FileTab, ribbonBars } from '../workspace/shell/Ribbon.jsx';
 import { useBar } from '../workspace/shell/ShellBar.tsx';
 import QuickPins from '../workspace/shell/QuickPins.tsx';

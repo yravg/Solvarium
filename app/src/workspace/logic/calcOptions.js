@@ -14,7 +14,7 @@ import { networkFromXer } from '../../analysis/parity/network.js';
 import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
-import { normalizeLimits } from './limitUse.js';
+import { normalizeLimits } from './limitUse.ts';
 import { mostLikelyOf, setMostLikely } from './switches.js';
 import { findOutOfSequence } from '../../analysis/quality/integrity.ts';
 import { VAR_LOAD_MODES } from './varLoad.ts';

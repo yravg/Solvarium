@@ -8,7 +8,7 @@ import type { ChangeEvent, ReactNode } from 'react';
 import { Btn, Kpi } from './c08kit.tsx';
 import { useLinked } from './xlgbookkit.tsx';
 import type { XlgApi } from './xlgbookkit.tsx';
-import { detectBook } from '../logic/xlgBook.js';
+import { detectBook } from '../logic/xlgBook.ts';
 
 const STEPS = ['file', 'map', 'check'] as const;
 type StepKey = (typeof STEPS)[number];

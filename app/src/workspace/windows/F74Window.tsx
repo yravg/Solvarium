@@ -7,7 +7,7 @@ import { spiderOpt } from '../../util/userPrefs.ts';
 import { tr } from '../../i18n/index.js';
 import F74UserList from './F74UserList.tsx';
 import { createSession, logLine } from '../logic/cmdSession.js';
-import { demoFs } from '../logic/cmdDemo.js';
+import { demoFs } from '../logic/cmdDemo.ts';
 import { entryOf } from '../logic/cmdRegistry.js';
 import { TOKEN_RULES } from '../logic/hostedApi.js';
 import { dayOfIso, isoOfDay } from '../logic/projectEdit.ts';

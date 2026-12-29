@@ -6,7 +6,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs } from './c04kit.tsx';
 import { useBook, Empty, Tbl as RawTbl, fmt, fmtDay, n1 } from './F122kit.tsx';
 import type { BookApi } from './F122kit.tsx';
-import { hlvModel, hookupPlatform } from '../logic/fieldBooks.js';
+import { hlvModel, hookupPlatform } from '../logic/fieldBooks.ts';
 import { liftRow, closePile } from '../../analysis/xlg/hlvLifts.ts';
 import { tick, STEPS, COATS, STEP_NAMES, COAT_NAMES } from '../../analysis/xlg/hlvHookup.ts';
 import { releaseBarge } from '../../analysis/xlg/hlvSimops.ts';

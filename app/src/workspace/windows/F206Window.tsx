@@ -3,7 +3,7 @@ import { addStrings, tr } from '../../i18n/index.js';
 import strings from '../../i18n/ws/skills.json' with { type: 'json' };
 import f217Strings from '../../i18n/ws/f217.json' with { type: 'json' };
 import { Table, Th, EmptyState, Section, StatusPill } from '../../design/ui/index.jsx';
-import * as S from '../logic/skillGroups.js';
+import * as S from '../logic/skillGroups.ts';
 import * as store from '../../views/chat/skillStore.ts';
 import { useSkillStore, exportOwn } from '../../views/chat/SkillMenu.tsx';
 import { copyTextWithFallback, fetchJsonSafe, PLAYBOOKS_DIR } from './f215Model.ts';

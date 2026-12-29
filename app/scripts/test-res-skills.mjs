@@ -196,7 +196,7 @@ t('(4) teams: the verifier still refuses a real overload of a team member and a 
 //   50 h to 18:00: Mon-Fri 08-16 (4,000) + Saturday 08-18 (10 h, all +100 % = 2,000)                                 = 6,000
 // ASSUMED (the book gives no shifts): 08-16 days; the 50 h case reads as five weekdays and one 10 h weekend day ending 18:00 (the only reading of "50 h, to 18:00" that gives the book's computed 6,000
 // with the same rate and tiers). Not confirmed against Spider.
-import * as OT from '../src/workspace/logic/overtime.js';
+import * as OT from '../src/workspace/logic/overtime.ts';
 const johnRule = { tiers: [{ comp: '*', from: '16:00', to: '22:00', days: [0, 1, 2, 3, 4, 5, 6], pct: 20 }, { comp: '*', from: '22:00', to: '24:00', days: [0, 1, 2, 3, 4, 5, 6], pct: 50 }, { comp: '*', from: '00:00', to: '24:00', days: [5, 6], pct: 100 }], weekly: { regular: 40, pct: 0 }, applies: 'cost' };
 const dayOf = (d, from, to) => ({ day: d, from, to }); // 0 = Monday ... 5 = Saturday, 6 = Sunday
 t('(5) RUN A09: John at R$ 100 / h, 16-22 +20 %, 22-24 +50 %, weekends +100 %', () => {

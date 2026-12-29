@@ -1,6 +1,6 @@
 // F126-F129 window glue (src/workspace/logic/fieldView.js): paste limits, identity columns dropped from a paste, vessel folders from picker
 // paths, readField on synthetic PDF / workbook / Word files (findings for Review, no person name), addFindings numbering and no double queue.
-import { parsePaste, pickRows, vesselFolders, readField, addFindings, MAX_PASTE, movesFrom, plansFrom, handoversFrom } from '../src/workspace/logic/fieldView.js';
+import { parsePaste, pickRows, vesselFolders, readField, addFindings, MAX_PASTE, movesFrom, plansFrom, handoversFrom } from '../src/workspace/logic/fieldView.ts';
 import { pobForecast } from '../src/analysis/xlg/fieldPob.ts';
 import { passagePlans, handover } from '../src/analysis/xlg/fieldGates.ts';
 import { reviewQueue } from '../src/analysis/xlg/fieldReview.ts';

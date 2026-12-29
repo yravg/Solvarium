@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Table, FilePick, Err, Note } from './fieldkit.tsx';
-import { readField, addFindings, fieldData, twinsOf } from '../logic/fieldView.js';
+import { readField, addFindings, fieldData, twinsOf } from '../logic/fieldView.ts';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { hostPick } from '../logic/hostView.ts';
 import { addStrings } from '../../i18n/index.js';

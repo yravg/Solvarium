@@ -9,7 +9,7 @@
 //   lint(text, mode, path)          -> [{ line, severity: 'error' | 'warning', message }]
 import { METHODS, TX_METHODS, EVENTS } from './schema.ts';
 import { SCAN_RULES } from './scan.ts';
-import { highlightLines, completions as spdCompletions, diagnose } from '../workspace/logic/scriptLib.js';
+import { highlightLines, completions as spdCompletions, diagnose } from '../workspace/logic/scriptLib.ts';
 
 export type DevEditorMode = 'html' | 'js' | 'css' | 'spd' | 'json' | 'text';
 

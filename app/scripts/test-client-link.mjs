@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as E from '../src/engine/engine.js';
-import { mintToken, isToken, addComment, threadOf, pageUrl, commentsApi, makeComment } from '../src/workspace/logic/clientLink.js';
+import { mintToken, isToken, addComment, threadOf, pageUrl, commentsApi, makeComment } from '../src/workspace/logic/clientLink.ts';
 import { viewerHtml } from '../src/workspace/logic/publish.js';
 import { createClientLink, clientLinkRoutes } from '../../server/clientLink.mjs';
 import { migrate, openDb } from '../../server/db/migrate.mjs';

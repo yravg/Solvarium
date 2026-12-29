@@ -15,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
-import { synthDayProject, runBench } from '../src/workspace/logic/perfMonitor.js';
+import { synthDayProject, runBench } from '../src/workspace/logic/perfMonitor.ts';
 import { levelJob, levelOptions } from '../src/analysis/parity/spiderLevel.js';
 import { networkFromSpider, solveTimeCpm } from '../src/analysis/parity/api.ts';
 import { solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';

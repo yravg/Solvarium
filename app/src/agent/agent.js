@@ -4,7 +4,7 @@ import { normalizeMessage, clarifyReason } from '../../autoresearch/train.mjs'; 
 import { WANTS_MC_WHATIF } from '../workspace/logic/generativeGate.ts'; // T-04-08: the one gate pattern for the Monte Carlo what-if
 import { readCrews, setCrew, crewChangeList } from '../workspace/logic/crews.js'; // F51: a named crew edit is the crew editor's own writer
 import { wbsCodes } from '../workspace/logic/wbsCodes.js'; // FEAT-15: "WBS 1.2" in a method what-if
-import { methodsOf, scopeIds } from '../workspace/logic/methods.js';
+import { methodsOf, scopeIds } from '../workspace/logic/methods.ts';
 import { applyExt } from '../plugins/extEdits.ts';
 import { expandShorthand, phraseScope } from './shorthand.ts'; // P5: planner shorthand and head-word scope
 

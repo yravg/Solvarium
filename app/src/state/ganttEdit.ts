@@ -27,7 +27,7 @@ export interface GanttEditContext {
 }
 
 // the row, column and area commands (paste, fill, clear, filter, phases ...) sit on the bulk-editing, table and structure logic: loaded the first time a menu command runs
-const cmds = () => import('../workspace/logic/ganttCmds.js');
+const cmds = () => import('../workspace/logic/ganttCmds.ts');
 
 const T = (k: string, v?: Record<string, unknown>): string => tr('ws.f22.' + k, v);
 const sgn = (n: number): string => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);

@@ -13,8 +13,8 @@ import { confirmDialog } from '../../util/appDialog.ts';
 import sbind from '../../i18n/ws/sbind.json' with { type: 'json' };
 import { bindingsOf, rank, createGuard, fire } from './bindingsCore.ts';
 import { runProposal } from './scriptBindings.ts';
-import { visibleScripts } from './scriptLib.js';
-import { demoFs } from './cmdDemo.js';
+import { visibleScripts } from './scriptLib.ts';
+import { demoFs } from './cmdDemo.ts';
 import { bestEffort } from '../../util/safe.ts';
 addStrings(sbind);
 

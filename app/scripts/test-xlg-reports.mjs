@@ -85,7 +85,7 @@ function xmlError(s) {
 ok(xmlError('<a:b xmlns:a="u"><a:c x="1"/>t &amp; u</a:b>') === null && xmlError('<a><b></a></b>') && xmlError('<p:x/>') && xmlError('<a>&nbsp;</a>'), 'the XML checker accepts good XML and refuses bad');
 
 const { unzipSync, strFromU8 } = await import('fflate');
-const RF = await import('../src/workspace/logic/reportFormats.js');
+const RF = await import('../src/workspace/logic/reportFormats.ts');
 const { toPptx } = await import('../src/io/pptxWrite.ts');
 const models = [M.healthModel({ project: p, cpm }), M.dcma14Model({ project: p, cpm }), M.vesselModel({ project: vx.project, cpm: E.solveCPM(vx.project), meta: vx.meta })];
 const listed = (ct, path) => path.endsWith('.rels') || path.endsWith('.xml') && (ct.includes('PartName="/' + path + '"') || ct.includes('Extension="xml"'));

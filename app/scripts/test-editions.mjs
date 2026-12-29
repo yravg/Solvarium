@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import '../src/i18n/ws/register.ts';
 import * as E from '../src/workspace/logic/editions.js';
-import { EDITION_MATRIX } from '../src/workspace/logic/plansView.js';
+import { EDITION_MATRIX } from '../src/workspace/logic/plansView.ts';
 import { tr } from '../src/i18n/index.ts';
 
 let n = 0;

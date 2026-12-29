@@ -498,7 +498,7 @@ section('tutorials: stages, asserted values, gallery, walk, FinMat, personas');
 }
 
 // ============================================================================================================ F29 about, offline, platforms, privacy
-import * as AB from '../src/workspace/logic/about.js';
+import * as AB from '../src/workspace/logic/about.ts';
 section('about: size meter, file naming, offline table, platforms, privacy, crash report');
 {
   const repo = join(root, '..');
@@ -568,7 +568,7 @@ section('about: size meter, file naming, offline table, platforms, privacy, cras
 }
 
 // ============================================================================================================ F37 plans, limits, editions
-import * as PV from '../src/workspace/logic/plansView.js';
+import * as PV from '../src/workspace/logic/plansView.ts';
 import { PLANS as PLANS_FOR_TEST } from '../src/billing/plans.js';
 import { PLANS } from '../src/billing/plans.js';
 import { planStatus as realStatus, FREE_PLAN as REAL_FREE } from '../src/analysis/reports/plan.ts';
@@ -970,7 +970,7 @@ section('F47 print view (GNT-007): a saved Gantt layout sets the scale and the t
   eq([again.ppd, again.extra.map(c => c.key), [...again.ids].sort()], [v4.ppd, v4.extra.map(c => c.key), [...v4.ids].sort()], 'the stored template gives the same view');
   eq([PS.normalizeSetup({ layout: 5, filter: null }).layout, PS.normalizeSetup({ filter: 'x'.repeat(200) }).filter.length, PS.normalizeSetup({}).filter], ['', 80, ''], 'references are strings of at most 80 characters');
 }
-import * as RT from '../src/workspace/logic/reportTemplates.js';
+import * as RT from '../src/workspace/logic/reportTemplates.ts';
 section('F47 templates: starters, stored with the project, per recipient, resolution, built-ins, the 127 commands');
 {
   eq(RT.counts(RT.emptyStore()), { report: 10, variance: 2, eva: 2, sptrend: 2, print: 3 }, 'View > Templates: Report 10, Variance 2, EVA 2, SP-trend 2, Print 3');

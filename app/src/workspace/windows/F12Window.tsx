@@ -2,7 +2,7 @@
 // warnings and errors with activity IDs; errors block), the writer, the round-trip check of what was written, and the table exports of what is on screen.
 import React from 'react';
 import { FORMATS, withDefaults, exportReport, buildExport, exportRoundTrip, exportPreCheck, conversionPreview, formatById } from '../logic/exportFormats.js';
-import { finishRaster } from '../logic/exportRaster.js';
+import { finishRaster } from '../logic/exportRaster.ts';
 import { PAPERS } from '../logic/printSetup.js';
 import { versionFileName } from '../logic/versions.js';
 import { tsvEffective } from '../logic/spiderTsv.js';

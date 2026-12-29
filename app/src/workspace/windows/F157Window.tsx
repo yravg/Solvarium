@@ -4,7 +4,7 @@
 // (permit requested / approved, checklist ticks) are feature data (api.setExt('F157')), saved with the version. Synthetic sample without a linked book.
 import React, { useMemo, useState } from 'react';
 import { simopsWindows } from '../../analysis/xlg/vesselUse.ts';
-import { vesselSource, tracksOf, simopsBoard } from '../logic/xlgVessel.js';
+import { vesselSource, tracksOf, simopsBoard } from '../logic/xlgVessel.ts';
 import { tracksInput } from '../logic/xlgMap.ts';
 import { platformOf } from '../../analysis/xlg/sequence.ts';
 import { useAppRev, Sec, Kpi, Btn, Chip } from './c04kit.tsx';

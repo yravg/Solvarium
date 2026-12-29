@@ -4,7 +4,7 @@ import React from 'react';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { Sec, Chip, Check } from './c10kit.tsx';
 import * as PS from '../logic/printSetup.js';
-import * as RT from '../logic/reportTemplates.js';
+import * as RT from '../logic/reportTemplates.ts';
 
 interface OptProps {
   value: string;

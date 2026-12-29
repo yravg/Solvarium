@@ -6,7 +6,7 @@ import { evaluate, libraryByCode, DEFAULT_SCHEME } from '../../analysis/quality/
 import { findLoops } from '../../analysis/quality/integrity.ts';
 import { schemeWithTenant } from '../../analysis/quality/customChecks.ts';
 import { diffRevisions, chipOf, CHIPS } from '../../analysis/forensics/diff.ts';
-import { reportFromRows } from './reportFormats.js';
+import { reportFromRows } from './reportFormats.ts';
 
 export const TENANT_KEY = 'airl.checks.tenant.v1';
 export const SEVERITIES = ['fail', 'warn', 'pass', 'none'] as const;

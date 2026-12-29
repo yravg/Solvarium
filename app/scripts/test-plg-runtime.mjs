@@ -4,7 +4,7 @@
 import { registerRuntime, unregister, runtimeFeatures, onRuntimeChange, defineFeature, RUNTIME_ID_RE } from '../src/workspace/registry.js';
 import { wsWindowActions, wsInitial } from '../src/state/wsWindows.ts';
 import { buildCommands, overlayColumns } from '../src/workspace/logic/commands.js';
-import { buildEntries, searchEntries } from '../src/workspace/logic/projectWindow.js';
+import { buildEntries, searchEntries } from '../src/workspace/logic/projectWindow.ts';
 import { CATALOG } from '../src/workspace/catalog.js';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { bootExtensions } from '../src/plugins/boot.ts';

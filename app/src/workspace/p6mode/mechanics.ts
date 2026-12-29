@@ -1,5 +1,5 @@
 // P6 Mode menu mechanics (PM-023, M8): action keys, one-of groups, live checks, split items, recent list, short menus.
-import { P6_BARS } from '../logic/p6Toolbars.js';
+import { P6_BARS } from '../logic/p6Toolbars.ts';
 import { readRibbon } from '../logic/ribbonPref.js';
 import { bestEffort } from '../../util/safe.ts';
 

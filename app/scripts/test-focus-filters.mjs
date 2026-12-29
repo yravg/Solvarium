@@ -9,7 +9,7 @@ import {
   redoFilter,
   clearAllFilters,
   getFilterHistoryStatus,
-} from '../src/workspace/logic/filterHistory.js';
+} from '../src/workspace/logic/filterHistory.ts';
 
 let appState = {
   gantt: { focus: null },

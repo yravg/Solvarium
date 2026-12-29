@@ -2,7 +2,7 @@
 // Synthetic rows, every expected value worked out by hand. Run from app/: node scripts/test-nav-mode.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as NM from '../src/workspace/logic/navMode.js';
+import * as NM from '../src/workspace/logic/navMode.ts';
 import { GROUPS } from '../src/workspace/logic/headerNav.js';
 
 let n = 0;

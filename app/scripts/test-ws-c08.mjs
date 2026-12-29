@@ -496,7 +496,7 @@ console.log('F46 Earned value');
 // ============================================================ F62 Trend and variance tables
 console.log('F62 Trend and variance tables');
 {
-  const T = await import('../src/workspace/logic/trendTable.js');
+  const T = await import('../src/workspace/logic/trendTable.ts');
   const S = '2024-07-15';
   const withMs = (p, over = {}) => ({ ...p, activities: [...p.activities.map(a => (over[a.id] ? { ...a, dur: over[a.id] } : a)), { id: 'MS', name: 'Handover', dur: 0, preds: [{ id: 'C', type: 'FS', lag: 0 }], req: {}, crash: null, cal: 'all7', wbs: 'Close' }] });
   const ver = (label, cutoff, over) => ({ label, cutoff, project: withMs(chain(), over), startDate: S });
@@ -536,7 +536,7 @@ console.log('F62 Trend and variance tables');
   ok(T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '2..3' }).rows.length === 3, 'report.run("variance-trend", { versions: "2..3" }) covers two versions');
   ok((() => { try { T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '0..9' }); } catch (e) { return /versions must look like/.test(e.message); } return false; })() && (() => { try { T.runReport('nope', { revs, stored: st, series: ser }); } catch (e) { return /Unknown report template/.test(e.message); } return false; })(), 'a bad range or template is refused with the reason');
   eq(T.runReport('finish-trend', { revs, stored: st, series: ser }).rows[1], ['Update 1', '2024-07-26'], 'finish trend by milestone = the CPM finish 26-Jul (F36, line 399)');
-  { const RF = await import('../src/workspace/logic/reportFormats.js'), { unzipSync, strFromU8 } = await import('fflate');
+  { const RF = await import('../src/workspace/logic/reportFormats.ts'), { unzipSync, strFromU8 } = await import('fflate');
     const rr = T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '1..4', format: 'docx' });
     eq([rr.format, rr.rep.title, rr.rep.subtitle, rr.rep.sections[0].cols[0], rr.rep.sections[0].rows.length], ['docx', 'Variance trend · monthly', 'Versions 1..4 of ' + revs.length, 'Object', rr.rows.length - 1], 'the report carries its model: title, version range, header, rows');
     ok(strFromU8(unzipSync(RF.toDocx(rr.rep))['word/document.xml']).includes('Variance trend') && T.TEMPLATES.every(x => x.outputs.join() === 'DOCX,PDF,MD,CSV,XLSX'), 'a template is written as Word; every template names DOCX, PDF, MD, CSV and XLSX');
@@ -547,9 +547,9 @@ console.log('F62 Trend and variance tables');
 // ============================================================ F54 Monthly control cycle, corrective action, change request, truncation
 console.log('F54 control cycle');
 {
-  const K = await import('../src/workspace/logic/control.js');
+  const K = await import('../src/workspace/logic/control.ts');
   const X = await import('../src/workspace/logic/eva.js');
-  const T = await import('../src/workspace/logic/trendTable.js');
+  const T = await import('../src/workspace/logic/trendTable.ts');
   const S = '2024-07-15';
   // cycle: data dates 15-Jul, 22-Jul, 29-Jul, 05-Aug, 12-Aug (Update 1..5): the last of each month is measured
   const dds = [0, 7, 14, 21, 28];
@@ -682,7 +682,7 @@ console.log('F67 Measurement round');
 // ============================================================ report outputs (F46, F62): Markdown, CSV, Excel, Word, print-ready page
 console.log('report formats');
 {
-  const RF = await import('../src/workspace/logic/reportFormats.js');
+  const RF = await import('../src/workspace/logic/reportFormats.ts');
   const { unzipSync, strFromU8 } = await import('fflate');
   const { parseXML, findAll } = await import('../src/io/p6xml.ts');
   const rep = { title: 'EVA <summary>', subtitle: 'Data date 22/07/24', sections: [

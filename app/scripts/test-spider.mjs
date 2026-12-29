@@ -242,7 +242,7 @@ console.log('\n— (W-31) tables beyond the schedule reach the window models —
 
   // the same tables as a Spider TSV set (spiderTsv.js) reach the same models; TSV table names are written by hand here
   {
-    const T = await import('../src/workspace/logic/spiderTsv.js'), S = await import('../src/workspace/logic/spiderSchema.js');
+    const T = await import('../src/workspace/logic/spiderTsv.js'), S = await import('../src/workspace/logic/spiderSchema.ts');
     const MODEL_TSV = { oper_cost: 'activitiesCosts', assign_cost: 'assignsCosts', res_cost: 'resourcesCosts', mat: 'materials', mat_cost: 'materialsCosts', res_mat: 'resourcesMaterials', oper_mat: 'activitiesMaterials',
       costcenter: 'costCenters', costcenter_cont: 'costCentersCont', rescenter: 'resCenters', rescenter_cont: 'resCentersCont', userfield: 'userFields', field: 'userFieldsValues', enumvalue: 'fieldsEnumerableValues',
       assignteam: 'teams', obs: 'obs', obs_obj: 'obsObjects', mbs: 'mbs', mbs_cont: 'mbsCont', mbs_obj: 'mbsObjects', user: 'users' };

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as TE from '../src/workspace/logic/tableEngine.js';
-import * as V from '../src/workspace/logic/tableViews.js';
+import * as V from '../src/workspace/logic/tableViews.ts';
 import { withExt } from '../src/workspace/logic/resModel.js';
 import { projectToTsv } from '../src/workspace/logic/spiderTsv.js';
 

@@ -7,7 +7,7 @@ import { ganttSvgPages } from '../../analysis/gantt/svgExport.ts';
 import { simpleGanttModel, firstWorkDay } from './ganttModel.ts';
 import { tableToCsv } from './tableExport.ts';
 import { isoAddDays as isoOf } from '../../util/dates.ts';
-import { digestModel } from './digest.js';
+import { digestModel } from './digest.ts';
 
 const DAY = 86400000;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

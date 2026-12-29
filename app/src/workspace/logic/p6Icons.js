@@ -1,7 +1,7 @@
 // Full-colour toolbar icons, P6-style: our own hand-written SVG on a 24 grid, built from the small shapes below. Each keeps the object and colour family a P6 user
 // expects (green activity bar, blue blocks, red cross, gold folder) in a clean modern drawing; none is traced from or derived from another product's bitmap.
 // P6_ICONS: icon id -> inner SVG markup (drawn by G in shell/glyphs.jsx as 'p6:<id>'). p6IconOf: the icon of any ribbon item that does the job of a P6 command.
-import { P6_BARS, twinOf } from './p6Toolbars.js';
+import { P6_BARS, twinOf } from './p6Toolbars.ts';
 
 const g = '#34B36B', gd = '#1E8A4B', b = '#3B8BEB', bd = '#1F5FBF', r = '#E5483D', rd = '#B42C22', y = '#F5BE3B', yd = '#C2860F', o = '#F08A2C', od = '#BF620E', p = '#8A63D2', pd = '#5F3FA8',
   t = '#1BA9AE', td = '#0E7C80', sk = '#F2C29B', n = '#64748B', nl = '#CBD5E1', w = '#FFFFFF', k = '#64758E', bl = '#BBD8FA', gl = '#BDEBD0', yl = '#FDE9B0', rl = '#F9C9C4';

@@ -4,11 +4,11 @@
 // Usage: npm run test:ws-c12
 import * as E from '../src/engine/engine.js';
 import '../src/i18n/ws/register.ts';
-import * as FG from '../src/workspace/logic/fragnets.js';
+import * as FG from '../src/workspace/logic/fragnets.ts';
 import * as NB from '../src/workspace/logic/normBooks.js';
 import * as RM from '../src/workspace/logic/resModel.js';
 import * as WS from '../src/workspace/logic/wsSettings.js';
-import * as LC from '../src/workspace/logic/locale.js';
+import * as LC from '../src/workspace/logic/locale.ts';
 import { paletteOf, lineColorsOf, PALETTE_DEFAULT } from '../src/workspace/logic/ganttPanes.js';
 import { fmtFloatValue } from '../src/analysis/gantt/spiderCols.ts';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';

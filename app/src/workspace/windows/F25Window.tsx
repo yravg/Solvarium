@@ -3,7 +3,7 @@
 // project, capacity limits, browser storage, repeated-run determinism (and Monte Carlo on 1 vs 3 workers), money / time precision, the last run.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { BENCHES, runBench, determinism, detRow, spiderHash, capacityRows, storageUsage, moneyCheck, synthDayProject } from '../logic/perfMonitor.js';
+import { BENCHES, runBench, determinism, detRow, spiderHash, capacityRows, storageUsage, moneyCheck, synthDayProject } from '../logic/perfMonitor.ts';
 import { BIG, offPage } from '../logic/offPage.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { startLevel } from '../logic/levelRun.js';

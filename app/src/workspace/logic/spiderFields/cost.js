@@ -17,7 +17,7 @@
 // materialsPeriodsCosts: empty in every export) and overtime.
 import { spiderFromSource } from '../../../io/spiderCarry.ts';
 import { spiderLoad } from '../../../io/spider.js';
-import { evaluate } from '../costFormula.js';
+import { evaluate } from '../costFormula.ts';
 
 const n = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
 const by = (rows, key) => { const m = new Map(); for (const r of rows || []) { const k = key(r); (m.get(k) || m.set(k, []).get(k)).push(r); } return m; };

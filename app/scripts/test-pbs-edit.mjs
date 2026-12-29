@@ -1,7 +1,7 @@
 // E-04 editable PBS (logic/pbsEdit.js on top of portfolio.js). Every expected value is worked out by hand. Run from app/: node scripts/test-pbs-edit.mjs
 import assert from 'node:assert/strict';
 import * as PF from '../src/workspace/logic/portfolio.js';
-import * as B from '../src/workspace/logic/pbsEdit.js';
+import * as B from '../src/workspace/logic/pbsEdit.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

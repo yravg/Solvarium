@@ -4,7 +4,7 @@ import { buildCatalogue, catalogueAnswer, driveSplits } from './catalogue.ts';
 import { resolveEditIntent } from './agent.js';
 import { bestEffort } from '../util/safe.ts';
 import { buildCommands } from '../workspace/logic/commands.js';
-import { MENU } from '../workspace/logic/homeMenu.js';
+import { MENU } from '../workspace/logic/homeMenu.ts';
 import { MAIN_TABS } from '../workspace/logic/headerNav.js';
 import { paneFeature } from '../workspace/logic/homePane.js';
 import { allEntries } from '../workspace/logic/whatsNew.js';

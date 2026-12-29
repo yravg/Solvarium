@@ -3,7 +3,7 @@
 // F40 / F56 windows and by main.jsx only when one of those prefs exists. Never touches the engine.
 import { readOptions, workplaceCss } from './wsSettings.js';
 import { themeCss, motionCss, originalCss } from './a11y.js';
-import { isNamed, themeCssNamed } from './themes.js';
+import { isNamed, themeCssNamed } from './themes.ts';
 import { themeDataAttr } from './headerChip.js';
 
 const ID = 'airl-ws-appearance';

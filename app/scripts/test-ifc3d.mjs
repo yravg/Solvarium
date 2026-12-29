@@ -92,7 +92,7 @@ console.log('I-09 camera and projection');
 
 console.log('I-09 BIM edition lock');
 {
-  const E = await import('../src/workspace/logic/editions.js'), PV = await import('../src/workspace/logic/plansView.js');
+  const E = await import('../src/workspace/logic/editions.js'), PV = await import('../src/workspace/logic/plansView.ts');
   const row = PV.EDITION_MATRIX.find(r => r.id === 'bim');
   ok(row && row.flags.length === 4, 'the F37 matrix has a bim row');
   eq(['open', 'free', 'viewer', 'pro'].map(e => E.flagRefusal('bim', E.clean({ edition: e }))), [null, null, null, null], 'open, free, viewer and pro have BIM (default edition unchanged)');

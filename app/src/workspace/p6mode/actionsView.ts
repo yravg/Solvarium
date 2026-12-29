@@ -2,7 +2,7 @@
 import { runAct } from '../shell/barActions.ts';
 import { getPanels } from '../logic/panels.js';
 import { readRibbon, setRibbon } from '../logic/ribbonPref.js';
-import { P6_BARS } from '../logic/p6Toolbars.js';
+import { P6_BARS } from '../logic/p6Toolbars.ts';
 import { filterState } from '../logic/filterMenu.ts';
 import { savedOf } from '../logic/filterBuilder.js';
 import { bus } from '../logic/viewBus.js';

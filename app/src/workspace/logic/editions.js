@@ -11,7 +11,7 @@
 // a project over the cap opens read-only (no edit and no save) except edits that delete activities, until it is back under the cap (EDN-004 "delete to fit").
 import { bestEffort } from '../../util/safe.ts';
 import { tr } from '../../i18n/index.ts';
-import { EDITION_MATRIX } from './plansView.js';
+import { EDITION_MATRIX } from './plansView.ts';
 import { setEditionGate } from '../registry.js';
 
 export const KEY = 'airl.edition.v1', LICENCE_KEY = 'airl.licence.v1'; // licenceStore.js keeps the key under LICENCE_KEY

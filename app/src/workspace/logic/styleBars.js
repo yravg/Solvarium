@@ -3,7 +3,7 @@
 // Pure data; Ribbon.jsx draws it like every other toolbar (item = ribbon.js item). SP, Fuse and AIRL button and program names are product names, not translated.
 import { canOpen } from '../registry.js';
 import { lockOf } from './editions.js';
-import { P6_BARS, p6Key, slugOf, twinOf } from './p6Toolbars.js';
+import { P6_BARS, p6Key, slugOf, twinOf } from './p6Toolbars.ts';
 import { canonGroup } from './headerNav.js';
 
 export const STYLES = [

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { commentStamp, targetOf, threads } from '../../workspace/logic/collab.js';
+import { commentStamp, targetOf, threads } from '../../workspace/logic/collab.ts';
 import {
   buildMentionToken,
   clashTargetId,

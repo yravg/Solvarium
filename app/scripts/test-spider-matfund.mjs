@@ -19,7 +19,7 @@ import { makeApi } from '../src/workspace/api.js';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { loadKit } from './agent-harness.mjs';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
-import { limitsForEngine } from '../src/workspace/logic/limitUse.js';
+import { limitsForEngine } from '../src/workspace/logic/limitUse.ts';
 import { normalizeRcsOptions, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';

@@ -8,7 +8,7 @@ import { build, act, link } from './spider-synth.mjs';
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
-import { SPIDER_TABLES, TABLE_JSON, MAPPED, MINIMAL_SET, IGNORED, tableStatus } from '../src/workspace/logic/spiderSchema.js';
+import { SPIDER_TABLES, TABLE_JSON, MAPPED, MINIMAL_SET, IGNORED, tableStatus } from '../src/workspace/logic/spiderSchema.ts';
 import { decodeTsvBytes, encodeTsvText, parseDelimited, splitTableFiles, scanDateOrder, spiderJsonToTables, readTsvSet, projectToTsv, diffTables, tsvZip, tsvBytesOf } from '../src/workspace/logic/spiderTsv.js';
 
 let fails = 0, passes = 0;

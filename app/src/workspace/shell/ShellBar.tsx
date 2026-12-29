@@ -15,7 +15,7 @@ import { bindingsOf } from '../logic/bindingsCore.ts';
 import { riskState } from '../logic/riskMenu.ts';
 import { barExtras, loadBarExtras } from './barLazy.ts';
 import { saveRefusal, capLockReason } from '../logic/editions.js';
-import { itemIcon } from '../logic/ribbonMenus.js';
+import { itemIcon } from '../logic/ribbonMenus.ts';
 import { useUiMode } from './useUiMode.js';
 import OptionENavBar from '../nav/OptionENavBar.tsx';
 

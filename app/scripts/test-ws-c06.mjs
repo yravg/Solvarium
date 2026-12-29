@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { makeCtx, dayToIso, isoToDay, fmtMoney, bucketOf } from '../src/workspace/logic/ctx.js';
-import * as F from '../src/workspace/logic/costFormula.js';
+import * as F from '../src/workspace/logic/costFormula.ts';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
 

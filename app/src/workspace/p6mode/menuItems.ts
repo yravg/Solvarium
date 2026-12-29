@@ -8,7 +8,7 @@ import { setMode, MODE_MENU } from '../logic/modes.js';
 import { getPanels } from '../logic/panels.js';
 import { tr } from '../../i18n/index.ts';
 import { runAct } from '../shell/barActions.ts';
-import { sideSchedules } from '../logic/homeMenu.js';
+import { sideSchedules } from '../logic/homeMenu.ts';
 import { readRibbon, setRibbon } from '../logic/ribbonPref.js';
 import { hasImportRollback, undoLastImport } from '../../io/slvUndoImport.ts';
 

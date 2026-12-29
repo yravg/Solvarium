@@ -1,4 +1,4 @@
-import { CADENCES, dueNow, routinesForEvents } from '../../workspace/logic/routines.js';
+import { CADENCES, dueNow, routinesForEvents } from '../../workspace/logic/routines.ts';
 import { dcmaHealthScore } from '../../agent/dcma.js';
 
 export type BlueprintTriggerKind = 'import' | 'schedule-update' | 'cadence' | 'watchdog';

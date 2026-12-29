@@ -10,7 +10,7 @@ import * as IN from '../src/workspace/logic/interruptions.js';
 import { stageCheck, interruptionsAvailable, interruptGeometry, interruptItems, MERGE_PX, INTR_BUSY_ACTS } from '../src/analysis/gantt/interrupt.ts';
 import { PANELS, PANE_H, INTERRUPT_MODES, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.ts';
-import { phaseInfo, oldServerRefusal, targetOf, commentCounts, commentStamp, hereChip } from '../src/workspace/logic/collab.js';
+import { phaseInfo, oldServerRefusal, targetOf, commentCounts, commentStamp, hereChip } from '../src/workspace/logic/collab.ts';
 import shell from '../src/i18n/ws/index.ts';
 import pl3cStr from '../src/i18n/ws/pl3c.json' with { type: 'json' };
 import { materialsReadable } from '../src/workspace/logic/materials.js';

@@ -2,7 +2,7 @@
 // Usage: node scripts/test-pl2-schedule.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as V from '../src/workspace/logic/scheduleView.js';
+import * as V from '../src/workspace/logic/scheduleView.ts';
 import { dataDateLine } from '../src/analysis/gantt/timescale.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -239,7 +239,7 @@ console.log('F84 window (server-rendered against the real engine)');
   const { scheduleOf } = await import('../src/analysis/quality/schedule.ts');
   const { runDcma14, drillRows } = await import('../src/analysis/quality/dcma14.ts');
   const { addTenantCheck, emptyTenantLib } = await import('../src/analysis/quality/customChecks.ts');
-  const RF = await import('../src/workspace/logic/reportFormats.js');
+  const RF = await import('../src/workspace/logic/reportFormats.ts');
   const { unzipSync, strFromU8 } = await import('fflate');
   const cal = E.makeCalendar('wd5', 'Std', [1, 1, 1, 1, 1, 0, 0], 0, 800);
   const mk = (rows, extra = {}) => ({ key: 'custom', name: 'Checks', calendars: { wd5: cal }, defaultCal: 'wd5', resources: [], horizon: 800, dataDate: 0,

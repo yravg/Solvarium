@@ -161,7 +161,7 @@ export function runAct(app: BarActionsAppLike | null | undefined, act: BarAction
       });
     case 'export': return app.setState?.((s) => ({ exportOpen: !s.exportOpen }));
     case 'script': return app.wsOpen?.('F71', act.what === 'fav' ? { run: { fav: true }, nonce: Date.now() } : { blank: true, nonce: Date.now() });
-    case 'risk-set': return import('../logic/riskResults.js').then((m) => m.runSetToVersion(app.wsApi?.(), act.which));
+    case 'risk-set': return import('../logic/riskResults.ts').then((m) => m.runSetToVersion(app.wsApi?.(), act.which));
     case 'binding': return app.wsBind?.({ trigger: 'menu', menu: act.menu, label: act.label });
     case 'undo': return app.undo && app.undo();
     case 'redo': return app.redo && app.redo();

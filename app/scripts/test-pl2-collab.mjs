@@ -8,7 +8,7 @@ import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
 import * as AC from '../src/workspace/logic/access.js';
 import * as H from '../src/workspace/logic/undoHistory.ts';
-import { airlOptimize, sequenceAnnealer } from '../src/workspace/logic/skillEngines.js';
+import { airlOptimize, sequenceAnnealer } from '../src/workspace/logic/skillEngines.ts';
 import { leverAnnealer } from '../src/workspace/logic/optRun.js';
 import { ROUTES } from '../src/workspace/logic/hostedApi.js';
 import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.js';

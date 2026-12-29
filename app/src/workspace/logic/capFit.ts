@@ -4,7 +4,7 @@
 // ASSUMED: links to a deleted activity are removed and nothing is re-wired (payments.removeActivities);
 // the quick picks and the "links lost" column are ours (Spider's own cap dialog is not documented).
 import { capState, isMilestone } from './editions.js';
-import { removeActivities } from './payments.js';
+import { removeActivities } from './payments.ts';
 
 export interface CapFitActivity {
   id: string;

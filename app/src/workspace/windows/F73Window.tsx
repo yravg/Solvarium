@@ -11,7 +11,7 @@ import * as C from '../logic/costModel.js';
 import * as M from '../logic/materials.js';
 import * as FN from '../logic/finance.js';
 import * as FA from '../logic/fundingActs.ts';
-import * as P from '../logic/payments.js';
+import * as P from '../logic/payments.ts';
 import * as K from '../logic/financeCommands.js';
 import * as NF from '../logic/npvFields.ts';
 import { typeFields } from '../logic/npvTypes.ts';

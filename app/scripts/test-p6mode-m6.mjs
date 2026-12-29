@@ -8,7 +8,7 @@ import { ACTIONS } from '../src/workspace/p6mode/actions.ts';
 import { keyOf } from '../src/workspace/p6mode/mechanics.ts';
 import { toContextMenuItems } from '../src/workspace/p6mode/menuItems.ts';
 import { bindAsk } from '../src/workspace/p6mode/ask.ts';
-import { P6_BARS } from '../src/workspace/logic/p6Toolbars.js';
+import { P6_BARS } from '../src/workspace/logic/p6Toolbars.ts';
 import { getPanels } from '../src/workspace/logic/panels.js';
 import { bus } from '../src/workspace/logic/viewBus.js';
 import { readFileSync } from 'node:fs';

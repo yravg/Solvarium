@@ -27,7 +27,7 @@ import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.ts';
 import { readMember, consolidate } from './portfolio.js';
 import { parityHandlers } from './cmdParity.js';
-import { regBHandlers } from './cmdRegB.js';
+import { regBHandlers } from './cmdRegB.ts';
 import { readRecord, evaluateRow, planOf, hpdOf } from './perfInput.js';
 import { defaultManagers, phaseOf } from './measure.js';
 import { schedHandlers } from './cmdSched.js';

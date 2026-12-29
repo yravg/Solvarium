@@ -23,7 +23,7 @@ const day0 = Math.round(Date.UTC(2026, 9, 12) / 86400000); // Monday 2026-10-12
 console.log('Part I-01: transfer to results statistics');
 {
   const RSt = await import('../src/workspace/logic/resultsStats.js');
-  const RT = await import('../src/workspace/logic/reportTemplates.js');
+  const RT = await import('../src/workspace/logic/reportTemplates.ts');
   const ctx = { project, cpm, plan, day0 };
   ok(RSt.availability('cpm', ctx).ok && RSt.availability('lev', ctx).ok, 'CPM and levelled plan are available with a calculation');
   eq(RSt.availability('mc', ctx), { ok: false, reason: 'no_run' }, 'no Monte Carlo run: the source says so');

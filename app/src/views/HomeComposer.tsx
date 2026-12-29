@@ -13,7 +13,7 @@ import { replyOpens } from '../workspace/logic/homePane.js';
 import hub from '../i18n/ws/hub.json' with { type: 'json' };
 import chatStrings from '../i18n/ws/chat.json' with { type: 'json' };
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
-import * as C from '../workspace/logic/homeComposer.js';
+import * as C from '../workspace/logic/homeComposer.ts';
 import { refKey } from '../workspace/logic/chatRefs.js';
 import * as H from '../chat/homeChat.ts';
 import * as R from '../chat/runs.ts';

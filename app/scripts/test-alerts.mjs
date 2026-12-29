@@ -204,7 +204,7 @@ ok(recs.every(r => r.tier >= 1 && r.tier <= 4 && /^Tier \d: /.test(r.line) && r.
   ok(v2.loading === true && O.viewStep(v2, { type: 'loaded' }).loading === false && O.viewStep(v2, { type: 'pick', overlay: 'alert' }) === v2, 'TLC-032 picking an overlay starts loading; loaded ends it; picking the same one does nothing'); }
 
 // ---- ALR-019: the open count as a badge on the left rail (the Risk slot, and the Alerts slot when the window is pinned)
-{ const Rail = await import('../src/workspace/logic/rail.js'), w2 = (await import('../src/i18n/ws/w2.json', { with: { type: 'json' } })).default;
+{ const Rail = await import('../src/workspace/logic/rail.ts'), w2 = (await import('../src/i18n/ws/w2.json', { with: { type: 'json' } })).default;
   const all = { alerts: ['needs_input', 'open', 'acknowledged', 'resolved', 'dismissed', 'open'].map((status, i) => ({ id: 'x' + i, status })) };
   ok(Rail.openAlerts({ ext: { F76: all } }) === S.openCount(all) && S.openCount(all) === 4 && Rail.openAlerts({}) === 0 && Rail.openAlerts(null) === 0, 'ALR-019 the rail counts the open alerts as the window does (4 of 6)');
   const b = Rail.railBadges({ alerts: 4 }), items = Rail.railItems({ order: [], pins: ['F76'], badges: b });

@@ -1,7 +1,7 @@
 // Navigator saved filters (v3): the built-in table and the pure apply / clear / isActive / capture / save / remove / parse functions.
 // Usage: node scripts/test-v3-navfilters.mjs
 import assert from 'node:assert/strict';
-import * as F from '../src/workspace/logic/navFilters.js';
+import * as F from '../src/workspace/logic/navFilters.ts';
 import { OPEN_FILTERS, normalizeSettings } from '../src/analysis/gantt/settings.js';
 
 let n = 0;

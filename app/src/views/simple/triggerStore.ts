@@ -1,4 +1,4 @@
-import { collabClient, orgRequest, workflowId } from '../../workspace/logic/collab.js';
+import { collabClient, orgRequest, workflowId } from '../../workspace/logic/collab.ts';
 import { bestEffort } from '../../util/safe.js';
 import {
   IMPORT_FORMATS,

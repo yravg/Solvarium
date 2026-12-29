@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import type { HTMLAttributes, ReactNode } from 'react';
 import * as AY from '../logic/a11y.js';
-import * as TH from '../logic/themes.js';
+import * as TH from '../logic/themes.ts';
 import { Chip, Btn, Sec, Radio, Check } from './c12kit.tsx';
 
 export type ContrastMode = 'original' | 'aa' | 'system';

@@ -5,7 +5,7 @@
 import React, { useMemo, useState } from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs } from './c04kit.tsx';
 import { useBook, Empty, Tbl, fmt, fmtDay, n0, n1 } from './F122kit.tsx';
-import { plvModel } from '../logic/fieldBooks.js';
+import { plvModel } from '../logic/fieldBooks.ts';
 import { heatSearch } from '../../analysis/xlg/plvTally.ts';
 import { DAY } from '../../analysis/xlg/fieldTime.ts';
 import { useHostView } from '../logic/hostView.ts';

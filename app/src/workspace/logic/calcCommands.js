@@ -11,7 +11,7 @@
 // `app` is the App instance (api.app); the functions only call what the app exposes (displayData, critSet, spiderOn, spiderLevelRun, runLevel ...).
 import { checkAborts, checkWarnings, snapshotRun, overloadRows } from './calcReport.js';
 import { normalizeRcsOptions } from './calcOptions.js';
-import { limitsForEngine } from './limitUse.js';
+import { limitsForEngine } from './limitUse.ts';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { networkFromSpider } from '../../analysis/parity/network.js';
 import { capacityAt } from '../../analysis/parity/spiderRsc.ts';

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { digestModel, baselineDays } from '../src/workspace/logic/digest.js';
+import { digestModel, baselineDays } from '../src/workspace/logic/digest.ts';
 import * as PB from '../src/workspace/logic/publish.js';
 import en from '../src/i18n/en.ts';
 import id from '../src/i18n/id.ts';

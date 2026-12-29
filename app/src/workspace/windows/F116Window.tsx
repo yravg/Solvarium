@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useAppRev, Btn, downloadBytes, printHtml } from './c08kit.tsx';
-import { build, toHtml } from '../logic/reportFormats.js';
+import { build, toHtml } from '../logic/reportFormats.ts';
 import { toPptx, PPTX_MIME } from '../../io/pptxWrite.ts';
 import { logExport } from '../../util/download.ts';
 import { TYPES, viewOfCmd, offReason, reportModelFor, withSections, pagesOf, slidesOf, reportBase } from '../logic/xlgReport.ts';

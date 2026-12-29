@@ -16,7 +16,7 @@
 // (SP-06-21). That is also what Spider calls WorkLoadPlan; the file's own figure is kept next to ours so a difference is visible.
 import { spiderFingerprint, spiderResourceFingerprint, spiderLoad } from '../../io/spider.js';
 import { parseContentCodes, stepsWork } from '../../analysis/parity/spiderRsc.ts';
-import { calendarFactor, normalizeRule, extendShifts } from './overtime.js';
+import { calendarFactor, normalizeRule, extendShifts } from './overtime.ts';
 import { weekShifts } from './calShifts.ts';
 import { ruleForResource, readOvertimeObjects } from './overtimeObjects.ts';
 import { resourceDayCost } from './periods.js';

@@ -11,7 +11,7 @@ import { TABS, keyOf, boardsOf, commandById } from '../xlhost/ribbon.ts';
 import { searchCommands, clickOf, statusOf, cardOf } from '../xlhost/host.ts';
 import XlGrid, { sheetSize, MAX_R, MAX_C } from '../xlhost/XlGrid.tsx';
 import { readBook, changedCells, cellText } from '../logic/xlgView.ts';
-import { vesselRows, sequenceOf } from '../logic/xlgSync.js';
+import { vesselRows, sequenceOf } from '../logic/xlgSync.ts';
 import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
 import { addStrings } from '../../i18n/index.js';
 import xlhost from '../../i18n/ws/xlhost.js';

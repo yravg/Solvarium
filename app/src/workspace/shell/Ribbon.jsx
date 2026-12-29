@@ -31,7 +31,7 @@ import { useUiMode } from './useUiMode.js';
 import { getPanels } from '../logic/panels.js';
 import { usePanels } from './adapter.js';
 import { focusedGroups } from '../logic/focusMode.ts';
-import { menusDropdown } from '../logic/ribbonMenus.js';
+import { menusDropdown } from '../logic/ribbonMenus.ts';
 import { reportsGroup } from '../logic/reportsMenu.js';
 import ContextMenu from '../quick/LazyContextMenu.tsx';
 import { getQuick } from '../logic/quick.js';

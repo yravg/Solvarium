@@ -2,7 +2,7 @@
 // SchedMate and a status: implemented (the job can be done in a screen that exists), stub (part of it), unsupported (no equivalent: the command
 // answers with an error naming the screen). A command with a script binding (`runnable`) also runs through executeCommand, which a script editor
 // (F35 / F71) calls. Pure: files and documents come in and out through ctx.
-import { COMMANDS, CATALOGUE_SIZE } from './cmdData.js';
+import { COMMANDS, CATALOGUE_SIZE } from './cmdData.ts';
 import { buildExport } from './exportFormats.js';
 import { projectTables } from './tableExport.ts';
 import { readTsvSet } from './spiderTsv.js';

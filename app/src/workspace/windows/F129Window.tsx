@@ -15,7 +15,7 @@ import { actionRegister, onGantt, momsOf } from '../../analysis/xlg/fieldActions
 import { mwsChain, gateWarnings, passagePlans, handover } from '../../analysis/xlg/fieldGates.ts';
 import { textDate } from '../../analysis/xlg/fieldUtil.ts';
 import { sizeProblem } from '../../io/uploadGuard.js';
-import { parsePaste, pickRows, fieldData, movesFrom, plansFrom, handoversFrom } from '../logic/fieldView.js';
+import { parsePaste, pickRows, fieldData, movesFrom, plansFrom, handoversFrom } from '../logic/fieldView.ts';
 import { useHostView } from '../logic/hostView.ts';
 
 type TFunc = (k: string, v?: Record<string, unknown>) => string;

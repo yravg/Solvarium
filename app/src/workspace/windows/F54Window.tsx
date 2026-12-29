@@ -3,9 +3,9 @@
 // Maths and rules: workspace/logic/control.js; the control log and period metrics are the Monthly screen's (analysis/forensics/monthly.ts).
 import React from 'react';
 import { tr as i18nTr } from '../../i18n/index.js';
-import * as K from '../logic/control.js';
+import * as K from '../logic/control.ts';
 import * as X from '../logic/eva.js';
-import * as T from '../logic/trendTable.js';
+import * as T from '../logic/trendTable.ts';
 import * as V from '../logic/versions.js';
 import { readRecord } from '../logic/perfInput.js';
 import { dayOf } from '../logic/projectProps.js';

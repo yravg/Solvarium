@@ -9,7 +9,7 @@ import { draftFacts, MISSING } from '../src/analysis/drafts/facts.ts';
 import { KINDS, draft, blocks, toModel, draftIntent, fmtDate } from '../src/analysis/drafts/drafts.js';
 import { runUpdate } from '../src/agent/update/periodUpdate.ts';
 import { tiaRun } from '../src/analysis/forensics/tia.js';
-import { build } from '../src/workspace/logic/reportFormats.js';
+import { build } from '../src/workspace/logic/reportFormats.ts';
 import { toPptx } from '../src/io/pptxWrite.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { xerToProject } from '../src/io/xer.js';

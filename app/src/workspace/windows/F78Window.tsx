@@ -1,7 +1,7 @@
 // F78 Expenses by cost centre (board F-03): the cost centres of every member of the F75 programme side by side, per basis (planned / actual / total),
 // with the derived rows (Total cost, Cash flow) and cash flow per month or quarter. Reads only; members are read, never changed. Logic: workspace/logic/portfolioExpenses.js.
 import React, { useState, useEffect, useMemo, Fragment } from 'react';
-import * as PX from '../logic/portfolioExpenses.js';
+import * as PX from '../logic/portfolioExpenses.ts';
 import * as PF from '../logic/portfolio.js';
 import { normalizeFunding, baseCodeOf } from '../logic/finance.js';
 import { flagLock } from '../logic/editions.js';

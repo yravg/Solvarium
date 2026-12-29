@@ -30,7 +30,7 @@ import * as CM from './costModel.js';
 import * as MT from './materials.js';
 import * as PI from './perfInput.js';
 import { spiderCell } from '../../analysis/gantt/spiderCols.ts';
-import { rawTable } from './tableViews.js';
+import { rawTable } from './tableViews.ts';
 
 export const CODE_CHARS = 'letters, digits, # $ % & @ _ - ~ and dots';
 const CODE_RE = /^[A-Za-z0-9#$%&@_\-~.]+$/;

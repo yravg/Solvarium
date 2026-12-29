@@ -2,10 +2,10 @@
 // both SPI(t) definitions labelled, probability trend from stored Monte Carlo runs, Re-create trends after a baseline or contract-date change,
 // and report templates with the scripted call. Logic: workspace/logic/trendTable.js over the forensic trend and the F46 earned value.
 import React, { useState, useMemo } from 'react';
-import * as T from '../logic/trendTable.js';
+import * as T from '../logic/trendTable.ts';
 import { baselineOf, baselineStatus } from '../logic/versions.js';
 import { dayIso } from '../../analysis/forensics/rev.ts';
-import * as RF from '../logic/reportFormats.js';
+import * as RF from '../logic/reportFormats.ts';
 import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, downloadText, downloadBytes, printHtml } from './c08kit.tsx';
 import { keyActivate } from '../../util/keyActivate.ts';
 

@@ -23,7 +23,7 @@
 import * as E from '../../engine/engine.js';
 import { normalizeLevers, normalizeExclusion, leverAllows, resolveExclusion, exclusionViolations, sequenceLinks, addLinks, writeSoftLogic } from './optSoft.ts';
 import { resourcePeaks, resolveGroup, chainGroups } from './generative.js';
-import { methodsOf, resolveMethods, applyMethods, scopeLabel } from './methods.js';
+import { methodsOf, resolveMethods, applyMethods, scopeLabel } from './methods.ts';
 
 const RUN = 'gen';
 const perms = (n) => { const out = []; const rec = (a, rest) => { if (!rest.length) { out.push(a); return; } rest.forEach((x, i) => rec([...a, x], rest.filter((_, j) => j !== i))); }; rec([], Array.from({ length: n }, (_, i) => i)); return out; };

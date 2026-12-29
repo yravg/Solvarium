@@ -10,7 +10,7 @@ import { scheduleActions } from '../src/state/schedule.ts';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { levelAroundLOE } from '../src/workspace/logic/loeLoading.ts';
-import { runEngineJob, engineAsync } from '../src/workspace/logic/engineJob.js';
+import { runEngineJob, engineAsync } from '../src/workspace/logic/engineJob.ts';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

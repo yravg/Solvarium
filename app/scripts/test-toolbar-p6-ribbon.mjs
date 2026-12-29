@@ -7,7 +7,7 @@ import { activeRibbonPreset, RIBBON_PRESETS } from '../src/workspace/logic/ribbo
 import * as HN from '../src/workspace/logic/headerNav.js';
 import { toolbarBars } from '../src/workspace/logic/ribbon.js';
 import { P6_ICONS, p6IconOf } from '../src/workspace/logic/p6Icons.js';
-import { twinOf } from '../src/workspace/logic/p6Toolbars.js';
+import { twinOf } from '../src/workspace/logic/p6Toolbars.ts';
 import * as cat from '../src/workspace/catalog.js';
 import { tr } from '../src/i18n/index.ts';
 import '../src/i18n/ws/first.ts';

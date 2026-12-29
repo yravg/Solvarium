@@ -4,7 +4,7 @@ import { tr } from '../../i18n/index.ts';
 import { useC01Css } from './c01css.ts';
 import { useBus, bus } from './useBus.js';
 import { savedRows, filterState, hiddenCount, GANTT_SORT, DATA_SORT } from '../logic/filterMenu.ts';
-import { recordFilter, undoFilter, redoFilter, clearAllFilters, useFilterHistory } from '../logic/filterHistory.js';
+import { recordFilter, undoFilter, redoFilter, clearAllFilters, useFilterHistory } from '../logic/filterHistory.ts';
 import { G } from '../shell/glyphs.jsx';
 import { usePanels } from '../shell/adapter.js';
 import { INSP_PANES } from '../logic/panels.js';

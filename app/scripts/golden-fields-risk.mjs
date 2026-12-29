@@ -3,7 +3,7 @@
 import * as E from '../src/engine/engine.js';
 import { a20Project } from '../src/workspace/logic/riskScenarios.js';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { riskInput, riskRows } from '../src/workspace/logic/spiderFields/risk.js';
+import { riskInput, riskRows } from '../src/workspace/logic/spiderFields/risk.ts';
 
 const day0 = Date.UTC(2009, 6, 16);
 const one = (label, p, ctx, withFlows = false, edit = null) => {

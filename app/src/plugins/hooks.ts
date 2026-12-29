@@ -17,7 +17,7 @@
 //   acceptHook(api, proposal)                                 Accept (one undo step); the cpm.solved of that commit runs no hook (no accept loop)
 import { bestEffort } from '../util/safe.ts';
 import { SPIDER_SCRIPT_SCOPES, scopeTier } from './manifest.js';
-import { runRoutine, routinesForEvents, tierRank } from '../workspace/logic/routines.js';
+import { runRoutine, routinesForEvents, tierRank } from '../workspace/logic/routines.ts';
 import { createGuard } from '../workspace/logic/bindingsCore.ts';
 import { addStrings } from '../i18n/index.ts';
 import strings from '../i18n/ws/plgpol.json' with { type: 'json' };
@@ -117,7 +117,7 @@ export async function runHook(api: any, h: Partial<ExtensionHook> & Record<strin
   }
   const text = rec && textOf(rec.files && rec.files[h.file || '']);
   if (text == null) throw new Error('the script ' + h.file + ' is not installed');
-  const [{ runProposal }, { demoFs }] = await Promise.all([import('../workspace/logic/scriptBindings.ts'), import('../workspace/logic/cmdDemo.js')]);
+  const [{ runProposal }, { demoFs }] = await Promise.all([import('../workspace/logic/scriptBindings.ts'), import('../workspace/logic/cmdDemo.ts')]);
   const base = api.project();
   const env = { E: api.engine(), project: base, startDate: api.app.state.startDate, fs: demoFs(), role: api.role(), user: 'x:' + h.key + '@' + h.version };
   const r = runProposal({ trigger: h.point || 'cadence' }, { id: h.id, name: h.name, text }, env, { trigger: h.point || 'cadence', ...ev });

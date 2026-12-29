@@ -4,7 +4,7 @@
 // checks (no precedence loop, no new open end, no new constraint violation, DCMA fails not worse). The best experiment comes back as a PROPOSAL; nothing here
 // touches the live schedule. Pure logic: the runner (engine call) is injected, the default runs the engine on the page; the window can pass the sandbox.
 import * as E from '../../engine/engine.js';
-import { ENGINES, priceSchedule } from './skillEngines.js';
+import { ENGINES, priceSchedule } from './skillEngines.ts';
 import { runHealth, dcmaSummary, openEndInfo } from '../../agent/dcma.js';
 
 export interface HardCheckItem {

@@ -13,7 +13,7 @@ import { injectCss } from '../windows/injectCss.ts';
 import { tr } from '../../i18n/index.ts';
 import { CATEGORIES } from '../registry.js';
 import { getPins } from '../logic/pins.js';
-import * as R from '../logic/rail.js';
+import * as R from '../logic/rail.ts';
 import { G } from './glyphs.jsx';
 import NavPanel from './NavPanel.tsx';
 import { usePanels, overloadDays, unsavedEdits } from './adapter.js';

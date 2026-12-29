@@ -427,7 +427,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
 
 // ---------- drag and drop (U07) ----------
 {
-  const N = await import('../src/workspace/logic/dnd.js');
+  const N = await import('../src/workspace/logic/dnd.ts');
   const enc = (s) => new TextEncoder().encode(s);
   eq(N.detectFormat('Riverside-update-4.xer', enc('ERMHDR\t8.4\n')).kind, 'XER', 'format: XER by its header');
   eq(N.detectFormat('plan', enc('ERMHDR\t8.4')).kind, 'XER', 'format: XER with no extension');

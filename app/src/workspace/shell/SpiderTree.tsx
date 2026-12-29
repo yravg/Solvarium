@@ -13,7 +13,7 @@ import { recentExports } from '../../analysis/reports/manifest.ts';
 import { bestEffort } from '../../util/safe.ts';
 import { readSolvKey } from '../../util/storageMigrate.ts';
 import { isDemoGalleryProject } from '../../projects/store.ts';
-import * as NM from '../logic/navMode.js';
+import * as NM from '../logic/navMode.ts';
 
 export interface SpiderTreeProps {
   app: any;
