@@ -106,7 +106,7 @@ console.log('WS-006 a tag as the baseline');
   store.deleteRecord(c1.id, S.TAG, tag.id);
   const gone = V.baselineStatus(ref, rows, 'BLD', tagsOf);
   ok(gone.missing && /Tender/.test(gone.reason), 'a deleted tag is reported as a missing baseline (' + gone.reason + ')');
-  for (const f of ['F36', 'F46']) ok(/tagProject\(/.test(src('workspace/windows/' + f + 'Window.jsx')), f + ' reads the tag when the baseline is one');
+  for (const file of ['F36Window.tsx', 'F46Window.jsx']) ok(/tagProject\(/.test(src('workspace/windows/' + file)), file + ' reads the tag when the baseline is one');
   ok(/f05-tag-setbl-/.test(src('workspace/windows/F05Window.jsx')), 'a saved tag has Set as baseline');
 }
 
