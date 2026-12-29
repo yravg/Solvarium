@@ -2,7 +2,7 @@
 
 > Continue prompt
 >
-> In yravg/Solvarium on yravg/fix-gantt-spider-view, read AGENTS.md, this handoff, app/src/io/spiderModes.ts, app/src/analysis/gantt/spiderView.ts and app/src/dashboard/query.js. Check claims and use Node 24. Compare each saved layout in Aside at 2040 × 960 with authorized native references outside git. Start with resource center membership, period totals, signed material flows and saved colors. Check restricted folder authorization and sibling comparisons using normal interactive sign-in. Rerun the checks below before release. Keep all real files and evidence private.
+> In yravg/Solvarium on yravg/fix-gantt-spider-view, read AGENTS.md, this handoff, app/src/io/spiderModes.ts, app/src/analysis/gantt/spiderView.ts and app/src/dashboard/query.js. Check claims and use Node 24. Compare each saved layout in Aside at 2040 × 960 with authorized native references outside git. Start with resource child rows, alternative grouping, calendar ticks, period totals, relationships and default columns. Check restricted folder authorization and sibling comparisons using normal interactive sign-in. Rerun the checks below before release. Keep all real files and evidence private.
 
 | State | Revision | Evidence |
 | --- | --- | --- |
@@ -54,3 +54,14 @@ The build completed with dynamic import and chunk size warnings. The native defa
 | Part open | ccea3ab41 | Repeated UI property checks, synthetic grid and reload, rules, type, engine, workspace, shell and 478 deployment checks passed. The optional Docker layer was unavailable on that run. Native recalculation, chart quantity allocation, visual labels, calendar ticks, resource capacity and the default-column reference require further work. Hold release until verified. |
 
 For release run the isolated build and test sequence from docs/ops/SYNC-LIVE.md, including npm run test:shell and npm run test:deploy. Use DEPLOY_TEST_DOCKER=1 to require the image and container checks on a working local Docker engine. The shell test scans state modules for mixin actions. Keep standalone Gantt calculations in app/src/analysis/gantt/.
+
+## Current verification
+
+| State | Revision | Evidence |
+| --- | --- | --- |
+| Done | f4d5901d1, fead33439 | Project match dialog and neighboring dialogs now contain long labels and preserve the action callbacks and primary focus. Run `node scripts/test-parent-layout.ts` from app with UI_URL set to a local Vite dev server and CHROME pointing to the Aside executable. Desktop, compact and double zoom passed. |
+| Done | 8c6bca220, 72d9e9517, c814d499b | Preserved distinct early and original WBS and assignment intervals. Confirmed rendered resource start, finish, total hours, capacity and red excess segments after fresh authenticated import. Older imports missing these metadata require reimport from the original file. |
+| Done | d592a03bf, e9dd51361 | Fixed missing standalone provider default, preserved the exact migrated runtime username and UID check. Local Rust planner tests and DEPLOY_TEST_DOCKER=1 npm run test:deploy passed all 501 checks without a skipped layer on the container candidate. Rebuild the latest UI before release. |
+| Part open | e12b96c4c, 5bf543b90, 9ded6c9b9 | Saved views use the recorded work shifts for missing constrained dates, draw name labels, summary intervals and multi-series resource curves and offer a ribbon toggle. Inspected all local native comparisons. Remaining gaps include resource child rows and tie order, alternative grouping, time-grid density, chart heights, computed values, link routes and standard column defaults. |
+
+Hold release while native differences remain. After all checks pass and the authorized release is picked up, confirm the deployed commit and repeat the owner and unauthorized access checks. Make the final private comparison document only from fresh live Aside captures in the original index order, with default columns separately. Keep every screenshot, source and private path outside git.
