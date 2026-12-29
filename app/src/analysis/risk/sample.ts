@@ -2,7 +2,7 @@
 // through the inverse CDF, so correlation (correlate.js) can drive them with correlated uniforms.
 import { mulberry32 } from '../../engine/engine.js';
 import { exp, log } from '../../util/fdlibm.ts';
-import { wasmRiskInverseBatch, wasmRiskNormCdfBatch, wasmRiskNormInvBatch } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmRiskInverseBatch, wasmRiskNormCdfBatch, wasmRiskNormInvBatch } from '../../engine/analysisWasmBridge.ts';
 
 // ASSUMED: Spider's curve shapes are unpublished (PRD G-05; probe pack: cpm_v2_check montecarlo.txt holds 10000 whole-project samples but no per-activity O / ML / P
 // inputs, the linked _opt / _pes projects are not in the pack). These four models are this app's own selectable choices, none is claimed to be Spider's. W-45.
@@ -115,19 +115,13 @@ export function pct(sorted: any = undefined, q: any = undefined): any {
 const DIST_CODE: Record<string, number> = { tri: 0, uni: 1, pert: 2, logn: 3 };
 
 export function normCdfBatch(xs: Float64Array): Float64Array {
-  const raw = wasmRiskNormCdfBatch(xs);
-  if (raw) return raw;
-  const out = new Float64Array(xs.length);
-  for (let i = 0; i < xs.length; i++) out[i] = normCdf(xs[i]);
-  return out;
+  if (!xs.length) return new Float64Array(0);
+  return requireAnalysisWasm('normCdfBatch', wasmRiskNormCdfBatch(xs), new Float64Array(xs.length));
 }
 
 export function normInvBatch(ps: Float64Array): Float64Array {
-  const raw = wasmRiskNormInvBatch(ps);
-  if (raw) return raw;
-  const out = new Float64Array(ps.length);
-  for (let i = 0; i < ps.length; i++) out[i] = normInv(ps[i]);
-  return out;
+  if (!ps.length) return new Float64Array(0);
+  return requireAnalysisWasm('normInvBatch', wasmRiskNormInvBatch(ps), new Float64Array(ps.length));
 }
 
 export function inverseBatch(
@@ -137,15 +131,8 @@ export function inverseBatch(
   p: Float64Array,
   u: Float64Array,
 ): Float64Array {
-  const raw = wasmRiskInverseBatch(distCodes, o, ml, p, u);
-  if (raw) return raw;
-  const n = u.length;
-  const out = new Float64Array(n);
-  const names = ['tri', 'uni', 'pert', 'logn'];
-  for (let i = 0; i < n; i++) {
-    out[i] = inverse({ dist: names[distCodes[i]] || 'tri', o: o[i], ml: ml[i], p: p[i] }, u[i]);
-  }
-  return out;
+  if (!u.length) return new Float64Array(0);
+  return requireAnalysisWasm('inverseBatch', wasmRiskInverseBatch(distCodes, o, ml, p, u), new Float64Array(u.length));
 }
 
 export function encodeDistCode(dist?: string | null): number {

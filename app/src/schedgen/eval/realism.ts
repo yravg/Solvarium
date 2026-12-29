@@ -9,7 +9,7 @@
 //   coverageOf(spider, lib)           -> { have, richest, missing } non-empty tables of the file against the richest corpus project (counts only)
 import { solveCPM } from '../../engine/engine.js';
 import { engineApi } from '../../engine/engineApi.js';
-import { wasmSchedgenRealismDurFit } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSchedgenRealismDurFit } from '../../engine/analysisWasmBridge.ts';
 import { runHealth, dcmaHealthScore } from '../../agent/dcma.js';
 import { DEFAULT_SCHEME } from '../../analysis/quality/metrics.js';
 import { computeTable } from '../../workspace/logic/userFields.js';
@@ -107,25 +107,20 @@ export function computeRealismDurFit(
     }
     if (!valid || !typeList.length) return null;
 
-    const wRes = wasmSchedgenRealismDurFit(
-      typeIds.subarray(0, valid),
-      durs.subarray(0, valid),
-      Float64Array.from(refDursArr),
-      Float64Array.from(refSigsArr),
-      Int32Array.from(refNsArr),
+    const wRes = requireAnalysisWasm(
+      'computeRealismDurFit',
+      wasmSchedgenRealismDurFit(
+        typeIds.subarray(0, valid),
+        durs.subarray(0, valid),
+        Float64Array.from(refDursArr),
+        Float64Array.from(refSigsArr),
+        Int32Array.from(refNsArr),
+      ),
+      new Float64Array([Number.NaN]),
     );
-    if (wRes) return Number.isNaN(wRes[0]) ? null : wRes[0];
+    return Number.isNaN(wRes[0]) ? null : wRes[0];
   }
-
-  const byType: Record<string, number[]> = {};
-  for (const a of acts) if (a.type && a.type !== 'MS' && a.type !== 'UNK' && a.dur > 0) (byType[a.type] ||= []).push(a.dur);
-  let ds = 0, dw = 0;
-  for (const [t, ds0] of Object.entries(byType)) {
-    const v = typeView(lib, ind, t); if (!v || !v.dur || v.n < 2) continue;
-    const med = [...ds0].sort((a, b) => a - b)[ds0.length >> 1];
-    ds += gauss(Math.log(med), Math.log(v.dur), v.durSig, 0.35) * ds0.length; dw += ds0.length;
-  }
-  return dw ? ds / dw : null;
+  return null;
 }
 
 export function realism(gen: any, { lib, spider = null, mc = null }: { lib: any; spider?: Record<string, any> | null; mc?: any } = {} as any): RealismResult {

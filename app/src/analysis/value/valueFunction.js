@@ -5,7 +5,7 @@ import { targetRows, fixTargets, criticalSchedule, trendPoint, clampProb } from 
 import { scenOf } from '../../workspace/logic/riskScenarios.ts';
 import { addBaselineCopy, assignBaselineSlot } from '../baselines/baselines.js';
 import { computeForensicDelaySplit, buildHandoverDossier } from './handoverDelay.ts';
-import { wasmValueDistSamples } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmValueDistSamples } from '../../engine/analysisWasmBridge.ts';
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const round3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -430,48 +430,17 @@ export function evaluateValueDistributionSamples(
     baselineWd,
     targetWd,
   ]);
-  const raw = wasmValueDistSamples(fArr, params, binCount);
-  if (raw) {
-    const minV = raw[7], maxV = raw[8], span = Math.max(1, maxV - minV);
-    const bins = Array.from({ length: binCount }, (_, idx) => ({
-      idx,
-      lo: round2(minV + (span * idx) / binCount),
-      hi: round2(minV + (span * (idx + 1)) / binCount),
-      count: raw[10 + idx],
-    }));
-    return {
-      expectedV: raw[0], p50V: raw[1], p80V: raw[2], p20V: raw[3],
-      p50Wd: raw[4], p80Wd: raw[5], hitTarget: raw[6], bins,
-    };
-  }
-  const values = new Array(n);
-  let hitTarget = 0;
-  for (let i = 0; i < n; i++) {
-    const simFin = finishes[i];
-    if (simFin <= targetWd + 1e-9) hitTarget++;
-    const lateWd = Math.max(0, simFin - targetWd);
-    const earlyWd = Math.max(0, targetWd - simFin);
-    const codDeltaWd = baselineWd - simFin;
-    const indirectCost = simFin * spec.dailyIndirectCost;
-    const rawLd = lateWd * spec.ldPerDay;
-    const ldExposure = hasLdCap ? Math.min(spec.ldCap, rawLd) : rawLd;
-    const earlyBonus = earlyWd * spec.earlyBonusPerDay;
-    const tailVarDays = Math.max(0, round2((targetWd - baselineWd) * 0.45 + Math.max(0, simFin - baselineWd) * 0.35));
-    const riskPenalty = spec.riskLambda * tailVarDays;
-    values[i] = round2(spec.baseRevenueNpv - extraDirectCost - indirectCost - idleCost + earlyBonus - ldExposure + codDeltaWd * spec.valuePerDay - riskPenalty);
-  }
-  const sv = values.slice().sort((a, b) => a - b);
-  const sf = Array.from(finishes).sort((a, b) => a - b);
-  const pctAt = (arr, q) => (arr.length ? arr[Math.min(arr.length - 1, Math.max(0, Math.floor(arr.length * q)))] : 0);
-  const expectedV = sv.length ? round2(sv.reduce((s, v) => s + v, 0) / sv.length) : 0;
-  const minV = sv[0] || 0, maxV = sv[sv.length - 1] || 0, span = Math.max(1, maxV - minV);
-  const bins = Array.from({ length: binCount }, (_, idx) => ({ idx, lo: round2(minV + (span * idx) / binCount), hi: round2(minV + (span * (idx + 1)) / binCount), count: 0 }));
-  for (const v of sv) bins[maxV === minV ? 0 : Math.min(binCount - 1, Math.floor(((v - minV) / span) * binCount))].count++;
+  const raw = requireAnalysisWasm('evaluateValueDistributionSamples', wasmValueDistSamples(fArr, params, binCount), new Float64Array(10 + binCount));
+  const minV = raw[7], maxV = raw[8], span = Math.max(1, maxV - minV);
+  const bins = Array.from({ length: binCount }, (_, idx) => ({
+    idx,
+    lo: round2(minV + (span * idx) / binCount),
+    hi: round2(minV + (span * (idx + 1)) / binCount),
+    count: raw[10 + idx],
+  }));
   return {
-    expectedV,
-    p50V: round2(pctAt(sv, 0.5)), p80V: round2(pctAt(sv, 0.2)), p20V: round2(pctAt(sv, 0.8)),
-    p50Wd: round2(pctAt(sf, 0.5)), p80Wd: round2(pctAt(sf, 0.8)),
-    hitTarget, bins,
+    expectedV: raw[0], p50V: raw[1], p80V: raw[2], p20V: raw[3],
+    p50Wd: raw[4], p80Wd: raw[5], hitTarget: raw[6], bins,
   };
 }
 

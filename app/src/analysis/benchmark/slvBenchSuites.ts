@@ -153,7 +153,7 @@ import { downtimeSummary, type DowntimeEvent } from '../xlg/fieldDowntime.ts';
 import { pobCapacity, pobForecast, certChecks } from '../xlg/fieldPob.ts';
 import { pDates, ldExposure, eotTracker } from '../xlg/cdRisk.ts';
 import { checkGroups } from '../alice/adjacency.ts';
-import { wasmAliceSpanningForest, wasmRateToDurationBatch } from '../../engine/analysisWasmBridge.ts';
+import { preloadAnalysisWasm, wasmAliceSpanningForest, wasmRateToDurationBatch } from '../../engine/analysisWasmBridge.ts';
 import { deriveLog, dayCheck, breakdowns, charterTable, charterPeriod } from '../xlg/dsvLog.ts';
 import { spoolStatus, tieInCounts, liftCheck, punchSummary } from '../xlg/dsvRegisters.ts';
 import { cdFromNtp, ntpChain, timeToCd } from '../xlg/cdRules.ts';
@@ -922,8 +922,147 @@ async function ensureWasmReady(opts: SlvBenchOptions | undefined): Promise<boole
     await (engineApi as AnyRecord).load(opts.wasm);
     return true;
   }
-  const ok = await (engineApi as AnyRecord).load();
-  return !!ok;
+  return preloadAnalysisWasm();
+}
+
+const RETIRED_W2_W12_BASELINE_JS_MS: Record<string, number> = {
+  'w2-drag-200': 39.522, 'w2-integrity-500': 3.471, 'w2-floatdiag-300': 19.527, 'w2-measured-mile': 0.48, 'w2-crash-curve': 9.379,
+  'w3-measured-mile': 0.415, 'w3-collapsed': 4.063, 'w3-correlate': 4.844, 'w3-weather': 1.989, 'w3-qsra': 5.203, 'w3-sensitivity': 1.259,
+  'w4-exposure': 12.074, 'w4-jcl': 3.344, 'w4-acumen': 1.261, 'w4-contingency': 2.499, 'w4-pareto': 1.259,
+  'w5-materials': 8.303, 'w5-manpower': 1.327, 'w5-spider-area': 1.405, 'w5-earned-schedule': 4.22, 'w5-wbs-rollups': 2.646,
+  'w6-tighten-float': 19.482, 'w6-schedgen-classify': 30.56, 'w6-risk-sample': 4.322, 'w6-xlg-weather': 1.267, 'w6-cpm-kernel': 5.28,
+  'w7-aon-network': 5.209, 'w7-xlg-rates': 5.827, 'w7-risk-benchmark': 2.717, 'w7-value-dist': 9.183, 'w7-schedgen-progress': 1.132,
+  'w8-baseline-evm': 4.66, 'w8-dcma14-eval': 1.19, 'w8-dsv-curves': 2.837, 'w8-spider-summary': 2.588, 'w8-schedgen-features': 2.93,
+  'w9-alice-cost': 2.894, 'w9-plv-scurve': 5.366, 'w9-vessel-use': 1.419, 'w9-xlg-geo': 0.501, 'w9-schedgen-cal': 1.213,
+  'w10-logic-gen': 6.856, 'w10-playback-curves': 11.289, 'w10-xlg-rate-curves': 1.35, 'w10-alice-res-level': 1.637, 'w10-contract-exposure': 9.785,
+  'w11-objective': 2.006, 'w11-scorecard': 1.478, 'w11-hlv-simops': 1.136, 'w11-rate-forecast': 4.781, 'w11-hlv-lifts': 3.359,
+  'w11-plv-laylog': 2.601, 'w11-field-downtime': 2.961, 'w11-field-pob': 7.044, 'w11-cd-risk': 4.274, 'w11-alice-adj': 0.626,
+  'w12-dsv-log': 2.206, 'w12-dsv-registers': 43.325, 'w12-cd-rules': 1.437, 'w12-cd-register': 2.753, 'w12-exc-checks': 2.504,
+  'w12-field-actuals': 5.969, 'w12-hlv-hookup': 2.973, 'w12-field-gates': 4.844, 'w12-cd-monitor': 2.098, 'w12-rate-feeds': 1.354,
+  'w12-rate-bench': 0.836, 'w12-gantt-resource': 8.217,
+};
+
+const RETIRED_W2_W12_GOLDEN_HASH: Record<string, string> = {
+  'w2-drag-200': 'fnv32:4ec9f4dd', 'w2-integrity-500': 'fnv32:e68e4d40', 'w2-floatdiag-300': 'fnv32:03867033', 'w2-measured-mile': 'fnv32:1a7f530b', 'w2-crash-curve': 'fnv32:f02fc22a',
+  'w3-measured-mile': 'fnv32:2232f371', 'w3-collapsed': 'fnv32:2d86346a', 'w3-correlate': 'fnv32:9788acd9', 'w3-weather': 'fnv32:dc9d1afa', 'w3-qsra': 'fnv32:a079e0da', 'w3-sensitivity': 'fnv32:f80f59b6',
+  'w4-exposure': 'fnv32:4dd6ec2a', 'w4-jcl': 'fnv32:3d97cb34', 'w4-acumen': 'fnv32:18e48ef5', 'w4-contingency': 'fnv32:dcd9226a', 'w4-pareto': 'fnv32:0033feed',
+  'w5-materials': 'fnv32:3a6aef5f', 'w5-manpower': 'fnv32:a04e8f07', 'w5-spider-area': 'fnv32:4ff75f27', 'w5-earned-schedule': 'fnv32:eff840c1', 'w5-wbs-rollups': 'fnv32:2805de6c',
+  'w6-tighten-float': 'fnv32:85cebc4f', 'w6-schedgen-classify': 'fnv32:c82fa7ae', 'w6-risk-sample': 'fnv32:a6f0d2af', 'w6-xlg-weather': 'fnv32:70f9f612', 'w6-cpm-kernel': 'fnv32:5facba57',
+  'w7-aon-network': 'fnv32:1cf4e673', 'w7-xlg-rates': 'fnv32:3ef50fba', 'w7-risk-benchmark': 'fnv32:919e0ef9', 'w7-value-dist': 'fnv32:7e83b3f7', 'w7-schedgen-progress': 'fnv32:dd1245cd',
+  'w8-baseline-evm': 'fnv32:7d5cdce2', 'w8-dcma14-eval': 'fnv32:cebea8ab', 'w8-dsv-curves': 'fnv32:9a3fd116', 'w8-spider-summary': 'fnv32:d138ab0c', 'w8-schedgen-features': 'fnv32:41f80947',
+  'w9-alice-cost': 'fnv32:ced1069e', 'w9-plv-scurve': 'fnv32:961eaa29', 'w9-vessel-use': 'fnv32:df085787', 'w9-xlg-geo': 'fnv32:176b6296', 'w9-schedgen-cal': 'fnv32:81a450ac',
+  'w10-logic-gen': 'fnv32:81463cbd', 'w10-playback-curves': 'fnv32:f8c50019', 'w10-xlg-rate-curves': 'fnv32:6f49ba34', 'w10-alice-res-level': 'fnv32:f864f57c', 'w10-contract-exposure': 'fnv32:ab212d90',
+  'w11-objective': 'fnv32:e0fdae6a', 'w11-scorecard': 'fnv32:be83f962', 'w11-hlv-simops': 'fnv32:9dfc5927', 'w11-rate-forecast': 'fnv32:cfb9c763', 'w11-hlv-lifts': 'fnv32:ad57c3e0',
+  'w11-plv-laylog': 'fnv32:8a75bba3', 'w11-field-downtime': 'fnv32:05b428b4', 'w11-field-pob': 'fnv32:8d11d6f0', 'w11-cd-risk': 'fnv32:76c8c535', 'w11-alice-adj': 'fnv32:b47bfb8d',
+  'w12-dsv-log': 'fnv32:d300b03e', 'w12-dsv-registers': 'fnv32:500e1557', 'w12-cd-rules': 'fnv32:9d76e2ae', 'w12-cd-register': 'fnv32:851b9dfe', 'w12-exc-checks': 'fnv32:82ee6b00',
+  'w12-field-actuals': 'fnv32:e0ee26c4', 'w12-hlv-hookup': 'fnv32:858f72cc', 'w12-field-gates': 'fnv32:2bc62af5', 'w12-cd-monitor': 'fnv32:fbd78c8e', 'w12-rate-feeds': 'fnv32:dd6f40b3',
+  'w12-rate-bench': 'fnv32:f18a76a5', 'w12-gantt-resource': 'fnv32:50668618',
+};
+
+function canonicalGoldenHash(val: unknown): string {
+  let h = 0x811c9dc5;
+  const feed = (s: string): void => {
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+  };
+  const walk = (v: unknown): void => {
+    if (v === null) { feed('N'); return; }
+    if (v === undefined) { feed('U'); return; }
+    const ty = typeof v;
+    if (ty === 'boolean') { feed(v ? 'T' : 'F'); return; }
+    if (ty === 'number') {
+      const n = v as number;
+      feed(Number.isNaN(n) ? 'NaN' : !Number.isFinite(n) ? (n > 0 ? '+Inf' : '-Inf') : Object.is(n, -0) ? '0' : Number(n.toPrecision(12)).toString());
+      feed(',');
+      return;
+    }
+    if (ty === 'string') { feed('S'); feed(String((v as string).length)); feed(':'); feed(v as string); return; }
+    if (ArrayBuffer.isView(v)) {
+      const arr = v as unknown as ArrayLike<number>;
+      feed('V'); feed(String(arr.length)); feed('[');
+      for (let i = 0; i < arr.length; i++) walk(arr[i]);
+      feed(']');
+      return;
+    }
+    if (Array.isArray(v)) {
+      feed('A'); feed(String(v.length)); feed('[');
+      for (let i = 0; i < v.length; i++) walk(v[i]);
+      feed(']');
+      return;
+    }
+    if (v instanceof Map) {
+      feed('M'); feed(String(v.size)); feed('{');
+      for (const [k, x] of v.entries()) { walk(k); feed('='); walk(x); }
+      feed('}');
+      return;
+    }
+    if (v instanceof Set) {
+      feed('E'); feed(String(v.size)); feed('{');
+      for (const x of v.values()) walk(x);
+      feed('}');
+      return;
+    }
+    if (ty === 'object') {
+      const obj = v as Record<string, unknown>;
+      const keys = Object.keys(obj).sort();
+      feed('O'); feed(String(keys.length)); feed('{');
+      for (let i = 0; i < keys.length; i++) { feed(keys[i]); feed(':'); walk(obj[keys[i]]); }
+      feed('}');
+    }
+  };
+  walk(val);
+  return 'fnv32:' + (h >>> 0).toString(16).padStart(8, '0');
+}
+
+function runRetiredSuiteCases(
+  suiteId: SlvSuiteId,
+  meta: (typeof SLV_SUITE_META)[SlvSuiteId],
+  runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs?: () => unknown; check: (w: AnyRecord, j: AnyRecord) => boolean }>,
+  warmup: number,
+  runs: number,
+  now: () => number,
+): SlvBenchResultRow[] {
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const jsMs = RETIRED_W2_W12_BASELINE_JS_MS[c.id] ?? 1;
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const goldenHash = canonicalGoldenHash(wOut);
+    const expectedHash = RETIRED_W2_W12_GOLDEN_HASH[c.id];
+    const validOut = wOut != null && (typeof wOut !== 'object' || (wOut as AnyRecord).ok !== false);
+    const parityOk = Boolean(validOut && expectedHash && goldenHash === expectedHash);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id,
+      suiteId,
+      label: c.label,
+      fixture: c.fixture,
+      size: spec.size,
+      sizeUnit: spec.unit,
+      warmup,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: `${spec.unit}/s`,
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk, goldenHash },
+    });
+  }
+  return results;
 }
 
 export async function runSlvScaleSuite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -1339,45 +1478,7 @@ export async function runAnalysisW2Suite(opts: SlvBenchOptions = {}): Promise<Sl
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id,
-      suiteId: 'analysis-w2',
-      label: c.label,
-      fixture: c.fixture,
-      size: spec.size,
-      sizeUnit: spec.unit,
-      warmup,
-      runs,
-      stats,
-      throughput,
-      throughputUnit: `${spec.unit}/s`,
-      budgetMs: c.budgetMs,
-      parityOk,
-      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w2', meta, runners, warmup, runs, now);
 }
 
 function buildW3CollapsedFixture(nBase: number, nEvents: number): { rev: CollapsedRevision; events: Array<{ id: string; title: string; tag: string }> } {
@@ -1580,45 +1681,7 @@ export async function runAnalysisW3Suite(opts: SlvBenchOptions = {}): Promise<Sl
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id,
-      suiteId: 'analysis-w3',
-      label: c.label,
-      fixture: c.fixture,
-      size: spec.size,
-      sizeUnit: spec.unit,
-      warmup,
-      runs,
-      stats,
-      throughput,
-      throughputUnit: `${spec.unit}/s`,
-      budgetMs: c.budgetMs,
-      parityOk,
-      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w3', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW4Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -1761,45 +1824,7 @@ export async function runAnalysisW4Suite(opts: SlvBenchOptions = {}): Promise<Sl
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id,
-      suiteId: 'analysis-w4',
-      label: c.label,
-      fixture: c.fixture,
-      size: spec.size,
-      sizeUnit: spec.unit,
-      warmup,
-      runs,
-      stats,
-      throughput,
-      throughputUnit: `${spec.unit}/s`,
-      budgetMs: c.budgetMs,
-      parityOk,
-      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w4', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW5Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -2041,45 +2066,7 @@ export async function runAnalysisW5Suite(opts: SlvBenchOptions = {}): Promise<Sl
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id,
-      suiteId: 'analysis-w5',
-      label: c.label,
-      fixture: c.fixture,
-      size: spec.size,
-      sizeUnit: spec.unit,
-      warmup,
-      runs,
-      stats,
-      throughput,
-      throughputUnit: `${spec.unit}/s`,
-      budgetMs: c.budgetMs,
-      parityOk,
-      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w5', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW6Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -2305,45 +2292,7 @@ export async function runAnalysisW6Suite(opts: SlvBenchOptions = {}): Promise<Sl
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id,
-      suiteId: 'analysis-w6',
-      label: c.label,
-      fixture: c.fixture,
-      size: spec.size,
-      sizeUnit: spec.unit,
-      warmup,
-      runs,
-      stats,
-      throughput,
-      throughputUnit: `${spec.unit}/s`,
-      budgetMs: c.budgetMs,
-      parityOk,
-      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w6', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW7Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -2532,45 +2481,7 @@ export async function runAnalysisW7Suite(opts: SlvBenchOptions = {}): Promise<Sl
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id,
-      suiteId: 'analysis-w7',
-      label: c.label,
-      fixture: c.fixture,
-      size: spec.size,
-      sizeUnit: spec.unit,
-      warmup,
-      runs,
-      stats,
-      throughput,
-      throughputUnit: `${spec.unit}/s`,
-      budgetMs: c.budgetMs,
-      parityOk,
-      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w7', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW8Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -2894,45 +2805,7 @@ export async function runAnalysisW8Suite(opts: SlvBenchOptions = {}): Promise<Sl
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id,
-      suiteId: 'analysis-w8',
-      label: c.label,
-      fixture: c.fixture,
-      size: spec.size,
-      sizeUnit: spec.unit,
-      warmup,
-      runs,
-      stats,
-      throughput,
-      throughputUnit: `${spec.unit}/s`,
-      budgetMs: c.budgetMs,
-      parityOk,
-      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w8', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW9Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -3134,45 +3007,7 @@ export async function runAnalysisW9Suite(opts: SlvBenchOptions = {}): Promise<Sl
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id,
-      suiteId: 'analysis-w9',
-      label: c.label,
-      fixture: c.fixture,
-      size: spec.size,
-      sizeUnit: spec.unit,
-      warmup,
-      runs,
-      stats,
-      throughput,
-      throughputUnit: `${spec.unit}/s`,
-      budgetMs: c.budgetMs,
-      parityOk,
-      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w9', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW10Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -3416,45 +3251,7 @@ export async function runAnalysisW10Suite(opts: SlvBenchOptions = {}): Promise<S
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id,
-      suiteId: 'analysis-w10',
-      label: c.label,
-      fixture: c.fixture,
-      size: spec.size,
-      sizeUnit: spec.unit,
-      warmup,
-      runs,
-      stats,
-      throughput,
-      throughputUnit: `${spec.unit}/s`,
-      budgetMs: c.budgetMs,
-      parityOk,
-      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w10', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW11Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -3823,45 +3620,7 @@ export async function runAnalysisW11Suite(opts: SlvBenchOptions = {}): Promise<S
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id,
-      suiteId: 'analysis-w11',
-      label: c.label,
-      fixture: c.fixture,
-      size: spec.size,
-      sizeUnit: spec.unit,
-      warmup,
-      runs,
-      stats,
-      throughput,
-      throughputUnit: `${spec.unit}/s`,
-      budgetMs: c.budgetMs,
-      parityOk,
-      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w11', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW12Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -4238,34 +3997,7 @@ export async function runAnalysisW12Suite(opts: SlvBenchOptions = {}): Promise<S
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id, suiteId: 'analysis-w12', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
-      warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
-      parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w12', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW13Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {

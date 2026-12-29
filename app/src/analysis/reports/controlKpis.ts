@@ -20,7 +20,7 @@
 import { prepChain, dataDateIso, finishIso, isLOE, daysBetweenIso, addDaysIso } from '../forensics/rev.ts';
 import { trendSeries, cumulativePlan } from '../forensics/trend.ts';
 import { updateCycle, NEAR_WD } from '../../agent/update/periodUpdate.ts';
-import { wasmManpowerPeak } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmManpowerPeak } from '../../engine/analysisWasmBridge.ts';
 
 export type ThresholdMeasure = 'cpi' | 'spi' | 'spit' | 'bei' | 'floatLoss';
 export type ThresholdOp = '<' | '>';
@@ -268,52 +268,36 @@ export function manpowerPeak({ resources, usage, startIso, fromDay = 0, days = 9
     else for (let d = 0; d < u.length; d++) usageFlat[pos + d] = u[d] || 0;
     pos += u.length;
   }
-  const wRaw = wasmManpowerPeak(usageFlat, offsets, lens, caps, fromDay, days);
-  if (wRaw) {
-    const rows: ManpowerPeakRow[] = rs.map((r, i) => {
-      const b = 4 + i * 5;
-      const pDay = wRaw[b + 1];
-      const wDay = wRaw[b + 3];
-      return {
-        id: r.id,
-        name: r.name || r.id,
-        cap: r.cap ?? null,
-        peak: wRaw[b],
-        peakIso: pDay < 0 ? null : iso(pDay),
-        windowPeak: wRaw[b + 2],
-        windowIso: wDay < 0 ? null : iso(wDay),
-        over: wRaw[b + 4] === 1,
-      };
-    }).sort((a, b) => b.peak - a.peak || String(a.id).localeCompare(String(b.id)));
-    const cDay = wRaw[1], cwDay = wRaw[3];
+  const wRaw = requireAnalysisWasm('manpowerPeak', wasmManpowerPeak(usageFlat, offsets, lens, caps, fromDay, days), new Float64Array(4 + rs.length * 5));
+  const rows: ManpowerPeakRow[] = rs.map((r, i) => {
+    const b = 4 + i * 5;
+    const pDay = wRaw[b + 1];
+    const wDay = wRaw[b + 3];
     return {
-      ok: true,
-      value: {
-        rows,
-        combined: {
-          peak: wRaw[0],
-          iso: cDay < 0 ? null : iso(cDay),
-          windowPeak: wRaw[2],
-          windowIso: cwDay < 0 ? null : iso(cwDay),
-        },
-        window: { from: iso(fromDay), to: iso(fromDay + days - 1), days },
-      },
+      id: r.id,
+      name: r.name || r.id,
+      cap: r.cap ?? null,
+      peak: wRaw[b],
+      peakIso: pDay < 0 ? null : iso(pDay),
+      windowPeak: wRaw[b + 2],
+      windowIso: wDay < 0 ? null : iso(wDay),
+      over: wRaw[b + 4] === 1,
     };
-  }
-  const len = Math.max(...rs.map(r => usage[r.id].length));
-  const peakOf = (arr: ArrayLike<number>, a: number, b: number): { v: number; t: number | null } => {
-    let v = 0, t: number | null = null;
-    for (let d = a; d < Math.min(b, arr.length); d++) if ((arr[d] || 0) > v) { v = arr[d]; t = d; }
-    return { v, t };
-  };
-  const sum = new Array<number>(len).fill(0);
-  const rows: ManpowerPeakRow[] = rs.map(r => {
-    const u = usage[r.id]; for (let d = 0; d < u.length; d++) sum[d] += u[d] || 0;
-    const all = peakOf(u, 0, len), w = peakOf(u, fromDay, fromDay + days);
-    return { id: r.id, name: r.name || r.id, cap: r.cap ?? null, peak: all.v, peakIso: all.t == null ? null : iso(all.t), windowPeak: w.v, windowIso: w.t == null ? null : iso(w.t), over: r.cap != null && all.v > r.cap };
   }).sort((a, b) => b.peak - a.peak || String(a.id).localeCompare(String(b.id)));
-  const c = peakOf(sum, 0, len), cw = peakOf(sum, fromDay, fromDay + days);
-  return { ok: true, value: { rows, combined: { peak: c.v, iso: c.t == null ? null : iso(c.t), windowPeak: cw.v, windowIso: cw.t == null ? null : iso(cw.t) }, window: { from: iso(fromDay), to: iso(fromDay + days - 1), days } } };
+  const cDay = wRaw[1], cwDay = wRaw[3];
+  return {
+    ok: true,
+    value: {
+      rows,
+      combined: {
+        peak: wRaw[0],
+        iso: cDay < 0 ? null : iso(cDay),
+        windowPeak: wRaw[2],
+        windowIso: cwDay < 0 ? null : iso(cwDay),
+      },
+      window: { from: iso(fromDay), to: iso(fromDay + days - 1), days },
+    },
+  };
 }
 
 /** facts = analysis/drafts/facts.js draftFacts value; bei = the strict DCMA #14 finding ({ num, den, value } from the baseline dates) or null;

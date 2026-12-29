@@ -8,7 +8,7 @@
 //   trainName(cls, name, type, w = 1)  -> cls (mutated): adds one labelled name
 //   classify(cls, name, dur)           -> { type, conf 0..1, alt } ; dur 0 -> type 'MS' (milestone), conf 1; no token known -> { type: null, conf: 0 }
 import { TYPES } from '../knowledge.ts';
-import { wasmSchedgenClassifyBatch } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSchedgenClassifyBatch } from '../../engine/analysisWasmBridge.ts';
 
 export interface NameClassifier {
   v: number;
@@ -117,31 +117,33 @@ export function classifyBatch(
       }
     }
     tokOffsets[usedToks.length] = tokTypesList.length;
-    const raw = wasmSchedgenClassifyBatch(
-      docCounts,
-      totCounts,
-      vocabSize,
-      tokOffsets,
-      Uint32Array.from(tokTypesList),
-      Float64Array.from(tokCountsList),
-      actDurs,
-      actTokOffsets,
-      Uint32Array.from(actTokIdsList),
+    const raw = requireAnalysisWasm(
+      'classifyBatch',
+      wasmSchedgenClassifyBatch(
+        docCounts,
+        totCounts,
+        vocabSize,
+        tokOffsets,
+        Uint32Array.from(tokTypesList),
+        Float64Array.from(tokCountsList),
+        actDurs,
+        actTokOffsets,
+        Uint32Array.from(actTokIdsList),
+      ),
+      new Float64Array(n * 3),
     );
-    if (raw) {
-      const out: ClassificationResult[] = new Array(n);
-      for (let i = 0; i < n; i++) {
-        const b = i * 3;
-        const ti = raw[b];
-        const ai = raw[b + 1];
-        out[i] = {
-          type: ti === -2 ? 'MS' : ti >= 0 ? types[ti | 0] : null,
-          conf: raw[b + 2],
-          alt: ai >= 0 ? types[ai | 0] : null,
-        };
-      }
-      return out;
+    const out: ClassificationResult[] = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const b = i * 3;
+      const ti = raw[b];
+      const ai = raw[b + 1];
+      out[i] = {
+        type: ti === -2 ? 'MS' : ti >= 0 ? types[ti | 0] : null,
+        conf: raw[b + 2],
+        alt: ai >= 0 ? types[ai | 0] : null,
+      };
     }
+    return out;
   }
   return items.map((it) => classify(cls, it.name, it.dur));
 }

@@ -1,7 +1,7 @@
 // PRD US-DG02 float diagnostics: negative float grouped by magnitude, and the float impact of every hard constraint.
 // Reads the normalised schedule of schedule.js (working days on each activity's own calendar); never edits the project.
 import { solveCPM } from '../../engine/engine.js';
-import { wasmFloatDiag } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmFloatDiag } from '../../engine/analysisWasmBridge.ts';
 import { scheduleOf, population, HARD } from './schedule.ts';
 
 export interface NegFloatGroupDef {
@@ -78,8 +78,8 @@ export const NEG_GROUPS: NegFloatGroupDef[] = [
 export function negativeFloatGroups(s: FloatDiagSchedule | null | undefined): NegativeFloatGroupsResult {
   if (!s) return { total: 0, groups: NEG_GROUPS.map((g) => ({ key: g.key, lbl: g.lbl, n: 0, ids: [], rows: [] })), worst: null };
   if (s.cpm && s.project && !(s.cpm as { minuteView?: boolean }).minuteView) {
-    const wasmRes = wasmFloatDiag(s.project, 0);
-    if (wasmRes) return wasmRes.negativeFloat;
+    const empty = { total: 0, groups: NEG_GROUPS.map((g) => ({ key: g.key, lbl: g.lbl, n: 0, ids: [], rows: [] })), worst: null };
+    return requireAnalysisWasm('negativeFloatGroups', wasmFloatDiag(s.project, 0), { ok: true, negativeFloat: empty, constraintFloat: { total: 0, cap: 0, capped: false, rows: [] } }).negativeFloat;
   }
   const pop = (population(s) as PopActivity[]);
   const neg = s.cpm ? pop.filter((a): a is PopActivity & { tfWd: number } => a.tfWd != null && a.tfWd < 0).sort((x, y) => x.tfWd - y.tfWd || (x.id < y.id ? -1 : 1)) : [];
@@ -105,8 +105,8 @@ export const CONSTRAINT_CAP = 40;
 export function constraintFloat(s: FloatDiagSchedule | null | undefined, { cap = CONSTRAINT_CAP }: { cap?: number } = {}): ConstraintFloatResult {
   if (!s) return { total: 0, cap, capped: false, rows: [] };
   if (s.cpm && s.project && !(s.cpm as { minuteView?: boolean }).minuteView) {
-    const wasmRes = wasmFloatDiag(s.project, cap);
-    if (wasmRes) return wasmRes.constraintFloat;
+    const emptyNeg = { total: 0, groups: NEG_GROUPS.map((g) => ({ key: g.key, lbl: g.lbl, n: 0, ids: [], rows: [] })), worst: null };
+    return requireAnalysisWasm('constraintFloat', wasmFloatDiag(s.project, cap), { ok: true, negativeFloat: emptyNeg, constraintFloat: { total: 0, cap, capped: false, rows: [] } }).constraintFloat;
   }
   const hard = (population(s) as PopActivity[]).filter((a) => a.hard).sort((x, y) => (x.es ?? 0) - (y.es ?? 0) || (x.id < y.id ? -1 : 1));
   const rows: ConstraintFloatRow[] = hard.map((a, i) => {

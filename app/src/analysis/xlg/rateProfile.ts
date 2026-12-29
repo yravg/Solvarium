@@ -5,7 +5,7 @@
 // Two bases are never mixed without a factor: production h <-> calendar day through u = production h / 24 (convertRate); direct h <->
 // window only through a stored factor. Anything else throws ('basis mix refused').
 
-import { wasmXlgCurveStats, wasmXlgLearningCurve } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmXlgCurveStats, wasmXlgLearningCurve } from '../../engine/analysisWasmBridge.ts';
 
 export type RateBasis = 'direct h' | 'window' | 'production h' | 'calendar day';
 export type SeriesDayFlag = 'full' | 'start-up' | 'laydown' | 'partial' | 'wow' | 'transit';
@@ -128,18 +128,8 @@ export function curveStats(values: ArrayLike<number>): CurveStats {
     }
   }
   if (!n) return { n: 0, p10: null, p50: null, p90: null, mean: null, cv: null };
-  const raw = wasmXlgCurveStats(f64);
-  if (raw && raw[0] === n) {
-    return { n, p10: raw[1], p50: raw[2], p90: raw[3], mean: raw[4], cv: raw[5] === 1 ? raw[6] : null };
-  }
-  const s = Array.from(f64).sort((a, b) => a - b);
-  let sum = 0;
-  for (const v of s) sum += v;
-  const mean = sum / n;
-  let ss = 0;
-  for (const v of s) ss += (v - mean) * (v - mean);
-  const cv = mean ? Math.sqrt(ss / n) / mean : null;
-  return { n, p10: r1(quantile(s, 0.1)!), p50: r1(quantile(s, 0.5)!), p90: r1(quantile(s, 0.9)!), mean: r1(mean), cv: cv == null ? null : r2(cv) };
+  const raw = requireAnalysisWasm('curveStats', wasmXlgCurveStats(f64), new Float64Array([n, 0, 0, 0, 0, 0, 0]));
+  return { n, p10: raw[1], p50: raw[2], p90: raw[3], mean: raw[4], cv: raw[5] === 1 ? raw[6] : null };
 }
 
 function checkSeries(series: Array<{ qty: number; flag?: string; dpr?: string; date?: string }>): void {
@@ -170,31 +160,13 @@ export function learning(series: Array<{ qty: number; flag?: string; dpr?: strin
       if (gi === undefined) { gi = lineIdx.size; lineIdx.set(lid, gi); }
       lidArr[i] = gi;
     }
-    const raw = wasmXlgLearningCurve(qtyArr, lidArr, lineIdx.size, firstN, steadyTo);
-    if (raw) {
-      const byDay: Array<number | null> = new Array(steadyTo);
-      for (let i = 0; i < steadyTo; i++) byDay[i] = raw[5 + i * 2] === 1 ? raw[5 + i * 2 + 1] : null;
-      if (raw[0] !== 1) return { first: null, steady: null, factor: null, byDay };
-      return { first: raw[1], steady: raw[2], factor: raw[3], byDay };
-    }
+    const raw = requireAnalysisWasm('learning', wasmXlgLearningCurve(qtyArr, lidArr, lineIdx.size, firstN, steadyTo), new Float64Array(5 + steadyTo * 2));
+    const byDay: Array<number | null> = new Array(steadyTo);
+    for (let i = 0; i < steadyTo; i++) byDay[i] = raw[5 + i * 2] === 1 ? raw[5 + i * 2 + 1] : null;
+    if (raw[0] !== 1) return { first: null, steady: null, factor: null, byDay };
+    return { first: raw[1], steady: raw[2], factor: raw[3], byDay };
   }
-  const lines: Array<{ id: string | null; q: number[] }> = [];
-  for (const d of series) {
-    if (d.qty <= 0) continue;
-    const lid = d.line ?? null;
-    let l = lines.find((x) => x.id === lid);
-    if (!l) { l = { id: lid, q: [] }; lines.push(l); }
-    l.q.push(d.qty);
-  }
-  const byDay: Array<number | null> = [];
-  for (let i = 0; i < steadyTo; i++) {
-    const c = lines.filter((l) => l.q.length > i).map((l) => l.q[i]);
-    byDay.push(c.length ? c.reduce((a, b) => a + b, 0) / c.length : null);
-  }
-  const first = lines.flatMap((l) => l.q.slice(0, firstN)), plateau = byDay.slice(firstN).filter((v): v is number => v != null);
-  if (!first.length || !plateau.length) return { first: null, steady: null, factor: null, byDay: byDay.map((v) => (v == null ? null : r1(v))) };
-  const f = first.reduce((a, b) => a + b, 0) / first.length, s = plateau.reduce((a, b) => a + b, 0) / plateau.length;
-  return { first: r1(f), steady: r1(s), factor: r1(s / f), byDay: byDay.map((v) => (v == null ? null : r1(v))) };
+  return { first: null, steady: null, factor: null, byDay: new Array<number | null>(steadyTo).fill(null) };
 }
 
 export function powerFit(xs: number[], ys: number[]): { a: number; b: number } {

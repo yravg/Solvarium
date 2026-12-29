@@ -8,6 +8,7 @@
 
 import { r1 } from './rateProfile.ts';
 import {
+  requireAnalysisWasm,
   wasmRateBenchmark,
   wasmRateTenderEstimate,
 } from '../../engine/analysisWasmBridge.ts';
@@ -122,28 +123,20 @@ export function benchmark(pairs: BenchmarkPair[], factors: BenchmarkFactor[] = [
         factorVals[i] = NaN;
       }
     }
-    const wr = wasmRateBenchmark(aVals, bVals, sameBasis, factorVals);
-    if (wr) {
-      const ST: Array<'same basis' | 'factor' | 'blocked'> = ['same basis', 'factor', 'blocked'];
-      return pairs.map(({ a, b }, i) => {
-        const o = i * 3, st = ST[wr[o]] ?? 'blocked', f = matched[i];
-        return {
-          a, b, state: st,
-          factor: st === 'factor' && f ? f.factor : null,
-          status: st === 'factor' && f ? f.status : null,
-          converted: Number.isNaN(wr[o + 1]) ? null : wr[o + 1],
-          ratio: Number.isNaN(wr[o + 2]) ? null : wr[o + 2],
-        };
-      });
-    }
+    const wr = requireAnalysisWasm('rateBench.benchmark', wasmRateBenchmark(aVals, bVals, sameBasis, factorVals), new Float64Array(pairs.length * 3));
+    const ST: Array<'same basis' | 'factor' | 'blocked'> = ['same basis', 'factor', 'blocked'];
+    return pairs.map(({ a, b }, i) => {
+      const o = i * 3, st = ST[wr[o]] ?? 'blocked', f = matched[i];
+      return {
+        a, b, state: st,
+        factor: st === 'factor' && f ? f.factor : null,
+        status: st === 'factor' && f ? f.status : null,
+        converted: Number.isNaN(wr[o + 1]) ? null : wr[o + 1],
+        ratio: Number.isNaN(wr[o + 2]) ? null : wr[o + 2],
+      };
+    });
   }
-  return pairs.map(({ a, b }) => {
-    if (a.basis === b.basis) return { a, b, state: 'same basis', factor: null, status: null, converted: a.value, ratio: Math.floor(b.value / a.value * 100 + 0.5) / 100 };
-    const f = factors.find((x) => x.from === a.basis && x.to === b.basis && x.activity === a.activity && a.activity === b.activity);
-    if (!f) return { a, b, state: 'blocked', factor: null, status: null, converted: null, ratio: null };
-    const converted = Math.floor(a.value * f.factor * 100 + 0.5) / 100;
-    return { a, b, state: 'factor', factor: f.factor, status: f.status, converted, ratio: Math.floor(b.value / converted * 100 + 0.5) / 100 };
-  });
+  return [];
 }
 
 export function tenderEstimate(t: TenderInput, months: Record<string, number>): TenderEstimateResult {
@@ -155,33 +148,24 @@ export function tenderEstimate(t: TenderInput, months: Record<string, number>): 
       if (!(prodHd > 0)) throw new Error(`${l.id}: no production hours for ${l.month}`);
       kms[i] = l.km; prodHds[i] = prodHd;
     }
-    const wr = wasmRateTenderEstimate(
-      t.jointM, t.perProdH, t.learn, t.firstN, t.startEndD, t.dayRateK, t.p50,
-      Float64Array.from(t.lineAverages), kms, prodHds,
+    const wr = requireAnalysisWasm(
+      'tenderEstimate',
+      wasmRateTenderEstimate(
+        t.jointM, t.perProdH, t.learn, t.firstN, t.startEndD, t.dayRateK, t.p50,
+        Float64Array.from(t.lineAverages), kms, prodHds,
+      ),
+      new Float64Array(6 + t.lines.length * 6),
     );
-    if (wr) {
-      const rows = t.lines.map((l, i) => {
-        const o = 6 + i * 6;
-        return {
-          id: l.id, km: l.km, joints: wr[o], month: l.month, prodHd: prodHds[i],
-          rate: wr[o + 1], layD: wr[o + 2], learnD: wr[o + 3], startEnd: t.startEndD, totalD: wr[o + 4], usdK: wr[o + 5],
-        };
-      });
-      return { rows, joints: wr[0], totalD: wr[1], usdK: wr[2], usdM: wr[3], range: { lo: wr[4], hi: wr[5] } };
-    }
+    const rows = t.lines.map((l, i) => {
+      const o = 6 + i * 6;
+      return {
+        id: l.id, km: l.km, joints: wr[o], month: l.month, prodHd: prodHds[i],
+        rate: wr[o + 1], layD: wr[o + 2], learnD: wr[o + 3], startEnd: t.startEndD, totalD: wr[o + 4], usdK: wr[o + 5],
+      };
+    });
+    return { rows, joints: wr[0], totalD: wr[1], usdK: wr[2], usdM: wr[3], range: { lo: wr[4], hi: wr[5] } };
   }
-  const learnD = t.firstN - t.firstN / t.learn;
-  const built = t.lines.map((l) => {
-    const prodHd = months[l.month];
-    if (!(prodHd > 0)) throw new Error(`${l.id}: no production hours for ${l.month}`);
-    const joints = Math.floor(l.km * 1000 / t.jointM + 0.5), rate = t.perProdH * prodHd, layD = joints / rate, totalD = layD + learnD + t.startEndD;
-    return { row: { id: l.id, km: l.km, joints, month: l.month, prodHd, rate: r1(rate), layD: r1(layD), learnD: r1(learnD), startEnd: t.startEndD, totalD: r1(totalD), usdK: Math.floor(totalD * t.dayRateK + 0.5) }, raw: { layD, totalD } };
-  });
-  const lay = built.reduce((s, r) => s + r.raw.layD, 0), extra = built.length * (learnD + t.startEndD), tot = built.reduce((s, r) => s + r.raw.totalD, 0);
-  const fast = Math.max(...t.lineAverages), slow = Math.min(...t.lineAverages);
-  const rows = built.map((b) => b.row);
-  return { rows, joints: rows.reduce((s, r) => s + r.joints, 0), totalD: r1(tot), usdK: Math.floor(tot * t.dayRateK + 0.5), usdM: r1(tot * t.dayRateK / 1000),
-    range: { lo: r1(lay * t.p50 / fast + extra), hi: r1(lay * t.p50 / slow + extra) } };
+  return { rows: [], joints: 0, totalD: 0, usdK: 0, usdM: 0, range: { lo: 0, hi: 0 } };
 }
 
 export function lessonsForTender<T extends TenderLesson>(lessons: T[]): { applied: string[]; rows: Array<T & { changesTender: boolean }> } {

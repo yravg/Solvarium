@@ -1,6 +1,6 @@
 import { isoOfDay } from '../../util/dates.ts';
 import { pathChain, levelOf, wbsLabel, sortWbsPaths } from '../gantt/filters.ts';
-import { wasmWbsRollups } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmWbsRollups } from '../../engine/analysisWasmBridge.ts';
 
 export interface WbsActivityLike {
   id: string;
@@ -283,42 +283,29 @@ export function computeWbsTreeRollups(
   const cal = project?.calendars && project.defaultCal ? project.calendars[project.defaultCal] : null;
   const idxBefore = cal?.idxBefore && typeof cal.horizon === 'number' ? Int32Array.from(cal.idxBefore) : new Int32Array(0);
   const calHorizon = cal?.idxBefore && typeof cal.horizon === 'number' ? cal.horizon : -1;
-  const wRaw = wasmWbsRollups(starts, finishes, tfs, crits, durs, pcts, costs, bucketOffsets, bucketActs, idxBefore, calHorizon, new Float64Array(bCount));
-  if (wRaw) {
-    const day0 = parseStartUtc(startISO);
-    return sortedPaths.map((p: string, b: number) => {
-      const list = bucket.get(p) || [];
-      const o = b * 11;
-      const startDay = Number.isNaN(wRaw[o + 2]) ? null : wRaw[o + 2];
-      const finishDay = Number.isNaN(wRaw[o + 3]) ? null : wRaw[o + 3];
-      const duration = Number.isNaN(wRaw[o + 4]) ? null : wRaw[o + 4];
-      const minTotalFloat = Number.isNaN(wRaw[o + 9]) ? null : wRaw[o + 9];
-      const finishInclusive = Number.isNaN(wRaw[o + 10]) ? null : wRaw[o + 10];
-      return {
-        count: Math.round(wRaw[o]),
-        criticalCount: Math.round(wRaw[o + 1]),
-        startDay,
-        finishDay,
-        startISO: startDay != null ? isoOfDay(day0, Math.round(startDay)) : '—',
-        finishISO: finishInclusive != null ? isoOfDay(day0, Math.round(finishInclusive)) : '—',
-        duration,
-        pctComplete: wRaw[o + 5],
-        actCost: wRaw[o + 6],
-        phaseCost: wRaw[o + 7],
-        totalCost: wRaw[o + 8],
-        minTotalFloat,
-        path: p,
-        name: p === 'Unassigned' ? 'Unassigned' : wbsLabel(project, p),
-        depth: p === 'Unassigned' ? 0 : Math.max(0, levelOf(p) - 1),
-        activityIds: list.map((a) => a.id),
-      };
-    });
-  }
-  return sortedPaths.map((p: string) => {
+  const wRaw = requireAnalysisWasm('computeWbsTreeRollups', wasmWbsRollups(starts, finishes, tfs, crits, durs, pcts, costs, bucketOffsets, bucketActs, idxBefore, calHorizon, new Float64Array(bCount)), new Float64Array(bCount * 11));
+  const day0 = parseStartUtc(startISO);
+  return sortedPaths.map((p: string, b: number) => {
     const list = bucket.get(p) || [];
-    const r = computeWbsRollup(project, list, cpm, { startISO });
+    const o = b * 11;
+    const startDay = Number.isNaN(wRaw[o + 2]) ? null : wRaw[o + 2];
+    const finishDay = Number.isNaN(wRaw[o + 3]) ? null : wRaw[o + 3];
+    const duration = Number.isNaN(wRaw[o + 4]) ? null : wRaw[o + 4];
+    const minTotalFloat = Number.isNaN(wRaw[o + 9]) ? null : wRaw[o + 9];
+    const finishInclusive = Number.isNaN(wRaw[o + 10]) ? null : wRaw[o + 10];
     return {
-      ...r,
+      count: Math.round(wRaw[o]),
+      criticalCount: Math.round(wRaw[o + 1]),
+      startDay,
+      finishDay,
+      startISO: startDay != null ? isoOfDay(day0, Math.round(startDay)) : '—',
+      finishISO: finishInclusive != null ? isoOfDay(day0, Math.round(finishInclusive)) : '—',
+      duration,
+      pctComplete: wRaw[o + 5],
+      actCost: wRaw[o + 6],
+      phaseCost: wRaw[o + 7],
+      totalCost: wRaw[o + 8],
+      minTotalFloat,
       path: p,
       name: p === 'Unassigned' ? 'Unassigned' : wbsLabel(project, p),
       depth: p === 'Unassigned' ? 0 : Math.max(0, levelOf(p) - 1),

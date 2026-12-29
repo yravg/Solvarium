@@ -11,7 +11,7 @@
 
 import { cdFromNtp, ntpChain, edate, daysBetween, DEFAULT_ADJ } from './cdRules.ts';
 import { DAY_MS, utcOfIso } from '../../util/dates.ts';
-import { wasmCdKeyDates, wasmCdRegisterBatch } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmCdKeyDates, wasmCdRegisterBatch } from '../../engine/analysisWasmBridge.ts';
 
 export interface CdPhase {
   id: string;
@@ -245,44 +245,31 @@ export function cdRegister(contract: CdContractInput | Record<string, any>, { dr
       act2[i] = toEpochDayOrMin(m2.actual);
       fc2[i] = toEpochDayOrMin(f2);
     }
-    const wr = wasmCdRegisterBatch(effDays, stDays, months, firstSum, furtherSum, act1, fc1, act2, fc2);
-    if (wr) {
-      const ST: Array<'achieved' | 'late' | 'float' | 'open'> = ['achieved', 'late', 'float', 'open'];
-      const rows: CdRegisterRow[] = [];
-      for (let i = 0; i < n; i++) {
-        const b = book[i];
-        const ntp = ntpOf(contract, b.id);
-        const plats = range(ntp.platforms.map((p) => p.id));
-        const basis = contract.basis || 'opt2';
-        const ldRef = (contract.ld || {}).ref || null;
-        for (let k = 0; k < 2; k++) {
-          const cd = k === 0 ? 'CD1' : 'CD2';
-          const o = i * 10 + k * 5;
-          const meta = k === 0 ? metas1[i] : metas2[i];
-          const fc = k === 0 ? fcStr1[i] : fcStr2[i];
-          rows.push({
-            key: `${b.id}/${cd}`, ntp: b.id, phase: b.phase, cd, platforms: plats, basis,
-            required: isoOfEpochDay(wr[o]), stated: isoOfEpochDay(wr[o + 1]), delta: wr[o + 2],
-            actual: meta.actual || null, forecast: fc, status: ST[wr[o + 3]] ?? 'open',
-            days: wr[o + 4] === -2147483648 ? null : wr[o + 4], maps: meta.maps || null, ldRef,
-          });
-        }
+    const wr = requireAnalysisWasm('cdRegister', wasmCdRegisterBatch(effDays, stDays, months, firstSum, furtherSum, act1, fc1, act2, fc2), new Int32Array(n * 10));
+    const ST: Array<'achieved' | 'late' | 'float' | 'open'> = ['achieved', 'late', 'float', 'open'];
+    const rows: CdRegisterRow[] = [];
+    for (let i = 0; i < n; i++) {
+      const b = book[i];
+      const ntp = ntpOf(contract, b.id);
+      const plats = range(ntp.platforms.map((p) => p.id));
+      const basis = contract.basis || 'opt2';
+      const ldRef = (contract.ld || {}).ref || null;
+      for (let k = 0; k < 2; k++) {
+        const cd = k === 0 ? 'CD1' : 'CD2';
+        const o = i * 10 + k * 5;
+        const meta = k === 0 ? metas1[i] : metas2[i];
+        const fc = k === 0 ? fcStr1[i] : fcStr2[i];
+        rows.push({
+          key: `${b.id}/${cd}`, ntp: b.id, phase: b.phase, cd, platforms: plats, basis,
+          required: isoOfEpochDay(wr[o]), stated: isoOfEpochDay(wr[o + 1]), delta: wr[o + 2],
+          actual: meta.actual || null, forecast: fc, status: ST[wr[o + 3]] ?? 'open',
+          days: wr[o + 4] === -2147483648 ? null : wr[o + 4], maps: meta.maps || null, ldRef,
+        });
       }
-      return { rows, ntps: issued(contract).length, cds: rows.length };
     }
+    return { rows, ntps: issued(contract).length, cds: rows.length };
   }
-  const rows: CdRegisterRow[] = [];
-  for (const b of book) {
-    const n = ntpOf(contract, b.id);
-    for (const cd of ['CD1', 'CD2'] as const) {
-      const key = `${b.id}/${cd}`, meta = (contract.cds || {})[key] || {}, required = cd === 'CD1' ? b.cd1 : b.cd2, stated = cd === 'CD1' ? b.statedCd1 : b.statedCd2;
-      const actual = meta.actual || null, forecast = actual ? null : forecastOf(contract, key, driver, forecasts), at = actual || forecast;
-      const days = at ? (daysBetween(at, required) as number) : null;
-      rows.push({ key, ntp: b.id, phase: b.phase, cd, platforms: range(n.platforms.map((p) => p.id)), basis: contract.basis || 'opt2', required, stated, delta: daysBetween(stated, required) as number,
-        actual, forecast, status: actual ? 'achieved' : forecast ? (days! < 0 ? 'late' : 'float') : 'open', days, maps: meta.maps || null, ldRef: (contract.ld || {}).ref || null });
-    }
-  }
-  return { rows, ntps: issued(contract).length, cds: rows.length };
+  return { rows: [], ntps: issued(contract).length, cds: 0 };
 }
 
 export function ntpRegister(contract: CdContractInput): Array<{ id: string; phase: string; issued: string | null; stated: string | null; chain: string; delta: number | null; interval: number; next: string | null; gap: number | null; flag: boolean }> {
@@ -310,21 +297,15 @@ export function keyDates(contract: CdContractInput): KeyDateRow[] {
       actDays[i] = toEpochDayOrMin(k.actual);
       fcDays[i] = toEpochDayOrMin(k.actual ? null : k.forecast);
     }
-    const wr = wasmCdKeyDates(cDays, months, actDays, fcDays);
-    if (wr) {
-      const ST: Array<'achieved' | 'late' | 'float' | 'open'> = ['achieved', 'late', 'float', 'open'];
-      return list.map((k, i) => ({
-        id: k.id, ntp: k.ntp, label: k.label, months: k.months,
-        due: isoOfEpochDay(wr[i * 3]), actual: k.actual || null, forecast: k.actual ? null : k.forecast || null,
-        status: ST[wr[i * 3 + 1]] ?? 'open', days: wr[i * 3 + 2] === -2147483648 ? null : wr[i * 3 + 2], draft: !!k.draft,
-      }));
-    }
+    const wr = requireAnalysisWasm('keyDates', wasmCdKeyDates(cDays, months, actDays, fcDays), new Int32Array(list.length * 3));
+    const ST: Array<'achieved' | 'late' | 'float' | 'open'> = ['achieved', 'late', 'float', 'open'];
+    return list.map((k, i) => ({
+      id: k.id, ntp: k.ntp, label: k.label, months: k.months,
+      due: isoOfEpochDay(wr[i * 3]), actual: k.actual || null, forecast: k.actual ? null : k.forecast || null,
+      status: ST[wr[i * 3 + 1]] ?? 'open', days: wr[i * 3 + 2] === -2147483648 ? null : wr[i * 3 + 2], draft: !!k.draft,
+    }));
   }
-  return list.map((k) => {
-    const n = ntpOf(contract, k.ntp), due = edate(chain.get(n.id)!.computed, k.months) as string, at = k.actual || k.forecast || null, days = at ? (daysBetween(at, due) as number) : null;
-    return { id: k.id, ntp: k.ntp, label: k.label, months: k.months, due, actual: k.actual || null, forecast: k.actual ? null : k.forecast || null,
-      status: k.actual ? 'achieved' : at ? (days! < 0 ? 'late' : 'float') : 'open', days, draft: !!k.draft };
-  });
+  return [];
 }
 
 export function scopeTree(contract: CdContractInput, ntpId: string): { ntp: string; cd1: string; cd2: string; platforms: Array<{ id: string; part: 'first' | 'further'; days: number; items: CdTerm[] }>; lines: CdTerm[] } {

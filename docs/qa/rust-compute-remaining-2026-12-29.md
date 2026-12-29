@@ -39,16 +39,24 @@ Snapshot baseline: `origin/main` at PR #269 (Wave 16, 139 engines ported) update
 21. `schedgen/eval/holdout.ts` -> `solvarium-analysis/src/schedgen_holdout.rs` (SchedGen Frozen Holdout Bit-Mix & Duration Median Predictor Evaluator: `isHoldoutSource`, `holdoutRows`)
 22. `schedgen/rng.ts` -> `solvarium-analysis/src/schedgen_rng.rs` (SchedGen Mulberry32, Box-Muller Normal/Log-Normal, FNV-1a & Running Stats: `hash32`, `normalBatch`, `statsOf`)
 
-## Duplicate-JS-Body Retirement Checklist (Next Dedicated Wave)
+## Duplicate-JS-Body Retirement Progress (Stage 2 Wave 5)
 
-All 164 pure-compute engines are now locked in `engine-rs/crates/solvarium-analysis/tests/golden_waves_lock.rs` (15 wave tests covering Waves 2–17) and verified in Node/WASM parity & speed gates (`test-parity-rust-port-w2.mjs`..`w17.mjs`). Before removing fallback JS bodies in the dedicated retirement wave:
+All 164 pure-compute engines are locked in `engine-rs/crates/solvarium-analysis/tests/golden_waves_lock.rs` (15 wave tests covering Waves 2–17).
 
-- [ ] **Boot guarantee:** Verify `engineApi.enabled()` is always true in Web, Tauri Desktop, and Node/CLI builds (only opt-out via explicit debug flag or fail-closed error if WASM missing).
-- [ ] **Golden lock coverage:** Confirm `cargo test --release -p solvarium-analysis --test golden_waves_lock` (15/15 wave suites) remains green with zero JS dependency.
-- [ ] **Batch retirement order:**
-  1. Waves 10–17 pure typed-array wrappers (`app/src/analysis/{alice,contract,forensics,gantt,gen,logic,optimize,p6dates,p6edit,parity,progress,quality,reports,risk,timecost,tlchart,value,xlg}/*` and `app/src/schedgen/*`): remove dead JS fallback branches after `if (w) return ...;` and replace with a thin WASM call + explicit error if WASM unavailable.
-  2. Waves 2–9 early ports: align with the same strict WASM-only thin adapter pattern.
-  3. Re-run `npm run test:g:analysis`, `npm run typecheck`, `npm run test:dead`, `npm run test:rules`, and Aside.app E2E after each retirement batch.
+- [x] **Boot guarantee:** `app/src/engine/analysisWasmBridge.ts` wired to PR #279's sync Node WASM auto-load (`engineApi.loadNodeSync()` / `ioRawCall()`), fail-closed on `SOLV_ENGINE=js` / `?engine=js` in Node while preserving browser pre-boot safety.
+- [x] **Golden lock coverage:** `cargo test --release -p solvarium-analysis --test golden_waves_lock` (15/15 PASS) + 68 canonical FNV-1a golden hashes locked in `app/src/analysis/benchmark/slvBenchSuites.ts` (`RETIRED_W2_W12_GOLDEN_HASH`) with pre-retirement baseline JS timings (`RETIRED_W2_W12_BASELINE_JS_MS`).
+- [x] **Batch 1 — Waves 2–12 RETIRED (70 modules, Parity Swarm #56):**
+  - Pre-retirement: **70 files**, **18,638 lines**, **995,023 bytes**.
+  - Post-retirement: **70 files**, **16,641 lines**, **884,934 bytes** (thin typed WASM facades + preserved UI formatters/adapters).
+  - **Exact retired delta (Batch 1):** **-1,997 lines (-10.7%)** and **-110,089 bytes (-11.1%)** of duplicate pure-compute JS bodies removed.
+  - Per-wave retired counts: W2 (6), W3 (5), W4 (5), W5 (5), W6 (5), W7 (5), W8 (6), W9 (6), W10 (5), W11 (10), W12 (12).
+  - Verified via `npm run test:g:analysis` (43/43 PASS), `npm run test:g:io` (49/49 PASS including PR #274 `test-spidermode.mjs` `main.tsx` fix), `test-parity-rust-port-w{2..12}.mjs` (11/11 PASS, 68/68 golden hashes), and Aside.app F212 E2E (`1440x900` & `390x844`).
+- [ ] **Batch 2 Backlog — Waves 13–17 (94 modules remaining):**
+  - Wave 13: 14 modules
+  - Wave 14: 16 modules
+  - Wave 15: 18 modules
+  - Wave 16: 24 modules
+  - Wave 17: 22 modules
 
 ## Wave 16 Selected Targets (24 Engines — 139 Total Ported, 138,638 B Reduced)
 

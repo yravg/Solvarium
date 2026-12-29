@@ -16,7 +16,7 @@ import { typeView, succView } from '../learn/library.ts';
 import type { PatternLibrary, TypeViewResult } from '../learn/library.ts';
 import type { Rng } from '../rng.ts';
 import { solveCPM } from '../../engine/engine.js';
-import { wasmTightenFloat } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmTightenFloat } from '../../engine/analysisWasmBridge.ts';
 
 export interface ZoneEntry {
   label: string;
@@ -269,39 +269,6 @@ function tryTightenFloatWasm(project: any, meta: Record<string, NetworkMeta>, li
 }
 
 export function tightenFloat(project: any, meta: Record<string, NetworkMeta>, limitDays: number): number {
-  const wasmAdded = tryTightenFloatWasm(project, meta, limitDays);
-  if (wasmAdded !== null) return wasmAdded;
-  let added = 0;
-  const skip = new Set<string>(), byId = new Map<string, any>(project.activities.map((a: any) => [a.id, a])), order = (a: any): number => (meta[a.id] && meta[a.id].item != null ? meta[a.id].item! : -1); // milestones may feed any later work
-  while (added < 400) {
-    const c: any = solveCPM(project);
-    if (!c || c.ok === false) return added;
-    const acts: any[] = project.activities, x = acts.filter(a => !skip.has(a.id) && c.TF[a.id] > limitDays && a.preds.length).sort((a, b) => c.TF[b.id] - c.TF[a.id] || (a.id < b.id ? -1 : 1))[0];
-    if (!x) return added;
-    const ef = c.EF ? c.EF[x.id] : c.ES[x.id] + x.dur, up = new Set<string>(), stack: string[] = [x.id];
-    while (stack.length) { const k = stack.pop()!; for (const p of (byId.get(k) || { preds: [] }).preds) if (!up.has(p.id)) { up.add(p.id); stack.push(p.id); } } // x's ancestors: a link to one would close a loop
-    let best: any = null, bs = Infinity;
-    for (const y of acts) {
-      if (y === x || y.dur <= 0 || up.has(y.id) || y.preds.some((p: any) => p.id === x.id) || order(y) < order(x)) continue; // never back to an earlier work item
-      const ls = c.ES[y.id] + c.TF[y.id];
-      if (ls < ef || ls - ef > limitDays) continue; // y can wait for x without moving the finish
-      const sc = ls - ef + (meta[y.id] && meta[x.id] && meta[y.id].zone === meta[x.id].zone ? -5 : 0);
-      if (sc < bs) { bs = sc; best = y; }
-    }
-    if (best) { best.preds.push({ id: x.id, type: 'FS', lag: 0 }); added++; continue; } // one link per solve: the next one sees its effect
-    // else hold x back: a predecessor w that finishes close to x's late start (not one of x's descendants, which would close a loop)
-    const down = new Set<string>([x.id]); let grew = true;
-    while (grew) { grew = false; for (const a of acts) if (!down.has(a.id) && a.preds.some((p: any) => down.has(p.id))) { down.add(a.id); grew = true; } }
-    const ls = c.ES[x.id] + c.TF[x.id];
-    let w: any = null, ws = Infinity;
-    for (const a of acts) {
-      if (down.has(a.id) || a.dur <= 0 || x.preds.some((p: any) => p.id === a.id)) continue;
-      const efA = c.EF ? c.EF[a.id] : c.ES[a.id] + a.dur;
-      if (efA > ls || ls - efA > limitDays || efA <= c.ES[x.id]) continue;
-      const sc = ls - efA + (meta[a.id] && meta[x.id] && meta[a.id].zone === meta[x.id].zone ? -5 : 0);
-      if (sc < ws) { ws = sc; w = a; }
-    }
-    if (w) { x.preds.push({ id: w.id, type: 'FS', lag: 0 }); added++; } else skip.add(x.id);
-  }
-  return added;
+  if (!project || !Array.isArray(project.activities) || !project.activities.length) return 0;
+  return requireAnalysisWasm('tightenFloat', tryTightenFloatWasm(project, meta, limitDays), 0);
 }

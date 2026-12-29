@@ -4,7 +4,7 @@
 // supplies: CSV or JSON with one row per activity, P-dates as ISO, dd/mm/yyyy or an engine finish day index.
 import { percentiles, ssiTornado, wdAt } from './sensitivity.ts';
 import { simulate } from './mc.js';
-import { wasmRiskBenchmarkCurve } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmRiskBenchmarkCurve } from '../../engine/analysisWasmBridge.ts';
 
 export type BenchmarkToolKey = 'spider' | 'pra';
 export type BenchmarkVerdict = 'pass' | 'warn' | 'fail';
@@ -207,36 +207,21 @@ export function compareCurve(
   }
   const dT = new Float64Array(dateTs.length);
   for (let i = 0; i < dateTs.length; i++) dT[i] = dateTs[i] == null ? Number.NaN : dateTs[i]!;
-  const raw = wasmRiskBenchmarkCurve(fArr, rT, rP, dT);
-  if (raw) {
-    const gap = raw[0];
-    const at = raw[1];
-    const nDates = Math.round(raw[2]);
-    const nPts = Math.round(raw[3]);
-    const dateProbs: Array<{ own: number; ref: number } | null> = new Array(nDates);
-    for (let i = 0; i < nDates; i++) {
-      const b = 4 + i * 3;
-      dateProbs[i] = raw[b] === 1 ? { own: raw[b + 1], ref: raw[b + 2] } : null;
-    }
-    const points: Array<{ t: number; ours: number; ref: number | null }> = new Array(nPts);
-    const pOff = 4 + nDates * 3;
-    for (let i = 0; i < nPts; i++) {
-      const b = pOff + i * 3;
-      points[i] = { t: raw[b], ours: raw[b + 1], ref: raw[b + 2] };
-    }
-    return { dateProbs, points, gap, at };
+  const raw = requireAnalysisWasm('compareCurve', wasmRiskBenchmarkCurve(fArr, rT, rP, dT), new Float64Array(4 + dateTs.length * 3));
+  const gap = raw[0];
+  const at = raw[1];
+  const nDates = Math.round(raw[2]);
+  const nPts = Math.round(raw[3]);
+  const dateProbs: Array<{ own: number; ref: number } | null> = new Array(nDates);
+  for (let i = 0; i < nDates; i++) {
+    const b = 4 + i * 3;
+    dateProbs[i] = raw[b] === 1 ? { own: raw[b + 1], ref: raw[b + 2] } : null;
   }
-  const own = Array.from(finishSamples).sort((a, b) => a - b);
-  const dateProbs: Array<{ own: number; ref: number } | null> = dateTs.map(t => {
-    const rp = t == null ? null : refCdf(refPoints, t);
-    return rp != null && t != null ? { own: ownCdf(own, t), ref: rp } : null;
-  });
-  const points: Array<{ t: number; ours: number; ref: number | null }> = [];
-  let gap = 0, at = refPoints[0].t;
-  for (let t = refPoints[0].t; t <= refPoints[refPoints.length - 1].t; t++) {
-    const o = ownCdf(own, t), r = refCdf(refPoints, t), g = Math.abs(o - (r as number)) * 100;
-    points.push({ t, ours: o, ref: r });
-    if (g > gap) { gap = g; at = t; }
+  const points: Array<{ t: number; ours: number; ref: number | null }> = new Array(nPts);
+  const pOff = 4 + nDates * 3;
+  for (let i = 0; i < nPts; i++) {
+    const b = pOff + i * 3;
+    points[i] = { t: raw[b], ours: raw[b + 1], ref: raw[b + 2] };
   }
   return { dateProbs, points, gap, at };
 }

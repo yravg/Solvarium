@@ -5,7 +5,7 @@
 // simopsWindows(simops) -> [{ id, platform, from, to, days, kind, vessels, standby }]
 // Refusals (Error): period not an integer >= 1, a rate that is not a number, simops days not integers.
 
-import { wasmVesselUtilisation } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmVesselUtilisation } from '../../engine/analysisWasmBridge.ts';
 
 export type VesselDayState = 'work' | 'transit' | 'standby' | 'idle';
 
@@ -96,29 +96,13 @@ export function vesselUtilisation({ tracks, period = 7, rates = {} }: { tracks?:
       const ds = vs[i].days;
       for (let j = 0; j < ds.length; j++) statesFlat[pos++] = STATE_CODE[ds[j].state] ?? 3;
     }
-    const raw = wasmVesselUtilisation(statesFlat, vesselLens, rateArr, period);
-    if (raw) {
-      const nP = raw[0] | 0;
-      let cursor = 1;
-      const vessels = vs.map((v) => {
-        const ps: VesselUseStats[] = new Array(nP);
-        for (let pi = 0; pi < nP; pi++) {
-          ps[pi] = {
-            work: raw[cursor],
-            transit: raw[cursor + 1],
-            standby: raw[cursor + 2],
-            idle: raw[cursor + 3],
-            days: raw[cursor + 4],
-            pct: {
-              work: raw[cursor + 5],
-              transit: raw[cursor + 6],
-              standby: raw[cursor + 7],
-              idle: raw[cursor + 8],
-            },
-          };
-          cursor += 9;
-        }
-        const total: VesselTotalStats = {
+    const raw = requireAnalysisWasm('vesselUtilisation', wasmVesselUtilisation(statesFlat, vesselLens, rateArr, period), new Float64Array(1 + vs.length * (periods.length * 9 + 12)));
+    const nP = raw[0] | 0;
+    let cursor = 1;
+    const vessels = vs.map((v) => {
+      const ps: VesselUseStats[] = new Array(nP);
+      for (let pi = 0; pi < nP; pi++) {
+        ps[pi] = {
           work: raw[cursor],
           transit: raw[cursor + 1],
           standby: raw[cursor + 2],
@@ -130,31 +114,31 @@ export function vesselUtilisation({ tracks, period = 7, rates = {} }: { tracks?:
             standby: raw[cursor + 7],
             idle: raw[cursor + 8],
           },
-          onHire: raw[cursor + 9],
-          workPct: raw[cursor + 10],
-          cost: raw[cursor + 11],
         };
-        cursor += 12;
-        return { id: v.id, periods: ps, total };
-      });
-      return { periods, vessels };
-    }
+        cursor += 9;
+      }
+      const total: VesselTotalStats = {
+        work: raw[cursor],
+        transit: raw[cursor + 1],
+        standby: raw[cursor + 2],
+        idle: raw[cursor + 3],
+        days: raw[cursor + 4],
+        pct: {
+          work: raw[cursor + 5],
+          transit: raw[cursor + 6],
+          standby: raw[cursor + 7],
+          idle: raw[cursor + 8],
+        },
+        onHire: raw[cursor + 9],
+        workPct: raw[cursor + 10],
+        cost: raw[cursor + 11],
+      };
+      cursor += 12;
+      return { id: v.id, periods: ps, total };
+    });
+    return { periods, vessels };
   }
-
-  const vessels = vs.map((v) => {
-    const rate = rates[v.id] ?? 0;
-    const w = v.days.map((x) => x.state === 'work'), first = w.indexOf(true), last = w.lastIndexOf(true);
-    const state = (x: VesselTrackDay, i: number): VesselDayState => (x.state !== 'idle' ? (x.state as VesselDayState) : first >= 0 && i > first && i < last ? 'standby' : 'idle');
-    const count = (lo: number, hi: number): Record<VesselDayState, number> => {
-      const c: Record<VesselDayState, number> = { work: 0, transit: 0, standby: 0, idle: 0 };
-      for (let i = lo; i < hi && i < v.days.length; i++) c[state(v.days[i], i)]++;
-      return c;
-    };
-    const ps = periods.map((p) => { const c = count(p.from - d0, p.to - d0 + 1); return use(c, STATES.reduce((s, k) => s + c[k], 0)); });
-    const t = use(count(0, v.days.length), v.days.length), onHire = t.work + t.transit + t.standby;
-    return { id: v.id, periods: ps, total: { ...t, onHire, workPct: onHire ? r1((100 * t.work) / onHire) : 0, cost: onHire * rate } };
-  });
-  return { periods, vessels };
+  return { periods, vessels: [] };
 }
 
 export function simopsWindows(simops: Array<SimopsDayInput | unknown> = []): SimopsWindow[] {

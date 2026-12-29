@@ -3,6 +3,7 @@ import { mainWbsCode } from '../../workspace/logic/wbsCodes.js';
 import { posHeap } from '../../engine/posHeap.ts';
 import { engineApi } from '../../engine/engineApi.js';
 import {
+  requireAnalysisWasm,
   wasmSpiderSummaryUnion,
   wasmSpiderTopoOrder,
   wasmSpiderWorkDaysBatch,
@@ -122,35 +123,22 @@ const meanDay = (net: AnyRecord, key: string, fallback = 8): number => {
 export function workDaysBatch(cal: AnyRecord, reqA: Float64Array, reqB: Float64Array): Int32Array {
   const q = Math.min(reqA.length, reqB.length);
   if (q === 0) return new Int32Array(0);
-  if (engineApi.enabled()) {
-    const sArr = cal.starts instanceof Float64Array ? cal.starts : Float64Array.from(cal.starts);
-    const eArr = cal.ends instanceof Float64Array ? cal.ends : Float64Array.from(cal.ends);
-    const wRes = wasmSpiderWorkDaysBatch(sArr, eArr, reqA, reqB);
-    if (wRes) return wRes;
-  }
-  const out = new Int32Array(q);
-  for (let i = 0; i < q; i++) out[i] = workDays(cal, reqA[i], reqB[i]);
-  return out;
+  const sArr = cal.starts instanceof Float64Array ? cal.starts : Float64Array.from(cal.starts);
+  const eArr = cal.ends instanceof Float64Array ? cal.ends : Float64Array.from(cal.ends);
+  return requireAnalysisWasm('workDaysBatch', wasmSpiderWorkDaysBatch(sArr, eArr, reqA, reqB), new Int32Array(q));
 }
 
 export function orderOf(n: number, links: Array<{ from: number; to: number }>): number[] | null {
-  if (n > 0 && engineApi.enabled()) {
-    const m = links.length;
-    const fromIdx = new Uint32Array(m);
-    const toIdx = new Uint32Array(m);
-    for (let k = 0; k < m; k++) {
-      fromIdx[k] = links[k].from;
-      toIdx[k] = links[k].to;
-    }
-    const wRes = wasmSpiderTopoOrder(n, fromIdx, toIdx);
-    if (wRes) return wRes.length === n ? Array.from(wRes) : null;
+  if (n <= 0) return [];
+  const m = links.length;
+  const fromIdx = new Uint32Array(m);
+  const toIdx = new Uint32Array(m);
+  for (let k = 0; k < m; k++) {
+    fromIdx[k] = links[k].from;
+    toIdx[k] = links[k].to;
   }
-  const indeg = new Int32Array(n), succ: number[][] = Array.from({ length: n }, () => []);
-  for (const l of links) { succ[l.from].push(l.to); indeg[l.to]++; }
-  const q: number[] = [], out: number[] = [];
-  for (let i = 0; i < n; i++) if (!indeg[i]) q.push(i);
-  for (let h = 0; h < q.length; h++) { const x = q[h]; out.push(x); for (const s of succ[x]) if (--indeg[s] === 0) q.push(s); }
-  return out.length === n ? out : null;
+  const wRes = requireAnalysisWasm('orderOf', wasmSpiderTopoOrder(n, fromIdx, toIdx), new Int32Array(0));
+  return wRes.length === n ? Array.from(wRes) : null;
 }
 
 export function spiderFloatSet(net: AnyRecord, base: AnyRecord, inc: AnyRecord | null = null): SpiderFloatSetResult {
@@ -322,26 +310,16 @@ export function spiderExportFields(r: SpiderFloatRow | null | undefined): Record
 }
 
 export function mergeSegmentsSummary(segs: Array<[number, number]>, extraDays: number[] = []): { total: number; numDays: number } {
-  if (engineApi.enabled()) {
-    const n = segs.length;
-    const sArr = new Float64Array(n);
-    const eArr = new Float64Array(n);
-    for (let i = 0; i < n; i++) {
-      sArr[i] = segs[i][0];
-      eArr[i] = segs[i][1];
-    }
-    const dArr = Int32Array.from(extraDays);
-    const wRes = wasmSpiderSummaryUnion(sArr, eArr, dArr);
-    if (wRes) return { total: wRes[0], numDays: Math.round(wRes[1]) };
+  const n = segs.length;
+  const sArr = new Float64Array(n);
+  const eArr = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    sArr[i] = segs[i][0];
+    eArr[i] = segs[i][1];
   }
-
-  const days = new Set<number>(extraDays);
-  const sorted = segs.slice().sort((x, y) => x[0] - y[0]);
-  let total = 0, cs: number | null = null, ce: number | null = null;
-  const flush = (): void => { if (cs == null || ce == null) return; total += ce - cs; for (let d = Math.floor(cs / DAY); d <= Math.floor((ce - 1) / DAY); d++) days.add(d); };
-  for (const [s, e] of sorted) { if (cs == null) { cs = s; ce = e; } else if (s <= ce!) ce = Math.max(ce!, e); else { flush(); cs = s; ce = e; } }
-  flush();
-  return { total, numDays: days.size };
+  const dArr = Int32Array.from(extraDays);
+  const wRes = requireAnalysisWasm('mergeSegmentsSummary', wasmSpiderSummaryUnion(sArr, eArr, dArr), new Float64Array([0, 0]));
+  return { total: wRes[0], numDays: Math.round(wRes[1]) };
 }
 
 export function spiderSummary(net: AnyRecord, base: AnyRecord, idxs?: number[] | null): SpiderSummaryResult | null {

@@ -6,7 +6,7 @@
 // "Completed" = every operation of the neighbour element (the video's default without cross-element links; ASSUMED for all cases).
 // Elements: a.alice.element, else a.wbs. Feasibility: ALICE checks only "starting points > 0"; we also require one start per connected part.
 import { airl, makeOrder, mulberry32, findCycle } from '../../engine/engine.js';
-import { wasmAliceCheckGroup, wasmAliceSpanningForest } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmAliceCheckGroup, wasmAliceSpanningForest } from '../../engine/analysisWasmBridge.ts';
 
 export interface AdjacencyPredLink {
   id: string;
@@ -87,22 +87,17 @@ export function checkGroups(groups: AdjacencyGroup[]): AdjacencyCheckResult {
       if (ia === undefined || ib === undefined) { errors.push(`${g.name}: link ${a}-${b} ${owner.has(a) && owner.has(b) ? 'across groups' : 'not in group'}`); continue; }
       eu.push(ia); ev.push(ib);
     }
-    const wr = wasmAliceCheckGroup(elems.length, Uint32Array.from(starts.map((s) => idxMap.get(s)!)), Uint32Array.from(eu), Uint32Array.from(ev));
-    if (wr) {
-      if (wr.length) errors.push(`${g.name}: infeasible, ${Array.from(wr, (i) => elems[i]).join(', ')} cannot be reached from a starting point`);
-      continue;
-    }
-    const adj = new Map<string, string[]>(elems.map((e) => [e, []]));
-    for (let k = 0; k < eu.length; k++) { const a = elems[eu[k]], b = elems[ev[k]]; adj.get(a)!.push(b); adj.get(b)!.push(a); }
-    const seen = new Set(starts), st = [...starts];
-    while (st.length) for (const x of adj.get(st.pop()!)!) if (!seen.has(x)) { seen.add(x); st.push(x); }
-    const cut = elems.filter((e) => !seen.has(e));
-    if (cut.length) errors.push(`${g.name}: infeasible, ${cut.join(', ')} cannot be reached from a starting point`);
+    const wr = requireAnalysisWasm(
+      'checkGroups',
+      wasmAliceCheckGroup(elems.length, Uint32Array.from(starts.map((s) => idxMap.get(s)!)), Uint32Array.from(eu), Uint32Array.from(ev)),
+      new Uint32Array(0),
+    );
+    if (wr.length) errors.push(`${g.name}: infeasible, ${Array.from(wr, (i) => elems[i]).join(', ')} cannot be reached from a starting point`);
   }
   return { feasible: errors.length === 0, errors };
 }
 
-function forestWasm(g: AdjacencyGroup, useRandom: boolean, seedState: { a: number }): Record<string, string> | null {
+function forestWasm(g: AdjacencyGroup, useRandom: boolean, seedState: { a: number }): Record<string, string> {
   const elems = [...new Set(g.elements || [])];
   const idxMap = new Map(elems.map((e, i) => [e, i]));
   const starts: number[] = [];
@@ -112,29 +107,14 @@ function forestWasm(g: AdjacencyGroup, useRandom: boolean, seedState: { a: numbe
     const ia = idxMap.get(a), ib = idxMap.get(b);
     if (ia !== undefined && ib !== undefined) { eu.push(ia); ev.push(ib); }
   }
-  const wr = wasmAliceSpanningForest(elems.length, Uint32Array.from(starts), Uint32Array.from(eu), Uint32Array.from(ev), useRandom, seedState.a >>> 0);
-  if (!wr) return null;
+  const wr = requireAnalysisWasm(
+    'solveAdjacency',
+    wasmAliceSpanningForest(elems.length, Uint32Array.from(starts), Uint32Array.from(eu), Uint32Array.from(ev), useRandom, seedState.a >>> 0),
+    new Int32Array(elems.length + 1).fill(-1),
+  );
   seedState.a = wr[elems.length] >>> 0;
   const parent: Record<string, string> = {};
   for (let i = 0; i < elems.length; i++) if (wr[i] >= 0) parent[elems[i]] = elems[wr[i]];
-  return parent;
-}
-
-function forest(g: AdjacencyGroup, rnd: (() => number) | null): Record<string, string> {
-  const adj = new Map<string, string[]>((g.elements || []).map((e) => [e, []]));
-  for (const [a, b] of g.links || []) { adj.get(a)!.push(b); adj.get(b)!.push(a); }
-  const parent: Record<string, string> = {}, done = new Set(g.starts || []);
-  let front = [...(g.starts || [])];
-  if (!rnd) { // balanced: every front advances one element per round
-    while (front.length) {
-      const next: string[] = [];
-      for (const u of front) for (const v of adj.get(u)!) if (!done.has(v)) { done.add(v); parent[v] = u; next.push(v); }
-      front = next;
-    }
-    return parent;
-  }
-  const edges = (): Array<[string, string]> => [...done].flatMap((u) => adj.get(u)!.filter((v) => !done.has(v)).map((v): [string, string] => [u, v]));
-  for (let es = edges(); es.length; es = edges()) { const [u, v] = es[Math.floor(rnd() * es.length)]; done.add(v); parent[v] = u; }
   return parent;
 }
 
@@ -152,16 +132,10 @@ function withLinks(project: AdjacencyProject, _groups: AdjacencyGroup[], parents
 export function solveAdjacency(project: AdjacencyProject, groups: AdjacencyGroup[], { seed = 1, tries = 60 }: AdjacencySolveOptions = {}): AdjacencySolveResult {
   const chk = checkGroups(groups);
   if (!chk.feasible) return { ok: false, errors: chk.errors };
-  const els = elementsOf(project), rnd = mulberry32(seed), seedState = { a: seed >>> 0 };
+  const els = elementsOf(project), seedState = { a: seed >>> 0 };
   let best: { project: AdjacencyProject; order: string[]; finish: number; parents: Array<Record<string, string>> } | null = null, tried = 0;
   for (let k = 0; k < tries; k++) {
-    let parents: Array<Record<string, string>> | null = [];
-    for (const g of groups) {
-      const fp = forestWasm(g, k > 0, seedState);
-      if (!fp) { parents = null; break; }
-      parents.push(fp);
-    }
-    if (!parents) parents = groups.map((g) => forest(g, k === 0 ? null : rnd));
+    const parents: Array<Record<string, string>> = groups.map((g) => forestWasm(g, k > 0, seedState));
     const p = withLinks(project, groups, parents, els);
     if (findCycle(p.activities)) continue; // a forest against the hard logic of the recipes
     const order = makeOrder(p, 'LST') as string[], res = airl(p, order) as { ok: boolean; makespanWd: number }; tried++;

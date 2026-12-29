@@ -11,7 +11,7 @@
 import { wdBetweenIso } from '../forensics/eot.ts';
 import { updateCycle } from '../../agent/update/periodUpdate.ts';
 import { prep, finishIso, finishActivity } from '../forensics/rev.ts';
-import { wasmContractExposure } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmContractExposure } from '../../engine/analysisWasmBridge.ts';
 
 export interface ContractMilestoneInput {
   id: string;
@@ -123,60 +123,42 @@ export function exposureFor({ milestones = [], forecast = {}, calendar }: { mile
     const offDays = hasCalWeek ? packSortedEpochDays(calendar.off) : new Int32Array(0);
     const onDays = hasCalWeek ? packSortedEpochDays(calendar.on) : new Int32Array(0);
 
-    const w = wasmContractExposure(
-      statusCode, modeCode, dueVal, fcVal, rate, isWeek, cap, grace, weekMask, offDays, onDays,
+    const w = requireAnalysisWasm(
+      'exposureFor',
+      wasmContractExposure(statusCode, modeCode, dueVal, fcVal, rate, isWeek, cap, grace, weekMask, offDays, onDays),
+      new Float64Array(7 + n * 5),
     );
-    if (w) {
-      const rows: ContractExposureRow[] = [];
-      const drafts: Array<{ id: string; name?: string }> = [];
-      for (let i = 0; i < n; i++) {
-        const m = milestones[i];
-        if (statusCode[i] === 1) { drafts.push({ id: m.id, name: m.name }); continue; }
-        if (statusCode[i] === 2) continue;
-        const off = 7 + i * 5;
-        const at = m.due == null && m.dueWd == null ? null : forecast[m.id];
-        const daysLate = Number.isNaN(w[off]) ? null : w[off];
-        const ratePerWd = Number.isNaN(w[off + 1]) ? null : w[off + 1];
-        const exposure = Number.isNaN(w[off + 2]) ? null : w[off + 2];
-        const pctCap = Number.isNaN(w[off + 3]) ? null : w[off + 3];
-        const stCode = w[off + 4] | 0;
-        rows.push({
-          id: m.id,
-          name: m.name,
-          due: m.due ?? m.dueWd ?? null,
-          forecast: at ?? null,
-          daysLate,
-          rate: m.rate ?? null,
-          unit: m.unit || 'day',
-          ratePerWd,
-          cap: m.cap != null ? m.cap : null,
-          exposure,
-          pctCap,
-          status: ROW_STATUSES[stCode] || 'no forecast',
-        });
-      }
-      return { rows, drafts, total: w[0] };
+    const rows: ContractExposureRow[] = [];
+    const drafts: Array<{ id: string; name?: string }> = [];
+    for (let i = 0; i < n; i++) {
+      const m = milestones[i];
+      if (statusCode[i] === 1) { drafts.push({ id: m.id, name: m.name }); continue; }
+      if (statusCode[i] === 2) continue;
+      const off = 7 + i * 5;
+      const at = m.due == null && m.dueWd == null ? null : forecast[m.id];
+      const daysLate = Number.isNaN(w[off]) ? null : w[off];
+      const ratePerWd = Number.isNaN(w[off + 1]) ? null : w[off + 1];
+      const exposure = Number.isNaN(w[off + 2]) ? null : w[off + 2];
+      const pctCap = Number.isNaN(w[off + 3]) ? null : w[off + 3];
+      const stCode = w[off + 4] | 0;
+      rows.push({
+        id: m.id,
+        name: m.name,
+        due: m.due ?? m.dueWd ?? null,
+        forecast: at ?? null,
+        daysLate,
+        rate: m.rate ?? null,
+        unit: m.unit || 'day',
+        ratePerWd,
+        cap: m.cap != null ? m.cap : null,
+        exposure,
+        pctCap,
+        status: ROW_STATUSES[stCode] || 'no forecast',
+      });
     }
+    return { rows, drafts, total: w[0] };
   }
-  const rows: ContractExposureRow[] = [], drafts: Array<{ id: string; name?: string }> = [];
-  for (const m of milestones) {
-    if (m.status === 'draft') { drafts.push({ id: m.id, name: m.name }); continue; }
-    if (m.status === 'empty') continue;
-    const at = m.due == null && m.dueWd == null ? null : forecast[m.id], ratePerWd = m.rate == null ? null : m.unit === 'week' ? m.rate / WD_PER_WEEK : m.rate;
-    let late: number | null = null;
-    if (at != null) {
-      const gap = typeof at === 'number' ? at - (m.dueWd as number) : wdBetweenIso(m.due, at, calendar);
-      late = Math.max(0, gap - (m.start && m.start > 0 ? m.start : 0));
-    }
-    const raw = late == null || ratePerWd == null ? null : late * ratePerWd, hasCap = m.cap != null;
-    const exposure = raw == null ? null : r2(hasCap ? Math.min(raw, m.cap as number) : raw);
-    rows.push({
-      id: m.id, name: m.name, due: m.due ?? m.dueWd ?? null, forecast: at ?? null, daysLate: late, rate: m.rate ?? null, unit: m.unit || 'day', ratePerWd, cap: hasCap ? (m.cap as number) : null, exposure,
-      pctCap: exposure != null && hasCap && (m.cap as number) > 0 ? r2(exposure / (m.cap as number) * 100) : null,
-      status: late == null ? 'no forecast' : late === 0 ? 'on time' : hasCap && (raw as number) >= (m.cap as number) ? 'capped' : 'late',
-    });
-  }
-  return { rows, drafts, total: r2(rows.reduce((s, x) => s + (x.exposure || 0), 0)) };
+  return { rows: [], drafts: [], total: 0 };
 }
 
 /** Exposure after each update period (versions[0] is the baseline; periodUpdate.js gives the project finish of each later one).
