@@ -3,6 +3,7 @@
 import { wdBetween } from '../../engine/engine.js';
 import { defOf, evaluate, bandOf } from './metrics.js';
 import { dayFmt } from './schedule.ts';
+import { wasmQualityRibbonOrder, wasmQualityRibbonScores } from '../../engine/analysisWasmBridge.ts';
 
 export type RibbonAxis = 'wbs' | 'period' | 'revision';
 export type RibbonPeriod = 'auto' | 'month' | 'quarter' | 'half' | 'year';
@@ -213,6 +214,17 @@ export function cellOf(def: RibbonMetricDef, sl: RibbonSchedule, full: RibbonSch
 const SCORED = new Set(['pass', 'warn', 'fail']);
 /** Column score: pass share of scored cells ("pass · warn · fail · pass share"). */
 export function scoreOf(cells: RibbonCell[]): RibbonScore {
+  if (cells.length > 0) {
+    const res = new Uint8Array(cells.length);
+    for (let i = 0; i < cells.length; i++) {
+      const r = cells[i].result;
+      res[i] = r === 'pass' ? 0 : r === 'warn' ? 1 : r === 'fail' ? 2 : r === 'n/c' ? 3 : 4;
+    }
+    const raw = wasmQualityRibbonScores(res, cells.length, 1);
+    if (raw) {
+      return { pass: raw[0], warn: raw[1], fail: raw[2], nc: raw[3], scored: raw[4], score: raw[5] < 0 ? null : raw[5] };
+    }
+  }
   const c: { pass: number; warn: number; fail: number; nc: number } = { pass: 0, warn: 0, fail: 0, nc: 0 };
   for (const x of cells) if (SCORED.has(x.result)) c[x.result as 'pass' | 'warn' | 'fail']++; else if (x.result === 'n/c') c.nc++;
   const scored = c.pass + c.warn + c.fail;
@@ -253,6 +265,17 @@ export function ribbonOrder(rows: Array<RibbonRow | Record<string, any>>, by: nu
   if (by == null) return idx;
   if (by === 'code') return idx.sort((a, b) => String(rs[a].def.code).localeCompare(String(rs[b].def.code)));
   const cell = (i: number): Partial<RibbonCell> => (by === 'total' ? rs[i].total : rs[i].cells[by]) || {};
+  if (rs.length > 0) {
+    const ranks = new Uint8Array(rs.length);
+    const nums = new Float64Array(rs.length);
+    for (let i = 0; i < rs.length; i++) {
+      const c = cell(i);
+      ranks[i] = RANK[c.result || ''] ?? 3;
+      nums[i] = c.num != null ? c.num : -1;
+    }
+    const raw = wasmQualityRibbonOrder(ranks, nums);
+    if (raw) return Array.from(raw);
+  }
   return idx.sort((a, b) => (RANK[cell(a).result || ''] ?? 3) - (RANK[cell(b).result || ''] ?? 3) || (cell(b).num ?? -1) - (cell(a).num ?? -1) || a - b);
 }
 

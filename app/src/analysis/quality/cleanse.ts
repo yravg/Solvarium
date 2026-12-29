@@ -7,6 +7,7 @@ import { runDcma14 } from './dcma14.ts';
 import { runScheme } from './metrics.js';
 import { contractMilestones } from '../forensics/windows.ts';
 import { findRedundant, findReverse } from './integrity.ts';
+import { wasmQualityCleanseRankCands } from '../../engine/analysisWasmBridge.ts';
 
 export type CleanseRuleKey = 'open' | 'leads' | 'lags' | 'hard' | 'float' | 'dur' | 'redundant' | 'reverse' | 'neg';
 
@@ -240,15 +241,104 @@ export function proposeCleanse(project: any, cpm: any, { rules, startDate, float
     return rank(list, keep ? candN - 1 : candN, null).concat(keep ? [keep] : []).map(({ c }) => ({ id: c.id, name: c.name, why: (c.ef != null && a.es != null ? 'finishes ' + gap(c.ef, a.es) + ' d before' : '') + (a.wbs && a.wbs === c.wbs ? ' · same WBS' : ''), change: { op: 'link', from: c.id, to: a.id, type: 'FS', lag: 0 }, detail: `link from ${c.id} ${c.name}, FS 0` }));
   };
 
-  if (on('open')) for (const a of s.acts) {
-    if (!live(a) || !a.openEnd) continue;
-    if (!a.nPred && a.id !== s.startId && s.startId) {
-      const cs = predCands(a);
-      if (cs.length) add('open', a.id, `${a.id} ${a.name}`, `no predecessor → ${cs[0].detail}${cs.length > 1 ? ` · ${cs.length} candidates, choose one` : ''}`, cs[0].change, { pid: 'open:' + a.id + ':pred', candidates: cs, lead: 'no predecessor → ' });
+  if (on('open')) {
+    const predQ: any[] = [], succQ: any[] = [];
+    for (const a of s.acts) {
+      if (!live(a) || !a.openEnd) continue;
+      if (!a.nPred && a.id !== s.startId && s.startId) predQ.push(a);
+      if (!a.nSucc && a.id !== s.sinkId && s.sinkId) succQ.push(a);
     }
-    if (!a.nSucc && a.id !== s.sinkId && s.sinkId) {
-      const cs = succCands(a);
-      if (cs.length) add('open', a.id, `${a.id} ${a.name}`, `no successor → ${cs[0].detail}${cs.length > 1 ? ` · ${cs.length} candidates, choose one` : ''}`, cs[0].change, { pid: 'open:' + a.id + ':succ', candidates: cs, lead: 'no successor → ' });
+    const useWasm = (predQ.length > 0 || succQ.length > 0) && s.acts.length > 0;
+    let wasmDone = false;
+    if (useWasm) {
+      const sortedActs = [...s.acts].sort((x: any, y: any) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+      const n = sortedActs.length;
+      const idxOf = new Map<string, number>();
+      const liveArr = new Uint8Array(n);
+      const esArr = new Float64Array(n);
+      const efArr = new Float64Array(n);
+      const wbsMap = new Map<string, number>();
+      const wbs1Map = new Map<string, number>();
+      const wbsId = new Uint32Array(n);
+      const wbs1Id = new Uint32Array(n);
+      for (let i = 0; i < n; i++) {
+        const a = sortedActs[i];
+        idxOf.set(a.id, i);
+        liveArr[i] = live(a) ? 1 : 0;
+        esArr[i] = a.es != null ? a.es : NaN;
+        efArr[i] = a.ef != null ? a.ef : NaN;
+        if (a.wbs) { let w = wbsMap.get(a.wbs); if (!w) { w = wbsMap.size + 1; wbsMap.set(a.wbs, w); } wbsId[i] = w; }
+        if (a.wbs1 && a.wbs1 !== '—') { let w = wbs1Map.get(a.wbs1); if (!w) { w = wbs1Map.size + 1; wbs1Map.set(a.wbs1, w); } wbs1Id[i] = w; }
+      }
+      const buildAdj = (map: Map<string, Iterable<string>>) => {
+        const off = new Uint32Array(n + 1);
+        const to: number[] = [];
+        for (let i = 0; i < n; i++) {
+          for (const id of map.get(sortedActs[i].id) || []) {
+            const j = idxOf.get(id);
+            if (j !== undefined) to.push(j);
+          }
+          off[i + 1] = to.length;
+        }
+        return [off, Uint32Array.from(to)] as const;
+      };
+      const [gPredOff, gPredTo] = buildAdj(g.preds);
+      const [gSuccOff, gSuccTo] = buildAdj(g.succs);
+      const [hPredOff, hPredTo] = buildAdj(predOf);
+      const [hSuccOff, hSuccTo] = buildAdj(succOf);
+      const predRes = predQ.length ? wasmQualityCleanseRankCands(
+        n, liveArr, esArr, efArr, wbsId, wbs1Id, gSuccOff, gSuccTo, hPredOff, hPredTo,
+        Uint32Array.from(predQ.map((a: any) => idxOf.get(a.id)!)), 0,
+        s.startId && idxOf.has(s.startId) ? idxOf.get(s.startId)! : -1, candN,
+      ) : new Int32Array(0);
+      const succRes = succQ.length ? wasmQualityCleanseRankCands(
+        n, liveArr, esArr, efArr, wbsId, wbs1Id, gPredOff, gPredTo, hSuccOff, hSuccTo,
+        Uint32Array.from(succQ.map((a: any) => idxOf.get(a.id)!)), 1,
+        s.sinkId && idxOf.has(s.sinkId) ? idxOf.get(s.sinkId)! : -1, candN,
+      ) : new Int32Array(0);
+      if (predRes && succRes) {
+        wasmDone = true;
+        const predMap = new Map<string, CleanseCandidate[]>();
+        for (let qi = 0; qi < predQ.length; qi++) {
+          const a = predQ[qi], cs: CleanseCandidate[] = [];
+          for (let k = 0; k < candN; k++) {
+            const ci = predRes[qi * candN + k];
+            if (ci < 0) break;
+            const c = sortedActs[ci];
+            cs.push({ id: c.id, name: c.name, why: (c.ef != null && a.es != null ? 'finishes ' + gap(c.ef, a.es) + ' d before' : '') + (a.wbs && a.wbs === c.wbs ? ' · same WBS' : ''), change: { op: 'link', from: c.id, to: a.id, type: 'FS', lag: 0 }, detail: `link from ${c.id} ${c.name}, FS 0` });
+          }
+          predMap.set(a.id, cs);
+        }
+        const succMap = new Map<string, CleanseCandidate[]>();
+        for (let qi = 0; qi < succQ.length; qi++) {
+          const a = succQ[qi], cs: CleanseCandidate[] = [];
+          for (let k = 0; k < candN; k++) {
+            const ci = succRes[qi * candN + k];
+            if (ci < 0) break;
+            const c = sortedActs[ci];
+            cs.push({ id: c.id, name: c.name, why: (c.es != null && a.ef != null ? 'starts ' + gap(a.ef, c.es) + ' d after' : '') + (a.wbs && a.wbs === c.wbs ? ' · same WBS' : ''), change: { op: 'link', from: a.id, to: c.id, type: 'FS', lag: 0 }, detail: `link to ${c.id} ${c.name}, FS 0` });
+          }
+          succMap.set(a.id, cs);
+        }
+        for (const a of s.acts) {
+          if (!live(a) || !a.openEnd) continue;
+          const pcs = predMap.get(a.id);
+          if (pcs && pcs.length) add('open', a.id, `${a.id} ${a.name}`, `no predecessor → ${pcs[0].detail}${pcs.length > 1 ? ` · ${pcs.length} candidates, choose one` : ''}`, pcs[0].change, { pid: 'open:' + a.id + ':pred', candidates: pcs, lead: 'no predecessor → ' });
+          const scs = succMap.get(a.id);
+          if (scs && scs.length) add('open', a.id, `${a.id} ${a.name}`, `no successor → ${scs[0].detail}${scs.length > 1 ? ` · ${scs.length} candidates, choose one` : ''}`, scs[0].change, { pid: 'open:' + a.id + ':succ', candidates: scs, lead: 'no successor → ' });
+        }
+      }
+    }
+    if (!wasmDone) for (const a of s.acts) {
+      if (!live(a) || !a.openEnd) continue;
+      if (!a.nPred && a.id !== s.startId && s.startId) {
+        const cs = predCands(a);
+        if (cs.length) add('open', a.id, `${a.id} ${a.name}`, `no predecessor → ${cs[0].detail}${cs.length > 1 ? ` · ${cs.length} candidates, choose one` : ''}`, cs[0].change, { pid: 'open:' + a.id + ':pred', candidates: cs, lead: 'no predecessor → ' });
+      }
+      if (!a.nSucc && a.id !== s.sinkId && s.sinkId) {
+        const cs = succCands(a);
+        if (cs.length) add('open', a.id, `${a.id} ${a.name}`, `no successor → ${cs[0].detail}${cs.length > 1 ? ` · ${cs.length} candidates, choose one` : ''}`, cs[0].change, { pid: 'open:' + a.id + ':succ', candidates: cs, lead: 'no successor → ' });
+      }
     }
   }
   if (on('leads') || on('lags')) for (const l of s.links) {

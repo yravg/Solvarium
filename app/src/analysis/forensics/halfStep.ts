@@ -5,6 +5,7 @@
 // on B's calendar, so progress + revision = total to the day.
 import { prep, cloneProject, daysBetweenIso, dataDateIso, finishIso, wdDiff, finishActivity, milestoneIds, optionsOf, progressMode } from './rev.ts';
 import { matchActivities, diffRevisions } from './diff.ts';
+import { wasmForensicsHalfstepPlanChanges } from '../../engine/analysisWasmBridge.ts';
 import { rowsMd } from './xlsx.ts';
 
 export type PlanKind = 'added' | 'deleted' | 'logic' | 'duration' | 'constraint' | 'calendar';
@@ -202,6 +203,31 @@ const kindOf = (r: DiffRowLike): PlanKind | null => {
 // → { changes: [{ kind, id, item, field, a, b, note }] in PLAN_KINDS order, counts: { kind: n } }
 export function planChanges(A0: HalfStepRevisionInput, B0: HalfStepRevisionInput, S0?: HalfStepRevisionInput): PlanChangesResult {
   const d: { changes: DiffRowLike[] } = diffRevisions(S0 || buildAStar(A0, B0), B0);
+  if (d.changes.length > 0) {
+    const n = d.changes.length;
+    const cats = new Uint8Array(n);
+    const fields = new Uint8Array(n);
+    const fkeys = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const r = d.changes[i];
+      cats[i] = r.cat === 'activities' ? 0 : r.cat === 'relationships' ? 1 : r.cat === 'lags' ? 2 : r.cat === 'calendars' ? 3 : 4;
+      fields[i] = r.field === 'Added' ? 1 : r.field === 'Deleted' ? 2 : 0;
+      fkeys[i] = r.fkey === 'cal' ? 1 : r.fkey === 'dur' ? 2 : r.fkey === 'cstr' ? 3 : r.fkey === 'cstr2' ? 4 : 0;
+    }
+    const raw = wasmForensicsHalfstepPlanChanges(cats, fields, fkeys);
+    if (raw && raw.length >= 6) {
+      const counts: Record<PlanKind, number> = {
+        added: raw[0], deleted: raw[1], logic: raw[2], duration: raw[3], constraint: raw[4], calendar: raw[5],
+      };
+      const changes: PlanChangeItem[] = [];
+      for (let pos = 6; pos + 1 < raw.length; pos += 2) {
+        const r = d.changes[raw[pos]];
+        const kind = PLAN_KINDS[raw[pos + 1]];
+        changes.push({ kind, id: r.id, item: r.item, field: r.field, a: r.a, b: r.b, note: r.note || '' });
+      }
+      return { changes, counts };
+    }
+  }
   const rank = (k: PlanKind): number => PLAN_KINDS.indexOf(k);
   const changes: PlanChangeItem[] = [];
   for (const r of d.changes) {

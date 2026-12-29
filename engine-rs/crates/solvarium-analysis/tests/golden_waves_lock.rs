@@ -898,3 +898,219 @@ fn golden_lock_wave13_engines() {
     let sc = std_dsv_simops_conflicts_typed(&[0], &[10.0], &[50.0], &[0], &[1], &[30.0], &[60.0], &[0], &[0, 1], &[1]);
     assert_eq!(sc, vec![0, 0, 0]);
 }
+
+#[test]
+fn golden_lock_wave14_engines() {
+    // 1. timecost_accel
+    let pc = timecost_accel_price_cuts_typed(&[5.0], &[0, 2], &[3.0, 4.0], &[0, 1], &[0.0, 3500.0], &[500.0, 0.0]);
+    assert_eq!(pc, vec![5000.0, 1.0, 2.0, 5000.0]);
+    let sp = timecost_accel_snap_picks_typed(&[7.0, 7.0], &[1, 1], &[5.0, 2.0], &[0, 2, 4], &[3.0, 4.0, 3.0, 4.0], 2);
+    assert_eq!(sp, vec![3.0, 0.0]);
+
+    // 2. quality_cleanse
+    let qc = quality_cleanse_rank_cands_typed(
+        4,
+        &[1, 1, 1, 1],
+        &[0.0, 5.0, 10.0, 12.0],
+        &[5.0, 10.0, 15.0, 16.0],
+        &[1, 1, 2, 1],
+        &[1, 1, 2, 1],
+        &[0, 0, 1, 1, 1],
+        &[0],
+        &[0, 1, 1, 1, 1],
+        &[1],
+        &[0],
+        1,
+        3,
+        3,
+    );
+    assert_eq!(qc, vec![2, 3, -1]);
+
+    // 3. reports_portfolio
+    let ps = reports_portfolio_score_sub_typed(&[0, 1, 2], &[1, 1, 2], &[0, 0, 1], &[75.0, 60.0, f64::NAN, f64::NAN], 70.0, 72.0);
+    assert_eq!(ps[0], 75.0);
+    assert_eq!(ps[1], 0.0);
+    assert_eq!(ps[4], 1.0);
+    assert_eq!(ps[6], 2.0);
+    assert_eq!(reports_portfolio_top_risks_typed(&[0, 0, 1], &[16.0, 10.0, 20.0], 15.0), vec![1, 2]);
+
+    // 4. handover_delay
+    let hd = handover_delay_split_typed(&[0, 0, 2, 1], &[0, 1, 0, 0], &[10.0, 5.0, 4.0, 6.0], 130.0, 100.0, 25.0, 20.0, 100.0, 5000.0, 500_000.0, 150_000.0, 2000.0);
+    assert_eq!(hd[0], 30.0);
+    assert_eq!(hd[1], 20.0);
+    assert_eq!(hd[2], 10.0);
+    assert_eq!(hd[3], 10.0);
+    assert_eq!(hd[5], 10.0);
+    assert_eq!(hd[6], 1.0);
+    assert_eq!(hd[12], 100_000.0);
+    assert_eq!(hd[13], 20_000.0);
+    assert_eq!(hd[14], 120_000.0);
+
+    // 5. simple_brief
+    let sb = simple_brief_kpis_typed(&[1000.0, 2000.0], &[100.0, 50.0], &[1000.0, 1000.0], &[0.0, 10.0], &[10.0, 20.0], &[0.0, 10.0], &[10.0, 25.0], &[0.0, 5.0], 15.0, 25.0);
+    assert_eq!(sb[0], 3000.0);
+    assert_eq!(sb[1], 2000.0);
+    assert_eq!(sb[2], 2000.0);
+    assert_eq!(sb[6], 1.0);
+    assert_eq!(sb[12], 5.0);
+    let sc = simple_brief_scurve_typed(&[1000.0, 1000.0], &[10.0, 10.0], &[100.0, 50.0], &[0.0, 10.0], &[10.0, 20.0], 10.0, 20.0, 2);
+    assert_eq!(sc[4], 50.0);
+    assert_eq!(sc[5], 75.0);
+
+    // 6. forensics_monthly
+    let fm = forensics_monthly_metrics_typed(&[0, 0], &[1, 1], &[0, 0], &[1, 0], &[1, 0], &[1, 0], &[10, 15], &[12, 25], &[0.0, -5.0], &[10.0, 10.0], &[8.0, 0.0], 10, 20, 30.0);
+    assert_eq!(fm[0], 2.0);
+    assert_eq!(fm[1], 1.0);
+    approx_eq(fm[8], 1.25, 1e-12);
+    assert_eq!(fm[18], 1.0);
+
+    // 7. forensics_diff
+    assert_eq!(forensics_diff_match_typed(&[1, 2, 3], &[1, 4, 5], &[10, 20, 30], &[10, 20, 99]), vec![0, 1, -1]);
+    assert_eq!(forensics_diff_numeric_typed(&[5.0, 5.0], &[5.0, 8.0], &[2.0, 3.0], &[2.0, 1.0], &[4.0, 2.0], &[4.0, -1.0], &[1, 1], &[1, 1], &[0, 0]), vec![0, 15]);
+
+    // 8. quality_ribbon
+    assert_eq!(quality_ribbon_scores_typed(&[0, 1, 2, 3], 4, 1), vec![1, 1, 1, 1, 3, 33]);
+    assert_eq!(quality_ribbon_order_typed(&[2, 0, 1, 0], &[5.0, 2.0, 9.0, 8.0]), vec![3, 1, 2, 0]);
+
+    // 9. forensics_eot
+    assert_eq!(forensics_eot_add_wd_batch_typed(&[20_458], &[5], 0b0011111, &[], &[]), vec![20_465]);
+    assert_eq!(forensics_eot_wd_between_batch_typed(&[20_458], &[20_465], 0b0011111, &[], &[]), vec![5]);
+    let et = forensics_eot_totals_typed(&[0, 2], &[10.0, 5.0], &[6.0, f64::NAN], &[0, 0], &[10.0, 35.0], &[28.0, 28.0]);
+    assert_eq!(et[0], 1.0);
+    assert_eq!(et[2], 15.0);
+    assert_eq!(et[3], 6.0);
+    assert_eq!(et[5], 1.0);
+
+    // 10. forensics_halfstep
+    assert_eq!(forensics_halfstep_delta_typed(&[20_458], &[20_460], &[20_465], 0b0011111, &[], &[]), vec![2, 3, 5]);
+    let hp = forensics_halfstep_plan_changes_typed(&[0, 1, 4], &[1, 0, 0], &[0, 0, 2]);
+    assert_eq!(&hp[..6], &[1, 0, 1, 1, 0, 0]);
+
+    // 11. parity_certify
+    let pc2 = parity_certify_fixedpoint_typed(
+        2,
+        &[1, 1],
+        &[1, 1],
+        &[0, 0],
+        &[0, 0],
+        &[1, 1],
+        &[1, 1],
+        &[0, 0],
+        &[0, 0],
+        &[0.0, 0.0],
+        &[5.0, 15.0],
+        &[0.0, 10.0],
+        &[10.0, 20.0],
+        &[10.0, 10.0],
+        &[0.0, 0.0],
+        &[20.0, 20.0],
+        1,
+        1,
+        &[0, 0, 1],
+        &[0],
+        &[15.0],
+        &[0, 1, 1],
+        &[1],
+        &[0],
+        &[10.0],
+        &[1],
+        &[0.0],
+        0,
+        &[0, 0],
+        &[0, 0],
+        &[0, 1],
+        &[1, 1],
+        &[1, 1],
+    );
+    assert_eq!(pc2[0], 1); // task 0 ES early
+    assert_eq!(pc2[6], 6); // task 1 ES derived
+
+    // 12. risk_hour_kernel
+    let hk = risk_hour_kernel_fwd_typed(
+        &[0, 1],
+        &[0, 0],
+        &[0, 0],
+        &[10.0, 12.0],
+        &[f64::NAN, f64::NAN],
+        &[f64::NAN, f64::NAN],
+        &[f64::NAN, f64::NAN],
+        &[0, 0],
+        &[0, 0],
+        &[0, 0],
+        &[0, 0, 1],
+        &[0],
+        &[0],
+        &[2.0],
+        &[0],
+        &[0],
+        &[0, 0, 0],
+        &[],
+        &[],
+        &[],
+        &[],
+        &[],
+        &[],
+        3_600_000.0,
+        0.0,
+        0,
+        0,
+    );
+    assert_eq!(hk[0], 24.0 * 3_600_000.0);
+    assert_eq!(hk[1 + 4 + 2], 0.0); // task 1 driven by task 0
+
+    // 13. gantt_interrupt
+    let gi = gantt_interrupt_batch_typed(&[0, 2], &[40.0, 60.0], &[0.0, 10.0], &[8.0, 22.0], &[0, 0], &[], &[], &[20.0], 2.0, 3.0);
+    assert_eq!(gi[2], 1.0);
+    assert_eq!(gi[3], 0.0);
+    assert_eq!(gi[5], 8.0);
+    assert_eq!(gi[6], 12.0);
+
+    // 14. progress_status
+    assert_eq!(
+        progress_status_conflicts_typed(
+            &[0, 1, 1],
+            &[0, 1, 0],
+            &[f64::NAN, 5.0, f64::NAN],
+            &[f64::NAN, f64::NAN, f64::NAN],
+            &[0, 1, 0],
+            &[0, 1, 0],
+            &[0, 0, 0],
+            &[50.0, 0.0, 50.0],
+            &[f64::NAN, f64::NAN, f64::NAN],
+            &[f64::NAN, f64::NAN, f64::NAN],
+            &[10.0, 10.0, 10.0],
+            0,
+        ),
+        vec![1, 6, 0],
+    );
+
+    // 15. three_scenarios
+    let ts = three_scenarios_batch_typed(
+        1,
+        1,
+        &[50.0],
+        &[8.0],
+        &[10.0, 15.0, 20.0],
+        &[10.0, 15.0, 20.0],
+        &[f64::NAN],
+        &[f64::NAN],
+        &[100.0, 150.0, 200.0],
+        &[2.0, 2.0, 2.0],
+        &[f64::NAN, f64::NAN, f64::NAN],
+        &[f64::NAN, f64::NAN, f64::NAN],
+        &[1],
+        &[5.0, 3.0, 20.0, 17.0],
+        &[0.0, 5.0, 10.0, 15.0, 20.0],
+    );
+    approx_eq(ts[1], 15.0, 1e-12);
+    assert_eq!(ts[5], 3.0);
+    assert_eq!(ts[16], 16.0);
+    assert_eq!(ts[17], 24.0);
+
+    // 16. solution_metrics
+    let sm = solution_metrics_batch_typed(&[0, 3], &[0, 0, 1], &[100.0, 200.0, 999.0], &[10.0, 20.0, 99.0], &[0.5, 1.0, 1.0], &[10.0, 20.0, 50.0], &[10], &[3], &[1]);
+    assert_eq!(sm[0], 300.0);
+    assert_eq!(sm[1], 30.0);
+    approx_eq(sm[2], 0.75, 1e-12);
+    approx_eq(sm[3], 0.3, 1e-12);
+}

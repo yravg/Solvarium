@@ -2,6 +2,7 @@ import { finishDayOf } from '../../util/finishDay.js';
 import { isoAddDays } from '../../util/dates.ts';
 import { buildCalendarWeekLoad } from '../../workspace/logic/simpleMitigation.js';
 import { effectiveActualCost, effectivePct } from '../progress/progressModel.ts';
+import { wasmSimpleBriefKpis, wasmSimpleBriefScurve } from '../../engine/analysisWasmBridge.ts';
 
 export interface SimpleBriefActivity {
   id: string;
@@ -137,6 +138,50 @@ export function computeSimpleKpis(
   const dd = Number.isFinite(project && project.dataDate) ? (project!.dataDate as number) : 0;
   const finishISO = cpm && cpm.ok ? fmtDay(startISO, finishDayOf(cpm.makespan)) : '—';
   const ddISO = fmtDay(startISO, dd);
+  const scored = (health || []).filter((h) => h.no != null);
+  const dcmaPass = scored.filter((h) => h.status === 'pass').length;
+  if (total > 0) {
+    const costs = new Float64Array(total);
+    const pcts = new Float64Array(total);
+    const actualCosts = new Float64Array(total);
+    const blStarts = new Float64Array(total);
+    const blFinishes = new Float64Array(total);
+    const schedStarts = new Float64Array(total);
+    const schedFinishes = new Float64Array(total);
+    const tfs = new Float64Array(total);
+    for (let i = 0; i < total; i++) {
+      const a = acts[i];
+      costs[i] = Number(a.cost || 0);
+      pcts[i] = effectivePct(a);
+      actualCosts[i] = effectiveActualCost(a, null);
+      blStarts[i] = a.blStart != null ? Number(a.blStart) : NaN;
+      blFinishes[i] = a.blFinish != null ? Number(a.blFinish) : NaN;
+      schedStarts[i] = cpm && cpm.S ? Number(cpm.S[a.id] ?? 0) : 0;
+      schedFinishes[i] = cpm && cpm.F ? Number(cpm.F[a.id] ?? 0) : 0;
+      tfs[i] = cpm && cpm.TF ? Number(cpm.TF[a.id] ?? 1) : 1;
+    }
+    const raw = wasmSimpleBriefKpis(
+      costs, pcts, actualCosts, blStarts, blFinishes, schedStarts, schedFinishes, tfs, dd,
+      cpm && cpm.ok ? finishDayOf(cpm.makespan) : NaN,
+    );
+    if (raw) {
+      const blFinishDay = Number.isNaN(raw[11]) ? null : raw[11];
+      return {
+        total, critical: crit.length, criticalList: crit, overloads: overloads.length,
+        makespanWd: (cpm && (cpm.makespanWd ?? cpm.makespan)) || 0,
+        finishISO, blFinishISO: blFinishDay != null ? fmtDay(startISO, blFinishDay) : '—',
+        varianceDays: Number.isNaN(raw[12]) ? null : raw[12], dd, ddISO,
+        bac: raw[0], ev: raw[1], pv: raw[2], ac: raw[3], sv: raw[4],
+        cv: Number.isNaN(raw[5]) ? null : raw[5],
+        spi: Number.isNaN(raw[6]) ? null : raw[6],
+        cpi: Number.isNaN(raw[7]) ? null : raw[7],
+        eac: Number.isNaN(raw[8]) ? null : raw[8],
+        etc: Number.isNaN(raw[9]) ? null : raw[9],
+        vac: Number.isNaN(raw[10]) ? null : raw[10],
+        dcmaPass, dcmaTotal: scored.length || 14, avgPct: raw[14],
+      };
+    }
+  }
   let blFinishDay: number | null = null;
   let bac = 0, ev = 0, pv = 0, ac = 0;
   for (const a of acts) {
@@ -160,8 +205,6 @@ export function computeSimpleKpis(
   const eac = ac > 0 && cpi && cpi > 0 ? Math.round((ac + (bac - ev) / cpi) * 100) / 100 : null;
   const etc = eac != null ? Math.round((eac - ac) * 100) / 100 : null;
   const vac = eac != null ? Math.round((bac - eac) * 100) / 100 : null;
-  const scored = (health || []).filter((h) => h.no != null);
-  const dcmaPass = scored.filter((h) => h.status === 'pass').length;
   const avgPct = total ? Math.round(acts.reduce((s, a) => s + effectivePct(a), 0) / total) : 0;
   return {
     total, critical: crit.length, criticalList: crit, overloads: overloads.length,
@@ -293,35 +336,64 @@ export function computeStatusPack(
 
   const span = Math.max(7, Math.ceil((cpm && cpm.makespan) || 60));
   const pointsCount = 8;
-  const totalWeight = acts.reduce((s, a) => s + Math.max(1, Number(a.cost || 0) || Number(a.dur || 1) * 1000), 0) || 1;
   const dd = Number.isFinite(project && project.dataDate) ? (project!.dataDate as number) : 0;
   const scurve: SCurvePoint[] = [];
-  for (let i = 0; i <= pointsCount; i++) {
-    const day = Math.round((span * i) / pointsCount);
-    const withinDd = dd > 0 ? day <= dd : day === 0;
-    let planW = 0;
-    let earnW = 0;
-    for (const a of acts) {
-      const w = Math.max(1, Number(a.cost || 0) || Number(a.dur || 1) * 1000);
-      const s = a.blStart != null ? Number(a.blStart) : (cpm && cpm.S && a.id in cpm.S ? cpm.S[a.id] : 0);
-      const f = a.blFinish != null ? Number(a.blFinish) : (cpm && cpm.F && a.id in cpm.F ? cpm.F[a.id] : s);
-      const frac = f <= s ? (day >= f ? 1 : 0) : f <= day ? 1 : s >= day ? 0 : (day - s) / Math.max(1, f - s);
-      planW += w * frac;
-      if (withinDd) {
-        const actPct = Math.max(0, Math.min(100, effectivePct(a))) / 100;
-        const ddFrac = dd > 0 ? Math.min(1, day / Math.max(1, dd)) : 1;
-        earnW += w * actPct * ddFrac;
-      }
+  const scCosts = new Float64Array(acts.length);
+  const scDurs = new Float64Array(acts.length);
+  const scPcts = new Float64Array(acts.length);
+  const scStarts = new Float64Array(acts.length);
+  const scFinishes = new Float64Array(acts.length);
+  for (let i = 0; i < acts.length; i++) {
+    const a = acts[i];
+    scCosts[i] = Number(a.cost || 0);
+    scDurs[i] = Number(a.dur || 1);
+    scPcts[i] = effectivePct(a);
+    const s = a.blStart != null ? Number(a.blStart) : (cpm && cpm.S && a.id in cpm.S ? cpm.S[a.id] : 0);
+    scStarts[i] = s;
+    scFinishes[i] = a.blFinish != null ? Number(a.blFinish) : (cpm && cpm.F && a.id in cpm.F ? cpm.F[a.id] : s);
+  }
+  const scRaw = wasmSimpleBriefScurve(scCosts, scDurs, scPcts, scStarts, scFinishes, dd, span, pointsCount);
+  if (scRaw) {
+    for (let i = 0; i <= pointsCount; i++) {
+      const day = scRaw[i * 3];
+      const ep = scRaw[i * 3 + 2];
+      scurve.push({
+        idx: i,
+        day,
+        label: i === 0 ? 'Start' : `W${Math.max(1, Math.ceil(day / 7))}`,
+        plannedPct: scRaw[i * 3 + 1],
+        earnedPct: Number.isNaN(ep) ? null : ep,
+      });
     }
-    const plannedPct = Math.min(100, Math.round((planW / totalWeight) * 100));
-    const earnedPct = withinDd ? Math.min(100, Math.round((earnW / totalWeight) * 100)) : null;
-    scurve.push({
-      idx: i,
-      day,
-      label: i === 0 ? 'Start' : `W${Math.max(1, Math.ceil(day / 7))}`,
-      plannedPct,
-      earnedPct,
-    });
+  } else {
+    const totalWeight = acts.reduce((s, a) => s + Math.max(1, Number(a.cost || 0) || Number(a.dur || 1) * 1000), 0) || 1;
+    for (let i = 0; i <= pointsCount; i++) {
+      const day = Math.round((span * i) / pointsCount);
+      const withinDd = dd > 0 ? day <= dd : day === 0;
+      let planW = 0;
+      let earnW = 0;
+      for (const a of acts) {
+        const w = Math.max(1, Number(a.cost || 0) || Number(a.dur || 1) * 1000);
+        const s = a.blStart != null ? Number(a.blStart) : (cpm && cpm.S && a.id in cpm.S ? cpm.S[a.id] : 0);
+        const f = a.blFinish != null ? Number(a.blFinish) : (cpm && cpm.F && a.id in cpm.F ? cpm.F[a.id] : s);
+        const frac = f <= s ? (day >= f ? 1 : 0) : f <= day ? 1 : s >= day ? 0 : (day - s) / Math.max(1, f - s);
+        planW += w * frac;
+        if (withinDd) {
+          const actPct = Math.max(0, Math.min(100, effectivePct(a))) / 100;
+          const ddFrac = dd > 0 ? Math.min(1, day / Math.max(1, dd)) : 1;
+          earnW += w * actPct * ddFrac;
+        }
+      }
+      const plannedPct = Math.min(100, Math.round((planW / totalWeight) * 100));
+      const earnedPct = withinDd ? Math.min(100, Math.round((earnW / totalWeight) * 100)) : null;
+      scurve.push({
+        idx: i,
+        day,
+        label: i === 0 ? 'Start' : `W${Math.max(1, Math.ceil(day / 7))}`,
+        plannedPct,
+        earnedPct,
+      });
+    }
   }
 
   return {

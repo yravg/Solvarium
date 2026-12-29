@@ -96,6 +96,23 @@ pub mod xlg_geo;
 pub mod xlg_rate_curves;
 pub mod xlg_rates;
 pub mod xlg_weather;
+// Wave 14 (16 engines)
+pub mod forensics_diff;
+pub mod forensics_eot;
+pub mod forensics_halfstep;
+pub mod forensics_monthly;
+pub mod gantt_interrupt;
+pub mod handover_delay;
+pub mod parity_certify;
+pub mod progress_status;
+pub mod quality_cleanse;
+pub mod quality_ribbon;
+pub mod reports_portfolio;
+pub mod risk_hour_kernel;
+pub mod simple_brief;
+pub mod solution_metrics;
+pub mod three_scenarios;
+pub mod timecost_accel;
 
 pub use acumen_stats::{acumen_histogram_typed, acumen_p_value_sorted, acumen_summary_typed};
 pub use alice_cost::alice_cost_report_typed;
@@ -284,6 +301,27 @@ pub use std_plv::{
     std_plv_special_ops_typed,
 };
 pub use xlg_book::{xlg_book_revision_compare_typed, xlg_book_ripple_typed};
+pub use forensics_diff::{forensics_diff_match_typed, forensics_diff_numeric_typed};
+pub use forensics_eot::{
+    forensics_eot_add_wd_batch_typed, forensics_eot_totals_typed,
+    forensics_eot_wd_between_batch_typed,
+};
+pub use forensics_halfstep::{
+    forensics_halfstep_delta_typed, forensics_halfstep_plan_changes_typed,
+};
+pub use forensics_monthly::forensics_monthly_metrics_typed;
+pub use gantt_interrupt::gantt_interrupt_batch_typed;
+pub use handover_delay::handover_delay_split_typed;
+pub use parity_certify::parity_certify_fixedpoint_typed;
+pub use progress_status::progress_status_conflicts_typed;
+pub use quality_cleanse::quality_cleanse_rank_cands_typed;
+pub use quality_ribbon::{quality_ribbon_order_typed, quality_ribbon_scores_typed};
+pub use reports_portfolio::{reports_portfolio_score_sub_typed, reports_portfolio_top_risks_typed};
+pub use risk_hour_kernel::risk_hour_kernel_fwd_typed;
+pub use simple_brief::{simple_brief_kpis_typed, simple_brief_scurve_typed};
+pub use solution_metrics::solution_metrics_batch_typed;
+pub use three_scenarios::three_scenarios_batch_typed;
+pub use timecost_accel::{timecost_accel_price_cuts_typed, timecost_accel_snap_picks_typed};
 
 #[cfg(test)]
 mod tests {

@@ -5,6 +5,7 @@ import { makeSnapshot, failedSnapshot } from '../../portfolio/schema.js';
 import { bandText } from '../quality/metrics.js';
 import { score as riskScore } from '../risk/register.js';
 import { isoAddDays as isoAdd } from '../../util/dates.ts'; // CODE-17
+import { wasmReportsPortfolioScoreSub, wasmReportsPortfolioTopRisks } from '../../engine/analysisWasmBridge.ts';
 
 export type RagStatus = 'red' | 'amber' | 'green';
 export type SubmittalDisposition = 'Pass' | 'Conditional' | 'Return';
@@ -120,7 +121,18 @@ export function scoreVersion(E: any, project: any, startDate?: string | Date | n
 export const TOP_RISK_SCORE = 15;
 // records: the register rows of one version (kind 'risk'). post: score the post-mitigation values.
 export function topRiskCount(records: any[] | null | undefined, threshold = TOP_RISK_SCORE, post = false): { top: number; open: number; threshold: number } {
-  const open = (records || []).filter(r => r && r.status !== 'closed');
+  const list = records || [];
+  if (list.length > 0) {
+    const isClosed = new Uint8Array(list.length);
+    const scores = new Float64Array(list.length);
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i];
+      if (!r || r.status === 'closed') { isClosed[i] = 1; } else { scores[i] = riskScore(r, post); }
+    }
+    const raw = wasmReportsPortfolioTopRisks(isClosed, scores, threshold);
+    if (raw) return { top: raw[0], open: raw[1], threshold };
+  }
+  const open = list.filter(r => r && r.status !== 'closed');
   return { top: open.filter(r => riskScore(r, post) >= threshold).length, open: open.length, threshold };
 }
 // Days from the version's data date to the next open milestone (calendar days; negative = already past the data date); null without either.
@@ -185,7 +197,35 @@ const pts = (fs: any[]): number | null => (fs.length ? Math.round(fs.reduce((s, 
 
 export function scoreSubmission(findings: any[], gates: SubmittalGates = DEFAULT_GATES, score: number = dcmaHealthScore(findings) ?? 0): SubmittalScoreResult {
   const byId = new Map(findings.map(f => [f.id, f]));
-  const categories: Record<string, number | null> = Object.fromEntries(Object.entries(CATEGORIES).map(([k, ids]) => [k, pts(findings.filter(f => ids.includes(f.id) || f.cat === k))]));
+  const catKeys = ['logic', 'float', 'durations', 'resources'] as const;
+  let categories: Record<string, number | null>;
+  const hardSet = new Set(gates.hardStops.map(h => h.check));
+  const findStatus = new Uint8Array(findings.length);
+  const findCatMask = new Uint8Array(findings.length);
+  const findIsHard = new Uint8Array(findings.length);
+  for (let i = 0; i < findings.length; i++) {
+    const f = findings[i];
+    findStatus[i] = f.status === 'pass' ? 0 : f.status === 'warn' ? 1 : 2;
+    let m = 0;
+    for (let c = 0; c < 4; c++) {
+      const k = catKeys[c];
+      if (CATEGORIES[k].includes(f.id) || f.cat === k) m |= 1 << c;
+    }
+    findCatMask[i] = m;
+    findIsHard[i] = hardSet.has(f.id) ? 1 : 0;
+  }
+  const catMins = Float64Array.from(catKeys.map(k => (gates.categoryMin && gates.categoryMin[k] != null ? gates.categoryMin[k] : NaN)));
+  const raw = wasmReportsPortfolioScoreSub(findStatus, findCatMask, findIsHard, catMins, gates.minScore, score);
+  if (raw) {
+    categories = {
+      logic: Number.isNaN(raw[0]) ? null : raw[0],
+      float: Number.isNaN(raw[1]) ? null : raw[1],
+      durations: Number.isNaN(raw[2]) ? null : raw[2],
+      resources: Number.isNaN(raw[3]) ? null : raw[3],
+    };
+  } else {
+    categories = Object.fromEntries(Object.entries(CATEGORIES).map(([k, ids]) => [k, pts(findings.filter(f => ids.includes(f.id) || f.cat === k))]));
+  }
   const hard = gates.hardStops.map(h => ({ ...h, f: byId.get(h.check) })).filter(h => h.f && h.f.status === 'fail');
   const lowCats = Object.entries(gates.categoryMin || {}).filter(([k, min]) => categories[k] != null && (categories[k] as number) < min).map(([k, min]) => ({ k, v: categories[k] as number, min }));
   let disposition: SubmittalDisposition, deciding: string;
