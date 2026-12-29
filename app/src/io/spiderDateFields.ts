@@ -36,6 +36,10 @@ export function dateDecoder(project:Row){
       result[field+'_COMP']=display(baseline);
       if(prior)result[field+'_DIFF']=difference(prior,current);
     }
+    for(const [field,key] of [['AlapStart',7],['AlapFin',8]] as const){
+      const value=data.get('2052:'+key);
+      if(value)result[field]=display(value);
+    }
     return result;
   };
 }
