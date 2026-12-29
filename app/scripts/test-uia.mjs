@@ -10,7 +10,7 @@ import * as AY from '../src/workspace/logic/a11y.js';
 import * as TH from '../src/workspace/logic/themes.js';
 import { appearanceCss, contrastCss } from '../src/workspace/logic/appearance.js';
 import uia from '../src/i18n/ws/uia.json' with { type: 'json' };
-import * as GA from '../src/workspace/logic/gridA11y.js';
+import * as GA from '../src/workspace/logic/gridA11y.ts';
 import * as TR from '../src/workspace/logic/transReview.js';
 import * as L from '../src/workspace/logic/locale.js';
 import * as I from '../src/i18n/index.ts';
@@ -19,8 +19,8 @@ import '../src/i18n/ws/w3reg.ts'; // the w3 strings are a lazy table: register t
 import * as E from '../src/engine/engine.js';
 import * as C from '../src/workspace/logic/commands.js';
 import * as K from '../src/workspace/logic/keys.js';
-import * as IT from '../src/workspace/logic/importLines.js';
-import * as AD from '../src/workspace/logic/apiDoc.js';
+import * as IT from '../src/workspace/logic/importLines.ts';
+import * as AD from '../src/workspace/logic/apiDoc.ts';
 import * as HA from '../src/workspace/logic/hostedApi.js';
 import * as CR from '../src/workspace/logic/cmdRegistry.js';
 
@@ -414,7 +414,7 @@ await t('A-04 the dialog and the sheet are wired and their strings exist in en a
 await t('A-05 Help menu entries and the Help pages data', async () => {
   const { loadFeatures } = await import('./lib-workspace.mjs');
   const MB = await import('../src/workspace/logic/menuBar.js');
-  const HP = await import('../src/workspace/logic/helpPages.js');
+  const HP = await import('../src/workspace/logic/helpPages.ts');
   const feats = new Map((await loadFeatures()).map(x => [x.d.id, x.d]));
   const mk = (reg, role = 'viewer') => ({ t: I.tr, features: reg, nameOf: id => (reg.get(id) || {}).name || id, role, canUndo: false, canRedo: false, windows: [], panels: {}, tab: 'gantt' });
   const help = (reg, role) => MB.buildMenuBar(mk(reg, role)).find(g => g.id === 'help').items;

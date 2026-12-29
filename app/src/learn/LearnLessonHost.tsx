@@ -15,7 +15,7 @@ import { enterLearnSandbox, exitLearnSandbox } from './learnSandbox.ts';
 import { runShowMe } from './learnActions.ts';
 import { lt } from './learnI18n.ts';
 import { tourTarget, tourTargetBox } from '../onboarding/tourGeometry.ts';
-import { calcState } from '../workspace/logic/calcState.js';
+import { calcState } from '../workspace/logic/calcState.ts';
 import './learn-lessons.css';
 
 export interface LearnLessonHostProps {

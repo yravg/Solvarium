@@ -3,7 +3,7 @@ import { overloadDays } from './adapter.js';
 import { problemsOf } from './problemsFeed.ts';
 import * as AC from '../logic/activity.js';
 import { jobs } from './jobStore.ts';
-import * as PB from '../logic/problems.js';
+import * as PB from '../logic/problems.ts';
 
 export interface RunningJobLike {
   id: string;

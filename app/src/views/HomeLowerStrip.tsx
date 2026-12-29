@@ -6,7 +6,7 @@ import { bestEffort } from '../util/safe.ts';
 import { CATALOG } from '../projects/store.ts';
 import { openDemoProject } from '../projects/demo.ts';
 import { isDemoSandbox } from '../projects/account.ts';
-import * as S from '../workspace/logic/homeStrip.js';
+import * as S from '../workspace/logic/homeStrip.ts';
 import HomeRecent from './HomeRecent.tsx';
 
 export interface HomeLowerStripProps {

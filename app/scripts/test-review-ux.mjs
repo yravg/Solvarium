@@ -15,10 +15,10 @@ const src = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8')
 console.log('static');
 {
   const { searchCommands } = await import('../src/workspace/logic/commands.js');
-  const { ALIASES } = await import('../src/workspace/logic/paletteAliases.js');
+  const { ALIASES } = await import('../src/workspace/logic/paletteAliases.ts');
   ok(Array.isArray(ALIASES) && ALIASES.length >= 8, 'the palette has a planner alias table (' + (ALIASES || []).length + ')');
   const cmds = [{ id: 'open:F85', label: 'Health checks', groupLabel: 'Screens', keywords: [] }, { id: 'open:F80', label: 'Scenarios', groupLabel: 'Screens', keywords: [] }, { id: 'critical-path', label: 'Critical path (show the longest path)', groupLabel: 'Rows', keywords: [] }];
-  const { withAliases } = await import('../src/workspace/logic/paletteAliases.js');
+  const { withAliases } = await import('../src/workspace/logic/paletteAliases.ts');
   const hit = (q) => searchCommands(withAliases(cmds), q).map(r => r.cmd.id);
   ok(hit('dcma')[0] === 'open:F85' && hit('14 point')[0] === 'open:F85' && hit('jalur kritis')[0] === 'critical-path' && hit('longest path')[0] === 'critical-path', 'DCMA / 14 point find the health checks; longest path and jalur kritis the critical path');
   ok(hit('what-if')[0] === 'open:F80' && hit('skenario')[0] === 'open:F80', 'what-if (and the Indonesian word) find Scenarios');

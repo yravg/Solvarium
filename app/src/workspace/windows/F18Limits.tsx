@@ -2,7 +2,7 @@
 // form and only added when logic/limitUse.js normalizeLimits accepts it (real dates, from before to, cap 0 or more, a new ID, a material for a material limit).
 import React, { useState } from 'react';
 import { normalizeLimits, fundingInflows, limitsForEngine, limitPeriodsText } from '../logic/limitUse.js';
-import { fundingLimit } from '../logic/fundingSchedule.js';
+import { fundingLimit } from '../logic/fundingSchedule.ts';
 import { dayToIso } from '../logic/ctx.js';
 import { normalizeMaterials } from '../logic/materials.js';
 import { normalizeCentres } from '../logic/costCentres.js';

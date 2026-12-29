@@ -34,7 +34,7 @@ import { levelFollowUps } from '../src/workspace/logic/levelRun.js';
 import { checkpointG1, referenceRows, SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
 import { thresholdCritical, reviewSettings, criticalSettings, applyReview, effectiveReview } from '../src/workspace/logic/critThreshold.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.ts';
-import { createCalcState, indicatorModel, staleNote } from '../src/workspace/logic/calcState.js';
+import { createCalcState, indicatorModel, staleNote } from '../src/workspace/logic/calcState.ts';
 import { tr } from '../src/i18n/index.ts';
 import { readFileSync, readdirSync } from 'node:fs';
 import c04strings from '../src/i18n/ws/c04.json' with { type: 'json' };

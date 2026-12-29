@@ -3,7 +3,7 @@
 // the day-grid project: each returns an edited copy, so a window commits the whole operation with ONE api.commit (one undo step).
 // Editing rules are the property dialog's (activityProps.applyProps through tableEngine.editCell): no bulk path can store what F01 refuses.
 import { applyProps, propsOf } from './activityProps.js';
-import { cloneProject, cloneAct, defaultNewActivity, nextActivityId } from './projectEdit.js';
+import { cloneProject, cloneAct, defaultNewActivity, nextActivityId } from './projectEdit.ts';
 import { catalog, editCell, editText, rowsOf } from './tableEngine.js';
 import { extOf, setUserValue, changeApply } from './userFields.js';
 import { applyStructural } from '../../agent/agent.js';

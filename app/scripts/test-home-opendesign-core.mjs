@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initialSide, sideOnChat, sideOnHide, sideOnShow, readHistoryDefault, writeHistoryDefault, historyVisible, readHomeDensity, writeHomeDensity, panesForDensity } from '../src/workspace/logic/homeSide.js';
-import * as ST from '../src/workspace/logic/homeStrip.js';
+import * as ST from '../src/workspace/logic/homeStrip.ts';
 import { parseAnsi, cliProviderId, parseCliProviderId, cliAuthBadge, buildEngineMenu, resolveCurrentEngine, slashCommandsFor, mergeTermBuffer, stripAnsiPlain, formatTermSelectionForChat, cliStudioVisible, cliPickRows } from '../src/workspace/logic/homeCli.js';
 import { QUICK_SCREENS, FILE_FILTERS, PLUS_CATS, fileKindOf, fileMatches, normalizeBrowserUrl, shouldAutoOpenWork, plusRows, tabKindBadge, clampSplitWidth, filterTreeEntries } from '../src/workspace/logic/homeWorkTabs.js';
 import { CATALOG } from '../src/workspace/catalog.js';

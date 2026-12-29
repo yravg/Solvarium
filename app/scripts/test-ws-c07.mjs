@@ -693,7 +693,7 @@ await t('F65 hosting target: upload, notes, delete, 404 (SP-AA-04)', async () =>
 
 // ================================================================ F70 command reference
 const CR = await import('../src/workspace/logic/cmdRef.js');
-const PH = await import('../src/workspace/logic/phaseOps.js');
+const PH = await import('../src/workspace/logic/phaseOps.ts');
 const DSH = await import('../src/workspace/logic/docSheets.js');
 const RB = await import('../src/workspace/logic/refBooks.js');
 const { CATALOG } = await import('../src/workspace/catalog.js');

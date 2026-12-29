@@ -11,7 +11,7 @@
 import { addStrings } from '../../i18n/index.ts';
 import { confirmDialog } from '../../util/appDialog.ts';
 import sbind from '../../i18n/ws/sbind.json' with { type: 'json' };
-import { bindingsOf, rank, createGuard, fire } from './bindingsCore.js';
+import { bindingsOf, rank, createGuard, fire } from './bindingsCore.ts';
 import { runProposal } from './scriptBindings.js';
 import { visibleScripts } from './scriptLib.js';
 import { demoFs } from './cmdDemo.js';

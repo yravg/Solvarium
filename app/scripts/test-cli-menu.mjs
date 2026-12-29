@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseAnsi } from '../src/workspace/logic/homeCli.js';
-import { detectTermMenu, buildTermMenuKeys } from '../src/workspace/logic/cliMenu.js';
+import { detectTermMenu, buildTermMenuKeys } from '../src/workspace/logic/cliMenu.ts';
 
 const screen = (raw) => parseAnsi(raw, { rows: 32, cols: 100 });
 

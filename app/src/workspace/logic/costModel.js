@@ -22,7 +22,7 @@
 import { fmtMoney, r2, num, dayToIso, makeCtx, actDays, sliceShares, hpdOf, phaseOf, projectDays, projectHpd, bucketSeries, validIso, runs, activityVolume, BUCKETS } from './ctx.js';
 import { checkFormulas, evaluate } from './costFormula.js';
 import { consumptionEvents } from './materials.js';
-import { curveWeights } from './curves.js';
+import { curveWeights } from './curves.ts';
 import { extOf, otFactor, otRule, readResources } from './resModel.js';
 import { resourceDayCost, periodCovers, parseDay, isoDay, REPEATS } from './periods.js';
 

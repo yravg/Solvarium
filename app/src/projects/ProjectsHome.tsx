@@ -21,7 +21,7 @@ import { openFeature } from '../workspace/open.js';
 import { FEATURES } from '../workspace/features.js';
 import { tr } from '../i18n/index.js';
 import { useTrial } from './role.ts';
-import { showTrialShelf } from '../workspace/logic/trial.js';
+import { showTrialShelf } from '../workspace/logic/trial.ts';
 import './g46Strings.ts';
 import { demoChoice, setDemoChoice, demoEntry, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, tutorialKey, DEMO_CHOICES } from './demo.ts';
 import ProjectFolders from './ProjectFolders.tsx';

@@ -11,7 +11,7 @@ import { assignmentRows, assignResource, removeAssignment, replaceResource, setP
 import AssignRoles, { AssignByRole } from './RoleAssign.tsx';
 import Confirm from './Confirm.tsx';
 import { resourceGridMenu } from './w13b.js';
-import { readCurveDictionary } from '../logic/curves.js';
+import { readCurveDictionary } from '../logic/curves.ts';
 import { computeAssignmentTotals } from '../logic/parityResCal.ts';
 import w2a from '../../i18n/ws/p6Wave2a.json' with { type: 'json' };
 addStrings(w2a);

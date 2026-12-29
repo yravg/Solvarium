@@ -9,7 +9,7 @@ import { getPins } from '../logic/pins.js';
 import { ROLES } from '../registry.js';
 import { unsavedEdits } from '../shell/adapter.js';
 import { problemsOf } from '../shell/problemsFeed.ts';
-import * as PB from '../logic/problems.js';
+import * as PB from '../logic/problems.ts';
 import { Icon as RawIcon } from '../icons.jsx';
 import { TI } from '../shell/treeIcons.tsx';
 import { SideNav, Segmented } from '../../design/ui';

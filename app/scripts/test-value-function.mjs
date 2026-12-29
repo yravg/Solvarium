@@ -24,7 +24,7 @@ import { encodeSlvDocument, decodeSlvDocument } from '../src/io/slvFormat.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { a20Project } from '../src/workspace/logic/riskScenarios.js';
 import { createAuditLog } from '../src/projects/auditLog.ts';
-import { activityRows } from '../src/workspace/logic/activityLog.js';
+import { activityRows } from '../src/workspace/logic/activityLog.ts';
 import {
   SIMPLE_PLAYBOOKS,
   SDPM_VALUE_PLAYBOOKS,

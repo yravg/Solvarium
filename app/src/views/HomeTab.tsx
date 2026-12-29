@@ -22,7 +22,7 @@ import HomeImport from './HomeImport.tsx';
 import HomeSuggest from './HomeSuggest.tsx';
 import HomeFirstLook, { useFirstLookOn } from './HomeFirstLook.tsx';
 import HomeKpiWarn from './HomeKpiWarn.tsx';
-import * as I from '../workspace/logic/homeImport.js';
+import * as I from '../workspace/logic/homeImport.ts';
 import { makeApi } from '../workspace/api.js';
 import { SideFold } from './chat/ChatList.tsx';
 import { SetupBox } from './chat/billing/index.ts';

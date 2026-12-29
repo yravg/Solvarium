@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { withAliases } from '../src/workspace/logic/paletteAliases.js';
+import { withAliases } from '../src/workspace/logic/paletteAliases.ts';
 import { searchCommands } from '../src/workspace/logic/commands.js';
 
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');

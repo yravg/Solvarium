@@ -12,7 +12,7 @@ import { parseScript } from './cmdScript.js';
 import { entryOf } from './cmdRegistry.js';
 import { diagnose, visibleScripts, newScript } from './scriptLib.js';
 import { SCRIPT_1, SCRIPT_2 } from './cmdDemo.js';
-import { rank } from './bindingsCore.js';
+import { rank } from './bindingsCore.ts';
 
 export const FILE_LIMIT = 256 * 1024;
 export const FILE_ACCEPT = '.spd,.txt,.pscript,.scr';

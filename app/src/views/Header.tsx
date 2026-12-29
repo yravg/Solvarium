@@ -60,7 +60,7 @@ import LoginGate from '../workspace/shell/LoginGate.jsx';
 import WinControls from '../workspace/shell/WinControls.tsx';
 import TrialExpired from './TrialBits.tsx';
 import { isFocusTab } from '../workspace/logic/focusTabs.js';
-import { useMemberHidden, activeProjectId, isPartHidden, isTabHidden } from '../workspace/logic/memberHidden.js';
+import { useMemberHidden, activeProjectId, isPartHidden, isTabHidden } from '../workspace/logic/memberHidden.ts';
 
 export interface HeaderProps {
   v: any;

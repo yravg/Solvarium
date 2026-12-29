@@ -18,7 +18,7 @@ import { BIG } from '../workspace/logic/offPage.js';
 import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.ts';
 import * as Agent from '../agent/agent.js';
 import { spiderAgentView, spiderFacts, spiderImpact } from '../agent/spiderAnswers.ts';
-import { varLoadMode } from '../workspace/logic/varLoad.js';
+import { varLoadMode } from '../workspace/logic/varLoad.ts';
 import { projectToSpiderJSON, reduceSpiderSource, spiderFingerprint, spiderResourceFingerprint, spiderVariableLoad } from '../io/spider.js';
 import { availableProfiles, effectiveProfile, saveSpiderCalc, loadSpiderCalc } from '../projects/spiderCalc.ts';
 import { fmtDate as fmtMoment, DEFAULT_UNITS } from '../analysis/parity/units.ts';

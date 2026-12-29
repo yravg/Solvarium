@@ -5,7 +5,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { askFirst } from '../../util/userPrefs.ts';
-import { pressable } from '../logic/gridA11y.js';
+import { pressable } from '../logic/gridA11y.ts';
 import * as RM from '../logic/resModel.js';
 import * as MST from '../logic/resMaster.js';
 import * as LD from '../logic/loading.js';

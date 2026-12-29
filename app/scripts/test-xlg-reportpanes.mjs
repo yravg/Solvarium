@@ -6,9 +6,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { healthModel } from '../src/analysis/xlg/reportModel.ts';
 import { pptxParts } from '../src/io/pptxWrite.ts';
-import { viewOfCmd, withSections, pagesOf, slidesOf, offReason } from '../src/workspace/logic/xlgReport.js';
-import { WRITERS, GROUPS, writerOf, exportRuns, lastRuns, sizeText } from '../src/workspace/logic/exportCenter.js';
-import { activityRows, filterRows, counts, laterSteps, logCsv, KINDS } from '../src/workspace/logic/activityLog.js';
+import { viewOfCmd, withSections, pagesOf, slidesOf, offReason } from '../src/workspace/logic/xlgReport.ts';
+import { WRITERS, GROUPS, writerOf, exportRuns, lastRuns, sizeText } from '../src/workspace/logic/exportCenter.ts';
+import { activityRows, filterRows, counts, laterSteps, logCsv, KINDS } from '../src/workspace/logic/activityLog.ts';
 import { logAudit, createAuditLog } from '../src/projects/auditLog.ts';
 import { TABS } from '../src/workspace/xlhost/ribbon.ts';
 

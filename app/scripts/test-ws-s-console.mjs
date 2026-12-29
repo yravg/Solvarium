@@ -8,7 +8,7 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.st
 const t = async (name, fn) => { console.log(name); try { await fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.stack) || e).split('\n').slice(0, 4).join(' | ')); } };
 
 await t('S-01 palette: the whole registry, grouped, filtered, exported', async () => {
-  const P = await import('../src/workspace/logic/cmdPalette.js');
+  const P = await import('../src/workspace/logic/cmdPalette.ts');
   const { registry, statusCounts } = await import('../src/workspace/logic/cmdRegistry.js');
   const all = registry();
   const groups = P.groupRows(all);
@@ -420,7 +420,7 @@ await t('S-05 Action menu: Script submenu, reasons, roles', async () => {
 });
 
 await t('S-06 notifications: days, people, log, nothing sent', async () => {
-  const PM = await import('../src/workspace/logic/projectMenu.js');
+  const PM = await import('../src/workspace/logic/projectMenu.ts');
   const AC = await import('../src/workspace/logic/access.js');
   eq([PM.checkDays('14').ok, PM.checkDays(' 90 ').n, PM.checkDays('1').n], [true, 90, 1], 'days 1 to 90 pass, spaces trimmed');
   eq(PM.checkDays('400'), { ok: false, error: 'range', typed: '400' }, '400 is out of range and says what was typed');
@@ -460,7 +460,7 @@ await t('S-06 notifications: days, people, log, nothing sent', async () => {
 });
 
 await t('S-06 standard books: keep, replace, nothing to do', async () => {
-  const PM = await import('../src/workspace/logic/projectMenu.js');
+  const PM = await import('../src/workspace/logic/projectMenu.ts');
   const NB = await import('../src/workspace/logic/normBooks.js');
   const project = { resources: [{ id: 'R1', rate: 10 }], calendars: {} };
   const p0 = PM.bookPlan(project, []);

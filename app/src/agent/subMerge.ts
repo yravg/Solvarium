@@ -21,7 +21,7 @@
 //     and each tie's master-side activity finish, from E.solveCPM; null fields when a CPM fails.
 // Refusals: no activities, a date before day 0, or ids the master holds in update mode with nothing to change: { ok: false, error }; nothing throws.
 import { makeCalendar } from '../engine/engine.js';
-import { withHorizon } from '../workspace/logic/projectEdit.js';
+import { withHorizon } from '../workspace/logic/projectEdit.ts';
 
 export interface SubMergeTie {
   from: string;

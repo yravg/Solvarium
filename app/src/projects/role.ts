@@ -6,8 +6,8 @@
 import { useEffect, useState } from 'react';
 import type { AccountMe, AccountOrg } from './account.ts';
 import { isDemoSandbox, readAccount, savedOrg } from './account.ts';
-import { trialState } from '../workspace/logic/trial.js';
-import { setHiddenFromMe } from '../workspace/logic/memberHidden.js';
+import { trialState } from '../workspace/logic/trial.ts';
+import { setHiddenFromMe } from '../workspace/logic/memberHidden.ts';
 
 export const ROLES = ['owner', 'editor', 'approver', 'viewer'] as const as readonly string[];
 export type ProjectRole = 'owner' | 'editor' | 'approver' | 'viewer';

@@ -10,7 +10,7 @@ import { createSession, logLine } from '../logic/cmdSession.js';
 import { demoFs } from '../logic/cmdDemo.js';
 import { entryOf } from '../logic/cmdRegistry.js';
 import { TOKEN_RULES } from '../logic/hostedApi.js';
-import { dayOfIso, isoOfDay } from '../logic/projectEdit.js';
+import { dayOfIso, isoOfDay } from '../logic/projectEdit.ts';
 import * as AC from '../logic/access.js';
 import * as XC from '../logic/exportCrypt.ts';
 import * as LG from '../logic/loginGate.js';

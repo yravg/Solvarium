@@ -4,7 +4,7 @@ import { dismissOn } from '../util/dismiss.ts';
 import { tr } from '../i18n/index.js';
 import { readAccount, pickOrg, savedOrg, saveOrg, requestLink, signIn, signOut, createOrg, signUp, login, linkToken, initials } from '../projects/account.ts';
 import { useTrial } from '../projects/role.ts';
-import { fmtTrialDate } from '../workspace/logic/trial.js';
+import { fmtTrialDate } from '../workspace/logic/trial.ts';
 
 export interface AccountMenuProps {
   app?: any;

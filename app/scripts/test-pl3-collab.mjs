@@ -12,7 +12,7 @@ import '../src/i18n/ws/register.ts';
 import { tr } from '../src/i18n/index.ts';
 import * as E from '../src/engine/engine.js';
 import * as AC from '../src/workspace/logic/access.js';
-import * as H from '../src/workspace/logic/healthView.js';
+import * as H from '../src/workspace/logic/healthView.ts';
 import { orgRequest, collabClient, targetOf, threads, workflowOf, workflowId } from '../src/workspace/logic/collab.js';
 import { approvalError } from '../src/workspace/logic/approve.ts';
 import { memFs } from '../src/workspace/logic/cmdSession.js';

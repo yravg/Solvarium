@@ -1,6 +1,6 @@
 // Simple mode (owner, 2026-12-12): the pure tab model, the stored switch, the shortcut and the levelling proposal flow over a stub app.
 //   node scripts/test-simple-mode.mjs
-import * as SM from '../src/workspace/logic/simpleMode.js';
+import * as SM from '../src/workspace/logic/simpleMode.ts';
 import { sanitize as sanitizePanels, DEFAULTS } from '../src/workspace/logic/panels.js';
 import { simpleActions, simpleSampleBoot } from '../src/state/simple.ts';
 import { ganttEditActions } from '../src/state/ganttEdit.ts';

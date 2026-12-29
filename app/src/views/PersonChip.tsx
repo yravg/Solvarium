@@ -5,7 +5,7 @@ import { addStrings, tr } from '../i18n/index.js';
 import strings from '../i18n/ws/people.json' with { type: 'json' };
 import { readAccount, pickOrg, savedOrg, signOut } from '../projects/account.ts';
 import { canManage, chipLabel } from '../workspace/logic/peopleAccess.ts';
-import { setHiddenFromMe } from '../workspace/logic/memberHidden.js';
+import { setHiddenFromMe } from '../workspace/logic/memberHidden.ts';
 import '../workspace/windows/people-access.css';
 addStrings(strings);
 

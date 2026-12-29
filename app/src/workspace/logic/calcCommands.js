@@ -19,7 +19,7 @@ import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.ts';
 import { APP_VERSION } from '../../version.js';
 import { finishDayOf } from '../../util/finishDay.js';
-import { storeBaseline } from './calcBaseline.js';
+import { storeBaseline } from './calcBaseline.ts';
 import { engineApi } from '../../engine/engineApi.js';
 import { cpmWithCalc, needsP6Cpm } from './calcEngine.js';
 import './p6LiveEngine.js';

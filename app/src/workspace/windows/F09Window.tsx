@@ -21,7 +21,7 @@ import { freeFloats } from '../../analysis/gantt/layers.ts';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { insertRow, deleteRows, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, fill, propagateDown, distribute, dragFill, columnMatches, replaceColumn } from '../logic/bulkEdit.js';
 import { rowWindow } from '../logic/scheduleView.js';
-import { moveCursor, cellName, ariaSort, headerName, rowLabel, isRowHeaderKey, rowIndex, colIndex, rowCount, colCount } from '../logic/gridA11y.js';
+import { moveCursor, cellName, ariaSort, headerName, rowLabel, isRowHeaderKey, rowIndex, colIndex, rowCount, colCount } from '../logic/gridA11y.ts';
 import { computeWbsRollup } from '../../analysis/wbs/wbsRollups.ts';
 import type { WinWindowProps } from './winApi.ts';
 

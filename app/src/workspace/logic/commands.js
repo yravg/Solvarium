@@ -21,12 +21,12 @@ import { lockOf } from './editions.js';
 import { getDocTabs, compareTarget, openBeside } from './docTabs.js';
 import { compareTargetForProject } from './compareVersion.ts';
 import { applyBuiltin } from './presetOps.js';
-import { withAliases } from './paletteAliases.js';
-import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';
+import { withAliases } from './paletteAliases.ts';
+import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.ts';
 import { readRibbon, setRibbon } from './ribbonPref.js';
 import { capLockReason } from './editions.js';
 import { firstLookOn, setFirstLookOn } from '../../agent/firstLookOn.ts';
-import { calcState } from './calcState.js';
+import { calcState } from './calcState.ts';
 
 const label = (id, vals) => tr('ws.cmd.' + kid(id), vals);
 const mk = (o) => ({ keys: [], status: 'built', ...o });

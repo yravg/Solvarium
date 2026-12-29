@@ -8,7 +8,7 @@ import { warnTarget, openMode } from '../logic/warnTarget.ts';
 import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.js';
 import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.js';
 import { startLevel } from '../logic/levelRun.js';
-import { calcState } from '../logic/calcState.js';
+import { calcState } from '../logic/calcState.ts';
 import { dayGridPlan } from '../logic/dayGridCalc.js';
 import { jobs } from '../shell/jobStore.ts';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.tsx';

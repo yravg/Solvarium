@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { makeCtx } from '../src/workspace/logic/ctx.js';
 import * as C from '../src/workspace/logic/costModel.js';
-import * as K from '../src/workspace/logic/curves.js';
+import * as K from '../src/workspace/logic/curves.ts';
 import ws from '../src/i18n/ws/pl4g.json' with { type: 'json' };
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

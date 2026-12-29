@@ -33,7 +33,7 @@ import {
   readCurveDictionary,
   upsertCustomCurve,
   deleteCustomCurve,
-} from '../src/workspace/logic/curves.js';
+} from '../src/workspace/logic/curves.ts';
 import { setAssignment, assignmentRows } from '../src/workspace/p6bp/resources.ts';
 import actionsProject from '../src/workspace/p6mode/actionsProject.ts';
 import actionsEnterprise from '../src/workspace/p6mode/actionsEnterprise.ts';

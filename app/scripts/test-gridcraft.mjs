@@ -66,7 +66,7 @@ console.log('step 4: only the GridCraft frame page may run wasm');
 }
 
 console.log('step 5: the bridge trusts one window, one origin');
-const G = await import('../src/workspace/logic/gridcraftBridge.js');
+const G = await import('../src/workspace/logic/gridcraftBridge.ts');
 const { writeXlsx } = await import('../src/analysis/quality/xlsx.ts');
 const book = (rows) => writeXlsx([{ name: 'Plan', rows }, { name: 'Notes', rows: [['n1']] }]);
 {
@@ -125,7 +125,7 @@ console.log('step 5: a save is a pending change with a diff, never an edit');
 
 console.log('steps 6 + 7: the hand-off to Milestone (logic/milestoneHandoff.js)');
 {
-  const H = await import('../src/workspace/logic/milestoneHandoff.js');
+  const H = await import('../src/workspace/logic/milestoneHandoff.ts');
   const MS = 'https://milestone.test', bytes = new Uint8Array([0x50, 0x4B, 1, 2, 3]);
   const reply = (status, body) => async () => ({ status, body });
   eq(await H.probe(reply(200, { available: true, audiences: [MS, 'https://other.test'] })), { available: true, audience: MS }, 'the probe takes the first audience when the server says yes');

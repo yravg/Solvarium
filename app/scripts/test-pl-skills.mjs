@@ -287,7 +287,7 @@ const T = (m) => '2026-10-04T0' + m + ':00:00Z', human = { type: 'human', name: 
 
 console.log('S27 Skill lab, S08 summary');
 {
-  const L = await import('../src/workspace/logic/boardsSkills.js');
+  const L = await import('../src/workspace/logic/boardsSkills.ts');
   const st = L.mapWorkflow('Before every submission: no activity over 20 days, no open ends, float owner stated.');
   assert.equal(st.find(x => x.rule === 'max_dur').value, 20); n++;
   assert.ok(st.some(x => x.rule === 'open_ends') && st.some(x => /float owner/.test(x.text) && x.rule === null)); n++; // a clause it cannot map is asked, not guessed

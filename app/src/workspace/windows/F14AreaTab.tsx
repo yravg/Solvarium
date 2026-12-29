@@ -2,7 +2,7 @@
 // The limit (one number for every area) is kept in ext.F14.areaLimit through api.setExt, one undo step.
 import React, { useMemo } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
-import { areaDensity } from '../logic/areaDensity.js';
+import { areaDensity } from '../logic/areaDensity.ts';
 import { S as RawS, Pill as RawPill, NumCell as RawNumCell } from './c05ui.tsx';
 
 const S = RawS as Record<string, CSSProperties>;

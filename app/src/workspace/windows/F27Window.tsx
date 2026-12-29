@@ -1,7 +1,7 @@
 // F27 Glossary: the 30 Spider terms with the Classic Layout and MS Project word, SchedMate's UI label and payload field, evidence tag and status; the constraint /
 // data-date / target-finish block with this project's own examples; import warnings that find their term; one SchedMate name per concept; identity note; EN / ID switch.
 import React, { useMemo, useState } from 'react';
-import { pressable } from '../logic/gridA11y.js';
+import { pressable } from '../logic/gridA11y.ts';
 import { counts, filterTerms, lockedTerms, noteKey, P6_CONSTRAINTS, ONE_NAME, explainWarning, constraintExamples, glossaryMarkdown } from '../logic/glossary.js';
 import { setLocale, getLocale, useLocale } from '../../i18n/index.js';
 import { Chip, Btn, Sec, STATUS_KIND, winTip, onCtx, tipProps } from './c10kit.tsx';

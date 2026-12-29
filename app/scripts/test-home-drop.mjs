@@ -120,7 +120,7 @@ ok(/if \(this\.state\.projUi\.parentFor\) this\._afterParent = fn; else fn\(\);/
 
 // ---- Home suggestions (workspace/logic/homeSuggest.js): what to do with the dropped or open schedule, by file type and content
 {
-  const S = await import('../src/workspace/logic/homeSuggest.js');
+  const S = await import('../src/workspace/logic/homeSuggest.ts');
   const proj = { activities: [{ id: 'A', preds: [] }, { id: 'B', preds: [{ id: 'A' }] }], resources: [] };
   const fx = S.facts(proj, 'xer');
   eq(fx, { kind: 'XER', activities: 2, links: 1, resources: 0, costed: false, p6: true }, 'facts: counts, kind upper-cased, an XER is a P6 file');

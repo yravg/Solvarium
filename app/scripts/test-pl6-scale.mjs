@@ -17,7 +17,7 @@ import { currentPhase } from '../src/workspace/logic/selectorBar.js';
 import { runHealth } from '../src/agent/dcma.js';
 import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
 import { problemsOf } from '../src/workspace/shell/problemsFeed.ts';
-import { buildProblems } from '../src/workspace/logic/problems.js';
+import { buildProblems } from '../src/workspace/logic/problems.ts';
 import { historyActions } from '../src/state/history.ts';
 import { withDeadline } from './lib-deadline.mjs';
 

@@ -9,7 +9,7 @@ import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
 import { addBaselineCopy, previewUpdateBaseline, snapshotProject } from '../src/analysis/baselines/baselines.js';
 import { evaluateGlobalChange, DEFAULT_GC_SPECS } from '../src/analysis/globalChange/globalChange.ts';
-import { curveWeights, prorateCurve21 } from '../src/workspace/logic/curves.js';
+import { curveWeights, prorateCurve21 } from '../src/workspace/logic/curves.ts';
 import { engineAsync, serve } from '../src/workspace/logic/engineJob.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));

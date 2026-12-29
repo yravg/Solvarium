@@ -11,7 +11,7 @@ import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../../o
 import { useUnseen } from '../../onboarding/UpdatesTour.tsx';
 import OfficialUpdatesShowcase from '../OfficialUpdatesShowcase.tsx';
 import { ProjectHeaderActions } from '../ProjectSwitcher.jsx';
-import { activeProjectId, isPartHidden, useMemberHidden } from '../../workspace/logic/memberHidden.js';
+import { activeProjectId, isPartHidden, useMemberHidden } from '../../workspace/logic/memberHidden.ts';
 import CollabPresenceBar from './CollabPresenceBar.tsx';
 
 export interface SimpleTopBarProps {

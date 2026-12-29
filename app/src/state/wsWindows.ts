@@ -21,8 +21,8 @@ import { isDemoSandbox, savedOrg } from '../projects/account.ts';
 import { toasts } from '../workspace/shell/toastStore.ts';
 import { readTenant, saveTenant, ALERTS_FEATURE } from '../workspace/logic/tenantConfig.js';
 import { linkFilterText } from '../workspace/logic/ganttPanes.js';
-import { bindingsOf, comboOf, normCombo } from '../workspace/logic/bindingsCore.js';
-import { activeProjectId, isFeatureHidden } from '../workspace/logic/memberHidden.js';
+import { bindingsOf, comboOf, normCombo } from '../workspace/logic/bindingsCore.ts';
+import { activeProjectId, isFeatureHidden } from '../workspace/logic/memberHidden.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface WsOpenResult {

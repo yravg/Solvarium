@@ -10,7 +10,7 @@ import { runCommand, planOnScreen } from '../src/workspace/logic/calcCommands.js
 import { normalizeCalcOptions, CALC_DEFAULTS } from '../src/workspace/logic/calcOptions.js';
 import { dayAdjust, adjustSkip, adjustSourceOf, setAdjustable, alignAdjust } from '../src/workspace/logic/dayAdjust.js';
 import { propsOf, applyProps } from '../src/workspace/logic/activityProps.js';
-import { baselineOf, snapshotPlan, clearBaseline, compareBaseline, updateBaselineOn, BASE_KEY } from '../src/workspace/logic/calcBaseline.js';
+import { baselineOf, snapshotPlan, clearBaseline, compareBaseline, updateBaselineOn, BASE_KEY } from '../src/workspace/logic/calcBaseline.ts';
 import { verifyTeams } from '../src/workspace/logic/teamVerify.ts';
 import { teamsForEngine } from '../src/workspace/logic/crews.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';

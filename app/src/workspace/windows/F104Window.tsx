@@ -2,7 +2,7 @@
 // cost period, link, department). The pages and fields come from the schema in logic/propsKit.js; a field no calculation reads says so
 // ("Not used in calculation"). Several ids open the Group properties form: only the fields you fill in are applied, a blank one keeps its value.
 // Opened with api.open('F104', { kind, ids: [...] }) from the owner windows (F17, F11, F51, F59, F15, F14).
-import * as RP from '../logic/refPaths.js';
+import * as RP from '../logic/refPaths.ts';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import * as PK from '../logic/propsKit.js';

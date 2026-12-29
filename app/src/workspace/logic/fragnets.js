@@ -8,7 +8,7 @@
 //   o = { mult, prefix, suffix, from, repl, phase, scale:{ [itemId]: bool }, after:[{id,type,lag}], before:[{id,type,lag}] }
 // A scalable item (item.scalable !== false) multiplies its duration (whole days, half up, at least 1), planned volume, exact hours and fixed cost by mult;
 // a non-scalable one stays as it is; resource quantities never scale (more volume, same crew, longer). A milestone stays a milestone.
-import { copyPhaseAsProject, insertProjectAsPhase } from './phaseOps.js';
+import { copyPhaseAsProject, insertProjectAsPhase } from './phaseOps.ts';
 import { scalePreview } from './activityTypes.js';
 import { parsePredText } from '../../util/preds.ts';
 

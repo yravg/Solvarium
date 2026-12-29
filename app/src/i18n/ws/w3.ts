@@ -4,7 +4,7 @@
 // edits), q (quick access: mini toolbar, go to, find, breadcrumb, history), cm (context menu), dnd (drag and drop), dt (document tabs),
 // ps (presets, focus mode), dc (discoverability).
 import { CMD_LABELS, GROUPS } from '../../workspace/logic/commandLabels.js';
-import { ROW_ACTION, ROW_REASON, NA_TEXT, PLAT, kid } from '../../workspace/logic/rowTexts.js';
+import { ROW_ACTION, ROW_REASON, NA_TEXT, PLAT, kid } from '../../workspace/logic/rowTexts.ts';
 import UI from './w3ui.json' with { type: 'json' };
 import LAZY from './w3lazy.json' with { type: 'json' };
 import W60 from './w60.json' with { type: 'json' };

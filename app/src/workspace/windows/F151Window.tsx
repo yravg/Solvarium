@@ -9,9 +9,9 @@ import { Btn, Kpi } from './c08kit.tsx';
 import { useLinked, useFacts, gate, val, signed } from './xlgbookkit.tsx';
 import type { XlgApi } from './xlgbookkit.tsx';
 import { bookFacts, compareSections } from '../logic/xlgBook.js';
-import { addSections } from '../logic/xlgReport.js';
+import { addSections } from '../logic/xlgReport.ts';
 import { revisionCompare } from '../../analysis/xlg/xlgBook.ts';
-import { readBook, changedCells } from '../logic/xlgView.js';
+import { readBook, changedCells } from '../logic/xlgView.ts';
 import { serialToIso } from '../../io/xlsxGantt.js';
 
 interface FactSide {

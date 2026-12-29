@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.ts';
 import { readEdition, isMilestone } from '../logic/editions.js';
 import { G as RawG } from './glyphs.jsx';
-import { capState, fitRows, pickIds, fitPlan, fitReady, isBig } from '../logic/capFit.js';
+import { capState, fitRows, pickIds, fitPlan, fitReady, isBig } from '../logic/capFit.ts';
 
 const G = RawG as unknown as (props: { n: string; s?: number; cls?: string; style?: any }) => React.ReactElement | null;
 

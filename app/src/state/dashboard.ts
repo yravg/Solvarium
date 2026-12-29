@@ -14,7 +14,7 @@ import { demoChoice, openDemoProject } from '../projects/demo.ts';
 import * as BD from '../dashboard/board.ts';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { withPanes, paneKey } from '../analysis/gantt/diagrams.js';
-import { baselineOf as calcBaselineOf } from '../workspace/logic/calcBaseline.js';
+import { baselineOf as calcBaselineOf } from '../workspace/logic/calcBaseline.ts';
 import { baselineOf as versionBaselineOf } from '../workspace/logic/versions.js';
 import { actStartDay } from '../util/finishDay.js';
 import type { MethodGroup } from './mixin.ts';

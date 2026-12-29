@@ -12,7 +12,7 @@ import { limitsForEngine } from './limitUse.js';
 import { phaseValues, relativeValues } from './priorityModel.js';
 import { teamsForEngine } from './crews.js';
 import { startVariantSearch, searchOptions } from './rscSearch.js';
-import { storeBaseline, updateBaselineOn } from './calcBaseline.js';
+import { storeBaseline, updateBaselineOn } from './calcBaseline.ts';
 
 /** What a levelling run switches on afterwards: [{ do: 'gantt', key, value } | { do: 'open', id, props }]. Fill reason of delay (F19) = the F53 reason column of the Gantt. */
 export function levelFollowUps(rcs, calc = {}) {
