@@ -2,7 +2,7 @@
 // its indented child rows (blue text, light cyan tint) with their own numbers and bar. Dumb renderers of the rows built by analysis/gantt/resourceRows.js
 // and materialRows.js; the keyboard model is expandRows.js treeAction. GanttTab.jsx mounts them in its resource / material branch only.
 import React from 'react';
-import { SavedObjectBars } from './SavedObjectBars.tsx';
+import { SavedObjectBars, savedRowRule, savedChartRule } from './SavedObjectBars.tsx';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { MG, treeAction } from '../analysis/gantt/expandRows.ts';
@@ -62,11 +62,11 @@ export function RxRow({ rr, v, children }) {
 }
 
 const bars = (rr, bg, w, saved, lead) => (
-  <div role="gridcell" aria-label={rr.tip} style={{ width: w, flex: 'none', position: 'relative', borderBottom: LINE, background: bg }}>
+  <div role="gridcell" aria-label={rr.tip} style={{ width: w, flex: 'none', position: 'relative', borderBottom: saved ? savedChartRule : LINE, background: bg }}>
     {saved ? <SavedObjectBars row={rr} lead={lead} /> : rr.segs.map((s, i) => <div key={i} data-testid="rx-seg" style={{ position: 'absolute', left: s.x, width: s.w, top: Math.round((rr.h - 10) / 2), height: 10, borderRadius: 2, background: s.color, zIndex: 2 }} />)}
   </div>
 );
-const sticky = (v, td, bg, extra) => ({ dir: td, 'data-gt-table': '1', role: 'gridcell', style: { position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: bg, borderRight: RULE, borderBottom: LINE, boxSizing: 'border-box', ...extra } });
+const sticky = (v, td, bg, extra) => ({ dir: td, 'data-gt-table': '1', role: 'gridcell', style: { position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: bg, borderRight: RULE, borderBottom: LINE, ...(v.gtObjectCells && savedRowRule), boxSizing: 'border-box', ...extra } });
 const cell = (w, children, extra) => <span style={{ width: w, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, boxSizing: 'border-box', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', ...extra }}>{children}</span>;
 
 /** A child row of the Resource Gantt: one activity of the resource above (its units, hours, duration and cost, its own bar). */
