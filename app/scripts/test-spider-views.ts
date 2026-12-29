@@ -130,7 +130,7 @@ assert.equal(assignmentRows({ext:{SPMODES:{loads:[{...original,EarlyFin:null}]}}
 const outline = savedTree({wbsCont,wbsObjects:[],activities:[]},structure)!;
 assert.deepEqual(outline.order,main.order);
 assert.equal(emptyBands(outline.order).nodes.get('0 / 1 / 1.1')?.parent,'0 / 1');
-import { constrainedDates, savedSummary } from '../src/analysis/gantt/spiderDates.ts';
+import { constrainedDates, savedSummary, startPositions } from '../src/analysis/gantt/spiderDates.ts';
 const constraint = {spiderSource:{calendars:[{Code:'work',WeekCode:'week'}],days:[
   {WeekCode:'week',DayNumber:2,Start:'8:00',Fin:'12:00'},{WeekCode:'week',DayNumber:2,Start:'13:00',Fin:'17:00'}],
   activities:[{Code:'A',Calen:'work',StartDir:'01/01/22  08:00:00',DurPlan:'0.96'},{Code:'B',Calen:'work',StartDir:'01/03/22  11:00:00',DurPlan:'2'}]},
@@ -186,7 +186,7 @@ assert.equal(spiderCell('LocFin',0),'0.00');
 const begin=savedBeginFraction({layoutId:'m:x',rangeFrom:'2022-01-01',spiderBegin:start/1000+72000});
 assert.equal(begin,5/6);
 assert.equal(savedTiers(start,30,18,()=>true,begin).bottom[1].x,3);
-assert.equal(savedSummary([{id:'a'}],{S:{a:1},F:{a:2}},9,{x:9,w:9},'test',new Set(['a']))?.markers[0],9);
+assert.equal(savedSummary([{id:'a'}],{S:{a:1},F:{a:2}},9,{x:9,w:9},'test',new Map([['a',9]]))?.markers[0],9);
 assert.equal(savedTiers(friday,30,20,i=>i===0).bottom[1].bg,'holiday');
 const shared=workProfile({spiderSource:{...constraint.spiderSource,resources:[{Code:'r',Calen:'other'}],
   calendars:[...constraint.spiderSource.calendars,{Code:'other',WeekCode:'early'}],
@@ -270,3 +270,10 @@ assert.deepEqual(savedColumns({layoutId:'m:compare',spiderFields:['Start','Start
 assert.deepEqual(savedTicks(0,535000,200).map(t=>t.v),[535000,400000,300000,200000,100000,0]);
 assert.equal(savedTicks(0,510000,200)[1].v,450000);
 assert.equal(savedTicks(-535000,0,200)[1].v,-100000);
+
+const positions=startPositions(constraint.spiderSource.activities,start,9);
+assert.equal(positions.get('A'),3);
+assert.deepEqual(savedSummary([{id:'A'}],{S:{A:2},F:{A:3}},9,{x:18,w:9},'test',positions)?.markers,[3]);
+assert.deepEqual(savedTicks(0,0.96,86).map(t=>t.label),['0.96','0.80','0.60','0.40','0.20','0.00']);
+assert.deepEqual(savedTicks(0,0.41,86).map(t=>t.label),['0.41','0.20','0.00']);
+assert.deepEqual(savedTicks(0,1,86).map(t=>t.label),['1.00','0.50','0.00']);

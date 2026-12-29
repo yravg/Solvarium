@@ -1,7 +1,7 @@
 import {savedBar,savedLink} from '../analysis/gantt/spiderBars.ts';
 import {savedTiers} from '../analysis/gantt/spiderAxis.ts';
 import { defaultColumnView } from '../analysis/gantt/spiderDefaults.ts';
-import { originalBars, savedLabel, savedSummary, phaseMembers } from '../analysis/gantt/spiderDates.ts';
+import { startPositions, originalBars, savedLabel, savedSummary, phaseMembers } from '../analysis/gantt/spiderDates.ts';
 import { emptyBands, savedExceptions, objectRows, spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedBeginFraction, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from '../analysis/gantt/spiderView.ts';
 // Gantt tab values: the P6-style activity table, timeline geometry, links, bands and filters, computed for renderVals. Mixed into App (T-08-01).
 // Spider parity (F47-F53): every display option comes from st.gantt through analysis/gantt/settings.js, so a saved layout reproduces the view.
@@ -142,7 +142,7 @@ export const ganttViewActions = {
       const originals = saved && p.ext?.SPMODES?.viewDates ? p.spiderSource : null;
       const priorActivities = originalBars(originals?.activities,day0,ppd);
       const priorGroups = originalBars(originals?.wbsCont,day0,ppd);
-      const startMarks = sourceMode ? new Set((p.spiderSource?.activities || []).filter(a=>a.StartDir).map(a=>a.Code)) : null;
+      const startMarks = sourceMode ? startPositions(p.spiderSource?.activities,day0,ppd) : null;
       const { tableW, two, leftCols, rightCols, paneL, paneR, tableXL, paneW: contentW, tableX } = savedSplit(gt, saved, computePaneSplit({ view, matx, layOn, gtView: gt.view, eW, spW, mW, layDefs, tableW0, gt, hostW: st.gtHostW || 0 }));
       const gutter = saved ? 69 : 0, paneW = contentW + gutter;
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1;
@@ -258,7 +258,7 @@ export const ganttViewActions = {
           sigMark: gs.signalMarkers && sigMark && placed && !isMs ? { glyph: sigMark.glyph, color: sigMark.color, code: sigMark.code, x: x + 3, top: yPad + Math.floor(barH / 2) - 6 } : null,
           gaps: gaps.map((g, i) => ({ key: 'gp' + i, style: 'position:absolute; left:' + (g.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + ((g.x1 - g.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; background:#FFFFFF; z-index:3; pointer-events:none;' })),
           irr: ig ? interruptItems(ig, { mode: gs.interruptions, ppd, yPad, barH, color: fill, id: a.id, date: (d) => this.fmtDate(d), t: tr }) : null,
-          savedStart: saved && placed && startMarks?.has(a.id) ? x : null,
+          savedStart: saved && placed ? startMarks?.get(a.id) : null,
           marks: saved && startMarks?.has(a.id) ? [] : marks.map((m, i) => ({ key: 'mk' + i, glyph: m.glyph, title: m.title, style: 'position:absolute; left:' + (m.x - 4).toFixed(1) + 'px; top:' + (yPad + barH - 1) + 'px; font-size:9px; line-height:9px; color:var(--warn-ink); z-index:4; pointer-events:none;' })),
           lbl: lblTxt,
           lblStyle: saved && lblTxt ? savedLabel(x + (isMs ? 6 : w + 4)) : lblTxt ? 'position:absolute; left:' + lblLeft.toFixed(1) + 'px; top:' + lb.top.toFixed(1) + 'px; line-height:' + (fsN + 1) + 'px; font-size:' + (fsN - 1.5) + 'px; color:' + (lb.inside && pos === 'inside' ? '#FFFFFF' : themeActive ? themePreset.ink : '#6B6B6B') + '; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
