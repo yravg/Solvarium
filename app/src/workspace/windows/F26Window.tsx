@@ -6,8 +6,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { useC01Css } from '../components/c01css.ts';
 import { bus } from '../components/useBus.js';
-import { parseIds, textFields, searchMatches, replaceMatches, GROUP_FIELDS, groupValues, applyGroup, fill, propagateDown, distribute, dragFill, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, insertRow, insertAtPhaseLevel, deleteRows, newPhase } from '../logic/bulkEdit.js';
-import { catalog } from '../logic/tableEngine.js';
+import { parseIds, textFields, searchMatches, replaceMatches, GROUP_FIELDS, groupValues, applyGroup, fill, propagateDown, distribute, dragFill, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, insertRow, insertAtPhaseLevel, deleteRows, newPhase } from '../logic/bulkEdit.ts';
+import { catalog } from '../logic/tableEngine.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 const DAY0 = Date.UTC(2024, 6, 15);

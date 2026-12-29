@@ -7,7 +7,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as M from '../logic/materials.js';
-import * as X from '../logic/constrain.js';
+import * as X from '../logic/constrain.ts';
 import { dayToIso, fmtDate, bucketLabel } from '../logic/ctx.js';
 import { useSchedule, useExt, Chip, Btn, Del, Sec, Seg, Check, Num, Sel, Err, money, kfmt, ticks, download, csvOf } from './c06kit.tsx';
 import { finishDayOf } from '../../util/finishDay.js';

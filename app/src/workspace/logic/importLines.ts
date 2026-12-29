@@ -4,7 +4,7 @@
 // ASSUMED: Spider's own F4 layout is not documented, this dialog is our design: fixed columns ID, Name, Duration (working days); new activities go to
 //   the end of the list without links; an empty duration takes the project default; at most 2000 lines.
 import { cloneProject, defaultNewActivity } from './projectEdit.ts';
-import { editCell } from './tableEngine.js';
+import { editCell } from './tableEngine.ts';
 
 export type SeparatorKey = 'tab' | 'semicolon' | 'comma';
 

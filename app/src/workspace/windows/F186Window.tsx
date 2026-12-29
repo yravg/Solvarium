@@ -13,7 +13,7 @@ import { sampleEvent } from '../../projects/demoFiles.ts';
 import SampleChoice from './SampleChoice.tsx';
 import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../../analysis/gen/boq.ts';
 import { ifcClasses, scopeFromIfc } from '../../analysis/gen/period.ts';
-import { readIfc } from '../logic/ifcBind.js';
+import { readIfc } from '../logic/ifcBind.ts';
 
 addStrings(strings);
 

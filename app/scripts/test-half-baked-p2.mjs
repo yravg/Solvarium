@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { MODEL, MODEL_TOOLS } from '../src/workspace/logic/ribbon.js';
+import { MODEL, MODEL_TOOLS } from '../src/workspace/logic/ribbon.ts';
 import w2 from '../src/i18n/ws/w2.json' with { type: 'json' };
 import plgstore from '../src/i18n/ws/plgstore.json' with { type: 'json' };
 

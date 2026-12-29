@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import type { ReactElement } from 'react';
 import { Panel as RawPanel, Btn as RawBtn, Check as RawCheck, Note as RawNote, Table as RawTable, mono } from './c02ui.tsx';
-import * as LK from '../logic/links.js';
+import * as LK from '../logic/links.ts';
 import * as X from '../logic/linkExtras.ts';
 import { tr } from '../../i18n/index.js';
 

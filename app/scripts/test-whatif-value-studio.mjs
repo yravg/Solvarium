@@ -54,7 +54,7 @@ import SimpleCompare from ${pSrc('../src/views/simple/SimpleCompare.tsx')};
 import F192Window from ${pSrc('../src/workspace/windows/F192Window.tsx')};
 import { Scatter, Popover } from ${pSrc('../src/workspace/windows/F192Chart.tsx')};
 import ValuePDrag from ${pSrc('../src/workspace/p6bp/ValuePDrag.tsx')};
-import { DockProps } from ${pSrc('../src/workspace/shell/InspectorDock.jsx')};
+import { DockProps } from ${pSrc('../src/workspace/shell/InspectorDock.tsx')};
 import U04Window from ${pSrc('../src/workspace/windows/U04Window.tsx')};
 
 export const renderF80 = (props) => renderToStaticMarkup(React.createElement(F80Window, props));

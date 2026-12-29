@@ -7,7 +7,7 @@ import { dcmaHealthScore, dcmaSummary } from '../../agent/dcma.js';
 import { readResources } from './resModel.js';
 import { loadingModel, sumGroup } from './loading.js';
 import { availabilityFn } from './periods.js';
-import { isoOfDay } from './reportGrid.js';
+import { isoOfDay } from './reportGrid.ts';
 
 export interface FloatBand {
   id: 'neg' | 'zero' | '1_5' | '6_10' | '11_20' | 'over20';

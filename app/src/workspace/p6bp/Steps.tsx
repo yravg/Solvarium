@@ -3,8 +3,8 @@ import { tr } from '../../i18n/index.ts';
 import { selectedIds } from '../shell/adapter.js';
 import ColumnChooser from './ColumnChooser.tsx';
 import { STEP_CATALOGUE, STEP_DEFAULT } from './columns4.ts';
-import { copySteps, moveItem, pasteSteps, p6bpExt, pickedActivity, saveTemplate, setStepDone, templateSteps, weightPercent, withSteps } from './w4.js';
-import { appendTemplate, deleteSteps, insertNewStep, moveAllowed } from './w13b.js';
+import { copySteps, moveItem, pasteSteps, p6bpExt, pickedActivity, saveTemplate, setStepDone, templateSteps, weightPercent, withSteps } from './w4.ts';
+import { appendTemplate, deleteSteps, insertNewStep, moveAllowed } from './w13b.ts';
 import PaneSplit from './PaneSplit.tsx';
 import { keyActivate } from '../../util/keyActivate.ts';
 

@@ -123,7 +123,7 @@ console.log('D5 planner vocabulary in the palette');
 }
 console.log('D6 Weather windows in the Risk menu');
 {
-  const MB = await import('../src/workspace/logic/menuBar.js');
+  const MB = await import('../src/workspace/logic/menuBar.ts');
   const menu = MB.buildMenuBar({ t: (k) => k, features: new Map(), nameOf: (id) => id, role: 'planner', windows: [], tab: 'gantt' });
   const it = menu.find(g => g.id === 'risk').items.find(i => i.act && i.act.sub === 'weather');
   ok(it && it.act.tab === 'risk', 'Risk menu has a Weather windows entry');

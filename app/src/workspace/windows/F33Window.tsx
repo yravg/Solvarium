@@ -3,7 +3,7 @@
 // and the dated release-review log. Markdown export and "copy as test comment".
 import React, { useState, useMemo } from 'react';
 import { pressable } from '../logic/gridA11y.ts';
-import { STATUS, mergeGaps, mergeEvidence, EVIDENCE_STATUS, DISCREPANCIES, PARITY, setGap, setEvidence, addLog, counts, basisCounts, verifyDiscrepancies, testComment, gapsMarkdown } from '../logic/gaps.js';
+import { STATUS, mergeGaps, mergeEvidence, EVIDENCE_STATUS, DISCREPANCIES, PARITY, setGap, setEvidence, addLog, counts, basisCounts, verifyDiscrepancies, testComment, gapsMarkdown } from '../logic/gaps.ts';
 import { Chip, Btn, Sec, STATUS_KIND, today, copyText, winTip, onCtx, tipProps } from './c10kit.tsx';
 
 interface GapItem {

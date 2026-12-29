@@ -3,7 +3,7 @@
 // A formula is "Target = expression" on the activity table (logic/formulaTable.js); props.ids = the rows a table shows (rows without Apply to all see only those).
 import React, { useRef, useState } from 'react';
 import * as FT from '../logic/formulaTable.js';
-import { FUNCTION_HELP } from '../logic/formula.js';
+import { FUNCTION_HELP } from '../logic/formula.ts';
 import { extOf, STANDARD } from '../logic/userFields.js';
 import { S, mono, useLive, Btn, Check, saveProject } from './c05ui.tsx';
 import type { C05Api, C05Project } from './c05ui.tsx';

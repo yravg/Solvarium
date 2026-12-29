@@ -176,7 +176,7 @@ console.log('G44 keep Solvarium dates (XER and P6 XML)');
   const tag = (block, name) => { const m = block.match(new RegExp('<' + name + '>([^<]*)</' + name + '>')); return m ? m[1] : ''; };
   ok(tag(lateX, 'PrimaryConstraintType') === 'Start On or After' && tag(lateX, 'PrimaryConstraintDate') === tag(lateX, 'EarlyStartDate'), 'P6 XML: LATE is Start On or After on the levelled early start');
   ok(!lateX.includes('Start On or Before') && !onX.includes('PrimaryConstraintType') && tag(heldX, 'PrimaryConstraintType') === 'Start On or Before' && !heldX.includes('Start On or After'), 'P6 XML: ON has no constraint and HELD keeps Start On or Before');
-  const { exportReport, buildExport, conversionPreview } = await import('../src/workspace/logic/exportFormats.js');
+  const { exportReport, buildExport, conversionPreview } = await import('../src/workspace/logic/exportFormats.ts');
   const ctx = { E, project, cpm, res, startISO: '2024-07-15', base: 'Levelled', stamp: 't', custom: null, hoursPerDay: 8, resourceLinks: [] };
   ok(buildExport(ctx, 'xer', {}).text === buildExport(ctx, 'xer', { keepDates: false }).text, 'dialog option off matches the dialog export without it');
   ok(buildExport(ctx, 'xer', { keepDates: true }).text === onText, 'dialog option on writes the same XER');
@@ -192,7 +192,7 @@ console.log('G44 keep Solvarium dates (XER and P6 XML)');
 
 console.log('I-13 legacy P6 ticks: off matches today');
 {
-  const { buildExport } = await import('../src/workspace/logic/exportFormats.js');
+  const { buildExport } = await import('../src/workspace/logic/exportFormats.ts');
   const longId = '9'.repeat(48);
   const mini = {
     name: 'Tiny', key: 'TINY', currency: 'USD', defaultCal: 'std',

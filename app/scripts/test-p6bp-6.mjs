@@ -5,11 +5,11 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import strings from '../src/i18n/ws/p6bp6.json' with { type: 'json' };
 import { PRIORITY, barContext, p6Segments } from '../src/workspace/p6bp/statusBar.js';
-import { analyze } from '../src/workspace/logic/importWizard.js';
+import { analyze } from '../src/workspace/logic/importWizard.ts';
 import { codeRows } from '../src/workspace/logic/inspectorDetail.ts';
 import { p6xmlToTables } from '../src/io/p6xml.ts';
 import { xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
-import * as G from '../src/workspace/p6bp/generalStatus.js';
+import * as G from '../src/workspace/p6bp/generalStatus.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

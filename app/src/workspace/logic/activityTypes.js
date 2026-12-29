@@ -15,7 +15,7 @@
 // the day grid stay in step). When the project carries a Spider source the same edit is written there (DPH, VolPlan, VolDone, Unit,
 // MultSpend, DurPlan / DurPlanD, assigns.Prod), and the fingerprints follow.
 import { actRowOf, cloneSrc, hpdOf } from './c02common.ts';
-import { readBook, meanWorkDay } from './calendarBook.js';
+import { readBook, meanWorkDay } from './calendarBook.ts';
 
 export const TYPES = ['Duration', 'Productivity', 'Hammock', 'Milestone', 'Switch', 'Trigger'];
 export const dphOf = (a) => a.dph || (a.kind === 'LOE' ? 'Hammock' : a.dur > 0 ? 'Duration' : 'Milestone');

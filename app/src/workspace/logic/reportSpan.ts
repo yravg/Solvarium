@@ -3,7 +3,7 @@
 //   resolveSpan(span, ctx)     span { mode, start, end, unit, shiftStart, shiftEnd }, ctx { projStart, projEnd, dataDate } (ISO) -> { start, end } (ISO)
 // whole = the whole project; dates = the typed start and finish (blank = project); toDataDate = project start to the data date; fromDataDate = data date to the project end;
 // shift = the data date moved by shiftStart / shiftEnd periods of `unit` (day, week, month, quarter, year). Without a data date every mode gives the whole project.
-import { epochDay, isoOfDay } from './reportGrid.js';
+import { epochDay, isoOfDay } from './reportGrid.ts';
 export type ReportSpanMode = 'whole' | 'dates' | 'toDataDate' | 'shift' | 'fromDataDate';
 
 export interface ReportSpanSpec {

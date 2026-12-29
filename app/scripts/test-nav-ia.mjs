@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import * as HN from '../src/workspace/logic/headerNav.js';
-import { ribbonModel, ribbonGroup, fuseStrip, assureFlow, guidedActive, generateActive, toolbarBars, barOrder } from '../src/workspace/logic/ribbon.js';
-import { styleBars } from '../src/workspace/logic/styleBars.js';
+import { ribbonModel, ribbonGroup, fuseStrip, assureFlow, guidedActive, generateActive, toolbarBars, barOrder } from '../src/workspace/logic/ribbon.ts';
+import { styleBars } from '../src/workspace/logic/styleBars.ts';
 import { resolveTab } from '../src/state/viewUrl.ts';
 import * as P from '../src/workspace/logic/panels.js';
 import { placedAt } from '../src/plugins/commands.ts';

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { corpus, RULES, resultHash, MANIFEST } from './engine-options-corpus.mjs';
 import { levelWithOptions, withEngineOptions, engineOptionsOn, priorityTable, snapshotVersion, dayCapacity } from '../src/workspace/logic/engineOptions.js';
-import { mainTree, MAIN } from '../src/workspace/logic/structures.js';
+import { mainTree, MAIN } from '../src/workspace/logic/structures.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };

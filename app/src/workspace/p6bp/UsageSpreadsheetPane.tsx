@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.ts';
 import w3b from '../../i18n/ws/p6Wave3b.json' with { type: 'json' };
-import { buildUsageSpreadsheet, applyManualPeriodUnit } from './dockPanes.js';
+import { buildUsageSpreadsheet, applyManualPeriodUnit } from './dockPanes.ts';
 import '../windows/p6Wave3b.css';
 
 addStrings(w3b);

@@ -4,9 +4,9 @@ import { tr, addStrings } from '../../i18n/index.ts';
 import strings from '../../i18n/ws/p6bp5.json' with { type: 'json' };
 import extra from '../../i18n/ws/p6bp13b.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
-import { panelLocked, selectedActivity } from './generalStatus.js';
-import { EXT, addPost, authorOf, rowOf } from './w5.js';
-import { discussionList, relativeWhen } from './w13b.js';
+import { panelLocked, selectedActivity } from './generalStatus.ts';
+import { EXT, addPost, authorOf, rowOf } from './w5.ts';
+import { discussionList, relativeWhen } from './w13b.ts';
 import PaneSplit from './PaneSplit.tsx';
 
 addStrings(strings);

@@ -1,7 +1,7 @@
 // Header Quick strip logic (pure): which ribbon commands can be pinned, the defaults, the list edits.
 // A pin is the `key` of a ribbon item (ribbonModel); the item itself is looked up in the catalog every time, so a command that no longer exists is skipped.
 import { GROUPS, BAR_GROUPS, GO_KEYS } from './headerNav.js';
-import { ribbonModel } from './ribbon.js';
+import { ribbonModel } from './ribbon.ts';
 import { MAX_PINS } from './ribbonPref.js';
 
 export type PinLookTuple = readonly [icon: string, labelKey: string, combo?: string];

@@ -9,7 +9,7 @@ import * as U from '../src/workspace/logic/userFields.js';
 import c01 from '../src/i18n/ws/c01.json' with { type: 'json' };
 import c10 from '../src/i18n/ws/c10.json' with { type: 'json' };
 import * as TU from '../src/workspace/logic/tutorials.ts';
-import * as AC from '../src/workspace/logic/acceptance.js';
+import * as AC from '../src/workspace/logic/acceptance.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

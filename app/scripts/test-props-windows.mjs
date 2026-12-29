@@ -1,8 +1,8 @@
-// Wave B (Spider help parity): the generic properties kit (workspace/logic/propsKit.js) behind the F104 window, departments as real objects,
+// Wave B (Spider help parity): the generic properties kit (workspace/logic/propsKit.ts) behind the F104 window, departments as real objects,
 // resource groups, Replace assignments, material groups -> set, link / period / team / material / assignment properties. Hand-computed on a
 // 2-resource, 2-activity day-grid project; the engine's inputs (activities, resources) stay the same object when only a not-used field changes.
 // Usage: node scripts/test-props-windows.mjs   (npm run test:props-windows)
-import * as PK from '../src/workspace/logic/propsKit.js';
+import * as PK from '../src/workspace/logic/propsKit.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
 import * as MT from '../src/workspace/logic/materials.js';
 import * as CM from '../src/workspace/logic/costModel.js';

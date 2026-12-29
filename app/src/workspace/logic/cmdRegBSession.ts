@@ -1,10 +1,10 @@
 // Script commands N..Z bound over logic the app already has (parity/w4-regB): opening and saving, risk versions, comparison, the Performance Input table.
 // Session internals (save, monitor rows, ...) are declared after this module is wired in cmdSession.js, so a handler reads them through a.lib() when it runs.
 // A rule that Spider's documentation does not state is marked ASSUMED: here and in cmdRegBStatus.js.
-import { executeCommand } from './cmdRef.js';
-import { fromTable, docTable } from './docSheets.js';
+import { executeCommand } from './cmdRef.ts';
+import { fromTable, docTable } from './docSheets.ts';
 import { scenOf, setDur, threeVersions, onlyIn, orderIssues } from './riskScenarios.js';
-import { runCompare, sideOf, resultRecord } from './compare.js';
+import { runCompare, sideOf, resultRecord } from './compare.ts';
 import { readRecord, withRecord } from './perfInput.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { withPanes } from '../../analysis/gantt/diagrams.js';

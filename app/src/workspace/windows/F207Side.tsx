@@ -1,5 +1,5 @@
 import React from 'react'; // F207 Pipeline: the right pane (Details, Trace, Needs attention), the pinned summary column, comments, and the run-state badge. Rules: logic/pipeline.js.
-import * as P from '../logic/pipeline.js';
+import * as P from '../logic/pipeline.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 const Check = () => <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-4.8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;

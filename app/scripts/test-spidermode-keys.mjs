@@ -9,7 +9,7 @@ import * as M from '../src/workspace/logic/modes.js';
 import * as P from '../src/workspace/logic/panels.js';
 import { SPIDER_ROWS, buildCommands } from '../src/workspace/logic/commands.js';
 import { isBrowserKey, SHELL_KEYS } from '../src/workspace/logic/keys.js';
-import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
+import { buildMenuBar } from '../src/workspace/logic/menuBar.ts';
 import { loadFeatures } from './lib-workspace.mjs';
 import WS from '../src/i18n/ws/index.ts';
 

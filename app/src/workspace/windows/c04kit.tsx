@@ -2,7 +2,7 @@
 import React, { useEffect, useReducer, useState } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import './c04.css';
-import { replayJ12051 } from '../logic/levelResults.js';
+import { replayJ12051 } from '../logic/levelResults.ts';
 import { reportFailure } from '../../util/safe.js';
 import { tr } from '../../i18n/index.js';
 

@@ -8,7 +8,7 @@
 import * as E from '../../engine/engine.js';
 import { isoOf } from './projectProps.js';
 import { isWork, pctNow } from './perfInput.js';
-import * as M from './measure.js';
+import * as M from './measure.ts';
 
 export interface SiteActivity {
   id: string;

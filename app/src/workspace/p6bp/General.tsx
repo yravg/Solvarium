@@ -4,7 +4,7 @@ import { tr, addStrings } from '../../i18n/index.ts';
 import strings from '../../i18n/ws/p6bp2.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
 import { ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../../io/p6TaskFields.ts';
-import * as G from './generalStatus.js';
+import * as G from './generalStatus.ts';
 import { openGuideById } from '../../help/plannerGuidesMap.ts';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import TermPopover from '../../help/TermPopover.tsx';

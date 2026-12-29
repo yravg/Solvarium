@@ -15,8 +15,8 @@ import { verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.ts';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import * as SP from '../src/io/spider.js';
 import * as PER from '../src/workspace/logic/periods.js';
-import { spiderCapOf } from '../src/workspace/logic/calcCommands.js';
-import { overloadRows, checkWarnings } from '../src/workspace/logic/calcReport.js';
+import { spiderCapOf } from '../src/workspace/logic/calcCommands.ts';
+import { overloadRows, checkWarnings } from '../src/workspace/logic/calcReport.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

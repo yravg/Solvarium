@@ -9,7 +9,7 @@ import { reviveProject } from '../app/src/projects/store.ts';
 import { stubApp } from '../app/src/plugins/testKit.ts';
 import { createMcp, mcpCaller } from '../app/src/plugins/mcp.ts';
 import { normalizePolicy } from '../app/src/plugins/policy.ts';
-import { roleOf, effectiveRole } from '../app/src/workspace/logic/hostedApi.js';
+import { roleOf, effectiveRole } from '../app/src/workspace/logic/hostedApi.ts';
 import { principalOf } from './scripts.mjs';
 import { HttpError } from './auth.mjs';
 import { projectAccess } from './records.mjs';

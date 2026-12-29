@@ -147,7 +147,7 @@ console.log('GNT-022 finish shift');
 }
 console.log('IMP-005 OPC contract and stub');
 {
-  const C = await import('../src/workspace/logic/opc.js');
+  const C = await import('../src/workspace/logic/opc.ts');
   const stub = C.createOpcStub({ schedule: { activities: [{ id: 'A' }] }, risks: [{ id: 'R1' }], permissions: ['view'] });
   eq(C.validateConnector(stub), [], 'the stub implements the contract'); eq(C.validateConnector({ pullSchedule() {} }), ['pullRisk', 'pushChanges', 'permissions'], 'missing methods named');
   eq([C.mapPermissions(['view']), C.mapPermissions(['Edit']), C.mapPermissions(['view', 'project.admin']), C.mapPermissions(null)], ['viewer', 'planner', 'admin', 'viewer'], 'OPC privileges map to the app roles');

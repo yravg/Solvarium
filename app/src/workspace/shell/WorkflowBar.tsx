@@ -11,7 +11,7 @@ import {
   workflowGroupOf,
   getWorkflowCollapsed,
   setWorkflowCollapsed,
-} from '../logic/workflowBar.js';
+} from '../logic/workflowBar.ts';
 import './workflow-bar.css';
 
 export interface WorkflowBarProps {

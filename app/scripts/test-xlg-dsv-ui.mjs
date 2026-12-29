@@ -1,6 +1,6 @@
 // XLG-20..59 DSV book windows (F118 DSV schedule, F119 DSV logbook and charter, F120 DSV dashboard and S-curve, F121 DSV registers and
 // book health) UI smoke in the workspace harness (dev server, UI_URL) on the synthetic sample book: Load sample, every tab renders with no
-// raw string key, the numbers on screen equal the models of workspace/logic/dsvStore.js, a rename decision and its undo, the Charter /
+// raw string key, the numbers on screen equal the models of workspace/logic/dsvStore.ts, a rename decision and its undo, the Charter /
 // S-Curve / Solvarium Report downloads, a punch close refused without evidence, Ignore refused without a reason, then a real .xlsx written
 // by scripts/xlg-dsv-xlsx.mjs imported through the file input (source chip, charter #N/A error) and a broken file refused with a visible
 // error. No page errors. Synthetic data only.
@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { dsvBook } from './xlg-dsv-synth.mjs';
 import { writeBookXlsx, writeFolderXlsx } from './xlg-dsv-xlsx.mjs';
 import { dsvFolder } from './xlg-dsv-synth.mjs';
-import { ganttModel, regModel, healthModel } from '../src/workspace/logic/dsvStore.js';
+import { ganttModel, regModel, healthModel } from '../src/workspace/logic/dsvStore.ts';
 import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { readTemplate } from '../src/analysis/xlg/bookHealth.ts';
 import { dayCheck } from '../src/analysis/xlg/dsvLog.ts';

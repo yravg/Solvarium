@@ -57,7 +57,7 @@ ok(!readFileSync(new URL('../src/engine/engine.js', import.meta.url), 'utf8').in
 { const S = await import('../src/projects/store.ts'); eq(S.reviveProject(E, S.serializeProject(curved)).activities.find(x => x.id === a.id).curve, 'bell', 'the curve is saved with the version'); }
 
 // UI + strings
-const insp = readFileSync(new URL('../src/workspace/shell/InspectorBody.jsx', import.meta.url), 'utf8');
+const insp = readFileSync(new URL('../src/workspace/shell/InspectorBody.tsx', import.meta.url), 'utf8');
 ok(insp.includes('data-testid="insp-curve"') && insp.includes('setCurve(p, id, e.target.value)'), 'the inspector Resources tab sets the curve through one commit');
 for (const k of ['curve', 'curve_uniform', 'curve_front', 'curve_back', 'curve_bell', 'curve_custom']) ok(ws.en['ws.insp.' + k] && ws.id['ws.insp.' + k], k + ' in EN and ID');
 console.log('curves: ' + n + ' checks passed');

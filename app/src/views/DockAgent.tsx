@@ -6,7 +6,7 @@ import { formatAgentTime } from '../agent/steps.ts';
 import { pillLabels } from '../agent/mentions.js';
 import { canEdit, useRole } from '../projects/role.ts';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
-import { Card as RawCard } from '../workspace/shell/InspectorDock.jsx';
+import { Card as RawCard } from '../workspace/shell/InspectorDock.tsx';
 import { InlineHashes as RawInlineHashes, PillLabels, Markdown as RawMarkdown, ProcessingSteps, MatchRows as RawMatchRows } from './AgentBits.tsx';
 import MentionInput from './MentionInput.tsx';
 import ScheduleBuilder from './ScheduleBuilder.tsx';

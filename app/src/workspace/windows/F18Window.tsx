@@ -3,11 +3,11 @@
 // Runs through logic/levelRun.js on the app's own engines (AIRL on the day grid, Spider RSC on the Spider profile). Saved with the version (ext F18).
 import React from 'react';
 import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsScriptLine, RCS_METHODS, RCS_SUPPORT, HAMMOCK_MIN, RESTORE_MODES, levelledResources } from '../logic/calcOptions.js';
-import { createRunLog } from '../logic/calcReport.js';
-import { peaksOf } from '../logic/calcCommands.js';
-import { referenceRows } from '../logic/levelBench.js';
+import { createRunLog } from '../logic/calcReport.ts';
+import { peaksOf } from '../logic/calcCommands.ts';
+import { referenceRows } from '../logic/levelBench.ts';
 import { effectivePriorities, phasePriorities, mapUrgencyToPrior, relativeValues } from '../logic/priorityModel.ts';
-import { startLevel } from '../logic/levelRun.js';
+import { startLevel } from '../logic/levelRun.ts';
 import { startPortfolioLevel } from '../logic/portfolioRun.ts';
 import { inPortfolio, memberLoader } from '../logic/portfolioPage.ts';
 import { canPrevious } from '../logic/prevVersion.ts';

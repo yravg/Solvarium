@@ -10,7 +10,7 @@
 // `wizardParams` makes one parameter per object and measure, `sortParams` groups the parameters by a sequence of attributes. ASSUMED: cost components, centres, material sets and user fields
 // are not offered in the wizard (the plan keeps no per-component rows); sorting leaves formula parameters alone and refuses when there is one (formulas read P1..Pn by position).
 // Pure.
-import { place } from './reportGrid.js';
+import { place } from './reportGrid.ts';
 
 export type ReportParamType = 'consumption' | 'total';
 export type ReportParamTri = 'tpl' | 'yes' | 'no';

@@ -8,7 +8,7 @@ import { extOf } from '../src/workspace/logic/userFields.js';
 import { solveCPM } from '../src/engine/engine.js';
 import { projectToXER, parseXER, xerToProject } from '../src/io/xer.js';
 import { addUserFields } from '../src/io/xerUdf.ts';
-import { xerUserData } from '../src/workspace/logic/importWizard.js';
+import { xerUserData } from '../src/workspace/logic/importWizard.ts';
 
 export async function run() {
   let fails = 0;

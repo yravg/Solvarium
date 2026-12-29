@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import * as C from '../src/workspace/logic/compare.js';
+import * as C from '../src/workspace/logic/compare.ts';
 import { tutorialResult } from '../src/workspace/logic/tutorials.ts';
 import { solve as c02solve } from '../src/workspace/logic/c02common.ts';
 import { actFinishDay, actStartDay, isFinishMilestone, spanDays } from '../src/util/finishDay.js';

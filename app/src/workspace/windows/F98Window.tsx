@@ -6,7 +6,7 @@ import { threeSpec } from '../../views/whatif/deliverySources.ts';
 // api.commit (one Undo step). Opened with props { dlg: 'setvalues' | 'import' | 'export' | 'delete', only?: 'mc' | 'impact' }.
 import React from 'react';
 import { Chip, Btn, Sec, Callout, lead, Check, useRev, download } from './c07kit.tsx';
-import { setupOf } from '../logic/mcSetup.js';
+import { setupOf } from '../logic/mcSetup.ts';
 import * as R from '../logic/riskResults.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 

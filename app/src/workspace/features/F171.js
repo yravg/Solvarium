@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F171', name: 'Store: Solvarium catalogue, company store and installed extensions, permissions before install', category: 'workspace',
   keywords: ['extensions', 'extension', 'store', 'plugin', 'add-in', 'install', 'solx', 'pack', 'marketplace', 'ekstensi', 'pasang', 'toko'],
   stories: ['PLG-012', 'PLG-040', 'COM-006'], size: { w: 960, h: 680 },
-  load: () => import('../windows/F171Window.jsx'),
+  load: () => import('../windows/F171Window.tsx'),
 });

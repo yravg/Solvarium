@@ -18,7 +18,7 @@ import {
   lookaheadToTsv,
   buildLookaheadPrintHtml,
   copyTextWithFallback,
-} from '../../workspace/logic/simpleProgress.js';
+} from '../../workspace/logic/simpleProgress.ts';
 import { calcEngineOptions, setCalcEngineOptions } from '../../workspace/logic/calcEngine.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import type { PercentCompleteType } from '../../analysis/progress/progressModel.ts';

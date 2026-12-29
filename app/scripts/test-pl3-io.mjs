@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as X from '../src/io/xer.js';
 import { addUserFields } from '../src/io/xerUdf.ts';
-import { xerUserData } from '../src/workspace/logic/importWizard.js';
+import { xerUserData } from '../src/workspace/logic/importWizard.ts';
 import { synthProject } from './synth-fixtures.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

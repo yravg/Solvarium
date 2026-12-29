@@ -13,8 +13,8 @@
 // A dry run works on a copy: nothing is written, the audit rows that a real run would write are listed in `planned`.
 import { parseScript, expandStd, fmtScriptDate } from './cmdScript.js';
 import { entryOf, checkArgs, policyOf, argDigest } from './cmdRegistry.js';
-import { executeCommand } from './cmdRef.js';
-import { readTsvSet, projectToTsv } from './spiderTsv.js';
+import { executeCommand } from './cmdRef.ts';
+import { readTsvSet, projectToTsv } from './spiderTsv.ts';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { runSpiderLevel, levelledForApp, previousVersionOf, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.ts';
@@ -26,11 +26,11 @@ import { costFields, stripCosts } from './versions.js';
 import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.ts';
 import { readMember, consolidate } from './portfolio.js';
-import { parityHandlers } from './cmdParity.js';
+import { parityHandlers } from './cmdParity.ts';
 import { regBHandlers } from './cmdRegB.ts';
 import { readRecord, evaluateRow, planOf, hpdOf } from './perfInput.js';
-import { defaultManagers, phaseOf } from './measure.js';
-import { schedHandlers } from './cmdSched.js';
+import { defaultManagers, phaseOf } from './measure.ts';
+import { schedHandlers } from './cmdSched.ts';
 import { deadlineWdOf, newProjectPayload } from './projectProps.js';
 import { isoAddDays as addDays } from '../../util/dates.ts'; // CODE-17
 

@@ -7,7 +7,7 @@
 // The script and its input files are in the request body (nothing is read from this server's disk); the answer is the run report.
 import { createHash, randomBytes } from 'node:crypto';
 import * as E from '../app/src/engine/engine.js';
-import { hostedRun, effectiveRole, roleOf, RANK, openApi, ROUTES } from '../app/src/workspace/logic/hostedApi.js';
+import { hostedRun, effectiveRole, roleOf, RANK, openApi, ROUTES } from '../app/src/workspace/logic/hostedApi.ts';
 import { planRow } from './plans.mjs';
 import { HttpError } from './auth.mjs';
 

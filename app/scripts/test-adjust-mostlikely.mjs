@@ -11,12 +11,12 @@
 // Usage: npm run test:adjust-mostlikely
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
-import * as SW from '../src/workspace/logic/switches.js';
+import * as SW from '../src/workspace/logic/switches.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
-import { reviewModel } from '../src/workspace/logic/floatReview.js';
+import { reviewModel } from '../src/workspace/logic/floatReview.ts';
 import { spiderFixture } from './fixtures.mjs';
 import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.js';
 import { build, act, link, iso } from './spider-synth.mjs';

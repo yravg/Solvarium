@@ -7,8 +7,8 @@ import { projectToXER, xerToProject } from '../../io/xer.js';
 import { xerToP6XML } from '../../io/xerExport.ts';
 import { p6xmlToProject } from '../../io/p6xml.ts';
 import { mspxmlToProject } from '../../io/mspxml.ts';
-import { projectToTsv, readTsvSet } from './spiderTsv.js';
-import { buildExport } from './exportFormats.js';
+import { projectToTsv, readTsvSet } from './spiderTsv.ts';
+import { buildExport } from './exportFormats.ts';
 import { carriedAttributes } from '../../io/spiderCarry.ts';
 
 export const ENTITIES = ['activities', 'links', 'calendars', 'resources', 'assignments', 'costs', 'volumes', 'hammocks'];

@@ -2,8 +2,8 @@
 import React from 'react';
 import { tr } from '../../i18n/index.ts';
 import { setRibbon } from '../logic/ribbonPref.js';
-import { STYLES, tbOn } from '../logic/styleBars.js';
-import { maintainOn } from '../logic/ribbon.js';
+import { STYLES, tbOn } from '../logic/styleBars.ts';
+import { maintainOn } from '../logic/ribbon.ts';
 
 export interface ToolbarBarEntry {
   id: string;

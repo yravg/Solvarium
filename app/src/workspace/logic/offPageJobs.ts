@@ -1,6 +1,6 @@
 // The jobs of offPage.js: each one is the function the page itself calls under 2,000 activities, with the engine module bound here.
 import * as E from '../../engine/engine.js';
-import { airlChecks, spiderChecks } from './levelResults.js';
+import { airlChecks, spiderChecks } from './levelResults.ts';
 import { placeOrder } from '../../alerts/metrics.ts';
 import { contextOf, computeCandidate } from '../../alerts/recommend.ts';
 import { recoveryByOptimiser } from '../../analysis/forensics/recovery.ts';
@@ -8,7 +8,7 @@ import { optimiseScenario } from './optRun.js';
 import { generateStrategies } from './generate.js';
 import { scoreAlert, createAlert, answerAlert, changeSpec } from '../../alerts/store.ts';
 import { runBench, determinism } from './perfMonitor.ts';
-import { reviewModel } from './floatReview.js';
+import { reviewModel } from './floatReview.ts';
 import { levelWithOptions } from './engineOptions.js';
 import { spiderParityRsc } from '../../analysis/parity/spiderParity.ts';
 import { trendSelfTests } from '../../analysis/forensics/selftest.ts';

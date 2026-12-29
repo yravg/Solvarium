@@ -1,7 +1,7 @@
 // Help wave E4 / reports (Spider help: Report Template properties, Report Template Table, Standard Report Templates).
 // Period modes (whole / dates / start to data date / shift from data date / data date to the end), blank rows and columns removed, Total and Intermediate
 // columns, total-only report, the Standard flag and the standard templates. Hand-computed. Usage: node scripts/test-help-e4-reports.mjs
-import * as RG from '../src/workspace/logic/reportGrid.js';
+import * as RG from '../src/workspace/logic/reportGrid.ts';
 import * as RT from '../src/workspace/logic/reportTemplates.ts';
 import * as SP from '../src/workspace/logic/reportSpan.ts';
 

@@ -1,5 +1,5 @@
 // IFC / BIM 3D step 6 (boards BM06, BM07, BM19; matrix BIM-050, BIM-052, BIM-054, BIM-060, BIM-183, BIM-184): 4D on the model, pure.
-import { stateAt } from '../workspace/logic/ifcBind.js';
+import { stateAt } from '../workspace/logic/ifcBind.ts';
 
 export const STATES = ['done', 'progress', 'notstarted', 'unlinked'] as const;
 export type FourDState = (typeof STATES)[number];

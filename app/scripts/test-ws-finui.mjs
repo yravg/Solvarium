@@ -10,7 +10,7 @@ import * as E from '../src/engine/engine.js';
 import { makeCtx, dayToIso } from '../src/workspace/logic/ctx.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
-import * as PV from '../src/workspace/logic/periodsView.js';
+import * as PV from '../src/workspace/logic/periodsView.ts';
 import * as PX from '../src/workspace/logic/portfolioExpenses.ts';
 import * as G from '../src/workspace/logic/costCentres.js';
 import { demoLoader, demoProgramme } from '../src/workspace/logic/portfolioDemo.ts';

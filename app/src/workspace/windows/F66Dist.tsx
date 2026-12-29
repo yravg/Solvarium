@@ -2,7 +2,7 @@
 // and Export PNG. It re-bins the samples of the run on screen (logic/distribution.js); no new run.
 import React, { useEffect, useMemo, useState } from 'react';
 import * as D from '../logic/distribution.ts';
-import { summary } from '../logic/mcSetup.js';
+import { summary } from '../logic/mcSetup.ts';
 import { pct } from '../../analysis/risk/sample.ts';
 import { wdAt } from '../../analysis/risk/sensitivity.ts';
 import { rasterizeSvg } from '../logic/exportRaster.ts';

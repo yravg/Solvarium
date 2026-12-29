@@ -15,7 +15,7 @@ import AreaTab from './F14AreaTab.tsx';
 import { S, mono, useLive, Btn, Pill, Tabs, Sel, Check, n0, n1, n2, saveProject } from './c05ui.tsx';
 import NotCalculated from './NotCalculated.tsx';
 import { deptTreeRows, rowMenu, EditDialog, EditBar, makeRun } from './F14Edit.tsx';
-import * as PK from '../logic/propsKit.js';
+import * as PK from '../logic/propsKit.ts';
 import * as OB from '../../analysis/gantt/overloadBar.ts';
 import { keyActivate } from '../../util/keyActivate.ts';
 import F14StackedHist from './F14StackedHist.tsx';

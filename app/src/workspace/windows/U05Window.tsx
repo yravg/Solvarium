@@ -2,8 +2,8 @@
 import React, { useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
 import { tr } from '../../i18n/index.js';
-import RawBottomBody from '../shell/BottomBody.jsx';
-import RawClassicBody from '../shell/ClassicBody.jsx';
+import RawBottomBody from '../shell/BottomBody.tsx';
+import RawClassicBody from '../shell/ClassicBody.tsx';
 import PanelSwitch from '../shell/PanelSwitch.tsx';
 import { useRuns } from '../shell/runs.ts';
 import type { RunsAppLike } from '../shell/runs.ts';

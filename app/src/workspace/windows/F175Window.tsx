@@ -16,7 +16,7 @@ import type { WinApi, WinWindowProps } from './winApi.ts';
 
 // COM-006: a post's .solx installs like a store install (policy, all-or-nothing installPackage); loaded only on Install
 async function viaStore(api: any, pkg?: any) {
-  const [x, b, o] = await Promise.all([import('../logic/extInstall.js'), import('../../plugins/extBoot.js'), import('../../plugins/orgStore.ts')]);
+  const [x, b, o] = await Promise.all([import('../logic/extInstall.ts'), import('../../plugins/extBoot.js'), import('../../plugins/orgStore.ts')]);
   const p = await o.loadPolicy({}).catch(() => ({ policy: o.devicePolicy(), killList: [] }));
   return x.installFromPost(x.appCtx(api, b.sharedRegistry()), pkg, { policy: p.policy, killList: p.killList || [], role: api.role() } as any);
 }

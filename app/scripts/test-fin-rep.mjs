@@ -22,7 +22,7 @@ const renv = (extra = {}) => ({ E, project: chain(), startDate: '2024-07-15', no
 // ------------------------------------------------------------------------------------------------ S-02
 await t('S-02 USERFIELDS: off by default, applied behind the switch', async () => {
   const G = await import('../src/workspace/logic/generalReport.ts');
-  const { docTable } = await import('../src/workspace/logic/docSheets.js');
+  const { docTable } = await import('../src/workspace/logic/docSheets.ts');
   const def = { ...G.defaults(), unit: 'DAY', common: ['DurSum'], delBlankCol: true };
   eq(def.userFields, false, 'the switch is off in the window defaults');
   eq(G.KEPT, [], 'nothing is "kept, not applied" any more: USERFIELDS has a switch');
@@ -77,7 +77,7 @@ await t('S-04 Monte Carlo write allowlist: durations by default, costs and any n
   eq(R.setWriteMode(pr, 'nonsense').ext.F66.write, 'dur', 'setWriteMode validates');
   eq(R.setWriteMode(pr, 'durcost').ext.F66.runs.length, 1, 'the stored runs are kept');
   // the Monte Carlo window's own Set values button goes through the same function
-  const MC = await import('../src/workspace/logic/mcSetup.js');
+  const MC = await import('../src/workspace/logic/mcSetup.ts');
   const direct = MC.setProjectValues(R.setWriteMode(pr, 'durcost'), MC.setupOf(pr), 80, run.inputs.inputs);
   eq(direct.project.activities.find(a => a.id === 'A').fixedCost, 140, 'mcSetup.setProjectValues honours the same setting');
   const act = R.setWriteMode({ ...pr, activities: pr.activities.map(x => (x.id === 'A' ? { ...x, status: 'Active', remain: 2 } : x)) }, 'durcost');

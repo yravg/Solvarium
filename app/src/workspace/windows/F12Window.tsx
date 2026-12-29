@@ -1,14 +1,14 @@
 // F12 Export dialog: every format with its options, the fidelity report before anything is written (what the file carries, what the target cannot hold,
 // warnings and errors with activity IDs; errors block), the writer, the round-trip check of what was written, and the table exports of what is on screen.
 import React from 'react';
-import { FORMATS, withDefaults, exportReport, buildExport, exportRoundTrip, exportPreCheck, conversionPreview, formatById } from '../logic/exportFormats.js';
+import { FORMATS, withDefaults, exportReport, buildExport, exportRoundTrip, exportPreCheck, conversionPreview, formatById } from '../logic/exportFormats.ts';
 import { finishRaster } from '../logic/exportRaster.ts';
 import { PAPERS } from '../logic/printSetup.js';
 import { versionFileName } from '../logic/versions.js';
-import { tsvEffective } from '../logic/spiderTsv.js';
+import { tsvEffective } from '../logic/spiderTsv.ts';
 import { projectTables } from '../logic/tableExport.ts';
-import { icsResources, icsPreview, icsSched } from '../logic/ics.js';
-import * as DS from '../logic/docSheets.js';
+import { icsResources, icsPreview, icsSched } from '../logic/ics.ts';
+import * as DS from '../logic/docSheets.ts';
 import { useT, useRev, Chip, Btn, Sec, Check, Findings, Kpi, Tabs, download, exportCtx, f70Get, f70Set } from './c07kit.tsx';
 import { xerParity } from '../logic/xerParity.ts';
 import F12Parity from './F12Parity.tsx';

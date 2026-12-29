@@ -7,7 +7,7 @@
 import { migrateV3Frame } from './v3frame.ts';
 import { DEFAULT_MODE, MODE_IDS, bindModeStore } from './modes.js';
 import { DEFAULT_DISPLAY, displayOf, isP6Tab } from '../p6bp/tabs.ts';
-import { normalizeDockMode } from '../p6bp/dockPanes.js';
+import { normalizeDockMode } from '../p6bp/dockPanes.ts';
 import { SPLIT_DEF, SPLIT_IDS, clampSplit } from '../p6bp/split.ts';
 import { bestEffort } from '../../util/safe.ts';
 import { PAGE_TABS } from './focusTabs.js';

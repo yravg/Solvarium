@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { build, act } from './spider-synth.mjs';
 import { spiderToProject } from '../src/io/spider.js';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
-import { readTsvSet, projectToTsv } from '../src/workspace/logic/spiderTsv.js';
+import { readTsvSet, projectToTsv } from '../src/workspace/logic/spiderTsv.ts';
 
 let fail = 0;
 const check = (ok, msg) => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); };

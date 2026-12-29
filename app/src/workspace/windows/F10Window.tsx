@@ -2,12 +2,12 @@
 // history and the calculation stamp. Live on the plan on screen (calcCommands.evaluate) and on the runs the commands record (calcReport.createRunLog).
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { evaluate, runCommandAsync } from '../logic/calcCommands.js';
+import { evaluate, runCommandAsync } from '../logic/calcCommands.ts';
 import F10DgResult from './F10DgResult.tsx';
 import { warnTarget, openMode } from '../logic/warnTarget.ts';
-import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.js';
+import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.ts';
 import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.js';
-import { startLevel } from '../logic/levelRun.js';
+import { startLevel } from '../logic/levelRun.ts';
 import { calcState } from '../logic/calcState.ts';
 import { dayGridPlan } from '../logic/dayGridCalc.ts';
 import { jobs } from '../shell/jobStore.ts';

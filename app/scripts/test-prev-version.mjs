@@ -21,7 +21,7 @@ import { workspaceActions } from '../src/state/workspace.ts';
 import { loadKit } from './agent-harness.mjs';
 import { createStore } from '../src/projects/store.ts';
 import { saveSpiderCalc } from '../src/projects/spiderCalc.ts';
-import { startLevel } from '../src/workspace/logic/levelRun.js';
+import { startLevel } from '../src/workspace/logic/levelRun.ts';
 import { otherVersions, readPrevFile } from '../src/workspace/logic/prevVersion.ts';
 import { normalizeRcsOptions, rcsMethod, rcsScriptLine, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.js';
 import { runSpiderLevel, previousVersionOf } from '../src/analysis/parity/spiderLevel.js';

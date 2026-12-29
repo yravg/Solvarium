@@ -5,11 +5,11 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GROUPS, BAR_GROUPS, MAIN_TABS, LAB_TABS, HOME, mappingTable, GROUP_ALIAS, GO_KEYS } from '../../app/src/workspace/logic/headerNav.js';
-import { GROUP_IDS, CALC, buildMenuBar, toolbarModel, dockItems } from '../../app/src/workspace/logic/menuBar.js';
+import { GROUP_IDS, CALC, buildMenuBar, toolbarModel, dockItems } from '../../app/src/workspace/logic/menuBar.ts';
 import {
   CAT_GROUP, CONTEXT_GROUP, MODEL, MODEL_TOOLS, MODEL_BARS,
   ribbonModel, fuseStrip, assureFlow,
-} from '../../app/src/workspace/logic/ribbon.js';
+} from '../../app/src/workspace/logic/ribbon.ts';
 import {
   NAV_TABS, INSP_PANES, INSP_TABS, BOTTOM_TABS, DEFAULTS, NAV_W, INSP_W, BOTTOM_MIN, PANE_W, INSP_KEYS,
   DENSITIES, NAV_MODES, SNAPS, SNAP_PX, PANE_FOLD,

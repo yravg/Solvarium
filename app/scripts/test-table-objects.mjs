@@ -5,7 +5,7 @@
 // Every number is hand-computed: CEM 3 t at 90 = 270 (test-cost-tables), SAN 5 t at 20 = 100, so the set CEM + SAN costs 370.
 // Usage: node scripts/test-table-objects.mjs
 import * as E from '../src/engine/engine.js';
-import * as TE from '../src/workspace/logic/tableEngine.js';
+import * as TE from '../src/workspace/logic/tableEngine.ts';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
 import * as A from '../src/workspace/logic/access.js';

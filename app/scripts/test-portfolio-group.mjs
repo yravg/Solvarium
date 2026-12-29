@@ -4,9 +4,9 @@
 // (MERGE | EXIST | NEW, the same rule as the script command PROJCONSOLIDATEPHASE). Usage: node scripts/test-portfolio-group.mjs   (npm run test:portfolio-group)
 import * as E from '../src/engine/engine.js';
 import * as PF from '../src/workspace/logic/portfolio.js';
-import * as GW from '../src/workspace/logic/groupWork.js';
+import * as GW from '../src/workspace/logic/groupWork.ts';
 import * as PP from '../src/workspace/logic/portfolioProps.ts';
-import * as M from '../src/workspace/logic/measure.js';
+import * as M from '../src/workspace/logic/measure.ts';
 import { newOrg } from '../src/workspace/logic/access.js';
 
 let fails = 0, passes = 0;

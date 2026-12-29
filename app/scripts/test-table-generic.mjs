@@ -4,8 +4,8 @@
 // hand-computed expectations. Usage: node scripts/test-table-generic.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as TE from '../src/workspace/logic/tableEngine.js';
-import * as B from '../src/workspace/logic/bulkEdit.js';
+import * as TE from '../src/workspace/logic/tableEngine.ts';
+import * as B from '../src/workspace/logic/bulkEdit.ts';
 import * as RS from '../src/workspace/logic/rowSort.ts';
 import * as M from '../src/workspace/logic/materials.js';
 import * as G from '../src/workspace/logic/costCentres.js';

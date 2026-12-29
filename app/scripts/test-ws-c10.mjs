@@ -50,7 +50,7 @@ section('golden set: structure and the engine against hand-computed dates');
 }
 
 // ============================================================================================================ acceptance (F08)
-import * as AC from '../src/workspace/logic/acceptance.js';
+import * as AC from '../src/workspace/logic/acceptance.ts';
 section('F08 acceptance register and runner');
 {
   const ctx = { readText };
@@ -267,7 +267,7 @@ section('F47 print template logo: kept only as a small image data URL, a header 
 }
 
 // ============================================================================================================ gaps (F33)
-import * as GP from '../src/workspace/logic/gaps.js';
+import * as GP from '../src/workspace/logic/gaps.ts';
 section('F33 gap register and discrepancies');
 {
   eq(GP.GAPS.map(g => g.id), Array.from({ length: 20 }, (_, i) => 'G-' + String(i + 1).padStart(2, '0')), 'G-01 to G-20');
@@ -363,7 +363,7 @@ section('F27 glossary');
 }
 
 // ============================================================================================================ docsHub
-import * as D from '../src/workspace/logic/docsHub.js';
+import * as D from '../src/workspace/logic/docsHub.ts';
 import { existsSync } from 'node:fs';
 section('docs hub: tags, sources, schema, coverage, formulas, scope');
 {
@@ -681,7 +681,7 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
 }
 
 // ============================================================================================================ F47 period grid, spread, tabular report, 2D pivot
-import * as RG from '../src/workspace/logic/reportGrid.js';
+import * as RG from '../src/workspace/logic/reportGrid.ts';
 section('F47 period grid: day / week / month / quarter / year / custom over 15-Jul-24 .. 21-Nov-24');
 {
   const G = (unit, extra = {}) => RG.periodGrid({ start: '2024-07-15', end: '2024-11-21', unit, ...extra });
@@ -1068,7 +1068,7 @@ section('helpFor: what-is-this lookup for tooltips and the context menu');
     ok(!sec || guideSections(g).includes(sec), f + ' -> section ' + h.help);
   }
   // every window target is a feature that exists and a hub section F38 knows
-  const D = await import('../src/workspace/logic/docsHub.js');
+  const D = await import('../src/workspace/logic/docsHub.ts');
   for (const h of Object.values(H.FEATURE_HELP)) if (h.open) { ok(['F08', 'F27', 'F33', 'F38', 'F42'].includes(h.open) || /^F\d\d$/.test(h.open), 'target ' + h.open); if (h.open === 'F38') ok(D.HUB.some(x => x.id === h.props.section), 'hub section ' + h.props.section); }
   // glossary terms: the term id resolves to its Spider word
   const GL = await import('../src/workspace/logic/glossary.ts');

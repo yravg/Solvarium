@@ -17,7 +17,7 @@ import {
   runRcpspRlShowcase,
   waveSignature,
   writeDismissedWave,
-} from '../src/workspace/logic/officialShowcases.js';
+} from '../src/workspace/logic/officialShowcases.ts';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.resolve(SCRIPT_DIR, '..');

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { tr } from '../../i18n/index.ts';
 import { selectedIds } from '../shell/adapter.js';
 import { visibleRows } from '../quick/rowDom.ts';
-import { editActivity } from '../logic/inspector.js';
+import { editActivity } from '../logic/inspector.ts';
 import { headerLocked, neighborActivity, projectShort } from './tabs.ts';
 import { bestEffort } from '../../util/safe.ts';
 

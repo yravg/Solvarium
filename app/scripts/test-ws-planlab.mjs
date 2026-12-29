@@ -9,7 +9,7 @@ import * as RA from '../src/workspace/logic/reportingAge.js';
 import * as SR from '../src/workspace/logic/scenarioRank.js';
 import * as SA from '../src/workspace/logic/shiftAdvisor.js';
 import * as RN from '../src/workspace/logic/planlabRunners.ts';
-import * as PF from '../src/workspace/logic/planlabFeatures.js';
+import * as PF from '../src/workspace/logic/planlabFeatures.ts';
 import * as HN from '../src/workspace/logic/headerNav.js';
 import { TAB, TABS, tabLabelKey } from '../src/ids.ts';
 import S from '../src/i18n/ws/plparity.ts';

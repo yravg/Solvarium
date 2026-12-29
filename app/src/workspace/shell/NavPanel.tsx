@@ -12,7 +12,7 @@ export interface NavPanelProps {
   app: any;
 }
 
-const NavBody = lazy(() => import('./NavBody.jsx')) as unknown as (props: { app: any; tabOverride?: any; onCount?: any }) => React.ReactElement | null;
+const NavBody = lazy(() => import('./NavBody.tsx')) as unknown as (props: { app: any; tabOverride?: any; onCount?: any }) => React.ReactElement | null;
 const TAB_KEY: Record<string, string> = { wbs: 'ws.nav.tab_wbs', obs: 'ws.nav.tab_obs', views: 'ws.nav.tab_views', recent: 'ws.nav.tab_recent' };
 
 export default function NavPanel({ app }: NavPanelProps) {

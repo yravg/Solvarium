@@ -5,8 +5,8 @@
 // f_SwitchState = State of switch, f_SwitchCondition = Trigger state, TargetStart / TargetFin = Start / Finish [Critical], rReserv / rReservFin = Start / Finish [Buffer], rCostPlan / rCostDiff = Total cost [Critical] / [Buffer],
 // ContFin / CostContr / WorkLoadContr = [Target], ProbTerm / CostProb / WorkLoadProb = [Probability 3 Scenarios], the _MCPRB twins = [Probability Monte Carlo].
 
-import { catalog, formatValue } from './tableEngine.js';
-import { propsOf } from './activityProps.js';
+import { catalog, formatValue } from './tableEngine.ts';
+import { propsOf } from './activityProps.ts';
 
 export const STANDARD = ['primary', 'assign', 'materials', 'reserves', 'investment', 'eva', 'risk', 'other'];
 // the tree: All standard and its groups, then the groups of the project's own objects (cost components, materials, ...), then 'extra' = the

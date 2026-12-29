@@ -167,7 +167,7 @@ console.log('Part I-07: sample datasets for ctl, sdpm, finmat');
 
 console.log('Part I-08: F36 category rail and per-row reference books');
 {
-  const C = await import('../src/workspace/logic/compare.js');
+  const C = await import('../src/workspace/logic/compare.ts');
   const { riverside, edit } = await import('./forensics-fixture.mjs');
   const { defaultFieldSettings } = await import('../src/analysis/forensics/diff.ts');
   const { default: imex } = await import('../src/i18n/ws/imex.json', { with: { type: 'json' } });
@@ -268,9 +268,9 @@ console.log('Part I-03: import from text');
 // =============================================================================================================== I-04
 console.log('Part I-04: MSP UID key, WBS to code, re-import summary');
 {
-  const M = await import('../src/workspace/logic/mspMatch.js');
+  const M = await import('../src/workspace/logic/mspMatch.ts');
   const { mspxmlToProject } = await import('../src/io/mspxml.ts');
-  const { mspUserData } = await import('../src/workspace/logic/importWizard.js');
+  const { mspUserData } = await import('../src/workspace/logic/importWizard.ts');
   const task = (uid, name, wbs, lvl, sum, pred) => '<Task><UID>' + uid + '</UID><ID>' + uid + '</ID><Name>' + name + '</Name><Type>0</Type><IsNull>0</IsNull><WBS>' + wbs + '</WBS><OutlineNumber>' + wbs + '</OutlineNumber><OutlineLevel>' + lvl + '</OutlineLevel><Summary>' + sum + '</Summary>'
     + (sum ? '' : '<Duration>PT40H0M0S</Duration>') + (pred ? '<PredecessorLink><PredecessorUID>' + pred + '</PredecessorUID><Type>1</Type><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>' : '') + '</Task>';
   const xml = (tasks) => '<?xml version="1.0"?><Project xmlns="http://schemas.microsoft.com/project"><SaveVersion>14</SaveVersion><Name>Synth</Name><StartDate>2026-01-05T08:00:00</StartDate><Tasks>' + task(0, 'Synth', '0', 0, 1) + tasks + '</Tasks></Project>';
@@ -326,7 +326,7 @@ console.log('Part I-04: MSP UID key, WBS to code, re-import summary');
   eq(M.wbsCode({ wbs: '' }, 0, '.'), '', 'no summary path, no code');
   eq(M.wbsDepth(v2.project.activities), 2, 'depth of the summary path');
   // board I-04 states: UID missing (empty), a UID twice (error), WBS names in the preview, the reading line
-  const { mspUidCheck, mspReading } = await import('../src/workspace/logic/importWizard.js');
+  const { mspUidCheck, mspReading } = await import('../src/workspace/logic/importWizard.ts');
   const rowsOf = (tasks) => mspxmlToProject(xml(tasks)).px;
   const noUid = (name, wbs) => task(7, name, wbs, 2, 0).replace('<UID>7</UID>', '');
   const gaps = load(task(1, 'Civil', '1', 1, 1) + noUid('Form', '1.1') + noUid('Pour', '1.2') + task(5, 'Cure', '1.3', 2, 0));
@@ -349,7 +349,7 @@ console.log('Part I-04: MSP UID key, WBS to code, re-import summary');
 // =============================================================================================================== I-06
 console.log('Part I-06: web viewer site model');
 {
-  const W = await import('../src/workspace/logic/webSite.ts'), MM = await import('../src/workspace/logic/measure.js');
+  const W = await import('../src/workspace/logic/webSite.ts'), MM = await import('../src/workspace/logic/measure.ts');
   const mgrs = MM.defaultManagers(project), round = { id: 'R-01', dataDate: '2026-10-12' };
   const users = [{ user: 'm1', password: 'secret-code-1', managerId: mgrs[0].id, name: 'Manager One', access: 'enter' }];
   const s = W.siteFrom(project, round, mgrs, users, { startDate: '2026-10-12' });
@@ -396,7 +396,7 @@ console.log('Part I-09: XER field parity (measured) and IFC 4D binding');
   ok(['activity', 'rate', 'notes', 'steps', 'asgcost', 'actcost', 'sched', 'udf', 'codes'].every(k => imex.en['ws.imx.xp_n_' + k] && imex.id['ws.imx.xp_n_' + k]), 'every row note has EN + ID text');
 }
 {
-  const B = await import('../src/workspace/logic/ifcBind.js');
+  const B = await import('../src/workspace/logic/ifcBind.ts');
   const step = (rows) => "ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n" + rows.join('\n') + "\nENDSEC;\nEND-ISO-10303-21;";
   const ifc = step(["#1=IFCPILE('g1',#2,'Bored pile A:12',$,$,#3,#4,$,.NOTDEFINED.);", "#5=IFCPILE('g2',$,'Bored pile A:13',$);", "#6=IFCCOLUMN('g3',#2,'Pier P1 column',$);",
     "#7=IFCWALLSTANDARDCASE('g4',$,'It''s a wall 7',$);", "#8=IFCPROJECT('x',$,'Proj');", "#9=IFCBEAM('g5',$,$,$);"]);
@@ -436,7 +436,7 @@ console.log('Part I-09: XER field parity (measured) and IFC 4D binding');
 
 // SEC-08 / SEC-09 / SEC-11: hostile input stays linear (each case was quadratic or cubic and froze the tab)
 {
-  const B = await import('../src/workspace/logic/ifcBind.js'), T = await import('../src/workspace/logic/importText.js'), M = await import('../src/workspace/logic/mspMatch.js');
+  const B = await import('../src/workspace/logic/ifcBind.ts'), T = await import('../src/workspace/logic/importText.js'), M = await import('../src/workspace/logic/mspMatch.ts');
   const timed = (f) => { const t0 = performance.now(); const r = f(); return [r, performance.now() - t0]; };
   const hostile = "ISO-10303-21;\nHEADER;FILE_SCHEMA(('IFC4'));ENDSEC;\nDATA;\n" + '#1=IFCWALL(((\n'.repeat(6000);
   const [g, t1] = timed(() => B.readIfc(hostile));

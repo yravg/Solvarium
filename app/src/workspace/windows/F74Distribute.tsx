@@ -7,7 +7,7 @@ import { tr } from '../../i18n/index.js';
 import * as AC from '../logic/access.js';
 import * as DP from '../logic/distPack.ts';
 import { bestEffort } from '../../util/safe.js';
-import { channelsFor } from '../logic/measure.js';
+import { channelsFor } from '../logic/measure.ts';
 import * as X from '../../io/transportClient.js';
 import { call } from './F67Targets.jsx';
 import { useXfer, xferError, SecretField, hasSecret } from './xfer.tsx';

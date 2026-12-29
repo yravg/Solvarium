@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { parseXER, xerToProject, writeBackXER } from '../src/io/xer.js';
 import { groupsOf } from '../src/workspace/p6bp/columns.ts';
 import { bodyOf, menuFor } from '../src/workspace/p6bp/tabs.ts';
-import * as W from '../src/workspace/p6bp/w5.js';
+import * as W from '../src/workspace/p6bp/w5.ts';
 import strings from '../src/i18n/ws/p6bp5.json' with { type: 'json' };
 
 let fail = 0;

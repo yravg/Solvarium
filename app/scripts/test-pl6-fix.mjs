@@ -9,10 +9,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 import * as D from '../src/workspace/logic/inspectorDetail.ts';
 import * as X from '../src/io/xer.js';
-import { xerUserData } from '../src/workspace/logic/importWizard.js';
-import { applyProps, propsOf } from '../src/workspace/logic/activityProps.js';
+import { xerUserData } from '../src/workspace/logic/importWizard.ts';
+import { applyProps, propsOf } from '../src/workspace/logic/activityProps.ts';
 import { removeSelected } from '../src/workspace/logic/selectionOps.js';
-import { deleteRows } from '../src/workspace/logic/bulkEdit.js';
+import { deleteRows } from '../src/workspace/logic/bulkEdit.ts';
 import { applyStructural } from '../src/agent/agent.js';
 import { rawPlugin } from './lib-esbuild-raw.mjs';
 
@@ -23,12 +23,12 @@ const kit = await loadKit(), E = kit.E;
 const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-pl6f-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const src = (p) => JSON.stringify(join(here, p).replace(/\\/g, '/'));
-writeFileSync(join(tmp, 'body.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${src('../src/workspace/shell/InspectorBody.jsx')};
+writeFileSync(join(tmp, 'body.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${src('../src/workspace/shell/InspectorBody.tsx')};
 export { workspaceActions } from ${src('../src/state/workspace.ts')};
 export { whyActions } from ${src('../src/state/whyView.ts')};
 export { makeApi } from ${src('../src/workspace/api.js')};
 export { setRole } from ${src('../src/projects/role.ts')};
-export * as I from ${src('../src/workspace/logic/inspector.js')};
+export * as I from ${src('../src/workspace/logic/inspector.ts')};
 export const render = (app, detail, tab = 'props') => renderToStaticMarkup(React.createElement(W, { app, tab, detail }));`);
 await build({ entryPoints: [join(tmp, 'body.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'body.mjs'), jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
   plugins: [rawPlugin, { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }] });

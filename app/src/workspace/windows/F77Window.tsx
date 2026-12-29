@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import * as C from '../logic/costModel.js';
 import * as M from '../logic/materials.js';
-import * as PV from '../logic/periodsView.js';
+import * as PV from '../logic/periodsView.ts';
 import { dayToIso, fmtDate } from '../logic/ctx.js';
 import { readEffective } from '../logic/editions.js';
 import { addStrings } from '../../i18n/index.js';

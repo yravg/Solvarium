@@ -2,7 +2,7 @@
 // A new drift fails here. The rows in ACKNOWLEDGED differ on purpose until the owner reviews them: the register gap (Spider data unknown, a book
 // value) is not the same thing as the feature the plan names, which the audit scores. Usage: node scripts/test-gap-status.mjs
 import { readFileSync } from 'node:fs';
-import { GAPS, mergeGaps, setGap, auditStatuses, derivedStatus, gapDrift } from '../src/workspace/logic/gaps.js';
+import { GAPS, mergeGaps, setGap, auditStatuses, derivedStatus, gapDrift } from '../src/workspace/logic/gaps.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); if (!c) fails++; };

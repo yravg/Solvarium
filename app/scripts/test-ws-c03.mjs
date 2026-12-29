@@ -14,17 +14,17 @@ import { collapseCommand, keyCommand, animateRows, isReduced, flipDeltas, change
 import { planMove, planDuration, planLink, planUnlink, planSetNet, planCreate, planNewAfter, planDelete, drivingPredOf, impact, menuModel, canEditBar, linkTypeFor } from '../src/workspace/logic/ganttEdit.js';
 import { planPaste, planFill, planClear, planFilterValue, planNewPhase, planExclude, planEnclose, planAddToPerformance, planCut, cellKeyOf } from '../src/workspace/logic/ganttCmds.ts';
 import { rowText, textsOfCol, fitWidth } from '../src/workspace/logic/ganttColFit.ts';
-import { copyRows } from '../src/workspace/logic/bulkEdit.js';
+import { copyRows } from '../src/workspace/logic/bulkEdit.ts';
 import { readRecord } from '../src/workspace/logic/perfInput.js';
 import { scenarioTrendPanel, mcTrendPanel } from '../src/workspace/logic/ganttPanes.js';
 import { setDur } from '../src/workspace/logic/riskScenarios.js';
 import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, paletteOf, PALETTE_DEFAULT, isHammock, dcmaCounts, statusLine } from '../src/workspace/logic/ganttPanes.js';
 import { explainWhy, delayReasons, reasonText, workingIntervals } from '../src/workspace/logic/whyTrace.js';
-import { aoaLayout, ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.js';
+import { aoaLayout, ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.ts';
 import { fieldCatalog, fieldValue, setupOf, lobModel, segmentsCross, lobScene, lobSvg, zoneStatus, zonesFromPoints, autoPlaceByZone, lobDemo, PALETTE } from '../src/workspace/logic/lob.js';
 import { COL_GROUPS, COL_ALT, filterChooser } from '../src/workspace/logic/colChooser.ts';
 import { SPIDER_COLS, CHOOSABLE_COLS, spiderCell, spiderSortValue } from '../src/analysis/gantt/spiderCols.ts';
-import { reviewModel, reviewSettings, thresholdCritical, consistency, fnltExample, dragSamples, dayGridNet } from '../src/workspace/logic/floatReview.js';
+import { reviewModel, reviewSettings, thresholdCritical, consistency, fnltExample, dragSamples, dayGridNet } from '../src/workspace/logic/floatReview.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

@@ -4,7 +4,7 @@ import '@yravg/extensions/ui/access-feedback.css';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/people.json' with { type: 'json' };
 import { readAccount, pickOrg, savedOrg } from '../../projects/account.ts';
-import { solvariumAdapter } from '../logic/sharedAccessAdapter.js';
+import { solvariumAdapter } from '../logic/sharedAccessAdapter.ts';
 import './shared-access.css';
 addStrings(strings);
 

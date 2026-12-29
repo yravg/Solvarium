@@ -7,7 +7,7 @@
 //                  activities: [{ id, name, dur: number | '=formula', preds: ['A'|{ id, type, lag }], repeat?: 'paramKey', req?, wbs? }] }
 //     {key} inside a name is replaced by the parameter; a formula reads parameters by key; `repeat: 'floors'` makes N copies (id A_1..A_N), each
 //     copy after the same activity of the previous copy, and links to the copies from other activities point at the first / last copy.
-import { run as runFormula } from './formula.js';
+import { run as runFormula } from './formula.ts';
 
 export interface SourceDateDiff {
   id: string;

@@ -5,7 +5,7 @@ import { tr } from '../../i18n/index.ts';
 import { Icon as RawIcon } from '../icons.jsx';
 import { G as RawG } from './glyphs.jsx';
 import { FEATURES } from '../features.js';
-import { buildMenuBar, toolbarModel, dockItems } from '../logic/menuBar.js';
+import { buildMenuBar, toolbarModel, dockItems } from '../logic/menuBar.ts';
 import { usePanels } from './adapter.js';
 import { runAct } from './barActions.ts';
 import { getModernAiAgentsItems } from '../p6mode/actionsAiAgents.ts';

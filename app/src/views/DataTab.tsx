@@ -13,7 +13,7 @@ import { useWsStrings } from '../workspace/strings.js';
 import { currentMode } from '../workspace/logic/modes.js';
 import { readPlannerOnboarding } from '../onboarding/plannerOnboarding.ts';
 import { getPanels } from '../workspace/logic/panels.js';
-import { fmtDayISO } from '../workspace/logic/simpleProgress.js';
+import { fmtDayISO } from '../workspace/logic/simpleProgress.ts';
 import { Select, Table, Th } from '../design/ui';
 import CoreStatusStrip from './CoreStatusStrip.tsx';
 import CalcProfileBar from './CalcProfileBar.tsx';

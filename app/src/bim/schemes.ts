@@ -1,5 +1,5 @@
 // Assignment and Baseline Schedule views (IFC / BIM 3D stage B2, boards BM06 / BM19; matrix BIM-186, BIM-051), pure.
-import { stateAt } from '../workspace/logic/ifcBind.js';
+import { stateAt } from '../workspace/logic/ifcBind.ts';
 
 export const ASSIGN_COLOURS = { assigned: '#16A34A', unassigned: '#EA580C' } as const;
 export const BASELINE_COLOURS = { ahead: '#2563EB', ontime: '#16A34A', behind: '#DC2626', nobaseline: '#A3A3A3', unlinked: '#E5E5E5' } as const;

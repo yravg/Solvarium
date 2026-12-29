@@ -9,7 +9,7 @@ import * as E from '../src/engine/engine.js';
 import { validateManifest, ASSET_KINDS } from '../src/plugins/manifest.js';
 import { readAssets } from '../src/plugins/assets.ts';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
-import { installPackage, uninstallPackage, consentModel } from '../src/workspace/logic/extInstall.js';
+import { installPackage, uninstallPackage, consentModel } from '../src/workspace/logic/extInstall.ts';
 import { bootExtensions } from '../src/plugins/boot.ts';
 import { recordOf } from '../src/plugins/runtime.ts';
 import { createHost } from '../src/plugins/host.ts';

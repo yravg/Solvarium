@@ -7,11 +7,11 @@ import { cliExecute, parityOf, tokenize, usage, hasFlag, toggleFlag } from '../l
 import { createSession, logLine, reportJson } from '../logic/cmdSession.js';
 import { demoFs, goldenReplay, SCRIPT_1, SCRIPT_2, SCRIPT_3, NIGHTLY, MONTHLY } from '../logic/cmdDemo.ts';
 import { parseMacroFile } from '../logic/cmdScript.js';
-import { ROUTES, HTTP_CODES, TOKEN_RULES, LIMITS, effectiveRole, hostedRun, openApi, jsSample, pythonSample, REGRESSION } from '../logic/hostedApi.js';
+import { ROUTES, HTTP_CODES, TOKEN_RULES, LIMITS, effectiveRole, hostedRun, openApi, jsSample, pythonSample, REGRESSION } from '../logic/hostedApi.ts';
 import { run as apiRun, command as apiCommand } from '../logic/scriptApi.ts';
 import { scripts as PKG_SCRIPTS } from '../../../package.json';
 import { tokenClient, roleChoices, suitesFrom } from '../logic/tokenApi.ts';
-import { roleOf } from '../logic/hostedApi.js';
+import { roleOf } from '../logic/hostedApi.ts';
 import { readAccount, savedOrg } from '../../projects/account.ts';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Kpi, Check, copyText, download } from './c11kit.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';

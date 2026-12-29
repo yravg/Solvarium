@@ -1,7 +1,7 @@
 // fin-fin finance toggles (F-01, F-03, F-04, T-03). Every option defaults off / today's behaviour; each section checks the default is byte-identical and the option changes only what it names.
 import { build, act } from './spider-synth.mjs';
 import { spiderToProject } from '../src/io/spider.js';
-import { projectToTsv } from '../src/workspace/logic/spiderTsv.js';
+import { projectToTsv } from '../src/workspace/logic/spiderTsv.ts';
 import { exportOptsOf } from '../src/workspace/logic/finance.js';
 import { multiplierPreview, multipliersCsv } from '../src/workspace/logic/currencyTable.ts';
 import * as E from '../src/engine/engine.js';
@@ -13,7 +13,7 @@ import * as K from '../src/workspace/logic/financeCommands.js';
 import * as NF from '../src/workspace/logic/npvFields.ts';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
-import * as TE from '../src/workspace/logic/tableEngine.js';
+import * as TE from '../src/workspace/logic/tableEngine.ts';
 
 let fail = 0;
 const check = (ok, msg) => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); };

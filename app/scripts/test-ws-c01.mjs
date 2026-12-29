@@ -3,7 +3,7 @@
 // Usage: node scripts/test-ws-c01.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { checkCode, activityState, propsOf, applyProps, renameActivity, pagesFor, calculatedOf, PAGE_IDS } from '../src/workspace/logic/activityProps.js';
+import { checkCode, activityState, propsOf, applyProps, renameActivity, pagesFor, calculatedOf, PAGE_IDS } from '../src/workspace/logic/activityProps.ts';
 import { nextActivityId, defaultNewActivity, dayOfIso, isoOfDay, workDaysBetween, withHorizon } from '../src/workspace/logic/projectEdit.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; if (process.env.VERBOSE) console.log('    ' + m); };
@@ -166,7 +166,7 @@ eq(applyProps(P0, 'A4', f0, ctx).changed, [], 'an untouched form changes nothing
 section('F01 Part A: Data, Resources, Switch / Trigger');
 {
   const RM = await import('../src/workspace/logic/resModel.js'), CR = await import('../src/workspace/logic/crews.js');
-  const { calcAssignment, engineGated } = await import('../src/workspace/logic/activityProps.js');
+  const { calcAssignment, engineGated } = await import('../src/workspace/logic/activityProps.ts');
   const { build, act, link } = await import('./spider-synth.mjs'), SPI = await import('../src/io/spider.js');
   const A = (p, id) => p.activities.find(a => a.id === id);
   const actRow = (p, id) => p.spiderSource.activities.find(r => String(r.Code) === id);
@@ -263,7 +263,7 @@ section('F01 Part A: Data, Resources, Switch / Trigger');
 // ---------------------------------------------------------------- F01 Part B: production, cost, materials, performance pages on the models
 section('F01 Part B: production events, cost entries, materials, performance');
 {
-  const { floatCells, costCentreOf, costFormulaComps } = await import('../src/workspace/logic/activityProps.js');
+  const { floatCells, costCentreOf, costFormulaComps } = await import('../src/workspace/logic/activityProps.ts');
   const CM = await import('../src/workspace/logic/costModel.js'), MT = await import('../src/workspace/logic/materials.js'), RM = await import('../src/workspace/logic/resModel.js');
   const PE = await import('../src/workspace/logic/periods.js'), PI = await import('../src/workspace/logic/perfInput.js'), CC = await import('../src/workspace/logic/costCentres.js');
   const { build, act, link } = await import('./spider-synth.mjs'), SPI = await import('../src/io/spider.js');
@@ -365,7 +365,7 @@ section('F01 Part B: production events, cost entries, materials, performance');
 section('F01 Part C: calculated data, links, additional');
 {
   const AC = await import('../src/workspace/logic/activityCalc.ts'), SPI = await import('../src/io/spider.js');
-  const ST = await import('../src/workspace/logic/structures.js'), IN = await import('../src/workspace/logic/interruptions.js');
+  const ST = await import('../src/workspace/logic/structures.ts'), IN = await import('../src/workspace/logic/interruptions.js');
   const { spiderAnalysis } = await import('../src/analysis/parity/api.ts');
   const { build, act, link } = await import('./spider-synth.mjs');
   const sp = SPI.spiderToProject(build({ acts: [act('A', 16), act('B', 32), act('C', 8)], links: [link('A', 'C'), link('B', 'C', 'SS', 4, 'Hour', 'RC'), { ...link('B', 'C', 'FF'), f_UseInSched: 'No' }] })).project;
@@ -427,7 +427,7 @@ section('F01 Part C: calculated data, links, additional');
 // ---------------------------------------------------------------- F49 formula language
 section('F49 formula language and user fields');
 {
-  const F = await import('../src/workspace/logic/formula.js');
+  const F = await import('../src/workspace/logic/formula.ts');
   const v = (t, vars = {}, extra = {}) => { const r = F.run(t, { get: (k) => (k in vars ? vars[k] : new Error('unknown field ' + k)), ...extra }); assert.ok(r.ok, t + ': ' + JSON.stringify(r.error)); return r.value; };
   const e = (t, vars = {}, opts) => { const r = F.run(t, { get: (k) => vars[k] }, opts); assert.ok(!r.ok, t + ' should fail'); return r.error; };
   eq(v('1 + 2 * 3'), 7, 'precedence * over +');
@@ -538,7 +538,7 @@ section('F49 formula language and user fields');
 // ---------------------------------------------------------------- F09 table engine
 section('F09 table engine');
 {
-  const TE = await import('../src/workspace/logic/tableEngine.js');
+  const TE = await import('../src/workspace/logic/tableEngine.ts');
   const tctx = { E, cpm: base, day0: DAY0, unit: 'wd' };
   const cat = TE.catalog('activities', P0, tctx);
   ok(TE.editCell('activities', P0, 'A4', 'dph', 'Productivity', tctx).project.activities.find(a => a.id === 'A4').dph === 'Productivity', 'Type column accepts Productivity');
@@ -629,7 +629,7 @@ section('F09 table engine');
 
 // T-03 board round 1: the Delay reason analysis field, the discount-rate check behind the disabled Investment fields
 {
-  const TE = await import('../src/workspace/logic/tableEngine.js');
+  const TE = await import('../src/workspace/logic/tableEngine.ts');
   const dr = TE.catalog('activities', P0, { E, cpm: base, day0: DAY0, unit: 'wd' }).find(f => f.key === 'delayReason');
   ok(dr && dr.group === 'reserves' && dr.alt === 'f_DelayReason' && dr.type === 'text' && !dr.editable, 'T-03: Delay reason is a read-only text field of the Analysis group (f_DelayReason)');
   ok(dr.get(P0.activities[0]) == null, 'T-03: Delay reason is blank without a Spider source');
@@ -644,7 +644,7 @@ section('F09 table engine');
 // ---------------------------------------------------------------- F26 bulk editing
 section('F26 bulk editing');
 {
-  const B = await import('../src/workspace/logic/bulkEdit.js');
+  const B = await import('../src/workspace/logic/bulkEdit.ts');
   const tctx = { E, cpm: base, day0: DAY0, unit: 'wd' };
   const m = B.searchMatches(P0, { find: 'zone', scope: 'project' });
   eq(m.map(x => x.id), ['A4', 'A5', 'A7', 'A8'], '"zone" in A4 / A5 / A7 / A8 names');
@@ -764,7 +764,7 @@ section('F20 selector bar and layouts');
   const SB = await import('../src/workspace/logic/selectorBar.ts');
   const L = await import('../src/analysis/gantt/layouts.ts');
   const U = await import('../src/workspace/logic/userFields.js');
-  const TE = await import('../src/workspace/logic/tableEngine.js');
+  const TE = await import('../src/workspace/logic/tableEngine.ts');
   const st = SB.structures(P0), by = Object.fromEntries(st.map(s => [s.id, s]));
   ok(by.wbs.available && by.obs.available && by.code.available && !by.rbs.available && /not part of the day-grid/.test(by.rbs.reason) && !by.mbs.available, 'structures: WBS / OBS / code available, RBS / MBS disabled with the reason');
   ok(SB.structures(U.migrateCodes(P0)).find(s => s.id === 'uf.Discipline').available, 'an enumerated user field is a code dimension');

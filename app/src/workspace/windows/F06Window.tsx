@@ -2,7 +2,7 @@
 // the threshold, basis, unit and drag calendar are saved on the project (ext.F06) and the Gantt reads the threshold.
 import React from 'react';
 import { pressable } from '../logic/gridA11y.ts';
-import { reviewModel, consistency, fnltExample, dragSamples, dragTable } from '../logic/floatReview.js';
+import { reviewModel, consistency, fnltExample, dragSamples, dragTable } from '../logic/floatReview.ts';
 import { offPageThen } from '../logic/offPage.js';
 import { tableToCsv, tableToXlsx } from '../logic/tableExport.ts';
 import { download as saveFile, XLSX_MIME } from '../../analysis/quality/xlsx.ts';

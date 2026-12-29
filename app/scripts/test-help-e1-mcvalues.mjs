@@ -3,7 +3,7 @@
 // Usage: node scripts/test-help-e1-mcvalues.mjs   (npm run test:help-e1-mcvalues)
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as MC from '../src/workspace/logic/mcSetup.js';
+import * as MC from '../src/workspace/logic/mcSetup.ts';
 
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const p = E.buildConstruction();

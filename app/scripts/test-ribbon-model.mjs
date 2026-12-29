@@ -4,9 +4,9 @@
 // the Schedule tab carries no Model entry; F185 / F90 / F12 read the deep-link props. Usage: node scripts/test-ribbon-model.mjs (pure, no browser)
 import { readFileSync } from 'fs';
 import { loadFeatures } from './lib-workspace.mjs';
-import { ribbonModel, MODEL, MODEL_TOOLS, MODEL_BARS } from '../src/workspace/logic/ribbon.js';
+import { ribbonModel, MODEL, MODEL_TOOLS, MODEL_BARS } from '../src/workspace/logic/ribbon.ts';
 import { GROUPS, BAR_GROUPS } from '../src/workspace/logic/headerNav.js';
-import { P6_ICONS } from '../src/workspace/logic/p6Icons.js';
+import { P6_ICONS } from '../src/workspace/logic/p6Icons.ts';
 import w2 from '../src/i18n/ws/w2.json' with { type: 'json' };
 
 let fails = 0;
@@ -29,7 +29,7 @@ for (const v of all) {
   const [id, arg] = opens.split(':'), p = v.act && v.act.props;
   const lands = !arg ? !p : (id === 'F90' ? p.row === arg : p.tab === arg) && v.act.fresh === true;
   ok(!v.disabled && v.act.do === 'open' && v.act.id === id && features.has(id) && lands, v.testid + ' opens ' + opens);
-  if (id === 'F90') ok(feats.length && readFileSync(new URL('../src/workspace/logic/planlabFeatures.js', import.meta.url), 'utf8').includes("ad('" + arg + "'"), k + ': F90 has the row ' + arg);
+  if (id === 'F90') ok(feats.length && readFileSync(new URL('../src/workspace/logic/planlabFeatures.ts', import.meta.url), 'utf8').includes("ad('" + arg + "'"), k + ': F90 has the row ' + arg);
 }
 ok(new Set(all.map(v => v.testid)).size === all.length, 'every view has its own id (' + all.length + ')');
 ok(all.concat(bars.flatMap(c => c.items)).every(v => v.icon.startsWith('p6:') && P6_ICONS[v.icon.slice(3)]), 'every view and toolbar entry has a coloured p6 icon');

@@ -5,7 +5,7 @@
 //
 // Usage: npx vite --port 33121 & UI_URL=http://localhost:33121 node scripts/test-ws-c11-ui.mjs   (SHOTS=<dir> saves a screenshot per window)
 import { chromium } from 'playwright';
-import { ROUTES } from '../src/workspace/logic/hostedApi.js';
+import { ROUTES } from '../src/workspace/logic/hostedApi.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33121';
 const SHOTS = process.env.SHOTS || '';

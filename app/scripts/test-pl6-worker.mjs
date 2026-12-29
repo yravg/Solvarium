@@ -8,7 +8,7 @@ import { Worker as NodeWorker } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as PE from '../src/engine/engine.js'; // the plain engine (not counted): what the page would have given
-import { airlChecks, spiderChecks } from '../src/workspace/logic/levelResults.js';
+import { airlChecks, spiderChecks } from '../src/workspace/logic/levelResults.ts';
 import { overlaySchedule } from '../src/alerts/overlay.ts';
 import { parseDisruption } from '../src/alerts/disruption.ts';
 import { candidatePlan, contextOf, computeCandidate } from '../src/alerts/recommend.ts';
@@ -21,8 +21,8 @@ import { LAZY } from '../src/analysis/gantt/rowWindow.ts';
 import { loadKit } from './agent-harness.mjs';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
-import { startLevel } from '../src/workspace/logic/levelRun.js';
-import { runCommand, runCommandAsync } from '../src/workspace/logic/calcCommands.js';
+import { startLevel } from '../src/workspace/logic/levelRun.ts';
+import { runCommand, runCommandAsync } from '../src/workspace/logic/calcCommands.ts';
 import { projectToSpiderJSON, spiderToProject } from '../src/io/spider.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import { levelAsync } from '../src/analysis/parity/spiderDragPool.ts';
@@ -69,7 +69,7 @@ const counting = { name: 'count-page-levellings', setup(b) {
 } };
 // the analysis modules of the page come from the same counted bundle
 const at = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
-const kit = await loadKit({ plugins: [counting], extra: `export { levelResults } from ${at('workspace/logic/levelResults.js')};
+const kit = await loadKit({ plugins: [counting], extra: `export { levelResults } from ${at('workspace/logic/levelResults.ts')};
 export * as O from ${at('alerts/overlay.js')};
 export * as R from ${at('alerts/recommend.js')};
 export * as RV from ${at('analysis/forensics/recovery.ts')};
@@ -78,7 +78,7 @@ export * as S from ${at('alerts/store.js')};
 export { offPageThen, offPage } from ${at('workspace/logic/offPage.js')};
 export * as MST from ${at('workspace/logic/resMaster.js')};
 export * as PM from ${at('workspace/logic/perfMonitor.js')};
-export { reviewModel } from ${at('workspace/logic/floatReview.js')};
+export { reviewModel } from ${at('workspace/logic/floatReview.ts')};
 export { levelAsync as spiderLevelAsync } from ${at('analysis/parity/spiderDragPool.ts')};
 export { planFor, planForAsync } from ${at('workspace/logic/scenarioPlan.js')};
 export * as MC from ${at('analysis/risk/mcPool.ts')};

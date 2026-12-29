@@ -17,7 +17,7 @@ eq(M.centreQuantity(centre(withC(true)), act, w), 4, 'simple sum ignores timing'
 eq(M.centreQuantity(centre(withC(false)), act, w), 3, 'max-sum: R1 then R2 never together, peak = 3');
 eq(M.centreQuantity(centre(withC(false)), act, { R1: [0, 6], R2: [5, 10] }), 4, 'overlap 5..6 = 1 + 3');
 eq(M.centreQuantity(centre(withC(true)), { id: 'B', req: { R3: 1 } }), 0, 'no member assigned = 0');
-import * as T from '../src/workspace/logic/tableEngine.js';
+import * as T from '../src/workspace/logic/tableEngine.ts';
 const col = T.catalog('activities', withC(true)).find(f => f.key === 'rcq.C');
 eq(!!col, true, 'the Gantt column registry offers the centre column');
 eq(col.get(act), 4, 'column value = centre quantity');

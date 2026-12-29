@@ -3,15 +3,15 @@
 // (resources LAB 8 / EXC 2 / PIL 1 / CRP 4 / STL 3 / MEP 3, all type labour; calendars wd5, all7; WBS phases 1..6). Run from app/: node scripts/test-help-e3-books.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as DS from '../src/workspace/logic/docSheets.js';
-import * as DT from '../src/workspace/logic/dataTransfer.js';
-import * as NB from '../src/workspace/logic/normBooks.js';
+import * as DS from '../src/workspace/logic/docSheets.ts';
+import * as DT from '../src/workspace/logic/dataTransfer.ts';
+import * as NB from '../src/workspace/logic/normBooks.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
 import * as MT from '../src/workspace/logic/materials.js';
 import * as PD from '../src/workspace/logic/periods.js';
 import * as OT from '../src/workspace/logic/overtimeObjects.ts';
 import * as CR from '../src/workspace/logic/crews.js';
-import * as ST from '../src/workspace/logic/structures.js';
+import * as ST from '../src/workspace/logic/structures.ts';
 import * as PI from '../src/workspace/logic/perfInput.js';
 import * as LC from '../src/workspace/logic/linearChars.ts';
 

@@ -14,7 +14,7 @@ import { createLimiter, ruleFor, securityHeaders, posture, clientKey } from '../
 import { encryptFile, decryptFile } from '../../server/backupCrypt.mjs';
 import { backup, restoreTest, listBackups, pitrStatus } from '../../server/backup.mjs';
 import { profile, ALLOW } from '../../deploy/sandbox/make-seccomp.mjs';
-import { ROUTES, shapeOf } from '../src/workspace/logic/hostedApi.js';
+import { ROUTES, shapeOf } from '../src/workspace/logic/hostedApi.ts';
 
 let fails = 0;
 const ok = (c, m, extra) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && extra ? ' ' + extra : '')); if (!c) fails++; };

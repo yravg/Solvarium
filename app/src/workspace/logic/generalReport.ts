@@ -2,10 +2,10 @@
 // maker stored as the current document comes back. The window never builds a table itself, so it cannot disagree with PROJSETSPENDREP* / PROJMAKESPENDREP*
 // (cmdRegB.js, spendReport.js). Pure: no React, no DOM.
 import { createSession } from './cmdSession.js';
-import { structureList } from './structures.js';
+import { structureList } from './structures.ts';
 import { COMMON_FIELDS, PERIODS } from './spendReport.ts';
 import { registry } from './cmdRegistry.js';
-import { periodGrid } from './reportGrid.js';
+import { periodGrid } from './reportGrid.ts';
 import { ROLES } from '../registry.js';
 
 export { COMMON_FIELDS, PERIODS };

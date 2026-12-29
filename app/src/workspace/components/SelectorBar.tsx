@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { objectViews, structures, maxLevel, currentPhase, SCALE, scaleIndex } from '../logic/selectorBar.ts';
 import { bus } from '../logic/viewBus.js';
-import { DEFAULT_COLS } from '../logic/tableEngine.js';
+import { DEFAULT_COLS } from '../logic/tableEngine.ts';
 import * as LA from './layoutActions.ts';
 import type { LayoutActionsApi } from './layoutActions.ts';
 import { formatToolbarTip } from '../../onboarding/p6Tooltips.ts';

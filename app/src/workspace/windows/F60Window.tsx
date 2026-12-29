@@ -7,7 +7,7 @@ const Delivery = DeliveryRaw as any;
 import { threeSpec } from '../../views/whatif/deliverySources.ts';
 import { tr } from '../../i18n/index.js';
 import { WHICH, scenOf, setDur, addActivity, removeActivity, setCodes, setVersions, variantProject, threeVersions, onlyIn, orderIssues, syncActuals } from '../logic/riskScenarios.js';
-import { scenarioVersionPlan, bindVersion, generateFromFactors, generateFromBooks, bookPreview, previewActivity, booksOf, withBooks, resolveBooks, linkedScenarios, syncVersionsPlan, syncVersions, goalSummary } from '../logic/riskVersions.js';
+import { scenarioVersionPlan, bindVersion, generateFromFactors, generateFromBooks, bookPreview, previewActivity, booksOf, withBooks, resolveBooks, linkedScenarios, syncVersionsPlan, syncVersions, goalSummary } from '../logic/riskVersions.ts';
 import { targetRows, DEFAULT_PROB } from '../logic/riskTargets.js';
 import { RISK_MENU, riskKeyAction, riskMenuEntry } from '../logic/riskMenu.ts';
 import { useAppRev, Chip, Btn, Sec, Tabs, Radio, money } from './c09kit.tsx';

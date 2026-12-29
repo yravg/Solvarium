@@ -10,7 +10,7 @@ import strings from '../../i18n/ws/pl3c.json' with { type: 'json' };
 import { auditOrg, auditUser } from '../../projects/auditLog.ts';
 import { useRole } from '../../projects/role.ts';
 import * as AC from '../logic/access.js';
-import { mainTree } from '../logic/structures.js';
+import { mainTree } from '../logic/structures.ts';
 import { orgRequest, collabClient, targetOf, threads, liveChannel, savedByOther, phaseInfo, oldServerRefusal, commentCounts, commentStamp, hereChip } from '../logic/collab.ts';
 import { Chip, Btn, Sec, Row, Lab, Check } from './c11kit.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';

@@ -1,6 +1,6 @@
 // Help wave E4, round 2 / report parameters (Spider help: Properties of Report parameters, Properties of Report formula parameter, Version Current / Baseline / Compared).
 // Per-parameter name, measure, version, type, cumulative, summarize at the beginning, column width, and formula parameters. Hand-computed. Usage: node scripts/test-help-e4-params.mjs
-import * as RG from '../src/workspace/logic/reportGrid.js';
+import * as RG from '../src/workspace/logic/reportGrid.ts';
 import * as RP from '../src/workspace/logic/reportParams.ts';
 import * as RT from '../src/workspace/logic/reportTemplates.ts';
 

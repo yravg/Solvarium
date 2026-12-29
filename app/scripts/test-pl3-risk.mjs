@@ -7,7 +7,7 @@ import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { pct } from '../src/analysis/risk/sample.ts';
 import * as Q from '../src/analysis/risk/qsra.ts';
-import * as MS from '../src/workspace/logic/mcSetup.js';
+import * as MS from '../src/workspace/logic/mcSetup.ts';
 import { nodeWorkers } from './mc-lib.mjs';
 
 let fails = 0;

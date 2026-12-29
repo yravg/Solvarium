@@ -75,7 +75,7 @@ eq([moveSel(ids, 'c1', 'ArrowDown'), moveSel(ids, 'pr1', 'ArrowDown'), moveSel(i
 
 console.log('— UI source —');
 const src = readFileSync(new URL('../src/workspace/p6bp/OpenLayout.tsx', import.meta.url), 'utf8');
-const menu = readFileSync(new URL('../src/workspace/shell/LayoutPresets.jsx', import.meta.url), 'utf8');
+const menu = readFileSync(new URL('../src/workspace/shell/LayoutPresets.tsx', import.meta.url), 'utf8');
 ok(['ol-open', 'ol-cancel', 'ol-apply', 'ol-delete', 'ol-import', 'ol-export', 'ol-help'].every(t => src.includes("'" + t + "'") || src.includes('"' + t + '"')), 'the seven buttons are there');
 ok(src.includes('onDoubleClick') && src.includes("'Enter'") && src.includes('useDialog') && src.includes('role="listbox"') && src.includes('<Confirm'), 'double-click, Enter, focus trap, listbox, P6BP-200 confirm');
 ok(menu.includes('hdr-layout-open-dlg') && menu.includes('<OpenLayout'), 'the layout menu opens the dialog');

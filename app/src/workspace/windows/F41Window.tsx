@@ -3,8 +3,8 @@
 import React, { useState, useMemo } from 'react';
 import { tr } from '../../i18n/index.js';
 import { pressable } from '../logic/gridA11y.ts';
-import { benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown, SYNTHETIC_RSC, runBenchSearch, suiteChips } from '../logic/levelBench.js';
-import { replayJ12051 } from '../logic/levelResults.js';
+import { benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown, SYNTHETIC_RSC, runBenchSearch, suiteChips } from '../logic/levelBench.ts';
+import { replayJ12051 } from '../logic/levelResults.ts';
 import { calcCommand } from './F10Window.tsx';
 import { spiderToProject } from '../../io/spider.js';
 import { useAppRev, useJ227, j227Sources, Chip, Btn, Sec, signed } from './c04kit.tsx';

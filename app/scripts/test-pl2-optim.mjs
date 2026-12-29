@@ -14,7 +14,7 @@ import { changeSet, applyItems } from '../src/workspace/logic/scenarioOps.js';
 import { parseXER, xerToProject } from '../src/io/xer.js';
 import { diffRevisions } from '../src/analysis/forensics/diff.ts';
 import { compare as sideBySide } from '../src/workspace/logic/sideBySide.ts';
-import { dragTable } from '../src/workspace/logic/floatReview.js';
+import { dragTable } from '../src/workspace/logic/floatReview.ts';
 import { tableToCsv, tableToXlsx } from '../src/workspace/logic/tableExport.ts';
 import * as B from './bench-optim.mjs';
 

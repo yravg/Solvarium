@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Btn, Chip, Sec, copyToClipboard } from './c08kit.tsx';
 import { call } from './F67Targets.tsx';
-import * as M from '../logic/measure.js';
+import * as M from '../logic/measure.ts';
 import { flagLock } from '../logic/editions.js';
 import { siteFrom, siteSlug, accessCode, returnFor } from '../logic/webSite.ts';
 

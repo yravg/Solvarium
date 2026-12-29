@@ -6,7 +6,7 @@ import { tr, getLocale } from '../../i18n/index.js';
 import { APP_VERSION } from '../../version.js';
 import * as K from '../logic/keys.js';
 import { PAGES, pageOf, HOTKEYS, apiRows, highlightsFor, topSection, SUPPORT_PREF, supportLink, diagnostics, modeOf } from '../logic/helpPages.ts';
-import { ROUTES, openApi } from '../logic/hostedApi.js';
+import { ROUTES, openApi } from '../logic/hostedApi.ts';
 import { registry } from '../logic/cmdRegistry.js';
 import * as AD from '../logic/apiDoc.ts';
 import { copyText } from './c10kit.tsx';

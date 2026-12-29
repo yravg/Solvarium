@@ -1,9 +1,9 @@
 // HOD Phase 1 pure cores: homeSide.js, homeWorkTabs.js, homeCli.js (cases ported from Clausarium test-home-side / test-home-cli, plus Solvarium rules).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initialSide, sideOnChat, sideOnHide, sideOnShow, readHistoryDefault, writeHistoryDefault, historyVisible, readHomeDensity, writeHomeDensity, panesForDensity } from '../src/workspace/logic/homeSide.js';
+import { initialSide, sideOnChat, sideOnHide, sideOnShow, readHistoryDefault, writeHistoryDefault, historyVisible, readHomeDensity, writeHomeDensity, panesForDensity } from '../src/workspace/logic/homeSide.ts';
 import * as ST from '../src/workspace/logic/homeStrip.ts';
-import { parseAnsi, cliProviderId, parseCliProviderId, cliAuthBadge, buildEngineMenu, resolveCurrentEngine, slashCommandsFor, mergeTermBuffer, stripAnsiPlain, formatTermSelectionForChat, cliStudioVisible, cliPickRows } from '../src/workspace/logic/homeCli.js';
+import { parseAnsi, cliProviderId, parseCliProviderId, cliAuthBadge, buildEngineMenu, resolveCurrentEngine, slashCommandsFor, mergeTermBuffer, stripAnsiPlain, formatTermSelectionForChat, cliStudioVisible, cliPickRows } from '../src/workspace/logic/homeCli.ts';
 import { QUICK_SCREENS, FILE_FILTERS, PLUS_CATS, fileKindOf, fileMatches, normalizeBrowserUrl, shouldAutoOpenWork, plusRows, tabKindBadge, clampSplitWidth, filterTreeEntries } from '../src/workspace/logic/homeWorkTabs.js';
 import { CATALOG } from '../src/workspace/catalog.js';
 import fs from 'node:fs';
@@ -139,7 +139,7 @@ test('cliStudioVisible (OD-Q2): only a 200 from the local probe shows the CLI Te
 });
 
 test('parseAnsi emits token classes only (no raw hex) and every class exists in the token-class set', () => {
-  const src = fs.readFileSync(new URL('../src/workspace/logic/homeCli.js', import.meta.url), 'utf8');
+  const src = fs.readFileSync(new URL('../src/workspace/logic/homeCli.ts', import.meta.url), 'utf8');
   assert.ok(!/#[0-9a-f]{3,8}\b/i.test(src));
   const cls = new Set(parseAnsi('\u001b[30ma\u001b[91mb\u001b[1;2;3;4mc').flatMap(l => l.spans.map(s => s.cls)).join(' ').split(' ').filter(Boolean));
   for (const c of cls) assert.ok(/^t-(fg-[a-z]+|bold|dim|italic|ul)$/.test(c), c);

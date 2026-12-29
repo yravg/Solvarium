@@ -1,7 +1,7 @@
 import React from 'react'; // Contract: docs/architecture/home-opendesign-cores.md#homedeskjs
 import { bestEffort } from '../util/safe.ts';
 import { getServerCaps } from '../util/serverCaps.ts';
-import { cliStudioVisible } from '../workspace/logic/homeCli.js';
+import { cliStudioVisible } from '../workspace/logic/homeCli.ts';
 
 export interface DeskCli {
   id?: string;

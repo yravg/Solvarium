@@ -5,7 +5,7 @@ import { statusUpdate, conflictOf } from '../src/analysis/progress/status.ts';
 import { parseGeometry, deriveChart, libraryOf, addChart, removeChart, renameChart, toF72, writeBackUdfs } from '../src/analysis/tlchart/derive.ts';
 import { addUserFields } from '../src/io/xerUdf.ts';
 import { projectToXER, parseXER } from '../src/io/xer.js';
-import { xerUserData } from '../src/workspace/logic/importWizard.js';
+import { xerUserData } from '../src/workspace/logic/importWizard.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { detectBuffers, zeroBuffers, simulateWithBuffers, cdfPoints, removalSteps, removalInfluence, overlayFor, tailAnalysis, detectShape, shapeText } from '../src/analysis/risk/qsra.ts';
 import { addTenantCheck, removeTenantCheck, emptyTenantLib, tenantChecks, schemeWithTenant, reviewFlags, reviewBrief, explainFlags, flagKey, runChecksAll } from '../src/analysis/quality/customChecks.ts';

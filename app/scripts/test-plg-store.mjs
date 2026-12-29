@@ -61,7 +61,7 @@ ok(view(pop, { sort: 'popular' })[0].installs === 50, 'Popular sort by installs'
 ok(listings({ catalogue: [], company: [], installed: [] }).length === 0, 'public store off and nothing else: an empty Store');
 
 // the window wiring
-const win = read('src/workspace/windows/F171Window.jsx');
+const win = read('src/workspace/windows/F171Window.tsx');
 for (const id of ['f171-nav-', 'f171-cat-', 'f171-search', 'f171-works', 'f171-sort', 'f171-open-', 'f171-detail', 'f171-dtab', 'f171-discuss', 'f171-request-', 'f171-public-off', 'f171-approval', 'f171-get-', 'f171-row-', 'f171-un-', 'f171-on-', 'f171-dlg-install', 'f171-dlg-terms', 'f171-file', 'f171-empty'])
   ok(win.includes("'" + id) || win.includes('"' + id), 'testid ' + id);
 ok(/api\.open\('F175', \{ listing: c\.key, name: c\.name \}\)/.test(win), 'COM-006: Discussion opens the Community thread of the listing');
@@ -138,7 +138,7 @@ ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id
   ok(res && res.name === 'Research' && res.coming === 'soon' && res.maker === 'solvarium' && !res.file, 'Research is listed as Coming soon, by Solvarium, with nothing to install');
   ok(res && Array.isArray(res.engines) && res.engines.length === 0, 'Research: no engine cards (NSGA-II and DFPA dropped)');
   ok(rs.en['ws.research.plug'] && rs.id['ws.research.plug'], 'Research: the plug-in line in en and id');
-  const win = read('src/workspace/windows/F171Window.jsx');
+  const win = read('src/workspace/windows/F171Window.tsx');
   ok(/f171-research/.test(win) && /f171-engine-/.test(win) && /coming_soon/.test(win), 'the Store detail draws the Research engine cards');
   const hits = [], walk = (d) => { for (const f of readdirSync(d, { withFileTypes: true })) { const q = d + f.name; if (f.isDirectory()) walk(q + '/'); else if (/\.(jsx?|md)$/.test(f.name) && !/fonts\.gen/.test(f.name) && /nsga|dfpa|flower pollination/i.test(readFileSync(q, 'utf8'))) hits.push(q); } };
   walk(APP + 'src/');

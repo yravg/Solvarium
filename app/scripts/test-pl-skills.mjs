@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { runSkill } from '../src/workspace/logic/skillSandbox.ts';
-import { scanSkillCode, SCHEDULE_API } from '../src/workspace/logic/skillWorkerCore.js';
+import { scanSkillCode, SCHEDULE_API } from '../src/workspace/logic/skillWorkerCore.ts';
 import { priceSchedule, ENGINES } from '../src/workspace/logic/skillEngines.ts';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
 import * as W from '../src/workspace/logic/wiki.js';

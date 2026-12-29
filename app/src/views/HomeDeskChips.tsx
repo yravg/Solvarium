@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { LOGIN_PRESET } from '../agent/models.js';
-import { cliPickRows } from '../workspace/logic/homeCli.js';
+import { cliPickRows } from '../workspace/logic/homeCli.ts';
 import { useAbove } from './chat/ModelPicker.tsx';
 import { useDesk, deskJson, mcpOn, setMcpOn, copyText } from './homeDesk.ts';
 

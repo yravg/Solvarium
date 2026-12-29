@@ -5,7 +5,7 @@
 //   effectivePriorities(project)   -> Map id -> { own, eff }   eff = max(own, eff of every successor); a loop in the logic stops where it closes
 //   phasePriorities(project)       -> [{ path, code, priority }]   the priority set on each WBS phase (F21), null when none
 //   mapUrgencyToPrior(project)     -> { edited, n } | null   urgency 1..3 of project.domain.urgency written to the activity priority
-import { mainTree, MAIN } from './structures.js';
+import { mainTree, MAIN } from './structures.ts';
 
 export interface EffectivePriority {
   own: number;

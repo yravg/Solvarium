@@ -13,7 +13,7 @@
 //   setToVersion(project, which)                the project's durations set to the optimistic / pessimistic version
 // ASSUMED (no Spider documentation or probe): P50 / P80 / P90 are the percentiles offered; the export is JSON only, carries the import format plus optional finish / cost / loads per scenario; "set values" writes activity durations, not project dates
 // (the project has no finish field); the scenarios file format below; "impact results" = the targets Analyze risks fixed (ext.F63.fixed).
-import { setupOf, setProjectValues, WRITE_MODES, ALLOW, writeModeOf } from './mcSetup.js';
+import { setupOf, setProjectValues, WRITE_MODES, ALLOW, writeModeOf } from './mcSetup.ts';
 import { scenOf, setDur, variantProject, evaluate, WHICH } from './riskScenarios.js';
 import { finishDayOfWd, isoOf } from './projectProps.js';
 import { finishDayOf } from '../../util/finishDay.js';

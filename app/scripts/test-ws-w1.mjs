@@ -17,7 +17,7 @@ import w1 from '../src/i18n/ws/w1.json' with { type: 'json' };
 import { loadFeatures } from './lib-workspace.mjs';
 import { tr } from '../src/i18n/index.ts';
 import * as UN from '../src/workspace/logic/unsaved.ts';
-import * as MB from '../src/workspace/logic/menuBar.js';
+import * as MB from '../src/workspace/logic/menuBar.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

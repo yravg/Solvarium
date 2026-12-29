@@ -9,7 +9,7 @@ import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.tsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl as RawTbl, WriteBtn, fm, hh, n1 } from './dsvkit.tsx';
 import type { HeldDsvBook } from './dsvkit.tsx';
 import type { BookApi } from './F122kit.tsx';
-import { dashModel } from '../logic/dsvStore.js';
+import { dashModel } from '../logic/dsvStore.ts';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.ts';
 import { useHostView } from '../logic/hostView.ts';
 

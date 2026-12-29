@@ -36,7 +36,7 @@ assert.ok(
   'Header.jsx must support React.lazy object BarComp for P6Bar',
 );
 
-const ribbon = read('app/src/workspace/logic/ribbon.js');
+const ribbon = read('app/src/workspace/logic/ribbon.ts');
 assert.ok(ribbon.includes("'ai:agents'"), 'ribbon.js must expose ai:agents in Assist ribbon');
 assert.ok(ribbon.includes("testid: 'rb-ai-agents'"), 'ribbon.js must expose rb-ai-agents testid');
 

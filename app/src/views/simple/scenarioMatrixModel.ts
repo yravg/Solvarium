@@ -1,5 +1,5 @@
 import { changeSet } from '../../workspace/logic/scenarioOps.js';
-import { fmtDayISO, solveSimpleCpm } from '../../workspace/logic/simpleProgress.js';
+import { fmtDayISO, solveSimpleCpm } from '../../workspace/logic/simpleProgress.ts';
 import { finishDayOf, actFinishDay } from '../../util/finishDay.js';
 import { evaluateProjectValue, evaluateValueDistribution, resolvePlan } from '../../analysis/value/valueFunction.js';
 import { bestEffort } from '../../util/safe.js';

@@ -8,7 +8,7 @@ import { decodeScnf, readScnf, writeScnf, ganttOfSettings, MAX_BYTES } from '../
 import { modeSettings } from '../src/dashboard/panes.js';
 import * as L from '../src/workspace/spidermode/layout.ts';
 import { composeBar } from '../src/workspace/spidermode/bar.ts';
-import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
+import { buildMenuBar } from '../src/workspace/logic/menuBar.ts';
 import { loadFeatures } from './lib-workspace.mjs';
 import WS from '../src/i18n/ws/index.ts';
 

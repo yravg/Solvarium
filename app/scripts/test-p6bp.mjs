@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as P from '../src/workspace/logic/panels.js';
-import * as I from '../src/workspace/logic/inspector.js';
+import * as I from '../src/workspace/logic/inspector.ts';
 import { bandClickPatch, selectedIds } from '../src/workspace/shell/adapter.js';
 import * as T from '../src/workspace/p6bp/tabs.ts';
 import * as C from '../src/workspace/p6bp/customize.ts';

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { applyIntent, whatIfRows, whatIfTable } from '../src/workspace/logic/generative.js';
+import { applyIntent, whatIfRows, whatIfTable } from '../src/workspace/logic/generative.ts';
 import { resolveGenerativeIntent, resolveEditIntent } from '../src/agent/agent.js';
 import { GENERATIVE_KINDS, CLARIFY_KIND } from '../src/agent/intents.ts';
 import * as W from '../src/workspace/logic/chatWire.js';

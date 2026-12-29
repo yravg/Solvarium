@@ -3,7 +3,7 @@
 // of every export. Equal = deepStrictEqual (Object.is per value: -0, null and '' kept apart); the export data stays in memory, nothing is written.
 import { readFileSync, existsSync } from 'node:fs';
 import { deepStrictEqual } from 'node:assert/strict';
-import { attrsInput, attrsRows } from '../src/workspace/logic/spiderFields/attrs.js';
+import { attrsInput, attrsRows } from '../src/workspace/logic/spiderFields/attrs.ts';
 import { assignInput, assignRows } from '../src/workspace/logic/spiderFields/assign.ts';
 import { riskInput, riskRows } from '../src/workspace/logic/spiderFields/risk.ts';
 import { withVersions, runOf } from './golden-fields-risk.mjs';

@@ -89,7 +89,7 @@ console.log('WS-007 Save as tag');
 
 console.log('WS-006 a tag as the baseline');
 {
-  const C = await import('../src/workspace/logic/compare.js');
+  const C = await import('../src/workspace/logic/compare.ts');
   const stored = (await store.loadVersion(c1.id)).project, d0 = stored.activities[3].dur;
   const edited = { ...stored, activities: stored.activities.map((a, i) => (i === 3 ? { ...a, dur: d0 + 6 } : a)) };
   const tag = S.saveTag(store, c1.id, 'Tender', { project: edited, startDate: '2024-07-15', by: 'ana@x', at: 4500 });
