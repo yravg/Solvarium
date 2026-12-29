@@ -535,6 +535,8 @@
     "test:ws-c02-ui": "node scripts/test-ws-c02-ui.mjs",
     "test:parity-structs": "node scripts/test-parity-structs.mjs",
     "test:parity-structs-props": "node scripts/test-parity-structs-props.mjs",
+    "test:parity-risk-montecarlo": "node scripts/test-parity-risk-montecarlo.mjs",
+    "test:parity-risk-montecarlo-ui": "node scripts/test-parity-risk-montecarlo-ui.mjs",
     "test:cost-tables": "node scripts/test-cost-tables.mjs",
     "test:res-periods": "node scripts/test-res-periods.mjs",
     "test:res-skills": "node scripts/test-res-skills.mjs",
