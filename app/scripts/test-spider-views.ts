@@ -267,3 +267,6 @@ const tinyGap={S:{a:1,b:2.3},F:{a:2,b:3}};
 assert.equal(savedSummary([{id:'a'},{id:'b'}],tinyGap,10,{x:10,w:20},'Phase')?.blocks.length,1);
 assert.equal(savedSummary([{id:'a'},{id:'b'}],tinyGap,20,{x:20,w:40},'Phase')?.blocks.length,2);
 assert.deepEqual(savedColumns({layoutId:'m:compare',spiderFields:['Start','Start_DIFF','Fin_DIFF']},null)?.map(c=>c.just),['flex-start','flex-end','flex-end']);
+assert.deepEqual(savedTicks(0,535000,200).map(t=>t.v),[535000,400000,300000,200000,100000,0]);
+assert.equal(savedTicks(0,510000,200)[1].v,450000);
+assert.equal(savedTicks(-535000,0,200)[1].v,-100000);
