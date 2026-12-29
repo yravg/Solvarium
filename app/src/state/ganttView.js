@@ -137,6 +137,7 @@ export const ganttViewActions = {
       const mW = matx ? { lvl: cwv('m_lvl', MAT_COL_W.lvl), name: cwv('m_name', MAT_COL_W.name), code: cwv('m_code', MAT_COL_W.code), nums: matCols().map(c => ({ ...c, w: cwv('m_' + c.k, MAT_COL_W.num) })) } : null;
       const chartW = Math.max(Math.ceil(win * ppd) + 170, Math.max(0, st.gtViewW || 0));
       const tierWin = ppd > 0 ? Math.max(win, Math.ceil(chartW / ppd)) : win;
+      const timeline = sourceMode && sourceSpan(gt.spiderGroups?.['0'],day0);
       const lead = savedLeadDays(gt, day0), fraction = sourceMode && lead ? savedBeginFraction(gt) : 0;
       const startMarks = sourceMode ? new Set((p.spiderSource?.activities || []).filter(a=>a.StartDir).map(a=>a.Code)) : null;
       const { tableW, two, leftCols, rightCols, paneL, paneR, tableXL, paneW: contentW, tableX } = savedSplit(gt, saved, computePaneSplit({ view, matx, layOn, gtView: gt.view, eW, spW, mW, layDefs, tableW0, gt, hostW: st.gtHostW || 0 }));
@@ -467,7 +468,7 @@ export const ganttViewActions = {
         gtSetP6Skin: (skin) => { const next = skin === 'modern' ? 'modern' : 'classic'; getPanels().patch('header', { p6Skin: next, p6Chrome: next }); this.gtSet('p6Skin', next); }, gtSetP6Chrome: (ch) => { getPanels().patch('header', { p6Chrome: ch === 'modern' ? 'modern' : 'classic' }); },
         gtSetGanttTheme: (id) => { const next = ganttThemeOf(id).id; getPanels().patch('header', { ganttTheme: next }); this.gtSet('ganttTheme', next); },
         gtApplyLayoutTemplate: (id) => { const tpl = schedulingLayoutOf(id); if (!tpl) return; const h = { ...(tpl.p6Skin ? { p6Skin: tpl.p6Skin, p6Chrome: tpl.p6Skin } : {}), ...(tpl.ganttTheme ? { ganttTheme: tpl.ganttTheme } : {}) }; if (Object.keys(h).length) getPanels().patch('header', h); this.setState(s => ({ gantt: { ...(s.gantt || {}), ...(tpl.gantt || {}), ...h } })); },
-        gtMarkers, gtRows, gtRowOf: lazy ? rowOf : null, gtBarOf: (id) => { const s = dd.S[id], f = dd.F[id]; return s == null ? null : { x: s * ppd, w: Math.max(2, ((f != null ? f : s) - s) * ppd) }; }, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
+        gtSavedEdges: timeline ? [timeline.start*ppd,timeline.finish*ppd] : [], gtMarkers, gtRows, gtRowOf: lazy ? rowOf : null, gtBarOf: (id) => { const s = dd.S[id], f = dd.F[id]; return s == null ? null : { x: s * ppd, w: Math.max(2, ((f != null ? f : s) - s) * ppd) }; }, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
         gtActMode: view === 'act', gtResMode: view === 'res', gtTlMode: view === 'tl', gtResRows,
         gtTl, gtTlSel: st.selection, gtTlUnit: unit,
         gtSelectRow: (id) => this.setState({ selection: id }),

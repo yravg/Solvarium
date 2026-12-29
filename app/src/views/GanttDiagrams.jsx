@@ -164,7 +164,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
           </div>
         </div>
         <svg width={v.gtChartW} height={pn.h} viewBox={`0 0 ${v.gtChartW} ${fullHeight}`} preserveAspectRatio="none" role="img" aria-label={pn.title} style={{ marginLeft: v.gtLead, flex: 'none', display: 'block' }}>
-          {(v.gtVLines || []).map(vl => <line key={vl.key} x1={vl.x + 0.5} x2={vl.x + 0.5} y1="0" y2={pn.h} stroke={vl.color} strokeWidth="1" opacity="0.7" />)}
+          {(v.gtVLines || []).map(vl => <line key={vl.key} x1={vl.x + 0.5 - (v.gtLead || 0)} x2={vl.x + 0.5 - (v.gtLead || 0)} y1="0" y2={pn.h} stroke={vl.color} strokeWidth="1" opacity="0.7" />)}
           {(pn.overBands || []).map(ob => <rect key={ob.key} data-testid="gantt-panel-over" x={ob.x} y="0" width={ob.w} height={pn.h} fill="color-mix(in srgb, var(--bad) 10%, transparent)" />)}
           {pn.overBars ? <OverBars pn={pn} /> : null}
           {(pn.axis || []).map((t, i) => <g key={'ax' + i} data-testid={'gantt-panel-axis-' + pn.key}><line x1="0" x2={v.gtChartW} y1={t.y} y2={t.y} stroke={v.gtSavedLayout?"#ccc":"var(--text)"} strokeWidth={v.gtSavedLayout?1:0.5} opacity={v.gtSavedLayout?1:0.14} /></g>)}
@@ -175,6 +175,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
           {(pn.bars || []).map(b => <rect key={b.key} data-testid={'gantt-panel-bar-' + pn.key} x={b.x} y={b.y} width={b.w} height={b.h} fill={b.color} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} />)}
           {pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={q.d} fill="none" stroke={q.color} strokeWidth={v.gtSavedLayout?3:1.6} strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={q.color} />))}
           {pn.ddLabel ? <g data-testid={'gantt-panel-ddlabel-' + pn.key}><circle cx={pn.ddLabel.x} cy={pn.ddLabel.y} r="3.5" fill={pn.paths[0] && pn.paths[0].color} /><text x={pn.ddLabel.x - 6} y={Math.max(10, pn.ddLabel.y - 6)} textAnchor="end" fontFamily={mono} fontSize="9.5" fontWeight="600" fill="var(--text)">{pn.ddLabel.text}</text></g> : null}
+          {v.gtSavedEdges?.map((x,i)=><line key={i} data-testid="saved-panel-bound" x1={x} x2={x} y1={0} y2={pn.h} stroke="#d00" strokeDasharray="5 4"/>)}
           {v.gtDd ? <line data-testid={'gantt-panel-dd-' + pn.key} x1={v.gtDd.x} x2={v.gtDd.x} y1="0" y2={pn.h} stroke="var(--bad)" strokeWidth="1" strokeDasharray="4 3" /> : null}
         </svg>
       </div>

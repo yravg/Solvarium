@@ -128,7 +128,7 @@ export function savedColumns(gt: Row, fields: Row | null, project?: Row) {
     const k = keyOf(field), r = byId.get(field);
     return { k, key: k, field, wrap: true, w: gt.colW?.[k] || 90, just: r?.field?.num || field==='LocStart' || field==='LocFin' || /^(Level|Number|NumPlan|WorkLoadPlan|f_(pln|act)_(Consum|Supply))$/.test(field) || project?.ext?.SPMODES?.numericFields?.includes(field) || /^[cms]_(fix|vol|pln|prf|tim)_/.test(field) ? 'flex-end' : 'flex-start',
       label: project?.ext?.SPMODES?.viewLabels?.[gt.view]?.[field] || project?.ext?.SPMODES?.labels?.[field] || comparisonLabel(field,project?.ext?.SPMODES?.labels) || r?.name || field, title: field, sortKey: r ? 'f:' + field : undefined,
-      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : spiderCell(field,savedValue(r && fields!.text(r, a), (field==='Start'||field==='Fin' ? constrained?.get(a.id)?.[field] : undefined) ?? source?.[field]?.[a.id] ?? (source?.[field] && ['f_Critical','f_FreeReservD','ReservD','f_DRAGD','DurPlanD'].includes(field) ? '' : undefined)),project?.ext?.SPMODES?.numericFields) };
+      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : spiderCell(field,savedValue(r && fields!.text(r, a), (field==='Start'||field==='Fin' ? constrained?.get(a.id)?.[field] : undefined) ?? source?.[field]?.[a.id] ?? (source?.[field] && ['f_Critical','f_FreeReservD','ReservD','f_DRAGD','DurPlanD','WorkLoadPlan'].includes(field) ? '' : undefined)),project?.ext?.SPMODES?.numericFields) };
   });
 }
 

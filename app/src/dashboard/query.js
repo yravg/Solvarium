@@ -1,4 +1,4 @@
-import {calendarWeeks} from '../analysis/gantt/spiderAxis.ts';
+import {calendarWeeks,savedStepEnd} from '../analysis/gantt/spiderAxis.ts';
 import { materialProfile } from './spiderProfiles.ts';
 // DSH-010: evaluate a widget query to series. Pure, deterministic. Never re-derives a calculation: every source calls the builder the Gantt
 // panes, playback, the custom dashboard page or the risk screens already use, then this file only cuts the result into periods
@@ -435,7 +435,12 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
   }
   const clean = series.map(({ agg, ...s }) => s);
   if (q.raw?.stepped === true) for (const s of clean) {
+    const last=s.pts.at(-1);
     s.pts = s.pts.flatMap((pt,i,pts)=>i ? [{t:pt.t,v:pts[i-1].v},pt] : [pt]);
+    if(q.raw.diag && last && !s.point){
+      const end=savedStepEnd(env.day0,last.t,q.period);
+      if(end>last.t)s.pts.push({t:end,v:last.v});
+    }
   }
   const res = out(clean, r.unit || '', notes.join(' · ') || undefined);
   if (r.text != null) res.text = r.text;
