@@ -333,6 +333,8 @@ assert.match(comparisonBar('01/03/22 12:00:00','01/07/22 00:00:00',reference,10)
 assert.match(comparisonBar('01/03/22 12:00:00','01/07/22 00:00:00',reference,10)!,/border-left:1px solid #808080;box-sizing:border-box/);
 assert.equal(comparisonBar(undefined,'01/07/22 00:00:00',reference,10),undefined);
 assert.equal(comparisonBar('01/03/22 12:00:00','01/03/22 12:00:00',reference,10),undefined);
+assert.match(comparisonBar('01/03/22 12:00:00','01/03/22 12:00:00',reference,10,true)!,/left:21.0px;top:3px;.*rotate\(45deg\)/);
+assert.equal(comparisonBar(undefined,undefined,reference,10,true),undefined);
 const compressed = { S:{a:0,b:7}, F:{a:0,b:8} };
 assert.deepEqual(savedSummary([{id:'a'},{id:'b'}],compressed,1,{x:0,w:8},'Short')?.blocks,
   [{left:0,right:4},{left:7,right:11}]);
