@@ -156,7 +156,7 @@ const strings = (await import('../src/i18n/ws/pl2s.json', { with: { type: 'json'
 await import('../src/i18n/ws/register.js');
 const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-pl2s-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
-const winPath = (id) => join(here, '../src/workspace/windows/' + id + (id === 'F84' ? 'Window.tsx' : 'Window.jsx'));
+const winPath = (id) => join(here, '../src/workspace/windows/' + id + 'Window.tsx');
 const winKeys = (id) => [...new Set([...readFileSync(winPath(id), 'utf8').matchAll(/ws\.pl2s\.[a-z_0-9]+/g)].map(m => m[0]))].filter(k => !k.endsWith('_'));
 async function ssr(id) {
   const css = { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } };
