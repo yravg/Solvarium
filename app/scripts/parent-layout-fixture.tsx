@@ -8,7 +8,7 @@ const cutoff={id:'c',label:'Update 1',cutoff_date:'2026-04-01',ver:1};
 export function show(kind:string,name:string) {
   const record=(value:string)=>{host.dataset.answer=value};
   const pv={
-    parentFor:kind==='parent'?{projectName:name,shared:99,total:99,ratio:1,next:'Update 2'}:null,
+    parentFor:kind==='parent'?{code:'PLAN-02',projectName:name,shared:99,total:99,ratio:1,next:'Update 2'}:null,
     chooseParent:record,
     tourFor:kind==='tour'?{code:'SAMPLE',name}:null,onTour:record,
     newUpdateFor:kind==='update'?{project:{cutoffs:[cutoff]},cutoff}:null,
