@@ -1,4 +1,4 @@
-import { sourceSpan } from '../../dashboard/spiderLoads.ts';
+import { assignmentRows, earlyDates, sourceSpan } from '../../dashboard/spiderLoads.ts';
 export { sourceSpan } from '../../dashboard/spiderLoads.ts';
 import { DEFAULT_SETTINGS } from './settings.js';
 import { modeSettings } from '../../dashboard/panes.js';
@@ -29,7 +29,7 @@ export function spiderView(mode: Row, project: Row) {
   const tree = savedTree(project.spiderSource,g.structure || '');
   if (tree && project.ext?.SPMODES?.groupFields) {
     for (const [key,row] of Object.entries(tree.groups)) {
-      tree.groups[key]={...row,...project.ext.SPMODES.groupFields[row.Code]};
+      tree.groups[key]=earlyDates({...row,...project.ext.SPMODES.groupFields[row.Code]});
     }
   }
   const phases = new Map<string, string>(), stack: { level: number; name: string }[] = [];
@@ -245,12 +245,11 @@ export function spiderBand(level:number) {
 
 export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:number) {
   const root = {...project.spiderSource?.wbsCont?.find((n:Row)=>n.BSC==='0')};
+  Object.assign(root,earlyDates(project.ext?.SPMODES?.groupFields?.[root.Code] || {}));
   let finish = sourceSpan(root,origin)?.finish ?? -1;
-  const byCode = new Map<string,Row>();
   for(const activity of project.spiderSource?.activities || []) {
-    byCode.set(activity.Code,activity);
     const span = sourceSpan(activity,origin);
-    if(span && span.finish>finish) {
+    if(!root.EarlyFin && span && span.finish>finish) {
       root.Fin=activity.Fin;
       finish=span.finish;
     }
@@ -263,17 +262,8 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
   if (gt.view === 'mat') return rows.map(r=>({...r,h:19,
     savedValues:r.kind==='root'?dates(root):r.kind==='mat'?{Start:'',Fin:''}:{},
     segs:r.kind==='root'?seg(root,'#000080'):r.kind==='mat'?[]:r.segs}));
-  const data:Row[] = project.ext?.SPMODES?.loads;
-  if(!Array.isArray(data) || !data.length) return rows;
-  const amounts = project.ext.SPMODES.values?.WorkLoadPlan;
-  const loads = data.map(x=>{
-    if (x.Start && x.Fin) return x;
-    const activity=byCode.get(x.OperCode);
-    if (!activity) return x;
-    const only = data.filter(a=>a.ResCode===x.ResCode).length === 1;
-    return {...dates(activity),...x,Start:x.Start || activity.Start,Fin:x.Fin || activity.Fin,
-      WorkLoadSum:x.WorkLoadSum ?? (only ? amounts?.['res:'+x.ResCode] : undefined)};
-  });
+  const loads = assignmentRows(project);
+  if (!loads.length) return rows;
   const summary = gt.panels?.find((p:Row)=>p.desc?.query?.owner?.type==='obs')?.desc?.query;
   const activities = new Map<string,Row>(project.activities.map((a:Row)=>[a.id,a]));
   const source = project.spiderSource.resources || [];

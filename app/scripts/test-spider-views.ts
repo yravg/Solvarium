@@ -82,7 +82,7 @@ for (const Version of ['123','1234']) {
   assert.ok(code.length <= 14 && code.endsWith('-' + Version));
   assert.equal(spiderProjectCode(project,'custom-name'),'custom-name');
 }
-import { spiderLoads } from '../src/dashboard/spiderLoads.ts';
+import { assignmentRows, spiderLoads } from '../src/dashboard/spiderLoads.ts';
 assert.equal(spiderCell('Code','003'),'003');
 assert.equal(spiderCell('VolPlan','12345.67'),'12 345.67');
 assert.equal(spiderCell('UF','0',['UF']),'0.00');
@@ -103,6 +103,22 @@ assert.equal(objects.length,3);
 assert.equal(objects[0].savedValues.WorkLoadPlan,24);
 assert.equal(objects[2].segs[0].x,12.5);
 assert.equal(objectRows([{kind:'mat',segs:[{}]}],objProject,{view:'mat'},start,10)[0].segs.length,0);
+const resourceQuery = {source:'resource',measure:'units',raw:{diag:{Style1:1048576},series:[{text:'P Resource:R,Field:Number,Color:0'}]}};
+const missing = spiderLoads(objProject,{...resourceQuery,measure:'hours'},start);
+assert.equal(missing?.series[0]?.pts.reduce((sum,p)=>sum+p.v,0),24);
+assert.equal(objProject.ext.SPMODES.loads[0].Number,2);
+import { savedCapacity, savedBars } from '../src/analysis/gantt/spiderBars.ts';
+const limit = savedCapacity(objProject,resourceQuery);
+assert.deepEqual(limit,{limit:3,background:true});
+const sample = {x:10,y:6,w:8,h:100,gap:1,key:'k',color:'blue',value:5};
+assert.deepEqual(savedBars([sample],resourceQuery,limit,112,0,5).map(r=>[r.color,r.x,r.w,r.y,r.h]),
+  [['#00ff00',9,10,46,60],['blue',9,10,46,60],['#ff0000',9,10,6,40]]);
+assert.equal(savedBars([{...sample,value:-5}],{...resourceQuery,source:'material'},null,112,-5,5)[0].color,'#ff0000');
+assert.deepEqual(savedBars([sample],undefined,null,112,0,5),[sample]);
+const original={OperCode:'a',ResCode:'R',Start:dated.Start,Fin:dated.Fin,EarlyStart:'01/04/22  08:00:00',EarlyFin:'01/05/22  16:00:00'};
+assert.equal(assignmentRows({ext:{SPMODES:{loads:[original]}}})[0].Start,original.EarlyStart);
+assert.equal(original.Start,dated.Start);
+assert.equal(assignmentRows({ext:{SPMODES:{loads:[{...original,EarlyFin:null}]}}})[0].Start,dated.Start);
 const outline = savedTree({wbsCont,wbsObjects:[],activities:[]},structure)!;
 assert.deepEqual(outline.order,main.order);
 assert.equal(emptyBands(outline.order).nodes.get('0 / 1 / 1.1')?.parent,'0 / 1');

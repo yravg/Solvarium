@@ -91,7 +91,7 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   const groups = new Map<string,Record<string,string>>();
   for (const row of json.wbsCont || []) {
     if(row.StructCode!=='struct_main') continue;
-    groups.set(row.Code,Object.fromEntries(Object.entries(row).filter(([field,v])=>wanted.has(field) && v!=null).map(([field,v])=>[field,String(v)])));
+    groups.set(row.Code,Object.fromEntries(Object.entries(row).filter(([field,v])=>(wanted.has(field) || field==="EarlyStart" || field==="EarlyFin") && v!=null).map(([field,v])=>[field,String(v)])));
   }
   for (const record of (layout.tables as Table[]).find(t=>t.kind===118)?.records || []) {
     const group=groups.get(tag(record,1));
@@ -124,8 +124,8 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   }
   if (json.assigns?.length && imported.modes.some((m:any)=>m.panes.some((p:any)=>p.query.source === 'resource'))) {
     imported.resourceCentres = Object.fromEntries(centres);
-    imported.loads = json.assigns.map(({OperCode,ResCode,Number,WorkLoadSum,Start,Fin}:any)=>
-      ({OperCode,ResCode,Number,WorkLoadSum,Start,Fin}));
+    imported.loads = json.assigns.map(({OperCode,ResCode,Number,NumPlan,WorkLoadSum,Start,Fin,EarlyStart,EarlyFin}:any)=>
+      ({OperCode,ResCode,Number,NumPlan,WorkLoadSum,Start,Fin,EarlyStart,EarlyFin}));
   }
   for (const mode of imported.modes) {
     const g = mode.gantt;
