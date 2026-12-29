@@ -76,6 +76,11 @@ try {
       const rail=page.getByTestId('saved-chart-scroll'), main=page.getByTestId('gantt-scroll');
       assert.equal(await rail.evaluate(e=>e.parentElement!.offsetHeight),18);
       if(!source && i===0){
+        const pill=page.getByTestId('planner-checklist-pill');
+        await pill.waitFor({state:'visible'});
+        const railBox=await rail.boundingBox(), pillBox=await pill.boundingBox();
+        assert.ok(railBox && pillBox && pillBox.y>=railBox.y+railBox.height,'Checklist covers saved chart scroll');
+        assert.match(await rail.evaluate(e=>getComputedStyle(e,'::-webkit-scrollbar-thumb').backgroundSize),/2px$/);
         const distance=await rail.evaluate(e=>e.scrollWidth-e.clientWidth);
         assert.ok(distance>0);
         await rail.evaluate(e=>e.scrollLeft=e.scrollWidth);
