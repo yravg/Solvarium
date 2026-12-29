@@ -38,7 +38,7 @@ has('state/dataTab.ts', "reportFailure(this, tr('ws.act.failed_dataset', { name:
 ok(!/console\.warn\('j120 load failed'/.test(src('state/dataTab.ts')), 'dataTab: the parse failure is reported, not only logged');
 has('state/ganttLayouts.ts', "reportFailure(this, tr('ws.act.failed_revisions'), e)", 'ganttLayouts: stored revisions for compare / trend');
 has('state/io.js', "bestEffort('bundled j12051_2.sm", 'io: the bundled benchmark is best effort, and says so');
-const en = (await import('../src/i18n/en.js')).default, id = (await import('../src/i18n/id.js')).default;
+const en = (await import('../src/i18n/en.ts')).default, id = (await import('../src/i18n/id.ts')).default;
 const keys = ['ws.act.failed_reopen', 'ws.act.failed_link', 'ws.act.failed_dataset', 'ws.act.failed_revisions'];
 ok(keys.every(k => en[k] && id[k] && en[k] !== id[k]), 'EN and ID strings for the new messages');
 

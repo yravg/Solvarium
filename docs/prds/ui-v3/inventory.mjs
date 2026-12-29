@@ -1,7 +1,7 @@
 // Dumps what the live app really has (screens, sub-screens, ribbon commands, classic menus, the 87 registry features, panel tabs) from the source,
 // so the mock is checked against code and not against memory. Run: node docs/prds/ui-v3/inventory.mjs (writes inventory.json next to it)
 import { loadFeatures } from '../../../app/scripts/lib-workspace.mjs';
-import en from '../../../app/src/i18n/en.js';
+import en from '../../../app/src/i18n/en.ts';
 import * as HN from '../../../app/src/workspace/logic/headerNav.js';
 import { ribbonModel, fuseStrip, CAT_GROUP } from '../../../app/src/workspace/logic/ribbon.js';
 import { buildMenuBar } from '../../../app/src/workspace/logic/menuBar.js';

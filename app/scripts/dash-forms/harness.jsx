@@ -2,7 +2,7 @@
 // drawn from its catalogue fixture (forms/sample.js). ?style=<id>&mode=light|dark&group=F11|F12|F13|all (the canvas boards).
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import '../../src/i18n/ws/register.js';
+import '../../src/i18n/ws/register.ts';
 import '../../src/styles.css';
 import '../../src/dashboard/board.css';
 import Chart from '../../src/dashboard/Chart.jsx';
