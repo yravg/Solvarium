@@ -331,7 +331,8 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
       .sort((a,b)=>a.span!.start-b.span!.start);
     const last = items.reduce((a,b)=>a.span!.finish>b.span!.finish?a:b,items[0]);
     out.push({...r,h:19,level:2,savedValues:{Start:items[0]?.x.Start,Fin:last?.x.Fin},
-      segs:items.flatMap(({x})=>seg(x,'#0000cc'))});
+      savedSpan:items.length>1 ? {left:items[0].span!.start*ppd,width:(last.span!.finish-items[0].span!.start)*ppd}:null,
+      segs:items.flatMap(({x})=>seg(x,'#0000ff'))});
     if(!r.open) continue;
     for(const {x} of items) {
       const key = 'ra_'+r.key+'_'+x.OperCode;

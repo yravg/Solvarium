@@ -141,7 +141,7 @@ export const ganttViewActions = {
       const lead = savedLeadDays(gt, day0), fraction = sourceMode && lead ? savedBeginFraction(gt) : 0;
       const startMarks = sourceMode ? new Set((p.spiderSource?.activities || []).filter(a=>a.StartDir).map(a=>a.Code)) : null;
       const { tableW, two, leftCols, rightCols, paneL, paneR, tableXL, paneW: contentW, tableX } = savedSplit(gt, saved, computePaneSplit({ view, matx, layOn, gtView: gt.view, eW, spW, mW, layDefs, tableW0, gt, hostW: st.gtHostW || 0 }));
-      const gutter = saved ? 68 : 0, paneW = contentW + gutter;
+      const gutter = saved ? 69 : 0, paneW = contentW + gutter;
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1;
       const crk = critKind();
       const baseRowH = saved && !gt.rowH ? 19 : p6Classic && !gt.rowH ? 24 : activityRowPx(gt.rowH, userPref('density', 'auto'), nAct, denseK);
