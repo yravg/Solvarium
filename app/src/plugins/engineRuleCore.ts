@@ -7,7 +7,7 @@
 // Math.random, Date, performance, timers, crypto and the network globals throw or are gone. The only randomness is ctx.rng(), seeded by the host.
 // The rule file is the body of `function (input, ctx)`; it returns (or resolves to) the output object of its point (plugins/rulePoints.js).
 
-import { wasmPluginScanRuleCode } from '../engine/agentWasmBridge.ts';
+import { requireAgentWasm, wasmPluginScanRuleCode } from '../engine/agentWasmBridge.ts';
 
 export interface RuleScanResult {
   ok: boolean;
@@ -27,23 +27,10 @@ export interface RuleWorkerMessage {
 const NET = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB', 'caches', 'BroadcastChannel', 'Worker', 'SharedWorker', 'localStorage', 'sessionStorage', 'navigator', 'document', 'window', 'process', 'require'];
 const TIME = ['performance', 'setTimeout', 'setInterval', 'setImmediate', 'clearTimeout', 'clearInterval', 'queueMicrotask', 'requestAnimationFrame', 'crypto', 'Intl', 'SharedArrayBuffer', 'Atomics'];
 export const BLOCKED: string[] = [...NET, ...TIME];
-const BAD: Array<[RegExp, string]> = [
-  [/\bMath\s*(\.|\[)\s*['"`]?random\b/, 'Math.random (use ctx.rng())'], [/\bDate\b/, 'Date'], [/\b(performance|setTimeout|setInterval|setImmediate|queueMicrotask|requestAnimationFrame)\b/, 'timers and clocks'],
-  [/\bcrypto\b/, 'crypto'], [/\bIntl\b|\btoLocale\w*|\blocaleCompare\b/, 'locale-dependent text'], [/\b(SharedArrayBuffer|Atomics)\b/, 'shared memory'],
-  [/\b(fetch|XMLHttpRequest|WebSocket|EventSource|importScripts|indexedDB|caches|BroadcastChannel|Worker|SharedWorker|localStorage|sessionStorage|navigator)\b/, 'network or storage'],
-  [/\bimport\b/, 'dynamic import'], [/\beval\b/, 'eval'], [/\bFunction\b/, 'Function'], [/\.\s*constructor\b|\[\s*['"`]constructor/, 'constructor access'],
-  [/\b__proto__\b|\bprototype\b/, 'prototype access'], [/\b(globalThis|self|window|document|process|require)\b/, 'global object access'], [/\bpostMessage\b/, 'postMessage'],
-];
 
-/** Static check of a rule's code before it is compiled: { ok } or { ok: false, error }. */
 export function scanRuleCode(code: unknown): RuleScanResult {
-  if (typeof code === 'string') {
-    const w = wasmPluginScanRuleCode<RuleScanResult>(code);
-    if (w && typeof w.ok === 'boolean') return w;
-  }
-  if (typeof code !== 'string' || !code.trim()) return { ok: false, error: 'the rule has no code' };
-  for (const [re, what] of BAD) if (re.test(code)) return { ok: false, error: 'an engine rule may not use ' + what };
-  return { ok: true };
+  if (typeof code !== 'string') return { ok: false, error: 'the rule has no code' };
+  return requireAgentWasm('scanRuleCode', wasmPluginScanRuleCode<RuleScanResult>(code), () => ({ ok: true }));
 }
 
 const refuse = (what: string) => () => { throw new Error('an engine rule may not use ' + what); };

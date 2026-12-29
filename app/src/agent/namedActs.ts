@@ -1,4 +1,4 @@
-// namedActs split out of delayEvents.js so the comment mapper (analysis/drafts/comments.js, reached from the chat answer routes) does not pull the fragnet engine into the entry chunk.
+import { requireAgentWasm, wasmAgentNamedActs } from '../engine/agentWasmBridge.ts';
 
 export interface NamedActivityLike {
   id?: string | number | null;
@@ -10,16 +10,21 @@ export interface NamedActsProjectLike<A extends NamedActivityLike = NamedActivit
   activities?: ReadonlyArray<A> | null;
 }
 
-export const esc = (s: unknown): string => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const esc = (s: unknown): string => {
+  const str = String(s);
+  const w = requireAgentWasm('esc', wasmAgentNamedActs<{ esc?: string }>({ esc: str }), () => ({ esc: str }));
+  return typeof w.esc === 'string' ? w.esc : str;
+};
 
 export function namedActs<A extends NamedActivityLike>(text: unknown, project?: NamedActsProjectLike<A> | null): A[] {
-  const lo = String(text || '').toLowerCase(), out: A[] = [];
-  for (const a of (project && project.activities) || []) {
-    const id = String(a.id || '');
-    const byId = id.length >= 2 && new RegExp('(^|[^a-z0-9_-])' + esc(id.toLowerCase()) + '($|[^a-z0-9_-])').test(lo);
-    const byName = Boolean(a.name && a.name.length > 5 && lo.includes(a.name.toLowerCase()));
-    if (byId || byName) out.push(a);
-    if (out.length >= 12) break;
-  }
-  return out;
+  const acts = (project && project.activities) || [];
+  if (!acts.length) return [];
+  const slim = { activities: acts.map((a) => ({ id: a.id == null ? '' : String(a.id), name: a.name == null ? '' : String(a.name) })) };
+  const w = requireAgentWasm(
+    'namedActs',
+    wasmAgentNamedActs<{ ids?: string[] }>({ text: String(text || ''), project: slim }),
+    () => ({ ids: [] }),
+  );
+  const want = new Set(w.ids || []);
+  return acts.filter((a) => want.has(String(a.id || ''))).slice(0, 12);
 }

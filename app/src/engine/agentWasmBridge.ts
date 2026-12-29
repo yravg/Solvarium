@@ -1,4 +1,5 @@
 // Strict TypeScript WASM bridge for Wave 1-5 Rust agent, plugin, state, and engine modules in solvarium-wasm.
+// Wires into engineApi's sync Node WASM auto-load (PR #279) while respecting SOLV_ENGINE=js / ?engine=js opt-out.
 import { engineApi } from './engineApi.js';
 
 interface WasmRawResult {
@@ -9,28 +10,75 @@ interface WasmRawResult {
 
 interface WasmEngineDoor {
   enabled: () => boolean;
-  analysisRawCall: (fnName: string, args: unknown[]) => WasmRawResult;
+  isIoLoaded: () => boolean;
+  load: (mod?: unknown) => Promise<boolean>;
+  loadNodeSync: () => boolean;
+  ioRawCall: (fnName: string, args: unknown[]) => WasmRawResult;
 }
 
 const door: WasmEngineDoor = {
   enabled: () => (engineApi as unknown as WasmEngineDoor).enabled(),
-  analysisRawCall: (fnName, args) =>
-    (engineApi as unknown as WasmEngineDoor).analysisRawCall(fnName, args),
+  isIoLoaded: () => (engineApi as unknown as WasmEngineDoor).isIoLoaded(),
+  load: (mod) => (engineApi as unknown as WasmEngineDoor).load(mod),
+  loadNodeSync: () => (engineApi as unknown as WasmEngineDoor).loadNodeSync(),
+  ioRawCall: (fnName, args) =>
+    (engineApi as unknown as WasmEngineDoor).ioRawCall(fnName, args),
 };
+
+export function ensureAgentWasm(): boolean {
+  if (!door.enabled()) return false;
+  if (door.isIoLoaded()) return true;
+  return door.loadNodeSync();
+}
+
+export function preloadAgentWasm(): Promise<boolean> {
+  if (!door.enabled()) return Promise.resolve(false);
+  if (door.isIoLoaded() || door.loadNodeSync()) return Promise.resolve(true);
+  return door.load();
+}
+
+export function requireAgentWasm<T>(op: string, result: T | null, preBootFallback?: () => T): T {
+  if (result !== null) return result;
+  if (!door.enabled()) {
+    throw new Error(`[agentWasm] ${op} requires Rust/WASM (disabled via SOLV_ENGINE=js or ?engine=js)`);
+  }
+  if (typeof globalThis.window !== 'undefined' && !door.isIoLoaded() && typeof preBootFallback === 'function') {
+    void door.load();
+    return preBootFallback();
+  }
+  throw new Error(`[agentWasm] ${op} requires solvarium-wasm (run: node scripts/build-engine-wasm.mjs)`);
+}
+
+export function requireAgentWasmNullable<T>(
+  op: string,
+  result: T | null,
+  preBootFallback?: () => T | null,
+): T | null {
+  if (result !== null) return result;
+  if (!door.enabled()) {
+    throw new Error(`[agentWasm] ${op} requires Rust/WASM (disabled via SOLV_ENGINE=js or ?engine=js)`);
+  }
+  if (ensureAgentWasm()) return null;
+  if (typeof globalThis.window !== 'undefined' && typeof preBootFallback === 'function') {
+    void door.load();
+    return preBootFallback();
+  }
+  throw new Error(`[agentWasm] ${op} requires solvarium-wasm (run: node scripts/build-engine-wasm.mjs)`);
+}
 
 export function isAgentWasmEnabled(): boolean {
   return door.enabled();
 }
 
 export function isAgentWasmReady(): boolean {
-  if (!door.enabled()) return false;
-  const res = door.analysisRawCall('agent_tier_of', ['read']);
+  if (!ensureAgentWasm()) return false;
+  const res = door.ioRawCall('agent_tier_of', ['read']);
   return res.ok && res.value === 'T0';
 }
 
 function callJson<T>(fnName: string, args: unknown[]): T | null {
-  if (!door.enabled()) return null;
-  const res = door.analysisRawCall(fnName, args);
+  if (!ensureAgentWasm()) return null;
+  const res = door.ioRawCall(fnName, args);
   if (!res.ok || typeof res.value !== 'string' || !res.value) return null;
   try {
     return JSON.parse(res.value) as T;
@@ -40,7 +88,7 @@ function callJson<T>(fnName: string, args: unknown[]): T | null {
 }
 
 function callPayload<T>(fnName: string, payload: unknown): T | null {
-  if (!door.enabled()) return null;
+  if (!ensureAgentWasm()) return null;
   let encoded: string;
   try {
     encoded = JSON.stringify(payload ?? {});
@@ -51,22 +99,22 @@ function callPayload<T>(fnName: string, payload: unknown): T | null {
 }
 
 function callString(fnName: string, args: unknown[]): string | null {
-  if (!door.enabled()) return null;
-  const res = door.analysisRawCall(fnName, args);
+  if (!ensureAgentWasm()) return null;
+  const res = door.ioRawCall(fnName, args);
   if (!res.ok || typeof res.value !== 'string') return null;
   return res.value;
 }
 
 function callNumber(fnName: string, args: unknown[]): number | null {
-  if (!door.enabled()) return null;
-  const res = door.analysisRawCall(fnName, args);
+  if (!ensureAgentWasm()) return null;
+  const res = door.ioRawCall(fnName, args);
   if (!res.ok || typeof res.value !== 'number') return null;
   return res.value;
 }
 
 function callBool(fnName: string, args: unknown[]): boolean | null {
-  if (!door.enabled()) return null;
-  const res = door.analysisRawCall(fnName, args);
+  if (!ensureAgentWasm()) return null;
+  const res = door.ioRawCall(fnName, args);
   if (!res.ok || typeof res.value !== 'boolean') return null;
   return res.value;
 }

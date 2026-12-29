@@ -5,7 +5,7 @@
 import { toolGate } from './tiers.ts';
 import { engineApi } from '../engine/engineApi.js';
 import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
-import { wasmAgentScheduleApi } from '../engine/agentWasmBridge.ts';
+import { requireAgentWasm, wasmAgentScheduleApi } from '../engine/agentWasmBridge.ts';
 
 export const CHAT_SCHEDULE_API = {
   read: { args: '()', returns: 'a frozen copy of the open project (activities and resources copied, calendars shared)' },
@@ -32,12 +32,12 @@ export const CHAT_SCHEDULE_API = {
 export const fuseMetrics = (input: any, js: any) => engineApi.fuseMetrics(input, js);
 
 export function validateChangeSet(cs: any) {
-  const w = wasmAgentScheduleApi<{ changeSetErrors?: Array<string | null> }>({ changeSets: [cs ?? null] });
-  if (w && Array.isArray(w.changeSetErrors) && w.changeSetErrors.length === 1) return w.changeSetErrors[0];
-  if (!cs || typeof cs !== 'object') return 'a change set is an object';
-  if (typeof cs.label !== 'string' || !cs.label.trim()) return 'a change set needs a label';
-  if (!Array.isArray(cs.edits)) return 'a change set needs an edits array';
-  return null;
+  const w = requireAgentWasm(
+    'validateChangeSet',
+    wasmAgentScheduleApi<{ cs?: Array<string | null> }>({ changeSets: [cs ?? null] }),
+    () => ({ cs: [null] }),
+  );
+  return Array.isArray(w.cs) && w.cs.length === 1 ? w.cs[0] : null;
 }
 
 const PLAN_KEYS = ['project', 'baseline', 'leveled', 'levelEvents', 'order', 'orderRule'];

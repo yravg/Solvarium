@@ -14,48 +14,18 @@
 //     MS Project "Save As XML", the chat as context); '' for a file that does import
 // Refusals never mention connecting a model: every role here has an offline path.
 import { grids } from '../io/importTemplates.ts';
-import { progressFromGrid } from './progressAttach.ts';
-import { costSheet } from './costActuals.ts';
-import { wasmSheetKind } from '../engine/agentWasmBridge.ts';
+import { requireAgentWasm, wasmSheetKind } from '../engine/agentWasmBridge.ts';
 
 export const SCHEDULE_EXTS = ['xer', 'xml', 'p6xml', 'sprj', 'sm', 'json', 'mpp']; // .mpp: IMP-004 reads Project 2010+ (io/mpp.js)
 export const SHEET_EXTS = ['xlsx', 'xlsm', 'csv'];
 
 export const extOf = (name) => ((/\.([^.\\/]+)$/.exec(String(name || '')) || [])[1] || '').toLowerCase();
-const norm = (h) => String(h == null ? '' : h).toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim();
 const isZip = (b) => !!b && b[0] === 0x50 && b[1] === 0x4B;
-const isOle = (b) => !!b && b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0; // binary Office (.mpp, .msg, .xls, .doc)
+const isOle = (b) => !!b && b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0;
 
-const ID = ['id', 'activity id', 'task id', 'activity code', 'task code', 'wbs code', 'code', 'ref', 'no'];
-const NAME = ['name', 'activity name', 'task name', 'description', 'activity description', 'task', 'activity', 'title'];
-const DUR = ['duration', 'original duration', 'dur', 'duration days', 'duration d', 'od', 'planned duration'];
-const PRED = ['predecessors', 'predecessor', 'preds', 'pred', 'depends on', 'logic'];
-const START = ['start', 'start date', 'planned start', 'early start', 'begin'];
-const END = ['finish', 'finish date', 'end', 'end date', 'planned finish', 'early finish'];
-const has = (h, list) => h.some(c => list.includes(c));
-
-/** a sheet's rows -> what its header row says it is */
 export function sheetKind(rows) {
   const grid = Array.isArray(rows) ? rows : [];
-  const w = wasmSheetKind(grid);
-  if (w) return w;
-  for (let i = 0; i < Math.min(grid.length, 30); i++) {
-    const h = (grid[i] || []).map(norm).filter(Boolean);
-    if (h.length < 2) continue;
-    if (has(h, NAME) && has(h, START) && has(h, END)) return 'task-table';
-    if ((has(h, ID) || has(h, NAME)) && (has(h, DUR) || has(h, PRED))) return 'activity-list';
-  }
-  if (costSheet(grid)) return 'cost'; // "Actual to date" is cost, not progress
-  // a progress return: an id column and a progress column, no duration / predecessor column, and a column that can only be progress
-  // (a %, remaining, or an "actual" date): a plain Start / Finish table is a schedule, not a return
-  const r = progressFromGrid(grid, 'sheet');
-  if (r.ok) {
-    for (let i = 0; i < Math.min(grid.length, 30); i++) {
-      const h = (grid[i] || []).map(norm);
-      if (h.some(c => /%|percent|progress|remain|actual|^act |installed|qty done|steps? done/.test(c))) return 'progress';
-    }
-  }
-  return 'other';
+  return requireAgentWasm('sheetKind', wasmSheetKind(grid), () => 'other') || 'other';
 }
 
 const splitLine = (l, sep) => (l.match(new RegExp(`("([^"]|"")*"|[^${sep}]*)(${sep}|$)`, 'g')) || []).slice(0, -1).map(c => c.replace(new RegExp(sep + '$'), '').replace(/^"|"$/g, '').replace(/""/g, '"').trim());

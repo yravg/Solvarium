@@ -5,7 +5,7 @@
 //   diffProject(before, after)                 -> [{ id, name, what, from, to }]   the proposal rows
 //   accept(api, proposal, label)               -> { ok, error? }   one api.commit; a viewer and an archived project are refused by api.commit
 import { createSession, memFs } from '../workspace/logic/cmdSession.js';
-import { wasmPluginCmdDiff } from '../engine/agentWasmBridge.ts';
+import { requireAgentWasm, wasmPluginCmdDiff } from '../engine/agentWasmBridge.ts';
 
 export interface ProjectDiffRow {
   id: string;
@@ -36,23 +36,8 @@ export interface DryRunResult {
 }
 
 const dec = (b: Uint8Array | string): string => (typeof b === 'string' ? b : new TextDecoder().decode(b));
-const ACT_FIELDS: Array<[string, string]> = [['dur', 'duration'], ['name', 'name'], ['wbs', 'wbs'], ['cal', 'calendar'], ['constraint', 'constraint'], ['pct', 'progress']];
-const txt = (v: unknown): string => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
 export function diffProject(before: any, after: any): ProjectDiffRow[] {
-  const w = wasmPluginCmdDiff<ProjectDiffRow[]>({ before, after });
-  if (Array.isArray(w)) return w;
-  const rows: ProjectDiffRow[] = [], was = new Map<string, any>(before.activities.map((a: any) => [a.id, a])), now = new Map<string, any>(after.activities.map((a: any) => [a.id, a]));
-  for (const a of after.activities) {
-    const b = was.get(a.id);
-    if (!b) { rows.push({ id: a.id, name: a.name || '', what: 'added', from: '', to: (a.dur || 0) + ' d' }); continue; }
-    for (const [k, label] of ACT_FIELDS) if (txt(a[k]) !== txt(b[k])) rows.push({ id: a.id, name: a.name || '', what: label, from: txt(b[k]), to: txt(a[k]) });
-    const lk = (p: any) => p.id + ' ' + (p.type || 'FS') + (p.lag ? ' ' + (p.lag > 0 ? '+' : '') + p.lag : '');
-    const bp = (b.preds || []).map(lk).join(', '), ap = (a.preds || []).map(lk).join(', ');
-    if (bp !== ap) rows.push({ id: a.id, name: a.name || '', what: 'predecessors', from: bp, to: ap });
-    if (txt(a.req) !== txt(b.req)) rows.push({ id: a.id, name: a.name || '', what: 'resources', from: txt(b.req), to: txt(a.req) });
-  }
-  for (const b of before.activities) if (!now.has(b.id)) rows.push({ id: b.id, name: b.name || '', what: 'removed', from: (b.dur || 0) + ' d', to: '' });
-  return rows;
+  return requireAgentWasm('diffProject', wasmPluginCmdDiff<ProjectDiffRow[]>({ before, after }), () => []);
 }
 
 export function dryRun({ E, project, startDate, role = 'planner', record, command, args = {} }: DryRunInput): DryRunResult {
