@@ -3,6 +3,7 @@
 // Save as new version, the recent saves (manual and automatic, click restores as a new version), the Autosave switch and Open Storage. The status text under it
 // says what is saved and what is not. All numbers come from state/history.js (histSaveInfo, histRecent): nothing is computed twice.
 import React from 'react';
+import { saveNewProject } from './saveResult.ts';
 import { tr } from '../../i18n/index.js';
 import { G } from '../shell/glyphs.jsx';
 import { canEditNow } from '../logic/appOps.js';
@@ -17,7 +18,7 @@ export async function saveSchedule(app, a) {
   const why = saveRefusal(app.project), pv = !a && app.projVals ? app.projVals() : null;
   if (why) { app.wsToast(why); return false; }
   if (a) { const c = await app.projSaveVersion(a.cutoff.id); if (c) app.wsToast(tr('ws.bar.saved', { name: a.project.code + ' · ' + c.label })); return !!c; }
-  if (pv && pv.saveCurrent) { await pv.saveCurrent(); app.wsToast(tr('ws.sv.saved_new')); return true; }
+  if (pv && pv.saveCurrent) return saveNewProject(pv, () => app.wsToast(tr('ws.sv.saved_new')));
   app.wsToast(tr('ws.bar.save_none')); return false;
 }
 

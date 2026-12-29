@@ -8,7 +8,7 @@ export type SettingsPending = Record<string, unknown> & { page?: string };
 
 let pending: SettingsPending | null = null;
 export const takePending = (): SettingsPending | null => pending;
-export const consumePending = (detail: SettingsPending): void => { if (pending === detail) pending = null; };
+export const consumePending = (detail: SettingsPending | null): void => { if (pending === detail) pending = null; };
 const remember = (p: string): void => { try { sessionStorage.setItem(PAGE_KEY, p); } catch (e) { bestEffort('blocked storage: Settings opens on General')(e); } };
 
 export function openSettings(app: SettingsApp, page = 'general', detail: Record<string, unknown> = {}): void {
