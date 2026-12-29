@@ -38,7 +38,18 @@ export function constrainedDates(project:Row,origin:number) {
   return dates;
 }
 
-export function savedSummary(activities:Row[],schedule:Row,ppd:number,bar:Row | null,label:string,constraints?:Set<string>) {
+export function startPositions(rows:Row[] | undefined,origin:number,ppd:number) {
+  const positions=new Map<string,number>();
+  if(!Array.isArray(rows))return positions;
+  for(const {Code,StartDir} of rows) {
+    if(!StartDir || !Code)continue;
+    const span=sourceSpan({Start:StartDir,Fin:StartDir},origin);
+    if(span)positions.set(Code,span.start*ppd);
+  }
+  return positions;
+}
+
+export function savedSummary(activities:Row[],schedule:Row,ppd:number,bar:Row | null,label:string,constraints?:Map<string,number>) {
   if(!bar)return null;
   const spans=activities.flatMap(a=>{
     const left=schedule.S[a.id]*ppd,right=schedule.F[a.id]*ppd;
@@ -52,8 +63,8 @@ export function savedSummary(activities:Row[],schedule:Row,ppd:number,bar:Row | 
     else blocks.push(span);
   }
   const markers=Array.from(new Set(activities.flatMap(a=>{
-    const x=schedule.S[a.id]*ppd;
-    return constraints?.has(a.id) && x>=bar.x-1 && x<=bar.x+bar.w+1 ? [x] : [];
+    const x=constraints?.get(a.id);
+    return x == null ? [] : [x];
   })));
   return {label,x:bar.x+bar.w+5,blocks,markers};
 }
