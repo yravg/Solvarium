@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
 import { StatusPill } from '../../design/ui/index.jsx';
-import { BenchmarkPage, SolversPage } from '../quality/index.js';
-import { SkillLabPage } from '../skilllab/index.js';
+import { BenchmarkPage, SolversPage } from '../quality/index.ts';
+import { SkillLabPage } from '../skilllab/index.ts';
 
 const SkillLabPageView = SkillLabPage as (props: {
   key?: string;

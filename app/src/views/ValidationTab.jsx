@@ -2,7 +2,7 @@ import { tr } from '../i18n/index.js';
 import React from 'react';
 import ParityBadge from '../projects/ParityBadge.tsx';
 import DcmaDrill from './DcmaDrill.jsx';
-import TranslationCoverage from './TranslationCoverage.jsx';
+import TranslationCoverage from './TranslationCoverage.tsx';
 import Benchmark from './analysis/quality/Benchmark.tsx';
 import HelpDot from '../help/HelpDot.jsx';
 import { openGlossaryDrawer } from '../help/plannerGlossaryCore.js';

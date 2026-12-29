@@ -15,10 +15,10 @@ import ScheduleBuilder from './ScheduleBuilder.jsx';
 import AuditLogView from './AuditLogView.jsx';
 import LazyBoundary from './LazyBoundary.jsx';
 import { ProposalCard, MsgTools, RefChips, SpeedToggle, TemplatesCard, Thumbs, HistorySection } from './AgentTab.jsx';
-import { runDockInsights } from './DockAgentHead.jsx';
+import { runDockInsights } from './DockAgentHead.tsx';
 import { useBus } from '../workspace/components/useBus.js';
 
-const AgentCards = React.lazy(() => import('./AgentCards.jsx'));
+const AgentCards = React.lazy(() => import('./AgentCards.tsx'));
 const hash = (s) => (/\s/.test(s) ? '#"' + s + '"' : '#' + s);
 
 function Prop({ m, v, onDecide }) {

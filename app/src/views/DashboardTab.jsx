@@ -6,7 +6,7 @@ import Board from '../dashboard/Board.jsx';
 import { useWsStrings } from '../workspace/strings.js';
 import { KpiTile, Section, Skeleton, StatusPill } from '../design/ui';
 import './dashboard.css';
-const IndicatorsDash = React.lazy(() => import('./IndicatorsDash.jsx')); // the indicator maths loads with the tiles, not with the app
+const IndicatorsDash = React.lazy(() => import('./IndicatorsDash.tsx')); // the indicator maths loads with the tiles, not with the app
 
 // Project dashboard (PlanLab-style overview): KPIs, health checks, critical
 // path, milestones/phases, float distribution, resources, scenarios, updates.

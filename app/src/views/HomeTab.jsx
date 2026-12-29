@@ -13,28 +13,28 @@ import { readAccount, isDemoSandbox } from '../projects/account.js';
 import { bestEffort } from '../util/safe.js';
 import { G, hueOf } from '../workspace/shell/glyphs.jsx';
 import home from '../i18n/ws/home.json' with { type: 'json' };
-import HomeComposer from './HomeComposer.jsx';
+import HomeComposer from './HomeComposer.tsx';
 import HomeStarts from './HomeStarts.jsx';
 import HomeLowerStrip from './HomeLowerStrip.jsx';
-import HomeHistoryPane from './HomeHistoryPane.jsx';
+import HomeHistoryPane from './HomeHistoryPane.tsx';
 import { initialSide, sideOnChat, sideOnHide, sideOnShow, readHistoryDefault, writeHistoryDefault, historyVisible, readHomeDensity, writeHomeDensity, panesForDensity } from '../workspace/logic/homeSide.js';
 import { formFactor } from '../workspace/phone/phone-shell.js';
 import { shouldAutoOpenWork } from '../workspace/logic/homeWorkTabs.js';
 import { useDesk } from './homeDesk.js';
-import HomeDrop from './HomeDrop.jsx';
-import HomeImport from './HomeImport.jsx';
-import HomeSuggest from './HomeSuggest.jsx';
+import HomeDrop from './HomeDrop.tsx';
+import HomeImport from './HomeImport.tsx';
+import HomeSuggest from './HomeSuggest.tsx';
 import HomeFirstLook, { useFirstLookOn } from './HomeFirstLook.tsx';
 import HomeKpiWarn from './HomeKpiWarn.tsx';
 import * as I from '../workspace/logic/homeImport.js';
 import { makeApi } from '../workspace/api.js';
 import { SideFold } from './chat/ChatList.tsx';
-import { SetupBox } from './chat/billing/index.js';
+import { SetupBox } from './chat/billing/index.ts';
 import './home-page.css';
 import './home-cli.css';
 
-const HomeCliTerminal = React.lazy(() => import('./HomeCliTerminal.jsx')); // HOD-035 (board HM23): the terminal loads on the first switch to CLI Terminal
-const HomeThread = React.lazy(() => import('./HomeThread.jsx')); // home chat inline: the Assist message pieces load with the first thread
+const HomeCliTerminal = React.lazy(() => import('./HomeCliTerminal.tsx')); // HOD-035 (board HM23): the terminal loads on the first switch to CLI Terminal
+const HomeThread = React.lazy(() => import('./HomeThread.tsx')); // home chat inline: the Assist message pieces load with the first thread
 const OfficialUpdatesShowcase = React.lazy(() => import('./OfficialUpdatesShowcase.jsx'));
 
 addStrings(home);

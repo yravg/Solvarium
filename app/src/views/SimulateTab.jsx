@@ -1,4 +1,4 @@
-import Rail from './Rail.jsx';
+import Rail from './Rail.tsx';
 import React from 'react';
 import sx from '../util/sx.ts';
 import { tr } from '../i18n/index.js';
