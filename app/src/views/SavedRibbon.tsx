@@ -34,7 +34,7 @@ export function SavedPaneStack({scrollRef,total,children}:StackProps) {
     return ()=>main.removeEventListener('scroll',sync);
   },[scrollRef]);
   return <div data-testid="saved-pane-stack" ref={stack}
-    style={{position:'relative',flex:'none',height:total,maxHeight:'68%',overflowX:'hidden',overflowY:'auto'}}>
+    style={{position:'relative',flex:'none',height:total,maxHeight:typeof CSS!=='undefined' && CSS.supports('max-height','round(down, 68%, 2px)')?'round(down, 68%, 2px)':'68%',overflowX:'hidden',overflowY:'auto'}}>
     {children}
   </div>;
 }
