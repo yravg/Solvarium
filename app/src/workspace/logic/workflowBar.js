@@ -1,4 +1,4 @@
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { groupOf } from './headerNav.js';
 
 export const WF_COLLAPSED_KEY = 'solv.wfBarCollapsed.v1';

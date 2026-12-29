@@ -154,7 +154,7 @@ export function portfolioText(s: Record<string, any>): string {
       : [r.code + ' ' + r.name, r.version ? r.version.label : '—', r.version ? dmy(r.version.dataDate) : '—', r.score == null ? '—' : r.score + '/100', sg(r.slipWd), r.next ? r.next.name + (r.next.date ? ' ' + dmy(r.next.date) : '') : '—', r.rag]))), '',
     '- Health = DCMA score of the latest version; slip = working days the finish moved since the first version in the trend; RAG red below 70 or over 10 wd slip.',
     '- SPI / CPI per project are not in the roll-up: open the project and ask "what is the CPI".',
-    '', 'Source: Projects store portfolio snapshots (projects/store.js portfolio, analysis/reports/portfolio.js portfolioRow), latest version of each project.'].join('\n');
+    '', 'Source: Projects store portfolio snapshots (projects/store.ts portfolio, analysis/reports/portfolio.js portfolioRow), latest version of each project.'].join('\n');
 }
 
 // ---------------------------------------------------------------- CONTROL-18 warning rules

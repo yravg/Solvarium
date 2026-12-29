@@ -13,7 +13,7 @@ import { createHost } from './host.js';
 import { guardHost } from './guard.js';
 import { normalizeResult } from './viewTree.js';
 import { MOD_BUDGET_MS, MOD_CALLER } from './modsCore.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 const errors = new Map(), subs = new Set();
 const notify = (ev) => { for (const f of [...subs]) { try { f(ev); } catch (e) { bestEffort('mods: a listener failed; the others still run')(e); } } };

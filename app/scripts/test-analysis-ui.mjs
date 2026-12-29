@@ -97,7 +97,7 @@ export const SECTIONS = {
     await demoVersions(pg, 3);
     // two tagged delay events on the longest path (J3), dated on the data date: employer and contractor
     await pg.evaluate(async () => {
-      const { createStore } = await import('/src/projects/store.js');
+      const { createStore } = await import('/src/projects/store.ts');
       const E = await import('/src/engine/engine.js');
       const s = createStore({ E, fetchText: async () => '' }), cid = s.session().cutoff_id;
       for (const [id, tag] of [['EV-E', 'employer'], ['EV-C', 'contractor']])
@@ -374,7 +374,7 @@ SECTIONS.tia = async function (pg, ok) {
   await demoVersions(pg, 2);
   // Update 2 gets a data date 10 days later; two events with fragnets ahead of the finish J32, one per window
   await pg.evaluate(async () => {
-    const { createStore } = await import('/src/projects/store.js');
+    const { createStore } = await import('/src/projects/store.ts');
     const E = await import('/src/engine/engine.js');
     const s = createStore({ E, fetchText: async () => '' }), cid = s.session().cutoff_id;
     const k = 'airl.projects.v1.p.' + cid, pl = JSON.parse(localStorage[k]), p = JSON.parse(pl.project);
@@ -451,7 +451,7 @@ SECTIONS.scenarios = async function (pg, ok) {
 // T-36-12: the contract / EoT register (Forensics > EoT register): empty state, an award moves the current contract
 // date, Level and DCMA leave the register alone, and it survives a reload and a Save version per version
 const regOf = (pg) => pg.evaluate(async () => {
-  const { createStore } = await import('/src/projects/store.js');
+  const { createStore } = await import('/src/projects/store.ts');
   const E = await import('/src/engine/engine.js');
   const { readRegister } = await import('/src/analysis/forensics/eot.ts');
   const s = createStore({ E, fetchText: async () => '' });
@@ -465,7 +465,7 @@ SECTIONS.contract = async function (pg, ok) {
   ok(/No contract milestones yet/.test(await fx.innerText()), 'a project with no register says "No contract milestones yet"');
   // one milestone on the finish J32 with an in-time claim, awarded through the register form
   await pg.evaluate(async () => {
-    const { createStore } = await import('/src/projects/store.js');
+    const { createStore } = await import('/src/projects/store.ts');
     const E = await import('/src/engine/engine.js');
     const { writeRegister } = await import('/src/analysis/forensics/eot.ts');
     const s = createStore({ E, fetchText: async () => '' });

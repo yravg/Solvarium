@@ -24,8 +24,8 @@ import { detectIntent, chipsToFilter, collectChips, coerceFilter, extractMention
 import { buildProjectSummary } from './projectSummary.ts';
 import { classifyQuery } from './templates.js';
 import { chipNodeIds, localGraph } from './brain.js';
-import { bestEffort } from '../util/safe.js';
-import { isDemoSandbox } from '../projects/account.js';
+import { bestEffort } from '../util/safe.ts';
+import { isDemoSandbox } from '../projects/account.ts';
 import { isStandaloneServer } from '../util/serverCaps.ts';
 import { askSystemOne, noulQ } from './systemOne.ts';
 

@@ -4,7 +4,7 @@ import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import { digestModel, baselineDays } from '../workspace/logic/digest.js';
 import { baselineOf } from '../workspace/logic/versions.js';
 import { tr } from '../i18n/index.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export interface MobileDigestProps {
   app: any;

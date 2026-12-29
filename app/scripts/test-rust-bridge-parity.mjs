@@ -9,7 +9,7 @@ import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
 
 import * as E from '../src/engine/engine.js';
-import { serializeProject, reviveProject } from '../src/projects/store.js';
+import { serializeProject, reviveProject } from '../src/projects/store.ts';
 import { rankScenarios } from '../src/workspace/logic/scenarioRank.js';
 import { solvBridge } from '../../server/bridge/index.mjs';
 import { validate, BridgeError } from '../../server/bridge/core.mjs';

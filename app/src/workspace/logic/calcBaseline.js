@@ -11,7 +11,7 @@
 // next calculation can be read as "what moved since the last one".
 // ASSUMED: no Spider text for this option in the repo. "Comparison baseline" = the dates of the previous calculation of this version, kept on the project (day grid indexes, project day 0 =
 // the start date stored with them, so a changed start date is shifted). ponytail: one record per version, O(activities) size; a history of calculations is the Compare window's job.
-import { utcOfIso, DAY_MS } from '../../util/dates.js';
+import { utcOfIso, DAY_MS } from '../../util/dates.ts';
 
 export const BASE_KEY = 'F19Base';
 const finite = (m) => m && typeof m === 'object' && Object.values(m).every(Number.isFinite);

@@ -13,7 +13,7 @@ import { labels } from './labels.ts';
 import { confirmDialog } from '../../util/appDialog.ts';
 import type { WhatIfLiveContext, WhatIfRestoredState } from './Study.tsx';
 import Study from './Study.tsx';
-import DeliveryRaw from './Delivery.jsx';
+import DeliveryRaw from './Delivery.tsx';
 const Delivery = DeliveryRaw as unknown as (props: Record<string, unknown>) => ReactElement | null;
 import type { WhatIfEdit, WhatIfRun, WhatIfSource } from './Inspector.tsx';
 import './whatif.css';

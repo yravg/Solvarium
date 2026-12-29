@@ -4,7 +4,7 @@
 import { PFCC, PFDD } from '../../analysis/xlg/contractDemo.ts';
 import { drivingPath } from '../../analysis/xlg/cdMonitor.ts';
 import { defaultDriver } from '../../analysis/xlg/cdRegister.ts';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 
 // the user's additions, kept on the project (api.setExt: saved with the version, undoable): { history: [entry], driver, evidence: { [check]: [file] }, ticks: { [check]: who } }
 export const EXT = 'F130';

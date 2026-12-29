@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { DIR } from './gen-model-sample.mjs';
 import { modelIfc, recipesCsv, boqCsv, elements, buildModelDemo, MODEL_DEMO_NAME } from '../src/projects/modelSample.ts';
 import { MODEL_SAMPLES as FILES } from '../src/projects/demoFiles.ts';
-import { CATALOG, serializeProject } from '../src/projects/store.js';
+import { CATALOG, serializeProject } from '../src/projects/store.ts';
 import { readIfc } from '../src/workspace/logic/ifcBind.js';
 import { ifcElements } from '../src/analysis/alice/ifcModel.ts';
 import { readSchedule } from '../src/io/readSchedule.js';

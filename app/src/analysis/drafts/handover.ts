@@ -1,5 +1,5 @@
 // WF-T20 (WORK-16) the hand-over note: a planner going on leave hands the schedule to a colleague. Written from the facts of the open schedule
-// (facts.js draftFacts), the proposals still pending in the chat and the activity log (projects/auditLog.js: who accepted what, when). Same rules
+// (facts.js draftFacts), the proposals still pending in the chat and the activity log (projects/auditLog.ts: who accepted what, when). Same rules
 // as drafts.js: every number carries a citation [n] to where it came from (listed under "Sources"), what the app cannot know (what was agreed
 // with the client, who to call) is a visible "[to fill: ...]", a fact the schedule does not hold is named under "Not in the schedule". Pure,
 // deterministic (no clock: the dates come from the schedule, the log and the proposals), nothing is sent.
@@ -77,7 +77,7 @@ export function handoverTo(text: unknown): string {
 
 const SRC: Record<string, string> = {
   pending: 'Pending proposals in this chat: Skedy cards not accepted or rejected yet, each with its finish impact measured by the engine CPM',
-  log: 'Activity log (F160, projects/auditLog.js): every accepted edit with who and when',
+  log: 'Activity log (F160, projects/auditLog.ts): every accepted edit with who and when',
 };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const fmtDate = (iso: string | null | undefined): string => (iso ? +iso.slice(8, 10) + ' ' + MON[+iso.slice(5, 7) - 1] + ' ' + iso.slice(0, 4) : 'n/a'); // drafts.js fmtDate (drafts.js imports this file)

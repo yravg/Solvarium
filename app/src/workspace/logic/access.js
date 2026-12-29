@@ -17,7 +17,7 @@
 //   setChat / postMessage / visibleThreads    chat threads: off by default, they follow the access rights
 //   securityCard(org)                         what protects the data, checked against the organisation's own settings
 import { argDigest } from './argDigest.js';
-import { csvCell } from '../../util/csv.js';
+import { csvCell } from '../../util/csv.ts';
 import { actFinishDay } from '../../util/finishDay.js';
 
 export const GROUPS = ['schedule', 'cost', 'progress', 'notes'];

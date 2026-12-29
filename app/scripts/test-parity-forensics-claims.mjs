@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { addBaselineCopy } from '../src/analysis/baselines/baselines.js';
 import { withBaselineRevision } from '../src/analysis/forensics/baselineRevision.ts';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { impact, tiaRun } from '../src/analysis/forensics/tia.js';
 import { computeWindowAttribution } from '../src/analysis/forensics/windowAttribution.ts';
 import { computeForensicDrag } from '../src/analysis/forensics/dragAnalysis.ts';

@@ -7,8 +7,8 @@
 // the four field-group levels shown after sign-in are the highest the user holds on any node of the project; user role -> app role: admin owner, planner editor,
 // approver approver, viewer viewer. Spider's own login dialog is not documented.
 import { GROUPS, levelOf, visibleNodes } from './access.js';
-import { readAccount, login, signOut } from '../../projects/account.js';
-import { bestEffort } from '../../util/safe.js';
+import { readAccount, login, signOut } from '../../projects/account.ts';
+import { bestEffort } from '../../util/safe.ts';
 
 // Two ways to sign in, a switch in the dialog kept per device (prefs F74 'gateMode'): 'device' (default, everything above) or 'server' (the e-mail and password of an
 // account on the server, checked by /api/auth/login; the e-mail must be a user of the project's organisation, whose rights then apply). Recommended: 'server' where a

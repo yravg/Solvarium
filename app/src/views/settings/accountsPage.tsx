@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import { Card, Toggle } from './parts.tsx';
 import type { LoginVendor } from './model.ts';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 interface ManagedAccountRow {
   id: string;

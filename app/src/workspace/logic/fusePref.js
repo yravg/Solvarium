@@ -1,7 +1,7 @@
 // Whether Analyse > Guided review (rb-guided, the old Fuse group tab) shows on the ribbon (on by default; off only when switched off). The stepper itself shows only while guided is on (app.state.fuseMode, ribbon.js guidedActive).
 // One per-browser flag, switched from the header Layout menu; components re-render through the change event.
 import { useEffect, useState } from 'react';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { readSolvKey } from '../../util/storageMigrate.ts';
 
 const KEY = 'solv.fuseStrip', OLD_KEY = 'schedmate.fuseStrip', EVT = 'schedmate:fusestrip';

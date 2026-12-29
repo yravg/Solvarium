@@ -2,7 +2,7 @@
 import * as E from '../src/engine/engine.js';
 import { ok, done, riverside, rev, edit, mem } from './forensics-fixture.mjs';
 import { prep, startIso, addDaysIso, wdDiff } from '../src/analysis/forensics/rev.ts';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import * as MO from '../src/analysis/forensics/monthly.ts';
 
 const base = riverside(), pb = prep(rev('m0', base)), c0 = pb.cpm;

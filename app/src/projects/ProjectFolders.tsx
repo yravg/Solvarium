@@ -1,9 +1,9 @@
 // Projects home: folders first, then projects that are not in a folder (G42). One level. Delete asks first; a move does not.
 import React, { useState, type DragEvent } from 'react';
 import { tr } from '../i18n/index.js';
-import { fmtDate } from './store.js';
-import { useRole } from './role.js';
-import { readAccount, pickOrg, savedOrg } from './account.js';
+import { fmtDate } from './store.ts';
+import { useRole } from './role.ts';
+import { readAccount, pickOrg, savedOrg } from './account.ts';
 import './folderStrings.ts';
 
 export interface ProjectFolderItem {

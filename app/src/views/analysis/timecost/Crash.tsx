@@ -9,11 +9,11 @@ import { SetInSetup } from './SetupMoney.tsx';
 import Acceleration from './Acceleration.tsx';
 import { NetworkPreview } from './Network.tsx';
 import Compare from './Compare.tsx';
-import Delivery from '../../whatif/Delivery.jsx';
+import Delivery from '../../whatif/Delivery.tsx';
 import { tr } from '../../../i18n/index.js';
 import { rowsCsv, download } from '../../../analysis/forensics/xlsx.ts';
 import { KpiBand, KpiTile, StatusPill, Table, Th, Tabs, Input } from '../../../design/ui';
-import { keyActivate } from '../../../util/keyActivate.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
 import './toStrings.ts';
 import './timecost.css';
 

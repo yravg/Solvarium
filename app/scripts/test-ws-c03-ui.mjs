@@ -596,7 +596,7 @@ if (want('F22')) {
   {
     const s = await open('F22', { w: 1900, h: 1000 }); const { pg } = s;
     await toGantt(pg);
-    await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
+    await pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
     await pg.waitForTimeout(400);
     const c = await center(pg, '[data-testid="gt-bar-A9"]');
     await pg.mouse.move(c.x, c.y); await pg.mouse.down(); await pg.mouse.move(c.x + 40, c.y, { steps: 5 }); await pg.mouse.up();
@@ -613,7 +613,7 @@ if (want('F22')) {
     await pg.mouse.dblclick(cell.x, cell.y);
     await pg.waitForTimeout(300);
     ok(await pg.evaluate((n) => window.__wsApp.project.activities.length === n, n0), 'F22: a viewer cannot create by double-click');
-    await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('owner'); });
+    await pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('owner'); });
     await done(s, 'F22 viewer');
   }
 }
@@ -922,7 +922,7 @@ if (want('F52')) {
   ok(other.filter(o => o[1] === '0').every(o => o[2] && /SP-/.test(o[3])), 'F52: the entries not built are disabled and name their story');
   ok(other.filter(o => o[1] === '1').every(o => !o[2]), 'F52: the built entries are enabled');
   // viewer: read only
-  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
   await pg.click('[data-testid="f52-tab-types"]');
   await pg.waitForSelector('[data-testid="f52-viewer"]');
   ok(await pg.locator('[data-testid="f52-tcolor-Duration"]').isDisabled(), 'F52: a viewer cannot edit the types');
@@ -1221,7 +1221,7 @@ if (want('F55')) {
   ok(true, 'F55: Dashboard opens the Dashboard');
   await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
   // viewer: the drag does not propose
-  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
   await pg.click('[data-testid="f55-view-network"]');
   await pg.waitForSelector('[data-testid="f55-viewer"]');
   await pg.click('[data-testid="f55-fit"]');
@@ -1391,7 +1391,7 @@ if (want('F72')) {
   await pg.waitForSelector('[data-testid="f72-zone-imp1"]');
   ok((await txt(pg, '[data-testid="f72-zone-imp1"]')).includes('imported'), 'F72: zones can be imported from a JSON file');
   // viewer
-  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
   await pg.waitForSelector('[data-testid="f72-viewer"]');
   ok(await pg.locator('[data-testid="f72-draw"]').isDisabled() && await pg.locator('[data-testid="f72-import"]').isDisabled(), 'F72: a viewer cannot draw or import zones');
   await done(s, 'F72');

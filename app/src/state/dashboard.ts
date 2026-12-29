@@ -10,7 +10,7 @@ import { tr } from '../i18n/index.js';
 import * as DC from '../workspace/logic/dashboardCompose.js';
 import { ssiTornado } from '../analysis/risk/sensitivity.ts';
 import { dateIdx } from '../analysis/timecost/model.ts';
-import { demoChoice, openDemoProject } from '../projects/demo.js';
+import { demoChoice, openDemoProject } from '../projects/demo.ts';
 import * as BD from '../dashboard/board.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { withPanes, paneKey } from '../analysis/gantt/diagrams.js';
@@ -248,7 +248,7 @@ export const dashboardActions: MethodGroup = {
       selection: st.selection, select: (id: string | null) => this.setState({ selection: id || null }),
       proposeEdits: this.proposeFromAnalysis,
       modelChat: this.modelChatOf(),
-      // the analysis strip's Open demo button (chosen demo, 1km road #5 by default, projects/demo.js); null before the store is up
+      // the analysis strip's Open demo button (chosen demo, 1km road #5 by default, projects/demo.ts); null before the store is up
       openDemo: this.projApi && this.state.ready && demoChoice() === 'spider' ? () => openDemoProject(this) : null,
       refAgent: (ids: string[]) => this.setState((s: any) => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: [String(s.agent.draft || '').trim(), ...ids.map(pillText)].filter(Boolean).join(' ') + ' ', draftRev: s.agent.draftRev + 1 } })),
       store: this.projApi ? {

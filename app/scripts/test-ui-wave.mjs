@@ -177,7 +177,7 @@ console.log('WS-003 project page');
   eq(S.derivedPanel(rows, 3), [], 'none derived: the panel says so');
   const f = src('workspace/windows/F05Window.jsx');
   ok(f.includes('ws.ui6.col_type') && f.includes('ws.ui6.col_outdated') && f.includes('ws.ui6.col_bookmarks') && f.includes('f05-add-schedule') && f.includes('f05-upload') && f.includes('f05-derived'), 'F05 shows the columns, Add schedule, Upload schedule and the Derived panel');
-  const st = src('projects/store.js');
+  const st = src('projects/store.ts');
   ok(st.includes('fromHash'), 'a clone stores the hash of its source');
 }
 

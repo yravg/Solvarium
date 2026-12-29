@@ -18,7 +18,7 @@
 //        band: 'achieved' | 'overdue' | '<=30' | '31-90' | '>90', forecasts: [{ source, finish, stamp, float (required - finish) }] }
 // Throws on a bad date, a non-integer month or quantity, or an unknown adjustment code (imported books are a trust boundary).
 
-import { isoAddDays, utcOfIso, DAY_MS } from '../../util/dates.js';
+import { isoAddDays, utcOfIso, DAY_MS } from '../../util/dates.ts';
 
 export const DEFAULT_ADJ: Record<string, any> = {
   O: { label: 'Further platform', days: 15, unit: 'platform' },

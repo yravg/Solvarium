@@ -15,7 +15,7 @@ import { bindingsOf, rank, createGuard, fire } from './bindingsCore.js';
 import { runProposal } from './scriptBindings.js';
 import { visibleScripts } from './scriptLib.js';
 import { demoFs } from './cmdDemo.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 addStrings(sbind);
 
 const guard = createGuard();

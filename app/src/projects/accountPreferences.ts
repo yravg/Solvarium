@@ -1,6 +1,6 @@
 import { STORAGE_KEY, setLocale, localeFromNavigator } from '../i18n/index.js';
 import { setUiMode, UI_MODE_KEY } from '../workspace/logic/uiMode.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 const ownerKey = 'solv.preferenceOwner.v1';
 const theme = 'airl.ws.F56.theme';

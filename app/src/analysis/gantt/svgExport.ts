@@ -1,7 +1,7 @@
 import { scheduleSkin } from '../printLab/skin.ts';
 // SVG, table and note export of the Gantt (SPG-31/32/33 / F53). The SVG covers the whole project range with the table
 // columns, scale, legend, data-date line, links, notes and the diagram strip. Text stays selectable (<text>, never outlines).
-import { csvCell } from '../../util/csv.js';
+import { csvCell } from '../../util/csv.ts';
 
 export interface GanttSvgCol {
   label: string;

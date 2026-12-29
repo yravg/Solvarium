@@ -1,6 +1,6 @@
 import { makeCalendar } from '../engine/engine.js';
 import { engineApi } from '../engine/engineApi.js';
-import { downloadFile } from '../util/download.js';
+import { downloadFile } from '../util/download.ts';
 
 export const IFC43_FORMAT_META = {
   id: 'ifc',

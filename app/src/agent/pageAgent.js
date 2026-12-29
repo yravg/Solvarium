@@ -1,4 +1,4 @@
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export const MAX_ELEMENTS = 250;
 export const MAX_STEPS = 15;

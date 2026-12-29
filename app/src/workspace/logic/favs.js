@@ -2,7 +2,7 @@
 // An item is 'tab:<screen>', 'lk:<launcher of the project tree>' or a feature id ('F66'). A template keeps the user's edits with it; Reset goes back to the original.
 import { useSyncExternalStore } from 'react';
 import { SPIDER_GROUPS, projectLaunchers } from './navMode.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { readSolvKey } from '../../util/storageMigrate.ts';
 
 const KEY = 'solv.favs', OLD_KEY = 'schedmate.favs';

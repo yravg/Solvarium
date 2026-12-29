@@ -1,4 +1,4 @@
-import { bestEffort } from './safe.js';
+import { bestEffort } from './safe.ts';
 
 export const MIGRATED_FLAG = 'solv.storageMigrated.v2';
 export const BACKUP_BUDGET_BYTES = 360_000;

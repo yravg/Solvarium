@@ -1,7 +1,7 @@
 // Any table to CSV (UTF-8 BOM), JSON, self-contained HTML and XLSX (F12, SP-11-19 / SP-AA-05). A table is { title, cols: [label], rows: [[cell]] }; the
 // caller decides which rows and columns (the Gantt table as filtered and collapsed on screen, or a project table). Pure.
 import { writeXlsx } from '../../analysis/quality/xlsx.ts';
-import { csvCell } from '../../util/csv.js';
+import { csvCell } from '../../util/csv.ts';
 import { normalizeModel } from './costModel.js';
 import { normalizeFunding, baseCodeOf, exportMultipliers } from './finance.js';
 

@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import * as S from '../src/projects/storages.ts';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };

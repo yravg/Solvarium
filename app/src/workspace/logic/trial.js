@@ -1,7 +1,7 @@
 // The 14-day trial (T-15-02 / T-15-03), pure: how many days are left, whether it is over, and the one state the
 // header chip and the trial-expired screen read. An organisation row carries `plan` ('free' | 'plus' | 'pro' | 'team') and
 // `trialEndsAt` (ISO, null for an organisation made before trials or from the account menu).
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 export const TRIAL_DAYS = 14;
 const DAY = 86400000;

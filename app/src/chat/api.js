@@ -1,4 +1,4 @@
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { isStandaloneServer } from '../util/serverCaps.ts';
 // The only client of /api/ai/shell/* (docs/architecture/chat-contract.md). Every call resolves to
 // { ok: true, data } or { ok: false, gate?, offline?, status? }; it never throws. offline = no server,

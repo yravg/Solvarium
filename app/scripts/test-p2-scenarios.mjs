@@ -16,7 +16,7 @@ import { projectTables } from '../src/workspace/logic/tableExport.js';
 import { executeCommand } from '../src/workspace/logic/cmdRef.js';
 import { scenarioTrendPanel } from '../src/workspace/logic/ganttPanes.js';
 import { finishTriples } from '../src/workspace/logic/riskScenarios.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { spiderToProject, projectToSpiderJSON } from '../src/io/spider.js';
 import { build, act } from './spider-synth.mjs';
 

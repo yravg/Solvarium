@@ -7,7 +7,7 @@ import { APP_VERSION, APP_COMMIT } from '../../version.js';
 import { updateDecision, dismissKey } from './model.ts';
 import type { CurrentBuildInfo, HealthPayload, UpdateDecision } from './model.ts';
 import type { DesktopUpdatePayload } from './desktopManifest.ts';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 export interface UpdatesState {
   desktop: DesktopUpdatePayload | null;

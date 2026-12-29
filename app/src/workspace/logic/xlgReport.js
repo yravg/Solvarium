@@ -4,7 +4,7 @@
 // Add to report (F151): another window keeps sections on the project (project.ext.F116 = { added: [{ key, section }] }, addSections); every report
 // type ends with them (withAdded), so the builder ticks them like its own and F159 writes them too.
 import * as E from '../../engine/engine.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { healthModel, dcma14Model, vesselModel, scenarioModel } from '../../analysis/xlg/reportModel.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { activeScheme } from './healthView.js';

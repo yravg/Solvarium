@@ -5,12 +5,12 @@ import { editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../ag
 import { formatAgentTime, CHAT_MODES } from '../agent/steps.js';
 import { pillLabels } from '../agent/mentions.js';
 import { templateGroups } from '../agent/templates.js';
-import { InlineHashes as RawInlineHashes, PillLabels, AgentAvatar, Markdown as RawMarkdown, ProcessingSteps, StepsFold, MatchRows as RawMatchRows } from './AgentBits.jsx';
+import { InlineHashes as RawInlineHashes, PillLabels, AgentAvatar, Markdown as RawMarkdown, ProcessingSteps, StepsFold, MatchRows as RawMatchRows } from './AgentBits.tsx';
 import MentionInput from './MentionInput.tsx';
 import BrainView from './BrainView.tsx';
 import ProposalValueStrip from './ProposalValueStrip.tsx';
-import RawAuditLogView from './AuditLogView.jsx';
-import RawLazyBoundary from './LazyBoundary.jsx';
+import RawAuditLogView from './AuditLogView.tsx';
+import RawLazyBoundary from './LazyBoundary.tsx';
 import { tr, addStrings } from '../i18n/index.js';
 import chatStrings from '../i18n/ws/chat.json' with { type: 'json' };
 import { PRESETS, fillPreset } from '../agent/presets.js';
@@ -18,10 +18,10 @@ import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { Select, Table, Tabs, Th } from '../design/ui/index.jsx';
 import './agent-page.css';
 import { modelLabel } from '../agent/models.js';
-import { canEdit, useRole } from '../projects/role.js';
+import { canEdit, useRole } from '../projects/role.ts';
 import { sendControl, lastTurn, turnOutcome, failReason, retryPrompt } from '../workspace/logic/homeComposer.js';
-import { bestEffort } from '../util/safe.js';
-import { keyActivate } from '../util/keyActivate.js';
+import { bestEffort } from '../util/safe.ts';
+import { keyActivate } from '../util/keyActivate.ts';
 import { FirstLookToggle } from './HomeFirstLook.tsx';
 import { getQuick } from '../workspace/logic/quick.js';
 
@@ -360,7 +360,7 @@ export function SpeedToggle({ chat, dock }: { chat: any; dock?: boolean }) {
   return <button type="button" className={(dock ? 'dk-btn sm' + (fast ? ' pri' : '') : 'btn sm ghost' + (fast ? ' on' : ''))} data-testid="agent-speed" aria-pressed={fast} title={tr('agenttab.speed_tip')} onClick={() => chat.onSpeed(fast ? 'slow' : 'fast')}>{tr('agenttab.speed_fast')}</button>;
 }
 
-const ModSlash = React.lazy(() => import('./mods/ModSlots.jsx').then((m) => ({ default: m.ModSlash })));
+const ModSlash = React.lazy(() => import('./mods/ModSlots.tsx').then((m) => ({ default: m.ModSlash })));
 const AgentCards = React.lazy(() => import('./AgentCards.tsx'));
 
 export default function AgentTab({ v, compact = false, act = null, app = null }: AgentTabProps) {

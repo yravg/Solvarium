@@ -2,7 +2,7 @@
 // Usage: node scripts/test-projects.mjs
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { createStore, reviveProject, serializeProject, isDemoGalleryProject, latestCutoff } from '../src/projects/store.js';
+import { createStore, reviveProject, serializeProject, isDemoGalleryProject, latestCutoff } from '../src/projects/store.ts';
 import { categorize, resolveLibraryFile } from '../library.mjs';
 
 let fails = 0;
@@ -115,7 +115,7 @@ console.log('earned schedule and volatility self-tests (T-35-09, also on the Val
 
 console.log('audit log (T-12-05): append-only, per project, CSV');
 {
-  const { createAuditLog, auditCsv, diffProjects } = await import('../src/projects/auditLog.js');
+  const { createAuditLog, auditCsv, diffProjects } = await import('../src/projects/auditLog.ts');
   const storage = mem();
   let t = Date.UTC(2026, 8, 30, 8, 0);
   const log = createAuditLog({ storage, clock: () => t++ });
@@ -154,7 +154,7 @@ console.log('folder picker fallback (T-07-04): a picked folder groups like the d
   const fileH = (name) => ({ kind: 'file', name, getFile: async () => ({ size: 10, lastModified: 2, name }) });
   const fromHandle = await entriesFromHandle(dirH('Picked', [fileH('plan.xlsx'), dirH('Jobs', [fileH('a.xer')])]));
   ok(fromHandle.map(e => e.rel).sort().join() === 'Jobs/a.xer,plan.xlsx' && fromHandle[0].file, 'showDirectoryPicker() handles walk to the same relative paths');
-  const src = fs.readFileSync('src/projects/FolderLibrary.jsx', 'utf8');
+  const src = fs.readFileSync('src/projects/FolderLibrary.tsx', 'utf8');
   ok(src.includes('showDirectoryPicker') && src.includes('webkitdirectory') && src.includes("'projects.pick_folder'"), 'the shelf offers Pick a folder with both browser paths');
 }
 

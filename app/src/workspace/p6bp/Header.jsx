@@ -5,7 +5,7 @@ import { selectedIds } from '../shell/adapter.js';
 import { visibleRows } from '../quick/rowDom.ts';
 import { editActivity } from '../logic/inspector.js';
 import { headerLocked, neighborActivity, projectShort } from './tabs.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 const ERR = { name: 'ws.p6bp.err_name', id: 'ws.p6bp.err_id', id_dup: 'ws.p6bp.err_id_dup', id_long: 'ws.p6bp.err_id_long' };
 

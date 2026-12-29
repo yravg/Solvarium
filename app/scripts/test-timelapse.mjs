@@ -108,7 +108,7 @@ console.log('playback strip wiring and states (T-44-05, T-44-10)');
   const f = x => JSON.stringify(join(here, x).split(String.fromCharCode(92)).join('/'));
   writeFileSync(join(tmp, 'entry.jsx'), `export { default as TC } from ${f('../src/views/analysis/timecost/index.ts')};
 export { makeAnalysisContext } from ${f('../src/analysis/context.ts')};
-export { primeRevisions } from ${f('../src/views/analysis/forensics/useRevisions.js')};
+export { primeRevisions } from ${f('../src/views/analysis/forensics/useRevisions.ts')};
 export * as MODEL from ${f('../src/analysis/timecost/model.ts')};
 export { GanttSCurve } from ${f('../src/views/GanttPlay.jsx')};
 export { renderToString } from 'react-dom/server';

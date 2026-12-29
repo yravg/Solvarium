@@ -2,7 +2,7 @@
 import * as E from '../src/engine/engine.js';
 import { runHealth } from '../src/agent/dcma.js';
 import { scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, checkGates, SUBMITTAL_CAP, APPROVAL_ROLES, ROUTE_DECISIONS, defaultRoute, checkRoute, setRouteStep, routeStatus, registerRow, submittalCsv, filterSubmittals, submittalRecords } from '../src/analysis/reports/portfolio.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

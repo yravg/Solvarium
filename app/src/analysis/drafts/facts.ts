@@ -17,7 +17,7 @@ import { runUpdate, NEAR_WD } from '../../agent/update/periodUpdate.ts';
 import { lookahead } from '../lookahead/lookahead.ts';
 import { evaCompute } from '../../workspace/logic/eva.js';
 import { runHealth, dcmaSummary, dcmaHealthScore } from '../../agent/dcma.js';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 
 export interface DraftActivityPred {
   id: string;

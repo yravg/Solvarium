@@ -11,10 +11,10 @@ import { solveCPM, advanceWork } from '../../../engine/engine.js';
 import './toStrings.ts';
 import { SetInSetup } from './SetupMoney.tsx';
 import { tr } from '../../../i18n/index.js';
-import { downloadFile } from '../../../util/download.js';
+import { downloadFile } from '../../../util/download.ts';
 import { Select, Input, Table, Th, Tabs, StatusPill } from '../../../design/ui';
 import './timecost.css';
-import { keyActivate } from '../../../util/keyActivate.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
 
 interface RowOverride {
   measure?: string;
@@ -41,7 +41,7 @@ const sgn = (v: number): string => (v > 0 ? '+' : '') + v;
 const MEASURES = ['Add crew', 'Overtime', 'Shift work', 'Resequence', 'Other'];
 const NA: CSSProperties = { background: 'var(--card-2)', color: 'var(--muted)' };
 
-const download = (name: string, text: string): void => { downloadFile(name, text, 'text/plain', { stamp: false }); }; // util/download.js (CODE-17)
+const download = (name: string, text: string): void => { downloadFile(name, text, 'text/plain', { stamp: false }); }; // util/download.ts (CODE-17)
 
 // one-word verdict beside the days line: green recovered, amber still late, red no gain; no-contract shows the setup link instead
 function AccelState({ s }: { s: { state?: string; net?: number | null } }): ReactElement | null {

@@ -9,7 +9,7 @@ import { networkFromXer } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { analysisDates } from '../src/analysis/parity/api.ts';
 import { scheduleModelFromXer, validateScheduleModel, calendarFromModel, saveScheduleModel, loadScheduleModel } from '../src/projects/p6schedule.ts';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import * as E from '../src/engine/engine.js';
 
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };

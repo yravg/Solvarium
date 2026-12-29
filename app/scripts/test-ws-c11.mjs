@@ -804,7 +804,7 @@ await t('F74 export encryption: AES-GCM with a PBKDF2 key, the passphrase is nev
 });
 
 await t('F74 viewer mode app-wide (SP-05-31, SP-16-01)', async () => {
-  const V = await import('../src/workspace/logic/viewerMode.ts'), R = await import('../src/projects/role.js');
+  const V = await import('../src/workspace/logic/viewerMode.ts'), R = await import('../src/projects/role.ts');
   eq(V.VIEW_ONLY_CONTROLS.map(c => c.key), ['level', 'optimize', 'accept', 'save-version', 'export'], 'the five controls the board disables: Level, Optimize, Accept, Save version, Export');
   ok(V.VIEW_ONLY_CONTROLS.every(c => c.label && c.reason), 'each carries a label and the reason shown as its title');
   eq([V.isViewOnly('viewer'), V.isViewOnly('editor'), V.isViewOnly('owner')], [true, false, false], 'only the viewer role is read-only');

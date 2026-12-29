@@ -5,7 +5,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent, ReactElement, ReactNode } from 'react';
 import { tr } from '../../i18n/index.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { G as RawG, hueOf } from '../../workspace/shell/glyphs.jsx';
 import * as H from '../../chat/homeChat.js';
 import * as R from '../../chat/runs.js';

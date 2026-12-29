@@ -1,6 +1,6 @@
-// F74 viewer mode, app-wide (SP-05-31, SP-16-01): the role store of the app (projects/role.js) decides; a viewer sees a read-only banner and the header controls that
+// F74 viewer mode, app-wide (SP-05-31, SP-16-01): the role store of the app (projects/role.ts) decides; a viewer sees a read-only banner and the header controls that
 // change or publish the schedule are disabled with the reason as their title. "View as" lets an admin see the app as a named viewer without signing out.
-import { getRole, setRole } from '../../projects/role.js';
+import { getRole, setRole } from '../../projects/role.ts';
 
 export interface ViewOnlyControl {
   key: string;

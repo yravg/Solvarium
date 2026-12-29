@@ -23,9 +23,9 @@ import { evaluateProjectValue, evaluateValueDistribution, computeActivityValueIm
 import { matchQuery } from '../agent/agent.js';
 import { TOOL_TIER } from '../agent/tiers.ts';
 import { REPORTS_MENU, actOf } from '../workspace/logic/reportsMenu.js';
-import { downloadFile } from '../util/download.js';
+import { downloadFile } from '../util/download.ts';
 import { finishDayOf, actFinishDay, actStartDay } from '../util/finishDay.js';
-import { isoAddDays } from '../util/dates.js';
+import { isoAddDays } from '../util/dates.ts';
 import { registerRuntime, runtimeFeatures } from '../workspace/registry.js';
 import { getLocale, tr } from '../i18n/index.js';
 import { METHODS } from './schema.js';

@@ -13,7 +13,7 @@ const sel = (id) => '[data-testid="' + id + '"]';
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
-await ctx.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' })); // local mode: no accounts API, no sign-in page (projects/account.js)
+await ctx.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' })); // local mode: no accounts API, no sign-in page (projects/account.ts)
 await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const errors = [];

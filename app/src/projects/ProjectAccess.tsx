@@ -3,7 +3,7 @@
 // (server/records.mjs access / grant); a grantee sees who has it but cannot re-share.
 import React, { useState, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { readAccount, pickOrg, savedOrg } from './account.js';
+import { readAccount, pickOrg, savedOrg } from './account.ts';
 import { tr } from '../i18n/index.js';
 import './g46Strings.ts';
 

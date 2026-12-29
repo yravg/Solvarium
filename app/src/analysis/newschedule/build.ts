@@ -18,7 +18,7 @@ import { packById } from '../../agent/industry/index.js';
 import { checkSpec } from '../../agent/scheduleBuilder.js';
 import { mergePlan, applyMerge, normKey, type MergePlanOptions, type MergePlanResult, type MergeProjectInput, type MergeActivityInput } from './merge.ts';
 import type { WizardState, WizardQuestionKey } from './questions.ts';
-import { isoAddDays as addDays } from '../../util/dates.js';
+import { isoAddDays as addDays } from '../../util/dates.ts';
 import { actFinishDay, actStartDay } from '../../util/finishDay.js';
 
 export interface BuildProblem {

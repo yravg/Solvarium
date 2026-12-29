@@ -1,5 +1,5 @@
 // Pure core for F218 Weekly Site Progress Update & 2W/3W/6W Field Look-Ahead (SMW44..SMW50).
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { cpmWithCalc } from './calcEngine.js';

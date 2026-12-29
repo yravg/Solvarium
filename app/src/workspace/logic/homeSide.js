@@ -1,4 +1,4 @@
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 export function initialSide(saved, phone = false) { // Contract: docs/architecture/home-opendesign-cores.md#homesidejs
   if (phone && saved !== '1') return { hidden: true, auto: true, dismissed: false, phone: true }; // phone (< 600 px): an automatic hide, the saved desktop choice is kept
   return { hidden: saved === '1', auto: false, dismissed: false };

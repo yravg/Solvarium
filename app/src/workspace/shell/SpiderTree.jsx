@@ -10,9 +10,9 @@ import { openFeature } from '../open.js';
 import { bus } from '../components/useBus.js';
 import { lockOf } from '../logic/editions.js';
 import { recentExports } from '../../analysis/reports/manifest.ts';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { readSolvKey } from '../../util/storageMigrate.ts';
-import { isDemoGalleryProject } from '../../projects/store.js';
+import { isDemoGalleryProject } from '../../projects/store.ts';
 import * as NM from '../logic/navMode.js';
 
 const clampW = (w) => Math.max(160, Math.min(520, w));

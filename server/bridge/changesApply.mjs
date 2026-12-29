@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { E, obj, out, str, int, bool, arr, PROJECT, ann, load, check, plan, planOut } from './tools.mjs';
 import { P6_CRUD_OPERATIONS, p6CrudTools } from './p6CrudTools.mjs';
-import { serializeProject, reviveProject } from '../../app/src/projects/store.js';
+import { serializeProject, reviveProject } from '../../app/src/projects/store.ts';
 import { fail, validate, BridgeError } from './core.mjs';
 import { SUPPORTED_FORMATS, detectScheduleFormat, snapshotSlvModules, restoreSlvModules } from './slvEnvelope.mjs';
 

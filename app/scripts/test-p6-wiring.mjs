@@ -62,7 +62,7 @@ ok(runParity(xerFail).state === 'failed', 'fixture: one wrong late date fails th
 const src = (f) => JSON.stringify(fileURLToPath(new URL('../src/state/' + f, import.meta.url)).replace(/\\/g, '/'));
 const K = await loadKit({ extra: `export { settingsActions } from ${src('settings.ts')};
 export { dashboardActions } from ${src('dashboard.ts')};
-export { qualityModel } from ${src('../views/analysis/quality/Quality.jsx')};
+export { qualityModel } from ${src('../views/analysis/quality/Quality.tsx')};
 ` });
 
 function openApp(text, profile) {

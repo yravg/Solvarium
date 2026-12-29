@@ -7,7 +7,7 @@ import { CATEGORIES as METRIC_CATEGORIES } from '../src/analysis/quality/metrics
 import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
 import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { GENERIC_TEMPLATE, resolveTemplate, templateStore, templateOf, checkTemplate, withCover } from '../src/analysis/reports/cover.ts';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { createServer } from 'node:http';
 import { openDb } from '../../server/db/migrate.mjs';
 import { createApp } from '../../server/index.mjs';

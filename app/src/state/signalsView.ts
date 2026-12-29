@@ -1,6 +1,6 @@
 // F52 Signals, the app side: the inputs of the Dashboard indicator tiles (finish, cost, SPI, CPI, success probability, buffer) coloured by signals.
 // The numbers and the signals are in workspace/logic/indicators.js and signals.js; views/IndicatorsDash.jsx loads them when the Dashboard shows the tiles
-// (a lazy chunk, so the main bundle does not carry the indicator maths) and views/IndicatorTiles.jsx draws them (Dashboard and the F52 window).
+// (a lazy chunk, so the main bundle does not carry the indicator maths) and views/IndicatorTiles.tsx draws them (Dashboard and the F52 window).
 
 export interface IndicatorInputs {
   project: Record<string, any>;

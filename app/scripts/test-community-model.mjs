@@ -151,7 +151,7 @@ const PROJ = buildConstruction();
   // the five places that ask (COM-004): each renders the button with its source and the context it knows
   const SPOTS = {
     calc: ['workspace/windows/F10Window.jsx', /status:.*fails:/], error: ['workspace/LazyWindow.jsx', /name: this\.props\.name, message: msg/],
-    dcma: ['views/ValidationTab.tsx', /score: v\.vDcmaScore, summary: v\.vDcmaSummary/], parity: ['views/SpiderBits.jsx', /state: tr\('spider\.parity_state_'.*mode:.*summary:/],
+    dcma: ['views/ValidationTab.tsx', /score: v\.vDcmaScore, summary: v\.vDcmaSummary/], parity: ['views/SpiderBits.tsx', /state: tr\('spider\.parity_state_'.*mode:.*summary:/],
     extension: ['workspace/windows/XFrameWindow.tsx', /key: ext \? ext\.key : win\.id, message:/],
   };
   for (const src of ASK_SOURCES) {

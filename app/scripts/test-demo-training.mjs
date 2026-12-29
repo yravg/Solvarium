@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CATALOG, createStore } from '../src/projects/store.js';
+import { CATALOG, createStore } from '../src/projects/store.ts';
 import { trainingDemo } from '../src/projects/demoTraining.ts';
 import { DEMO_FOLDERS } from '../src/projects/demoFiles.ts';
 import { INDUSTRY_SPECS, industryFiles } from '../src/demos/industry/catalog.js';

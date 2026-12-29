@@ -108,7 +108,7 @@ console.log('F42 setup inside Projects store versions');
     // aside write test 2026-12-13 (P1-a): signed in, the app's store is the organisation's; a version id from it was unknown to the
     // private browser-only records store ("Version not found"), so LD milestones and Setup could not be saved
     const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
-    const { createStore } = await import('../src/projects/store.js');
+    const { createStore } = await import('../src/projects/store.ts');
     const org = createStore({ E: null, fetchText: async () => '', storage: mem() });
     const op = await org.createProject({ project: DEMO.project, cutoff_date: '2032-01-05' }), oc = op.cutoffs[0].id;
     const ob = M.baseOf({ project: DEMO.project, startDate: DEMO.day0, meta: { name: 'Org-1', rev: 'U1' }, store: { openId: op.id, openCutoffId: oc } });

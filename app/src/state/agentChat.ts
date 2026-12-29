@@ -16,7 +16,7 @@ import { tr, getLocale } from '../i18n/index.js';
 import { getPanels, togglePane, agentDockOn } from '../workspace/logic/panels.js';
 import { ANALYSIS_TABS } from '../analysis/context.ts';
 import { accessReason, autoApplyVerdict, readApplyMode, writeApplyMode } from '../agent/autoApply.ts';
-import { getRole } from '../projects/role.js';
+import { getRole } from '../projects/role.ts';
 import { memoryLabel } from '../agent/rosterChat.ts';
 import { ROSTER, packInfo, rosterText } from '../agent/roster.js';
 import { readReplySpeed, writeReplySpeed } from '../agent/replySpeed.ts';

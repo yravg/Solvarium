@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { bus } from './viewBus.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 let history = [];
 let cursor = -1;

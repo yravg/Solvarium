@@ -2,7 +2,7 @@
 // invalid pairs, the store create/list/get/delete calls with a storage-full error, and a reload round trip.
 import * as E from '../src/engine/engine.js';
 import { ok, done, riverside, rev, edit, mem } from './forensics-fixture.mjs';
-import { createStore, serializeProject } from '../src/projects/store.js';
+import { createStore, serializeProject } from '../src/projects/store.ts';
 import * as HS from '../src/analysis/forensics/halfStep.ts';
 
 const b0 = riverside();

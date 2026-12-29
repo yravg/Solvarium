@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
-import { serializeProject, reviveProject } from '../../app/src/projects/store.js';
+import { serializeProject, reviveProject } from '../../app/src/projects/store.ts';
 
 export const SLV_FORMAT_ID = 'SLV1';
 export const SUPPORTED_FORMATS = Object.freeze(['slv', 'sprj', 'xer', 'p6xml', 'mspdi', 'json']);

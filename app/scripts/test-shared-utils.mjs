@@ -1,12 +1,12 @@
-// CODE-17: one shared module per basic helper (util/csv.js, util/dates.js, util/money.js, util/download.js). The helpers give what the
+// CODE-17: one shared module per basic helper (util/csv.ts, util/dates.ts, util/money.js, util/download.ts). The helpers give what the
 // local copies gave, and no module keeps its own copy of csvCell / isoOf / addDays / a browser download.
 import { readFileSync, readdirSync } from 'node:fs';
-import { csvCell, csvText } from '../src/util/csv.js';
-import { isoOfMs, isoOfDay, isoAddDays, utcOfIso, DAY_MS } from '../src/util/dates.js';
+import { csvCell, csvText } from '../src/util/csv.ts';
+import { isoOfMs, isoOfDay, isoAddDays, utcOfIso, DAY_MS } from '../src/util/dates.ts';
 import { r2, fmtMoney, centsText } from '../src/util/money.ts';
-import { downloadFile } from '../src/util/download.js';
+import { downloadFile } from '../src/util/download.ts';
 import { fmtMoney as ctxMoney, r2 as ctxR2 } from '../src/workspace/logic/ctx.js';
-import { addDays as storeAddDays } from '../src/projects/store.js';
+import { addDays as storeAddDays } from '../src/projects/store.ts';
 import { addDaysIso } from '../src/analysis/forensics/rev.ts';
 
 let fails = 0, n = 0;

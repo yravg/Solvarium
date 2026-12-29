@@ -2,7 +2,7 @@
 // file is a revision of it. proj_short_name changes every month in real files (R518 -> R519-6 -> R521), so the
 // parent is proposed by activity-ID overlap (task_code) against the latest version of each library project, and the
 // user confirms: "3,832 of 3,919 IDs shared". Revisions, updates and baselines never take a slot.
-import { latestCutoff } from './store.js';
+import { latestCutoff } from './store.ts';
 
 export const OVERLAP_MIN = 0.6;  // share of the larger ID set that both files hold
 export const MIN_SHARED = 3;     // a handful of generic IDs ('A1000') is not evidence of the same project

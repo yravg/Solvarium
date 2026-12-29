@@ -109,7 +109,7 @@ console.log('F48 + F103: new books move into the project');
 const sel = (id) => '[data-testid="' + id + '"]';
 await pg.goto(BASE);
 await pg.waitForSelector('.gtop', { timeout: 60000 });
-await pg.evaluate(async () => { const m = await import('/src/projects/demo.js'); return !!(await m.openDemoProject(window.__wsApp)); });
+await pg.evaluate(async () => { const m = await import('/src/projects/demo.ts'); return !!(await m.openDemoProject(window.__wsApp)); });
 if (await pg.locator(sel('login-gate')).count()) await pg.locator(sel('login-cancel')).evaluate(el => el.click());
 await pg.waitForTimeout(5000);
 const newBook = async (code, kind) => {
