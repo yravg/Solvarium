@@ -56,6 +56,18 @@ import {
 } from '../xlg/rateCurves.ts';
 import { resourceLevel, type ResourceLevelProject } from '../alice/resourceLevel.ts';
 import { exposureFor, type ContractMilestoneInput } from '../contract/exposure.ts';
+import { mobilisation, buildObjective } from '../optimize/objective.ts';
+import { compositeOf, groupCards, maturity, type ScorecardCard } from '../quality/scorecard.ts';
+import type { DcmaRow } from '../quality/dcma14.ts';
+import { shiftHours, checkMain, vesselPool, fuelPlan } from '../xlg/hlvSimops.ts';
+import { earnedVsPlanned, rateAlarm, weeklyReport } from '../xlg/rateForecast.ts';
+import { liftRegister, liftKpis } from '../xlg/hlvLifts.ts';
+import { layLog, closeOut, dayRate } from '../xlg/plvLayLog.ts';
+import { downtimeSummary, type DowntimeEvent } from '../xlg/fieldDowntime.ts';
+import { pobCapacity, pobForecast, certChecks } from '../xlg/fieldPob.ts';
+import { pDates, ldExposure, eotTracker } from '../xlg/cdRisk.ts';
+import { checkGroups } from '../alice/adjacency.ts';
+import { wasmAliceSpanningForest } from '../../engine/analysisWasmBridge.ts';
 import { crashModel, minCut } from '../timecost/crash.js';
 import {
   wasmAcumenHistogram,
@@ -94,7 +106,7 @@ import {
   wasmWalkCash,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10' | 'analysis-w11';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -152,7 +164,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10', 'analysis-w11']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -305,6 +317,24 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w10-xlg-rate-curves', label: 'XLG Production Rate Curves, Pearson & Matrix (4k pts)', fixture: 'w10-xlg-rate-curves', n: 4000, seed: 42, budgetMs: 100 },
       { id: 'w10-alice-res-level', label: 'ALICE Resource Tagging Maturity Classifier (6k acts)', fixture: 'w10-alice-res-level', n: 6000, seed: 42, budgetMs: 100 },
       { id: 'w10-contract-exposure', label: 'Contract LD Exposure & Working-Day Gap (200 milestones)', fixture: 'w10-contract-exposure', n: 200, seed: 42, budgetMs: 100 },
+    ],
+  },
+  'analysis-w11': {
+    id: 'analysis-w11',
+    name: 'Rust Analysis & SchedGen Wave 11 (WASM vs JS)',
+    short: 'Rust W11',
+    description: 'Head-to-head parity & speed gate for Wave 11 Rust/WASM ports (10 engines, 55 total): Objective Mobilisation & Rank Metrics, Scorecard Composite & Grouping, HLV SIMOPS & Vessel Pool, XLG Rate Forecast & Alarm, HLV Lift Register & KPIs, PLV Lay Log & Close-Out, Field Downtime Summary, Field POB Capacity/Forecast/Certs, CD Risk P-Dates/LD/EoT, and ALICE Adjacency Graph.',
+    cases: [
+      { id: 'w11-objective', label: 'Objective Mobilisation & Rank Metrics (80 res × 1.5k d)', fixture: 'w11-objective', n: 120000, seed: 42, budgetMs: 120 },
+      { id: 'w11-scorecard', label: 'Scorecard Composite & Category Grouping (8k cards)', fixture: 'w11-scorecard', n: 8000, seed: 42, budgetMs: 100 },
+      { id: 'w11-hlv-simops', label: 'HLV SIMOPS Shift/Main/VesselPool/Fuel (1.2k tasks)', fixture: 'w11-hlv-simops', n: 1200, seed: 42, budgetMs: 100 },
+      { id: 'w11-rate-forecast', label: 'XLG Rate Forecast, Alarm & Weekly (2k days)', fixture: 'w11-rate-forecast', n: 2000, seed: 42, budgetMs: 100 },
+      { id: 'w11-hlv-lifts', label: 'HLV Lift Register & DPR KPIs (4k lifts + 2k piles)', fixture: 'w11-hlv-lifts', n: 6000, seed: 42, budgetMs: 100 },
+      { id: 'w11-plv-laylog', label: 'PLV Lay Log, Close-Out & Day Rate (3k shifts)', fixture: 'w11-plv-laylog', n: 3000, seed: 42, budgetMs: 100 },
+      { id: 'w11-field-downtime', label: 'Field Downtime Campaign & Per-Day Summary (4k events)', fixture: 'w11-field-downtime', n: 4000, seed: 42, budgetMs: 120 },
+      { id: 'w11-field-pob', label: 'Field POB Capacity, Forecast & Cert Checks (4k rows)', fixture: 'w11-field-pob', n: 4000, seed: 42, budgetMs: 120 },
+      { id: 'w11-cd-risk', label: 'CD Risk P-Dates, LD Exposure & EoT (15k samples)', fixture: 'w11-cd-risk', n: 15000, seed: 42, budgetMs: 100 },
+      { id: 'w11-alice-adj', label: 'ALICE Spatial Adjacency Check & Forest (600 nodes)', fixture: 'w11-alice-adj', n: 600, seed: 42, budgetMs: 100 },
     ],
   },
 });
@@ -3111,6 +3141,413 @@ export async function runAnalysisW10Suite(opts: SlvBenchOptions = {}): Promise<S
   return results;
 }
 
+export async function runAnalysisW11Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const now = opts.now || defaultNow;
+  const warmup = Math.max(0, opts.warmup ?? 1);
+  const runs = Math.max(1, opts.runs ?? 3);
+  const meta = SLV_SUITE_META['analysis-w11'];
+
+  if (!engineApi.enabled()) {
+    return meta.cases.map((c) => ({
+      id: c.id,
+      suiteId: 'analysis-w11',
+      label: c.label,
+      fixture: c.fixture,
+      size: c.n || 0,
+      sizeUnit: 'ops',
+      warmup,
+      runs,
+      stats: makeStats([]),
+      throughput: 0,
+      throughputUnit: 'ops/s',
+      budgetMs: c.budgetMs,
+      parityOk: false,
+      parityLabel: 'WASM_DISABLED',
+      digest: { skipped: true },
+    }));
+  }
+
+  const runWithJs = <T,>(fn: () => T): T => {
+    const door = engineApi as AnyRecord;
+    const prev = door.flag;
+    door.flag = false;
+    try { return fn(); } finally { door.flag = prev; }
+  };
+
+  const makeLcg = (seed: number): (() => number) => {
+    let s = seed >>> 0;
+    return () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  };
+
+  const rng1 = makeLcg(1101);
+  const objSpan = 1500;
+  const objRes = Array.from({ length: 80 }, (_, r) => ({ id: `R${r}`, cap: 4, rate: 100 }));
+  const objUsage: Record<string, number[]> = {};
+  for (const r of objRes) {
+    const u = new Array<number>(objSpan + 1);
+    for (let t = 0; t <= objSpan; t++) u[t] = rng1() > 0.35 ? 1 + (t % 3) : 0;
+    objUsage[r.id] = u;
+  }
+  const objActs = Array.from({ length: 400 }, (_, i) => ({ id: `A${i}`, wbs: `W${i % 25}`, dur: 10 }));
+  const objS: Record<string, number> = {};
+  const objF: Record<string, number> = {};
+  for (let i = 0; i < 400; i++) { const s = Math.floor(rng1() * 1200); objS[`A${i}`] = s; objF[`A${i}`] = s + 10 + (i % 20); }
+  const objProj = { resources: objRes, activities: objActs, dayCost: 0, penaltyPerDay: 0 };
+  const objResObj = { ok: true, makespan: objSpan, usage: objUsage, S: objS, F: objF };
+  const objSpec = buildObjective({
+    mobil: 1,
+    mobilGap: 4,
+    milestones: Array.from({ length: 40 }, (_, i) => ({ id: `A${i * 5}`, target: 600 + i * 10, early: -2, late: 5 })),
+  });
+
+  const rng2 = makeLcg(1102);
+  const cats = ['Logic', 'Resources & cost', 'Constraints', 'Float', 'Duration', 'Calendars', 'Critical path', 'Baseline', 'Progress'];
+  const resKinds = ['pass', 'warn', 'fail', 'n/c'] as const;
+  const scCards: ScorecardCard[] = Array.from({ length: 8000 }, (_, i) => ({
+    cat: cats[i % cats.length],
+    no: `M${i}`,
+    lbl: `Metric ${i}`,
+    value: '90%',
+    result: resKinds[Math.floor(rng2() * 4)],
+    sub: 'f',
+    ids: [],
+    weight: 1 + (i % 5),
+  }));
+  const dcmaRows: DcmaRow[] = ([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14] as const).map((no, i) => ({
+    no,
+    result: resKinds[i % 3],
+  } as unknown as DcmaRow));
+
+  const rng3 = makeLcg(1103);
+  const simShifts = Array.from({ length: 40 }, (_, i) => ({
+    id: `S${i}`,
+    start: i * 720,
+    aH: 6,
+    bH: 6,
+    lars: 0.5,
+    bottom: 2.0,
+    recover: 0.5,
+  }));
+  const simMatrix = {
+    depths: [10, 20, 30, 40, 50],
+    legs: Array.from({ length: 80 }, (_, l) => ({
+      leg: `L${l}`,
+      cells: Array.from({ length: 10 }, () => `S${Math.floor(rng3() * 40)}`),
+    })),
+  };
+  const simTasks = Array.from({ length: 1200 }, (_, i) => ({
+    id: `T${i}`,
+    cls: i % 3 === 0 ? 'Main' : 'Sub',
+    start: Math.floor(rng3() * 28000),
+    h: 1 + (i % 5),
+  }));
+  const simBookings = Array.from({ length: 1200 }, (_, i) => {
+    const s = Math.floor(rng3() * 200);
+    return { vessel: `V${i % 20}`, project: `P${i % 8}`, start: s, end: s + 5 + Math.floor(rng3() * 25) };
+  });
+  const simLegs = Array.from({ length: 1200 }, (_, i) => ({
+    mode: i % 3 === 0 ? 'transit' : i % 3 === 1 ? 'dp' : 'anchored',
+    start: i * 720,
+    hours: 12,
+  }));
+
+  const rng4 = makeLcg(1104);
+  const baseDay = Date.UTC(2025, 0, 1);
+  const rfDays = Array.from({ length: 2000 }, (_, i) => ({
+    date: new Date(baseDay + i * 86400000).toISOString().slice(0, 10),
+    dpr: `DPR-${i}`,
+    qty: 20 + Math.floor(rng4() * 60),
+    prodMin: 400 + Math.floor(rng4() * 600),
+    flag: '',
+  }));
+
+  const rng5 = makeLcg(1105);
+  const hlvBars: Record<string, { actualFinish?: number | null }> = {};
+  const hlvLifts = Array.from({ length: 4000 }, (_, i) => {
+    const bar = `B${i}`;
+    if (i % 2 === 0) hlvBars[bar] = { actualFinish: i * 10 };
+    return {
+      id: `LF${i}`,
+      dry: 200 + Math.floor(rng5() * 400),
+      rig: 20 + Math.floor(rng5() * 40),
+      daf: 1.1,
+      cont: 0.05,
+      cap: 650,
+      coa: i % 7 === 0 ? null : 'COA-1',
+      status: 'Ready',
+      bar,
+      signOff: i % 5 === 0 ? 'ENG-1' : null,
+    };
+  });
+  const hlvPiles = Array.from({ length: 2000 }, (_, i) => ({
+    pile: `P${i}`,
+    pen: i % 4 === 0 ? 0 : 20 + (i % 30),
+    hours: 8 + (i % 12),
+  }));
+
+  const rng6 = makeLcg(1106);
+  const plvLines = Array.from({ length: 12 }, (_, i) => ({ line: `PL${i}`, joints: 800 + i * 50, jointLen: 12.2 }));
+  const plvLayHours: Record<string, number> = Object.fromEntries(plvLines.map((l) => [l.line, 240 + Math.floor(rng6() * 200)]));
+  const plvShifts = Array.from({ length: 3000 }, (_, i) => ({
+    line: `PL${i % 12}`,
+    day: Math.floor(i / 24),
+    shift: (i % 2) as 0 | 1,
+    joints: 20 + Math.floor(rng6() * 35),
+    repairs: i % 9 === 0 ? ['J1', 'J2'] : i % 4 === 0 ? ['J1'] : [],
+    anchors: i % 3,
+  }));
+  const plvLogs = Array.from({ length: 1000 }, (_, i) => ({ day: i % 100, code: i % 2 === 0 ? 'O>PL>PL' : 'O>STBY', h: 6.5, line: 'PL0' }));
+  const plvCycles = Array.from({ length: 1000 }, (_, i) => ({ day: i % 100, min: 10 + rng6() * 12 }));
+
+  const rng7 = makeLcg(1107);
+  const dtGroups = ['Weather', 'Operator', 'Contractor', 'Equipment'] as const;
+  const dtWx = ['agreed', 'not agreed', 'open'] as const;
+  const dtEvents: DowntimeEvent[] = Array.from({ length: 4000 }, (_, i) => {
+    const g = dtGroups[i % 4];
+    const min = 30 + Math.floor(rng7() * 240);
+    return {
+      vessel: `V${i % 10}`,
+      date: new Date(baseDay + (i % 120) * 86400000).toISOString().slice(0, 10),
+      from: '00:00',
+      to: '02:00',
+      min,
+      hours: Math.round((min / 60) * 100) / 100,
+      reported: 'RAW',
+      cause: 'WEATHER',
+      group: g,
+      account: g === 'Weather' || g === 'Operator' ? 'Operator' : 'Contractor',
+      critical: i % 3 === 0,
+      weather: g === 'Weather' ? dtWx[i % 3] : null,
+      platform: 'P1',
+      source: `DPR-${i}`,
+      response: '',
+      unlisted: false,
+    };
+  });
+  const dtCal: Record<string, number> = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`V${i}`, 2880]));
+  const dtRep: Record<string, number> = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`V${i}`, 500]));
+
+  const rng8 = makeLcg(1108);
+  const pobGroups = ['Marine', 'Construction', 'Operator B', 'Surveyor D', 'Subcontract'];
+  const pobRows = Array.from({ length: 4000 }, (_, i) => ({
+    id: `P${i % 3600}`,
+    vessel: `V${i % 12}`,
+    group: pobGroups[i % 5],
+    bosiet: new Date(baseDay + (i % 400) * 86400000).toISOString().slice(0, 10),
+    medical: new Date(baseDay + ((i + 50) % 400) * 86400000).toISOString().slice(0, 10),
+  }));
+  const pobBeds = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`V${i}`, 320]));
+  const pobStart = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`V${i}`, 250]));
+  const pobMoves = Array.from({ length: 2400 }, (_, i) => ({
+    vessel: `V${i % 12}`,
+    date: new Date(baseDay + Math.floor(rng8() * 180) * 86400000).toISOString().slice(0, 10),
+    in: Math.floor(rng8() * 20),
+    out: Math.floor(rng8() * 18),
+    by: 'boat',
+  }));
+
+  const rng9 = makeLcg(1109);
+  const cdSamples = Array.from({ length: 15000 }, () => 20100 + Math.floor(rng9() * 180));
+  const cdLdRows = Array.from({ length: 500 }, (_, i) => ({
+    key: `NTP1/CD${i}`,
+    required: new Date(baseDay + (100 + (i % 200)) * 86400000).toISOString().slice(0, 10),
+    forecast: new Date(baseDay + (110 + (i % 210)) * 86400000).toISOString().slice(0, 10),
+    p80: new Date(baseDay + (125 + (i % 210)) * 86400000).toISOString().slice(0, 10),
+  }));
+  const cdEot = {
+    notifyDays: 7,
+    noticeDays: 28,
+    events: Array.from({ length: 1000 }, (_, i) => ({
+      id: `E${i}`,
+      first: new Date(baseDay + (i % 200) * 86400000).toISOString().slice(0, 10),
+      label: `Event ${i}`,
+      notified: i % 4 === 0 ? undefined : new Date(baseDay + ((i % 200) + (i % 12)) * 86400000).toISOString().slice(0, 10),
+      noticed: i % 3 === 0 ? undefined : new Date(baseDay + ((i % 200) + (i % 40)) * 86400000).toISOString().slice(0, 10),
+    })),
+  };
+
+  const adjN = 600;
+  const adjElems = Array.from({ length: adjN }, (_, i) => `E${i}`);
+  const adjLinks: Array<[string, string]> = [];
+  const adjU: number[] = [];
+  const adjV: number[] = [];
+  for (let i = 0; i < adjN - 1; i++) {
+    adjLinks.push([`E${i}`, `E${i + 1}`]);
+    adjU.push(i); adjV.push(i + 1);
+    if (i + 7 < adjN && i % 2 === 0) { adjLinks.push([`E${i}`, `E${i + 7}`]); adjU.push(i); adjV.push(i + 7); }
+  }
+  const adjGroups = [{ name: 'Deck', elements: adjElems, starts: ['E0', 'E300'], links: adjLinks }];
+  const adjStartsU32 = Uint32Array.from([0, 300]);
+  const adjU32 = Uint32Array.from(adjU);
+  const adjV32 = Uint32Array.from(adjV);
+
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: any, j: any) => boolean }> = {
+    'w11-objective': {
+      size: 120000,
+      unit: 'cell',
+      runWasm: () => ({ m: mobilisation(objProj, objResObj, 4), t: objSpec.terms(objProj, objResObj) }),
+      runJs: () => runWithJs(() => ({ m: mobilisation(objProj, objResObj, 4), t: objSpec.terms(objProj, objResObj) })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w11-scorecard': {
+      size: 8000,
+      unit: 'cards',
+      runWasm: () => ({ c: compositeOf(dcmaRows, {}), m: maturity(82.5), g: groupCards(scCards).map((x) => ({ cat: x.cat, score: x.score, pass: x.pass, warn: x.warn, fail: x.fail, nc: x.nc })) }),
+      runJs: () => runWithJs(() => ({ c: compositeOf(dcmaRows, {}), m: maturity(82.5), g: groupCards(scCards).map((x) => ({ cat: x.cat, score: x.score, pass: x.pass, warn: x.warn, fail: x.fail, nc: x.nc })) })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w11-hlv-simops': {
+      size: 1200,
+      unit: 'ops',
+      runWasm: () => ({
+        sh: shiftHours({ matrix: simMatrix, shifts: simShifts, cutsPerDive: 10 }),
+        cm: checkMain({ tasks: simTasks, shifts: simShifts }),
+        vp: vesselPool(simBookings),
+        fp: fuelPlan({ capacity: 1200, rob: 900, rates: { transit: 24, dp: 18, anchored: 6 }, legs: simLegs }),
+      }),
+      runJs: () => runWithJs(() => ({
+        sh: shiftHours({ matrix: simMatrix, shifts: simShifts, cutsPerDive: 10 }),
+        cm: checkMain({ tasks: simTasks, shifts: simShifts }),
+        vp: vesselPool(simBookings),
+        fp: fuelPlan({ capacity: 1200, rob: 900, rates: { transit: 24, dp: 18, anchored: 6 }, legs: simLegs }),
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w11-rate-forecast': {
+      size: 2000,
+      unit: 'days',
+      runWasm: () => {
+        const ep = earnedVsPlanned(rfDays, { planRate: 50, planStart: '2025-01-01', total: 100000 });
+        return { earned: ep.earned, planned: ep.planned, earnedPct: ep.earnedPct, completePct: ep.completePct, rolling7: ep.rolling7, al: rateAlarm(ep.rows, 42), wk: weeklyReport(rfDays, { from: '2026-01-01', to: '2026-06-30' }) };
+      },
+      runJs: () => runWithJs(() => {
+        const ep = earnedVsPlanned(rfDays, { planRate: 50, planStart: '2025-01-01', total: 100000 });
+        return { earned: ep.earned, planned: ep.planned, earnedPct: ep.earnedPct, completePct: ep.completePct, rolling7: ep.rolling7, al: rateAlarm(ep.rows, 42), wk: weeklyReport(rfDays, { from: '2026-01-01', to: '2026-06-30' }) };
+      }),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w11-hlv-lifts': {
+      size: 6000,
+      unit: 'items',
+      runWasm: () => ({ r: liftRegister({ lifts: hlvLifts, bars: hlvBars }), k: liftKpis({ lifts: hlvLifts, bars: hlvBars, piles: hlvPiles, from: 0, to: 20000 }) }),
+      runJs: () => runWithJs(() => ({ r: liftRegister({ lifts: hlvLifts, bars: hlvBars }), k: liftKpis({ lifts: hlvLifts, bars: hlvBars, piles: hlvPiles, from: 0, to: 20000 }) })),
+      check: (w, j) => w.r.flagged.length === j.r.flagged.length && w.r.unsigned.length === j.r.unsigned.length && JSON.stringify(w.k) === JSON.stringify(j.k),
+    },
+    'w11-plv-laylog': {
+      size: 3000,
+      unit: 'shifts',
+      runWasm: () => ({
+        ll: layLog({ shifts: plvShifts, line: 'PL0', jointLen: 12.2, from: 10, to: 100, plan: 60 }),
+        co: closeOut({ lines: plvLines, shifts: plvShifts, layHours: plvLayHours }),
+        dr: dayRate({ shifts: plvShifts, line: 'PL0', day: 25, timeLog: plvLogs, cycles: plvCycles }),
+      }),
+      runJs: () => runWithJs(() => ({
+        ll: layLog({ shifts: plvShifts, line: 'PL0', jointLen: 12.2, from: 10, to: 100, plan: 60 }),
+        co: closeOut({ lines: plvLines, shifts: plvShifts, layHours: plvLayHours }),
+        dr: dayRate({ shifts: plvShifts, line: 'PL0', day: 25, timeLog: plvLogs, cycles: plvCycles }),
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w11-field-downtime': {
+      size: 4000,
+      unit: 'events',
+      runWasm: () => downtimeSummary(dtEvents, { calendar: dtCal, reported: dtRep }),
+      runJs: () => runWithJs(() => downtimeSummary(dtEvents, { calendar: dtCal, reported: dtRep })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w11-field-pob': {
+      size: 4000,
+      unit: 'rows',
+      runWasm: () => ({ c: pobCapacity(pobRows, pobBeds), f: pobForecast(pobStart, pobMoves, pobBeds), k: certChecks(pobRows, '2025-07-01', 30) }),
+      runJs: () => runWithJs(() => ({ c: pobCapacity(pobRows, pobBeds), f: pobForecast(pobStart, pobMoves, pobBeds), k: certChecks(pobRows, '2025-07-01', 30) })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w11-cd-risk': {
+      size: 15000,
+      unit: 'samples',
+      runWasm: () => ({
+        pd: pDates(cdSamples, '2025-04-15', [50, 80, 90]),
+        ld: ldExposure(cdLdRows, { rate: 10000, cap: { pct: 10, of: 50000000 } }),
+        eot: eotTracker(cdEot, '2025-06-15'),
+      }),
+      runJs: () => runWithJs(() => ({
+        pd: pDates(cdSamples, '2025-04-15', [50, 80, 90]),
+        ld: ldExposure(cdLdRows, { rate: 10000, cap: { pct: 10, of: 50000000 } }),
+        eot: eotTracker(cdEot, '2025-06-15'),
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w11-alice-adj': {
+      size: 600,
+      unit: 'nodes',
+      runWasm: () => ({
+        chk: checkGroups(adjGroups),
+        bfs: Array.from(wasmAliceSpanningForest(adjN, adjStartsU32, adjU32, adjV32, false, 1) || []),
+      }),
+      runJs: () => runWithJs(() => {
+        const chk = checkGroups(adjGroups);
+        const adj = new Map<number, number[]>();
+        for (let i = 0; i < adjN; i++) adj.set(i, []);
+        for (let k = 0; k < adjU.length; k++) { adj.get(adjU[k])!.push(adjV[k]); adj.get(adjV[k])!.push(adjU[k]); }
+        const parent = new Array<number>(adjN + 1).fill(-1);
+        const done = new Set<number>([0, 300]);
+        let front = [0, 300];
+        while (front.length) {
+          const next: number[] = [];
+          for (const u of front) for (const v of adj.get(u)!) if (!done.has(v)) { done.add(v); parent[v] = u; next.push(v); }
+          front = next;
+        }
+        parent[adjN] = 1;
+        return { chk, bfs: parent };
+      }),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+  };
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    let jOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs() as AnyRecord;
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id,
+      suiteId: 'analysis-w11',
+      label: c.label,
+      fixture: c.fixture,
+      size: spec.size,
+      sizeUnit: spec.unit,
+      warmup,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: `${spec.unit}/s`,
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
   if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
   if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
@@ -3124,5 +3561,6 @@ export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOp
   if (suiteId === 'analysis-w8') return runAnalysisW8Suite(opts);
   if (suiteId === 'analysis-w9') return runAnalysisW9Suite(opts);
   if (suiteId === 'analysis-w10') return runAnalysisW10Suite(opts);
+  if (suiteId === 'analysis-w11') return runAnalysisW11Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }

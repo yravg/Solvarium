@@ -9,6 +9,7 @@
 // downtimeSummary(events, { calendar: { vessel: hours }, reported: { vessel: hours } }) -> campaigns, per day critical / non-critical,
 //   claimable standby, balance checks. Hours to 2 decimals, percentages to 0.1.
 import { span, h2, r1 } from './fieldUtil.ts';
+import { wasmFieldDowntimeSummary } from '../../engine/analysisWasmBridge.ts';
 
 export type DowntimeGroup = 'Weather' | 'Operator' | 'Contractor' | 'Equipment';
 export type DowntimeWeatherState = 'agreed' | 'not agreed' | 'open';
@@ -110,6 +111,73 @@ export function downtimeEvents(rows: DowntimeInputRow[], { causes = DEFAULT_CAUS
 
 export function downtimeSummary(events: DowntimeEvent[], { calendar = {}, reported = {} }: { calendar?: Record<string, number>; reported?: Record<string, number> } = {}) {
   const vessels = [...new Set(events.map((e) => e.vessel))];
+  if (events.length && vessels.length) {
+    const vMap = new Map(vessels.map((v, i) => [v, i]));
+    const dateList = [...new Set(events.map((e) => e.date))].sort();
+    const dMap = new Map(dateList.map((d, i) => [d, i]));
+    const vIds = new Uint32Array(events.length);
+    const dIds = new Int32Array(events.length);
+    const mins = new Float64Array(events.length);
+    const gCodes = new Uint8Array(events.length);
+    const wCodes = new Uint8Array(events.length);
+    const cFlags = new Uint8Array(events.length);
+    const resolveByV: Array<Array<{ date: string; from: string; to: string; hours: number; weather: DowntimeWeatherState | null; source: string; response: string }>> = vessels.map(() => []);
+    const openByV: Array<Array<{ date: string; from: string; to: string; hours: number; weather: DowntimeWeatherState | null; source: string; response: string }>> = vessels.map(() => []);
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      const vi = vMap.get(e.vessel)!;
+      vIds[i] = vi;
+      dIds[i] = dMap.get(e.date)!;
+      mins[i] = e.min;
+      gCodes[i] = e.group === 'Weather' ? 0 : e.group === 'Operator' ? 1 : e.group === 'Contractor' ? 2 : 3;
+      wCodes[i] = e.weather === 'agreed' ? 1 : e.weather === 'not agreed' ? 2 : e.weather === 'open' ? 3 : 0;
+      cFlags[i] = e.critical ? 1 : 0;
+      if (e.weather === 'not agreed') resolveByV[vi].push({ date: e.date, from: e.from, to: e.to, hours: e.hours, weather: e.weather, source: e.source, response: e.response });
+      else if (e.weather === 'open') openByV[vi].push({ date: e.date, from: e.from, to: e.to, hours: e.hours, weather: e.weather, source: e.source, response: e.response });
+    }
+    const vCal = new Float64Array(vessels.length);
+    const vRep = new Float64Array(vessels.length);
+    for (let v = 0; v < vessels.length; v++) {
+      vCal[v] = calendar[vessels[v]] || 0;
+      vRep[v] = reported[vessels[v]] == null ? NaN : reported[vessels[v]];
+    }
+    const wr = wasmFieldDowntimeSummary(vIds, dIds, mins, gCodes, wCodes, cFlags, vCal, vRep, vessels.length);
+    if (wr) {
+      const campaigns = vessels.map((v, i) => {
+        const o = i * 20;
+        return {
+          vessel: v, events: wr[o], calendarH: wr[o + 1], downH: wr[o + 2],
+          pctCal: Number.isNaN(wr[o + 3]) ? null : wr[o + 3],
+          weatherH: wr[o + 4], pctWeather: Number.isNaN(wr[o + 5]) ? null : wr[o + 5],
+          byAccount: { wxAgreed: wr[o + 6], wxOpen: wr[o + 7], operator: wr[o + 8], contractor: wr[o + 9], equipment: wr[o + 10] },
+          criticalH: wr[o + 11], nonCriticalH: wr[o + 12],
+        };
+      });
+      const claims = vessels.map((v, i) => {
+        const o = i * 20;
+        return {
+          vessel: v, claimable: wr[o + 13], days: wr[o + 14], notAgreed: wr[o + 15], open: wr[o + 16], toResolve: wr[o + 17],
+          resolve: [...resolveByV[i], ...openByV[i]],
+        };
+      });
+      const balance = vessels.map((v, i) => {
+        const o = i * 20;
+        const rep = reported[v];
+        return { vessel: v, sum: wr[o + 18], reported: rep == null ? null : rep, ok: wr[o + 19] !== 0 };
+      });
+      const perDay: Record<string, Array<{ date: string; critical: number; nonCritical: number }>> = {};
+      let p = vessels.length * 20;
+      for (let i = 0; i < vessels.length; i++) {
+        const nd = wr[p++] | 0;
+        const arr: Array<{ date: string; critical: number; nonCritical: number }> = [];
+        for (let k = 0; k < nd; k++) {
+          arr.push({ date: dateList[wr[p++] | 0], critical: wr[p++], nonCritical: wr[p++] });
+        }
+        perDay[vessels[i]] = arr;
+      }
+      return { campaigns, perDay, claims, balance };
+    }
+  }
   const sum = (list: DowntimeEvent[]): number => list.reduce((a, e) => a + e.min, 0);
   const campaigns = vessels.map((v) => {
     const ev = events.filter((e) => e.vessel === v), down = sum(ev), wx = ev.filter((e) => e.group === 'Weather');

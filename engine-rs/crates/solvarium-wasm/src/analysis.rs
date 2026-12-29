@@ -7,38 +7,42 @@ use solvarium_analysis::forensics::{
     as_planned_vs_as_built, window_attribution, AsBuiltRequest, WindowAttributionRequest,
 };
 use solvarium_analysis::{
-    acumen_histogram_typed, acumen_summary_typed, alice_cost_report_typed,
-    alice_resource_level_typed, aon_pack_lanes_typed, baseline_evm_typed,
-    check_matrix, compute_collapsed, compute_drag, compute_float_diag, contract_exposure_typed,
-    cost_histogram_typed,
+    acumen_histogram_typed, acumen_summary_typed, alice_check_group_typed,
+    alice_cost_report_typed, alice_resource_level_typed, alice_spanning_forest_typed,
+    aon_pack_lanes_typed, baseline_evm_typed, cd_risk_eot_tracker_typed,
+    cd_risk_ld_exposure_typed, cd_risk_pdates_typed, check_matrix, compute_collapsed,
+    compute_drag, compute_float_diag, contract_exposure_typed, cost_histogram_typed,
     cost_summary_typed, cost_tornado_events_typed, cpm_kernel_solve_batch_typed, crash_curve,
     cumulative_plan_typed, dcma14_eval_typed, detect_shape_typed, diff_revisions,
     dsv_actual_curve_typed, dsv_forecast_curve_typed, dsv_planned_curve_typed,
-    dsv_spool_curve_typed, earned_schedule_batch_typed, eva_compute, find_loop_typed,
-    float_bands_typed, histogram_typed, hlv_vessel_time_typed, jcl_typed, late_buckets_typed,
-    ld_delay_curve_typed,
-    ld_histogram_typed, ld_money_histogram_typed, ld_summary_typed, ld_tradeoff_typed,
-    logic_generate_typed, logic_open_counts_typed,
+    dsv_spool_curve_typed, earned_schedule_batch_typed, eva_compute,
+    field_downtime_summary_typed, field_pob_capacity_typed, field_pob_cert_checks_typed,
+    field_pob_forecast_typed, find_loop_typed, float_bands_typed, histogram_typed,
+    hlv_check_main_typed, hlv_fuel_plan_typed, hlv_lift_kpis_typed, hlv_lift_register_typed,
+    hlv_shift_hours_typed, hlv_vessel_pool_typed, hlv_vessel_time_typed, jcl_typed,
+    late_buckets_typed, ld_delay_curve_typed, ld_histogram_typed, ld_money_histogram_typed,
+    ld_summary_typed, ld_tradeoff_typed, logic_generate_typed, logic_open_counts_typed,
     manpower_peak_typed, measured_mile, measured_mile_typed, min_cut, monthly_workability_typed,
-    nmi_distance_matrix_typed, norm_cdf_batch_typed, norm_inv_batch_typed, out_of_sequence_run,
-    pareto_optimal_typed, playback_count_curve_typed, playback_scurve_typed, plv_scurve_typed,
-    plv_vessel_time_typed,
+    nmi_distance_matrix_typed, norm_cdf_batch_typed, norm_inv_batch_typed,
+    objective_mobilisation_typed, objective_rank_metrics_typed, out_of_sequence_run,
+    pareto_optimal_typed, playback_count_curve_typed, playback_scurve_typed, plv_close_out_typed,
+    plv_day_rate_typed, plv_lay_log_typed, plv_scurve_typed, plv_vessel_time_typed,
     risk_benchmark_curve_typed, risk_inverse_batch_typed, run_dcma14, run_guards,
     schedgen_calendar_scan_typed, schedgen_classify_batch_typed, schedgen_net_metrics_typed,
-    schedgen_progress_snapshots_typed,
-    schedgen_realism_dur_fit_typed, schedgen_three_point_typed, schedule_contingency_typed,
-    simulate_mc, spearman, spider_area_typed, spider_summary_union_typed, spider_topo_order_typed,
-    spider_work_days_batch_typed, stock_check_typed, tail_analysis_typed, tia_run,
-    tighten_float_typed, utm_to_latlon_batch_typed, value_dist_samples_typed, verify_schedule,
-    vessel_utilisation_typed, waiting_time_typed,
-    walk_cash_typed, wbs_rollups_typed, xlg_curve_stats_typed, xlg_learning_curve_typed,
-    xlg_rate_downtime_split_typed, xlg_rate_histogram_typed, xlg_rate_line_table_typed,
-    xlg_rate_matrix_typed, xlg_rate_pearson_typed, xlg_rate_repair_rates_typed,
-    xlg_rate_scurve_typed, xlg_weather_downtime_typed, AnalysisProject, CollapsedRequest,
-    CorrGroupInput,
-    CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest, FloatDiagRequest,
-    ForensicRevision, IntegrityRequest, MeasuredMileRequest, MinCutRequest, RiskRequest,
-    TiaRequest, VerifyRequest,
+    schedgen_progress_snapshots_typed, schedgen_realism_dur_fit_typed, schedgen_three_point_typed,
+    schedule_contingency_typed, scorecard_composite_typed, scorecard_group_cards_typed,
+    scorecard_maturity_typed, simulate_mc, spearman, spider_area_typed, spider_summary_union_typed,
+    spider_topo_order_typed, spider_work_days_batch_typed, stock_check_typed, tail_analysis_typed,
+    tia_run, tighten_float_typed, utm_to_latlon_batch_typed, value_dist_samples_typed,
+    verify_schedule, vessel_utilisation_typed, waiting_time_typed, walk_cash_typed,
+    wbs_rollups_typed, xlg_curve_stats_typed, xlg_earned_vs_planned_typed,
+    xlg_learning_curve_typed, xlg_rate_alarm_typed, xlg_rate_downtime_split_typed,
+    xlg_rate_histogram_typed, xlg_rate_line_table_typed, xlg_rate_matrix_typed,
+    xlg_rate_pearson_typed, xlg_rate_repair_rates_typed, xlg_rate_scurve_typed,
+    xlg_weather_downtime_typed, xlg_weekly_report_typed, AnalysisProject, CollapsedRequest,
+    CorrGroupInput, CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest,
+    FloatDiagRequest, ForensicRevision, IntegrityRequest, MeasuredMileRequest, MinCutRequest,
+    RiskRequest, TiaRequest, VerifyRequest,
 };
 use solvarium_core::{compute_multiple_float_paths, FloatPathRequest};
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -1380,6 +1384,343 @@ impl AnalysisSession {
         serde_json::to_string(&diff_revisions(&req))
             .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
     }
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_objective_mobilisation_typed(
+    usage_flat: &[f64],
+    stride: u32,
+    n_res: u32,
+    gap: u32,
+) -> Vec<u32> {
+    objective_mobilisation_typed(usage_flat, stride, n_res, gap)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_objective_rank_metrics_typed(
+    usage_flat: &[f64],
+    stride: u32,
+    n_res: u32,
+    act_wbs: &[i32],
+    act_s: &[f64],
+    act_f: &[f64],
+    n_wbs: u32,
+    ms_f: &[f64],
+    ms_target: &[f64],
+    ms_early: &[f64],
+    ms_late: &[f64],
+) -> Vec<f64> {
+    objective_rank_metrics_typed(
+        usage_flat, stride, n_res, act_wbs, act_s, act_f, n_wbs, ms_f, ms_target, ms_early, ms_late,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_scorecard_composite_typed(nos: &[u32], results: &[u8], weights: &[f64]) -> f64 {
+    scorecard_composite_typed(nos, results, weights)
+}
+
+#[wasm_bindgen]
+pub fn analysis_scorecard_group_cards_typed(
+    cat_ids: &[u32],
+    results: &[u8],
+    weights: &[f64],
+    n_cats: u32,
+) -> Vec<f64> {
+    scorecard_group_cards_typed(cat_ids, results, weights, n_cats)
+}
+
+#[wasm_bindgen]
+pub fn analysis_scorecard_maturity_typed(score: f64) -> i32 {
+    scorecard_maturity_typed(score)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_hlv_shift_hours_typed(
+    cell_shifts: &[u32],
+    a_h: &[f64],
+    b_h: &[f64],
+    lars: &[f64],
+    bottom: &[f64],
+    recover: &[f64],
+    cuts_per_dive: f64,
+) -> Vec<f64> {
+    hlv_shift_hours_typed(cell_shifts, a_h, b_h, lars, bottom, recover, cuts_per_dive)
+}
+
+#[wasm_bindgen]
+pub fn analysis_hlv_check_main_typed(
+    task_is_main: &[u8],
+    task_starts: &[f64],
+    task_h: &[f64],
+    shift_starts: &[f64],
+    shift_a_h: &[f64],
+    shift_b_h: &[f64],
+) -> Vec<f64> {
+    hlv_check_main_typed(task_is_main, task_starts, task_h, shift_starts, shift_a_h, shift_b_h)
+}
+
+#[wasm_bindgen]
+pub fn analysis_hlv_vessel_pool_typed(
+    vessel_ids: &[u32],
+    project_ids: &[u32],
+    starts: &[f64],
+    ends: &[f64],
+    n_vessels: u32,
+) -> Vec<f64> {
+    hlv_vessel_pool_typed(vessel_ids, project_ids, starts, ends, n_vessels)
+}
+
+#[wasm_bindgen]
+pub fn analysis_hlv_fuel_plan_typed(
+    capacity: f64,
+    rob: f64,
+    min_frac: f64,
+    leg_starts: &[f64],
+    leg_hours: &[f64],
+    leg_rates: &[f64],
+) -> Vec<f64> {
+    hlv_fuel_plan_typed(capacity, rob, min_frac, leg_starts, leg_hours, leg_rates)
+}
+
+#[wasm_bindgen]
+pub fn analysis_xlg_earned_vs_planned_typed(
+    day_offsets: &[f64],
+    qtys: &[f64],
+    plan_rate: f64,
+    total: f64,
+) -> Vec<f64> {
+    xlg_earned_vs_planned_typed(day_offsets, qtys, plan_rate, total)
+}
+
+#[wasm_bindgen]
+pub fn analysis_xlg_rate_alarm_typed(avg3: &[f64], p10: f64) -> Vec<u8> {
+    xlg_rate_alarm_typed(avg3, p10)
+}
+
+#[wasm_bindgen]
+pub fn analysis_xlg_weekly_report_typed(
+    day_nums: &[i32],
+    qtys: &[f64],
+    prod_mins: &[f64],
+    from_day: i32,
+    to_day: i32,
+) -> Vec<f64> {
+    xlg_weekly_report_typed(day_nums, qtys, prod_mins, from_day, to_day)
+}
+
+#[wasm_bindgen]
+pub fn analysis_hlv_lift_register_typed(
+    dry: &[f64],
+    rig: &[f64],
+    daf: &[f64],
+    cont: &[f64],
+    cap: &[f64],
+    has_signoff: &[u8],
+) -> Vec<f64> {
+    hlv_lift_register_typed(dry, rig, daf, cont, cap, has_signoff)
+}
+
+#[wasm_bindgen]
+pub fn analysis_hlv_lift_kpis_typed(
+    dry: &[f64],
+    done_times: &[f64],
+    pile_pen: &[f64],
+    pile_hours: &[f64],
+    from: f64,
+    to: f64,
+) -> Vec<f64> {
+    hlv_lift_kpis_typed(dry, done_times, pile_pen, pile_hours, from, to)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_plv_lay_log_typed(
+    days: &[i32],
+    shifts: &[u8],
+    joints: &[f64],
+    rep_counts: &[u32],
+    joint_len: f64,
+    from_day: f64,
+    to_day: f64,
+    plan: f64,
+) -> Vec<f64> {
+    plv_lay_log_typed(days, shifts, joints, rep_counts, joint_len, from_day, to_day, plan)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_plv_close_out_typed(
+    line_joints: &[f64],
+    line_joint_len: &[f64],
+    line_lay_hours: &[f64],
+    shift_line: &[u32],
+    shift_day: &[i32],
+    shift_joints: &[f64],
+    shift_reps: &[u32],
+    shift_anchors: &[f64],
+    threshold: f64,
+) -> Vec<f64> {
+    plv_close_out_typed(
+        line_joints,
+        line_joint_len,
+        line_lay_hours,
+        shift_line,
+        shift_day,
+        shift_joints,
+        shift_reps,
+        shift_anchors,
+        threshold,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_plv_day_rate_typed(
+    shift_days: &[i32],
+    shift_joints: &[f64],
+    log_days: &[i32],
+    log_is_pl: &[u8],
+    log_h: &[f64],
+    cycle_days: &[i32],
+    cycle_mins: &[f64],
+    target_day: i32,
+    plan: f64,
+    target: f64,
+) -> Vec<f64> {
+    plv_day_rate_typed(
+        shift_days,
+        shift_joints,
+        log_days,
+        log_is_pl,
+        log_h,
+        cycle_days,
+        cycle_mins,
+        target_day,
+        plan,
+        target,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_field_downtime_summary_typed(
+    vessel_ids: &[u32],
+    day_ids: &[i32],
+    mins: &[f64],
+    group_codes: &[u8],
+    weather_codes: &[u8],
+    critical_flags: &[u8],
+    vessel_cal: &[f64],
+    vessel_rep: &[f64],
+    n_vessels: u32,
+) -> Vec<f64> {
+    field_downtime_summary_typed(
+        vessel_ids,
+        day_ids,
+        mins,
+        group_codes,
+        weather_codes,
+        critical_flags,
+        vessel_cal,
+        vessel_rep,
+        n_vessels,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_field_pob_capacity_typed(
+    vessel_ids: &[u32],
+    group_ids: &[u32],
+    beds: &[f64],
+    n_vessels: u32,
+    n_groups: u32,
+) -> Vec<f64> {
+    field_pob_capacity_typed(vessel_ids, group_ids, beds, n_vessels, n_groups)
+}
+
+#[wasm_bindgen]
+pub fn analysis_field_pob_forecast_typed(
+    start_pob: &[f64],
+    beds: &[f64],
+    move_vessel: &[u32],
+    move_day: &[i32],
+    move_in: &[f64],
+    move_out: &[f64],
+    n_vessels: u32,
+) -> Vec<f64> {
+    field_pob_forecast_typed(start_pob, beds, move_vessel, move_day, move_in, move_out, n_vessels)
+}
+
+#[wasm_bindgen]
+pub fn analysis_field_pob_cert_checks_typed(
+    person_ids: &[u32],
+    vessel_ids: &[u32],
+    bosiet_days: &[i32],
+    medical_days: &[i32],
+    ref_day: i32,
+    lim_day: i32,
+) -> Vec<i32> {
+    field_pob_cert_checks_typed(person_ids, vessel_ids, bosiet_days, medical_days, ref_day, lim_day)
+}
+
+#[wasm_bindgen]
+pub fn analysis_cd_risk_pdates_typed(
+    samples: &[f64],
+    required_day: f64,
+    p_values: &[f64],
+) -> Vec<f64> {
+    cd_risk_pdates_typed(samples, required_day, p_values)
+}
+
+#[wasm_bindgen]
+pub fn analysis_cd_risk_ld_exposure_typed(
+    req_days: &[f64],
+    fc_days: &[f64],
+    p80_days: &[f64],
+    rate: f64,
+    has_cap: u8,
+    cap_pct: f64,
+    cap_of: f64,
+) -> Vec<f64> {
+    cd_risk_ld_exposure_typed(req_days, fc_days, p80_days, rate, has_cap, cap_pct, cap_of)
+}
+
+#[wasm_bindgen]
+pub fn analysis_cd_risk_eot_tracker_typed(
+    first_days: &[i32],
+    notified_days: &[i32],
+    noticed_days: &[i32],
+    notify_days: i32,
+    notice_days: i32,
+    data_date: i32,
+) -> Vec<i32> {
+    cd_risk_eot_tracker_typed(first_days, notified_days, noticed_days, notify_days, notice_days, data_date)
+}
+
+#[wasm_bindgen]
+pub fn analysis_alice_check_group_typed(
+    n_nodes: u32,
+    start_nodes: &[u32],
+    edge_u: &[u32],
+    edge_v: &[u32],
+) -> Vec<u32> {
+    alice_check_group_typed(n_nodes, start_nodes, edge_u, edge_v)
+}
+
+#[wasm_bindgen]
+pub fn analysis_alice_spanning_forest_typed(
+    n_nodes: u32,
+    start_nodes: &[u32],
+    edge_u: &[u32],
+    edge_v: &[u32],
+    use_random: u8,
+    seed: u32,
+) -> Vec<i32> {
+    alice_spanning_forest_typed(n_nodes, start_nodes, edge_u, edge_v, use_random, seed)
 }
 
 #[cfg(test)]
