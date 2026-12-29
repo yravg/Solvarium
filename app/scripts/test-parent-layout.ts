@@ -24,6 +24,7 @@ try {
       const buttons=dialog.locator('.actions button');
       if(kind==='parent'){
         assert.match(await dialog.innerText(),/99 of 99/);
+        assert.match(await dialog.getByTestId('parent-prompt-text').innerText(),/PLAN-02 · /);
         assert.equal(await buttons.last().innerText(),"Attach as Update 2");
         assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('data-testid')),'parent-attach');
         if(width!==1440)await buttons.evaluateAll(bs=>bs.forEach(b=>b.append(' '+ 'ExtendedLabel'.repeat(3))));
