@@ -203,11 +203,25 @@ pub fn key_hint(key: &str) -> String {
     format!("{head}...{tail}")
 }
 
+fn chat_provider(value: &Value) -> Option<&str> {
+    let id = value.as_str()?;
+    let preset = crate::routes::ai::preset_by_id(id);
+    (preset.id == id && !preset.decision).then_some(id)
+}
+
 fn public_model_setup(raw: &Map<String, Value>) -> Value {
     let mut out = Map::new();
     out.insert(
         "on".to_string(),
-        raw.get("on").cloned().unwrap_or(Value::Bool(true)),
+        Value::Bool(raw.get("on").and_then(Value::as_bool).unwrap_or(false)),
+    );
+    out.insert(
+        "providerId".to_string(),
+        json!(
+            raw.get("providerId")
+                .and_then(chat_provider)
+                .unwrap_or("ollama")
+        ),
     );
     if let Some(active) = raw.get("active") {
         out.insert("active".to_string(), active.clone());
@@ -265,6 +279,15 @@ pub fn handle_model_setup(
         if let Some(obj) = body.as_object() {
             if let Some(on) = obj.get("on") {
                 raw.insert("on".to_string(), on.clone());
+            }
+            if let Some(id) = obj.get("providerId").filter(|id| !id.is_null()) {
+                if chat_provider(id).is_none() {
+                    return json_response(
+                        StatusCode::BAD_REQUEST,
+                        &json!({"error":"Invalid chat provider"}),
+                    );
+                }
+                raw.insert("providerId".to_string(), id.clone());
             }
             if let Some(active) = obj.get("active") {
                 raw.insert("active".to_string(), active.clone());
@@ -669,6 +692,19 @@ pub fn handle_web_viewer(
 mod tests {
     use super::*;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn standalone_model_defaults_and_selection() {
+        let mut raw = Map::new();
+        assert_eq!(
+            public_model_setup(&raw),
+            json!({"on":false,"providerId":"ollama","providers":{}})
+        );
+        raw.insert("providerId".into(), json!("claude"));
+        assert_eq!(public_model_setup(&raw)["providerId"], "claude");
+        raw.insert("providerId".into(), json!("unknown"));
+        assert_eq!(public_model_setup(&raw)["providerId"], "ollama");
+    }
 
     #[test]
     fn write_guard_respects_token_front_auth_and_loopback() {
