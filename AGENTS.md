@@ -30,7 +30,7 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
-Spider Gantt saved views on `yravg/fix-gantt-spider-view` (b18804e82). Read `docs/handoff/spider-saved-views.md` first for the private source boundary, Node 24 and Chrome checks, and remaining verification.
+Spider Gantt saved views on `yravg/fix-gantt-spider-view` (3425e2e6c). Read `docs/handoff/spider-saved-views.md` first. Local reload and project reopen verified in Aside. Native visual comparison and restricted storage verification remain open.
 
 Core-Screens Redesign & Planner Workflow Bar (Item 168, 2026-12-18, PRs `#153`/`a77add8b9`, `#154`/`87c9a9c69`, `#155`/`167cd4ae8`, `#156`/`18b6a2d59`, `#157`): shipped Old UI / New UI header toggle (default `Old`, `localStorage['solv.uiMode.v1']`, quick feedback popover saving locally + `/api/feedback` + `F204`), S06 7-stage Planner Workflow Bar (`WorkflowBar.jsx`, `01 Set up / Import`..`07 Reports`, live status, keyboard nav, `390×844` snap strip), S01 Gantt 5 labelled 28px toolbar zones + Track (`Baseline F209`, `Update Progress F218`, `Look-Ahead`) + docked selection bar, S02 Data table one-row toolbar + 28px/32px row density + P6/PERT role presets, S03 Inspector 5 named sections + unified Resources + counted `Advanced` disclosure, S04 shared 3-metric status strip (`CoreStatusStrip.jsx`: Data Date -> `F218`, Finish, Critical -> filter), and S05 Report 2-column layout with `Recent exports` above the fold + inline SolvaHealth/DCMA definition + ribbon label alignment — all 12 locales, CSS tokens only, Old UI 100% unchanged; read `docs/handoff/core-screens-build.md`.
 

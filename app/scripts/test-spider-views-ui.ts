@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
-import { sprjToSpiderJSON } from '../src/io/sprj.js';
+import { sprjAccess, sprjToSpiderJSON } from '../src/io/sprj.js';
 import { importModes } from '../src/io/spiderModes.ts';
 
 const url = new URL('/',process.env.UI_URL);
 assert.ok(['127.0.0.1','localhost'].includes(url.hostname));
 const source = process.env.SPIDER_VIEW_FILE ? fs.readFileSync(process.env.SPIDER_VIEW_FILE) : null;
+if (source && sprjAccess(source)) throw Error('Use the normal interactive login for protected files');
 const fixtures = ['Code 81 -1 Name 155 -1','Name 195 -1'].map((cols,i)=>({
   Name:'Mode '+i, Source:'<Project><GantAct><Columns2>'+cols+'</Columns2><ScaleUnit>'+(i+1)*3600+'</ScaleUnit><SplitPos0>165</SplitPos0><CurStruct>struct_main</CurStruct></GantAct></Project>'
 }));
