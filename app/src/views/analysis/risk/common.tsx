@@ -20,7 +20,7 @@ import { siblingNames, loadSiblingInputs } from '../../../analysis/risk/scenario
 import { SPIDER_RSC_MAX } from '../../../analysis/risk/spiderSampler.ts';
 import { DEMO_FOLDERS, demoFileUrl } from '../../../projects/demoFiles.ts';
 import { parseIndustryFile } from '../../../demos/industry/catalog.js';
-export { setupMoney, setupInputs, regStore, modelStore, inputsKey, savedInputs, saveInputs, riskState, templateInputs, generatedCost, pricedCost, terminalOf, trackedFor, buildCfg, wxReadStore, scheduleSig } from '../../../analysis/risk/runState.js'; // the run state lives there (CODE-09)
+export { setupMoney, setupInputs, regStore, modelStore, inputsKey, savedInputs, saveInputs, saveRegister, saveRiskModel, riskState, templateInputs, generatedCost, pricedCost, terminalOf, trackedFor, buildCfg, wxReadStore, scheduleSig } from '../../../analysis/risk/runState.js'; // the run state lives there (CODE-09)
 
 addStrings(RISK_UI);
 
@@ -81,7 +81,7 @@ export function Rate({ ctx, v, field, label }: { ctx: Record<string, any>; v: nu
 // Artboard classes the shared .an block does not carry (Risk / Exposure / CostRisk boards), scoped to .rk.
 const CSS = `
 .rk{container-type:inline-size;font-size:12px;line-height:16px;background:var(--surface)}
-.rk-page{display:flex;flex-direction:column;height:100%;min-height:0;overflow:auto;background:var(--surface)}
+.rk-page{display:flex;flex-direction:column;height:100%;min-width:0;min-height:0;overflow:auto;overflow-x:hidden;background:var(--surface)}
 .rk-page>*{flex:none}
 .rk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:38px;padding:4px 12px;border-bottom:1px solid var(--line);box-sizing:border-box}
 .rk-bar.thin{min-height:30px}
@@ -110,6 +110,15 @@ const CSS = `
 .rk-prop{display:grid;grid-template-columns:44px 150px minmax(0,1fr) 110px auto;gap:8px;align-items:center;min-height:30px;border-bottom:1px solid var(--line)}
 .rk .kpi{border:0;border-radius:0;background:none;box-shadow:none}
 .rk-b{grid-template-columns:minmax(0,1fr) 306px 306px;border-bottom:0}
+.rk-cont-band{grid-template-columns:minmax(0,1fr) 440px}
+.rk .ui-table-wrap{min-width:0;max-width:100%}
+.rk-register-table table{min-width:890px}
+.rk-ci-scroll{max-height:220px;overflow:auto;min-width:0}
+.rk-ci-cell{display:flex;align-items:center;gap:6px}
+.rk-ci-pct{flex:none;width:32px;text-align:end}
+.rk-paths-grid{display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:0 0 12px;flex-grow:1}
+.rk-paths-grid>*{min-width:0}
+.rk-paths-gantt{grid-column:1/-1}
 .rk-kpis{border-bottom:1px solid var(--line-2)}
 .rk-kpis.seven .ui-kpis{grid-template-columns:1.4fr 1fr 1fr 1fr 1fr 1fr 2.2fr}
 .rk-kpis .ui-kpi{box-shadow:1px 0 0 var(--line);min-height:68px;padding:8px 12px}
@@ -176,9 +185,9 @@ button.rk-tor-row{cursor:pointer}button.rk-tor-row:hover{background:rgba(0,0,0,.
 .rk .click{cursor:pointer}.rk .click:hover{background:var(--card)}
 .rk input.cell{width:100%;height:22px;padding:0 5px;border:1px solid var(--line-2);border-radius:var(--radius-s);background:var(--surface);font-size:12px;box-sizing:border-box}
 .rk input.cell.err{border-color:var(--bad);background:var(--bad-soft)}
-@container (max-width:1180px){.rk-cost,.rk-ld{grid-template-columns:minmax(0,1fr)}.rk-cost>*+*,.rk-ld>*+*{border-inline-start:0;border-top:1px solid var(--line-2)}.rk-a{grid-template-columns:minmax(0,1fr)}.rk-a>*+*{border-inline-start:0;border-top:1px solid var(--line-2)}.rk-b{grid-template-columns:repeat(2,minmax(0,1fr))}.rk-b>:first-child{grid-column:1/-1;border-bottom:1px solid var(--line-2)}.rk-b>:nth-child(2){border-inline-start:0}}
-@container (max-width:1000px){.rk-reg{grid-template-columns:minmax(0,1fr)}.rk-reg>*+*{border-inline-start:0;border-top:1px solid var(--line-2)}.rk-kpis.seven .ui-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.rk-kpis.seven .ui-kpi:first-child,.rk-kpis.seven .ui-kpi:last-child{grid-column:span 3}.rk-page>.rk-main{flex-direction:column;flex:none}.rk-main>.ui-section{flex:none}.rk-main>.ui-section>.ui-section-body{flex:none}.rk-main .ui-table-wrap{max-height:420px}.rk-rail{flex:none;border-inline-start:0;border-top:1px solid var(--line-2)}}
-@container (max-width:640px){.rk-b{grid-template-columns:minmax(0,1fr)}.rk-b>:nth-child(3){border-inline-start:0}.rk-notes{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:1180px){.rk-cost,.rk-ld,.rk-cont-band{grid-template-columns:minmax(0,1fr)}.rk-cost>*+*,.rk-ld>*+*,.rk-cont-band>*+*{border-inline-start:0;border-top:1px solid var(--line-2)}.rk-a{grid-template-columns:minmax(0,1fr)}.rk-a>*+*{border-inline-start:0;border-top:1px solid var(--line-2)}.rk-b{grid-template-columns:repeat(2,minmax(0,1fr))}.rk-b>:first-child{grid-column:1/-1;border-bottom:1px solid var(--line-2)}.rk-b>:nth-child(2){border-inline-start:0}}
+@container (max-width:1000px){.rk-reg,.rk-paths-grid{grid-template-columns:minmax(0,1fr)}.rk-reg>*+*{border-inline-start:0;border-top:1px solid var(--line-2)}.rk-kpis.seven .ui-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.rk-kpis.seven .ui-kpi:first-child,.rk-kpis.seven .ui-kpi:last-child{grid-column:span 3}.rk-page>.rk-main{flex-direction:column;flex:none}.rk-main>.ui-section{flex:none}.rk-main>.ui-section>.ui-section-body{flex:none}.rk-main .ui-table-wrap{max-height:420px}.rk-rail{flex:none;border-inline-start:0;border-top:1px solid var(--line-2)}}
+@container (max-width:640px){.rk-b{grid-template-columns:minmax(0,1fr)}.rk-b>:nth-child(3){border-inline-start:0}.rk-notes{grid-template-columns:minmax(0,1fr)}.rk-kpis.seven .ui-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rk-kpis.seven .ui-kpi:first-child,.rk-kpis.seven .ui-kpi:last-child{grid-column:span 2}.rk-tor-head>:first-child,.rk-tor-row>:first-child{flex:0 1 128px}.rk-prop{grid-template-columns:44px minmax(0,1fr) auto}.rk-bar{padding:4px 8px;gap:4px 6px}}
 `;
 export const RiskStyle = (): ReactElement => <style>{CSS}</style>;
 
@@ -426,7 +435,7 @@ function exportResult(ctx: Record<string, any>, res: Record<string, any> | null)
   if (!res) { ctx.toast(tr('risk.run_the_simulation_first')); return; }
   const st = res.stamp || {};
   const lines = [['iteration', ...res.tracked.map((id: string) => id + ' finish'), 'cost'].join(',')];
-  for (let i = 0; i < res.iterations; i++) lines.push([i + 1, ...res.finish.map((a: number[]) => fmtFinish(ctx.startDate, a[i], 'd', true)), res.hasCost ? res.cost[i].toFixed(2) : ''].join(','));
+  for (let i = 0; i < res.iterations; i++) lines.push([i + 1, ...res.finish.map((a: number[]) => fmtFinish(ctx.startDate, a[i], 'd', true)), res.hasCost && Number.isFinite(res.cost[i]) ? res.cost[i].toFixed(2) : ''].join(','));
   download(`risk-${st.mode || 'pre'}-seed${res.seed}-${res.iterations}it.csv`, `# ${ctx.meta.name} · ${ctx.meta.rev} · seed ${res.seed} · ${res.iterations} iterations · parity ${st.parity}\n` + lines.join('\n'));
 }
 
