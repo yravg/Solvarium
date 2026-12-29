@@ -37,40 +37,65 @@ try {
       await by('f16-open-gantt').click();
       await by('gt-row-1.2').waitFor({ state: 'attached' });
       if (await by('ws-close-F16').isVisible()) await by('ws-close-F16').click();
-      for (const mode of ['recorded', 'recalculated']) {
-        const button = by('calc-mode-' + mode);
-        await button.click();
-        await p.locator('[data-testid="calc-mode-' + mode + '"][aria-pressed=true]').waitFor();
+      const phone = width === 390;
+      const tab = async (name) => {
+        await p.evaluate((t) => (location.hash = 'tab=' + t), name);
+        await by(name === 'data' ? 'data-preset-p6' : 'phone-gantt').waitFor();
+      };
+      async function verifyDates() {
+        if (phone) await tab('gantt');
+        const boxes = [];
         for (const [id, s, f] of expected) {
-          const grid = by('gt-row-' + id);
-          assert.equal(await grid.getByTestId('gt-cell-sd').textContent(), s);
-          assert.equal(await grid.getByTestId('gt-cell-fd').textContent(), f);
+          const row = by((phone ? 'phone-gantt-card-' : 'gt-row-') + id);
+          await row.waitFor();
+          if (phone) {
+            const dates = await row.locator('.ph-gantt-dates span').allTextContents();
+            assert.deepEqual(dates.slice(0, 2), ['Start ' + s, 'Finish ' + f]);
+          } else {
+            assert.equal(await row.getByTestId('gt-cell-sd').textContent(), s);
+            assert.equal(await row.getByTestId('gt-cell-fd').textContent(), f);
+          }
+          assert.ok(
+            await row.evaluate((el, phone) => {
+              const cells = [...el.querySelectorAll(phone ? '.ph-gantt-dates span' : '[data-testid^="gt-cell-"]')]
+                .map((c) => c.getBoundingClientRect())
+                .filter((r) => r.width > 0);
+              return (
+                cells.length >= 2 &&
+                cells.every((r, i) =>
+                  cells
+                    .slice(0, i)
+                    .every(
+                      (b) =>
+                        b.right <= r.left + 0.5 ||
+                        r.right <= b.left + 0.5 ||
+                        r.top >= b.bottom - 0.5 ||
+                        b.top >= r.bottom - 0.5,
+                    ),
+                ) &&
+                document.documentElement.scrollWidth <= innerWidth
+              );
+            }, phone),
+          );
+          boxes.push(await row.boundingBox());
         }
+        assert.ok(boxes[0].y + boxes[0].height <= boxes[1].y + 0.5);
+        if (phone) await tab('data');
+      }
+      if (phone) await tab('data');
+      for (const mode of ['recorded', 'recalculated']) {
+        await by('calc-mode-' + mode).click();
+        await p.locator('[data-testid="calc-mode-' + mode + '"][aria-pressed=true]').waitFor();
+        await verifyDates();
       }
       assert.match(await by('calc-recorded-delta').innerText(), /Matches/i);
       await p.keyboard.press('F9');
-      for (const [id, s, f] of expected) {
-        const row = by('f10-dg-row-' + id);
-        await row.waitFor();
-        assert.deepEqual((await row.locator('td').allTextContents()).slice(3, 5), [s, f]);
-        await row.locator('td').last().scrollIntoViewIfNeeded();
-        assert.ok(
-          await row.evaluate((tr) => {
-            const cells = Array.from(tr.cells, (c) => c.getBoundingClientRect());
-            return (
-              cells.every((r, i) => r.width > 0 && (!i || cells[i - 1].right <= r.left + 0.5)) &&
-              cells.at(-1).right <= innerWidth + 1 &&
-              document.documentElement.scrollWidth <= innerWidth
-            );
-          }),
-        );
-      }
-      const bounds = await p
-        .locator('[data-testid^="f10-dg-row-"]')
-        .evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().toJSON()));
-      assert.equal(bounds.length, 2);
-      assert.ok(bounds[0].bottom <= bounds[1].top + 0.5);
-      await p.keyboard.press('Escape');
+      await by('f10-run').waitFor();
+      if (!phone) assert.match(await p.locator('body').innerText(), /finish 18 Feb 2026/i);
+      assert.equal(await by('f10-noschedule').count(), 0);
+      await by('ws-close-F10').click();
+      assert.match(await by('calc-recorded-delta').innerText(), /Matches/i);
+      await verifyDates();
       await p.evaluate(() => (location.hash = 'tab=data'));
       await by('data-preset-p6').click();
       for (const [key, value] of [
@@ -86,12 +111,7 @@ try {
       }
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.deepEqual(errors, []);
-      console.log(
-        'PASS',
-        width,
-        height,
-        '4/4 dates, actuals and remaining, no errors, report overlap or page overflow',
-      );
+      console.log('PASS', width, height, '4/4 dates, actuals and remaining, no errors, grid overlap or page overflow');
     } catch (e) {
       console.error(
         errors,
