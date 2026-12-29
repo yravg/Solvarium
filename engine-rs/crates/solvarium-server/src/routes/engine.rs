@@ -60,7 +60,7 @@ const root = process.argv[1];
 const E = await import(pathToFileURL(join(root, 'app', 'src', 'engine', 'engine.js')).href);
 const { reviveProject } = await import(pathToFileURL(join(root, 'app', 'src', 'projects', 'store.js')).href);
 const { runEngineJob, wire } = await import(pathToFileURL(join(root, 'app', 'src', 'workspace', 'logic', 'engineJob.js')).href);
-const { validateProject, issueText } = await import(pathToFileURL(join(root, 'app', 'src', 'engine', 'validate.js')).href);
+const { validateProject, issueText } = await import(pathToFileURL(join(root, 'app', 'src', 'engine', 'validate.ts')).href);
 const MAX_ACTIVITIES = 20000, RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];
 let raw = '';
 for await (const c of process.stdin) raw += c;

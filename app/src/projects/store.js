@@ -397,6 +397,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       db.audit = [...(db.audit || []), { at: now(), action: 'delete', code: p.code, name: p.name }].slice(-200);
       write(db);
       const s = this.session(); if (s && s.project_id === id) st.removeItem(KEY + '.session');
+      await settle();
     },
     // POST /api/projects/:id/duplicate — whole tree, unique code, " copy", kind 'my'
     async duplicateProject(id) {

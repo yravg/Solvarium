@@ -1,5 +1,6 @@
 // F217 Schedule Chat Panel (Docked & Floating, AHR11..AHR20, AHR34, AHR35).
 import React from 'react';
+import { useChatAccess } from './chatAccess.ts';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
 import { bestEffort } from '../../util/safe.js';
 import f217Strings from '../../i18n/ws/f217.json' with { type: 'json' };
@@ -149,6 +150,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
   const [providerId, setProviderId] = React.useState('ollama');
   const [model, setModel] = React.useState('qwen4-35b-a3b');
   const [playbooks, setPlaybooks] = React.useState(FALLBACK_PLAYBOOKS);
+  const access = useChatAccess();
   const [mode, setMode] = React.useState('ask');
   const [includeContext, setIncludeContext] = React.useState(true);
   const [input, setInput] = React.useState(initialPrompt || '');
@@ -275,7 +277,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
   const sendMessage = React.useCallback(async (overrideText, overrideMode) => {
     const text = String(overrideText ?? input).trim();
     if (!text || running) return;
-    const useMode = overrideMode || mode;
+    const useMode = access.editable ? overrideMode || mode : 'ask';
     const msgId = 'm_' + Date.now();
     const userMsg = { id: msgId + '_u', role: 'user', text };
     const asstId = msgId + '_a';
@@ -320,7 +322,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
         ops: useMode === 'edit' && cpmProject ? ops : [],
         project: cpmProject || undefined,
       };
-      const resp = await fetch('/api/chat/execute', {
+      const resp = await fetch(access.execute, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
@@ -435,14 +437,11 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
       if (abortRef.current === ctrl) abortRef.current = null;
       setRunning(false);
     }
-  }, [input, running, mode, project, selectedId, includeContext, selectAllActivities]);
+  }, [access.editable, access.execute, input, running, mode, project, selectedId, includeContext, selectAllActivities]);
 
   const handleApplyDiff = async (msgId, diff, action) => {
     try {
-      await fetchJsonSafe('/api/chat/apply-diff', {
-        method: 'POST',
-        body: JSON.stringify({ diffId: diff.diffId, action }),
-      });
+      if (!await access.resolve(diff.diffId, action)) return;
       if (action === 'apply' && app && app.project && Array.isArray(diff.opsApplied) && diff.opsApplied.length) {
         const nextProj = {
           ...app.project,
@@ -458,7 +457,8 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
         if (typeof app.wsCommit === 'function') app.wsCommit(nextProj, 'Chat dry-run edit');
       }
     } catch {
-      // Offline/demo fallback marks state locally.
+      api?.toast?.(tr('ws.f217.st_failed'));
+      return;
     }
     setDiffStatus((prev) => ({ ...prev, [msgId]: action === 'apply' ? 'applied' : 'discarded' }));
     if (api && typeof api.toast === 'function') {
@@ -623,7 +623,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
                   ) : null}
 
                   <DryRunDiffCard
-                    diff={m.diff}
+                    diff={access.editable ? m.diff : null}
                     status={diffStatus[m.id]}
                     onApply={() => handleApplyDiff(m.id, m.diff, 'apply')}
                     onDiscard={() => handleApplyDiff(m.id, m.diff, 'discard')}
@@ -644,7 +644,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
                         {tr('ws.f217.select_all', { n: refIds.length })}
                       </button>
                     ) : null}
-                    {m.requiresEditMode ? (
+                    {access.editable && m.requiresEditMode ? (
                       <button
                         type="button"
                         className="f217-btn pri"
@@ -734,11 +734,11 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
             aria-label={tr('ws.f217.mode_aria')}
             data-testid="chat-mode-select"
             data-feature="AHR17"
-            value={mode}
+            value={access.editable ? mode : 'ask'}
             onChange={(e) => setMode(e.target.value)}
           >
             <option value="ask">{tr('ws.f217.mode_ask')}</option>
-            <option value="edit">{tr('ws.f217.mode_edit')}</option>
+            {access.editable && <option value="edit">{tr('ws.f217.mode_edit')}</option>}
           </select>
           <span className="f217-tok" data-testid="chat-token-count">{formatTokenCount(tokenCount)}</span>
           {running ? (

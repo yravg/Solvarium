@@ -633,6 +633,25 @@ async fn chat_ask_only_enforcement_sse_timeline_and_rust_cpm_dry_run_diff() {
 
     // 3. Apply diff returns updated project + undoSnapshot; second apply returns 404
     let diff_id = dj["diff"]["diffId"].as_str().unwrap().to_string();
+    for role in ["viewer", "approver"] {
+        app.db
+            .exec(&format!("UPDATE members SET role = '{role}'"))
+            .await
+            .unwrap();
+        let denied = send(
+            &app,
+            "POST",
+            "/api/chat/apply-diff",
+            &cookie,
+            Some(json!({"diffId":diff_id})),
+        )
+        .await;
+        assert_eq!(denied.status, 403);
+    }
+    app.db
+        .exec("UPDATE members SET role = 'editor'")
+        .await
+        .unwrap();
     let applied = send(
         &app,
         "POST",
@@ -677,4 +696,66 @@ async fn chat_ask_only_enforcement_sse_timeline_and_rust_cpm_dry_run_diff() {
     assert!(sse.body.contains("event: tool_start"));
     assert!(sse.body.contains("event: dry_run_diff"));
     assert!(sse.body.contains("event: done"));
+}
+
+#[tokio::test]
+async fn guest_link_expiry_and_revocation() {
+    let _guard = ENV_LOCK.lock().await;
+    let (mut app, cookie) = setup().await;
+    let org = send(&app, "GET", "/api/auth/me", &cookie, None)
+        .await
+        .json()["orgs"][0]["id"]
+        .clone();
+    let url = format!("/api/orgs/{org}/client-link");
+    let payload = json!({"html":"<main>Published</main>"});
+    for expire in [false, true] {
+        let makelink = send(&app, "POST", &url, &cookie, Some(payload.clone())).await;
+        assert_eq!(makelink.status, 200);
+        let token = makelink.json()["token"].as_str().unwrap().to_owned();
+        let page = format!("/r/{token}");
+        let comments = format!("/api/client-link/{token}/comments");
+        assert_eq!(send(&app, "GET", &page, "", None).await.status, 200);
+        assert_eq!(
+            send(&app, "POST", &comments, "", Some(json!({"text":"Ready"})))
+                .await
+                .status,
+            200
+        );
+        if expire {
+            app.clock = || 1_767_225_600_000 + 604_800_000;
+        } else {
+            let revoke = format!("{url}/{token}");
+            app.db
+                .exec("UPDATE members SET role='viewer'")
+                .await
+                .unwrap();
+            assert_eq!(
+                send(&app, "DELETE", &revoke, &cookie, None).await.status,
+                403
+            );
+            assert_eq!(
+                send(&app, "POST", &url, &cookie, Some(payload.clone()))
+                    .await
+                    .status,
+                403
+            );
+            app.db
+                .exec("UPDATE members SET role='owner'")
+                .await
+                .unwrap();
+            assert_eq!(
+                send(&app, "DELETE", &revoke, &cookie, None).await.status,
+                200
+            );
+        }
+        for path in [&page, &comments] {
+            assert_eq!(send(&app, "GET", path, "", None).await.status, 404);
+        }
+        assert_eq!(
+            send(&app, "POST", &comments, "", Some(json!({"text":"Late"})))
+                .await
+                .status,
+            404
+        );
+    }
 }
