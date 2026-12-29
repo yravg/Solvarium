@@ -1,7 +1,7 @@
 // PLG-061: the Solvarium adapter of the shared runtime (core.js): the sol.* methods of plugins/schema.js run through plugins/host.js
 // createHost, which keeps its own checks (scope, role, project, one undo step per write). The core adds nothing Solvarium-specific.
-import { createHost } from '../../host.js';
-import { METHODS } from '../../schema.js';
+import { createHost } from '../../host.ts';
+import { METHODS } from '../../schema.ts';
 import { SCOPES } from '../../manifest.js';
 
 export function solvariumAdapter(app, record, opts = {}) {

@@ -50,7 +50,7 @@ console.log('sandbox checkout and billing (T-13-02)');
 {
   // the plan switch is shown with a small free cap (free 2, paid 20); the real 20 / 20 numbers are asserted above
   const REAL_FREE = PLANS.free.activeLimit; PLANS.free.activeLimit = 2;
-  const { sandboxProvider, currentPlan, tierOf, BILLING_KEY } = await import('../src/billing/checkout.js');
+  const { sandboxProvider, currentPlan, tierOf, BILLING_KEY } = await import('../src/billing/checkout.ts');
   let t = Date.UTC(2026, 8, 30, 9);
   const st = mem(), clock = () => t;
   const pay = sandboxProvider({ storage: st, now: clock });
@@ -80,7 +80,7 @@ console.log('sandbox checkout and billing (T-13-02)');
 
 console.log('multi-currency prices and checkout records (D3, D4 draft)');
 {
-  const { sandboxProvider } = await import('../src/billing/checkout.js');
+  const { sandboxProvider } = await import('../src/billing/checkout.ts');
   const { priceFor, currencyForCountry } = await import('../src/billing/plans.js');
   ok(priceFor('pro', 'USD').amount === 29 && priceFor('pro', 'IDR').amount === 399000 && !PLANS.pro.draft && !PLANS.pro.prices.USD.draft && !PLANS.pro.prices.IDR.draft, 'Pro is USD 29 and IDR 399000 a month, final');
   const terms = 'terms@0.2-draft';
@@ -100,7 +100,7 @@ console.log('multi-currency prices and checkout records (D3, D4 draft)');
 
 console.log('hosted billing client: server quote, status and checkout, local fallback');
 {
-  const { openHostedBilling } = await import('../src/billing/hosted.js');
+  const { openHostedBilling } = await import('../src/billing/hosted.ts');
   const calls = [];
   const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
   const api = (over = {}) => async (url, init = {}) => {

@@ -11,7 +11,7 @@ import { checkContext, contextSystem } from '../../server/chat/context.mjs';
 import { CONTEXT } from '../../server/chat/limits.mjs';
 import { buildDigest, namedIds, refsOf, capContext, contextBytes, chatContext, CONTEXT_CAP, REF_TEXT_MAX } from '../src/chat/digest.js';
 import * as R from '../src/chat/runs.js';
-import { streamTurn } from '../src/chat/api.js';
+import { streamTurn } from '../src/chat/api.ts';
 import * as E from '../src/engine/engine.js';
 import { runHealth, dcmaHealthScore, dcmaSummary } from '../src/agent/dcma.js';
 

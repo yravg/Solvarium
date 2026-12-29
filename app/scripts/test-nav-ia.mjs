@@ -8,7 +8,7 @@ import { ribbonModel, ribbonGroup, fuseStrip, assureFlow, guidedActive, generate
 import { styleBars } from '../src/workspace/logic/styleBars.js';
 import { resolveTab } from '../src/state/viewUrl.ts';
 import * as P from '../src/workspace/logic/panels.js';
-import { placedAt } from '../src/plugins/commands.js';
+import { placedAt } from '../src/plugins/commands.ts';
 import { runAct } from '../src/workspace/shell/barActions.ts';
 import { loadFeatures } from './lib-workspace.mjs';
 

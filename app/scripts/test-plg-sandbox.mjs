@@ -19,7 +19,7 @@ import { contentSecurityPolicy, cspFor, FRAME_PAGE_CSP, SKILL_WORKER_CSP } from 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
 const SDK = readFileSync(new URL('../src/plugins/sdk/sol.js', import.meta.url), 'utf8');
-const BRIDGE = readFileSync(new URL('../src/plugins/bridge.js', import.meta.url), 'utf8');
+const BRIDGE = readFileSync(new URL('../src/plugins/bridge.ts', import.meta.url), 'utf8');
 const TOKEN = 'tok-' + Math.random().toString(36).slice(2);
 const hits = [];
 

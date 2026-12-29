@@ -16,7 +16,7 @@ import F12Ifc from './F12Ifc.tsx';
 import { encodeSlvDocument, decodeSlvDocument, SLV_DOMAINS } from '../../io/slvFormat.js';
 import { exportProjectToIfc43, ifc43RoundTripCheck, IFC43_FORMAT_META } from '../../io/ifc43Adapter.ts';
 import { buildUniversalXlsxWorkbook } from '../../io/xlsxUniversal.js';
-import { exportMultiBaseline } from '../../io/slvMultiBaseline.js';
+import { exportMultiBaseline } from '../../io/slvMultiBaseline.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 const SLV_FMT: any = { id: 'slv', label: 'Solvarium (.slv)', ext: '.slv' };

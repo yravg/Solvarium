@@ -113,7 +113,7 @@ console.log('support request (T-16-03)');
 
 console.log('pricing and billing screens (T-13-02)');
 {
-  const { sandboxProvider } = await import('../src/billing/checkout.js');
+  const { sandboxProvider } = await import('../src/billing/checkout.ts');
   const lim = readFileSync(join(here, '../src/views/analysis/projects/Limits.tsx'), 'utf8');
   ok(/onClick=\{\(\) => openHelp\('pricing'\)\} data-testid="refusal-upgrade"/.test(lim), 'the refusal dialog Upgrade opens Pricing');
   const st = mem(), pay = sandboxProvider({ storage: st });
@@ -150,7 +150,7 @@ console.log('legal pages (T-13-05)');
   ok(acceptance(en) === 'terms@0.2-draft privacy@0.2-draft licence@0.2-draft', 'checkout records the accepted versions: ' + acceptance(en));
   const lv = await render('src/help/LegalView.tsx', { docs: en, doc: 'privacy' });
   ok(lv.includes('data-testid="legal-privacy"') && lv.includes('data-testid="legal-draft"') && lv.includes('0.2-draft') && lv.includes('2026-10-03'), 'the legal page shows the version, effective date and DRAFT tag');
-  const { sandboxProvider } = await import('../src/billing/checkout.js');
+  const { sandboxProvider } = await import('../src/billing/checkout.ts');
   const pr = await render('src/billing/BillingViews.jsx', { provider: sandboxProvider({ storage: mem() }), legal: en }, 'Pricing');
   ok(!pr.includes('checkout-accept'), 'Pricing hides the acceptance box until Upgrade is pressed');
   const host = readFileSync(join(here, '../src/help/HelpHost.tsx'), 'utf8'), bv = readFileSync(join(here, '../src/billing/BillingViews.jsx'), 'utf8');
@@ -161,7 +161,7 @@ console.log('legal pages (T-13-05)');
 console.log('landing page (T-15-01)');
 {
   const E = await import('../src/engine/engine.js');
-  const { createDemo, gapPct } = await import('../src/landing/demo.js');
+  const { createDemo, gapPct } = await import('../src/landing/demo.ts');
   const t0 = Date.now(), d = createDemo(E);
   const p = E.buildConstruction(), wd = (t) => E.wdBefore(p.calendars[p.defaultCal], t), cpmGrid = E.solveCPM(p).makespan, firstGrid = E.airl(p, E.makeOrder(p, 'LST')).makespan;
   ok(d.cpm === wd(cpmGrid) && d.first === wd(firstGrid) && d.cpm < cpmGrid && d.first > d.cpm && d.name.startsWith('Riverside Depot'), 'the demo levels Riverside Depot in working days of its calendar (C51): CPM bound ' + d.cpm + ' wd (' + cpmGrid + ' d elapsed), serial levelling ' + d.first + ' wd (' + firstGrid + ' d)');

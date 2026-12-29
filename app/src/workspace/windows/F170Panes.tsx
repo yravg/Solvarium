@@ -12,16 +12,16 @@
 //   Version      Create version (semver bump, notes, manifest check, static scan) -> .solx: download, install here through the Store consent, or
 //                (signed in to an organisation) upload to the company store and deploy it (the server checks, scans and enforces the owner role)
 import React, { useState, useEffect, useMemo } from 'react';
-import * as D from '../../plugins/devtools.js';
-import { testExtension } from '../../plugins/testKit.js';
-import { runJsCommand } from '../../plugins/jsCommand.js';
-import { buildWithAI } from '../../plugins/buildAI.js';
+import * as D from '../../plugins/devtools.ts';
+import { testExtension } from '../../plugins/testKit.ts';
+import { runJsCommand } from '../../plugins/jsCommand.ts';
+import { buildWithAI } from '../../plugins/buildAI.ts';
 import { PLACEMENTS } from '../../plugins/manifest.js';
 import { PROVIDER_PRESETS, providerFor, providerReady, isDecisionProvider } from '../../agent/models.js';
 import { Btn, Callout, Chip, Row, Lab, Tabs, Sec, download } from './c11kit.tsx';
 import ExtFrame from './ExtFrame.tsx';
 import { confirmDialog } from '../../util/appDialog.ts';
-import { orgStore } from '../../plugins/orgStore.js';
+import { orgStore } from '../../plugins/orgStore.ts';
 
 export type DevTranslator = (k: string, v?: Record<string, unknown>) => string;
 

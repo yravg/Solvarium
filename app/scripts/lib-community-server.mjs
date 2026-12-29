@@ -8,7 +8,7 @@ import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { buildConstruction } from '../src/engine/engine.js';
 import { buildReproPack } from '../src/community/repro.js';
-import { writeSolx } from '../src/plugins/solx.js';
+import { writeSolx } from '../src/plugins/solx.ts';
 import { seedPosts, seedComments, SEED_REPORTS } from '../src/community/seed.js';
 import { chOut, textHtml } from '../src/community/client.js';
 import { STATUSES } from '../src/community/channels.js';

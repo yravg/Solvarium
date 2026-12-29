@@ -10,7 +10,7 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgrule.json' with { type: 'json' };
 addStrings(strings);
 
-const glue = () => import('../../plugins/engineRules.js');
+const glue = () => import('../../plugins/engineRules.ts');
 
 interface EngineRule {
   id: string;

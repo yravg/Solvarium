@@ -3,7 +3,7 @@
 // the install created). A row the user already has is kept, an update re-installs cleanly, a calendar an activity uses is kept and reported.
 //   node scripts/test-plg-assets.mjs
 import * as E from '../src/engine/engine.js';
-import { readAssets, assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, projectReceipt, receiptKey, LOCAL_KINDS, PROJECT_KINDS } from '../src/plugins/assets.js';
+import { readAssets, assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, projectReceipt, receiptKey, LOCAL_KINDS, PROJECT_KINDS } from '../src/plugins/assets.ts';
 import { ASSET_KINDS, validateManifest } from '../src/plugins/manifest.js';
 import { serializeProject } from '../src/projects/store.ts';
 import { listLayouts } from '../src/analysis/gantt/layouts.ts';

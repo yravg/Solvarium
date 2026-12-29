@@ -3,10 +3,10 @@
 //
 //   sharedRegistry()  -> the registry of this browser (localRegistry.js), opened once
 //   bootAll(app)      -> Promise<{ registry, off }>
-import { openRegistry } from './localRegistry.js';
-import { bootExtensions } from './boot.js';
-import { bootCommands } from './commands.js';
-import { startWebMcp } from './webmcpSwitch.js';
+import { openRegistry } from './localRegistry.ts';
+import { bootExtensions } from './boot.ts';
+import { bootCommands } from './commands.ts';
+import { startWebMcp } from './webmcpSwitch.ts';
 
 let shared = null;
 export const sharedRegistry = () => shared || (shared = openRegistry());

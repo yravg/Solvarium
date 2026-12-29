@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { spiderToProject } from '../src/io/spider.js';
-import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
+import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { inspectPackage, consentModel, installPackage, uninstallPackage, installFromPost } from '../src/workspace/logic/extInstall.js';
 import { makeApi } from '../src/workspace/api.js';
 import { setRole } from '../src/projects/role.ts';

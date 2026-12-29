@@ -6,9 +6,9 @@
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { validateManifest } from '../src/plugins/manifest.js';
-import { commandDescriptors, placedAt, placementLabel, activateCommands, deactivateCommands, bootCommands, cmdRecordOf } from '../src/plugins/commands.js';
-import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
-import { dryRun, accept, diffProject } from '../src/plugins/cmdRun.js';
+import { commandDescriptors, placedAt, placementLabel, activateCommands, deactivateCommands, bootCommands, cmdRecordOf } from '../src/plugins/commands.ts';
+import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
+import { dryRun, accept, diffProject } from '../src/plugins/cmdRun.ts';
 import { runtimeFeatures } from '../src/workspace/registry.js';
 import { descriptorsOf } from '../src/plugins/runtime.js';
 import { makeApi } from '../src/workspace/api.js';

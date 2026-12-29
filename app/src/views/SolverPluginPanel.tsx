@@ -6,7 +6,7 @@ import {
   buildCleanRoomBenchSchedule,
   fetchServerSolverPlugins,
   runSolverPluginHeadToHead,
-} from '../plugins/solverPluginClient.js';
+} from '../plugins/solverPluginClient.ts';
 import {
   buildSolverRequestPreview,
   compareSchedulesParity,

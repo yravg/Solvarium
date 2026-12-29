@@ -3,11 +3,11 @@
 // list allow: a refused record registers no window, a policy change re-checks the installed records, engine rules off drops the engine
 // entries. The device policy (no server) survives a reload and blocked storage. Server side: test:server-ext.
 //   node scripts/test-plg-policy.mjs
-import { normalizePolicy, refusal, effectiveManifest, allows, killedBy, licencePermitsFork, DEFAULT_POLICY, trustOf } from '../src/plugins/policy.js';
-import { scanPackage } from '../src/plugins/scan.js';
-import { devicePolicy, setDevicePolicy, loadPolicy, orgStore, POLICY_KEY } from '../src/plugins/orgStore.js';
-import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
-import { bootExtensions } from '../src/plugins/boot.js';
+import { normalizePolicy, refusal, effectiveManifest, allows, killedBy, licencePermitsFork, DEFAULT_POLICY, trustOf } from '../src/plugins/policy.ts';
+import { scanPackage } from '../src/plugins/scan.ts';
+import { devicePolicy, setDevicePolicy, loadPolicy, orgStore, POLICY_KEY } from '../src/plugins/orgStore.ts';
+import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
+import { bootExtensions } from '../src/plugins/boot.ts';
 import { runtimeFeatures } from '../src/workspace/registry.js';
 import { recordOf } from '../src/plugins/runtime.js';
 

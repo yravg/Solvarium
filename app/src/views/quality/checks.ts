@@ -3,7 +3,7 @@
 // replays to 227 d, as test:engine asserts). The engine is used read-only; results are kept with their time in localStorage.
 import * as E from '../../engine/engine.js';
 import { PRESETS } from '../../agent/presets.js';
-import { fillSkill, parses } from '../../agent/skillEval.js';
+import { fillSkill, parses } from '../../agent/skillEval.ts';
 import { bestEffort } from '../../util/safe.ts';
 
 export const SOLVER_CHECK_KEY = 'airl.quality.solvercheck.v1';

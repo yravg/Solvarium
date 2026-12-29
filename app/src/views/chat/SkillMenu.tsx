@@ -3,7 +3,7 @@ import React from 'react'; // CH02 Skill chip (CHS-007, 030; Decision 6) with th
 import { tr, addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/skills.json' with { type: 'json' };
 import { G } from '../../workspace/shell/glyphs.jsx';
-import { SKILL_SHORT, skillById } from '../../chat/homeChat.js';
+import { SKILL_SHORT, skillById } from '../../chat/homeChat.ts';
 import { openFeature } from '../../workspace/open.js';
 import * as S from '../../workspace/logic/skillGroups.js';
 import * as store from './skillStore.ts';

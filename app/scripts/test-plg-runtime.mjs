@@ -6,10 +6,10 @@ import { wsWindowActions, wsInitial } from '../src/state/wsWindows.ts';
 import { buildCommands, overlayColumns } from '../src/workspace/logic/commands.js';
 import { buildEntries, searchEntries } from '../src/workspace/logic/projectWindow.js';
 import { CATALOG } from '../src/workspace/catalog.js';
-import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
-import { bootExtensions } from '../src/plugins/boot.js';
+import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
+import { bootExtensions } from '../src/plugins/boot.ts';
 import { descriptorsOf, recordOf, frameDoc, frameGuard, FRAME_CSP, FRAME_SANDBOX } from '../src/plugins/runtime.js';
-import { writeSolx } from '../src/plugins/solx.js';
+import { writeSolx } from '../src/plugins/solx.ts';
 import { loadFeatures } from './lib-workspace.mjs';
 
 let pass = 0, fail = 0;

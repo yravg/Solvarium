@@ -12,7 +12,7 @@ import { extensionTools } from '../../server/bridge/extensions.mjs';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { writeSolx } from '../src/plugins/solx.js';
+import { writeSolx } from '../src/plugins/solx.ts';
 import * as E from '../src/engine/engine.js';
 import { readGanttWorkbook, ganttToProject } from '../src/io/xlsxGantt.js';
 import { writeBook } from '../src/workspace/logic/xlgBook.js';

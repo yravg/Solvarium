@@ -6,9 +6,9 @@
 //   setInstaller(fn)   PLG-012 (the store's consent dialog and installer) wires itself here at landing: fn(app, attachment, pkg) -> { ok, ... }
 // Until then the default installer below does the same two things the store will: a .solx into the local registry (plugins/localRegistry.js)
 // and starts its windows (plugins/runtime.js activate), a layout through the app's own layout import (state/ganttLayouts.js gtImportLayout).
-import { openRegistry } from '../plugins/localRegistry.js';
+import { openRegistry } from '../plugins/localRegistry.ts';
 import { activate as activateRecord } from '../plugins/runtime.js';
-import { readSolx } from '../plugins/solx.js';
+import { readSolx } from '../plugins/solx.ts';
 import { validateManifest } from '../plugins/manifest.js';
 import { openInSandbox } from './repro.js';
 import { importTemplateFile } from '../dashboard/templates.js';

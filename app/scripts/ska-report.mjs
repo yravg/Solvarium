@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { rulesAnswer } from '../src/agent/evalset.js';
-import { REALWORLD_CASES, FAMILIES, caseQuestion, scoreCase } from '../src/agent/evalset.realworld.js';
+import { REALWORLD_CASES, FAMILIES, caseQuestion, scoreCase } from '../src/agent/evalset.realworld.ts';
 import { computeSets, RATCHET_FILE } from './lib-ska-sets.mjs';
 import { scoreAllBriefs } from './lib-builder-ratchet.mjs';
 

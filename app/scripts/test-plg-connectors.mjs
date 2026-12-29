@@ -12,7 +12,7 @@ import { memoryMailer } from '../../server/auth.mjs';
 import { createConnectors, capped, MAX_ANSWER } from '../../server/connectors.mjs';
 import { pinnedFetch } from '../../server/guard.mjs';
 import { validateManifest } from '../src/plugins/manifest.js';
-import { scopeText } from '../src/plugins/schema.js';
+import { scopeText } from '../src/plugins/schema.ts';
 
 let fails = 0, passed = 0;
 const ok = (c, m, extra) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (c || extra === undefined ? '' : ' | ' + JSON.stringify(extra))); if (c) passed++; else fails++; };

@@ -12,12 +12,12 @@
 //   ctx = { registry, storage, api (makeApi: project / commit / role), E, startDate, user, project (the open project's key) }
 //   appCtx(api, registry)                       -> that ctx for the open app (F171, F175)
 //   installFromPost(ctx, pkg, { policy, killList, role }) -> installPackage after the same policy checks as the store (COM-006: a post's .solx)
-import { readSolx } from '../../plugins/solx.js';
+import { readSolx } from '../../plugins/solx.ts';
 import { bestEffort } from '../../util/safe.ts';
-import { scopeText } from '../../plugins/schema.js';
-import { refusal, allows } from '../../plugins/policy.js';
-import { installRefusal, pointsOf, modTier } from '../../plugins/modsCore.js';
-import { readAssets, assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, hasProjectAssets, projectReceipt } from '../../plugins/assets.js';
+import { scopeText } from '../../plugins/schema.ts';
+import { refusal, allows } from '../../plugins/policy.ts';
+import { installRefusal, pointsOf, modTier } from '../../plugins/modsCore.ts';
+import { readAssets, assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, hasProjectAssets, projectReceipt } from '../../plugins/assets.ts';
 
 export const TIERS = ['T0', 'T1', 'T2', 'T3'];
 

@@ -4,8 +4,8 @@
 // then runs the host on a stub app over the construction demo (scopes, viewer, transaction = one commit, a throw writes nothing, storage, ...).
 //   node scripts/test-plg-schema.mjs
 import * as E from '../src/engine/engine.js';
-import { METHODS, TX_METHODS, COLLECTION_METHODS, EVENTS, ERROR_CODES, solDts, aiGuide, mcpTools, scopeText } from '../src/plugins/schema.js';
-import { createHost } from '../src/plugins/host.js';
+import { METHODS, TX_METHODS, COLLECTION_METHODS, EVENTS, ERROR_CODES, solDts, aiGuide, mcpTools, scopeText } from '../src/plugins/schema.ts';
+import { createHost } from '../src/plugins/host.ts';
 import { SCOPES } from '../src/plugins/manifest.js';
 import { makeApi } from '../src/workspace/api.js';
 import { CHAT_SCHEDULE_API } from '../src/agent/scheduleApi.ts';

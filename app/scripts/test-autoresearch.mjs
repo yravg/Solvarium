@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { EVAL_CASES } from '../src/agent/evalset.js';
-import { BROAD_CASES, FAMILIES, runBroad, broadRulesAnswer, scoreBroad, isGenerative } from '../src/agent/evalset.broad.js';
+import { BROAD_CASES, FAMILIES, runBroad, broadRulesAnswer, scoreBroad, isGenerative } from '../src/agent/evalset.broad.ts';
 import { CLARIFY_KIND, GENERATIVE_KINDS, GENERATIVE_FIELDS, EDIT_KINDS } from '../src/agent/intents.ts';
 import * as T from '../autoresearch/train.mjs';
 import { evaluate } from '../autoresearch/prepare.mjs';

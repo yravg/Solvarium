@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { splitHashPills } from '../agent/agent.js';
-import { formatElapsed } from '../agent/steps.js';
+import { formatElapsed } from '../agent/steps.ts';
 import { pillLabel } from '../agent/mentions.js';
 import { rosterById } from '../agent/roster.js';
 import { tr } from '../i18n/index.js';

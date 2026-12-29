@@ -3,12 +3,12 @@
 // server. Books (Solvarium for Excel, F145 / F151): what the add-in sees in a vessel Gantt workbook, and the revision compare of two of them.
 // A package travels as base64 of the .solx bytes. The store tools are local only: the server and the signed-in session come from the
 // environment (SOLV_SERVER_URL, SOLV_SERVER_TOKEN), never from the tool input, so a remote caller cannot point the bridge at another host.
-import { readSolx, writeSolx } from '../../app/src/plugins/solx.js';
-import { scanPackage } from '../../app/src/plugins/scan.js';
+import { readSolx, writeSolx } from '../../app/src/plugins/solx.ts';
+import { scanPackage } from '../../app/src/plugins/scan.ts';
 import { scopeTier } from '../../app/src/plugins/manifest.js';
-import { kindOf, tierOf, CATEGORIES } from '../../app/src/plugins/storeModel.js';
-import { newExtension } from '../../app/src/plugins/devtools.js';
-import { publicStore, toCatalogue } from '../../app/src/plugins/storePublic.js';
+import { kindOf, tierOf, CATEGORIES } from '../../app/src/plugins/storeModel.ts';
+import { newExtension } from '../../app/src/plugins/devtools.ts';
+import { publicStore, toCatalogue } from '../../app/src/plugins/storePublic.ts';
 import { testExtension, fixtureProjects } from '../../app/scripts/solvarium-ext.mjs';
 import { detectBook, bookFacts, compareSections } from '../../app/src/workspace/logic/xlgBook.js';
 import { revisionCompare } from '../../app/src/analysis/xlg/xlgBook.ts';

@@ -11,7 +11,7 @@ import { WANTS_GENERATIVE, WANTS_MC_WHATIF } from '../src/workspace/logic/genera
 import { mcInputs, mcWhatIf } from '../src/workspace/logic/mcWhatIf.js';
 import { PRESETS, fillPreset } from '../src/agent/presets.ts';
 import * as T from '../src/agent/templates.js';
-import { BROAD_CASES as BROAD } from '../src/agent/evalset.broad.js';
+import { BROAD_CASES as BROAD } from '../src/agent/evalset.broad.ts';
 import * as W from '../src/workspace/logic/chatWire.js';
 import { buildOffshore } from './fixture-offshore.mjs';
 import { loadKit } from './agent-harness.mjs';

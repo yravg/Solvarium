@@ -188,9 +188,9 @@ export const wsWindowActions: MethodGroup = {
   // PLG-042: an extension hook point (cpm.solved, project.saved); plugins/hooks.js loads only when a started extension has a hook (boot.js sets _xHooks).
   // Never awaited by the caller: a hook only warns, it never holds back the save or the calculation.
   wsHook(this: any, point: string, ev?: Record<string, any>): Promise<any[]> | null {
-    if (this._xMods && this._xMods.size) import('../plugins/modHost.js').then(m => m.modEvent(point)).catch(() => null); // MOD-008: mod bands / status items refresh
+    if (this._xMods && this._xMods.size) import('../plugins/modHost.ts').then(m => m.modEvent(point)).catch(() => null); // MOD-008: mod bands / status items refresh
     if (!this._xHooks || !this._xHooks.size) return null;
-    return import('../plugins/hooks.js').then(m => m.fireHooks(this.wsApi(), point, ev)).catch(() => []);
+    return import('../plugins/hooks.ts').then(m => m.fireHooks(this.wsApi(), point, ev)).catch(() => []);
   },
   // a keydown that is a bound key combination: swallowed here, the binding runs (WindowHost calls this before the shell keys). Returns true when it took the key.
   wsBindKey(this: any, e: KeyboardEvent): boolean {

@@ -5,7 +5,7 @@ import { scheduleApi } from '../src/agent/scheduleApi.js';
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
 import * as T from '../src/agent/templates.js';
-import * as S from '../src/agent/steps.js';
+import * as S from '../src/agent/steps.ts';
 const chatToMd = S.chatToMarkdown;
 import * as M from '../src/agent/mentions.js';
 import * as ML from '../src/agent/models.js';
@@ -1074,7 +1074,7 @@ const p = E.buildConstruction();
 }
 // ---- AGT-003: chat modes Ask / Plan / Agent
 {
-  const { modeReply, CHAT_MODES } = await import('../src/agent/steps.js');
+  const { modeReply, CHAT_MODES } = await import('../src/agent/steps.ts');
   const fs = await import('node:fs');
   const msg = { role: 'agent', text: 'Stretch 3 activities by 20%.', mode: 'rules', proposal: { id: 'p1', status: 'pending', summary: 's', edits: [{ activityId: 'A' }], matches: ['A'] } };
   check('modes: the three modes are ask, plan, agent', CHAT_MODES.join() === 'ask,plan,agent');
@@ -1200,7 +1200,7 @@ const p = E.buildConstruction();
 {
   const AN = await import('../src/agent/answers.ts');
   const { ANALYSIS_PRESETS, detectAnalysisIntent } = await import('../src/agent/analysisTools.ts');
-  const { BROAD_CASES } = await import('../src/agent/evalset.broad.js');
+  const { BROAD_CASES } = await import('../src/agent/evalset.broad.ts');
   const { TOOL_TIER } = await import('../src/agent/tiers.ts');
   const miss = EV.ANSWER_CASES.filter(c => AN.routeAnswer(c.q) !== c.route).map(c => c.q + ' -> ' + AN.routeAnswer(c.q));
   check(`eval: answer cases ${EV.ANSWER_CASES.length - miss.length}/${EV.ANSWER_CASES.length} route to their answer`, !miss.length, miss.join(' | '));

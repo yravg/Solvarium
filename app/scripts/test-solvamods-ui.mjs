@@ -7,7 +7,7 @@
 // Screenshots go to SHOTS (default /tmp/claude-0): mods-band-panel-status.png, mods-slash.png, mods-screen-safe.png, p4-mods-watcher.png, p4-mods-draft.png.
 // Needs a dev server on UI_URL (default http://127.0.0.1:33033). Run from app/: node scripts/test-solvamods-ui.mjs
 import { chromium } from 'playwright';
-import { writeSolx } from '../src/plugins/solx.js';
+import { writeSolx } from '../src/plugins/solx.ts';
 const BASE = process.env.UI_URL || 'http://127.0.0.1:33033', SHOTS = process.env.SHOTS || '/tmp/claude-0';
 let n = 0, bad = 0;
 const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok  ' : '  FAIL ') + m); };

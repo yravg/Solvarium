@@ -18,7 +18,7 @@ import {
   runSolverPluginHeadToHead,
   setWasmSolverModule,
   verifyScheduleClient,
-} from '../src/plugins/solverPluginClient.js';
+} from '../src/plugins/solverPluginClient.ts';
 import { compareSchedulesParity } from '../src/plugins/solverPluginContract.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
