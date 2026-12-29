@@ -57,12 +57,12 @@ export function savedTiers(day0:number,length:number,ppd:number,isWork:(day:numb
 export function savedTicks(lo:number,hi:number,h:number){
   const span=hi-lo, height=h-12;
   if(!(span>0 && height>0 && Number.isFinite(span)))return [];
-  const raw=span*16/height, power=10**Math.floor(Math.log10(raw));
+  const raw=span*17/height, power=10**Math.floor(Math.log10(raw));
   const step=[1,2,5,10].map(n=>n*power).find(n=>n>=raw) || raw;
   const values=[hi];
   for(let i=Math.floor(hi/step),count=0;i*step>lo && count<100;i--,count++){
     const v=i*step;
-    if((hi-v)*height/span>=16 && (v-lo)*height/span>=16)values.push(v);
+    if((hi-v)*height/span>=10 && (v-lo)*height/span>=10)values.push(v);
   }
   values.push(lo);
   return values.map(v=>({v,y:6+height*(hi-v)/span,label:v.toFixed(2).replace(/\B(?=(\d{3})+\.)/g,' ')}));
