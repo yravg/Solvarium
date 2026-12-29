@@ -25,7 +25,7 @@ const snap = (p) => JSON.stringify(p.activities.map(a => [a.id, a.dur, a.preds, 
 
 console.log('contract: intent kind, one gate');
 ok(GENERATIVE_KINDS.includes('mc_what_if') && GENERATIVE_FIELDS.mc_what_if.join() === 'pct,shape,scope', 'mc_what_if is declared in intents.js (kinds + fields)');
-ok(/\{ kind, pct, shape, scope, text \}/.test(src('agent/intents.ts')), 'the JSDoc shape is documented in intents.ts');
+ok(Array.isArray(GENERATIVE_FIELDS.mc_what_if) && GENERATIVE_FIELDS.mc_what_if.join() === 'pct,shape,scope' && /GENERATIVE_FIELDS/.test(src('agent/intents.ts')), 'mc_what_if fields are exported from intents.ts');
 ok(WANTS_GENERATIVE.test(OWNER) && WANTS_MC_WHATIF.test(OWNER), 'the owner sentence passes the one gate (generativeGate.js)');
 ok(!/WANTS_MC|mc_what_if|monte/i.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts')).replace(/\/\/[^\n]*|T-04-08[^\n]*/g, '').replace(/chatWire[^\n]*mcCrit[^\n]*/g, '')) || /generativeGate/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))), 'agentChat.js carries no second regex of its own');
 ok(!/new RegExp|WANTS_MC_WHATIF\s*=/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))), 'agentChat.js defines no gate pattern');

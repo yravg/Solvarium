@@ -84,7 +84,7 @@ console.log('F159 Export center');
   const log = createAuditLog({ storage, clock: () => now });
   logAudit('export', { project: 'P1', version: 'Update 1', subject: 'road-health.docx', message: 'DOCX', bytes: 2048 }, { log });
   eq(exportRuns(log.list('P1'), now, { project: 'P1' }).map(r => [r.name, r.format, r.bytes, r.writer]), [['road-health.docx', 'DOCX', 2048, 'docx']], 'an audited download reads back as a run of the Word writer');
-  ok(/logExport\(name, blob\.size, audit\)/.test(src('util/download.ts')) && /downloadFile\(name, blob/.test(io), 'every save (downloadFile, and app.downloadBlob through it) writes the audit row');
+  ok(/logExport\((?:name|fileName), blob\.size, audit\)/.test(src('util/download.ts')) && /downloadFile\(name, blob/.test(io), 'every save (downloadFile, and app.downloadBlob through it) writes the audit row');
 }
 
 console.log('F160 Activity log');

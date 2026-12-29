@@ -199,10 +199,10 @@ console.log('IMP-006 "Rescheduling finished" toast after the import re-solve');
 console.log('GNT-018 the time-location chart follows and sets the selection');
 {
   const w = src('workspace/windows/F72Window.tsx'), api = src('workspace/api.js');
-  ok(w.includes("const picked = (l) => l.kind === 'seg' && api.selection().includes(l.id.slice(4));") && w.includes('strokeWidth={picked(l) ? l.w + 3 : l.w} data-selected={picked(l) || undefined}'), 'the activity selected in the table is the marked line on the chart');
+  ok(/const picked(?:: any)? = \(l(?:: any)?\) => l\.kind === 'seg' && api\.selection\(\)\.includes\(l\.id\.slice\(4\)\);/.test(w) && w.includes('strokeWidth={picked(l) ? l.w + 3 : l.w} data-selected={picked(l) || undefined}'), 'the activity selected in the table is the marked line on the chart');
   eq(w.split('onClick={() => api.select([l.id.slice(4)])}').length - 1 + w.split('? () => api.select([l.id.slice(4)]) : undefined}').length - 1, 2, 'a click on a chart line (or its wider hit line) selects that activity');
   ok(w.includes('useAppRev(api)') && /key = \[[^\]]*st\.selection/.test(src('workspace/windows/c03ui.tsx')), 'the chart redraws when the selection changes');
-  ok(src('workspace/logic/lob.js').includes("id: 'seg-' + s.id"), 'a chart line carries the id of its activity');
+  ok(src('workspace/logic/lob.ts').includes("id: 'seg-' + s.id"), 'a chart line carries the id of its activity');
   // the same selection the table and F84 use: one id, a list, or none
   const { makeApi } = await import('../src/workspace/api.js');
   const app = { state: { selection: null }, setState(p) { Object.assign(this.state, p); } }, a = makeApi(app);

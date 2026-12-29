@@ -363,7 +363,7 @@ const p = E.buildConstruction();
   const ganttSrc = fs.readFileSync(path.join(root, 'src/views/GanttTab.jsx'), 'utf8');
   check('Gantt embeds AgentTab sidebar', /ganttVisible[\s\S]*AgentTab[\s\S]*compact/s.test(appSrc) || /AgentTab v=\{v\} compact/.test(appSrc), 'App.jsx split wiring');
   check('AgentTab examples use InlineHashes', /InlineHashes text=\{ex\}/.test(agentTabSrc));
-  check('AgentTab uses the shared InlineHashes parser', /InlineHashes as RawInlineHashes.*from '\.\/AgentBits\.jsx'/.test(agentTabSrc) && /const parts = splitHashPills\(text\)/.test(fs.readFileSync(path.join(root, 'src/views/AgentBits.jsx'), 'utf8')));
+  check('AgentTab uses the shared InlineHashes parser', /InlineHashes as RawInlineHashes.*from '\.\/AgentBits\.(?:jsx|tsx)'/.test(agentTabSrc) && /const parts = splitHashPills\(text\)/.test(fs.readFileSync(path.join(root, 'src/views/AgentBits.tsx'), 'utf8')));
   {
     // 'down' / 'productivity' are the wording of the request, never a name filter (schedules with 'Shutdown ...' activities)
     const pd = { ...p, activities: p.activities.map((x, i) => (i < 2 ? { ...x, name: 'Shutdown ' + x.name } : x)) }, w0 = pd.activities[5].wbs;

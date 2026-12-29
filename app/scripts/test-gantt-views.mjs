@@ -149,7 +149,7 @@ console.log('G-05 2D zone editing');
   const i18n = read('i18n/ws/ugw.json');
   ok(/zone_min/.test(i18n) && /zone_overlap/.test(i18n) && /Allowed; shown so it is not a surprise/.test(i18n) && /viewer_t/.test(i18n) && /Zones can be looked at and scrubbed, not edited/.test(i18n), 'EN texts of the board');
   ok(/Zona tidak boleh keluar/.test(i18n) && /ditampilkan agar tidak mengejutkan/.test(i18n), 'ID texts of the board');
-  ok(/const editOk = !viewer && !!plan/.test(w) && /\{editOk && !draw && sz/.test(w), 'a viewer, or a project without a calculated plan, gets no handles and read-only X / Y / W / H');
+  ok(/const editOk(?:: any)? = !viewer && !!plan/.test(w) && /\{editOk && !draw && sz/.test(w), 'a viewer, or a project without a calculated plan, gets no handles and read-only X / Y / W / H');
 }
 
 console.log('G-02 interruption rendering');
