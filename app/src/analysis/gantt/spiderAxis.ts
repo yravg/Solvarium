@@ -109,10 +109,11 @@ export function savedPlot(height:number,digits:boolean,enabled:boolean){
   const y=(v:number)=>v*scale+shift;
   const grid=(v:number)=>enabled?(Math.round(y(v))+0.5-shift)/scale:v;
   const barOffset=enabled?(0.5-1/256)/scale:0;
-  const project=(low:number,high:number)=>{
+  const project=(low:number,high:number,normalized=false)=>{
     const lo=displayValue(low),span=displayValue(high)-lo;
     const pixels=height-10-(digits?18:8);
     if(!enabled || !(pixels>0 && span>0 && Number.isFinite(span) && Number.isFinite(pixels/span)))return null;
+    if(normalized)return (value:number)=>height-6-Math.floor(((displayValue(value)-lo)/span)*pixels)/scale-barOffset;
     const factor=pixels/span;
     return (value:number)=>height-6-pixelProduct(displayValue(value)-lo,factor)/scale-barOffset;
   };
