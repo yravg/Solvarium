@@ -30,6 +30,7 @@ const isModal = (el: Element): boolean => el.getAttribute('aria-modal') === 'tru
 export function installModalFocus(doc: DocumentWithModalFocus | null = typeof document !== 'undefined' ? (document as DocumentWithModalFocus) : null): (() => void) | null {
   if (!doc || doc.__modalFocus) return null;
   const opener = new WeakMap<HTMLElement, HTMLElement>(), open = new Set<HTMLElement>();
+  const selection = new WeakMap<HTMLElement, HTMLElement>();
   let lastFocus: HTMLElement | null = null;
   const onFocusIn = (e: FocusEvent): void => {
     const target = e.target instanceof HTMLElement ? e.target : null;
@@ -40,13 +41,16 @@ export function installModalFocus(doc: DocumentWithModalFocus | null = typeof do
       focusIn(top);
       return;
     }
+    if (owner && isModal(owner)) selection.set(owner,target);
     if (!owner) lastFocus = target;
   };
-  const topModal = (): HTMLElement | null => { let top: HTMLElement | null = null; for (const d of open) if (d.isConnected && isModal(d)) top = d; return top; };
+  const topModal = (): HTMLElement | null => { let top: HTMLElement | null = null; for (const d of open) if (d.isConnected && isModal(d) && (!top || (top.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING))) top = d; return top; };
   const focusIn = (d: HTMLElement): void => {
     if (!isModal(d)) return;
     if (d !== topModal() || d.contains(doc.activeElement) || !visible(d)) return;
-    const first = focusablesIn(d)[0];
+    const previous = selection.get(d);
+    const choices = focusablesIn(d);
+    const first = previous && choices.includes(previous) ? previous : choices[0];
     if (!first && !d.hasAttribute('tabindex')) d.tabIndex = -1;
     (first || d).focus({ preventScroll: true });
   };
@@ -68,6 +72,7 @@ export function installModalFocus(doc: DocumentWithModalFocus | null = typeof do
   };
   const removed = (d: HTMLElement): void => {
     if (!open.delete(d)) return;
+    selection.delete(d);
     const back = opener.get(d);
     const lost = !doc.activeElement || doc.activeElement === doc.body || !doc.activeElement.isConnected;
     if (back && back.isConnected && lost) { try { back.focus({ preventScroll: true }); } catch (e) { bestEffort('modal focus restore')(e); } }
