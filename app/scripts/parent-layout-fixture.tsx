@@ -10,6 +10,7 @@ export function show(kind:string,name:string) {
   const pv={
     parentFor:kind==='parent'?{projectName:name,shared:99,total:99,ratio:1,next:'Update 2'}:null,
     chooseParent:record,
+    tourFor:kind==='tour'?{code:'SAMPLE',name}:null,onTour:record,
     newUpdateFor:kind==='update'?{project:{cutoffs:[cutoff]},cutoff}:null,
     deleteFor:kind==='delete'?{name,code:'TEST'}:null,
     propsOpen:kind==='properties',activeCutoff:cutoff
