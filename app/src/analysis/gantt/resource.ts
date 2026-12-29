@@ -1,6 +1,12 @@
 // Resource Gantt roll-up, histogram modes, and diagram-strip series (SPG-26..29 / F52). Pure.
 import { evaColor } from '../../util/userPrefs.ts';
 import { sCurve } from '../timecost/playback.ts';
+import {
+  wasmGanttBucketize,
+  wasmGanttDailySumSeries,
+  wasmGanttDepartments,
+  wasmGanttEvaPanel,
+} from '../../engine/analysisWasmBridge.ts';
 
 export interface GanttResourceDef {
   id: string;
@@ -69,6 +75,59 @@ export function departments<R extends GanttResourceDef>(
   S: Record<string, number>,
   F: Record<string, number>,
 ): Array<DepartmentRollup<R>> {
+  if (project.resources.length && project.activities.length) {
+    const deptNames: string[] = [];
+    const deptMap = new Map<string, number>();
+    const deptRes: R[][] = [];
+    const resMap = new Map<string, number>();
+    const resDeptIds = new Uint32Array(project.resources.length);
+    const resRates = new Float64Array(project.resources.length);
+    for (let i = 0; i < project.resources.length; i++) {
+      const r = project.resources[i], g = r.type || r.dept || 'Resources';
+      let di = deptMap.get(g);
+      if (di === undefined) { di = deptNames.length; deptNames.push(g); deptMap.set(g, di); deptRes.push([]); }
+      deptRes[di].push(r);
+      resMap.set(r.id, i);
+      resDeptIds[i] = di;
+      resRates[i] = r.rate || 0;
+    }
+    const na = project.activities.length;
+    const actDurs = new Float64Array(na);
+    const actHpds = new Float64Array(na);
+    const actStarts = new Float64Array(na);
+    const actFinishes = new Float64Array(na);
+    const reqAct: number[] = [];
+    const reqRes: number[] = [];
+    const reqUnits: number[] = [];
+    for (let i = 0; i < na; i++) {
+      const a = project.activities[i];
+      const cal = project.calendars[a.cal || project.defaultCal];
+      actDurs[i] = a.dur;
+      actHpds[i] = (cal && cal.hoursPerDay) || 8;
+      actStarts[i] = S[a.id] === undefined ? NaN : S[a.id];
+      actFinishes[i] = F[a.id] === undefined ? NaN : F[a.id];
+      if (a.req) {
+        for (const [rid, u] of Object.entries(a.req)) {
+          const ri = resMap.get(rid);
+          if (ri !== undefined) { reqAct.push(i); reqRes.push(ri); reqUnits.push(u); }
+        }
+      }
+    }
+    const wr = wasmGanttDepartments(
+      resDeptIds, resRates, deptNames.length, actDurs, actHpds, actStarts, actFinishes,
+      Uint32Array.from(reqAct), Uint32Array.from(reqRes), Float64Array.from(reqUnits),
+    );
+    if (wr) {
+      return deptNames.map((name, di) => {
+        const o = di * 5;
+        return {
+          name, resources: deptRes[di], qty: wr[o], dur: wr[o + 1], cost: wr[o + 2],
+          first: Number.isNaN(wr[o + 3]) ? null : wr[o + 3],
+          last: Number.isNaN(wr[o + 4]) ? null : wr[o + 4],
+        };
+      });
+    }
+  }
   const groups = new Map<string, { name: string; resources: R[]; qty: number; dur: number; cost: number; first: number; last: number }>();
   for (const r of project.resources) {
     const g = r.type || r.dept || 'Resources';
@@ -101,6 +160,17 @@ export const sumSeries = (list: number[][]): number[] =>
   list.reduce<number[]>((acc, s) => { s.forEach((v, i) => { acc[i] = (acc[i] || 0) + v; }); return acc; }, []);
 /** Buckets of `size` days (day 1, week 7, month ~30 by calendar): peak/sum per bucket → [{t0,t1,v,over}]. */
 export function bucketize(series: number[], cap: number, bucket: string | undefined, day0: number, mode?: string): HistogramBucket[] {
+  if (series.length) {
+    const bMode = bucket === 'week' ? 1 : bucket === 'month' ? 2 : 0;
+    const wr = wasmGanttBucketize(Float64Array.from(series), cap, bMode, day0, mode === 'hours');
+    if (wr && wr.length % 5 === 0) {
+      const out: HistogramBucket[] = [];
+      for (let i = 0; i < wr.length; i += 5) {
+        out.push({ t0: wr[i], t1: wr[i + 1], v: wr[i + 2], avail: wr[i + 3], over: wr[i + 4] !== 0 });
+      }
+      return out;
+    }
+  }
   const out: HistogramBucket[] = []; const DAY = 86400000;
   const size = bucket === 'week' ? 7 : bucket === 'month' ? 0 : 1;
   for (let t = 0; t < series.length;) {
@@ -145,7 +215,23 @@ export function evaPanel<A extends { id: string }>(
 ): DiagramPanelResult {
   const acts = project.activities.filter(a => cpm.S[a.id] !== undefined && bacOf(a) > 0);
   if (!acts.length) return { note: 'cost not set up (F42)' };
-  const dd = (project.dataDate ?? 0) | 0, n = Math.ceil(cpm.makespan) + 1, pv: PanelPoint[] = [];
+  const dd = (project.dataDate ?? 0) | 0, n = Math.ceil(cpm.makespan) + 1;
+  const aS = new Float64Array(acts.length), aF = new Float64Array(acts.length);
+  const aBac = new Float64Array(acts.length), aPct = new Float64Array(acts.length);
+  for (let i = 0; i < acts.length; i++) {
+    aS[i] = cpm.S[acts[i].id]; aF[i] = cpm.F[acts[i].id];
+    aBac[i] = bacOf(acts[i]); aPct[i] = pctOf(acts[i]) || 0;
+  }
+  const wr = wasmGanttEvaPanel(aS, aF, aBac, aPct, dd, cpm.makespan);
+  if (wr && wr.length === n + 3) {
+    const pv: PanelPoint[] = new Array(n + 1);
+    for (let t = 0; t <= n; t++) pv[t] = { t, v: wr[t] };
+    const ev = wr[n + 1], spi = Number.isNaN(wr[n + 2]) ? null : wr[n + 2];
+    const series: PanelSeries[] = [{ name: 'PV', color: evaColor('pv', '#A3A3A3'), pts: pv }];
+    if (dd > 0) series.push({ name: 'EV', color: evaColor('ev', '#2F6B4F'), pts: [{ t: dd, v: ev }], point: true });
+    return { series, spi };
+  }
+  const pv: PanelPoint[] = [];
   for (let t = 0; t <= n; t++) { let v = 0; for (const a of acts) { const s = cpm.S[a.id], f = cpm.F[a.id]; v += bacOf(a) * (t <= s ? 0 : t >= f || f <= s ? 1 : (t - s) / (f - s)); } pv.push({ t, v }); }
   let ev = 0; for (const a of acts) ev += bacOf(a) * ((pctOf(a) || 0) / 100);
   const pvDd = (pv[Math.min(dd, n)] || { v: 0 }).v;
@@ -164,8 +250,22 @@ export function workloadPanel(
 ): DiagramPanelResult {
   const rs = resId ? project.resources.filter(r => r.id === resId) : centre ? project.resources : project.resources.slice(0, 1);
   if (!rs.length) return { note: 'no resources' };
-  const s = sumSeries(rs.map(r => dailySeries(project, r, usage, win, mode)));
   const cap = rs.reduce((a, r) => a + (r.cap || 0), 0) * (mode === 'hours' ? 8 : 1);
+  if (win > 0) {
+    const flat = new Float64Array(rs.length * win);
+    for (let r = 0; r < rs.length; r++) {
+      const u = (usage && usage[rs[r].id]) || [];
+      const base = r * win;
+      for (let t = 0; t < win; t++) flat[base + t] = u[t] || 0;
+    }
+    const wr = wasmGanttDailySumSeries(flat, rs.length, win, mode === 'hours');
+    if (wr) {
+      const pts: PanelPoint[] = new Array(win);
+      for (let t = 0; t < win; t++) pts[t] = { t, v: wr[t] };
+      return { unit: mode === 'hours' ? 'h' : '', cap, series: [{ name: rs.length > 1 ? 'Group workload' : rs[0].name, color: '#3E7CB1', pts }] };
+    }
+  }
+  const s = sumSeries(rs.map(r => dailySeries(project, r, usage, win, mode)));
   return { unit: mode === 'hours' ? 'h' : '', cap, series: [{ name: rs.length > 1 ? 'Group workload' : rs[0].name, color: '#3E7CB1', pts: s.map((v, t) => ({ t, v })) }] };
 }
 /** Trend across revisions (F17): finish day of each stored revision, oldest first. revs: [{label, finishDay}] */

@@ -19,6 +19,12 @@
 //   u / uFree (weather-free utilisation) so weather is counted once.
 
 import { r1, r2, convertRate } from './rateProfile.ts';
+import {
+  wasmRateAirlFeed,
+  wasmRateRiskFeed,
+  wasmRateSpiderFeed,
+  wasmRateToDuration,
+} from '../../engine/analysisWasmBridge.ts';
 
 export interface RateSpec {
   value: number;
@@ -67,12 +73,37 @@ export interface LayLineSpec {
 
 const roundInt = (x: number): number => Math.floor(x + 0.5);
 
+const basisCodeOf = (b: string | null | undefined): number =>
+  b === 'production h' ? 0 : b === 'calendar h' ? 1 : b === 'calendar day' ? 2 : 255;
+
 export function rateToDuration({ km, jointM, rate, u, cross = null, p10 = null, p90 = null, held = null }: {
   km: number; jointM: number; rate: RateSpec; u: number; cross?: RateSpec | null; p10?: number | null; p90?: number | null; held?: HeldRateSpec | null;
 }) {
   if (!(km > 0) || !(jointM > 0)) throw new Error('quantity needs km and the joint length');
-  const joints = roundInt(km * 1000 / jointM);
   const convert = convertRate as unknown as (r: RateSpec, target: string, opts: { u: number }) => { value: number };
+  const rb = basisCodeOf(rate.basis), cb = cross ? basisCodeOf(cross.basis) : 255;
+  if (rb <= 2 && (!cross || cb <= 2) && (rb !== 0 || u > 0) && (!cross || cb !== 0 || u > 0)) {
+    const wr = wasmRateToDuration(km, jointM, rate.value, rb, u, !!cross, cross ? cross.value : 0, cb, p10 ?? NaN, p90 ?? NaN, !!held, held ? held.days : 0);
+    if (wr) {
+      const joints = wr[0], prodH = wr[1], calH = wr[2], days = wr[3], perCalDay = wr[4];
+      const crossDays = Number.isNaN(wr[5]) ? null : wr[5];
+      const agrees = Number.isNaN(wr[6]) ? null : wr[6] !== 0;
+      const p10Days = Number.isNaN(wr[7]) ? null : wr[7];
+      const p90Days = Number.isNaN(wr[8]) ? null : wr[8];
+      const steps: RateDurationStep[] = [
+        { step: 'Quantity', qty: km + ' km', factor: '÷ ' + jointM + ' m', result: joints, unit: 'joints' },
+        { step: 'Rate P50', rate: rate.value, basis: rate.basis, unit: rate.unit },
+        { step: 'Production hours', basis: 'production h', factor: '÷ ' + rate.value, result: prodH, unit: 'prod h' },
+        { step: 'Convert basis', basis: 'calendar h', factor: '÷ u ' + u, result: calH, unit: 'calendar h' },
+        { step: 'Duration P50', basis: 'calendar day', factor: '÷ 24', result: days, unit: 'd' },
+      ];
+      return {
+        joints, prodH, calH, days, perCalDay, crossDays, agrees, steps, p10Days, p90Days,
+        held: held ? { value: held.value, basis: held.basis || null, days: held.days, delta: wr[9], fed: false } : null,
+      };
+    }
+  }
+  const joints = roundInt(km * 1000 / jointM);
   const perCal = convert(rate, 'calendar day', { u }); // throws on a missing basis or u
   const prodH = joints / rate.value, calH = prodH / u, days = r1(calH / 24) as number;
   const crossDays = cross ? (r1(joints / convert(cross, 'calendar day', { u }).value) as number) : null;
@@ -125,12 +156,16 @@ export function p6Feed({ base, target, activity, days, wasDays, rate, basis, u, 
 }
 
 export function spiderFeed({ joints, dayRate }: { joints: number; dayRate: number }) {
+  const wr = wasmRateSpiderFeed(joints, dayRate);
+  if (wr) return { productivity: wr[0], volume: wr[1], hours: wr[2], days: wr[3] };
   const productivity = r2(dayRate / 24) as number, hours = r1(joints / productivity) as number;
   return { productivity, volume: joints, hours, days: r1(hours / 24) as number };
 }
 
 export function airlFeed({ joints, dayRate, factor, firstN, u }: { joints: number; dayRate: number; factor: number; firstN: number; u: number }) {
   if (!(factor >= 1)) throw new Error('a learning factor is 1 or more');
+  const wr = wasmRateAirlFeed(joints, dayRate, factor, firstN);
+  if (wr) return { units: 1, calendarH: 24, u, firstN, ramp: wr[0], steady: wr[1], days: wr[2] };
   const D = joints / dayRate, steady = joints / (firstN / factor + D - firstN);
   return { units: 1, calendarH: 24, u, firstN, ramp: r1(steady / factor) as number, steady: r1(steady) as number, days: r1(D) as number };
 }
@@ -138,9 +173,16 @@ export function airlFeed({ joints, dayRate, factor, firstN, u }: { joints: numbe
 export function riskFeed({ joints, p10, p50, p90, rho, activities = [], weather = { on: false } }: {
   joints: number; p10: number; p50: number; p90: number; rho: number; activities?: string[]; weather?: { on?: boolean; u?: number; uFree?: number };
 }) {
-  const k = weather.on ? (weather.u || 1) / (weather.uFree || 1) : 1;
   const pairs: Array<[string, string, number]> = [];
   for (let i = 0; i < activities.length; i++) for (let j = i + 1; j < activities.length; j++) pairs.push([activities[i], activities[j], rho]);
+  const wr = wasmRateRiskFeed(joints, p10, p50, p90, !!weather.on, weather.u || 1, weather.uFree || 1);
+  if (wr) {
+    return {
+      min: wr[0], ml: wr[1], max: wr[2], shape: 'triangular', rho, pairs,
+      event: weather.on ? { name: 'Hs > 2.5 m spell >= 2 d', p: 0.3, impact: [2, 4], uUsed: weather.uFree } : null,
+    };
+  }
+  const k = weather.on ? (weather.u || 1) / (weather.uFree || 1) : 1;
   return {
     min: r1(joints / p90 * k) as number, ml: r1(joints / p50 * k) as number, max: r1(joints / p10 * k) as number, shape: 'triangular', rho, pairs,
     event: weather.on ? { name: 'Hs > 2.5 m spell >= 2 d', p: 0.3, impact: [2, 4], uUsed: weather.uFree } : null,
