@@ -111,6 +111,30 @@ export function SavedDividerRail({split}:{split?:{l:number;r:number;lCols:number
   }}/>;
 }
 
+const headerAdvances = new Map<string, number>();
+export function savedHeaderSpacing(label: string) {
+  if (!label || typeof label !== 'string' || typeof document === 'undefined') return 0;
+  if (measure === undefined) measure = document.createElement('canvas').getContext('2d');
+  if (!measure) return 0;
+  measure.font = '11px Arial, sans-serif';
+  let adjustment = 0;
+  for (const glyph of label) {
+    let delta = headerAdvances.get(glyph);
+    if (delta === undefined) {
+      const width = measure.measureText(glyph).width;
+      delta = Math.round(width) - width;
+      headerAdvances.set(glyph, delta);
+    }
+    adjustment += delta;
+  }
+  return adjustment / label.length;
+}
+
+export const savedHeaderFace = {
+  background:'#dadad0',
+  boxShadow:'inset 0 1px #a0a0a0, inset 0 2px #696969, inset 0 3px white, inset 0 -1px #a0a0a0, inset 0 -2px white, inset 0 -3px #e3e3e3, inset 1px 0 white'
+};
+
 export function SavedTableEdge(){
-  return <div aria-hidden="true" style={{position:'absolute',insetInline:0,bottom:0,height:1,background:'#111',zIndex:29,pointerEvents:'none'}}/>;
+  return <div aria-hidden="true" style={{position:'absolute',insetInline:0,bottom:0,height:1,boxShadow:'0 1px #000',zIndex:29,pointerEvents:'none'}}/>;
 }
