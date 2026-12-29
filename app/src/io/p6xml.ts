@@ -176,14 +176,34 @@ export function p6xmlToTables(text: string): { px: XerTablesDocument; unmapped: 
       const t = P6_REL[txt(r, 'Type')]; if (!t) unmapped.add('relationship type "' + txt(r, 'Type') + '"');
       PRED.push({ task_pred_id: txt(r, 'ObjectId'), task_id: txt(r, 'SuccessorActivityObjectId'), pred_task_id: txt(r, 'PredecessorActivityObjectId'), proj_id: txt(r, 'SuccessorProjectObjectId') || pid, pred_proj_id: txt(r, 'PredecessorProjectObjectId') || pid, pred_type: t || 'PR_FS', lag_hr_cnt: txt(r, 'Lag') || '0' });
     }
-    for (const x of findAll(p, 'ResourceAssignment')) TR.push({ taskrsrc_id: txt(x, 'ObjectId'), task_id: txt(x, 'ActivityObjectId'), proj_id: pid, rsrc_id: txt(x, 'ResourceObjectId'), target_qty: txt(x, 'PlannedUnits'), target_qty_per_hr: txt(x, 'PlannedUnitsPerTime') });
+    for (const x of findAll(p, 'ResourceAssignment')) TR.push({ taskrsrc_id: txt(x, 'ObjectId'), task_id: txt(x, 'ActivityObjectId'), proj_id: pid, rsrc_id: txt(x, 'ResourceObjectId'), target_qty: txt(x, 'PlannedUnits'), target_qty_per_hr: txt(x, 'PlannedUnitsPerTime'), ...(txt(x, 'ActualUnits') ? { act_reg_qty: txt(x, 'ActualUnits') } : {}), ...(txt(x, 'RemainingUnits') ? { remain_qty: txt(x, 'RemainingUnits') } : {}), ...(txt(x, 'PlannedCost') ? { target_cost: txt(x, 'PlannedCost') } : {}), ...(txt(x, 'ActualCost') ? { act_reg_cost: txt(x, 'ActualCost') } : {}), ...(txt(x, 'RemainingCost') ? { remain_cost: txt(x, 'RemainingCost') } : {}) });
   }
   // relationships may sit at the root (exports of several projects)
   if (!PRED.length) for (const r of kidsOf(api, 'Relationship')) PRED.push({ task_pred_id: txt(r, 'ObjectId'), task_id: txt(r, 'SuccessorActivityObjectId'), pred_task_id: txt(r, 'PredecessorActivityObjectId'), proj_id: txt(r, 'SuccessorProjectObjectId'), pred_proj_id: txt(r, 'PredecessorProjectObjectId'), pred_type: P6_REL[txt(r, 'Type')] || 'PR_FS', lag_hr_cnt: txt(r, 'Lag') || '0' });
-  for (const r of kidsOf(api, 'Resource')) RSRC.push({ rsrc_id: txt(r, 'ObjectId'), rsrc_short_name: txt(r, 'Id'), rsrc_name: txt(r, 'Name'), rsrc_type: txt(r, 'ResourceType') === 'Nonlabor' ? 'RT_Equip' : txt(r, 'ResourceType') === 'Material' ? 'RT_Mat' : 'RT_Labor', clndr_id: txt(r, 'CalendarObjectId'), def_qty_per_hr: txt(r, 'DefaultUnitsPerTime') || '1' });
-  for (const k of ['ActivityNote', 'Baseline', 'BaselineProject', 'ActivityStep', 'ProjectIssue', 'Risk', 'ResourceCurve', 'FinancialPeriod']) if (findAll(api, k).length) unmapped.add(findAll(api, k).length + ' ' + k + ' element(s)');
+  const RSRCRATE: Record<string, any>[] = [];
+  for (const r of kidsOf(api, 'Resource')) {
+    const rid = txt(r, 'ObjectId');
+    RSRC.push({ rsrc_id: rid, rsrc_short_name: txt(r, 'Id'), rsrc_name: txt(r, 'Name'), rsrc_type: txt(r, 'ResourceType') === 'Nonlabor' ? 'RT_Equip' : txt(r, 'ResourceType') === 'Material' ? 'RT_Mat' : 'RT_Labor', clndr_id: txt(r, 'CalendarObjectId'), def_qty_per_hr: txt(r, 'DefaultUnitsPerTime') || '1' });
+    const ppu = +txt(r, 'DefaultPricePerUnit');
+    if (rid && Number.isFinite(ppu) && ppu > 0) RSRCRATE.push({ rsrc_rate_id: RSRCRATE.length + 1, rsrc_id: rid, cost_per_qty: String(ppu) });
+  }
+  const MEMOTYPE: Record<string, any>[] = [], TASKMEMO: Record<string, any>[] = [];
+  const topicSeen = new Set<string>();
+  for (const nt of findAll(api, 'NotebookTopic')) {
+    const id = txt(nt, 'ObjectId'), name = txt(nt, 'Name');
+    if (id && !topicSeen.has(id)) { topicSeen.add(id); MEMOTYPE.push({ memo_type_id: id, memo_type: name || 'Note' }); }
+  }
+  for (const an of findAll(api, 'ActivityNote')) {
+    const aid = txt(an, 'ActivityObjectId'), body = txt(an, 'Note') || txt(an, 'RawTextNote');
+    if (!aid || !body) continue;
+    let tid = txt(an, 'NotebookTopicObjectId') || '1';
+    const tname = txt(an, 'NotebookTopicName');
+    if (!topicSeen.has(tid)) { topicSeen.add(tid); MEMOTYPE.push({ memo_type_id: tid, memo_type: tname || 'Note' }); }
+    TASKMEMO.push({ memo_id: txt(an, 'ObjectId') || String(TASKMEMO.length + 1), memo_type_id: tid, task_id: aid, task_memo: body });
+  }
+  for (const k of ['Baseline', 'BaselineProject', 'ActivityStep', 'ProjectIssue', 'Risk', 'ResourceCurve', 'FinancialPeriod']) if (findAll(api, k).length) unmapped.add(findAll(api, k).length + ' ' + k + ' element(s)');
   const px: XerTablesDocument = { header: { raw: 'ERMHDR\t' + (api.attrs?.version || 'P6 XML') + '\t\tProject\t\t\t\tP6 XML\t', version: 'P6 XML ' + (api.attrs?.version || ''), date: '', kind: 'Project', user: '', db: '', dbName: '', product: 'P6 XML', currency: '' },
-    tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, TASK, TASKPRED: PRED, TASKRSRC: TR, ...p6UserTables(api) }) };
+    tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, ...(RSRCRATE.length ? { RSRCRATE } : {}), TASK, TASKPRED: PRED, TASKRSRC: TR, ...(MEMOTYPE.length ? { MEMOTYPE } : {}), ...(TASKMEMO.length ? { TASKMEMO } : {}), ...p6UserTables(api) }) };
   return { px, unmapped: [...unmapped] };
 }
 

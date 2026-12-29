@@ -115,7 +115,8 @@ function dayOffsetFromMs(day0Ms: number, targetMs: number): number {
 }
 
 function msToIso(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 10);
+  const d = new Date(ms);
+  return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : '';
 }
 
 export function normalizeProfileId(raw: unknown): CalcProfileId {
@@ -266,13 +267,16 @@ export function attachRecordedDates(
       finishMs = parseFlexibleDateMs(a.recordedFinish ?? a.earlyFinish ?? a.finishISO);
     }
 
-    if (startMs == null) return a;
+    if (startMs == null || !Number.isFinite(startMs)) return a;
+    if (finishMs != null && !Number.isFinite(finishMs)) finishMs = null;
     const sDay = dayOffsetFromMs(day0Ms, startMs);
     const fDayRaw = finishMs != null ? dayOffsetFromMs(day0Ms, finishMs) : sDay + dur;
+    const finishDate = finishMs != null ? new Date(finishMs) : null;
     const isExclusiveMidnight =
-      finishMs != null &&
-      new Date(finishMs).getUTCHours() === 0 &&
-      new Date(finishMs).getUTCMinutes() === 0 &&
+      finishDate != null &&
+      Number.isFinite(finishDate.getTime()) &&
+      finishDate.getUTCHours() === 0 &&
+      finishDate.getUTCMinutes() === 0 &&
       fDayRaw - sDay === dur;
     const fDayExclusive = dur === 0 ? sDay : Math.max(sDay + 1, isExclusiveMidnight ? fDayRaw : fDayRaw + 1);
     count++;
