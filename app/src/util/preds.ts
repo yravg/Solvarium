@@ -15,7 +15,7 @@ export interface ParsePredResult {
 
 const TYPE_NAME: Record<string, string> = { FS: 'Finish-to-Start', SS: 'Start-to-Start', FF: 'Finish-to-Finish', SF: 'Start-to-Finish' };
 
-export function parsePredText(text: string | null | undefined, selfId: string, ids: Set<string>, prefix: string): ParsePredResult {
+export function parsePredText(text: string | null | undefined, selfId: string, ids: Set<unknown>, prefix: string): ParsePredResult {
   const links: PredLink[] = [], errors: string[] = [];
   for (const raw of String(text ?? '').split(',')) {
     const tok = raw.trim(); if (!tok) continue;

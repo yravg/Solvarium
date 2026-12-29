@@ -109,7 +109,7 @@ export const CATALOG: CatalogEntry[] = [
 ];
 export const catalogEntry = (key: string): CatalogEntry | null => CATALOG.find(c => c.key === key) || null;
 export const isTutorial = (p: { code?: string; name?: string }): boolean => /^TUT/.test(p.code || '') || /tutorial/i.test(p.name || '');
-export const isDemoGalleryProject = (p: { kind?: string; code?: string; name?: string }): boolean => p.kind === 'demo' || isTutorial(p) || p.code === 'DEMO' || /^DEMO-/.test(p.code || '');
+export const isDemoGalleryProject = (p?: { kind?: string; code?: string; name?: string; [key: string]: unknown } | null): boolean => !!p && (p.kind === 'demo' || isTutorial(p) || p.code === 'DEMO' || /^DEMO-/.test(p.code || ''));
 
 // ---------- dates (ISO yyyy-mm-dd, UTC) ----------
 export const isoToday = () => new Date().toISOString().slice(0, 10);
