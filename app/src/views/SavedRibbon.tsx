@@ -67,6 +67,13 @@ export function savedCellSpacing(value:unknown,bold:boolean) {
   }
   return total/value.length;
 }
+export function savedPhaseSpacing(label:string) {
+  const advance=savedCellSpacing(label,true);
+  if(!label || /[^ -~]/.test(label))return advance;
+  const capitals=label.match(/[A-Z]/g)?.length??0;
+  return advance-0.6*capitals/label.length;
+}
+
 export function SavedNumber({text,width,bold,native}:{text:string,width:number,bold:boolean,native:boolean}){
   if(!text || typeof document==='undefined')return text;
   if(measure===undefined)measure=document.createElement('canvas').getContext('2d');
