@@ -1425,3 +1425,205 @@ export function wasmWbsRollups(
   if (!raw || raw.length !== (bucketOffsets.length - 1) * 11) return null;
   return raw;
 }
+
+export function wasmTightenFloat(
+  durs: Int32Array,
+  calIds: Uint32Array,
+  itemOrder: Int32Array,
+  zoneIds: Int32Array,
+  idRanks: Uint32Array,
+  predOffsets: Uint32Array,
+  predFrom: Uint32Array,
+  predTypes: Uint8Array,
+  predLags: Int32Array,
+  wlOffsets: Uint32Array,
+  wlData: Int32Array,
+  fiOffsets: Uint32Array,
+  fiData: Int32Array,
+  ibOffsets: Uint32Array,
+  ibData: Int32Array,
+  horizons: Int32Array,
+  dataDate: number,
+  limitDays: number,
+): Int32Array | null {
+  if (!door.enabled() || !durs.length) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_tighten_float_typed', [
+    durs,
+    calIds,
+    itemOrder,
+    zoneIds,
+    idRanks,
+    predOffsets,
+    predFrom,
+    predTypes,
+    predLags,
+    wlOffsets,
+    wlData,
+    fiOffsets,
+    fiData,
+    ibOffsets,
+    ibData,
+    horizons,
+    dataDate | 0,
+    limitDays | 0,
+  ]);
+  if (!raw || (raw.length & 1) !== 0) return null;
+  return raw;
+}
+
+export function wasmSchedgenClassifyBatch(
+  docCounts: Float64Array,
+  totCounts: Float64Array,
+  vocabSize: number,
+  tokOffsets: Uint32Array,
+  tokTypes: Uint32Array,
+  tokCounts: Float64Array,
+  actDurs: Float64Array,
+  actTokOffsets: Uint32Array,
+  actTokIds: Uint32Array,
+): Float64Array | null {
+  if (!door.enabled() || !actDurs.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_schedgen_classify_batch_typed', [
+    docCounts,
+    totCounts,
+    vocabSize >>> 0,
+    tokOffsets,
+    tokTypes,
+    tokCounts,
+    actDurs,
+    actTokOffsets,
+    actTokIds,
+  ]);
+  if (!raw || raw.length !== actDurs.length * 3) return null;
+  return raw;
+}
+
+export function wasmRiskInverseBatch(
+  distCodes: Uint8Array,
+  o: Float64Array,
+  ml: Float64Array,
+  p: Float64Array,
+  u: Float64Array,
+): Float64Array | null {
+  if (!door.enabled() || !u.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_risk_inverse_batch_typed', [
+    distCodes,
+    o,
+    ml,
+    p,
+    u,
+  ]);
+  if (!raw || raw.length !== u.length) return null;
+  return raw;
+}
+
+export function wasmRiskNormInvBatch(ps: Float64Array): Float64Array | null {
+  if (!door.enabled() || !ps.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_risk_norm_inv_batch_typed', [ps]);
+  if (!raw || raw.length !== ps.length) return null;
+  return raw;
+}
+
+export function wasmRiskNormCdfBatch(xs: Float64Array): Float64Array | null {
+  if (!door.enabled() || !xs.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_risk_norm_cdf_batch_typed', [xs]);
+  if (!raw || raw.length !== xs.length) return null;
+  return raw;
+}
+
+export function wasmXlgWeatherDowntime(
+  starts: Int32Array,
+  ends: Int32Array,
+  vesselIds: Int32Array,
+  opIds: Int32Array,
+  limitHs: Float64Array,
+  limitWind: Float64Array,
+  seriesMinDay: number,
+  seriesHs: Float64Array,
+  seriesWind: Float64Array,
+  numVessels: number,
+): Int32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_xlg_weather_downtime_typed', [
+    starts,
+    ends,
+    vesselIds,
+    opIds,
+    limitHs,
+    limitWind,
+    seriesMinDay | 0,
+    seriesHs,
+    seriesWind,
+    numVessels >>> 0,
+  ]);
+  const expected = 1 + starts.length * 5 + (numVessels >>> 0) * 2;
+  if (!raw || raw.length !== expected) return null;
+  return raw;
+}
+
+export function wasmCpmKernelSolveBatch(
+  ord: Int32Array,
+  pS: Int32Array,
+  pA: Int32Array,
+  pT: Int8Array,
+  pL: Int32Array,
+  sS: Int32Array,
+  sA: Int32Array,
+  sT: Int8Array,
+  sL: Int32Array,
+  cal: Int32Array,
+  status: Uint8Array,
+  s0: Int32Array,
+  hasFin: Uint8Array,
+  actFin: Int32Array,
+  cOff: Int32Array,
+  cType: Int8Array,
+  cDay: Int32Array,
+  wlOff: Uint32Array,
+  wlData: Int32Array,
+  fiOff: Uint32Array,
+  fiData: Int32Array,
+  ibOff: Uint32Array,
+  ibData: Int32Array,
+  hz: Int32Array,
+  dataDate: number,
+  allowNeg: boolean,
+  nIters: number,
+  dBatch: Int32Array,
+  remBatch: Int32Array,
+): Int32Array | null {
+  if (!door.enabled() || !ord.length || nIters <= 0) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_cpm_kernel_solve_batch_typed', [
+    ord,
+    pS,
+    pA,
+    pT,
+    pL,
+    sS,
+    sA,
+    sT,
+    sL,
+    cal,
+    status,
+    s0,
+    hasFin,
+    actFin,
+    cOff,
+    cType,
+    cDay,
+    wlOff,
+    wlData,
+    fiOff,
+    fiData,
+    ibOff,
+    ibData,
+    hz,
+    dataDate | 0,
+    allowNeg ? 1 : 0,
+    nIters >>> 0,
+    dBatch,
+    remBatch,
+  ]);
+  if (!raw || raw.length !== (nIters >>> 0) + ord.length * 9) return null;
+  return raw;
+}

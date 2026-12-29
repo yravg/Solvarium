@@ -30,11 +30,16 @@ pub mod model;
 pub mod pareto;
 pub mod qsra;
 pub mod risk;
+pub mod risk_cpm_kernel;
+pub mod risk_sample;
+pub mod schedgen_classify;
 pub mod sensitivity;
 pub mod spider_area;
+pub mod tighten_float;
 pub mod verify;
 pub mod wbs_rollup;
 pub mod weather;
+pub mod xlg_weather;
 
 pub use acumen_stats::{acumen_histogram_typed, acumen_p_value_sorted, acumen_summary_typed};
 pub use collapsed::{
@@ -91,11 +96,16 @@ pub use risk::{
     BLOCK, DistKind, DotnetRandom, DriverRow, RiskEvent, RiskRequest, RiskResult, UncertaintySpec,
     acumen_p_value, block_seed, norm_inv, simulate_mc, trigen_to_tri,
 };
+pub use risk_cpm_kernel::cpm_kernel_solve_batch_typed;
+pub use risk_sample::{norm_cdf_batch_typed, norm_inv_batch_typed, risk_inverse_batch_typed};
+pub use schedgen_classify::schedgen_classify_batch_typed;
 pub use sensitivity::{cost_tornado_events_typed, histogram_typed};
 pub use spider_area::spider_area_typed;
+pub use tighten_float::tighten_float_typed;
 pub use verify::{VerifyRequest, VerifyResult, VerifyWeights, verify_schedule};
 pub use wbs_rollup::wbs_rollups_typed;
 pub use weather::{monthly_workability_typed, waiting_time_typed};
+pub use xlg_weather::xlg_weather_downtime_typed;
 
 #[cfg(test)]
 mod tests {

@@ -8,6 +8,7 @@
 //   trainName(cls, name, type, w = 1)  -> cls (mutated): adds one labelled name
 //   classify(cls, name, dur)           -> { type, conf 0..1, alt } ; dur 0 -> type 'MS' (milestone), conf 1; no token known -> { type: null, conf: 0 }
 import { TYPES } from '../knowledge.ts';
+import { wasmSchedgenClassifyBatch } from '../../engine/analysisWasmBridge.ts';
 
 export interface NameClassifier {
   v: number;
@@ -59,4 +60,88 @@ export function classify(cls: NameClassifier, name: unknown, dur?: number): Clas
   }).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const mx = sc[0][1], z = sc.reduce((s, [, l]) => s + Math.exp(l - mx), 0);
   return { type: sc[0][0], conf: Math.round((1 / z) * 1000) / 1000, alt: sc[1] ? sc[1][0] : null };
+}
+
+export function classifyBatch(
+  cls: NameClassifier,
+  items: ReadonlyArray<{ name: unknown; dur?: number }>,
+): ClassificationResult[] {
+  const n = items.length;
+  if (!n) return [];
+  const types = Object.keys(cls.docs).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const tLen = types.length;
+  if (tLen > 0) {
+    const typeIdx = new Map<string, number>();
+    const docCounts = new Float64Array(tLen);
+    const totCounts = new Float64Array(tLen);
+    for (let t = 0; t < tLen; t++) {
+      typeIdx.set(types[t], t);
+      docCounts[t] = cls.docs[types[t]] || 0;
+      totCounts[t] = cls.tot[types[t]] || 0;
+    }
+    const vocabSize = Object.keys(cls.tok).length;
+    const tokIdMap = new Map<string, number>();
+    const usedToks: string[] = [];
+    const actDurs = new Float64Array(n);
+    const actTokOffsets = new Uint32Array(n + 1);
+    const actTokIdsList: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const it = items[i];
+      actDurs[i] = it.dur === 0 ? 0 : Number.NaN;
+      actTokOffsets[i] = actTokIdsList.length;
+      if (it.dur === 0) continue;
+      for (const tk of tokens(it.name)) {
+        if (!cls.tok[tk]) continue;
+        let tid = tokIdMap.get(tk);
+        if (tid === undefined) {
+          tid = usedToks.length;
+          tokIdMap.set(tk, tid);
+          usedToks.push(tk);
+        }
+        actTokIdsList.push(tid);
+      }
+    }
+    actTokOffsets[n] = actTokIdsList.length;
+    const tokOffsets = new Uint32Array(usedToks.length + 1);
+    const tokTypesList: number[] = [];
+    const tokCountsList: number[] = [];
+    for (let u = 0; u < usedToks.length; u++) {
+      tokOffsets[u] = tokTypesList.length;
+      const row = cls.tok[usedToks[u]];
+      for (const [ty, cnt] of Object.entries(row)) {
+        const ti = typeIdx.get(ty);
+        if (ti !== undefined && cnt > 0) {
+          tokTypesList.push(ti);
+          tokCountsList.push(cnt);
+        }
+      }
+    }
+    tokOffsets[usedToks.length] = tokTypesList.length;
+    const raw = wasmSchedgenClassifyBatch(
+      docCounts,
+      totCounts,
+      vocabSize,
+      tokOffsets,
+      Uint32Array.from(tokTypesList),
+      Float64Array.from(tokCountsList),
+      actDurs,
+      actTokOffsets,
+      Uint32Array.from(actTokIdsList),
+    );
+    if (raw) {
+      const out: ClassificationResult[] = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const b = i * 3;
+        const ti = raw[b];
+        const ai = raw[b + 1];
+        out[i] = {
+          type: ti === -2 ? 'MS' : ti >= 0 ? types[ti | 0] : null,
+          conf: raw[b + 2],
+          alt: ai >= 0 ? types[ai | 0] : null,
+        };
+      }
+      return out;
+    }
+  }
+  return items.map((it) => classify(cls, it.name, it.dur));
 }

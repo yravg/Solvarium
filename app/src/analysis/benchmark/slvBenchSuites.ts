@@ -20,6 +20,11 @@ import { manpowerPeak } from '../reports/controlKpis.ts';
 import { areaResult, type SpiderArea } from '../risk/spiderRisk.ts';
 import { earnedScheduleAt, FLOAT_BANDS, bandOf } from '../forensics/trend.ts';
 import { computeWbsTreeRollups, type WbsProjectLike, type WbsCpmLike } from '../wbs/wbsRollups.ts';
+import { tightenFloat, type NetworkMeta } from '../../schedgen/generate/network.ts';
+import { seedClassifier, classifyBatch } from '../../schedgen/learn/classify.ts';
+import { inverseBatch, normInvBatch, normCdfBatch } from '../risk/sample.ts';
+import { weatherDowntime } from '../xlg/weather.ts';
+import { buildKernel, type CpmKernelOk } from '../risk/cpmKernel.ts';
 import { crashModel, minCut } from '../timecost/crash.js';
 import {
   wasmAcumenHistogram,
@@ -58,7 +63,7 @@ import {
   wasmWalkCash,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -116,7 +121,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -204,6 +209,19 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w5-spider-area', label: 'Spider Risk Scatter Area (10k iters)', fixture: 'w5-spider-area', n: 10000, seed: 42, budgetMs: 100 },
       { id: 'w5-earned-schedule', label: 'Earned Schedule S-Curve & Float Bands (5k acts)', fixture: 'w5-earned-schedule', n: 5000, seed: 42, budgetMs: 100 },
       { id: 'w5-wbs-rollups', label: 'WBS Hierarchy Rollups (2k acts, 4 levels)', fixture: 'w5-wbs-rollups', n: 2000, seed: 42, budgetMs: 100 },
+    ],
+  },
+  'analysis-w6': {
+    id: 'analysis-w6',
+    name: 'Rust Analysis & SchedGen Wave 6 (WASM vs JS)',
+    short: 'Rust W6',
+    description: 'Head-to-head parity & speed gate for Wave 6 Rust/WASM ports: SchedGen Float Tightening, SchedGen Naive Bayes Classifier, Monte Carlo Inverse-CDF Samplers, XLG Offshore Weather Downtime, and Monte Carlo Batch CPM Kernel.',
+    cases: [
+      { id: 'w6-tighten-float', label: 'SchedGen Float Tightening (120 acts, 8 zones)', fixture: 'w6-tighten-float', n: 120, seed: 42, budgetMs: 100 },
+      { id: 'w6-schedgen-classify', label: 'SchedGen Naive Bayes Classifier (1.5k acts)', fixture: 'w6-schedgen-classify', n: 1500, seed: 42, budgetMs: 100 },
+      { id: 'w6-risk-sample', label: 'Risk Inverse-CDF & Normal Batch (20k draws)', fixture: 'w6-risk-sample', n: 20000, seed: 42, budgetMs: 100 },
+      { id: 'w6-xlg-weather', label: 'XLG Marine Weather Downtime (300 acts × 3.6k d)', fixture: 'w6-xlg-weather', n: 300, seed: 42, budgetMs: 100 },
+      { id: 'w6-cpm-kernel', label: 'Monte Carlo CPM Batch Kernel (250 acts × 200 iters)', fixture: 'w6-cpm-kernel', n: 50000, seed: 42, budgetMs: 100 },
     ],
   },
 });
@@ -1635,6 +1653,270 @@ export async function runAnalysisW5Suite(opts: SlvBenchOptions = {}): Promise<Sl
   return results;
 }
 
+export async function runAnalysisW6Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const runs = Math.max(1, Number(opts.runs) || 3);
+  const warmup = Math.max(0, Number(opts.warmup ?? 1));
+  const now = typeof opts.now === 'function' ? opts.now : defaultNow;
+  const meta = SLV_SUITE_META['analysis-w6'];
+  const wasmReady = await ensureWasmReady(opts);
+  if (!wasmReady) {
+    return meta.cases.map((c) => ({
+      id: c.id,
+      suiteId: 'analysis-w6',
+      label: c.label,
+      fixture: c.fixture,
+      size: c.n || 0,
+      sizeUnit: 'items',
+      warmup: 0,
+      runs: 0,
+      stats: makeStats([]),
+      throughput: 0,
+      throughputUnit: 'items/s',
+      budgetMs: c.budgetMs,
+      parityOk: false,
+      parityLabel: 'WASM unavailable',
+      digest: { error: 'WASM unavailable' },
+    }));
+  }
+
+  const runWithJs = <T,>(fn: () => T): T => {
+    const prev = (engineApi as AnyRecord).flag;
+    (engineApi as AnyRecord).flag = false;
+    try {
+      return fn();
+    } finally {
+      (engineApi as AnyRecord).flag = prev;
+    }
+  };
+
+  let s = 42 >>> 0;
+  const rng = (): number => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  const cal5 = makeCalendar('SG1', '5d', [1, 1, 1, 1, 1, 0, 0], 0, 3000);
+  const tfActs: AnyRecord[] = [{ id: 'M0010', name: 'Start', dur: 0, preds: [], req: {}, wbs: 'MS', cal: 'SG1' }];
+  const tfMeta: Record<string, NetworkMeta> = { M0010: { type: 'MS', item: null, zone: null, phase: 'MS' } };
+  const zones = 8, stages = 14;
+  for (let st = 0; st < stages; st++) {
+    for (let z = 0; z < zones; z++) {
+      const id = `A${1000 + (st * zones + z + 1) * 10}`;
+      const dur = z === 0 ? 18 + (st % 5) * 4 : 3 + Math.floor(rng() * 6);
+      const preds: Array<{ id: string; type: string; lag: number }> = [];
+      if (st === 0) preds.push({ id: 'M0010', type: 'FS', lag: 0 });
+      else if (z === 0) preds.push({ id: `A${1000 + ((st - 1) * zones + z + 1) * 10}`, type: 'FS', lag: 0 });
+      else if (st % 3 === 0) preds.push({ id: 'M0010', type: 'FS', lag: 0 });
+      else preds.push({ id: `A${1000 + ((st - 1) * zones + z + 1) * 10}`, type: 'FS', lag: 0 });
+      tfActs.push({ id, name: `Work S${st} Z${z}`, dur, preds, req: {}, wbs: `P${st}`, cal: 'SG1' });
+      tfMeta[id] = { type: 'CON', item: st, zone: z, phase: 'STR' };
+    }
+  }
+  const mfPreds: Array<{ id: string; type: string; lag: number }> = [];
+  for (let z = 0; z < zones; z++) mfPreds.push({ id: `A${1000 + ((stages - 1) * zones + z + 1) * 10}`, type: 'FS', lag: 0 });
+  tfActs.push({ id: 'M9990', name: 'Finish', dur: 0, preds: mfPreds, req: {}, wbs: 'MS', cal: 'SG1' });
+  tfMeta.M9990 = { type: 'MS', item: null, zone: null, phase: 'MS' };
+  const cloneTfProj = () => ({
+    horizon: 3000,
+    defaultCal: 'SG1',
+    dataDate: 0,
+    calendars: { SG1: cal5 },
+    resources: [],
+    activities: tfActs.map((a) => ({ ...a, preds: a.preds.map((p: AnyRecord) => ({ ...p })) })),
+  });
+
+  const cls = seedClassifier();
+  const sampleNames = [
+    'Excavation and trenching section 1',
+    'Concrete foundation pour zone 3',
+    'Structural steel erection floor 4',
+    'HVAC ductwork installation level 2',
+    'Piping hydrostatic pressure test',
+    'Offshore topsides heavy lift hookup',
+    'Electrical switchgear commissioning',
+    'Architectural facade curtain wall glazing',
+    'Shop drawings approval package A',
+    'Notice to proceed milestone',
+  ];
+  const clsItems: Array<{ name: string; dur: number }> = [];
+  for (let i = 0; i < 1500; i++) {
+    clsItems.push({ name: sampleNames[i % sampleNames.length] + ` #${i}`, dur: i % 15 === 0 ? 0 : 5 + (i % 20) });
+  }
+
+  const drawN = 20000;
+  const distCodes = new Uint8Array(drawN);
+  const sO = new Float64Array(drawN), sMl = new Float64Array(drawN), sP = new Float64Array(drawN), sU = new Float64Array(drawN);
+  const normXs = new Float64Array(drawN), normPs = new Float64Array(drawN);
+  for (let i = 0; i < drawN; i++) {
+    distCodes[i] = i % 4;
+    const o = 5 + (i % 15);
+    const ml = o + 3 + (i % 10);
+    const p = ml + 4 + (i % 18);
+    sO[i] = o; sMl[i] = ml; sP[i] = p;
+    const u = 0.001 + rng() * 0.998;
+    sU[i] = u;
+    normPs[i] = u;
+    normXs[i] = (u - 0.5) * 6;
+  }
+
+  const wxActs: Array<{ id: string; vessel: string; op: string; start: number; end: number }> = [];
+  const wxVessels = ['HLV-1', 'HLV-2', 'PLV-1', 'DSV-1', 'AHT-1', 'AHT-2', 'BAR-1', 'BAR-2'];
+  const wxOps = ['lift', 'lay', 'dive', 'transit'];
+  const wxCursor = new Int32Array(wxVessels.length);
+  for (let i = 0; i < 300; i++) {
+    const vi = i % wxVessels.length;
+    const dur = 4 + Math.floor(rng() * 14);
+    const st = wxCursor[vi] + Math.floor(rng() * 3);
+    wxCursor[vi] = st + dur;
+    wxActs.push({ id: `W${i}`, vessel: wxVessels[vi], op: wxOps[i % wxOps.length], start: st, end: st + dur });
+  }
+  const wxLimits = [
+    { op: 'lift', hs: 1.8, wind: 22 },
+    { op: 'lay', hs: 2.5, wind: 28 },
+    { op: 'dive', hs: 1.5, wind: 18 },
+    { op: 'transit', hs: 3.5, wind: 35 },
+  ];
+  const wxSeries: Array<{ day: number; hs: number; wind: number }> = [];
+  for (let d = 0; d < 3650; d++) {
+    const wave = 1.2 + 1.1 * Math.sin(d * 0.035) + rng() * 1.4;
+    const wind = 12 + 10 * Math.cos(d * 0.025) + rng() * 14;
+    wxSeries.push({ day: d, hs: Math.round(wave * 100) / 100, wind: Math.round(wind * 100) / 100 });
+  }
+
+  const kN = 250, kIters = 200;
+  const kActs: AnyRecord[] = [];
+  for (let i = 0; i < kN; i++) {
+    const preds: Array<{ id: string; type: string; lag: number }> = [];
+    if (i > 0) preds.push({ id: `K${i - 1}`, type: i % 7 === 0 ? 'SS' : 'FS', lag: i % 11 === 0 ? 2 : 0 });
+    if (i > 5 && i % 4 === 0) preds.push({ id: `K${i - 5}`, type: i % 8 === 0 ? 'FF' : 'FS', lag: 0 });
+    const status = i < 15 ? 'Complete' : i < 25 ? 'Active' : 'NotStart';
+    kActs.push({
+      id: `K${i}`,
+      name: `Task ${i}`,
+      dur: 3 + (i % 12),
+      preds,
+      cal: 'SG1',
+      status,
+      actStart: status !== 'NotStart' ? Math.max(0, i) : undefined,
+      actFinish: status === 'Complete' ? i + 4 : undefined,
+      remain: status === 'Active' ? 2 + (i % 5) : undefined,
+      cstr: i === 60 ? { type: 'SNET', day: 80 } : i === 180 ? { type: 'FNLT', day: 900 } : undefined,
+    });
+  }
+  const kProj = { horizon: 3000, defaultCal: 'SG1', dataDate: 20, calendars: { SG1: cal5 }, resources: [], activities: kActs };
+  const kernel = buildKernel(kProj) as CpmKernelOk;
+  const dBatch = new Int32Array(kIters * kN);
+  const remBatch = new Int32Array(kIters * kN);
+  remBatch.fill(-1);
+  for (let it = 0; it < kIters; it++) {
+    for (let i = 0; i < kN; i++) {
+      const base = kActs[i].dur;
+      dBatch[it * kN + i] = Math.max(1, Math.round(base * (0.75 + rng() * 0.6)));
+      if (kActs[i].status === 'Active') remBatch[it * kN + i] = Math.max(1, Math.round((kActs[i].remain || 2) * (0.8 + rng() * 0.5)));
+    }
+  }
+
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: AnyRecord, j: AnyRecord) => boolean }> = {
+    'w6-tighten-float': {
+      size: tfActs.length,
+      unit: 'acts',
+      runWasm: () => {
+        const p = cloneTfProj();
+        const added = tightenFloat(p, tfMeta, 20);
+        return { added, links: p.activities.map((a) => a.preds.length) };
+      },
+      runJs: () => runWithJs(() => {
+        const p = cloneTfProj();
+        const added = tightenFloat(p, tfMeta, 20);
+        return { added, links: p.activities.map((a) => a.preds.length) };
+      }),
+      check: (w, j) => w.added === j.added && w.links.length === j.links.length && w.links.every((v: number, i: number) => v === j.links[i]),
+    },
+    'w6-schedgen-classify': {
+      size: clsItems.length,
+      unit: 'acts',
+      runWasm: () => classifyBatch(cls, clsItems),
+      runJs: () => runWithJs(() => classifyBatch(cls, clsItems)),
+      check: (w, j) => Array.isArray(w) && Array.isArray(j) && w.length === j.length && w.every((r: AnyRecord, i: number) => r.type === j[i].type && r.alt === j[i].alt && r.conf === j[i].conf),
+    },
+    'w6-risk-sample': {
+      size: drawN,
+      unit: 'draws',
+      runWasm: () => ({ inv: inverseBatch(distCodes, sO, sMl, sP, sU), ni: normInvBatch(normPs), nc: normCdfBatch(normXs) }),
+      runJs: () => runWithJs(() => ({ inv: inverseBatch(distCodes, sO, sMl, sP, sU), ni: normInvBatch(normPs), nc: normCdfBatch(normXs) })),
+      check: (w, j) => {
+        for (let i = 0; i < drawN; i++) {
+          if (Math.abs(w.inv[i] - j.inv[i]) > 1e-9) return false;
+          if (Math.abs(w.ni[i] - j.ni[i]) > 1e-9) return false;
+          if (Math.abs(w.nc[i] - j.nc[i]) > 1e-9) return false;
+        }
+        return true;
+      },
+    },
+    'w6-xlg-weather': {
+      size: wxActs.length,
+      unit: 'acts',
+      runWasm: () => weatherDowntime({ acts: wxActs, limits: wxLimits, series: wxSeries }),
+      runJs: () => runWithJs(() => weatherDowntime({ acts: wxActs, limits: wxLimits, series: wxSeries })),
+      check: (w, j) => w.finish === j.finish && w.finish2 === j.finish2 && w.delta === j.delta && w.lost === j.lost && w.acts.length === j.acts.length && w.acts.every((a: AnyRecord, i: number) => a.start2 === j.acts[i].start2 && a.end2 === j.acts[i].end2 && a.lost === j.acts[i].lost && a.workable === j.acts[i].workable),
+    },
+    'w6-cpm-kernel': {
+      size: kN * kIters,
+      unit: 'act-iters',
+      runWasm: () => kernel.solveBatch(dBatch, remBatch, kIters),
+      runJs: () => runWithJs(() => kernel.solveBatch(dBatch, remBatch, kIters)),
+      check: (w, j) => {
+        if (w.makespans.length !== j.makespans.length || w.critCounts.length !== j.critCounts.length) return false;
+        for (let i = 0; i < j.makespans.length; i++) if (w.makespans[i] !== j.makespans[i]) return false;
+        for (let i = 0; i < j.critCounts.length; i++) if (w.critCounts[i] !== j.critCounts[i]) return false;
+        return true;
+      },
+    },
+  };
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    let jOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs() as AnyRecord;
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id,
+      suiteId: 'analysis-w6',
+      label: c.label,
+      fixture: c.fixture,
+      size: spec.size,
+      sizeUnit: spec.unit,
+      warmup,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: `${spec.unit}/s`,
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
   if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
   if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
@@ -1643,5 +1925,6 @@ export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOp
   if (suiteId === 'analysis-w3') return runAnalysisW3Suite(opts);
   if (suiteId === 'analysis-w4') return runAnalysisW4Suite(opts);
   if (suiteId === 'analysis-w5') return runAnalysisW5Suite(opts);
+  if (suiteId === 'analysis-w6') return runAnalysisW6Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }
