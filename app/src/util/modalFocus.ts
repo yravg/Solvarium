@@ -39,6 +39,7 @@ export function installModalFocus(doc: DocumentWithModalFocus | null = typeof do
     const top = topModal();
     if (top && !top.contains(target) && !(owner && isModal(owner) && !open.has(owner))) {
       focusIn(top);
+      if (top.contains(doc.activeElement)) e.stopImmediatePropagation();
       return;
     }
     if (owner && isModal(owner)) selection.set(owner,target);

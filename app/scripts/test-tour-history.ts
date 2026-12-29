@@ -30,7 +30,22 @@ try {
     draw();
   });
   const button=page.locator('.dialog.tour button').nth(1);
+  const errors:string[]=[];
+  page.on('pageerror',e=>errors.push(e.message));
   await button.focus();
+  const attempts=await page.evaluate(()=>{
+    const cell=document.createElement('input');
+    cell.value='Example';
+    let count=0;
+    cell.addEventListener('focusin',()=>{if(++count<10)cell.select()});
+    document.body.prepend(cell);
+    cell.focus();
+    cell.remove();
+    return count;
+  });
+  assert.equal(attempts,0,'A background editor handled a redirected focus event');
+  assert.deepEqual(errors,[]);
+  assert.ok(await button.evaluate(el=>document.activeElement===el));
   for(let i=0;i<4;i++){
     await page.goBack();
     await page.waitForFunction(()=>location.hash.includes('settings'));
