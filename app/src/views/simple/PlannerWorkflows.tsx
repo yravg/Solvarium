@@ -810,14 +810,14 @@ export default function PlannerWorkflows({
                   <div className="pw-sec-hd"><span>{W.stagesHeading}</span><span>{bp.stages.length}</span></div>
                   {topStages.map((s: any) => (
                     <React.Fragment key={s.id}>
-                      <div className="pw-tree-item" onClick={() => selectStage(s.id)}>
+                      <div className="pw-tree-item" data-testid={'wf-tree-' + s.id} onClick={() => selectStage(s.id)}>
                         <span>{s.icon}</span><span>{s.label}</span><span className="pw-tree-r">{formatRunCount(stageRunCount(s.id))}</span>
                       </div>
                       {(s.id === 'contractor-sync' || (bp.id !== 'weekly' && s.id === 'start')) && bp.groups.map((g: any) => (
                         <React.Fragment key={g.id}>
                           <div className="pw-tree-item is-group"><span>{g.label}</span><span className="pw-tree-r">{g.nestedLabel}</span></div>
                           {bp.stages.filter((ns: any) => ns.parent === g.id).map((ns: any) => (
-                            <div key={ns.id} className="pw-tree-item is-indent" onClick={() => selectStage(ns.id)}>
+                            <div key={ns.id} className="pw-tree-item is-indent" data-testid={'wf-tree-' + ns.id} onClick={() => selectStage(ns.id)}>
                               <span>{ns.icon}</span><span>{ns.label}</span>
                               <span className="pw-tree-r">{ns.humanGate ? W.gateBadge : formatRunCount(stageRunCount(ns.id))}</span>
                             </div>
