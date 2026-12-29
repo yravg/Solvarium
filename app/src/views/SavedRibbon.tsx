@@ -101,14 +101,17 @@ export function useSavedDividerHeight(enabled:boolean,scroll:{current:HTMLElemen
   },[enabled,scroll,body]);
 }
 
-export function SavedDividerRail({split}:{split?:{l:number;r:number;lCols:number}}){
-  const wide=split && (split.lCols>split.l || split.l-split.lCols>=7);
-  const narrow=split && !wide && split.r<=8;
-  const left=wide ? (split.lCols>split.l?0:-4) : narrow?3:0;
-  return <span style={split && !wide && !narrow ? undefined : {
-    position:'absolute',left,width:wide?7:narrow?split.r:3,background:'#dadad0',
-    boxShadow:'inset 1px 0 white, inset -1px 0 #777',pointerEvents:'none'
+export function SavedDividerRail({split}:{split?:{l:number;lCols:number}}){
+  const aligned=split && split.lCols>split.l;
+  return <span data-testid="saved-divider-face" style={{
+    position:'absolute',left:aligned?0:-4,width:7,background:'#dadad0',
+    boxShadow:'-1px 0 #e3e3e3, inset 1px 0 white, inset -1px 0 #696969, inset -2px 0 #a0a0a0'
   }}/>;
+}
+
+export function SavedColumnEnd({width,content}:{width:number;content:number}){
+  return content>0 && width-content>7 ? <span aria-hidden="true" data-testid="saved-column-end"
+    style={{position:'absolute',insetBlock:0,insetInlineEnd:0,width:1,background:'#000',pointerEvents:'none'}}/> : null;
 }
 
 const headerAdvances = new Map<string, number>();
