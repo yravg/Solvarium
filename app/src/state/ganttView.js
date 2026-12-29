@@ -1,3 +1,4 @@
+import { savedLabel, savedSummary } from '../analysis/gantt/spiderDates.ts';
 import { emptyBands, objectRows, spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from '../analysis/gantt/spiderView.ts';
 // Gantt tab values: the P6-style activity table, timeline geometry, links, bands and filters, computed for renderVals. Mixed into App (T-08-01).
 // Spider parity (F47-F53): every display option comes from st.gantt through analysis/gantt/settings.js, so a saved layout reproduces the view.
@@ -141,7 +142,7 @@ export const ganttViewActions = {
       const baseRowH = saved && !gt.rowH ? 19 : p6Classic && !gt.rowH ? 24 : activityRowPx(gt.rowH, userPref('density', 'auto'), nAct, denseK);
       const labelRows = labelRowsPerCell(gs), rowH = rowHeightFor(baseRowH, labelRows);
       const fsN = nAct <= 45 ? 11.5 : nAct <= 80 ? 10.5 : 9.5;
-      const headerH = 46, sumH = saved ? 0 : p6Classic ? 24 : 30;
+      const headerH = saved ? 51 : 46, sumH = saved ? 0 : p6Classic ? 24 : 30;
       const MO = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], en = getLocale() === 'en';
       const mon = (m) => (en ? MO[m] : monthShort(m));
       const rowsInView = () => {
@@ -159,15 +160,15 @@ export const ganttViewActions = {
       const tiers = buildTiers({ day0: day0 - lead * DAY, win: tierWin + lead, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: gs.shadeNonWork ? (t) => isWorkDay(t - lead) : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
       const months = tiers.top, t2 = tiers.bottom, vlines = tiers.vlines.slice();
       const bands = gs.shadeNonWork ? nonWorkBands(calShade, tierWin, ppd) : [];
-      const chrome = rowChrome(baseRowH), barH = saved ? 5 : p6Classic ? 11 : chrome.barH;
-      const yPad = (p6Classic ? 3 : chrome.yPad) + (labelRows > 1 ? rowH - baseRowH : 0);
+      const chrome = rowChrome(baseRowH), barH = saved ? 8 : p6Classic ? 11 : chrome.barH;
+      const yPad = saved ? 5 : (p6Classic ? 3 : chrome.yPad) + (labelRows > 1 ? rowH - baseRowH : 0);
       const showLbl = showBarLabels(gs);
       const emptyTree = sourceMode && !p.activities.length && Array.isArray(gt.spiderOrder) && gt.spiderOrder.length;
       const hasWbs = !!emptyTree || p.activities.some(a => a.wbs), useWbs = gs.structure !== 'wbs' ? true : hasWbs && gt.wbs !== false;
       const collapsed = gt.collapsed || {}, blockOf = gs.structure === 'block' ? blockKeys(p) : null;
       const chgBase = this.changeBaseline;
       const fmtChg = (d) => (d == null || d === 0 ? null : (d > 0 ? '+' : '−') + Math.abs(d) + 'd');
-      const layersOn = dd.kind === 'cpm' && !dd.crashed && bl && bl.ok !== false;
+      const layersOn = !saved && dd.kind === 'cpm' && !dd.crashed && bl && bl.ok !== false;
       const sigs = signalsOf(p.ext), sigCode = gs.colorSignal || 'SIG_TF', sigDef = (gs.colorSignal || gs.signalMarkers || gs.spiderCols.includes('sig') || gs.reserveCols.includes('sig')) ? sigs[sigCode] : null;
       const ffMap = layersOn && (gs.floatKind === 'ff' || (sigDef && sigDef.field === 'ff') || gs.tipFields.includes('ff') || gs.labelFields.includes('ff')) ? this.memoCpm('gtFf', [p, bl], () => freeFloats(p, bl)) : null;
       const rates = Object.fromEntries((p.resources || []).map(r => [r.id, +r.rate || 0]));
@@ -188,7 +189,7 @@ export const ganttViewActions = {
         const sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null;
         const dsr = dgOk ? dgv.a.byCode.get(a.id) : null;
         const { sigMark, spOpt, spCells, p6Cells } = buildActRowCells({ p, a, sr, lr, dsr, gs, bl, sdv, spRc, spU, spDrag, dgDrag, sigDef, ffMap, hasBac, whyMap, fmtDate: (d) => this.fmtDate(d), asgOfId, spExp, fldBy, fld, xMsg, xMgr, xElm, spCols, p6v, p6EngineOf: (id) => this.p6EngineOf(id, dd, md), spiderDelayText: (r) => this.spiderDelayText(r) });
-        const placed = Sv !== undefined, isCrit = geom.crit.has(a.id), isMs = a.dur === 0, sel = st.selection === a.id;
+        const placed = Sv !== undefined, isCrit = saved && p.ext?.SPMODES?.values?.f_Critical ? p.ext.SPMODES.values.f_Critical[a.id] === '1' : geom.crit.has(a.id), isMs = a.dur === 0, sel = st.selection === a.id;
         const x = placed ? Sv * ppd : 0, w = placed ? Math.max(2, (Fv - Sv) * ppd) : 0;
         const sd = sr ? spFmt.date(lr ? lr.start : sr.ES) : mr ? md.date(mr.ES) : placed ? this.fmtDate(actStartDay(a, Sv)) : '—';
         const fd = sr ? spFmt.date(lr ? lr.F : sr.EF) : mr ? md.date(mr.EF) : placed ? this.fmtDate(actFinishDay(a, Fv)) : '—';
@@ -204,7 +205,7 @@ export const ganttViewActions = {
         const pct = progressPct(a, gs.progressField, { bac: hasBac ? 1 : 0 }), pNote = pctTypeNote(a);
         const ruleColor = rule ? colorOf(rule, fieldValue(rule.field, a, fieldCtx), resColors) : null;
         const typeCol = typeColor(p.ext, a, pal), tType = typeOf(a);
-        const fill = ruleColor || (gs.colorSignal && sigMark ? sigMark.color : null) || (isHammock(a) ? typeCol : isCrit ? barCol('critical', pal.critical) : (tType === 'Duration' ? barCol('normal', typeCol) : typeCol));
+        const fill = saved ? (isCrit ? '#ff0000' : isHammock(a) ? '#ffff00' : '#99ff99') : ruleColor || (gs.colorSignal && sigMark ? sigMark.color : null) || (isHammock(a) ? typeCol : isCrit ? barCol('critical', pal.critical) : (tType === 'Duration' ? barCol('normal', typeCol) : typeCol));
         const lineForm = ganttLine(p.ext, a);
         const twoTone = (gs.twoTone || p6Classic) && pct != null && pct > 0 && a.dur > 0;
         const actCol = barCol('actual', p6Classic ? pal.actual : '#9A9A92');
@@ -213,7 +214,7 @@ export const ganttViewActions = {
           code: (a.codes || []).join(', '),
           ls: bl.LS && bl.LS[a.id] !== undefined ? this.fmtDate(bl.LS[a.id]) + ' → ' + this.fmtDate(Math.max(bl.LS[a.id], bl.LF[a.id] - 1)) : '' };
         fvs.set(a.id, fv);
-        const lblTxt = showLbl && placed ? labelText(gs.labelFields, fv) : '';
+        const lblTxt = saved && placed ? a.name : showLbl && placed ? labelText(gs.labelFields, fv) : '';
         const pos = resolvedLabelPos(gs);
         const lb = labelBox(pos, x, w, rowH, yPad, barH, fsN - 1.5);
         const tailEnd = tail && !tail.neg ? tail.w : 0;
@@ -250,7 +251,7 @@ export const ganttViewActions = {
           irr: ig ? interruptItems(ig, { mode: gs.interruptions, ppd, yPad, barH, color: fill, id: a.id, date: (d) => this.fmtDate(d), t: tr }) : null,
           marks: marks.map((m, i) => ({ key: 'mk' + i, glyph: m.glyph, title: m.title, style: 'position:absolute; left:' + (m.x - 4).toFixed(1) + 'px; top:' + (yPad + barH - 1) + 'px; font-size:9px; line-height:9px; color:var(--warn-ink); z-index:4; pointer-events:none;' })),
           lbl: lblTxt,
-          lblStyle: lblTxt ? 'position:absolute; left:' + lblLeft.toFixed(1) + 'px; top:' + lb.top.toFixed(1) + 'px; line-height:' + (fsN + 1) + 'px; font-size:' + (fsN - 1.5) + 'px; color:' + (lb.inside && pos === 'inside' ? '#FFFFFF' : themeActive ? themePreset.ink : '#6B6B6B') + '; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
+          lblStyle: saved && lblTxt ? savedLabel(x + (isMs ? 6 : w + 4)) : lblTxt ? 'position:absolute; left:' + lblLeft.toFixed(1) + 'px; top:' + lb.top.toFixed(1) + 'px; line-height:' + (fsN + 1) + 'px; font-size:' + (fsN - 1.5) + 'px; color:' + (lb.inside && pos === 'inside' ? '#FFFFFF' : themeActive ? themePreset.ink : '#6B6B6B') + '; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
         };
         if (layOn) arow.layCells = saved ? saved.map(c => c.text(a)) : layCellsOf(p, a, layDefs, { sd, fd, dur: durTxt, tf: arow.tf });
         return arow;
@@ -288,6 +289,7 @@ export const ganttViewActions = {
             this.setState(bandClickPatch({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed } }));
           },
           gBarStyle: placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:' + (p6Classic ? 5 : 10) + 'px; width:' + gw2.toFixed(1) + 'px; height:' + (p6Classic ? 5 : 6) + 'px; border-radius:' + (p6Classic ? '0' : '1px') + '; background:' + (saved ? band.bar : barCol('summary', pal.group)) + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          savedSummary: saved ? savedSummary(node.all,dd,ppd,geo.bar,gt.spiderGroups?.[node.key]?.Name || gLabel) : null,
           gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
         };
         if (saved && gt.spiderGroups?.[node.key]) grow.layCells = saved.map(c => savedCell(c.field,gt.spiderGroups[node.key][c.field],p.ext?.SPMODES?.numericFields)); else if (layOn) grow.layCells = rollCells(p, node.all, layDefs, { name: grow.gName, sd: grow.sd, fd: grow.fd, dur: grow.dur });
@@ -538,7 +540,7 @@ export const ganttViewActions = {
           onNudge: (dx) => { const cur = two ? paneR : paneW, max = two ? rightCols : tableW, w = Math.max(40, Math.round(cur + dx)); this.setState(s => ({ gantt: { ...(s.gantt || {}), paneW: w >= max ? null : w } })); },
         } : null,
         gtToggleMaterials: () => this.gtSet('showMaterials', !gs.showMaterials),
-        gtDd: ddl, gtCurtains, gtTextAttachments, gtSightLines: !!gs.sightLines, gtLineNumbers: !!gs.lineNumbers, gtAutoSchedule: gs.autoSchedule !== false, gtSpotlight, gtProgressLine, gtRootRow: lc.rootRow, gtPhaseText: phaseTextOf(p.ext), gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtAcwpRows: (gtPanels.find(q => q.key === 'acwp' && q.rows != null) || {}).rows ?? null, gtPaneCount: gtPanels.length, gtDiagrams: { panes: gs.panels, on: gs.diagrams !== false, spider: !!p.spiderSource, edit: (a, arg) => this.gtPaneEdit(!!p.spiderSource, a, arg) }, gtOnlyCount: revCmp ? revCmp.only.length : 0,
+        gtDd: saved ? null : ddl, gtCurtains, gtTextAttachments, gtSightLines: !!gs.sightLines, gtLineNumbers: !!gs.lineNumbers, gtAutoSchedule: gs.autoSchedule !== false, gtSpotlight, gtProgressLine, gtRootRow: lc.rootRow, gtPhaseText: phaseTextOf(p.ext), gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtAcwpRows: (gtPanels.find(q => q.key === 'acwp' && q.rows != null) || {}).rows ?? null, gtPaneCount: gtPanels.length, gtDiagrams: { panes: gs.panels, on: gs.diagrams !== false, spider: !!p.spiderSource, edit: (a, arg) => this.gtPaneEdit(!!p.spiderSource, a, arg) }, gtOnlyCount: revCmp ? revCmp.only.length : 0,
         gtCaption, gtFootLeft, gtFootRight,
         gtPpd: ppd,
         gtPlay: playback && playback.t != null && playback.t >= 0 && playback.t <= win ? { x: +(playback.t * ppd).toFixed(1), label: (playback.playing ? '▶ ' : '⏸ ') + playback.date } : null,

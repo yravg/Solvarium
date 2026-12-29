@@ -122,3 +122,12 @@ assert.equal(assignmentRows({ext:{SPMODES:{loads:[{...original,EarlyFin:null}]}}
 const outline = savedTree({wbsCont,wbsObjects:[],activities:[]},structure)!;
 assert.deepEqual(outline.order,main.order);
 assert.equal(emptyBands(outline.order).nodes.get('0 / 1 / 1.1')?.parent,'0 / 1');
+import { constrainedDates, savedSummary } from '../src/analysis/gantt/spiderDates.ts';
+const constraint = {spiderSource:{calendars:[{Code:'work',WeekCode:'week'}],days:[
+  {WeekCode:'week',DayNumber:2,Start:'8:00',Fin:'12:00'},{WeekCode:'week',DayNumber:2,Start:'13:00',Fin:'17:00'}],
+  activities:[{Code:'A',Calen:'work',StartDir:'01/01/22  08:00:00',DurPlan:'0.96'},{Code:'B',Calen:'work',StartDir:'01/03/22  11:00:00',DurPlan:'2'}]},
+  calendars:{work:{isWork:[0,0,1]}}};
+assert.deepEqual(constrainedDates(constraint,start).get('A'),{Start:'01/03/22  08:00:00',Fin:'01/03/22  08:57:36'});
+assert.equal(constrainedDates(constraint,start).get('B')?.Fin,'01/03/22  14:00:00');
+assert.equal(spiderCell('f_PredOpers','A FS; B SS; C FS(2d)'),'A; B SS; C FS(2d)');
+assert.deepEqual(savedSummary([{id:'A'},{id:'B'}],{S:{A:1,B:2},F:{A:3,B:4}},10,{x:10,w:30},'Phase')?.blocks,[{left:10,right:40}]);

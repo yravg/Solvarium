@@ -2,6 +2,7 @@
 // right-aligned) and a chart aligned to the Gantt time axis with the data-date line. Plus the "Diagrams" toolbar menu (a checkbox per pane kind,
 // "Add all Spider panes", "Hide all", the switch "Show diagrams under the Gantt"). Dumb renderers of v.gtPanels / v.gtDiagrams (state/ganttView.js).
 import React from 'react';
+import { SavedRibbon } from './SavedRibbon.tsx';
 import { SpiderSource } from './SpiderSource.tsx';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
@@ -95,6 +96,7 @@ export function PaneStrip({ v, app }) {
         {lays.length ? <optgroup label={tr('ws.panes.mode_layouts')}>{lays.map(l => <option key={l.id} value={l.id}>{tr('ws.panes.mode') + ' ' + l.name}</option>)}</optgroup> : null}
         {modes.length ? <optgroup label={tr('ws.panes.mode_spider')}>{modes.map(m => <option key={m.code} value={'m:' + m.code}>{m.name}</option>)}</optgroup> : null}
       </Select> : null}
+      {v.gtSavedLayout ? <SavedRibbon key={cur} /> : null}
       <SpiderSource app={app} />
       <DiagramsMenu v={v} add />
       {shown.length ? <span data-testid="gantt-pane-count" role="status" style={{ fontFamily: mono, fontSize: 11, padding: '2px 8px', borderRadius: 12, border: '1px solid var(--line-2)', whiteSpace: 'nowrap' }}>{paneCount(shown)}</span> : null}

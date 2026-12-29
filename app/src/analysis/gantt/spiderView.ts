@@ -1,3 +1,4 @@
+import { constrainedDates } from './spiderDates.ts';
 import { assignmentRows, earlyDates, sourceSpan } from '../../dashboard/spiderLoads.ts';
 export { sourceSpan } from '../../dashboard/spiderLoads.ts';
 import { DEFAULT_SETTINGS } from './settings.js';
@@ -46,7 +47,7 @@ export function spiderView(mode: Row, project: Row) {
   const collapsed = Object.fromEntries([...phases].filter(([code]) => open ? !open.has(code) : closed.has(code)).map(([, path]) => [path, true]));
   const patch = modeSettings({ ...mode, panes: mode.panes.map((pane: Row) => {
     let q = pane.query;
-    if (q.raw?.series?.length > 1 && q.cumulative && q.source === 'resource') pane = {...pane,form:'line'};
+    if (q.raw?.series?.length > 1 && q.source === 'resource') pane = {...pane,form:'line'};
     if (q.raw?.series && (pane.form === 'line' || pane.form === 'banana')) {
       q = {...q,raw:{...q.raw,stepped:true}};
       pane = {...pane,query:q};
@@ -95,11 +96,13 @@ export function savedColumns(gt: Row, fields: Row | null, project?: Row) {
   if (!gt.layoutId?.startsWith?.('m:') || !Array.isArray(gt.spiderFields) || !gt.spiderFields.length) return null;
   const byId = new Map<string, Row>(fields?.cols.map((r: Row) => [r.id, r]));
   const source = project?.ext?.SPMODES?.values;
+  const constrained = project && gt.spiderFields.some((f:string)=>f==='Start'||f==='Fin')
+    ? constrainedDates(project,Date.parse(project.startDate+'T00:00:00Z')) : null;
   return gt.spiderFields.map((field: string) => {
     const k = keyOf(field), r = byId.get(field);
     return { k, key: k, field, wrap: true, w: gt.colW?.[k] || 90, just: r?.field?.num ? 'flex-end' : 'flex-start',
       label: project?.ext?.SPMODES?.labels?.[field] || r?.name || field, title: field, sortKey: r ? 'f:' + field : undefined,
-      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : spiderCell(field,savedValue(r && fields!.text(r, a), source?.[field]?.[a.id]),project?.ext?.SPMODES?.numericFields) };
+      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : spiderCell(field,savedValue(r && fields!.text(r, a), (field==='Start'||field==='Fin' ? constrained?.get(a.id)?.[field] : undefined) ?? source?.[field]?.[a.id]),project?.ext?.SPMODES?.numericFields) };
   });
 }
 
@@ -203,11 +206,12 @@ export function savedSchedule(project: Row, current: Row, origin: number, wholeD
   const rows: Row[] = project.spiderSource?.activities;
   if (!Array.isArray(rows) || !rows.length) return current;
   const byCode = new Map(rows.map(r=>[r.Code,r]));
+  const constrained=constrainedDates(project,origin);
   const S={...current.S}, F={...current.F};
   let makespan=0;
   for(const a of project.activities) {
     const row=byCode.get(a.id);
-    const span=sourceSpan(row,origin);
+    const span=sourceSpan(constrained.get(a.id) ?? row,origin);
     if (span && (!row?.DurPlanD || Math.abs(Number(row.DurPlanD)-a.dur)<0.0001)) {
       S[a.id]=wholeDays ? Math.floor(span.start) : span.start;
       F[a.id]=wholeDays ? Math.ceil(span.finish) : span.finish;
@@ -229,6 +233,7 @@ export function spiderProjectCode(project: Row, base: string) {
 export function spiderCell(field:string, value:unknown, numeric:string[] = []) {
   if(value == null || value === '') return '';
   const text = String(value);
+  if(field==='f_PredOpers'||field==='f_SuccOpers')return text.replace(/ FS(?=;|$)/g,'');
   const stamp = /^(\d{2}\/\d{2}\/\d{2,4})\s+(\d{2}:\d{2}):\d{2}$/.exec(text);
   if(stamp) return stamp[1]+' '+stamp[2];
   if(!/^-?\d+(?:\.\d+)?$/.test(text)) return text;
@@ -291,7 +296,7 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
       const key = 'ra_'+r.key+'_'+x.OperCode;
       const child = kids.get(key);
       if(!child) continue;
-      out.push({...child,h:19,level:3,name:activities.get(x.OperCode)?.name,
+      out.push({...child,rowBg:"#ffffe1",h:19,level:3,name:activities.get(x.OperCode)?.name,
         savedValues:{...dates(x),Number:x.Number,NumPlan:x.NumPlan ?? x.Number,WorkLoadPlan:x.WorkLoadSum},
         segs:seg(x,'#99ff99')});
     }
