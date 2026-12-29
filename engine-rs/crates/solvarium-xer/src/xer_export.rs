@@ -7,7 +7,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::slv_bridge::{slv_to_p6xml, xer_to_slv};
+use crate::p6_task_fields::{dur_xml, pct_xml};
 use crate::xer_plan::{PlanDiffRow, XerPlan, plan_diffs};
 use crate::{XerDocument, XerTable, parse_xer, write_xer};
 
@@ -470,6 +470,780 @@ pub fn stable_ids(
     Ok(write_xer(&doc))
 }
 
+fn xml_esc(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn xml_tag(name: &str, v: &str) -> String {
+    if v.is_empty() {
+        String::new()
+    } else {
+        format!("<{name}>{}</{name}>", xml_esc(v))
+    }
+}
+
+fn xml_tag_bool(name: &str, v: bool) -> String {
+    format!("<{name}>{v}</{name}>")
+}
+
+fn xml_date(v: &str) -> String {
+    let b = v.as_bytes();
+    if b.len() >= 16
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && (b[10] == b' ' || b[10] == b'T')
+        && b[13] == b':'
+        && b[0..4].iter().all(u8::is_ascii_digit)
+        && b[5..7].iter().all(u8::is_ascii_digit)
+        && b[8..10].iter().all(u8::is_ascii_digit)
+        && b[11..13].iter().all(u8::is_ascii_digit)
+        && b[14..16].iter().all(u8::is_ascii_digit)
+    {
+        format!("{}T{}:00", &v[0..10], &v[11..16])
+    } else {
+        String::new()
+    }
+}
+
+fn row_val<'a>(tbl: Option<&'a XerTable>, row: &'a [String], col: &str) -> &'a str {
+    tbl.and_then(|t| t.field_index(col))
+        .and_then(|i| row.get(i))
+        .map(String::as_str)
+        .unwrap_or("")
+}
+
+fn parse_hm_pair(seg: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let bytes = seg.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'('
+            && let Some(close_rel) = seg[i + 1..].find(')')
+        {
+            let inner = &seg[i + 1..i + 1 + close_rel];
+            let parts: Vec<&str> = inner.split('|').collect();
+            if parts.len() == 4 {
+                let norm = |hm: &str| -> Option<String> {
+                    let (h, m) = hm.split_once(':')?;
+                    if (h.len() == 1 || h.len() == 2)
+                        && m.len() == 2
+                        && h.bytes().all(|c| c.is_ascii_digit())
+                        && m.bytes().all(|c| c.is_ascii_digit())
+                    {
+                        Some(format!("{:02}:{m}", h.parse::<u32>().ok()?))
+                    } else {
+                        None
+                    }
+                };
+                if parts[0] == "s" && parts[2] == "f" {
+                    if let (Some(s), Some(f)) = (norm(parts[1]), norm(parts[3])) {
+                        out.push((s, f));
+                    }
+                } else if parts[0] == "f"
+                    && parts[2] == "s"
+                    && let (Some(f), Some(s)) = (norm(parts[1]), norm(parts[3]))
+                {
+                    out.push((s, f));
+                }
+            }
+            i = i + 1 + close_rel + 1;
+            continue;
+        }
+        i += 1;
+    }
+    out
+}
+
+fn end_out(f: &str) -> String {
+    if let Some((hs, ms)) = f.split_once(':')
+        && let (Ok(h), Ok(m)) = (hs.parse::<u32>(), ms.parse::<u32>())
+    {
+        if m != 0 {
+            return f.to_string();
+        }
+        return format!("{:02}:59", (h + 23) % 24);
+    }
+    f.to_string()
+}
+
+fn work_times_xml(shifts: &[(String, String)]) -> String {
+    let mut out = String::new();
+    for (s, f) in shifts {
+        out.push_str(&format!(
+            "<WorkTime><Start>{s}:00</Start><Finish>{}:00</Finish></WorkTime>",
+            end_out(f)
+        ));
+    }
+    out
+}
+
+fn excel_serial_to_iso(serial: i64) -> String {
+    // Days since 1899-12-30 -> civil date (Howard Hinnant algorithm)
+    let z = serial - 25569 + 719468; // 25569 = 1970-01-01
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = (z - era * 146097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let yr = y + i64::from(m <= 2);
+    format!("{yr:04}-{m:02}-{d:02}")
+}
+
+fn calendar_xml(tbl: &XerTable, row: &[String]) -> String {
+    const DAY_NAMES: [&str; 7] = [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+    ];
+    let s = row_val(Some(tbl), row, "clndr_data");
+    let dow = s.find("DaysOfWeek");
+    let exc = s.find("Exceptions");
+    let block = match (dow, exc) {
+        (Some(d), Some(e)) if e > d => &s[d..e],
+        (Some(d), _) => &s[d..],
+        _ => "",
+    };
+    let at: [Option<usize>; 7] = std::array::from_fn(|idx| {
+        let marker = format!("(0||{}()(", idx + 1);
+        block.find(&marker)
+    });
+    let mut days = String::new();
+    for idx in 0..7 {
+        let shifts = if let Some(start) = at[idx] {
+            let next = at
+                .iter()
+                .filter_map(|&p| p.filter(|&x| x > start))
+                .min()
+                .unwrap_or(block.len());
+            parse_hm_pair(&block[start..next])
+        } else {
+            Vec::new()
+        };
+        days.push_str(&format!(
+            "<StandardWorkHours><DayOfWeek>{}</DayOfWeek>{}</StandardWorkHours>",
+            DAY_NAMES[idx],
+            work_times_xml(&shifts)
+        ));
+    }
+
+    let body = exc.map(|e| &s[e..]).unwrap_or("");
+    let mut hits: Vec<(usize, usize, i64)> = Vec::new();
+    let mut pos = 0;
+    while let Some(rel) = body[pos..].find("(d|") {
+        let start = pos + rel;
+        let num_start = start + 3;
+        if let Some(close_rel) = body[num_start..].find(')') {
+            let num_str = &body[num_start..num_start + close_rel];
+            if !num_str.is_empty()
+                && num_str.bytes().all(|c| c.is_ascii_digit())
+                && let Ok(ser) = num_str.parse::<i64>()
+            {
+                hits.push((start, num_start + close_rel + 1, ser));
+            }
+            pos = num_start + close_rel + 1;
+        } else {
+            break;
+        }
+    }
+    let mut holidays = String::new();
+    for (i, &(_, end, ser)) in hits.iter().enumerate() {
+        let seg_end = if i + 1 < hits.len() {
+            hits[i + 1].0
+        } else {
+            body.len()
+        };
+        let date = excel_serial_to_iso(ser);
+        holidays.push_str(&format!(
+            "<HolidayException><Date>{date}T00:00:00</Date>{}</HolidayException>",
+            work_times_xml(&parse_hm_pair(&body[end..seg_end]))
+        ));
+    }
+
+    let cal_type = match row_val(Some(tbl), row, "clndr_type") {
+        "CA_Rsrc" => "Resource",
+        "CA_Project" => "Project",
+        _ => "Global",
+    };
+    let is_default = if row_val(Some(tbl), row, "default_flag") == "Y" {
+        "1"
+    } else {
+        "0"
+    };
+    format!(
+        "<Calendar>{}{}{}{}{}<StandardWorkWeek>{days}</StandardWorkWeek><HolidayExceptions>{holidays}</HolidayExceptions></Calendar>",
+        xml_tag("ObjectId", row_val(Some(tbl), row, "clndr_id")),
+        xml_tag("Name", row_val(Some(tbl), row, "clndr_name")),
+        xml_tag("Type", cal_type),
+        xml_tag("IsDefault", is_default),
+        xml_tag("HoursPerDay", row_val(Some(tbl), row, "day_hr_cnt")),
+    )
+}
+
+fn x_type(code: &str) -> &'static str {
+    match code {
+        "TT_Task" => "Task Dependent",
+        "TT_Rsrc" => "Resource Dependent",
+        "TT_LOE" => "Level of Effort",
+        "TT_Mile" => "Start Milestone",
+        "TT_FinMile" => "Finish Milestone",
+        "TT_WBS" => "WBS Summary",
+        _ => "Task Dependent",
+    }
+}
+
+fn x_status(code: &str) -> &'static str {
+    match code {
+        "TK_NotStart" => "Not Started",
+        "TK_Active" => "In Progress",
+        "TK_Complete" => "Completed",
+        _ => "Not Started",
+    }
+}
+
+fn x_rel(code: &str) -> &'static str {
+    match code {
+        "PR_FS" => "Finish to Start",
+        "PR_SS" => "Start to Start",
+        "PR_FF" => "Finish to Finish",
+        "PR_SF" => "Start to Finish",
+        _ => "Finish to Start",
+    }
+}
+
+fn x_cstr(code: &str) -> Option<&'static str> {
+    match code {
+        "CS_MSO" => Some("Start On"),
+        "CS_MSOA" => Some("Start On or After"),
+        "CS_MSOB" => Some("Start On or Before"),
+        "CS_MEO" => Some("Finish On"),
+        "CS_MEOA" => Some("Finish On or After"),
+        "CS_MEOB" => Some("Finish On or Before"),
+        "CS_ALAP" => Some("As Late As Possible"),
+        "CS_MANDSTART" => Some("Mandatory Start"),
+        "CS_MANDFIN" => Some("Mandatory Finish"),
+        _ => None,
+    }
+}
+
+fn x_lagcal(code: &str) -> &'static str {
+    match code {
+        "rcal_Predecessor" => "Predecessor",
+        "rcal_Successor" => "Successor",
+        "rcal_24hr" => "24 Hour",
+        "rcal_Project" => "Project Default",
+        _ => "",
+    }
+}
+
+fn x_float(code: &str) -> &'static str {
+    match code {
+        "FT_FF" => "Finish Float = Late Finish - Early Finish",
+        "FT_SF" => "Start Float = Late Start - Early Start",
+        "FT_Smallest" => "Smallest of Start Float and Finish Float",
+        _ => "",
+    }
+}
+
+fn options_xml(tbl: &XerTable, row: &[String]) -> String {
+    let yes = |col: &str| row_val(Some(tbl), row, col) == "Y";
+    let po = yes("sched_progress_override");
+    format!(
+        "<ScheduleOptions>{}{}{}{}{}{}{}{}{}</ScheduleOptions>",
+        xml_tag(
+            "OutOfSequenceScheduleType",
+            if po { "Progress Override" } else { "Retained Logic" }
+        ),
+        xml_tag_bool("UseProgressOverride", po),
+        xml_tag(
+            "RelationshipLagCalendar",
+            x_lagcal(row_val(Some(tbl), row, "sched_calendar_on_relationship_lag"))
+        ),
+        xml_tag(
+            "ComputeTotalFloatType",
+            x_float(row_val(Some(tbl), row, "sched_float_type"))
+        ),
+        xml_tag_bool(
+            "MakeOpenEndedActivitiesCritical",
+            yes("sched_open_critical_flag")
+        ),
+        xml_tag_bool(
+            "CalculateFloatBasedOnFinishDate",
+            yes("sched_use_project_end_date_for_float")
+        ),
+        xml_tag_bool(
+            "MultipleFloatPathsEnabled",
+            yes("enable_multiple_longest_path_calc")
+        ),
+        xml_tag_bool(
+            "IncludeExternalLinks",
+            row_val(Some(tbl), row, "sched_outer_depend_type") == "SD_Both"
+        ),
+        xml_tag_bool(
+            "UseExpectedFinishDates",
+            yes("sched_use_expect_end_flag")
+        ),
+    )
+}
+
+fn activity_xml(tbl: &XerTable, row: &[String], root_wbs_id: Option<&str>) -> String {
+    let g = |col: &str| row_val(Some(tbl), row, col);
+    let wbs_id = g("wbs_id");
+    let wbs_tag = if root_wbs_id.is_some() && root_wbs_id == Some(wbs_id) {
+        String::new()
+    } else {
+        xml_tag("WBSObjectId", wbs_id)
+    };
+    let cstr1 = if let Some(lbl) = x_cstr(g("cstr_type")) {
+        format!(
+            "{}{}",
+            xml_tag("PrimaryConstraintType", lbl),
+            xml_tag("PrimaryConstraintDate", &xml_date(g("cstr_date")))
+        )
+    } else {
+        String::new()
+    };
+    let cstr2 = if let Some(lbl) = x_cstr(g("cstr_type2")) {
+        format!(
+            "{}{}",
+            xml_tag("SecondaryConstraintType", lbl),
+            xml_tag("SecondaryConstraintDate", &xml_date(g("cstr_date2")))
+        )
+    } else {
+        String::new()
+    };
+    format!(
+        "<Activity>{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}</Activity>",
+        xml_tag("ObjectId", g("task_id")),
+        xml_tag("Id", g("task_code")),
+        xml_tag("Name", g("task_name")),
+        xml_tag("Type", x_type(g("task_type"))),
+        xml_tag("Status", x_status(g("status_code"))),
+        xml_tag("CalendarObjectId", g("clndr_id")),
+        wbs_tag,
+        xml_tag("PlannedDuration", g("target_drtn_hr_cnt")),
+        xml_tag("RemainingDuration", g("remain_drtn_hr_cnt")),
+        xml_tag("PhysicalPercentComplete", g("phys_complete_pct")),
+        xml_tag("ActualStartDate", &xml_date(g("act_start_date"))),
+        xml_tag("ActualFinishDate", &xml_date(g("act_end_date"))),
+        xml_tag("PlannedStartDate", &xml_date(g("target_start_date"))),
+        xml_tag("PlannedFinishDate", &xml_date(g("target_end_date"))),
+        xml_tag("EarlyStartDate", &xml_date(g("early_start_date"))),
+        xml_tag("EarlyFinishDate", &xml_date(g("early_end_date"))),
+        xml_tag("RemainingEarlyStartDate", &xml_date(g("restart_date"))),
+        xml_tag("RemainingEarlyFinishDate", &xml_date(g("reend_date"))),
+        xml_tag("LateStartDate", &xml_date(g("late_start_date"))),
+        xml_tag("LateFinishDate", &xml_date(g("late_end_date"))),
+        xml_tag("TotalFloat", g("total_float_hr_cnt")),
+        xml_tag("ExpectedFinishDate", &xml_date(g("expect_end_date"))),
+        xml_tag("DurationType", dur_xml(g("duration_type"))),
+        xml_tag("PercentCompleteType", pct_xml(g("complete_pct_type"))),
+        xml_tag("SuspendDate", &xml_date(g("suspend_date"))),
+        xml_tag("ResumeDate", &xml_date(g("resume_date"))),
+        cstr1,
+        cstr2,
+        xml_tag(
+            "ExternalEarlyStartDate",
+            &xml_date(g("external_early_start_date"))
+        ),
+        xml_tag(
+            "ExternalLateFinishDate",
+            &xml_date(g("external_late_end_date"))
+        ),
+    )
+}
+
+/// Canonical P6 XML (`APIBusinessObjects`) writer matching `app/src/io/p6xmlWrite.ts::writeP6XML`.
+pub fn write_p6xml(doc: &XerDocument) -> String {
+    let raw_ver = doc
+        .header
+        .split('\t')
+        .nth(1)
+        .unwrap_or("")
+        .trim();
+    let stripped_ver = raw_ver
+        .strip_prefix("P6 XML")
+        .map(str::trim_start)
+        .unwrap_or(raw_ver);
+    let ver = if stripped_ver.is_empty() {
+        "19.12"
+    } else {
+        stripped_ver
+    };
+
+    let mut out: Vec<String> = vec![
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>".to_string(),
+        format!(
+            "<APIBusinessObjects xmlns=\"http://xmlns.oracle.com/Primavera/P6/V{ver}/API/BusinessObjects\" version=\"{ver}\">"
+        ),
+    ];
+
+    let mut rate_by_rsrc: HashMap<&str, &str> = HashMap::new();
+    if let Some(rr_tbl) = doc.table("RSRCRATE") {
+        for r in &rr_tbl.rows {
+            let rid = row_val(Some(rr_tbl), r, "rsrc_id");
+            let cpq = row_val(Some(rr_tbl), r, "cost_per_qty");
+            if !rid.is_empty()
+                && cpq.parse::<f64>().is_ok_and(|n| n > 0.0)
+                && !rate_by_rsrc.contains_key(rid)
+            {
+                rate_by_rsrc.insert(rid, cpq);
+            }
+        }
+    }
+
+    if let Some(cal_tbl) = doc.table("CALENDAR") {
+        for r in &cal_tbl.rows {
+            out.push(calendar_xml(cal_tbl, r));
+        }
+    }
+
+    if let Some(rsrc_tbl) = doc.table("RSRC") {
+        for r in &rsrc_tbl.rows {
+            let rid = row_val(Some(rsrc_tbl), r, "rsrc_id");
+            let rtype = match row_val(Some(rsrc_tbl), r, "rsrc_type") {
+                "RT_Equip" => "Nonlabor",
+                "RT_Mat" => "Material",
+                _ => "Labor",
+            };
+            let rate = rate_by_rsrc.get(rid).copied().unwrap_or("");
+            out.push(format!(
+                "<Resource>{}{}{}{}{}{}{}</Resource>",
+                xml_tag("ObjectId", rid),
+                xml_tag("Id", row_val(Some(rsrc_tbl), r, "rsrc_short_name")),
+                xml_tag("Name", row_val(Some(rsrc_tbl), r, "rsrc_name")),
+                xml_tag("ResourceType", rtype),
+                xml_tag("CalendarObjectId", row_val(Some(rsrc_tbl), r, "clndr_id")),
+                xml_tag(
+                    "DefaultUnitsPerTime",
+                    row_val(Some(rsrc_tbl), r, "def_qty_per_hr")
+                ),
+                xml_tag("DefaultPricePerUnit", rate),
+            ));
+        }
+    }
+
+    if let Some(ct_tbl) = doc.table("ACTVTYPE") {
+        for r in &ct_tbl.rows {
+            let len = row_val(Some(ct_tbl), r, "actv_short_len");
+            out.push(format!(
+                "<ActivityCodeType>{}{}{}</ActivityCodeType>",
+                xml_tag("ObjectId", row_val(Some(ct_tbl), r, "actv_code_type_id")),
+                xml_tag("Name", row_val(Some(ct_tbl), r, "actv_code_type")),
+                xml_tag("Length", if len.is_empty() { "20" } else { len }),
+            ));
+        }
+    }
+
+    if let Some(cv_tbl) = doc.table("ACTVCODE") {
+        for r in &cv_tbl.rows {
+            let sn = row_val(Some(cv_tbl), r, "short_name");
+            let nm = row_val(Some(cv_tbl), r, "actv_code_name");
+            out.push(format!(
+                "<ActivityCode>{}{}{}{}</ActivityCode>",
+                xml_tag("ObjectId", row_val(Some(cv_tbl), r, "actv_code_id")),
+                xml_tag(
+                    "CodeTypeObjectId",
+                    row_val(Some(cv_tbl), r, "actv_code_type_id")
+                ),
+                xml_tag("CodeValue", if sn.is_empty() { nm } else { sn }),
+                xml_tag("Description", if nm.is_empty() { sn } else { nm }),
+            ));
+        }
+    }
+
+    if let Some(ut_tbl) = doc.table("UDFTYPE") {
+        for r in &ut_tbl.rows {
+            let lbl = row_val(Some(ut_tbl), r, "udf_type_label");
+            let nm = row_val(Some(ut_tbl), r, "udf_type_name");
+            let dt = row_val(Some(ut_tbl), r, "logical_data_type");
+            out.push(format!(
+                "<UDFType>{}{}{}{}</UDFType>",
+                xml_tag("ObjectId", row_val(Some(ut_tbl), r, "udf_type_id")),
+                xml_tag("SubjectArea", "Activity"),
+                xml_tag("Title", if lbl.is_empty() { nm } else { lbl }),
+                xml_tag("DataType", if dt.is_empty() { "Text" } else { dt }),
+            ));
+        }
+    }
+
+    let mut topic_by_id: HashMap<&str, &str> = HashMap::new();
+    if let Some(mt_tbl) = doc.table("MEMOTYPE") {
+        for r in &mt_tbl.rows {
+            let tid = row_val(Some(mt_tbl), r, "memo_type_id");
+            let tname = row_val(Some(mt_tbl), r, "memo_type");
+            let eff = if tname.is_empty() { "Note" } else { tname };
+            if !tid.is_empty() {
+                topic_by_id.insert(tid, eff);
+            }
+            out.push(format!(
+                "<NotebookTopic>{}{}</NotebookTopic>",
+                xml_tag("ObjectId", tid),
+                xml_tag("Name", eff),
+            ));
+        }
+    }
+
+    let so_tbl = doc.table("SCHEDOPTIONS");
+    let mut so_by_pid: HashMap<&str, &[String]> = HashMap::new();
+    if let Some(tbl) = so_tbl {
+        for r in &tbl.rows {
+            so_by_pid.insert(row_val(Some(tbl), r, "proj_id"), r.as_slice());
+        }
+    }
+
+    let wbs_tbl = doc.table("PROJWBS");
+    let task_tbl = doc.table("TASK");
+    let pred_tbl = doc.table("TASKPRED");
+    let tr_tbl = doc.table("TASKRSRC");
+    let ta_tbl = doc.table("TASKACTV");
+    let uv_tbl = doc.table("UDFVALUE");
+    let tm_tbl = doc.table("TASKMEMO");
+
+    if let Some(proj_tbl) = doc.table("PROJECT") {
+        for p in &proj_tbl.rows {
+            let pid = row_val(Some(proj_tbl), p, "proj_id");
+            let short = row_val(Some(proj_tbl), p, "proj_short_name");
+            let wbs_rows: Vec<&[String]> = wbs_tbl
+                .map(|t| {
+                    t.rows
+                        .iter()
+                        .filter(|w| row_val(Some(t), w, "proj_id") == pid)
+                        .map(Vec::as_slice)
+                        .collect()
+                })
+                .unwrap_or_default();
+            let root = wbs_rows
+                .iter()
+                .copied()
+                .find(|w| row_val(wbs_tbl, w, "proj_node_flag") == "Y");
+            let root_id = root.map(|w| row_val(wbs_tbl, w, "wbs_id"));
+            let root_name = root
+                .map(|w| row_val(wbs_tbl, w, "wbs_name"))
+                .filter(|s| !s.is_empty())
+                .unwrap_or(short);
+
+            let tasks: Vec<&[String]> = task_tbl
+                .map(|t| {
+                    t.rows
+                        .iter()
+                        .filter(|a| row_val(Some(t), a, "proj_id") == pid)
+                        .map(Vec::as_slice)
+                        .collect()
+                })
+                .unwrap_or_default();
+            let mine: HashSet<&str> = tasks
+                .iter()
+                .map(|a| row_val(task_tbl, a, "task_id"))
+                .collect();
+
+            let mut line = String::new();
+            line.push_str("<Project>");
+            line.push_str(&xml_tag("ObjectId", pid));
+            line.push_str(&xml_tag("Id", short));
+            line.push_str(&xml_tag("Name", root_name));
+            line.push_str(&xml_tag(
+                "ActivityDefaultCalendarObjectId",
+                row_val(Some(proj_tbl), p, "clndr_id"),
+            ));
+            line.push_str(&xml_tag(
+                "PlannedStartDate",
+                &xml_date(row_val(Some(proj_tbl), p, "plan_start_date")),
+            ));
+            line.push_str(&xml_tag(
+                "MustFinishByDate",
+                &xml_date(row_val(Some(proj_tbl), p, "plan_end_date")),
+            ));
+            line.push_str(&xml_tag(
+                "DataDate",
+                &xml_date(row_val(Some(proj_tbl), p, "last_recalc_date")),
+            ));
+            line.push_str(&xml_tag(
+                "ScheduledFinishDate",
+                &xml_date(row_val(Some(proj_tbl), p, "scd_end_date")),
+            ));
+            line.push_str(&xml_tag(
+                "CriticalActivityPathType",
+                if row_val(Some(proj_tbl), p, "critical_path_type") == "CT_DrivPath" {
+                    "Longest Path"
+                } else {
+                    "Total Float"
+                },
+            ));
+            line.push_str(&xml_tag(
+                "CriticalActivityFloatThreshold",
+                row_val(Some(proj_tbl), p, "critical_drtn_hr_cnt"),
+            ));
+
+            if let (Some(tbl), Some(srow)) = (so_tbl, so_by_pid.get(pid)) {
+                line.push_str(&options_xml(tbl, srow));
+            }
+
+            for w in &wbs_rows {
+                if row_val(wbs_tbl, w, "proj_node_flag") == "Y" {
+                    continue;
+                }
+                let parent = row_val(wbs_tbl, w, "parent_wbs_id");
+                let parent_tag = if !parent.is_empty()
+                    && root_id.is_none_or(|rid| parent != rid)
+                {
+                    xml_tag("ParentObjectId", parent)
+                } else {
+                    String::new()
+                };
+                line.push_str(&format!(
+                    "<WBS>{}{}{}{}{}</WBS>",
+                    xml_tag("ObjectId", row_val(wbs_tbl, w, "wbs_id")),
+                    xml_tag("Code", row_val(wbs_tbl, w, "wbs_short_name")),
+                    xml_tag("Name", row_val(wbs_tbl, w, "wbs_name")),
+                    parent_tag,
+                    xml_tag("SequenceNumber", row_val(wbs_tbl, w, "seq_num")),
+                ));
+            }
+
+            if let Some(tbl) = task_tbl {
+                for a in &tasks {
+                    line.push_str(&activity_xml(tbl, a, root_id));
+                }
+            }
+
+            if let Some(tbl) = pred_tbl {
+                for r in &tbl.rows {
+                    let tid = row_val(Some(tbl), r, "task_id");
+                    if !mine.contains(tid) {
+                        continue;
+                    }
+                    let lag = row_val(Some(tbl), r, "lag_hr_cnt");
+                    line.push_str(&format!(
+                        "<Relationship>{}{}{}{}{}{}{}</Relationship>",
+                        xml_tag("ObjectId", row_val(Some(tbl), r, "task_pred_id")),
+                        xml_tag(
+                            "PredecessorActivityObjectId",
+                            row_val(Some(tbl), r, "pred_task_id")
+                        ),
+                        xml_tag("SuccessorActivityObjectId", tid),
+                        xml_tag(
+                            "PredecessorProjectObjectId",
+                            row_val(Some(tbl), r, "pred_proj_id")
+                        ),
+                        xml_tag(
+                            "SuccessorProjectObjectId",
+                            row_val(Some(tbl), r, "proj_id")
+                        ),
+                        xml_tag("Type", x_rel(row_val(Some(tbl), r, "pred_type"))),
+                        xml_tag("Lag", if lag.is_empty() { "0" } else { lag }),
+                    ));
+                }
+            }
+
+            if let Some(tbl) = tr_tbl {
+                for x in &tbl.rows {
+                    let tid = row_val(Some(tbl), x, "task_id");
+                    if !mine.contains(tid) {
+                        continue;
+                    }
+                    line.push_str(&format!(
+                        "<ResourceAssignment>{}{}{}{}{}{}{}{}{}{}</ResourceAssignment>",
+                        xml_tag("ObjectId", row_val(Some(tbl), x, "taskrsrc_id")),
+                        xml_tag("ActivityObjectId", tid),
+                        xml_tag("ResourceObjectId", row_val(Some(tbl), x, "rsrc_id")),
+                        xml_tag("PlannedUnits", row_val(Some(tbl), x, "target_qty")),
+                        xml_tag(
+                            "PlannedUnitsPerTime",
+                            row_val(Some(tbl), x, "target_qty_per_hr")
+                        ),
+                        xml_tag("ActualUnits", row_val(Some(tbl), x, "act_reg_qty")),
+                        xml_tag("RemainingUnits", row_val(Some(tbl), x, "remain_qty")),
+                        xml_tag("PlannedCost", row_val(Some(tbl), x, "target_cost")),
+                        xml_tag("ActualCost", row_val(Some(tbl), x, "act_reg_cost")),
+                        xml_tag("RemainingCost", row_val(Some(tbl), x, "remain_cost")),
+                    ));
+                }
+            }
+
+            if let Some(tbl) = ta_tbl {
+                for a in &tbl.rows {
+                    let tid = row_val(Some(tbl), a, "task_id");
+                    if !mine.contains(tid) {
+                        continue;
+                    }
+                    line.push_str(&format!(
+                        "<ActivityCodeAssignment>{}{}{}{}</ActivityCodeAssignment>",
+                        xml_tag("ActivityObjectId", tid),
+                        xml_tag(
+                            "ActivityCodeTypeObjectId",
+                            row_val(Some(tbl), a, "actv_code_type_id")
+                        ),
+                        xml_tag(
+                            "ActivityCodeObjectId",
+                            row_val(Some(tbl), a, "actv_code_id")
+                        ),
+                        xml_tag("ProjectObjectId", pid),
+                    ));
+                }
+            }
+
+            if let Some(tbl) = uv_tbl {
+                for v in &tbl.rows {
+                    let fk = row_val(Some(tbl), v, "fk_id");
+                    if !mine.contains(fk) {
+                        continue;
+                    }
+                    line.push_str(&format!(
+                        "<UDFValue>{}{}{}{}{}</UDFValue>",
+                        xml_tag("UDFTypeObjectId", row_val(Some(tbl), v, "udf_type_id")),
+                        xml_tag("ForeignObjectId", fk),
+                        xml_tag("Text", row_val(Some(tbl), v, "udf_text")),
+                        xml_tag("Double", row_val(Some(tbl), v, "udf_number")),
+                        xml_tag("StartDate", &xml_date(row_val(Some(tbl), v, "udf_date"))),
+                    ));
+                }
+            }
+
+            if let Some(tbl) = tm_tbl {
+                for m in &tbl.rows {
+                    let tid = row_val(Some(tbl), m, "task_id");
+                    if !mine.contains(tid) {
+                        continue;
+                    }
+                    let mtid = row_val(Some(tbl), m, "memo_type_id");
+                    let tname = topic_by_id.get(mtid).copied().unwrap_or("");
+                    line.push_str(&format!(
+                        "<ActivityNote>{}{}{}{}{}</ActivityNote>",
+                        xml_tag("ObjectId", row_val(Some(tbl), m, "memo_id")),
+                        xml_tag("ActivityObjectId", tid),
+                        xml_tag("NotebookTopicObjectId", mtid),
+                        xml_tag("NotebookTopicName", tname),
+                        xml_tag("Note", row_val(Some(tbl), m, "task_memo")),
+                    ));
+                }
+            }
+
+            line.push_str("</Project>");
+            out.push(line);
+        }
+    }
+
+    out.push("</APIBusinessObjects>".to_string());
+    out.join("\n")
+}
+
 /// Extract cross-project link activity codes (`aref`/`arls` on `TASKPRED`) and convert XER to P6 XML.
 pub fn xer_to_p6xml(xer_text: &str) -> Result<XerToP6XmlResult, XerExportError> {
     let doc = parse_xer(xer_text).map_err(|e| XerExportError::Parse(e.to_string()))?;
@@ -515,8 +1289,7 @@ pub fn xer_to_p6xml(xer_text: &str) -> Result<XerToP6XmlResult, XerExportError> 
         }
     }
 
-    let slv = xer_to_slv(xer_text, None).map_err(|e| XerExportError::Parse(e.to_string()))?;
-    let text = slv_to_p6xml(&slv);
+    let text = write_p6xml(&doc);
     Ok(XerToP6XmlResult { text, cross_dates })
 }
 

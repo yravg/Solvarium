@@ -160,8 +160,8 @@
 - **Remaining Non-Retired Modules & Rust Follow-Ups Found During Verification:**
   - `app/src/agent/memory/*`: kept JS to preserve `test-agent-memory.mjs` layering invariant (memory modules may only import sibling `./*.ts` modules).
   - `app/src/plugins/shared/core.ts`: kept JS to preserve `test:plg-shared-runtime` app-neutral invariant (zero `engine` path references).
-  - `app/src/agent/agent.js` (`detectIntent`): `solvarium-core::agent_core::detect_intent` currently misses 15 of 37 rule-parser phrasings tested by `test-agent.mjs` / `test-pl3-agent.mjs` / `test-pl4-agent.mjs` (e.g., `"Add 2 days to #A13"`, `"Extend #Envelope by 20%"`); kept JS `detectIntent` until Rust `agent_core::detect_intent` reaches 37/37 parity.
-  - `solvarium-core::plugin_scan::match_import_scripts`: panics (`slice_index_fail`) on JS/HTML inputs shorter than 13 bytes; guarded in `app/src/plugins/scan.ts` and `app/src/plugins/devEditor.ts` via trailing-space padding to `>= 16` chars (zero line/finding change) until fixed in `engine-rs`.
+  - `app/src/agent/agent.js` (`detectIntent`): **RESOLVED in Wave 7 below** (Rust `agent_core::detect_intent` now passes all 37/37 rule-parser phrasings natively and JS intent-parsing body is retired).
+  - `solvarium-core::plugin_scan::match_import_scripts`: **RESOLVED in Wave 7 below** (bounds-checked short-input slicing fixed in Rust; temporary JS padding guard removed from `app/src/plugins/scan.ts`).
 - **Verification Gates:**
   - `node app/scripts/build-engine-wasm.mjs`: PASS
   - `cd engine-rs && cargo test --release -p solvarium-core --test golden_agent_engine_lock`: **77/77 PASS**
@@ -170,6 +170,20 @@
   - Frontend gates (Node 24): `npm run typecheck` (`0` errors), `npm run test:ts-ratchet` (`248 <= 248`, `0 @ts-ignore`), `npm run test:design-tokens` (PASS), `npm run test:rules` (PASS), `npm run test:dead` (PASS), `node scripts/test-product-names.mjs` (PASS), `npm run build` (PASS).
   - Agent & plugin Node unit suites: `test-agent-roster`, `test-agent-memory`, `test-chat-mentions`, `test-agent-insights`, `test-agent-run`, `test-claims-chat`, `test-solvarium-plugin`, `test-skedy-plugin`, `test-pl3-agent`, `test-pl4-agent` all **100% PASS** (`test-agent` rule parser 37/37 PASS, 1 pre-existing unrelated `AgentTab` check; `test-solvamods` 121/122 PASS, 1 pre-existing `agentChat` line-cap check; `test-solver-plugins` pre-existing `.js` import drift).
   - Aside.app Playwright E2E (`1440×900` & `390×844` across `F215`, `F217`, `F171`, `F172` against built `vite preview`): `solvarium_wasm_bg.wasm` HTTP `200`, `0` page errors, `0` console errors, `0` overlaps, `0` horizontal overflow.
+
+### 4d. Stage 2 Wave 7: Surfaced Rust Agent/Plugin Defect Fixes & Remaining JS Fallback Retirement (`yravg/parity-rust-defect-fixes-w7`, Parity Swarm #58)
+
+- **Defect #1 RESOLVED (`solvarium-core::plugin_scan::match_import_scripts`):** Fixed slice-index panic on inputs `< 13` bytes (`if b.len() < needle.len() { return None; }`) and switched `line_at` to UTF-8-safe byte slicing, added `0..=20` & multibyte UTF-8 tests in `plugin_scan.rs` + `golden_agent_engine_lock.rs::golden_78_plugin_scan_short_and_malformed_inputs_lock`, and removed the temporary JS short-input padding guard in `app/src/plugins/scan.ts` (`-3 L / -81 B`).
+- **Defect #2 RESOLVED (`solvarium-core::agent_core::detect_intent`):** Ported full `parse_plain_duration` (`LONGER`, `SHORTER`, `PCT_UP`, `PCT_DOWN`, `SET_TO`), strict required-unit parsing (`parse_f64_req_unit`), and remaining `parse_delay_intent` forms so all **37/37** rule-parser phrasings pass natively in Rust & WASM; locked all 37 cases in `golden_agent_engine_lock.rs::golden_79_agent_core_detect_intent_all_37_eval_phrasings_lock` and retired the duplicate JS `detectIntent`/`parseLagIntent`/`parseDurationIntent`/`parsePlainDuration`/`parseDelayIntent` regex body in `app/src/agent/agent.js` (`-66 L / -5,937 B`).
+- **Net additional Agent/Plugin JS retired:** `-69 L / -6,018 B` (combined Wave 7 retirement across all 4 modules: **`-68 L / -6,373 B`**).
+- **Verification Gates:**
+  - `cd engine-rs && cargo test --release` (full workspace, incl. `golden_agent_engine_lock` **79/79 PASS**) & `cargo clippy --release --all-targets -- -D warnings` (`0` warnings)
+  - `node app/scripts/build-engine-wasm.mjs`: PASS
+  - `node app/scripts/test-parity-rust-agent-wasm.mjs`: **17/17 PASS** (`53.40 ms` batch, incl. Wave 7 short-input scan + all 37 `detectIntent` phrasings)
+  - `node app/scripts/test-parity-rust-agent-engine.mjs`: **79/79 PASS** (`4.48x` native Rust speedup)
+  - `10/10` agent/plugin unit suites (`test-agent-roster`, `test-agent-memory`, `test-chat-mentions`, `test-agent-insights`, `test-agent-run`, `test-claims-chat`, `test-solvarium-plugin`, `test-skedy-plugin`, `test-pl3-agent`, `test-pl4-agent`) **100% PASS** + `test-agent.mjs` rule parser **`37/37` PASS via Rust/WASM** + `test-whatif-review.mjs` **70/70 PASS**.
+  - Node 24 frontend gates: `npm run typecheck` (`0` errors), `npm run test:ts-ratchet` (`248 <= 248`, `0 @ts-ignore`), `npm run test:design-tokens` (PASS), `npm run test:rules` (PASS), `npm run test:dead` (`0` dead exports), `node scripts/test-product-names.mjs` (PASS), `npm run build` (PASS).
+  - Aside.app Playwright E2E (`1440×900` & `390×844` on `F217` & `F171` against built `vite preview`): `.wasm` HTTP `200`, `0` page errors, `0` console errors, `0` overlaps, `0` horizontal overflow (`1440<=1440`, `390<=390`).
 
 ## 5. Remaining Backlog Summary & Stage 2 Checklist
 

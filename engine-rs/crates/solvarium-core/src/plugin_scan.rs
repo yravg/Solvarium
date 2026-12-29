@@ -50,9 +50,9 @@ fn skip_ws(b: &[u8], mut i: usize) -> usize {
 }
 
 fn line_at(text: &str, byte_idx: usize) -> usize {
-    text[..byte_idx.min(text.len())]
-        .bytes()
-        .filter(|&c| c == b'\n')
+    text.as_bytes()[..byte_idx.min(text.len())]
+        .iter()
+        .filter(|&&c| c == b'\n')
         .count()
         + 1
 }
@@ -73,7 +73,10 @@ fn match_dynamic_import(s: &str) -> Option<usize> {
 fn match_import_scripts(s: &str) -> Option<usize> {
     let b = s.as_bytes();
     let needle = b"importScripts";
-    for i in 0..=b.len().saturating_sub(needle.len()) {
+    if b.len() < needle.len() {
+        return None;
+    }
+    for i in 0..=b.len() - needle.len() {
         if word_before(b, i) && word_after(b, i + needle.len()) && &b[i..i + needle.len()] == needle
         {
             return Some(i);
@@ -485,5 +488,43 @@ mod tests {
         assert_eq!(r.scanned, 3);
         assert!(r.findings.iter().any(|f| f.rule == "eval" && f.line == 2));
         assert!(r.findings.iter().any(|f| f.rule == "script in svg"));
+    }
+
+    #[test]
+    fn short_and_utf8_inputs_never_panic() {
+        for len in 0..=20 {
+            let s = "a".repeat(len);
+            let mut files = BTreeMap::new();
+            files.insert("short.js".into(), s);
+            files.insert("short.svg".into(), "x".repeat(len));
+            let r = scan_package(&json!({}), &files);
+            assert!(r.ok, "unexpected finding for len {len}");
+            assert_eq!(r.scanned, 2);
+        }
+        let samples = [
+            "",
+            "x",
+            "importScript",
+            "importScripts",
+            "importScripts()",
+            "é",
+            "🚀",
+            "日本語",
+            "/* é */",
+            "eval(",
+            "new Function",
+        ];
+        for sample in samples {
+            let mut files = BTreeMap::new();
+            files.insert("m.js".into(), sample.to_string());
+            let r = scan_package(&json!({}), &files);
+            assert_eq!(r.scanned, 1);
+            if sample == "importScripts" || sample == "importScripts()" {
+                assert!(
+                    r.findings.iter().any(|f| f.rule == "importScripts"),
+                    "expected importScripts finding for {sample:?}"
+                );
+            }
+        }
     }
 }

@@ -21,10 +21,7 @@ export function scanPackage(manifest: Record<string, any> | null | undefined, fi
   const wasmPaths: string[] = [];
   for (const p of Object.keys(files).sort()) {
     if (/\.wasm$/i.test(p)) wasmPaths.push(p);
-    else {
-      const s = textOf(files[p]);
-      textFiles[p] = s.length < 16 ? s + ' '.repeat(16 - s.length) : s;
-    }
+    else textFiles[p] = textOf(files[p]);
   }
   const base = requireAgentWasm(
     'scanPackage',

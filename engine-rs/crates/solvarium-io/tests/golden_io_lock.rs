@@ -1454,3 +1454,38 @@ fn golden_w4_malformed_zero_panic_sweep() {
     assert!(stable_json(&json!({ "__proto__": 1 })).is_err());
     assert!(build_import_template("invalid").is_err());
 }
+
+#[test]
+fn golden_w4_xer_to_p6xml_canonical_activity_format_lock() {
+    let xer = [
+        "ERMHDR\t19.12\t2024-07-15\tProject\tadmin\tadmin\tAIRL\tProject Management\tUSD",
+        "%T\tCALENDAR",
+        "%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt\tclndr_data",
+        "%R\t1\tY\tStd\tCA_Base\t8\t(0||CalendarData()((0||DaysOfWeek()((0||2()((0||0(s|08:00|f|17:00)()))))) (0||Exceptions()())))",
+        "%T\tPROJECT",
+        "%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\tscd_end_date",
+        "%R\t10\tDEMO\t1\t2024-07-15 08:00\t2024-07-15 08:00\t2024-07-26 17:00",
+        "%T\tPROJWBS",
+        "%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id",
+        "%R\t100\t10\tY\tDEMO\tDemo\t",
+        "%T\tTASK",
+        "%F\ttask_id\tproj_id\twbs_id\tclndr_id\ttask_code\ttask_name\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\tremain_drtn_hr_cnt\tearly_start_date\tearly_end_date\tcstr_type\tcstr_date",
+        "%R\t4001\t10\t100\t1\tON\tOn Time\tTT_Task\tTK_NotStart\t16\t16\t2024-07-15 08:00\t2024-07-16 17:00\t\t",
+        "%R\t4002\t10\t100\t1\tLATE\tLevelled Late\tTT_Task\tTK_NotStart\t32\t32\t2024-07-23 08:00\t2024-07-26 17:00\tCS_MSOA\t2024-07-23 08:00",
+        "%T\tTASKPRED",
+        "%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt\taref\tarls",
+        "%R\t1\t4002\t4001\t10\t10\tPR_FS\t0\t2024-07-16 17:00\t",
+        "%E",
+    ]
+    .join("\r\n");
+
+    let out = xer_to_p6xml(&xer).expect("xer_to_p6xml");
+    assert_eq!(out.cross_dates, vec!["LATE"]);
+    assert!(out.text.contains("<EarlyStartDate>2024-07-23T08:00:00</EarlyStartDate>"));
+    assert!(out.text.contains("<EarlyFinishDate>2024-07-26T17:00:00</EarlyFinishDate>"));
+    assert!(out.text.contains("<PrimaryConstraintType>Start On or After</PrimaryConstraintType>"));
+    assert!(out.text.contains("<PrimaryConstraintDate>2024-07-23T08:00:00</PrimaryConstraintDate>"));
+    // Canonical single-line <Activity>...</Activity> format
+    assert!(out.text.contains("<Activity><ObjectId>4002</ObjectId><Id>LATE</Id>"));
+    assert!(!out.text.contains("<Activity>\n"));
+}
