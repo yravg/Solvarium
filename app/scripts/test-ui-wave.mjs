@@ -189,11 +189,11 @@ console.log('DRG-004 public drag tool');
   ok(D.dragCsv(out.rows).split('\n')[0] === 'id,name,duration,drag,critical' && D.dragCsv(out.rows).split('\n').length === out.rows.length + 1, 'CSV export');
   ok(D.dragCsv([{ id: 'a', name: 'x, "y"', dur: 1, drag: 2, critical: true }]).includes('"x, ""y"""'), 'CSV quotes');
   ok(D.NO_UPLOAD.length >= 3, 'the page states its promise');
-  const page = src('landing/DragPage.jsx') + src('workspace/logic/publicDrag.ts');
+  const page = src('landing/DragPage.tsx') + src('workspace/logic/publicDrag.ts');
   ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|navigator\.sendBeacon/.test(page), 'the page cannot send the file anywhere (no network call in its code)');
   ok(page.includes('readSchedule') && page.includes('FileReader') || page.includes('arrayBuffer'), 'the file is read in the browser');
   const m = src('main.tsx');
-  ok(m.includes('/drag') && m.includes("import('./landing/DragPage.jsx')"), 'main.jsx serves /drag, lazily');
+  ok(m.includes('/drag') && m.includes("import('./landing/DragPage.tsx')"), 'main.tsx serves /drag, lazily');
 }
 
 console.log('ui-wave: ' + n + ' checks passed');

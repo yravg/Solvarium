@@ -11,7 +11,7 @@ import xlhost from '../src/i18n/ws/xlhost.ts';
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'workspace');
-const has = (f) => existsSync(join(src, 'features', f + '.js'));
+const has = (f) => existsSync(join(src, 'features', f + '.js')) || existsSync(join(src, 'features', f + '.ts'));
 const live = COMMANDS.filter(c => c.feature);
 const all = live.flatMap(c => [c, ...(c.menu || []).map(m => menuItem(c, m))]);
 

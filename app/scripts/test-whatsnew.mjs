@@ -58,7 +58,7 @@ eq(W.readSeen({ getItem: () => '{not json', setItem() {} }).size, 0, 'a corrupt 
 
 console.log('i18n');
 eq(Object.keys(wn.en).sort(), Object.keys(wn.id).sort(), 'English and Indonesian carry the same keys');
-const used = new Set([...['onboarding/UpdatesTour.jsx', 'workspace/windows/F102Window.tsx', 'onboarding/TourLaunch.jsx'].map(f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8')).join('\n').matchAll(/(?:ws\.wn\.|\bt\()\s*'?([a-z_0-9]+)'/g)].map(m => 'ws.wn.' + m[1]));
+const used = new Set([...['onboarding/UpdatesTour.tsx', 'workspace/windows/F102Window.tsx', 'onboarding/TourLaunch.jsx'].map(f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8')).join('\n').matchAll(/(?:ws\.wn\.|\bt\()\s*'?([a-z_0-9]+)'/g)].map(m => 'ws.wn.' + m[1]));
 eq([...used].filter(k => !k.endsWith('_') && !(k in wn.en)), [], 'every ws.wn key the code asks for exists');
 for (const k of ['c_new', 'c_improved', 'c_soon', 'f_all', 'f_new', 'f_improved', 'f_soon']) ok('ws.wn.' + k in wn.en, 'chip and filter string ' + k);
 

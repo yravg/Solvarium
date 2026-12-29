@@ -44,7 +44,7 @@ test('PEF-04: F209 Baselines Manager confirms destructive Delete/Restore and aut
 });
 
 test('PEF-05: SimpleSwitch pill buttons expose descriptive tooltips', () => {
-  const sw = read('src/workspace/shell/SimpleSwitch.jsx');
+  const sw = read('src/workspace/shell/SimpleSwitch.tsx');
   const ph = JSON.parse(read('src/i18n/ws/plannerHelp.json'));
   assert.match(sw, /data-testid="simple-switch-simple"[^>]*title=\{tr\('ws\.ph\.fric_simple_tip'\)\}/);
   assert.match(sw, /data-testid="simple-switch-full"[^>]*title=\{tr\('ws\.ph\.fric_full_tip'\)\}/);

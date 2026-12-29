@@ -3,6 +3,7 @@
 // patch). SES-009 sync is proved against a stubbed organisation records API. Hand-computed cases only. Usage: node scripts/test-session-rail.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import * as R from '../src/workspace/logic/sessionRail.ts';
 import { createSessions, mergeSessionLists, mergeSessionText } from '../src/agent/sessions.ts';
 import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
@@ -13,7 +14,7 @@ import rail from '../src/i18n/ws/rail.json' with { type: 'json' };
 
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
-const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : ' :: got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b)));
+const eq = (a, b, m) => ok(isDeepStrictEqual(a, b), m + (isDeepStrictEqual(a, b) ? '' : ' :: got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b)));
 const src = (p) => readFileSync(fileURLToPath(new URL('../src/' + p, import.meta.url)), 'utf8');
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
 

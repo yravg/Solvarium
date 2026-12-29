@@ -121,7 +121,7 @@ for (const f of PF.FEATURES) {
   ok(PF.STATUSES.includes(f.status), f.id + ': status');
   ok(f.title && f.titleId, f.id + ': title in English and Indonesian');
   ok(Array.isArray(f.evidence) && f.evidence.length > 0 || f.status === 'missing', f.id + ': evidence for anything that exists');
-  for (const e of f.evidence || []) ok(existsSync(app(e)), f.id + ': evidence file exists ' + e);
+  for (const e of f.evidence || []) ok(existsSync(app(e)) || existsSync(app(e.replace(/\.js$/, '.ts'))) || existsSync(app(e.replace(/\.jsx$/, '.tsx'))), f.id + ': evidence file exists ' + e);
   if (f.suite) ok(pkg.scripts[f.suite], f.id + ': suite ' + f.suite + ' is an npm script');
   if (f.status === 'existing' || f.status === 'partial') ok(f.where && (f.where.tab ? [...HN.MAIN_TABS, ...HN.LAB_TABS].includes(f.where.tab) : featureIds.has(f.where.feature)), f.id + ': where points at a screen that exists');
   if (f.status === 'missing') ok(['S', 'M', 'L'].includes(f.effort) && f.why, f.id + ': missing rows carry an effort and a reason');

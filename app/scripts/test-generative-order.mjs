@@ -176,7 +176,7 @@ console.log('docs');
 {
   const doc = readFileSync(new URL('../../docs/references/generative-scheduling.md', import.meta.url), 'utf8');
   ok(/Order-only strategies/.test(doc) && /vary/.test(doc) && /orderGroups/.test(doc), 'docs/references/generative-scheduling.md has the "Order-only strategies" section');
-  const broad = src('agent/evalset.broad.js');
+  const broad = src('agent/evalset.broad.ts');
   ok(/sequencing strategies/.test(broad) && /strategi urutan/.test(broad), 'evalset.broad.js carries the order-only phrasings');
 }
 

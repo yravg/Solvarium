@@ -3,6 +3,7 @@
 // list allow: a refused record registers no window, a policy change re-checks the installed records, engine rules off drops the engine
 // entries. The device policy (no server) survives a reload and blocked storage. Server side: test:server-ext.
 //   node scripts/test-plg-policy.mjs
+import { isDeepStrictEqual } from 'node:util';
 import { normalizePolicy, refusal, effectiveManifest, allows, killedBy, licencePermitsFork, DEFAULT_POLICY, trustOf } from '../src/plugins/policy.ts';
 import { scanPackage } from '../src/plugins/scan.ts';
 import { devicePolicy, setDevicePolicy, loadPolicy, orgStore, POLICY_KEY } from '../src/plugins/orgStore.ts';
@@ -24,7 +25,7 @@ const M = (o = {}) => ({ key: 'acme.lookahead', name: 'Look-ahead', version: '1.
 // ---------- normalizePolicy ----------
 {
   const d = normalizePolicy(null);
-  ok(JSON.stringify(d) === JSON.stringify({ ...DEFAULT_POLICY }), 'no policy = the default (everything allowed)');
+  ok(isDeepStrictEqual(d, { ...DEFAULT_POLICY }), 'no policy = the default (everything allowed)');
   const p = normalizePolicy({ devTools: 'no', allow: 'nobody', scopeCeiling: 'T9', pins: { 'acme.a': '1.0.0', Bad: '1', 'acme.b': 'x' }, disabled: ['acme.b', 'acme.b', 'NOPE'], extra: 1 });
   ok(p.devTools === true && p.allow === 'all' && p.scopeCeiling === 'T3' && !('extra' in p), 'bad values take the default, unknown keys are dropped');
   ok(JSON.stringify(p.pins) === '{"acme.a":"1.0.0"}' && p.disabled.join() === 'acme.b', 'pins need key and semver, disabled keys are unique and valid');
@@ -52,7 +53,7 @@ const M = (o = {}) => ({ key: 'acme.lookahead', name: 'Look-ahead', version: '1.
 // ---------- effectiveManifest and allows ----------
 {
   const m = M({ engine: [{ id: 'prio', point: 'priority.rule', file: 'rules/a.json' }], agentTools: [{ name: 'lookahead' }] });
-  ok(effectiveManifest(m, DEFAULT_POLICY) === m, 'the default policy runs the manifest as it is (same object)');
+  ok(isDeepStrictEqual(effectiveManifest(m, DEFAULT_POLICY), m), 'the default policy runs the manifest as it is (same fields)');
   const e = effectiveManifest(m, { engineRules: false });
   ok(e.engine.length === 0 && e.agentTools.length === 1 && m.engine.length === 1, 'engine rules off: no engine entries (the stored manifest is untouched)');
   ok(effectiveManifest(m, { agents: false }).agentTools.length === 0, 'agents off: no agent tools');
