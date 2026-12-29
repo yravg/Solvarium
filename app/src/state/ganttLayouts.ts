@@ -1,3 +1,5 @@
+import {diagramOrder} from '../analysis/gantt/diagramActions.ts';
+import {enterPresentation,leavePresentation} from '../analysis/gantt/spiderPresentation.ts';
 // Gantt settings panel + layouts state (F47-F54). Mixed into App next to ganttViewActions.
 // Every option lives in st.gantt (analysis/gantt/settings.js); layouts persist per (user, project) in localStorage,
 // project-scope layouts (F54) beside them, written only with an admin (owner) role.
@@ -89,7 +91,7 @@ export const ganttLayoutActions: MethodGroup = {
   // one edit of the diagram strip (analysis/gantt/diagrams.js paneEdit): panels + the "Show diagrams" switch in one setState
   gtPaneEdit(this: any, isSpider: boolean, action: string, arg?: unknown): void {
     const e = paneEdit(normalizeSettings(this.state.gantt || {}), isSpider, action, arg);
-    if (e) this.setState((s: any) => ({ gantt: { ...(s.gantt || {}), ...e } }));
+    if (e) this.setState((s: any) => ({ gantt: { ...(s.gantt || {}), ...e } }),()=>diagramOrder(this,this.state.gantt));
   },
   // DSH step 3: the panes (all the Gantt shows, or the given entries) as widgets of the dashboard, through api.setExt (one undo step, refused for a viewer);
   // all the panes of a Mode that share source and period go as one stacked tile (D05)
@@ -103,11 +105,12 @@ export const ganttLayoutActions: MethodGroup = {
     return r;
   },
   /** a Spider Mode (ext.SPMODES): its panes and the Gantt bits that map (dashboard/panes.js modeSettings) */
-  gtApplyMode(this: any, code: string): void {
+  gtApplyMode(this: any, code: string, restore=false): void {
     const m = modesOf(this.project).find((x: any) => x.code === code);
     if (!m || m.gantt.view === 'table') return;
+    enterPresentation(this,restore);
     sessionMode(this, code);
-    this.setState({ gantt: spiderView(m, this.project) });
+    this.setState({ gantt: diagramOrder(this,spiderView(m, this.project),restore) });
   },
   gtToggleIn(this: any, key: string, item: string): void {
     const cur: string[] = normalizeSettings(this.state.gantt || {})[key] || [];
@@ -117,6 +120,7 @@ export const ganttLayoutActions: MethodGroup = {
   gtSetZoom(this: any, z: string): void { this.setState((s: any) => ({ gantt: { ...(s.gantt || {}), zoom: z, ppd: null } })); },
   gtExpandOne(collapsed: unknown, key: string, keys: string[]): unknown { return expandOneLevel(collapsed, key, keys); },
   gtApplyLayout(this: any, id: string): void {
+    leavePresentation(this);
     const spiderDefaults = !id && !!this.project?.spiderSource && !!modesOf(this.project).length;
     sessionMode(this, spiderDefaults ? '' : null);
     if (!id) { this.setState({ gantt: { ...DEFAULT_SETTINGS, layoutId: null, spiderDefaults } }); return; }
@@ -126,7 +130,7 @@ export const ganttLayoutActions: MethodGroup = {
     const gone = unsupportedSettings(l.settings, this.project);
     if (gone.length) this.gtToast(T('notSupported', { list: gone.join(', ') }));
   },
-  gtResetSettings(this: any): void { sessionMode(this, null); this.setState((s: any) => ({ gantt: { ...DEFAULT_SETTINGS, layoutId: null, panel: (s.gantt || {}).panel } })); },
+  gtResetSettings(this: any): void { leavePresentation(this); sessionMode(this, null); this.setState((s: any) => ({ gantt: { ...DEFAULT_SETTINGS, layoutId: null, panel: (s.gantt || {}).panel } })); },
   async gtSaveLayout(this: any, asNew?: boolean): Promise<void> {
     const g = this.state.gantt || {}, layouts = this.gtLayouts(), cur = layouts.find((l: any) => l.id === g.layoutId);
     try {

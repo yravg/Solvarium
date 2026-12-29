@@ -1,3 +1,4 @@
+import {SavedPresentation} from './SavedPresentation.tsx';
 import { SavedHeading, savedHeaderSpacing, savedHeaderFace, SavedChartScroll, SavedNumber, SavedColumnEnd, SavedDividerRail, SavedTableEdge, useSavedDividerHeight } from './SavedRibbon.tsx';
 import './nativeScheduleTheme.css';
 import WsEmbed from '../workspace/components/WsEmbed.jsx';
@@ -559,7 +560,8 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   const matTip = v.gtMatInfo && v.gtMatInfo.kind !== 'error' ? tr(v.gtMatInfo.kind === 'locked' ? 'ws.gt.mat_locked' : 'ws.gt.mat_empty') : '';
   const footInfo = [v.gtCaption, v.gtFootLeft, v.gtFootRight, legend.map(l => l.label).join(', '), matTip].filter(Boolean).join(' · ');
   const body = (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: v.gtSavedLayout ? '1px 0 0 12px' : '6px 12px 8px' }}>
+    <div data-saved-presentation={v.gtSavedLayout?(v.gtTokenLayout?'tokens':'sdpm'):undefined} style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: v.gtSavedLayout ? '1px 0 0 12px' : '6px 12px 8px' }}>
+      {v.gtSavedLayout && <SavedPresentation/>}
       {!inFocus && toolSlot ? createPortal(tool, toolSlot) : tool}
       {app.state.gtGroupDlg ? <GroupSortDialog app={app} /> : null}
       <EditDialogs app={app} />
@@ -665,7 +667,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   <div key={m.key} style={{ position: 'absolute', left: m.x, top: 0, width: m.w, height: 24, borderRight: '1px solid var(--line-2)', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', paddingLeft: 7, fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.08em', color: 'var(--muted)', overflow: 'hidden', whiteSpace: 'nowrap', boxSizing: 'border-box', ...(v.gtSavedLayout ? {font:'11px Arial,sans-serif',boxShadow:'inset 1px 1px white',height:27,paddingLeft:0,letterSpacing:0,borderRight:'1px solid #777',borderBottom:'1px solid #555',justifyContent:'center',background:'#dadad0',color:'#000000'} : {}) }}>{m.label}</div>
                 ))}
                 {v.gtT2.map(t => (
-                  <div key={t.key} style={{ position: 'absolute', left: t.x, top: 24, width: t.w, height: v.gtSavedLayout ? 26 : 22, borderRight: '1px solid var(--line)', background: v.gtSavedLayout ? t.bg === 'transparent' ? '#dadad0' : '#ffc0c0' : t.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 8.5, color: 'var(--muted)', overflow: 'hidden', boxSizing: 'border-box', ...(v.gtSavedLayout ? {font:'11px Arial,sans-serif',boxShadow:'inset 1px 1px white',top:28,height:22,borderRight:'1px solid #777',borderBottom:'1px solid #777',color:'#000000'} : {}) }}>{t.label}</div>
+                  <div key={t.key} data-nonwork={v.gtSavedLayout && t.bg!=='transparent' || undefined} style={{ position: 'absolute', left: t.x, top: 24, width: t.w, height: v.gtSavedLayout ? 26 : 22, borderRight: '1px solid var(--line)', background: v.gtSavedLayout ? t.bg === 'transparent' ? '#dadad0' : '#ffc0c0' : t.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 8.5, color: 'var(--muted)', overflow: 'hidden', boxSizing: 'border-box', ...(v.gtSavedLayout ? {font:'11px Arial,sans-serif',boxShadow:'inset 1px 1px white',top:28,height:22,borderRight:'1px solid #777',borderBottom:'1px solid #777',color:'#000000'} : {}) }}>{t.label}</div>
                 ))}
                 {v.gtShowCursor ? <div ref={curTag} data-testid="gantt-cursor-tag" style={{ position: 'absolute', display: 'none', left: 0, top: 3, padding: '1px 5px', fontFamily: mono, fontSize: 8.5, color: 'var(--on-ink)', background: 'var(--ink)', borderRadius: 3, whiteSpace: 'nowrap', zIndex: 4, pointerEvents: 'none' }} /> : null}
                 {v.gtDd ? <div data-dd-badge="1" style={{ position: 'absolute', left: v.gtDd.x + (v.gtLead || 0), top: 24, padding: '1px 5px', fontFamily: mono, fontSize: 8.5, color: 'var(--on-ink)', background: v.gtThemeActive ? 'var(--gt-dd-line)' : 'var(--bad)', borderRadius: 3, whiteSpace: 'nowrap', zIndex: 3 }}>{v.gtDd.label}</div> : null}
@@ -716,7 +718,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 {win && win.padTop ? <div style={{ height: win.padTop }} /> : null}
                 {drawn.map((r, k) => r.isGroup ? (
                   // taste-ignore U02 treegrid row stays a div with role=row
-                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} data-wbs-lvl={r.wbsLvl || 1} data-feature="P6C-07" style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                  <div key={r.key} {...rowA11y(r, k)} data-saved-group={v.gtSavedLayout && r.band ? true:undefined} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} data-wbs-lvl={r.wbsLvl || 1} data-feature="P6C-07" style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div role="gridcell" dir={td} data-gt-table="1" style={{ marginRight: v.gtLead, position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.band ? r.band.bg : 'var(--card-2)', paddingInlineStart: v.gtSavedLayout ? 0 : (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid var(--line-2)', ...(v.gtSavedLayout ? savedRowRule : {borderBottom: '1px solid var(--line-2)'}) }}>
                     <TSplit v={v} n={2} index={(win?.from || 0) + k + 1} expanded={r.gOpen}>
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} level={r.lvl} fs={11} ink={r.band && r.band.ink} /> : <>
@@ -747,7 +749,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   </div>
                 ) : r.asgNew ? (
                   // taste-ignore U02 treegrid row stays a div with role=row
-                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} onContextMenu={r.onMenu} data-testid="gantt-asg-row" data-kind={r.kind} data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                  <div key={r.key} {...rowA11y(r, k)} data-saved-group={v.gtSavedLayout && r.band ? true:undefined} data-rowkey={r.key} onClick={r.onClick} onContextMenu={r.onMenu} data-testid="gantt-asg-row" data-kind={r.kind} data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div role="gridcell" dir={td} data-gt-table="1" style={{ marginRight: v.gtLead, position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: asgTint(r.tint), borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--line-2)', boxSizing: 'border-box', overflow: 'hidden' }}>
                     <TSplit v={v} n={3}>
                       {v.gtLayOn ? <LaySpans v={v} cells={(v.gtHeadCols || []).map(c => (c.k === 'name' ? r.name : ''))} fs={r.fs} /> : <>
@@ -767,11 +769,11 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                     </TSplit>
                     </div>
                     <div role="gridcell" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line-2)', background: asgTint(r.tint) }}>
-                      <div title={r.tip} style={sx(r.barStyle)} />
+                      <div title={r.tip} data-saved-bar={v.gtSavedLayout||undefined} data-saved-critical={r.savedCritical||undefined} style={sx(r.barStyle)} />
                     </div>
                   </div>
                 ) : r.isAsg ? (
-                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} data-testid={r.isMat ? 'gantt-mat-row' : 'gantt-asg-row'} data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h }}>
+                  <div key={r.key} {...rowA11y(r, k)} data-saved-group={v.gtSavedLayout && r.band ? true:undefined} data-rowkey={r.key} data-testid={r.isMat ? 'gantt-mat-row' : 'gantt-asg-row'} data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h }}>
                     <div role="gridcell" dir={td} data-gt-table="1" style={{ marginRight: v.gtLead, position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: 'var(--card)', borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--line-2)', boxSizing: 'border-box', overflow: 'hidden' }}>
                       <span style={{ width: v.gtIdW || 40, flex: 'none' }} />
                       <span title={r.tip} style={{ ...(r.isMat ? { width: v.gtNameW, flex: 'none', boxSizing: 'border-box' } : { flex: 1, minWidth: 0 }), display: 'flex', alignItems: 'center', gap: 6, paddingInlineStart: 6 + (r.lvl || 1) * 12, fontSize: 10.5, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -784,13 +786,13 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       </> : null}
                     </div>
                     <div role="gridcell" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line-2)', background: 'color-mix(in srgb, var(--warn-soft) 50%, transparent)' }}>
-                      <div title={r.tip} style={sx(r.barStyle)} />
+                      <div title={r.tip} data-saved-bar={v.gtSavedLayout||undefined} data-saved-critical={r.savedCritical||undefined} style={sx(r.barStyle)} />
                       <div style={sx(r.lblStyle)}>{r.lbl}</div>
                     </div>
                   </div>
                 ) : (
                   // taste-ignore U02 treegrid row stays a div with role=row
-                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} data-ws-found={qFindSet && r.aid && qFindSet.has(r.aid) ? '1' : undefined} data-ws-find-cur={qFindCur && r.aid === qFindCur ? '1' : undefined} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                  <div key={r.key} {...rowA11y(r, k)} data-saved-group={v.gtSavedLayout && r.band ? true:undefined} data-rowkey={r.key} data-ws-found={qFindSet && r.aid && qFindSet.has(r.aid) ? '1' : undefined} data-ws-find-cur={qFindCur && r.aid === qFindCur ? '1' : undefined} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div role="gridcell" className={'hv-rowcell' + (revealFlash && r.aid === revealFlash.id ? ' gt-flash' : '')} dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ marginRight: v.gtLead, position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtP6Mode ? (r.aid ? 'var(--schedule-row)' : 'var(--gt-weekend)') : r.tblBg, borderRight: '2px solid var(--line-2)', ...(v.gtSavedLayout ? savedRowRule : {borderBottom: '1px solid var(--card)'}) }}>
                     <TSplit v={v} n={3} index={(win?.from || 0) + k + 1}>
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} level={r.lvl} fs={r.fs} /> : <>
@@ -826,9 +828,9 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       {r.savedStart != null && <span style={{position:'absolute',left:r.savedStart-5,top:13,width:11,height:6,background:'#111',clipPath:'polygon(50% 0,100% 100%,0 100%)',zIndex:4}}><span style={{position:'absolute',inset:'1px 2px',background:'#ffff00',clipPath:'inherit'}}/></span>}
                       <div data-feature={v.gtP6Classic ? 'P6C-14' : undefined} style={sx(r.ghostStyle)} />
                       {r.cxStyle && r.cxStyle !== 'display:none;' ? <div data-testid={'gt-cancelled-' + r.aid} title={tr('ws.switch.st_cancelled')} style={sx(r.cxStyle)} /> : null}
-                      {v.gtEdit ? <div className="gt-bar" data-bar={r.aid} data-testid={r.aid ? 'gt-bar-' + r.aid : undefined} data-feature={v.gtP6Classic ? 'P6C-13' : undefined} tabIndex={0} aria-label={r.tip} style={sx(r.barStyle)}>{r.canHandle ? <span className="gt-lh" data-link-handle={r.aid} /> : null}</div> : <div title={r.tip} data-feature={v.gtP6Classic ? 'P6C-13' : undefined} style={sx(r.barStyle)} />}
+                      {v.gtEdit ? <div className="gt-bar" data-bar={r.aid} data-testid={r.aid ? 'gt-bar-' + r.aid : undefined} data-feature={v.gtP6Classic ? 'P6C-13' : undefined} tabIndex={0} aria-label={r.tip} data-saved-bar={v.gtSavedLayout||undefined} data-saved-critical={r.savedCritical||undefined} style={sx(r.barStyle)}>{r.canHandle ? <span className="gt-lh" data-link-handle={r.aid} /> : null}</div> : <div title={r.tip} data-feature={v.gtP6Classic ? 'P6C-13' : undefined} data-saved-bar={v.gtSavedLayout||undefined} data-saved-critical={r.savedCritical||undefined} style={sx(r.barStyle)} />}
                       {fills && fills.get(r.key) ? <FillVeil f={fills.get(r.key)} tip={r.tip} /> : null}
-                      {v.gtEdit ? <div className="gt-bar" data-bar={r.aid} data-testid={r.aid ? 'gt-ms-' + r.aid : undefined} data-feature={v.gtP6Classic ? 'P6C-16' : undefined} tabIndex={0} aria-label={r.tip} style={sx(r.msStyle)} /> : <div title={r.tip} data-feature={v.gtP6Classic ? 'P6C-16' : undefined} style={sx(r.msStyle)} />}
+                      {v.gtEdit ? <div className="gt-bar" data-bar={r.aid} data-testid={r.aid ? 'gt-ms-' + r.aid : undefined} data-feature={v.gtP6Classic ? 'P6C-16' : undefined} tabIndex={0} aria-label={r.tip} data-saved-bar={v.gtSavedLayout||undefined} data-saved-critical={r.savedCritical||undefined} style={sx(r.msStyle)} /> : <div title={r.tip} data-feature={v.gtP6Classic ? 'P6C-16' : undefined} data-saved-bar={v.gtSavedLayout||undefined} data-saved-critical={r.savedCritical||undefined} style={sx(r.msStyle)} />}
                       {r.pctFillStyle ? <div style={sx(r.pctFillStyle)} data-pct={r.pct} /> : null}
                       {r.gaps ? r.gaps.map(g => <div key={g.key} data-gap={r.aid} style={sx(g.style)} />) : null}
                       {r.irr ? r.irr.map(it => <React.Fragment key={it.key}><div className={it.focus ? 'gt-stage' : undefined} data-intr={it.kind} data-intr-for={r.aid} data-testid={'gt-intr-' + it.kind + '-' + r.aid + (it.kind === 'stage' || it.kind === 'lag' ? '-' + it.key.slice(2) : '')} title={it.card ? undefined : it.title} role={it.focus ? 'img' : undefined} tabIndex={it.focus ? 0 : undefined} aria-label={it.focus || it.kind === 'lag' || it.kind === 'bad' ? it.title : undefined} aria-hidden={it.focus || it.kind === 'lag' || it.kind === 'bad' ? undefined : 'true'} style={sx(it.style)}
