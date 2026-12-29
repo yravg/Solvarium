@@ -1,3 +1,4 @@
+import {getPanels} from '../workspace/logic/panels.js';
 // UI-002 view state in the URL hash (workspace/logic/viewState.ts does the encoding). Mixed into App.
 // Written (pushState for a new screen, replaceState for any other change: viewState.js urlStep) and read at start and on hashchange: main tab, open project + version, active scenario,
 // left view (which Gantt table: resources, timeline, materials; activities is the default and stays out), right view (the workspace window in
@@ -61,7 +62,7 @@ export const viewUrlActions: MethodGroup = {
     const pr = this._custom && this._custom.proj, st = this.state, g = st.gantt || {}, right = frontWin(st.ws), cols = g[this.viewColsKey()];
     const v: ViewUrlState = { tab: st.tab === 'notfound' ? st.notFound : hashName(st.tab), project: pr ? pr.code : null, version: pr ? pr.label : null, scenario: this.activeScenarioId || null };
     const mode = typeof this.simpleOn === 'function' && this.simpleOn() ? 'simple' : currentMode();
-    if (mode && mode !== DEFAULT_MODE) v.mode = mode;
+    if (mode && mode !== DEFAULT_MODE && !getPanels().previewing()) v.mode = mode;
     if (g.view && g.view !== 'act') v.left = g.view;
     if (right) v.right = right;
     if (g.sortKey) v.sort = g.sortKey + (g.sortDir === 'desc' ? ':desc' : '');
