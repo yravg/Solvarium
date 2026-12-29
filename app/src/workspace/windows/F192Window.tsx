@@ -2,7 +2,7 @@ import DeliveryRaw from '../../views/whatif/Delivery.tsx';
 const Delivery = DeliveryRaw as any;
 import { optimizedSpec } from '../../views/whatif/deliverySources.ts';
 import React from 'react';
-import '../../i18n/ws/optimize.js';
+import '../../i18n/ws/optimize.ts';
 import './F192.css';
 import { tr } from '../../i18n/index.js';
 import { hasResourceDemand } from '../../engine/resourceDemand.ts';

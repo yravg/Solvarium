@@ -19,7 +19,7 @@ const lock = lockDoc.fids;
 
 // the screens in use today: catalog (name), descriptors (file name), registry records (title when the catalog lacks the number)
 const now = new Map(CATALOG.filter(c => FID.test(c.id)).map(c => [c.id, c.short || c.name]));
-const descriptors = readdirSync(here('../src/workspace/features/')).map(f => f.replace(/\.js$/, '')).filter(f => FID.test(f));
+const descriptors = readdirSync(here('../src/workspace/features/')).map(f => f.replace(/\.(js|ts)$/, '')).filter(f => FID.test(f));
 const records = JSON.parse(readFileSync(here('../../docs/registry/features.json'), 'utf8')).records.filter(r => FID.test(r.id));
 for (const r of records) if (!now.has(r.id)) now.set(r.id, r.title);
 

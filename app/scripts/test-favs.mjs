@@ -5,7 +5,7 @@ import * as F from '../src/workspace/logic/favs.ts';
 
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) bad++; };
-const ids = new Set(readdirSync(new URL('../src/workspace/features/', import.meta.url)).map(f => f.replace(/\.js$/, '')));
+const ids = new Set(readdirSync(new URL('../src/workspace/features/', import.meta.url)).map(f => f.replace(/\.(js|ts)$/, '')));
 const TABS = ['projects', 'dash', 'gantt', 'data', 'risk', 'timecost', 'reports'];
 
 ok(F.LEFT_TEMPLATES.length >= 20, 'at least 20 templates (' + F.LEFT_TEMPLATES.length + ')');

@@ -472,7 +472,7 @@ section('tutorials: stages, asserted values, gallery, walk, FinMat, personas');
     ok(w.steps.length >= 2 && (w.fixture || w.expected.length), 'workflow ' + w.id + ' has steps');
     ok(c10.en['ws.f42.wf_' + w.id] && c10.id['ws.f42.wf_' + w.id], 'title ' + w.id);
     for (const s of w.steps) {
-      ok(s.win ? feats.includes(s.win + '.js') : TABS.includes(s.tab), w.id + ' step ' + s.key + ' targets a real window or tab');
+      ok(s.win ? (feats.includes(s.win + '.js') || feats.includes(s.win + '.ts')) : TABS.includes(s.tab), w.id + ' step ' + s.key + ' targets a real window or tab');
       ok(c10.en['ws.f42.ws_' + s.key] && c10.id['ws.f42.ws_' + s.key], 'step label ' + s.key);
     }
     if (w.partial) ok(c10.en['ws.f42.missing_' + w.partial] && c10.id['ws.f42.missing_' + w.partial], 'missing step text ' + w.partial);
