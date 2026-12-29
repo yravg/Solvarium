@@ -7,7 +7,7 @@
 //   claims: [{ ev, claimed (wd), awarded (wd | null = pending), notice, noticeDays?, limitDays?, status? }] }] }
 
 import { appStore } from '../../projects/appStore.ts';
-import { isoOfMs } from '../../util/dates.js'; // CODE-17
+import { isoOfMs } from '../../util/dates.ts'; // CODE-17
 
 const DAY: any = 86400000;
 // Contract working calendar: { week: [7 bools, Mon..Sun], off: ['YYYY-MM-DD' holidays], on: [working exceptions] }.

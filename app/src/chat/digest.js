@@ -19,8 +19,8 @@
 import { collectChips } from '../agent/agent.js';
 import { runHealth, dcmaHealthScore, dcmaSummary, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.ts';
-import { isoAddDays } from '../util/dates.js';
-import { bestEffort } from '../util/safe.js';
+import { isoAddDays } from '../util/dates.ts';
+import { bestEffort } from '../util/safe.ts';
 
 import { actFinishDay, actStartDay } from '../util/finishDay.js';
 export const CONTEXT_CAP = 24 * 1024;

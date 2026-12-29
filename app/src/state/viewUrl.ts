@@ -6,10 +6,10 @@ import {getPanels} from '../workspace/logic/panels.js';
 // Every value of a link passes a validator before it is used: normalizeSettings (gtSet), the feature registry, the session and wiki stores.
 import { encodeView, decodeView, shareUrl, urlStep } from '../workspace/logic/viewState.ts';
 import { DEFAULT_MODE, MODE_IDS, currentMode, setMode } from '../workspace/logic/modes.js';
-import { reportFailure } from '../util/safe.js';
+import { reportFailure } from '../util/safe.ts';
 import { tr } from '../i18n/index.js';
-import { CATALOG } from '../projects/store.js';
-import { openDemoProject } from '../projects/demo.js';
+import { CATALOG } from '../projects/store.ts';
+import { openDemoProject } from '../projects/demo.ts';
 import { buildNewTabUrl, openUrlInNewTab } from '../workspace/logic/projectSwitcher.ts';
 import { getTabIsolationStore } from '../workspace/logic/tabIsolation.ts';
 import { VIEW_TAB_DOCK_MODE } from '../workspace/logic/viewTabs.ts';

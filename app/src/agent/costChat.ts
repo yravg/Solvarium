@@ -12,7 +12,7 @@
 import { mapCostReport, costChanges, applyCostFix } from './costActuals.ts';
 import { evaCompute } from '../workspace/logic/eva.js';
 import { baselineRev } from './answersApp.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export interface CostChatInput {
   msg?: string;

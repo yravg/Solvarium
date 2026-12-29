@@ -15,7 +15,7 @@ import * as E from '../src/engine/engine.js';
 import { createMcp, mcpCaller, mcpRecord, assertNoWrite, PROTOCOL } from '../src/plugins/mcp.js';
 import { METHODS } from '../src/plugins/schema.js';
 import { stubApp } from '../src/plugins/testKit.js';
-import { serializeProject } from '../src/projects/store.js';
+import { serializeProject } from '../src/projects/store.ts';
 import { mcpMiddleware } from '../mcpserver.mjs';
 import { runRelayed, approveTab, stopTab } from '../src/plugins/mcpRelay.js';
 import { extTools, pickTool, agentExtTurn } from '../src/plugins/agentTools.js';

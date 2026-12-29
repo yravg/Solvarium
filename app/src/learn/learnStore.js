@@ -1,6 +1,6 @@
 // Persistence & active session store for Practice Lessons (Learn Mode, F221).
 import { LEARN_LESSONS, getLessonById } from './learnCheckers.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export const LEARN_STORAGE_KEY = 'solv.learnLessons.v1';
 export const LEARN_EVENT = 'solv:learn-changed';

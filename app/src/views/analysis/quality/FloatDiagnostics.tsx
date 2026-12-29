@@ -4,7 +4,7 @@ import './quality.css';
 import { scheduleOf } from '../../../analysis/quality/schedule.ts';
 import { negativeFloatGroups, constraintFloat } from '../../../analysis/quality/floatDiag.ts';
 import { tr } from '../../../i18n/index.js';
-import { keyActivate } from '../../../util/keyActivate.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
 import FloatPathsPanel from '../FloatPathsPanel.tsx';
 import type { ProjectLikeForFloatPaths, CpmLikeForFloatPaths } from '../floatPathsEngine.ts';
 

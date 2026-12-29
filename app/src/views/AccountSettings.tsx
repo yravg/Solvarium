@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, CSSProperties, FormEvent } from 'react';
 import { tr } from '../i18n/index.js';
-import { ROLES, setRole, roleFromMe } from '../projects/role.js';
-import { bestEffort } from '../util/safe.js';
+import { ROLES, setRole, roleFromMe } from '../projects/role.ts';
+import { bestEffort } from '../util/safe.ts';
 import { confirmDialog } from '../util/appDialog.ts';
 import './adminStrings.ts';
 

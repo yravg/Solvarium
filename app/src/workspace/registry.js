@@ -10,7 +10,7 @@
 //     load: () => import('../windows/F03Window.jsx'),            // default export = React component ({ api, win, props, close })
 //   });
 
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export const CATEGORIES = [
   { id: 'plan', name: 'Plan', hint: 'Activities, links, calendars, structure, scheduling options' },

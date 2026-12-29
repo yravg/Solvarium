@@ -2,7 +2,7 @@
 // (what is open now, saved under a name). A layout only patches the shell panels, the ribbon and the screen. It does not touch the schedule.
 // Pure: no React; the storage is passed in. Custom templates live per browser in localStorage 'airl.ws.layouts.v1'.
 import { sanitize } from './panels.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { p6Shell, p6LayoutPatch } from '../p6bp/layouts.js';
 
 export const KEY = 'airl.ws.layouts.v1', MAX_CUSTOM = 12, MAX_NAME = 40;

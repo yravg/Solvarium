@@ -136,7 +136,7 @@ console.log('  G1 walk: planner ' + (tPlanner / 1000).toFixed(1) + ' s, colleagu
 ok(total < LIMIT_MS, 'G1 timed walk under the limit');
 
 // ---------- a viewer ----------
-await col.pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); });
+await col.pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('viewer'); });
 await col.pg.evaluate(() => window.__wsApp.wsOpen('F170', {}));
 await col.pg.waitForSelector(sel('f170'), { timeout: 20000 });
 ok(await col.pg.locator(sel('f170-viewer')).count() > 0, 'a viewer sees Dev Tools read-only');

@@ -13,7 +13,7 @@
 import { acumenPValue } from '../risk/acumen.ts';
 import { cdRegister } from './cdRegister.ts';
 import { daysBetween } from './cdRules.ts';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 
 export type CdRiskDate = any;
 

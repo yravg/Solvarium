@@ -21,7 +21,7 @@ import { spiderCostRollup } from '../../analysis/parity/spiderProject.ts';
 import { readSkills, fixSkills } from './crews.js';
 import * as K from './financeCommands.js';
 import { syncSpiderSource } from '../../io/spiderEdit.ts';
-import { serializeProject, reviveProject } from '../../projects/store.js';
+import { serializeProject, reviveProject } from '../../projects/store.ts';
 import { costFields, stripCosts } from './versions.js';
 import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.ts';
@@ -32,7 +32,7 @@ import { readRecord, evaluateRow, planOf, hpdOf } from './perfInput.js';
 import { defaultManagers, phaseOf } from './measure.js';
 import { schedHandlers } from './cmdSched.js';
 import { deadlineWdOf, newProjectPayload } from './projectProps.js';
-import { isoAddDays as addDays } from '../../util/dates.js'; // CODE-17
+import { isoAddDays as addDays } from '../../util/dates.ts'; // CODE-17
 
 const enc = (s) => new TextEncoder().encode(s), dec = (b) => new TextDecoder().decode(b);
 const p2 = (n) => String(n).padStart(2, '0');

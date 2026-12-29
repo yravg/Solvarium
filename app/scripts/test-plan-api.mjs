@@ -10,7 +10,7 @@ import { setPlan, auditLog, canPlanPreview, applyPlanPreview, PLAN_PREVIEW_MODES
 import { trialState } from '../src/workspace/logic/trial.js';
 import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { openPlanApi } from '../src/projects/planApi.ts';
 
 let fails = 0;

@@ -7,7 +7,7 @@
 //   ruleHash(code) / textHash(text)                            -> 8 hex digits (FNV-1a), the "#hash" of the calc stamp
 //   ruleRef(rule)                                              -> 'x:<key>/<id>@<version>#<hash>'
 // shortcut: one fresh worker per run (no warm worker per extension yet); upgrade when a rule is called per candidate inside a search loop.
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { checkOutput } from './rulePoints.js';
 
 export const DEFAULT_RULE_BUDGET_MS = 2000, MAX_RULE_BUDGET_MS = 30000;

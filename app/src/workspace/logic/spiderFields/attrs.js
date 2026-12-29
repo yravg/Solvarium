@@ -11,7 +11,7 @@ import * as E from '../../../engine/engine.js';
 import { engineApi } from '../../../engine/engineApi.js';
 import { spiderAnalysis } from '../../../analysis/parity/api.ts';
 import { findOutOfSequence } from '../../../analysis/quality/integrity.ts';
-import { isoOfDay } from '../../../util/dates.js';
+import { isoOfDay } from '../../../util/dates.ts';
 import { readCentres } from '../resMaster.js';
 import { num } from '../resModel.js';
 import { stagePiecesDays } from '../interruptions.js';

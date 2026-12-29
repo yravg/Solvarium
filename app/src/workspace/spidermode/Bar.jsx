@@ -7,7 +7,7 @@ import { tr } from '../../i18n/index.js';
 import { Pop } from '../shell/ShellBar.jsx';
 import { runAct } from '../shell/barActions.ts';
 import { setMode, registerMenuBar, MODE_MENU } from '../logic/modes.js';
-import { reportFailure } from '../../util/safe.js';
+import { reportFailure } from '../../util/safe.ts';
 import { composeBar, solvariumItems, windowOf } from './bar.js';
 import { spiderKey, filterOn, NO_FILTER } from './keys.js';
 import Ask from './Ask.jsx';

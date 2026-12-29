@@ -6,7 +6,7 @@ import { bandText } from '../quality/metrics.js';
 import { score as riskScore } from '../risk/register.js';
 
 const DAY = 86400000;
-import { isoAddDays as isoAdd } from '../../util/dates.js'; // CODE-17
+import { isoAddDays as isoAdd } from '../../util/dates.ts'; // CODE-17
 export { isoAdd };
 // a version saved without a start date opens on the app's default start (App.jsx state.startDate)
 export const DEFAULT_START = '2024-07-15';

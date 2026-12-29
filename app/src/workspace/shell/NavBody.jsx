@@ -8,7 +8,7 @@ import * as N from '../logic/navTree.js';
 import * as NF from '../logic/navFilters.js';
 import { structures, maxLevel } from '../logic/selectorBar.js';
 import { NAV_TABS } from '../logic/panels.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 const TAB_KEY = { wbs: 'ws.nav.tab_wbs', obs: 'ws.nav.tab_obs', views: 'ws.nav.tab_views', recent: 'ws.nav.tab_recent' };
 const TAB_IC = { wbs: 'tree', obs: 'org', views: 'views', recent: 'clock' };

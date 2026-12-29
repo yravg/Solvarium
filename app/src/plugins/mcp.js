@@ -12,7 +12,7 @@ import { METHODS, mcpTools } from './schema.js';
 import { scopeTier } from './manifest.js';
 import { createHost } from './host.js';
 import { guardHost } from './guard.js';
-import { logAudit } from '../projects/auditLog.js';
+import { logAudit } from '../projects/auditLog.ts';
 
 export const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 export const PROTOCOL = PROTOCOLS[0];

@@ -5,8 +5,8 @@ import { fmtDmy } from '../../../analysis/reports/plan.ts';
 import { DEFAULT_YEARS, MAX_YEARS, policyOf, setPolicy, retentionSummary } from '../../../analysis/retention.ts';
 import { syncRetention } from '../../../analysis/retentionSync.ts';
 import { OFFLINE_BUILD } from '../../../analysis/context.ts';
-import { createAuditLog } from '../../../projects/auditLog.js';
-import { canManage, getRole } from '../../../projects/role.js';
+import { createAuditLog } from '../../../projects/auditLog.ts';
+import { canManage, getRole } from '../../../projects/role.ts';
 import { tr } from '../../../i18n/index.js';
 
 export interface RetentionProps {

@@ -9,7 +9,7 @@ import { runningOf, cancelJob } from '../workspace/shell/activityFeed.js';
 import { jobs } from '../workspace/shell/jobStore.ts';
 import { UNDOABLE } from '../workspace/logic/activity.js';
 import { buildGrounding, chatHistory, activeProvider, providerFor, providerReady, PROVIDER_PRESETS } from '../agent/models.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import './session-rail.css';
 
 addStrings(rail);

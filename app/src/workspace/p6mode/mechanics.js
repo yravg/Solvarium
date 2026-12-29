@@ -2,7 +2,7 @@
 // the numbered recent list and the optional short ("recently used") menus. Pure except for the per-user prefs reader.
 import { P6_BARS } from '../logic/p6Toolbars.js';
 import { readRibbon } from '../logic/ribbonPref.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 // Rows with no P6 id get a stable action key from their caption path ('Menu>Parent>Caption').
 const TOOLBAR_CAP = { 'Check Schedule': 'Schedule Check' }; // the bar is captioned differently in View > Toolbars

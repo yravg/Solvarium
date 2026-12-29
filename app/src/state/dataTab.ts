@@ -3,8 +3,8 @@ import { contractError, growCalendars } from './shared.ts';
 import { commitEdit } from './commit.ts';
 import { dataCrashError as crashError } from '../crash/validate.js';
 import { parseNum } from '../i18n/format.js';
-import { parsePredText } from '../util/preds.js';
-import { reportFailure } from '../util/safe.js';
+import { parsePredText } from '../util/preds.ts';
+import { reportFailure } from '../util/safe.ts';
 import { tr } from '../i18n/index.js';
 import type { MethodGroup } from './mixin.ts';
 

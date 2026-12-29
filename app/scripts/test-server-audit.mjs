@@ -1,12 +1,12 @@
 // Audit trail (PRD "Audit Trail"): the append-only audit_log table, POST / GET /api/orgs/:org/audit, and the app-side
-// logger (projects/auditLog.js): real signed-in user, local fallback, one row shape for local, store and server rows,
+// logger (projects/auditLog.ts): real signed-in user, local fallback, one row shape for local, store and server rows,
 // local rows migrated up once. Over real HTTP on a throwaway in-memory database, closed before exit.
 // Usage: node --no-warnings scripts/test-server-audit.mjs
 import { createServer } from 'node:http';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { createAuditLog, logAudit, normalizeRow, mergeAudit, setAuditContext, auditUser, auditFlush, fetchServerAudit, syncLocalAudit } from '../src/projects/auditLog.js';
+import { createAuditLog, logAudit, normalizeRow, mergeAudit, setAuditContext, auditUser, auditFlush, fetchServerAudit, syncLocalAudit } from '../src/projects/auditLog.ts';
 import { chooseStorage } from '../src/projects/remoteStorage.ts';
 
 let fails = 0;

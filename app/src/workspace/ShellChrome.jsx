@@ -36,7 +36,7 @@ import { runAct } from './shell/barActions.ts';
 import { KpiChips, kpiFive, MetaBar } from './shell/Ribbon.jsx';
 import TourLaunch from '../onboarding/TourLaunch.jsx';
 import { bestEffort } from '../util/safe.js';
-import { openSettings } from '../views/settings/open.js';
+import { openSettings } from '../views/settings/open.ts';
 import { openHelp } from '../help/open.js';
 
 addStrings(p6s);

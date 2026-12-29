@@ -48,8 +48,8 @@ export function releaseNotes(md, n = 3) {
 
 // What works without a network. evidence = a file under app/ and a string it contains; the node test reads each one.
 export const OFFLINE = [
-  { id: 'planning', optional: false, state: 'works', evidence: [{ file: 'src/projects/store.js', has: 'localStorage' }] },
-  { id: 'signin', optional: true, state: 'falls-back', evidence: [{ file: 'src/projects/account.js', has: '/api/auth/me' }] },
+  { id: 'planning', optional: false, state: 'works', evidence: [{ file: 'src/projects/store.ts', has: 'localStorage' }] },
+  { id: 'signin', optional: true, state: 'falls-back', evidence: [{ file: 'src/projects/account.ts', has: '/api/auth/me' }] },
   { id: 'sync', optional: true, state: 'open', evidence: [{ file: 'src/projects/remoteStorage.ts', has: '/records/' }] },
   { id: 'ai', optional: true, state: 'falls-back', evidence: [{ file: 'src/agent/models.js', has: 'providerReady' }] },
   { id: 'pdf', optional: true, state: 'falls-back', evidence: [{ file: 'src/views/analysis/reports/Reports.tsx', has: 'pdf_fallback' }] },

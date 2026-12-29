@@ -13,7 +13,7 @@
 //   appCtx(api, registry)                       -> that ctx for the open app (F171, F175)
 //   installFromPost(ctx, pkg, { policy, killList, role }) -> installPackage after the same policy checks as the store (COM-006: a post's .solx)
 import { readSolx } from '../../plugins/solx.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { scopeText } from '../../plugins/schema.js';
 import { refusal, allows } from '../../plugins/policy.js';
 import { installRefusal, pointsOf, modTier } from '../../plugins/modsCore.js';

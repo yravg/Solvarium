@@ -12,7 +12,7 @@
 
 import { registerRuntime, unregister, runtimeFeatures } from '../workspace/registry.js';
 import { canon } from '../workspace/logic/keys.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { canonGroup } from '../workspace/logic/headerNav.js';
 
 export const commandId = (key, id) => 'x:' + key + ':' + id;

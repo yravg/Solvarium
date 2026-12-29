@@ -3,7 +3,7 @@
 // fallback). Signed out (no organisation) it says where comments live; local notes above it keep working.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import { auditOrg } from '../../projects/auditLog.js';
+import { auditOrg } from '../../projects/auditLog.ts';
 import { orgRequest, collabClient, targetOf, threads, liveChannel, scheduleKey } from '../logic/collab.js';
 
 const when = (iso) => String(iso || '').slice(0, 16).replace('T', ' ');

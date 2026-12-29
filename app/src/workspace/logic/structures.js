@@ -25,7 +25,7 @@ import { compile, evaluate } from './formula.js';
 import { computeTable, STANDARD, extOf as userFieldsOf } from './userFields.js';
 import { evalFilter, savedOf } from './filterBuilder.js';
 import * as E from '../../engine/engine.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 export const MAIN = 'struct_main';
 export const PBS = 'struct_pbs';

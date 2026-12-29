@@ -2,7 +2,7 @@
 // The checks, clauses and due-date rules are data of the applied standard (pack.auto / manual / submissions); another exhibit is another pack.
 
 import { daysBetween, edate } from './cdRules.ts';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 
 export type CheckOutcome = 'pass' | 'warn' | 'fail' | 'open';
 

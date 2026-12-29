@@ -26,7 +26,7 @@ import { applyP6Aliases } from './p6Alias.ts';
 import { longestPath } from '../analysis/parity/timeCpm.js';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.ts';
 import { deriveDemand } from './assignments.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 // ------------------------------------------------------------ encoding
 export function decodeXERBytesWithInfo(bytes, encoding) {

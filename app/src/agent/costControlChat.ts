@@ -25,7 +25,7 @@ import { crImpact } from '../workspace/logic/control.js';
 import { activityBac } from '../analysis/gantt/progress.ts';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { dmy } from '../analysis/forensics/rev.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export interface CostControlTurnInput {
   msg?: string;

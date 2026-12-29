@@ -431,7 +431,7 @@ console.log('\n— pre-export validator: fidelity warnings and blocking errors �
 console.log('\n— export from a stored project version —');
 {
   const { exportVersionXER } = await import('../src/io/xerExport.ts');
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
   const store = createStore({ E, storage: mem(), fetchText: async () => '' });
   const base = E.buildConstruction();
@@ -457,7 +457,7 @@ console.log('\n— export from a stored project version —');
 console.log('\n— revision provenance: stable IDs, bridged links, change note —');
 {
   const { exportVersionXER } = await import('../src/io/xerExport.ts');
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
   const store = createStore({ E, storage: mem(), fetchText: async () => '' });
   const base = E.buildConstruction();
@@ -539,7 +539,7 @@ console.log('\n— Export dialog wired to the exporter and validator —');
   ok(/this\.downloadText\(r\.name, r\.text, r\.name\.endsWith\('\.xml'\) \? 'application\/xml' : 'application\/octet-stream'\)/.test(app) && /if \(!r \|\| !r\.text\) return;/.test(app), 'Continue downloads the checked file; a blocked version has no file to download');
   // the dialog renders a real exportVersionXER report
   const { exportVersionXER } = await import('../src/io/xerExport.ts');
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
   const store = createStore({ E, storage: mem(), fetchText: async () => '' });
   const base = E.buildConstruction();
@@ -608,7 +608,7 @@ export { createElement } from 'react';`);
 console.log('\n— round-trip check: re-import the exported file and diff it against the version —');
 {
   const { exportVersionXER, roundTripCheck } = await import('../src/io/xerExport.ts');
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
   const store = createStore({ E, storage: mem(), fetchText: async () => '' });
   const base = E.buildConstruction(), w = base.calendars.wd5;

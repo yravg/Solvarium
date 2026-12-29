@@ -1,6 +1,6 @@
 // Minimal .xlsx writer (inline strings, numbers) on fflate, already an app dependency.
 import { zipSync, strToU8 } from 'fflate';
-import { downloadFile } from '../../util/download.js';
+import { downloadFile } from '../../util/download.ts';
 
 const ENT: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const x = (s: any = undefined) => String(s).replace(/[&<>"]/g, (c: any) => ENT[c]);
@@ -32,5 +32,5 @@ export function writeXlsx(sheets: any = undefined): any {
 }
 
 /** Browser download helper (no-op outside the DOM). */
-export const download = (name: any = undefined, data: any = undefined, mime: any = undefined) => downloadFile(name, data, mime); // util/download.js (CODE-17): stamped, no-op outside the DOM
+export const download = (name: any = undefined, data: any = undefined, mime: any = undefined) => downloadFile(name, data, mime); // util/download.ts (CODE-17): stamped, no-op outside the DOM
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

@@ -8,7 +8,7 @@
 // Pure. ASSUMED (no probe or document states these for the day grid): the target finish is the END of the chosen day (target day = its index + 1); backward + ALAP = ALAP (engine);
 // restoreBroken has no separate effect here (the day grid always runs retained logic, which is Spider's "in-progress" restore), so it is not read; the 00Fin row text is ours.
 import * as E from '../../engine/engine.js';
-import { utcOfIso } from '../../util/dates.js';
+import { utcOfIso } from '../../util/dates.ts';
 import { dayAdjust } from './dayAdjust.js';
 
 const DAY = 86400000;

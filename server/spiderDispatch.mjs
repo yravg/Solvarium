@@ -36,7 +36,7 @@ import { spiderOptimize } from '../app/src/analysis/parity/spiderOptimize.ts';
 import { spiderParity } from '../app/src/analysis/parity/spiderParity.ts';
 import { spiderProjectDuration, spiderFinishFloat, spiderCostRollup } from '../app/src/analysis/parity/spiderProject.ts';
 import { runSpiderLevel, LEVEL_FIELDS, LEVEL_DIRECTIONS, LEVEL_VARIANTS, normalizeLevelOptions } from '../app/src/analysis/parity/spiderLevel.js';
-import { reviveProject } from '../app/src/projects/store.js';
+import { reviveProject } from '../app/src/projects/store.ts';
 import * as E from '../app/src/engine/engine.js';
 import { HttpError } from './auth.mjs';
 

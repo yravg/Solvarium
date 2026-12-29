@@ -1,8 +1,8 @@
-// Project roles (T-12-04): the app's role rules (src/projects/role.js) and the API refusing the same actions,
+// Project roles (T-12-04): the app's role rules (src/projects/role.ts) and the API refusing the same actions,
 // over real HTTP on a throwaway in-memory database. Usage: npm run test:roles
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { ROLES, canEdit, canManage, roleFromMe, getRole, setRole } from '../src/projects/role.js';
+import { ROLES, canEdit, canManage, roleFromMe, getRole, setRole } from '../src/projects/role.ts';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
@@ -22,7 +22,7 @@ setRole('viewer'); ok(getRole() === 'viewer', 'setRole stores the role'); setRol
 console.log('the screens read the role');
 const src = (f) => readFileSync(new URL('../src/views/' + f, import.meta.url), 'utf8');
 ok(/viewOnly = !canEdit\(useRole\(\)\)/.test(src('AgentTab.tsx')) && /viewOnly \? <span[^>]*data-testid="agent-view-only"/.test(src('AgentTab.tsx')), 'AgentTab shows "View only" instead of Accept for a viewer');
-ok(/<fieldset disabled=\{viewOnly\}/.test(src('DataTab.jsx')), 'DataTab disables every input and button for a viewer');
+ok(/<fieldset disabled=\{viewOnly\}/.test(src('DataTab.tsx')), 'DataTab disables every input and button for a viewer');
 ok(/member-role-/.test(src('AccountSettings.tsx')) && /member-invite-/.test(src('AccountSettings.tsx')), 'the Members panel has a role picker and an invite form for owners');
 
 console.log('the API refuses the same actions');

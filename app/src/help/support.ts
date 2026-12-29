@@ -1,7 +1,7 @@
 // Support requests (T-16-03). Pure except the default transport, which keeps the request in a local
 // outbox: there is no support backend yet (local only, rule 9). The support address is Enrico's (decision D9, 2026-10-03); the response targets
 // below are still DRAFT.
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export type SupportSeverityKey = 'blocker' | 'major' | 'minor' | 'question';
 

@@ -11,7 +11,7 @@ import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
 import * as T from '../src/agent/templates.js';
 import { PACK_TEMPLATES, PACK_CATEGORIES, fillTemplate, packStarters } from '../src/agent/templatePack.ts';
-import { createStore, isDemoGalleryProject } from '../src/projects/store.js';
+import { createStore, isDemoGalleryProject } from '../src/projects/store.ts';
 import { SAMPLE_BUILDERS, SPIDER_SAMPLES, buildSample } from '../src/projects/samples.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
@@ -62,7 +62,7 @@ ok(new Set(KEYS.flatMap(k => Object.keys(sampleProjects[k].calendars))).size >= 
 
 console.log('demo pack: every demo shows every feature unless its description states a limit');
 {
-  const { CATALOG } = await import('../src/projects/store.js');
+  const { CATALOG } = await import('../src/projects/store.ts');
   const { baselineOf } = await import('../src/workspace/logic/versions.js');
   const { tagProject } = await import('../src/workspace/logic/schedulePage.js');
   const { validateRisk } = await import('../src/analysis/risk/register.js');

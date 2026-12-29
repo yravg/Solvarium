@@ -11,7 +11,7 @@ import { normalizeDashArgs } from '../src/agent/dashChat.ts';
 import { dashEvalBoard } from '../src/agent/evalset.js';
 import { ganttViewHelpers } from '../src/state/ganttViewHelpers.ts';
 import { baseOf } from '../src/analysis/timecost/model.ts';
-import { serializeProject } from '../src/projects/store.js';
+import { serializeProject } from '../src/projects/store.ts';
 import { registerWebMcp } from '../src/plugins/webmcp.js';
 import { stubApp } from '../src/plugins/testKit.js';
 import { workspace, createBridge } from '../../server/bridge/core.mjs';

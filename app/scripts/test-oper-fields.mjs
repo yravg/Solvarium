@@ -12,7 +12,7 @@ import * as SP from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { isoOfDay } from '../src/util/dates.js';
+import { isoOfDay } from '../src/util/dates.ts';
 import { analyseProject } from '../src/workspace/logic/financeCommands.js';
 import { build, act, link } from './spider-synth.mjs';
 

@@ -23,8 +23,8 @@ import { tierRank, callerMax } from '../agent/tiers.ts';
 import { entryOf, policyOf, argDigest } from '../workspace/logic/cmdRegistry.js';
 import { parseScript } from '../workspace/logic/cmdScript.js';
 import { makeApi } from '../workspace/api.js';
-import { logAudit } from '../projects/auditLog.js';
-import { bestEffort } from '../util/safe.js';
+import { logAudit } from '../projects/auditLog.ts';
+import { bestEffort } from '../util/safe.ts';
 
 export const LIMITS = { T0: 600, T1: 60, T2: 30, T3: 10 }; // calls a minute per extension and tier
 const WINDOW_MS = 60000;

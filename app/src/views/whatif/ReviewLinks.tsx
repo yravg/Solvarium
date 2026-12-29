@@ -1,6 +1,6 @@
 import { Select } from '../../design/ui';
 import React, { useState } from 'react';
-import { authConfig, pickOrg, savedOrg, readAccount } from '../../projects/account.js';
+import { authConfig, pickOrg, savedOrg, readAccount } from '../../projects/account.ts';
 import './reviewLinks.css';
 
 interface AuthProvidersConfig {

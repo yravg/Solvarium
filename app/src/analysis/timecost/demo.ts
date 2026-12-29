@@ -113,7 +113,7 @@ function makeDemo(): DemoBundle {
 export const DEMO: DemoBundle = makeDemo();
 export const dayIdx = (iso: string): number => Math.round((isoToUtc(iso) - isoToUtc(DEMO.day0)) / DAY);
 
-// 1km road #5 (the demo and benchmark project, projects/demo.js) has no price book in the file: the Time-Cost setup of that
+// 1km road #5 (the demo and benchmark project, projects/demo.ts) has no price book in the file: the Time-Cost setup of that
 // clone starts from these placeholder "demo value" inputs scaled to its activities (k, direct cost 100 spread by duration).
 export const isRoadDemo = (name: unknown): boolean => /(^|\s)SP-ROAD-5(-\d+)?$/.test(String(name || ''));
 export function roadDemoInputs(project: { activities?: Array<{ id: string; dur: number }> }): DemoMoneyInputs {

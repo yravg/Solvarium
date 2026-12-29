@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {bridgeSettingsOpen, openSettings, takePending, consumePending} from '../src/views/settings/open.js';
+import {bridgeSettingsOpen, openSettings, takePending, consumePending} from '../src/views/settings/open.ts';
 import {SETTINGS_OPEN} from '../src/views/settings/model.ts';
 
 const events = new EventTarget();

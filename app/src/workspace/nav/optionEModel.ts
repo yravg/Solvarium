@@ -1,4 +1,4 @@
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { canOpen, ROLES } from '../registry.js';
 import type {
   OptionECustomPrefs,

@@ -1,6 +1,6 @@
 // Portfolio suite: snapshot shape and values (src/portfolio/schema.js, portfolioRow). Usage: npm run test:portfolio
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { portfolioRow, sortBy } from '../src/analysis/reports/portfolio.js';
 import { SNAPSHOT_FIELDS, TREND_MAX, makeSnapshot, failedSnapshot, checkSnapshot } from '../src/portfolio/schema.js';
 
@@ -163,7 +163,7 @@ console.log('scored submittal view');
 
 console.log('submittal and gate records on the store API (T-57-05)');
 { const PF = await import('../src/analysis/reports/portfolio.js');
-  const { latestCutoff } = await import('../src/projects/store.js');
+  const { latestCutoff } = await import('../src/projects/store.ts');
   const r0 = (await st.projects()).find(r => r.id === pr.id), cid = latestCutoff(r0).id;
   const sub = PF.submittalRecords(st, cid);
   const { runHealth } = await import('../src/agent/dcma.js'); const cp = E.datasets.construction();
@@ -221,7 +221,7 @@ console.log('US-PD01 top risks, days to next milestone, click-through to the sco
 
 console.log('US-TS01 submittal register and approval route in the Portfolio tab');
 {
-  const PF = await import('../src/analysis/reports/portfolio.js'), { latestCutoff } = await import('../src/projects/store.js'), { runHealth } = await import('../src/agent/dcma.js');
+  const PF = await import('../src/analysis/reports/portfolio.js'), { latestCutoff } = await import('../src/projects/store.ts'), { runHealth } = await import('../src/agent/dcma.js');
   const P = E.datasets.construction(), res = PF.scoreSubmission(runHealth(P, E.solveCPM(P)));
   const demo = await render({ demo: true });
   ok(/<span[^>]*>Party<\/span>|>Party</.test(demo) && /Subcontractor B/.test(demo) && count(demo, 'sub-route') === 1 && /Approval route/.test(demo) && /Submitter/.test(demo) && /Approver/.test(demo), 'demo register has the Party column and the approval route of the current submittal');

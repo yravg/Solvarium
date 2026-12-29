@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { tr, addStrings } from '../i18n/index.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import strings from '../i18n/ws/kpiWarn.json' with { type: 'json' };
 
 addStrings(strings);

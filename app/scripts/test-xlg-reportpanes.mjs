@@ -9,7 +9,7 @@ import { pptxParts } from '../src/io/pptxWrite.ts';
 import { viewOfCmd, withSections, pagesOf, slidesOf, offReason } from '../src/workspace/logic/xlgReport.js';
 import { WRITERS, GROUPS, writerOf, exportRuns, lastRuns, sizeText } from '../src/workspace/logic/exportCenter.js';
 import { activityRows, filterRows, counts, laterSteps, logCsv, KINDS } from '../src/workspace/logic/activityLog.js';
-import { logAudit, createAuditLog } from '../src/projects/auditLog.js';
+import { logAudit, createAuditLog } from '../src/projects/auditLog.ts';
 import { TABS } from '../src/workspace/xlhost/ribbon.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ok  ' + m); };
@@ -79,12 +79,12 @@ console.log('F159 Export center');
   eq([last.get('xer').at, last.get('pdf').user, last.has('csv')], [now - 3 * day, 'b', false], 'last run per writer = its newest file');
   eq([sizeText(41 * 1024), sizeText(412 * 1024), sizeText(3.1 * 1048576), sizeText(null), sizeText(10)], ['41 KB', '412 KB', '3.1 MB', '', '1 KB'], 'sizes as the board writes them');
 
-  // util/download.js logs through logAudit('export'): the row shape exportRuns reads
+  // util/download.ts logs through logAudit('export'): the row shape exportRuns reads
   const mem = new Map(), storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
   const log = createAuditLog({ storage, clock: () => now });
   logAudit('export', { project: 'P1', version: 'Update 1', subject: 'road-health.docx', message: 'DOCX', bytes: 2048 }, { log });
   eq(exportRuns(log.list('P1'), now, { project: 'P1' }).map(r => [r.name, r.format, r.bytes, r.writer]), [['road-health.docx', 'DOCX', 2048, 'docx']], 'an audited download reads back as a run of the Word writer');
-  ok(/logExport\(name, blob\.size, audit\)/.test(src('util/download.js')) && /downloadFile\(name, blob/.test(io), 'every save (downloadFile, and app.downloadBlob through it) writes the audit row');
+  ok(/logExport\(name, blob\.size, audit\)/.test(src('util/download.ts')) && /downloadFile\(name, blob/.test(io), 'every save (downloadFile, and app.downloadBlob through it) writes the audit row');
 }
 
 console.log('F160 Activity log');

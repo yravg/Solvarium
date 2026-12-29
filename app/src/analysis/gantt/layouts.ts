@@ -44,7 +44,7 @@ export interface LayoutProjectLike {
 
 export const LAYOUT_FORMAT = 'schedmate.gantt.layout';
 export const STORE_KEY = 'schedmate.gantt.layouts.v1';
-/** Only an owner/admin of the project may write project-scope layouts (projects/role.js: owner). */
+/** Only an owner/admin of the project may write project-scope layouts (projects/role.ts: owner). */
 export const canPublish = (role: string | undefined): boolean => role === 'owner' || role === 'admin';
 
 let seq = 0;

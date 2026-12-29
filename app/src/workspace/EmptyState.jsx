@@ -5,7 +5,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { EmptyState as Empty } from '../design/ui/index.jsx';
-import { openDemoProject } from '../projects/demo.js';
+import { openDemoProject } from '../projects/demo.ts';
 
 export const ES_COPY = {
   activities: {

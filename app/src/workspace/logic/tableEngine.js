@@ -19,7 +19,7 @@ import { spiderOpt } from '../../util/userPrefs.ts';
 import { paletteOf } from './ganttPanes.js';
 import { pathChain, levelOf, groupKeyOf, blockKeys, wbsLabel, sortWbsPaths } from '../../analysis/gantt/filters.ts';
 import { drivingPreds } from '../../analysis/forensics/windows.ts';
-import { isoOfDay } from '../../util/dates.js';
+import { isoOfDay } from '../../util/dates.ts';
 import { makeCtx } from './ctx.js';
 import * as CM from './costModel.js';
 import * as CC from './costCentres.js';

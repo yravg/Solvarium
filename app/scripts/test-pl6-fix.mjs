@@ -27,7 +27,7 @@ writeFileSync(join(tmp, 'body.jsx'), `import React from 'react'; import { render
 export { workspaceActions } from ${src('../src/state/workspace.ts')};
 export { whyActions } from ${src('../src/state/whyView.ts')};
 export { makeApi } from ${src('../src/workspace/api.js')};
-export { setRole } from ${src('../src/projects/role.js')};
+export { setRole } from ${src('../src/projects/role.ts')};
 export * as I from ${src('../src/workspace/logic/inspector.js')};
 export const render = (app, detail, tab = 'props') => renderToStaticMarkup(React.createElement(W, { app, tab, detail }));`);
 await build({ entryPoints: [join(tmp, 'body.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'body.mjs'), jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',

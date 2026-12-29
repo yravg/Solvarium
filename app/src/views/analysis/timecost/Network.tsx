@@ -3,7 +3,7 @@ import type { ChangeEvent, KeyboardEvent, ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { aon, aoa, diagramAON, diagramAOA, loadNetView, saveNetView, svgFile, traceSet, findAct, zoomStep, fitZoom, WINDOW_AT, boxInView, criticalOnly } from '../../../analysis/timecost/network.ts';
 import type { ViewRect } from '../../../analysis/timecost/network.ts';
-import { projectKey } from '../forensics/useRevisions.js';
+import { projectKey } from '../forensics/useRevisions.ts';
 import { download } from '../../../analysis/forensics/xlsx.ts';
 import { drivingNet } from '../../../analysis/timecost/crash.js';
 import { idxDate } from '../../../analysis/timecost/model.ts';

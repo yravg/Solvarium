@@ -1,6 +1,6 @@
 import { solveCPM } from '../../engine/engine.js';
 import { cpmWithCalc } from '../../workspace/logic/calcEngine.js';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import {
   effectiveActualCost,
   effectivePct,

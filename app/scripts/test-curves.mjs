@@ -54,7 +54,7 @@ near(sum(f.lines[0].daily.map(d => d[1])), sum(u.lines[0].daily.map(d => d[1])),
 const curved = K.setCurve(rated, a.id, 'bell').project;
 eq(E.airl(curved, E.makeOrder(curved, 'LST')).makespan, E.airl(rated, E.makeOrder(rated, 'LST')).makespan, 'levelling result unchanged by a curve');
 ok(!readFileSync(new URL('../src/engine/engine.js', import.meta.url), 'utf8').includes('.curve'), 'engine.js never reads a curve');
-{ const S = await import('../src/projects/store.js'); eq(S.reviveProject(E, S.serializeProject(curved)).activities.find(x => x.id === a.id).curve, 'bell', 'the curve is saved with the version'); }
+{ const S = await import('../src/projects/store.ts'); eq(S.reviveProject(E, S.serializeProject(curved)).activities.find(x => x.id === a.id).curve, 'bell', 'the curve is saved with the version'); }
 
 // UI + strings
 const insp = readFileSync(new URL('../src/workspace/shell/InspectorBody.jsx', import.meta.url), 'utf8');

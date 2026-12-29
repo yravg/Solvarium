@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { crashModel, endIdFor } from '../../../analysis/timecost/crash.js';
 import { modelOf, mainMilestone, p6DrivingOf, parityGate, contractDeadlineEnd } from '../../../analysis/timecost/model.ts';
 import { loadRegister } from '../../../analysis/forensics/eot.ts';
-import { projectKey } from '../forensics/useRevisions.js';
+import { projectKey } from '../forensics/useRevisions.ts';
 import { loopBlock, breakLoops } from '../../../analysis/quality/integrity.ts';
 
 export interface CrashHookResult {

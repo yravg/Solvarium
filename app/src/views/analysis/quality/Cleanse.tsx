@@ -5,16 +5,16 @@ import { CLEANSE } from '../../../analysis/quality/demo.ts';
 import { runGuards } from '../../../analysis/quality/integrity.ts';
 import { RULES, LAG_WD, LOCAL_USER, proposeCleanse, applyProposals, scoreProject, gainsOf, gainsBatch, gainKey, resolveAll, contractIdsOf, identityOf, stamp, fmtStamp, revisionLabel, worse, logCsv, sourceKey, cleanseRecords, saveCleanseRecords } from '../../../analysis/quality/cleanse.js';
 import { download } from '../../../analysis/quality/xlsx.ts';
-import { serializeProject, latestCutoff } from '../../../projects/store.js';
-import { readAccount } from '../../../projects/account.js';
+import { serializeProject, latestCutoff } from '../../../projects/store.ts';
+import { readAccount } from '../../../projects/account.ts';
 import { loadRegister } from '../../../analysis/forensics/eot.ts';
-import { forgetRevisions, projectKey } from '../forensics/useRevisions.js';
+import { forgetRevisions, projectKey } from '../forensics/useRevisions.ts';
 import { schemeOf } from './Metrics.tsx';
-import { thresholdsOf, assureReadError, assureDemoBand } from './Quality.jsx';
+import { thresholdsOf, assureReadError, assureDemoBand } from './Quality.tsx';
 import { tr } from '../../../i18n/index.js';
 import { Input, Select } from '../../../design/ui';
-import { fileStem } from '../../../util/fileStem.js';
-import { bestEffort } from '../../../util/safe.js';
+import { fileStem } from '../../../util/fileStem.ts';
+import { bestEffort } from '../../../util/safe.ts';
 
 type DecisionState = 'pending' | 'accepted' | 'rejected';
 

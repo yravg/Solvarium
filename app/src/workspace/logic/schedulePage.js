@@ -5,7 +5,7 @@
 //   scheduleRows(row, o)                 one row per schedule, clones (scenarios) and tags as a tree under their source
 //   openMenu(r, o)                       the caret beside Open: open in new tab, clone, set baseline, rename, delete (+ why an item is off)
 //   tagProblem / saveTag / listTags / tagProject    Save as tag: the current state frozen under a name, kept as a record of its schedule
-import { serializeProject, reviveProject } from '../../projects/store.js';
+import { serializeProject, reviveProject } from '../../projects/store.ts';
 
 const EDITS = new Set(['edit', 'accept', 'undo', 'redo', 'save', 'import']);
 export function editorsOf(audit, code, label) {

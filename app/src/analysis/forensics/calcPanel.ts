@@ -13,7 +13,7 @@
 // The other F19 P6 edits (float type, lag calendar, critical hours ...) stay what-ifs shown inside F19 (p6WhatIf); the panel says so.
 import { p6Options } from '../../workspace/logic/calcOptions.js';
 import { calcEngineOptions, setCalcEngineOptions } from '../../workspace/logic/calcEngine.js';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 
 export interface CalcOptionsSnapshot {
   profile: string;

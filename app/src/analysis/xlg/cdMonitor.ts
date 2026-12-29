@@ -11,7 +11,7 @@
 //   seasonal: [{ key, required, inside }] with the window's clause and status }
 
 import { timeToCd, daysBetween, edate } from './cdRules.ts';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import { cdRegister, cdBook, defaultDriver, forecastOf } from './cdRegister.ts';
 
 export type CdDateVal = any;

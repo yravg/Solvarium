@@ -37,7 +37,7 @@ hit('multi-resource', 'open:F51');
 hit('resource critical path', 'open:F44');
 
 // MSF-02: DataTab defaults to Progress columns for MS Project onboarding role too
-const dataTab = read('../src/views/DataTab.jsx');
+const dataTab = read('../src/views/DataTab.tsx');
 assert.match(dataTab, /readPlannerOnboarding\(\)\.role === 'msp'/, 'DataTab must default to progress columns for msp role');
 
 // MSF-03: F16 Step 3 has Open in Gantt button after import

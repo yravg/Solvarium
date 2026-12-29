@@ -13,7 +13,7 @@ import { streamTurn } from '../../chat/api.js';
 import { setPick } from './useChatShell.ts';
 import type { ChatBillingMode } from './useChatShell.ts';
 import { VendorMark } from './ModelPicker.tsx';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 const G = RawG as (p: { n: string; s?: number; cls?: string; style?: CSSProperties }) => ReactElement;
 

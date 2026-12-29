@@ -4,7 +4,7 @@
 // workbook (name, SHA-256, size), points the window at the ticket url, and posts the workbook bytes to that window when, and only when, it
 // answers `milestone:ready` with the ticket id from its own origin. The bytes never go through the server. Pure but for the injected
 // request / open / listen, so test:gridcraft runs it without a browser.
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 const isOrigin = (s) => { try { return typeof s === 'string' && /^https?:$/.test(new URL(s).protocol) && new URL(s).origin === s; } catch { return false; } };
 

@@ -12,7 +12,7 @@ import { readSchedule } from '../../app/src/io/readSchedule.js';
 import { projectToXER, parseXER, diffProjects } from '../../app/src/io/xer.js';
 import { writeMSPXML } from '../../app/src/io/mspxml.ts';
 import { projectToGanttWorkbook, addDays, daysBetween } from '../../app/src/io/xlsxGantt.js';
-import { serializeProject, reviveProject } from '../../app/src/projects/store.js';
+import { serializeProject, reviveProject } from '../../app/src/projects/store.ts';
 import { applyEdits, resolveEditIntent } from '../../app/src/agent/agent.js';
 import { runHealth, dcmaSummary, dcmaHealthScore, buildHealthReportMd } from '../../app/src/agent/dcma.js';
 import { DEFAULT_SCHEME } from '../../app/src/analysis/quality/metrics.js';

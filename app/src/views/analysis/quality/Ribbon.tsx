@@ -8,12 +8,12 @@ import { PRESETS } from '../../../analysis/quality/metrics.js';
 import { buildRibbon, axisBlock, cellActs, ribbonOrder, ribbonCsv, ribbonMarkdown, wbsDepth, PERIODS } from '../../../analysis/quality/ribbon.ts';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.ts';
 import { Stepper, schemeOf } from './Metrics.tsx';
-import { assureReadError, assureDemoBand } from './Quality.jsx';
-import { useRevisions } from '../forensics/useRevisions.js';
+import { assureReadError, assureDemoBand } from './Quality.tsx';
+import { useRevisions } from '../forensics/useRevisions.ts';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
-import { keyActivate } from '../../../util/keyActivate.js';
-import { fileStem } from '../../../util/fileStem.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
+import { fileStem } from '../../../util/fileStem.ts';
 
 type RibbonAxis = 'wbs' | 'period' | 'revision';
 type RibbonLayout = 'side' | 'below';

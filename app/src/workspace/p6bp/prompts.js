@@ -3,7 +3,7 @@
 import pack from '../../i18n/ws/p6bp13a.json' with { type: 'json' };
 import p230 from '../../i18n/ws/p6bp230.json' with { type: 'json' };
 import p6m from '../../i18n/ws/p6mode.json' with { type: 'json' };
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 const row = (key, def, extra) => ({ key, def, text: pack.en[key], info: false, again: false, ...extra });
 

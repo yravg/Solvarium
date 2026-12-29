@@ -1,7 +1,7 @@
-// keyActivate (util/keyActivate.js): Enter / Space on the element runs the click handler once; a key from a child (an input in a
+// keyActivate (util/keyActivate.ts): Enter / Space on the element runs the click handler once; a key from a child (an input in a
 // row) keeps its own meaning; other keys do nothing.
 import assert from 'node:assert/strict';
-import { keyActivate } from '../src/util/keyActivate.js';
+import { keyActivate } from '../src/util/keyActivate.ts';
 
 let n = 0, ran = 0, prevented = 0;
 const row = {}, input = {};

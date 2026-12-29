@@ -1,7 +1,7 @@
 // The retention setting beyond one browser: a signed-in member's setting lives in the organisation's records
 // (kind 'setting', id 'retention'); a signed-out visitor, the single-file build and any API failure keep the
 // browser's localStorage (retention.js). The newer `updated` stamp wins, in either direction.
-import { readAccount, pickOrg, savedOrg } from '../projects/account.js';
+import { readAccount, pickOrg, savedOrg } from '../projects/account.ts';
 import { exportStore, importStore } from './retention.ts';
 
 export type SyncRetentionOutcome = 'none' | 'pulled' | 'pushed' | 'same';

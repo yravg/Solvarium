@@ -1,7 +1,7 @@
 // G37 logic tools: contained / uncontained links, one-shot remove, FS chain that refuses a loop,
 // soft flag through save/load, XER export marker, driving path back to the start.
 import * as E from '../src/engine/engine.js';
-import { serializeProject, reviveProject } from '../src/projects/store.js';
+import { serializeProject, reviveProject } from '../src/projects/store.ts';
 import { projectToXER, markSoftLinks, parseXER } from '../src/io/xer.js';
 import { reviewLinks, removeLinks, addChain, setSoft, drivingPath, ganttLinkPaint, suggestSoftLinks } from '../src/workspace/logic/logicReview.js';
 

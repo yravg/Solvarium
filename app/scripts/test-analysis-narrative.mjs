@@ -2,7 +2,7 @@
 // Usage: node scripts/test-analysis-narrative.mjs
 import * as E from '../src/engine/engine.js';
 import { collectFindings, MODULES } from '../src/analysis/reports/collect.ts';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { narrativeRecord, toNarrative, checkNarrative, citation, narrativeStore, NARRATIVE_KIND, LOCKED, narrativeBanners } from '../src/analysis/reports/narrativeStore.ts';
 import { facts, traced, trace, narrative, slipAttribution, simFacts, exposureShare, baselineLines, execHtml, stamp } from '../src/analysis/reports/pack.js';
 import { ldContext, ldShareOf, ldTotal, LD_BASIS } from '../src/analysis/reports/ldShare.ts';

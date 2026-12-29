@@ -9,7 +9,7 @@ import strings from '../../i18n/ws/settings.json' with { type: 'json' };
 import { useUpdates, start, act, later } from './updates.ts';
 import { desktopPrimaryAction } from './desktopManifest.ts';
 import { Ic } from './parts.tsx';
-import { openSettings } from './open.js';
+import { openSettings } from './open.ts';
 import './settings.css';
 addStrings(desk); addStrings(strings);
 

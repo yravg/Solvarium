@@ -3,7 +3,7 @@
 import { solveCPM } from '../../engine/engine.js';
 import { DEMO, demoInputs, isoToUtc, isRoadDemo, roadDemoInputs } from './demo.ts';
 import { loadInputs, saveInputs, emptyInputs, priceProject, ldReferenced, ldExposure } from './costs.js';
-import { createStore } from '../../projects/store.js';
+import { createStore } from '../../projects/store.ts';
 import { appStoreSet, useAppStore } from '../../projects/appStore.ts';
 import { contractSelector, ldDate, calOf, withNoticeDefault } from '../forensics/eot.ts';
 import { optionsFor, cutsAtStep } from './crash.js';
