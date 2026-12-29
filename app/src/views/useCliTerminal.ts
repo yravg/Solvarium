@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'; // HOD-035..040: the CLI Terminal's sessions over /api/agents/cli (app/cliPty.mjs); contract in home-opendesign-cores.md#useclitermjs
 import type { MutableRefObject } from 'react';
 import { bestEffort } from '../util/safe.ts';
-import { mergeTermBuffer } from '../workspace/logic/homeCli.js';
+import { mergeTermBuffer } from '../workspace/logic/homeCli.ts';
 import { deskJson, mcpOn } from './homeDesk.ts';
 
 export interface CliSessionItem {

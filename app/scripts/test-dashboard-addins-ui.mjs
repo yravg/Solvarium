@@ -34,7 +34,7 @@ const GATE = '[data-testid="login-scrim"] button:has-text("Sign in")';
 const signIn = async () => { await pg.waitForSelector(GATE, { timeout: 2000 }).catch(() => {}); if (await pg.locator(GATE).count()) { await pg.locator(GATE).last().click(); await pg.waitForTimeout(400); } };
 // the Store's installer on the app's own registry (the one plugins/extBoot.js boots), so the app reacts as after a Store install
 const store = (op, arg) => pg.evaluate(async ([op, arg]) => {
-  const [x, b, a] = await Promise.all([import('/src/workspace/logic/extInstall.js'), import('/src/plugins/extBoot.js'), import('/src/workspace/api.js')]);
+  const [x, b, a] = await Promise.all([import('/src/workspace/logic/extInstall.ts'), import('/src/plugins/extBoot.js'), import('/src/workspace/api.js')]);
   const c = x.appCtx(a.makeApi(window.__wsApp), b.sharedRegistry()), enc = (s) => new TextEncoder().encode(s);
   if (op === 'install') { const r = await x.installPackage(c, { manifest: arg.manifest, files: Object.fromEntries(Object.entries(arg.files).map(([k, v]) => [k, enc(v)])) }); return r.ok ? 'ok' : r.errors.join('; '); }
   if (op === 'policy') { (await import('/src/plugins/orgStore.js')).setDevicePolicy(arg); return 'ok'; }

@@ -1,7 +1,7 @@
 // Applies the user's appearance settings to the page: one <style id="airl-ws-appearance"> holding the F40 font / tabular digits and the F56 theme,
 // the raised-contrast tokens and reduced motion (the critical-bar style is read by the Gantt itself, util/userPrefs.js). Lazy: loaded by the
 // F40 / F56 windows and by main.jsx only when one of those prefs exists. Never touches the engine.
-import { readOptions, workplaceCss } from './wsSettings.js';
+import { readOptions, workplaceCss } from './wsSettings.ts';
 import { themeCss, motionCss, originalCss } from './a11y.js';
 import { isNamed, themeCssNamed } from './themes.ts';
 import { themeDataAttr } from './headerChip.js';

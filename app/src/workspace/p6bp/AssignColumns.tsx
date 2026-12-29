@@ -5,7 +5,7 @@ import { tr, addStrings } from '../../i18n/index.ts';
 import strings from '../../i18n/ws/p6bp13b.json' with { type: 'json' };
 import { gridCatalogue, loadGridColumns, saveGridColumns } from './catalogue.ts';
 import type { GridColumn } from './catalogue.ts';
-import { columnMoves, moveColumn, resourceGroups } from './w13b.js';
+import { columnMoves, moveColumn, resourceGroups } from './w13b.ts';
 
 addStrings(strings);
 

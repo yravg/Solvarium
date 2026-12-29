@@ -7,7 +7,7 @@
 //           topology: 'noPred' | 'noSucc' | 'driving' | 'mandatory', sel: { mode: 'only' | 'hide', ids }, invert, combine (Set of ids: AND with it),
 //           linkConds: [...], linkMode: 'acts' | 'links' }
 // AND binds tighter than OR (a OR b AND c = a OR (b AND c)). ctx = { cpm, day0, E } (the CPM the screens show).
-import { catalog, valueOf, rowsOf } from './tableEngine.js';
+import { catalog, valueOf, rowsOf } from './tableEngine.ts';
 import { openEndSets } from '../../analysis/gantt/filters.ts';
 import { longestPath, drivingPreds } from '../../analysis/forensics/windows.ts';
 import { lookahead } from '../../analysis/lookahead/lookahead.ts';

@@ -3,8 +3,8 @@
 // Switch / Trigger kinds. Synthetic data, hand-computed. Usage: node scripts/test-f01-data.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { propsOf, applyProps, volRemOf, riskCodes, kindLocked, PRO_KINDS, engineGated, prodOf, prodSet } from '../src/workspace/logic/activityProps.js';
-import * as TE from '../src/workspace/logic/tableEngine.js';
+import { propsOf, applyProps, volRemOf, riskCodes, kindLocked, PRO_KINDS, engineGated, prodOf, prodSet } from '../src/workspace/logic/activityProps.ts';
+import * as TE from '../src/workspace/logic/tableEngine.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

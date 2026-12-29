@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as RM from '../src/workspace/logic/resModel.js';
 import * as CR from '../src/workspace/logic/crews.js';
-import * as PK from '../src/workspace/logic/propsKit.js';
+import * as PK from '../src/workspace/logic/propsKit.ts';
 
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 let p = E.buildConstruction();

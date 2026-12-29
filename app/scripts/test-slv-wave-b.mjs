@@ -42,7 +42,7 @@ import {
   collectProjectExpenses,
 } from '../src/io/slvDictionaries.ts';
 import { addBaselineCopy, assignBaselineSlot } from '../src/analysis/baselines/baselines.js';
-import { P6_DOCK_MODES, normalizeDockMode } from '../src/workspace/p6bp/dockPanes.js';
+import { P6_DOCK_MODES, normalizeDockMode } from '../src/workspace/p6bp/dockPanes.ts';
 import { ACTIONS } from '../src/workspace/p6mode/actions.ts';
 
 let passed = 0;

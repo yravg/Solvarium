@@ -14,7 +14,7 @@ import {
   buildUsageProfile,
   buildUsageSpreadsheet,
   applyManualPeriodUnit,
-} from '../src/workspace/p6bp/dockPanes.js';
+} from '../src/workspace/p6bp/dockPanes.ts';
 import {
   dateIntervalKey,
   dateIntervalBandTree,

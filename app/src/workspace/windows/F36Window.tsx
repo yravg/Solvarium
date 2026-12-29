@@ -2,7 +2,7 @@
 // comparison Gantt (current bars over compared bars), the option to create the activities only the compared project has, results kept per kind,
 // and the CPM plan against the levelled / optimised one. Logic: workspace/logic/compare.js over the forensic diff (analysis/forensics/diff.ts).
 import React from 'react';
-import * as C from '../logic/compare.js';
+import * as C from '../logic/compare.ts';
 import * as V from '../logic/versions.js';
 import { tagProject } from '../logic/schedulePage.ts';
 import { fmtDate } from '../../projects/store.ts';

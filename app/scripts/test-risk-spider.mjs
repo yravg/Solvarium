@@ -5,7 +5,7 @@
 // A 5 wd [0,5) -> B 5 wd [5,10) -> C 5 wd [10,15), finish 15.
 import * as E from '../src/engine/engine.js';
 import * as S from '../src/analysis/risk/spiderRisk.ts';
-import * as MS from '../src/workspace/logic/mcSetup.js';
+import * as MS from '../src/workspace/logic/mcSetup.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
 
 let fails = 0, passes = 0;

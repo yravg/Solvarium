@@ -17,7 +17,6 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
   'src/design/ui/segmented.eager.js': 'eager twin of segmented.lazy.js (perf.config.mjs alias)',
-  'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([

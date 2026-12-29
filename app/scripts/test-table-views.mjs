@@ -3,10 +3,10 @@
 // Usage: node scripts/test-table-views.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as TE from '../src/workspace/logic/tableEngine.js';
+import * as TE from '../src/workspace/logic/tableEngine.ts';
 import * as V from '../src/workspace/logic/tableViews.ts';
 import { withExt } from '../src/workspace/logic/resModel.js';
-import { projectToTsv } from '../src/workspace/logic/spiderTsv.js';
+import { projectToTsv } from '../src/workspace/logic/spiderTsv.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

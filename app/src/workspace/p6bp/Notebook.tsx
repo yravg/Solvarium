@@ -3,9 +3,9 @@ import type { CSSProperties, ReactNode } from 'react';
 import { tr, addStrings } from '../../i18n/index.ts';
 import extra from '../../i18n/ws/p6bp13b.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
-import { addTopic, deleteTopic, notebookOf, p6bpExt, pickedActivity, setTopicText, withMemos } from './w4.js';
+import { addTopic, deleteTopic, notebookOf, p6bpExt, pickedActivity, setTopicText, withMemos } from './w4.ts';
 import Confirm from './Confirm.tsx';
-import { editorApply, richTree, sanitizeHtml, topicChoices } from './w13b.js';
+import { editorApply, richTree, sanitizeHtml, topicChoices } from './w13b.ts';
 import PaneSplit from './PaneSplit.tsx';
 
 addStrings(extra);

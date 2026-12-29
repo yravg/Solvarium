@@ -4,8 +4,8 @@ import strings from '../../i18n/ws/p6bp5.json' with { type: 'json' };
 import { registerStore } from '../../analysis/risk/register.js';
 import { records } from '../../analysis/timecost/model.ts';
 import { selectedIds } from '../shell/adapter.js';
-import { panelLocked, selectedActivity } from './generalStatus.js';
-import { EXT, RISK_COLS, linkRisk, pickRegister, riskChoices, riskRows, rowOf, unlinkRisk } from './w5.js';
+import { panelLocked, selectedActivity } from './generalStatus.ts';
+import { EXT, RISK_COLS, linkRisk, pickRegister, riskChoices, riskRows, rowOf, unlinkRisk } from './w5.ts';
 import { keyActivate } from '../../util/keyActivate.ts';
 
 addStrings(strings);

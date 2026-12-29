@@ -14,7 +14,7 @@ import {
   setWorkflowCollapsed,
   countScheduleCritical,
   computeStatusMetrics,
-} from '../src/workspace/logic/workflowBar.js';
+} from '../src/workspace/logic/workflowBar.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let passed = 0;

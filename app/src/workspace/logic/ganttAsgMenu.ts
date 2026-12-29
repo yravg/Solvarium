@@ -4,7 +4,7 @@
 // skill); one under a crew has no menu. A crew has no number, so only a single resource can be deleted by setAssignment. Pure.
 import { keyOf, readAssignments, removeAssignment, setAssignment, addAssignment } from './resModel.js';
 import { readSkills, setSkill, setTeam } from './crews.js';
-import { setProps, replaceAssignments } from './propsKit.js';
+import { setProps, replaceAssignments } from './propsKit.ts';
 
 export interface AsgTarget {
   kind: 'asg' | 'asgMulti' | 'asgSkill' | 'team' | 'member';

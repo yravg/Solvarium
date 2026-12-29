@@ -6,7 +6,7 @@ import './f90.css';
 import { KpiBand, KpiTile, Select, StatusPill, Table, Tabs, Th } from '../../design/ui';
 import { addStrings } from '../../i18n/index.js';
 import S from '../../i18n/ws/plparity.js';
-import { FEATURES, STATUSES, counts, filterRows, groupByArea, backlog, openTarget } from '../logic/planlabFeatures.js';
+import { FEATURES, STATUSES, counts, filterRows, groupByArea, backlog, openTarget } from '../logic/planlabFeatures.ts';
 import { RUNNERS, inputDefaults } from '../logic/planlabRunners.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 addStrings(S);

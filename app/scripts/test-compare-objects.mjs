@@ -2,7 +2,7 @@
 // materials / sets / centres / price periods / assignments (W-42, PRD CMP-003 / Spider "Comparison setup" pages). Expected rows are hand-written.
 import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
 import { diffRevisions, CATS, CAT_LABEL, FIELDS, defaultFieldSettings, changeListMd, registerRows } from '../src/analysis/forensics/diff.ts';
-import { runCompare, sideOf, catRail, setCat, pickCompared } from '../src/workspace/logic/compare.js';
+import { runCompare, sideOf, catRail, setCat, pickCompared } from '../src/workspace/logic/compare.ts';
 import { seedModel } from '../src/workspace/logic/costModel.js';
 import { readFileSync } from 'node:fs';
 

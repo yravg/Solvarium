@@ -7,7 +7,7 @@ import { solveCPM } from '../src/engine/engine.js';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { checkPreconditions } from '../src/analysis/parity/parity.ts';
-import * as G from '../src/workspace/p6bp/generalStatus.js';
+import * as G from '../src/workspace/p6bp/generalStatus.ts';
 
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL  ' + m); } else console.log('PASS  ' + m); };

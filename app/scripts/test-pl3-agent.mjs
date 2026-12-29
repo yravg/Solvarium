@@ -15,7 +15,7 @@ import * as AT from '../src/agent/analysisTools.ts';
 import * as SP from '../src/io/spider.js';
 import * as T from '../src/agent/tiers.ts';
 import * as R from '../src/workspace/logic/routines.ts';
-import { validateChangeSet } from '../src/workspace/logic/skillWorkerCore.js';
+import { validateChangeSet } from '../src/workspace/logic/skillWorkerCore.ts';
 import { build, act, link } from './spider-synth.mjs';
 
 let fails = 0;

@@ -12,7 +12,7 @@
 //   sequenceLinks(project, cpm, canvas) / applySequence: a line A -> B becomes one FS link from the task of A that finishes last to the task
 //     of B that starts first (ASSUMED: the design draws lines, not task pairs). Same task, existing link, loop, or a block with no scheduled
 //     task is skipped and reported. applySequence returns a NEW project for api.commit (one Undo); it never writes the open one.
-import { stateAt } from '../workspace/logic/ifcBind.js';
+import { stateAt } from '../workspace/logic/ifcBind.ts';
 import { wdBetween } from '../engine/engine.js';
 import { addLink } from '../workspace/logic/selectionOps.js';
 import { SC_HEX } from './tokens.ts';

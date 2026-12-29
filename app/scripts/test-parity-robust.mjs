@@ -20,8 +20,8 @@ async function cases() {
   const { solveTimeCpm } = await import('../src/analysis/parity/timeCpm.js');
   const SP = await import('../src/io/spider.js');
   const { sprjToSpiderJSON } = await import('../src/io/sprj.js');
-  const TSV = await import('../src/workspace/logic/spiderTsv.js');
-  const ST = await import('../src/workspace/logic/structures.js');
+  const TSV = await import('../src/workspace/logic/spiderTsv.ts');
+  const ST = await import('../src/workspace/logic/structures.ts');
   const PFmod = await import('../src/workspace/logic/portfolio.js');
 
   let seed = 20261013;

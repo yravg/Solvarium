@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { MENUS, TOTALS, enabledIn } from '../src/workspace/p6mode/menu.js';
 import { ACTIONS } from '../src/workspace/p6mode/actions.ts';
-import { P6_ICONS, NEW_P6_ICON_IDS } from '../src/workspace/logic/p6Icons.js';
+import { P6_ICONS, NEW_P6_ICON_IDS } from '../src/workspace/logic/p6Icons.ts';
 import { MODES, bindModeStore, setMode, currentMode } from '../src/workspace/logic/modes.js';
 import p6modeI18n from '../src/i18n/ws/p6mode.json' with { type: 'json' };
 import { toContextMenuItems, getSolvariumMenuItems } from '../src/workspace/p6mode/menuItems.ts';

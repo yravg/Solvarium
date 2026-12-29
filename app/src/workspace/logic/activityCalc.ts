@@ -11,7 +11,7 @@
 import { spiderCell } from '../../analysis/gantt/spiderCols.ts';
 import { evaCompute } from './eva.js';
 import { explainWhy } from './whyTrace.js';
-import * as ST from './structures.js';
+import * as ST from './structures.ts';
 import * as IN from './interruptions.js';
 import * as RM from './resModel.js';
 

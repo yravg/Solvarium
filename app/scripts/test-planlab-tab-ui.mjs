@@ -4,7 +4,7 @@
 // Usage: node scripts/test-planlab-tab-ui.mjs    (npm run dev first; UI_URL for another port; SHOT_DIR=... keeps screenshots; SKIPs when the demo file is missing)
 import { chromium } from 'playwright';
 import { existsSync, readFileSync } from 'node:fs';
-import { FEATURES, counts, AREAS } from '../src/workspace/logic/planlabFeatures.js';
+import { FEATURES, counts, AREAS } from '../src/workspace/logic/planlabFeatures.ts';
 import { openTab } from './nav-lib.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';

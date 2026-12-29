@@ -7,7 +7,7 @@
 import { createServer } from 'node:http';
 import '../src/i18n/ws/register.ts';
 import { mspxmlToProject } from '../src/io/mspxml.ts';
-import * as NB from '../src/workspace/logic/normBooks.js';
+import * as NB from '../src/workspace/logic/normBooks.ts';
 import { targetOf } from '../src/workspace/logic/collab.ts';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
@@ -32,7 +32,7 @@ console.log('IMP-002 MS Project XML');
   eq([A['10'].req, p.resources.map(r => [r.id, r.cap, r.p6Id])], [{ CR: 1 }, [['CR', 2, '7']]], 'resource with its MaxUnits and the assignment units on the activity; the resource UID is kept');
   eq([A['11'].tgtStart, A['11'].tgtFinish], [7, 8], 'baseline 0 start / finish become the target dates');
   eq([A['10'].wbs, A['11'].wbs], ['1', '1'], 'the summary task is the WBS phase of its leaves');
-  const IW = await import('../src/workspace/logic/importWizard.js');
+  const IW = await import('../src/workspace/logic/importWizard.ts');
   const w = IW.analyze({ files: [{ name: 'p.xml', bytes: new TextEncoder().encode(X) }] });
   eq(w.ok && w.project.ext.F16.uids, { 10: '10', 11: '11' }, 'the MSP UID of every activity is kept as the alternate key (F16.uids)');
 }

@@ -2,7 +2,7 @@
 // Hand-computed. Usage: node scripts/test-help-e4-export.mjs   (npm run test:help-e4-export)
 import * as E from '../src/engine/engine.js';
 import * as TX from '../src/workspace/logic/tableExport.ts';
-import { buildExport, DEFAULT_OPTIONS } from '../src/workspace/logic/exportFormats.js';
+import { buildExport, DEFAULT_OPTIONS } from '../src/workspace/logic/exportFormats.ts';
 import { mspxmlToTables } from '../src/io/mspxml.ts';
 
 let fails = 0;

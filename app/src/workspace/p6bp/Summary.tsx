@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.ts';
 import extra from '../../i18n/ws/p6bp13b.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
-import { pickedActivity } from './w4.js';
-import { baselineOf, formatMoney, summaryLive } from './w13b.js';
+import { pickedActivity } from './w4.ts';
+import { baselineOf, formatMoney, summaryLive } from './w13b.ts';
 
 addStrings(extra);
 

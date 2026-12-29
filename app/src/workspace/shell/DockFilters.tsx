@@ -7,9 +7,9 @@ import { dockVals, dockDef, dockError, dockIso, dockCount, wbsTops } from '../lo
 import * as N from '../logic/navTree.ts';
 import * as NF from '../logic/navFilters.ts';
 import { criticalIds } from './adapter.js';
-import { utcOf } from '../logic/inspector.js';
+import { utcOf } from '../logic/inspector.ts';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
-import { Card as RawCard } from './InspectorDock.jsx';
+import { Card as RawCard } from './InspectorDock.tsx';
 
 const Card = RawCard as unknown as (props: { title: string; open?: boolean; ch?: any; testid?: string; row?: boolean; cls?: string; children?: React.ReactNode }) => React.ReactElement | null;
 

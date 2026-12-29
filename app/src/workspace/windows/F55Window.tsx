@@ -4,7 +4,7 @@
 import React from 'react';
 import SceneSvgRaw from './SceneSvg.tsx';
 const SceneSvg = SceneSvgRaw as any;
-import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, phaseMove, planNeighbour, sceneSvg } from '../logic/diagrams.js';
+import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, phaseMove, planNeighbour, sceneSvg } from '../logic/diagrams.ts';
 import { addObsNode, removeObsNode } from '../logic/obsNodes.ts';
 import { linkTypeFor, planDelete } from '../logic/ganttEdit.js';
 import { download } from '../../analysis/quality/xlsx.ts';

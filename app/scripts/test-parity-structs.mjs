@@ -6,7 +6,7 @@
 // Riverside demo (durations: A4 8, A7 9, A8 8, A14 10, A15 9, A16 8, A18 9, A19 8, A21 8, A23 8, A28 9 are >= 8 days: 11 activities; 19 are shorter).
 // No client data. Usage: node scripts/test-parity-structs.mjs
 import * as E from '../src/engine/engine.js';
-import * as ST from '../src/workspace/logic/structures.js';
+import * as ST from '../src/workspace/logic/structures.ts';
 import * as SP from '../src/io/spider.js';
 import * as FB from '../src/workspace/logic/filterBuilder.js';
 import { newProgramme, addNode } from '../src/workspace/logic/portfolio.js';

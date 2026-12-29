@@ -3,8 +3,8 @@
 // F01 and F04 must share (a.keyVol). Usage: node scripts/test-oper-fields.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as TE from '../src/workspace/logic/tableEngine.js';
-import { propsOf, applyProps } from '../src/workspace/logic/activityProps.js';
+import * as TE from '../src/workspace/logic/tableEngine.ts';
+import { propsOf, applyProps } from '../src/workspace/logic/activityProps.ts';
 import * as AT from '../src/workspace/logic/activityTypes.js';
 import { evaCompute } from '../src/workspace/logic/eva.js';
 import { readFileSync } from 'node:fs';

@@ -2,7 +2,7 @@
 // A20 SDPM example (riskScenarios.a20Project: A1 -> A3 -> {A2, A4} -> A5 from Thu 2009-07-16, 8 h days, R$400 per activity-day, triangle curve,
 // 70 %), and the Monte Carlo rule against the owner's Spider export (AIRL_SPIDER_DIR, key spider-client-a; SKIP without it).
 import { existsSync, readFileSync } from 'node:fs';
-import { catalog } from '../src/workspace/logic/tableEngine.js';
+import { catalog } from '../src/workspace/logic/tableEngine.ts';
 import { selectFieldRows } from '../src/workspace/logic/spiderFieldList.js';
 import { a20Project } from '../src/workspace/logic/riskScenarios.js';
 import { threeScenarios, hasScenarios } from '../src/analysis/risk/threeScenarios.ts';

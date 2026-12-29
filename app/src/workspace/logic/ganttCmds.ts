@@ -9,9 +9,9 @@
 //   planFilterValue(project, id, key)             the activities that share this cell's value -> { ids, label } (the Gantt focus filter)
 //   planNewPhase / planExclude / planEnclose      structure commands on the day grid's WBS paths
 //   planAddToPerformance(project, id)             list the activity in the F34 input
-import { copyRows, pasteRows, fill, newPhase } from './bulkEdit.js';
-import { catalog, editCell, editText, valueOf, formatValue } from './tableEngine.js';
-import { moveActivities, enclose } from './structures.js';
+import { copyRows, pasteRows, fill, newPhase } from './bulkEdit.ts';
+import { catalog, editCell, editText, valueOf, formatValue } from './tableEngine.ts';
+import { moveActivities, enclose } from './structures.ts';
 import { readRecord, withRecord } from './perfInput.js';
 import { planDelete, cellKeyOf } from './ganttEdit.js';
 export { cellKeyOf, copyRows };

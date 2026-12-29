@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { confirmDialog } from '../../util/appDialog.ts';
-import { fmtDayISO, solveSimpleCpm } from '../../workspace/logic/simpleProgress.js';
+import { fmtDayISO, solveSimpleCpm } from '../../workspace/logic/simpleProgress.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import {
   createScenarioEntry,

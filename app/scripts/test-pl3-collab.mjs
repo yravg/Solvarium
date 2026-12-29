@@ -16,7 +16,7 @@ import * as H from '../src/workspace/logic/healthView.ts';
 import { orgRequest, collabClient, targetOf, threads, workflowOf, workflowId } from '../src/workspace/logic/collab.ts';
 import { approvalError } from '../src/workspace/logic/approve.ts';
 import { memFs } from '../src/workspace/logic/cmdSession.js';
-import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.js';
+import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.ts';
 import { addTenantCheck, emptyTenantLib, tenantChecks } from '../src/analysis/quality/customChecks.ts';
 import { makeApi } from '../src/workspace/api.js';
 import pl3c from '../src/i18n/ws/pl3c.json' with { type: 'json' };
@@ -206,7 +206,7 @@ try {
   // ---------------------------------------------------------------- COL-005
   console.log('COL-005 sharing: private link, publishable read-only view, PDF, shareable bookmark');
   {
-    const VS = await import('../src/workspace/logic/viewState.ts'), PB = await import('../src/workspace/logic/publish.js');
+    const VS = await import('../src/workspace/logic/viewState.ts'), PB = await import('../src/workspace/logic/publish.ts');
     const view = { project: 'RIV', version: '7', tab: 'gantt' }, url = VS.shareUrl('https://plan.example/app#old', view);
     eq([url, VS.decodeView(new URL(url).hash)], ['https://plan.example/app#p=RIV&v=7&tab=gantt', view], 'a link names the project, the version and the screen; it carries nothing of the schedule itself');
     const opened = [];

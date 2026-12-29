@@ -8,8 +8,8 @@ import { canOpen } from '../src/workspace/registry.js';
 import * as E from '../src/workspace/logic/editions.js';
 import { EDITION_MATRIX } from '../src/workspace/logic/plansView.ts';
 import { buildEntries } from '../src/workspace/logic/projectWindow.ts';
-import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
-import { ribbonModel } from '../src/workspace/logic/ribbon.js';
+import { buildMenuBar } from '../src/workspace/logic/menuBar.ts';
+import { ribbonModel } from '../src/workspace/logic/ribbon.ts';
 import { GROUPS } from '../src/workspace/logic/headerNav.js';
 
 let n = 0;

@@ -10,7 +10,7 @@ import { makeCtx } from './ctx.js';
 import { normalizeMaterials, consumptionEvents, balanceSteps } from './materials.js';
 import { normalizeModel, calcModel } from './costModel.js';
 import { normalizeFunding, fundingSchedule } from './finance.js';
-import { isMovable } from './constrain.js';
+import { isMovable } from './constrain.ts';
 import { isoOf } from './portfolio.js';
 
 export interface SharedPart {

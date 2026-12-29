@@ -4,7 +4,7 @@ import {
 } from '../../analysis/gantt/layouts.ts';
 import { layoutSettings } from '../logic/selectorBar.ts';
 import { evalFilter } from '../logic/filterBuilder.js';
-import { VIEWS } from '../logic/tableEngine.js';
+import { VIEWS } from '../logic/tableEngine.ts';
 import { bus } from '../logic/viewBus.js';
 
 export interface LayoutScope {

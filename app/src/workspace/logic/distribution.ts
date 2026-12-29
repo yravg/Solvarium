@@ -2,7 +2,7 @@
 // Pure: it re-bins the samples the run kept (finish in working days, cost per iteration); it never runs the simulation again.
 //   ASSUMED: Spider documents "Reports: data distribution" as a command, not its layout. Activity duration and resource peak distributions need per-iteration values the run does not keep (soon).
 import { pct } from '../../analysis/risk/sample.ts';
-import { finishWd } from './mcSetup.js';
+import { finishWd } from './mcSetup.ts';
 import { wdAt } from '../../analysis/risk/sensitivity.ts';
 
 export type DistributionQuantity = 'finish' | 'duration' | 'cost';

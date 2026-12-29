@@ -14,7 +14,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : '  got ' + JSON.stringify(a) + '  want ' + JSON.stringify(b)));
 
-const RG = await import('../src/workspace/logic/reportGrid.js');
+const RG = await import('../src/workspace/logic/reportGrid.ts');
 const RS = await import('../src/workspace/logic/reportStats.ts');
 const RT = await import('../src/workspace/logic/reportTemplates.ts');
 const TT = await import('../src/workspace/logic/trendTable.ts');

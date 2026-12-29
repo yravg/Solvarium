@@ -44,7 +44,7 @@ await cl.post({ project: 'RIV', target: 'activity:A1', body: 'hello @ana', paren
 eq(calls[1], ['POST', '/api/orgs/5/comments', { project: 'RIV', target: 'activity:A1', body: 'hello @ana', parentId: 1 }], 'post carries the target and the parent');
 
 // wiring: the Notebooks tab of the inspector holds it; strings EN + ID
-const insp = readFileSync(new URL('../src/workspace/shell/InspectorBody.jsx', import.meta.url), 'utf8');
+const insp = readFileSync(new URL('../src/workspace/shell/InspectorBody.tsx', import.meta.url), 'utf8');
 ok(insp.includes("import ActivityComments from './ActivityComments.tsx'") && insp.includes('<ActivityComments app={app} id={id} />'), 'the Notebooks tab shows the team comments under the local notes');
 for (const k of ['com_title', 'com_off', 'com_none', 'com_ph', 'com_post', 'com_reply', 'com_delete', 'com_replying']) ok(ws.en['ws.insp.' + k] && ws.id['ws.insp.' + k] && ws.en['ws.insp.' + k] !== ws.id['ws.insp.' + k], k + ' in EN and ID');
 console.log('activity-comments: ' + n + ' checks passed');

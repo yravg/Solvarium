@@ -22,7 +22,7 @@
 //   Previous version = replay the stored placement sequence (Spider: schedule from the previous version's dates); an activity added since is
 //   inserted before the first old activity that started later than its early start.
 //   Per-day availability (F57): periods in ext.F57.avail (+ dated production events) give the quantity of each day; AIRL books against it.
-import { effectivePriority as phasePriority } from './structures.js';
+import { effectivePriority as phasePriority } from './structures.ts';
 import { availabilityFn, parseDay } from './periods.js';
 import { levelAroundLOE } from './loeLoading.ts';
 import { varLoadOption } from './varLoad.ts';

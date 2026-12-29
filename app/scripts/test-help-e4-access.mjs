@@ -3,7 +3,7 @@
 // Usage: node scripts/test-help-e4-access.mjs
 import assert from 'node:assert/strict';
 import * as AC from '../src/workspace/logic/access.js';
-import { editCell, buildRows } from '../src/workspace/logic/tableEngine.js';
+import { editCell, buildRows } from '../src/workspace/logic/tableEngine.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

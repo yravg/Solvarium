@@ -11,8 +11,8 @@ import { scheduleActions } from '../src/state/schedule.ts';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { runSearch, searchAsync } from '../src/workspace/logic/engineJob.ts';
-import { startLevel } from '../src/workspace/logic/levelRun.js';
-import { runCommand, runCommandAsync } from '../src/workspace/logic/calcCommands.js';
+import { startLevel } from '../src/workspace/logic/levelRun.ts';
+import { runCommand, runCommandAsync } from '../src/workspace/logic/calcCommands.ts';
 import { CHAT_SCHEDULE_API, scheduleApi } from '../src/agent/scheduleApi.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

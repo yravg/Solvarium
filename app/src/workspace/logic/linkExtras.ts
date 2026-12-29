@@ -6,8 +6,8 @@
 // ASSUMED (help is silent): Index is 1.. in link-list order and only shown when a pair has more than one link; Identifier = the 1-based position in the
 // link list (creation order is not stored); Primary = the link that drives the successor (driving); State of Switch is shown only for a link out of a
 // Switch activity: 'Yes' / 'No' / 'Always' is the link condition and "taken" says whether the branch is considered now.
-import * as LK from './links.js';
-import { switchState } from './switches.js';
+import * as LK from './links.ts';
+import { switchState } from './switches.ts';
 import { dphOf } from './activityTypes.js';
 
 export interface LinkRowLike {

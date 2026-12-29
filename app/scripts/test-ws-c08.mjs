@@ -305,7 +305,7 @@ const chain = (extra = {}) => {
 // ============================================================ F36 Comparison
 console.log('F36 Comparison');
 {
-  const C = await import('../src/workspace/logic/compare.js');
+  const C = await import('../src/workspace/logic/compare.ts');
   const S = '2024-07-15';
   const base = chain(), edit = (p, id, d) => ({ ...p, activities: p.activities.map(a => (a.id === id ? { ...a, dur: d } : a)) });
   const cmp = C.sideOf('Update 1', base, S), cur = C.sideOf('Update 3', edit(base, 'A', 8), S);
@@ -603,7 +603,7 @@ console.log('F54 control cycle');
 // ============================================================ F67 Measurement round
 console.log('F67 Measurement round');
 {
-  const M = await import('../src/workspace/logic/measure.js');
+  const M = await import('../src/workspace/logic/measure.ts');
   const P = await import('../src/workspace/logic/perfInput.js');
   const S = '2024-07-15';
   const withWbs = (p) => ({ ...p, name: 'Riverside', activities: p.activities.map(a => ({ ...a, wbs: a.id === 'A' || a.id === 'B' ? 'Groundworks' : 'Super' })) });

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { makeCtx, dayToIso } from '../src/workspace/logic/ctx.js';
 import * as C from '../src/workspace/logic/costModel.js';
-import * as PK from '../src/workspace/logic/propsKit.js';
+import * as PK from '../src/workspace/logic/propsKit.ts';
 import * as PE from '../src/workspace/logic/periods.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

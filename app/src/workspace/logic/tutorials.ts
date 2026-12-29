@@ -3,7 +3,7 @@
 // synthetic golden set), the FinMat import report and the six personas. Pure: the window supplies the engine, the project and the navigation.
 import { houseALike } from './goldenSet.ts';
 import { SAMPLE_OF, isStandIn, STANDIN_MP } from './sampleSets.ts';
-import { goldenReport, importCounts, EXPECT, fmtMs } from './acceptance.js';
+import { goldenReport, importCounts, EXPECT, fmtMs } from './acceptance.ts';
 
 export interface TutorialStage {
   id: string;

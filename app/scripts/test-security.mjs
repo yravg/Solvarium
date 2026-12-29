@@ -19,7 +19,7 @@ import * as E from '../src/engine/engine.js';
 import { facts, narrative } from '../src/analysis/reports/pack.js';
 import * as A from '../src/analysis/reports/audience.ts';
 import { escapeHtml } from '../src/util/html.ts';
-import { viewerScript } from '../src/workspace/logic/publish.js';
+import { viewerScript } from '../src/workspace/logic/publish.ts';
 import { lobDemo } from '../src/workspace/logic/lob.js';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';

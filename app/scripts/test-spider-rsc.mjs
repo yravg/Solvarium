@@ -643,7 +643,7 @@ t('interruptions: a 4-day interruptible task splits 2 + 2 around a 1-day resourc
 
 // ---------------------------------------------------------------- 6i. funding / material limits inside the leveller (RCS-015): opts.limits
 // ASSUMPTIONS (no Spider specification exists for this; PRD gap RCS-015 only says money is a constraint trading activities against each other; the outer SNET loop of
-// workspace/logic/constrain.js stays the default and is not touched):
+// workspace/logic/constrain.ts stays the default and is not touched):
 //  - opts.limits = [{ id, use: { activityCode: amount }, cumulative?, periods: [{ from, to, cap }] }] ([from, to) in instants of the net). One primitive for money and stock.
 //  - an activity's whole amount is drawn at its START (not spread over its duration); zero-duration, interruptible (Split) and Complete activities draw nothing.
 //  - cumulative false (funding per period): the amounts of the activities STARTING in a period plus the new one may not pass its cap.

@@ -1,5 +1,5 @@
 // IFC / BIM 3D engine adapter (docs/roadmap/ifc-bim-3d.md, step 2). The only file that imports upstream CadCraft cc-ifc.
-import { IFC_SCHEMAS, schemaSupported } from '../workspace/logic/ifcBind.js';
+import { IFC_SCHEMAS, schemaSupported } from '../workspace/logic/ifcBind.ts';
 
 export interface IfcLicenceInfo {
   readonly licence: string;

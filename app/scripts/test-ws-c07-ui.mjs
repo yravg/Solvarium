@@ -15,8 +15,8 @@ import { build, act, link } from './spider-synth.mjs';
 import * as E from '../src/engine/engine.js';
 import { projectToXER, parseXER, writeXER } from '../src/io/xer.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
-import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.js';
-import { buildExport } from '../src/workspace/logic/exportFormats.js';
+import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.ts';
+import { buildExport } from '../src/workspace/logic/exportFormats.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.SHOTS || '';

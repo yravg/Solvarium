@@ -53,7 +53,7 @@ for (const tab of tabs) {
   // the sub-tabs sit in their own row under the ribbon (Ribbon.jsx AreaSubs), as the Model tab draws its views; the screen strip keeps caption and tags
   const s = M.renderToString(M.createElement(M.Shell, { ctx }));
   ok(s.includes('data-testid="analysis-strip"') && !s.includes('data-testid="sub-compare"'), 'the screen strip no longer draws the sub-tab pills');
-  const { areaSubs } = await import('../src/workspace/logic/ribbon.js');
+  const { areaSubs } = await import('../src/workspace/logic/ribbon.ts');
   const tabs = Object.fromEntries([...ANALYSIS_TABS, 'projects'].map(k => [k, { label: k }]));
   const items = areaSubs({ tab: 'forensics', sub: { forensics: 'tia' } }, tabs, k => k) || [];
   ok(items.map(x => x.key).join() === AREAS.forensics.subs.map(x => 'sub:forensics:' + x.key).join() && items.every(x => x.icon && x.act.do === 'sub') && items.filter(x => x.on).map(x => x.act.sub).join() === 'tia', 'areaSubs: one pill per Forensics sub-tab, each with an icon, TIA on');

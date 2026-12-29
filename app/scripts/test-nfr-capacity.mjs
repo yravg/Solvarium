@@ -7,7 +7,7 @@
 import * as E from '../src/engine/engine.js';
 import { synthDayProject } from '../src/workspace/logic/perfMonitor.ts';
 import { computeTable } from '../src/workspace/logic/userFields.js';
-import { addStructure, structureList, treeOf } from '../src/workspace/logic/structures.js';
+import { addStructure, structureList, treeOf } from '../src/workspace/logic/structures.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };

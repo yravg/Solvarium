@@ -4,7 +4,7 @@
 //
 //   SAMPLES[key] = { files(): [{ name, text | bytes, mime }] }      SAMPLE_OF[workflow id] = key
 import { spiderToProject } from '../../io/spider.js';
-import { projectToTsv, tsvZip } from './spiderTsv.js';
+import { projectToTsv, tsvZip } from './spiderTsv.ts';
 
 export interface SampleFile {
   name: string;

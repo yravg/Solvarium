@@ -2,7 +2,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.ts';
-import { ICONS } from '../logic/ribbon.js';
+import { ICONS } from '../logic/ribbon.ts';
 import { useRibbonPref, setRibbon, MAX_PINS } from '../logic/ribbonPref.js';
 import { DEFAULT_PINS, PIN_LOOK, PIN_COMBOS, pinCatalog, hotkeyOf, togglePin, movePin } from '../logic/quickPins.ts';
 import { useBar } from './ShellBar.tsx';
@@ -12,7 +12,7 @@ import { p6OwnsEvent } from '../p6mode/keys.js';
 import ContextMenu from '../quick/LazyContextMenu.tsx';
 import { useFavs, patchFavs, quickCur, quickPins, saveQuick, QUICK_MAX, QUICK_TEMPLATES } from '../logic/favs.ts';
 import { G as RawG } from './glyphs.jsx';
-import { p6IconOf } from '../logic/p6Icons.js';
+import { p6IconOf } from '../logic/p6Icons.ts';
 
 const G = RawG as unknown as (props: { n: string; s?: number; cls?: string; style?: any }) => React.ReactElement | null;
 

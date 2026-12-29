@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { variantProject, threeVersions, scenOf, setDur } from '../src/workspace/logic/riskScenarios.js';
-import { generateFromBooks, booksOf, withBooks, resolveBooks, linkedScenarios, BOOK_DEFAULTS } from '../src/workspace/logic/riskVersions.js';
-import * as NB from '../src/workspace/logic/normBooks.js';
+import { generateFromBooks, booksOf, withBooks, resolveBooks, linkedScenarios, BOOK_DEFAULTS } from '../src/workspace/logic/riskVersions.ts';
+import * as NB from '../src/workspace/logic/normBooks.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
 
 let n = 0;

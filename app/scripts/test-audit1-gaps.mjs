@@ -11,11 +11,11 @@ import * as SP from '../src/io/spider.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { spiderOptimize } from '../src/analysis/parity/spiderOptimize.ts';
 import { actualCostSeries, acwpPanel } from '../src/workspace/logic/ganttPanes.js';
-import { EVA_LEGEND } from '../src/workspace/logic/wsSettings.js';
+import { EVA_LEGEND } from '../src/workspace/logic/wsSettings.ts';
 import { generateLicenceKeys, signLicence, verifyLicence } from '../src/workspace/logic/licenceKey.ts';
 import * as RS from '../src/workspace/logic/reportStats.ts';
 import { TYPES as FIELD_TYPES } from '../src/workspace/logic/userFields.js';
-import { ABORT_RULES, WARNING_RULES } from '../src/workspace/logic/calcReport.js';
+import { ABORT_RULES, WARNING_RULES } from '../src/workspace/logic/calcReport.ts';
 import { spiderFixture } from './test-determinism-x.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -137,7 +137,7 @@ console.log('stale gap texts: evidence');
   ok(['color', 'link', 'note'].every(t => FIELD_TYPES.includes(t)), 'FLD-002 colour, link and note user-field types');
   ok(ABORT_RULES.length === 10 && WARNING_RULES.length === 8, 'SCH-007 the ten abort and eight warning rules of the calculation report');
   ok((read('workspace/windows/F10Window.tsx').match(/showInGantt/g) || []).length >= 3, 'SCH-007 click-to-select in the calculation report window');
-  ok(/teamsForEngine/.test(read('workspace/logic/levelRun.js')), 'ASG-003 the F18 run feeds the F51 teams to the leveller');
+  ok(/teamsForEngine/.test(read('workspace/logic/levelRun.ts')), 'ASG-003 the F18 run feeds the F51 teams to the leveller');
 }
 
 console.log(`\n${n} checks passed`);

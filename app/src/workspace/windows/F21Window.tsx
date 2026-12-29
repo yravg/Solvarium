@@ -6,7 +6,7 @@
 // the programme's PBS as a selectable structure. Main-WBS edits rewrite the activities' paths, so the
 // Gantt regroups at once; every operation is one api.commit (one undo step, one row in the updates feed).
 import React, { useEffect, useMemo, useState } from 'react';
-import * as ST from '../logic/structures.js';
+import * as ST from '../logic/structures.ts';
 import { savedOf } from '../logic/filterBuilder.js';
 import { solve, fmtWhen } from '../logic/c02common.ts';
 import { computeWbsRollup, readWbsCollapsed, writeWbsCollapsed, wbsStorageScope } from '../../analysis/wbs/wbsRollups.ts';

@@ -5,7 +5,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.tsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n1 } from './dsvkit.tsx';
-import { ganttModel, revModel, heldFolder, holdFolder, dropBook } from '../logic/dsvStore.js';
+import { ganttModel, revModel, heldFolder, holdFolder, dropBook } from '../logic/dsvStore.ts';
 import { scrollView } from '../../analysis/xlg/dsvGantt.ts';
 import { MIN_DAY } from '../../analysis/xlg/dsvTime.ts';
 import { useHostView } from '../logic/hostView.ts';

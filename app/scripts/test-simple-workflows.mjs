@@ -14,13 +14,13 @@ import {
   lookaheadToTsv,
   buildLookaheadPrintHtml,
   cloneProject,
-} from '../src/workspace/logic/simpleProgress.js';
+} from '../src/workspace/logic/simpleProgress.ts';
 import {
   runRecoveryLab,
   runSimpleTia,
   tiaToTsv,
   buildTiaSummaryHtml,
-} from '../src/workspace/logic/simpleWhatIf.js';
+} from '../src/workspace/logic/simpleWhatIf.ts';
 
 let passed = 0;
 function test(name, fn) {

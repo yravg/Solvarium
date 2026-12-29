@@ -3,7 +3,7 @@
 // refusal (the path is named), the reference-activity rule, restore of broken dependencies, resource dependencies and work interruptions.
 import React, { useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import * as LK from '../logic/links.js';
+import * as LK from '../logic/links.ts';
 import '../logic/logicStrings.ts';
 import { setSoft } from '../logic/logicReview.js';
 import * as X from '../logic/linkExtras.ts';

@@ -3,8 +3,8 @@ import { tr, addStrings } from '../../i18n/index.ts';
 import extra from '../../i18n/ws/p6bp13b.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
 import { UDF_CATALOGUE, UDF_GRID } from './columns4.ts';
-import { f16Value, f49Value, pickedActivity, udfRows, visibleUdf } from './w4.js';
-import { INDICATORS, isIndicator, moveUdf, udfChoices, visiblePicked } from './w13b.js';
+import { f16Value, f49Value, pickedActivity, udfRows, visibleUdf } from './w4.ts';
+import { INDICATORS, isIndicator, moveUdf, udfChoices, visiblePicked } from './w13b.ts';
 
 addStrings(extra);
 

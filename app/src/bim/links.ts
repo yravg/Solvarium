@@ -1,5 +1,5 @@
 // IFC / BIM 3D step 5 (board BM05, matrix BIM-040 to BIM-043): links between schedule activities and model elements, pure.
-import { groupKey } from '../workspace/logic/ifcBind.js';
+import { groupKey } from '../workspace/logic/ifcBind.ts';
 import { elementCounts as countsOf } from './counts.js';
 export { countsOf };
 

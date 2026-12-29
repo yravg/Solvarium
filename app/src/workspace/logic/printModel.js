@@ -7,7 +7,7 @@ import { scheduleSkin } from '../../analysis/printLab/skin.ts';
 //   renderPage(model, plan, page)                   the SVG of one page; pageText(plan, n) = "n of N"
 import { ganttSvg } from '../../analysis/gantt/svgExport.ts';
 import { planPages, normalizeSetup, printable, pageSizePx, expandTokens, moreOf, bandsMm, hfLines, titleLines, pageLabel, lineHas, legendFor } from './printSetup.js';
-import { wbsLevel, isoOfDay } from './reportGrid.js';
+import { wbsLevel, isoOfDay } from './reportGrid.ts';
 
 const ROW_H = 20, HEAD_H = 46, LEGEND_H = 22, COLS = [{ label: 'ID', w: 60 }, { label: 'Activity', w: 220 }, { label: 'Dur', w: 40, just: 'flex-end' }];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

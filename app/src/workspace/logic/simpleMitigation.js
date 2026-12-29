@@ -1,7 +1,7 @@
 // Pure calendar-week resource overload detection and crew mitigation comparison (SMW58..SMW60).
 import { isoAddDays } from '../../util/dates.ts';
 import { finishDayOf } from '../../util/finishDay.js';
-import { cloneProject, solveSimpleCpm, fmtDayISO } from './simpleProgress.js';
+import { cloneProject, solveSimpleCpm, fmtDayISO } from './simpleProgress.ts';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

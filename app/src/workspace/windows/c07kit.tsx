@@ -5,7 +5,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
 import css from './c07.css?inline';
 import { injectCss } from './injectCss.ts';
-import { levelResults } from '../logic/levelResults.js';
+import { levelResults } from '../logic/levelResults.ts';
 import * as CM from '../logic/costModel.js';
 import * as CC from '../logic/costCentres.js';
 import * as MT from '../logic/materials.js';

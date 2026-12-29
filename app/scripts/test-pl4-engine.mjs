@@ -11,7 +11,7 @@ import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { levelAroundLOE } from '../src/workspace/logic/loeLoading.ts';
 import { runEngineJob, engineAsync } from '../src/workspace/logic/engineJob.ts';
-import { startLevel } from '../src/workspace/logic/levelRun.js';
+import { startLevel } from '../src/workspace/logic/levelRun.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -108,7 +108,7 @@ console.log('NFR-003 Level from any screen leaves the page on a large schedule')
   eq(gone.leveled, null, 'another schedule opened meanwhile: the answer is dropped');
 
   const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
-  for (const f of ['App.jsx', 'state/dataTab.ts', 'workspace/shell/InspectorBody.jsx', 'workspace/windows/F14Window.tsx', 'workspace/windows/F17Window.tsx', 'workspace/windows/F34Window.tsx',
+  for (const f of ['App.jsx', 'state/dataTab.ts', 'workspace/shell/InspectorBody.tsx', 'workspace/windows/F14Window.tsx', 'workspace/windows/F17Window.tsx', 'workspace/windows/F34Window.tsx',
     'workspace/windows/F36Window.tsx', 'workspace/windows/F86Window.tsx', 'workspace/logic/commands.js'])
     ok(/\brunLevel\((true|false|st\.tab === 'sim')\)/.test(src(f)) && !/E\.airl\((app|this)\.project, (app|this)\.order\)/.test(src(f)), f + ': its Level goes through runLevel');
 

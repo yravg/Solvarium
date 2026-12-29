@@ -103,7 +103,7 @@ await t('F35 policy: roles, archived, hidden nodes, tolerant keys, digest (SP-AB
 // resource R2 (1 unit) on B and C. CPM: A d1-2, B and C d3-4, D d5 -> 5 wd, finish Fri 2024-01-05 17:00. RSC: B and C cannot overlap -> 7 wd, Tue 2024-01-09 17:00.
 const E = await import('../src/engine/engine.js');
 const { build, act, link } = await import('./spider-synth.mjs');
-const { spiderJsonToTables } = await import('../src/workspace/logic/spiderTsv.js');
+const { spiderJsonToTables } = await import('../src/workspace/logic/spiderTsv.ts');
 const { createSession, memFs, normPath, logLine, reportJson } = await import('../src/workspace/logic/cmdSession.js');
 const { spiderAnalysis } = await import('../src/analysis/parity/api.ts');
 const synthTables = () => {
@@ -822,7 +822,7 @@ const { tmpdir } = await import('node:os');
 const { join, dirname } = await import('node:path');
 const { fileURLToPath } = await import('node:url');
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
-const HA = await import('../src/workspace/logic/hostedApi.js');
+const HA = await import('../src/workspace/logic/hostedApi.ts');
 const SA = await import('../src/workspace/logic/scriptApi.ts');
 const CLIX = await import('../src/workspace/logic/cmdCli.ts');
 const { demoFiles } = await import('../src/workspace/logic/cmdDemo.ts');

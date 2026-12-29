@@ -92,7 +92,7 @@ eq(openOther('b', 'cancel').current, 'a-edited', 'Cancel keeps the current layou
 eq(openOther('b', 'no'), { current: 'b', saved: 'a', dirty: false }, 'No discards and opens the other');
 eq(openOther('b', 'yes'), { current: 'b', saved: 'a-edited', dirty: false }, 'Yes saves the current layout then opens the other');
 
-const menu = readFileSync(new URL('../src/workspace/shell/LayoutPresets.jsx', import.meta.url), 'utf8');
+const menu = readFileSync(new URL('../src/workspace/shell/LayoutPresets.tsx', import.meta.url), 'utf8');
 ok(menu.includes('hdr-layout-export') && menu.includes('hdr-layout-save-as') && menu.includes('ws.p6bp11.open'), 'the layout menu has Open Layout, Export and Save Layout As');
 ok(menu.includes('hdr-layout-save-prompt') && menu.includes('layoutOpenDecision') && !menu.includes('confirm('), 'the save prompt is a Solvarium dialog');
 

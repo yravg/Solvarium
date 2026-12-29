@@ -104,7 +104,7 @@ ACTIONS.mnuProjectThresholds({ wsOpen: (id) => { thr = id; } });
 eq(thr, 'F52', 'Project > Thresholds opens Signals & indicators (F52), as the toolbar');
 
 console.log('--- Owner alignment 2026-11-09: menu and toolbar run the same command (P6 opens the same dialog from both) ---');
-const { styleBars } = await import('../src/workspace/logic/styleBars.js');
+const { styleBars } = await import('../src/workspace/logic/styleBars.ts');
 const { tr } = await import('../src/i18n/index.ts');
 const { runAct } = await import('../src/workspace/shell/barActions.ts');
 const { bindAskLevel, levelsOf } = await import('../src/workspace/p6mode/collapseTo.ts');

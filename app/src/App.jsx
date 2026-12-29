@@ -14,10 +14,10 @@ import PhoneShell from './workspace/phone/PhoneShell.tsx'; // phone shell below 
 import NotFound from './views/NotFound.tsx';
 import { SettingsTab, AgentTab, AgentDrawer, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.ts'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.tsx'));
-const F212Window = React.lazy(() => import('./workspace/windows/F212Window.jsx'));
+const F212Window = React.lazy(() => import('./workspace/windows/F212Window.tsx'));
 const F189Window = React.lazy(() => import('./workspace/windows/F189Window.tsx')); // Contract tab (docs/requirements/contract-tab.prd.md)
-const F171Window = React.lazy(() => import('./workspace/windows/F171Window.jsx')); // CPA CP01: the Add-ins tab's page is the Store
-const F201Window = React.lazy(() => import('./workspace/windows/F201Window.jsx')); // F201: the Tutorials tab
+const F171Window = React.lazy(() => import('./workspace/windows/F171Window.tsx')); // CPA CP01: the Add-ins tab's page is the Store
+const F201Window = React.lazy(() => import('./workspace/windows/F201Window.tsx')); // F201: the Tutorials tab
 const F174Window = React.lazy(() => import('./workspace/windows/F174Window.tsx')); // CPA CP06: the Community tab // PlanLab parity tab (F90), lazy like the other tabs
 const TeamChatWindow = React.lazy(() => import('./workspace/windows/TeamChatWindow.tsx')); // ADR 0010: the Teams group's empty page
 const MobileDigest = React.lazy(() => import('./views/MobileDigest.tsx')); // FEAT-10 /#tab=mobile
@@ -48,7 +48,7 @@ import AnalysisShell from './views/analysis/Shell.tsx';
 import { LazyBody } from './workspace/shell/LazyBody.tsx';
 import { ANALYSIS_TABS } from './analysis/context.ts';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
-import { generateActive } from './workspace/logic/ribbon.js';
+import { generateActive } from './workspace/logic/ribbon.ts';
 import { calcState, staleNote } from './workspace/logic/calcState.ts';
 import { tabLabelKey } from './ids.ts';
 import { visibleTab, checksName } from './workspace/logic/tenantConfig.ts';

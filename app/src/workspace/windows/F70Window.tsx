@@ -3,12 +3,12 @@
 // with accept / reject, and a reference book applied as one audited, reversible step. A console runs the commands that have a script binding.
 import React from 'react';
 import { pressable } from '../logic/gridA11y.ts';
-import { FAMILIES, commands, counts, scriptSnippet, executeCommand, CATALOGUE_SIZE } from '../logic/cmdRef.js';
+import { FAMILIES, commands, counts, scriptSnippet, executeCommand, CATALOGUE_SIZE } from '../logic/cmdRef.ts';
 import { registry, statusCounts } from '../logic/cmdRegistry.js';
 import { groupRows, reasonCounts, filterRows, toCsv, whereWhy, runsInConsole, canInsert } from '../logic/cmdPalette.ts';
 import { phases, copyPhaseAsProject, updatePhaseByProject } from '../logic/phaseOps.ts';
-import * as DS from '../logic/docSheets.js';
-import { bookToDoc } from '../logic/normBooks.js';
+import * as DS from '../logic/docSheets.ts';
+import { bookToDoc } from '../logic/normBooks.ts';
 import { applyBook, parseBook, auditRecord, updateBookVersion } from '../logic/refBooks.ts';
 import { useT, useRev, Chip, Btn, Sec, Callout, lead, Tabs, Kpi, download, exportCtx, f70Get, f70Set } from './c07kit.tsx';
 import { logAudit } from '../../projects/auditLog.ts';

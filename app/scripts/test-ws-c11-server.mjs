@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { ROUTES, shapeOf, openApi } from '../src/workspace/logic/hostedApi.js';
+import { ROUTES, shapeOf, openApi } from '../src/workspace/logic/hostedApi.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

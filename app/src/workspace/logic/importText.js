@@ -2,7 +2,7 @@
 // Pure. The write goes through activityProps.applyProps (the property dialog's rules: whole working days, ISO dates, links, resources), so no import path can store what the grid refuses.
 //   ASSUMED: Spider's own "Import from text" (F4) layout is not documented; the dialog is the mock's proposal. The match key is the Activity ID (exact, case-sensitive).
 //   ASSUMED: a two-digit year is 20yy; "fixed" splits on runs of two or more spaces; an empty cell leaves the field as it is (it never clears a value).
-import { applyProps, propsOf } from './activityProps.js';
+import { applyProps, propsOf } from './activityProps.ts';
 import { cloneProject, defaultNewActivity, nextActivityId } from './projectEdit.ts';
 
 export const TARGETS = ['skip', 'id', 'name', 'dur', 'snet', 'preds', 'res'];

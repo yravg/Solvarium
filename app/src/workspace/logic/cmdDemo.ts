@@ -4,7 +4,7 @@
 // Stand-in (calendar CAL Mon-Fri 08-12 13-17, start Mon 2024-01-01 08:00): A 16 h, B 16 h, C 16 h, D 8 h; A>B, A>C, B>D, C>D; resource R2 (1 unit) on B and C.
 //   CPM:  A d1-2, B and C d3-4, D d5          -> 5 working days, finish Fri 2024-01-05 17:00, peak R2 = 2 of 1
 //   RSC:  B then C (one R2)                   -> 7 working days, finish Tue 2024-01-09 17:00
-import { spiderJsonToTables } from './spiderTsv.js';
+import { spiderJsonToTables } from './spiderTsv.ts';
 import { memFs, createSession } from './cmdSession.js';
 
 export interface GoldenCase {

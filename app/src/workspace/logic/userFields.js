@@ -8,7 +8,7 @@
 //     renames: { [standardField]: { alt, short, enumLabels? } },  standard-field renaming (alternative name, short name)
 //   }
 // Formulas read the standard fields below and any user field by code; aggregates (Sum[Field], DurSum[Code, "Phase"]) read a column.
-import { compile, evaluate, fieldCycles, evalOrder } from './formula.js';
+import { compile, evaluate, fieldCycles, evalOrder } from './formula.ts';
 import { freeFloats } from '../../analysis/gantt/layers.ts';
 import { pathChain } from '../../analysis/gantt/filters.ts';
 

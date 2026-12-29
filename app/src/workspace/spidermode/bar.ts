@@ -1,5 +1,5 @@
 // Spider Mode menu bar model (PRD SM-002..004, SM-006; decisions S2, S3, S5). Pure: no React, no DOM, no storage.
-import { WINDOWS, MIDDLE } from './menu.js';
+import { WINDOWS, MIDDLE } from './menu.ts';
 import { layoutMenu } from './layout.ts';
 import { altHint, SHADOWED } from './keys.js';
 

@@ -6,11 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { SOURCE, TOTALS, WINDOWS, MIDDLE } from '../src/workspace/spidermode/menu.js';
+import { SOURCE, TOTALS, WINDOWS, MIDDLE } from '../src/workspace/spidermode/menu.ts';
 import * as SB from '../src/workspace/spidermode/bar.ts';
 import * as M from '../src/workspace/logic/modes.js';
 import * as P from '../src/workspace/logic/panels.js';
-import { buildMenuBar, GROUP_IDS } from '../src/workspace/logic/menuBar.js';
+import { buildMenuBar, GROUP_IDS } from '../src/workspace/logic/menuBar.ts';
 import { loadFeatures } from './lib-workspace.mjs';
 import WS from '../src/i18n/ws/index.ts';
 
@@ -33,7 +33,7 @@ ok(WINDOWS.every(w => w.menus.every(m => GROUP_IDS.includes(m) || MIDDLE[m])), '
 ok(WINDOWS.every(w => w.menus.at(-2) === 'window' && w.menus.at(-1) === 'help'), 'Window and Help close every bar');
 eq(WINDOWS.find(w => w.id === 'gantt-act').menus, GROUP_IDS, 'the Activity Gantt bar is the shell bar Solvarium already draws (PRD fact 2)');
 ok(!WINDOWS.find(w => w.id === 'main').menus.includes('gantt'), 'the Main window has no Gantt menu');
-const src = read('../src/workspace/spidermode/menu.js');
+const src = read('../src/workspace/spidermode/menu.ts');
 ok(!/client|SPU\d|clientB/i.test(src), 'no client project data in the generated file');
 const DIR = process.env.AIRL_SPMENU_DIR || 'E:\\dev\\Spider Project\\docs\\spider-menubar';
 if (SOURCE === 'evidence' && existsSync(join(DIR, 'menu-live.json'))) {
@@ -116,7 +116,7 @@ ok(/itemIcon\(\{ key: 'bar:' \+ g\.id \}\)/.test(bar) && /<G n=/.test(bar), 'eac
 const popSrc = read('../src/workspace/shell/ShellBar.tsx');
 ok(/itemIcon/.test(popSrc) && /className="ico"/.test(popSrc), 'SDPM Pop draws a Classic P6 icon on every dropdown row');
 const { itemIcon } = await import('../src/workspace/logic/ribbonMenus.ts');
-const { P6_ICONS } = await import('../src/workspace/logic/p6Icons.js');
+const { P6_ICONS } = await import('../src/workspace/logic/p6Icons.ts');
 const walk = (items, acc = []) => { for (const it of items) { acc.push(it); if (it.sub) walk(it.sub, acc); } return acc; };
 const allSp = SB.composeBar(gAll, 'gantt-act', cctx).flatMap(g => walk(g.items)).concat(SB.solvariumItems(t));
 ok(allSp.length && allSp.every(it => P6_ICONS[itemIcon(it).replace(/^p6:/, '')]), 'every SDPM dropdown row resolves an icon in P6_ICONS');

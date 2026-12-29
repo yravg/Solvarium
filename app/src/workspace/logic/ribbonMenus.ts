@@ -4,7 +4,7 @@
 // Same ids as before: the menu entries keep `bar-<menu>` / `bar-menu-<menu>` / `bar-item-<key>` test ids and run the same `act` through
 // `pick` (barActions.runAct), so nothing is re-implemented and the Ctrl+K command registry is untouched.
 // PM-026 (owner 2026-11-07): every item shows an icon, resolving to the P6 icon set (logic/p6Icons.js).
-import { P6_ICONS } from './p6Icons.js';
+import { P6_ICONS } from './p6Icons.ts';
 
 export interface RibbonMenuRow {
   type: 'item';

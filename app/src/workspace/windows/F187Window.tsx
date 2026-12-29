@@ -11,7 +11,7 @@ import { G as GGlyph } from '../shell/glyphs.jsx';
 const G: any = GGlyph;
 import { downloadFile } from '../../util/download.ts';
 import { BIM_RIBBON, APP_MENU, DOCKS, VIEW_TABS, VIEW_TOOLS, cleanLayout, DEFAULT_LAYOUT, LAYOUT_KIND } from '../logic/bimRibbon.ts';
-import { MAX_BYTES } from '../logic/ifcBind.js';
+import { MAX_BYTES } from '../logic/ifcBind.ts';
 import { openIfc as openInWorker, LICENCE } from '../../bim/ifcClient.ts';
 import { demoFile, sampleEvent, MODEL_SAMPLES } from '../../projects/demoFiles.ts';
 import SampleChoice from './SampleChoice.tsx';

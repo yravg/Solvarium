@@ -94,7 +94,7 @@ async function gated(f) {
 section('AGT-001 the chat agent reaches the engine and the open plan only through the typed schedule API (agent/scheduleApi.ts)');
 {
   const { makeApp, E } = await loadKit();
-  const SA = await import('../src/agent/scheduleApi.ts'), AT = await import('../src/agent/analysisTools.ts'), SK = await import('../src/workspace/logic/skillWorkerCore.js');
+  const SA = await import('../src/agent/scheduleApi.ts'), AT = await import('../src/agent/analysisTools.ts'), SK = await import('../src/workspace/logic/skillWorkerCore.ts');
   const mk = () => { const app = makeApp(E.datasets.construction(), { startDate: '2024-07-01' }); app.agentAnalysis = async () => null; return app; };
   const send = async (app, q) => { const n = app.state.agent.msgs.length; await app.agentSend(q); return app.state.agent.msgs.slice(n).filter(m => m.role === 'agent'); };
   const throws = (f) => { try { f(); return false; } catch (e) { return e instanceof TypeError; } };

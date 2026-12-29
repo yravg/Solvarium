@@ -7,8 +7,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
 import { entryOf } from '../src/workspace/logic/cmdRegistry.js';
-import { docTable } from '../src/workspace/logic/docSheets.js';
-import * as ST from '../src/workspace/logic/structures.js';
+import { docTable } from '../src/workspace/logic/docSheets.ts';
+import * as ST from '../src/workspace/logic/structures.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); c ? passes++ : fails++; };

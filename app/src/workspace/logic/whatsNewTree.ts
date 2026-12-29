@@ -1,6 +1,6 @@
 // The New tab's feature tree: what each release changed, as a WBS. Release > area (the header group) > update > page, numbered 1, 1.1, 1.1.1, 1.1.1.1. Pure.
 import { GROUPS, groupOf } from './headerNav.js';
-import { CAT_GROUP } from './ribbon.js';
+import { CAT_GROUP } from './ribbon.ts';
 
 export interface WhatsNewStep {
   tab?: string;

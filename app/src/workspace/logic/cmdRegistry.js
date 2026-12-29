@@ -14,8 +14,8 @@
 // entry: { name, overload, family, group, groupLabel, signature, description, params, style, status, statusNote, ui, minRole, effect, audit, priority, ext }
 //   status: 'implemented' (the script runs it) | 'stub' (runs a shortened version, the run says so) | 'unsupported' (stops the run: exit 2, or exit 1 with --skip-unsupported)
 //   effect: 'read' | 'write' | 'admin'  ->  minRole viewer | planner | admin  (the registry roles of workspace/registry.js)
-import { ROWS } from './cmdAll.js';
-import { commandByName as refByName } from './cmdRef.js';
+import { ROWS } from './cmdAll.ts';
+import { commandByName as refByName } from './cmdRef.ts';
 import { REGB_BOUND } from './cmdRegBStatus.ts';
 import { WHY_A } from './cmdWhyA.ts';
 

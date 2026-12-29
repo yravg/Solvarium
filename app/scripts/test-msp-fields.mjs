@@ -64,7 +64,7 @@ check(f49 && !f49.fields.some(f => f.type === 'enum'), 'ASSUMED: no lookup table
 check(!mspxmlToProject(MSP.replace(/<ExtendedAttributes>[\s\S]*<\/ExtendedAttributes>/, '')).project.ext?.F49, 'no ExtendedAttribute, no F49');
 
 console.log('— the import wizard keeps codes with the other carried data —');
-const IW = await import('../src/workspace/logic/importWizard.js');
+const IW = await import('../src/workspace/logic/importWizard.ts');
 const enc = (s) => new TextEncoder().encode(s);
 const A = IW.analyze({ files: [{ name: 'plan.xml', bytes: enc(MSP) }] });
 check(A.ok, 'reads (' + A.error + ')');

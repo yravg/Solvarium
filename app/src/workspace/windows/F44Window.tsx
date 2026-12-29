@@ -3,9 +3,9 @@
 // floats, the Resource Critical Path with its unlimited-resource check, reasons for delay, assignment floats, determinism and the engine invariants.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../logic/levelResults.js';
-import { peaksOf, costsOf } from '../logic/calcCommands.js';
-import { createRunLog } from '../logic/calcReport.js';
+import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../logic/levelResults.ts';
+import { peaksOf, costsOf } from '../logic/calcCommands.ts';
+import { createRunLog } from '../logic/calcReport.ts';
 import { calcCommand } from './F10Window.jsx';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { currentMode } from '../logic/modes.js';

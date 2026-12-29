@@ -1,6 +1,6 @@
 // Change activity and phase codes on paste (Spider help: Copying phases / Copy and move activities): prefix, postfix, coefficient on volume and
 // duration, "Replace from Nth symbol by". Hand-computed on a three-activity project.
-import { copyRows, pasteRows, insertAtPhaseLevel } from '../src/workspace/logic/bulkEdit.js';
+import { copyRows, pasteRows, insertAtPhaseLevel } from '../src/workspace/logic/bulkEdit.ts';
 let fails = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fails++; console.log((ok ? '  ok  ' : '  FAIL ') + m + (ok ? '' : '  got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b))); };
 const act = (id, dur, volume, preds = []) => ({ id, name: 'Act ' + id, dur, volume, wbs: 'P', preds, req: {} });

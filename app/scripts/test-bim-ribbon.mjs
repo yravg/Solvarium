@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { BIM_RIBBON, APP_MENU, DOCKS, VIEW_TABS, VIEW_TOOLS, allCommands, cleanLayout, DEFAULT_LAYOUT } from '../src/workspace/logic/bimRibbon.ts';
-import { P6_ICONS } from '../src/workspace/logic/p6Icons.js';
+import { P6_ICONS } from '../src/workspace/logic/p6Icons.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };

@@ -19,7 +19,7 @@ import {
 } from '../src/analysis/baselines/baselineSync.ts';
 import { applyActivityProgress, effectivePct, normalizeStatus } from '../src/analysis/progress/progressModel.ts';
 import { applyUpdateProgress } from '../src/analysis/progress/p6Progress.ts';
-import { applyProgressUpdates, detectOutOfSequence } from '../src/workspace/logic/simpleProgress.js';
+import { applyProgressUpdates, detectOutOfSequence } from '../src/workspace/logic/simpleProgress.ts';
 import { applyInlineCellEdit } from '../src/views/table/gridKeyboard.ts';
 import { cpmWithCalc, setCalcEngineOptions } from '../src/workspace/logic/calcEngine.js';
 import { networkFromProject } from '../src/analysis/parity/network.js';

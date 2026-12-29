@@ -13,7 +13,7 @@ import * as AC from '../src/workspace/logic/activity.js';
 import { scenarioNameFrom } from '../src/agent/wording.ts';
 import { riverside, rev, edit } from './forensics-fixture.mjs';
 import * as Q from '../src/analysis/risk/qsra.ts';
-import * as MS from '../src/workspace/logic/mcSetup.js';
+import * as MS from '../src/workspace/logic/mcSetup.ts';
 import * as L from '../src/agent/analysisLive.ts';
 import { detectAnalysisIntent } from '../src/agent/analysisTools.ts';
 
@@ -207,7 +207,7 @@ section('QSR-004 CDF chart: Deterministic, Pre P90 and Post P90 markers, Density
   ok(ch.grid.every((r, i) => !i || (r.preWd >= ch.grid[i - 1].preWd && r.postWd >= ch.grid[i - 1].postWd)) && ch.grid.every(r => r.deltaWd === r.postWd - r.preWd) && one.grid[0].postWd === null, 'the grid rises with the percentile and gives the difference; no post column without a post run');
   const scr = read('../src/workspace/windows/F66Qsra.tsx'), win = read('../src/workspace/windows/F66Window.tsx');
   ok(['"f66-cdf"', 'testid="f66-cdf-density"', 'testid="f66-cdf-zoom"', 'testid="f66-cdf-view"', '"f66-cdf-grid"', "'f66-cdf-m-' + m.key"].every(k => scr.includes(k)), 'the F66 results screen draws the chart, the markers, the Density switch, the zoom and the Chart / Grid switch');
-  ok(/view\.post/.test(scr) && /cfg: \{ \.\.\.payload\.cfg, mode: 'post' \}/.test(read('../src/workspace/logic/mcSetup.js')),'the post curve is the same run in post-mitigation mode (same inputs, same seed)');
+  ok(/view\.post/.test(scr) && /cfg: \{ \.\.\.payload\.cfg, mode: 'post' \}/.test(read('../src/workspace/logic/mcSetup.ts')),'the post curve is the same run in post-mitigation mode (same inputs, same seed)');
   ok(win.includes('testid="f66-ev-post"') && win.includes('testid="f66-ev-type"'), 'the F66 risk table takes the type of a risk and its probability after mitigation');
 }
 

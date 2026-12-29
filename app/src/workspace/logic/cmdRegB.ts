@@ -1,7 +1,7 @@
 // Script commands N..Z that were unsupported (parity/w4-regB), bound into the headless session (cmdSession.js). Each one calls a module a window already uses.
 //   a: { S, E, cfg, cur, edit, openProject, calcSched, planCpm, fail, ... } as cmdParity.js gets it.
 // A rule that Spider's documentation does not state is marked ASSUMED: here and in cmdRegBStatus.js.
-import { structureList, treeOf } from './structures.js';
+import { structureList, treeOf } from './structures.ts';
 import { makeCtx } from './ctx.js';
 import { levelledForApp } from '../../analysis/parity/spiderLevel.js';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';

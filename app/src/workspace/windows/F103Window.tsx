@@ -4,8 +4,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Chip, Btn, Sec, Callout, f70Get } from './c07kit.tsx';
 import type { C07Api } from './c07kit.tsx';
-import * as DT from '../logic/dataTransfer.js';
-import * as NB from '../logic/normBooks.js';
+import * as DT from '../logic/dataTransfer.ts';
+import * as NB from '../logic/normBooks.ts';
 
 const KIND: Record<string, string> = { update: 'good', add: 'info', unchanged: '', skip: 'warn', error: 'bad' };
 const show = (v: unknown): string => (v === '' || v == null ? '-' : String(v));

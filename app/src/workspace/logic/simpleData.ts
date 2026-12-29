@@ -1,4 +1,4 @@
-import * as P from './pipeline.js'; // Simple mode stage 2 (owner 13-Dec-2026): the board E dataset from the open project. The cards and wires are F207's (pipeline.js factsOf / chartsOf / buildGraph); a card is kept only when the schedule holds the data behind it, and the sources the file lacks are named on one note instead of drawn as cards. Pure: no React, no app; node-tested by scripts/test-simple-real.mjs.
+import * as P from './pipeline.ts'; // Simple mode stage 2 (owner 13-Dec-2026): the board E dataset from the open project. The cards and wires are F207's (pipeline.js factsOf / chartsOf / buildGraph); a card is kept only when the schedule holds the data behind it, and the sources the file lacks are named on one note instead of drawn as cards. Pure: no React, no app; node-tested by scripts/test-simple-real.mjs.
 
 export interface SimpleBaselineInfo {
   matched: number;

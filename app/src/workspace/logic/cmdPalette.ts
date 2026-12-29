@@ -1,7 +1,7 @@
 // F70 Reference tab (mock S-01): the whole script registry (cmdRegistry.js) as a browsable list: 14 groups, status and reason filters, search,
 // a CSV of the shown rows and the role / write line of the command card. Pure: the window passes the entries in.
 import { GROUPS } from './cmdRegistry.js';
-import { commandByName } from './cmdRef.js';
+import { commandByName } from './cmdRef.ts';
 import { ROLES } from '../registry.js';
 
 export type UnsupportedReason = '' | 'nobinding' | 'screen' | 'other';

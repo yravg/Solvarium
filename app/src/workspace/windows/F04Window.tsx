@@ -6,7 +6,7 @@ import React, { useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import * as AT from '../logic/activityTypes.js';
 import { solve, fmtWhen } from '../logic/c02common.ts';
-import * as LK from '../logic/links.js';
+import * as LK from '../logic/links.ts';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.tsx';
 import css from './f04.css?inline';
 import { injectCss } from './injectCss.ts';

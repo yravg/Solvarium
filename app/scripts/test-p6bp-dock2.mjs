@@ -22,7 +22,7 @@ const OLD_BODY = {
 };
 
 eq(P.BOTTOM_TABS, OLD_TABS, 'the old panel tab list is the twelve tabs from before Activity Details');
-const classic = readFileSync(here + '../src/workspace/shell/ClassicBody.jsx', 'utf8');
+const classic = readFileSync(here + '../src/workspace/shell/ClassicBody.tsx', 'utf8');
 ok(classic.includes('bp-no-sel'), 'the old panel still says when nothing is selected');
 for (const [id, needle] of Object.entries(OLD_BODY)) ok(classic.includes(needle), 'old tab ' + id + ' still has its body');
 

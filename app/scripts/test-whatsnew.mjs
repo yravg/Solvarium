@@ -91,7 +91,7 @@ try {
   eq(W.filterReleases(R, { now }).length, 3, 'no days filter keeps every release');
   eq(W.recentEntries(7, now, R).map(x => x.id), ['A1', 'B1', 'C1'], 'New lists shipped work: a coming-soon entry stays out');
   await (await import('../src/workspace/logic/whatsNewLazy.ts')).wnLoad(); // the ribbon reads the release data lazily
-  const { ribbonModel } = await import('../src/workspace/logic/ribbon.js');
+  const { ribbonModel } = await import('../src/workspace/logic/ribbon.ts');
   const HN = await import('../src/workspace/logic/headerNav.js');
   // ADR 0009: the New tab became the What's new clusters of Learn (NAV-006 brings its own screen in stage 1b)
   ok(!HN.GROUPS.some(g => g.id === 'new') && HN.canonGroup('new') === 'learn' && HN.BAR_GROUPS.some(g => g.id === 'learn'), 'New lives on the Learn ribbon, and a toolbar when the ribbon keeps its groups (Maintain)');

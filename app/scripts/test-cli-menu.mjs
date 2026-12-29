@@ -2,7 +2,7 @@
 // Fixtures: real pty captures of Claude Code 2.1.336 (folder trust) and Codex 0.173.0 (numbered update menu), paths replaced with /tmp/demo-project.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAnsi } from '../src/workspace/logic/homeCli.js';
+import { parseAnsi } from '../src/workspace/logic/homeCli.ts';
 import { detectTermMenu, buildTermMenuKeys } from '../src/workspace/logic/cliMenu.ts';
 
 const screen = (raw) => parseAnsi(raw, { rows: 32, cols: 100 });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import '../src/i18n/ws/register.ts';
 import { capState, linkCounts, fitRows, pickIds, fitPlan, fitReady, capHint, lockedTools, isBig, BIG_PROJECT } from '../src/workspace/logic/capFit.ts';
 import { checkEdit, checkSave, bannerText, capLockReason, refusalText, noteCapRefusal } from '../src/workspace/logic/editions.js';
-import { ribbonModel } from '../src/workspace/logic/ribbon.js';
+import { ribbonModel } from '../src/workspace/logic/ribbon.ts';
 import * as C from '../src/workspace/logic/commands.js';
 
 let n = 0;

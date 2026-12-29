@@ -9,7 +9,7 @@ import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { SPIDER_TABLES, TABLE_JSON, MAPPED, MINIMAL_SET, IGNORED, tableStatus } from '../src/workspace/logic/spiderSchema.ts';
-import { decodeTsvBytes, encodeTsvText, parseDelimited, splitTableFiles, scanDateOrder, spiderJsonToTables, readTsvSet, projectToTsv, diffTables, tsvZip, tsvBytesOf } from '../src/workspace/logic/spiderTsv.js';
+import { decodeTsvBytes, encodeTsvText, parseDelimited, splitTableFiles, scanDateOrder, spiderJsonToTables, readTsvSet, projectToTsv, diffTables, tsvZip, tsvBytesOf } from '../src/workspace/logic/spiderTsv.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -155,8 +155,8 @@ await t('F13 a project that never saw a table set (day grid -> tables, SP-18-34)
 });
 
 // ================================================================ F12 export
-const { FORMATS, DEFAULT_OPTIONS, cutCodes, exportReport, buildExport, spiderFacts, exportRoundTrip, exportPreCheck, conversionPreview, customName } = await import('../src/workspace/logic/exportFormats.js');
-const { resourceIcs, resourceIntervals, icsResources, icsPreview, icsSched } = await import('../src/workspace/logic/ics.js');
+const { FORMATS, DEFAULT_OPTIONS, cutCodes, exportReport, buildExport, spiderFacts, exportRoundTrip, exportPreCheck, conversionPreview, customName } = await import('../src/workspace/logic/exportFormats.ts');
+const { resourceIcs, resourceIntervals, icsResources, icsPreview, icsSched } = await import('../src/workspace/logic/ics.ts');
 const { tableToCsv, tableToJson, tableToHtml, tableToXlsx, columnKeys, projectTables } = await import('../src/workspace/logic/tableExport.ts');
 const { mspxmlToProject } = await import('../src/io/mspxml.ts');
 const { xerToProject, parseXER } = await import('../src/io/xer.js');
@@ -312,7 +312,7 @@ await t('F12 Gantt SVG / HTML and Spider tables from the dialog (SP-14-10, SP-14
 });
 
 // ================================================================ F16 import wizard
-const IW = await import('../src/workspace/logic/importWizard.js');
+const IW = await import('../src/workspace/logic/importWizard.ts');
 const { writeXER, projectToXER } = await import('../src/io/xer.js');
 const { writeXlsx } = await import('../src/analysis/quality/xlsx.ts');
 const { saveLearned, loadLearned } = await import('../src/io/xlsxAiMap.ts');
@@ -609,7 +609,7 @@ await t('F45 matrix and live round trips (SP-01-03, SP-02-13, SP-19-11)', () => 
 });
 
 // ================================================================ F65 publish
-const PB = await import('../src/workspace/logic/publish.js');
+const PB = await import('../src/workspace/logic/publish.ts');
 const http = await import('node:http');
 
 await t('F65 viewer page and offline package (SP-16-09, SP-16-08)', () => {
@@ -692,9 +692,9 @@ await t('F65 hosting target: upload, notes, delete, 404 (SP-AA-04)', async () =>
 });
 
 // ================================================================ F70 command reference
-const CR = await import('../src/workspace/logic/cmdRef.js');
+const CR = await import('../src/workspace/logic/cmdRef.ts');
 const PH = await import('../src/workspace/logic/phaseOps.ts');
-const DSH = await import('../src/workspace/logic/docSheets.js');
+const DSH = await import('../src/workspace/logic/docSheets.ts');
 const RB = await import('../src/workspace/logic/refBooks.ts');
 const { CATALOG } = await import('../src/workspace/catalog.js');
 const rsCtx = (extra = {}) => ctxOf(riverside(), { state: null, ...extra });

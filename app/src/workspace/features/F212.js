@@ -8,5 +8,5 @@ export default defineFeature({
   stories: ['ITEM-131'],
   size: { w: 1080, h: 700 },
   minRole: 'viewer',
-  load: () => import('../windows/F212Window.jsx'),
+  load: () => import('../windows/F212Window.tsx'),
 });

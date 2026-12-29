@@ -2,7 +2,7 @@
 // Pure: reads the project (ext F32 / F17 / F59) and a cost ctx (logic/ctx.js makeCtx), never writes.
 import * as RM from './resModel.js';
 import * as CR from './crews.js';
-import { costCentreOf } from './activityProps.js';
+import { costCentreOf } from './activityProps.ts';
 import { consumptionEvents } from './materials.js';
 
 export interface F01CostComp {

@@ -19,7 +19,7 @@ import { leverAllows, addLinks, writeSoftLogic, resolveExclusion } from './optSo
 import { changeSet } from './scenarioOps.js';
 import { loeHold, reserveLOE, loeLoading } from './loeLoading.ts';
 import { resolveEditIntent, applyEdits, compareCriticalPath, resolveGenerativeIntent } from '../../agent/agent.js';
-import { applyIntent, enforceSpace, whatIfRows, whatIfTable } from './generative.js';
+import { applyIntent, enforceSpace, whatIfRows, whatIfTable } from './generative.ts';
 import { WANTS_GENERATIVE } from './generativeGate.ts';
 import { markSoftLinks } from '../../io/xer.js';
 

@@ -9,7 +9,7 @@ import F74UserList from './F74UserList.tsx';
 import { createSession, logLine } from '../logic/cmdSession.js';
 import { demoFs } from '../logic/cmdDemo.ts';
 import { entryOf } from '../logic/cmdRegistry.js';
-import { TOKEN_RULES } from '../logic/hostedApi.js';
+import { TOKEN_RULES } from '../logic/hostedApi.ts';
 import { dayOfIso, isoOfDay } from '../logic/projectEdit.ts';
 import * as AC from '../logic/access.js';
 import * as XC from '../logic/exportCrypt.ts';

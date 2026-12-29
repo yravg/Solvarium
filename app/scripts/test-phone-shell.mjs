@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { formFactor, PHONE_QUERY, PHONE_TABS, phoneTabOf, phoneReduce, PHONE_CLOSED } from '../src/workspace/phone/phone-shell.ts';
 import { primaryIndex, cardFromRow, cardsFromTable, projectSpan, barPct, rowCritical, ganttPhoneModel, tableMark } from '../src/workspace/logic/phoneCards.ts';
 import { MAIN_TABS } from '../src/workspace/logic/headerNav.js';
-import { initialSide, sideOnChat, sideOnShow, sideOnHide } from '../src/workspace/logic/homeSide.js';
+import { initialSide, sideOnChat, sideOnShow, sideOnHide } from '../src/workspace/logic/homeSide.ts';
 import { createPanels } from '../src/workspace/logic/panels.js';
 import strings from '../src/i18n/ws/phone.json' with { type: 'json' };
 

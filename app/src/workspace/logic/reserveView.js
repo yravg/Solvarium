@@ -6,7 +6,7 @@
 //   daygridDrag(a, calendar)             -> Map code -> { h, d }   DRAG of every activity (re-solves the minute CPM once per activity)
 import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
 import { computeSpiderDrag } from '../../analysis/parity/spiderDrag.ts';
-import { dayGridNet, critTypes } from './floatReview.js';
+import { dayGridNet, critTypes } from './floatReview.ts';
 import { effectiveReview } from './critThreshold.js';
 
 const cache = new WeakMap();

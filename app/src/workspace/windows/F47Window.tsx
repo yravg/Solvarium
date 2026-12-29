@@ -7,7 +7,7 @@ const PrintStudio: any = PrintStudioMod;
 // The numbers come from logic/reportGrid.js, reportStats.js, printSetup.js, printModel.js and reportTemplates.js; variance and EVA templates run on the Run tab (logic/reportVariance.js), SP-trend templates open F62;
 // the Monte Carlo command family is not built here. The print preview applies a saved Gantt layout (scale, columns) and a saved F24 filter (rows): logic/printView.js.
 import React from 'react';
-import * as RG from '../logic/reportGrid.js';
+import * as RG from '../logic/reportGrid.ts';
 import * as SPO from '../logic/wsSpiderOptions.js';
 import { spiderOpt } from '../../util/userPrefs.ts';
 import * as RS from '../logic/reportStats.ts';

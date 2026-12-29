@@ -15,7 +15,7 @@ import { refusal } from '../src/plugins/policy.ts';
 import { writeSolx } from '../src/plugins/solx.ts';
 import { zipSync, strToU8 } from 'fflate';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
-import { inspectPackage, consentModel, installPackage } from '../src/workspace/logic/extInstall.js';
+import { inspectPackage, consentModel, installPackage } from '../src/workspace/logic/extInstall.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { callerMax } from '../src/agent/tiers.ts';
 import { MENU } from '../src/workspace/logic/homeMenu.ts';

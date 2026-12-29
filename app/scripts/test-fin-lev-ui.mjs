@@ -22,7 +22,7 @@ const open = async (pg, fid, sel, props) => {
 };
 const ev = (pg, fn, arg) => pg.evaluate(fn, arg);
 const txt = async (pg, sel) => (await pg.innerText(sel)).replace(/\s+/g, ' ').trim();
-const calc = async (pg) => { await ev(pg, async () => { const { runCommand } = await import('/src/workspace/logic/calcCommands.js'); runCommand(window.__wsApi, 'cpm', {}); }); await pg.waitForTimeout(500); }; // the F9 command without a second window over the one under test
+const calc = async (pg) => { await ev(pg, async () => { const { runCommand } = await import('/src/workspace/logic/calcCommands.ts'); runCommand(window.__wsApi, 'cpm', {}); }); await pg.waitForTimeout(500); }; // the F9 command without a second window over the one under test
 const vis = (pg, sel) => pg.isVisible(sel);
 
 console.log('L-07 Update baseline comparison: off by default, on stores the calculation, F18 Portfolio reads it');

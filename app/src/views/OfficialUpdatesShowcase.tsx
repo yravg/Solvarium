@@ -10,7 +10,7 @@ import {
   readDismissedWave,
   runRcpspRlShowcase,
   writeDismissedWave,
-} from '../workspace/logic/officialShowcases.js';
+} from '../workspace/logic/officialShowcases.ts';
 import { markAllSeen, startTour, useTourRev } from '../onboarding/UpdatesTour.tsx';
 import { G } from '../workspace/shell/glyphs.jsx';
 

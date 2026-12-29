@@ -75,7 +75,7 @@ await t('S-02 general report: controls become script lines, one session builds t
   const r = G.buildReport({ ...def, unit: 'DAY', common: ['CostTotal', 'DurSum'], cumulative: false, delBlankRow: false, delBlankCol: false }, renv());
   ok(r.ok, 'builds on the synthetic chain' + (r.ok ? '' : ': ' + r.error));
   eq(r.doc.code, 'SPENDREP_struct_main', 'document code SPENDREP_<structure>');
-  const { docTable } = await import('../src/workspace/logic/docSheets.js');
+  const { docTable } = await import('../src/workspace/logic/docSheets.ts');
   const tb = docTable(r.doc);
   eq(tb.cols.slice(0, 2), ['Code', 'Name'], 'Code and Name first');
   eq(tb.cols[2], '_07_15_24_CostTotal', 'first period column is _MM_DD_YY_<field>');
@@ -97,8 +97,8 @@ await t('S-02 general report: controls become script lines, one session builds t
 
 await t('S-02 general report: date range, plan / actual, DEPT / PROJ / MAT makers, USERFIELDS behind its switch', async () => {
   const G = await import('../src/workspace/logic/generalReport.ts');
-  const ST = await import('../src/workspace/logic/structures.js');
-  const { docTable } = await import('../src/workspace/logic/docSheets.js');
+  const ST = await import('../src/workspace/logic/structures.ts');
+  const { docTable } = await import('../src/workspace/logic/docSheets.ts');
   const def = G.defaults();
   eq([def.plan, def.actual, def.range, def.from, def.to], [true, true, false, '', ''], 'plan and actual on, no date range by default');
   eq(G.KINDS, ['struct', 'phase', 'dept', 'oper', 'proj', 'mat', 'res'], 'the makers bound in the engine are offered');
@@ -144,7 +144,7 @@ await t('S-02 general report: date range, plan / actual, DEPT / PROJ / MAT maker
 await t('S-02 general report: row kinds, period header, period estimate, saved result', async () => {
   const G = await import('../src/workspace/logic/generalReport.ts');
   const r = G.buildReport({ ...G.defaults(), unit: 'DAY', common: ['CostTotal'], delBlankRow: false, delBlankCol: false }, renv());
-  const { docTable } = await import('../src/workspace/logic/docSheets.js');
+  const { docTable } = await import('../src/workspace/logic/docSheets.ts');
   const tb = docTable(r.doc), kinds = G.rowKinds(chain(), tb.rows);
   eq(kinds.length, tb.rows.length, 'one kind per row');
   ok(tb.rows.every((x, i) => (x[0] === 'R') === (kinds[i] === 'res') && (['A', 'B', 'C', 'D'].includes(x[0])) === (kinds[i] === 'act')), 'activity rows are act, the resource under an activity is res');
@@ -227,7 +227,7 @@ await t('S-03 bindings: a run is a proposal on a copy', async () => {
 });
 
 await t('S-03 bindings: bound menu items and the key / event hooks', async () => {
-  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.js');
+  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.ts');
   const base = { t: (k) => k, features: new Map(), nameOf: (id) => id, role: 'admin', windows: [], panels: {}, tab: 'gantt' };
   const item = (bar, g, key) => bar.find(x => x.id === g).items.find(i => i.key === key);
   const bound = [{ id: 'q1', where: 'reports', arg: 'Monthly pack' }, { id: 'q2', where: 'reports', arg: 'Weekly pack' }, { id: 'q3', where: 'risk', arg: 'Risk pack' }];
@@ -325,7 +325,7 @@ await t('S-04 risk results: state, set values, import, delete, set to version', 
 });
 
 await t('S-04 risk menu: three submenus, notes under the items, the reasons', async () => {
-  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.js');
+  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.ts');
   const RM = await import('../src/workspace/logic/riskMenu.ts');
   const feats = new Map(['F36', 'F43', 'F60', 'F61', 'F63', 'F66'].map(id => [id, { id, minRole: 'viewer' }]));
   const base = { t: (k, v) => k + (v ? JSON.stringify(v) : ''), features: feats, nameOf: (id) => id, role: 'planner', windows: [], panels: {}, tab: 'gantt' };
@@ -394,7 +394,7 @@ await t('S-05 script model: commands, stops, role needed, file limit', async () 
 });
 
 await t('S-05 Action menu: Script submenu, reasons, roles', async () => {
-  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.js');
+  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.ts');
   const feats = new Map(['F71'].map(id => [id, { id, minRole: 'viewer' }]));
   const base = { t: (k, v) => k + (v ? JSON.stringify(v) : ''), features: feats, nameOf: (id) => id, role: 'planner', windows: [], panels: {}, tab: 'gantt' };
   const sc = (ctx) => buildMenuBar({ ...base, ...ctx }).find(g => g.id === 'action').items.find(i => i.key === 'as:script');
@@ -461,7 +461,7 @@ await t('S-06 notifications: days, people, log, nothing sent', async () => {
 
 await t('S-06 standard books: keep, replace, nothing to do', async () => {
   const PM = await import('../src/workspace/logic/projectMenu.ts');
-  const NB = await import('../src/workspace/logic/normBooks.js');
+  const NB = await import('../src/workspace/logic/normBooks.ts');
   const project = { resources: [{ id: 'R1', rate: 10 }], calendars: {} };
   const p0 = PM.bookPlan(project, []);
   eq([p0.todo, p0.existing, p0.none], [['STD-PROD', 'STD-COST'], 0, false], 'no books: both are created');
@@ -483,7 +483,7 @@ await t('S-06 standard books: keep, replace, nothing to do', async () => {
 });
 
 await t('S-06 Project menu: two items after Export, reasons', async () => {
-  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.js');
+  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.ts');
   const feats = new Map(['F05', 'F23', 'F16', 'F12'].map(id => [id, { id, minRole: 'viewer' }]));
   const base = { t: (k, v) => k + (v ? JSON.stringify(v) : ''), features: feats, nameOf: (id) => id, role: 'planner', windows: [], panels: {}, tab: 'gantt' };
   const pj = (ctx) => buildMenuBar({ ...base, ...ctx }).find(g => g.id === 'project').items;

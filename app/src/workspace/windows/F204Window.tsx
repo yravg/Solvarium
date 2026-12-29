@@ -5,7 +5,7 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/feedback.json' with { type: 'json' };
 import { readAccount, pickOrg, savedOrg } from '../../projects/account.ts';
 import { toCsv } from '../logic/feedbackCapture.ts';
-import { solvariumAdapter } from '../logic/sharedAccessAdapter.js';
+import { solvariumAdapter } from '../logic/sharedAccessAdapter.ts';
 import { readLocal, writeLocal } from '../shell/FeedbackButton.jsx';
 import { downloadText } from './c08kit.tsx';
 import './shared-access.css';

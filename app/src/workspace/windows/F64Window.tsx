@@ -9,7 +9,7 @@ import * as C from '../logic/costModel.js';
 import * as M from '../logic/materials.js';
 import * as FN from '../logic/finance.js';
 import * as FA from '../logic/fundingActs.ts';
-import * as X from '../logic/constrain.js';
+import * as X from '../logic/constrain.ts';
 import * as G from '../logic/costCentres.js';
 import * as FS from '../logic/fundingSchedule.ts';
 import * as CR from '../logic/cashFlowReport.ts';

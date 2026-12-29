@@ -5,7 +5,7 @@
 //   - only the main WBS and manual structures are edited by hand; a structure derived from resources, fields or the programme follows its data and is refused;
 //   - EXCLUDE takes objects (or a group with its sub-groups) out of the structure and keeps the activities in the project; DELETEGROUPS refuses a group that still holds objects;
 //   - LEVELLOWER makes the groups children of the destination group, LEVELSAME gives them the parent of the destination group.
-import * as ST from './structures.js';
+import * as ST from './structures.ts';
 
 export interface StructCmdStatement {
   name: string;

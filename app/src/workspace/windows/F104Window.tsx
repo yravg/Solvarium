@@ -5,7 +5,7 @@
 import * as RP from '../logic/refPaths.ts';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import * as PK from '../logic/propsKit.js';
+import * as PK from '../logic/propsKit.ts';
 import { S, mono, useLive, Btn, Pill, Tabs, saveProject } from './c05ui.tsx';
 import type { C05Api, C05Project } from './c05ui.tsx';
 

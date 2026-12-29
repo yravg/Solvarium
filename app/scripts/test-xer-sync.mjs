@@ -1,7 +1,7 @@
 // G31 Schedule Sync: re-import an analysed XER project into the open schedule. Hand-written projects only.
 // Usage: node scripts/test-xer-sync.mjs
 import * as E from '../src/engine/engine.js';
-import { syncPlan, applySync, preview, canSync, ABSENT_FIELD, suggestSync, chosenSync, importRoute } from '../src/workspace/logic/xerSync.js';
+import { syncPlan, applySync, preview, canSync, ABSENT_FIELD, suggestSync, chosenSync, importRoute } from '../src/workspace/logic/xerSync.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };

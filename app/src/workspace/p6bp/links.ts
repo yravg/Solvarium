@@ -1,5 +1,5 @@
 // P6BP W3 predecessors, successors and the driving / critical flags (computed, not stored).
-import { addLink, removeLink, updateLink, keyOf } from '../logic/links.js';
+import { addLink, removeLink, updateLink, keyOf } from '../logic/links.ts';
 import { setSuccLink } from '../logic/linkEdit.ts';
 import { drivingLinkSet, longestPathLinks } from '../../analysis/gantt/layers.ts';
 import { solveCPM } from '../../engine/engine.js';

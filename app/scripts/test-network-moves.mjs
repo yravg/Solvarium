@@ -1,6 +1,6 @@
 // Help wave E2: Activity Network Show WBS (one frame per phase) and the Shift-drag move of an activity between phases (help IDH_MoveOperInPert), hand-computed.
 import assert from 'node:assert/strict';
-import { layeredLayout, phaseMove, planNeighbour, NODE } from '../src/workspace/logic/diagrams.js';
+import { layeredLayout, phaseMove, planNeighbour, NODE } from '../src/workspace/logic/diagrams.ts';
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

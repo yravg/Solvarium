@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F201', name: 'Tutorials', category: 'help',
   keywords: ['tutorial', 'tutorials', 'learn', 'how to', 'walk-through', 'walkthrough', 'workflow', 'example', 'demo', 'video', 'try it', 'panduan', 'belajar'],
   stories: ['TUT-01'], size: { w: 1120, h: 760 }, minRole: 'viewer',
-  load: () => import('../windows/F201Window.jsx'),
+  load: () => import('../windows/F201Window.tsx'),
 });

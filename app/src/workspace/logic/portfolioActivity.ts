@@ -9,7 +9,7 @@
 // lags; a member with progress (data date) is refused.
 import { airl, makeOrder, makeCalendar } from '../../engine/engine.js';
 import { dayNum, isoOf } from './portfolio.js';
-import { delayToFit } from './constrain.js';
+import { delayToFit } from './constrain.ts';
 import { sharedViolation } from './portfolioShared.ts';
 
 export interface MemberDatePlacement {

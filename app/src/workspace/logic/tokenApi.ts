@@ -3,7 +3,7 @@
 //     every call answers { ok, status, ... } and never throws: a refusal or a missing server is text the user can read
 //   maskToken(secret) / roleChoices(memberRole)   the masked look of a token, and the roles a member may give one (never above their own)
 //   suitesFrom(scripts)                           the regression harness rows: one per test: script of package.json
-import { RANK } from './hostedApi.js';
+import { RANK } from './hostedApi.ts';
 
 export interface TokenRequestResponse {
   status: number;

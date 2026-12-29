@@ -18,7 +18,7 @@ import { generateAsync } from './generateAsync.ts';
 import { parseGeometry, deriveChart, libraryOf, addChart, toF72 } from '../../analysis/tlchart/derive.ts';
 import { setupOf, lobModel, lobScene, lobSvg } from './lob.js';
 import { resolveGenerativeIntent } from '../../agent/agent.js';
-import { applyIntent, whatIfRows, whatIfTable } from './generative.js';
+import { applyIntent, whatIfRows, whatIfTable } from './generative.ts';
 import { tr } from '../../i18n/index.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { scenarioEngine, planFor, planForAsync, PLAN_NAME } from './scenarioPlan.ts';

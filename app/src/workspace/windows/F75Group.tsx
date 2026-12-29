@@ -1,7 +1,7 @@
 // F75 Group work: Distribute the open project's phases into sub-projects (with managers from the user table), then Consolidate them back (Merging objects window).
 import React, { useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
-import * as GW from '../logic/groupWork.js';
+import * as GW from '../logic/groupWork.ts';
 import { readSchedule } from '../../io/readSchedule.js';
 import { Btn as RawBtn, Sec as RawSec, Row as RawRow, Chip as RawChip, Lab as RawLab } from './c11kit.tsx';
 

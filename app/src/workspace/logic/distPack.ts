@@ -5,7 +5,7 @@
 // ASSUMED (Spider's distribution / consolidation screens are not documented here): the file name, the package layout (kind schedmate-package, one sub-file per node),
 // the fields of the group 'cost' (resource demand) versus 'schedule' (name, duration, calendar, WBS, links, adding and removing an activity), a conflict as two files with
 // an applicable change in the same node (the Admin picks one file per node, or skips it), and the rule that a change counts when the file differs from the base it carries.
-import { splitPhase, mergePreview, applyMerge, fingerprint } from './measure.js';
+import { splitPhase, mergePreview, applyMerge, fingerprint } from './measure.ts';
 import { levelOf, distributionPreview, rowRightOk } from './access.js';
 
 export interface DistPackage {

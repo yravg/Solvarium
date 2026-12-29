@@ -1,7 +1,7 @@
 // RS-FLD.6 golden cases of the attribute fields (spiderFields/attrs.js) for engine-rs/golden/fields-attrs.json (gen-engine-golden.mjs):
 // each case is attrsInput(...) of a synthetic or demo project and the rows attrsRows gives on it. Synthetic only, never client data.
 import * as E from '../src/engine/engine.js';
-import { attrsInput, attrsRows } from '../src/workspace/logic/spiderFields/attrs.js';
+import { attrsInput, attrsRows } from '../src/workspace/logic/spiderFields/attrs.ts';
 import { daygridAnalysis } from '../src/workspace/logic/reserveView.js';
 import { openExport } from './spider-fields-golden-lib.mjs';
 import { build, act, link } from './spider-synth.mjs';

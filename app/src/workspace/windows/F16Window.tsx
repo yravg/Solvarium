@@ -2,15 +2,15 @@
 // (3) dry-run report per table, the validator, what is carried and what is lost; then Import (or add as a project) with Undo import. Cancel changes nothing.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { analyze, loadImport, restoreAppState, MAP_FIELDS, errorCount, fileChecks, mspReading } from '../logic/importWizard.js';
+import { analyze, loadImport, restoreAppState, MAP_FIELDS, errorCount, fileChecks, mspReading } from '../logic/importWizard.ts';
 import { saveLearned, loadLearned, exportLearned } from '../../io/xlsxAiMap.js';
 import { excelGrid, setHeaderTarget } from '../logic/importMapping.ts';
 import { tieOpenEnds, repairProject } from '../logic/importRepair.ts';
 import F16Text from './F16Text.tsx';
 import F16Msp, { MSP_DEFAULTS, mspOpts } from './F16Msp.tsx';
 import F16Xer from './F16Xer.tsx';
-import * as MM from '../logic/mspMatch.js';
-import * as XS from '../logic/xerSync.js';
+import * as MM from '../logic/mspMatch.ts';
+import * as XS from '../logic/xerSync.ts';
 import { tipProps } from './c10kit.tsx';
 import { useViewer } from './c03ui.tsx';
 import { useT, Chip, Btn, Sec, Check, Kpi, Findings, DropZone, download } from './c07kit.tsx';
