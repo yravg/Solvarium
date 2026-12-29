@@ -136,6 +136,20 @@
 - **Compute Benchmark (23,700 ops = 300 × 79-case suite):** JS = `260.71 ms` | Rust (`agent_engine_parity_cli` release) = `120.78 ms` (**2.16× faster**).
 - **Workspace Gates:** `cargo test --release` (full workspace) and `cargo clippy --release --all-targets -- -D warnings` verified green; `Cargo.lock` untouched (zero new external dependencies); zero edits to `app/src/*` or frozen files.
 
+### 4b. Stage 2 Wave 3: `solvarium-wasm` Wiring, `agentWasmBridge.ts` & Static TS-to-JSON Extraction (Parity Swarm #54)
+
+- **Branch:** `yravg/parity-rust-agent-wasm-wire` (branched from `origin/main` incl. PR #277).
+- **WASM Exports (`engine-rs/crates/solvarium-wasm/src/agent.rs`, wired in `src/lib.rs`):** **117** zero-panic `#[wasm_bindgen]` exports (`77` module-level Wave 1–5 ops covering all 73 ported `solvarium-core` modules + `37` direct low-overhead caller functions + `3` dispatch/batch/benchmark entrypoints `agent_wasm_dispatch`, `agent_wasm_batch`, `agent_wasm_bench_batch`); `engine-rs/Cargo.lock` untouched (zero new crates).
+- **Strict-TS Bridge (`app/src/engine/agentWasmBridge.ts`):** Respects `engineApi.enabled()` (`?engine=js` opt-out) via `engineApi.analysisRawCall`, returning `null` cleanly for deterministic JS fallback when WASM is unavailable or disabled; zero `@ts-ignore` / `@ts-expect-error`.
+- **Wired Rust-First Callers (19 modules, JS fallbacks intact):**
+  - `app/src/agent/` (12): `tiers.ts`, `knowledge/sanitize.ts`, `mentions.ts`, `shorthand.ts`, `analysisIntents.ts`, `plannerPolicy.ts`, `keyOutputs.ts`, `followUp.ts`, `fileRole.js`, `scheduleApi.ts`, `claims.ts`, `agent.js`.
+  - `app/src/plugins/` (7): `manifest.js`, `scan.ts`, `viewTree.ts`, `engineRuleCore.ts`, `cmdRun.ts`, `commands.ts`, `devEditor.ts`.
+- **Static TS Tables Extracted to Sibling `.json` (25 of 31 tables, `498,251 B` JSON extracted, `0` new `product-names.baseline.json` hits):**
+  - Extracted (25): `answerExamples.json` (887 B), `intents.json` (1,326 B), `knowledge/info.json` (3,204 B), `knowledge/packs.json` (16,948 B), `presets.json` (2,635 B), `roster.json` (12,873 B), `templatePack.json` (39,480 B), `samples/builderBriefs.json` (10,082 B), `samples/offshoreScenarios.json` (62,642 B), `industry/{bridge,building,contracts,data-centre,mining,offshore-oil-gas,pipeline,power-plant,process-plant,rail,renewables,road,standards,turnaround}.json` (293,840 B across 14 files), `plugins/schema.json` (41,789 B), `plugins/storeModel.json` (1,545 B).
+  - Skipped (6): `app/src/agent/industry/index.ts` (aggregator/helper module with no standalone static table), `app/src/agent/samples/modesSample.ts` (924 B mirror of existing `modes-sample.json`), `app/src/agent/memory/seed.ts` (preserves `test-agent-memory.mjs` layering invariant that `app/src/agent/memory/*` imports only sibling memory modules), and `app/src/agent/evalset{,.broad,.realworld}.ts` (eval harnesses containing runtime fixtures, callbacks, and `RegExp` matchers).
+- **WASM Parity & Speedup (`node app/scripts/test-parity-rust-agent-wasm.mjs`):** `23/23` PASS (100% exact JS↔WASM parity across all wired callers, all 117 WASM exports, and all JSON-backed loaders); realistic 120-activity schedule policy + summary + NLP benchmark (`120 × 4` ops): **JS = `106.24 ms` | WASM = `47.32 ms` (2.25× faster)**.
+- **Aside.app E2E (`1440×900` & `390×844` against built `vite preview`):** `F215`, `F217`, `F171`, `F172` verified with `0` page errors, `0` console errors, `0` overlaps, and `0` horizontal overflow (`scrollWidth === innerWidth`).
+
 ## 5. Remaining Backlog Summary & Stage 2 Checklist
 
 - **Remaining `PURE_COMPUTE_TO_PORT`:** **`0` files / `0` B (`100.0%` of pure compute across all 491 files is now in Rust!)** (`app/src/agent/` = 0; `app/src/state/` = 0; `app/src/plugins/` = 0; `app/src/engine/` = 0; `server/` = 0).

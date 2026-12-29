@@ -7,6 +7,8 @@
 //   MOD_POINTS / MOD_EVENTS / HOME_TABS / BUILTIN_SLASH   MOD-001 (home-hub PRD 5.4): `contributes` = the UI points of a SolvaMod
 //
 // Every error is one English sentence naming the field ("windows[0].entry: path ..."); the install dialog shows them as they are.
+import { wasmPluginManifestParse, wasmPluginScopeTier } from '../engine/agentWasmBridge.ts';
+
 export const MANIFEST_FILE = 'solvarium-extension.json';
 export const APP_ID = 'solvarium';
 export const MAX_MANIFEST_BYTES = 64 * 1024;
@@ -30,7 +32,11 @@ export const SCOPES = Object.keys(SCOPE_TIER);
 // T3, data leaves the app. The connector is the only network an extension gets.
 const CONNECTOR_RE = /^connectors:[a-z][a-z0-9-]{0,39}$/;
 export const isConnectorScope = (s) => typeof s === 'string' && CONNECTOR_RE.test(s);
-export const scopeTier = (s) => SCOPE_TIER[s] || (isConnectorScope(s) ? 'T3' : null);
+export const scopeTier = (s) => {
+  const w = wasmPluginScopeTier(String(s ?? ''));
+  if (w !== null) return w || null;
+  return SCOPE_TIER[s] || (isConnectorScope(s) ? 'T3' : null);
+};
 // shortcut: no sol.* method writes calendars or resources yet, so a package cannot ask for these; open them when the methods land
 const RESERVED_SCOPES = ['calendars:write', 'resources:write'];
 
@@ -135,6 +141,8 @@ function protoKeys(v, at, out) {
 
 export function parseManifest(text) {
   const s = typeof text === 'string' ? text : new TextDecoder().decode(text);
+  const w = /** @type {{ ok: boolean, manifest?: any, errors: string[] } | null} */ (wasmPluginManifestParse({ text: s }));
+  if (w && typeof w === 'object' && typeof w.ok === 'boolean' && Array.isArray(w.errors)) return w;
   if (new TextEncoder().encode(s).length > MAX_MANIFEST_BYTES) return { ok: false, errors: [MANIFEST_FILE + ' is over ' + MAX_MANIFEST_BYTES / 1024 + ' KB'] };
   let m;
   try { m = JSON.parse(s); } catch (e) { return { ok: false, errors: [MANIFEST_FILE + ' is not valid JSON: ' + e.message] }; }

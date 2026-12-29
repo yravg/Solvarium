@@ -1,4 +1,5 @@
 import policy from './plannerWeights.json' with { type: 'json' };
+import { wasmAgentPlannerPolicy } from '../engine/agentWasmBridge.ts';
 
 export interface PlannerPolicyActivity {
   id: string;
@@ -30,6 +31,10 @@ export function nextReview(
   probability: number | null | undefined,
   costMissing?: boolean,
 ): NextReviewRecommendation {
+  const w = wasmAgentPlannerPolicy<NextReviewRecommendation[]>({
+    cases: [{ project, plan, probability: probability ?? null, costMissing: !!costMissing }],
+  });
+  if (Array.isArray(w) && w[0] && typeof w[0].action === 'string') return w[0];
   const acts = project.activities, n = Math.max(1, acts.length);
   if (acts.length && acts.every(a => a.status === 'Complete' || a.actFinish != null)) return { action: 'Review closeout', reason: 'Reconcile final actual costs, milestone acceptance and remaining handover records' };
   if (probability == null) return { action: 'Review inputs', reason: 'No finish simulation available. Check remaining durations and the risk setup' };

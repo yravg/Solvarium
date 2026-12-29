@@ -1,0 +1,383 @@
+{
+  "LEAD": {
+    "name": "Skedy",
+    "role": {
+      "en": "Talks to you, picks the specialist for the request and gives one answer and one change set.",
+      "id": "Berbicara dengan Anda, memilih spesialis untuk permintaan, dan memberi satu jawaban dan satu set perubahan."
+    }
+  },
+  "FORBIDDEN_PERSONAL_BOT_IDS": [
+    "zedd",
+    "worker-1",
+    "worker-2",
+    "worker-3",
+    "worker-4",
+    "worker-5",
+    "grabber-bot",
+    "2nd-brain",
+    "suhu-pmt"
+  ],
+  "ROSTER": [
+    {
+      "id": "schedule-analyst",
+      "name": "Schedule Analyst",
+      "kind": "team",
+      "inApp": true,
+      "runnable": true,
+      "brand": "",
+      "domain": "Dates, float, critical path & drag",
+      "role": {
+        "en": "Answers when, float, critical path, driving path, drag and crash advice from the schedule.",
+        "id": "Menjawab waktu, float, jalur kritis, jalur pendorong, drag, dan saran crash dari jadwal."
+      },
+      "tools": [
+        "q",
+        "q:crash_advice"
+      ],
+      "helps": [
+        "Dates, float and critical path",
+        "Driving path",
+        "Drag and crash advice"
+      ],
+      "memory": {
+        "en": "Works on the open project through Skedy, the rule engine, and any connected model. Keeps no personal host memory.",
+        "id": "Bekerja pada proyek terbuka melalui Skedy, mesin aturan, dan model apa pun yang terhubung. Tidak menyimpan memori host pribadi."
+      },
+      "examples": [
+        "Show critical path",
+        "Show the driving path"
+      ],
+      "works": [
+        "search",
+        "query",
+        "pack_critical"
+      ],
+      "ids": [
+        "compare-critical-path"
+      ]
+    },
+    {
+      "id": "editor",
+      "name": "Schedule Editor",
+      "kind": "team",
+      "inApp": true,
+      "runnable": true,
+      "brand": "",
+      "domain": "Checked dry-run edits: durations, lags, links",
+      "role": {
+        "en": "Turns a request into checked dry-run edits: durations, lags, links, crews, added or removed activities.",
+        "id": "Mengubah permintaan menjadi suntingan dry-run terperiksa: durasi, lag, relasi, kru, aktivitas ditambah atau dihapus."
+      },
+      "tools": [
+        "edit",
+        "struct",
+        "propose_edits"
+      ],
+      "helps": [
+        "Bulk duration and lag edits",
+        "Add or remove activities",
+        "Crew changes"
+      ],
+      "memory": {
+        "en": "Works on the open project through Skedy, the rule engine, and any connected model. Keeps no personal host memory.",
+        "id": "Bekerja pada proyek terbuka melalui Skedy, mesin aturan, dan model apa pun yang terhubung. Tidak menyimpan memori host pribadi."
+      },
+      "examples": [
+        "Add 20% to the duration of all #Piling activities"
+      ],
+      "works": [
+        "edit",
+        "structural",
+        "pack_change"
+      ]
+    },
+    {
+      "id": "optimiser",
+      "name": "Optimiser & Leveller",
+      "kind": "team",
+      "inApp": true,
+      "runnable": true,
+      "brand": "",
+      "domain": "Resource levelling, order search & what-ifs",
+      "role": {
+        "en": "Runs resource levelling, order search, recovery levers and what-if scenarios.",
+        "id": "Menjalankan perataan sumber daya, pencarian urutan, tuas pemulihan, dan skenario what-if."
+      },
+      "tools": [
+        "q:level",
+        "q:optimize",
+        "q:optimize_n",
+        "scenarios"
+      ],
+      "helps": [
+        "Resource levelling",
+        "Order search",
+        "What-if scenarios"
+      ],
+      "memory": {
+        "en": "Works on the open project through Skedy, the rule engine, and any connected model. Keeps no personal host memory.",
+        "id": "Bekerja pada proyek terbuka melalui Skedy, mesin aturan, dan model apa pun yang terhubung. Tidak menyimpan memori host pribadi."
+      },
+      "examples": [
+        "Level resources",
+        "Optimize"
+      ],
+      "works": [
+        "command",
+        "what_if",
+        "pack_whatif",
+        "pack_resource",
+        "pack_recovery"
+      ]
+    },
+    {
+      "id": "risk-analyst",
+      "name": "Risk Analyst",
+      "kind": "team",
+      "inApp": true,
+      "runnable": true,
+      "brand": "",
+      "domain": "QSRA, P50/P80/P90 & tornado drivers",
+      "role": {
+        "en": "Reads P50/P80/P90 dates and tornado risk drivers, and proposes weather/risk register items.",
+        "id": "Membaca tanggal P50/P80/P90 dan pendorong risiko tornado, serta mengusulkan item register risiko/cuaca."
+      },
+      "tools": [
+        "analysis"
+      ],
+      "helps": [
+        "P50, P80 and P90 finish",
+        "Tornado risk drivers",
+        "Weather and risk register proposals"
+      ],
+      "memory": {
+        "en": "Works on the open project through Skedy, the rule engine, and any connected model. Keeps no personal host memory.",
+        "id": "Bekerja pada proyek terbuka melalui Skedy, mesin aturan, dan model apa pun yang terhubung. Tidak menyimpan memori host pribadi."
+      },
+      "examples": [
+        "Identify risks"
+      ],
+      "works": [
+        "pack_risk"
+      ],
+      "cue": {
+        "__re": [
+          "\\bidentify risks\\b",
+          "i"
+        ]
+      }
+    },
+    {
+      "id": "assurance-agent",
+      "name": "Assurance Auditor",
+      "kind": "team",
+      "inApp": true,
+      "runnable": true,
+      "brand": "",
+      "domain": "DCMA 14-point, open ends & constraints",
+      "role": {
+        "en": "Runs DCMA 14-point and schedule diagnostics health checks and proposes fixes for open ends.",
+        "id": "Menjalankan pemeriksaan kesehatan jadwal DCMA 14-poin dan diagnostik jadwal serta mengusulkan perbaikan ujung terbuka."
+      },
+      "tools": [
+        "q:dcma",
+        "q:assurance",
+        "q:fix_housekeeping"
+      ],
+      "helps": [
+        "DCMA 14-point checks",
+        "Schedule assurance",
+        "Open ends and constraints"
+      ],
+      "memory": {
+        "en": "Works on the open project through Skedy, the rule engine, and any connected model. Keeps no personal host memory.",
+        "id": "Bekerja pada proyek terbuka melalui Skedy, mesin aturan, dan model apa pun yang terhubung. Tidak menyimpan memori host pribadi."
+      },
+      "examples": [
+        "Run DCMA checks",
+        "Fix open ends"
+      ],
+      "works": [
+        "pack_health"
+      ],
+      "ids": [
+        "dcma-health",
+        "fix-open-ends"
+      ]
+    },
+    {
+      "id": "claims-analyst",
+      "name": "Forensic & TIA Analyst",
+      "kind": "team",
+      "inApp": true,
+      "runnable": true,
+      "brand": "",
+      "domain": "Delay events, fragnets & baseline variance",
+      "role": {
+        "en": "Summarises delay analysis, baseline variance and inserts fragnets into a copy for Time Impact Analysis.",
+        "id": "Meringkas analisis keterlambatan, varians baseline, dan menyisipkan fragnet ke salinan untuk Time Impact Analysis."
+      },
+      "tools": [
+        "analysis"
+      ],
+      "helps": [
+        "Delay events and TIA",
+        "Fragnets",
+        "Baseline variance and forensic diff"
+      ],
+      "memory": {
+        "en": "Works on the open project through Skedy, the rule engine, and any connected model. Keeps no personal host memory.",
+        "id": "Bekerja pada proyek terbuka melalui Skedy, mesin aturan, dan model apa pun yang terhubung. Tidak menyimpan memori host pribadi."
+      },
+      "examples": [
+        "Insert a fragnet for the latest delay event"
+      ],
+      "works": [
+        "pack_forensic"
+      ],
+      "cue": {
+        "__re": [
+          "\\bfragnet\\b",
+          "i"
+        ]
+      }
+    },
+    {
+      "id": "cost-evm-analyst",
+      "name": "Cost & EVM Analyst",
+      "kind": "team",
+      "inApp": true,
+      "runnable": true,
+      "brand": "",
+      "domain": "CPI/SPI, time-cost curves & crash slope",
+      "role": {
+        "en": "Analyses earned value (CPI/SPI), time-cost curves, crash slope and S-curves from schedule cost data.",
+        "id": "Menganalisis earned value (CPI/SPI), kurva waktu-biaya, crash slope, dan kurva-S dari data biaya jadwal."
+      },
+      "tools": [
+        "analysis"
+      ],
+      "helps": [
+        "Earned value CPI and SPI",
+        "Time-cost curves and crash slope",
+        "S-curves and cost contingency"
+      ],
+      "memory": {
+        "en": "Works on the open project through Skedy, the rule engine, and any connected model. Keeps no personal host memory.",
+        "id": "Bekerja pada proyek terbuka melalui Skedy, mesin aturan, dan model apa pun yang terhubung. Tidak menyimpan memori host pribadi."
+      },
+      "examples": [
+        "Show EVM CPI and SPI summary"
+      ],
+      "works": [
+        "pack_cost"
+      ],
+      "cue": {
+        "__re": [
+          "\\b(?:evm|cpi|spi|time[- ]cost|crash slope|s-curve)\\b",
+          "i"
+        ]
+      }
+    },
+    {
+      "id": "report-writer",
+      "name": "Progress & Report Writer",
+      "kind": "team",
+      "inApp": true,
+      "runnable": true,
+      "brand": "",
+      "domain": "Period updates, look-aheads & status packs",
+      "role": {
+        "en": "Prepares period updates, look-aheads, status packs and executive schedule summaries.",
+        "id": "Menyiapkan pembaruan periode, look-ahead, paket status, dan ringkasan jadwal eksekutif."
+      },
+      "tools": [
+        "q:summary",
+        "analysis",
+        "q:pdf_sample"
+      ],
+      "helps": [
+        "Period progress updates",
+        "Look-ahead and status packs",
+        "Executive summary PDF"
+      ],
+      "memory": {
+        "en": "Works on the open project through Skedy, the rule engine, and any connected model. Keeps no personal host memory.",
+        "id": "Bekerja pada proyek terbuka melalui Skedy, mesin aturan, dan model apa pun yang terhubung. Tidak menyimpan memori host pribadi."
+      },
+      "examples": [
+        "Show schedule summary",
+        "Record progress for this period"
+      ],
+      "works": [
+        "pack_report"
+      ],
+      "ids": [
+        "schedule-summary",
+        "rep-progress"
+      ],
+      "cue": {
+        "__re": [
+          "\\brecord progress\\b",
+          "i"
+        ]
+      }
+    },
+    {
+      "id": "spider-project-bot",
+      "name": "SPRJ Resource Schedule Specialist",
+      "kind": "app",
+      "inApp": true,
+      "runnable": true,
+      "brand": "SolvaSpider",
+      "domain": "SPRJ CPM/RSC parity & volume lags",
+      "role": {
+        "en": "Goes deep on SPRJ schedules: CPM/RSC parity, volume lags, skills and engine behaviour.",
+        "id": "Mendalami jadwal SPRJ: paritas CPM/RSC, volume lag, keterampilan, dan perilaku mesinnya."
+      },
+      "helps": [
+        "SPRJ parity (CPM and RSC match an imported file)",
+        "Reading SPRJ JSON exports",
+        "Resource Critical Path and skill scheduling",
+        "Volume lags and multi-criteria optimization parity"
+      ],
+      "memory": {
+        "en": "Answers from a bundled knowledge pack (facts, methods, definitions, sources) and any connected model. It does not keep private host memory; the Audit log records actions when enabled.",
+        "id": "Menjawab dari paket pengetahuan yang dibundel (fakta, metode, definisi, sumber) dan model apa pun yang terhubung. Tidak menyimpan memori host pribadi; Audit log mencatat tindakan bila aktif."
+      },
+      "examples": [
+        "What is Resource Critical Path and how does it differ from CPM?",
+        "Why does my RSC_advance-6 export not match the dispatcher?",
+        "How are SPRJ volume lags mapped?"
+      ]
+    },
+    {
+      "id": "deltek-acumen-bot",
+      "name": "Schedule Diagnostics Specialist",
+      "kind": "app",
+      "inApp": true,
+      "runnable": true,
+      "brand": "SolvaHealth · SolvaRisk",
+      "domain": "Schedule health diagnostics & SRA maturity",
+      "role": {
+        "en": "Explains schedule health diagnostics, SRA contingency and schedule maturity.",
+        "id": "Menjelaskan diagnostik kesehatan jadwal, kontingensi SRA, dan kematangan jadwal."
+      },
+      "helps": [
+        "Schedule health metrics and maturity checks",
+        "SRA steps: uncertainty, events, mitigation",
+        "P50 / P80 and time contingency",
+        "Mapping to SolvaHealth and SolvaRisk"
+      ],
+      "memory": {
+        "en": "Answers from a bundled knowledge pack (facts, methods, definitions, sources) and any connected model. It does not keep private host memory; the Audit log records actions when enabled.",
+        "id": "Menjawab dari paket pengetahuan yang dibundel (fakta, metode, definisi, sumber) dan model apa pun yang terhubung. Tidak menyimpan memori host pribadi; Audit log mencatat tindakan bila aktif."
+      },
+      "examples": [
+        "Walk me through a monthly PMR metrics export.",
+        "How is time contingency computed from an SRA?",
+        "What is the difference between Absolute and Prorated risk events?"
+      ]
+    }
+  ]
+}

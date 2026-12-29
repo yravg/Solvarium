@@ -10,6 +10,7 @@
 import { METHODS, TX_METHODS, EVENTS } from './schema.ts';
 import { SCAN_RULES } from './scan.ts';
 import { highlightLines, completions as spdCompletions, diagnose } from '../workspace/logic/scriptLib.ts';
+import { wasmPluginDevModeOf } from '../engine/agentWasmBridge.ts';
 
 export type DevEditorMode = 'html' | 'js' | 'css' | 'spd' | 'json' | 'text';
 
@@ -32,7 +33,11 @@ export interface EditorLintDiagnostic {
   message: string;
 }
 
-export const modeOf = (p: unknown): DevEditorMode => { const e = (/\.([a-z]+)$/i.exec(String(p)) || [])[1]; const x = e && e.toLowerCase(); return x === 'htm' || x === 'html' ? 'html' : x === 'js' || x === 'mjs' ? 'js' : x === 'css' ? 'css' : x === 'spd' ? 'spd' : x === 'json' ? 'json' : 'text'; };
+export const modeOf = (p: unknown): DevEditorMode => {
+  const w = wasmPluginDevModeOf(String(p));
+  if (w === 'html' || w === 'js' || w === 'css' || w === 'spd' || w === 'json' || w === 'text') return w;
+  const e = (/\.([a-z]+)$/i.exec(String(p)) || [])[1]; const x = e && e.toLowerCase(); return x === 'htm' || x === 'html' ? 'html' : x === 'js' || x === 'mjs' ? 'js' : x === 'css' ? 'css' : x === 'spd' ? 'spd' : x === 'json' ? 'json' : 'text';
+};
 
 const JS_KW = new Set(['const', 'let', 'var', 'function', 'async', 'await', 'return', 'if', 'else', 'for', 'of', 'in', 'while', 'do', 'break', 'continue', 'new', 'try', 'catch', 'finally', 'throw', 'class', 'extends', 'import', 'export', 'default', 'typeof', 'instanceof', 'null', 'undefined', 'true', 'false', 'this', 'switch', 'case']);
 const push = (out: HighlightSpan[], c: string, x: string) => { if (!x) return; const last = out[out.length - 1]; if (last && last.c === c) last.x += x; else out.push({ c, x }); };

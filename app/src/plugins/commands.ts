@@ -14,6 +14,7 @@ import { registerRuntime, unregister, runtimeFeatures } from '../workspace/regis
 import { canon } from '../workspace/logic/keys.js';
 import { bestEffort } from '../util/safe.ts';
 import { canonGroup } from '../workspace/logic/headerNav.js';
+import { wasmPluginCommandId } from '../engine/agentWasmBridge.ts';
 
 export interface CommandDescriptor {
   id: string;
@@ -36,7 +37,7 @@ export interface CommandDescriptor {
   load: () => Promise<any>;
 }
 
-export const commandId = (key: string, id: string): string => 'x:' + key + ':' + id;
+export const commandId = (key: string, id: string): string => wasmPluginCommandId(String(key), String(id)) ?? ('x:' + key + ':' + id);
 const RECORDS = new Map<string, any>();
 export const cmdRecordOf = (key: string): any => RECORDS.get(key) || null;
 

@@ -1,0 +1,1436 @@
+{
+  "METHODS": {
+    "context.get": {
+      "ns": "context",
+      "name": "get",
+      "args": [],
+      "returns": "Context",
+      "scope": null,
+      "summary": "Who and where: project and selection (empty without project:read), view, role, calc profile, locale, unit and the placement args.",
+      "example": "const ctx = await sol.context.get();",
+      "mcp": true,
+      "via": "makeApi.role"
+    },
+    "project.current": {
+      "ns": "project",
+      "name": "current",
+      "args": [],
+      "returns": "ProjectInfo",
+      "scope": "project:read",
+      "summary": "The open version: name, key, start and data date, activity count, unit.",
+      "example": "const p = await sol.project.current();",
+      "mcp": true,
+      "via": "makeApi.project"
+    },
+    "project.versions": {
+      "ns": "project",
+      "name": "versions",
+      "args": [],
+      "returns": "VersionInfo[]",
+      "scope": "project:read",
+      "summary": "The saved versions (updates) of the open project, newest last.",
+      "example": "const vs = await sol.project.versions();",
+      "mcp": true,
+      "via": "module:../projects/store.js#latestCutoff"
+    },
+    "project.properties": {
+      "ns": "project",
+      "name": "properties",
+      "args": [],
+      "returns": "object",
+      "scope": "project:read",
+      "summary": "The project properties (F23): data and target time, formats, thresholds, critical definition.",
+      "example": "const props = await sol.project.properties();",
+      "mcp": true,
+      "via": "module:../workspace/logic/projectProps.js#normalizeProps"
+    },
+    "activities.list": {
+      "ns": "activities",
+      "name": "list",
+      "args": [
+        {
+          "name": "query",
+          "type": "ActivityQuery",
+          "optional": true
+        }
+      ],
+      "returns": "Activity[]",
+      "scope": "schedule:read",
+      "summary": "Activities of the open version; filter by ids, WBS, text or critical.",
+      "example": "const rows = await sol.activities.list({ wbs: \"Envelope\" });",
+      "mcp": true,
+      "via": "scheduleApi.read"
+    },
+    "activities.get": {
+      "ns": "activities",
+      "name": "get",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "Activity",
+      "scope": "schedule:read",
+      "summary": "One activity by id (NOT_FOUND when there is none).",
+      "example": "const act = await sol.activities.get(\"A12\");",
+      "mcp": true,
+      "via": "scheduleApi.read"
+    },
+    "links.list": {
+      "ns": "links",
+      "name": "list",
+      "args": [
+        {
+          "name": "query",
+          "type": "{ activity?: string }",
+          "optional": true
+        }
+      ],
+      "returns": "Link[]",
+      "scope": "schedule:read",
+      "summary": "Logic links (predecessor -> successor, type, lag); filter by one activity.",
+      "example": "const ls = await sol.links.list({ activity: \"A12\" });",
+      "mcp": true,
+      "via": "scheduleApi.read"
+    },
+    "links.get": {
+      "ns": "links",
+      "name": "get",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "Link",
+      "scope": "schedule:read",
+      "summary": "One link by its id \"<pred>-><succ>\".",
+      "example": "const l = await sol.links.get(\"A11->A12\");",
+      "mcp": true,
+      "via": "scheduleApi.read"
+    },
+    "resources.list": {
+      "ns": "resources",
+      "name": "list",
+      "args": [],
+      "returns": "Resource[]",
+      "scope": "schedule:read",
+      "summary": "Resources with capacity, rate and the activities that use them.",
+      "example": "const res = await sol.resources.list();",
+      "mcp": true,
+      "via": "scheduleApi.read"
+    },
+    "resources.get": {
+      "ns": "resources",
+      "name": "get",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "Resource",
+      "scope": "schedule:read",
+      "summary": "One resource by id.",
+      "example": "const r = await sol.resources.get(\"LAB\");",
+      "mcp": true,
+      "via": "scheduleApi.read"
+    },
+    "calendars.list": {
+      "ns": "calendars",
+      "name": "list",
+      "args": [],
+      "returns": "Calendar[]",
+      "scope": "schedule:read",
+      "summary": "Working calendars: id, name, working week, exception count.",
+      "example": "const cals = await sol.calendars.list();",
+      "mcp": true,
+      "via": "scheduleApi.read"
+    },
+    "calendars.get": {
+      "ns": "calendars",
+      "name": "get",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "Calendar",
+      "scope": "schedule:read",
+      "summary": "One calendar with its non-working exception days (ISO dates).",
+      "example": "const c = await sol.calendars.get(\"wd5\");",
+      "mcp": true,
+      "via": "scheduleApi.read"
+    },
+    "codes.list": {
+      "ns": "codes",
+      "name": "list",
+      "args": [],
+      "returns": "Code[]",
+      "scope": "schedule:read",
+      "summary": "Activity codes in use and the activities that carry each one.",
+      "example": "const codes = await sol.codes.list();",
+      "mcp": true,
+      "via": "scheduleApi.read"
+    },
+    "codes.get": {
+      "ns": "codes",
+      "name": "get",
+      "args": [
+        {
+          "name": "code",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "Code",
+      "scope": "schedule:read",
+      "summary": "One activity code and its activities.",
+      "example": "const c = await sol.codes.get(\"CON\");",
+      "mcp": true,
+      "via": "scheduleApi.read"
+    },
+    "fields.list": {
+      "ns": "fields",
+      "name": "list",
+      "args": [],
+      "returns": "Field[]",
+      "scope": "schedule:read",
+      "summary": "User field definitions (F49): code, name, type.",
+      "example": "const fs = await sol.fields.list();",
+      "mcp": true,
+      "via": "module:../workspace/logic/userFields.js#extOf"
+    },
+    "fields.get": {
+      "ns": "fields",
+      "name": "get",
+      "args": [
+        {
+          "name": "code",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "FieldValues",
+      "scope": "schedule:read",
+      "summary": "One user field and its value per activity.",
+      "example": "const f = await sol.fields.get(\"TRADE\");",
+      "mcp": true,
+      "via": "module:../workspace/logic/userFields.js#extOf"
+    },
+    "cpm.current": {
+      "ns": "cpm",
+      "name": "current",
+      "args": [],
+      "returns": "Cpm",
+      "scope": "schedule:read",
+      "summary": "The CPM the screens show (Spider minute CPM on the Spider profile, else the day grid): finish and dates per activity.",
+      "example": "const cpm = await sol.cpm.current();",
+      "mcp": true,
+      "via": "makeApi.cpm"
+    },
+    "cpm.floats": {
+      "ns": "cpm",
+      "name": "floats",
+      "args": [
+        {
+          "name": "ids",
+          "type": "string[]",
+          "optional": true
+        }
+      ],
+      "returns": "FloatRow[]",
+      "scope": "schedule:read",
+      "summary": "Total float per activity (all, or the ids given), in the view unit.",
+      "example": "const f = await sol.cpm.floats([\"A12\", \"A13\"]);",
+      "mcp": true,
+      "via": "makeApi.cpm"
+    },
+    "cpm.critical": {
+      "ns": "cpm",
+      "name": "critical",
+      "args": [],
+      "returns": "string[]",
+      "scope": "schedule:read",
+      "summary": "Ids of the critical activities.",
+      "example": "const ids = await sol.cpm.critical();",
+      "mcp": true,
+      "via": "makeApi.cpm"
+    },
+    "changes.propose": {
+      "ns": "changes",
+      "name": "propose",
+      "args": [
+        {
+          "name": "changeSet",
+          "type": "ChangeSet",
+          "optional": false
+        }
+      ],
+      "returns": "Proposal",
+      "scope": "schedule:propose",
+      "summary": "Hand a change set to the planner with its impact on the finish; nothing is written until they accept. New activities (insert_activity, at most 50 and 200 links) and progress (at most 500 rows, no date after asOf, complete activities locked) go in a change set of their own.",
+      "example": "await sol.changes.propose({ label: \"Longer pour\", edits: [{ activityId: \"A12\", field: \"duration\", after: 8 }] });",
+      "mcp": true,
+      "via": "scheduleApi.propose"
+    },
+    "changes.transaction": {
+      "ns": "changes",
+      "name": "transaction",
+      "args": [
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "fn",
+          "type": "(tx: Tx) => Promise<void> | void",
+          "optional": false
+        }
+      ],
+      "returns": "CommitResult",
+      "scope": "schedule:write",
+      "summary": "Edit a copy through tx; when the callback returns, the whole copy is one api.commit (one undo step). Nothing is written if it throws.",
+      "example": "await sol.changes.transaction(\"Tag trades\", async (tx) => { tx.fields.set(\"A12\", \"TRADE\", \"Concrete\"); });",
+      "mcp": false,
+      "via": "makeApi.commit"
+    },
+    "engine.recalc": {
+      "ns": "engine",
+      "name": "recalc",
+      "args": [],
+      "returns": "Cpm",
+      "scope": "engine:run",
+      "summary": "Solve the CPM of a copy of the open version (the plan on screen is untouched).",
+      "example": "const c = await sol.engine.recalc();",
+      "mcp": true,
+      "via": "scheduleApi.cpm"
+    },
+    "engine.level": {
+      "ns": "engine",
+      "name": "level",
+      "args": [
+        {
+          "name": "opts",
+          "type": "{ rule?: \"LST\" | \"LFT\" | \"SLK\" | \"ES\" | \"MTS\" }",
+          "optional": true
+        }
+      ],
+      "returns": "LevelResult",
+      "scope": "engine:run",
+      "summary": "Resource-level a copy with AIRL on a priority rule; the finish and the dates.",
+      "example": "const l = await sol.engine.level({ rule: \"LST\" });",
+      "mcp": true,
+      "via": "scheduleApi.level"
+    },
+    "engine.solve": {
+      "ns": "engine",
+      "name": "solve",
+      "args": [
+        {
+          "name": "opts",
+          "type": "{ engine?: \"auto\" | \"rcpsp-dbga\" | \"rcpsp-rl\" | \"jsp-tabu\" | \"airl\", schedules?: number, seed?: number }",
+          "optional": true
+        }
+      ],
+      "returns": "AutoSolveResult",
+      "scope": "engine:run",
+      "summary": "Auto-select the best engine (rcpsp-dbga, rcpsp-rl, jsp-tabu, or day-grid airl-opt) and return a certificate-verified schedule.",
+      "example": "const s = await sol.engine.solve({ engine: \"auto\", schedules: 2000 });",
+      "mcp": true,
+      "via": "engineApi.solveAuto"
+    },
+    "engine.solveAuto": {
+      "ns": "engine",
+      "name": "solveAuto",
+      "args": [
+        {
+          "name": "opts",
+          "type": "{ engine?: \"auto\" | \"rcpsp-dbga\" | \"rcpsp-rl\" | \"jsp-tabu\" | \"airl\", schedules?: number, seed?: number }",
+          "optional": true
+        }
+      ],
+      "returns": "AutoSolveResult",
+      "scope": "engine:run",
+      "summary": "Run solve_auto (rcpsp-dbga, rcpsp-rl, jsp-tabu, or day-grid airl-opt) with O(1) zero-demand CPM short-circuit and verification certificate.",
+      "example": "const s = await sol.engine.solveAuto({ engine: \"auto\", schedules: 2000 });",
+      "mcp": true,
+      "via": "engineApi.solveAuto"
+    },
+    "engine.drag": {
+      "ns": "engine",
+      "name": "drag",
+      "args": [
+        {
+          "name": "ids",
+          "type": "string[]",
+          "optional": true
+        }
+      ],
+      "returns": "DragRow[]",
+      "scope": "engine:run",
+      "summary": "Critical path drag per activity (the Drag Lab table).",
+      "example": "const d = await sol.engine.drag([\"A12\"]);",
+      "mcp": true,
+      "via": "scheduleApi.drag"
+    },
+    "engine.risk": {
+      "ns": "engine",
+      "name": "risk",
+      "args": [
+        {
+          "name": "opts",
+          "type": "{ iterations?: number, seed?: number }",
+          "optional": true
+        }
+      ],
+      "returns": "RiskResult",
+      "scope": "engine:run",
+      "summary": "Monte Carlo on a copy with a seed: P50 / P80 / P90 finish. Same seed, same numbers.",
+      "example": "const r = await sol.engine.risk({ iterations: 500, seed: 7 });",
+      "mcp": true,
+      "via": "module:../analysis/risk/mc.js#simulate"
+    },
+    "engine.dcma": {
+      "ns": "engine",
+      "name": "dcma",
+      "args": [],
+      "returns": "DcmaResult",
+      "scope": "engine:run",
+      "summary": "The 13 DCMA checks and the health score of the open version.",
+      "example": "const h = await sol.engine.dcma();",
+      "mcp": true,
+      "via": "module:../agent/dcma.js#runHealth"
+    },
+    "value.evaluate": {
+      "ns": "value",
+      "name": "evaluate",
+      "args": [
+        {
+          "name": "opts",
+          "type": "{ projection?: \"client\" | \"contractor\" | \"joint\", valuePerDay?: number, iterations?: number, seed?: number }",
+          "optional": true
+        }
+      ],
+      "returns": "object",
+      "scope": "engine:run",
+      "summary": "Evaluate Client NPV, Contractor Margin, Joint Value, and seeded E[V] / P(target) on a copy.",
+      "example": "const v = await sol.value.evaluate({ projection: \"joint\" });",
+      "mcp": true,
+      "via": "module:../analysis/value/valueFunction.js#evaluateProjectValue"
+    },
+    "value.pdrag": {
+      "ns": "value",
+      "name": "pdrag",
+      "args": [
+        {
+          "name": "opts",
+          "type": "{ valuePerDay?: number, criticalOnly?: boolean }",
+          "optional": true
+        }
+      ],
+      "returns": "object",
+      "scope": "engine:run",
+      "summary": "Probabilistic DRAG (pDRAG = CI x DRAG), value impact dV, and activity buffer hours on a copy.",
+      "example": "const p = await sol.value.pdrag({ criticalOnly: true });",
+      "mcp": true,
+      "via": "module:../analysis/value/valueFunction.js#computeActivityValueImpact"
+    },
+    "value.whatifRank": {
+      "ns": "value",
+      "name": "whatifRank",
+      "args": [
+        {
+          "name": "opts",
+          "type": "{ dryRun?: boolean, schedules?: number, seed?: number }",
+          "optional": true
+        }
+      ],
+      "returns": "object",
+      "scope": "schedule:propose",
+      "summary": "Rank counterfactual recovery branches by Expected Value E[V] with 6-bar waterfalls; propose-only.",
+      "example": "const r = await sol.value.whatifRank({ dryRun: true });",
+      "mcp": true,
+      "via": "module:../analysis/value/valueFunction.js#optimizeValue"
+    },
+    "sdpm.feverStatus": {
+      "ns": "sdpm",
+      "name": "feverStatus",
+      "args": [
+        {
+          "name": "opts",
+          "type": "{ targetConfidence?: number, iterations?: number, seed?: number }",
+          "optional": true
+        }
+      ],
+      "returns": "object",
+      "scope": "engine:run",
+      "summary": "SDPM buffer consumption, fever zone, and target success probabilities P(T <= T*) on a copy.",
+      "example": "const f = await sol.sdpm.feverStatus({ targetConfidence: 0.75 });",
+      "mcp": true,
+      "via": "module:../analysis/value/valueFunction.js#computeSdpmLifecycleState"
+    },
+    "cmd.run": {
+      "ns": "cmd",
+      "name": "run",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "args",
+          "type": "string[]",
+          "optional": true
+        },
+        {
+          "name": "opts",
+          "type": "{ dryRun?: boolean }",
+          "optional": true
+        }
+      ],
+      "returns": "CmdResult",
+      "scope": "schedule:read",
+      "summary": "Run one registry command on a copy. A writer with schedule:write and dryRun false commits the result as one undo step.",
+      "example": "const r = await sol.cmd.run(\"PROJCALCSCHED\");",
+      "mcp": false,
+      "writeScope": "schedule:write",
+      "via": "scriptApi.command"
+    },
+    "cmd.script": {
+      "ns": "cmd",
+      "name": "script",
+      "args": [
+        {
+          "name": "text",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "opts",
+          "type": "{ dryRun?: boolean }",
+          "optional": true
+        }
+      ],
+      "returns": "CmdResult",
+      "scope": "schedule:read",
+      "summary": "Run a Spider script (F71 language) on a copy; same exit codes and log as F71.",
+      "example": "const r = await sol.cmd.script(\"PROJCALCSCHED\\n\", { dryRun: true });",
+      "mcp": false,
+      "writeScope": "schedule:write",
+      "via": "scriptApi.run"
+    },
+    "cmd.list": {
+      "ns": "cmd",
+      "name": "list",
+      "args": [
+        {
+          "name": "prefix",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "returns": "CmdEntry[]",
+      "scope": "schedule:read",
+      "summary": "The command registry: name, group, minRole, effect, status, signature.",
+      "example": "const cmds = await sol.cmd.list(\"PROJCALC\");",
+      "mcp": true,
+      "via": "cmdRegistry.registry"
+    },
+    "selection.get": {
+      "ns": "selection",
+      "name": "get",
+      "args": [],
+      "returns": "string[]",
+      "scope": "schedule:read",
+      "summary": "Selected activity ids (Gantt / Data selection).",
+      "example": "const ids = await sol.selection.get();",
+      "mcp": true,
+      "via": "makeApi.selection"
+    },
+    "selection.set": {
+      "ns": "selection",
+      "name": "set",
+      "args": [
+        {
+          "name": "ids",
+          "type": "string[]",
+          "optional": false
+        }
+      ],
+      "returns": "string[]",
+      "scope": "schedule:read",
+      "summary": "Select activities (unknown ids are dropped); returns the selection.",
+      "example": "await sol.selection.set([\"A12\"]);",
+      "mcp": false,
+      "via": "makeApi.select"
+    },
+    "dates.addWorkdays": {
+      "ns": "dates",
+      "name": "addWorkdays",
+      "args": [
+        {
+          "name": "date",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "n",
+          "type": "number",
+          "optional": false
+        },
+        {
+          "name": "calendar",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "returns": "string",
+      "scope": "schedule:read",
+      "summary": "The ISO date n working days after date on a calendar (default: the project calendar).",
+      "example": "const d = await sol.dates.addWorkdays(\"2024-07-15\", 10);",
+      "mcp": true,
+      "via": "module:../engine/engine.js#addWork"
+    },
+    "dates.workingTime": {
+      "ns": "dates",
+      "name": "workingTime",
+      "args": [
+        {
+          "name": "from",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "calendar",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "returns": "number",
+      "scope": "schedule:read",
+      "summary": "Working days between two ISO dates on a calendar.",
+      "example": "const n = await sol.dates.workingTime(\"2024-07-15\", \"2024-08-15\");",
+      "mcp": true,
+      "via": "scheduleApi.wdBetween"
+    },
+    "dates.format": {
+      "ns": "dates",
+      "name": "format",
+      "args": [
+        {
+          "name": "date",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "unit",
+          "type": "\"date\" | \"day\" | \"wd\"",
+          "optional": true
+        }
+      ],
+      "returns": "string",
+      "scope": "schedule:read",
+      "summary": "An ISO date as the ISO date (\"date\"), the project day number (\"day\", day 0 = project start) or the working day number on the project calendar (\"wd\").",
+      "example": "const s = await sol.dates.format(\"2024-07-22\", \"wd\");",
+      "mcp": true,
+      "via": "module:../workspace/logic/projectProps.js#dayOf"
+    },
+    "views.gantt.layouts": {
+      "ns": "views.gantt",
+      "name": "layouts",
+      "args": [],
+      "returns": "Layout[]",
+      "scope": "ui:views",
+      "summary": "Gantt layouts this user may apply (built-in, shared, own).",
+      "example": "const ls = await sol.views.gantt.layouts();",
+      "mcp": true,
+      "via": "module:../analysis/gantt/layouts.ts#listLayouts"
+    },
+    "views.gantt.apply": {
+      "ns": "views.gantt",
+      "name": "apply",
+      "args": [
+        {
+          "name": "layout",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "ui:views",
+      "summary": "Apply a Gantt layout by id.",
+      "example": "await sol.views.gantt.apply(\"builtin:critical\");",
+      "mcp": false,
+      "via": "module:../state/ganttLayouts.ts#ganttLayoutActions"
+    },
+    "views.filters.apply": {
+      "ns": "views.filters",
+      "name": "apply",
+      "args": [
+        {
+          "name": "filter",
+          "type": "{ ids?: string[], text?: string } | null",
+          "optional": false
+        }
+      ],
+      "returns": "number",
+      "scope": "ui:views",
+      "summary": "Show the matching activities as the selection (null clears); returns how many match.",
+      "example": "await sol.views.filters.apply({ text: \"pour\" });",
+      "mcp": false,
+      "via": "makeApi.select"
+    },
+    "reports.list": {
+      "ns": "reports",
+      "name": "list",
+      "args": [],
+      "returns": "ReportInfo[]",
+      "scope": "reports:read",
+      "summary": "The reports of the Reports menu: id, name, group.",
+      "example": "const rs = await sol.reports.list();",
+      "mcp": true,
+      "via": "module:../workspace/logic/reportsMenu.js#REPORTS_MENU"
+    },
+    "reports.run": {
+      "ns": "reports",
+      "name": "run",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "params",
+          "type": "object",
+          "optional": true
+        }
+      ],
+      "returns": "boolean",
+      "scope": "reports:read",
+      "summary": "Open a report of the Reports menu by id (its window or view).",
+      "example": "await sol.reports.run(\"g_gantt\");",
+      "mcp": false,
+      "via": "module:../workspace/logic/reportsMenu.js#REPORTS_MENU"
+    },
+    "reports.addLayout": {
+      "ns": "reports",
+      "name": "addLayout",
+      "args": [
+        {
+          "name": "def",
+          "type": "{ id: string, name: string, columns: string[] }",
+          "optional": false
+        }
+      ],
+      "returns": "ReportInfo",
+      "scope": "reports:write",
+      "summary": "Add a report layout to the project (kept with the version, tagged with the extension key).",
+      "example": "await sol.reports.addLayout({ id: \"lookahead\", name: \"Look-ahead\", columns: [\"Code\", \"Name\", \"Start\"] });",
+      "mcp": false,
+      "via": "makeApi.setExt"
+    },
+    "files.download": {
+      "ns": "files",
+      "name": "download",
+      "args": [
+        {
+          "name": "file",
+          "type": "{ name: string, mime?: string, data: string | Uint8Array }",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "files:export",
+      "summary": "Save a file on the user's computer (the browser download; the export stamp is added).",
+      "example": "await sol.files.download({ name: \"lookahead.csv\", mime: \"text/csv\", data: csv });",
+      "mcp": false,
+      "via": "module:../util/download.js#downloadFile"
+    },
+    "files.pick": {
+      "ns": "files",
+      "name": "pick",
+      "args": [
+        {
+          "name": "opts",
+          "type": "{ accept?: string }",
+          "optional": true
+        }
+      ],
+      "returns": "{ name: string, data: Uint8Array } | null",
+      "scope": "files:import",
+      "summary": "Let the user pick one file; null when they cancel.",
+      "example": "const f = await sol.files.pick({ accept: \".csv\" });",
+      "mcp": false,
+      "via": "host.filePicker"
+    },
+    "storage.device.get": {
+      "ns": "storage.device",
+      "name": "get",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "unknown",
+      "scope": "storage:device",
+      "summary": "Read a value of the device store (null when absent).",
+      "example": "const v = await sol.storage.device.get(\"filter\");",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "storage.device.set": {
+      "ns": "storage.device",
+      "name": "set",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": "unknown",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "storage:device",
+      "summary": "Write a JSON value (64 KB a key; QUOTA_EXCEEDED above).",
+      "example": "await sol.storage.device.set(\"filter\", { trade: \"Concrete\" });",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "storage.device.remove": {
+      "ns": "storage.device",
+      "name": "remove",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "storage:device",
+      "summary": "Remove a key of the device store.",
+      "example": "await sol.storage.device.remove(\"filter\");",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "storage.device.keys": {
+      "ns": "storage.device",
+      "name": "keys",
+      "args": [],
+      "returns": "string[]",
+      "scope": "storage:device",
+      "summary": "The keys this extension keeps in the device store.",
+      "example": "const ks = await sol.storage.device.keys();",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "storage.user.get": {
+      "ns": "storage.user",
+      "name": "get",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "unknown",
+      "scope": "storage:user",
+      "summary": "Read a value of the user store (null when absent).",
+      "example": "const v = await sol.storage.user.get(\"filter\");",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "storage.user.set": {
+      "ns": "storage.user",
+      "name": "set",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": "unknown",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "storage:user",
+      "summary": "Write a JSON value (64 KB a key; QUOTA_EXCEEDED above).",
+      "example": "await sol.storage.user.set(\"filter\", { trade: \"Concrete\" });",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "storage.user.remove": {
+      "ns": "storage.user",
+      "name": "remove",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "storage:user",
+      "summary": "Remove a key of the user store.",
+      "example": "await sol.storage.user.remove(\"filter\");",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "storage.user.keys": {
+      "ns": "storage.user",
+      "name": "keys",
+      "args": [],
+      "returns": "string[]",
+      "scope": "storage:user",
+      "summary": "The keys this extension keeps in the user store.",
+      "example": "const ks = await sol.storage.user.keys();",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "storage.org.get": {
+      "ns": "storage.org",
+      "name": "get",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "unknown",
+      "scope": "storage:org",
+      "summary": "Read a value of the org store (null when absent).",
+      "example": "const v = await sol.storage.org.get(\"filter\");",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "storage.org.set": {
+      "ns": "storage.org",
+      "name": "set",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": "unknown",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "storage:org",
+      "summary": "Write a JSON value (64 KB a key; QUOTA_EXCEEDED above).",
+      "example": "await sol.storage.org.set(\"filter\", { trade: \"Concrete\" });",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "storage.org.remove": {
+      "ns": "storage.org",
+      "name": "remove",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "storage:org",
+      "summary": "Remove a key of the org store.",
+      "example": "await sol.storage.org.remove(\"filter\");",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "storage.org.keys": {
+      "ns": "storage.org",
+      "name": "keys",
+      "args": [],
+      "returns": "string[]",
+      "scope": "storage:org",
+      "summary": "The keys this extension keeps in the org store.",
+      "example": "const ks = await sol.storage.org.keys();",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "storage.project.get": {
+      "ns": "storage.project",
+      "name": "get",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "unknown",
+      "scope": "storage:project",
+      "summary": "Read a value of the project store (null when absent).",
+      "example": "const v = await sol.storage.project.get(\"filter\");",
+      "mcp": false,
+      "via": "makeApi.ext"
+    },
+    "storage.project.set": {
+      "ns": "storage.project",
+      "name": "set",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": "unknown",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "storage:project",
+      "summary": "Write a JSON value (64 KB a key; QUOTA_EXCEEDED above). Saved with the version, one undo step.",
+      "example": "await sol.storage.project.set(\"filter\", { trade: \"Concrete\" });",
+      "mcp": false,
+      "via": "makeApi.setExt"
+    },
+    "storage.project.remove": {
+      "ns": "storage.project",
+      "name": "remove",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "storage:project",
+      "summary": "Remove a key of the project store.",
+      "example": "await sol.storage.project.remove(\"filter\");",
+      "mcp": false,
+      "via": "makeApi.setExt"
+    },
+    "storage.project.keys": {
+      "ns": "storage.project",
+      "name": "keys",
+      "args": [],
+      "returns": "string[]",
+      "scope": "storage:project",
+      "summary": "The keys this extension keeps in the project store.",
+      "example": "const ks = await sol.storage.project.keys();",
+      "mcp": false,
+      "via": "makeApi.ext"
+    },
+    "storage.collection": {
+      "ns": "storage",
+      "name": "collection",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "Collection",
+      "scope": "storage:device",
+      "summary": "A named collection of records on this device (insert, get, update, remove, find).",
+      "example": "const notes = sol.storage.collection(\"notes\"); await notes.insert({ text: \"hi\" });",
+      "mcp": false,
+      "via": "makeApi.prefs"
+    },
+    "ui.toast": {
+      "ns": "ui",
+      "name": "toast",
+      "args": [
+        {
+          "name": "text",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "ui:dialogs",
+      "summary": "A short message at the bottom of the screen.",
+      "example": "await sol.ui.toast(\"Done\");",
+      "mcp": false,
+      "via": "makeApi.toast"
+    },
+    "ui.confirm": {
+      "ns": "ui",
+      "name": "confirm",
+      "args": [
+        {
+          "name": "text",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "ui:dialogs",
+      "summary": "Ask yes / no; true on yes.",
+      "example": "if (await sol.ui.confirm(\"Tag 12 activities?\")) { /* ... */ }",
+      "mcp": false,
+      "via": "host.confirm"
+    },
+    "ui.prompt": {
+      "ns": "ui",
+      "name": "prompt",
+      "args": [
+        {
+          "name": "opts",
+          "type": "{ title: string, fields: PromptField[] }",
+          "optional": false
+        }
+      ],
+      "returns": "object | null",
+      "scope": "ui:dialogs",
+      "summary": "Ask for values (text, number, select); null on cancel.",
+      "example": "const v = await sol.ui.prompt({ title: \"Weeks\", fields: [{ key: \"n\", label: \"Weeks\", type: \"number\", value: 3 }] });",
+      "mcp": false,
+      "via": "host.prompt"
+    },
+    "ui.openWindow": {
+      "ns": "ui",
+      "name": "openWindow",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "props",
+          "type": "object",
+          "optional": true
+        }
+      ],
+      "returns": "boolean",
+      "scope": "ui:dialogs",
+      "summary": "Open a window: one of this extension (\"board\") or an app screen (\"F03\").",
+      "example": "await sol.ui.openWindow(\"board\");",
+      "mcp": false,
+      "via": "makeApi.open"
+    },
+    "ui.openPanel": {
+      "ns": "ui",
+      "name": "openPanel",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "props",
+          "type": "object",
+          "optional": true
+        }
+      ],
+      "returns": "boolean",
+      "scope": "ui:dialogs",
+      "summary": "Open a window docked on the right.",
+      "example": "await sol.ui.openPanel(\"board\");",
+      "mcp": false,
+      "via": "makeApi.open"
+    },
+    "ui.navigate": {
+      "ns": "ui",
+      "name": "navigate",
+      "args": [
+        {
+          "name": "tab",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "ui:dialogs",
+      "summary": "Switch the main view (gantt, dash, data, ...).",
+      "example": "await sol.ui.navigate(\"gantt\");",
+      "mcp": false,
+      "via": "makeApi.goTab"
+    },
+    "ui.badge": {
+      "ns": "ui",
+      "name": "badge",
+      "args": [
+        {
+          "name": "text",
+          "type": "string | null",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "ui:dialogs",
+      "summary": "A short badge on this extension's windows in the palette and Project Window (null clears).",
+      "example": "await sol.ui.badge(\"3\");",
+      "mcp": false,
+      "via": "module:../workspace/registry.js#registerRuntime"
+    },
+    "agent.ask": {
+      "ns": "agent",
+      "name": "ask",
+      "args": [
+        {
+          "name": "text",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "{ text: string }",
+      "scope": "agent:ask",
+      "summary": "Ask the scheduling agent a question about the open plan; an answer, never an edit.",
+      "example": "const a = await sol.agent.ask(\"What is the critical path?\");",
+      "mcp": true,
+      "via": "module:../agent/agent.js#matchQuery"
+    },
+    "agent.tools": {
+      "ns": "agent",
+      "name": "tools",
+      "args": [],
+      "returns": "{ name: string, tier: string }[]",
+      "scope": "agent:ask",
+      "summary": "The tools of the chat agent and their approval tier.",
+      "example": "const t = await sol.agent.tools();",
+      "mcp": true,
+      "via": "module:../agent/tiers.ts#TOOL_TIER"
+    },
+    "community.compose": {
+      "ns": "community",
+      "name": "compose",
+      "args": [
+        {
+          "name": "post",
+          "type": "{ channel: string, title: string, body: string, repro?: boolean }",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": "community:compose",
+      "summary": "Open the Community composer prefilled; the user previews and sends. Never posts by itself.",
+      "example": "await sol.community.compose({ channel: \"cpm-qa\", title: \"Float on SF links\", body: \"...\" });",
+      "mcp": false,
+      "via": "makeApi.open"
+    }
+  },
+  "TX_METHODS": {
+    "tx.fields.set": {
+      "ns": "tx.fields",
+      "name": "set",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": "unknown",
+          "optional": false
+        }
+      ],
+      "returns": "void",
+      "scope": null,
+      "summary": "Set a user field value of an activity (the field must exist).",
+      "example": "tx.fields.set(\"A12\", \"TRADE\", \"Concrete\");",
+      "mcp": false,
+      "via": "module:../workspace/logic/userFields.js#extOf"
+    },
+    "tx.activities.update": {
+      "ns": "tx.activities",
+      "name": "update",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "patch",
+          "type": "ActivityPatch",
+          "optional": false
+        }
+      ],
+      "returns": "void",
+      "scope": null,
+      "summary": "Change name, duration, calendar, WBS, codes or demands of an activity.",
+      "example": "tx.activities.update(\"A12\", { dur: 8 });",
+      "mcp": false,
+      "via": "makeApi.commit"
+    },
+    "tx.links.add": {
+      "ns": "tx.links",
+      "name": "add",
+      "args": [
+        {
+          "name": "link",
+          "type": "{ from: string, to: string, type?: \"FS\" | \"SS\" | \"FF\" | \"SF\", lag?: number }",
+          "optional": false
+        }
+      ],
+      "returns": "void",
+      "scope": null,
+      "summary": "Add a logic link (no duplicates, no self link).",
+      "example": "tx.links.add({ from: \"A11\", to: \"A13\", type: \"FS\", lag: 2 });",
+      "mcp": false,
+      "via": "makeApi.commit"
+    },
+    "tx.links.remove": {
+      "ns": "tx.links",
+      "name": "remove",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "void",
+      "scope": null,
+      "summary": "Remove the link \"<pred>-><succ>\".",
+      "example": "tx.links.remove(\"A11->A12\");",
+      "mcp": false,
+      "via": "makeApi.commit"
+    }
+  },
+  "COLLECTION_METHODS": {
+    "collection.insert": {
+      "ns": "collection",
+      "name": "insert",
+      "args": [
+        {
+          "name": "doc",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "returns": "{ id: string }",
+      "scope": null,
+      "summary": "Insert a record; returns its id.",
+      "example": "const { id } = await col.insert({ text: \"hi\" });",
+      "mcp": false
+    },
+    "collection.get": {
+      "ns": "collection",
+      "name": "get",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "object | null",
+      "scope": null,
+      "summary": "One record by id.",
+      "example": "const doc = await col.get(id);",
+      "mcp": false
+    },
+    "collection.update": {
+      "ns": "collection",
+      "name": "update",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "patch",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": null,
+      "summary": "Merge fields into a record.",
+      "example": "await col.update(id, { done: true });",
+      "mcp": false
+    },
+    "collection.remove": {
+      "ns": "collection",
+      "name": "remove",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "returns": "boolean",
+      "scope": null,
+      "summary": "Remove a record.",
+      "example": "await col.remove(id);",
+      "mcp": false
+    },
+    "collection.find": {
+      "ns": "collection",
+      "name": "find",
+      "args": [
+        {
+          "name": "where",
+          "type": "object",
+          "optional": true
+        }
+      ],
+      "returns": "object[]",
+      "scope": null,
+      "summary": "Records whose fields equal every field of where.",
+      "example": "const open = await col.find({ done: false });",
+      "mcp": false
+    }
+  },
+  "EVENTS": [
+    "selection.changed",
+    "project.opened",
+    "cpm.solved",
+    "plan.levelled",
+    "data.changed",
+    "theme.changed",
+    "placement.invoked",
+    "view.changed"
+  ],
+  "ERROR_CODES": [
+    "SCOPE_DENIED",
+    "ROLE_DENIED",
+    "NOT_FOUND",
+    "VALIDATION",
+    "CONFLICT",
+    "VIEWER",
+    "READ_ONLY_PROJECT",
+    "RATE_LIMITED",
+    "TIMEOUT",
+    "QUOTA_EXCEEDED",
+    "INTERNAL"
+  ]
+}

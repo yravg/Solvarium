@@ -1,3 +1,4 @@
+import storeData from './storeModel.json' with { type: 'json' };
 // F171 Store (PRD 6.12, board Store.dc.html): the listing model of the Store window. Three sources become one list of cards: the curated
 // Solvarium catalogue (public/extensions/index.json, built with store.json categories), the organisation store when signed in (PLG-040,
 // server/extensions.mjs list: live versions) and the records installed on this computer (PLG-012 local registry). Pure: the window and the
@@ -39,18 +40,12 @@ export interface StoreListing {
   [key: string]: any;
 }
 
-export const CATEGORIES = ['progress', 'analysis', 'quality', 'reports', 'io', 'integrations', 'resources', 'cost', 'risk', 'templates', 'offshore', 'excel', 'ai'];
-export const WORKS_WITH = ['day', 'spider', 'p6'];
-export const NAVS = ['all', 'installed', 'company', 'updates'];
-export const SORTS = ['popular', 'name', 'updated'];
-export const MAKERS = ['solvarium', 'community', 'company'];
-export const COMING = [
-  { key: 'community.productivity', name: 'Productivity duration model', description: 'Duration from quantity x rate x crew, with a rate library.', categories: ['resources'], milestone: 'M4' },
-  { key: 'community.weather', name: 'Weather window planner', description: 'Workable-day calendars from a metocean table and weather limits per vessel.', categories: ['offshore'], milestone: 'M4' },
-  { key: 'community.monthly', name: 'Monthly report and narrative', description: 'S-curve, variance and a draft narrative for the monthly report.', categories: ['reports'], milestone: 'M5' },
-  // The Research add-in: engines from the owner's studies; nothing here runs. `engines` keys read ws.research.<key>_name / _desc.
-  { key: 'solvarium.research', name: 'Research', description: 'Research scheduling engines from our own studies. Coming soon.', categories: ['analysis'], milestone: 'soon', maker: 'solvarium', engines: [] },
-];
+export const CATEGORIES: string[] = storeData.CATEGORIES;
+export const WORKS_WITH: string[] = storeData.WORKS_WITH;
+export const NAVS: string[] = storeData.NAVS;
+export const SORTS: string[] = storeData.SORTS;
+export const MAKERS: string[] = storeData.MAKERS;
+export const COMING: Array<Record<string, any>> = storeData.COMING;
 const RANK: Record<string, number> = { T0: 0, T1: 1, T2: 2, T3: 3 };
 const cmpVer = (a: unknown, b: unknown): number => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
 

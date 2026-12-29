@@ -16,6 +16,7 @@
 import { grids } from '../io/importTemplates.ts';
 import { progressFromGrid } from './progressAttach.ts';
 import { costSheet } from './costActuals.ts';
+import { wasmSheetKind } from '../engine/agentWasmBridge.ts';
 
 export const SCHEDULE_EXTS = ['xer', 'xml', 'p6xml', 'sprj', 'sm', 'json', 'mpp']; // .mpp: IMP-004 reads Project 2010+ (io/mpp.js)
 export const SHEET_EXTS = ['xlsx', 'xlsm', 'csv'];
@@ -36,6 +37,8 @@ const has = (h, list) => h.some(c => list.includes(c));
 /** a sheet's rows -> what its header row says it is */
 export function sheetKind(rows) {
   const grid = Array.isArray(rows) ? rows : [];
+  const w = wasmSheetKind(grid);
+  if (w) return w;
   for (let i = 0; i < Math.min(grid.length, 30); i++) {
     const h = (grid[i] || []).map(norm).filter(Boolean);
     if (h.length < 2) continue;

@@ -2,6 +2,8 @@
 // Deny list: tokens / keys, e-mail addresses, absolute user or drive paths, UNC shares, the Windows
 // username. A pack that matches any rule must not be committed.
 
+import { wasmFindViolations, wasmSanitizeText } from '../../engine/agentWasmBridge.ts';
+
 export interface DenyRule {
   id: string;
   re: RegExp;
@@ -27,6 +29,8 @@ export const DENY: DenyRule[] = [
 
 /** [{ rule, match }] for every deny-list hit in text. */
 export function findViolations(text: unknown): SanitizeViolation[] {
+  const w = wasmFindViolations<SanitizeViolation[]>(String(text || ''));
+  if (Array.isArray(w)) return w;
   const out: SanitizeViolation[] = [];
   for (const d of DENY) for (const m of String(text || '').matchAll(d.re)) out.push({ rule: d.id, match: m[0].slice(0, 60) });
   return out;
@@ -34,6 +38,8 @@ export function findViolations(text: unknown): SanitizeViolation[] {
 
 /** Replace every hit with a marker (for raw profile extracts); distilled packs must come out with zero violations. */
 export function sanitize(text: unknown): string {
+  const w = wasmSanitizeText<string>(String(text || ''));
+  if (typeof w === 'string') return w;
   let s = String(text || '');
   for (const d of DENY) s = s.replace(d.re, '[removed]');
   return s;

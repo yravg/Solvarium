@@ -6,6 +6,7 @@
 // rules); an .svg must hold no script or on* handler; every text file is also checked for base64 blobs over 50 KB. Spider scripts (.spd) and JSON data are data, not code.
 // shortcut: a pattern scan, not a parser, so a comment naming eval is refused too; the frame CSP and the worker lockdown are the real wall.
 import { instrument } from './wasmRule.ts';
+import { wasmPluginScanPackage } from '../engine/agentWasmBridge.ts';
 
 export interface ScanFinding {
   file: string;
@@ -42,6 +43,13 @@ const lineAt = (text: string, i: number): number => text.slice(0, i).split('\n')
 const textOf = (b: Uint8Array | string): string => (typeof b === 'string' ? b : new TextDecoder().decode(b));
 
 export function scanPackage(manifest: Record<string, any> | null | undefined, files: Record<string, Uint8Array | string> = {}): ScanPackageResult {
+  const hasWasm = Object.keys(files).some(p => /\.wasm$/i.test(p));
+  if (!hasWasm) {
+    const textFiles: Record<string, string> = {};
+    for (const [k, v] of Object.entries(files)) textFiles[k] = textOf(v);
+    const w = wasmPluginScanPackage<ScanPackageResult>({ manifest: manifest || {}, files: textFiles });
+    if (w && typeof w.ok === 'boolean' && Array.isArray(w.findings)) return w;
+  }
   const m = manifest || {}, run = new Set<string>([...(m.windows || []).map((w: any) => w.entry), ...(m.commands || []).filter((c: any) => c.kind === 'js').map((c: any) => c.file), ...(m.engine || []).map((r: any) => r.file)]);
   const findings: ScanFinding[] = [];
   let scanned = 0;

@@ -7,6 +7,8 @@
 // Math.random, Date, performance, timers, crypto and the network globals throw or are gone. The only randomness is ctx.rng(), seeded by the host.
 // The rule file is the body of `function (input, ctx)`; it returns (or resolves to) the output object of its point (plugins/rulePoints.js).
 
+import { wasmPluginScanRuleCode } from '../engine/agentWasmBridge.ts';
+
 export interface RuleScanResult {
   ok: boolean;
   error?: string;
@@ -35,6 +37,10 @@ const BAD: Array<[RegExp, string]> = [
 
 /** Static check of a rule's code before it is compiled: { ok } or { ok: false, error }. */
 export function scanRuleCode(code: unknown): RuleScanResult {
+  if (typeof code === 'string') {
+    const w = wasmPluginScanRuleCode<RuleScanResult>(code);
+    if (w && typeof w.ok === 'boolean') return w;
+  }
   if (typeof code !== 'string' || !code.trim()) return { ok: false, error: 'the rule has no code' };
   for (const [re, what] of BAD) if (re.test(code)) return { ok: false, error: 'an engine rule may not use ' + what };
   return { ok: true };
