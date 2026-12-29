@@ -3155,8 +3155,8 @@ const benchRes = JSON.parse(benchProc.stdout);
 const rustMs = benchRes.computeMs;
 const speedup = jsMs / rustMs;
 
-console.log(`PARITY PASS: ${passed}/${cases.length} cases (73 ported modules: Waves 1–5 FINAL — 100.0% pure compute in Rust) — 100% exact match`);
+console.log(`PARITY PASS: ${passed}/${cases.length} cases (73 ported modules: Waves 1–5 FINAL — retired WASM facades <-> native Rust 100% exact match)`);
 console.log(
-  `BENCHMARK (${benchRes.ops} ops): JS=${jsMs.toFixed(2)} ms | Rust=${rustMs.toFixed(2)} ms | Speedup=${speedup.toFixed(2)}x`,
+  `BENCHMARK (${benchRes.ops} ops): Facade/JS=${jsMs.toFixed(2)} ms | Native Rust=${rustMs.toFixed(2)} ms | Speedup=${speedup.toFixed(2)}x`,
 );
-assert.ok(rustMs <= jsMs, `Expected Rust (${rustMs.toFixed(2)} ms) <= JS (${jsMs.toFixed(2)} ms)`);
+assert.ok(rustMs <= jsMs, `Expected Native Rust (${rustMs.toFixed(2)} ms) <= Facade/JS (${jsMs.toFixed(2)} ms)`);

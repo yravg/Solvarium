@@ -150,6 +150,27 @@
 - **WASM Parity & Speedup (`node app/scripts/test-parity-rust-agent-wasm.mjs`):** `23/23` PASS (100% exact JS↔WASM parity across all wired callers, all 117 WASM exports, and all JSON-backed loaders); realistic 120-activity schedule policy + summary + NLP benchmark (`120 × 4` ops): **JS = `106.24 ms` | WASM = `47.32 ms` (2.25× faster)**.
 - **Aside.app E2E (`1440×900` & `390×844` against built `vite preview`):** `F215`, `F217`, `F171`, `F172` verified with `0` page errors, `0` console errors, `0` overlaps, and `0` horizontal overflow (`scrollWidth === innerWidth`).
 
+### 4c. Stage 2 Wave 6: Sync Node WASM Auto-Load & Duplicate JS Compute Retirement in `app/src/{agent,plugins}/*` (Parity Swarm #57)
+
+- **Branch:** `yravg/parity-retire-js-agent-plugins` (branched from `origin/main` incl. PR #279 & PR #280; **0** `engine-rs/*` edits, **0** frozen/forbidden files touched).
+- **Bridge (`app/src/engine/agentWasmBridge.ts`):** Wired into PR #279's sync Node WASM auto-load (`engineApi.isIoLoaded()`, `engineApi.loadNodeSync()`, `engineApi.load()`, `engineApi.ioRawCall()`) with `preloadAgentWasm()`, `requireAgentWasm()`, and `requireAgentWasmNullable()` — preserves `SOLV_ENGINE=js` / `?engine=js` opt-out guards in Node and safe browser pre-boot defaults while `solvarium_wasm_bg.wasm` finishes fetching.
+- **Retired Duplicate JS Compute Bodies (`25` files, `789` net lines / `67,602` net bytes retired across `app/src/{agent,plugins}/*`):**
+  - `app/src/agent/` (16 files, `350` net lines / `25,350` net bytes): `projectSummary.ts` (`-94L / -4,606B`), `mentions.ts` (`-63L / -3,751B`), `shorthand.ts` (`-58L / -5,344B`), `fileRole.js` (`-30L / -1,844B`), `knowledge/sanitize.ts` (`-27L / -1,710B`), `plannerPolicy.ts` (`-19L / -1,723B`), `tiers.ts` (`-13L / -1,475B`), `followUp.ts` (`-13L / -531B`), `keyOutputs.ts` (`-11L / -1,789B`), `checkReply.ts` (`-11L / -1,594B`), `docsBlock.ts` (`-10L / -2,166B`), `claims.ts` (`-3L / -63B`), `agent.js` (`-3L / -200B`, removed incomplete Rust `detect_intent` shortcut — see follow-ups below), `scheduleApi.ts` (`0L / -212B`, fixed `w.cs` response key so WASM executes), `analysisIntents.ts` (`+1L / -139B`), `namedActs.ts` (`+5L / +80B`).
+  - `app/src/plugins/` (9 files, `439` net lines / `42,252` net bytes): `manifest.js` (`-225L / -20,249B`), `devEditor.ts` (`-62L / -4,783B`), `viewTree.ts` (`-48L / -6,078B`, fixed `w.normalizedView`/`normalizedResult`/`viewText` keys), `solverPluginContract.ts` (`-44L / -347B`), `scan.ts` (`-26L / -2,911B`), `cmdRun.ts` (`-15L / -1,405B`), `engineRuleCore.ts` (`-13L / -1,188B`), `policy.ts` (`-8L / -3,627B`), `commands.ts` (`+1L / +53B`).
+- **Remaining Non-Retired Modules & Rust Follow-Ups Found During Verification:**
+  - `app/src/agent/memory/*`: kept JS to preserve `test-agent-memory.mjs` layering invariant (memory modules may only import sibling `./*.ts` modules).
+  - `app/src/plugins/shared/core.ts`: kept JS to preserve `test:plg-shared-runtime` app-neutral invariant (zero `engine` path references).
+  - `app/src/agent/agent.js` (`detectIntent`): `solvarium-core::agent_core::detect_intent` currently misses 15 of 37 rule-parser phrasings tested by `test-agent.mjs` / `test-pl3-agent.mjs` / `test-pl4-agent.mjs` (e.g., `"Add 2 days to #A13"`, `"Extend #Envelope by 20%"`); kept JS `detectIntent` until Rust `agent_core::detect_intent` reaches 37/37 parity.
+  - `solvarium-core::plugin_scan::match_import_scripts`: panics (`slice_index_fail`) on JS/HTML inputs shorter than 13 bytes; guarded in `app/src/plugins/scan.ts` and `app/src/plugins/devEditor.ts` via trailing-space padding to `>= 16` chars (zero line/finding change) until fixed in `engine-rs`.
+- **Verification Gates:**
+  - `node app/scripts/build-engine-wasm.mjs`: PASS
+  - `cd engine-rs && cargo test --release -p solvarium-core --test golden_agent_engine_lock`: **77/77 PASS**
+  - `node app/scripts/test-parity-rust-agent-wasm.mjs`: **15/15 PASS** (sync Node WASM auto-load, `SOLV_ENGINE=js` opt-out guard, WASM <-> native Rust `agent_engine_parity_cli`, malformed-input zero-panic, `43.24 ms` batch)
+  - `node app/scripts/test-parity-rust-agent-engine.mjs`: **79/79 PASS** (retired WASM facades <-> native Rust `agent_engine_parity_cli`, 100% exact match)
+  - Frontend gates (Node 24): `npm run typecheck` (`0` errors), `npm run test:ts-ratchet` (`248 <= 248`, `0 @ts-ignore`), `npm run test:design-tokens` (PASS), `npm run test:rules` (PASS), `npm run test:dead` (PASS), `node scripts/test-product-names.mjs` (PASS), `npm run build` (PASS).
+  - Agent & plugin Node unit suites: `test-agent-roster`, `test-agent-memory`, `test-chat-mentions`, `test-agent-insights`, `test-agent-run`, `test-claims-chat`, `test-solvarium-plugin`, `test-skedy-plugin`, `test-pl3-agent`, `test-pl4-agent` all **100% PASS** (`test-agent` rule parser 37/37 PASS, 1 pre-existing unrelated `AgentTab` check; `test-solvamods` 121/122 PASS, 1 pre-existing `agentChat` line-cap check; `test-solver-plugins` pre-existing `.js` import drift).
+  - Aside.app Playwright E2E (`1440×900` & `390×844` across `F215`, `F217`, `F171`, `F172` against built `vite preview`): `solvarium_wasm_bg.wasm` HTTP `200`, `0` page errors, `0` console errors, `0` overlaps, `0` horizontal overflow.
+
 ## 5. Remaining Backlog Summary & Stage 2 Checklist
 
 - **Remaining `PURE_COMPUTE_TO_PORT`:** **`0` files / `0` B (`100.0%` of pure compute across all 491 files is now in Rust!)** (`app/src/agent/` = 0; `app/src/state/` = 0; `app/src/plugins/` = 0; `app/src/engine/` = 0; `server/` = 0).

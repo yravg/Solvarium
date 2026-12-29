@@ -1,14 +1,21 @@
 #!/usr/bin/env node
+// Parity Swarm #57 — Stage 2 Wave 6:
+// Verifies sync Node WASM auto-load, SOLV_ENGINE=js opt-out guard, golden outputs across
+// all 25 retired app/src/{agent,plugins}/* WASM facades, WASM <-> native Rust
+// `agent_engine_parity_cli` parity, malformed-input zero-panic checks, JSON hydration,
+// and WASM throughput.
+
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 import { engineApi } from '../src/engine/engineApi.js';
 import * as agentWasm from '../src/engine/agentWasmBridge.ts';
 
+// Retired Wave 1-5 agent & plugin WASM facades (sync Node WASM auto-load — NO manual engineApi.load!)
 import { tierOf, tierRank, callerMax, toolGate } from '../src/agent/tiers.ts';
 import { findViolations, sanitize } from '../src/agent/knowledge/sanitize.ts';
 import {
@@ -19,8 +26,7 @@ import {
   agentMentions,
   stripAgentMentions,
 } from '../src/agent/mentions.ts';
-import { tokenize, guessOp } from '../src/agent/memory/similarity.ts';
-import { expandShorthand } from '../src/agent/shorthand.ts';
+import { expandShorthand, phraseScope } from '../src/agent/shorthand.ts';
 import { detectAnalysisIntent, presetQuestion } from '../src/agent/analysisIntents.ts';
 import { nextReview } from '../src/agent/plannerPolicy.ts';
 import { keyOutputs } from '../src/agent/keyOutputs.ts';
@@ -29,18 +35,27 @@ import { sheetKind } from '../src/agent/fileRole.js';
 import { validateChangeSet } from '../src/agent/scheduleApi.ts';
 import { claimRoute } from '../src/agent/claims.ts';
 import { detectIntent } from '../src/agent/agent.js';
-import { parseManifest, scopeTier } from '../src/plugins/manifest.js';
+import { esc, namedActs } from '../src/agent/namedActs.ts';
+import { refsNote, docsBlock } from '../src/agent/docsBlock.ts';
+import { checkReply } from '../src/agent/checkReply.ts';
+import { buildProjectSummary, inferSoftCodes, detectParadePatterns, detectInterfaces } from '../src/agent/projectSummary.ts';
+
+import { parseManifest, validateManifest, isKey, isSemver, semverCmp, scopeTier, pathError } from '../src/plugins/manifest.js';
+import { normalizePolicy, killedBy, refusal, trustOf, effectiveManifest, allows, licencePermitsFork } from '../src/plugins/policy.ts';
 import { scanPackage } from '../src/plugins/scan.ts';
-import { normalizeView } from '../src/plugins/viewTree.ts';
+import { normalizeView, normalizeResult, viewText } from '../src/plugins/viewTree.ts';
+import { isExternalSolverPlugin, compareSchedulesParity, solverContractInfo, validateSolverRequest, noExternalPluginMessage } from '../src/plugins/solverPluginContract.ts';
 import { scanRuleCode } from '../src/plugins/engineRuleCore.ts';
 import { diffProject } from '../src/plugins/cmdRun.ts';
 import { commandId } from '../src/plugins/commands.ts';
-import { modeOf } from '../src/plugins/devEditor.ts';
+import { modeOf, highlight, lint } from '../src/plugins/devEditor.ts';
+
 import { ROSTER } from '../src/agent/roster.ts';
 import { INDUSTRY_PACKS } from '../src/agent/industry/index.ts';
 import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = join(here, '..', '..');
 const pkgDir = join(here, '..', 'src', 'engine', 'wasm', 'pkg');
 
 if (!existsSync(join(pkgDir, 'solvarium_wasm_bg.wasm'))) {
@@ -51,9 +66,31 @@ if (!existsSync(join(pkgDir, 'solvarium_wasm_bg.wasm'))) {
   }
 }
 
-const wasmMod = await import(pathToFileURL(join(pkgDir, 'solvarium_wasm.js')).href);
-wasmMod.initSync({ module: readFileSync(join(pkgDir, 'solvarium_wasm_bg.wasm')) });
-await engineApi.load(wasmMod);
+const cliBin = join(
+  repoRoot,
+  'engine-rs',
+  'target',
+  'release',
+  'examples',
+  process.platform === 'win32' ? 'agent_engine_parity_cli.exe' : 'agent_engine_parity_cli',
+);
+if (!existsSync(cliBin)) {
+  execFileSync(
+    'cargo',
+    ['build', '--release', '-p', 'solvarium-core', '--example', 'agent_engine_parity_cli'],
+    { cwd: join(repoRoot, 'engine-rs'), stdio: 'inherit' },
+  );
+}
+
+function runNativeRustBatch(batch) {
+  const p = spawnSync(cliBin, [], {
+    input: JSON.stringify({ batch }),
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  assert.equal(p.status, 0, `agent_engine_parity_cli failed: ${p.stderr}`);
+  return JSON.parse(p.stdout);
+}
 
 let passed = 0;
 let failed = 0;
@@ -68,85 +105,89 @@ function check(name, fn) {
   }
 }
 
-function runBoth(fn) {
-  engineApi.flag = false;
-  const jsRes = fn();
-  engineApi.flag = true;
-  const wasmRes = fn();
-  return { jsRes, wasmRes };
-}
-
-check('bridge: ready when enabled, disabled when flag=false', () => {
+// ---------------------------------------------------------------------------
+// 0. Sync Node WASM auto-load & SOLV_ENGINE=js opt-out guard (NO manual load)
+// ---------------------------------------------------------------------------
+check('bridge: sync Node auto-load works without engineApi.load(), flag=false opts out cleanly', () => {
+  assert.equal(agentWasm.isAgentWasmReady(), true);
   engineApi.flag = false;
   assert.equal(agentWasm.isAgentWasmReady(), false);
-  engineApi.flag = true;
+  assert.throws(() => tierOf('read'), /requires Rust\/WASM/);
+  assert.throws(() => expandShorthand('HLV mob slips 2 days'), /requires Rust\/WASM/);
+  assert.throws(() => parseManifest('{}'), /requires Rust\/WASM/);
+  engineApi.flag = null;
   assert.equal(agentWasm.isAgentWasmReady(), true);
 });
 
-check('caller: agent/tiers.ts parity', () => {
-  for (const tool of ['read', 'propose', 'commit', 'export_xer', 'q:level', 'unknown_tool']) {
-    const r1 = runBoth(() => tierOf(tool));
-    assert.deepEqual(r1.wasmRes, r1.jsRes);
-    const r2 = runBoth(() => tierRank(r1.jsRes));
-    assert.deepEqual(r2.wasmRes, r2.jsRes);
-    const r3 = runBoth(() => toolGate(tool, 'model'));
-    assert.deepEqual(r3.wasmRes, r3.jsRes);
-  }
-  for (const by of ['planner', 'model', 'agent:ext', 'guest']) {
-    const r = runBoth(() => callerMax(by));
-    assert.deepEqual(r.wasmRes, r.jsRes);
-  }
+// ---------------------------------------------------------------------------
+// 1. Golden outputs across all 16 retired app/src/agent/* facades
+// ---------------------------------------------------------------------------
+check('agent/tiers.ts: golden tierOf / tierRank / callerMax / toolGate', () => {
+  assert.equal(tierOf('read'), 'T0');
+  assert.equal(tierOf('propose'), 'T1');
+  assert.equal(tierOf('commit'), 'T2');
+  assert.equal(tierOf('export_xer'), 'T3');
+  assert.equal(tierOf('q:level'), 'T2');
+  assert.equal(tierOf('unknown_tool'), 'T3');
+  assert.equal(tierRank('T2'), 2);
+  assert.equal(callerMax('planner'), 'T3');
+  assert.equal(callerMax('model'), 'T1');
+  assert.equal(callerMax('agent:ext'), 'T1');
+  assert.equal(callerMax('guest'), 'T0');
+  assert.equal(toolGate('propose', 'model').ok, true);
+  assert.equal(toolGate('commit', 'model').ok, false);
 });
 
-check('caller: agent/knowledge/sanitize.ts parity', () => {
+check('agent/knowledge/sanitize.ts: golden findViolations + sanitize', () => {
   const sample = 'Contact user@example.com with Bearer abcdefghijklmnopqrstuvwx at /Users/alice/secret';
-  const r1 = runBoth(() => findViolations(sample));
-  assert.deepEqual(r1.wasmRes, r1.jsRes);
-  const r2 = runBoth(() => sanitize(sample));
-  assert.deepEqual(r2.wasmRes, r2.jsRes);
+  const v = findViolations(sample);
+  assert.ok(v.some((x) => x.rule === 'email'));
+  assert.ok(v.some((x) => x.rule === 'bearer'));
+  assert.ok(v.some((x) => x.rule === 'user-path'));
+  const clean = sanitize(sample);
+  assert.ok(!clean.includes('user@example.com'));
+  assert.ok(clean.includes('[removed]'));
 });
 
-check('caller: agent/mentions.ts parity', () => {
+check('agent/mentions.ts: golden parseSegments / trailingQuery / atQuery / @mentions', () => {
   const msg = 'Delay #"Steel frame A" and #A7 by 5 days @editor check';
-  assert.deepEqual(...Object.values(runBoth(() => parseSegments(msg))));
-  assert.deepEqual(...Object.values(runBoth(() => trailingQuery('Check #Pil'))));
-  assert.deepEqual(...Object.values(runBoth(() => atQuery('Ask @ed'))));
-  assert.deepEqual(...Object.values(runBoth(() => splitAtMentions(msg, ROSTER))));
-  assert.deepEqual(...Object.values(runBoth(() => agentMentions(msg, ROSTER))));
-  assert.deepEqual(...Object.values(runBoth(() => stripAgentMentions(msg, ROSTER))));
+  assert.deepEqual(
+    parseSegments(msg).filter((s) => s.type === 'mention').map((s) => s.value),
+    ['Steel frame A', 'A7'],
+  );
+  assert.equal(trailingQuery('Check #Pil'), 'Pil');
+  assert.equal(trailingQuery('No mention here'), null);
+  assert.equal(atQuery('Ask @ed'), 'ed');
+  assert.equal(atQuery('plain@email.com'), null);
+  const split = splitAtMentions(msg, ROSTER);
+  assert.ok(split.some((s) => s.type === 'agent' && s.value === 'editor'));
+  assert.deepEqual(agentMentions(msg, ROSTER), ['editor']);
+  assert.ok(!stripAgentMentions(msg, ROSTER).includes('@editor'));
 });
 
-check('caller: agent/memory/similarity.ts parity', () => {
-  const text = 'Crash piling activities by 20% and add 2 cranes';
-  const r1 = runBoth(() => tokenize(text));
-  assert.deepEqual(r1.wasmRes, r1.jsRes);
-  const r2 = runBoth(() => guessOp(text));
-  assert.deepEqual(r2.wasmRes, r2.jsRes);
+check('agent/shorthand.ts: golden expandShorthand + phraseScope', () => {
+  assert.equal(expandShorthand('HLV mob slips ten days'), 'delay mobilise heavy lift vessel by 10 days');
+  assert.equal(expandShorthand('Allow two days waiting on weather on the topside lift'), 'add 2 days to the duration of topside lift');
+  const proj = {
+    activities: [
+      { id: 'A1', name: 'Pile installation and grouting' },
+      { id: 'A2', name: 'Mobilise heavy lift vessel' },
+    ],
+  };
+  const scoped = phraseScope(proj, 'Delay pile installation by 3 days');
+  assert.ok(Array.isArray(scoped) && scoped.length === 1 && scoped[0] === proj.activities[0]);
+  assert.equal(phraseScope(proj, 'Delay subsea trenching by 3 days'), null);
 });
 
-check('caller: agent/shorthand.ts parity', () => {
-  const samples = [
-    'HLV mob slips ten days',
-    'Allow two days waiting on weather on the topside lift',
-    'DSV demob delayed by 3 days',
-  ];
-  for (const s of samples) {
-    const r = runBoth(() => expandShorthand(s));
-    assert.deepEqual(r.wasmRes, r.jsRes);
-  }
+check('agent/analysisIntents.ts: golden detectAnalysisIntent + presetQuestion', () => {
+  assert.equal(detectAnalysisIntent('What is the P80 finish?'), 'pdate');
+  assert.equal(detectAnalysisIntent('Run DCMA checks'), 'quality');
+  assert.equal(detectAnalysisIntent('Insert a fragnet'), 'fragnet');
+  assert.equal(detectAnalysisIntent('Hello world'), null);
+  assert.equal(presetQuestion({ q: 'Trace {act}' }, { activities: [{ id: 'A12', dur: 5 }] }), 'Trace A12');
 });
 
-check('caller: agent/analysisIntents.ts parity', () => {
-  const queries = ['What is the P80 finish?', 'Run DCMA checks', 'Insert a fragnet', 'Hello world'];
-  for (const q of queries) {
-    const r = runBoth(() => detectAnalysisIntent(q));
-    assert.deepEqual(r.wasmRes, r.jsRes);
-  }
-  const pq = runBoth(() => presetQuestion({ q: 'Trace {act}' }, { activities: [{ id: 'A12', dur: 5 }] }));
-  assert.deepEqual(pq.wasmRes, pq.jsRes);
-});
-
-check('caller: agent/plannerPolicy.ts parity', () => {
+check('agent/plannerPolicy.ts: golden nextReview', () => {
   const project = {
     dataDate: 10,
     activities: [
@@ -156,125 +197,173 @@ check('caller: agent/plannerPolicy.ts parity', () => {
     resources: [{ id: 'R1', cap: 4 }],
   };
   const plan = { S: { A1: 0, A2: 2 }, F: { A1: 5, A2: 7 } };
-  const r = runBoth(() => nextReview(project, plan, 0.45, false));
-  assert.deepEqual(r.wasmRes, r.jsRes);
+  const rec = nextReview(project, plan, 0.45, false);
+  assert.ok(typeof rec.action === 'string' && rec.action.length > 0);
+  assert.ok(typeof rec.reason === 'string' && rec.reason.length > 0);
 });
 
-check('caller: agent/keyOutputs.ts parity', () => {
+check('agent/keyOutputs.ts + followUp.ts + fileRole.js + scheduleApi.ts', () => {
   const msg = {
     role: 'agent',
     proposal: { status: 'pending', rows: [{ id: 'A1', name: 'Piling', field: 'dur', before: 5, after: 8 }] },
     refs: [{ kind: 'screen', label: 'Gantt', to: ['gantt'] }],
   };
-  const r = runBoth(() => keyOutputs(msg));
-  assert.deepEqual(r.wasmRes, r.jsRes);
-});
+  const ko = keyOutputs(msg);
+  assert.equal(ko.length, 2);
+  assert.equal(ko[0].kind, 'edits');
+  assert.equal(ko[1].kind, 'views');
 
-check('caller: agent/followUp.ts parity', () => {
   const msgs = [{ role: 'agent', record: { key: 'dcma' } }];
-  const r1 = runBoth(() => lastAnswerKey(msgs));
-  assert.deepEqual(r1.wasmRes, r1.jsRes);
-  const r2 = runBoth(() => carryRoute('dcma', 'Show the top three of those'));
-  assert.deepEqual(r2.wasmRes, r2.jsRes);
+  assert.equal(lastAnswerKey(msgs), 'dcma');
+  assert.equal(carryRoute('dcma', 'Show the top three of those'), 'dcma');
+  assert.equal(carryRoute('dcma', 'What is the critical path?'), null);
+
+  assert.equal(sheetKind([['Activity ID', 'Activity Name', 'Original Duration'], ['A1', 'Site prep', 5]]), 'activity-list');
+
+  assert.equal(validateChangeSet({ label: 'Test', edits: [] }), null);
+  assert.equal(validateChangeSet({ label: '', edits: [] }), 'a change set needs a label');
+  assert.equal(validateChangeSet(null), 'a change set is an object');
 });
 
-check('caller: agent/fileRole.js parity', () => {
-  const grid = [['Activity ID', 'Activity Name', 'Original Duration'], ['A1', 'Site prep', 5]];
-  const r = runBoth(() => sheetKind(grid));
-  assert.deepEqual(r.wasmRes, r.jsRes);
+check('agent/claims.ts + agent.js + namedActs.ts + docsBlock.ts + checkReply.ts + projectSummary.ts', () => {
+  assert.equal(claimRoute('Show notice deadlines'), 'notices');
+  assert.equal(claimRoute('What is the prolongation cost?'), 'prolong');
+  assert.equal(claimRoute('Plain question'), null);
+
+  assert.equal(detectIntent('Add 20% to the duration of #A7').kind, 'multiply_duration');
+  assert.equal(detectIntent('Delay #Superstructure by 10 days').kind, 'delay_start');
+  assert.equal(detectIntent('Add 3 days lag after #A7').kind, 'add_lag_after');
+
+  assert.equal(esc('a.b+c'), 'a\\.b\\+c');
+  const p = {
+    name: 'Demo',
+    activities: [
+      { id: 'A10', name: 'Pile driving zone A', dur: 5, wbs: 'W1', preds: [] },
+      { id: 'A20', name: 'Pile driving zone B', dur: 6, wbs: 'W2', preds: [{ id: 'A10', type: 'FS', lag: 0 }] },
+    ],
+    resources: [{ id: 'R1', name: 'Crew', cap: 2 }],
+  };
+  assert.deepEqual(namedActs('Check A10 impact', p).map((a) => a.id), ['A10']);
+  assert.ok(refsNote([{ name: 'letter.pdf', kind: 'document' }]).includes('letter.pdf'));
+  assert.ok(docsBlock([{ name: 'letter.pdf', kind: 'document', text: 'Clause 20.1 notice' }]).includes('Clause 20.1'));
+  assert.equal(checkReply('CPM finish is day 11', p, { ok: true, makespan: 11 }), null);
+  assert.ok(checkReply('CPM finish is day 99', p, { ok: true, makespan: 11 })?.includes('could not verify'));
+
+  const sum = buildProjectSummary(p);
+  assert.equal(sum.activityCount, 2);
+  assert.ok(inferSoftCodes(p).length > 0);
+  assert.ok(detectParadePatterns(p).length >= 1);
+  assert.equal(detectInterfaces(p).length, 1);
 });
 
-check('caller: agent/scheduleApi.ts parity', () => {
-  for (const cs of [{ label: 'Test', edits: [] }, { label: '', edits: [] }, null]) {
-    const r = runBoth(() => validateChangeSet(cs));
-    assert.deepEqual(r.wasmRes, r.jsRes);
-  }
-});
+// ---------------------------------------------------------------------------
+// 2. Golden outputs across all 9 retired app/src/plugins/* facades
+// ---------------------------------------------------------------------------
+check('plugins/manifest.js + policy.ts + scan.ts', () => {
+  assert.equal(isKey('acme.demo-pack'), true);
+  assert.equal(isKey('BAD'), false);
+  assert.equal(isSemver('1.2.3-rc.1'), true);
+  assert.equal(semverCmp('1.0.0-alpha', '1.0.0'), -1);
+  assert.equal(scopeTier('schedule:read'), 'T0');
+  assert.equal(scopeTier('files:export'), 'T3');
+  assert.equal(pathError('../bad.js') !== null, true);
+  assert.equal(pathError('src/index.js'), null);
 
-check('caller: agent/claims.ts parity', () => {
-  for (const q of ['Show notice deadlines', 'What is the prolongation cost?', 'Plain question']) {
-    const r = runBoth(() => claimRoute(q));
-    assert.deepEqual(r.wasmRes, r.jsRes);
-  }
-});
-
-check('caller: agent/agent.js parity', () => {
-  for (const q of [
-    'Add 20% to the duration of #A7',
-    'Delay #Superstructure by 10 days',
-    'Add 3 days lag after #A7',
-  ]) {
-    const r = runBoth(() => detectIntent(q));
-    assert.deepEqual(r.wasmRes, r.jsRes);
-  }
-});
-
-check('caller: plugins/manifest.js parity', () => {
-  const valid = JSON.stringify({
+  const manifest = {
     key: 'acme.demo-pack',
     name: 'Demo Pack',
     version: '1.0.0',
     apps: ['solvarium'],
+    windows: [{ id: 'main', entry: 'index.html' }],
     scopes: ['schedule:read'],
-  });
-  const r1 = runBoth(() => parseManifest(valid));
-  assert.deepEqual(r1.wasmRes, r1.jsRes);
-  for (const sc of ['schedule:read', 'schedule:write', 'files:export', 'connectors:erp', 'bad']) {
-    const r2 = runBoth(() => scopeTier(sc));
-    assert.deepEqual(r2.wasmRes, r2.jsRes);
-  }
-});
-
-check('caller: plugins/scan.ts parity', () => {
-  const files = {
-    'index.js': 'const x = 1;\neval("bad");\n',
-    'safe.js': 'export const ok = 42;\n',
   };
-  const r = runBoth(() => scanPackage({}, files));
-  assert.deepEqual(r.wasmRes, r.jsRes);
+  const parsed = parseManifest(JSON.stringify(manifest));
+  assert.equal(parsed.ok, true);
+  assert.equal(validateManifest(manifest).ok, true);
+
+  const pol = normalizePolicy({ blockT3: true, allow: 'verified' });
+  assert.equal(pol.blockT3, true);
+  assert.equal(refusal(manifest, pol, { company: false, verified: false })?.code, 'verified_only');
+  assert.equal(refusal(manifest, pol, { company: true, verified: false }), null);
+  assert.equal(killedBy([{ key: 'acme.demo-pack', version: '1.0.0', reason: 'vuln' }], 'acme.demo-pack', '1.0.0')?.reason, 'vuln');
+  assert.deepEqual(trustOf({ origin: { company: true, verified: false } }), { company: true, verified: false });
+  assert.equal(allows(pol, 'devtools').ok, true);
+  assert.equal(licencePermitsFork('MIT'), true);
+  assert.equal(licencePermitsFork('Proprietary'), false);
+  assert.deepEqual(effectiveManifest({ ...manifest, engine: [{ id: 'r1' }] }, { engineRules: false }).engine, []);
+
+  const sc = scanPackage({}, { 'index.js': 'const x = 1;\neval("bad");\n', 'tiny.js': 'const a=1;' });
+  assert.equal(sc.ok, false);
+  assert.ok(sc.findings.some((f) => f.rule === 'eval'));
 });
 
-check('caller: plugins/viewTree.ts parity', () => {
-  const view = [{ type: 'text', text: 'Hello' }, { type: 'badge', text: 'OK', tone: 'ok' }];
-  const r = runBoth(() => normalizeView(view));
-  assert.deepEqual(r.wasmRes, r.jsRes);
-});
+check('plugins/viewTree.ts + solverPluginContract.ts + engineRuleCore.ts + cmdRun.ts + commands.ts + devEditor.ts', () => {
+  const view = [
+    { type: 'text', text: 'Hello' },
+    { type: 'badge', text: 'OK', tone: 'ok' },
+    { type: 'table', columns: ['ID', 'Dur'], rows: [['A1', 5]] },
+  ];
+  const nv = normalizeView(view);
+  assert.equal(nv.ok, true);
+  assert.equal(viewText(nv.view), 'Hello\n[OK]\nID | Dur\nA1 | 5');
+  assert.equal(normalizeResult('plain text').kind, 'text');
 
-check('caller: plugins/engineRuleCore.ts parity', () => {
-  for (const code of ['return input.activities.map(a => a.id);', 'return Math.random();', '']) {
-    const r = runBoth(() => scanRuleCode(code));
-    assert.deepEqual(r.wasmRes, r.jsRes);
-  }
-});
+  assert.equal(isExternalSolverPlugin({ id: 'browser-js-ssgs', name: 'Built-in', transport: 'browser' }), false);
+  assert.equal(isExternalSolverPlugin({ id: 'cp-sat', name: 'CP-SAT', transport: 'http' }), true);
+  const par = compareSchedulesParity([{ id: 'A1', start: 0, finish: 5 }], [{ id: 'A1', start: 0, finish: 5 }]);
+  assert.equal(par.exact, true);
+  assert.equal(solverContractInfo([{ id: 'cp-sat', name: 'CP-SAT', transport: 'http' }]).hasExternal, true);
+  assert.equal(validateSolverRequest(null).ok, false);
+  assert.ok(noExternalPluginMessage().includes('built-in browser solver'));
 
-check('caller: plugins/cmdRun.ts parity', () => {
+  assert.equal(scanRuleCode('return input.activities.map(a => a.id);').ok, true);
+  assert.equal(scanRuleCode('return Math.random();').ok, false);
+
   const before = { activities: [{ id: 'A1', name: 'One', dur: 5, preds: [] }] };
   const after = { activities: [{ id: 'A1', name: 'One', dur: 8, preds: [] }, { id: 'A2', name: 'Two', dur: 3, preds: [] }] };
-  const r = runBoth(() => diffProject(before, after));
-  assert.deepEqual(r.wasmRes, r.jsRes);
+  assert.equal(diffProject(before, after).length, 2);
+
+  assert.equal(commandId('acme.demo', 'run'), 'x:acme.demo:run');
+  assert.equal(modeOf('panel.html'), 'html');
+  assert.equal(modeOf('main.js'), 'js');
+  assert.ok(highlight('const x = 1;', 'js')[0].some((s) => s.c === 'k' && s.x === 'const'));
+  assert.ok(lint('eval("bad")', 'js', 'mod.js').some((d) => d.message.includes('eval')));
+  assert.deepEqual(lint('', 'js', 'empty.js'), []);
 });
 
-check('caller: plugins/commands.ts & devEditor.ts parity', () => {
-  const r1 = runBoth(() => commandId('acme.demo', 'run'));
-  assert.deepEqual(r1.wasmRes, r1.jsRes);
-  for (const f of ['main.js', 'panel.html', 'style.css', 'rule.spd', 'data.json', 'readme.txt']) {
-    const r2 = runBoth(() => modeOf(f));
-    assert.deepEqual(r2.wasmRes, r2.jsRes);
-  }
+// ---------------------------------------------------------------------------
+// 3. WASM <-> native Rust `agent_engine_parity_cli` exact parity cross-check
+// ---------------------------------------------------------------------------
+check('parity: WASM facades === native Rust agent_engine_parity_cli', () => {
+  const reqs = [
+    { op: 'agent_tiers', payload: { tool: 'q:level', by: 'model' } },
+    { op: 'agent_sanitize', payload: { text: 'Email a@b.co token Bearer abcdefghijklmnop123' } },
+    { op: 'agent_docs_block', payload: { refs: [{ name: 'c.pdf', kind: 'document', text: 'Notice 14 days' }], max: 1000 } },
+    { op: 'policy_eval', payload: { manifest: { key: 'a.b', name: 'AB', version: '1.0.0', scopes: ['files:export'] }, policy: { blockT3: true }, company: false, verified: false, killList: [], what: 'devtools', role: 'admin', record: { origin: { company: true, verified: true } }, licence: 'Apache-2.0' } },
+    { op: 'view_tree', payload: { view: [{ type: 'text', text: 'Hi' }, { type: 'badge', text: 'Go', tone: 'ok' }], result: { text: 'Done' } } },
+  ];
+  const nativeOut = runNativeRustBatch(reqs);
+  const wasmOut = agentWasm.wasmAgentBatch(reqs);
+  assert.deepEqual(wasmOut, nativeOut);
 });
 
-check('wasm exports: all 77 Wave 1-5 module exports + zero-panic guard', () => {
-  engineApi.flag = true;
-  const exportNames = Object.keys(wasmMod).filter(
-    (k) =>
-      typeof wasmMod[k] === 'function' &&
-      (k.startsWith('agent_') || k.startsWith('plugin_') || k === 'engine_view_url' || k === 'engine_arcl'),
-  );
-  assert.ok(exportNames.length >= 115, `expected >= 115 agent/plugin WASM exports, got ${exportNames.length}`);
-  const bad = wasmMod.agent_wasm_dispatch('{not json');
-  assert.equal(JSON.parse(bad).ok, false);
+// ---------------------------------------------------------------------------
+// 4. Malformed-input zero-panic checks
+// ---------------------------------------------------------------------------
+check('safety: malformed JSON, empty/short inputs, and multibyte UTF-8 never panic', () => {
+  const bad = agentWasm.wasmAgentDispatch('nonexistent_op', { bad: true });
+  assert.ok(bad !== undefined);
+  assert.equal(parseManifest('{not json').ok, false);
+  assert.equal(scanPackage({}, { 'empty.js': '', 'short.js': 'x', 'uni.js': 'const 日本語 = "🚀";' }).ok, true);
+  assert.deepEqual(lint('x', 'js', 'short.js'), []);
+  assert.equal(normalizeView(null).ok, false);
+  assert.equal(detectAnalysisIntent('日本語 🚀'), null);
+  assert.equal(claimRoute(''), null);
 });
 
+// ---------------------------------------------------------------------------
+// 5. JSON extraction hydration check
+// ---------------------------------------------------------------------------
 check('json extraction: industry packs, roster, and offshore scenarios hydrated identically', () => {
   assert.equal(INDUSTRY_PACKS.length, 12);
   for (const p of INDUSTRY_PACKS) {
@@ -288,9 +377,9 @@ check('json extraction: industry packs, roster, and offshore scenarios hydrated 
   assert.ok(OFFSHORE_SCENARIOS.length > 0);
 });
 
-// Benchmark: WASM vs JS across realistic Wave 1-5 schedule-agent compute workloads (120-activity schedule)
-import { buildProjectSummary } from '../src/agent/projectSummary.ts';
-
+// ---------------------------------------------------------------------------
+// 6. WASM Throughput Benchmark (120-activity schedule, 120 x 4 ops)
+// ---------------------------------------------------------------------------
 const benchActs = Array.from({ length: 120 }, (_, i) => ({
   id: `A${i + 1}`,
   name: `Install package ${i + 1} steelwork`,
@@ -325,41 +414,15 @@ const benchItems = [
 ];
 
 const ITERS = 120;
-
-// Warmup
-engineApi.flag = false;
-for (let i = 0; i < 10; i++) {
-  nextReview(benchProj, benchPlan, 0.62, false);
-  buildProjectSummary(benchProj, benchPlan);
-}
-engineApi.flag = true;
 agentWasm.wasmAgentBenchBatch(benchItems, 10);
-
-engineApi.flag = false;
-const tJs0 = performance.now();
-let jsAcc = 0;
-for (let i = 0; i < ITERS; i++) {
-  jsAcc += nextReview(benchProj, benchPlan, 0.62, false).action.length;
-  jsAcc += Object.keys(buildProjectSummary(benchProj, benchPlan)).length;
-  jsAcc += detectIntent('Add 20% to the duration of #A7').kind.length;
-  jsAcc += detectIntent('Delay #Superstructure by 10 days').kind.length;
-  jsAcc += detectIntent('Add 3 days lag after #A7').kind.length;
-  jsAcc += (claimRoute('Show notice deadlines') || '').length;
-  jsAcc += (claimRoute('What is the prolongation cost?') || '').length;
-}
-const jsMs = performance.now() - tJs0;
-
-engineApi.flag = true;
 const tWasm0 = performance.now();
 const wasmChecksum = agentWasm.wasmAgentBenchBatch(benchItems, ITERS);
 const wasmMs = performance.now() - tWasm0;
 
-check('benchmark: WASM >= JS speed', () => {
+check('benchmark: WASM batch throughput', () => {
   assert.ok(wasmChecksum !== null && wasmChecksum > 0, 'WASM benchmark returned invalid checksum');
-  assert.ok(jsAcc > 0);
-  const speedup = jsMs / Math.max(0.01, wasmMs);
-  console.log(`BENCH  ${ITERS}x4 ops (120-act schedule policy + summary + NLP): JS=${jsMs.toFixed(2)}ms | WASM=${wasmMs.toFixed(2)}ms | speedup=${speedup.toFixed(2)}x`);
-  assert.ok(wasmMs <= jsMs, `Expected WASM (${wasmMs.toFixed(2)}ms) <= JS (${jsMs.toFixed(2)}ms)`);
+  console.log(`BENCH  ${ITERS}x4 ops (120-act schedule policy + summary + NLP): WASM=${wasmMs.toFixed(2)}ms (checksum=${wasmChecksum})`);
+  assert.ok(wasmMs < 2000, `Expected WASM batch under 2000ms, got ${wasmMs.toFixed(2)}ms`);
 });
 
 console.log(`RESULT  passed=${passed} failed=${failed}`);

@@ -7,7 +7,6 @@ import { wbsCodes } from '../workspace/logic/wbsCodes.js'; // FEAT-15: "WBS 1.2"
 import { methodsOf, scopeIds } from '../workspace/logic/methods.ts';
 import { applyExt } from '../plugins/extEdits.ts';
 import { expandShorthand, phraseScope } from './shorthand.ts'; // P5: planner shorthand and head-word scope
-import { wasmCoreDetectIntent } from '../engine/agentWasmBridge.ts';
 
 // Scheduling agent — deterministic core, ported from the Python
 // "Scheduling Agents" backend (intent.py / edits.py / agent.py fallback path)
@@ -379,8 +378,6 @@ export function parseConstraintIntent(message, ctx = {}) { // ctx.startDate: 'yy
 }
 
 export function detectIntent(message) {
-  const w = wasmCoreDetectIntent(String(message || ''));
-  if (w && typeof w === 'object' && typeof w.kind === 'string') return w;
   const lag = parseLagIntent(message);
   if (lag) return lag;
   const dur = parseDurationIntent(message);
