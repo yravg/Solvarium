@@ -25,7 +25,7 @@ import { growCalendars } from './shared.ts';
 import { commitEdit } from './commit.ts';
 import { collectFindings } from '../analysis/reports/collect.ts';
 import { readRegister } from '../analysis/forensics/eot.ts';
-import { WANTS_GENERATIVE } from '../workspace/logic/generativeGate.js';
+import { WANTS_GENERATIVE } from '../workspace/logic/generativeGate.ts';
 import { finishDayOf } from '../util/finishDay.js';
 import { routeMention, answerAsAgent } from '../agent/rosterChat.ts';
 import type { MethodGroup } from './mixin.ts';

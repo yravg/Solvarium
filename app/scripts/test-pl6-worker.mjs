@@ -73,7 +73,7 @@ const kit = await loadKit({ plugins: [counting], extra: `export { levelResults }
 export * as O from ${at('alerts/overlay.js')};
 export * as R from ${at('alerts/recommend.js')};
 export * as RV from ${at('analysis/forensics/recovery.ts')};
-export * as OR from ${at('workspace/logic/optAsync.js')};
+export * as OR from ${at('workspace/logic/optAsync.ts')};
 export * as S from ${at('alerts/store.js')};
 export { offPageThen, offPage } from ${at('workspace/logic/offPage.js')};
 export * as MST from ${at('workspace/logic/resMaster.js')};

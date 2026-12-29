@@ -16,7 +16,7 @@ import * as FN from '../src/workspace/logic/finance.js';
 import * as FA from '../src/workspace/logic/fundingActs.js';
 import * as G from '../src/workspace/logic/costCentres.js';
 import * as FS from '../src/workspace/logic/fundingSchedule.js';
-import * as CR from '../src/workspace/logic/cashFlowReport.js';
+import * as CR from '../src/workspace/logic/cashFlowReport.ts';
 import { normalizeLimits, limitsForEngine, fundingInflows, stampInflows, atMs } from '../src/workspace/logic/limitUse.js';
 import * as E from '../src/engine/engine.js';
 import { dayToIso, isoToMs } from '../src/workspace/logic/ctx.js';

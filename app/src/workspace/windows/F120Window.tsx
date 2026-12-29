@@ -11,7 +11,7 @@ import type { HeldDsvBook } from './dsvkit.tsx';
 import type { BookApi } from './F122kit.tsx';
 import { dashModel } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 const Tbl = RawTbl as unknown as <R = Record<string, unknown>>(props: {
   cols: { k: string; label: ReactNode; f?: (row: R) => ReactNode; num?: boolean }[];

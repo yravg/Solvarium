@@ -1,7 +1,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Icon } from '../../vendor/yravg-a1/screens/app-shell';
-import EmptyState from '../workspace/EmptyState.jsx';
+import EmptyState from '../workspace/EmptyState.tsx';
 import { runAct } from '../workspace/shell/barActions.ts';
 import { CATALOG, latestCutoff, fmtDate, ago } from '../projects/store.ts';
 import { openDemoProject, demoFirst } from '../projects/demo.ts';

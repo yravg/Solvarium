@@ -927,7 +927,7 @@ section('F47 print model: the Gantt of the day-grid CPM as the SVG export model,
   ok(doc.includes('@page{size:A4 portrait;margin:10mm 10mm 10mm 10mm}') && (doc.match(/class="pg"/g) || []).length === 2 && doc.includes('Page 2 of 2'), 'the print document: @page with the paper and margins, one block per page');
   eq(PM.pageCss({ ...PS.DEFAULT_SETUP, paper: 'Letter', margins: { top: 5, right: 6, bottom: 7, left: 8 } }), '@page{size:Letter landscape;margin:5mm 6mm 7mm 8mm}', 'Letter, landscape, margins top right bottom left');
 }
-import { printView } from '../src/workspace/logic/printView.js';
+import { printView } from '../src/workspace/logic/printView.ts';
 import { builtinLayouts } from '../src/analysis/gantt/layouts.ts';
 section('F47 print view (GNT-007): a saved Gantt layout sets the scale and the table columns, a saved F24 filter hides rows, a template keeps both');
 {
@@ -1041,7 +1041,7 @@ section('F47 templates: starters, stored with the project, per recipient, resolu
 // @@f47-more@@
 
 // ============================================================================================================ helpFor / tooltips
-import * as H from '../src/workspace/logic/helpFor.js';
+import * as H from '../src/workspace/logic/helpFor.ts';
 import { GUIDE_IDS, parseGuide } from '../src/help/guides.ts';
 section('helpFor: what-is-this lookup for tooltips and the context menu');
 {

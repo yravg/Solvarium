@@ -2,8 +2,8 @@
 import React, { useEffect, useId, useState } from 'react';
 import { tr } from '../../i18n/index.ts';
 import { useBus, bus } from '../components/useBus.js';
-import { filterState } from '../logic/filterMenu.js';
-import { dockVals, dockDef, dockError, dockIso, dockCount, wbsTops } from '../logic/dockFilter.js';
+import { filterState } from '../logic/filterMenu.ts';
+import { dockVals, dockDef, dockError, dockIso, dockCount, wbsTops } from '../logic/dockFilter.ts';
 import * as N from '../logic/navTree.js';
 import * as NF from '../logic/navFilters.js';
 import { criticalIds } from './adapter.js';

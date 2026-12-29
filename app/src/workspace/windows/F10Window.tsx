@@ -4,7 +4,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { evaluate, runCommandAsync } from '../logic/calcCommands.js';
 import F10DgResult from './F10DgResult.tsx';
-import { warnTarget, openMode } from '../logic/warnTarget.js';
+import { warnTarget, openMode } from '../logic/warnTarget.ts';
 import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.js';
 import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.js';
 import { startLevel } from '../logic/levelRun.js';

@@ -357,7 +357,7 @@ await t('c09 strings: same keys in en and id, every key the windows use exists',
 });
 
 // ============================================================================================================ F60 Risk menu (SP-09-06 / SP-09-10)
-import { RISK_MENU, RISK_HOTKEYS, riskKeyAction, riskMenuEntry } from '../src/workspace/logic/riskMenu.js';
+import { RISK_MENU, RISK_HOTKEYS, riskKeyAction, riskMenuEntry } from '../src/workspace/logic/riskMenu.ts';
 import { loadFeatures } from './lib-workspace.mjs';
 await t('F60 Risk menu: six entries routed to the existing windows, two hotkeys', async () => {
   eq(RISK_MENU.map(m => m.id), ['settings', 'analyze', 'success', 'trends', 'sync', 'delete'], 'Settings, Analyze, Success probability, Re-create trends, Synchronize, Delete results');

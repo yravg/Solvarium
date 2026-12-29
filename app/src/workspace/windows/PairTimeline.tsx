@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { pairTimeline, pairLabels as L } from '../logic/pairTimeline.js';
+import { pairTimeline, pairLabels as L } from '../logic/pairTimeline.ts';
 
 export interface PairScenario {
   id?: string;

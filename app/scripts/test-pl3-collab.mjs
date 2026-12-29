@@ -14,7 +14,7 @@ import * as E from '../src/engine/engine.js';
 import * as AC from '../src/workspace/logic/access.js';
 import * as H from '../src/workspace/logic/healthView.js';
 import { orgRequest, collabClient, targetOf, threads, workflowOf, workflowId } from '../src/workspace/logic/collab.js';
-import { approvalError } from '../src/workspace/logic/approve.js';
+import { approvalError } from '../src/workspace/logic/approve.ts';
 import { memFs } from '../src/workspace/logic/cmdSession.js';
 import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.js';
 import { addTenantCheck, emptyTenantLib, tenantChecks } from '../src/analysis/quality/customChecks.ts';

@@ -4,7 +4,7 @@
 // (GNT-017) and the grid keys (GNT-019). Pure: plans come in as { project, res } where res is an engine CPM result ({ S, F, critical,
 // makespan }); the reference plan is the baseline or the scenario's parent. Deltas are WORKING days of the activity's own calendar.
 import { wdBetween } from '../../engine/engine.js';
-import { finishShift, finishActivityId } from './finishShift.js';
+import { finishShift, finishActivityId } from './finishShift.ts';
 
 import { actFinishDay } from '../../util/finishDay.js';
 const has = (c, id) => !!c && (c.has ? c.has(id) : !!c[id]);

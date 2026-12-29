@@ -20,7 +20,7 @@ import * as PR from '../src/workspace/logic/periods.js';
 import * as OT from '../src/workspace/logic/overtime.js';
 import * as CR from '../src/workspace/logic/crews.js';
 import * as MST from '../src/workspace/logic/resMaster.js';
-import { weekShifts } from '../src/workspace/logic/calShifts.js';
+import { weekShifts } from '../src/workspace/logic/calShifts.ts';
 import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { createSession } from '../src/workspace/logic/cmdSession.js';

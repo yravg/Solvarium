@@ -1,6 +1,6 @@
 import { scenarioMeta, changeSet, groupByActivity, applyItems } from '../../workspace/logic/scenarioOps.js';
-import { keepList, persistList } from '../../workspace/logic/scenarioStore.js';
-import { stripCarry } from '../../workspace/logic/carry.js';
+import { keepList, persistList } from '../../workspace/logic/scenarioStore.ts';
+import { stripCarry } from '../../workspace/logic/carry.ts';
 import { scenarioLimit } from '../../util/userPrefs.ts';
 import { bestEffort } from '../../util/safe.js';
 import { fmtDayISO, solveSimpleCpm } from '../../workspace/logic/simpleProgress.js';

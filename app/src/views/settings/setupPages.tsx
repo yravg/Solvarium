@@ -5,7 +5,7 @@
 import { useEffect, useReducer, useState } from 'react';
 import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
 import { tr, useLocale, setLocale } from '../../i18n/index.js';
-import { LIMITS } from '../../workspace/logic/savePrefs.js';
+import { LIMITS } from '../../workspace/logic/savePrefs.ts';
 import { getAskSheet, setAskSheet } from '../../io/importPrefs.ts';
 import { loadLearned, exportLearned } from '../../io/xlsxAiMap.js';
 import { googleConfig } from '../../io/google/drive.js';

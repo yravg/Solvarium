@@ -2,7 +2,7 @@
 // to drag onto an activity, and the switches. The drag layer itself (rows, bar edges, link handles, the drop preview) is workspace/quick/DndLayer.jsx.
 import React, { useMemo, useReducer, useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import { getDnd } from '../logic/dndState.js';
+import { getDnd } from '../logic/dndState.ts';
 import { detectFormat } from '../logic/dnd.js';
 import * as O from '../logic/appOps.js';
 import * as S from '../logic/selectionOps.js';

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
 import { tr } from '../../i18n/index.js';
 import { LOGIN_PRESET, isCliLoginKind, modelLabel, presetById, providerFor, readModelConfig } from '../../agent/models.js';
-import { filterModels, savePatch } from '../../workspace/logic/cliModels.js';
+import { filterModels, savePatch } from '../../workspace/logic/cliModels.ts';
 import { cliPickRows } from '../../workspace/logic/homeCli.js';
 import { deskJson } from '../homeDesk.ts';
 import { bestEffort } from '../../util/safe.ts';

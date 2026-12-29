@@ -4,7 +4,7 @@
 import React, { useMemo } from 'react';
 import { adjustEligible, adjustEngineOf, adjustSkip, adjustSourceOf, alignAdjust, dayAdjust, setAdjustable } from '../logic/dayAdjust.js';
 import { normalizeCalcOptions } from '../logic/calcOptions.js';
-import { spiderAdjustInfo } from '../logic/adjustFloor.js';
+import { spiderAdjustInfo } from '../logic/adjustFloor.ts';
 import { Chip, Check, Radio } from './c04kit.tsx';
 
 interface AdjustDraft {

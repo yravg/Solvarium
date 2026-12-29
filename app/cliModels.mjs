@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isHostOwner } from './claudeCli.mjs';
 import { CLAUDE_LOGIN_MODELS, CODEX_LOGIN_MODELS, GEMINI_LOGIN_MODELS, OPENCODE_LOGIN_MODELS, LOGIN_PRESET } from './src/agent/models.js';
-import { CLI_IDS, parseModelLines, safeModelId } from './src/workspace/logic/cliModels.js';
+import { CLI_IDS, parseModelLines, safeModelId } from './src/workspace/logic/cliModels.ts';
 
 const CURATED = { claude: CLAUDE_LOGIN_MODELS, codex: CODEX_LOGIN_MODELS, gemini: GEMINI_LOGIN_MODELS, opencode: OPENCODE_LOGIN_MODELS };
 const PICKS = fileURLToPath(new URL('./cli-models.local.json', import.meta.url));

@@ -59,7 +59,7 @@ import { analysisDates } from './analysis/parity/api.ts';
 import { fmtDate as fmtMoment } from './analysis/parity/units.ts';
 import { baseOf as tcBaseOf, useRecordStore, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.ts';
 import { createStore } from './projects/store.ts';
-import { startMode, resumeChoice } from './workspace/logic/startOpen.js';
+import { startMode, resumeChoice } from './workspace/logic/startOpen.ts';
 import { decodeView } from './workspace/logic/viewState.ts';
 import { resolveBootTarget, getTabIsolationStore } from './workspace/logic/tabIsolation.ts';
 import { STORAGE_KEYS } from './ids.ts';

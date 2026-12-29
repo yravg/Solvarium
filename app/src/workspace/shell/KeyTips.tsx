@@ -1,7 +1,7 @@
 // Key tips, as the Milestone ribbon: Alt alone shows a letter on every tab, then a code on every command.
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { keyCodes, tabLetters } from '../logic/keyTips.js';
+import { keyCodes, tabLetters } from '../logic/keyTips.ts';
 
 interface KeyTipItem {
   el: HTMLElement;

@@ -12,7 +12,7 @@ import DockAgentHead from '../../views/DockAgentHead.tsx';
 import RailActions from '../quick/RailActions.tsx';
 import { useBus } from '../components/useBus.js';
 import { INSP_PANES, INSP_W, INSP_KEYS, PANE_FOLD, togglePane, fitPanes, paneW } from '../logic/panels.js';
-import { dockCount } from '../logic/dockFilter.js';
+import { dockCount } from '../logic/dockFilter.ts';
 import * as I from '../logic/inspector.js';
 import { formatToolbarTip } from '../../onboarding/p6Tooltips.ts';
 

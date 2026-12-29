@@ -3,7 +3,7 @@
 // object's calendar costs `pct` % more on that component. Stored in ext.F57.otObjects; they become overtime.js tiers for the assigned resources only, so the
 // existing cost path (resModel.otFactor) prices them. Same rule as the tiers: the largest percentage of a minute wins, percentages do not add up.
 // No imports from resModel (resModel imports this).
-import { weekShifts } from './calShifts.js';
+import { weekShifts } from './calShifts.ts';
 import { normalizeRule, fmtMin } from './overtime.js';
 
 // Stored shape (also edited by the F57 card and the Overtime book, the helpers at the end): comps is a map { component code: percent }; an older array [{ comp, pct }] is read too.

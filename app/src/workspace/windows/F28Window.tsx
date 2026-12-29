@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import { tr } from '../../i18n/index.js';
 import { buildCommands, sheetRows, coverage, platformConflicts, closeBinding, CLOSE_KEY } from '../logic/commands.js';
 import * as K from '../logic/keys.js';
-import { TABLES, ENDPOINTS } from '../logic/dataDoc.js';
+import { TABLES, ENDPOINTS } from '../logic/dataDoc.ts';
 import { injectCss } from './injectCss.ts';
 import css from './w3win.css?inline';
 import type { WinApi, WinWindowProps } from './winApi.ts';

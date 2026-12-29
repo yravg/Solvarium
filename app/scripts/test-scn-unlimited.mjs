@@ -1,7 +1,7 @@
 // SCN-001: unlimited scenarios per schedule. The count cap is a choice (off by default); storage that is full drops the oldest and says so.
 // Usage: node scripts/test-scn-unlimited.mjs
 import assert from 'node:assert/strict';
-import { keepList, persistList } from '../src/workspace/logic/scenarioStore.js';
+import { keepList, persistList } from '../src/workspace/logic/scenarioStore.ts';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const mk = (k) => Array.from({ length: k }, (_, i) => ({ id: 's' + i, name: 'S' + i }));

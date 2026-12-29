@@ -2,7 +2,7 @@ import { adminClient, DEFAULT_ROUTES } from '@yravg/extensions/access/client'; /
 import { STATUSES, summaryOf } from '@yravg/extensions/feedback/rules';
 import { bestEffort } from '../../util/safe.ts';
 import { PROVIDER_PRESETS } from '../../agent/models.js';
-import { toggleProvider, lastSeen } from './peopleAccess.js';
+import { toggleProvider, lastSeen } from './peopleAccess.ts';
 
 export const SOLV_ACCESS_LABELS = {
   admin: 'Admin (organisation owner): everything, every project, this screen',

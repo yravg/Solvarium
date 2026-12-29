@@ -15,7 +15,7 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/review.json' with { type: 'json' };
 import * as W from '../../analysis/review/workflow.ts';
 import * as V from '../logic/versions.js';
-import { approvalError } from '../logic/approve.js';
+import { approvalError } from '../logic/approve.ts';
 import { orgRequest } from '../logic/collab.js';
 import { auditOrg, logAudit } from '../../projects/auditLog.ts';
 import { readAccount } from '../../projects/account.ts';

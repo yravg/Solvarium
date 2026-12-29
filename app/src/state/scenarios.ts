@@ -7,9 +7,9 @@ import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.ts';
 import { logAudit } from '../projects/auditLog.ts';
 import { scenarioLimit } from '../util/userPrefs.ts';
-import { keepList, persistList } from '../workspace/logic/scenarioStore.js';
+import { keepList, persistList } from '../workspace/logic/scenarioStore.ts';
 import { scenarioMeta } from '../workspace/logic/scenarioOps.js';
-import { stripCarry, pickCarry } from '../workspace/logic/carry.js';
+import { stripCarry, pickCarry } from '../workspace/logic/carry.ts';
 import { finishDayOf } from '../util/finishDay.js';
 import { commitEdit } from './commit.ts';
 import { tr } from '../i18n/index.js';
@@ -49,7 +49,7 @@ function buildEditedProposalProject(baseProj: Record<string, any> | null | undef
   return null;
 }
 
-export { pruneScenarios } from '../workspace/logic/scenarioStore.js'; // FEAT-28: one rule for the cap and the storage quota
+export { pruneScenarios } from '../workspace/logic/scenarioStore.ts'; // FEAT-28: one rule for the cap and the storage quota
 
 export const scenarioActions: MethodGroup = {
   // ---------- updates feed (append-only, newest first) ----------

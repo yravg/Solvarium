@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import * as Engine from '../engine/engine.js';
 import { tr, useLocale } from '../i18n/index.ts';
-import { dragRows, dragCsv, NO_UPLOAD } from '../workspace/logic/publicDrag.js';
+import { dragRows, dragCsv, NO_UPLOAD } from '../workspace/logic/publicDrag.ts';
 import ui6 from '../i18n/ws/ui6.json' with { type: 'json' };
 import { addStrings } from '../i18n/index.ts';
 addStrings(ui6);

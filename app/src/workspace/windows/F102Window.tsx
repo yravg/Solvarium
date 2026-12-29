@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Chip, Btn } from './c07kit.tsx';
 import { RELEASES, STATUSES, allEntries, findEntry, filterReleases, unseenCount } from '../logic/whatsNew.js';
-import { featureTree } from '../logic/whatsNewTree.js';
+import { featureTree } from '../logic/whatsNewTree.ts';
 import { tabLabelKey } from '../../ids.ts';
 import { startTour, jumpTo, useSeen, markAllSeen } from '../../onboarding/UpdatesTour.tsx';
 import { APP_VERSION, APP_COMMIT } from '../../version.js';

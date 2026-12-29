@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { webViewerMiddleware } from '../webviewer.mjs';
 import { PAGE_JS } from '../webviewerPage.mjs';
 import { LANDING_JS } from '../webviewerLanding.mjs';
-import * as SO from '../src/workspace/logic/startupOptions.js';
+import * as SO from '../src/workspace/logic/startupOptions.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };

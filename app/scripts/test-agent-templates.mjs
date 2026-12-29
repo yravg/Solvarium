@@ -16,7 +16,7 @@ import { SAMPLE_BUILDERS, SPIDER_SAMPLES, buildSample } from '../src/projects/sa
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
-import { WANTS_GENERATIVE } from '../src/workspace/logic/generativeGate.js';
+import { WANTS_GENERATIVE } from '../src/workspace/logic/generativeGate.ts';
 import { detectAnalysisIntent } from '../src/agent/analysisTools.ts';
 import { loadKit } from './agent-harness.mjs';
 

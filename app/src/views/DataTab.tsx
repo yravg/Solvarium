@@ -8,7 +8,7 @@ import { tr } from '../i18n/index.js';
 import { canEdit, useRole } from '../projects/role.ts';
 import WsEmbed from '../workspace/components/WsEmbed.jsx';
 import { useBus } from '../workspace/components/useBus.js';
-import { sortRows } from '../workspace/logic/rowSort.js';
+import { sortRows } from '../workspace/logic/rowSort.ts';
 import { useWsStrings } from '../workspace/strings.js';
 import { currentMode } from '../workspace/logic/modes.js';
 import { readPlannerOnboarding } from '../onboarding/plannerOnboarding.ts';

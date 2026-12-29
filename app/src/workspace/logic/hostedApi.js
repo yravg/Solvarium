@@ -317,7 +317,7 @@ export function hostedRun({ E, role, project = null, body, now }) {
 // ---------------------------------------------------------------- wrappers and the regression harness
 export const jsSample = () => [
   "// schedmate-script.mjs: the ES-module wrapper of the headless session (src/workspace/logic/scriptApi.js)",
-  "import { run, command } from './scriptApi.js';",
+  "import { run, command } from './scriptApi.ts';",
   "import * as E from './engine.js';",
   "",
   "const report = run('PROJCALCSCHED ();', { E, files: { 'in/a.txt': '...' }, role: 'planner' });",

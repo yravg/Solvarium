@@ -8,7 +8,7 @@ import { peaksOf } from '../logic/calcCommands.js';
 import { referenceRows } from '../logic/levelBench.js';
 import { effectivePriorities, phasePriorities, mapUrgencyToPrior, relativeValues } from '../logic/priorityModel.js';
 import { startLevel } from '../logic/levelRun.js';
-import { startPortfolioLevel } from '../logic/portfolioRun.js';
+import { startPortfolioLevel } from '../logic/portfolioRun.ts';
 import { inPortfolio, memberLoader } from '../logic/portfolioPage.js';
 import { canPrevious } from '../logic/prevVersion.js';
 import F18Prev, { usePrevInfo } from './F18Prev.tsx';

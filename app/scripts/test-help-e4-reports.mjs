@@ -3,7 +3,7 @@
 // columns, total-only report, the Standard flag and the standard templates. Hand-computed. Usage: node scripts/test-help-e4-reports.mjs
 import * as RG from '../src/workspace/logic/reportGrid.js';
 import * as RT from '../src/workspace/logic/reportTemplates.js';
-import * as SP from '../src/workspace/logic/reportSpan.js';
+import * as SP from '../src/workspace/logic/reportSpan.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };

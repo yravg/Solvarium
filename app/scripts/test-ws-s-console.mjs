@@ -246,7 +246,7 @@ await t('S-03 bindings: bound menu items and the key / event hooks', async () =>
 });
 
 await t('S-04 risk results: state, set values, import, delete, set to version', async () => {
-  const RM = await import('../src/workspace/logic/riskMenu.js');
+  const RM = await import('../src/workspace/logic/riskMenu.ts');
   const R = await import('../src/workspace/logic/riskResults.js');
   const S = await import('../src/workspace/logic/riskScenarios.js');
   const p0 = chain();
@@ -326,7 +326,7 @@ await t('S-04 risk results: state, set values, import, delete, set to version', 
 
 await t('S-04 risk menu: three submenus, notes under the items, the reasons', async () => {
   const { buildMenuBar } = await import('../src/workspace/logic/menuBar.js');
-  const RM = await import('../src/workspace/logic/riskMenu.js');
+  const RM = await import('../src/workspace/logic/riskMenu.ts');
   const feats = new Map(['F36', 'F43', 'F60', 'F61', 'F63', 'F66'].map(id => [id, { id, minRole: 'viewer' }]));
   const base = { t: (k, v) => k + (v ? JSON.stringify(v) : ''), features: feats, nameOf: (id) => id, role: 'planner', windows: [], panels: {}, tab: 'gantt' };
   const risk = (ctx) => buildMenuBar({ ...base, ...ctx }).find(g => g.id === 'risk').items;

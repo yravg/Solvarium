@@ -22,7 +22,7 @@ console.log('static');
   const hit = (q) => searchCommands(withAliases(cmds), q).map(r => r.cmd.id);
   ok(hit('dcma')[0] === 'open:F85' && hit('14 point')[0] === 'open:F85' && hit('jalur kritis')[0] === 'critical-path' && hit('longest path')[0] === 'critical-path', 'DCMA / 14 point find the health checks; longest path and jalur kritis the critical path');
   ok(hit('what-if')[0] === 'open:F80' && hit('skenario')[0] === 'open:F80', 'what-if (and the Indonesian word) find Scenarios');
-  const rv = await import('../src/workspace/logic/rightViews.js');
+  const rv = await import('../src/workspace/logic/rightViews.ts');
   ok(typeof rv.shownRightRows === 'function' && rv.shownRightRows(() => true).every(r => r.id), 'FEAT-26: the right-pane chooser lists only views that have a window');
   ok(!/demos · versions are data-date snapshots · \{open \? 'open ' \+ open\.code : 'none open'\}/.test(src('projects/ProjectsTab.tsx')), 'UX-11: the Projects header no longer says "none open" from the store row alone');
 }

@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
-import { LIMITS } from '../workspace/logic/savePrefs.js';
+import { LIMITS } from '../workspace/logic/savePrefs.ts';
 
 type SavePrefNumKey = 'undoSteps' | 'autoMax' | 'autoSec' | 'backupMax' | 'backSteps';
 

@@ -10,7 +10,7 @@ import { SCOPES } from '../src/plugins/manifest.js';
 import { makeApi } from '../src/workspace/api.js';
 import { CHAT_SCHEDULE_API } from '../src/agent/scheduleApi.ts';
 import * as cmdRegistry from '../src/workspace/logic/cmdRegistry.js';
-import * as scriptApi from '../src/workspace/logic/scriptApi.js';
+import * as scriptApi from '../src/workspace/logic/scriptApi.ts';
 import { setRole } from '../src/projects/role.ts';
 import { engineApi } from '../src/engine/engineApi.js';
 

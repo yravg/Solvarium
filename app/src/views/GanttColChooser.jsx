@@ -3,7 +3,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { SPIDER_COLS } from '../analysis/gantt/spiderCols.ts';
-import { COL_GROUPS, COL_ALT, GROUP_ORDER, filterChooser } from '../workspace/logic/colChooser.js';
+import { COL_GROUPS, COL_ALT, GROUP_ORDER, filterChooser } from '../workspace/logic/colChooser.ts';
 
 const mono = "var(--font-mono)";
 

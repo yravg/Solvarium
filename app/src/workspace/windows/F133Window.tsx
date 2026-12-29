@@ -10,7 +10,7 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
 import { contractOf, saveState, dmy, lookAheadSheet } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, downloadBytes } from './c08kit.tsx';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 addStrings(strings);
 const RES: Record<string, string> = { pass: 'good', warn: 'warn', fail: 'bad', open: 'na' };

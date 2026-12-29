@@ -17,7 +17,7 @@
 import { ROWS } from './cmdAll.js';
 import { commandByName as refByName } from './cmdRef.js';
 import { REGB_BOUND } from './cmdRegBStatus.js';
-import { WHY_A } from './cmdWhyA.js';
+import { WHY_A } from './cmdWhyA.ts';
 
 // one-line reasons of the commands that stay unsupported (regA: A..M); a command not listed keeps the generic note
 const WHY = { ...WHY_A };
@@ -234,4 +234,4 @@ export function policyOf(entry, ctx = {}, st = null) {
 }
 
 /** FNV-1a (two 32-bit lanes) of NAME(pos | KEY=value): short, stable, not reversible by eye; the audit row carries the digest, never the arguments */
-export { argDigest } from './argDigest.js'; // T-08-11: its own module so access.js does not pull the whole command table
+export { argDigest } from './argDigest.ts'; // T-08-11: its own module so access.js does not pull the whole command table

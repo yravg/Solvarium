@@ -11,7 +11,7 @@ import { liftRow, closePile } from '../../analysis/xlg/hlvLifts.ts';
 import { tick, STEPS, COATS, STEP_NAMES, COAT_NAMES } from '../../analysis/xlg/hlvHookup.ts';
 import { releaseBarge } from '../../analysis/xlg/hlvSimops.ts';
 import { DAY } from '../../analysis/xlg/fieldTime.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 const Tbl = RawTbl as unknown as <R = Record<string, unknown>>(props: {
   cols: { k: string; label: ReactNode; f?: (row: R) => ReactNode; num?: boolean }[];

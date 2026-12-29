@@ -10,7 +10,7 @@ import type { BookApi, LayerSpan } from './F122kit.tsx';
 import { plvModel, shiftKey } from '../logic/fieldBooks.js';
 import { postShift, STANDBY } from '../../analysis/xlg/plvLayLog.ts';
 import { DAY } from '../../analysis/xlg/fieldTime.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 const Tbl = RawTbl as unknown as <R = Record<string, unknown>>(props: {
   cols: { k: string; label: ReactNode; f?: (row: R) => ReactNode; num?: boolean }[];

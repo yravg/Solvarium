@@ -14,7 +14,7 @@
 import { promptScenarios } from './optRun.js';
 import { scenarioMeta } from './scenarioOps.js';
 import { strategyTable, orderTable } from './generate.js';
-import { generateAsync } from './generateAsync.js';
+import { generateAsync } from './generateAsync.ts';
 import { parseGeometry, deriveChart, libraryOf, addChart, toF72 } from '../../analysis/tlchart/derive.ts';
 import { setupOf, lobModel, lobScene, lobSvg } from './lob.js';
 import { resolveGenerativeIntent } from '../../agent/agent.js';
@@ -25,7 +25,7 @@ import { scenarioEngine, planFor, planForAsync, PLAN_NAME } from './scenarioPlan
 import { BIG } from './offPage.js';
 import { weatherStore, wxPerAct } from '../../analysis/risk/weather.ts';
 import { records } from '../../analysis/timecost/model.ts';
-import { WANTS_GENERATIVE } from './generativeGate.js';
+import { WANTS_GENERATIVE } from './generativeGate.ts';
 import { mcWhatIfAsync } from './mcWhatIf.js';
 import { scheduleSig } from '../../analysis/risk/runState.ts';
 import '../../i18n/ws/register.ts'; // the ws.pls strings are lazy; this module is lazy too, so it brings them along
@@ -33,7 +33,7 @@ import '../../i18n/ws/register.ts'; // the ws.pls strings are lazy; this module 
 export const WANTS_SCENARIOS = /^\s*(?:compare|what\s+if)\b.*(?:\svs\.?\s|\sversus\s|;)/i;
 export const WANTS_TLCHART = /\b(?:make|create|build|draw|derive)\b.*\b(?:tl|time[- ]location)\s+chart\b/i;
 // GEN-013 wording that reaches resolveGenerativeIntent (the same alternation sits in agentChat.js agentSend; test:generative compares them)
-export { WANTS_GENERATIVE } from './generativeGate.js';
+export { WANTS_GENERATIVE } from './generativeGate.ts';
 
 // FEAT-01: the what-if table scores every row on the plan the F80 Scenarios window uses (scenarioPlan.js: AIRL unless the planner chose CPM / Spider RSC),
 // with the CPM finish beside it, so a second vessel shows its levelled gain instead of "+0 on CPM". From 2,000 activities the levelling of each row is made

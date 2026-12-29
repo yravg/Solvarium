@@ -12,7 +12,7 @@ import { getModernAiAgentsItems } from '../p6mode/actionsAiAgents.ts';
 import { LayoutChip as RawLayoutChip } from '../ShellChrome.jsx';
 import * as D from '../logic/dock.js';
 import { bindingsOf } from '../logic/bindingsCore.js';
-import { riskState } from '../logic/riskMenu.js';
+import { riskState } from '../logic/riskMenu.ts';
 import { barExtras, loadBarExtras } from './barLazy.ts';
 import { saveRefusal, capLockReason } from '../logic/editions.js';
 import { itemIcon } from '../logic/ribbonMenus.js';
