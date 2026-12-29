@@ -1,3 +1,4 @@
+import {toastId} from './toastId.ts';
 // Activity centre model (U11): what is running, what finished, what needs attention, and the save state. Pure: the adapter
 // (shell/ActivityCentre.jsx) reads the App (Monte Carlo state, the Spider RSC drag job, the optimize search, the updates feed,
 // the problems, the agent thread) and passes plain values in; these functions only shape them.
@@ -58,7 +59,7 @@ export function pushToast(list, text, now = Date.now(), max = TOASTS_MAX) {
   const t = String(text || '').trim();
   if (!t) return list || [];
   if (list && list[0] && list[0].text === t && now - list[0].at < 1000) return list; // the same toast set twice in a render burst
-  return [{ id: 'toast:' + now + ':' + (list ? list.length : 0), text: t, at: now, error: isErrorToast(t) }, ...(list || [])].slice(0, max);
+  return [{ id: toastId(list || [],now), text: t, at: now, error: isErrorToast(t) }, ...(list || [])].slice(0, max);
 }
 
 // Save state strip: unsaved edit count (the undo history's counter), the autosave the history keeps every 30 s (state/history.js `_auto`), the last
