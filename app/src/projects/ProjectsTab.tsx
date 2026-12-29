@@ -412,7 +412,18 @@ function ParentPrompt({ pv }: { pv: Record<string, any> }): React.ReactElement {
 // Dialog stack, rendered once at the app root. Top of stack wins Esc (App.onKeyDown).
 export function ProjectsDialogs({ pv }: ProjectsDialogsProps): React.ReactElement {
   return (
-    <div className="ydcs">
+    <div className="ydcs project-dialogs">
+      <style>{`
+        .project-dialogs > .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+        .project-dialogs > .overlay > .dialog { min-width: 0; max-height: 100%; overflow: auto; overflow-wrap: anywhere; box-sizing: border-box; }
+        .project-dialogs > .overlay > .dialog[data-testid="parent-prompt"] { width: min(540px, 100%); }
+        .project-dialogs > .overlay > .dialog input { min-width: 0; max-width: 100%; box-sizing: border-box; }
+        .project-dialogs > .overlay > .dialog > .actions { flex-wrap: wrap; }
+        .project-dialogs > .overlay > .dialog > .actions > button { max-width: 100%; min-width: 0; height: auto; min-height: var(--h-control); white-space: normal; overflow-wrap: anywhere; padding-block: 5px; }
+        @media (max-width: 560px) {
+          .project-dialogs > .overlay > .dialog > .actions > button { width: 100%; }
+        }
+      `}</style>
       <input type="file" ref={pv.projFileRef} accept=".slv,.SLV,.yrm,.YRM,.sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.sprj,.xlsx,.xlsm,.csv,.CSV" onChange={pv.onProjFile} style={{ display: 'none' }} data-testid="project-import-input" />
       {pv.navOpen ? <Navigator pv={pv} /> : null}
       {pv.newOpen ? <NewProjectModal pv={pv} /> : null}
