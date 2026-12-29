@@ -17,14 +17,14 @@ export function sourceSpan(row: Row | undefined, origin: number) {
   return start>=0 && finish>=start && finish<=36525 ? {start,finish} : null;
 }
 
-export function sourceSeries(query: Row) {
+export function sourceSeries(query: Row,baseline=false) {
   if (!Array.isArray(query.raw?.series)) return [];
   return query.raw.series.slice(0,200).flatMap((s:Row) => {
     if(typeof s?.text !== 'string') return [];
     const {pairs} = parseSeries(s.text);
     const [kind,code] = pairs[0] || [];
     const f = Object.fromEntries(pairs);
-    if(!kind || f.BaseType === 'Y') return [];
+    if(!kind || (f.BaseType === 'Y')!==baseline) return [];
     return [{kind,code,name:f.Name?.trim() || code,color:hex(f.Color)}];
   });
 }
