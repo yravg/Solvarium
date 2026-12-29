@@ -37,7 +37,9 @@ export function SavedPresentation(){
     & [data-gt-chart] {background:transparent!important;border-bottom:1px solid var(--saved-grid)!important;color:var(--text)!important}
     & [data-gt-chart] > :is(.gt-bar,[data-saved-bar]) {background:var(--saved-bar)!important;border-color:var(--gt-link)!important}
     & [data-gt-chart] > [data-saved-critical] {background:var(--gt-tl-crit)!important}
-    & [data-gt-chart] > :is([data-testid="saved-comparison-bar"],[data-testid^="saved-original-"]) {background:var(--warn)!important;border-color:var(--warn-ink)!important}
+    & [data-saved-object] [data-testid="saved-object-label"] {color:var(--text)!important}
+    & [data-saved-object] :is([data-testid="rx-seg"],[data-testid="saved-resource-span"]) {background:var(--saved-bar)!important;border-color:var(--gt-link)!important}
+    & [data-saved-object] [data-testid="saved-comparison-bar"], & [data-gt-chart] > :is([data-testid="saved-comparison-bar"],[data-testid^="saved-original-"]) {background:var(--warn)!important;border-color:var(--warn-ink)!important}
     & [data-saved-group] [data-gt-chart] > :is(span,div):not([data-testid]) {background:var(--gt-link)!important}
     & [data-testid="saved-group-label"] {color:var(--text)!important;background:var(--surface)!important}
     & [data-testid^="gantt-panel-legend-item-"] {max-width:100%!important}
