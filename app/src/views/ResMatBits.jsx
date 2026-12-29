@@ -2,6 +2,7 @@
 // its indented child rows (blue text, light cyan tint) with their own numbers and bar. Dumb renderers of the rows built by analysis/gantt/resourceRows.js
 // and materialRows.js; the keyboard model is expandRows.js treeAction. GanttTab.jsx mounts them in its resource / material branch only.
 import React from 'react';
+import { SavedObjectBars } from './SavedObjectBars.tsx';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { MG, treeAction } from '../analysis/gantt/expandRows.ts';
@@ -60,9 +61,9 @@ export function RxRow({ rr, v, children }) {
   return <div {...attrs} data-testid="rx-parent" style={{ width: v.gtTotalW }}>{children}</div>;
 }
 
-const bars = (rr, bg, w, label) => (
+const bars = (rr, bg, w, saved, lead) => (
   <div role="gridcell" aria-label={rr.tip} style={{ width: w, flex: 'none', position: 'relative', borderBottom: LINE, background: bg }}>
-    {rr.segs.map((s, i) => <div key={i} data-testid="rx-seg" style={{ position: 'absolute', left: s.x, width: s.w, top: Math.round((rr.h - 10) / 2), height: 10, borderRadius: 2, background: s.color, zIndex: 2, ...(label ? {top:5,height:8,borderRadius:0,boxSizing:"border-box",borderTop:"1px solid #999",borderBottom:"1px solid #111",borderRight:"1px solid #111"} : {}) }}>{label ? <span style={{position:"absolute",left:s.w+5,top:-4,font:"12px Arial,sans-serif",whiteSpace:"nowrap"}}>{label}</span> : null}</div>)}
+    {saved ? <SavedObjectBars row={rr} lead={lead} /> : rr.segs.map((s, i) => <div key={i} data-testid="rx-seg" style={{ position: 'absolute', left: s.x, width: s.w, top: Math.round((rr.h - 10) / 2), height: 10, borderRadius: 2, background: s.color, zIndex: 2 }} />)}
   </div>
 );
 const sticky = (v, td, bg, extra) => ({ dir: td, 'data-gt-table': '1', role: 'gridcell', style: { position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: bg, borderRight: RULE, borderBottom: LINE, boxSizing: 'border-box', ...extra } });
@@ -82,7 +83,7 @@ export function ResChildRow({ v, rr, td, saved }) {
         {cell(v.gtQtyW, rr.qty, ink)}{cell(v.gtRdurW, rr.rdur, ink)}{cell(v.gtCostW, rr.cost, ink)}<span style={{ width: v.gtUtilW, flex: 'none' }} />
         </>}
       </div>
-      {bars(rr, saved ? "transparent" : bg, v.gtChartW, saved ? rr.name : null)}
+      {bars(rr, saved ? "transparent" : bg, v.gtChartW, saved, v.gtLead)}
     </div>
   );
 }
@@ -103,7 +104,7 @@ export function MatGridRow({ v, rr, td, saved }) {
         {v.gtHeadCols.slice(3).map(c => <React.Fragment key={c.k}>{cell(c.w, rr.cells[c.k.slice(2)] || '', ink)}</React.Fragment>)}
         </>}
       </div>
-      {bars(rr, saved ? 'transparent' : bg, v.gtChartW)}
+      {bars(rr, saved ? 'transparent' : bg, v.gtChartW, saved, v.gtLead)}
     </div>
   );
 }
