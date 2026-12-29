@@ -51,7 +51,7 @@ export function savedLink(type:string,from:Row,to:Row){
 export function savedBar(x:number,w:number,fill:string,milestone:boolean){
   const common='position:absolute;z-index:2;box-sizing:border-box;border:1px solid #333;background:'+fill+';';
   return milestone ? common+'left:'+(x-4).toFixed(1)+'px;top:6px;width:8px;height:8px;transform:rotate(45deg);'
-    : common+'left:'+x.toFixed(1)+'px;top:5px;width:'+w.toFixed(1)+'px;height:10px;border-left:0;border-right:0;';
+    : common+'left:'+x.toFixed(1)+'px;top:6px;width:'+w.toFixed(1)+'px;height:9px;border-top-color:#c0c0c0;border-bottom-color:#000;border-left:0;border-right:0;';
 }
 
 export function overloadPath(pts:{t:number,v:number}[],limit:number,ppd:number,h:number,lo:number,hi:number) {
