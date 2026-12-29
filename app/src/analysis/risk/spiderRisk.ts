@@ -8,6 +8,7 @@
 // has no unit-cost or productivity series). Areas, the distribution window and the Risk Gantt read a run or the risk table and change nothing.
 import { wdAt } from './sensitivity.ts';
 import * as E from '../../engine/engine.js';
+import { wasmSpiderArea } from '../../engine/analysisWasmBridge.ts';
 
 export interface SpiderRiskItem {
   id: string;
@@ -294,7 +295,37 @@ const holds = (v: number, c: string, x: number): boolean => (c === '<' ? v < x :
 /** Area of a Monte Carlo scatter diagram: the iterations meeting every parameter (field, condition, target value); Invert takes the others. The first
  *  parameter is the X axis, the second the Y axis. Fields: finish (working days of the first tracked activity) and cost. -> { n, prob, points } */
 export function areaResult(res: { iterations: number; cost: ArrayLike<number>; finish: Array<ArrayLike<number>>; [k: string]: unknown }, area: SpiderArea): AreaResult {
-  const n = res.iterations, col = (f: string): number[] => (f === 'cost' ? Array.from(res.cost) : Array.from(res.finish[0], (t) => wdAt(res, t) as number));
+  const n = res.iterations;
+  const pCount = area.params.length;
+  const wdIdx = (res.wdIdx as ArrayLike<number> | undefined) || [];
+  if (n > 0 && res.finish && res.finish[0] && res.cost) {
+    const fieldCodes = new Uint8Array(pCount);
+    const condCodes = new Uint8Array(pCount);
+    const targets = new Float64Array(pCount);
+    for (let k = 0; k < pCount; k++) {
+      const p = area.params[k];
+      fieldCodes[k] = p.field === 'cost' ? 1 : 0;
+      condCodes[k] = p.cond === '<' ? 2 : p.cond === '>' ? 3 : p.cond === '>=' ? 1 : 0;
+      targets[k] = Number(p.value);
+    }
+    const wRes = wasmSpiderArea(res.finish[0], wdIdx, res.cost, fieldCodes, condCodes, targets, Boolean(area.invert));
+    if (wRes) {
+      let points: AreaResult['points'] = [];
+      if (pCount >= 2) {
+        const f0 = res.finish[0], cst = res.cost, fX = fieldCodes[0] === 1, fY = fieldCodes[1] === 1;
+        points = new Array(n);
+        for (let i = 0; i < n; i++) {
+          points[i] = {
+            x: fX ? cst[i] : (wdAt(res, f0[i]) as number),
+            y: fY ? cst[i] : (wdAt(res, f0[i]) as number),
+            in: wRes.inside[i] === 1,
+          };
+        }
+      }
+      return { n: wRes.hit, prob: n ? wRes.hit / n : 0, points };
+    }
+  }
+  const col = (f: string): number[] => (f === 'cost' ? Array.from(res.cost) : Array.from(res.finish[0], (t) => wdAt(res, t) as number));
   const cols = area.params.map((p) => col(p.field)), inside = new Uint8Array(n);
   let hit = 0;
   for (let i = 0; i < n; i++) {

@@ -15,6 +15,7 @@
 import { prep, finishIso, dataDateIso, tfWd, wdDiff, finishActivity, isLOE, isDone, daysBetweenIso, SPIT_TREND, SPIT_PMR } from './rev.ts';
 import { matchActivities } from './diff.ts';
 import { rowsMd } from './xlsx.ts';
+import { wasmCumulativePlan, wasmEarnedScheduleBatch, wasmFloatBands } from '../../engine/analysisWasmBridge.ts';
 
 export interface FloatBandSpec {
   key: string;
@@ -147,18 +148,47 @@ export const phaseOf = (a: { wbs?: string }): string => String(a.wbs || '').spli
 // count, c = cumulative cost, w = cumulative weight of the chosen basis.
 export function cumulativePlan(src: any, basis: 'count' | 'cost' = 'count'): CumulativePlanResult {
   const r = prep(src.project ? src : { label: 'plan', project: src, startDate: '2000-01-03' });
-  const items: CumulativePlanItem[] = r.project.activities.filter((a: any) => !isLOE(a)).map((a: any) => ({ id: a.id, t: daysBetweenIso(r.startDate, finishIso(r, a.id)) + 1, c: a.cost > 0 ? a.cost : 0, phase: phaseOf(a) })).sort((x: CumulativePlanItem, y: CumulativePlanItem) => x.t - y.t);
+  const raw: CumulativePlanItem[] = r.project.activities.filter((a: any) => !isLOE(a)).map((a: any) => ({ id: a.id, t: daysBetweenIso(r.startDate, finishIso(r, a.id)) + 1, c: a.cost > 0 ? a.cost : 0, phase: phaseOf(a) }));
+  const len = raw.length;
+  if (len > 0) {
+    const ts = new Float64Array(len);
+    const cs = new Float64Array(len);
+    for (let i = 0; i < len; i++) { ts[i] = raw[i].t; cs[i] = raw[i].c; }
+    const wRaw = wasmCumulativePlan(ts, cs, basis === 'cost');
+    if (wRaw) {
+      const items: CumulativePlanItem[] = new Array(len);
+      const curve: CumulativePlanPoint[] = new Array(len);
+      for (let i = 0; i < len; i++) {
+        items[i] = raw[Math.round(wRaw[i])];
+        curve[i] = { t: wRaw[len + i], n: wRaw[2 * len + i], c: wRaw[3 * len + i], w: wRaw[4 * len + i] };
+      }
+      const totalCost = len ? curve[len - 1].c : 0;
+      return { basis, hasCost: totalCost > 0, total: len, totalCost, items, curve };
+    }
+  }
+  const items: CumulativePlanItem[] = raw.sort((x: CumulativePlanItem, y: CumulativePlanItem) => x.t - y.t);
   let n = 0, c = 0;
   const curve: CumulativePlanPoint[] = items.map(x => { n++; c += x.c; return { t: x.t, n, c, w: basis === 'cost' ? c : n }; });
   return { basis, hasCost: c > 0, total: n, totalCost: c, items, curve };
 }
 // time (day offset) at which a cumulative plan reaches `value` of its basis: count = the finish of the value-th activity
 // (whole days), cost = linear between the finishes that straddle the value. 0 at no earned value, the last finish beyond the total.
+const curveTypedCache = new WeakMap<object, { t: Float64Array; w: Float64Array }>();
 export function earnedScheduleAt(plan: Pick<CumulativePlanResult, 'basis' | 'curve'>, value: number): number {
   const cv = plan.curve;
   if (!cv.length || !(value > 0)) return 0;
   if (value >= cv[cv.length - 1].w) return cv[cv.length - 1].t;
   if (plan.basis !== 'cost') return cv[Math.min(cv.length, Math.ceil(value)) - 1].t;
+  let cached = curveTypedCache.get(cv);
+  if (!cached) {
+    const tArr = new Float64Array(cv.length);
+    const wArr = new Float64Array(cv.length);
+    for (let i = 0; i < cv.length; i++) { tArr[i] = cv[i].t; wArr[i] = cv[i].w; }
+    cached = { t: tArr, w: wArr };
+    curveTypedCache.set(cv, cached);
+  }
+  const wRes = wasmEarnedScheduleBatch(cached.t, cached.w, true, Float64Array.of(value));
+  if (wRes) return wRes[0];
   let p: { t: number; w: number } = { t: 0, w: 0 };
   for (const x of cv) { if (x.w >= value) return x.w === p.w ? x.t : p.t + ((value - p.w) / (x.w - p.w)) * (x.t - p.t); p = x; }
   return cv[cv.length - 1].t;
@@ -193,7 +223,9 @@ export function trendSeries(revs0: any[], contractIso?: string | null): TrendSer
     const cpl = Math.max(1, wdDiff(r, dd, fin) ?? 0), tf = wdDiff(r, fin, contract);
     const crit = new Set<string>(acts.filter(a => { const t = tfWd(r, a.id); return t != null && t <= 0; }).map(a => a.id));
     const tfs = new Map<string, number>(acts.filter(a => !isDone(a)).map((a): [string, number | null] => [a.id, tfWd(r, a.id)]).filter((pair): pair is [string, number] => pair[1] != null));
-    const bands = FLOAT_BANDS.map(() => 0); for (const t of tfs.values()) bands[bandOf(t)]++;
+    const wBands = tfs.size ? wasmFloatBands(Float64Array.from(tfs.values())) : null;
+    const bands = wBands ? Array.from(wBands) : FLOAT_BANDS.map(() => 0);
+    if (!wBands) for (const t of tfs.values()) bands[bandOf(t)]++;
     let vol: number | null = null, entered: Array<{ id: string; name: string }> = [], left: Array<{ id: string; name: string }> = [], losers: FloatLoserRow[] = [];
     if (prevCrit && prevTf) {
       const m = matchActivities(prevRev, r), ab = new Map<string, string>(m.pairs);

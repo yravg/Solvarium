@@ -20,6 +20,7 @@
 import { prepChain, dataDateIso, finishIso, isLOE, daysBetweenIso, addDaysIso } from '../forensics/rev.ts';
 import { trendSeries, cumulativePlan } from '../forensics/trend.ts';
 import { updateCycle, NEAR_WD } from '../../agent/update/periodUpdate.ts';
+import { wasmManpowerPeak } from '../../engine/analysisWasmBridge.ts';
 
 export type ThresholdMeasure = 'cpi' | 'spi' | 'spit' | 'bei' | 'floatLoss';
 export type ThresholdOp = '<' | '>';
@@ -242,9 +243,64 @@ export function sCurve(revs0: unknown[]): SCurveResult {
 
 /** usage: { resourceId: per-day units (index = day from the project start) }; the window is [fromDay, fromDay + days). */
 export function manpowerPeak({ resources, usage, startIso, fromDay = 0, days = 91 }: ManpowerPeakInput): ManpowerPeakResult {
-  const rs = (resources || []).filter(r => usage && usage[r.id] && Array.from(usage[r.id]).some(v => v > 0));
+  const rs = (resources || []).filter(r => {
+    const u = usage && usage[r.id];
+    if (!u || !u.length) return false;
+    for (let i = 0; i < u.length; i++) if (u[i] > 0) return true;
+    return false;
+  });
   if (!rs.length || !usage) return { ok: false, code: 'no-resources' };
-  const len = Math.max(...rs.map(r => usage[r.id].length)), iso = (t: number): string => addDaysIso(startIso, t);
+  const iso = (t: number): string => addDaysIso(startIso, t);
+  let totalLen = 0;
+  for (let i = 0; i < rs.length; i++) totalLen += usage[rs[i].id].length;
+  const usageFlat = new Float64Array(totalLen);
+  const offsets = new Uint32Array(rs.length);
+  const lens = new Uint32Array(rs.length);
+  const caps = new Float64Array(rs.length);
+  let pos = 0;
+  for (let i = 0; i < rs.length; i++) {
+    const r = rs[i];
+    const u = usage[r.id];
+    offsets[i] = pos;
+    lens[i] = u.length;
+    caps[i] = r.cap != null ? r.cap : Number.NaN;
+    if (u instanceof Float64Array) usageFlat.set(u, pos);
+    else for (let d = 0; d < u.length; d++) usageFlat[pos + d] = u[d] || 0;
+    pos += u.length;
+  }
+  const wRaw = wasmManpowerPeak(usageFlat, offsets, lens, caps, fromDay, days);
+  if (wRaw) {
+    const rows: ManpowerPeakRow[] = rs.map((r, i) => {
+      const b = 4 + i * 5;
+      const pDay = wRaw[b + 1];
+      const wDay = wRaw[b + 3];
+      return {
+        id: r.id,
+        name: r.name || r.id,
+        cap: r.cap ?? null,
+        peak: wRaw[b],
+        peakIso: pDay < 0 ? null : iso(pDay),
+        windowPeak: wRaw[b + 2],
+        windowIso: wDay < 0 ? null : iso(wDay),
+        over: wRaw[b + 4] === 1,
+      };
+    }).sort((a, b) => b.peak - a.peak || String(a.id).localeCompare(String(b.id)));
+    const cDay = wRaw[1], cwDay = wRaw[3];
+    return {
+      ok: true,
+      value: {
+        rows,
+        combined: {
+          peak: wRaw[0],
+          iso: cDay < 0 ? null : iso(cDay),
+          windowPeak: wRaw[2],
+          windowIso: cwDay < 0 ? null : iso(cwDay),
+        },
+        window: { from: iso(fromDay), to: iso(fromDay + days - 1), days },
+      },
+    };
+  }
+  const len = Math.max(...rs.map(r => usage[r.id].length));
   const peakOf = (arr: ArrayLike<number>, a: number, b: number): { v: number; t: number | null } => {
     let v = 0, t: number | null = null;
     for (let d = a; d < Math.min(b, arr.length); d++) if ((arr[d] || 0) > v) { v = arr[d]; t = d; }
