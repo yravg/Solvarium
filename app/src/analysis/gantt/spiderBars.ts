@@ -40,6 +40,11 @@ export function savedBars(bars:Row[], query:Row | undefined, capacity:ReturnType
   return result;
 }
 
+export function savedPhaseEndpoint(id:string, schedule:Row, ppd:number, group:Row, key:string){
+  const start=schedule.S[id],finish=schedule.F[id],bar=group.geo.bar;
+  return { S:Number.isFinite(start)?start*ppd:bar.x, F:Number.isFinite(finish)?finish*ppd:bar.x+bar.w, y:group.top+10, g:key };
+}
+
 export function savedLink(type:string,from:Row,to:Row){
   const x1=type.startsWith('S')?from.S:from.F;
   const x2=type.endsWith('F')?to.F:to.S;
