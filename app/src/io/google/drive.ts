@@ -2,7 +2,7 @@
 // confirm: browser-only tokens (Google Identity Services, no server secret, D2), the client id and the Picker key from the build env
 // (VITE_GOOGLE_CLIENT_ID, VITE_GOOGLE_API_KEY, D1), scope drive.file + spreadsheets (only files the reader picks or Solvarium makes).
 // Nothing loads until Connect. Every call takes `f` (fetch) so the tests run without Google.
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 const GIS = 'https://accounts.google.com/gsi/client', GAPI = 'https://apis.google.com/js/api.js';
 export const SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets';

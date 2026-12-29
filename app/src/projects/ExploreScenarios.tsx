@@ -1,19 +1,19 @@
-import Delivery from '../views/whatif/Delivery.jsx';
-import { solutionSpec } from '../views/whatif/deliverySources.js';
+import Delivery from '../views/whatif/Delivery.tsx';
+import { solutionSpec } from '../views/whatif/deliverySources.ts';
 // Explore scenarios in the Development run panel (C6), laid out like ALICE's Explore Scenarios page: a scatter of solutions per scenario (calendar days
 // against cost, Plot / Hide chips, a Pareto line each) on the left; on the right the editor of the selected scenario (Name, Describe, Reset, Find
 // Solutions, Saturate, tabs LABOR / EQUIPMENT / MATERIALS / RATES, Set Workforce Limit, # Available and $/Crew/Hr per crew). Compare Solutions puts two
 // points side by side. Solutions are drawn as they are found. Logic: agent/workflow/explore.js + scenarioEditor.ts (pure); devFolder.ts loads and applies.
 import React, { useEffect, useRef, useState } from 'react';
 import type { ReactNode, ChangeEvent } from 'react';
-import { Btn } from './a1.jsx';
+import { Btn } from './a1.tsx';
 import { getLocale, tr } from '../i18n/index.js';
 import { exploreRun, exploreApply } from './devFolder.ts';
 import { solutionStream, compareSolutions, solutionDetail, solutionProject, otFactor } from '../agent/workflow/explore.js';
 import { openFeature } from '../workspace/open.js';
 import './g46Strings.ts';
 import { diffReport } from '../analysis/forensics/diffReport.ts';
-import { DiffReportPanel } from '../views/analysis/forensics/DiffReportPanel.jsx';
+import { DiffReportPanel } from '../views/analysis/forensics/DiffReportPanel.tsx';
 import { editorFor, editorFromLevers, editorReduce, leversOf, rowsOf, lockedNames, scenarioTitle } from '../agent/workflow/scenarioEditor.ts';
 import type { EditorAction, EditorCrewRow, EditorRows, ScenarioEditorState, ScenarioLevers } from '../agent/workflow/scenarioEditor.ts';
 

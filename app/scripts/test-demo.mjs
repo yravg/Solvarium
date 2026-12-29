@@ -1,9 +1,9 @@
 // Demo / tutorial / benchmark project (owner ask 14 Oct 2026): 1km road #5 by default, Riverside Depot 30 on a persisted switch.
-// Pure logic of src/projects/demo.js with a fake app; the browser side is scripts/test-demo-ui.mjs.
+// Pure logic of src/projects/demo.ts with a fake app; the browser side is scripts/test-demo-ui.mjs.
 // Usage: node scripts/test-demo.mjs
 import { existsSync } from 'node:fs';
-import { demoChoice, setDemoChoice, demoEntry, tutorialKey, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, openDemoProject, openBenchmark } from '../src/projects/demo.js';
-import { CATALOG, catalogEntry, isTutorial, isDemoGalleryProject } from '../src/projects/store.js';
+import { demoChoice, setDemoChoice, demoEntry, tutorialKey, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, openDemoProject, openBenchmark } from '../src/projects/demo.ts';
+import { CATALOG, catalogEntry, isTutorial, isDemoGalleryProject } from '../src/projects/store.ts';
 import en from '../src/i18n/en.ts';
 import id from '../src/i18n/id.ts';
 

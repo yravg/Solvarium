@@ -370,7 +370,7 @@ const p = E.buildConstruction();
     const rd = A.resolveEditIntent(pd, 'Productivity of all #"' + w0 + '" is down 20%');
     check('productivity down: the word down is not a name filter', !!rd.proposal && rd.proposal.edits.length === pd.activities.filter(x => x.wbs === w0 && x.dur > 0).length, rd.summary);
   }
-  check('chat messages (sent bubble, reply, steps, proposal) show a P6 WBS by its name', agentTabSrc.includes('<PillLabels.Provider value={labelsOf}>') && fs.readFileSync(path.join(root, 'src/views/AgentBits.jsx'), 'utf8').includes('pillLabel(p.value.slice(1), labels)'));
+  check('chat messages (sent bubble, reply, steps, proposal) show a P6 WBS by its name', agentTabSrc.includes('<PillLabels.Provider value={labelsOf}>') && fs.readFileSync(path.join(root, 'src/views/AgentBits.tsx'), 'utf8').includes('pillLabel(p.value.slice(1), labels)'));
   check('Gantt shows CODE column', /gtCodeW|CODE/.test(ganttSrc) && /r\.code/.test(ganttSrc));
   check('App handles modes_sample query', /modes_sample/.test(appSrc) && /buildModesSampleProposal/.test(appSrc));
   check('App handles compare_critical query', /compare_critical/.test(appSrc));

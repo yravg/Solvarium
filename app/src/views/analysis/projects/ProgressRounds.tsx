@@ -3,9 +3,9 @@ import type { CSSProperties, ReactElement } from 'react';
 import { Th, Tag } from '../reports/bits.tsx';
 import { dmy, isoAdd } from '../../../analysis/reports/portfolio.js';
 import { ROUND_KIND, assignLeads, listRounds, openRound, markSent, chase, chaseLog, overdue } from '../../../analysis/reports/progressStore.ts';
-import { latestCutoff } from '../../../projects/store.js';
+import { latestCutoff } from '../../../projects/store.ts';
 import { tr } from '../../../i18n/index.js';
-import { keyActivate } from '../../../util/keyActivate.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
 
 export interface ProgressLead {
   id: number;

@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
-import { createAuditLog } from '../src/projects/auditLog.js';
+import { createStore } from '../src/projects/store.ts';
+import { createAuditLog } from '../src/projects/auditLog.ts';
 import * as V from '../src/workspace/logic/versions.js';
 import * as S from '../src/workspace/logic/schedulePage.js';
 
@@ -106,7 +106,7 @@ console.log('WS-006 a tag as the baseline');
   store.deleteRecord(c1.id, S.TAG, tag.id);
   const gone = V.baselineStatus(ref, rows, 'BLD', tagsOf);
   ok(gone.missing && /Tender/.test(gone.reason), 'a deleted tag is reported as a missing baseline (' + gone.reason + ')');
-  for (const f of ['F36', 'F46']) ok(/tagProject\(/.test(src('workspace/windows/' + f + 'Window.jsx')), f + ' reads the tag when the baseline is one');
+  for (const file of ['F36Window.tsx', 'F46Window.jsx']) ok(/tagProject\(/.test(src('workspace/windows/' + file)), file + ' reads the tag when the baseline is one');
   ok(/f05-tag-setbl-/.test(src('workspace/windows/F05Window.jsx')), 'a saved tag has Set as baseline');
 }
 
@@ -116,7 +116,7 @@ console.log('F05 window wiring (WS-003 / 004 / 006 / 007 / 010, HCK-008)');
   for (const id of ['f05-schedules', 'f05-caret-', 'f05-tag-name', 'f05-tag-save', 'f05-tags', 'f05-checks']) ok(w.includes(id), 'the Versions tab has ' + id);
   ok(/scheduleRows\(/.test(w) && /openMenu\(/.test(w) && /saveTag\(/.test(w), 'the table, the caret and Save as tag come from logic/schedulePage.js');
   ok(/api\.open\('F85', \{ tab: 'all', run: true \}\)/.test(w), 'HCK-008: the Checks button of the project page opens the checks across all schedules and runs them');
-  ok(/props\.run/.test(src('workspace/windows/F85Window.jsx')), 'F85 runs the checks when asked to');
+  ok(/props\.run/.test(src('workspace/windows/F85Window.tsx')), 'F85 runs the checks when asked to');
 }
 
 console.log('SHR-001 Share button in the header');

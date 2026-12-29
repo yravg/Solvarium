@@ -1,5 +1,5 @@
 import { makeCalendar, solveCPM } from '../engine/engine.js';
-import { isoAddDays } from '../util/dates.js';
+import { isoAddDays } from '../util/dates.ts';
 import { buildEpciTiDemo } from './demoEpciTi.js';
 
 export const SIMPLE_CALENDAR_PRESETS = [

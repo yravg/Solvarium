@@ -7,5 +7,5 @@ export default defineFeature({
   keywords: ['settings', 'workplace', 'colours', 'colors', 'palette', 'spider classic', 'density', 'decimals', 'backups', 'font', 'page format', 'A3', 'A1', 'storage', 'flags', 'eva legend'],
   stories: ['SP-04-08', 'SP-18-02', 'SP-17-15', 'SP-17-14'],
   size: { w: 980, h: 700 },
-  load: () => import('../windows/F40Window.jsx'),
+  load: () => import('../windows/F40Window.tsx'),
 });

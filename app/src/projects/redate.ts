@@ -4,7 +4,7 @@
 //
 // importRedates(rows, { dataDateOf, saves }) -> [{ projectId, cid, from, to }]
 //   rows: store project rows; dataDateOf(cid) -> 'yyyy-mm-dd' | null, the version's own data date (payload day 0 + data day);
-//   saves: audit rows (projects/auditLog.js) - the import wrote { at, action: 'save', project: code, version: label,
+//   saves: audit rows (projects/auditLog.ts) - the import wrote { at, action: 'save', project: code, version: label,
 //   message: 'new project from <kind> import' } when it created the project.
 // A version is re-dated only when ALL hold: the project was made by an import (industry '<kind> import', kind 'my'); it is the first
 // version (ver 1, not copied from another: no `from`); it was never re-dated (`redated`) nor dated by hand (`dated_by`); the audit row of

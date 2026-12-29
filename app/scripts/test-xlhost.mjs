@@ -38,7 +38,7 @@ ok(has('F144'), 'F144 descriptor exists');
 const need = [...keys, ...TABS.map(x => 'ws.xlh.t_' + x.id), ...TABS.flatMap(x => x.groups.map(g => 'ws.xlh.g_' + x.id + '_' + g.id))];
 ok(need.every(k => xlhost.en[k] && xlhost.id[k]), 'every tab, group and command label has en and id strings');
 ok(Object.keys(xlhost.en).every(k => xlhost.id[k] != null), 'en and id tables have the same keys');
-const win = readFileSync(join(src, 'windows', 'F144Window.jsx'), 'utf8');
+const win = readFileSync(join(src, 'windows', 'F144Window.tsx'), 'utf8');
 const used = [...win.matchAll(/'(ws\.xlh\.[a-z_0-9]*[a-z0-9])'/g)].map(m => m[1]);
 const gone = used.filter(k => !xlhost.en[k]);
 ok(!gone.length, 'every ws.xlh key the window uses is defined' + (gone.length ? ' (missing ' + gone.join(', ') + ')' : ''));

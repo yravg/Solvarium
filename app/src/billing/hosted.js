@@ -1,6 +1,6 @@
 // Billing against the hosted API (server/billing/routes.mjs). Signed in to an organisation it gives the server's
 // quote, status and checkout; otherwise openHostedBilling resolves null and the screens keep the local sandbox.
-import { readAccount, pickOrg, savedOrg } from '../projects/account.js';
+import { readAccount, pickOrg, savedOrg } from '../projects/account.ts';
 
 export async function openHostedBilling({ fetchImpl = globalThis.fetch, storage, base = '' } = {}) {
   const acct = await readAccount({ fetchImpl });

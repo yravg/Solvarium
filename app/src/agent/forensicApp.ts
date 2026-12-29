@@ -19,7 +19,7 @@ import { factsOf, baselineRev } from './answersApp.ts';
 import { reviewIntent } from '../analysis/drafts/reviewDrafts.ts';
 import { tooFewVersions } from './answers.ts';
 import { dmy, prep, prepChain, finishActivity, finishIso, wdDiff, addDaysIso, daysBetweenIso } from '../analysis/forensics/rev.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export interface ForensicDeps {
   revs?: any[];

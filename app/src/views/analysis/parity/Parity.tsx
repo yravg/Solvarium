@@ -7,13 +7,13 @@ import { RESOLUTIONS, DEFAULT_UNITS, DISPLAYS, fmtDate, fmtHours } from '../../.
 import { PARITY_DEMO } from './demo.ts';
 import type { ParityMismatchItem, ParityOptionItem, ParityPreconditionItem, ParityRevisionCard } from './demo.ts';
 import { tr } from '../../../i18n/index.js';
-import { assureDemoBand } from '../quality/Quality.jsx';
+import { assureDemoBand } from '../quality/Quality.tsx';
 import { Select } from '../../../design/ui';
 import '../quality/quality.css';
 import './parity.css';
-import { downloadFile } from '../../../util/download.js';
-import { bestEffort } from '../../../util/safe.js';
-import { fileStem } from '../../../util/fileStem.js';
+import { downloadFile } from '../../../util/download.ts';
+import { bestEffort } from '../../../util/safe.ts';
+import { fileStem } from '../../../util/fileStem.ts';
 
 export interface ParityStoreCutoff {
   id: string;
@@ -174,7 +174,7 @@ function csv(model: ParityRealModel, meta: ParityCtx['meta']): string {
   if ((model.mism || []).length) { lines.push(''); lines.push(['ID', tr('parity.activity'), tr('parity.field'), 'P6 value', 'Solvarium', tr('parity.delta'), tr('parity.calendar'), tr('parity.option_in_play')].map(q).join(',')); for (const m of (model.mism || [])) lines.push([m.id, m.name, m.field, m.p6, m.ours, m.delta, m.cal, m.option].map(q).join(',')); }
   return lines.join('\r\n');
 }
-const download = (name: string, text: string, type = 'text/csv'): void => { downloadFile(name, text, type, { stamp: false }); }; // util/download.js (CODE-17)
+const download = (name: string, text: string, type = 'text/csv'): void => { downloadFile(name, text, type, { stamp: false }); }; // util/download.ts (CODE-17)
 
 export default function Parity({ ctx }: { ctx: ParityCtx }): ReactElement {
   const bag = ctx.an.parity || {};

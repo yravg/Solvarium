@@ -3,7 +3,7 @@
 import { actFinishDay } from '../../util/finishDay.js';
 import { tr } from '../../i18n/index.ts';
 import { askFirst, spiderOpt } from '../../util/userPrefs.ts';
-import { getRole, canEdit, trialExpired } from '../../projects/role.js';
+import { getRole, canEdit, trialExpired } from '../../projects/role.ts';
 import * as S from './selectionOps.js';
 import { drivingPath } from './logicReview.js';
 import './logicStrings.js';

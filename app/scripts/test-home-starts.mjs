@@ -4,8 +4,8 @@
 import * as S from '../src/workspace/logic/homeStarts.js';
 import { PRESETS } from '../src/agent/presets.ts';
 import home from '../src/i18n/ws/home.json' with { type: 'json' };
-import { CATALOG } from '../src/projects/store.js';
-import { demoFirst } from '../src/projects/demo.js';
+import { CATALOG } from '../src/projects/store.ts';
+import { demoFirst } from '../src/projects/demo.ts';
 
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };

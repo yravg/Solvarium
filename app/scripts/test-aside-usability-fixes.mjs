@@ -113,7 +113,7 @@ check('S4: Landing page has Try the demo, Getting started, and How-to guides; Pr
   assert.match(html, /Try the demo/);
   assert.match(html, /Getting started/);
   assert.match(html, /How-to guides/);
-  const pj = readFileSync(resolve(root, 'app/src/projects/ProjectsHome.jsx'), 'utf8');
+  const pj = readFileSync(resolve(root, 'app/src/projects/ProjectsHome.tsx'), 'utf8');
   assert.match(pj, /data-testid="projects-demos-btn"/);
 });
 

@@ -37,7 +37,7 @@ hit('multi-resource', 'open:F51');
 hit('resource critical path', 'open:F44');
 
 // MSF-02: DataTab defaults to Progress columns for MS Project onboarding role too
-const dataTab = read('../src/views/DataTab.jsx');
+const dataTab = read('../src/views/DataTab.tsx');
 assert.match(dataTab, /readPlannerOnboarding\(\)\.role === 'msp'/, 'DataTab must default to progress columns for msp role');
 
 // MSF-03: F16 Step 3 has Open in Gantt button after import
@@ -45,7 +45,7 @@ const f16 = read('../src/workspace/windows/F16Window.jsx');
 assert.match(f16, /data-testid="f16-open-gantt"/, 'F16Window must render f16-open-gantt after import');
 
 // SPF-01: F44 uses hours (cpm.h / finish.h) and real makespan/hour delta for spider-rsc
-const f44 = read('../src/workspace/windows/F44Window.jsx');
+const f44 = read('../src/workspace/windows/F44Window.tsx');
 assert.match(f44, /r\.mode === 'spider-rsc' \? r\.cpm\.h : r\.cpm\.wd/, 'F44 must use r.cpm.h in spider-rsc mode');
 assert.match(f44, /app\.leveled\.makespan - app\.baseline\.makespan/, 'F44 must fall back to leveled-baseline makespan delta when spider-rsc workingH is unchanged');
 assert.match(f44, /r\.finish\.h - r\.cpm\.h/, 'F44 must compute spider-rsc delta from finish.h - cpm.h');

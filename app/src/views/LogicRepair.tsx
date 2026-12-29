@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { keyActivate } from '../util/keyActivate.js';
+import { keyActivate } from '../util/keyActivate.ts';
 
 export interface LogicScore {
   openStarts: number;

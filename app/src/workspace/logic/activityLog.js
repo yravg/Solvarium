@@ -6,7 +6,7 @@
 //   scenarios  app.scenarios ({ name, createdAt, creator, prompt? }); me = the user a scenario of 'user' is credited to
 // row = { id, at, user, kind, text, before, after, artefact, changes, undo (step index or null) }
 // kind  = 'edit' | 'push' | 'save' | 'scenario' | 'import' | 'report'
-import { csvCell } from '../../util/csv.js';
+import { csvCell } from '../../util/csv.ts';
 
 export const KINDS = ['edit', 'push', 'save', 'scenario', 'import', 'report'];
 const REPORT = /^(DOCX|PDF|PPTX)$/;

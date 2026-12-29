@@ -1,7 +1,7 @@
 // F74 viewer mode, app-wide: the read-only banner under the header and the hook the header controls use to disable themselves (logic/viewerMode.js).
 import React from 'react';
 import { tr } from '../../i18n/index.ts';
-import { useRole, trialExpired } from '../../projects/role.js';
+import { useRole, trialExpired } from '../../projects/role.ts';
 import { createPortal } from 'react-dom';
 import { readEffective, bannerText, refusalText, capState, lockedTools } from '../logic/editions.js';
 import { G } from './glyphs.jsx';

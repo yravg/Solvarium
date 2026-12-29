@@ -1,7 +1,7 @@
 // Development shelf on Projects home (C2, docs/roadmap/skedy-principal-planner.md): the Skedy scenario runs and the road update cycle,
 // saved runs, and the periodic update of a real project. Logic only; the panels are DevFolder.jsx. Agent code loads on first run.
 import { OFFSHORE_SCENARIOS } from '../agent/samples/offshoreScenarios.ts';
-import { latestCutoff, fmtDate, addDays } from './store.js';
+import { latestCutoff, fmtDate, addDays } from './store.ts';
 import { planWhatIfs, savedPlan } from '../agent/workflow/explore.js';
 import { tr } from '../i18n/index.js';
 import { withDevAgreement } from '../analysis/contract/devAgreement.ts'; // CT-08: every development project carries a synthetic agreement
@@ -92,7 +92,7 @@ async function roadVersions(): Promise<Array<{ label: string; project: Record<st
 }
 
 /** Run an item in the browser → { kind: 'scenario', id, stages, score, pending } | { kind: 'cycle', id, periods }. */
-export async function runDev(item: DevItem): Promise<Record<string, any>> {
+export async function runDev(item: any): Promise<any> {
   await sleep();
   if (item.kind === 'cycle') {
     const { updateCycle } = await import('../agent/update/periodUpdate.ts');
@@ -110,7 +110,7 @@ async function projectOf(item: DevItem): Promise<{ project: Record<string, any>;
 }
 
 /** The development project of this item: found by its note, else created (the road with its five versions, v1 the baseline). */
-export async function ensureDevProject(pv: Record<string, any>, item: DevItem): Promise<Record<string, any>> {
+export async function ensureDevProject(pv: Record<string, any>, item: any): Promise<any> {
   const have = pv.rows.find((r: any) => r.notes === DEV_NOTE + item.key);
   if (have) return have;
   const base = { name: item.name, code: item.code, notes: DEV_NOTE + item.key };
@@ -129,7 +129,7 @@ export async function seedDev(pv: Record<string, any>, onStep?: (done: number, t
 }
 
 /** Keep a run as a record on the project's current version. Stage turns keep what the table shows, not the engine edits. */
-export function saveDevRun(pv: Record<string, any>, p: Record<string, any>, item: DevItem, result: Record<string, any>): unknown {
+export function saveDevRun(pv: Record<string, any>, p: Record<string, any>, item: any, result?: any): any {
   const stages = (result.stages || []).map((s: any) => ({ ...s, turns: (s.turns || []).map(({ got, ...t }: any) => ({ ...t, got: got ? { kind: got.kind, value: got.value, ids: got.ids } : null })) }));
   const at = new Date().toISOString();
   const rec = {
@@ -151,7 +151,7 @@ export async function nextDue(p: Record<string, any>, cadence: string): Promise<
 }
 
 /** Update the project's schedule story: first version = baseline, last two = previous and current. Reads versions only. */
-export async function runProjectUpdate(pv: Record<string, any>, p: Record<string, any>, cadence: string): Promise<Record<string, any>> {
+export async function runProjectUpdate(pv: Record<string, any>, p: Record<string, any>, cadence: string): Promise<any> {
   const cuts = [...p.cutoffs].sort((a: any, b: any) => String(a.cutoff_date).localeCompare(String(b.cutoff_date)) || a.ver - b.ver);
   if (cuts.length < 2) throw new Error(tr('ws.dv.uc_need'));
   const revs: Array<{ label: string; cutoff: string; project: Record<string, any>; startDate: string }> = [];

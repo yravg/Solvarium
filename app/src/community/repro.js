@@ -11,7 +11,7 @@
 // and counted in `counts.cutLinks`.
 import { makeCalendar, solveCPM } from '../engine/engine.js';
 import { drivingPreds } from '../analysis/forensics/windows.ts';
-import { isoAddDays } from '../util/dates.js';
+import { isoAddDays } from '../util/dates.ts';
 
 export const FORMAT = 'solvarium-repro';
 const EPOCH = '2000-01-03'; // a Monday; day 0 of an anonymised pack falls on the calendar's own weekday after it

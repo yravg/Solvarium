@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import './forensics.css';
 import { fxCaption } from './Compare.tsx';
-import { usePrepped, projectKey, forgetRevisions, tiaStoreFor } from './useRevisions.js';
+import { usePrepped, projectKey, forgetRevisions, tiaStoreFor } from './useRevisions.ts';
 import { EotPanel, useRegister, exportRegister } from './EotRegister.tsx';
 import { withNoticeDefault } from '../../../analysis/forensics/eot.ts';
 import { MIP_TIA, PARTIES, impact, tiaRun, updateBefore, tiaPackHtml, tiaReportMd, tiaRows, validateFragnet, resolveId, overlayRows, attachmentOf, ATTACH_MAX } from '../../../analysis/forensics/tia.js';

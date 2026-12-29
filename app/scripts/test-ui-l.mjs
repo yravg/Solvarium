@@ -15,7 +15,7 @@ import { normalizeProps } from '../src/workspace/logic/projectProps.js';
 import { solveFrom } from '../src/state/commit.ts';
 import { dgResultModel } from '../src/workspace/logic/dgResult.js';
 import { versionsOfCode, findCutoff, matchStats, resolvePrevious } from '../src/workspace/logic/prevVersion.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { varLoadModel } from '../src/workspace/logic/varLoad.js';
 import { applyProps, propsOf } from '../src/workspace/logic/activityProps.js';
 import { teamsByMethod, teamAllocations } from '../src/workspace/logic/teamResults.js';

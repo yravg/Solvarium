@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F200', name: 'Reviews and sign-off', category: 'control',
   keywords: ['review', 'approval', 'approve', 'sign', 'sign-off', 'signoff', 'signature', 'workflow', 'transmittal', 'revision', 'baseline approval', 'change approval', 'version history', 'tinjauan', 'persetujuan', 'tanda tangan'],
   stories: ['REV-01'], size: { w: 1180, h: 780 },
-  load: () => import('../windows/F200Window.jsx'),
+  load: () => import('../windows/F200Window.tsx'),
 });

@@ -111,7 +111,7 @@
   "learn.l2.s3.title": "Finish-to-Finish (FF) リンクを追加",
   "learn.l2.sub": "FS、並行する SS + ラグ、FF のロジックでアクティビティを接続します。",
   "learn.l2.title": "関係リンクを設定（FS・SS・FF + ラグ）",
-  "learn.l3.s1.body": "F9（または計算 / F10 計算レポート）を押して Critical Path のフォワード/バックワード計算を実行します。",
+  "learn.l3.s1.body": "F9 キーを押すか、「計算」を選択します。スケジュール設定（F19）が開いたら、その画面で CPM 計算を実行します。",
   "learn.l3.s1.hint": "Classic Layout の F9 と同様に、最早/最遅日と Total Float を計算します。",
   "learn.l3.s1.title": "スケジュール計算 (F9) を実行",
   "learn.l3.s2.body": "ガントチャートへ切り替え、赤いクリティカルバー（Total Float = 0 日）をクリックします。",

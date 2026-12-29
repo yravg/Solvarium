@@ -11,8 +11,8 @@
 import { headerScore, maturity } from '../../analysis/quality/scorecard.ts';
 import { scheduleOf } from '../../analysis/quality/schedule.ts';
 import { runDcma14 } from '../../analysis/quality/dcma14.ts';
-import { csvCell } from '../../util/csv.js';
-import { isoOfMs } from '../../util/dates.js';
+import { csvCell } from '../../util/csv.ts';
+import { isoOfMs } from '../../util/dates.ts';
 import { activityLevel } from './portfolioActivity.js';
 const DAY = 864e5;
 export const dayNum = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / DAY);

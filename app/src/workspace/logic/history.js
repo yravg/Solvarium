@@ -9,7 +9,7 @@
 //    view settle (scroll applied, Gantt mounted) is not recorded as a new step, unless the user has already moved somewhere else. hold() extends it.
 // Pure; QuickCore feeds it from app.state and applies the entry (viewNav.js).
 import { sameSnap } from './viewSnap.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 export const GAP_MS = 600, SETTLE_MS = 900, PASS_MS = 8000;
 const js = JSON.stringify;

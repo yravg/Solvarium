@@ -1,7 +1,7 @@
 // Report exports go into the audit trail (PRD "Audit Trail"): who exported which report of which revision, in what format.
-// The trail helper is projects/auditLog.js logAudit(kind, detail): 'export' rows carry { project, version, subject: report file,
+// The trail helper is projects/auditLog.ts logAudit(kind, detail): 'export' rows carry { project, version, subject: report file,
 // message: format }. It is looked up at call time, so a build without it still exports; an audit failure never blocks an export.
-import * as trail from '../../projects/auditLog.js';
+import * as trail from '../../projects/auditLog.ts';
 
 export type ReportExportFormat = 'html' | 'xlsx' | 'pdf' | 'zip' | 'svg' | string;
 export type ReportExportVia = 'server' | 'print' | 'download' | string;

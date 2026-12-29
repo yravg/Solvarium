@@ -266,14 +266,16 @@ pub fn vessel_time_plv(log: &Value) -> R<Value> {
         }
         if c == "Downtime" {
             for (m, f) in [(&mut cause, "cause"), (&mut party, "party")] {
-                let k = js::key(g(r, f));
+                let blank = json!("");
+                let value = g(r, f).filter(|v| js::truthy(Some(v))).unwrap_or(&blank);
+                let k = js::key(Some(value));
                 let before = m.get(&k).map_or(0.0, |x| x.1);
                 let before = if before != 0.0 && !before.is_nan() {
                     before
                 } else {
                     0.0
                 };
-                m.set(k, (g(r, f).cloned(), before + tenths(g(r, "h"))));
+                m.set(k, (Some(value.clone()), before + tenths(g(r, "h"))));
             }
         }
     }

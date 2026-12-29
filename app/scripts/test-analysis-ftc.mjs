@@ -175,7 +175,7 @@ console.log('T-33-09 half-step Markdown report');
 console.log('T-33-03 half-step records, 200 cap');
 {
   const HS = await import('../src/analysis/forensics/halfStep.ts');
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const St = createStore({ E, fetchText: async () => '' });
   const pr = await St.createProject({ project: riv(), cutoff_date: '2024-07-15' }), c1 = pr.cutoffs[0].id;
   const A = rv('Update 1', edit(b0, (q) => { q.dataDate = 10; })), B = rv('Update 2', edit(b0, (q, X) => { q.dataDate = 25; X('A1200').dur += 3; }));
@@ -196,7 +196,7 @@ console.log('T-33-02 past analyses reopen and export');
 {
   const HS = await import('../src/analysis/forensics/halfStep.ts');
   const { HALFSTEP_PAST } = await import('../src/analysis/forensics/demo.ts');
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const St = createStore({ E, fetchText: async () => '' });
   const pr = await St.createProject({ project: riv(), cutoff_date: '2024-07-15' }), c1 = pr.cutoffs[0].id;
   const A = rv('Update 1', edit(b0, (q) => { q.dataDate = 10; })), B = rv('Update 2', edit(b0, (q, X) => { q.dataDate = 25; X('A1200').dur += 3; }));

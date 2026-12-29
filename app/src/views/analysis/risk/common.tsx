@@ -8,13 +8,13 @@ import { scenarioStoreKey, listScenarios, writeScenarios, uniqueName } from '../
 import { DEMO_RUN } from '../../../analysis/risk/demo.ts';
 import { convergence, staleReason, resultsStore, percentiles } from '../../../analysis/risk/sensitivity.ts';
 import { wxPerAct, weatherCfg } from '../../../analysis/risk/weather.ts';
-import { logAudit } from '../../../projects/auditLog.js';
+import { logAudit } from '../../../projects/auditLog.ts';
 import { tr, addStrings } from '../../../i18n/index.js';
 import RISK_UI from '../../../i18n/ws/riskui.json' with { type: 'json' };
 import { baseOf, records } from '../../../analysis/timecost/model.ts';
 import { checkMatrix } from '../../../analysis/risk/correlate.ts';
 import { SetInSetup } from '../timecost/SetupMoney.tsx';
-import { downloadFile } from '../../../util/download.js';
+import { downloadFile } from '../../../util/download.ts';
 import { inputsKey, riskState, buildCfg, wxReadStore, scheduleSig, saveInputs } from '../../../analysis/risk/runState.ts';
 import { siblingNames, loadSiblingInputs } from '../../../analysis/risk/scenarioSiblings.ts';
 import { SPIDER_RSC_MAX } from '../../../analysis/risk/spiderSampler.ts';
@@ -417,7 +417,7 @@ export function RunBar({ ctx, note, children, showConv = true, convTag = false, 
   );
 }
 
-export const download = (name: string, text: string | Blob | Uint8Array, type = 'text/csv'): void => { downloadFile(name, text, type); }; // util/download.js (CODE-17)
+export const download = (name: string, text: string | Blob | Uint8Array, type = 'text/csv'): void => { downloadFile(name, text, type); }; // util/download.ts (CODE-17)
 // PNG of an SVG string (T-48-09): draws it on a 2x canvas and downloads the bitmap. Browser only.
 export function downloadPng(name: string, svg: string): void {
   if (typeof document === 'undefined') return;

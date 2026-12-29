@@ -9,7 +9,7 @@ import { CODE_SCOPES, addCodeValue, codeBands, codesInScope, currentCode, filter
 
 addStrings(extra);
 import Confirm from './Confirm.jsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 import ActivityCodesModal from '../../views/table/ActivityCodesModal.tsx';
 
 const cap = (field) => tr((CODE_CATALOGUE.find(c => c.field === field) || {}).key || field);

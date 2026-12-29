@@ -3,12 +3,12 @@ import { createPortal } from 'react-dom';
 import { tr, addStrings, getLocale } from '../../i18n/index.ts';
 import strings from '../../i18n/ws/feedback.json' with { type: 'json' };
 import { APP_VERSION } from '../../version.js';
-import { savedOrg, readAccount, pickOrg } from '../../projects/account.js';
+import { savedOrg, readAccount, pickOrg } from '../../projects/account.ts';
 import { getUiMode } from '../logic/uiMode.ts';
 import {
   INTENTS, LIMITS, LOCAL_KEY, buildSelector, screenOf, labelOf, themeOf, buildPayload, toMarkdown, addLocal,
 } from '../logic/feedbackCapture.js';
-import { copyText } from '../../views/homeDesk.js';
+import { copyText } from '../../views/homeDesk.ts';
 addStrings(strings);
 
 const SKIP = '[data-fb-skip]';

@@ -9,9 +9,9 @@
 //   saveAs(store, o)                                            Save as CODE.VERSION: a new project, or a new version of an existing code (never overwrites)
 //   makeBackup / autoBackup / listBackups / pruneBackups / restoreBackup / testRestore   backups on save (+ the automatic ring), 30-day retention, restore as a NEW version, restore test
 //   atomicSet / autoSave / readAutoSave / clearAutoSave / recoveryNote       autosave every 30 s with atomic writes and the crash-recovery note
-import { versionLabel, nextPeriod, serializeProject, reviveProject, isDemoGalleryProject, latestCutoff } from '../../projects/store.js';
+import { versionLabel, nextPeriod, serializeProject, reviveProject, isDemoGalleryProject, latestCutoff } from '../../projects/store.ts';
 import { projectToSpiderTabText } from '../../io/spider.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { BACKUP_BUDGET_BYTES, pruneLocalBackupBudget } from '../../util/storageMigrate.ts';
 import { saveRefusal } from './editions.js';
 

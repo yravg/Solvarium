@@ -28,7 +28,7 @@ export default function CalcIndicator({ app }) {
     document.addEventListener('keydown', key); document.addEventListener('mousedown', down);
     return () => { document.removeEventListener('keydown', key); document.removeEventListener('mousedown', down); };
   }, [pop]);
-  const run = () => import('../windows/F10Window.jsx').then(x => x.calcCommand(app.wsApi(), 'cpm'));
+  const run = () => import('../windows/F10Window.tsx').then(x => x.calcCommand(app.wsApi(), 'cpm'));
   const toggle = () => edit(app, { autoRecalc: !auto });
   const L = m.last, kindText = (l) => (l.kind === 'cpm' ? tr(l.mode === 'incremental' ? 'ws.sb.calc_cpm_incr' : 'ws.sb.calc_cpm_full') : what(l.kind));
   return (

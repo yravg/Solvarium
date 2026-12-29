@@ -1,7 +1,7 @@
 // test:history — milestone history grid, largest movements and the field snapshot matrix (F13, Hub T-31-07).
 import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
 import { prep, finishIso, tfWd, wdDiff, milestoneIds } from '../src/analysis/forensics/rev.ts';
-import { serializeProject } from '../src/projects/store.js';
+import { serializeProject } from '../src/projects/store.ts';
 import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, NEAR_WD, gridRows, movementRows, matrixRows, historyMd, MIP_HISTORY } from '../src/analysis/forensics/history.ts';
 
 const base = riverside();

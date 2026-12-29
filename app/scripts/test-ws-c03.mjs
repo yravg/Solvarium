@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import fs from 'node:fs';
-import { createStore, reviveProject, serializeProject } from '../src/projects/store.js';
+import { createStore, reviveProject, serializeProject } from '../src/projects/store.ts';
 import { markersSvg, signalFor, markerOf, signalFromRule, describeSignal, validateSignal, signalsOf, DEFAULT_SIGNALS, typesOf, typeOf, typeStyle, lineCss, DPH_TYPES, VIEW_OTHER, ICONS } from '../src/workspace/logic/signals.js';
 import { indicatorTiles, earnedFraction, plannedFraction } from '../src/workspace/logic/indicators.js';
 import { presetRule, colorOf } from '../src/analysis/gantt/colors.ts';

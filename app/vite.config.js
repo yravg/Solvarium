@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { rmSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
+import { dirname, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { folderLibrary } from './library.mjs';
 import { modelSetup } from './modelsetup.mjs';
@@ -19,6 +20,25 @@ const single = process.env.SM_SINGLE === '1';
 
 // public/data/ holds local client schedules (gitignored). The dev server serves
 // them; production builds drop them so dist/ never carries client data.
+/** When a .js/.jsx specifier was renamed to .ts/.tsx, resolve the TypeScript file without editing frozen importers. */
+const jsToTsMoved = {
+  name: 'js-to-ts-moved',
+  enforce: 'pre',
+  resolveId(source, importer) {
+    if (!importer || !source.startsWith('.') || source.includes('\0')) return null;
+    const q = source.indexOf('?');
+    const spec = q < 0 ? source : source.slice(0, q);
+    const suffix = q < 0 ? '' : source.slice(q);
+    let next = null;
+    if (spec.endsWith('.jsx')) next = spec.slice(0, -4) + '.tsx';
+    else if (spec.endsWith('.js')) next = spec.slice(0, -3) + '.ts';
+    if (!next) return null;
+    const abs = resolvePath(dirname(importer), next);
+    if (!existsSync(abs)) return null;
+    return abs + suffix;
+  },
+};
+
 const dropLocalData = {
   name: 'drop-local-data',
   apply: 'build',
@@ -35,8 +55,15 @@ const apiProxy = (target) => ({
 });
 
 export default defineConfig({
-  plugins: [react(), dropLocalData, folderLibrary, recordSync, modelSetup, cliModels, cliPty, storageTargets, webViewer, perfHtml(single), previewCache],
-  resolve: { alias: perfAliases(single) },
+  plugins: [jsToTsMoved, react(), dropLocalData, folderLibrary, recordSync, modelSetup, cliModels, cliPty, storageTargets, webViewer, perfHtml(single), previewCache],
+  resolve: {
+    alias: perfAliases(single),
+    // JS importers (frozen Gantt / claimed windows) keep `.js`/`.jsx` specifiers after a module moves to TS.
+    extensionAlias: {
+      '.js': ['.ts', '.js'],
+      '.jsx': ['.tsx', '.jsx'],
+    },
+  },
   // T-11-02: the footer shows the deployed version and commit.
   define: { __SM_VERSION__: JSON.stringify(info.version), __SM_COMMIT__: JSON.stringify(info.commit) },
   // One entry JS chunk on purpose: scripts/build-singlefile.mjs inlines the entry named by index.html plus

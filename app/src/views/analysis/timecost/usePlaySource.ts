@@ -4,7 +4,7 @@ import { crashModel } from '../../../analysis/timecost/crash.js';
 import { priceProject } from '../../../analysis/timecost/costs.js';
 import { listScenarios, replay, dateIdx } from '../../../analysis/timecost/model.ts';
 import { pickBaseline, resolvePlaySource, gridSource } from '../../../analysis/timecost/playback.ts';
-import { useRevisions } from '../forensics/useRevisions.js';
+import { useRevisions } from '../forensics/useRevisions.ts';
 import { tr } from '../../../i18n/index.js';
 
 export interface PlaySourceSpec {

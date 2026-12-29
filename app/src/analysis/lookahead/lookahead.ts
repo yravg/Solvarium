@@ -7,7 +7,7 @@
 //   lookaheadSheet(la) -> rows for writeXlsx, lookaheadMarkdown(la) -> the chat table
 export const WEEKS = [2, 3, 4];
 const DAY = 86400000;
-import { isoAddDays as isoOf } from '../../util/dates.js';
+import { isoAddDays as isoOf } from '../../util/dates.ts';
 import { actFinishDay, actStartDay } from '../../util/finishDay.js';
 const CSTR: Record<string, any> = { SNET: 'Start on or after', SNLT: 'Start on or before', FNET: 'Finish on or after', FNLT: 'Finish on or before', MSO: 'Must start on', MFO: 'Must finish on', SO: 'Start on', FO: 'Finish on' };
 

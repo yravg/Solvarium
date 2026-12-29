@@ -4,7 +4,7 @@ import { expandTemplate } from '../../analysis/risk/uncertainty.ts';
 import { setDur, setRate, setVol, setDayCost, WHICH, onlyIn, variantProject, syncActuals } from './riskScenarios.js';
 import { applyNorms, applyUnitCosts, durationFromVolume } from './normBooks.js';
 import * as RM from './resModel.js';
-import { isoAddDays as addDay } from '../../util/dates.js'; // CODE-17
+import { isoAddDays as addDay } from '../../util/dates.ts'; // CODE-17
 
 export const SUFFIX = { opt: '_opt', exp: '_exp', pes: '_pes' };
 const DAY = 864e5;

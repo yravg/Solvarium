@@ -1,6 +1,6 @@
 // Key outputs of an agent reply (AST-010). Loaded on demand (agentReply), so it stays out of the entry bundle.
 // key outputs list (edits, views, project sources, documents), each Open / Download
-import { csvCell } from '../util/csv.js'; // one quoting rule (CODE-17): a CR is quoted too
+import { csvCell } from '../util/csv.ts'; // one quoting rule (CODE-17): a CR is quoted too
 /** From one stored agent message: [{ kind, label, open: { tab?, sub?, feature?, props?, ids? } | null, download: { name, mime, text } | null }]. */
 export interface KeyOutputMessage {
   role?: string;

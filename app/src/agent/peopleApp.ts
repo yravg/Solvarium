@@ -12,7 +12,7 @@
 // Refusals: a server that does not answer gives its reason in the reply (never a silent empty list).
 import * as Agent from './agent.js';
 import { routePeople, routeOf, pendingProposals, queueText, p6Lookup, termLookup, vocabText, commentsText, notesText, spiderText, SHARE_TEXT } from './peopleChat.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export interface PeopleTurnDeps {
   comments?: (scheduleKey: string) => Promise<{ ok: boolean; rows?: Record<string, any>[]; error?: string }>;
@@ -58,7 +58,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
     const pending: Array<{ ids: string[] }> = pendingProposals(app.state.agent.msgs);
     let decided: Record<string, any>[] = [];
     try {
-      const [{ createAuditLog, normalizeRow }] = await Promise.all([import('../projects/auditLog.js')]);
+      const [{ createAuditLog, normalizeRow }] = await Promise.all([import('../projects/auditLog.ts')]);
       const tag = app.agentProjectTag ? app.agentProjectTag() : {};
       decided = (app.auditLog || createAuditLog()).list(tag.project).map(normalizeRow).filter((r: Record<string, any> | null) => r && r.action === 'accept');
     } catch (e) { bestEffort('approval queue: the activity log is unreadable, the cards alone are listed')(e); }
@@ -78,7 +78,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
     const key = scheduleKey(app);
     let r: { ok: boolean; rows?: Record<string, any>[]; error?: string };
     if (deps.comments) r = await deps.comments(key);
-    else { const { auditOrg } = await import('../projects/auditLog.js'); r = await collabClient(orgRequest(), auditOrg()).comments(key); }
+    else { const { auditOrg } = await import('../projects/auditLog.ts'); r = await collabClient(orgRequest(), auditOrg()).comments(key); }
     if (!r || !r.ok) return { role: 'agent', mode: 'rules', chips: [], opens: [{ feature: 'F74' }], text: 'The team comments live on the team server (Team, F74), and it did not answer' + (r && r.error ? ': ' + r.error : '') + '. Nothing is listed, so nothing is claimed to be open.\nA comment register as a file (Excel or CSV with an activity column) works offline: attach it and ask "answer these comments".' };
     const scope = (/\bon\s+(?:the\s+)?([A-Za-z][\w&-]*(?:\s+[A-Za-z][\w&-]*){0,3}?)(?:\s+(?:activities|works?|package))?\s*\??\s*$/i.exec(msg) || [])[1] || '';
     const c = (commentsText as (o: Record<string, any>) => any)({ rows: r.rows || [], project: p, scope: /^(?:it|this|that|my|our|schedule|activities)$/i.test(scope) ? '' : scope });

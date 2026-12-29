@@ -20,7 +20,7 @@ import { usage } from '../analysis/gen/levelRange.ts';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { finishDayOf } from '../util/finishDay.js';
 import { dmy } from '../analysis/forensics/rev.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 interface CleanseGroup {
   label: string;

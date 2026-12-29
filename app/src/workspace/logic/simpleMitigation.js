@@ -1,5 +1,5 @@
 // Pure calendar-week resource overload detection and crew mitigation comparison (SMW58..SMW60).
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { cloneProject, solveSimpleCpm, fmtDayISO } from './simpleProgress.js';
 

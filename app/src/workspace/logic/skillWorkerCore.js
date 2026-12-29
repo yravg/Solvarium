@@ -12,7 +12,7 @@
 // shows it as a proposal for Accept.
 // ponytail: the scan, global removal and sealed constructors are a policy layer, not a proof; the worker script's own CSP (deploy/serve.mjs:
 // connect-src 'none', script-src 'self' 'unsafe-eval') is the hard backstop on the deployed build.
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import * as E from '../../engine/engine.js';
 import { ENGINES } from './skillEngines.js';
 import { validateChangeSet } from '../../agent/scheduleApi.ts';

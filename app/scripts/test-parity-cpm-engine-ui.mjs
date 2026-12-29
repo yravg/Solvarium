@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 import * as E from '../src/engine/engine.js';
-import { blankProject, serializeProject } from '../src/projects/store.js';
+import { blankProject, serializeProject } from '../src/projects/store.ts';
 
 const matrix = JSON.parse(
   readFileSync(new URL('../../engine-rs/crates/solvarium-p6-cpm/tests/matrix.json', import.meta.url)),

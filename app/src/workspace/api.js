@@ -29,7 +29,7 @@
 import { tr } from '../i18n/index.ts';
 import { registerContextMenu, menuFromItems } from './logic/tips.js';
 import { getQuick } from './logic/quick.js';
-import { getRole, canEdit, trialExpired } from '../projects/role.js';
+import { getRole, canEdit, trialExpired } from '../projects/role.ts';
 
 const openMenuAt = ({ x, y, title, items }) => { const m = menuFromItems(items); if (m.length) getQuick().menu({ x, y, title: title || '', items: m }); return m.length > 0; };
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };

@@ -5,7 +5,7 @@
 // (case-insensitive); a node by its WBS name or *; a group is schedule, cost, progress, notes or *; a row naming an unknown user, node, group or level is an error, never a new user or node.
 // ASSUMED: "would leave no Admin" = after the row, fewer Admins keep write access somewhere than the organisation's minimum (security.minAdmins) and fewer than before the file.
 import * as AC from './access.js';
-import { readCsv } from '../../util/csv.js';
+import { readCsv } from '../../util/csv.ts';
 
 export const COLUMNS = ['user', 'node', 'group', 'level'];
 export const MODES = ['merge', 'nodes', 'all'];

@@ -3,7 +3,7 @@
 // Usage: node scripts/test-xer-export.mjs   (built-in demo only, no client data)
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { exportVersionXER, roundTripCheck, xerToP6XML } from '../src/io/xerExport.ts';
 import { parseXER, writeXER, projectToXER } from '../src/io/xer.js';
 import { parseCalendarData } from '../src/io/xer.js';

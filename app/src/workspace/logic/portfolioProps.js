@@ -9,11 +9,11 @@
 //   resourceAssignments / resourceAssignmentsCsv   the 'Resource assignments to projects' view: per resource, capacity, unit-days, each project's peak
 //   financeOfFlows / memberFinance / registerRows  NPV and IRR of each project's cash flow (the F78 monthly net flow, spend negative) for the register
 //   treeDiagram                                the Projects Hierarchy as a tree: column = depth, row = leaf order, a node at the mean row of its children (iterative)
-import { serializeProject, reviveProject } from '../../projects/store.js';
+import { serializeProject, reviveProject } from '../../projects/store.ts';
 import { analyse } from './finance.js';
 import { readMemberCost, expenses } from './portfolioExpenses.js';
 import { reportCells, CSV_HEAD, ranked } from './portfolio.js';
-import { csvCell } from '../../util/csv.js';
+import { csvCell } from '../../util/csv.ts';
 import { writeXlsx } from '../../analysis/forensics/xlsx.ts';
 
 export const STORAGE_KINDS = ['document', 'file', 'server'];

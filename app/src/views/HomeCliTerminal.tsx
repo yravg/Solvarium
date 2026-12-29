@@ -5,7 +5,7 @@ import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { Select } from '../design/ui/index.jsx';
 import { parseAnsi, slashCommandsFor, formatTermSelectionForChat, stripAnsiPlain } from '../workspace/logic/homeCli.js';
 import { detectTermMenu, buildTermMenuKeys } from '../workspace/logic/cliMenu.js';
-import { useDesk, deskJson, copyText } from './homeDesk.js';
+import { useDesk, deskJson, copyText } from './homeDesk.ts';
 import { useCliTerminal } from './useCliTerminal.ts';
 
 const G = RawG as (props: { n: string; s?: number; style?: CSSProperties; cls?: string }) => ReactElement | null;

@@ -218,9 +218,9 @@ try {
 
   console.log('COL-001 the Team panel is wired to the channel');
   {
-    const team = readFileSync(new URL('../src/workspace/windows/F74Team.jsx', import.meta.url), 'utf8');
+    const team = readFileSync(new URL('../src/workspace/windows/F74Team.tsx', import.meta.url), 'utf8');
     ok(/liveChannel\(\{ url: client\.streamUrl\(schedule\), poll, pollMs: POLL_MS/.test(team), 'F74 Team opens the channel on the schedule\'s stream, with its old poll as the fallback');
-    ok(/type === 'presence'\) setPresent\(d\.present\)/.test(team) && /savedByOther\(d, active\.project\.id, me\)/.test(team) && /type === 'comment'\) cur\.current\.loadComments\(\)/.test(team), 'presence, the saved-again notice and comments come from the events');
+    ok(/type === 'presence'\) setPresent\(d\.present\)/.test(team) && /savedByOther\(d, active\.cutoff\.id, me\)/.test(team) && /type === 'comment'\) \(cur\.current as any\)\.loadComments\(\)/.test(team), 'presence, the saved-again notice and comments come from the events');
     ok(!/setInterval/.test(team) && /data-testid="f74-live"/.test(team), 'the panel has no timer of its own and says whether it is live');
     ok(['changed_by', 'live_on', 'live_off'].every(k => pl3c.en['ws.pl3c.' + k] && pl3c.id['ws.pl3c.' + k]), 'the new sentences exist in English and Indonesian');
   }

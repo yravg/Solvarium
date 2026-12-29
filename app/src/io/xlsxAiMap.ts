@@ -5,7 +5,7 @@ import { strFromU8 } from 'fflate';
 import { safeUnzip } from './safeZip.ts';
 import { toU8, listSheets, parseSharedStrings, parseSheet, sheetCandidates } from './xlsxGantt.js';
 import { applyTemplate, headerFingerprint, normHeader, BUILTIN_TEMPLATES } from './xlsxTemplates.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 const FIELDS = ['id', 'name', 'duration', 'start', 'finish', 'float', 'progress'];
 export const AI_SYSTEM = `You map a schedule spreadsheet's columns for an importer. Reply with ONE JSON object only, no prose:

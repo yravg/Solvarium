@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F197', name: 'Generator data', category: 'plan',
   keywords: ['daily output', 'activities', 'level range', 'levelling', 'stretch', 'library', 'package', 'scope update', 'cost version', 'snapshot', 'generator', 'intelligent scheduling', 'versi biaya'],
   stories: ['SOLIS-010', 'SOLIS-025', 'SOLIS-052', 'SOLIS-053', 'SOLIS-070', 'SOLIS-072', 'SOLIS-074'], size: { w: 1000, h: 740 },
-  load: () => import('../windows/F197Window.jsx'),
+  load: () => import('../windows/F197Window.tsx'),
 });

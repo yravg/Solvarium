@@ -3,8 +3,8 @@
 // records (/api/orgs/:org/records/:kind/:id, T-10-04). Everything is read once when it opens, so the
 // store stays synchronous; writes go to the server in order in the background (flush() waits for them).
 // Keys that are not project, session or lesson data (view settings, drafts) stay in `local`.
-import { pickOrg, readAccount, savedOrg } from './account.js';
-import { setAuditContext, syncLocalAudit } from './auditLog.js';
+import { pickOrg, readAccount, savedOrg } from './account.ts';
+import { setAuditContext, syncLocalAudit } from './auditLog.ts';
 import { STORAGE_KEYS } from '../ids.js';
 import { mergeSessionText } from '../agent/sessions.js';
 

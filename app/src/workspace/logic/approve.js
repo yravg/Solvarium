@@ -2,7 +2,7 @@
 // kept on the project by F74 (ext.F74.org); the person is the signed-in member, else the user picked as "acting as" in F74 (logic/access.js approvalCheck).
 import { addStrings } from '../../i18n/index.ts';
 import strings from '../../i18n/ws/pl3c.json' with { type: 'json' };
-import { auditUser } from '../../projects/auditLog.js';
+import { auditUser } from '../../projects/auditLog.ts';
 import { approvalCheck } from './access.js';
 addStrings(strings);
 

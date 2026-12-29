@@ -1,7 +1,7 @@
 // Keyboard model of the workspace (F28 / U12): key combos as canonical strings ('Ctrl+Shift+P', 'F9', 'Alt+1'), reading a
 // KeyboardEvent, the user's remapped keys per user (localStorage, exportable), the keys other layers own (the window host, the
 // browser) and conflict detection. Pure JS: node tests drive it with plain objects and a memory storage.
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 const ORDER = ['Ctrl', 'Alt', 'Shift', 'Meta'];
 const NAMED = { Escape: 'Esc', ' ': 'Space', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', Delete: 'Del', Insert: 'Ins', Backspace: 'BkSp', '+': 'Plus', '-': 'Minus', '*': 'Star', Return: 'Enter' };

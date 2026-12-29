@@ -6,7 +6,7 @@ import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import crypto from 'node:crypto';
 import * as E from '../src/engine/engine.js';
 import { STEPS, SCOPE, DETAILS, startBuilder, stepKey, atSummary, answerStep, skipStep, editStep, summaryRows, columnsFor, detectLang, generate, problemText, mockSpec, openBuilt } from '../src/agent/scheduleBuilder.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import en from '../src/i18n/en.ts';
 import id from '../src/i18n/id.ts';
 

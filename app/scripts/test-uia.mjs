@@ -116,7 +116,7 @@ await t('A-01 audit: the old AA switch column, the now / proposed counts, the cu
   eq(AY.colourChecks(AY.contrastRows({}), {}, {}), [], 'nothing custom, nothing listed');
 });
 await t('A-01 strings: every ws.uia.a1_* key the windows use exists in en and id', () => {
-  const src = read('../src/workspace/windows/F56Themes.tsx') + read('../src/workspace/windows/F56Window.jsx');
+  const src = read('../src/workspace/windows/F56Themes.tsx') + read('../src/workspace/windows/F56Window.tsx');
   const keys = new Set([...src.matchAll(/ws\.uia\.(a1_[a-z0-9_]+)/g)].map(m => m[1]));
   for (const th of TH.NAMED) { keys.add('a1_kind_' + (th.kind.startsWith('hc') ? 'hc' : th.kind)); for (const r of TH.auditTheme(th.id)) keys.add('a1_pair_' + r.id); }
   for (const a of ['original', 'aa', 'system']) { keys.add('a1_opt_' + a); keys.add('a1_opt_' + a + '_sub'); }
@@ -397,7 +397,7 @@ await t('A-04 hotkey scheme: Solvarium (default, today) / Spider; keys remappabl
 });
 
 await t('A-04 the dialog and the sheet are wired and their strings exist in en and id', () => {
-  const win = read('../src/workspace/windows/F13Window.tsx'), txt = read('../src/workspace/windows/F13Text.tsx'), f28 = read('../src/workspace/windows/F28Window.jsx');
+  const win = read('../src/workspace/windows/F13Window.tsx'), txt = read('../src/workspace/windows/F13Text.tsx'), f28 = read('../src/workspace/windows/F28Window.tsx');
   for (const [re, m] of [[/F13Text/, 'F13 mounts the text tab'], [/\['text', api\.t\('ws\.uia\.a4_tab'\)\]/, 'F13 lists the tab'], [/tab === 'text'/, 'F13 renders it']]) ok(re.test(win), m);
   for (const [re, m] of [[/api\.commit\(res\.project/, 'import is one commit, one undo step'], [/api\.role\(\) === 'viewer'/, 'a viewer cannot import'], [/role="alert"/, 'refused lines are an alert'], [/role="status"/, 'the ready count is a live status'], [/aria-describedby=\{why/, 'the Import button names its reason'], [/aria-hidden="true">✕/, 'the icon is hidden from the reader, the reason is text']]) ok(re.test(txt), m);
   for (const [re, m] of [[/closeBinding\(cmds, km, f50\)/, 'the option reads the F50 language keys'], [/km\.set\('close-project', \[CLOSE_KEY\]\)/, 'Bind writes a keymap binding'], [/disabled=\{!!cf\}/, 'Bind is off while a key conflict exists'], [/role="alert" id="f28-x-why"/, 'the conflict is an alert']]) ok(re.test(f28), m);
@@ -455,7 +455,7 @@ await t('A-05 Help menu entries and the Help pages data', async () => {
 });
 
 await t('A-05 the window is wired and its strings exist in en and id', () => {
-  const win = read('../src/workspace/windows/F92Window.jsx'), f28 = read('../src/workspace/windows/F28Window.jsx'), menu = read('../src/workspace/logic/menuBar.js');
+  const win = read('../src/workspace/windows/F92Window.tsx'), f28 = read('../src/workspace/windows/F28Window.tsx'), menu = read('../src/workspace/logic/menuBar.js');
   for (const [re, m] of [[/role="alert"/, 'a blocked clipboard is an alert'], [/role="status"/, 'a copy is announced'], [/aria-describedby="f92-contact-why"/, 'the off Contact button names its reason'], [/copyText\(d\.text\)/, 'the copy goes to the clipboard only'], [/wsOpen\('F28', \{ tab: 'keys' \}\)/, 'the short list links to F28'], [/useEffect\(\(\) => \{ setPage\(want\)/, 'opening again from the menu changes the page']]) ok(re.test(win), m);
   ok((win.match(/fetch\(/g) || []).length === 1 && /fetch\('\/api\/openapi\.json'\)/.test(win) && !/XMLHttpRequest|sendBeacon|method:|body:/.test(win), 'nothing is sent from the page: the one request is a plain GET of /api/openapi.json, behind the toggle');
   ok(/usePref\(api, 'F92', 'live', false\)/.test(win) && /if \(!live\) \{ setEps\(built\)/.test(win), 'the live read is a toggle, off by default');
@@ -464,7 +464,7 @@ await t('A-05 the window is wired and its strings exist in en and id', () => {
   ok(/data-testid="f92-api-loading"/.test(win) && /w3-skel/.test(win) && /setLoading\(true\)/.test(win), 'the live read shows the loading strip with two skeleton bars');
   const used = new Set();
   for (const m of win.matchAll(/ws\.uia\.(a5_[a-z0-9_]+)'/g)) used.add(m[1]);
-  for (const m of read('../src/workspace/windows/F29Window.jsx').matchAll(/ws\.uia\.(a5_[a-z0-9_]+)'/g)) used.add(m[1]);   // the support address setting lives in F29 > About
+  for (const m of read('../src/workspace/windows/F29Window.tsx').matchAll(/ws\.uia\.(a5_[a-z0-9_]+)'/g)) used.add(m[1]);   // the support address setting lives in F29 > About
   for (const k of ['a5_api_src_built', 'a5_api_src_live', 'a5_api_src_failed', 'a5_api_st_implemented', 'a5_api_st_stub', 'a5_api_st_unsupported', 'a5_su_saved', 'a5_su_cleared', 'a5_su_bad']) used.add(k);   // built from a variable
   for (const k of ['a5_hk_cpm', 'a5_hk_rsc', 'a5_hk_costs', 'a5_hk_undo', 'a5_hk_next', 'a5_hk_palette', 'a5_api_cli_s', 'a5_api_cli_f', 'a5_api_cmd_s', 'a5_api_cmd_f', 'a5_api_schema_s', 'a5_api_schema_f', 'a5_mode_single', 'a5_mode_web', 'a5_wn_window_t', 'a5_wn_window_d', 'a5_wn_print_t', 'a5_wn_print_d', 'a5_wn_hotkeys_t', 'a5_wn_hotkeys_d']) used.add(k);
   eq([...used].filter(k => !k.endsWith('_')).filter(k => !uia.en['ws.uia.' + k] || !uia.id['ws.uia.' + k]), [], 'every a5 string used exists in en and id (' + used.size + ')');

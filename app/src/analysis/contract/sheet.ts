@@ -1,6 +1,6 @@
 // Contract tab (CT-09) · LD sheet: agreement + milestones + LD terms as CSV rows, for the Export. Pure, no I/O.
 // input : ldSheetRows(ct01, rows)  ct01 = CT01 record (may be null); rows = milestoneView rows
-// output: [[cell]] for util/csv.js csvText: an Agreement block, an LD block, then one line per milestone. Draft LD rates (no exhibit + clause + page) print their rate with status "draft", as the screen does.
+// output: [[cell]] for util/csv.ts csvText: an Agreement block, an LD block, then one line per milestone. Draft LD rates (no exhibit + clause + page) print their rate with status "draft", as the screen does.
 
 export interface LdSheetCt01 {
   agreement?: {

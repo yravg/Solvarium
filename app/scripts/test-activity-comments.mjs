@@ -31,7 +31,7 @@ ok(!C.render({ app: app('viewer'), id: 'A1', client: fake, org: 5 }).includes('i
 // the target and schedule are the ones F74 Team uses, so both screens show the same thread
 eq(targetOf('activity', 'A1'), 'activity:A1', 'target of an activity');
 eq([scheduleKey(app()), scheduleKey(app('planner', null))], ['RIV', 'Riverside'], 'schedule key: the stored project code, else the schedule name');
-const f74 = readFileSync(new URL('../src/workspace/windows/F74Team.jsx', import.meta.url), 'utf8');
+const f74 = readFileSync(new URL('../src/workspace/windows/F74Team.tsx', import.meta.url), 'utf8');
 ok(f74.includes("(active && active.project.code) || api.project().name || 'schedule'") && f74.includes("targetOf(kind, ref)"), 'F74 files comments under the same schedule key and target rule');
 
 // the client the component calls: list, post with parent, delete

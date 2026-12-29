@@ -6,7 +6,7 @@
 import en from '../i18n/en.ts';
 import id from '../i18n/id.ts';
 import { fmt } from '../i18n/index.ts';
-import { isoAddDays as addDays } from '../util/dates.js'; // CODE-17
+import { isoAddDays as addDays } from '../util/dates.ts'; // CODE-17
 import { actFinishDay, actStartDay } from '../util/finishDay.js';
 import { packById, detectIndustry } from './industry/index.ts';
 

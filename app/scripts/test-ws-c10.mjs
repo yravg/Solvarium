@@ -144,7 +144,7 @@ section('F08 requirement ids, metrics, licences');
   ok(/^#|AT-001/.test(AC.toMarkdown(res)) && AC.toMarkdown(res).split('\n').length > res.length, 'markdown report');
 }
 // ============================================================================================================ F38 schema version in saved payloads (SP-05-03, SP-AE-01)
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { PAYLOAD_SCHEMA, schemaOf, readPayload } from '../src/projects/schema.ts';
 section('F38 saved versions carry the schema version (v3), checked on load; v2 payloads migrate');
 {
@@ -573,7 +573,7 @@ import { PLANS as PLANS_FOR_TEST } from '../src/billing/plans.js';
 import { PLANS } from '../src/billing/plans.js';
 import { planStatus as realStatus, FREE_PLAN as REAL_FREE } from '../src/analysis/reports/plan.ts';
 const FREE_PLAN = { ...REAL_FREE, activeLimit: 2 }; // the fixtures below have 3 rows: a small cap shows the downgrade; the real 20 is asserted in the catalogue
-import { canEdit } from '../src/projects/role.js';
+import { canEdit } from '../src/projects/role.ts';
 section('plans view: catalogue, cap statement, projects on the plan, downgrade, refusals, cap what-if');
 {
   const NOW = utc(2026, 9, 7, 12); // Wed 7 Oct 2026; the week runs Mon 5 Oct to Mon 12 Oct (UTC)
@@ -670,7 +670,7 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   eq(PV.auditRows(audit, 5).map(r => r.subject), ['Y', 'MP-98'], 'refusal rows, newest first, allowed rows left out');
   eq(PV.auditRows(audit, 1).length, 1, 'limited to n');
   eq(PV.auditRows(null, 5), [], 'no audit, no rows');
-  const wsrc = readFileSync(join(root, 'src/workspace/windows/F37Window.jsx'), 'utf8');
+  const wsrc = readFileSync(join(root, 'src/workspace/windows/F37Window.tsx'), 'utf8');
   const used = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_'));
   eq(used.filter(k => !(c10.en[k] && c10.id[k])), [], used.length + ' literal string keys of the window exist in en and id');
   const dyn = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+_)' \+/g)].map(m => m[1]);

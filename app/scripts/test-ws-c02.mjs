@@ -9,7 +9,7 @@ import * as GB from '../src/workspace/logic/ganttBranch.js';
 import * as SP from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
-import { serializeProject, reviveProject } from '../src/projects/store.js';
+import { serializeProject, reviveProject } from '../src/projects/store.ts';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 import * as CB from '../src/workspace/logic/calendarBook.js';
 import * as CC from '../src/workspace/logic/c02common.js';

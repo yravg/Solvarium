@@ -2,7 +2,7 @@
 // state/agentChat.ts, only for a "where / how do I / what is" wording, so the catalogue stays out of the initial bundle.
 import { buildCatalogue, catalogueAnswer, driveSplits } from './catalogue.ts';
 import { resolveEditIntent } from './agent.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { buildCommands } from '../workspace/logic/commands.js';
 import { MENU } from '../workspace/logic/homeMenu.js';
 import { MAIN_TABS } from '../workspace/logic/headerNav.js';

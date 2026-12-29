@@ -4,9 +4,9 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.ts';
-import { getRole, setRole } from '../../projects/role.js';
-import { isDemoSandbox, readAccount } from '../../projects/account.js';
-import { bestEffort } from '../../util/safe.js';
+import { getRole, setRole } from '../../projects/role.ts';
+import { isDemoSandbox, readAccount } from '../../projects/account.ts';
+import { bestEffort } from '../../util/safe.ts';
 import { makeApi } from '../api.js';
 import { G } from './glyphs.jsx';
 import * as LG from '../logic/loginGate.js';

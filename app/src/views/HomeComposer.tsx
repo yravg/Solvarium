@@ -19,8 +19,8 @@ import * as H from '../chat/homeChat.js';
 import * as R from '../chat/runs.js';
 import { streamTurn } from '../chat/api.js';
 import { makeApi } from '../workspace/api.js';
-import { latestCutoff } from '../projects/store.js';
-import { bestEffort } from '../util/safe.js';
+import { latestCutoff } from '../projects/store.ts';
+import { bestEffort } from '../util/safe.ts';
 import { listAsk, listReply } from '../io/activityList.ts';
 import { localToday } from '../io/readSchedule.js';
 import { mergeIntent } from '../agent/filesChat.js';
@@ -29,21 +29,21 @@ import type { ChatModelInfo } from './chat/useChatShell.ts';
 import { useChatShell } from './chat/useChatShell.ts';
 import ModelPicker from './chat/ModelPicker.tsx';
 import ModelSection from './chat/ModelChooser.tsx';
-import SkillMenu, { useSkillStore } from './chat/SkillMenu.jsx';
-import { prepareAuto, skillsPrompt } from './chat/skillStore.js';
+import SkillMenu, { useSkillStore } from './chat/SkillMenu.tsx';
+import { prepareAuto, skillsPrompt } from './chat/skillStore.ts';
 import { LocalCliSection, FolderPick, SolvMcpChip } from './HomeDeskChips.tsx';
-import { useDesk } from './homeDesk.js';
+import { useDesk } from './homeDesk.ts';
 import { useAttach, FileChips, MentionList } from './HomeMentions.tsx';
 import * as M from '../workspace/logic/chatMentions.js';
 import { persistRun } from './chat/CompareColumns.tsx';
 import { BillingSwitch, BalanceChip, KeyChip, GateCard, LowBalanceBanner, OutOfCredits, PlansSheet, KeySheet, TopUpSheet, WalletSheet } from './chat/billing/index.ts';
-import { isDemoSandbox } from '../projects/account.js';
+import { isDemoSandbox } from '../projects/account.ts';
 import './chat/chat.css';
 
 addStrings(hub); addStrings(chatStrings);
 const G = RawG as (props: { n: string; s?: number; style?: CSSProperties; cls?: string }) => ReactElement | null;
 // MOD-007: typing "/" lists the built-in commands (Q4 presets) and the enabled mods' commands; the list loads on demand
-const ModSlash = lazy(() => import('./mods/ModSlots.jsx').then(m => ({ default: m.ModSlash })));
+const ModSlash = lazy(() => import('./mods/ModSlots.tsx').then(m => ({ default: m.ModSlash })));
 const uid = (): string => (globalThis.crypto && globalThis.crypto.randomUUID ? globalThis.crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
 const Globe = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16" /></svg>;
 const MINE: Record<string, string> = { stream_broke: 'ws.chat.stream_broke', server_off: 'ws.chat.server_off' }; // outcomes of a server turn (the Assist ones are C.NOTE / C.retryPrompt)

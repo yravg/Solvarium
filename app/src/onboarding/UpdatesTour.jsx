@@ -1,6 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.ts';
-import { openDemoProject } from '../projects/demo.js';
+import { openDemoProject } from '../projects/demo.ts';
 import { DEMO, readSeen, markSeen, unseenCount, onWnLoad } from '../workspace/logic/whatsNewLazy.js';
 import { canonGroup } from '../workspace/logic/headerNav.js';
 import { tourTarget, tourTargetBox, useTourCardPosition } from './tourGeometry.ts';

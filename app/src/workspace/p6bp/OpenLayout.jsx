@@ -15,7 +15,7 @@ import { layoutGroups, canDelete, openStep, visibleIds, moveSel, groupOf, recomm
 import { modesOf } from '../../dashboard/panes.js';
 import { openHelp } from '../../help/open.js';
 import './openLayout.css';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 addStrings(pack);
 addStrings(pack232);

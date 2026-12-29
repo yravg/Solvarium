@@ -9,7 +9,7 @@ import { setLocale } from '../../i18n/index.ts';
 import { normCombo } from './locale.js';
 import { openHelp } from '../../help/open.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import { buildViewMenu } from './viewMenu.js';
 import { canon, formatCombo, conflictsFor, effectiveKeys } from './keys.js';
 import { getQuick } from './quick.js';

@@ -9,7 +9,7 @@
 // The tour always starts on the 1km road #5 demo (DEMO). Add an entry with `node scripts/whatsnew-add.mjs` (documented in CLAUDE.md Commands); the 'Take a tour' rows
 // of the View menu are separate (onboarding/TourLaunch.jsx) and so is the changelog page of the Help menu (help/releases.js).
 import { MAIN_TABS, LAB_TABS } from './headerNav.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 export const DEMO = { key: 'demo-spider-5', code: 'SP-ROAD-5' };
 export const STATUSES = ['new', 'improved', 'soon'];

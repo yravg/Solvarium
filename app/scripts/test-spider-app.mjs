@@ -16,7 +16,7 @@ import { runSpiderLevel, runSpiderRscDrag, levelledForApp, normalizeLevelOptions
 import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.ts';
 import { SPIDER_COLS, SPIDER_COL_KEYS, spiderCell, spiderSortValue, sortCodes, fmtFloatValue } from '../src/analysis/gantt/spiderCols.ts';
 import { availableProfiles, defaultProfile, effectiveProfile, normalizeCalc, saveSpiderCalc, loadSpiderCalc, SPIDER_CALC_KIND } from '../src/projects/spiderCalc.ts';
-import { createStore, serializeProject, reviveProject } from '../src/projects/store.js';
+import { createStore, serializeProject, reviveProject } from '../src/projects/store.ts';
 import * as E from '../src/engine/engine.js';
 import { BASE, act, link, build, sd, iso } from './spider-synth.mjs';
 import { spiderFixture, SPIDER_RSC_KEYS, SPIDER_KEYS } from './fixtures.mjs';

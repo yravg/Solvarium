@@ -63,6 +63,6 @@ ok(r && r.role === 'agent' && r.text.includes('3-week look-ahead') && r.text.inc
 ok(r.matches.includes('B'), 'and selects them for the Gantt');
 
 // wiring
-const f24 = src('workspace/windows/F24Window.jsx');
+const f24 = src('workspace/windows/F24Window.tsx');
 ok(f24.includes('data-testid="f24-lookahead"') && f24.includes('data-testid="f24-lookahead-xlsx"'), 'F24 has the look-ahead select and the Excel export');
 console.log('lookahead: ' + n + ' checks passed');

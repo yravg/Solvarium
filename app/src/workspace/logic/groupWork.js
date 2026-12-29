@@ -10,7 +10,7 @@
 //                                                      NEW (create changed objects as new ones); a conflict (changed on both sides) keeps the master value. Same rule as PROJCONSOLIDATEPHASE.
 import { phaseOf, subprojectOf, subFileOf, mergeByMode, mergeObjects, MERGE_MODES } from './measure.js';
 import { addProjectFromFile, fileLoader, memberProps } from './portfolioProps.js';
-import { serializeProject } from '../../projects/store.js';
+import { serializeProject } from '../../projects/store.ts';
 
 const MAX_SOURCE = 2e6;
 

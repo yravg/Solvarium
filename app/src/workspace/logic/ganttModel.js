@@ -1,7 +1,7 @@
 // A self-contained Gantt model for exports that do not depend on what the Gantt tab is showing (F12 SVG / HTML, F65 publish): the model
 // shape analysis/gantt/svgExport.js draws (ganttSvg / ganttSvgPages: table columns repeat on every page, A3 / A1 page widths). Pure.
 // Bars follow the schedule it is given (day-grid S / F, F exclusive); colours: critical activities red, the rest green, milestones diamonds.
-import { isoAddDays as isoOf } from '../../util/dates.js';
+import { isoAddDays as isoOf } from '../../util/dates.ts';
 const DAY = 86400000;
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

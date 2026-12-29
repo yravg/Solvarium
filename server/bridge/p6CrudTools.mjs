@@ -1,6 +1,6 @@
 import { E, obj, out, str, int, num, bool, arr, date, PROJECT, ann, load, check, dateOf, finishOf, plan } from './tools.mjs';
 import { addDays, daysBetween } from '../../app/src/io/xlsxGantt.js';
-import { serializeProject } from '../../app/src/projects/store.js';
+import { serializeProject } from '../../app/src/projects/store.ts';
 import { fail } from './core.mjs';
 import { snapshotSlvModules, restoreSlvModules } from './slvEnvelope.mjs';
 import { ENTITY_CRUD_OPERATIONS, buildEntityCrudTools } from './slvCrudEntities.mjs';

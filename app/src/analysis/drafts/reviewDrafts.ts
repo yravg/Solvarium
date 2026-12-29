@@ -22,7 +22,7 @@ import { KINDS, draft, draftIntent, fmtDate } from './drafts.js';
 import { HANDOVER_KIND } from './handover.ts';
 import { MISSING } from './facts.ts';
 import { prep, tfWd, isDone } from '../forensics/rev.ts';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { COMMENT_ASK } from './comments.ts';
 

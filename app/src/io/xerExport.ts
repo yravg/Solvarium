@@ -12,7 +12,7 @@ import { loadSpiderCalc } from '../projects/spiderCalc.ts';
 import { writeP6XML } from './p6xmlWrite.ts';
 import { p6xmlToProject, isP6XML } from './p6xml.ts';
 import { writeMSPXML, mspxmlToProject, isMSPXML } from './mspxml.ts';
-import { isoAddDays as addDays } from '../util/dates.js'; // CODE-17
+import { isoAddDays as addDays } from '../util/dates.ts'; // CODE-17
 
 export interface ProvenanceSummary {
   inserted: string[];

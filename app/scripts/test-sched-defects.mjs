@@ -11,7 +11,7 @@ import { agentActions } from '../src/state/agent.ts';
 import { baselineRev } from '../src/agent/answersApp.ts';
 
 const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
-const kit = await loadKit({ extra: `export { Markdown } from ${here('views/AgentBits.jsx')};\n` });
+const kit = await loadKit({ extra: `export { Markdown } from ${here('views/AgentBits.tsx')};\n` });
 const { E, Markdown } = kit;
 
 let count = 0;

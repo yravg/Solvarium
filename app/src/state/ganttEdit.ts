@@ -3,7 +3,7 @@
 // Every schedule change goes through wsCommit (undo snapshot, Spider source follows, CPM re-solved): one drag = one undo step named "Drag A9".
 import { actFinishDay } from '../util/finishDay.js';
 import { tr } from '../i18n/index.js';
-import { getRole } from '../projects/role.js';
+import { getRole } from '../projects/role.ts';
 import { FIELD_LABEL } from '../analysis/gantt/colors.ts';
 import { runtimeFeatures } from '../workspace/registry.js';
 import { placedAt, placementLabel } from '../plugins/commands.js';

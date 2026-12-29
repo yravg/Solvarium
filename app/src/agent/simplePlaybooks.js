@@ -1,6 +1,6 @@
 import { runHealth } from './dcma.js';
 import { finishDayOf } from '../util/finishDay.js';
-import { isoAddDays } from '../util/dates.js';
+import { isoAddDays } from '../util/dates.ts';
 
 export const SIMPLE_PLAYBOOKS = [
   { id: 'pb-logic', label: 'Check & Fix Logic', desc: 'Scan dangling activities & lags, propose safe links', mutates: true },

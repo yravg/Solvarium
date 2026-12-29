@@ -3,7 +3,7 @@
 // the DSV / HLV / PLV books loaded for F118-F125, field reports for F128 / F129, the contract and Exhibit C pack for F130-F133). Synthetic only.
 // Usage: node scripts/test-xlg-demos.mjs
 import * as E from '../src/engine/engine.js';
-import { createStore, CATALOG } from '../src/projects/store.js';
+import { createStore, CATALOG } from '../src/projects/store.ts';
 import { projectActions } from '../src/state/projects.js';
 import * as X from '../src/projects/xlgDemos.ts';
 import { loadSourceXlsx } from '../src/projects/sourceXlsx.ts';

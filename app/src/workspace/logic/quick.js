@@ -4,7 +4,7 @@
 //   quick.menu({ x, y, items })  a context menu at a point (items: logic/contextMenu.js shape)   quick.closeMenu()
 //   quick.focus(on)  quick.get().focusMode        quick.find({ q, i })  the Find bar state (query, current match)
 //   quick.chromeMin(on)  hides the title row (brand, project pill, Level); the tab row stays
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 const OVERLAYS = ['palette', 'overlay', 'goto', 'find', 'help'];
 export const FOCUS_KEY = 'airl.ws.focus.v1';

@@ -7,5 +7,5 @@ export default defineFeature({
   keywords: ['theme', 'dark', 'light', 'system', 'contrast', 'wcag', 'accessibility', 'a11y', 'reduced motion', 'hatched', 'outline', 'critical bar', 'keyboard', 'screen reader', 'high dpi', 'scale', 'aria', 'audit'],
   stories: ['SP-17-11', 'SP-17-12', 'SP-19-13'],
   size: { w: 1000, h: 760 },
-  load: () => import('../windows/F56Window.jsx'),
+  load: () => import('../windows/F56Window.tsx'),
 });

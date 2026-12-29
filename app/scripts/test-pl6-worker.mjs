@@ -378,7 +378,7 @@ console.log('NFR-003 the levellings of F17 and F25 outside the recorded Level ru
   eq([kit.PM.detRow('spider', hs), ...used(s0)], [determinism(PE, sp, { ...o, spiderRun: () => runSpiderLevel(sp, {}) }).find(r => r.id === 'spider'), 0, 2, 0, 0], 'the Spider row of the runs in one Spider worker each equals the row the page makes');
   const dt = chain(50); s0 = none();
   eq([kit.PM.determinism(kit.E, dt, o), page.airl >= 2, spawned.offpage - s0.o], [determinism(PE, dt, o), true, 0], 'under 2,000 activities determinism runs on the page, as before (the AIRL runs and the search levellings)');
-  const f25 = win('F25Window.jsx');
+  const f25 = win('F25Window.tsx');
   ok(["b && b.n >= BIG ? offPage('bench', [id], here)", "big ? offPage('determinism', [p, o]", 'spiderHash(await levelAsync(p, run.options))', 'if (app.project !== p) { setDet({ dropped: true }); return; }'].every(x => f25.includes(x)),
     'F25 times a large benchmark and the determinism rows off the page, levels the Spider row in Spider workers and drops rows for a schedule that changed');
   ok(f25.includes("det.big ? t('ws.perf.det_wait'") && f25.includes("t('ws.perf.det_dropped')"), 'F25 says it is waiting (ws.perf.det_wait) and when rows were dropped (ws.perf.det_dropped)');
@@ -426,7 +426,7 @@ console.log('FEAT-27 the F06 float review drag leaves the page');
   s0 = spawned.offpage; page.drag = 0;
   const q = chain(50), mq = await run(q);
   eq([spawned.offpage - s0, page.drag, mq.rows.length], [0, 1, 50], 'under 2,000 activities it is made at once on the page, as before');
-  ok(readFileSync(new URL('../src/workspace/windows/F06Window.jsx', import.meta.url), 'utf8').includes("offPageThen(project.activities.length, 'review'"), 'F06Window asks for the drag through offPageThen (job review)');
+  ok(readFileSync(new URL('../src/workspace/windows/F06Window.tsx', import.meta.url), 'utf8').includes("offPageThen(project.activities.length, 'review'"), 'F06Window asks for the drag through offPageThen (job review)');
 }
 
 console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and the levelled trial of the Spider parity card');

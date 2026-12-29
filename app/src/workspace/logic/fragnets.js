@@ -10,7 +10,7 @@
 // a non-scalable one stays as it is; resource quantities never scale (more volume, same crew, longer). A milestone stays a milestone.
 import { copyPhaseAsProject, insertProjectAsPhase } from './phaseOps.js';
 import { scalePreview } from './activityTypes.js';
-import { parsePredText } from '../../util/preds.js';
+import { parsePredText } from '../../util/preds.ts';
 
 export const MAX_MULT = 1000;
 export const LINK_TYPES = ['FS', 'SS', 'FF', 'SF'];

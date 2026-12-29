@@ -253,7 +253,7 @@ console.log('DRG-003 drag table download');
   eq(t.rows, [['A1', 'Mobilise, "site"', 2, 0, 'Yes', '5-day'], ['A2', 'Fence', 0, 3, 'No', '5-day']], 'one row per activity, in the chosen unit');
   eq(dragTable(rows, 'h').rows[0][2], 16, 'hours');
   ok(tableToCsv(t).includes('A1,"Mobilise, ""site""",2,0,Yes,5-day'), 'CSV'); ok(tableToXlsx(t).length > 500, 'XLSX');
-  const win = src('workspace/windows/F06Window.jsx');
+  const win = src('workspace/windows/F06Window.tsx');
   ok(/data-testid="f06-drag-csv"/.test(win) && /data-testid="f06-drag-xlsx"/.test(win) && /dragTable\(rows, unit\)/.test(win), 'the F06 window downloads the table on screen as CSV and XLSX');
   ok(/'drag'/.test(src('analysis/gantt/spiderCols.ts')) && /spiderCols: \['ff', 'drag', 'crit'\]/.test(src('analysis/gantt/settings.js')), 'the drag column is in the Gantt grid by default');
 }

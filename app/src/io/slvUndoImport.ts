@@ -1,4 +1,4 @@
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 const clone = (v: any) => JSON.parse(JSON.stringify(v == null ? null : v));
 

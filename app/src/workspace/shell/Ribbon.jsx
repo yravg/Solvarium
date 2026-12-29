@@ -35,7 +35,7 @@ import { menusDropdown } from '../logic/ribbonMenus.js';
 import { reportsGroup } from '../logic/reportsMenu.js';
 import ContextMenu from '../quick/LazyContextMenu.jsx';
 import { getQuick } from '../logic/quick.js';
-import { ProfileChip } from '../../views/SpiderBits.jsx';
+import { ProfileChip } from '../../views/SpiderBits.tsx';
 import { runtimeFeatures } from '../registry.js';
 import { placedAt, placementLabel } from '../../plugins/commands.js';
 import { getMemberHidden, useMemberHidden, activeProjectId, isGroupHidden, isTabHidden, isFeatureHidden } from '../logic/memberHidden.js';

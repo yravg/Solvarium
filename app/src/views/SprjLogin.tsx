@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { checkSprjLogin } from '../io/sprj.js';
-import { keyActivate } from '../util/keyActivate.js';
+import { keyActivate } from '../util/keyActivate.ts';
 
 export interface SprjUser {
   login: string;

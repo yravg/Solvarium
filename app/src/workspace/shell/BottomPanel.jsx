@@ -24,7 +24,7 @@ import { chooserFor, saveGridColumns } from '../p6bp/catalogue.js';
 import Customize from '../p6bp/Customize.jsx';
 import ColumnChooser from '../p6bp/ColumnChooser.jsx';
 import PanelMenu from '../p6bp/Menu.jsx';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { bus } from '../logic/viewBus.js';
 import { dockOnTab, dockChoice } from '../logic/focusTabs.js';
 

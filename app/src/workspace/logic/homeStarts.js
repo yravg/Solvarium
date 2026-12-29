@@ -42,7 +42,7 @@
 //       area 'default'. reason: i18n key ws.home.rec_why_<area>. No demo on show: null.
 // Refusals: nothing throws; unknown input gives the empty or default answer.
 
-import { isDemoGalleryProject } from '../../projects/store.js';
+import { isDemoGalleryProject } from '../../projects/store.ts';
 
 const st = (id, icon, o = {}) => ({ id, label: 'ws.home.s_' + id, icon, ...o });
 const NEED = { needs: 'schedule' };

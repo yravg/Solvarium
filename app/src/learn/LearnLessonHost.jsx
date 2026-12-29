@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useLocale } from '../i18n/index.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { LEARN_LESSONS, getLessonById, checkLessonStep } from './learnCheckers.js';
 import {
   LEARN_EVENT,

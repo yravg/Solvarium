@@ -33,7 +33,7 @@ test('PEF-03: Data Date status-bar control is visible on laptops and opens F218 
 });
 
 test('PEF-04: F209 Baselines Manager confirms destructive Delete/Restore and auto-assigns first Project Baseline', () => {
-  const f209 = read('src/workspace/windows/F209Window.jsx');
+  const f209 = read('src/workspace/windows/F209Window.tsx');
   assert.match(f209, /setConfirmAct\(\{ kind: 'delete', id: activeSel \}\)/);
   assert.match(f209, /setConfirmAct\(\{ kind: 'restore', id: activeSel \}\)/);
   assert.match(f209, /data-testid="f209-confirm"/);
@@ -66,7 +66,7 @@ test('PEF-07: Start Here Open demo loads demo-meupredio to match MeuPredio copy'
 });
 
 test('PEF-08: DataTab provides P6 Progress column preset (Orig Dur, Rem Dur, % Comp, Actual Start/Finish, Total Float)', () => {
-  const dt = read('src/views/DataTab.jsx');
+  const dt = read('src/views/DataTab.tsx');
   const ph = JSON.parse(read('src/i18n/ws/plannerHelp.json'));
   assert.match(dt, /data-testid="data-col-preset"/);
   assert.match(dt, /data-testid="data-preset-p6"/);

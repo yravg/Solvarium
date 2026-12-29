@@ -10,7 +10,7 @@
 //   firstLookCheck(app)               didUpdate: a new open schedule (or version) with the setting on runs the first look once
 // Bus keys: ON_BUS (bool), LOOK_BUS (what Home shows, agent/firstLook.js publishes it).
 import { bus } from '../workspace/logic/viewBus.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 const PREF_KEY = 'airl.agent.insights.v1'; // the key of the dock's old Suggestions toggle: one setting, kept stable
 export const ON_BUS = 'firstLookOn', LOOK_BUS = 'firstLook';

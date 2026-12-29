@@ -12,7 +12,7 @@ import { dryRun, accept, diffProject } from '../src/plugins/cmdRun.js';
 import { runtimeFeatures } from '../src/workspace/registry.js';
 import { descriptorsOf } from '../src/plugins/runtime.js';
 import { makeApi } from '../src/workspace/api.js';
-import { setRole } from '../src/projects/role.js';
+import { setRole } from '../src/projects/role.ts';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { historyActions } from '../src/state/history.ts';
 import { scheduleActions } from '../src/state/schedule.ts';

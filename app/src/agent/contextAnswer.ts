@@ -37,7 +37,7 @@ import { sheetKind, refusal } from './fileRole.js';
 import { matchQuery, resolveEditIntent } from './agent.js';
 import { routeAnswer } from './answers.ts';
 import { namedActs, delayCandidates, logProposal, eotAnswer } from './delayEvents.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { progressRefsTurn } from './progressFiles.ts';
 import { applyOp } from './progressChat.ts';
 import { COMMENT_ASK } from '../analysis/drafts/comments.ts';

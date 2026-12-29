@@ -130,7 +130,7 @@ console.log('\n— import templates (Templates menu): each one re-imports throug
   const cs = T.readImportTemplate('contract', T.buildImportTemplate('contract', { project }), { project });
   ok(cs.ok && cs.warnings.some(w => /indirect_rate_week is empty/.test(w)), 'contract: blank setup template reads (empty fields are warnings, never zero)');
   // the menu
-  const panel = readFileSync(new URL('../src/views/ImportPanel.jsx', import.meta.url), 'utf8');
+  const panel = readFileSync(new URL('../src/views/ImportPanel.tsx', import.meta.url), 'utf8');
   ok(/export function ImportTemplatesMenu/.test(panel) && /IMPORT_TEMPLATES\.map\(t =>/.test(panel) && /downloadImportTemplate\(id, \{ project \}\)/.test(panel) && /<ImportTemplatesMenu project=\{project\} \/>/.test(panel), 'ImportPanel: a Templates menu lists every template and downloads it');
   const { build } = await import('esbuild');
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
@@ -139,7 +139,7 @@ console.log('\n— import templates (Templates menu): each one re-imports throug
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.tpl-menu-'));
   const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Panel, ImportTemplatesMenu } from ${fwd('../src/views/ImportPanel.jsx')};
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Panel, ImportTemplatesMenu } from ${fwd('../src/views/ImportPanel.tsx')};
 export { renderToStaticMarkup } from 'react-dom/server';
 export { createElement } from 'react';`);
   const out = join(tmp, 'bundle.mjs');
