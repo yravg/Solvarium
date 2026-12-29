@@ -49,6 +49,7 @@ import GanttViewLens from './GanttViewLens.tsx';
 import { DiagramsMenu, DiagramPanes, PaneStrip } from './GanttDiagrams.jsx';
 import RemainingGrid from '../workspace/p6bp/RemainingGrid.jsx'; // P6BP-162 date grid
 import ActivityTablePane from '../workspace/p6bp/ActivityTablePane.jsx';
+import { SavedObjectBars } from './SavedObjectBars.tsx';
 import { ResTree, RxRow, Expander, ResChildRow, MatGridRow, ResXTools } from './ResMatBits.jsx';
 import { useWsStrings } from '../workspace/strings.js';
 import usePhaseComments from '../workspace/shell/PhaseComments.jsx';
@@ -898,8 +899,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   </>}
                 </div>
                 <div role={rr.expandable ? 'gridcell' : undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line)', background: v.gtObjectCells ? 'transparent' : rr.rowBg }}>
-                  {v.gtObjectCells && rr.savedSpan && <span data-testid="saved-resource-span" style={{position:'absolute',...rr.savedSpan,top:8,height:3,background:'#0000ff',borderBottom:'1px solid #111'}}/>}
-                  {v.gtObjectCells && rr.segs ? rr.segs.map((s,i)=><div key={i} data-testid="rx-seg" style={{position:"absolute",left:s.x,width:s.w,height:8,top:5,boxSizing:"border-box",borderTop:"1px solid #999",borderBottom:"1px solid #111",background:s.color}}/>) : <>{rr.overBands ? rr.overBands.map(ob => <div key={ob.key} data-testid="gantt-over-band" style={{ position: 'absolute', left: ob.x, top: 0, bottom: 0, width: ob.w, background: 'color-mix(in srgb, var(--bad) 10%, transparent)' }} />) : null}
+                  {v.gtObjectCells && rr.segs ? <SavedObjectBars row={rr} lead={v.gtLead}/> : <>{rr.overBands ? rr.overBands.map(ob => <div key={ob.key} data-testid="gantt-over-band" style={{ position: 'absolute', left: ob.x, top: 0, bottom: 0, width: ob.w, background: 'color-mix(in srgb, var(--bad) 10%, transparent)' }} />) : null}
                   {rr.bars.map(b2 => (
                     <button type="button" key={b2.key} onClick={b2.onClick} title={b2.tip} aria-label={b2.tip} style={{ margin: 0, padding: 0, border: 0, font: 'inherit', ...sx(b2.style) }}>{b2.lbl}</button>
                   ))}

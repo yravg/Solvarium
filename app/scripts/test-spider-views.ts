@@ -334,3 +334,14 @@ assert.equal(savedTicks(-535000,0,200)[1].label,'- 100 000.00');
 assert.equal(savedAxisWidth(savedTicks(-535000,0,200),false),96);
 assert.equal(savedAxisWidth(savedTicks(0,91,100),false),58);
 assert.equal(savedAxisWidth(savedTicks(0,91,100),true),11);
+
+const objectComparison={spiderGroups:{'0':{Start_COMP:dated.Start, Fin_COMP:dated.Fin}}};
+const materialBars=objectRows([{kind:'root'},{kind:'mat'}],objProject,{...objectComparison,view:'mat'},start,10);
+const resourceBars=objectRows([{key:'R',open:true},{key:'ra_R_a',isChild:true,aid:'a'}],objProject,
+  {...objectComparison,view:'res',panels:[{desc:{query:{owner:{type:'obs',id:'root'}}}}]},start,10);
+for (const rows of [resourceBars,materialBars]){
+  assert.match(rows[0].compareStyle,/left:12.5px;width:15.0px/);
+  assert.equal(rows[0].segs[0].color,'#0000b0');
+  assert.equal(rows[1].compareStyle,undefined);
+}
+assert.equal(resourceBars[2].segs[0].color,'#8cff8c');

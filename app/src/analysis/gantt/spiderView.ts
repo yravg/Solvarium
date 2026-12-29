@@ -1,4 +1,4 @@
-import { constrainedDates } from './spiderDates.ts';
+import { comparisonBar, constrainedDates } from './spiderDates.ts';
 import { assignmentRows, earlyDates, sourceSpan } from '../../dashboard/spiderLoads.ts';
 export { sourceSpan } from '../../dashboard/spiderLoads.ts';
 import { DEFAULT_SETTINGS } from './settings.js';
@@ -304,9 +304,12 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
     const span = sourceSpan(row,origin);
     return span ? [{x:span.start*ppd,w:Math.max(2,(span.finish-span.start)*ppd),color}] : [];
   };
+  const group = gt.spiderGroups?.['0'];
+  const compareStyle = comparisonBar(group?.Start_COMP, group?.Fin_COMP, origin, ppd);
   if (gt.view === 'mat') return rows.map(r=>({...r,h:19,
+    compareStyle:r.kind==='root'?compareStyle:undefined,
     savedValues:r.kind==='root'?{...dates(root),...project.ext?.SPMODES?.materialRoot}:r.kind==='mat'?{Start:'',Fin:''}:{},
-    segs:r.kind==='root'?seg(root,'#000080'):r.kind==='mat'?[]:r.segs}));
+    segs:r.kind==='root'?seg(root,'#0000b0'):r.kind==='mat'?[]:r.segs}));
   const summary = gt.panels?.find((p:Row)=>p.desc?.query?.owner?.type==='obs')?.desc?.query;
   const members=Array.isArray(summary?.raw?.resourceMembers) ? new Set(summary.raw.resourceMembers) : null;
   const assignments=assignmentRows(project);
@@ -331,7 +334,7 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
     };
     out.push({key:'obs-root',level:1,expandable:!!setFold,foldKey,open,onToggle,h:19,code:summary.owner.id,name:name || summary.owner.id,
       savedValues:{...dates(root),NumPlan:total(source,'NumPlan'),Number:total(source,'Number'),WorkLoadPlan:total(loads,'WorkLoadSum')},
-      segs:seg(root,'#000080'),savedRoot:true});
+      segs:seg(root,'#0000b0'),savedRoot:true,compareStyle});
     if(!open && setFold)return out;
   }
   const kids = new Map(rows.filter(r=>r.isChild).map(r=>[r.key,r]));
@@ -353,7 +356,7 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
       if(!child) continue;
       out.push({...child,rowBg:"#ffffe1",h:19,level:3,name:activities.get(x.OperCode)?.name,
         savedValues:{...dates(x),Number:x.Number,NumPlan:x.NumPlan ?? x.Number,WorkLoadPlan:x.WorkLoadSum},
-        segs:seg(x,'#99ff99')});
+        segs:seg(x,'#8cff8c')});
     }
   }
   return out.length ? out : rows;
