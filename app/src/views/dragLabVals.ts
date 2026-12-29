@@ -1,4 +1,5 @@
 import * as E from '../engine/engine.js';
+import { hasNonWorkingCalendar } from '../analysis/forensics/dragAnalysis.ts';
 import { tr } from '../i18n/index.js';
 
 export interface DragLabActivity {
@@ -42,6 +43,7 @@ export interface DragTableRow {
   dur: number;
   drag: number;
   dragWd: number;
+  dragCost?: number;
   withDur: number;
   withWd: number;
   withoutDur: number;
@@ -106,7 +108,7 @@ export function buildDragLabVals(app: DragLabApp, { p, st, isCon, unit }: DragLa
   const dragColor = (d: number): string => (d > 0 ? 'var(--bad-ink)' : d < 0 ? 'var(--ok-ink)' : 'var(--text)');
   const dlIsDataset = dls.sample === 'dataset';
   const dlP = app.dlProject();
-  const dlIsCon = dlP.defaultCal === 'wd5';
+  const dlIsCon = hasNonWorkingCalendar(dlP);
   const dlUnit = dlIsCon ? 'wd' : 'd';
   let dlG: DragLabGeom = { W: 900, H: 80, Hb: 60, bars: [], ghosts: [], links: [], strip: [], bands: [], base: null, shown: null };
   if (!dlIsDataset) dlG = app.dlGeom();
@@ -116,13 +118,14 @@ export function buildDragLabVals(app: DragLabApp, { p, st, isCon, unit }: DragLa
   if (dlIsDataset && dlTableSrc) {
     dlRows = dlTableSrc.rows.map(r => {
       const dragShown = dlIsCon ? r.dragWd : r.drag;
+      const costVal = Number.isFinite(Number(r.dragCost)) ? Number(r.dragCost) : r.dragWd * dayCostD;
       return {
         key: r.id, id: r.id, code: r.id, name: r.name, dur: r.dur,
         withD: (dlIsCon ? r.withWd : r.withDur) + dlUnit,
         withoutD: (dlIsCon ? r.withoutWd : r.withoutDur) + dlUnit,
         drag: (dragShown > 0 ? '+' : '') + dragShown + dlUnit,
         dragColor: dragColor(dragShown),
-        dragCost: dragShown > 0 ? app.fmtMoney(dragShown * dayCostD) : '—',
+        dragCost: dragShown > 0 ? app.fmtMoney(costVal) : '—',
         float: r.float + 'd',
         dot: r.critical ? '#C2410C' : 'var(--line-2)',
         bg: 'transparent',

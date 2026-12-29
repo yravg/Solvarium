@@ -2,6 +2,7 @@
 // start, finish and duration, variances, the slipped activities and a bar chart of the largest finish slips. Logic: analysis/forensics/asBuilt.js.
 import React, { useEffect, useMemo, useState } from 'react';
 import { asPlannedAsBuilt, asBuiltMd, MIP_ASBUILT } from '../../analysis/forensics/asBuilt.js';
+import { withBaselineRevision } from '../../analysis/forensics/baselineRevision.ts';
 import { loadRevisions } from '../../views/analysis/forensics/useRevisions.js';
 import { download } from '../../analysis/forensics/xlsx.js';
 import { useAppRev, Btn, Sec, Kpi, Chip, Check, signed, showInGantt } from './c04kit.tsx';
@@ -10,7 +11,6 @@ export interface RevisionEntry {
   key: string;
   label: string;
   tia?: boolean;
-  [key: string]: unknown;
 }
 
 interface AsBuiltRow {
@@ -72,7 +72,13 @@ export interface F112WindowProps {
 export default function F112Window({ api }: F112WindowProps) {
   useAppRev(api);
   const t = api.t;
-  const revs = useVersions(api);
+  const rawRevs = useVersions(api);
+  const revs = useMemo(() => {
+    if (!rawRevs) return null;
+    const p = api.project() as Record<string, any> | null;
+    const startDate = (api.app as Record<string, any>)?.state?.startDate || '2024-07-15';
+    return withBaselineRevision(rawRevs as any, p, startDate) as RevisionEntry[];
+  }, [rawRevs, api]);
   const [pick, setPick] = useState<{ a: number; b: number | null }>({ a: 0, b: null });
   const [only, setOnly] = useState(false);
   const b = revs ? (pick.b == null ? revs.length - 1 : pick.b) : null;
@@ -116,6 +122,7 @@ export default function F112Window({ api }: F112WindowProps) {
                 <span style={{ flex: 1 }}><i style={{ display: 'block', height: 10, background: 'var(--bad)', width: Math.max(2, 100 * r.finishVar / max) + '%' }} /></span><span className="c4-mono">{signed(r.finishVar)}</span></div>)}
             </Sec> : null}
             <Check checked={only} onChange={setOnly} label={t('ws.fx2.ab_only_slipped')} testid="f112-only" />
+            <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
             <table className="c4-tbl" data-testid="f112-rows">
               <thead><tr>{['id', 'name', 'state', 'ps', 'pf', 'bs', 'bf', 'pd', 'bd', 'sv', 'fv'].map((k) => <th key={k}>{t('ws.fx2.col_' + k)}</th>)}</tr></thead>
               <tbody>{rows.map((r) => (
@@ -125,6 +132,7 @@ export default function F112Window({ api }: F112WindowProps) {
                   <td className="c4-mono">{r.plannedDur}</td><td className="c4-mono">{r.builtDur}</td><td className="c4-mono">{signed(r.startVar)}</td><td className="c4-mono">{signed(r.finishVar)}</td>
                 </tr>))}</tbody>
             </table>
+            </div>
           </>) : null}
         </>)}
       </div>
