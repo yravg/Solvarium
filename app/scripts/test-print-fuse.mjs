@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { fuseTemplates } from '../src/analysis/printLab/fuseReports.ts';
 import { printContext } from '../src/analysis/printLab/context.ts';
-import { buildEpciTiDemo } from '../src/data/demoEpciTi.js';
+import { buildEpciTiDemo } from '../src/data/demoEpciTi.ts';
 import { solveCPM } from '../src/engine/engine.js';
 
 assert.equal(fuseTemplates.length, 5);

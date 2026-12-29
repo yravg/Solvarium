@@ -11,8 +11,8 @@ import {
   closeLearnSession,
   readLearnProgress,
 } from './learnStore.js';
-import { enterLearnSandbox, exitLearnSandbox } from './learnSandbox.js';
-import { runShowMe } from './learnActions.js';
+import { enterLearnSandbox, exitLearnSandbox } from './learnSandbox.ts';
+import { runShowMe } from './learnActions.ts';
 import { lt } from './learnI18n.js';
 import { tourTarget, tourTargetBox } from '../onboarding/tourGeometry.ts';
 import { calcState } from '../workspace/logic/calcState.js';

@@ -32,7 +32,7 @@ import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.tsx'
 const HelpHost = React.lazy(() => import('./help/HelpHost.tsx')); // bundle plan step 4: the help overlay is its own chunk
 const UpdatePopup = React.lazy(() => import('./views/settings/UpdatePopup.tsx')); // CH14: update available pop-up (desktop app) and the web Reload banner
 import UpdatesTour from './onboarding/UpdatesTour.jsx';
-import PlannerOnboardingHost from './onboarding/PlannerOnboardingHost.jsx';
+import PlannerOnboardingHost from './onboarding/PlannerOnboardingHost.tsx';
 import GlossaryDrawer from './help/GlossaryDrawer.tsx';
 import LearnLessonHost from './learn/LearnLessonHost.jsx';
 import { openHelp } from './help/open.js';
@@ -65,7 +65,7 @@ import { resolveBootTarget, getTabIsolationStore } from './workspace/logic/tabIs
 import { STORAGE_KEYS } from './ids.js';
 import { tr, onLocale } from './i18n/index.ts';
 import { parseNum, fmtDay } from './i18n/format.ts';
-import { dataCrashError as crashError } from './crash/validate.js';
+import { dataCrashError as crashError } from './crash/validate.ts';
 import { parsePredText, describeLinks } from './util/preds.ts';
 import { pickNextAction } from './util/shell.ts';
 import { actFinishDay, actStartDay } from './util/finishDay.js';

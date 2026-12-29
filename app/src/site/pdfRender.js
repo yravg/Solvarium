@@ -3,7 +3,7 @@
 //   countPages(bytes) -> number of pages
 //   readMarkups(bytes, page) -> board rectangles of the page's markups (markup.js); [] when it has none
 //   renderPage(bytes, page, maxSide = 1600) -> PNG data URL of that page (1-based), longest side maxSide px
-import { markupRects } from './markup.js';
+import { markupRects } from './markup.ts';
 async function open(bytes) {
   const { getDocumentProxy } = await import('unpdf');
   return getDocumentProxy(new Uint8Array(bytes));

@@ -4,7 +4,7 @@ import { tr, useLocale } from '../i18n/index.ts';
 import { openHelp } from '../help/open.js';
 import { openGlossaryDrawer } from '../help/plannerGlossaryCore.js';
 import { openGuideForScreen, resolveGuideTargetForScreen } from '../help/plannerGuidesMap.js';
-import { getScreenHelp } from './screenHelp.js';
+import { getScreenHelp } from './screenHelp.ts';
 import { startGuidedTour } from './plannerOnboarding.js';
 
 export default function WindowHelpPopover({ app, featureId, feature, winKey }) {

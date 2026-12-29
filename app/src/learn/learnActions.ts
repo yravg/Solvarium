@@ -1,10 +1,49 @@
 // "Show me" step executor for Practice Lessons (F221).
-// Executes the exact real app mutation on the active throwaway sandbox so the learner sees it happen
-// and the pure step checker verifies the real resulting app state.
 import { commitEdit } from '../state/commit.ts';
 import { recordLearnSignal } from './learnStore.js';
 
-function cloneProj(app) {
+export interface LearnPredLike {
+  id: string;
+  type?: string;
+  lag?: number;
+}
+
+export interface LearnActivityLike {
+  id: string;
+  name: string;
+  wbs: string;
+  dur: number;
+  cal: string;
+  preds: LearnPredLike[];
+  req: Record<string, number>;
+  pct: number;
+  milestone?: boolean;
+  status?: string;
+}
+
+export interface LearnProjectLike {
+  activities: LearnActivityLike[];
+  resources?: Array<Record<string, unknown>>;
+  calendars?: Record<string, unknown>;
+  dataDate?: number;
+  _learnSandbox?: boolean;
+  _learnLessonId?: string;
+  [k: string]: unknown;
+}
+
+export interface LearnAppLike {
+  project?: LearnProjectLike | null;
+  baseline?: { critical?: Iterable<string>; TF?: Record<string, number>; makespan?: number } | null;
+  changeBaseline?: unknown;
+  cloneProject?: (p: LearnProjectLike) => LearnProjectLike;
+  setState?: (patch: Record<string, unknown>) => void;
+  wsOpen?: (fid: string, props?: Record<string, unknown>) => void;
+  setChangeBaselineNow?: () => void;
+  snapshotChangeBaseline?: (p: LearnProjectLike, b: unknown) => unknown;
+  [k: string]: unknown;
+}
+
+function cloneProj(app: LearnAppLike | null | undefined): LearnProjectLike | null {
   if (!app || !app.project) return null;
   if (typeof app.cloneProject === 'function') {
     const p = app.cloneProject(app.project);
@@ -25,11 +64,11 @@ function cloneProj(app) {
   };
 }
 
-function applySandboxEdit(app, label, mutator) {
+function applySandboxEdit(app: LearnAppLike, label: string, mutator: (p: LearnProjectLike) => void): boolean {
   const next = cloneProj(app);
   if (!next) return false;
   mutator(next);
-  const res = commitEdit(app, label, next, { parity: false, toast: false, undo: false });
+  const res = commitEdit(app as never, label, next as never, { parity: false, toast: false, undo: false } as never);
   if (res && res.ok && app.project) {
     app.project._learnSandbox = true;
     return true;
@@ -37,13 +76,13 @@ function applySandboxEdit(app, label, mutator) {
   return false;
 }
 
-function openWin(app, fid, props) {
+function openWin(app: LearnAppLike | null | undefined, fid: string, props?: Record<string, unknown>): void {
   if (app && typeof app.wsOpen === 'function') {
     app.wsOpen(fid, props);
   }
 }
 
-export function runShowMe(app, lessonId, stepIndex) {
+export function runShowMe(app: LearnAppLike | null | undefined, lessonId: string, stepIndex: number): boolean {
   if (!app || !app.project) return false;
 
   if (lessonId === 'add-activities') {

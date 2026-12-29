@@ -1,5 +1,15 @@
 // Site-canvas data colours. Hex lives only in this token layer (and tokens.css).
-export const SC_HEX = {
+export interface SiteCanvasHexPalette {
+  done: string;
+  progress: string;
+  idle: string;
+  unlinked: string;
+  fgOnDark: string;
+  fgOnLight: string;
+  palette: string[];
+}
+
+export const SC_HEX: SiteCanvasHexPalette = {
   done: '#2F6B4F',
   progress: '#E0A02D',
   idle: '#A3A3A3',

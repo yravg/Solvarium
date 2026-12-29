@@ -15,7 +15,7 @@
 import { stateAt } from '../workspace/logic/ifcBind.js';
 import { wdBetween } from '../engine/engine.js';
 import { addLink } from '../workspace/logic/selectionOps.js';
-import { SC_HEX } from './tokens.js';
+import { SC_HEX } from './tokens.ts';
 
 export const STATUS_COLOURS = { done: SC_HEX.done, progress: SC_HEX.progress, notstarted: SC_HEX.idle, unlinked: SC_HEX.unlinked, none: SC_HEX.idle };
 // Readable label on a block colour (WCAG AA 4.5:1): the better of the on-dark and on-light tokens; a mid-tone that gives neither is darkened 8% at a time.

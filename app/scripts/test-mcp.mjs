@@ -24,7 +24,7 @@ import { callerMax } from '../src/agent/tiers.ts';
 import { openTestDb } from '../../server/db/index.mjs';
 import { ruleFor } from '../../server/hardening.mjs';
 import { createClient } from '../src/community/client.js';
-import { communityQuery, agentCommunityTurn } from '../src/community/agentSearch.js';
+import { communityQuery, agentCommunityTurn } from '../src/community/agentSearch.ts';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 

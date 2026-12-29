@@ -1,6 +1,34 @@
 import { tr } from '../i18n/index.ts';
 
-export const GUIDED_TOURS = [
+export type TourRoleId = 'p6' | 'msp' | 'spider' | 'new';
+
+export interface GuidedTourStep {
+  id: string;
+  title: string;
+  body: string;
+  notes: Partial<Record<TourRoleId, string>> & Record<string, string | undefined>;
+  selector: string;
+  fallbackTab?: string;
+  fallbackFeature?: string;
+  phoneFeature?: string;
+}
+
+export interface GuidedTour {
+  id: string;
+  title: string;
+  subtitle: string;
+  guideId: string;
+  steps: GuidedTourStep[];
+}
+
+export interface GuidedTourStepView {
+  tour: GuidedTour;
+  step: GuidedTourStep;
+  index: number;
+  total: number;
+}
+
+export const GUIDED_TOURS: GuidedTour[] = [
   {
     id: 'home',
     title: 'Home & Projects',
@@ -213,18 +241,18 @@ export const GUIDED_TOURS = [
   },
 ];
 
-export function getGuidedTour(tourId) {
+export function getGuidedTour(tourId: string): GuidedTour | null {
   return GUIDED_TOURS.find(t => t.id === tourId) || null;
 }
 
-export function getTourStep(tourId, index = 0) {
+export function getTourStep(tourId: string, index = 0): GuidedTourStepView | null {
   const tour = getGuidedTour(tourId);
   if (!tour || !tour.steps.length) return null;
   const i = Math.max(0, Math.min(index, tour.steps.length - 1));
   return { tour, step: tour.steps[i], index: i, total: tour.steps.length };
 }
 
-const TOUR_STEP_KEYS = {
+const TOUR_STEP_KEYS: Record<string, string> = {
   'home-project': 'home_s1',
   'home-mode': 'home_s2',
   'home-help': 'home_s3',
@@ -240,25 +268,25 @@ const TOUR_STEP_KEYS = {
   'prog-report': 'prog_s2',
 };
 
-export function tourTitle(tour) {
+export function tourTitle(tour: GuidedTour | null | undefined): string {
   return tour ? tr(`ws.ph.tour_${tour.id}_title`) : '';
 }
 
-export function tourSubtitle(tour) {
+export function tourSubtitle(tour: GuidedTour | null | undefined): string {
   return tour ? tr(`ws.ph.tour_${tour.id}_sub`) : '';
 }
 
-export function tourStepTitle(step) {
+export function tourStepTitle(step: GuidedTourStep | null | undefined): string {
   const k = step && TOUR_STEP_KEYS[step.id];
   return k ? tr(`ws.ph.tour_${k}_title`) : (step ? step.title : '');
 }
 
-export function tourStepBody(step) {
+export function tourStepBody(step: GuidedTourStep | null | undefined): string {
   const k = step && TOUR_STEP_KEYS[step.id];
   return k ? tr(`ws.ph.tour_${k}_body`) : (step ? step.body : '');
 }
 
-export function roleNoteForStep(step, roleId) {
+export function roleNoteForStep(step: GuidedTourStep | null | undefined, roleId: string): string {
   if (!step || !step.notes) return '';
   const k = TOUR_STEP_KEYS[step.id];
   const r = step.notes[roleId] ? roleId : (step.notes.p6 ? 'p6' : 'new');
