@@ -1,0 +1,2597 @@
+{
+  "TOPSIDE_MODULES": [
+    "M01 Inlet & HP/LP Separation (2400t)",
+    "M02 Main Gas Compression A/B (2850t)",
+    "M03 CO2 Membrane & Gas Dehydration (2100t)",
+    "M04 Seawater Treatment & SRU (1950t)",
+    "M05 HP Water Injection Pumps (1800t)",
+    "M06 Power Generation GTG 3x32MW (2300t)",
+    "M07 E-House & ICSS Central Control (1700t)",
+    "M08 Produced Water & Chemical Injection (1450t)",
+    "M09 Flare Tower & HP/LP Relief (950t)",
+    "M10 Central Pipe Rack & Fiscal Metering (2500t)"
+  ],
+  "MODULE_TONNES": [
+    2400,
+    2850,
+    2100,
+    1950,
+    1800,
+    2300,
+    1700,
+    1450,
+    950,
+    2500
+  ],
+  "COMM_SYSTEMS": [
+    "S01 Fire, Gas & ESD Safety Loops",
+    "S02 Main Power GTG & HV Switchboards",
+    "S03 Instrument Air, Nitrogen & Utilities",
+    "S04 Seawater Cooling & Firewater Ring",
+    "S05 HP/LP Flare Ignition & Closed Drain",
+    "S06 Crude Separation & Electrostatic Coalescer",
+    "S07 CO2/CH4 Compression & Gas Reinjection",
+    "S08 HP Water Injection & Subsea Umbilical Control"
+  ],
+  "FPSO_UPDATES": [
+    {
+      "ver": 1,
+      "frac": 0,
+      "label": "Update 1 · FID Baseline (0%)",
+      "stageNote": "Approved EPCIC Master Baseline at FID / Notice to Proceed"
+    },
+    {
+      "ver": 2,
+      "frac": 0.2,
+      "label": "Update 2 · Eng, LLIs & Hull Keel",
+      "stageNote": "FEED endorsement & HAZOP complete; hull blocks active; compressor forging +6 wd variance"
+    },
+    {
+      "ver": 3,
+      "frac": 0.44,
+      "label": "Update 3 · Hull Undock & Modules M01-M10 Fab",
+      "stageNote": "MPF hull afloat; 10 topside modules in fabrication; E-House ICSS cabinet variation tracked"
+    },
+    {
+      "ver": 4,
+      "frac": 0.68,
+      "label": "Update 4 · Quayside Integration & Sailaway",
+      "stageNote": "3,000t sheerlegs module lifts complete; double-shift E&I tie-in recovery; MWS Sailaway Cert"
+    },
+    {
+      "ver": 5,
+      "frac": 0.86,
+      "label": "Update 5 · Wet Tow, Mooring & SURF Hook-Up",
+      "stageNote": "Manned wet tow complete; 16-line spread mooring & Flotel hooked up; riser pull-in & South Atlantic WOW"
+    },
+    {
+      "ver": 6,
+      "frac": 1.05,
+      "label": "Update 6 · First Oil, 72h Test & Final PAC (100%)",
+      "stageNote": "All 8 commissioning systems RFSU, First Oil, maiden shuttle offloading, 72h test & Final PAC complete"
+    }
+  ],
+  "FPSO_SPEC": {
+    "id": "fpso-atlantico-sul",
+    "file": "FPSO_Atlantico_Sul_EPCIC",
+    "code": "FPSO",
+    "name": "FPSO Atlantico Sul — Deepwater Pre-Salt EPCIC (180k bopd)",
+    "industry": "Offshore Oil & Gas · Deepwater FPSO EPCIC",
+    "place": "South Atlantic Deepwater Pre-Salt (2,050 m WD)",
+    "planner": "Skedy Principal Planner",
+    "description": "Full-lifecycle EPCIC schedule from FID/NTP through MPF hull drydock, 10 topside modules (20,000 t), quayside heavy-lift integration, manned transoceanic wet tow, 16-line torpedo-pile spread mooring, SURF riser hook-up, offshore commissioning, First Oil, 72h test and Final Acceptance (PAC).",
+    "start": "2024-01-08",
+    "durScale": 1,
+    "markup": 1.14,
+    "targetSlack": 1.04,
+    "mcRows": 300,
+    "calendar": {
+      "name": "Yard & Offshore 6d x 10h Primary",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "shifts": [
+        [
+          "07:00",
+          "12:00"
+        ],
+        [
+          "13:00",
+          "18:00"
+        ]
+      ]
+    },
+    "holidays": [
+      [
+        "2024-05-01",
+        "International Labour Day"
+      ],
+      [
+        "2024-12-25",
+        "Year-End Yard Stand-Down"
+      ],
+      [
+        "2025-05-01",
+        "International Labour Day"
+      ],
+      [
+        "2025-12-25",
+        "Year-End Yard Stand-Down"
+      ],
+      [
+        "2026-05-01",
+        "Offshore Safety Stand-Down"
+      ]
+    ],
+    "resources": [
+      {
+        "code": "ENG",
+        "name": "Naval & Process Engineer",
+        "kind": "Labour",
+        "number": 36,
+        "rate": 125
+      },
+      {
+        "code": "STR",
+        "name": "Structural & Hull Steel Fitter",
+        "kind": "Labour",
+        "number": 48,
+        "rate": 88
+      },
+      {
+        "code": "PIP",
+        "name": "Super-Duplex Pipefitter",
+        "kind": "Labour",
+        "number": 44,
+        "rate": 96
+      },
+      {
+        "code": "WLD",
+        "name": "6GR Coded Duplex Welder",
+        "kind": "Labour",
+        "number": 32,
+        "rate": 114
+      },
+      {
+        "code": "EIT",
+        "name": "Marine E&I & ICSS Technician",
+        "kind": "Labour",
+        "number": 40,
+        "rate": 102
+      },
+      {
+        "code": "COM",
+        "name": "Offshore Commissioning Engineer",
+        "kind": "Labour",
+        "number": 22,
+        "rate": 145
+      },
+      {
+        "code": "SCF",
+        "name": "Rigging & Scaffolding Specialist",
+        "kind": "Labour",
+        "number": 28,
+        "rate": 78
+      },
+      {
+        "code": "SHL",
+        "name": "3000t Heavy-Lift Sheerlegs Crane",
+        "kind": "Equipment",
+        "number": 1,
+        "rate": 18500,
+        "fuel": 165
+      },
+      {
+        "code": "TUG",
+        "name": "Ocean Tow & AHTS Vessel Spread",
+        "kind": "Equipment",
+        "number": 2,
+        "rate": 14200,
+        "fuel": 190
+      },
+      {
+        "code": "PLSV",
+        "name": "Subsea Mooring & Riser PLSV / DSV",
+        "kind": "Equipment",
+        "number": 1,
+        "rate": 24500,
+        "fuel": 210
+      },
+      {
+        "code": "FLO",
+        "name": "DP3 Accommodation Flotel (500 POB)",
+        "kind": "Equipment",
+        "number": 1,
+        "rate": 12800,
+        "fuel": 150
+      },
+      {
+        "code": "VEN",
+        "name": "OEM GTG / Compressor Specialist",
+        "kind": "Subcontract",
+        "number": 8,
+        "rate": 265
+      }
+    ],
+    "materials": [
+      {
+        "code": "DH36",
+        "name": "AH36/DH36 Marine Hull Steel Plate",
+        "unit": "t",
+        "price": 1420
+      },
+      {
+        "code": "S355",
+        "name": "S355G10+M Primary Module Structural Steel",
+        "unit": "t",
+        "price": 2380
+      },
+      {
+        "code": "SDSS",
+        "name": "UNS S32750 Super-Duplex Process Piping",
+        "unit": "m",
+        "price": 940
+      },
+      {
+        "code": "HVFO",
+        "name": "33kV Marine HV & Flame-Retardant FO Cable",
+        "unit": "m",
+        "price": 54
+      },
+      {
+        "code": "COAT",
+        "name": "NORSOK M-501 Cryogenic & Marine Epoxy",
+        "unit": "m2",
+        "price": 68
+      },
+      {
+        "code": "INSU",
+        "name": "PFP Jet-Fire & Acoustic Module Insulation",
+        "unit": "m2",
+        "price": 145
+      },
+      {
+        "code": "VALV",
+        "name": "API 6D / 6A Actuated Process & ESD Valves",
+        "unit": "pcs",
+        "price": 6800
+      },
+      {
+        "code": "BOLT",
+        "name": "PTFE Coated Super-Duplex Studs & Gaskets",
+        "unit": "set",
+        "price": 215
+      },
+      {
+        "code": "TORP",
+        "name": "120-Tonne Deepwater Torpedo Mooring Piles",
+        "unit": "pcs",
+        "price": 185000
+      },
+      {
+        "code": "POLY",
+        "name": "2,400t MBL Polyester Taut-Leg Mooring Rope",
+        "unit": "m",
+        "price": 420
+      },
+      {
+        "code": "FLEX",
+        "name": "10-Inch Sour-Service Lazy-Wave Flexible Riser",
+        "unit": "m",
+        "price": 2650
+      },
+      {
+        "code": "N2HE",
+        "name": "99% Nitrogen / 1% Helium Leak-Test Gas Mix",
+        "unit": "m3",
+        "price": 4.8
+      },
+      {
+        "code": "MGO",
+        "name": "Low-Sulphur Marine Gas Oil (ISO 8217 DMA)",
+        "unit": "l",
+        "price": 1.32
+      }
+    ],
+    "crews": [
+      {
+        "code": "MODC",
+        "name": "Topside Module Hook-Up Crew",
+        "members": [
+          [
+            "PIP",
+            6
+          ],
+          [
+            "WLD",
+            4
+          ],
+          [
+            "SCF",
+            3
+          ]
+        ]
+      },
+      {
+        "code": "EICC",
+        "name": "ICSS & HV E&I Integration Crew",
+        "members": [
+          [
+            "EIT",
+            6
+          ],
+          [
+            "SCF",
+            2
+          ]
+        ]
+      }
+    ],
+    "pools": [
+      {
+        "code": "CRNP",
+        "name": "Heavy Lift Crane Pool",
+        "members": [
+          "SHL"
+        ]
+      }
+    ],
+    "risk": {
+      "low": [
+        0.93,
+        1.03,
+        1.15
+      ],
+      "med": [
+        0.88,
+        1.08,
+        1.32
+      ],
+      "high": [
+        0.82,
+        1.16,
+        1.58
+      ]
+    },
+    "perf": {
+      "low": [
+        0.95,
+        1.04
+      ],
+      "med": [
+        0.97,
+        1.14
+      ],
+      "high": [
+        1.02,
+        1.24
+      ]
+    },
+    "areas": [
+      {
+        "code": "ENG",
+        "name": "1. FID, FEED Endorsement & Detailed Engineering",
+        "risk": "low",
+        "steps": [
+          {
+            "code": "NTP",
+            "name": "FID Approval & EPCIC Notice to Proceed (NTP)",
+            "milestone": true
+          },
+          {
+            "code": "BOD",
+            "name": "Basis of Design & Pre-Salt Fluid Assay Freeze",
+            "dur": 18,
+            "res": [
+              [
+                "ENG",
+                14
+              ]
+            ],
+            "fix": 450000
+          },
+          {
+            "code": "PFD",
+            "name": "Process P&IDs, Heat/Mass Balance & Relief Sizing",
+            "dur": 28,
+            "res": [
+              [
+                "ENG",
+                18
+              ]
+            ],
+            "after": [
+              [
+                "BOD",
+                "SS",
+                8
+              ]
+            ]
+          },
+          {
+            "code": "HZP",
+            "name": "HAZOP, SIL-3 LOPA & Fire/Explosion Safety Case",
+            "dur": 16,
+            "res": [
+              [
+                "ENG",
+                12
+              ]
+            ],
+            "after": [
+              [
+                "PFD",
+                "FS",
+                0
+              ]
+            ],
+            "risk": "med"
+          },
+          {
+            "code": "NAV",
+            "name": "MPF Hull Naval Architecture, Motion & Fatigue AFC",
+            "dur": 30,
+            "res": [
+              [
+                "ENG",
+                16
+              ]
+            ],
+            "after": [
+              [
+                "BOD",
+                "FS",
+                0
+              ]
+            ]
+          },
+          {
+            "code": "M3D",
+            "name": "Topside 3D PDMS Model 60%/90% Clash-Free Review",
+            "dur": 34,
+            "res": [
+              [
+                "ENG",
+                22
+              ]
+            ],
+            "after": [
+              [
+                "PFD",
+                "SS",
+                12
+              ]
+            ],
+            "risk": "med"
+          },
+          {
+            "code": "CLS",
+            "name": "Classification Society (DNV/ABS) Plan Approval",
+            "dur": 14,
+            "res": [
+              [
+                "ENG",
+                8
+              ]
+            ],
+            "after": [
+              [
+                "NAV"
+              ],
+              [
+                "HZP"
+              ]
+            ]
+          },
+          {
+            "code": "MWS",
+            "name": "Marine Warranty Surveyor (MWS) T&I Design Approval",
+            "dur": 12,
+            "res": [
+              [
+                "ENG",
+                6
+              ]
+            ],
+            "after": [
+              [
+                "CLS"
+              ],
+              [
+                "M3D"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "code": "LLI",
+        "name": "2. Long-Lead Equipment (LLI) & Subsea Mooring Procurement",
+        "risk": "high",
+        "after": [
+          [
+            "ENG-BOD",
+            "FS",
+            0
+          ]
+        ],
+        "steps": [
+          {
+            "code": "GTG",
+            "name": "Procure 3x32MW Aero-Derivative Gas Turbine Generators",
+            "dur": 72,
+            "res": [
+              [
+                "ENG",
+                4
+              ],
+              [
+                "VEN",
+                2
+              ]
+            ],
+            "fix": 38500000,
+            "risk": "high"
+          },
+          {
+            "code": "CMP",
+            "name": "Procure Main CO2/CH4 Centrifugal Gas Compressors",
+            "dur": 78,
+            "res": [
+              [
+                "ENG",
+                4
+              ],
+              [
+                "VEN",
+                3
+              ]
+            ],
+            "fix": 44200000,
+            "after": [
+              [
+                "ENG-PFD",
+                "SS",
+                10
+              ]
+            ],
+            "risk": "high"
+          },
+          {
+            "code": "SRU",
+            "name": "Procure Seawater Sulfate Removal & HP Injection Pumps",
+            "dur": 64,
+            "res": [
+              [
+                "ENG",
+                3
+              ],
+              [
+                "VEN",
+                2
+              ]
+            ],
+            "fix": 24800000,
+            "after": [
+              [
+                "ENG-PFD",
+                "SS",
+                12
+              ]
+            ]
+          },
+          {
+            "code": "ICSS",
+            "name": "Procure Integrated Control & Safety System (ICSS) & E-House Gear",
+            "dur": 58,
+            "res": [
+              [
+                "ENG",
+                4
+              ],
+              [
+                "EIT",
+                4
+              ]
+            ],
+            "fix": 19600000,
+            "after": [
+              [
+                "ENG-HZP",
+                "FS",
+                0
+              ]
+            ]
+          },
+          {
+            "code": "BLK",
+            "name": "Super-Duplex Piping, Actuated Valves & HV Cable Bulk Delivery",
+            "dur": 48,
+            "res": [
+              [
+                "ENG",
+                4
+              ]
+            ],
+            "qty": [
+              1800,
+              "m"
+            ],
+            "mats": [
+              [
+                "SDSS",
+                1
+              ],
+              [
+                "VALV",
+                0.08
+              ],
+              [
+                "HVFO",
+                12
+              ]
+            ],
+            "after": [
+              [
+                "ENG-M3D",
+                "SS",
+                14
+              ]
+            ]
+          },
+          {
+            "code": "TRP",
+            "name": "Fabricate 16 Deepwater Torpedo Piles & Polyester Mooring Lines",
+            "dur": 62,
+            "res": [
+              [
+                "STR",
+                10
+              ],
+              [
+                "WLD",
+                6
+              ]
+            ],
+            "qty": [
+              16,
+              "pcs"
+            ],
+            "mats": [
+              [
+                "TORP",
+                1
+              ],
+              [
+                "POLY",
+                1600
+              ]
+            ],
+            "after": [
+              [
+                "ENG-NAV",
+                "FS",
+                0
+              ]
+            ]
+          },
+          {
+            "code": "RSR",
+            "name": "Manufacture Sour-Service Lazy-Wave Risers & Dynamic Umbilicals",
+            "dur": 74,
+            "res": [
+              [
+                "ENG",
+                4
+              ],
+              [
+                "VEN",
+                2
+              ]
+            ],
+            "qty": [
+              4200,
+              "m"
+            ],
+            "mats": [
+              [
+                "FLEX",
+                1
+              ]
+            ],
+            "fix": 31000000,
+            "after": [
+              [
+                "ENG-NAV",
+                "SS",
+                10
+              ]
+            ],
+            "risk": "high"
+          },
+          {
+            "code": "FAT",
+            "name": "All Major LLI Rotating & Electrical Factory Acceptance Tests (FAT)",
+            "milestone": true,
+            "after": [
+              [
+                "GTG"
+              ],
+              [
+                "CMP"
+              ],
+              [
+                "SRU"
+              ],
+              [
+                "ICSS"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "code": "HUL",
+        "name": "3. MPF Hull Construction, Drydock & Marine Systems",
+        "risk": "med",
+        "after": [
+          [
+            "ENG-NAV",
+            "SS",
+            15
+          ]
+        ],
+        "steps": [
+          {
+            "code": "CUT",
+            "name": "MPF Hull Steel Cutting & Drydock Keel Laying",
+            "dur": 22,
+            "res": [
+              [
+                "STR",
+                22
+              ],
+              [
+                "WLD",
+                14
+              ]
+            ],
+            "qty": [
+              4800,
+              "t"
+            ],
+            "mats": [
+              [
+                "DH36",
+                1
+              ]
+            ]
+          },
+          {
+            "code": "BLK",
+            "name": "Cargo Tank Mega-Blocks & Double-Hull Erection (2.0 MMbbl)",
+            "dur": 46,
+            "res": [
+              [
+                "STR",
+                30
+              ],
+              [
+                "WLD",
+                20
+              ]
+            ],
+            "qty": [
+              14500,
+              "t"
+            ],
+            "mats": [
+              [
+                "DH36",
+                1
+              ],
+              [
+                "COAT",
+                1.8
+              ]
+            ]
+          },
+          {
+            "code": "PRC",
+            "name": "Riser Balcony, Spread-Mooring Chain Table & Module Stools",
+            "dur": 28,
+            "res": [
+              [
+                "STR",
+                20
+              ],
+              [
+                "WLD",
+                14
+              ]
+            ],
+            "qty": [
+              3200,
+              "t"
+            ],
+            "mats": [
+              [
+                "DH36",
+                1
+              ],
+              [
+                "S355",
+                0.4
+              ]
+            ],
+            "after": [
+              [
+                "BLK",
+                "SS",
+                22
+              ]
+            ],
+            "risk": "high"
+          },
+          {
+            "code": "PIP",
+            "name": "Cargo/Ballast/Inert-Gas Piping & Tank Epoxy Coating",
+            "dur": 32,
+            "res": [
+              [
+                "PIP",
+                20
+              ],
+              [
+                "WLD",
+                10
+              ],
+              [
+                "SCF",
+                10
+              ]
+            ],
+            "qty": [
+              6400,
+              "m2"
+            ],
+            "mats": [
+              [
+                "COAT",
+                1
+              ],
+              [
+                "VALV",
+                0.02
+              ]
+            ],
+            "after": [
+              [
+                "BLK",
+                "FS",
+                0
+              ]
+            ]
+          },
+          {
+            "code": "LQH",
+            "name": "160-POB Living Quarters Block & Aluminium Helideck Erection",
+            "dur": 30,
+            "res": [
+              [
+                "STR",
+                14
+              ],
+              [
+                "EIT",
+                12
+              ],
+              [
+                "PIP",
+                8
+              ]
+            ],
+            "fix": 14500000,
+            "after": [
+              [
+                "BLK",
+                "FS",
+                0
+              ]
+            ]
+          },
+          {
+            "code": "ERM",
+            "name": "Engine Room Auxiliary Boilers, Firewater & Emergency Generators",
+            "dur": 26,
+            "res": [
+              [
+                "PIP",
+                12
+              ],
+              [
+                "EIT",
+                14
+              ],
+              [
+                "COM",
+                4
+              ]
+            ],
+            "after": [
+              [
+                "PIP",
+                "SS",
+                12
+              ]
+            ]
+          },
+          {
+            "code": "UND",
+            "name": "Hull Drydock Float-Out, Undocking & Integration Quay Mooring",
+            "milestone": true,
+            "after": [
+              [
+                "PRC"
+              ],
+              [
+                "PIP"
+              ],
+              [
+                "LQH"
+              ],
+              [
+                "ERM"
+              ]
+            ]
+          },
+          {
+            "code": "HPC",
+            "name": "Quayside Hull Marine Systems & Ballast Pre-Commissioning",
+            "dur": 20,
+            "res": [
+              [
+                "COM",
+                6
+              ],
+              [
+                "EIT",
+                10
+              ],
+              [
+                "PIP",
+                6
+              ]
+            ],
+            "after": [
+              [
+                "UND"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "code": "FAB",
+        "name": "4. Topside Process Modules Fabrication (M01-M10, 20,000 t)",
+        "risk": "med",
+        "after": [
+          [
+            "ENG-M3D",
+            "SS",
+            18
+          ],
+          [
+            "LLI-BLK",
+            "SS",
+            20
+          ]
+        ],
+        "units": {
+          "names": [
+            "M01 Inlet & HP/LP Separation (2400t)",
+            "M02 Main Gas Compression A/B (2850t)",
+            "M03 CO2 Membrane & Gas Dehydration (2100t)",
+            "M04 Seawater Treatment & SRU (1950t)",
+            "M05 HP Water Injection Pumps (1800t)",
+            "M06 Power Generation GTG 3x32MW (2300t)",
+            "M07 E-House & ICSS Central Control (1700t)",
+            "M08 Produced Water & Chemical Injection (1450t)",
+            "M09 Flare Tower & HP/LP Relief (950t)",
+            "M10 Central Pipe Rack & Fiscal Metering (2500t)"
+          ],
+          "code": "M{nn}",
+          "scale": [
+            1,
+            1.15,
+            0.95,
+            0.92,
+            0.88,
+            1.08,
+            0.94,
+            0.82,
+            0.72,
+            1.05
+          ]
+        },
+        "flow": {
+          "type": "SS",
+          "lag": 5
+        },
+        "steps": [
+          {
+            "code": "STR",
+            "name": "Primary Pancake & Structural Steel Erection",
+            "dur": 18,
+            "qty": [
+              1850,
+              "t"
+            ],
+            "res": [
+              [
+                "STR",
+                12
+              ],
+              [
+                "WLD",
+                8
+              ]
+            ],
+            "mats": [
+              [
+                "S355",
+                1
+              ],
+              [
+                "COAT",
+                1.4
+              ]
+            ]
+          },
+          {
+            "code": "PIP",
+            "name": "Equipment Skid Set, Duplex Spools & PFP Insulation",
+            "dur": 20,
+            "qty": [
+              380,
+              "m"
+            ],
+            "crew": [
+              "MODC",
+              1
+            ],
+            "mats": [
+              [
+                "SDSS",
+                1
+              ],
+              [
+                "BOLT",
+                3
+              ],
+              [
+                "INSU",
+                1.5
+              ]
+            ],
+            "after": [
+              [
+                "STR",
+                "SS",
+                8
+              ]
+            ],
+            "risk": "high"
+          },
+          {
+            "code": "EIC",
+            "name": "HV/LV Cable Trays, Junction Boxes & Instrument Hook-Up",
+            "dur": 16,
+            "qty": [
+              4200,
+              "m"
+            ],
+            "crew": [
+              "EICC",
+              1
+            ],
+            "mats": [
+              [
+                "HVFO",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "PIP",
+                "SS",
+                6
+              ]
+            ]
+          },
+          {
+            "code": "LDT",
+            "name": "Hydrotest, NDT, Weighing & SPMT Quay Load-Out",
+            "dur": 8,
+            "res": [
+              [
+                "COM",
+                2
+              ],
+              [
+                "SCF",
+                4
+              ],
+              [
+                "ENG",
+                2
+              ]
+            ],
+            "fix": 320000,
+            "after": [
+              [
+                "PIP"
+              ],
+              [
+                "EIC"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "code": "INT",
+        "name": "5. Quayside Heavy-Lift Integration & Onshore Pre-Commissioning",
+        "risk": "high",
+        "after": [
+          [
+            "HUL-HPC",
+            "FS",
+            0
+          ]
+        ],
+        "steps": [
+          {
+            "code": "MOB",
+            "name": "Mobilise 3,000t Heavy-Lift Sheerlegs Crane at Integration Quay",
+            "dur": 5,
+            "pool": [
+              "CRNP",
+              1
+            ],
+            "res": [
+              [
+                "SCF",
+                8
+              ]
+            ]
+          },
+          {
+            "code": "LFT",
+            "name": "Heavy-Lift Set-Down of Topside Modules M01-M10 & Flare Tower",
+            "dur": 24,
+            "pool": [
+              "CRNP",
+              1
+            ],
+            "res": [
+              [
+                "STR",
+                16
+              ],
+              [
+                "SCF",
+                12
+              ],
+              [
+                "ENG",
+                4
+              ]
+            ],
+            "risk": "high",
+            "notes": "Max wind limit 12 m/s at boom tip per MWS procedure"
+          },
+          {
+            "code": "WLD",
+            "name": "Module Support Stool Structural Weld-Out & Sea-Fastening",
+            "dur": 18,
+            "res": [
+              [
+                "STR",
+                16
+              ],
+              [
+                "WLD",
+                14
+              ]
+            ],
+            "qty": [
+              420,
+              "t"
+            ],
+            "mats": [
+              [
+                "S355",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "LFT",
+                "SS",
+                8
+              ]
+            ]
+          },
+          {
+            "code": "TIE",
+            "name": "Inter-Module Process Piping Tie-In Spools & Pipe-Rack Hook-Up",
+            "dur": 26,
+            "crew": [
+              "MODC",
+              2
+            ],
+            "qty": [
+              950,
+              "m"
+            ],
+            "mats": [
+              [
+                "SDSS",
+                1
+              ],
+              [
+                "BOLT",
+                4
+              ],
+              [
+                "VALV",
+                0.04
+              ]
+            ],
+            "after": [
+              [
+                "WLD",
+                "SS",
+                6
+              ]
+            ],
+            "risk": "high"
+          },
+          {
+            "code": "CAB",
+            "name": "Main E-House HV Busduct, FO Trunk Pulling & ICSS Termination",
+            "dur": 24,
+            "crew": [
+              "EICC",
+              2
+            ],
+            "qty": [
+              18500,
+              "m"
+            ],
+            "mats": [
+              [
+                "HVFO",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "LFT",
+                "FS",
+                2
+              ]
+            ],
+            "risk": "high"
+          },
+          {
+            "code": "GTG",
+            "name": "Onshore GTG First Fire, Load-Bank Test & ICSS Cause-and-Effect",
+            "dur": 16,
+            "res": [
+              [
+                "COM",
+                8
+              ],
+              [
+                "EIT",
+                10
+              ],
+              [
+                "VEN",
+                4
+              ]
+            ],
+            "after": [
+              [
+                "TIE"
+              ],
+              [
+                "CAB"
+              ]
+            ]
+          },
+          {
+            "code": "MCY",
+            "name": "Yard Mechanical Completion & Punch-List A Clearance",
+            "dur": 10,
+            "res": [
+              [
+                "COM",
+                8
+              ],
+              [
+                "PIP",
+                8
+              ],
+              [
+                "EIT",
+                8
+              ]
+            ],
+            "after": [
+              [
+                "GTG"
+              ]
+            ]
+          },
+          {
+            "code": "SAC",
+            "name": "MWS Final Inspection & FPSO Sailaway Certificate Endorsed",
+            "milestone": true,
+            "after": [
+              [
+                "MCY"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "code": "TOW",
+        "name": "6. Transoceanic Wet Tow & Integrated Transit Commissioning",
+        "risk": "med",
+        "after": [
+          [
+            "INT-SAC",
+            "FS",
+            0
+          ]
+        ],
+        "steps": [
+          {
+            "code": "TUG",
+            "name": "Mobilise 3x200t-BP Ocean Tugs, Bollard Pull Test & Tow Bridle",
+            "dur": 6,
+            "res": [
+              [
+                "TUG",
+                2
+              ],
+              [
+                "SCF",
+                6
+              ]
+            ]
+          },
+          {
+            "code": "VOY",
+            "name": "45-Day Manned Wet Tow with Integrated Transit Commissioning",
+            "dur": 45,
+            "res": [
+              [
+                "TUG",
+                2
+              ],
+              [
+                "COM",
+                8
+              ],
+              [
+                "EIT",
+                6
+              ]
+            ],
+            "qty": [
+              850000,
+              "l"
+            ],
+            "mats": [
+              [
+                "MGO",
+                1
+              ]
+            ],
+            "risk": "high",
+            "notes": "Utility & LQ systems commissioned underway during ocean transit"
+          },
+          {
+            "code": "CLR",
+            "name": "Inshore Shelter Anchorage, Customs, IBAMA/ANP & Crew Change",
+            "dur": 6,
+            "res": [
+              [
+                "TUG",
+                1
+              ],
+              [
+                "ENG",
+                4
+              ],
+              [
+                "COM",
+                4
+              ]
+            ]
+          },
+          {
+            "code": "ARR",
+            "name": "FPSO Arrival at Deepwater Pre-Salt Field Coordinates",
+            "milestone": true
+          }
+        ]
+      },
+      {
+        "code": "MOR",
+        "name": "7. Pre-Laid Ultra-Deepwater Spread Mooring & SURF Readiness",
+        "risk": "med",
+        "after": [
+          [
+            "LLI-TRP",
+            "FS",
+            0
+          ],
+          [
+            "ENG-MWS",
+            "FS",
+            0
+          ]
+        ],
+        "steps": [
+          {
+            "code": "ROV",
+            "name": "2,050m Seabed Autonomous & Work-Class ROV Pre-Lay Survey",
+            "dur": 6,
+            "res": [
+              [
+                "PLSV",
+                1
+              ],
+              [
+                "ENG",
+                3
+              ]
+            ]
+          },
+          {
+            "code": "MPL",
+            "name": "Mobilise Subsea Mooring PLSV & AHTS Torpedo-Pile Spread",
+            "dur": 7,
+            "res": [
+              [
+                "PLSV",
+                1
+              ],
+              [
+                "TUG",
+                1
+              ]
+            ]
+          },
+          {
+            "code": "PIL",
+            "name": "Install 16 Torpedo Anchors & Pre-Tension Polyester Lines",
+            "dur": 22,
+            "res": [
+              [
+                "PLSV",
+                1
+              ],
+              [
+                "TUG",
+                1
+              ]
+            ],
+            "qty": [
+              350000,
+              "l"
+            ],
+            "mats": [
+              [
+                "MGO",
+                1
+              ]
+            ],
+            "risk": "high"
+          },
+          {
+            "code": "SRF",
+            "name": "Pre-Lay Subsea Manifolds, Flowlines & Riser Wet-Park",
+            "dur": 24,
+            "res": [
+              [
+                "PLSV",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "PIL",
+                "FS",
+                0
+              ],
+              [
+                "LLI-RSR",
+                "FS",
+                0
+              ]
+            ],
+            "risk": "high"
+          },
+          {
+            "code": "MRD",
+            "name": "Pre-Laid Spread Mooring MWS Certified Ready for FPSO Arrival",
+            "milestone": true
+          }
+        ]
+      },
+      {
+        "code": "HUC",
+        "name": "8. Offshore Station-Keeping Hook-Up, Riser Pull-In & Flotel HUC",
+        "risk": "high",
+        "after": [
+          [
+            "TOW-ARR",
+            "FS",
+            0
+          ],
+          [
+            "MOR-MRD",
+            "FS",
+            0
+          ]
+        ],
+        "steps": [
+          {
+            "code": "MHU",
+            "name": "Station-Keeping Heading Control & 16-Line Chain-Jack Tensioning",
+            "dur": 14,
+            "res": [
+              [
+                "TUG",
+                2
+              ],
+              [
+                "PLSV",
+                1
+              ],
+              [
+                "SCF",
+                10
+              ]
+            ],
+            "risk": "high"
+          },
+          {
+            "code": "FLO",
+            "name": "DP3 Accommodation Flotel Arrival & Telescopic Gangway Link",
+            "dur": 4,
+            "res": [
+              [
+                "FLO",
+                1
+              ],
+              [
+                "SCF",
+                6
+              ]
+            ],
+            "after": [
+              [
+                "MHU",
+                "FS",
+                0
+              ]
+            ]
+          },
+          {
+            "code": "PRD",
+            "name": "Pull-In & Hang-Off 8 Production & Gas Export Lazy-Wave Risers",
+            "dur": 18,
+            "res": [
+              [
+                "PLSV",
+                1
+              ],
+              [
+                "FLO",
+                1
+              ],
+              [
+                "PIP",
+                10
+              ],
+              [
+                "SCF",
+                8
+              ]
+            ],
+            "risk": "high",
+            "after": [
+              [
+                "FLO",
+                "FS",
+                0
+              ]
+            ]
+          },
+          {
+            "code": "INJ",
+            "name": "Pull-In 6 Water-Injection Risers & Electro-Hydraulic Umbilicals",
+            "dur": 15,
+            "res": [
+              [
+                "PLSV",
+                1
+              ],
+              [
+                "FLO",
+                1
+              ],
+              [
+                "EIT",
+                10
+              ],
+              [
+                "SCF",
+                8
+              ]
+            ],
+            "risk": "high",
+            "after": [
+              [
+                "PRD",
+                "SS",
+                8
+              ]
+            ]
+          },
+          {
+            "code": "WOW",
+            "name": "DNV-ST-N001 South Atlantic Swell Waiting-on-Weather Allowance",
+            "dur": 6,
+            "res": [
+              [
+                "PLSV",
+                1
+              ],
+              [
+                "FLO",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "INJ",
+                "FS",
+                0
+              ]
+            ],
+            "notes": "Hs > 2.5m riser pull-in limit; IBTrACS/ERA5 South Atlantic winter swell window"
+          },
+          {
+            "code": "SLT",
+            "name": "Riser Balcony Hard-Piping Tie-In, Subsea Hydrotest & N2/He Leak Test",
+            "dur": 12,
+            "crew": [
+              "MODC",
+              2
+            ],
+            "res": [
+              [
+                "FLO",
+                1
+              ],
+              [
+                "COM",
+                6
+              ]
+            ],
+            "qty": [
+              14000,
+              "m3"
+            ],
+            "mats": [
+              [
+                "N2HE",
+                1
+              ],
+              [
+                "BOLT",
+                6
+              ]
+            ],
+            "after": [
+              [
+                "WOW",
+                "FS",
+                0
+              ]
+            ]
+          },
+          {
+            "code": "DMB",
+            "name": "Demobilise Subsea PLSV & Ocean Tow AHTS Spread",
+            "dur": 5,
+            "res": [
+              [
+                "PLSV",
+                1
+              ],
+              [
+                "TUG",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "WOW",
+                "FS",
+                0
+              ]
+            ]
+          },
+          {
+            "code": "MCO",
+            "name": "Offshore Hook-Up Mechanical Completion Achieved",
+            "milestone": true,
+            "after": [
+              [
+                "SLT"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "code": "COM",
+        "name": "9. Offshore System Commissioning (S01-S08) & RFSU",
+        "risk": "med",
+        "after": [
+          [
+            "HUC-FLO",
+            "FS",
+            2
+          ]
+        ],
+        "steps": [
+          {
+            "code": "S01",
+            "name": "Commission S01 Fire & Gas Detection and Integrated ESD Shutdown",
+            "dur": 10,
+            "res": [
+              [
+                "COM",
+                6
+              ],
+              [
+                "EIT",
+                8
+              ],
+              [
+                "FLO",
+                1
+              ]
+            ]
+          },
+          {
+            "code": "S02",
+            "name": "Commission S02 Main GTG Dual-Fuel Switchover & 33kV Distribution",
+            "dur": 10,
+            "res": [
+              [
+                "COM",
+                5
+              ],
+              [
+                "EIT",
+                8
+              ],
+              [
+                "VEN",
+                3
+              ],
+              [
+                "FLO",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "S01",
+                "SS",
+                4
+              ]
+            ]
+          },
+          {
+            "code": "S03",
+            "name": "Commission S03 Instrument Air, Nitrogen Generation & Diesel Utilities",
+            "dur": 8,
+            "res": [
+              [
+                "COM",
+                4
+              ],
+              [
+                "PIP",
+                4
+              ],
+              [
+                "FLO",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "S02",
+                "SS",
+                3
+              ]
+            ]
+          },
+          {
+            "code": "S04",
+            "name": "Commission S04 Seawater Lift, Cooling Medium & Firewater Ring-Main",
+            "dur": 9,
+            "res": [
+              [
+                "COM",
+                4
+              ],
+              [
+                "PIP",
+                6
+              ],
+              [
+                "FLO",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "S03",
+                "FS",
+                0
+              ]
+            ]
+          },
+          {
+            "code": "S05",
+            "name": "Commission S05 HP/LP Flare Pilot Ignition & Closed-Drain Purge",
+            "dur": 8,
+            "res": [
+              [
+                "COM",
+                5
+              ],
+              [
+                "EIT",
+                4
+              ],
+              [
+                "FLO",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "S04",
+                "FS",
+                0
+              ],
+              [
+                "HUC-MCO",
+                "FS",
+                0
+              ]
+            ]
+          },
+          {
+            "code": "S06",
+            "name": "Commission S06 HP/IP/LP Crude Separation & Electrostatic Coalescers",
+            "dur": 12,
+            "res": [
+              [
+                "COM",
+                6
+              ],
+              [
+                "PIP",
+                6
+              ],
+              [
+                "FLO",
+                1
+              ]
+            ],
+            "qty": [
+              18000,
+              "m3"
+            ],
+            "mats": [
+              [
+                "N2HE",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "S05",
+                "FS",
+                0
+              ]
+            ],
+            "risk": "high"
+          },
+          {
+            "code": "S07",
+            "name": "Commission S07 CO2 Membrane, Main Gas Compressors & Reinjection",
+            "dur": 14,
+            "res": [
+              [
+                "COM",
+                6
+              ],
+              [
+                "VEN",
+                4
+              ],
+              [
+                "EIT",
+                6
+              ],
+              [
+                "FLO",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "S06",
+                "SS",
+                5
+              ]
+            ],
+            "risk": "high"
+          },
+          {
+            "code": "S08",
+            "name": "Commission S08 SRU Deaeration, HP Water Injection & Subsea HPU",
+            "dur": 11,
+            "res": [
+              [
+                "COM",
+                5
+              ],
+              [
+                "VEN",
+                2
+              ],
+              [
+                "EIT",
+                6
+              ],
+              [
+                "FLO",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "S06",
+                "SS",
+                6
+              ]
+            ]
+          },
+          {
+            "code": "RFSU",
+            "name": "Pre-Start-Up Safety Review (PSSR), Regulatory Clearance & RFSU",
+            "milestone": true,
+            "after": [
+              [
+                "S06"
+              ],
+              [
+                "S07"
+              ],
+              [
+                "S08"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "code": "FOA",
+        "name": "10. First Oil, Ramp-Up, Offloading & Final Acceptance (PAC)",
+        "risk": "high",
+        "after": [
+          [
+            "COM-RFSU",
+            "FS",
+            0
+          ]
+        ],
+        "steps": [
+          {
+            "code": "WOP",
+            "name": "Open First Pre-Salt Producer Well, Choke Bean-Up & Live Hydrocarbon In",
+            "dur": 5,
+            "res": [
+              [
+                "COM",
+                8
+              ],
+              [
+                "EIT",
+                6
+              ],
+              [
+                "PIP",
+                6
+              ],
+              [
+                "FLO",
+                1
+              ]
+            ],
+            "risk": "high"
+          },
+          {
+            "code": "FOIL",
+            "name": "FIRST OIL ACHIEVED — Commercial Hydrocarbon Stabilised to Storage",
+            "milestone": true,
+            "after": [
+              [
+                "WOP"
+              ]
+            ]
+          },
+          {
+            "code": "RMP",
+            "name": "Multi-Well Ramp-Up, Gas Reinjection Commissioning & Zero-Routine-Flare",
+            "dur": 16,
+            "res": [
+              [
+                "COM",
+                8
+              ],
+              [
+                "VEN",
+                4
+              ],
+              [
+                "EIT",
+                6
+              ]
+            ],
+            "fix": 1850000,
+            "after": [
+              [
+                "FOIL"
+              ]
+            ]
+          },
+          {
+            "code": "OFL",
+            "name": "Maiden DP Shuttle Tanker Tandem Hook-Up & 500k bbl Fiscal Offloading",
+            "dur": 4,
+            "res": [
+              [
+                "COM",
+                4
+              ],
+              [
+                "TUG",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "RMP",
+                "SS",
+                10
+              ]
+            ]
+          },
+          {
+            "code": "TST",
+            "name": "72-Hour Full-Rate Reliability & Guarantee Test (180,000 bopd) + Flotel Demob",
+            "dur": 6,
+            "res": [
+              [
+                "COM",
+                8
+              ],
+              [
+                "ENG",
+                6
+              ],
+              [
+                "FLO",
+                1
+              ]
+            ],
+            "after": [
+              [
+                "RMP"
+              ],
+              [
+                "OFL"
+              ]
+            ]
+          },
+          {
+            "code": "PAC",
+            "name": "Digital Twin As-Built Handover & Provisional Acceptance Certificate (PAC)",
+            "milestone": true,
+            "after": [
+              [
+                "TST"
+              ],
+              [
+                "HUC-DMB"
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "ties": [
+      [
+        "ENG-MWS",
+        "INT-MOB",
+        "FS",
+        0
+      ],
+      [
+        "LLI-GTG",
+        "FAB-M06-PIP",
+        "FS",
+        0
+      ],
+      [
+        "LLI-CMP",
+        "FAB-M02-PIP",
+        "FS",
+        0
+      ],
+      [
+        "LLI-SRU",
+        "FAB-M04-PIP",
+        "FS",
+        0
+      ],
+      [
+        "LLI-SRU",
+        "FAB-M05-PIP",
+        "FS",
+        0
+      ],
+      [
+        "LLI-ICSS",
+        "FAB-M07-EIC",
+        "FS",
+        0
+      ],
+      [
+        "LLI-FAT",
+        "INT-GTG",
+        "FS",
+        0
+      ],
+      [
+        "FAB-M01-LDT",
+        "INT-LFT",
+        "SS",
+        2
+      ],
+      [
+        "FAB-M05-LDT",
+        "INT-LFT",
+        "SS",
+        10
+      ],
+      [
+        "FAB-M10-LDT",
+        "INT-LFT",
+        "FF",
+        2
+      ]
+    ]
+  },
+  "STD_COSTS": [
+    [
+      "lbc",
+      "Direct Engineering & Yard/Offshore Labour"
+    ],
+    [
+      "mcc",
+      "Marine Vessels, Heavy-Lift & Yard Plant"
+    ],
+    [
+      "mtc",
+      "Bulk Steel, Super-Duplex, Mooring & Fuel Materials"
+    ],
+    [
+      "sbc",
+      "Long-Lead Rotating Equipment & Specialist Subcontracts"
+    ],
+    [
+      "inc",
+      "Project Management & Indirect Overhead (8%)"
+    ],
+    [
+      "cnc",
+      "EPCIC Lump-Sum Contract Revenue (114%)"
+    ],
+    [
+      "fin",
+      "Milestone Progress Payment & Project Financing"
+    ]
+  ],
+  "KIND_COST": {
+    "Labour": "lbc",
+    "Equipment": "mcc",
+    "Subcontract": "sbc"
+  },
+  "WORK_LOC_BY_AREA": {
+    "ENG": "Engineering Office",
+    "LLI": "Global OEM Shops",
+    "HUL": "Drydock & Hull Yard",
+    "FAB": "Module Fab Yard",
+    "INT": "Integration Quay",
+    "TOW": "Ocean Tow Route",
+    "MOR": "Deepwater Field",
+    "HUC": "Deepwater Field",
+    "COM": "Deepwater Field",
+    "FOA": "Deepwater Field"
+  },
+  "FPSO_TIA_EVENTS": [
+    {
+      "id": "EV-01",
+      "title": "Employer Sour-Gas CO2 Membrane Feed-Gas Spec Variation",
+      "date": "2024-09-12",
+      "source": "Engineering Variation Instruction VI-014",
+      "tag": "employer",
+      "via": "Notice of Variation",
+      "fragnet": {
+        "acts": [
+          {
+            "id": "FRG-CO2",
+            "name": "Redesign CO2 Membrane Feed Cooler & Super-Duplex Header",
+            "dur": 8
+          }
+        ],
+        "links": [],
+        "ties": [
+          {
+            "from": "ENG-M3D",
+            "to": "FRG-CO2",
+            "type": "FS",
+            "lag": 0
+          },
+          {
+            "from": "FRG-CO2",
+            "to": "FAB-M03-PIP",
+            "type": "FS",
+            "lag": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "EV-02",
+      "title": "Main Centrifugal Gas Compressor Rotor Forging Ultrasonic Re-Heat-Treat",
+      "date": "2025-05-19",
+      "source": "Vendor NCR-CMP-009",
+      "tag": "contractor",
+      "via": "Procurement Expediting Log",
+      "fragnet": {
+        "acts": [
+          {
+            "id": "FRG-CMP",
+            "name": "Impeller Re-Forging & High-Speed Balance Re-Test",
+            "dur": 6
+          }
+        ],
+        "links": [],
+        "ties": [
+          {
+            "from": "LLI-CMP",
+            "to": "FRG-CMP",
+            "type": "FS",
+            "lag": 0
+          },
+          {
+            "from": "FRG-CMP",
+            "to": "FAB-M02-PIP",
+            "type": "FS",
+            "lag": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "EV-03",
+      "title": "Exceptional South Atlantic Metocean Winter Swell (Hs > 3.8m) Exceeding 10-Yr Return",
+      "date": "2026-04-14",
+      "source": "Marine Logbook & Hindcast Bulletin",
+      "tag": "neutral",
+      "via": "DNV-ST-N001 Force Majeure / Weather Claim",
+      "fragnet": {
+        "acts": [
+          {
+            "id": "FRG-WOW",
+            "name": "PLSV Riser Pull-In Stand-Down for 3.8m Swell Train",
+            "dur": 5
+          }
+        ],
+        "links": [],
+        "ties": [
+          {
+            "from": "HUC-PRD",
+            "to": "FRG-WOW",
+            "type": "FS",
+            "lag": 0
+          },
+          {
+            "from": "FRG-WOW",
+            "to": "HUC-SLT",
+            "type": "FS",
+            "lag": 0
+          }
+        ]
+      }
+    }
+  ],
+  "FPSO_RISK_REGISTER": [
+    {
+      "id": "R-01",
+      "title": "Centrifugal CO2/CH4 compressor seal-gas FAT rework",
+      "acts": [
+        "LLI-CMP",
+        "FAB-M02-PIP"
+      ],
+      "prob": 45,
+      "postProb": 20,
+      "o": 3,
+      "ml": 7,
+      "p": 14,
+      "cost": 2.8,
+      "mitigationCost": 0.6,
+      "category": "Procurement",
+      "owner": "Rotating Equipment Lead",
+      "due": "2025-03-01",
+      "mitigation": "Resident QA inspector at compressor OEM + spare dry-gas seal kit",
+      "source": "demo",
+      "status": "accepted"
+    },
+    {
+      "id": "R-02",
+      "title": "E-House 33kV GIS & ICSS marshalling cabinet late freeze",
+      "acts": [
+        "FAB-M07-EIC",
+        "INT-CAB"
+      ],
+      "prob": 40,
+      "postProb": 20,
+      "o": 2,
+      "ml": 6,
+      "p": 12,
+      "cost": 1.9,
+      "mitigationCost": 0.45,
+      "category": "Engineering",
+      "owner": "E&I Systems Manager",
+      "due": "2025-06-15",
+      "mitigation": "Early FAT loop simulation & pre-terminated trunk harnesses",
+      "source": "demo",
+      "status": "accepted"
+    },
+    {
+      "id": "R-03",
+      "title": "3,000t sheerlegs crane wind stand-down during M01-M10 lifts",
+      "acts": [
+        "INT-LFT"
+      ],
+      "prob": 35,
+      "postProb": 20,
+      "o": 2,
+      "ml": 4,
+      "p": 9,
+      "cost": 1.4,
+      "mitigationCost": 0.3,
+      "category": "Marine Yard",
+      "owner": "Integration Quay Supt",
+      "due": "2025-10-01",
+      "mitigation": "Pre-rigged spreader bars & 24h night-window lift readiness",
+      "source": "demo",
+      "status": "accepted"
+    },
+    {
+      "id": "R-04",
+      "title": "Transoceanic wet-tow head-current & bunker weather routing",
+      "acts": [
+        "TOW-VOY"
+      ],
+      "prob": 30,
+      "postProb": 15,
+      "o": 2,
+      "ml": 5,
+      "p": 11,
+      "cost": 2.1,
+      "mitigationCost": 0.35,
+      "category": "Marine Transit",
+      "owner": "Tow Master",
+      "due": "2026-01-15",
+      "mitigation": "Real-time metocean weather routing & 3rd escort AHTS",
+      "source": "demo",
+      "status": "accepted"
+    },
+    {
+      "id": "R-05",
+      "title": "South Atlantic winter swell exceeding Hs 2.5m riser pull-in limit",
+      "acts": [
+        "HUC-PRD",
+        "HUC-INJ",
+        "HUC-SLT"
+      ],
+      "prob": 50,
+      "postProb": 30,
+      "o": 3,
+      "ml": 6,
+      "p": 14,
+      "cost": 4.2,
+      "mitigationCost": 0.9,
+      "category": "Metocean Weather",
+      "owner": "Offshore Installation Mgr",
+      "due": "2026-04-01",
+      "mitigation": "Pre-installed messenger wires & dual-ROV PLSV work fronts",
+      "source": "demo",
+      "status": "accepted"
+    },
+    {
+      "id": "R-06",
+      "title": "Offshore GTG dual-fuel & CO2 compressor surge-loop tuning",
+      "acts": [
+        "COM-S02",
+        "COM-S07",
+        "FOA-RMP"
+      ],
+      "prob": 35,
+      "postProb": 15,
+      "o": 2,
+      "ml": 5,
+      "p": 10,
+      "cost": 2.4,
+      "mitigationCost": 0.55,
+      "category": "Commissioning",
+      "owner": "Offshore Commissioning Mgr",
+      "due": "2026-07-01",
+      "mitigation": "Dynamic digital-twin compressor simulator & onboard OEM team",
+      "source": "demo",
+      "status": "accepted"
+    }
+  ],
+  "FPSO_EOT_REGISTER": {
+    "noticeLimitDays": 14,
+    "governing": "MS-FOIL",
+    "milestones": [
+      {
+        "id": "MS-SAC",
+        "name": "Quayside Mechanical Completion & MWS Sailaway Certificate",
+        "act": "INT-SAC",
+        "contract": "2025-11-20",
+        "ld": "Sectional LD $120,000/day",
+        "claims": [
+          {
+            "ev": "EV-01",
+            "claimed": 8,
+            "awarded": 8,
+            "notice": "NTC-FPSO-014",
+            "noticeDays": 5,
+            "limitDays": 14,
+            "status": "in time"
+          }
+        ]
+      },
+      {
+        "id": "MS-FOIL",
+        "name": "First Oil Commercial Production Milestone",
+        "act": "FOA-FOIL",
+        "contract": "2026-08-10",
+        "ld": "Liquidated Damages $280,000/day (capped at 10%)",
+        "claims": [
+          {
+            "ev": "EV-01",
+            "claimed": 8,
+            "awarded": 8,
+            "notice": "NTC-FPSO-014",
+            "noticeDays": 5,
+            "limitDays": 14,
+            "status": "in time"
+          },
+          {
+            "ev": "EV-03",
+            "claimed": 5,
+            "awarded": 5,
+            "notice": "NTC-FPSO-031",
+            "noticeDays": 3,
+            "limitDays": 14,
+            "status": "in time"
+          }
+        ]
+      },
+      {
+        "id": "MS-PAC",
+        "name": "72-Hour Full-Rate Performance Test & Provisional Acceptance (PAC)",
+        "act": "FOA-PAC",
+        "contract": "2026-09-10",
+        "ld": "Final PAC LD $150,000/day",
+        "claims": [
+          {
+            "ev": "EV-03",
+            "claimed": 5,
+            "awarded": null,
+            "notice": "NTC-FPSO-031",
+            "noticeDays": 3,
+            "limitDays": 14,
+            "status": "in time"
+          }
+        ]
+      }
+    ]
+  },
+  "FPSO_WEATHER_HINDCAST": {
+    "acts": [
+      "TOW-VOY",
+      "MOR-PIL",
+      "HUC-MHU",
+      "HUC-PRD",
+      "HUC-INJ",
+      "HUC-SLT"
+    ],
+    "monthly": [
+      0.84,
+      0.86,
+      0.82,
+      0.76,
+      0.68,
+      0.62,
+      0.6,
+      0.64,
+      0.71,
+      0.77,
+      0.81,
+      0.84
+    ],
+    "allowanceWd": 6,
+    "treatment": "included",
+    "day0Month": 0,
+    "source": {
+      "dataset": "IBTrACS / ERA5 South Atlantic Metocean Reference",
+      "location": "Santos / Pre-Salt Deepwater Basin (24.5S, 42.5W, 2050m WD)",
+      "years": 25,
+      "resolution": "3-hourly Hs / Tp / Current",
+      "synthetic": true
+    }
+  }
+}
