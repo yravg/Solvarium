@@ -19,7 +19,7 @@ import { solveCPM } from '../engine/engine.js';
 import { costPanel, workloadPanel, trendPanel, dailySeries, sumSeries, bucketize } from '../analysis/gantt/resource.ts';
 import { sCurve } from '../analysis/timecost/playback.ts';
 import { spiderCosts } from './spiderCosts.ts';
-import { spiderLoads, sourceSeries } from './spiderLoads.ts';
+import { spiderLoads, savedComparison, sourceSeries } from './spiderLoads.ts';
 import { evaPane, actualCostSeries, materialPanel, userFieldPanel, cashFlowPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel } from '../workspace/logic/ganttPanes.js';
 import { materialSeries, normalizeMaterials } from '../workspace/logic/materials.js';
 import { makeCtx } from '../workspace/logic/ctx.js';
@@ -426,14 +426,15 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
     series = series.map((s,i)=>({...s,name:saved[i].name || s.name,color:saved[i].color || s.color}));
   }
   if (!r.indexed) {
+    const comparison = savedComparison(project,q);
     if (q.baseline != null && env.baseline) { // F06 baseline overlay: the same source on the baseline schedule
       const b = run(env.baseline, { ...q, baseline: null, alap: false, withFact: false });
       if (b.series) series = [...series, ...b.series.map(x => ({ ...x, name: 'Baseline · ' + x.name, dash: '4 3' }))];
-    } else if (q.baseline != null && !q.raw?.comparison) notes.push('No baseline schedule given');
+    } else if (q.baseline != null && !comparison) notes.push('No baseline schedule given');
     series = series.map(s => bucketSeries(s, q.period, q.cumulative, env.day0, !!q.raw?.diag));
-    if (q.baseline && !env.baseline && Array.isArray(q.raw?.comparison?.pts)) {
+    if (q.baseline && !env.baseline && comparison) {
       const style=sourceSeries(q,true)[0];
-      series.push({ ...q.raw.comparison, name:style?.name || 'Baseline · ' + q.raw.comparison.name, color:style?.color || q.raw.comparison.color, dash:style ? undefined : '4 3' });
+      series.push({ ...comparison, name:style?.name || 'Baseline · ' + comparison.name, color:style?.color || comparison.color, dash:style ? undefined : '4 3' });
     }
   }
   const clean = series.map(({ agg, ...s }) => s);

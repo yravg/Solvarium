@@ -225,3 +225,13 @@ import {evaluateQuery} from '../src/dashboard/query.js';
 const pairedPlan=evaluateQuery({...planned,ext:{...planned.ext,F59:{materials:[{id:'M',code:'m',name:'Sample'}]}}},{S:{a:0},F:{a:2},makespan:2},
   {source:'material',ids:['M'],period:'month',cumulative:true,baseline:'baseline',raw:{diag:{Style:0},series:[{text:'P Material:m,Name:Sample'},{text:'P Material:m,Name:Prior,BaseType:Y'}],comparison:{pts:[{t:0,v:12}]}}});
 assert.deepEqual(pairedPlan.series.map(s=>[s.name,s.pts.at(-1).v]),[['Sample',17],['Prior',12]]);
+import {comparisonKey,savedComparison} from '../src/dashboard/spiderLoads.ts';
+const baseProject={spiderSource:{project:{Code:'X',Version:'2'}},ext:{SPMODES:{baselineVersion:'1'}}};
+const baseQuery={...paired,source:'resource',period:'week'};
+const withBase={...baseQuery,raw:{...paired.raw,comparison:{key:comparisonKey(baseProject,baseQuery),pts:[{t:3,v:6}]}}};
+assert.equal(savedComparison(baseProject,JSON.parse(JSON.stringify(withBase))).pts[0].v,6);
+assert.equal(savedComparison(baseProject,{...withBase,period:'month'}),undefined);
+assert.equal(savedComparison(baseProject,{raw:{comparison:{pts:[]}}}),undefined);
+assert.equal(savedComparison({...baseProject,ext:{SPMODES:{baselineVersion:'0'}}},withBase),undefined);
+assert.deepEqual(savedTicks(0,91,100).map(t=>t.v),[91,80,60,40,20,0]);
+assert.deepEqual(savedTicks(0,3700,136).map(t=>t.v),[3700,3000,2000,1000,0]);

@@ -1,3 +1,4 @@
+import {comparisonKey} from '../dashboard/spiderLoads.ts';
 import {savedSchedule} from '../analysis/gantt/spiderView.ts';
 import { solveCPM } from '../engine/engine.js';
 import { evaluateQuery } from '../dashboard/query.js';
@@ -11,12 +12,13 @@ export function attachSibling(project:any, sibling:any) {
   if (!Number.isFinite(offset)) return false;
   for(const mode of modes.modes) for(const {query} of mode.panes){
     if(!query.baseline || !query.raw || !['resource','material'].includes(query.source)) continue;
+    delete query.raw.comparison;
     const ids=query.ids?.map((code:string)=>query.source==='material'
       ? sibling.ext?.F59?.materials?.find((m:any)=>m.code===code)?.id : code);
     if(!ids?.length || ids.some((id:string)=>!id)) continue;
     const result=evaluateQuery(sibling,schedule,{...query,ids,baseline:null},{startIso:sibling.startDate});
     const series=result.series?.[0];
-    if(series?.pts?.length) query.raw.comparison={name:series.name,pts:series.pts.map((pt:any)=>({...pt,t:pt.t+offset}))};
+    if(series?.pts?.length) query.raw.comparison={key:comparisonKey(project,query),name:series.name,pts:series.pts.map((pt:any)=>({...pt,t:pt.t+offset}))};
   }
   return true;
 }
