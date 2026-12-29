@@ -1,3 +1,4 @@
+import { workProfile } from './spiderProfiles.ts';
 import { parseSeries, hex } from '../io/spiderModes.ts';
 type Row = Record<string, any>
 function sourceDay(value: unknown, origin: number) {
@@ -52,6 +53,7 @@ export function spiderLoads(project:Row, query:Row, origin:number) {
   if(!inputs.length || !Array.isArray(modes?.loads) || !modes.loads.length) return null;
   const rows = new Map<string,Row>(project.activities.map((a:Row)=>[a.id,a]));
   const hours = query.measure === 'hours';
+  const {weights}=workProfile(project,origin);
   const daily = new Map<string,number[]>();
   let end = 0;
   for(const row of assignmentRows(project)) {
@@ -60,15 +62,10 @@ export function spiderLoads(project:Row, query:Row, origin:number) {
     if(!a || !span) continue;
     const value = Number(hours ? row.WorkLoadSum : row.Number);
     if(!Number.isFinite(value)) continue;
-    const cal = project.calendars?.[a.cal];
-    const days:number[] = [];
-    for(let d=Math.floor(span.start); d<Math.ceil(span.finish); d++) {
-      if(cal?.isWork?.[d] ?? cal?.week?.[(d+cal.day0)%7] ?? true) days.push(d);
-    }
+    const days=weights(a.cal,span);
     if(!days.length) continue;
     const points = daily.get(row.ResCode) || [];
-    const amount = hours ? value/days.length : value;
-    for(const d of days) points[d] = (points[d] || 0) + amount;
+    for(const {d,share} of days) points[d] = (points[d] || 0) + (hours ? value*share : value);
     daily.set(row.ResCode,points);
     end = Math.max(end,points.length);
   }
