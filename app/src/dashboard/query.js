@@ -123,9 +123,9 @@ function material(p, s, q, env) {
   }
   const mats = q.split === 'member' ? model.materials.filter(m => !ids.length || ids.includes(m.id)) : [model.materials.find(m => m.id === ids[0]) || null];
   const series = mats.flatMap(m => {
-    const planned = m && q.raw?.series?.length===1 && materialProfile(p,s,q,env.day0,m.code);
+    const planned = m && sourceSeries(q).length===1 && materialProfile(p,s,q,env.day0,m.code);
     if(planned)return [{name:m.name,agg:'sum',pts:planned}];
-    if (!q.measure && !q.cumulative && q.raw?.series?.length === 1 && m) {
+    if (!q.measure && !q.cumulative && sourceSeries(q).length === 1 && m) {
       const ms = materialSeries(model,ctx,m.id,span);
       const signed = Number(q.raw.diag?.Style) & 1024;
       return [{name:m.name,agg:'sum',pts:ms.cons.map((v,t)=>({t,v:signed ? ms.sup[t]-v : v-ms.sup[t]}))}];

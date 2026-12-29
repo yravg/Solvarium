@@ -218,3 +218,10 @@ import {sourceSeries as savedSeries} from '../src/dashboard/spiderLoads.ts';
 const paired={raw:{series:[{text:'P Resource:r,Name:Crew,Color:255'},{text:'P Resource:r,Name:Crew [Baseline],BaseType:Y,Color:16711680'}]}};
 assert.equal(savedSeries(paired).length,1);
 assert.deepEqual(savedSeries(paired,true),[{kind:'Resource',code:'r',name:'Crew [Baseline]',color:'#0000ff'}]);
+import {overloadPath} from '../src/analysis/gantt/spiderBars.ts';
+assert.equal(overloadPath([{t:0,v:1},{t:1,v:1},{t:1,v:5},{t:3,v:5},{t:3,v:0}],3,2,112,0,5),'M2.0,46.0L2.0,6.0L6.0,6.0L6.0,46.0');
+assert.equal(overloadPath([{t:0,v:1},{t:1,v:2}],3,2,112,0,5),'');
+import {evaluateQuery} from '../src/dashboard/query.js';
+const pairedPlan=evaluateQuery({...planned,ext:{...planned.ext,F59:{materials:[{id:'M',code:'m',name:'Sample'}]}}},{S:{a:0},F:{a:2},makespan:2},
+  {source:'material',ids:['M'],period:'month',cumulative:true,baseline:'baseline',raw:{diag:{Style:0},series:[{text:'P Material:m,Name:Sample'},{text:'P Material:m,Name:Prior,BaseType:Y'}],comparison:{pts:[{t:0,v:12}]}}});
+assert.deepEqual(pairedPlan.series.map(s=>[s.name,s.pts.at(-1).v]),[['Sample',17],['Prior',12]]);
