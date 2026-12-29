@@ -55,6 +55,7 @@ export function spiderLoads(project:Row, query:Row, origin:number) {
   const hours = query.measure === 'hours';
   const {weights}=workProfile(project,origin);
   const daily = new Map<string,number[]>();
+  const events=new Map<string,Map<number,number>>();
   let end = 0;
   for(const row of assignmentRows(project)) {
     const a = rows.get(row.OperCode);
@@ -62,10 +63,18 @@ export function spiderLoads(project:Row, query:Row, origin:number) {
     if(!a || !span) continue;
     const value = Number(hours ? row.WorkLoadSum : row.Number);
     if(!Number.isFinite(value)) continue;
-    const days=weights(a.cal,span);
+    const days=weights(a.cal,span,a.id);
     if(!days.length) continue;
     const points = daily.get(row.ResCode) || [];
-    for(const {d,share} of days) points[d] = (points[d] || 0) + (hours ? value*share : value);
+    for(const {d,share} of days){
+      if(hours){points[d]=(points[d]||0)+value*share;continue}
+      const changes=events.get(row.ResCode) || new Map<number,number>();
+      const begin=Math.max(d,span.start),finish=Math.min(d+1,span.finish);
+      changes.set(begin,(changes.get(begin)||0)+value);
+      changes.set(finish,(changes.get(finish)||0)-value);
+      events.set(row.ResCode,changes);
+      end=Math.max(end,d+1);
+    }
     daily.set(row.ResCode,points);
     end = Math.max(end,points.length);
   }
@@ -75,6 +84,16 @@ export function spiderLoads(project:Row, query:Row, origin:number) {
     if(!Array.isArray(ids)) return null;
     const values = new Float64Array(end);
     for(const id of new Set(ids)) daily.get(id)?.forEach((n,t)=>values[t]+=n);
+    if(!hours){
+      const combined=new Map<number,number>();
+      for(const id of new Set(ids))events.get(id)?.forEach((value,t)=>combined.set(t,(combined.get(t)||0)+value));
+      let active=0;
+      for(const [t,n] of [...combined].sort(([a],[b])=>a-b)){
+        active+=n;
+        const day=Math.floor(t);
+        if(day<end)values[day]=Math.max(values[day],active);
+      }
+    }
     return {name,color,agg:hours?'sum':'max',pts:Array.from(values,(v,t)=>({t,v}))};
   });
   return series.includes(null) ? null : {series,unit:hours?'h':''};
