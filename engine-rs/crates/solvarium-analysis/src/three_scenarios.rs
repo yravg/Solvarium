@@ -64,17 +64,25 @@ fn betacf(a: f64, b: f64, x: f64) -> f64 {
         let m2 = 2.0 * mf;
         let aa1 = (mf * (b - mf) * x) / ((a + m2 - 1.0) * (a + m2));
         d = 1.0 + aa1 * d;
-        if d.abs() < TINY { d = TINY; }
+        if d.abs() < TINY {
+            d = TINY;
+        }
         c = 1.0 + aa1 / c;
-        if c.abs() < TINY { c = TINY; }
+        if c.abs() < TINY {
+            c = TINY;
+        }
         d = 1.0 / d;
         h *= d * c;
 
         let aa2 = (-(a + mf) * (a + b + mf) * x) / ((a + m2) * (a + m2 + 1.0));
         d = 1.0 + aa2 * d;
-        if d.abs() < TINY { d = TINY; }
+        if d.abs() < TINY {
+            d = TINY;
+        }
         c = 1.0 + aa2 / c;
-        if c.abs() < TINY { c = TINY; }
+        if c.abs() < TINY {
+            c = TINY;
+        }
         d = 1.0 / d;
         let del = d * c;
         h *= del;
@@ -92,7 +100,10 @@ fn beta_i(a: f64, b: f64, x: f64) -> f64 {
     if x >= 1.0 {
         return 1.0;
     }
-    let bt = (lgamma_approx(a + b) - lgamma_approx(a) - lgamma_approx(b) + a * x.ln() + b * (1.0 - x).ln()).exp();
+    let bt = (lgamma_approx(a + b) - lgamma_approx(a) - lgamma_approx(b)
+        + a * x.ln()
+        + b * (1.0 - x).ln())
+    .exp();
     if x < (a + 1.0) / (a + b + 2.0) {
         (bt * betacf(a, b, x)) / a
     } else {
@@ -108,7 +119,13 @@ fn cdf_val(model_code: u8, o: f64, ml: f64, p: f64, x: f64) -> f64 {
     match model_code {
         1 => tri_f(o, ml, p, x),
         3 => {
-            if x <= o { 0.0 } else if x >= p { 1.0 } else { (x - o) / (p - o) }
+            if x <= o {
+                0.0
+            } else if x >= p {
+                1.0
+            } else {
+                (x - o) / (p - o)
+            }
         }
         2 => {
             let a = 1.0 + (4.0 * (ml - o)) / (p - o);
@@ -116,7 +133,11 @@ fn cdf_val(model_code: u8, o: f64, ml: f64, p: f64, x: f64) -> f64 {
             beta_i(a, b, (x - o) / (p - o))
         }
         _ => {
-            if x <= o { 0.0 } else { tri_f(o, ml, p, o + (x - o) / spider_k()) }
+            if x <= o {
+                0.0
+            } else {
+                tri_f(o, ml, p, o + (x - o) / spider_k())
+            }
         }
     }
 }
@@ -182,15 +203,27 @@ pub fn three_scenarios_batch_typed(
     let cw_i = if cw == 0 { 0usize } else { 1usize };
 
     for i in 0..n {
-        let q = q_pct[i].clamp(1.0, 99.0);
+        let q = if q_pct[i].is_finite() {
+            q_pct[i].clamp(0.0, 100.0)
+        } else {
+            75.0
+        };
         let qf = q / 100.0;
         let h = hpd[i];
         let b3 = i * 3;
         let b21 = i * 21;
 
         let d0 = if dur[b3].is_finite() { dur[b3] } else { 0.0 };
-        let d1 = if dur[b3 + 1].is_finite() { dur[b3 + 1] } else { 0.0 };
-        let d2 = if dur[b3 + 2].is_finite() { dur[b3 + 2] } else { 0.0 };
+        let d1 = if dur[b3 + 1].is_finite() {
+            dur[b3 + 1]
+        } else {
+            0.0
+        };
+        let d2 = if dur[b3 + 2].is_finite() {
+            dur[b3 + 2]
+        } else {
+            0.0
+        };
         let dur_t = quantile_val(model_code, d0, d1, d2, qf);
         let dur_p = cdf_val(model_code, d0, d1, d2, dur_t) * 100.0;
 
@@ -198,7 +231,11 @@ pub fn three_scenarios_batch_typed(
         let f1 = fin[b3 + 1];
         let f2 = fin[b3 + 2];
         let g = given[i];
-        let fin_t = if g.is_finite() { g } else { quantile_val(model_code, f0, f1, f2, qf) };
+        let fin_t = if g.is_finite() {
+            g
+        } else {
+            quantile_val(model_code, f0, f1, f2, qf)
+        };
         let fin_p = cdf_val(model_code, f0, f1, f2, fin_t) * 100.0;
         let fin_day = if g.is_finite() {
             target_day[i]
@@ -232,25 +269,27 @@ pub fn three_scenarios_batch_typed(
         let wh_t = quantile_val(model_code, w0, w1, w2, qf);
         let wh_p = cdf_val(model_code, w0, w1, w2, wh_t) * 100.0;
 
-        let (npv_t, npv_p) = if npv[b3].is_finite() && npv[b3 + 1].is_finite() && npv[b3 + 2].is_finite() {
-            let lo = npv[b3].min(npv[b3 + 2]);
-            let hi = npv[b3].max(npv[b3 + 2]);
-            let ml = npv[b3 + 1].clamp(lo, hi);
-            let t = quantile_val(model_code, lo, ml, hi, 1.0 - qf);
-            (t, (1.0 - cdf_val(model_code, lo, ml, hi, t)) * 100.0)
-        } else {
-            (f64::NAN, f64::NAN)
-        };
+        let (npv_t, npv_p) =
+            if npv[b3].is_finite() && npv[b3 + 1].is_finite() && npv[b3 + 2].is_finite() {
+                let lo = npv[b3].min(npv[b3 + 2]);
+                let hi = npv[b3].max(npv[b3 + 2]);
+                let ml = npv[b3 + 1].clamp(lo, hi);
+                let t = quantile_val(model_code, lo, ml, hi, 1.0 - qf);
+                (t, (1.0 - cdf_val(model_code, lo, ml, hi, t)) * 100.0)
+            } else {
+                (f64::NAN, f64::NAN)
+            };
 
-        let (irr_t, irr_p) = if irr[b3].is_finite() && irr[b3 + 1].is_finite() && irr[b3 + 2].is_finite() {
-            let lo = irr[b3].min(irr[b3 + 2]);
-            let hi = irr[b3].max(irr[b3 + 2]);
-            let ml = irr[b3 + 1].clamp(lo, hi);
-            let t = quantile_val(model_code, lo, ml, hi, 1.0 - qf);
-            (t, (1.0 - cdf_val(model_code, lo, ml, hi, t)) * 100.0)
-        } else {
-            (f64::NAN, f64::NAN)
-        };
+        let (irr_t, irr_p) =
+            if irr[b3].is_finite() && irr[b3 + 1].is_finite() && irr[b3 + 2].is_finite() {
+                let lo = irr[b3].min(irr[b3 + 2]);
+                let hi = irr[b3].max(irr[b3 + 2]);
+                let ml = irr[b3 + 1].clamp(lo, hi);
+                let t = quantile_val(model_code, lo, ml, hi, 1.0 - qf);
+                (t, (1.0 - cdf_val(model_code, lo, ml, hi, t)) * 100.0)
+            } else {
+                (f64::NAN, f64::NAN)
+            };
 
         out[b21] = q;
         out[b21 + 1] = dur_t;

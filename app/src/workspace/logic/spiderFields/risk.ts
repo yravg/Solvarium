@@ -12,7 +12,7 @@
 // RS-FLD.10: riskInput gathers the JSON-only facts (threeScenarioFacts, the run's finishes of the tracked activity, the Monte Carlo input, the per-iteration
 // NPV / IRR); riskRows holds the rules and is the reference: engine-rs solvarium-fields risk.rs is the same rules, engineApi.fieldsRisk runs one or the other
 // over a block of activities, every cell reads that batch.
-import { threeScenarioFacts, scenarioMap } from '../../../analysis/risk/threeScenarios.ts';
+import { threeScenarioFacts, scenarioRow } from '../../../analysis/risk/threeScenarios.ts';
 import { probBy } from '../../../analysis/risk/sensitivity.ts';
 import { inverse } from '../../../analysis/risk/sample.ts';
 import { MODELS } from '../riskCurves.ts';
@@ -100,7 +100,10 @@ export function riskInput(project: Record<string, any>, ctx: Record<string, any>
 
 /** one row of RISK_KEYS values per activity of the input (npvProbMc / irrProbMc need the flows) */
 export function riskRows(inp: RiskBatchInput): Array<Array<string | number | null>> {
-  let map: Map<string, any> | null = null; try { map = scenarioMap(inp.scen); } catch { map = null; }
+  let map: Map<string, any> | null = null;
+  if (inp.scen) {
+    try { map = new Map(inp.scen.acts.map((x: any) => [x.id, scenarioRow(inp.scen, x)])); } catch { map = null; }
+  }
   const iso = (d: number | null | undefined): string => (d == null ? '' : isoOfDay(inp.day0 || 0, d));
   const fin = (v: number | null | undefined): number | null => (v == null || !Number.isFinite(v) ? null : v);
   const units = (req: number[]): number => req.reduce((s, x) => s + (+x || 0), 0);

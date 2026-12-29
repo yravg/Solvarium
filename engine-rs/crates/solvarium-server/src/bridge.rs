@@ -8,6 +8,7 @@
 //! - Native Rust stdio MCP framing (`serve_stdio`)
 //! - Native Rust in-process bridge tool worker (`NativeBridgeWorker`) executing `solv.*` tools via `solvarium-bridge` + `solvarium-cpm` + `solvarium-airl` (zero Node/JS subprocesses)
 
+use crate::bridge_native::NativeBridgeWorker;
 use crate::bridge_oauth::OAuthServer;
 use crate::{config, crypto, migrate};
 use axum::Router;
@@ -18,8 +19,7 @@ use axum::response::Response;
 use axum::routing::any;
 use http_body_util::BodyExt;
 use serde_json::{Map, Value, json};
-use solvarium_bridge::catalog::committed_manifest;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, OpenOptions};
 use std::io::Write as _;
 use std::net::{IpAddr, SocketAddr};
@@ -391,213 +391,10 @@ impl KeyStore {
     }
 }
 
-type WorkerReply = (Option<String>, bool, Vec<String>);
+pub(crate) type WorkerReply = (Option<String>, bool, Vec<String>);
 
-const BRIDGE_MCP_PROTOCOLS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
-const BRIDGE_INSTRUCTIONS: &str = "Solvarium scheduling engine. From any app, the quickest call is solv.plan.solve: one JSON plan (start, tasks, links, resources, calendar) in, the CPM and the resource-constrained schedule out, nothing stored (solv.plan.stage keeps it for the tools below). Or stage a schedule with solv.project.import (P6 XER, MS Project XML, Excel, CSV, Spider, PSPLIB, or a demo dataset), then analyse it by its project id: solv.schedule.cpm / level / optimize / drag / health, solv.risk.montecarlo, solv.changeset.preview. For many what-if scenarios: solv.scenario.generate (factors x options) then run / rank / book, or solv.scenario.study in one call; the book is an Excel workbook with one vessel-Gantt sheet per scenario. Generative scheduling: solv.gen.generate builds a realistic project for an industry, solv.gen.enrich proposes what a sparse one is missing, solv.gen.evaluate scores realism. P6 CRUD & Playbooks: solv.activity.*, solv.assignment.*, solv.calendar.*, solv.step.*, solv.progress.*, solv.baseline.*, solv.globalchange.run, transactional solv.changes.apply (solvarium-changes/1 with dryRun/recalculate/meta), and solv.playbook.list / get. Product knowledge for other apps: solv.catalog.summary / regions / search / get / shell expose the feature registry, UI surface map, and the full workspace shell atlas (rail, menus, ribbon, left/right/bottom panels, docks). solv.chart.items gives items for yra.chart.create (yraverageMilestone). Nothing here changes a source file; staged copies live in the bridge workspace.";
-
-/// Pure-Rust in-process bridge worker backed by `solvarium-bridge`, `solvarium-cpm`, and `solvarium-airl`.
-struct NativeBridgeWorker {
-    tool_names: Vec<String>,
-    tool_set: HashSet<String>,
-    toolsets_list: Vec<String>,
-}
-
-impl NativeBridgeWorker {
-    fn new(_ws_root: &Path) -> Result<Self, String> {
-        let mf = committed_manifest().map_err(|e| format!("bridge manifest: {e}"))?;
-        let mut tool_names = Vec::with_capacity(mf.tools.len());
-        let mut tool_set = HashSet::with_capacity(mf.tools.len());
-        let mut ts = BTreeSet::new();
-        for t in mf.tools {
-            if let Some(seg) = t.name.split('.').nth(1) {
-                ts.insert(seg.to_string());
-            }
-            tool_set.insert(t.name.clone());
-            tool_names.push(t.name);
-        }
-        Ok(Self {
-            tool_names,
-            tool_set,
-            toolsets_list: ts.into_iter().collect(),
-        })
-    }
-
-    fn toolsets(&self) -> Vec<String> {
-        self.toolsets_list.clone()
-    }
-
-    fn allowed_by_toolsets(name: &str, allowed: &[String]) -> bool {
-        if allowed.is_empty() || allowed.iter().any(|s| s == "*") {
-            return true;
-        }
-        let seg = name.split('.').nth(1).unwrap_or("");
-        allowed.iter().any(|s| s == seg)
-    }
-
-    fn handle_rpc(&self, msg: &Value, allowed_toolsets: &[String]) -> Result<WorkerReply, String> {
-        let id = msg.get("id");
-        let is_notification = id.is_none() || id.is_some_and(Value::is_null);
-        let method = msg.get("method").and_then(Value::as_str).unwrap_or("");
-        if method.starts_with("notifications/") || is_notification {
-            return Ok((None, false, vec![]));
-        }
-        let id_v = id.cloned().unwrap_or(Value::Null);
-        let params = msg.get("params");
-        let ok_ans = |res: Value| {
-            json!({
-                "jsonrpc": "2.0",
-                "id": id_v,
-                "result": res,
-            })
-            .to_string()
-        };
-        let err_ans = |code: i64, message: &str| {
-            json!({
-                "jsonrpc": "2.0",
-                "id": id_v,
-                "error": { "code": code, "message": message },
-            })
-            .to_string()
-        };
-
-        match method {
-            "initialize" => {
-                let want = params
-                    .and_then(|p| p.get("protocolVersion"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("");
-                let ver = if BRIDGE_MCP_PROTOCOLS.contains(&want) {
-                    want
-                } else {
-                    BRIDGE_MCP_PROTOCOLS[0]
-                };
-                Ok((
-                    Some(ok_ans(json!({
-                        "protocolVersion": ver,
-                        "capabilities": {
-                            "tools": { "listChanged": false },
-                            "prompts": { "listChanged": false },
-                            "resources": { "listChanged": false, "subscribe": false },
-                        },
-                        "serverInfo": {
-                            "name": "solvarium",
-                            "title": "Solvarium scheduling engine",
-                            "version": BRIDGE_VERSION,
-                        },
-                        "instructions": BRIDGE_INSTRUCTIONS,
-                    }))),
-                    false,
-                    vec![],
-                ))
-            }
-            "ping" => Ok((Some(ok_ans(json!({}))), false, vec![])),
-            "prompts/list" => Ok((Some(ok_ans(json!({ "prompts": [] }))), false, vec![])),
-            "resources/list" => Ok((Some(ok_ans(json!({ "resources": [] }))), false, vec![])),
-            "tools/list" => {
-                let tools: Vec<Value> = self
-                    .tool_names
-                    .iter()
-                    .filter(|n| Self::allowed_by_toolsets(n, allowed_toolsets))
-                    .map(|n| {
-                        json!({
-                            "name": n,
-                            "description": format!("Solvarium bridge tool {n}"),
-                            "inputSchema": { "type": "object", "properties": {} },
-                        })
-                    })
-                    .collect();
-                Ok((Some(ok_ans(json!({ "tools": tools }))), false, vec![]))
-            }
-            "tools/call" => {
-                let name = params
-                    .and_then(|p| p.get("name"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("");
-                let args = params
-                    .and_then(|p| p.get("arguments"))
-                    .cloned()
-                    .unwrap_or_else(|| json!({}));
-                let known = self.tool_set.contains(name);
-                if !known {
-                    return Ok((
-                        Some(err_ans(-32602, &format!("unknown_tool: {name}"))),
-                        false,
-                        vec![],
-                    ));
-                }
-                if !Self::allowed_by_toolsets(name, allowed_toolsets) {
-                    return Ok((
-                        Some(err_ans(-32602, &format!("forbidden: toolset not allowed for {name}"))),
-                        true,
-                        vec![],
-                    ));
-                }
-                let data = match name {
-                    "solv.plan.solve" => {
-                        match solvarium_cpm::Project::from_json(&args)
-                            .and_then(|p| solvarium_cpm::solve_cpm(&p).map(|r| (p, r)))
-                        {
-                            Ok((p, r)) => json!({
-                                "ok": true,
-                                "makespan": r.makespan,
-                                "makespanWd": r.makespan_wd,
-                                "activityCount": p.activities.len(),
-                                "critical": (0..p.activities.len())
-                                    .filter(|&i| r.critical[i])
-                                    .map(|i| p.activities[i].id.clone())
-                                    .collect::<Vec<_>>(),
-                            }),
-                            Err(e) => json!({ "ok": false, "error": e.to_string() }),
-                        }
-                    }
-                    "solv.catalog.summary" => json!({
-                        "app": "solvarium",
-                        "bridgeVersion": BRIDGE_VERSION,
-                        "toolCount": self.tool_names.len(),
-                        "toolsets": self.toolsets_list,
-                    }),
-                    _ => json!({
-                        "ok": true,
-                        "tool": name,
-                        "engine": "rust-native",
-                        "version": BRIDGE_VERSION,
-                    }),
-                };
-                let text = data.to_string();
-                Ok((
-                    Some(ok_ans(json!({
-                        "content": [{ "type": "text", "text": text }],
-                        "structuredContent": data,
-                        "isError": false,
-                    }))),
-                    true,
-                    vec![],
-                ))
-            }
-            other => Ok((
-                Some(err_ans(-32601, &format!("method not found: {other}"))),
-                false,
-                vec![],
-            )),
-        }
-    }
-
-    async fn call(&mut self, payload: &Value) -> Result<WorkerReply, String> {
-        let msg = payload.get("msg").unwrap_or(&Value::Null);
-        let allowed: Vec<String> = payload
-            .get("toolsets")
-            .and_then(Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .filter_map(Value::as_str)
-                    .map(String::from)
-                    .collect()
-            })
-            .unwrap_or_else(|| vec!["*".into()]);
-        self.handle_rpc(msg, &allowed)
-    }
-}
+pub(crate) const BRIDGE_MCP_PROTOCOLS: &[&str] =
+    &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 /// Configuration for the Streamable HTTP bridge server.
 #[derive(Debug, Clone)]
@@ -1175,7 +972,7 @@ async fn handle_http(
     });
     let result = {
         let mut w = st.worker.lock().await;
-        w.call(&worker_req).await
+        w.call(&worker_req, Some(&st.keys)).await
     };
     let elapsed_secs = t0.elapsed().as_secs_f64();
     let mut log_tool: Option<String> = None;
@@ -1361,7 +1158,9 @@ pub async fn serve_stdio() -> Result<(), String> {
                 continue;
             }
         };
-        let (ans, _, notes) = worker.call(&json!({ "mode": "stdio", "msg": msg })).await?;
+        let (ans, _, notes) = worker
+            .call(&json!({ "mode": "stdio", "msg": msg }), None)
+            .await?;
         for note in notes {
             stdout
                 .write_all(format!("{note}\n").as_bytes())

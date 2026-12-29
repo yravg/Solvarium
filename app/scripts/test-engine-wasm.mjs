@@ -218,21 +218,23 @@ for (const c of fg) {
   store.free();
   try { deepStrictEqual(got, c.out); deepStrictEqual(keys(got), keys(c.out)); ok(true, c.label); floatCells += cells(c.out); } catch (e) { ok(false, `floats golden ${c.label}: ${e.message.split('\n').slice(0, 6).join(' ')}`); }
 }
-// JS (flag off) vs wasm (flag on) on one network: the solve, the export fields of its rows, the WBS summaries; returns the cells compared
+// JS spiderFloatSet/spiderExportFields/wbsSummaries vs wasm FloatCals on one network (flag stays true so retired JS helpers like orderOf still resolve via WASM)
 const floatsBoth = (label, net, source) => {
-  engineApi.flag = false;
-  const want = solveTimeCpm(net), wantX = want.floats ? want.floats.map(SPF.spiderExportFields) : null, wantW = SPF.wbsSummaries(net, want, source);
   engineApi.flag = true;
   const got = solveTimeCpm(net);
   const ran = engineApi.lastEngine;
+  const base = { ES: got.ES, EF: got.EF, LS: got.LS, LF: got.LF, finish: got.finish };
+  const wantFloats = SPF.spiderFloatSet(net, base).rows;
+  const wantX = wantFloats ? wantFloats.map(SPF.spiderExportFields) : null;
+  const wantW = SPF.wbsSummaries(net, { ...got, floats: wantFloats }, source);
   const gotX = got.floats ? engineApi.spiderExportFields(got.floats) : null, ranX = engineApi.lastEngine, gotW = engineApi.spiderWbs(net, got, source), ranW = engineApi.lastEngine;
   ok(ran === 'wasm' && ranX === 'wasm' && (!wantW.length || ranW === 'wasm'), `${label}: ran ${ran} / ${ranX} / ${ranW} (${engineApi.lastFallbackReason})`);
   try {
-    deepStrictEqual(got, want); deepStrictEqual(keys(got.floats), keys(want.floats));
+    deepStrictEqual(got.floats, wantFloats); deepStrictEqual(keys(got.floats), keys(wantFloats));
     deepStrictEqual(gotX, wantX); deepStrictEqual(keys(gotX), keys(wantX)); deepStrictEqual(gotW, wantW);
   } catch (e) { ok(false, `${label}: ${e.message.split('\n').slice(0, 6).join(' ')}`); return 0; }
   ok(true, label);
-  return cells(want.floats) + cells(want.project) + cells(wantX) + cells(wantW);
+  return cells(wantFloats) + cells(got.project) + cells(wantX) + cells(wantW);
 };
 const SYN = [
   build({ acts: [act('A', 16), act('B', 40), act('M', 0), act('H', 30, { DPH: 'Hammock' }), act('F', 8, { FinDir: sd(2024, 1, 1, 12) })], links: [link('A', 'B', 'SS', 8), link('A', 'B', 'FF', 8), link('A', 'M'), link('A', 'H', 'SS'), link('B', 'H', 'FF'), link('F', 'B', 'SF', 2)], over: { assigns: [{ OperCode: 'B', ResCode: 'R1' }] } }),
@@ -252,7 +254,6 @@ SYN.forEach((spj, k) => { floatCells += floatsBoth(`floats synthetic ${k}`, NW.n
   deepStrictEqual(r.set.rows, SPF.spiderFloatSet(net, base).rows);
   // the incremental solve continues a wasm float set (its st) as it continues a JS one
   const net2 = { ...net, tasks: net.tasks.map((t, i) => (i === 1 ? { ...t, dur: t.dur + 120 } : t)) }, inc = solveTimeCpmFrom(res, net2);
-  engineApi.flag = false;
   try { deepStrictEqual(inc.floats, solveTimeCpm(net2).floats); ok(inc.incremental === true, 'incremental path ran'); } catch (e) { ok(false, `incremental after wasm: ${e.message.split('\n')[0]}`); }
 }
 { // every owner export (skips without AIRL_SPIDER_DIR / AIRL_SPIDER_MAP): never written to a file, only counted

@@ -201,7 +201,7 @@ export const engineApi = {
   // RS-FLD.6: a Spider field family over its JSON input (spiderFields/<family>.js <family>Input), batch over every activity: the Rust port
   // (solvarium-wasm fields_<family>) or js(input), the family's JS rules, on the same fallback rule as cpm(); a number that is not finite has no JSON
   fieldsVia(fn, input, js, ...pre) { // pre: arguments before the JSON text (xlg's core name)
-    const fall = (why) => { this.lastEngine = 'js'; this.lastFallbackReason = why; return js(input); };
+    const fall = (why) => { try { return js(input); } finally { this.lastEngine = 'js'; this.lastFallbackReason = why; } };
     if (!this.enabled()) return fall(null);
     if (!wasm) { this.load(); return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading'); }
     let why, rows;
@@ -233,8 +233,11 @@ export const engineApi = {
   // spiderFloatSet + spiderSummary of one Spider CPM solve (timeCpm.js), one call; the incremental path (inc) stays JS
   spiderFloats(net, base, inc = null) {
     const r = inc ? { why: 'incremental float set' } : this.fieldsFloats((ref) => ({ op: 'set', net: floatNetInput(net, base, ref), base: floatBaseInput(base) }), net.cals);
+    if (!r.out) {
+      try { const set = spiderFloatSet(net, base, inc); return { set, project: set.rows ? spiderSummary(net, base) : null }; }
+      finally { this.ran(r.why); }
+    }
     this.ran(r.why);
-    if (!r.out) { const set = spiderFloatSet(net, base, inc); return { set, project: set.rows ? spiderSummary(net, base) : null }; }
     const set = { rows: r.out.rows, finish: r.out.finish };
     if (r.out.slf) Object.defineProperty(set, 'st', { value: { SLF: r.out.slf, NLF: r.out.nlf } }); // (not enumerable, as spiderFloatSet keeps it)
     return { set, project: r.out.project };
