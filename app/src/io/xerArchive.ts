@@ -1,5 +1,6 @@
 import { safeUnzip, zipNames } from './safeZip.ts';
 import { MAX_UPLOAD_MB, sizeProblem } from './uploadGuard.ts';
+import { wasmXerArchiveRead } from '../engine/ioWasmBridge.ts';
 
 export interface XerArchiveEntry {
   name: string;
@@ -9,6 +10,12 @@ export interface XerArchiveEntry {
 const limit = 20;
 
 export function readXerArchive(bytes: Uint8Array): XerArchiveEntry[] | null {
+  const w = wasmXerArchiveRead(bytes);
+  if (w) {
+    if (!w.ok) throw new Error(w.error || 'Choose a valid ZIP containing XER schedules or a Solvarium scenario pack.');
+    if (w.pack) return null;
+    if (Array.isArray(w.entries)) return w.entries;
+  }
   const names = new Set<string>();
   let pack = false, manifest = false, report = false, register = false, pathError = false, duplicate = false;
   try {

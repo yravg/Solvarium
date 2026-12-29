@@ -3,6 +3,8 @@
 // Each finding: { code, ids, text }. Codes are stable so the dialog can translate them.
 import { findLoops } from '../analysis/quality/integrity.ts';
 
+import { wasmXerCheckExport } from '../engine/ioWasmBridge.ts';
+
 export interface ExportFinding {
   code: string;
   ids: string[];
@@ -25,6 +27,10 @@ const LINK_TYPES = new Set(['FS', 'SS', 'FF', 'SF']);
 const CODE_MAX = 40; // P6 task_code length
 
 export function checkExport(project: Record<string, any> | null | undefined, { hoursPerDay = 8 }: { hoursPerDay?: number } = {}): ExportCheckResult {
+  if (project) {
+    const w = wasmXerCheckExport<ExportCheckResult>(project, hoursPerDay);
+    if (w) return w;
+  }
   const acts: Record<string, any>[] = (project && project.activities) || [];
   const cals = Object.keys((project && project.calendars) || {});
   const res = new Set<string>(((project && project.resources) || []).map((r: Record<string, any>) => r.id));

@@ -20,6 +20,8 @@ const FIELD_MAP: Record<string, string> = {
   remain_qty: 'remainingUnits',
 };
 
+import { wasmRptParse } from '../engine/ioWasmBridge.ts';
+
 export interface ParsedRptSuccess {
   ok: true;
   name: string;
@@ -41,6 +43,8 @@ export interface ParsedRptError {
 export type ParsedRptResult = ParsedRptSuccess | ParsedRptError;
 
 export function parseRptText(text: unknown, fallbackName = 'Imported Report'): ParsedRptResult {
+  const w = wasmRptParse<ParsedRptResult>(String(text || ''), fallbackName);
+  if (w) return w;
   const raw = String(text || '').trim();
   if (!raw) return { ok: false, error: 'Empty report definition', warnings: [] };
   if (raw.startsWith('{')) {

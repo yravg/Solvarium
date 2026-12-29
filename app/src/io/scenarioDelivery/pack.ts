@@ -11,13 +11,17 @@ import { stylePage, templateFor, design } from '../../../public/assets/reviewThe
 import { pagesFor, briefFor } from './pages.ts';
 import { presentation } from './presentation.ts';
 import { reviewPdf } from './pdf.ts';
+import { wasmSha256Hex } from '../../engine/ioWasmBridge.ts';
 
 const zip=(files: any)=>zipSync(files,{level:5,mtime:new Date(2000,0,1)});
 const binary=(v: any)=>typeof v==='string'?strToU8(v):v;
 export const maxBytes=96*1024*1024;
 export async function digest(bytes: any){
+  const b = binary(bytes);
+  const w = wasmSha256Hex(b);
+  if (w !== null) return w;
   need(globalThis.crypto?.subtle,'Use the secure desk or local viewer to verify a case.');
-  const value=await globalThis.crypto.subtle.digest('SHA-256',binary(bytes));
+  const value=await globalThis.crypto.subtle.digest('SHA-256',b);
   return Array.from(new Uint8Array(value),b=>b.toString(16).padStart(2,'0')).join('');
 }
 const hashFiles=async (files: any)=>Object.fromEntries(await Promise.all(Object.entries(files).map(async ([key,bytes]: [string, any])=>[key,{bytes:(bytes as any).length,sha256:await digest(bytes)}])));

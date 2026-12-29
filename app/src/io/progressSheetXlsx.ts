@@ -2,6 +2,12 @@ import { zipSync, strToU8, strFromU8 } from 'fflate';
 import { safeUnzip } from './safeZip.js';
 import { downloadFile } from '../util/download.ts';
 
+import {
+  wasmProgressSheetApply,
+  wasmProgressSheetExport,
+  wasmProgressSheetParse,
+} from '../engine/ioWasmBridge.ts';
+
 export const PROGRESS_XLSX_MIME =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -224,6 +230,8 @@ export function exportSiteProgressSheetXlsx(
   cpm?: Record<string, unknown> | null,
   startISO = '2026-01-05',
 ): SiteProgressExportResult {
+  const w = wasmProgressSheetExport(project, cpm ?? null, startISO);
+  if (w) return { ...w, mime: PROGRESS_XLSX_MIME };
   const rows = buildRowsFromProject(project, cpm, startISO);
   const slug = String(project.code || project.name || 'schedule').trim().replace(/[^\w.-]+/g, '_') || 'schedule';
   const ddNum = Number(project.dataDate ?? 0);
@@ -461,6 +469,8 @@ export function parseSiteProgressSheetXlsx(
   startISO = '2026-01-05',
 ): SiteProgressParseResult {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+  const w = wasmProgressSheetParse<SiteProgressParseResult>(u8, project, startISO);
+  if (w && typeof w.ok === 'boolean') return w;
   const warnings: string[] = [];
   const errors: string[] = [];
 
@@ -667,6 +677,8 @@ export function applySiteProgressDiff(
   diff: SiteProgressParseResult,
   startISO = '2026-01-05',
 ): Record<string, unknown> {
+  const w = wasmProgressSheetApply<Record<string, unknown>>(project, diff, startISO);
+  if (w && Array.isArray(w.activities)) return w;
   const byId = new Map(diff.changes.map((c) => [c.id, c.patch]));
   const acts = Array.isArray(project.activities) ? (project.activities as Array<Record<string, unknown>>) : [];
   const nextActivities = acts.map((a) => {

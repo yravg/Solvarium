@@ -4,6 +4,7 @@
 // (no export we hold has a pbs table; it is assumed to be shaped like obs / obsCont / obsObjects, objects = project codes) and the accessRightsCont columns (0 rows seen).
 import { newOrg } from '../workspace/logic/access.js';
 import { newProgramme } from '../workspace/logic/portfolio.js';
+import { wasmSpiderOrgProgramme } from '../engine/ioWasmBridge.ts';
 
 export type SpiderTableRow = Record<string, unknown>;
 export type SpiderExport = Record<string, unknown>;
@@ -24,6 +25,8 @@ const yes = (v: unknown): boolean => str(v) === 'Yes';
 
 /** -> { org, warnings } or null. Rights: the right named Admin is the admin role, every other right a viewer (least privilege); per-node grants are not guessed. */
 export function spiderOrg(sp: SpiderExport, project: { name?: string }): SpiderOrgResult | null {
+  const w = wasmSpiderOrgProgramme<{ ok: boolean; org?: SpiderOrgResult | null }>(sp, project?.name || '');
+  if (w?.ok) return w.org ?? null;
   const rows = rowsOf(sp, 'users'); if (!rows.length) return null;
   const org: Record<string, any> = newOrg(project.name || 'Spider');
   const warnings: string[] = [];
@@ -48,6 +51,8 @@ export function spiderOrg(sp: SpiderExport, project: { name?: string }): SpiderO
 
 /** -> { prog, warnings } or null. First pbs head only; Level nests the nodes, an object whose parent node is unknown stays at the top. */
 export function spiderProgramme(sp: SpiderExport, project: { name?: string }): SpiderProgrammeResult | null {
+  const w = wasmSpiderOrgProgramme<{ ok: boolean; prog?: SpiderProgrammeResult | null }>(sp, project?.name || '');
+  if (w?.ok) return w.prog ?? null;
   const conts = rowsOf(sp, 'pbsCont'); if (!conts.length) return null;
   const heads = rowsOf(sp, 'pbs'), head = heads[0] || {}, sc = str(head.Code, str(conts[0].StructCode));
   const warnings = ['pbs: read as a programme, but a pbs table has not been seen in a real export (shape assumed like obs); projects are placeholders until a schedule file is bound'];

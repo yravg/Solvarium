@@ -1,6 +1,14 @@
 // Pure plain-language import summary, warning-to-fix suggestions, skipped/changed list,
 // import log text, and actionable error guidance for planners (P6 / MS Project / Spider / Excel).
 
+import {
+  wasmImportErrorSummary,
+  wasmImportLogText,
+  wasmImportNormalizeWarnings,
+  wasmImportSkippedAndChanged,
+  wasmImportSuggestFix,
+} from '../engine/ioWasmBridge.ts';
+
 export interface ImportDiagnosticLike {
   code?: string;
   severity?: string;
@@ -79,6 +87,8 @@ const WARNING_FIX_RULES: [RegExp, string][] = [
 
 export function suggestFixForWarning(message: unknown, diagnostics: ImportDiagnosticLike[] = []): string {
   const msg = String(message || '').trim();
+  const w = wasmImportSuggestFix(msg, Array.isArray(diagnostics) ? diagnostics : []);
+  if (w !== null) return w;
   if (Array.isArray(diagnostics)) {
     const match = diagnostics.find(d => d && d.suggestion && d.message === msg);
     if (match && match.suggestion) return match.suggestion;
@@ -90,6 +100,8 @@ export function suggestFixForWarning(message: unknown, diagnostics: ImportDiagno
 }
 
 export function normalizeWarnings(warnings: (string | { message?: string; fix?: string; severity?: string } | null | undefined)[] = [], diagnostics: ImportDiagnosticLike[] = []): NormalizedImportWarning[] {
+  const w = wasmImportNormalizeWarnings<NormalizedImportWarning[]>(warnings || [], diagnostics || []);
+  if (Array.isArray(w)) return w;
   const seen = new Set<string>();
   const out: NormalizedImportWarning[] = [];
   for (const raw of warnings || []) {
@@ -105,6 +117,8 @@ export function normalizeWarnings(warnings: (string | { message?: string; fix?: 
 }
 
 export function buildSkippedAndChanged(kind: string, project: Record<string, any> | null | undefined, meta: Record<string, any> = {}): SkippedOrChangedItem[] {
+  const w = wasmImportSkippedAndChanged<SkippedOrChangedItem[]>(kind, project ?? null, meta || {});
+  if (Array.isArray(w)) return w;
   const items: SkippedOrChangedItem[] = [];
   const m = meta || {};
   const diags: ImportDiagnosticLike[] = Array.isArray(m.diagnostics) ? m.diagnostics : [];
@@ -251,6 +265,8 @@ export function buildSkippedAndChanged(kind: string, project: Record<string, any
 
 export function buildImportLogText(summary: Record<string, any> | null | undefined): string {
   if (!summary) return '';
+  const w = wasmImportLogText(summary);
+  if (w !== null) return w;
   const lines = [
     'Solvarium Import Log',
     '====================',
@@ -293,6 +309,8 @@ export function buildImportLogText(summary: Record<string, any> | null | undefin
 export function buildImportErrorSummary(name: unknown, rawMessage: unknown, opts: { size?: number } = {}): ImportErrorSummary {
   const file = String(name || 'file');
   const raw = String(rawMessage || 'Unknown import error').trim();
+  const w = wasmImportErrorSummary<ImportErrorSummary>(file, raw, Number(opts?.size) || 0);
+  if (w && w.headline) return w;
   const detail = raw.startsWith(file + ': ') ? raw.slice(file.length + 2) : raw;
   const low = detail.toLowerCase();
   const extMatch = /\.([^.]+)$/.exec(file);

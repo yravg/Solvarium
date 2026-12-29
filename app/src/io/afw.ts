@@ -12,6 +12,8 @@
 // The scan looks for member names, so a name that also occurs inside text is a false hit; only the members below are read, in their
 // expected order, which keeps such hits out.
 
+import { wasmAfwReadMetrics } from '../engine/ioWasmBridge.ts';
+
 export interface AfwFilterExpression {
   left: string | null;
   op: string | null;
@@ -117,6 +119,8 @@ function* members(b: Uint8Array): Generator<{ key: string; at: number }> {
 /** Reads the metric groups of a decompressed .afw workbook. */
 export function readAfwMetrics(b: Uint8Array): { groups: AfwMetricGroup[] } {
   if (!(b instanceof Uint8Array)) throw new Error('readAfwMetrics: bytes expected');
+  const w = wasmAfwReadMetrics<{ groups: AfwMetricGroup[] }>(b);
+  if (w && Array.isArray(w.groups)) return w;
   const st = strings(b);
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const str = (p: number): string | null => {

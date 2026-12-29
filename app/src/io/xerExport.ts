@@ -14,6 +14,8 @@ import { p6xmlToProject, isP6XML } from './p6xml.ts';
 import { writeMSPXML, mspxmlToProject, isMSPXML } from './mspxml.ts';
 import { isoAddDays as addDays } from '../util/dates.ts'; // CODE-17
 
+import { wasmXerToP6Xml } from '../engine/ioWasmBridge.ts';
+
 export interface ProvenanceSummary {
   inserted: string[];
   removed: string[];
@@ -178,6 +180,8 @@ export async function exportVersionMSP(E: Record<string, any>, store: Record<str
 }
 
 export function xerToP6XML(xerText: string): { text: string; crossDates: string[] } {
+  const w = wasmXerToP6Xml(xerText);
+  if (w?.ok && typeof w.xml === 'string') return { text: w.xml, crossDates: (w.crossDates as string[]) || [] };
   const px: Record<string, any> = parseXER(xerText), code = new Map<string, string>(px.tables.TASK.rows.map((t: Record<string, any>) => [t.task_id, t.task_code]));
   const crossDates: string[] = [...new Set(((px.tables.TASKPRED || {}).rows || []).filter((l: Record<string, any>) => l.aref || l.arls).map((l: Record<string, any>) => code.get(l.task_id) || l.task_id))] as string[];
   return { text: writeP6XML(px as any), crossDates };
