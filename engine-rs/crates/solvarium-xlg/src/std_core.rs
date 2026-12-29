@@ -807,7 +807,7 @@ pub(crate) fn class_minutes(log: &[Value]) -> Result<([f64; 6], f64, Vec<Value>)
                 }
                 total += m;
             }
-            None => unknown.push(r.get("code").cloned().unwrap_or(Value::Null)),
+            None => unknown.push(Value::String(text(r.get("code")))),
         }
     }
     Ok((min, total, unknown))

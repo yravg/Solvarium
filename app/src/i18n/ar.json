@@ -111,7 +111,7 @@
   "learn.l2.s3.title": "أضف رابط Finish-to-Finish (FF)",
   "learn.l2.sub": "اربط الأنشطة بعلاقات Finish-to-Start وStart-to-Start مع فاصل وFinish-to-Finish.",
   "learn.l2.title": "ربط العلاقات (FS، SS، FF + فاصل)",
-  "learn.l3.s1.body": "اضغط F9 (أو افتح تقرير الحساب F10) لتشغيل حساب Critical Path الأمامي والخلفي.",
+  "learn.l3.s1.body": "اضغط F9 أو اختر «حساب». إذا فُتحت خيارات الجدولة (F19)، فشغّل حساب CPM من هناك.",
   "learn.l3.s1.hint": "تمامًا مثل F9 في Classic Layout، يحسب التواريخ المبكرة/المتأخرة وTotal Float.",
   "learn.l3.s1.title": "شغّل حساب الجدول (F9)",
   "learn.l3.s2.body": "انتقل إلى مخطط Gantt وانقر أي شريط أحمر حرج (Total Float = 0 يوم).",

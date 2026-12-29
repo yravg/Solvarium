@@ -86,6 +86,6 @@
   .cost-ledger td::before {
     content: attr(data-label);
     display: block;
-    font-size: 11px;
+    font-size: var(--fs-xs);
   }
 }
