@@ -2,6 +2,7 @@
 // PlanLab) and both header layouts; its popover is the old Mode tab body with the same test ids. Drawn only from modeOptions(), so a fifth mode
 // needs no change here. Open while app.state.menu is MODE_MENU (the P6 / Spider "Solvarium > Mode..." routes open it the same way).
 import React from 'react';
+import { useModeVisibility } from './useModeVisibility.ts';
 import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
 import { getPanels } from '../logic/panels.js';
@@ -52,7 +53,7 @@ export default function ModeSwitch({ app, tabs }) {
   const P = getPanels();
   React.useSyncExternalStore(P.subscribe, P.version, P.version);
   const btn = React.useRef(null);
-  const open = !!(app && app.state && app.state.menu === MODE_MENU);
+  const open = useModeVisibility(app);
   const opts = modeOptions(), cur = opts.find(o => o.on) || opts[0];
   if (!app || !app.setState || !cur) return null;
   const toggle = () => {
