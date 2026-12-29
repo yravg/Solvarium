@@ -4,6 +4,7 @@
 //   networkFromProject(project, startDate, { unit }) -> net (day-grid project: shift 08:00 + hours per day)
 //   networkFromSpider(spiderJsonOrText, { unit })  -> net   (Spider profile: effective calendars, hammocks, StartDir / FinDir; Spider dates kept on task.spider)
 //   readSchedOptions(parsed)                      -> [{ key, label, value, field, raw }]  every option from the file
+import { projectLagCalendar } from './lagCalendar.ts';
 import { parseXER, parseP6Date } from '../../io/xer.js';
 import { parseSpiderJSON, spiderLoad, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts } from '../../io/spider.js';
 import { readSchedOptions, pickProject, projectSelection } from '../../io/schedOptions.js';
@@ -188,7 +189,7 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
   return {
     source: 'project', unit, dataDate: day0 + (project.dataDate || 0) * DAY + 8 * 3600000, cals, calMeta, tasks, links,
     options: {
-      lagCal: p6o.lagCal || 'rcal_Predecessor', projCal: defCal, floatType: p6o.floatType || 'FT_FF',
+      lagCal: projectLagCalendar(project), projCal: defCal, floatType: p6o.floatType || 'FT_FF',
       criticalType: p6o.criticalType || 'CT_TotFloat', criticalUnits: Math.round((p6o.criticalHours || 0) * U),
       retained: progress === 'Retained logic', override: progress === 'Progress override', actualDates: progress === 'Actual dates', progress,
       useExpectEnd: !!p6o.useExpectEnd, multiPath: !!p6o.multiPath,
