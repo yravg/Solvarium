@@ -40,6 +40,7 @@ export interface SpiderGanttConfig {
   visualStyle?: number;
   lines?: number | null;
   detail?: number | null;
+  exceptions?: string[];
   collapsed?: string[];
   expanded?: string[];
   condition?: string;
@@ -170,9 +171,10 @@ function ganttOf(g: XmlNode, hidden?: string): SpiderGanttConfig {
   const n = (k: string): number | null => (txt(g, k) === '' || !Number.isFinite(Number(txt(g, k))) ? null : Number(txt(g, k)));
   const excluded = new Set(typeof hidden === 'string' ? hidden.split('|') : []);
   const groups = (key: string) => kid(g, key) ? (kidsOf(kid(g, key), 'Group') as XmlNode[]).map(row => row.text.trim()) : undefined;
+  const exceptions=(kidsOf(kid(g,'Exceptions'),'Exception') as XmlNode[]).map(e=>txt(e,'Code')).filter(Boolean);
   const style = n('VisObjStyle');
   const view = !excluded.has('GanttAct') ? 'act' : !excluded.has('GanttRes') ? 'res' : !excluded.has('GanttMat') ? 'mat' : 'table';
-  return { ...(style != null || excluded.size || txt(g, 'CurStruct') || n('SplitPos0') != null
+  return { ...(exceptions.length?{exceptions}:{}), ...(style != null || excluded.size || txt(g, 'CurStruct') || n('SplitPos0') != null
     ? { view, ...(style!=null ? {visualStyle:style} : {}), structure: txt(g, 'CurStruct'), split: n('SplitPos0'), splitEnd: n('SplitPos1'), bound: n('ColBound'), collapsed: groups('CollapsedGroups'), expanded: groups('ExpandedGroups'), lines: n('RowLines'), detail: n('LastDetailLevel') } : {}),
     columns, filters: txt(g, 'Filter') ? [txt(g, 'Filter')] : [], sort: txt(g, 'Sort') || null, scale: { unit: n('ScaleUnit'), begin: n('ScaleBegin'), end: n('ScaleEnd') } };
 }

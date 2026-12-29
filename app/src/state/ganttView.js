@@ -2,7 +2,7 @@ import {savedBar,savedLink} from '../analysis/gantt/spiderBars.ts';
 import {savedTiers} from '../analysis/gantt/spiderAxis.ts';
 import { defaultColumnView } from '../analysis/gantt/spiderDefaults.ts';
 import { savedLabel, savedSummary, phaseMembers } from '../analysis/gantt/spiderDates.ts';
-import { emptyBands, objectRows, spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedBeginFraction, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from '../analysis/gantt/spiderView.ts';
+import { emptyBands, savedExceptions, objectRows, spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedBeginFraction, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from '../analysis/gantt/spiderView.ts';
 // Gantt tab values: the P6-style activity table, timeline geometry, links, bands and filters, computed for renderVals. Mixed into App (T-08-01).
 // Spider parity (F47-F53): every display option comes from st.gantt through analysis/gantt/settings.js, so a saved layout reproduces the view.
 import { S } from './shared.ts';
@@ -469,6 +469,7 @@ export const ganttViewActions = {
         gtSetP6Skin: (skin) => { const next = skin === 'modern' ? 'modern' : 'classic'; getPanels().patch('header', { p6Skin: next, p6Chrome: next }); this.gtSet('p6Skin', next); }, gtSetP6Chrome: (ch) => { getPanels().patch('header', { p6Chrome: ch === 'modern' ? 'modern' : 'classic' }); },
         gtSetGanttTheme: (id) => { const next = ganttThemeOf(id).id; getPanels().patch('header', { ganttTheme: next }); this.gtSet('ganttTheme', next); },
         gtApplyLayoutTemplate: (id) => { const tpl = schedulingLayoutOf(id); if (!tpl) return; const h = { ...(tpl.p6Skin ? { p6Skin: tpl.p6Skin, p6Chrome: tpl.p6Skin } : {}), ...(tpl.ganttTheme ? { ganttTheme: tpl.ganttTheme } : {}) }; if (Object.keys(h).length) getPanels().patch('header', h); this.setState(s => ({ gantt: { ...(s.gantt || {}), ...(tpl.gantt || {}), ...h } })); },
+        gtSavedExceptions:sourceMode?savedExceptions(p,gt.spiderExceptions,day0,ppd):[],
         gtSavedEdges: timeline ? [timeline.start*ppd,timeline.finish*ppd] : [], gtMarkers, gtRows, gtRowOf: lazy ? rowOf : null, gtBarOf: (id) => { const s = dd.S[id], f = dd.F[id]; return s == null ? null : { x: s * ppd, w: Math.max(2, ((f != null ? f : s) - s) * ppd) }; }, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
         gtActMode: view === 'act', gtResMode: view === 'res', gtTlMode: view === 'tl', gtResRows,
         gtTl, gtTlSel: st.selection, gtTlUnit: unit,

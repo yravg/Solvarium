@@ -3,7 +3,7 @@ import { assignmentRows, earlyDates, sourceSpan } from '../../dashboard/spiderLo
 export { sourceSpan } from '../../dashboard/spiderLoads.ts';
 import { DEFAULT_SETTINGS } from './settings.js';
 import { modeSettings } from '../../dashboard/panes.js';
-import type { SpiderGanttConfig } from '../../io/spiderModes.ts';
+import { hex, type SpiderGanttConfig } from '../../io/spiderModes.ts';
 
 type Row = Record<string, any>;
 const keyOf = (f: string) => f === 'Name' ? 'name' : f === 'Code' ? 'id' : 'sp_f:' + f;
@@ -98,7 +98,7 @@ export function spiderView(mode: Row, project: Row) {
   const tableX=view==='mat' && split && lastDate>=0 ? Math.max(0,right.slice(0,lastDate+1).reduce((x,c)=>x+widths[keyOf(c.field)],0)-(end-start)+5) : 0;
   return { ...DEFAULT_SETTINGS, tableX, spiderBound: split ? bound : null, paneL: split ? start : null, ...patch, view,
     ...(view==='act' && g.visualStyle!=null ? {links:!!(g.visualStyle&0x80000000),linksCollapsed:!!(g.visualStyle&0x8000)} : {}),
-    spiderBegin: Number(g.scale?.begin) || null, diagrams: !!patch.panels.length, focus, asgShow: false,
+    spiderExceptions:g.exceptions || [], spiderBegin: Number(g.scale?.begin) || null, diagrams: !!patch.panels.length, focus, asgShow: false,
     ppd: unit > 0 && Number.isFinite(unit) ? 86400 / unit : null, paneW: split ? end-start : Number(g.split) > 0 ? Number(g.split) : null,
     resFold: view === 'mat' ? Object.fromEntries((project.ext?.F59?.materials || []).map((m:Row)=>['m:'+m.id,true])) : {},
     rowsPerCell: Number(g.lines) || 1, collapsed, expandLevel: !open && !g.collapsed && Number(g.detail) > 0 ? Number(g.detail) : null,
@@ -375,4 +375,16 @@ export function alternateBands(activities:Row[],paths:Record<string,string>) {
   }
   roots.forEach((root,i)=>assign(root,String(i)));
   return {groups:Object.fromEntries(groups),order:[...groups.keys()],numbers:Object.fromEntries(numbers)};
+}
+
+export function savedExceptions(project:Row,codes:unknown,origin:number,ppd:number){
+  const rows=project.spiderSource?.excepts;
+  if(!Array.isArray(rows)||!Array.isArray(codes)||!codes.length)return [];
+  const selected=new Set(codes);
+  return rows.flatMap((row:Row)=>{
+    if(!selected.has(row?.Code))return [];
+    const span=sourceSpan(row,origin);
+    if(!span || span.finish<=span.start)return [];
+    return [{key:row.Code,x:span.start*ppd,w:(span.finish-span.start)*ppd,color:hex(row.Color) || '#bfbfbf'}];
+  });
 }
