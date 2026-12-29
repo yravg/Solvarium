@@ -303,6 +303,10 @@ for(const digits of [true,false]){
   assert.ok(Math.abs(plot.y(digits?20:6)-(digits?18:8))<1e-8);
   assert.ok(Math.abs(plot.y(144)-140)<1e-8);
   assert.equal(savedPlot(150,digits,false).y(144),144);
+  assert.equal(savedPlot(150,digits,false).barOffset,0);
+  for (const point of [20,35.6,46.3,82,144]) {
+    assert.equal(Math.round(plot.y(point+plot.barOffset)),Math.ceil(plot.y(point)-1e-8));
+  }
   for(const point of [6,20,38.9,96,144]){
     assert.ok(Math.abs(plot.y(plot.grid(point))-Math.round(plot.y(point))-0.5)<1e-8);
     assert.equal(savedPlot(150,digits,false).grid(point),point);
