@@ -36,11 +36,98 @@ export interface SolverValidation {
   errors: string[];
 }
 
+export interface ScheduledActivityItem {
+  id: string;
+  start: number;
+  finish: number;
+}
+
+export interface ScheduleParityMismatch {
+  id: string;
+  candidateStart: number | null;
+  candidateFinish: number | null;
+  referenceStart: number | null;
+  referenceFinish: number | null;
+  delta: number;
+}
+
+export interface ScheduleParityResult {
+  exact: boolean;
+  parityPct: number;
+  matched: number;
+  total: number;
+  maxDelta: number;
+  mismatches: ScheduleParityMismatch[];
+}
+
 const FINITE = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
 export function isExternalSolverPlugin(plugin: SolverPluginMeta | null | undefined): boolean {
   if (!plugin || plugin.enabled === false) return false;
-  return plugin.transport !== 'browser' && plugin.id !== 'browser-js-ssgs';
+  return (
+    plugin.transport !== 'browser'
+    && plugin.transport !== 'wasm'
+    && plugin.id !== 'browser-js-ssgs'
+    && plugin.id !== 'wasm-rust-ssgs'
+  );
+}
+
+export function compareSchedulesParity(
+  candidate: ScheduledActivityItem[] | null | undefined,
+  reference: ScheduledActivityItem[] | null | undefined,
+  eps = 1e-6,
+): ScheduleParityResult {
+  const candList = Array.isArray(candidate) ? candidate : [];
+  const refList = Array.isArray(reference) ? reference : [];
+  const candMap = new Map(candList.map((item) => [item.id, item]));
+  const refMap = new Map(refList.map((item) => [item.id, item]));
+  const ids = [...new Set([...refMap.keys(), ...candMap.keys()])];
+  const mismatches: ScheduleParityMismatch[] = [];
+  let matched = 0;
+  let maxDelta = 0;
+
+  for (const id of ids) {
+    const c = candMap.get(id);
+    const r = refMap.get(id);
+    if (!c || !r) {
+      mismatches.push({
+        id,
+        candidateStart: c ? c.start : null,
+        candidateFinish: c ? c.finish : null,
+        referenceStart: r ? r.start : null,
+        referenceFinish: r ? r.finish : null,
+        delta: Number.POSITIVE_INFINITY,
+      });
+      continue;
+    }
+    const ds = Math.abs(Number(c.start) - Number(r.start));
+    const df = Math.abs(Number(c.finish) - Number(r.finish));
+    const delta = Math.max(ds, df);
+    if (delta > maxDelta) maxDelta = delta;
+    if (delta <= eps) {
+      matched++;
+    } else {
+      mismatches.push({
+        id,
+        candidateStart: c.start,
+        candidateFinish: c.finish,
+        referenceStart: r.start,
+        referenceFinish: r.finish,
+        delta,
+      });
+    }
+  }
+
+  const total = ids.length;
+  const parityPct = total > 0 ? Math.round((matched / total) * 1000) / 10 : 100;
+  return {
+    exact: mismatches.length === 0 && total > 0,
+    parityPct,
+    matched,
+    total,
+    maxDelta: Number.isFinite(maxDelta) ? Math.round(maxDelta * 1e6) / 1e6 : maxDelta,
+    mismatches,
+  };
 }
 
 export function solverContractInfo(plugins: SolverPluginMeta[]): SolverContractInfo {
