@@ -1,7 +1,7 @@
 // PRD US-Q01: score trend over the saved versions of the open project. Each version is scored exactly as the portfolio
 // scores it (reports/portfolio.js scoreVersion: the Validation checks' health score), so this line and the portfolio's
 // trend column agree. Versions that do not solve are skipped, not drawn as zero.
-import { scoreVersion, DEFAULT_START } from '../reports/portfolio.js';
+import { scoreVersion, DEFAULT_START } from '../reports/portfolio.ts';
 
 export interface RevisionEntry {
   key: string;

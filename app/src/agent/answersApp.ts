@@ -22,7 +22,7 @@ import { dmy, daysBetweenIso } from '../analysis/forensics/rev.ts';
 import { toolGate } from './tiers.ts';
 import { bestEffort } from '../util/safe.ts';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
-import { boardsOf } from '../dashboard/board.js';
+import { boardsOf } from '../dashboard/board.ts';
 import { PROGRESS_KEYS } from './progressChat.ts';
 import { CLAIM_KEYS, CLAIM_MODULE } from './claims.ts';
 import { FILE_KEYS } from './filesChat.js';

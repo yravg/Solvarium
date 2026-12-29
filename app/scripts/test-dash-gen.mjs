@@ -5,9 +5,9 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { normalizeDescription } from '../src/dashboard/describe.js';
-import { CATALOGUE } from '../src/dashboard/catalogue.js';
-import { QUESTIONS, AUDIENCES, KINDS, generateTemplates, fillTemplate, tierOf } from '../src/dashboard/templateGen.js';
-import { gatePage, textWidth } from '../src/dashboard/gate.js';
+import { CATALOGUE } from '../src/dashboard/catalogue.ts';
+import { QUESTIONS, AUDIENCES, KINDS, generateTemplates, fillTemplate, tierOf } from '../src/dashboard/templateGen.ts';
+import { gatePage, textWidth } from '../src/dashboard/gate.ts';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -103,7 +103,7 @@ console.log('text fit: measured with canvas measureText, estimated in Node');
 ok(textWidth('abcd', '12px sans-serif') === 4 * 12 * 0.56, 'Node (no canvas): the 0.56 em estimate');
 const fonts = [];
 globalThis.OffscreenCanvas = class { getContext() { return { set font(f) { fonts.push(f); }, measureText: (t) => ({ width: t.length * 40 }) }; } };
-const M = await import('../src/dashboard/gate.js?measured'); // a fresh module: it finds the canvas
+const M = await import('../src/dashboard/gate.ts?measured'); // a fresh module: it finds the canvas
 ok(M.textWidth('abcd', '12px Inter') === 160 && fonts.includes('12px Inter'), 'a canvas: measureText decides, with the font');
 const fitM = M.gatePage(good, P, S, ctx).failures.filter(f => f.rule === 'fit');
 ok(gatePage(good, P, S, ctx).pass && fitM.length && /needs \d+ px/.test(fitM[0].why), 'a measured wide font fails fit where the estimate passed: ' + (fitM[0] || {}).why);

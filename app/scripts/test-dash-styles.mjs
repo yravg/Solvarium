@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import * as S from '../src/dashboard/styles.js';
-import * as D from '../src/dashboard/pageDetails.js';
+import * as D from '../src/dashboard/pageDetails.ts';
 import { normalizeDescription } from '../src/dashboard/describe.js';
-import { boardsOf } from '../src/dashboard/board.js';
+import { boardsOf } from '../src/dashboard/board.ts';
 import { TEMPLATES, saveAsTemplate, exportTemplateFile, importTemplateFile, applyTemplate } from '../src/dashboard/templates.js';
 import { sharePost } from '../src/dashboard/addins.js';
 
@@ -117,7 +117,7 @@ console.log('style on tiles, pages and templates (DFS-020, DFS-024)');
 
 console.log('DFS-021: Chart.jsx and board.css read variables');
 {
-  const chart = src('../src/dashboard/Chart.jsx');
+  const chart = src('../src/dashboard/Chart.tsx');
   const lines = (re) => chart.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => re.test(l)).map(([i]) => i);
   eq(lines(/#[0-9a-fA-F]{3,8}\b/), [], 'no hex colour in Chart.jsx (lines listed)');
   eq(lines(/font-?size\s*[=:]\s*["'{]?\s*[\d.]/i), [], 'no fixed font size in Chart.jsx');

@@ -13,7 +13,7 @@ import { readSchedule } from '../src/io/readSchedule.js';
 import { createStore, catalogEntry } from '../src/projects/store.ts';
 import { buildSample, SAMPLE_BUILDERS } from '../src/projects/samples.ts';
 import { DEMO_FOLDERS } from '../src/projects/demoFiles.ts';
-import { INDUSTRY_SPECS, buildIndustryProject } from '../src/demos/industry/index.js';
+import { INDUSTRY_SPECS, buildIndustryProject } from '../src/demos/industry/index.ts';
 
 const UPLOADS = fileURLToPath(new URL('../public/uploads/', import.meta.url));
 let pass = 0, fail = 0;

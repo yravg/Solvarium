@@ -11,7 +11,7 @@ import { memoryLine } from '../agent/memory/index.js';
 import { memFor, memLink, memRecordFor } from '../agent/memoryChat.ts';
 import { buildProjectSummary } from '../agent/projectSummary.ts';
 import { chipNodeIds } from '../agent/brain.js';
-import { applyProposals as cleanseApply } from '../analysis/quality/cleanse.js';
+import { applyProposals as cleanseApply } from '../analysis/quality/cleanse.ts';
 import { crashSlopes } from '../analysis/timecost/model.ts';
 import { createAuditLog, diffProjects } from '../projects/auditLog.ts';
 import { acceptInto, editsAcceptedLine } from '../agent/wording.js';

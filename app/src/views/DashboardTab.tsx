@@ -3,7 +3,7 @@ import React from 'react';
 import ParityBadge from '../projects/ParityBadge.tsx';
 import { tr } from '../i18n/index.js';
 import LazyBoundary from './LazyBoundary.tsx';
-import Board from '../dashboard/Board.jsx';
+import Board from '../dashboard/Board.tsx';
 import { useWsStrings } from '../workspace/strings.js';
 import { KpiTile, Section, Skeleton, StatusPill } from '../design/ui';
 import './dashboard.css';

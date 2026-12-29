@@ -2,7 +2,7 @@
 // Pure. A template = { id, name, purpose, source, description, widgets: [description with layout], filters?, style? (DFS-024) }; a page = { id, title, filters, widgets }.
 // Widgets are catalogue default descriptions (catalogue.js) laid out on the study grid: KPI strip on top, 2-3 chart rows, detail table last.
 // Template files are a trust boundary (other workspaces, add-ins): importTemplateFile runs every widget through normalizeDescription.
-import { CATALOGUE } from './catalogue.js';
+import { CATALOGUE } from './catalogue.ts';
 import { normalizeDescription, PERIODS, GRID_COLS, ADDIN } from './describe.js';
 import { evaluateQuery } from './query.js';
 import { normalizeStyle, unknownStyle } from './styles.js';

@@ -3,7 +3,7 @@
 // Every sentence carries a cite "<module> · <revision>"; nothing here writes to the project.
 import { runHealth, dcmaHealthScore, dcmaSummary, dcmaCounts, dcmaCoreFindings, buildHealthReportMd } from '../../agent/dcma.js';
 import { writeXlsx } from '../forensics/xlsx.ts';
-import { CATEGORIES, isoAdd, dmy, TOP_RISK_SCORE } from './portfolio.js';
+import { CATEGORIES, isoAdd, dmy, TOP_RISK_SCORE } from './portfolio.ts';
 import { fmtDmyHm } from './plan.ts';
 import { loopBlock, runGuards, logicIntegrityMd } from '../quality/integrity.ts';
 import { sourceHtml, sourceRows } from './manifest.ts';

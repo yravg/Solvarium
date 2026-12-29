@@ -6,10 +6,10 @@ import { RESULT_KIND, staleReason } from '../risk/sensitivity.ts';
 import { HALFSTEP_KIND } from '../forensics/halfStep.ts';
 import { SNAPSHOT_KIND } from '../forensics/trend.ts';
 import { milestoneGrid } from '../forensics/history.ts';
-import { CLEANSE_KINDS } from '../quality/cleanse.js';
+import { CLEANSE_KINDS } from '../quality/cleanse.ts';
 import { benchValues, positionAll, narrative as benchNarrative, MIN_SET } from '../quality/benchmark.ts';
 import { registerTotals, ldDate, calOf, withNoticeDefault } from '../forensics/eot.ts';
-import { isoAdd, dmy } from './portfolio.js';
+import { isoAdd, dmy } from './portfolio.ts';
 
 export type FindingModule = 'Monte Carlo' | 'Half-step' | 'TIA' | 'Trend' | 'Milestones' | 'Cleanse' | 'EoT register' | 'Benchmark';
 export type FindingStatus = 'run' | 'stale' | 'not run';

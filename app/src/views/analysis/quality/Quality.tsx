@@ -15,7 +15,7 @@ import { healthInput } from '../../../agent/dcma.js';
 import { PRESETS, presetScheme } from '../../../analysis/quality/metrics.js';
 import { coverage } from '../../../analysis/risk/uncertainty.ts';
 import { riskState } from '../risk/common.tsx';
-import { sourceKey } from '../../../analysis/quality/cleanse.js';
+import { sourceKey } from '../../../analysis/quality/cleanse.ts';
 import FloatDiagnostics from './FloatDiagnostics.tsx';
 import { keyActivate } from '../../../util/keyActivate.ts';
 import { fileStem } from '../../../util/fileStem.ts';

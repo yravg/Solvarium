@@ -8,8 +8,8 @@ import { sprjToSpiderJSON } from '../src/io/sprj.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { encodeSlvDocument } from '../src/io/slvFormat.js';
 import { enrichDemoProject } from '../src/projects/demoEnrich.ts';
-import { buildIndustryProject } from '../src/demos/industry/build.js';
-import bridge from '../src/demos/industry/specs/bridge.js';
+import { buildIndustryProject } from '../src/demos/industry/build.ts';
+import bridge from '../src/demos/industry/specs/bridge.ts';
 
 const ROOT = fileURLToPath(new URL('../public/uploads/', import.meta.url));
 const SP_DIR = join(ROOT, 'solvarium-demo');
@@ -93,7 +93,7 @@ for (const v of [1, 2, 3, 4, 5]) {
 }
 
 // 2b. Clean-room Full-Lifecycle FPSO EPCIC series (Update 1 FID Baseline -> Update 6 First Oil & Final PAC 100%, + _opt/_exp/_pes + .slv)
-const { buildFpsoSpiderRevision, FPSO_RISK_REGISTER, FPSO_TIA_EVENTS } = await import('../src/demos/fpsoLifecycle.js');
+const { buildFpsoSpiderRevision, FPSO_RISK_REGISTER, FPSO_TIA_EVENTS } = await import('../src/demos/fpsoLifecycle.ts');
 const FPSO_DIR = join(SP_DIR, 'fpso');
 mkdirSync(FPSO_DIR, { recursive: true });
 for (const v of [1, 2, 3, 4, 5, 6]) {

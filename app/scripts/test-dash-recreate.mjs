@@ -4,10 +4,10 @@
 // board, wrong file type and size, no vision. Node, no browser.  Usage: node scripts/test-dash-recreate.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { generateTemplates, fillTemplate } from '../src/dashboard/templateGen.js';
-import { gatePage } from '../src/dashboard/gate.js';
+import { generateTemplates, fillTemplate } from '../src/dashboard/templateGen.ts';
+import { gatePage } from '../src/dashboard/gate.ts';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
-import * as R from '../src/dashboard/recreate.js';
+import * as R from '../src/dashboard/recreate.ts';
 import { tokensOf, colourOf } from '../src/dashboard/styles.js';
 import { hasVision, chatRequest } from '../src/agent/models.js';
 import { createLinkSnap } from '../../server/linkSnap.mjs';

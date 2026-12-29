@@ -243,7 +243,7 @@ const chain = (extra = {}) => {
   r = run(p0, rec({}, { D: { pct: 0, actStart: '2024-07-17' } }), ['D']);
   ok(r.project.activities[3].status === 'Active' && r.project.activities[3].actStart === 2, '0 % with an actual start = Active');
   r = run(p0, rec({}, { D: { pct: 40 } }), ['D']);
-  const { applyProposals } = await import('../src/analysis/reports/portfolio.js');
+  const { applyProposals } = await import('../src/analysis/reports/portfolio.ts');
   const ap = applyProposals(p0, [{ id: 'D', prop: 40 }], 7).activities[3];
   ok(r.project.activities[3].remain === ap.remain && r.project.activities[3].status === ap.status, 'pct-only rule equals the progress rounds rule (applyProposals): remaining 3');
   // actual finish makes it complete; dates validated

@@ -6,13 +6,13 @@
 //   env = { project, schedule, shown?, ctx? } as board.js evaluateWidget reads it. args have passed agent/dashChat.js normalizeDashArgs.
 // Page ops, templates and suggestions come from board.js / templates.js / suggest.js; this file only finds the page and widget and words the diff.
 import { DASH_TOOLS } from '../agent/intents.ts';
-import { boardsOf, newPage, addWidget, removeWidget, moveWidget, resizeWidget, setFilters, evaluateWidget, agentSlot, ragOf, worseRag, paintFormat } from './board.js';
+import { boardsOf, newPage, addWidget, removeWidget, moveWidget, resizeWidget, setFilters, evaluateWidget, agentSlot, ragOf, worseRag, paintFormat } from './board.ts';
 import { normalizeDescription } from './describe.js';
-import { mergeFormat, paintable } from './format.js';
+import { mergeFormat, paintable } from './format.ts';
 import { STYLES, STYLE_IDS, normalizeStyle, styleLabel } from './styles.js';
-import { CATALOGUE } from './catalogue.js';
+import { CATALOGUE } from './catalogue.ts';
 import { TEMPLATES, applyTemplate } from './templates.js';
-import { suggestTemplates } from './suggest.js';
+import { suggestTemplates } from './suggest.ts';
 
 const CAT = Object.fromEntries(CATALOGUE.map(c => [c.id, c]));
 const MAX_PAGES = 20; // board.js boardsOf keeps 20

@@ -23,7 +23,7 @@ import { expandTemplate } from '../../analysis/risk/uncertainty.ts';
 import { simulate } from '../../analysis/risk/mc.js';
 import { simFacts, facts } from '../../analysis/reports/pack.js';
 import { STARTER_REPORTS, runBatchReports } from '../../analysis/reports/p6StarterReports.ts';
-import { FPSO_RISK_REGISTER, FPSO_TIA_EVENTS, FPSO_EOT_REGISTER, FPSO_WEATHER_HINDCAST } from '../../demos/fpsoLifecycle.js';
+import { FPSO_RISK_REGISTER, FPSO_TIA_EVENTS, FPSO_EOT_REGISTER, FPSO_WEATHER_HINDCAST } from '../../demos/fpsoLifecycle.ts';
 
 export type CadenceResult<T = any> = { ok: true; value: T } | { ok: false; code: string; error: string };
 

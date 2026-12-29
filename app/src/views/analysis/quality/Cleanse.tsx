@@ -3,7 +3,7 @@ import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import './quality.css';
 import { CLEANSE } from '../../../analysis/quality/demo.ts';
 import { runGuards } from '../../../analysis/quality/integrity.ts';
-import { RULES, LAG_WD, LOCAL_USER, proposeCleanse, applyProposals, scoreProject, gainsOf, gainsBatch, gainKey, resolveAll, contractIdsOf, identityOf, stamp, fmtStamp, revisionLabel, worse, logCsv, sourceKey, cleanseRecords, saveCleanseRecords } from '../../../analysis/quality/cleanse.js';
+import { RULES, LAG_WD, LOCAL_USER, proposeCleanse, applyProposals, scoreProject, gainsOf, gainsBatch, gainKey, resolveAll, contractIdsOf, identityOf, stamp, fmtStamp, revisionLabel, worse, logCsv, sourceKey, cleanseRecords, saveCleanseRecords } from '../../../analysis/quality/cleanse.ts';
 import { download } from '../../../analysis/quality/xlsx.ts';
 import { serializeProject, latestCutoff } from '../../../projects/store.ts';
 import { readAccount } from '../../../projects/account.ts';

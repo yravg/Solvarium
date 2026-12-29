@@ -6,7 +6,7 @@
 import { resolveEditIntent } from './agent.js';
 import { parseDashIntent, resolveDash } from './dashChat.ts';
 import { TEMPLATES } from '../dashboard/templates.js';
-import { CATALOGUE } from '../dashboard/catalogue.js';
+import { CATALOGUE } from '../dashboard/catalogue.ts';
 
 const PILING = ['A7', 'A8'];
 const SUPER = ['A14', 'A15', 'A16', 'A17'];

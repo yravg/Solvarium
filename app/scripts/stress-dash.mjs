@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 
 import { pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { readSchedule } from '../src/io/readSchedule.js';
-import { generateTemplates, fillTemplate, tierOf } from '../src/dashboard/templateGen.js';
+import { generateTemplates, fillTemplate, tierOf } from '../src/dashboard/templateGen.ts';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 
 export const hashOf = (s) => createHash('sha256').update(s).digest('hex').slice(0, 10);

@@ -12,19 +12,19 @@
 //   spiderOf(gen, version)               -> Spider JSON of one version (null = the baseline plan)
 //   enrich(project, opts)                -> enrich/enrich.js proposal;  applyEnrichment(project, proposal, { links }) -> project
 //   evaluate(gen, { library })           -> eval/realism.js report
-import { INDUSTRIES } from './knowledge.js';
-import { generateProject, resolveSpec } from './generate/generate.js';
+import { INDUSTRIES } from './knowledge.ts';
+import { generateProject, resolveSpec } from './generate/generate.ts';
 import { solveCPM } from '../engine/engine.js';
-import { automation } from './generate/rules.js';
-import { toSpiderJSON } from './generate/spiderOut.js';
-import { realism } from './eval/realism.js';
+import { automation } from './generate/rules.ts';
+import { toSpiderJSON } from './generate/spiderOut.ts';
+import { realism } from './eval/realism.ts';
 import { simulate } from '../analysis/risk/mc.js';
 import { percentiles } from '../analysis/risk/sensitivity.ts';
 
-export { enrichProposal as enrich } from './enrich/enrich.js';
-export { applyEnrichment } from './enrich/apply.js';
+export { enrichProposal as enrich } from './enrich/enrich.ts';
+export { applyEnrichment } from './enrich/apply.ts';
 
-export const loadLibrary = () => import('./model/library.js').then(m => m.default);
+export const loadLibrary = () => import('./model/library.ts').then(m => m.default);
 
 export const industries = () => Object.entries(INDUSTRIES).map(([id, x]) => ({ id, label: x.label, driver: { key: x.driver.key, unit: x.driver.unit, dflt: x.driver.dflt, min: x.driver.min, max: x.driver.max }, zone: x.zone.name, calendar: x.cal.week.filter(Boolean).length + 'x' + x.cal.hours }));
 

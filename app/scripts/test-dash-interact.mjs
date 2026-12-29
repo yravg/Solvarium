@@ -2,7 +2,7 @@
 // construction demo only. Run: npm run test:dash-interact
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as B from '../src/dashboard/board.js';
+import * as B from '../src/dashboard/board.ts';
 
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; }; const ok = (c, m) => { assert.ok(c, m); n++; };
 const P = E.buildConstruction(), cpm = E.solveCPM(P), env = { project: P, schedule: cpm, ctx: { startIso: '2024-07-15' } }, F = { ...B.DEFAULT_FILTERS };

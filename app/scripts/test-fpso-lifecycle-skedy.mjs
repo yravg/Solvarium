@@ -21,7 +21,7 @@ import { decodeSlvDocument, SLV_DOMAINS } from '../src/io/slvFormat.js';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { projectToYrm, yrmToProject } from '../src/io/yrmFormat.ts';
 import { createStore, catalogEntry } from '../src/projects/store.ts';
-import { FPSO_SPEC, FPSO_UPDATES, buildFpsoSpiderRevision } from '../src/demos/fpsoLifecycle.js';
+import { FPSO_SPEC, FPSO_UPDATES, buildFpsoSpiderRevision } from '../src/demos/fpsoLifecycle.ts';
 import {
   runDailyPlannerWork,
   runWeeklyPlannerWork,
