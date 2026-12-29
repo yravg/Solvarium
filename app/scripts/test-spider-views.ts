@@ -428,3 +428,13 @@ assert.equal(savedCostSteps(earlyLate,{...pairedCosts,alap:false}),null);
 assert.equal(savedCostSteps(earlyLate,{...pairedCosts,raw:{stepped:true}}),null);
 assert.equal(savedCostSteps([levels([0,0]),levels([0,0])],pairedCosts),null);
 assert.equal(savedCostSteps([levels([0,0]),levels([0,0,5])],pairedCosts),null);
+
+const assignedProject={...objProject,ext:{SPMODES:{...objProject.ext.SPMODES,values:{
+  Start_COMP:{a:'01/03/22 12:00:00'},Fin_COMP:{a:'01/07/22 00:00:00'}
+}}}};
+const assignedRows=objectRows([{key:'R',open:true},{key:'ra_R_a',isChild:true,aid:'a'}],assignedProject,
+  {...objectComparison,view:'res',panels:[{desc:{query:{owner:{type:'obs',id:'root'}}}}]},reference,10);
+assert.equal(assignedRows[1].compareStyle,undefined);
+assert.equal(resourceBars[2].compareStyle,undefined);
+assert.match(assignedRows[2].compareStyle,/left:25.0px;width:35.0px;top:3px/);
+assert.equal(assignedRows[2].segs[0].x,12.5);

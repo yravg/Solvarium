@@ -317,6 +317,7 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
   const summary = gt.panels?.find((p:Row)=>p.desc?.query?.owner?.type==='obs')?.desc?.query;
   const members=Array.isArray(summary?.raw?.resourceMembers) ? new Set(summary.raw.resourceMembers) : null;
   const assignments=assignmentRows(project);
+  const comparison=project.ext?.SPMODES?.values;
   const order=project.ext?.SPMODES?.assignmentOrder;
   const valid=Array.isArray(order) && order.length===assignments.length && new Set(order).size===order.length && order.every(i=>Number.isInteger(i) && assignments[i]);
   const loads = (valid ? order.map(i=>assignments[i]) : assignments).filter(r=>!members || members.has(r.ResCode));
@@ -360,6 +361,7 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
       if(!child) continue;
       out.push({...child,rowBg:"#ffffe1",h:19,level:3,name:activities.get(x.OperCode)?.name,
         savedValues:{...dates(x),Number:x.Number,NumPlan:x.NumPlan ?? x.Number,WorkLoadPlan:x.WorkLoadSum},
+        compareStyle:comparisonBar(comparison?.Start_COMP?.[x.OperCode],comparison?.Fin_COMP?.[x.OperCode],origin,ppd),
         segs:seg(x,'#8cff8c')});
     }
   }
