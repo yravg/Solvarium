@@ -9,9 +9,11 @@ export function savedCapacity(project:Row,query?:Row,index?:number) {
   if ((index===undefined && inputs.length!==1) || input?.kind !== 'Resource') return null;
   const resources=project.spiderSource?.resources;
   if (!Array.isArray(resources)) return null;
-  const limit=Number(resources.find(r=>r.Code===input.code)?.Number);
+  const resource=resources.find(r=>r.Code===input.code);
+  const limit=Number(resource?.Number);
+  const calendar=project.calendars?.[resource?.Calen]?.isWork;
   if (!Number.isFinite(limit) || limit<=0) return null;
-  return {limit, background:!!(Number(query.raw?.diag?.Style1)&1048576)};
+  return {limit,...(calendar?{calendar}:{}), background:!!(Number(query.raw?.diag?.Style1)&1048576)};
 }
 
 export function savedBars(bars:Row[], query:Row | undefined, capacity:ReturnType<typeof savedCapacity>, h:number, lo:number, hi:number) {
@@ -19,10 +21,17 @@ export function savedBars(bars:Row[], query:Row | undefined, capacity:ReturnType
   const zero=h-6+lo*(h-12)/(hi-lo);
   const boundary=zero-(capacity?.limit ?? 0)*(h-12)/(hi-lo);
   const result:Row[]=[];
-  for (const bar of bars) {
+  for (const [index,bar] of bars.entries()) {
     const {x,y,w,key}=bar;
     const rect={...bar,x:x-bar.gap,w:w+bar.gap*2};
-    if (capacity?.background) result.push({...rect,key:key+'-limit',y:boundary,h:zero-boundary,color:'#00ff00'});
+    if (capacity?.background) {
+      const from=bar.t,to=bars[index+1]?.t;
+      const end=Number.isFinite(to)?to:from+1;
+      const cal=capacity.calendar;
+      const off=cal && Number.isInteger(from) && from>=0 && end>from && end<=cal.length && !cal.slice(from,end).some(Boolean);
+      const y=off?zero:boundary;
+      result.push({...rect,key:key+'-limit',y,h:zero-y,color:'#00ff00',capacity:true});
+    }
     if (bar.value===0) continue;
     if (capacity && bar.value>capacity.limit) {
       result.push({...rect,y:boundary,h:zero-boundary},{...rect,key:key+'-excess',h:boundary-y,color:'#ff0000'});
@@ -58,4 +67,10 @@ export function overloadPath(pts:{t:number,v:number}[],limit:number,ppd:number,h
     connected=b.v>limit;
   }
   return d;
+}
+
+export function capacityLine(bars:Row[] | null){
+  const levels=bars?.filter(b=>b.capacity);
+  if(!levels?.length)return '';
+  return levels.map((b,i)=>(i?'V'+b.y:'M'+b.x+','+b.y)+'H'+(b.x+b.w)).join('');
 }
