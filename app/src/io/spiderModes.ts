@@ -136,7 +136,7 @@ const SPEND: Record<string, string> = { I: 'income', E: 'expense' };
 const yes = (v: unknown): boolean => /^(y|yes|1|true)$/i.test(String(v || '').trim());
 
 /** "P CenterCost:c1,Name:a, b,Color:255" -> { type: 'P', pairs: [['CenterCost', 'c1'], ['Name', 'a, b'], ['Color', '255']] } (a comma inside a value stays in it) */
-function parseSeries(text: string): { type: string; pairs: Array<[string, string]> } {
+export function parseSeries(text: string): { type: string; pairs: Array<[string, string]> } {
   const m = /^(\S+)\s+([\s\S]*)$/.exec(text.trim()), pairs: Array<[string, string]> = [];
   for (const part of (m ? m[2] : text).split(',')) {
     const i = part.indexOf(':'), k = part.slice(0, i).trim();
@@ -150,7 +150,7 @@ function parseSeries(text: string): { type: string; pairs: Array<[string, string
 const bitsOf = (n: number): number[] => { const out: number[] = []; for (let b = 1; b <= n && out.length < 53; b *= 2) if (Math.floor(n / b) % 2) out.push(b); return out; };
 
 /** Windows COLORREF (0x00BBGGRR, Spider's Color) -> '#rrggbb', or null */
-const hex = (v: unknown): string | null => {
+export const hex = (v: unknown): string | null => {
   const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > 0xffffff) return null;
   return '#' + [n % 256, Math.floor(n / 256) % 256, Math.floor(n / 65536)].map(x => x.toString(16).padStart(2, '0')).join('');
 };
@@ -197,7 +197,7 @@ function paneOf(d: XmlNode, id: string, unknown: SpiderUnknownBit[]): SpiderPane
   for (const s of all) if (!srcOf(s)) note('series', s.kind === 'Field' ? 'Field:' + s.code : s.kind || s.text || '');
   if (!mapped.length) return null;
 
-  const query: SpiderPaneQuery = { source: srcOf(mapped[0])!, period: 'day', raw }; // shortcut: DurPlan (1 on every sample pane) is not decoded, the period stays 'day' and DurPlan sits in raw; decode it once a sample varies it
+  const query: SpiderPaneQuery = { source: srcOf(mapped[0])!, period: 'day', raw };
   const field = mapped.map(s => s.kind === 'Field' ? s.code : s.f.Field).find(x => Boolean(x && MEASURE_OF[x]));
   const spends = [...new Set(mapped.map(s => SPEND[String(s.f.SpendType || '').trim().toUpperCase()]).filter(Boolean))];
   if (field) query.measure = MEASURE_OF[field];
@@ -215,6 +215,10 @@ function paneOf(d: XmlNode, id: string, unknown: SpiderUnknownBit[]): SpiderPane
   else if (txt(d, 'MainObjType')) note('MainObjType', Number.isSafeInteger(type) ? type : txt(d, 'MainObjType'));
   if (ids.length) query.ids = ids;
   const style = Number(txt(d, 'Style'));
+  if (Number.isSafeInteger(style) && style > 0 && txt(d,'DurPlan') === '1') {
+    if (style % 4 === 2) query.period = 'week';
+    if (style % 4 === 3) query.period = 'month';
+  }
   query.cumulative = (Number.isSafeInteger(style) && style >= 0 && bitsOf(style).includes(CUMULATIVE)) || mapped.some(s => yes(s.f.Inc));
   const base = mapped.some(s => yes(s.f.BaseType)), alap = mapped.some(s => yes(s.f.Alap));
   if (base) query.baseline = 'baseline';

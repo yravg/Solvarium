@@ -66,6 +66,7 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   }
   const layout = sprjLayout(bytes);
   const labels = new Map<string,string>();
+  imported.numericFields = layout.entries.filter((e:any)=>e.typ===257 && wanted.has(e.code)).map((e:any)=>e.code);
   const custom = new Map<string,string>();
   for (const entry of layout.entries) {
     if (!wanted.has(entry.code)) continue;
@@ -120,6 +121,11 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   for (const { CentCode, ObjCode } of json.resCentersCont || []) {
     if (!centres.has(CentCode)) centres.set(CentCode, []);
     centres.get(CentCode)!.push(ObjCode);
+  }
+  if (json.assigns?.length && imported.modes.some((m:any)=>m.panes.some((p:any)=>p.query.source === 'resource'))) {
+    imported.resourceCentres = Object.fromEntries(centres);
+    imported.loads = json.assigns.map(({OperCode,ResCode,Number,WorkLoadSum,Start,Fin}:any)=>
+      ({OperCode,ResCode,Number,WorkLoadSum,Start,Fin}));
   }
   for (const mode of imported.modes) {
     const g = mode.gantt;
