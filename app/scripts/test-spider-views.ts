@@ -353,3 +353,34 @@ assert.deepEqual(savedHeadingLines('Name',150,advances),['Name']);
 const capsWidth=(s:string)=>Array.from(s).reduce((n,c)=>n+(c==='I'||c===' '?3:c==='F'?6:c==='-'?4:7),0);
 assert.deepEqual(savedHeadingLines('COMPRESS',38,capsWidth),['COMPR','ESS']);
 assert.deepEqual(savedHeadingLines('COMPRESS',42,capsWidth),['COMPRE','SS']);
+
+const signedPlot=savedPlot(100,false,true);
+const signedScale=signedPlot.project(-7,3)!;
+assert.equal(signedPlot.project(2,2),null);
+assert.equal(signedPlot.project(-Infinity,1),null);
+assert.equal(savedPlot(100,false,false).project(0,3),null);
+assert.equal(Math.round(signedPlot.y(signedScale(-7)+signedPlot.barOffset)),90);
+assert.equal(Math.round(signedPlot.y(signedScale(0)+signedPlot.barOffset)),33);
+const barSource={...sample,baseValue:0,value:3.1};
+const rawBefore=JSON.stringify(barSource);
+const projectedBar=savedBars([barSource],resourceQuery,null,100,0,10)[0];
+assert.equal(Math.round(signedPlot.y(projectedBar.y+signedPlot.barOffset)),65);
+assert.equal(JSON.stringify(barSource),rawBefore);
+const earlyShift={activities:[{id:'first',cal:'normal'},{id:'second',cal:'normal'}],
+  spiderSource:{resources:[{Code:'extra',Calen:'short'}],
+    calendars:[{Code:'normal',WeekCode:'A'},{Code:'short',WeekCode:'B'}],
+    days:[2,3].flatMap(DayNumber=>[{WeekCode:'A',DayNumber,Start:'8:00',Fin:'17:00'},{WeekCode:'B',DayNumber,Start:'8:00',Fin:'15:00'}])},
+  ext:{SPMODES:{loads:[
+    {OperCode:'first',ResCode:'extra',Number:1,Start:'01/03/22 08:00:00',Fin:'01/04/22 17:00:00'},
+    {OperCode:'first',ResCode:'R',Number:2,Start:'01/03/22 08:00:00',Fin:'01/04/22 17:00:00'},
+    {OperCode:'second',ResCode:'R',Number:5,Start:'01/03/22 15:00:00',Fin:'01/04/22 17:00:00'}
+  ]}}};
+assert.deepEqual(spiderLoads(earlyShift,resourceQuery,start)?.series[0]?.pts.slice(2).map(p=>p.v),[5,7]);
+const edgeAt=(peak:number)=>Math.round(signedPlot.y(signedPlot.project(0,peak)!(peak)+signedPlot.barOffset));
+assert.equal(edgeAt(3),9);
+assert.equal(edgeAt(4),8);
+
+const previous=JSON.parse(withBase.raw.comparison.key!);
+previous[0]=2;
+assert.equal(savedComparison(baseProject,{...withBase,raw:{...withBase.raw,comparison:{...withBase.raw.comparison,key:JSON.stringify(previous)}}}),undefined);
+assert.equal(savedComparison(baseProject,{...withBase,measure:'hours'}),undefined);
