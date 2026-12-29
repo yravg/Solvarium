@@ -58,7 +58,9 @@ export function savedTicks(lo:number,hi:number,h:number){
   const span=hi-lo, height=h-12;
   if(!(span>0 && height>0 && Number.isFinite(span)))return [];
   const raw=span*18/(height+4), power=10**Math.floor(Math.log10(raw));
-  const step=[1,2,5,10].map(n=>n*power).find(n=>n>=raw) || raw;
+  const fifth=10**Math.ceil(Math.log10(span))/5;
+  const step=span<1 && span>=2*fifth && height>=5*14 && height<5*18
+    ? fifth : [1,2,5,10].map(n=>n*power).find(n=>n>=raw) || raw;
   const clearance=Math.max(10,Math.min(14,step*height/(2*span)));
   const values=[hi];
   for(let i=Math.floor(hi/step),count=0;i*step>lo && count<100;i--,count++){
