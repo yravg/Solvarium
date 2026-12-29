@@ -703,8 +703,9 @@ impl Db {
             });
         }
         let conn = rusqlite::Connection::open(target)?;
+        conn.execute_batch("PRAGMA busy_timeout = 15000; PRAGMA foreign_keys = ON;")?;
         conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
-        conn.execute_batch("PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;")?;
+        conn.execute_batch("PRAGMA synchronous = NORMAL;")?;
         Ok(Db {
             backend: Backend::Sqlite(Arc::new(Mutex::new(conn))),
             schema: None,

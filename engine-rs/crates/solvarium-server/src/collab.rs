@@ -1017,6 +1017,15 @@ pub(crate) async fn org_write(app: &App, method: &str, path: &str, user: Option<
     publish(&Svc::of(app), org as i64, "change", &data, None).await;
 }
 
+/// Drop all open SSE stream senders so graceful server shutdown completes immediately.
+pub fn close_all_streams() {
+    let mut st = state();
+    st.streams.clear();
+    st.presence.clear();
+    st.bodies.clear();
+    st.pinger = None;
+}
+
 /// The collab routes; `m` holds the capture groups.
 pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Result<Reply, Fail> {
     let u = ctx

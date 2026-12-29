@@ -331,7 +331,7 @@ impl WorkCalendar {
 
     /// Add `n` working units to `t`, snapping with start or finish semantics.
     pub fn add(&self, t: i64, n: i64, as_start: bool) -> i64 {
-        let m = self.idx(t) + n;
+        let m = self.idx(t).saturating_add(n);
         if as_start {
             self.start_at(m)
         } else {
@@ -378,28 +378,30 @@ impl PatternCal {
     /// Cumulative working units strictly before UTC day `d` (relative to Sunday day -4).
     /// Using Sunday day -4 (1969-12-28) as week-aligned origin makes week math exact for all `d`.
     fn units_before_day(&self, d: i64) -> i64 {
-        let shifted = d + 4; // day -4 (Sun) -> 0
+        let shifted = d.saturating_add(4);
         let weeks = shifted.div_euclid(7);
         let wd = shifted.rem_euclid(7) as usize;
-        let base = weeks * self.total_week_units + self.week_prefix[wd];
+        let base = weeks
+            .saturating_mul(self.total_week_units)
+            .saturating_add(self.week_prefix[wd]);
         let pos = self.affected_days.partition_point(|&ad| ad < d);
-        base + self.affected_delta_prefix[pos]
+        base.saturating_add(self.affected_delta_prefix[pos])
     }
 
     fn idx(&self, t: i64, unit_ms: i64) -> i64 {
         let d = day_index(t);
-        let day_start = d * DAY_MS;
+        let day_start = d.saturating_mul(DAY_MS);
         let mut total = self.units_before_day(d);
         for &(a, b) in self.day_ivs(d) {
-            let s = day_start + i64::from(a) * MIN_MS;
-            let e = day_start + i64::from(b) * MIN_MS;
+            let s = day_start.saturating_add(i64::from(a) * MIN_MS);
+            let e = day_start.saturating_add(i64::from(b) * MIN_MS);
             if t <= s {
                 break;
             }
             if t >= e {
-                total += (e - s) / unit_ms;
+                total = total.saturating_add((e - s) / unit_ms);
             } else {
-                total += (t - s) / unit_ms;
+                total = total.saturating_add((t - s) / unit_ms);
                 break;
             }
         }
@@ -457,28 +459,31 @@ impl PatternCal {
 
     fn start_at(&self, m: i64, unit_ms: i64) -> i64 {
         let d = self.find_day_for_units(m, false);
-        let mut rem = m - self.units_before_day(d);
-        let day_start = d * DAY_MS;
+        let mut rem = m.saturating_sub(self.units_before_day(d));
+        let day_start = d.saturating_mul(DAY_MS);
         for &(a, b) in self.day_ivs(d) {
             let span = (i64::from(b - a) * MIN_MS) / unit_ms;
             if rem < span {
-                return day_start + i64::from(a) * MIN_MS + rem * unit_ms;
+                return day_start
+                    .saturating_add(i64::from(a) * MIN_MS)
+                    .saturating_add(rem.saturating_mul(unit_ms));
             }
             rem -= span;
         }
-        // Fallback if day had zero remaining units: advance to next working day start.
         let next_d = self.find_day_for_units(m, false);
-        next_d * DAY_MS
+        next_d.saturating_mul(DAY_MS)
     }
 
     fn finish_at(&self, m: i64, unit_ms: i64) -> i64 {
         let d = self.find_day_for_units(m, true);
-        let mut rem = m - self.units_before_day(d);
-        let day_start = d * DAY_MS;
+        let mut rem = m.saturating_sub(self.units_before_day(d));
+        let day_start = d.saturating_mul(DAY_MS);
         for &(a, b) in self.day_ivs(d) {
             let span = (i64::from(b - a) * MIN_MS) / unit_ms;
             if rem <= span {
-                return day_start + i64::from(a) * MIN_MS + rem * unit_ms;
+                return day_start
+                    .saturating_add(i64::from(a) * MIN_MS)
+                    .saturating_add(rem.saturating_mul(unit_ms));
             }
             rem -= span;
         }

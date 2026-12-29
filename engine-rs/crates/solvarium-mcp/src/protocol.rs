@@ -82,27 +82,76 @@ pub enum Framing {
     ContentLength,
 }
 
-/// Read the next MCP JSON-RPC payload from `reader`, supporting both newline-delimited JSON
-/// (MCP stdio default) and `Content-Length: N\r\n\r\n` framing.
-pub fn read_message<R: BufRead>(reader: &mut R) -> Result<Option<(String, Framing)>, String> {
-    let mut line = String::new();
+/// Maximum allowed JSON-RPC frame size (8 MiB) to prevent OOM on oversized payloads.
+pub const MAX_MESSAGE_BYTES: usize = 8 * 1024 * 1024;
+
+/// Result of reading one frame from stdio with size and UTF-8 bounds enforced.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReadOutcome {
+    Message(String, Framing),
+    Oversized { len: usize, framing: Framing },
+    InvalidUtf8 { framing: Framing },
+}
+
+fn read_line_bounded<R: BufRead>(
+    reader: &mut R,
+    max_bytes: usize,
+) -> Result<(Vec<u8>, bool, bool), String> {
+    let mut buf = Vec::new();
+    let mut oversized = false;
+    let mut saw_any = false;
     loop {
-        line.clear();
-        let bytes = reader
-            .read_line(&mut line)
-            .map_err(|e| format!("read stdin: {e}"))?;
-        if bytes == 0 {
+        let avail = reader.fill_buf().map_err(|e| format!("read stdin: {e}"))?;
+        if avail.is_empty() {
+            return Ok((buf, !saw_any, oversized));
+        }
+        saw_any = true;
+        let nl = avail.iter().position(|&b| b == b'\n');
+        let take = nl.map_or(avail.len(), |p| p + 1);
+        if !oversized {
+            if buf.len().saturating_add(take) > max_bytes {
+                oversized = true;
+                buf.clear();
+            } else {
+                buf.extend_from_slice(&avail[..take]);
+            }
+        }
+        reader.consume(take);
+        if nl.is_some() {
+            return Ok((buf, false, oversized));
+        }
+    }
+}
+
+/// Read the next MCP JSON-RPC frame from `reader` with strict size and UTF-8 bounds.
+pub fn read_message_checked<R: BufRead>(reader: &mut R) -> Result<Option<ReadOutcome>, String> {
+    loop {
+        let (raw_line, eof, oversized) = read_line_bounded(reader, MAX_MESSAGE_BYTES)?;
+        if eof {
             return Ok(None);
         }
+        if oversized {
+            return Ok(Some(ReadOutcome::Oversized {
+                len: MAX_MESSAGE_BYTES + 1,
+                framing: Framing::LineDelimited,
+            }));
+        }
+        let Ok(line) = String::from_utf8(raw_line) else {
+            return Ok(Some(ReadOutcome::InvalidUtf8 {
+                framing: Framing::LineDelimited,
+            }));
+        };
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
         }
         if trimmed.starts_with('{') || trimmed.starts_with('[') {
-            return Ok(Some((trimmed.to_owned(), Framing::LineDelimited)));
+            return Ok(Some(ReadOutcome::Message(
+                trimmed.to_owned(),
+                Framing::LineDelimited,
+            )));
         }
         if let Some(len) = parse_content_length(trimmed) {
-            // Drain remaining header lines until the blank separator line.
             let mut hdr = String::new();
             loop {
                 hdr.clear();
@@ -113,14 +162,40 @@ pub fn read_message<R: BufRead>(reader: &mut R) -> Result<Option<(String, Framin
                     break;
                 }
             }
+            if len > MAX_MESSAGE_BYTES {
+                return Ok(Some(ReadOutcome::Oversized {
+                    len,
+                    framing: Framing::ContentLength,
+                }));
+            }
             let mut buf = vec![0u8; len];
             reader
                 .read_exact(&mut buf)
                 .map_err(|e| format!("read content-length body: {e}"))?;
-            let text = String::from_utf8(buf).map_err(|e| format!("invalid utf-8 body: {e}"))?;
-            return Ok(Some((text, Framing::ContentLength)));
+            return match String::from_utf8(buf) {
+                Ok(text) => Ok(Some(ReadOutcome::Message(text, Framing::ContentLength))),
+                Err(_) => Ok(Some(ReadOutcome::InvalidUtf8 {
+                    framing: Framing::ContentLength,
+                })),
+            };
         }
-        return Ok(Some((trimmed.to_owned(), Framing::LineDelimited)));
+        return Ok(Some(ReadOutcome::Message(
+            trimmed.to_owned(),
+            Framing::LineDelimited,
+        )));
+    }
+}
+
+/// Read the next MCP JSON-RPC payload from `reader`, supporting both newline-delimited JSON
+/// (MCP stdio default) and `Content-Length: N\r\n\r\n` framing.
+pub fn read_message<R: BufRead>(reader: &mut R) -> Result<Option<(String, Framing)>, String> {
+    match read_message_checked(reader)? {
+        None => Ok(None),
+        Some(ReadOutcome::Message(text, framing)) => Ok(Some((text, framing))),
+        Some(ReadOutcome::Oversized { len, .. }) => Err(format!(
+            "message size {len} exceeds maximum allowed {MAX_MESSAGE_BYTES} bytes"
+        )),
+        Some(ReadOutcome::InvalidUtf8 { .. }) => Err("invalid utf-8 body".to_owned()),
     }
 }
 

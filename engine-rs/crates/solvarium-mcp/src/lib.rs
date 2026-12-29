@@ -18,8 +18,8 @@ use serde_json::{Value, json};
 use crate::audit::{AuditDecision, AuditLog};
 use crate::protocol::{
     ERR_INTERNAL, ERR_INVALID_PARAMS, ERR_INVALID_REQUEST, ERR_METHOD_NOT_FOUND, ERR_PARSE,
-    ERR_SAFETY_BLOCKED, JsonRpcRequest, JsonRpcResponse, MCP_PROTOCOL_VERSION, read_message,
-    write_response,
+    ERR_SAFETY_BLOCKED, JsonRpcRequest, JsonRpcResponse, MAX_MESSAGE_BYTES, MCP_PROTOCOL_VERSION,
+    ReadOutcome, read_message_checked, write_response,
 };
 use crate::safety::{PolicyCheck, SafetyMode, check_tool_policy, load_mode_override};
 use crate::schedule::ScheduleStore;
@@ -118,13 +118,29 @@ impl McpServer {
 
     /// Handle a raw JSON-RPC 2.0 text frame. Returns `None` for notifications (requests with no `id`).
     pub fn handle_raw(&mut self, raw: &str) -> Option<JsonRpcResponse> {
-        let req: JsonRpcRequest = match serde_json::from_str(raw) {
-            Ok(r) => r,
+        let val: Value = match serde_json::from_str(raw) {
+            Ok(v) => v,
             Err(e) => {
                 return Some(JsonRpcResponse::err(
                     Value::Null,
                     ERR_PARSE,
                     format!("parse error: {e}"),
+                    None,
+                ));
+            }
+        };
+        let req_id = val
+            .as_object()
+            .and_then(|o| o.get("id"))
+            .cloned()
+            .unwrap_or(Value::Null);
+        let req: JsonRpcRequest = match serde_json::from_value(val) {
+            Ok(r) => r,
+            Err(e) => {
+                return Some(JsonRpcResponse::err(
+                    req_id,
+                    ERR_INVALID_REQUEST,
+                    format!("invalid request: {e}"),
                     None,
                 ));
             }
@@ -167,9 +183,29 @@ impl McpServer {
         reader: &mut R,
         writer: &mut W,
     ) -> Result<(), String> {
-        while let Some((payload, framing)) = read_message(reader)? {
-            if let Some(resp) = self.handle_raw(&payload) {
-                write_response(writer, &resp, framing)?;
+        while let Some(outcome) = read_message_checked(reader)? {
+            match outcome {
+                ReadOutcome::Message(payload, framing) => {
+                    if let Some(resp) = self.handle_raw(&payload) {
+                        write_response(writer, &resp, framing)?;
+                    }
+                }
+                ReadOutcome::Oversized { len, framing } => {
+                    let resp = JsonRpcResponse::err(
+                        Value::Null,
+                        ERR_INVALID_REQUEST,
+                        format!(
+                            "message size {len} exceeds maximum allowed {MAX_MESSAGE_BYTES} bytes"
+                        ),
+                        None,
+                    );
+                    write_response(writer, &resp, framing)?;
+                }
+                ReadOutcome::InvalidUtf8 { framing } => {
+                    let resp =
+                        JsonRpcResponse::err(Value::Null, ERR_PARSE, "invalid UTF-8 payload", None);
+                    write_response(writer, &resp, framing)?;
+                }
             }
         }
         Ok(())

@@ -446,6 +446,12 @@ pub fn solve_p6_cpm(
         }
 
         if is_done {
+            if cur_es == i64::MIN {
+                let s = t.act_start.unwrap_or(dd);
+                es[i] = Some(s);
+                ef[i] = Some(t.act_end.unwrap_or(s));
+                continue;
+            }
             done_es[i] = Some(cur_es);
             let cur_ef =
                 if t.task_type == TaskType::Finish || (ef_min.is_some() && !start_driven[i]) {
@@ -791,7 +797,7 @@ pub fn solve_p6_cpm(
             if let Some(raw) = ls_raw {
                 c.snap_back(raw)
             } else {
-                c.start_at((c.idx(cur_lf) - d).max(0))
+                c.start_at(c.idx(cur_lf).saturating_sub(d).max(0))
             }
         } else {
             cur_lf
@@ -930,110 +936,125 @@ pub fn solve_p6_cpm(
     }
 
     // ---- LOE and WBS summary early & late dates
-    for _pass in 0..=n {
-        let mut changed = false;
-        for i in 0..n {
-            let t = &tasks[i];
-            if t.task_type == TaskType::Wbs {
-                let mut min_es: Option<i64> = None;
-                let mut max_ef: Option<i64> = None;
-                let mut min_ls: Option<i64> = None;
-                let mut max_lf: Option<i64> = None;
-                for &j in &t.members {
-                    if j < n
-                        && let (Some(e_s), Some(e_f)) = (es[j], ef[j])
-                    {
-                        min_es = Some(min_es.map_or(e_s, |c| c.min(e_s)));
-                        max_ef = Some(max_ef.map_or(e_f, |c| c.max(e_f)));
-                    }
-                    if j < n
-                        && let (Some(l_s), Some(l_f)) = (ls[j], lf[j])
-                    {
-                        min_ls = Some(min_ls.map_or(l_s, |c| c.min(l_s)));
-                        max_lf = Some(max_lf.map_or(l_f, |c| c.max(l_f)));
-                    }
+    let wbs_or_loe: Vec<usize> = (0..n).filter(|&i| is_loe_or_wbs(&tasks[i])).collect();
+    if !wbs_or_loe.is_empty() {
+        let mut loe_in: HashMap<usize, Vec<P6Link>> = HashMap::new();
+        let mut loe_out_links: HashMap<usize, Vec<P6Link>> = HashMap::new();
+        for &l in links {
+            if l.from < n && l.to < n {
+                if tasks[l.to].task_type == TaskType::Loe {
+                    loe_in.entry(l.to).or_default().push(l);
                 }
-                if min_es.is_some() {
-                    es[i] = min_es;
-                    ef[i] = max_ef;
-                    ls[i] = min_ls;
-                    lf[i] = max_lf;
+                if tasks[l.from].task_type == TaskType::Loe {
+                    loe_out_links.entry(l.from).or_default().push(l);
                 }
-                continue;
-            }
-            if t.task_type != TaskType::Loe {
-                continue;
-            }
-            let mut s: Option<i64> = None;
-            let mut f: Option<i64> = None;
-            for l in links {
-                if l.to == i
-                    && l.from < n
-                    && es[l.from].is_some()
-                    && tasks[l.from].task_type != TaskType::Wbs
-                {
-                    let v0 = if matches!(l.link_type, LinkType::SS | LinkType::SF) {
-                        es[l.from].unwrap_or(dd)
-                    } else {
-                        ef[l.from].unwrap_or(dd)
-                    };
-                    let v = if l.lag != 0 {
-                        lag_cal(l.from, i).add(v0, l.lag, false)
-                    } else {
-                        v0
-                    };
-                    if matches!(l.link_type, LinkType::FS | LinkType::SS) {
-                        s = Some(s.map_or(v, |c| c.min(v)));
-                    } else {
-                        f = Some(f.map_or(v, |c| c.max(v)));
-                    }
-                }
-                if l.from == i
-                    && l.to < n
-                    && es[l.to].is_some()
-                    && !is_loe_or_wbs(&tasks[l.to])
-                    && matches!(l.link_type, LinkType::FS | LinkType::FF)
-                {
-                    let v0 = if l.link_type == LinkType::FF {
-                        ef[l.to].unwrap_or(dd)
-                    } else {
-                        es[l.to].unwrap_or(dd)
-                    };
-                    let v = if l.lag != 0 {
-                        lag_cal(i, l.to).add(v0, -l.lag, true)
-                    } else {
-                        v0
-                    };
-                    f = Some(f.map_or(v, |c| c.max(v)));
-                }
-            }
-            let c = cal_of(i);
-            let cur_es = if t.status != TaskStatus::NotStart
-                && let Some(as_t) = t.act_start
-            {
-                as_t
-            } else {
-                c.snap_start(s.unwrap_or(dd))
-            };
-            let cur_ef = if t.status == TaskStatus::Complete
-                && let Some(ae_t) = t.act_end
-            {
-                ae_t
-            } else if let Some(fv) = f {
-                c.snap_finish(fv.max(cur_es))
-            } else {
-                c.add(cur_es, effective_dur[i], false)
-            };
-            if es[i] != Some(cur_es) || ef[i] != Some(cur_ef) {
-                es[i] = Some(cur_es);
-                ls[i] = Some(cur_es);
-                ef[i] = Some(cur_ef);
-                lf[i] = Some(cur_ef);
-                changed = true;
             }
         }
-        if !changed {
-            break;
+        for _pass in 0..=wbs_or_loe.len() {
+            let mut changed = false;
+            for &i in &wbs_or_loe {
+                let t = &tasks[i];
+                if t.task_type == TaskType::Wbs {
+                    let mut min_es: Option<i64> = None;
+                    let mut max_ef: Option<i64> = None;
+                    let mut min_ls: Option<i64> = None;
+                    let mut max_lf: Option<i64> = None;
+                    for &j in &t.members {
+                        if j < n
+                            && let (Some(e_s), Some(e_f)) = (es[j], ef[j])
+                        {
+                            min_es = Some(min_es.map_or(e_s, |c| c.min(e_s)));
+                            max_ef = Some(max_ef.map_or(e_f, |c| c.max(e_f)));
+                        }
+                        if j < n
+                            && let (Some(l_s), Some(l_f)) = (ls[j], lf[j])
+                        {
+                            min_ls = Some(min_ls.map_or(l_s, |c| c.min(l_s)));
+                            max_lf = Some(max_lf.map_or(l_f, |c| c.max(l_f)));
+                        }
+                    }
+                    if min_es.is_some() {
+                        es[i] = min_es;
+                        ef[i] = max_ef;
+                        ls[i] = min_ls;
+                        lf[i] = max_lf;
+                    }
+                    continue;
+                }
+                if t.task_type != TaskType::Loe {
+                    continue;
+                }
+                let mut s: Option<i64> = None;
+                let mut f: Option<i64> = None;
+                if let Some(inc) = loe_in.get(&i) {
+                    for l in inc {
+                        if es[l.from].is_some() && tasks[l.from].task_type != TaskType::Wbs {
+                            let v0 = if matches!(l.link_type, LinkType::SS | LinkType::SF) {
+                                es[l.from].unwrap_or(dd)
+                            } else {
+                                ef[l.from].unwrap_or(dd)
+                            };
+                            let v = if l.lag != 0 {
+                                lag_cal(l.from, i).add(v0, l.lag, false)
+                            } else {
+                                v0
+                            };
+                            if matches!(l.link_type, LinkType::FS | LinkType::SS) {
+                                s = Some(s.map_or(v, |c| c.min(v)));
+                            } else {
+                                f = Some(f.map_or(v, |c| c.max(v)));
+                            }
+                        }
+                    }
+                }
+                if let Some(out) = loe_out_links.get(&i) {
+                    for l in out {
+                        if es[l.to].is_some()
+                            && !is_loe_or_wbs(&tasks[l.to])
+                            && matches!(l.link_type, LinkType::FS | LinkType::FF)
+                        {
+                            let v0 = if l.link_type == LinkType::FF {
+                                ef[l.to].unwrap_or(dd)
+                            } else {
+                                es[l.to].unwrap_or(dd)
+                            };
+                            let v = if l.lag != 0 {
+                                lag_cal(i, l.to).add(v0, -l.lag, true)
+                            } else {
+                                v0
+                            };
+                            f = Some(f.map_or(v, |c| c.max(v)));
+                        }
+                    }
+                }
+                let c = cal_of(i);
+                let cur_es = if t.status != TaskStatus::NotStart
+                    && let Some(as_t) = t.act_start
+                {
+                    as_t
+                } else {
+                    c.snap_start(s.unwrap_or(dd))
+                };
+                let cur_ef = if t.status == TaskStatus::Complete
+                    && let Some(ae_t) = t.act_end
+                {
+                    ae_t
+                } else if let Some(fv) = f {
+                    c.snap_finish(fv.max(cur_es))
+                } else {
+                    c.add(cur_es, effective_dur[i], false)
+                };
+                if es[i] != Some(cur_es) || ef[i] != Some(cur_ef) {
+                    es[i] = Some(cur_es);
+                    ls[i] = Some(cur_es);
+                    ef[i] = Some(cur_ef);
+                    lf[i] = Some(cur_ef);
+                    changed = true;
+                }
+            }
+            if !changed {
+                break;
+            }
         }
     }
 
@@ -1098,81 +1119,93 @@ pub fn solve_p6_cpm(
                 && es[i].is_some()
         })
         .collect();
-    let mut loe_known = vec![false; n];
-    for _pass in 0..=loes.len() {
-        let mut changed = false;
-        for &i in &loes {
-            let mut s: Option<i64> = None;
-            let mut f: Option<i64> = None;
-            let mut pf: Option<i64> = None;
-            for l in links {
-                if l.from != i && l.to != i {
-                    continue;
+    if !loes.is_empty() {
+        let mut loe_adj: HashMap<usize, Vec<P6Link>> = HashMap::new();
+        for &l in links {
+            if l.from < n && l.to < n {
+                if tasks[l.from].task_type == TaskType::Loe {
+                    loe_adj.entry(l.from).or_default().push(l);
                 }
-                let out = l.from == i;
-                let j = if out { l.to } else { l.from };
-                if j >= n {
-                    continue;
+                if tasks[l.to].task_type == TaskType::Loe && l.to != l.from {
+                    loe_adj.entry(l.to).or_default().push(l);
                 }
-                let q = &tasks[j];
-                if q.status == TaskStatus::Complete
-                    || q.task_type == TaskType::Wbs
-                    || (q.task_type == TaskType::Loe && (!out || !loe_known[j]))
-                    || ls[j].is_none()
-                {
-                    continue;
-                }
-                let start_side = if out {
-                    matches!(l.link_type, LinkType::SS | LinkType::SF)
-                } else {
-                    matches!(l.link_type, LinkType::FS | LinkType::SS)
-                };
-                let v0 = if out {
-                    if matches!(l.link_type, LinkType::FF | LinkType::SF) {
-                        lf[j].unwrap_or(dd)
-                    } else {
-                        ls[j].unwrap_or(dd)
+            }
+        }
+        let mut loe_known = vec![false; n];
+        for _pass in 0..=loes.len() {
+            let mut changed = false;
+            for &i in &loes {
+                let mut s: Option<i64> = None;
+                let mut f: Option<i64> = None;
+                let mut pf: Option<i64> = None;
+                if let Some(adj) = loe_adj.get(&i) {
+                    for l in adj {
+                        let out = l.from == i;
+                        let j = if out { l.to } else { l.from };
+                        if j >= n {
+                            continue;
+                        }
+                        let q = &tasks[j];
+                        if q.status == TaskStatus::Complete
+                            || q.task_type == TaskType::Wbs
+                            || (q.task_type == TaskType::Loe && (!out || !loe_known[j]))
+                            || ls[j].is_none()
+                        {
+                            continue;
+                        }
+                        let start_side = if out {
+                            matches!(l.link_type, LinkType::SS | LinkType::SF)
+                        } else {
+                            matches!(l.link_type, LinkType::FS | LinkType::SS)
+                        };
+                        let v0 = if out {
+                            if matches!(l.link_type, LinkType::FF | LinkType::SF) {
+                                lf[j].unwrap_or(dd)
+                            } else {
+                                ls[j].unwrap_or(dd)
+                            }
+                        } else if matches!(l.link_type, LinkType::SS | LinkType::SF) {
+                            ls[j].unwrap_or(dd)
+                        } else {
+                            lf[j].unwrap_or(dd)
+                        };
+                        let v = if l.lag == 0 {
+                            v0
+                        } else if out {
+                            lag_cal(i, j).add(v0, -l.lag, true)
+                        } else {
+                            lag_cal(j, i).add(v0, l.lag, false)
+                        };
+                        if start_side {
+                            s = Some(s.map_or(v, |c| c.min(v)));
+                        } else {
+                            f = Some(f.map_or(v, |c| c.max(v)));
+                        }
+                        if !out && let Some(jlf) = lf[j] {
+                            pf = Some(pf.map_or(jlf, |c| c.max(jlf)));
+                        }
                     }
-                } else if matches!(l.link_type, LinkType::SS | LinkType::SF) {
-                    ls[j].unwrap_or(dd)
-                } else {
-                    lf[j].unwrap_or(dd)
-                };
-                let v = if l.lag == 0 {
-                    v0
-                } else if out {
-                    lag_cal(i, j).add(v0, -l.lag, true)
-                } else {
-                    lag_cal(j, i).add(v0, l.lag, false)
-                };
-                if start_side {
-                    s = Some(s.map_or(v, |c| c.min(v)));
-                } else {
-                    f = Some(f.map_or(v, |c| c.max(v)));
                 }
-                if !out && let Some(jlf) = lf[j] {
-                    pf = Some(pf.map_or(jlf, |c| c.max(jlf)));
+                let Some(fv) = f.or(pf) else { continue };
+                let lsv = s.map_or(fv, |sv| sv.min(fv));
+                if !loe_known[i] || lf[i] != Some(fv) || ls[i] != Some(lsv) {
+                    lf[i] = Some(fv);
+                    ls[i] = Some(lsv);
+                    loe_known[i] = true;
+                    changed = true;
                 }
             }
-            let Some(fv) = f.or(pf) else { continue };
-            let lsv = s.map_or(fv, |sv| sv.min(fv));
-            if !loe_known[i] || lf[i] != Some(fv) || ls[i] != Some(lsv) {
-                lf[i] = Some(fv);
-                ls[i] = Some(lsv);
-                loe_known[i] = true;
-                changed = true;
+            if !changed {
+                break;
             }
         }
-        if !changed {
-            break;
-        }
-    }
-    for &i in &loes {
-        if loe_known[i]
-            && let (Some(l_f), Some(e_f)) = (lf[i], ef[i])
-        {
-            let c = cal_of(i);
-            tf[i] = Some(c.idx(l_f) - c.idx(e_f));
+        for &i in &loes {
+            if loe_known[i]
+                && let (Some(l_f), Some(e_f)) = (lf[i], ef[i])
+            {
+                let c = cal_of(i);
+                tf[i] = Some(c.idx(l_f) - c.idx(e_f));
+            }
         }
     }
 
@@ -1242,6 +1275,14 @@ pub fn solve_p6_cpm(
     }
 
     // ---- Total Float, Free Float, Longest Path & Criticality
+    let mut min_link_ff: Vec<Option<i64>> = vec![None; n];
+    for (li, l) in links.iter().enumerate() {
+        if l.from < n
+            && let Some(gap) = link_ff[li]
+        {
+            min_link_ff[l.from] = Some(min_link_ff[l.from].map_or(gap, |cur| cur.min(gap)));
+        }
+    }
     for i in 0..n {
         let t = &tasks[i];
         if lf[i].is_none() || t.status == TaskStatus::Complete || is_loe_or_wbs(t) {
@@ -1263,14 +1304,7 @@ pub fn solve_p6_cpm(
             },
         );
 
-        let mut g: Option<i64> = None;
-        for (li, l) in links.iter().enumerate() {
-            if l.from == i
-                && let Some(gap) = link_ff[li]
-            {
-                g = Some(g.map_or(gap, |cur| cur.min(gap)));
-            }
-        }
+        let mut g = min_link_ff[i];
         for x in &t.ext_succ {
             let base = if matches!(x.link_type, LinkType::FS | LinkType::FF) {
                 e_f
