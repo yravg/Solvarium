@@ -115,6 +115,31 @@ export function SavedChartScroll({scrollRef,label}:{scrollRef:{current:HTMLEleme
       [data-saved-scroll] > div::-webkit-scrollbar-track{background:#eee}
       [data-saved-scroll] > div::-webkit-scrollbar-thumb{background:#aaa;border-radius:0;border:3px solid #eee}
       [data-saved-scroll] > div::-webkit-scrollbar-thumb:hover{background:#777}
+      [data-saved-presentation="sdpm"] [data-saved-scroll] {
+        background:#efefef!important;border-top-color:white!important;
+        & > :is(div,span){box-shadow:inset 1px 0 white,inset -1px 0 #999,inset 0 -1px white}
+        & > div::-webkit-scrollbar-track{background:#efefef}
+        & > div::-webkit-scrollbar-thumb{
+          background:linear-gradient(#888,#888) 17px center / max(18px,6%) 2px no-repeat;
+          border:0;min-width:36px;
+        }
+        & > div::-webkit-scrollbar-thumb:hover{background:#aaa;border:3px solid #eee}
+        & > div::-webkit-scrollbar-button:single-button {
+          display:block;width:16px;background:#aaa;clip-path:polygon(29% 50%,66% 21%,66% 79%);
+        }
+        & > div::-webkit-scrollbar-button:single-button:increment{clip-path:polygon(71% 50%,34% 21%,34% 79%)}
+        & > div::-webkit-scrollbar-button:single-button:hover{background:#555}
+        & > :is(span,div) {
+          background:conic-gradient(from 51deg at 0 50%,#aaa 78deg,transparent 0) 6px center/6px 9px no-repeat,
+            conic-gradient(from 231deg at 100% 50%,#aaa 78deg,transparent 0) right 6px center/6px 9px no-repeat;
+        }
+      }
+      @media (min-width:980px) {
+        body:has([data-saved-presentation="sdpm"]):has([data-testid="saved-status-toggle"][aria-expanded="false"]) .po-pill {
+          bottom:2px;height:20px;padding-block:0;max-width:165px;
+          & > span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        }
+      }
     `}</style>
     <div ref={track} aria-label={label} data-testid="saved-chart-scroll" style={{flex:1,minWidth:0,overflowX:'auto',overflowY:'hidden'}}>
       <div style={{height:1}}/>
