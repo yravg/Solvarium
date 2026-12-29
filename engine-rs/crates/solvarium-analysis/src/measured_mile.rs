@@ -499,6 +499,74 @@ pub fn measured_mile(req: &MeasuredMileRequest) -> MeasuredMileResult {
     fail_result("no-header", None, None, None)
 }
 
+/// Fast zero-JSON typed-slice Measured Mile core matching `measuredMile.ts` rounding (`r1`, `r3`, 2-dp cost).
+///
+/// Output layout (`length = 5 + 2 * n`):
+/// - `[0]` = `ref_qty`
+/// - `[1]` = `ref_hours`
+/// - `[2]` = `ref_rate` (`r3(ref_qty / ref_hours)`)
+/// - `[3]` = `total_lost_h` (`r1(sum(lost_h))`)
+/// - `[4]` = `cost` (`js_round(total_lost_h * rate * 100.0) / 100.0`, or `f64::NAN` if `!rate.is_finite()`)
+/// - `[5 + 2*i]` = `row_rate` (`r3(qtys[i] / hours[i])`)
+/// - `[5 + 2*i + 1]` = `row_lost_h` (`impacted[i] != 0 ? r1(max(0, hours[i] - qtys[i] / raw_ref_rate)) : 0.0`)
+///
+/// Returns an empty `Vec` if inputs are mismatched or if reference/impacted sets are empty.
+#[must_use]
+pub fn measured_mile_typed(qtys: &[f64], hours: &[f64], impacted: &[u8], rate: f64) -> Vec<f64> {
+    let n = qtys.len();
+    if n == 0 || hours.len() != n || impacted.len() != n {
+        return Vec::new();
+    }
+    let mut rq = 0.0_f64;
+    let mut rh = 0.0_f64;
+    let mut ref_cnt = 0_usize;
+    let mut imp_cnt = 0_usize;
+    for i in 0..n {
+        if impacted[i] != 0 {
+            imp_cnt += 1;
+        } else {
+            ref_cnt += 1;
+            rq += qtys[i];
+            rh += hours[i];
+        }
+    }
+    if ref_cnt == 0 || imp_cnt == 0 || rh <= 0.0 {
+        return Vec::new();
+    }
+    let ref_rate = rq / rh;
+    let inv_ref_rate = 1.0 / ref_rate;
+    let mut out = Vec::with_capacity(5 + n * 2);
+    out.resize(5, 0.0);
+
+    let mut lost_sum = 0.0_f64;
+    for i in 0..n {
+        let q = qtys[i];
+        let h = hours[i];
+        let row_rate = r3(q / h);
+        let row_lost = if impacted[i] != 0 {
+            r1((h - q * inv_ref_rate).max(0.0))
+        } else {
+            0.0
+        };
+        lost_sum += row_lost;
+        out.push(row_rate);
+        out.push(row_lost);
+    }
+
+    let lost_h = r1(lost_sum);
+    let cost = if rate.is_finite() {
+        js_round(lost_h * rate * 100.0) / 100.0
+    } else {
+        f64::NAN
+    };
+    out[0] = rq;
+    out[1] = rh;
+    out[2] = r3(ref_rate);
+    out[3] = lost_h;
+    out[4] = cost;
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

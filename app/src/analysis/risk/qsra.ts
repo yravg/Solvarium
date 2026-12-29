@@ -4,6 +4,7 @@
 // A result `r` is what simulate() returns: r.finish[k] (day index, exclusive finish), r.wdIdx, r.det.EF, r.tracked, r.events, r.firedBits.
 import { simulate } from './mc.js';
 import { pct } from './sample.ts';
+import { wasmDetectShape, wasmTailAnalysis } from '../../engine/analysisWasmBridge.ts';
 
 export interface BufferActivityInfo {
   id: string;
@@ -178,6 +179,13 @@ export function overlayFor(base: any, rows: RemovalRow[], id: string, k = 0): { 
 /** Runs at or beyond the chosen percentile (default P90), grouped by which register events fired, with the share of the tail and the median
  *  working days later than the deterministic finish. baseShare is the group's share of ALL runs: share well above it names the combination that makes the tail. */
 export function tailAnalysis(r: any, { percentile = 90, k = 0, top = 10 }: { percentile?: number; k?: number; top?: number } = {}): TailAnalysisResult {
+  const rawFin = r.finish[k] as ArrayLike<number>;
+  if (rawFin && rawFin.length) {
+    const detWd = wd(r, r.det.EF[r.tracked[k]]);
+    const evIds = ((r.events || []) as Array<{ id: string }>).map(e => String(e.id));
+    const wasmRes = wasmTailAnalysis<TailAnalysisResult>(rawFin, r.wdIdx, r.firedBits || [], evIds, detWd, percentile, top);
+    if (wasmRes) return wasmRes;
+  }
   const f = Array.from(r.finish[k] as ArrayLike<number>), n = f.length, E = (r.events || []).length;
   if (!n) return { percentile, threshold: null, tailRuns: 0, groups: [] };
   const thr = pct(f.slice().sort((a, b) => a - b), percentile / 100), detWd = wd(r, r.det.EF[r.tracked[k]]);
@@ -197,6 +205,8 @@ export function tailAnalysis(r: any, { percentile = 90, k = 0, top = 10 }: { per
 // ------------------------------------------------------------------------------------------------ QSR-011 shape
 /** tight / moderate / fat-tailed / bimodal for tracked k. Bimodal is reported as two outcomes with their chances and medians. */
 export function detectShape(r: any, k = 0): ShapeResult {
+  const wasmRes = wasmDetectShape<ShapeResult>(r.finish[k] as ArrayLike<number>, r.wdIdx);
+  if (wasmRes) return wasmRes;
   const x = Array.from(r.finish[k] as ArrayLike<number>, t => wd(r, t)).sort((a, b) => a - b), n = x.length;
   if (n < 20) return { shape: 'unknown', n, why: 'fewer than 20 iterations' };
   const q = (p: number): number => pct(x, p), p1 = q(0.01), p10 = q(0.1), p50 = q(0.5), p90 = q(0.9), p99 = q(0.99);

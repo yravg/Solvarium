@@ -7,11 +7,14 @@ use solvarium_analysis::forensics::{
     AsBuiltRequest, WindowAttributionRequest, as_planned_vs_as_built, window_attribution,
 };
 use solvarium_analysis::{
-    AnalysisProject, CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest,
-    FloatDiagRequest, ForensicRevision, IntegrityRequest, MeasuredMileRequest, MinCutRequest,
-    RiskRequest, TiaRequest, VerifyRequest, compute_drag, compute_float_diag, crash_curve,
-    diff_revisions, eva_compute, measured_mile, min_cut, out_of_sequence_run, run_dcma14,
-    run_guards, simulate_mc, tia_run, verify_schedule,
+    AnalysisProject, CollapsedRequest, CorrGroupInput, CrashCurveRequest, DcmaThresholds,
+    DiffRequest, DragRequest, EvaRequest, FloatDiagRequest, ForensicRevision, IntegrityRequest,
+    MeasuredMileRequest, MinCutRequest, RiskRequest, TiaRequest, VerifyRequest, check_matrix,
+    compute_collapsed, compute_drag, compute_float_diag, cost_tornado_events_typed, crash_curve,
+    detect_shape_typed, diff_revisions, eva_compute, histogram_typed, measured_mile,
+    measured_mile_typed, min_cut, monthly_workability_typed, out_of_sequence_run, run_dcma14,
+    run_guards, simulate_mc, spearman, tail_analysis_typed, tia_run, verify_schedule,
+    waiting_time_typed,
 };
 use solvarium_core::{FloatPathRequest, compute_multiple_float_paths};
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -202,6 +205,127 @@ pub fn analysis_crash_curve(input: &str) -> String {
     };
     serde_json::to_string(&crash_curve(&req))
         .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Fast zero-JSON typed-array Measured Mile core returning `[refQty, refHours, refRate, lostH, cost, rate0, lostH0, ...]`.
+#[wasm_bindgen]
+pub fn analysis_measured_mile_typed(
+    qtys: &[f64],
+    hours: &[f64],
+    impacted: &[u8],
+    rate: f64,
+) -> Vec<f64> {
+    measured_mile_typed(qtys, hours, impacted, rate)
+}
+
+/// Run AACE 29R-03 MIP 3.8 Collapsed As-Built / But-For forensic delay analysis (`CollapsedRequest`).
+#[wasm_bindgen]
+pub fn analysis_collapsed(input: &str) -> String {
+    let req: CollapsedRequest = match serde_json::from_str(input) {
+        Ok(r) => r,
+        Err(e) => return err_json(format!("bad Collapsed input JSON ({e})")),
+    };
+    serde_json::to_string(&compute_collapsed(&req))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Check correlation-group matrix PSD consistency & compute Rebonato–Jäckel repair (`Vec<CorrGroupInput>`).
+#[wasm_bindgen]
+pub fn analysis_correlate_check(input: &str) -> String {
+    let groups: Vec<CorrGroupInput> = match serde_json::from_str(input) {
+        Ok(g) => g,
+        Err(e) => return err_json(format!("bad Correlate input JSON ({e})")),
+    };
+    serde_json::to_string(&check_matrix(&groups))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Compute Spearman rank correlation of two equal-length float arrays (zero JSON).
+#[wasm_bindgen]
+pub fn analysis_spearman(a: &[f64], b: &[f64]) -> f64 {
+    spearman(a, b)
+}
+
+/// Compute monthly offshore weather workability shares (length 12, `NaN` for empty months).
+#[wasm_bindgen]
+pub fn analysis_weather_workability(
+    ts: &[f64],
+    hs: &[f64],
+    tp: &[f64],
+    hs_limit: f64,
+    alpha: f64,
+    tp_min: f64,
+    tp_max: f64,
+) -> Vec<f64> {
+    monthly_workability_typed(ts, hs, tp, hs_limit, alpha, tp_min, tp_max)
+}
+
+/// Run seeded offshore weather waiting-time simulation returning `[hasResult, p50, p90, samples, noWindow]`.
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_weather_waiting(
+    ts: &[f64],
+    hs: &[f64],
+    tp: &[f64],
+    step_h: f64,
+    hs_limit: f64,
+    alpha: f64,
+    tp_min: f64,
+    tp_max: f64,
+    hours: f64,
+    month: i32,
+    samples: usize,
+    seed: i32,
+) -> Vec<f64> {
+    waiting_time_typed(
+        ts, hs, tp, step_h, hs_limit, alpha, tp_min, tp_max, hours, month, samples, seed,
+    )
+}
+
+/// Detect QSRA distribution shape (`tight` / `moderate` / `fat-tailed` / `bimodal`) from typed finish arrays.
+#[wasm_bindgen]
+pub fn analysis_qsra_shape(finishes: &[f64], wd_idx: &[i32]) -> String {
+    serde_json::to_string(&detect_shape_typed(finishes, wd_idx))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Group QSRA tail runs (>= percentile) by fired risk-event combinations.
+#[wasm_bindgen]
+pub fn analysis_qsra_tail(
+    finishes: &[f64],
+    wd_idx: &[i32],
+    fired_bits: &[u8],
+    event_ids_json: &str,
+    det_wd: f64,
+    percentile: f64,
+    top: usize,
+) -> String {
+    let event_ids: Vec<String> = match serde_json::from_str(event_ids_json) {
+        Ok(ids) => ids,
+        Err(e) => return err_json(format!("bad eventIds JSON ({e})")),
+    };
+    serde_json::to_string(&tail_analysis_typed(
+        finishes,
+        wd_idx,
+        fired_bits,
+        &event_ids,
+        det_wd,
+        percentile,
+        top,
+    ))
+    .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Compute point-biserial Pearson correlation of each risk event's firing bits against iteration cost.
+#[wasm_bindgen]
+pub fn analysis_cost_tornado_events(costs: &[f64], fired_bits: &[u8], n_events: usize) -> Vec<f64> {
+    cost_tornado_events_typed(costs, fired_bits, n_events)
+}
+
+/// Compute finish-day histogram bins returning flat `[from0, to0, n0, ...]`.
+#[wasm_bindgen]
+pub fn analysis_histogram(finishes: &[f64], bins: usize) -> Vec<f64> {
+    histogram_typed(finishes, bins)
 }
 
 /// Stateful WASM handle caching a parsed `AnalysisProject` (and optional comparison revision)

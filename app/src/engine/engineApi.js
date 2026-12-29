@@ -887,6 +887,29 @@ export const engineApi = {
       return out;
     } catch (e) { return fall(`wasm error: ${e.message || e}`); }
   },
+  analysisRawCall(fnName, args) {
+    if (!this.enabled()) {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = null;
+      return { ok: false, fallback: true, value: null };
+    }
+    if (!wasm || typeof wasm[fnName] !== 'function') {
+      this.load();
+      this.lastEngine = 'js';
+      this.lastFallbackReason = loadError ? `wasm load failed: ${loadError}` : 'wasm still loading';
+      return { ok: false, fallback: true, value: null };
+    }
+    try {
+      const value = wasm[fnName](...args);
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return { ok: true, fallback: false, value };
+    } catch (e) {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = `wasm error: ${e.message || e}`;
+      return { ok: false, fallback: true, value: null };
+    }
+  },
   analysisDcma(project, thresholds = null, jsFallback = null) {
     const fall = (why) => {
       this.lastEngine = 'js';

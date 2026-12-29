@@ -2,6 +2,7 @@
 // move together: a one-factor Gaussian copula per group, with the Pearson factor chosen so the
 // Spearman rank correlation between any two members equals the group's target ρs.
 import { normal, normCdf } from './sample.ts';
+import { wasmCheckMatrix, wasmSpearman } from '../../engine/analysisWasmBridge.ts';
 
 export interface CorrGroup {
   id?: string;
@@ -104,6 +105,8 @@ function ranks(xs: number[]): number[] {
 
 // Spearman rank correlation of two equal-length arrays.
 export function spearman(a: ArrayLike<number>, b: ArrayLike<number>): number {
+  const wasmVal = wasmSpearman(a, b);
+  if (wasmVal !== null) return wasmVal;
   const ra = ranks(Array.from(a)), rb = ranks(Array.from(b)), n = ra.length;
   if (n < 2) return 0;
   const ma = ra.reduce((s, v) => s + v, 0) / n, mb = rb.reduce((s, v) => s + v, 0) / n;
@@ -195,6 +198,8 @@ export function groupMatrix(groups: CorrGroup[] | null | undefined): GroupMatrix
 // convert back to Spearman. ponytail: one clip-and-rescale pass, not Higham's alternating projections; enough
 // for a "nearest valid" hint on a handful of members, run Higham if planners need the true nearest matrix.
 export function checkMatrix(groups: CorrGroup[] | null | undefined): CheckMatrixResult {
+  const wasmRes = wasmCheckMatrix<CheckMatrixResult>(groups);
+  if (wasmRes) return wasmRes;
   const { ids, rho, conflicts } = groupMatrix(groups);
   const R = rho.map(r => r.map(pearsonFor)), n = ids.length;
   const { values, vectors } = n ? eigSym(R) : { values: [], vectors: [] };

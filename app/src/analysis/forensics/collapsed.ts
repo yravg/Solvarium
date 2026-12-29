@@ -15,6 +15,7 @@
 //     reason: 'no-events' (no event is in the as-built) | 'no-solve' (the model does not schedule: a loop, bad data).
 //   MIP_COLLAPSED, MIP_COLLAPSED_NOTE
 import * as E from '../../engine/engine.js';
+import { wasmCollapse } from '../../engine/analysisWasmBridge.ts';
 import { prep, finishActivity, finishIso, wdDiff } from './rev.ts';
 
 export interface CollapsedPred {
@@ -160,9 +161,11 @@ function withoutActs(p: CollapsedProject, ids: string[]): CollapsedProject {
 }
 
 export function collapse(rev: CollapsedRevision, events: DelayEventInput[] | null | undefined, { only = null }: CollapseOptions = {}): CollapseResult {
+  const pick = (events || []).filter(ev => !only || only(ev));
+  const wasmRes = wasmCollapse<CollapseResult>(rev, pick);
+  if (wasmRes) return wasmRes;
   let base: unknown;
   try { base = prep(rev); } catch { return { ok: false, reason: 'no-solve' }; }
-  const pick = (events || []).filter(ev => !only || only(ev));
   const removed: CollapseRemovedEvent[] = [], missing: CollapseMissingEvent[] = [];
   for (const ev of pick) {
     const ids = eventActs(rev.project, ev);
