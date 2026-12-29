@@ -1,5 +1,5 @@
 import {SavedPresentation} from './SavedPresentation.tsx';
-import { SavedHeading, savedCellSpacing, savedHeaderSpacing, savedHeaderFace, SavedChartScroll, SavedNumber, SavedColumnEnd, SavedDividerRail, SavedTableEdge, useSavedDividerHeight } from './SavedRibbon.tsx';
+import { SavedHeading, SavedDisclosure, savedCellSpacing, savedHeaderSpacing, savedHeaderFace, SavedChartScroll, SavedNumber, SavedColumnEnd, SavedDividerRail, SavedTableEdge, useSavedDividerHeight } from './SavedRibbon.tsx';
 import './nativeScheduleTheme.css';
 import WsEmbed from '../workspace/components/WsEmbed.jsx';
 import React from 'react';
@@ -84,7 +84,7 @@ function splitKey(nudge, fit, e) {
 }
 function TSplit({ v, n, al = 'center', children, index, expanded }) {
   const two = v.gtTwo;
-  const gutter = v.gtGutter ? <span aria-hidden="true" style={{ width:v.gtGutter, flex:'none', alignSelf:'stretch', display:'flex', alignItems:'center', justifyContent:'end', font:'12px Arial', background:'#dadad0', color:'#111',boxShadow:'inset 1px 1px white, inset 0 -1px #777',gap:2, borderInlineEnd:'1px solid #777', boxSizing:'border-box' }}>{index}<span style={{width:16,textAlign:'center',height:'100%',boxSizing:'border-box',borderInlineStart:'1px solid #777',boxShadow:'inset 1px 1px white',lineHeight:'18px'}}>{React.isValidElement(expanded) ? expanded : expanded == null ? '' : expanded ? '−' : '+'}</span></span> : null;
+  const gutter = v.gtGutter ? <span aria-hidden="true" style={{ width:v.gtGutter, flex:'none', alignSelf:'stretch', display:'flex', alignItems:'center', justifyContent:'end', font:'12px Arial', background:'#dadad0', color:'#111',boxShadow:'inset 1px 1px white, inset 0 -1px #777',gap:2, borderInlineEnd:'1px solid #777', boxSizing:'border-box' }}>{index}<span style={{width:v.gtTokenLayout?16:18,position:'relative',textAlign:'center',height:'100%',boxSizing:'border-box',borderInlineStart:'1px solid #777',boxShadow:'inset 1px 1px white',lineHeight:'18px'}}>{React.isValidElement(expanded) ? expanded : expanded == null ? '' : !v.gtTokenLayout ? <SavedDisclosure open={expanded}/> : expanded ? '−' : '+'}</span></span> : null;
   if (!two) return gutter ? <>{gutter}{children}</> : children;
   // toArray keeps a Fragment as one child: open it, or every cell lands in the left pane
   const flat = k => React.Children.toArray(k).flatMap(c => (c.type === React.Fragment ? flat(c.props.children) : [c]));
@@ -866,7 +866,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             {ctx && v.gtActMode && (ctx.an.timecost || {}).ganttCurve ? <GanttSCurve ctx={ctx} v={v} /> : null}
 
 
-            <ResTree v={v}>{v.gtResMode ? v.gtResRows.map((rr, idx) => (rr.kind ? <MatGridRow saved={v.gtObjectCells ? <TSplit v={v} n={0} index={idx+1} expanded={rr.expandable ? <Expander saved rr={rr} /> : null}><LaySpans v={v} level={Math.max(0,(rr.level || 1)-1)} ink={rr.kind==="root"?"#0000ff":undefined} cells={v.gtObjectCells(rr)} /></TSplit> : null} key={rr.key} v={v} rr={rr} td={td} /> : rr.isChild ? <ResChildRow saved={v.gtObjectCells ? <TSplit v={v} n={0} index={idx+1} expanded={rr.expandable ? <Expander saved rr={rr} /> : null}><LaySpans v={v} level={Math.max(0,(rr.level || 1)-1)} cells={v.gtObjectCells(rr)} /></TSplit> : null} key={rr.key} v={v} rr={rr} td={td} /> : rr.isDept ? (
+            <ResTree v={v}>{v.gtResMode ? v.gtResRows.map((rr, idx) => (rr.kind ? <MatGridRow saved={v.gtObjectCells ? <TSplit v={v} n={0} index={idx+1} expanded={rr.expandable ? <Expander saved native={!v.gtTokenLayout} rr={rr} /> : null}><LaySpans v={v} level={Math.max(0,(rr.level || 1)-1)} ink={rr.kind==="root"?"#0000ff":undefined} cells={v.gtObjectCells(rr)} /></TSplit> : null} key={rr.key} v={v} rr={rr} td={td} /> : rr.isChild ? <ResChildRow saved={v.gtObjectCells ? <TSplit v={v} n={0} index={idx+1} expanded={rr.expandable ? <Expander saved native={!v.gtTokenLayout} rr={rr} /> : null}><LaySpans v={v} level={Math.max(0,(rr.level || 1)-1)} cells={v.gtObjectCells(rr)} /></TSplit> : null} key={rr.key} v={v} rr={rr} td={td} /> : rr.isDept ? (
               <div key={rr.key} data-testid="gantt-dept-row" style={{ display: 'flex', width: v.gtTotalW, height: rr.h }}>
                 <div dir={td} data-gt-table="1" style={{ marginRight: v.gtLead, position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: 'var(--card)', borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--line-2)' }}>
                   <span style={{ width: v.gtResNameW + v.gtCapW + v.gtPeakW + v.gtOverW, flex: 'none', padding: '0 6px 0 10px', boxSizing: 'border-box', fontSize: 11.5, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>▾ {rr.name} <span style={{ fontFamily: mono, fontSize: 8.5, color: 'var(--muted)', fontWeight: 400 }}>{rr.nAsg}</span></span>
@@ -880,7 +880,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             ) : (
               <RxRow key={rr.key} rr={rr} v={v}><div data-testid="gantt-res-row" style={{ display: 'flex', width: v.gtTotalW, height: rr.h }}>
                 <div dir={td} data-gt-table="1" role={rr.expandable ? 'gridcell' : undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtObjectCells ? rr.savedRoot ? "#f8edc9" : "#fff" : rr.rowBg || 'var(--surface)', borderRight: '2px solid var(--line-2)', ...(v.gtObjectCells ? savedRowRule : {borderBottom:'1px solid var(--line-2)'}) }}>
-                  {v.gtObjectCells ? <TSplit v={v} n={0} index={idx+1} expanded={rr.expandable ? <Expander saved rr={rr} /> : null}><LaySpans v={v} level={Math.max(0,(rr.level || 1)-1)} ink={rr.savedRoot?"#0000ff":undefined} cells={v.gtObjectCells(rr)} /></TSplit> : <>
+                  {v.gtObjectCells ? <TSplit v={v} n={0} index={idx+1} expanded={rr.expandable ? <Expander saved native={!v.gtTokenLayout} rr={rr} /> : null}><LaySpans v={v} level={Math.max(0,(rr.level || 1)-1)} ink={rr.savedRoot?"#0000ff":undefined} cells={v.gtObjectCells(rr)} /></TSplit> : <>
                   <span style={{ width: v.gtResNameW, flex: 'none', display: 'flex', alignItems: 'center', gap: 7, padding: '0 6px 0 10px', boxSizing: 'border-box', minWidth: 0 }}>
                     <Expander rr={rr} />
                     <span style={{ width: 10, height: 10, borderRadius: 2, background: rr.color, flex: 'none' }} />
