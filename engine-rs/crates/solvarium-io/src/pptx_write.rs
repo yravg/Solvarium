@@ -105,7 +105,9 @@ fn xml_esc_str(s: &str) -> String {
 
 fn rels(list: &[(&str, &str, String)]) -> String {
     let mut s = String::from(HEAD);
-    s.push_str("<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
+    s.push_str(
+        "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">",
+    );
     for (id, typ, target) in list {
         s.push_str("<Relationship Id=\"");
         s.push_str(id);
@@ -162,8 +164,14 @@ fn box_xml(
 ) -> String {
     let ln = match line {
         Some(l) => {
-            let d = if dash { "<a:prstDash val=\"dash\"/>" } else { "" };
-            format!("<a:ln w=\"9525\"><a:solidFill><a:srgbClr val=\"{l}\"/></a:solidFill>{d}</a:ln>")
+            let d = if dash {
+                "<a:prstDash val=\"dash\"/>"
+            } else {
+                ""
+            };
+            format!(
+                "<a:ln w=\"9525\"><a:solidFill><a:srgbClr val=\"{l}\"/></a:solidFill>{d}</a:ln>"
+            )
         }
         None => String::new(),
     };
@@ -184,14 +192,7 @@ fn box_xml(
     )
 }
 
-fn table_xml(
-    id: usize,
-    ox: f64,
-    oy: f64,
-    cx: f64,
-    cols: &[String],
-    rows: &[Vec<Value>],
-) -> String {
+fn table_xml(id: usize, ox: f64, oy: f64, cx: f64, cols: &[String], rows: &[Vec<Value>]) -> String {
     let n = cols.len().max(1);
     let rh = 300_000i64;
     let sz = if n > 7 || rows.len() > 10 { 900 } else { 1100 };
@@ -244,7 +245,13 @@ fn table_xml(
 
     format!(
         "<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id=\"{id}\" name=\"Table {id}\"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp=\"1\"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>{}<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/table\"><a:tbl><a:tblPr firstRow=\"1\" bandRow=\"1\"/><a:tblGrid>{grid}</a:tblGrid>{trs}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>",
-        xfrm(ox, oy, total_w as f64, (rh * (rows.len() as i64 + 1)) as f64, "p")
+        xfrm(
+            ox,
+            oy,
+            total_w as f64,
+            (rh * (rows.len() as i64 + 1)) as f64,
+            "p"
+        )
     )
 }
 
@@ -301,7 +308,12 @@ fn section_slide(s: &PptxSectionModel) -> String {
         y,
         W - 2.0 * M,
         IN * 0.7,
-        &[run_xml(s.heading.as_deref().unwrap_or(""), 2800, true, "1F2A24")],
+        &[run_xml(
+            s.heading.as_deref().unwrap_or(""),
+            2800,
+            true,
+            "1F2A24",
+        )],
         None,
         None,
         false,
@@ -440,7 +452,9 @@ fn section_slide(s: &PptxSectionModel) -> String {
 fn theme_xml() -> String {
     let clr = |n: &str, v: &str| format!("<a:{n}><a:srgbClr val=\"{v}\"/></a:{n}>");
     let solid = "<a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill>";
-    let ln = |w: u32| format!("<a:ln w=\"{w}\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:ln>");
+    let ln = |w: u32| {
+        format!("<a:ln w=\"{w}\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:ln>")
+    };
     let font = "<a:latin typeface=\"Calibri\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/>";
     format!(
         "{HEAD}<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"Solvarium\"><a:themeElements><a:clrScheme name=\"Solvarium\">{}{}{}{}{}{}{}{}{}{}{}{}</a:clrScheme><a:fontScheme name=\"Solvarium\"><a:majorFont>{font}</a:majorFont><a:minorFont>{font}</a:minorFont></a:fontScheme><a:fmtScheme name=\"Solvarium\"><a:fillStyleLst>{solid}{solid}{solid}</a:fillStyleLst><a:lnStyleLst>{}{}{}</a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst>{solid}{solid}{solid}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>",
@@ -501,7 +515,11 @@ pub fn pptx_parts(m: &PptxReportModel) -> BTreeMap<String, String> {
     );
 
     let mut pres_rels: Vec<(String, &'static str, String)> = vec![
-        ("rId1".into(), "slideMaster", "slideMasters/slideMaster1.xml".into()),
+        (
+            "rId1".into(),
+            "slideMaster",
+            "slideMasters/slideMaster1.xml".into(),
+        ),
         ("rId2".into(), "theme", "theme/theme1.xml".into()),
         ("rId3".into(), "presProps", "presProps.xml".into()),
         ("rId4".into(), "viewProps", "viewProps.xml".into()),
@@ -518,7 +536,10 @@ pub fn pptx_parts(m: &PptxReportModel) -> BTreeMap<String, String> {
         .iter()
         .map(|(a, b, c)| (a.as_str(), *b, c.clone()))
         .collect();
-    parts.insert("ppt/_rels/presentation.xml.rels".to_owned(), rels(&pres_rels_refs));
+    parts.insert(
+        "ppt/_rels/presentation.xml.rels".to_owned(),
+        rels(&pres_rels_refs),
+    );
     parts.insert(
         "ppt/presProps.xml".to_owned(),
         format!("{HEAD}<p:presentationPr {NS}/>"),
@@ -540,7 +561,11 @@ pub fn pptx_parts(m: &PptxReportModel) -> BTreeMap<String, String> {
     parts.insert(
         "ppt/slideMasters/_rels/slideMaster1.xml.rels".to_owned(),
         rels(&[
-            ("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml".into()),
+            (
+                "rId1",
+                "slideLayout",
+                "../slideLayouts/slideLayout1.xml".into(),
+            ),
             ("rId2", "theme", "../theme/theme1.xml".into()),
         ]),
     );
@@ -552,14 +577,22 @@ pub fn pptx_parts(m: &PptxReportModel) -> BTreeMap<String, String> {
     );
     parts.insert(
         "ppt/slideLayouts/_rels/slideLayout1.xml.rels".to_owned(),
-        rels(&[("rId1", "slideMaster", "../slideMasters/slideMaster1.xml".into())]),
+        rels(&[(
+            "rId1",
+            "slideMaster",
+            "../slideMasters/slideMaster1.xml".into(),
+        )]),
     );
     parts.insert("ppt/theme/theme1.xml".to_owned(), theme_xml());
     for (i, s) in slides.into_iter().enumerate() {
         parts.insert(format!("ppt/slides/slide{}.xml", i + 1), s);
         parts.insert(
             format!("ppt/slides/_rels/slide{}.xml.rels", i + 1),
-            rels(&[("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml".into())]),
+            rels(&[(
+                "rId1",
+                "slideLayout",
+                "../slideLayouts/slideLayout1.xml".into(),
+            )]),
         );
     }
     parts
@@ -568,7 +601,10 @@ pub fn pptx_parts(m: &PptxReportModel) -> BTreeMap<String, String> {
 /// Serialize a [`PptxReportModel`] into deterministic `.pptx` ZIP bytes.
 pub fn to_pptx(m: &PptxReportModel) -> Vec<u8> {
     let parts = pptx_parts(m);
-    let entries: Vec<(&str, &[u8])> = parts.iter().map(|(k, v)| (k.as_str(), v.as_bytes())).collect();
+    let entries: Vec<(&str, &[u8])> = parts
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_bytes()))
+        .collect();
     zip_write(&entries, 6)
 }
 
@@ -593,7 +629,9 @@ mod tests {
                 cols: vec!["Check".into(), "Value".into()],
                 rows: vec![vec![json!("Missing Logic"), json!(0)]],
                 bullets: vec!["On track".into()],
-                image: Some(PptxImagePlaceholder { alt: "S-Curve".into() }),
+                image: Some(PptxImagePlaceholder {
+                    alt: "S-Curve".into(),
+                }),
             }],
         };
         let b1 = to_pptx(&model);

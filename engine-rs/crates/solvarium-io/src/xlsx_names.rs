@@ -87,33 +87,33 @@ fn parse_cell_ref(r: &str) -> Option<ParsedCellRef<'_>> {
     let bang = r.rfind('!')?;
     let sheet_part = &r[..bang];
     let cell_part = &r[bang + 1..];
-    let sheet = if sheet_part.starts_with('\'') && sheet_part.ends_with('\'') && sheet_part.len() >= 2
-    {
-        let inner = &sheet_part[1..sheet_part.len() - 1];
-        if inner.is_empty() {
-            return None;
-        }
-        let mut s = String::with_capacity(inner.len());
-        let mut chars = inner.chars().peekable();
-        while let Some(c) = chars.next() {
-            if c == '\'' {
-                if chars.peek() == Some(&'\'') {
-                    chars.next();
-                    s.push('\'');
-                } else {
-                    return None;
-                }
-            } else {
-                s.push(c);
+    let sheet =
+        if sheet_part.starts_with('\'') && sheet_part.ends_with('\'') && sheet_part.len() >= 2 {
+            let inner = &sheet_part[1..sheet_part.len() - 1];
+            if inner.is_empty() {
+                return None;
             }
-        }
-        s
-    } else {
-        if sheet_part.is_empty() || sheet_part.contains('\'') || sheet_part.contains('!') {
-            return None;
-        }
-        sheet_part.to_string()
-    };
+            let mut s = String::with_capacity(inner.len());
+            let mut chars = inner.chars().peekable();
+            while let Some(c) = chars.next() {
+                if c == '\'' {
+                    if chars.peek() == Some(&'\'') {
+                        chars.next();
+                        s.push('\'');
+                    } else {
+                        return None;
+                    }
+                } else {
+                    s.push(c);
+                }
+            }
+            s
+        } else {
+            if sheet_part.is_empty() || sheet_part.contains('\'') || sheet_part.contains('!') {
+                return None;
+            }
+            sheet_part.to_string()
+        };
 
     let mut rest = cell_part;
     let col_abs = if let Some(after) = rest.strip_prefix('$') {
@@ -122,10 +122,7 @@ fn parse_cell_ref(r: &str) -> Option<ParsedCellRef<'_>> {
     } else {
         ""
     };
-    let col_len = rest
-        .bytes()
-        .take_while(|b| b.is_ascii_uppercase())
-        .count();
+    let col_len = rest.bytes().take_while(|b| b.is_ascii_uppercase()).count();
     if col_len == 0 || col_len > 3 {
         return None;
     }
@@ -279,10 +276,11 @@ pub fn parse_defined_names(wb: &str) -> Vec<DefinedNameEntry> {
         let start = pos + rel;
         let after_tag = start + "<definedName".len();
         if let Some(&b) = wb.as_bytes().get(after_tag)
-            && (b.is_ascii_alphanumeric() || b == b'_') {
-                pos = after_tag;
-                continue;
-            }
+            && (b.is_ascii_alphanumeric() || b == b'_')
+        {
+            pos = after_tag;
+            continue;
+        }
         let Some(gt_rel) = wb[after_tag..].find('>') else {
             break;
         };
@@ -322,11 +320,12 @@ pub fn patch_workbook_xml(wb: &str, refs: &[Option<&str>]) -> String {
         let start = pos + rel;
         let after_tag = start + "<definedName".len();
         if let Some(&b) = wb.as_bytes().get(after_tag)
-            && (b.is_ascii_alphanumeric() || b == b'_') {
-                out.push_str(&wb[pos..after_tag]);
-                pos = after_tag;
-                continue;
-            }
+            && (b.is_ascii_alphanumeric() || b == b'_')
+        {
+            out.push_str(&wb[pos..after_tag]);
+            pos = after_tag;
+            continue;
+        }
         let Some(gt_rel) = wb[after_tag..].find('>') else {
             break;
         };
@@ -363,21 +362,20 @@ pub fn patch_workbook_xml(wb: &str, refs: &[Option<&str>]) -> String {
             .get(after)
             .map(|b| !b.is_ascii_alphanumeric() && *b != b'_')
             .unwrap_or(true);
-        if boundary
-            && let Some(gt_rel) = out[after..].find('>') {
-                let gt = after + gt_rel;
-                let self_close = gt > after && out.as_bytes()[gt - 1] == b'/';
-                let attr_slice = if self_close {
-                    &out[after..gt - 1]
-                } else {
-                    &out[after..gt]
-                };
-                let cleaned = strip_attr(attr_slice, "fullCalcOnLoad");
-                let sl = if self_close { "/" } else { "" };
-                let replacement = format!("<calcPr{cleaned} fullCalcOnLoad=\"1\"{sl}>");
-                out.replace_range(cp_pos..=gt, &replacement);
-                return out;
-            }
+        if boundary && let Some(gt_rel) = out[after..].find('>') {
+            let gt = after + gt_rel;
+            let self_close = gt > after && out.as_bytes()[gt - 1] == b'/';
+            let attr_slice = if self_close {
+                &out[after..gt - 1]
+            } else {
+                &out[after..gt]
+            };
+            let cleaned = strip_attr(attr_slice, "fullCalcOnLoad");
+            let sl = if self_close { "/" } else { "" };
+            let replacement = format!("<calcPr{cleaned} fullCalcOnLoad=\"1\"{sl}>");
+            out.replace_range(cp_pos..=gt, &replacement);
+            return out;
+        }
     }
     if let Some(idx) = out.find("</definedNames>") {
         let end = idx + "</definedNames>".len();

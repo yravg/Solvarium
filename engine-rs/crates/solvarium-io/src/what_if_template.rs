@@ -112,7 +112,10 @@ fn num_cell(r: usize, c: usize, s: usize, v: usize, f: Option<&str>) -> String {
         Some(expr) => format!("<f>{}</f>", xml_escape(expr)),
         None => String::new(),
     };
-    format!("<c r=\"{}\" s=\"{s}\">{f_tag}<v>{v}</v></c>", cell_ref(r, c))
+    format!(
+        "<c r=\"{}\" s=\"{s}\">{f_tag}<v>{v}</v></c>",
+        cell_ref(r, c)
+    )
 }
 
 fn change_ref(x: &str, r: usize, c: usize) -> String {
@@ -241,7 +244,9 @@ pub fn rewrite_whatif_template(
     }
 
     let at = |r: usize, c: usize| -> Option<&str> {
-        rows.get(&r).and_then(|rd| rd.cells.get(&c)).map(String::as_str)
+        rows.get(&r)
+            .and_then(|rd| rd.cells.get(&c))
+            .map(String::as_str)
     };
 
     let mut rendered: BTreeMap<usize, String> = BTreeMap::new();
@@ -329,9 +334,7 @@ pub fn rewrite_whatif_template(
 
         if let Some(ref lbl) = plan.label {
             if cell_has_formula(at(r, 2)) {
-                return Err(WhatIfTemplateError(format!(
-                    "Row {r} has a label formula."
-                )));
+                return Err(WhatIfTemplateError(format!("Row {r} has a label formula.")));
             }
             cells.insert(2, text_cell(r, 2, cell_style(at(copy_row, 2)), lbl));
         }
@@ -339,7 +342,9 @@ pub fn rewrite_whatif_template(
         for b in &plan.bars {
             let width = b.end.saturating_sub(b.c) + 1;
             if b.c < start_col || b.end > end_col || b.end < b.c {
-                return Err(WhatIfTemplateError("Bar outside the date range.".to_string()));
+                return Err(WhatIfTemplateError(
+                    "Bar outside the date range.".to_string(),
+                ));
             }
             if merges
                 .values()
@@ -446,7 +451,10 @@ pub fn rewrite_whatif_template(
             if plan.empty_total {
                 cells.insert(2, format!("<c r=\"B{r}\" s=\"{}\"/>", cell_style(anchor)));
             } else {
-                cells.insert(2, num_cell(r, 2, cell_style(anchor), total, expr.as_deref()));
+                cells.insert(
+                    2,
+                    num_cell(r, 2, cell_style(anchor), total, expr.as_deref()),
+                );
             }
         }
 
@@ -597,7 +605,13 @@ mod tests {
         let bytes = write_simple_xlsx(&[(
             "Schedule",
             vec![
-                vec![json!("Task"), json!("Vessel"), json!(46023), json!(46024), json!(46025)],
+                vec![
+                    json!("Task"),
+                    json!("Vessel"),
+                    json!(46023),
+                    json!(46024),
+                    json!(46025),
+                ],
                 vec![json!("T1"), json!("V1"), json!("Mob"), json!(""), json!("")],
             ],
         )]);
@@ -614,7 +628,11 @@ mod tests {
                 bars: vec![WhatIfBarSpec {
                     c: 4,
                     end: 5,
-                    from: WhatIfBarFrom { row: 2, c: 3, end: 3 },
+                    from: WhatIfBarFrom {
+                        row: 2,
+                        c: 3,
+                        end: 3,
+                    },
                     merge: true,
                     text: Some("Mob".to_string()),
                     xf: None,

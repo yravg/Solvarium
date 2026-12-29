@@ -117,21 +117,25 @@ where
     }
     if let Some(v) = row.phys_complete_pct.as_deref().filter(|s| !s.is_empty())
         && let Ok(n) = v.trim().parse::<f64>()
-            && n.is_finite() {
-                o.phys = Some(n);
-            }
+        && n.is_finite()
+    {
+        o.phys = Some(n);
+    }
     if let Some(raw) = row.expect_end_date.as_deref().filter(|s| !s.is_empty())
-        && let Some(i) = day_of(raw) {
-            o.exp_finish = Some(i.max(0));
-        }
+        && let Some(i) = day_of(raw)
+    {
+        o.exp_finish = Some(i.max(0));
+    }
     if let Some(raw) = row.suspend_date.as_deref().filter(|s| !s.is_empty())
-        && let Some(i) = day_of(raw) {
-            o.suspend_day = Some(i.max(0));
-        }
+        && let Some(i) = day_of(raw)
+    {
+        o.suspend_day = Some(i.max(0));
+    }
     if let Some(raw) = row.resume_date.as_deref().filter(|s| !s.is_empty())
-        && let Some(i) = day_of(raw) {
-            o.resume_day = Some(i.max(0));
-        }
+        && let Some(i) = day_of(raw)
+    {
+        o.resume_day = Some(i.max(0));
+    }
     o
 }
 
@@ -147,7 +151,10 @@ pub fn task_patch(
             } else {
                 v
             };
-            patch.insert(field.to_string(), P6TaskPatchValue::Text(chosen.to_string()));
+            patch.insert(
+                field.to_string(),
+                P6TaskPatchValue::Text(chosen.to_string()),
+            );
         }
     };
     put_text(
@@ -178,10 +185,7 @@ pub fn task_patch(
         } else {
             format!("{phys}")
         };
-        patch.insert(
-            "phys_complete_pct".to_string(),
-            P6TaskPatchValue::Text(val),
-        );
+        patch.insert("phys_complete_pct".to_string(), P6TaskPatchValue::Text(val));
     }
     if let Some(day) = a.exp_finish {
         patch.insert("expect_end_date".to_string(), P6TaskPatchValue::Day { day });

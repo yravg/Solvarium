@@ -135,12 +135,21 @@ mod tests {
         let pd = cd_risk_pdates_typed(&[100.0, 102.0, 104.0, 106.0, 110.0], 104.0, &[50.0, 80.0]);
         assert_eq!(pd[0], 5.0);
         assert!((pd[1] - 0.6).abs() < 1e-12);
-        let ld = cd_risk_ld_exposure_typed(&[100.0, 110.0], &[105.0, 108.0], &[110.0, 115.0], 1000.0, 1, 10.0, 500_000.0);
+        let ld = cd_risk_ld_exposure_typed(
+            &[100.0, 110.0],
+            &[105.0, 108.0],
+            &[110.0, 115.0],
+            1000.0,
+            1,
+            10.0,
+            500_000.0,
+        );
         assert_eq!(ld[0], 5000.0);
         assert_eq!(ld[1], 15000.0);
         assert_eq!(ld[2], 50000.0);
         assert!((ld[3] - 0.3).abs() < 1e-12);
-        let eot = cd_risk_eot_tracker_typed(&[100, 100], &[110, i32::MIN], &[120, i32::MIN], 7, 28, 135);
+        let eot =
+            cd_risk_eot_tracker_typed(&[100, 100], &[110, i32::MIN], &[120, i32::MIN], 7, 28, 135);
         assert_eq!(eot, vec![107, 128, 1, 3, 107, 128, 2, 7]);
     }
 }

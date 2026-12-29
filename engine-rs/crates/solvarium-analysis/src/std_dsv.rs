@@ -49,7 +49,13 @@ pub fn std_dsv_dive_log_typed(
 
     for i in 0..n {
         let (a, b, c, d) = (ls[i], rb[i], lb[i], rs[i]);
-        let ok = a.is_finite() && b.is_finite() && c.is_finite() && d.is_finite() && a <= b && b <= c && c <= d;
+        let ok = a.is_finite()
+            && b.is_finite()
+            && c.is_finite()
+            && d.is_finite()
+            && a <= b
+            && b <= c
+            && c <= d;
         if !ok {
             out.push(0.0);
             out.push(0.0);

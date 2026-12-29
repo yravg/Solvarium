@@ -137,11 +137,12 @@ fn unxml(s: &str) -> String {
         {
             let ent = &s[i + 1..i + 1 + semi];
             let rep = if let Some(rest) = ent.strip_prefix('#') {
-                let code = if let Some(hex) = rest.strip_prefix('x').or_else(|| rest.strip_prefix('X')) {
-                    u32::from_str_radix(hex, 16).ok()
-                } else {
-                    rest.parse::<u32>().ok()
-                };
+                let code =
+                    if let Some(hex) = rest.strip_prefix('x').or_else(|| rest.strip_prefix('X')) {
+                        u32::from_str_radix(hex, 16).ok()
+                    } else {
+                        rest.parse::<u32>().ok()
+                    };
                 code.and_then(char::from_u32).map(|c| c.to_string())
             } else {
                 match ent {
@@ -341,7 +342,11 @@ pub fn score_color(thresholds: Option<&[RiskThresholdBand]>, score: Option<f64>)
 }
 
 /// Value range `{ lo, hi, relative }` for a named impact level in an [`EventTemplate`].
-pub fn impact_range(tpl: &EventTemplate, impact_type: &str, name: &str) -> Option<ImpactRangeResult> {
+pub fn impact_range(
+    tpl: &EventTemplate,
+    impact_type: &str,
+    name: &str,
+) -> Option<ImpactRangeResult> {
     let imp = tpl.impacts.iter().find(|i| {
         i.impact_type.as_deref() == Some(impact_type) || i.name.as_deref() == Some(impact_type)
     })?;
@@ -478,7 +483,10 @@ mod tests {
         assert_eq!(ir.lo, 40.0);
         assert_eq!(ir.hi, 60.0);
         assert_eq!(risk_score(&e, "Likely", &["Low", "Medium"]), Some(12.0));
-        assert_eq!(score_color(Some(&e.thresholds), Some(12.0)).as_deref(), Some("#FFFF00"));
+        assert_eq!(
+            score_color(Some(&e.thresholds), Some(12.0)).as_deref(),
+            Some("#FFFF00")
+        );
         assert_eq!(sniff_acumen(exml.as_bytes()), Some("eventtemplate"));
     }
 }

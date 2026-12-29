@@ -151,16 +151,40 @@ pub fn rate_to_duration_batch_typed(
             f64::NAN
         };
         let agrees = if has_cross {
-            if (days - cross_days).abs() <= days * 0.02 { 1.0 } else { 0.0 }
+            if (days - cross_days).abs() <= days * 0.02 {
+                1.0
+            } else {
+                0.0
+            }
         } else {
             f64::NAN
         };
-        let p10_days = if p10s[i].is_finite() && p10s[i] != 0.0 { r1(joints / p10s[i]) } else { f64::NAN };
-        let p90_days = if p90s[i].is_finite() && p90s[i] != 0.0 { r1(joints / p90s[i]) } else { f64::NAN };
-        let held_delta = if held_days[i].is_finite() { r1(days - held_days[i]) } else { f64::NAN };
+        let p10_days = if p10s[i].is_finite() && p10s[i] != 0.0 {
+            r1(joints / p10s[i])
+        } else {
+            f64::NAN
+        };
+        let p90_days = if p90s[i].is_finite() && p90s[i] != 0.0 {
+            r1(joints / p90s[i])
+        } else {
+            f64::NAN
+        };
+        let held_delta = if held_days[i].is_finite() {
+            r1(days - held_days[i])
+        } else {
+            f64::NAN
+        };
         out.extend_from_slice(&[
-            joints, round_int(prod_h), round_int(cal_h), days, r1(per_cal_raw),
-            cross_days, agrees, p10_days, p90_days, held_delta,
+            joints,
+            round_int(prod_h),
+            round_int(cal_h),
+            days,
+            r1(per_cal_raw),
+            cross_days,
+            agrees,
+            p10_days,
+            p90_days,
+            held_delta,
         ]);
     }
     out

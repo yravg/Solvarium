@@ -101,13 +101,16 @@ pub fn next_review(
     {
         return NextReviewRecommendation {
             action: "Review closeout".to_string(),
-            reason: "Reconcile final actual costs, milestone acceptance and remaining handover records".to_string(),
+            reason:
+                "Reconcile final actual costs, milestone acceptance and remaining handover records"
+                    .to_string(),
         };
     }
     let Some(prob) = probability.filter(|p| p.is_finite()) else {
         return NextReviewRecommendation {
             action: "Review inputs".to_string(),
-            reason: "No finish simulation available. Check remaining durations and the risk setup".to_string(),
+            reason: "No finish simulation available. Check remaining durations and the risk setup"
+                .to_string(),
         };
     };
 
@@ -204,7 +207,10 @@ pub fn next_review(
     let reason = match best_i {
         0 => format!("{open} extra open starts"),
         1 => format!("{stale} unstarted activities before cutoff"),
-        2 => format!("{}% peak excess on CPM spans", (excess * 100.0).round() as i64),
+        2 => format!(
+            "{}% peak excess on CPM spans",
+            (excess * 100.0).round() as i64
+        ),
         3 => "Check low finish confidence against the target".to_string(),
         4 => "Progress recorded without archived cost".to_string(),
         _ => "Summarise risks, owners and next decisions".to_string(),
@@ -223,9 +229,21 @@ mod tests {
     #[test]
     fn recommends_closeout_inputs_and_overloads() {
         let done = json!({"dataDate": 10, "activities": [{"id": "A1", "status": "Complete"}]});
-        assert_eq!(next_review(&done, &json!({"S": {}, "F": {}}), Some(0.9), false).action, "Review closeout");
+        assert_eq!(
+            next_review(&done, &json!({"S": {}, "F": {}}), Some(0.9), false).action,
+            "Review closeout"
+        );
         let open_proj = json!({"dataDate": 0, "activities": [{"id": "A1"}]});
-        assert_eq!(next_review(&open_proj, &json!({"S": {"A1": 0}, "F": {"A1": 5}}), None, false).action, "Review inputs");
+        assert_eq!(
+            next_review(
+                &open_proj,
+                &json!({"S": {"A1": 0}, "F": {"A1": 5}}),
+                None,
+                false
+            )
+            .action,
+            "Review inputs"
+        );
         let overloaded = json!({
             "dataDate": 0,
             "resources": [{"id": "R1", "cap": 1}],
@@ -234,7 +252,12 @@ mod tests {
                 {"id": "A2", "preds": [{"id": "A1"}], "req": {"R1": 2}}
             ]
         });
-        let rec = next_review(&overloaded, &json!({"S": {"A1": 0, "A2": 0}, "F": {"A1": 5, "A2": 5}}), Some(0.9), false);
+        let rec = next_review(
+            &overloaded,
+            &json!({"S": {"A1": 0, "A2": 0}, "F": {"A1": 5, "A2": 5}}),
+            Some(0.9),
+            false,
+        );
         assert_eq!(rec.action, "Resolve overloads");
     }
 }

@@ -570,7 +570,8 @@ fn find_coa_code(name: &str) -> Option<String> {
                 j += 1;
             }
             let len = j - (i + 1);
-            let end_ok = j >= bytes.len() || !(bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_');
+            let end_ok =
+                j >= bytes.len() || !(bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_');
             if (4..=5).contains(&len) && end_ok {
                 return Some(name[i..j].to_string());
             }
@@ -581,7 +582,10 @@ fn find_coa_code(name: &str) -> Option<String> {
 
 /// Build the OCR review plan for an image-only PDF scan.
 pub fn ocr_plan(input: &Value) -> Value {
-    if input.get("twin").is_some_and(|v| !v.is_null() && *v != Value::Bool(false)) {
+    if input
+        .get("twin")
+        .is_some_and(|v| !v.is_null() && *v != Value::Bool(false))
+    {
         return json!({ "mode": "twin", "review": [], "dropped": 0, "signatures": 0 });
     }
     let name = input.get("name").and_then(Value::as_str).unwrap_or("");
@@ -729,9 +733,8 @@ pub fn despeckle(rgba: &[u8], w: usize, h: usize) -> Vec<u8> {
         if i + 2 >= rgba.len() {
             break;
         }
-        let lum = 0.299 * (rgba[i] as f64)
-            + 0.587 * (rgba[i + 1] as f64)
-            + 0.114 * (rgba[i + 2] as f64);
+        let lum =
+            0.299 * (rgba[i] as f64) + 0.587 * (rgba[i + 1] as f64) + 0.114 * (rgba[i + 2] as f64);
         *slot = if lum < 160.0 { 1 } else { 0 };
     }
     for y in 0..h {

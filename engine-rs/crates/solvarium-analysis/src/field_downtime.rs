@@ -107,7 +107,11 @@ pub fn field_downtime_summary_typed(
 
     let mut out = Vec::with_capacity(nv * 21);
     for v in 0..nv {
-        let cal = if v < vessel_cal.len() { vessel_cal[v] } else { 0.0 };
+        let cal = if v < vessel_cal.len() {
+            vessel_cal[v]
+        } else {
+            0.0
+        };
         let down = down_min[v];
         let down_h = h2(down);
         let pct_cal = if cal != 0.0 {

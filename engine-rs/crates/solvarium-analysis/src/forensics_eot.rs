@@ -27,7 +27,11 @@ pub fn forensics_eot_add_wd_batch_typed(
     let mut on = on_days.to_vec();
     off.sort_unstable();
     on.sort_unstable();
-    let eff_mask = if week_mask == 0 && on.is_empty() { 0b0011111 } else { week_mask };
+    let eff_mask = if week_mask == 0 && on.is_empty() {
+        0b0011111
+    } else {
+        week_mask
+    };
 
     let mut out = vec![0_i32; n];
     for i in 0..n {
@@ -59,7 +63,11 @@ pub fn forensics_eot_wd_between_batch_typed(
     let mut on = on_days.to_vec();
     off.sort_unstable();
     on.sort_unstable();
-    let eff_mask = if week_mask == 0 && on.is_empty() { 0b0011111 } else { week_mask };
+    let eff_mask = if week_mask == 0 && on.is_empty() {
+        0b0011111
+    } else {
+        week_mask
+    };
 
     let mut out = vec![0_i32; n];
     for i in 0..n {
@@ -83,7 +91,7 @@ pub fn forensics_eot_wd_between_batch_typed(
 /// `status_code`: 0=default/in-time, 1=time-barred, 2=non-compliant.
 /// `awarded`, `notice_days`, `limit_days`: NaN when null.
 /// Output: `6 + n_milestones * 3` f64s:
-///   [0] n_milestones, [1] n_claims, [2] total_claimed, [3] total_awarded, [4] total_pending, [5] total_excluded
+///   `[0]` n_milestones, `[1]` n_claims, `[2]` total_claimed, `[3]` total_awarded, `[4]` total_pending, `[5]` total_excluded
 ///   for each milestone m: `[ms_awarded, ms_pending, ms_excluded]`.
 pub fn forensics_eot_totals_typed(
     ms_offsets: &[u32],

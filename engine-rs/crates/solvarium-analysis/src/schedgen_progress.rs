@@ -139,7 +139,8 @@ mod tests {
         let ef = [0, 10, 20];
         let idx_before: Vec<i32> = (0..=25).collect();
         let is_work = vec![1u8; 25];
-        let out = schedgen_progress_snapshots_typed(&dur, &es, &ef, &idx_before, &is_work, 24, 20, 3);
+        let out =
+            schedgen_progress_snapshots_typed(&dur, &es, &ef, &idx_before, &is_work, 24, 20, 3);
         assert_eq!(out.len(), 3 * 4 + 3 * 3 * 3);
         // Snapshot 0: dd = round(0.12 * 20) = 2 -> M0 complete, A1 active (rem 8, pct 20), A2 not started
         assert_eq!(out[0], 2);

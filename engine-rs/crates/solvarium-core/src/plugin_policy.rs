@@ -325,40 +325,84 @@ pub fn allows(policy: &Value, what: &str, role: &str) -> AllowsResult {
     match what {
         "devtools" => {
             if p.dev_tools {
-                AllowsResult { ok: true, code: None, request: None }
+                AllowsResult {
+                    ok: true,
+                    code: None,
+                    request: None,
+                }
             } else {
-                AllowsResult { ok: false, code: Some("devtools_off".into()), request: None }
+                AllowsResult {
+                    ok: false,
+                    code: Some("devtools_off".into()),
+                    request: None,
+                }
             }
         }
         "workingCopy" => {
             if !p.versions_only {
-                AllowsResult { ok: true, code: None, request: None }
+                AllowsResult {
+                    ok: true,
+                    code: None,
+                    request: None,
+                }
             } else {
-                AllowsResult { ok: false, code: Some("versions_only".into()), request: None }
+                AllowsResult {
+                    ok: false,
+                    code: Some("versions_only".into()),
+                    request: None,
+                }
             }
         }
         "install" => {
             if !p.approval || role == "admin" {
-                AllowsResult { ok: true, code: None, request: None }
+                AllowsResult {
+                    ok: true,
+                    code: None,
+                    request: None,
+                }
             } else {
-                AllowsResult { ok: false, code: Some("approval".into()), request: Some(true) }
+                AllowsResult {
+                    ok: false,
+                    code: Some("approval".into()),
+                    request: Some(true),
+                }
             }
         }
         "publicStore" => {
             if p.public_store {
-                AllowsResult { ok: true, code: None, request: None }
+                AllowsResult {
+                    ok: true,
+                    code: None,
+                    request: None,
+                }
             } else {
-                AllowsResult { ok: false, code: Some("public_store_off".into()), request: None }
+                AllowsResult {
+                    ok: false,
+                    code: Some("public_store_off".into()),
+                    request: None,
+                }
             }
         }
         "agents" => {
             if p.agents {
-                AllowsResult { ok: true, code: None, request: None }
+                AllowsResult {
+                    ok: true,
+                    code: None,
+                    request: None,
+                }
             } else {
-                AllowsResult { ok: false, code: Some("agents_off".into()), request: None }
+                AllowsResult {
+                    ok: false,
+                    code: Some("agents_off".into()),
+                    request: None,
+                }
             }
         }
-        _ => AllowsResult { ok: false, code: Some("unknown".into()), request: None },
+        _ => AllowsResult {
+            ok: false,
+            code: Some("unknown".into()),
+            request: None,
+        },
     }
 }
 

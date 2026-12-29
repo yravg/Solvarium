@@ -67,9 +67,9 @@ use solvarium_xer::{
     dur_xml, export_filename, fields_from_row, fixture_summary, format_msp_warning,
     inspect_mpp_bytes, p6_stamp, p6xml_to_slv, parse_p6_ms, parse_xer, parse_xml, pct_code,
     pct_xml, pick_project, plan_diffs, preserve_xml_roundtrip, project_selection, provenance,
-    read_sched_options, read_xer_archive, round_trip_check_projects,
-    run_interchange_parity_audit, safe_memo, short_name, slv_to_p6xml, slv_to_xer, stable_ids,
-    task_patch, validate_xer, validate_xml, write_xer, xer_to_p6xml, xer_to_slv, xer_version_info,
+    read_sched_options, read_xer_archive, round_trip_check_projects, run_interchange_parity_audit,
+    safe_memo, short_name, slv_to_p6xml, slv_to_xer, stable_ids, task_patch, validate_xer,
+    validate_xml, write_xer, xer_to_p6xml, xer_to_slv, xer_version_info,
 };
 
 const SAMPLE_XER: &str = "ERMHDR\t20.12\t2026-12-29\tProject\tadmin\tOracle\tPMDB\tProject Management\tUSD\r\n\
@@ -210,8 +210,8 @@ fn golden_sprj_roundtrip() {
 
     let layout = parse_sprj_layout(&sprj_bytes, "utf-8").expect("parse_sprj_layout");
     assert_eq!(layout.project.format_version, 14);
-    let preserved =
-        preserve_sprj_roundtrip(&sprj_bytes, &sprj_bytes, "utf-8").expect("preserve_sprj_roundtrip");
+    let preserved = preserve_sprj_roundtrip(&sprj_bytes, &sprj_bytes, "utf-8")
+        .expect("preserve_sprj_roundtrip");
     assert_eq!(preserved, sprj_bytes);
     let v = validate_sprj(&sprj_bytes, "utf-8").expect("validate_sprj");
     assert!(v.diagnostics.iter().all(|d| d.severity != "error"));
@@ -358,16 +358,14 @@ fn golden_rpt_scnf_exif_acumen_pdfgantt_xlsxnames() {
     };
     assert_eq!(map["ok"], true);
     assert_eq!(map["name"], "Weekly Lookahead");
-    assert_eq!(map["columns"], serde_json::json!(["id", "name", "dur", "tf"]));
+    assert_eq!(
+        map["columns"],
+        serde_json::json!(["id", "name", "dur", "tf"])
+    );
 
     // .scnf + spiderModes
     let scnf_src = "<Version>2</Version><ConfName>Mode 050 Resources</ConfName><Project><GantAct><Columns2>Name 180 -1 Code 90 -1 </Columns2><ScaleUnit>3600</ScaleUnit><ScaleBegin>1700000000</ScaleBegin><ScaleEnd>1705000000</ScaleEnd><Diags><Diag><ObjName>Crew Hours</ObjName><Style>64</Style><MainObjType>2181038080</MainObjType><MainObjIsMain>1</MainObjIsMain><Graph><Source>P Resource:R1,Field:WorkLoadSum,Name:Crew,Color:255</Source></Graph></Diag></Diags></GantAct></Project>";
-    let ScnfReadResult::Ok {
-        name,
-        mode,
-        ..
-    } = read_scnf(scnf_src, Some("crew.scnf"))
-    else {
+    let ScnfReadResult::Ok { name, mode, .. } = read_scnf(scnf_src, Some("crew.scnf")) else {
         panic!("read_scnf ok");
     };
     assert_eq!(name, "Mode 050 Resources");
@@ -664,11 +662,16 @@ fn golden_safe_zip_and_xer_archive() {
         6,
     );
     let names = zip_names(&z).expect("zip_names");
-    assert_eq!(names, vec!["__MACOSX/._skip.xer", "folder/a.xer", "notes.txt"]);
+    assert_eq!(
+        names,
+        vec!["__MACOSX/._skip.xer", "folder/a.xer", "notes.txt"]
+    );
     let unpacked = safe_unzip(&z, SafeUnzipOpts::default()).expect("safe_unzip");
     assert_eq!(unpacked["folder/a.xer"], SAMPLE_XER.as_bytes());
 
-    let entries = read_xer_archive(&z).expect("read_xer_archive").expect("some");
+    let entries = read_xer_archive(&z)
+        .expect("read_xer_archive")
+        .expect("some");
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].name, "folder/a.xer");
 
@@ -676,7 +679,10 @@ fn golden_safe_zip_and_xer_archive() {
     assert_eq!(read_xer_archive(&pack_zip).expect("pack"), None);
 
     let bad_path = zip_write(&[("../escape.xer", b"ERMHDR")], 6);
-    assert_eq!(read_xer_archive(&bad_path), Err(XerArchiveError::InvalidPath));
+    assert_eq!(
+        read_xer_archive(&bad_path),
+        Err(XerArchiveError::InvalidPath)
+    );
 }
 
 #[test]
@@ -704,7 +710,12 @@ fn golden_plf_layout_and_roundtrip() {
     assert_eq!(lay.columns.len(), 3);
     assert_eq!(lay.unknown_columns.len(), 1);
     assert_eq!(lay.group.structure, "wbs");
-    assert_eq!(timescale_settings_from_plf(&lay).and_then(|t| t.major).as_deref(), Some("month"));
+    assert_eq!(
+        timescale_settings_from_plf(&lay)
+            .and_then(|t| t.major)
+            .as_deref(),
+        Some("month")
+    );
     assert_eq!(bar_settings_from_plf(&lay).bar_colors, None);
     let patch = layout_patch_from_plf(&lay);
     assert_eq!(patch["bottom"]["tab"], "preds");
@@ -783,13 +794,18 @@ fn golden_import_summary_and_errors() {
     }];
     let fix = suggest_fix_for_warning("XER file is missing the trailing %E end marker", &diags);
     assert!(fix.contains("Primavera PM XER"));
-    let norm = normalize_warnings(&[json!("XER file is missing the trailing %E end marker")], &diags);
+    let norm = normalize_warnings(
+        &[json!("XER file is missing the trailing %E end marker")],
+        &diags,
+    );
     assert_eq!(norm.len(), 1);
     let skipped = build_skipped_and_changed("XER", None, &json!({ "diagnostics": diags }));
     assert_eq!(skipped.len(), 1);
     let err = build_import_error_summary("sched.mpp", "Native .mpp binary", 512);
     assert_eq!(err.headline, "Convert Microsoft Project .mpp to XML");
-    assert!(build_import_log_text(&serde_json::to_value(&err).expect("val")).contains("Status: FAILED"));
+    assert!(
+        build_import_log_text(&serde_json::to_value(&err).expect("val")).contains("Status: FAILED")
+    );
 }
 
 #[test]
@@ -799,11 +815,16 @@ fn golden_pptx_and_progress_sheet_xlsx() {
         subtitle: Some("Rev 1".into()),
         sections: vec![PptxSectionModel {
             heading: Some("KPIs".into()),
-            kpis: vec![PptxKpiItem { label: "CPI".into(), value: json!(1.05) }],
+            kpis: vec![PptxKpiItem {
+                label: "CPI".into(),
+                value: json!(1.05),
+            }],
             cols: vec!["ID".into(), "Task".into()],
             rows: vec![vec![json!("A1"), json!("Excavate")]],
             bullets: vec!["Critical path steady".into()],
-            image: Some(PptxImagePlaceholder { alt: "Gantt".into() }),
+            image: Some(PptxImagePlaceholder {
+                alt: "Gantt".into(),
+            }),
             ..Default::default()
         }],
     };
@@ -839,7 +860,10 @@ fn golden_xlsx_templates_and_acumen_risk() {
     r1.insert(2, json!("Start"));
     r1.insert(3, json!("Finish"));
     rows.insert(1, r1);
-    assert_eq!(header_fingerprint(&rows, 60).expect("fp").headers, "activity id|finish|start");
+    assert_eq!(
+        header_fingerprint(&rows, 60).expect("fp").headers,
+        "activity id|finish|start"
+    );
 
     assert_eq!(shape_of(Some("Beta Pert")), Some("pert"));
     assert_eq!(dur_text(&json!("12h")).unit, "h");
@@ -850,7 +874,10 @@ fn golden_xlsx_templates_and_acumen_risk() {
     assert_eq!(impact_range(&ev, "Schedule", "Low").expect("ir").hi, 10.0);
     assert_eq!(prob_range(&ev, "High").expect("pr").min, Some(0.6));
     assert_eq!(risk_score(&ev, "High", &["Low"]), Some(12.0));
-    assert_eq!(score_color(Some(&ev.thresholds), Some(12.0)).as_deref(), Some("#FFFF00"));
+    assert_eq!(
+        score_color(Some(&ev.thresholds), Some(12.0)).as_deref(),
+        Some("#FFFF00")
+    );
 }
 
 #[test]
@@ -885,9 +912,17 @@ fn golden_spider_carry_knowledge_and_xer_p6_helpers() {
             }),
         },
     );
-    assert!(parse_xer(&udf_xer).expect("udf xer").table("UDFTYPE").is_some());
+    assert!(
+        parse_xer(&udf_xer)
+            .expect("udf xer")
+            .table("UDFTYPE")
+            .is_some()
+    );
 
-    assert_eq!(safe_memo("<p>Hello<script>x</script></p><br/>World"), "Hello\nWorld");
+    assert_eq!(
+        safe_memo("<p>Hello<script>x</script></p><br/>World"),
+        "Hello\nWorld"
+    );
     let w4 = apply_w4_import_text(
         "ERMHDR\t20.12\r\n%T\tMEMOTYPE\r\n%F\tmemo_type_id\tmemo_type\r\n%R\t1\tNote\r\n%T\tTASKMEMO\r\n%F\tmemo_id\ttask_id\tmemo_type_id\ttask_memo\r\n%R\t7\t1001\t1\t<p>Hi</p>\r\n%E\r\n",
         &HashMap::from([("1001".into(), "A100".into())]),
@@ -896,23 +931,40 @@ fn golden_spider_carry_knowledge_and_xer_p6_helpers() {
     .expect("w4");
     assert_eq!(w4.memo_count, 1);
 
-    let cal = Calendar::new("STD", "Standard", [true, true, true, true, true, false, false], 0, 100);
+    let cal = Calendar::new(
+        "STD",
+        "Standard",
+        [true, true, true, true, true, false, false],
+        0,
+        100,
+    );
     let cals = HashMap::from([("STD".into(), cal)]);
     let aliased = apply_p6_aliases(
         &P6AliasProject {
             activities: vec![
-                P6AliasActivity { id: "A1".into(), dur: 5, ..Default::default() },
+                P6AliasActivity {
+                    id: "A1".into(),
+                    dur: 5,
+                    ..Default::default()
+                },
                 P6AliasActivity {
                     id: "A2".into(),
                     dur: 5,
-                    preds: vec![P6AliasPredecessor { id: "A1".into(), r#type: Some("FS".into()), lag: Some(0) }],
+                    preds: vec![P6AliasPredecessor {
+                        id: "A1".into(),
+                        r#type: Some("FS".into()),
+                        lag: Some(0),
+                    }],
                     exp_finish: Some(9),
                     ..Default::default()
                 },
             ],
             default_cal: "STD".into(),
             data_date: 0,
-            sched_options: Some(P6AliasSchedOptions { use_expect_end: true, progress: None }),
+            sched_options: Some(P6AliasSchedOptions {
+                use_expect_end: true,
+                progress: None,
+            }),
         },
         &cals,
     );
@@ -925,14 +977,23 @@ fn golden_spider_carry_knowledge_and_xer_p6_helpers() {
 
 #[test]
 fn golden_w3_acumen_import_and_gunzip() {
-    assert_eq!(quantile(&[(10.0, 2.0), (20.0, 3.0), (30.0, 5.0)], 0.5), Some(20.0));
-    assert_eq!(quantile(&[(10.0, 2.0), (20.0, 3.0), (30.0, 5.0)], 0.8), Some(30.0));
+    assert_eq!(
+        quantile(&[(10.0, 2.0), (20.0, 3.0), (30.0, 5.0)], 0.5),
+        Some(20.0)
+    );
+    assert_eq!(
+        quantile(&[(10.0, 2.0), (20.0, 3.0), (30.0, 5.0)], 0.8),
+        Some(30.0)
+    );
     assert_eq!(gunzip_limited(b"plain", 1024).unwrap(), b"plain");
     assert_eq!(sha256_bytes(b"abc").len(), 32);
 
     let utpl = "<RiskDistributionTemplate><Size>1</Size><TemplatedRiskDistribution><Index>0</Index><Name>Mod</Name><Type>Triangle</Type><Min>90</Min><Mode>100</Mode><Max>115</Max></TemplatedRiskDistribution></RiskDistributionTemplate>";
     let imported = import_acumen("std.uncertaintytemplate", utpl.as_bytes(), "risk").expect("utpl");
-    assert_eq!(imported["files"]["utpl"]["items"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        imported["files"]["utpl"]["items"].as_array().unwrap().len(),
+        1
+    );
 
     let zip_bytes = zip_write(&[("a.uncertaintytemplate", utpl.as_bytes())], 6);
     let from_zip = import_acumen("pack.zip", &zip_bytes, "risk").expect("zip");
@@ -960,16 +1021,30 @@ fn golden_w3_field_docx_and_pdf() {
     assert_eq!(mom.attendees.len(), 1);
     assert_eq!(mom.attendees[0].company, "Contractor A");
     let mut mom2 = mom.clone();
-    mom2.items.insert("Weather".into(), solvarium_io::MomItemValue::Missing("missing".into()));
+    mom2.items.insert(
+        "Weather".into(),
+        solvarium_io::MomItemValue::Missing("missing".into()),
+    );
     assert_eq!(diff_items(&mom, &mom2).len(), 1);
 
     assert_eq!(probe_layer(b"%PDF-1.7 /Font /F1").unwrap(), "text");
     assert_eq!(read_signatures(b"%PDF-1.7").unwrap().signatures.len(), 0);
     let words = vec![
-        PdfWord { str: "VESSEL".into(), x: 10.0, y: 100.0 },
-        PdfWord { str: "DSV-1".into(), x: 80.0, y: 100.0 },
+        PdfWord {
+            str: "VESSEL".into(),
+            x: 10.0,
+            y: 100.0,
+        },
+        PdfWord {
+            str: "DSV-1".into(),
+            x: 80.0,
+            y: 100.0,
+        },
     ];
-    let mapped = anchor_map(&words, &json!({ "anchors": ["VESSEL"], "right": { "vessel": "VESSEL" } }));
+    let mapped = anchor_map(
+        &words,
+        &json!({ "anchors": ["VESSEL"], "right": { "vessel": "VESSEL" } }),
+    );
     assert_eq!(mapped["values"]["vessel"], "DSV-1");
     let cc = cross_check(
         &BTreeMap::from([("x".into(), json!("10.5"))]),
@@ -977,7 +1052,8 @@ fn golden_w3_field_docx_and_pdf() {
     );
     assert_eq!(cc.rounding, 1);
     assert_eq!(grade(Some("text"), false, true), "B");
-    let plan = ocr_plan(&json!({ "name": "CoA-C12345.pdf", "pages": [{ "ink": 0.05 }], "zones": [] }));
+    let plan =
+        ocr_plan(&json!({ "name": "CoA-C12345.pdf", "pages": [{ "ink": 0.05 }], "zones": [] }));
     assert_eq!(plan["review"][0]["value"], "C12345");
     assert_eq!(ink_of(&[0, 0, 0, 255], 1, 1, None, 128.0), 1.0);
     assert_eq!(rect_of([0.5, 0.5, 0.25, 0.25], 100, 200).left, 50);
@@ -987,7 +1063,9 @@ fn golden_w3_field_docx_and_pdf() {
 #[test]
 fn golden_w3_field_xlsx_and_scurve() {
     let roster_bytes = write_roster_xlsx(
-        &[json!({ "id": "P01", "role": "Welder", "company": "Contractor A", "group": "Construction", "vessel": "HLV", "bed": "B1" })],
+        &[
+            json!({ "id": "P01", "role": "Welder", "company": "Contractor A", "group": "Construction", "vessel": "HLV", "bed": "B1" }),
+        ],
         "2026-01-10",
     );
     let pob = read_pob_sheets(&roster_bytes, "HLV").expect("pob");
@@ -1020,8 +1098,14 @@ fn golden_w3_field_xlsx_and_scurve() {
     let cpm = json!({ "ES": { "A1": 0 }, "EF": { "A1": 10 }, "makespan": 10 });
     let sc = build_scurve_series(&proj, &cpm, &json!({}));
     assert_eq!(sc.totals.pv_units, 160.0);
-    assert_eq!(export_scurve_xlsx(&proj, &cpm, &json!({})).name, "Pipeline_Phase_2-scurve.xlsx");
-    assert_eq!(export_earned_hours_xlsx(&proj, &cpm, &json!({})).wbs[0].pct_earned, 40.0);
+    assert_eq!(
+        export_scurve_xlsx(&proj, &cpm, &json!({})).name,
+        "Pipeline_Phase_2-scurve.xlsx"
+    );
+    assert_eq!(
+        export_earned_hours_xlsx(&proj, &cpm, &json!({})).wbs[0].pct_earned,
+        40.0
+    );
 }
 
 #[test]
@@ -1042,7 +1126,12 @@ fn golden_w3_xlsx_ntp_and_cd_book() {
     assert!(written.contains("<v>15</v>"));
     assert_eq!(trace_ntp(&input, "B1").how, "computed");
     assert_eq!(ntp_dependents(&input, Some("A1"), None).dependents.len(), 1);
-    let _ = NtpMergeRect { r1: 1, c1: 1, r2: 1, c2: 2 };
+    let _ = NtpMergeRect {
+        r1: 1,
+        c1: 1,
+        r2: 1,
+        c2: 2,
+    };
 
     let cd_cells: Vec<CdSheetCell> = serde_json::from_value(json!([
         { "ref": "A1", "v": "Option 1" },
@@ -1101,7 +1190,11 @@ fn golden_w3_dsv_book_patch_and_whatif_template() {
             bars: vec![WhatIfBarSpec {
                 c: 5,
                 end: 5,
-                from: WhatIfBarFrom { row: 2, c: 5, end: 5 },
+                from: WhatIfBarFrom {
+                    row: 2,
+                    c: 5,
+                    end: 5,
+                },
                 merge: false,
                 text: Some("Moved".into()),
                 xf: None,
@@ -1152,10 +1245,16 @@ fn golden_w3_spider_org_model_edit_and_xer_plan() {
     edited["activities"][0]["dur"] = json!(8);
     let synced = sync_spider_source_with_base(&edited, &base_proj);
     assert!(synced.changed);
-    assert_eq!(synced.project["spiderSource"]["activities"][0]["DurPlan"], "64");
+    assert_eq!(
+        synced.project["spiderSource"]["activities"][0]["DurPlan"],
+        "64"
+    );
 
     assert_eq!(short_name(Some("PRJ-99"), None), "PRJ-99");
-    assert_eq!(p6_stamp(parse_p6_ms("2027-01-04 08:00").unwrap()), "2027-01-04 08:00");
+    assert_eq!(
+        p6_stamp(parse_p6_ms("2027-01-04 08:00").unwrap()),
+        "2027-01-04 08:00"
+    );
     let xer_proj = json!({
         "name": "Bridge",
         "defaultCal": "1",
@@ -1177,7 +1276,8 @@ fn golden_w3_spider_org_model_edit_and_xer_plan() {
     });
     let plan = day_plan(&xer_proj, Some(&cpm), Some(&cpm), Some("2027-01-04"), false);
     let plan_xer = "ERMHDR\t20.12\r\n%T\tPROJECT\r\n%F\tproj_id\tproj_short_name\texport_flag\r\n%R\t100\tBRIDGE\tY\r\n%T\tTASK\r\n%F\ttask_id\tproj_id\ttask_code\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\tremain_drtn_hr_cnt\tearly_start_date\tearly_end_date\r\n%R\t1001\t100\tA100\tTT_Task\tTK_NotStart\t40\t40\t2027-01-04 08:00\t2027-01-08 16:00\r\n%R\t1002\t100\tA200\tTT_Task\tTK_NotStart\t24\t24\t2027-01-10 08:00\t2027-01-12 16:00\r\n%T\tTASKPRED\r\n%F\ttask_pred_id\ttask_id\tpred_task_id\tpred_type\tlag_hr_cnt\r\n%R\t1\t1002\t1001\tPR_FS\t8\r\n%E\r\n";
-    let stamped = apply_plan(plan_xer, Some("Bridge"), &plan, Some("BRIDGE"), None).expect("apply_plan");
+    let stamped =
+        apply_plan(plan_xer, Some("Bridge"), &plan, Some("BRIDGE"), None).expect("apply_plan");
     let diffs = plan_diffs(&stamped, &xer_proj, &plan).expect("plan_diffs");
     assert!(diffs.is_empty(), "expected 0 diffs, got {diffs:?}");
 }
@@ -1204,8 +1304,24 @@ fn golden_w3_malformed_zero_panic_sweep() {
         let _ = patch_xlsx(g, &[], None);
         let _ = rewrite_whatif_template(g, "S", 2, 1, 5, &[], None);
     }
-    assert!(apply_plan("not xer", None, &day_plan(&json!({}), None, None, None, false), None, None).is_err());
-    assert!(plan_diffs("not xer", &json!({}), &day_plan(&json!({}), None, None, None, false)).is_err());
+    assert!(
+        apply_plan(
+            "not xer",
+            None,
+            &day_plan(&json!({}), None, None, None, false),
+            None,
+            None
+        )
+        .is_err()
+    );
+    assert!(
+        plan_diffs(
+            "not xer",
+            &json!({}),
+            &day_plan(&json!({}), None, None, None, false)
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -1260,7 +1376,11 @@ fn golden_w4_xlsx_gantt_and_templates() {
     assert!(bench_res.ok, "bench errors: {:?}", bench_res.errors);
     assert_eq!(bench_res.count, 1);
 
-    assert!(build_import_template("schedule").unwrap().starts_with(b"PK"));
+    assert!(
+        build_import_template("schedule")
+            .unwrap()
+            .starts_with(b"PK")
+    );
     let _ = parse_sheet("<worksheet><sheetData/></worksheet>", &[]);
 }
 
@@ -1278,16 +1398,27 @@ fn golden_w4_spider_json() {
     assert_eq!(fix_cyrillic_str("Caf\u{00e9}"), "Caf\u{00e9}");
 
     let ms = parse_spider_date("02/29/24  08:00:00").expect("leap");
-    assert_eq!(format_spider_date(add_spider_period(ms, 1, 1, "Year").unwrap()), "02/28/25  08:00:00");
-    assert_eq!(intersect_shifts(&[(480, 720)], &[(600, 900)]), vec![(600, 720)]);
+    assert_eq!(
+        format_spider_date(add_spider_period(ms, 1, 1, "Year").unwrap()),
+        "02/28/25  08:00:00"
+    );
+    assert_eq!(
+        intersect_shifts(&[(480, 720)], &[(600, 900)]),
+        vec![(600, 720)]
+    );
 
     let (cal_model, _warns) = read_spider_calendar_model(&fixed).expect("cal model");
     assert_eq!(cal_model.default_cal.as_deref(), Some("C1"));
-    let reduced = reduce_spider_source(&fixed, 600_000, 1_200_000).expect("reduce").unwrap();
+    let reduced = reduce_spider_source(&fixed, 600_000, 1_200_000)
+        .expect("reduce")
+        .unwrap();
     assert_eq!(reduced["kept"], json!("full"));
 
     assert_eq!(spider_load(&json!({ "Load": "", "LoadPlan": "0" })), 0.0);
-    assert_eq!(spider_var_min(&fixed["assigns"][0], &fixed["activities"][0]), Some(0.5));
+    assert_eq!(
+        spider_var_min(&fixed["assigns"][0], &fixed["activities"][0]),
+        Some(0.5)
+    );
     let vl = spider_variable_load(&fixed, "off").expect("vl");
     assert_eq!(vl.n, 1);
     assert!(vl.items[0].covered);
@@ -1309,9 +1440,44 @@ fn golden_w4_spider_json() {
 fn golden_w4_xer_export_and_parity_audit() {
     let prev = ExportProject {
         activities: vec![
-            ExportActivity { id: "A10".into(), dur: 5.0, status: None, act_start: None, act_finish: None, remain: None, cal: None, preds: vec![] },
-            ExportActivity { id: "A20".into(), dur: 4.0, status: None, act_start: None, act_finish: None, remain: None, cal: None, preds: vec![ExportPred { id: "A10".into(), link_type: "FS".into(), lag: 0.0 }] },
-            ExportActivity { id: "A30".into(), dur: 6.0, status: None, act_start: None, act_finish: None, remain: None, cal: None, preds: vec![ExportPred { id: "A20".into(), link_type: "FS".into(), lag: 0.0 }] },
+            ExportActivity {
+                id: "A10".into(),
+                dur: 5.0,
+                status: None,
+                act_start: None,
+                act_finish: None,
+                remain: None,
+                cal: None,
+                preds: vec![],
+            },
+            ExportActivity {
+                id: "A20".into(),
+                dur: 4.0,
+                status: None,
+                act_start: None,
+                act_finish: None,
+                remain: None,
+                cal: None,
+                preds: vec![ExportPred {
+                    id: "A10".into(),
+                    link_type: "FS".into(),
+                    lag: 0.0,
+                }],
+            },
+            ExportActivity {
+                id: "A30".into(),
+                dur: 6.0,
+                status: None,
+                act_start: None,
+                act_finish: None,
+                remain: None,
+                cal: None,
+                preds: vec![ExportPred {
+                    id: "A20".into(),
+                    link_type: "FS".into(),
+                    lag: 0.0,
+                }],
+            },
         ],
         calendars: HashMap::new(),
         default_cal: None,
@@ -1319,8 +1485,30 @@ fn golden_w4_xer_export_and_parity_audit() {
     };
     let cur = ExportProject {
         activities: vec![
-            ExportActivity { id: "A10".into(), dur: 7.0, status: None, act_start: None, act_finish: None, remain: None, cal: None, preds: vec![] },
-            ExportActivity { id: "A30".into(), dur: 6.0, status: None, act_start: None, act_finish: None, remain: None, cal: None, preds: vec![ExportPred { id: "A10".into(), link_type: "FS".into(), lag: 0.0 }] },
+            ExportActivity {
+                id: "A10".into(),
+                dur: 7.0,
+                status: None,
+                act_start: None,
+                act_finish: None,
+                remain: None,
+                cal: None,
+                preds: vec![],
+            },
+            ExportActivity {
+                id: "A30".into(),
+                dur: 6.0,
+                status: None,
+                act_start: None,
+                act_finish: None,
+                remain: None,
+                cal: None,
+                preds: vec![ExportPred {
+                    id: "A10".into(),
+                    link_type: "FS".into(),
+                    lag: 0.0,
+                }],
+            },
         ],
         calendars: HashMap::new(),
         default_cal: None,
@@ -1331,11 +1519,15 @@ fn golden_w4_xer_export_and_parity_audit() {
     assert_eq!(prov.bridged.len(), 1);
     let note = change_note(&prov, "R1", "R2");
     assert!(note.contains("Bridged links: A10 \u{2192} A30 across A20."));
-    assert_eq!(export_filename("PRJ 1", "Rev 2", "2026-03-02", ".xer"), "PRJ-1_Rev-2_2026-03-02.xer");
+    assert_eq!(
+        export_filename("PRJ 1", "Rev 2", "2026-03-02", ".xer"),
+        "PRJ-1_Rev-2_2026-03-02.xer"
+    );
     assert!(format_msp_warning("msp-loe", &["A1".into()]).contains("(1): A1"));
     assert_eq!(round_trip_check_projects(&cur, &cur).state, "ok");
 
-    let xer_with_memo = stable_ids(SAMPLE_XER, &["A100".into(), "A200".into()], &note).expect("stable_ids");
+    let xer_with_memo =
+        stable_ids(SAMPLE_XER, &["A100".into(), "A200".into()], &note).expect("stable_ids");
     let p6 = xer_to_p6xml(&xer_with_memo).expect("xer_to_p6xml");
     assert!(p6.text.contains("APIBusinessObjects"));
 
@@ -1351,7 +1543,10 @@ fn golden_w4_xer_export_and_parity_audit() {
 
 #[test]
 fn golden_w4_scenario_delivery_suite() {
-    assert_eq!(stable_json(&json!({ "b": 2, "a": 1 })).unwrap(), r#"{"a":1,"b":2}"#);
+    assert_eq!(
+        stable_json(&json!({ "b": 2, "a": 1 })).unwrap(),
+        r#"{"a":1,"b":2}"#
+    );
     assert!(is_valid_iso_date("2026-03-02"));
     assert!(!is_valid_iso_date("2026-02-30"));
     validate_project_limits(&json!({
@@ -1368,7 +1563,8 @@ fn golden_w4_scenario_delivery_suite() {
     )
     .expect("compare_grid ok");
     validate_crash_ops(&[json!({ "type": "manual" })], 10).expect("ops ok");
-    verify_crash_replay(true, 2, 1, &json!({ "cost": 100 }), &json!({ "cost": 100 })).expect("crash ok");
+    verify_crash_replay(true, 2, 1, &json!({ "cost": 100 }), &json!({ "cost": 100 }))
+        .expect("crash ok");
 
     let samples: Vec<f64> = (1..=100).map(|i| i as f64).collect();
     let curve: Vec<f64> = (0..21)
@@ -1378,28 +1574,48 @@ fn golden_w4_scenario_delivery_suite() {
         })
         .collect();
     let vr = verify_risk_curves(
-        10, "2026-01-05", "2026-01-05", 100, 7, "M99", Some("cpm".into()), &curve, None, &samples, None,
+        10,
+        "2026-01-05",
+        "2026-01-05",
+        100,
+        7,
+        "M99",
+        Some("cpm".into()),
+        &curve,
+        None,
+        &samples,
+        None,
     )
     .expect("risk ok");
     assert_eq!(vr.p10, add_days("2026-01-05", 9));
 
     let payload = json!({ "input": { "version": SCENARIO_VERSION, "title": "Review" } });
     let csum = digest_sha256_hex(stable_json(&payload).unwrap().as_bytes());
-    let saved = json!({ "input": { "version": SCENARIO_VERSION, "title": "Review" }, "checksum": csum });
+    let saved =
+        json!({ "input": { "version": SCENARIO_VERSION, "title": "Review" }, "checksum": csum });
     assert!(verify_saved_case_bytes(stable_json(&saved).unwrap().as_bytes()).is_ok());
 
     let mut fm = BTreeMap::new();
     fm.insert("a.txt".into(), b"hello".to_vec());
     let hashes = hash_pack_files(&fm);
     assert_eq!(hashes["a.txt"].bytes, 5);
-    assert!(build_register_xlsx(vec![vec![json!("Plan")]], vec![vec![json!("ID")]], vec![vec![json!("Check")]]).starts_with(b"PK"));
+    assert!(
+        build_register_xlsx(
+            vec![vec![json!("Plan")]],
+            vec![vec![json!("ID")]],
+            vec![vec![json!("Check")]]
+        )
+        .starts_with(b"PK")
+    );
 
     assert_eq!(format_review_day(Some("2026-01-05")), "5 Jan 2026");
     assert_eq!(format_shift(2), "2 days later");
     assert_eq!(format_signed(-3), "-3 d");
     assert_eq!(clean_text("A  \u{2192}  B"), "A to B");
     assert!(measure_text("Hello", false) > 0.0);
-    assert!(fit_text("A very long title that needs truncation", 20.0, 80.0, false).ends_with("..."));
+    assert!(
+        fit_text("A very long title that needs truncation", 20.0, 80.0, false).ends_with("...")
+    );
     let brief = brief_for(
         "Demo",
         "2026-01-05",
@@ -1481,11 +1697,26 @@ fn golden_w4_xer_to_p6xml_canonical_activity_format_lock() {
 
     let out = xer_to_p6xml(&xer).expect("xer_to_p6xml");
     assert_eq!(out.cross_dates, vec!["LATE"]);
-    assert!(out.text.contains("<EarlyStartDate>2024-07-23T08:00:00</EarlyStartDate>"));
-    assert!(out.text.contains("<EarlyFinishDate>2024-07-26T17:00:00</EarlyFinishDate>"));
-    assert!(out.text.contains("<PrimaryConstraintType>Start On or After</PrimaryConstraintType>"));
-    assert!(out.text.contains("<PrimaryConstraintDate>2024-07-23T08:00:00</PrimaryConstraintDate>"));
+    assert!(
+        out.text
+            .contains("<EarlyStartDate>2024-07-23T08:00:00</EarlyStartDate>")
+    );
+    assert!(
+        out.text
+            .contains("<EarlyFinishDate>2024-07-26T17:00:00</EarlyFinishDate>")
+    );
+    assert!(
+        out.text
+            .contains("<PrimaryConstraintType>Start On or After</PrimaryConstraintType>")
+    );
+    assert!(
+        out.text
+            .contains("<PrimaryConstraintDate>2024-07-23T08:00:00</PrimaryConstraintDate>")
+    );
     // Canonical single-line <Activity>...</Activity> format
-    assert!(out.text.contains("<Activity><ObjectId>4002</ObjectId><Id>LATE</Id>"));
+    assert!(
+        out.text
+            .contains("<Activity><ObjectId>4002</ObjectId><Id>LATE</Id>")
+    );
     assert!(!out.text.contains("<Activity>\n"));
 }

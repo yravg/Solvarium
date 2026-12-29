@@ -262,8 +262,12 @@ pub fn check_reply(
         return Some(BLOCKED.to_string());
     };
     let ok = cpm.get("ok").and_then(Value::as_bool).unwrap_or(false);
-    let has_facts = cpm.get("facts").is_some_and(|v| !v.is_null() && v != &Value::Bool(false));
-    let has_head = cpm.get("head").is_some_and(|v| !v.is_null() && v != &Value::Bool(false));
+    let has_facts = cpm
+        .get("facts")
+        .is_some_and(|v| !v.is_null() && v != &Value::Bool(false));
+    let has_head = cpm
+        .get("head")
+        .is_some_and(|v| !v.is_null() && v != &Value::Bool(false));
     let makespan = cpm.get("makespan").and_then(Value::as_f64);
     let Some(makespan) = makespan.filter(|m| ok && !has_facts && !has_head && m.is_finite()) else {
         return Some(BLOCKED.to_string());
@@ -293,47 +297,53 @@ pub fn check_reply(
         if let Some(after) = parse_finish_prefix(&lo) {
             if let Some(day_str) = after.strip_prefix("day ")
                 && let Ok(d) = day_str.parse::<f64>()
-                    && (d - makespan).abs() < f64::EPSILON {
-                        continue;
-                    }
+                && (d - makespan).abs() < f64::EPSILON
+            {
+                continue;
+            }
             if after.len() == 10 && finish.as_deref() == Some(after) {
                 continue;
             }
         }
         if let Some(cnt_str) = lo.strip_suffix(" activities")
             && let Ok(n) = cnt_str.parse::<usize>()
-                && n == acts.len() {
-                    continue;
-                }
+            && n == acts.len()
+        {
+            continue;
+        }
         if let Some((id, field, val, has_wd)) = match_field_line(&line)
-            && let Some(act) = facts.get(id) {
-                let is_dur = field == "DURATION";
-                let actual = if is_dur {
-                    act.get("dur").and_then(Value::as_f64)
-                } else {
-                    cpm.get(field).and_then(|m| m.get(id)).and_then(Value::as_f64)
-                };
-                if (is_dur || !has_wd) && actual.is_some_and(|v| (v - val as f64).abs() < f64::EPSILON)
-                {
-                    continue;
-                }
+            && let Some(act) = facts.get(id)
+        {
+            let is_dur = field == "DURATION";
+            let actual = if is_dur {
+                act.get("dur").and_then(Value::as_f64)
+            } else {
+                cpm.get(field)
+                    .and_then(|m| m.get(id))
+                    .and_then(Value::as_f64)
+            };
+            if (is_dur || !has_wd) && actual.is_some_and(|v| (v - val as f64).abs() < f64::EPSILON)
+            {
+                continue;
             }
+        }
         if let Some((id, dur, tf)) = match_takes_line(&line)
-            && let Some(act) = facts.get(id) {
-                let act_dur = act.get("dur").and_then(Value::as_f64);
-                let dur_ok = act_dur.is_some_and(|v| (v - dur as f64).abs() < f64::EPSILON);
-                let tf_ok = match tf {
-                    None => true,
-                    Some(t) => cpm
-                        .get("TF")
-                        .and_then(|m| m.get(id))
-                        .and_then(Value::as_f64)
-                        .is_some_and(|v| (v - t as f64).abs() < f64::EPSILON),
-                };
-                if dur_ok && tf_ok {
-                    continue;
-                }
+            && let Some(act) = facts.get(id)
+        {
+            let act_dur = act.get("dur").and_then(Value::as_f64);
+            let dur_ok = act_dur.is_some_and(|v| (v - dur as f64).abs() < f64::EPSILON);
+            let tf_ok = match tf {
+                None => true,
+                Some(t) => cpm
+                    .get("TF")
+                    .and_then(|m| m.get(id))
+                    .and_then(Value::as_f64)
+                    .is_some_and(|v| (v - t as f64).abs() < f64::EPSILON),
+            };
+            if dur_ok && tf_ok {
+                continue;
             }
+        }
 
         let ms_str = if (makespan.fract()).abs() < f64::EPSILON {
             format!("{}", makespan as i64)
@@ -389,7 +399,9 @@ mod tests {
         );
         assert_eq!(
             bad.as_deref(),
-            Some("I could not verify the numbers in this answer. Check the current schedule before using them. Engine: CPM finish day 8 (2026-01-08).")
+            Some(
+                "I could not verify the numbers in this answer. Check the current schedule before using them. Engine: CPM finish day 8 (2026-01-08)."
+            )
         );
         assert_eq!(check_reply("Open F220 for help.", None, None, None), None);
     }

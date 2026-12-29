@@ -40,7 +40,11 @@ fn yes(v: Option<&Value>) -> bool {
 }
 
 fn new_org(name: &str) -> Map<String, Value> {
-    let n = if name.is_empty() { "Organisation" } else { name };
+    let n = if name.is_empty() {
+        "Organisation"
+    } else {
+        name
+    };
     let v = json!({
         "name": n,
         "users": [],
@@ -113,7 +117,10 @@ pub fn spider_org(sp: &Value, project_name: Option<&str>) -> Option<SpiderOrgRes
         u.insert("email".to_string(), json!(""));
         u.insert("role".to_string(), json!(role));
         u.insert("spiderRight".to_string(), json!(right_code));
-        u.insert("rightName".to_string(), json!(str_val(r.get("RightName"), "")));
+        u.insert(
+            "rightName".to_string(),
+            json!(str_val(r.get("RightName"), "")),
+        );
         for (col, key) in [
             ("Notify", "notify"),
             ("SendWhole", "sendWhole"),
@@ -233,7 +240,10 @@ pub fn spider_programme(sp: &Value, project_name: Option<&str>) -> Option<Spider
     let mut pbs: Vec<Value> = Vec::new();
     let mut ids = HashSet::new();
 
-    for r in conts.into_iter().filter(|c| str_val(c.get("StructCode"), "") == sc) {
+    for r in conts
+        .into_iter()
+        .filter(|c| str_val(c.get("StructCode"), "") == sc)
+    {
         let lvl = r
             .get("Level")
             .and_then(|v| {

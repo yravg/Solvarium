@@ -141,8 +141,8 @@ export function ripplePreview({ before, after }: { before: RippleBar[]; after: R
     for (let vi = 0; vi < nv; vi++) {
       const cnt = w[offMoved + vi];
       if (cnt > 0) {
-        const was = w[offWas + vi];
-        const finish = w[offFin + vi];
+        const was = w[offWas + vi] === -2147483648 ? -Infinity : w[offWas + vi];
+        const finish = w[offFin + vi] === -2147483648 ? -Infinity : w[offFin + vi];
         rows.push({ vessel: vList[vi], moved: cnt, finish, was, delta: finish - was });
       }
     }

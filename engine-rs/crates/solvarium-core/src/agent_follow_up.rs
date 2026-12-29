@@ -165,7 +165,10 @@ mod tests {
             Some("riskdrivers")
         );
         assert_eq!(
-            carry_route(Some("riskdrivers"), Some("now review the critical path of those")),
+            carry_route(
+                Some("riskdrivers"),
+                Some("now review the critical path of those")
+            ),
             None
         );
         assert_eq!(

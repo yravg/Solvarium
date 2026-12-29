@@ -80,7 +80,8 @@ mod tests {
 
     #[test]
     fn bands_and_geometry_work() {
-        let out = tlchart_derive_bands_typed(&[200.0, 0.0, 100.0, 50.0], &[100.0, 100.0, 200.0, 50.0]);
+        let out =
+            tlchart_derive_bands_typed(&[200.0, 0.0, 100.0, 50.0], &[100.0, 100.0, 200.0, 50.0]);
         assert_eq!(out, vec![2.0, 0.0, 200.0, 0.0, 100.0, 100.0, 200.0]);
 
         let g = tlchart_derive_geometry_bands_typed(0.0, 300.0, 3);

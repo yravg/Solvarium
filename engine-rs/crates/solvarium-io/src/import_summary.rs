@@ -303,10 +303,9 @@ fn match_warning_fix(msg: &str) -> Option<&'static str> {
 /// Suggest a plain-language planner fix for an import warning message.
 pub fn suggest_fix_for_warning(message: &str, diagnostics: &[ImportDiagnosticLike]) -> String {
     let msg = message.trim();
-    if let Some(d) = diagnostics
-        .iter()
-        .find(|d| d.suggestion.as_deref().is_some_and(|s| !s.is_empty()) && d.message.as_deref() == Some(msg))
-        && let Some(sug) = d.suggestion.as_ref()
+    if let Some(d) = diagnostics.iter().find(|d| {
+        d.suggestion.as_deref().is_some_and(|s| !s.is_empty()) && d.message.as_deref() == Some(msg)
+    }) && let Some(sug) = d.suggestion.as_ref()
     {
         return sug.clone();
     }
@@ -480,7 +479,8 @@ pub fn build_skipped_and_changed(
     if missing_cals > 0 {
         items.push(SkippedOrChangedItem {
             what: format!("{missing_cals} missing calendar(s) defaulted to 5×8"),
-            why: "Activities referenced calendar IDs not present in the calendar definitions.".into(),
+            why: "Activities referenced calendar IDs not present in the calendar definitions."
+                .into(),
         });
     } else if has_code("XER_MISSING_CALENDAR_TABLE")
         || has_code("P6XML_MISSING_CALENDARS")
@@ -501,7 +501,8 @@ pub fn build_skipped_and_changed(
     } else if has_code("P6XML_MISSING_CALENDAR_REF") {
         items.push(SkippedOrChangedItem {
             what: "Missing P6 XML calendar reference(s) defaulted to 5×8".into(),
-            why: "One or more activities referenced a CalendarObjectId not defined in the file.".into(),
+            why: "One or more activities referenced a CalendarObjectId not defined in the file."
+                .into(),
         });
     }
 
@@ -562,7 +563,9 @@ pub fn build_skipped_and_changed(
                     .and_then(Value::as_str)
             });
         let why = match fmt {
-            Some(f) if !f.is_empty() => format!("Values did not match the detected date format ({f})."),
+            Some(f) if !f.is_empty() => {
+                format!("Values did not match the detected date format ({f}).")
+            }
             _ => "Values could not be read as valid calendar dates.".into(),
         };
         items.push(SkippedOrChangedItem {
@@ -598,7 +601,9 @@ pub fn build_skipped_and_changed(
     if tab_bad_preds > 0 {
         items.push(SkippedOrChangedItem {
             what: format!("{tab_bad_preds} bad predecessor link(s) ignored"),
-            why: "Predecessor strings referenced missing/skipped IDs, self-links, or invalid syntax.".into(),
+            why:
+                "Predecessor strings referenced missing/skipped IDs, self-links, or invalid syntax."
+                    .into(),
         });
     }
     let tab_circ = diags
@@ -628,7 +633,8 @@ pub fn build_skipped_and_changed(
     {
         items.push(SkippedOrChangedItem {
             what: format!("{unres} orphan relationship(s) skipped"),
-            why: "Predecessor or successor activity ID did not exist in the imported project.".into(),
+            why: "Predecessor or successor activity ID did not exist in the imported project."
+                .into(),
         });
     }
     if let Some(skipped) = meta.get("skipped").and_then(Value::as_array)
@@ -692,7 +698,14 @@ pub fn build_import_log_text(summary: &Value) -> String {
         "====================".to_owned(),
         format!("File: {name}"),
         format!("Format: {kind}"),
-        format!("Status: {}", if status == "error" { "FAILED" } else { "IMPORTED" }),
+        format!(
+            "Status: {}",
+            if status == "error" {
+                "FAILED"
+            } else {
+                "IMPORTED"
+            }
+        ),
     ];
 
     if let Some(ms) = summary.get("parseMs")
@@ -806,7 +819,11 @@ pub fn build_import_log_text(summary: &Value) -> String {
 }
 
 /// Classify a raw import error into an actionable planner-facing [`ImportErrorSummary`].
-pub fn build_import_error_summary(name: &str, raw_message: &str, size: usize) -> ImportErrorSummary {
+pub fn build_import_error_summary(
+    name: &str,
+    raw_message: &str,
+    size: usize,
+) -> ImportErrorSummary {
     let file = if name.is_empty() { "file" } else { name };
     let raw = if raw_message.trim().is_empty() {
         "Unknown import error"
@@ -849,10 +866,12 @@ pub fn build_import_error_summary(name: &str, raw_message: &str, size: usize) ->
         || (low.contains("native") && low.contains(".mpp"))
     {
         headline = "Convert Microsoft Project .mpp to XML".to_owned();
-        problem = "Native binary .mpp files require exporting to MS Project XML before import.".to_owned();
+        problem = "Native binary .mpp files require exporting to MS Project XML before import."
+            .to_owned();
         what_to_do = vec![
             "Open the file in Microsoft Project.".to_owned(),
-            "Click File -> Save As -> XML Format (*.xml), then import the .xml file here.".to_owned(),
+            "Click File -> Save As -> XML Format (*.xml), then import the .xml file here."
+                .to_owned(),
         ];
     } else if (low.contains("cannot open ") && low.contains(" files"))
         || contains_any_ci(
@@ -979,7 +998,11 @@ pub fn build_import_error_summary(name: &str, raw_message: &str, size: usize) ->
         ];
     } else if contains_any_ci(
         &low,
-        &["no activities", "nothing to schedule", "tidak ada aktivitas"],
+        &[
+            "no activities",
+            "nothing to schedule",
+            "tidak ada aktivitas",
+        ],
     ) {
         headline = "No activities found in this file".to_owned();
         what_to_do = vec![
@@ -1017,7 +1040,10 @@ mod tests {
     #[test]
     fn normalizes_warnings_and_builds_error_summary() {
         let w = normalize_warnings(
-            &[json!("XER file is missing the trailing %E end marker"), json!("Unknown table FOO preserved verbatim")],
+            &[
+                json!("XER file is missing the trailing %E end marker"),
+                json!("Unknown table FOO preserved verbatim"),
+            ],
             &[],
         );
         assert_eq!(w.len(), 2);

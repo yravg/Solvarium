@@ -120,7 +120,7 @@ export function arTicks(
   const w = requireAnalysisWasm(
     'arTicks',
     wasmXlgPlvArTicks(
-      new Uint32Array(events.map((e) => lineIdx.get(e.line) ?? 0)),
+      new Uint32Array(events.map((e) => lineIdx.get(e.line) ?? 0xffffffff)),
       new Float64Array(events.map((e) => e.joint)),
       new Float64Array(lines.map((l) => l.jointLen)),
       new Uint32Array(rows.map((r) => (r.line != null ? (lineIdx.get(r.line) ?? 0xffffffff) : 0xffffffff))),
@@ -132,7 +132,7 @@ export function arTicks(
   );
   return events.map((e, i) => {
     const ri = w[i * 2 + 1];
-    return { id: e.id, line: e.line, kp: w[i * 2], row: ri >= 0 ? rows[ri].id : null, critical: e.critical };
+    return { id: e.id, line: e.line, kp: Number.isNaN(w[i * 2]) ? null : w[i * 2], row: ri >= 0 ? rows[ri].id : null, critical: e.critical };
   });
 }
 

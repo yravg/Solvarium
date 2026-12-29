@@ -132,7 +132,11 @@ fn parse_iso_ymd(iso: &str) -> Option<(i64, i64, i64)> {
 pub fn iso_add(iso: Option<&str>, days: f64) -> String {
     let base = iso.filter(|s| !s.trim().is_empty()).unwrap_or("2024-01-08");
     let (y, m, d) = parse_iso_ymd(base).unwrap_or((2024, 1, 8));
-    let delta = if days.is_finite() { days.round() as i64 } else { 0 };
+    let delta = if days.is_finite() {
+        days.round() as i64
+    } else {
+        0
+    };
     let (ny, nm, nd) = civil_from_days(days_from_civil(y, m, d) + delta);
     format!("{ny:04}-{nm:02}-{nd:02}")
 }
@@ -167,18 +171,20 @@ fn parse_num_and_days(tokens: &[&str], idx: usize) -> Option<(i64, usize)> {
     let t = tokens.get(idx)?;
     if let Ok(n) = t.parse::<i64>()
         && let Some(u) = tokens.get(idx + 1)
-            && parse_days_unit(u) {
-                return Some((n, idx + 2));
-            }
+        && parse_days_unit(u)
+    {
+        return Some((n, idx + 2));
+    }
     // Handle attached e.g. "4d", "3days"
     let digit_end = t.find(|c: char| !c.is_ascii_digit()).unwrap_or(t.len());
     if digit_end > 0 && digit_end < t.len() {
         let num_part = &t[..digit_end];
         let unit_part = &t[digit_end..];
         if parse_days_unit(unit_part)
-            && let Ok(n) = num_part.parse::<i64>() {
-                return Some((n, idx + 1));
-            }
+            && let Ok(n) = num_part.parse::<i64>()
+        {
+            return Some((n, idx + 1));
+        }
     }
     None
 }
@@ -229,38 +235,40 @@ pub fn parse_daily_field_note(project: &Value, note: &str) -> Option<ParsedField
     for i in 0..tokens.len() {
         let lo = tokens[i].to_lowercase();
         if (lo == "add" || lo == "allow")
-            && let Some((days, mut next)) = parse_num_and_days(&tokens, i + 1) {
-                if next < tokens.len() && tokens[next].eq_ignore_ascii_case("to") {
-                    next += 1;
-                } else if next + 2 < tokens.len()
-                    && tokens[next].eq_ignore_ascii_case("for")
-                    && tokens[next + 1].eq_ignore_ascii_case("wow")
-                    && tokens[next + 2].eq_ignore_ascii_case("on")
-                {
-                    next += 3;
-                } else if next + 1 < tokens.len()
-                    && tokens[next].eq_ignore_ascii_case("wow")
-                    && tokens[next + 1].eq_ignore_ascii_case("on")
-                {
-                    next += 2;
-                }
-                if next < tokens.len() {
-                    let mut end = tokens.len();
-                    for (j, tok) in tokens.iter().enumerate().skip(next) {
-                        if tok.eq_ignore_ascii_case("for") {
-                            end = j;
-                            break;
-                        }
+            && let Some((days, mut next)) = parse_num_and_days(&tokens, i + 1)
+        {
+            if next < tokens.len() && tokens[next].eq_ignore_ascii_case("to") {
+                next += 1;
+            } else if next + 2 < tokens.len()
+                && tokens[next].eq_ignore_ascii_case("for")
+                && tokens[next + 1].eq_ignore_ascii_case("wow")
+                && tokens[next + 2].eq_ignore_ascii_case("on")
+            {
+                next += 3;
+            } else if next + 1 < tokens.len()
+                && tokens[next].eq_ignore_ascii_case("wow")
+                && tokens[next + 1].eq_ignore_ascii_case("on")
+            {
+                next += 2;
+            }
+            if next < tokens.len() {
+                let mut end = tokens.len();
+                for (j, tok) in tokens.iter().enumerate().skip(next) {
+                    if tok.eq_ignore_ascii_case("for") {
+                        end = j;
+                        break;
                     }
-                    let slice = &tokens[next..end];
-                    if !slice.is_empty() && slice.len() <= 4 && slice.iter().all(|s| is_ident_token(s)) {
-                        let target = slice.join(" ");
-                        if let Some(act) = find_activity(acts, &target) {
-                            return Some(make_hit("add_duration", act, days));
-                        }
+                }
+                let slice = &tokens[next..end];
+                if !slice.is_empty() && slice.len() <= 4 && slice.iter().all(|s| is_ident_token(s))
+                {
+                    let target = slice.join(" ");
+                    if let Some(act) = find_activity(acts, &target) {
+                        return Some(make_hit("add_duration", act, days));
                     }
                 }
             }
+        }
     }
 
     // Pattern 2: "(crash|shorten|accelerate) <target> (by)? <N> d(ays)?"
@@ -268,41 +276,47 @@ pub fn parse_daily_field_note(project: &Value, note: &str) -> Option<ParsedField
         let lo = tokens[i].to_lowercase();
         if (lo == "crash" || lo == "shorten" || lo == "accelerate")
             && let Some(&tgt) = tokens.get(i + 1)
-                && is_ident_token(tgt) {
-                    let mut next = i + 2;
-                    if next < tokens.len() && tokens[next].eq_ignore_ascii_case("by") {
-                        next += 1;
-                    }
-                    if let Some((days, _)) = parse_num_and_days(&tokens, next)
-                        && let Some(act) = find_activity(acts, tgt) {
-                            return Some(make_hit("crash_duration", act, -days));
-                        }
-                }
+            && is_ident_token(tgt)
+        {
+            let mut next = i + 2;
+            if next < tokens.len() && tokens[next].eq_ignore_ascii_case("by") {
+                next += 1;
+            }
+            if let Some((days, _)) = parse_num_and_days(&tokens, next)
+                && let Some(act) = find_activity(acts, tgt)
+            {
+                return Some(make_hit("crash_duration", act, -days));
+            }
+        }
     }
 
     // Pattern 3: "delay <target> (by)? <N> d(ays)?" or "<target> slip(s)? <N> d(ays)?"
     for i in 0..tokens.len() {
         if tokens[i].eq_ignore_ascii_case("delay")
             && let Some(&tgt) = tokens.get(i + 1)
-                && is_ident_token(tgt) {
-                    let mut next = i + 2;
-                    if next < tokens.len() && tokens[next].eq_ignore_ascii_case("by") {
-                        next += 1;
-                    }
-                    if let Some((days, _)) = parse_num_and_days(&tokens, next)
-                        && let Some(act) = find_activity(acts, tgt) {
-                            return Some(make_hit("slip_duration", act, days));
-                        }
-                }
-        if is_ident_token(tokens[i])
-            && let Some(&verb) = tokens.get(i + 1) {
-                let vlo = verb.to_lowercase();
-                if (vlo == "slip" || vlo == "slips")
-                    && let Some((days, _)) = parse_num_and_days(&tokens, i + 2)
-                        && let Some(act) = find_activity(acts, tokens[i]) {
-                            return Some(make_hit("slip_duration", act, days));
-                        }
+            && is_ident_token(tgt)
+        {
+            let mut next = i + 2;
+            if next < tokens.len() && tokens[next].eq_ignore_ascii_case("by") {
+                next += 1;
             }
+            if let Some((days, _)) = parse_num_and_days(&tokens, next)
+                && let Some(act) = find_activity(acts, tgt)
+            {
+                return Some(make_hit("slip_duration", act, days));
+            }
+        }
+        if is_ident_token(tokens[i])
+            && let Some(&verb) = tokens.get(i + 1)
+        {
+            let vlo = verb.to_lowercase();
+            if (vlo == "slip" || vlo == "slips")
+                && let Some((days, _)) = parse_num_and_days(&tokens, i + 2)
+                && let Some(act) = find_activity(acts, tokens[i])
+            {
+                return Some(make_hit("slip_duration", act, days));
+            }
+        }
     }
 
     // Pattern 4: "^<target> (will be | is )?<N>% slower"
@@ -316,26 +330,32 @@ pub fn parse_daily_field_note(project: &Value, note: &str) -> Option<ParsedField
         } else if next < tokens.len() && tokens[next].eq_ignore_ascii_case("is") {
             next += 1;
         }
-        if next + 1 < tokens.len() && tokens[next + 1].eq_ignore_ascii_case("slower")
+        if next + 1 < tokens.len()
+            && tokens[next + 1].eq_ignore_ascii_case("slower")
             && let Some(pct_str) = tokens[next].strip_suffix('%')
-                && let Ok(pct) = pct_str.parse::<f64>()
-                    && let Some(act) = find_activity(acts, tokens[0]) {
-                        let status = act.get("status").and_then(|v| v.as_str()).unwrap_or("");
-                        let dur = act.get("dur").and_then(|v| v.as_f64()).unwrap_or(0.0);
-                        let base = if status == "Active" {
-                            act.get("remain").and_then(|v| v.as_f64()).unwrap_or(dur)
-                        } else {
-                            dur
-                        };
-                        let add = (base * (pct / 100.0)).round().max(1.0) as i64;
-                        return Some(make_hit("productivity_loss", act, add));
-                    }
+            && let Ok(pct) = pct_str.parse::<f64>()
+            && let Some(act) = find_activity(acts, tokens[0])
+        {
+            let status = act.get("status").and_then(|v| v.as_str()).unwrap_or("");
+            let dur = act.get("dur").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            let base = if status == "Active" {
+                act.get("remain").and_then(|v| v.as_f64()).unwrap_or(dur)
+            } else {
+                dur
+            };
+            let add = (base * (pct / 100.0)).round().max(1.0) as i64;
+            return Some(make_hit("productivity_loss", act, add));
+        }
     }
 
     None
 }
 
-fn cpm_map<'a>(cpm: &'a Value, primary: &str, fallback: &str) -> Option<&'a serde_json::Map<String, Value>> {
+fn cpm_map<'a>(
+    cpm: &'a Value,
+    primary: &str,
+    fallback: &str,
+) -> Option<&'a serde_json::Map<String, Value>> {
     cpm.get(primary)
         .and_then(|v| v.as_object())
         .or_else(|| cpm.get(fallback).and_then(|v| v.as_object()))
@@ -398,8 +418,16 @@ pub fn compute_lookahead_window(
     Ok(filtered
         .into_iter()
         .map(|(a, s, f, tf)| {
-            let id = a.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let name = a.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let id = a
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let name = a
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             let wbs = a
                 .get("wbs")
                 .and_then(|v| v.as_str())
@@ -453,7 +481,10 @@ pub fn compute_lookahead_window(
 }
 
 /// Compute 14-day spread resource demand vs capacity matching `plannerCadence.ts`.
-pub fn compute_spread_demand_14d(project: &Value, cpm: &Value) -> Result<Vec<SpreadDemandRow>, String> {
+pub fn compute_spread_demand_14d(
+    project: &Value,
+    cpm: &Value,
+) -> Result<Vec<SpreadDemandRow>, String> {
     let acts = project
         .get("activities")
         .and_then(|v| v.as_array())
@@ -528,7 +559,10 @@ pub fn compute_spread_demand_14d(project: &Value, cpm: &Value) -> Result<Vec<Spr
 
 /// Compute Earned Value, Cost Centres, Materials & Milestone Financing KPIs.
 /// Exact port of `computeMonthlyCostAndEva(project, cpm)` in `plannerCadence.ts`.
-pub fn compute_monthly_cost_and_eva(project: &Value, cpm: &Value) -> Result<MonthlyEvaSummary, String> {
+pub fn compute_monthly_cost_and_eva(
+    project: &Value,
+    cpm: &Value,
+) -> Result<MonthlyEvaSummary, String> {
     let acts = project
         .get("activities")
         .and_then(|v| v.as_array())
@@ -731,9 +765,15 @@ pub fn validate_daily_input(project: Option<&Value>) -> Result<(), CadenceError>
 }
 
 /// Validate weekly/monthly cadence versions input (typed refusal matching `plannerCadence.ts`).
-pub fn validate_versions_input(versions: Option<&[Value]>, label: &str) -> Result<(), CadenceError> {
+pub fn validate_versions_input(
+    versions: Option<&[Value]>,
+    label: &str,
+) -> Result<(), CadenceError> {
     let valid = versions.is_some_and(|vs| {
-        vs.len() >= 2 && vs.iter().all(|v| v.get("project").is_some_and(|p| p.is_object()))
+        vs.len() >= 2
+            && vs
+                .iter()
+                .all(|v| v.get("project").is_some_and(|p| p.is_object()))
     });
     if !valid {
         return Err(CadenceError {

@@ -66,7 +66,11 @@ fn validate_project_json(v: &Value) -> Result<(), String> {
     let mut seen = HashSet::with_capacity(acts.len());
     let mut errors = Vec::new();
     for a in acts {
-        let Some(id) = a.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+        let Some(id) = a
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        else {
             errors.push("An activity is missing an id.".to_string());
             continue;
         };
@@ -172,7 +176,10 @@ pub(crate) async fn answer(app: &App, ctx: &Ctx, m: &[String]) -> Result<Reply, 
         .and_then(Value::as_array)
         .ok_or_else(|| http(400, "project must be the text of a serialized project."))?;
     if !proj_val.get("resources").is_some_and(Value::is_array) {
-        return Err(http(400, "project must be the text of a serialized project."));
+        return Err(http(
+            400,
+            "project must be the text of a serialized project.",
+        ));
     }
     if acts.len() > MAX_ACTIVITIES {
         return Err(http(413, format!("At most {MAX_ACTIVITIES} activities.")));
@@ -199,31 +206,32 @@ pub(crate) async fn answer(app: &App, ctx: &Ctx, m: &[String]) -> Result<Reply, 
         }
     }
 
-    let explicit_order: Option<Vec<usize>> = if let Some(ov) = ctx.body.get("order").filter(|v| !v.is_null()) {
-        let Some(arr) = ov.as_array() else {
-            return Err(http(400, "order must list every activity id once."));
-        };
-        if arr.len() != id_to_idx.len() {
-            return Err(http(400, "order must list every activity id once."));
-        }
-        let mut seen = HashSet::with_capacity(arr.len());
-        let mut idxs = Vec::with_capacity(arr.len());
-        for item in arr {
-            let Some(s) = item.as_str() else {
+    let explicit_order: Option<Vec<usize>> =
+        if let Some(ov) = ctx.body.get("order").filter(|v| !v.is_null()) {
+            let Some(arr) = ov.as_array() else {
                 return Err(http(400, "order must list every activity id once."));
             };
-            let Some(&idx) = id_to_idx.get(s) else {
-                return Err(http(400, "order must list every activity id once."));
-            };
-            if !seen.insert(idx) {
+            if arr.len() != id_to_idx.len() {
                 return Err(http(400, "order must list every activity id once."));
             }
-            idxs.push(idx);
-        }
-        Some(idxs)
-    } else {
-        None
-    };
+            let mut seen = HashSet::with_capacity(arr.len());
+            let mut idxs = Vec::with_capacity(arr.len());
+            for item in arr {
+                let Some(s) = item.as_str() else {
+                    return Err(http(400, "order must list every activity id once."));
+                };
+                let Some(&idx) = id_to_idx.get(s) else {
+                    return Err(http(400, "order must list every activity id once."));
+                };
+                if !seen.insert(idx) {
+                    return Err(http(400, "order must list every activity id once."));
+                }
+                idxs.push(idx);
+            }
+            Some(idxs)
+        } else {
+            None
+        };
 
     let norm_proj = normalize_project_for_cpm(&proj_val);
 
@@ -289,8 +297,8 @@ pub(crate) async fn answer(app: &App, ctx: &Ctx, m: &[String]) -> Result<Reply, 
             None => make_order(&p, Rule::parse(rule_name), 0)
                 .map_err(|_| http(400, "The engine could not run this project."))?,
         };
-        let r = airl(&p, &order)
-            .map_err(|_| http(400, "The engine could not run this project."))?;
+        let r =
+            airl(&p, &order).map_err(|_| http(400, "The engine could not run this project."))?;
         let evs = r
             .events
             .iter()

@@ -180,9 +180,10 @@ fn norm_cost_header(v: &Value) -> String {
     let trimmed = out.trim();
     for cur in CURRENCIES {
         if let Some(prefix) = trimmed.strip_suffix(cur)
-            && prefix.ends_with(' ') {
-                return prefix[..prefix.len() - 1].to_string();
-            }
+            && prefix.ends_with(' ')
+        {
+            return prefix[..prefix.len() - 1].to_string();
+        }
     }
     trimmed.to_string()
 }
@@ -243,9 +244,10 @@ fn is_euro_thousands(s: &str) -> bool {
         None => (s, None),
     };
     if let Some(d) = dec_part
-        && (d.is_empty() || !d.bytes().all(|b| b.is_ascii_digit())) {
-            return false;
-        }
+        && (d.is_empty() || !d.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return false;
+    }
     let groups: Vec<&str> = int_part.split('.').collect();
     if groups.len() < 2 {
         return false;
@@ -285,7 +287,9 @@ pub fn cost_sheet(rows: &[Vec<Value>]) -> Option<CostSheetHeader> {
             .filter_map(|(j, c)| NAME_HEADERS.contains(&c.as_str()).then_some(j))
             .collect();
         let budget = h.iter().position(|c| BUDGET_HEADERS.contains(&c.as_str()));
-        let committed = h.iter().position(|c| COMMITTED_HEADERS.contains(&c.as_str()));
+        let committed = h
+            .iter()
+            .position(|c| COMMITTED_HEADERS.contains(&c.as_str()));
         let Some(act_idx) = actual else {
             continue;
         };
@@ -491,8 +495,18 @@ mod tests {
         assert_eq!(amount_of(&json!("N/A")), None);
 
         let rows = vec![
-            vec![json!("Cost Code"), json!("Description"), json!("Budget (USD)"), json!("Actual to Date (USD)")],
-            vec![json!("A10"), json!("Piling"), json!("10,000"), json!("4,500")],
+            vec![
+                json!("Cost Code"),
+                json!("Description"),
+                json!("Budget (USD)"),
+                json!("Actual to Date (USD)"),
+            ],
+            vec![
+                json!("A10"),
+                json!("Piling"),
+                json!("10,000"),
+                json!("4,500"),
+            ],
         ];
         let sh = cost_sheet(&rows).unwrap();
         assert_eq!(sh.head, 0);

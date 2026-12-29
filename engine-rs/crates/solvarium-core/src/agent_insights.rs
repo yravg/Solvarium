@@ -140,11 +140,12 @@ pub fn start_here_from_facts(facts: &InsightFacts) -> String {
     }
     if let Some(rest) = facts.fail.strip_prefix("FAIL — ")
         && let Some((first, _)) = rest.split_once(':')
-            && !first.is_empty() {
-                return format!(
-                    "**Start here:** fix \"{first}\", the worst failing health check; say \"Show DCMA schedule health\" for the list."
-                );
-            }
+        && !first.is_empty()
+    {
+        return format!(
+            "**Start here:** fix \"{first}\", the worst failing health check; say \"Show DCMA schedule health\" for the list."
+        );
+    }
     if facts.over {
         return "**Start here:** the plan is not resource-feasible; say \"Level resources\" to resolve it.".to_string();
     }
@@ -154,7 +155,8 @@ pub fn start_here_from_facts(facts: &InsightFacts) -> String {
             "**Start here:** {head} carries the most drag, so shortening it moves the finish."
         );
     }
-    "**Start here:** ask \"Which activities are critical?\" or pick a task preset in History.".to_string()
+    "**Start here:** ask \"Which activities are critical?\" or pick a task preset in History."
+        .to_string()
 }
 
 /// Assemble the insights markdown bundle (`assemble(project, items, startHere)`).
@@ -164,10 +166,11 @@ pub fn assemble_insights(
     items: Vec<InsightItem>,
     start_here: String,
 ) -> InsightsBundle {
-    let name = project_name.filter(|s| !s.is_empty()).unwrap_or("this project");
-    let head = format!(
-        "**Insights for {name}** · generated from the schedule rules; nothing was changed"
-    );
+    let name = project_name
+        .filter(|s| !s.is_empty())
+        .unwrap_or("this project");
+    let head =
+        format!("**Insights for {name}** · generated from the schedule rules; nothing was changed");
     let mut parts = Vec::with_capacity(items.len() + 2);
     parts.push(head);
     for item in &items {
@@ -205,15 +208,19 @@ mod tests {
 
     #[test]
     fn start_here_priority_order() {
-        assert!(start_here_from_facts(&InsightFacts {
-            blocked: true,
-            ..Default::default()
-        })
-        .contains("precedence loop"));
-        assert!(start_here_from_facts(&InsightFacts {
-            fail: "FAIL — Missing Logic: 4 activities".to_string(),
-            ..Default::default()
-        })
-        .contains("fix \"Missing Logic\""));
+        assert!(
+            start_here_from_facts(&InsightFacts {
+                blocked: true,
+                ..Default::default()
+            })
+            .contains("precedence loop")
+        );
+        assert!(
+            start_here_from_facts(&InsightFacts {
+                fail: "FAIL — Missing Logic: 4 activities".to_string(),
+                ..Default::default()
+            })
+            .contains("fix \"Missing Logic\"")
+        );
     }
 }

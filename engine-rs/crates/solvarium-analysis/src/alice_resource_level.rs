@@ -61,9 +61,7 @@ pub fn alice_resource_level_typed(
             }
             if all_budgeted && has_trade {
                 4
-            } else if len == 1
-                && !has_trade
-                && (asg_budgeted[s].is_nan() || asg_budgeted[s] <= 0.0)
+            } else if len == 1 && !has_trade && (asg_budgeted[s].is_nan() || asg_budgeted[s] <= 0.0)
             {
                 2
             } else {

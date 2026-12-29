@@ -68,8 +68,16 @@ pub fn gen_cost_compare_typed(
     for c in 0..nc {
         let has_a = a_present[c] != 0;
         let has_b = b_present[c] != 0;
-        let x = if has_a { r2(a_qty[c] * a_unit[c]) } else { f64::NAN };
-        let y = if has_b { r2(b_qty[c] * b_unit[c]) } else { f64::NAN };
+        let x = if has_a {
+            r2(a_qty[c] * a_unit[c])
+        } else {
+            f64::NAN
+        };
+        let y = if has_b {
+            r2(b_qty[c] * b_unit[c])
+        } else {
+            f64::NAN
+        };
         let change = r2((if has_b { y } else { 0.0 }) - (if has_a { x } else { 0.0 }));
         let state = if !has_a {
             2.0

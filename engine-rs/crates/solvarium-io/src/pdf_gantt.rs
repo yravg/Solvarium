@@ -56,9 +56,10 @@ fn parse_date_iso(raw: &str) -> Option<String> {
     if let Some(stripped) = t.strip_suffix('*') {
         t = stripped.trim_end();
     } else if let Some(stripped) = t.strip_suffix('A')
-        && stripped.ends_with(|c: char| c.is_ascii_digit() || c.is_ascii_whitespace()) {
-            t = stripped.trim_end();
-        }
+        && stripped.ends_with(|c: char| c.is_ascii_digit() || c.is_ascii_whitespace())
+    {
+        t = stripped.trim_end();
+    }
 
     // YYYY-MM-DD
     if t.len() == 10 && t.as_bytes()[4] == b'-' && t.as_bytes()[7] == b'-' {
@@ -70,33 +71,34 @@ fn parse_date_iso(raw: &str) -> Option<String> {
 
     // DD/MM/YYYY
     let slash_parts: Vec<&str> = t.split('/').collect();
-    if slash_parts.len() == 3 && slash_parts[2].len() == 4
+    if slash_parts.len() == 3
+        && slash_parts[2].len() == 4
         && let (Ok(d), Ok(m), Ok(y)) = (
             slash_parts[0].parse::<u32>(),
             slash_parts[1].parse::<u32>(),
             slash_parts[2].parse::<i32>(),
-        ) {
-            return valid_iso(y, m, d);
-        }
+        )
+    {
+        return valid_iso(y, m, d);
+    }
 
     // D-Mon-YY or DD Mon YYYY or DD/Mon/YYYY
-    let parts: Vec<&str> = t
-        .split(['-', '/', ' '])
-        .filter(|p| !p.is_empty())
-        .collect();
-    if parts.len() == 3 && parts[1].len() == 3
+    let parts: Vec<&str> = t.split(['-', '/', ' ']).filter(|p| !p.is_empty()).collect();
+    if parts.len() == 3
+        && parts[1].len() == 3
         && let (Ok(d), Some(m), Ok(mut y)) = (
             parts[0].parse::<u32>(),
             month_num(parts[1]),
             parts[2].parse::<i32>(),
-        ) {
-            if parts[2].len() == 2 {
-                y += 2000;
-            }
-            if parts[2].len() == 2 || parts[2].len() == 4 {
-                return valid_iso(y, m, d);
-            }
+        )
+    {
+        if parts[2].len() == 2 {
+            y += 2000;
         }
+        if parts[2].len() == 2 || parts[2].len() == 4 {
+            return valid_iso(y, m, d);
+        }
+    }
     None
 }
 
@@ -132,6 +134,26 @@ fn is_activity_id(tok: &str) -> bool {
         }
     }
     i == b.len()
+}
+
+fn is_embedded_activity_id(tok: &str) -> bool {
+    let b = tok.as_bytes();
+    let mut i = 0;
+    while i < b.len() && b[i].is_ascii_uppercase() {
+        i += 1;
+    }
+    if i == 0 || i > 6 {
+        return false;
+    }
+    if i < b.len() && matches!(b[i], b'-' | b'_' | b'.') {
+        i += 1;
+    }
+    let d_start = i;
+    while i < b.len() && b[i].is_ascii_digit() {
+        i += 1;
+    }
+    let d = i - d_start;
+    (3..=6).contains(&d) && i == b.len()
 }
 
 fn parse_dur_token(tok: &str) -> Option<u32> {
@@ -227,6 +249,9 @@ pub fn gantt_rows(text: &str) -> PdfGanttRowsResult {
             let mut matched = None;
             let mut j = i + 2; // need at least 1 name token before duration
             while j < tokens.len() {
+                if j > i + 2 && is_embedded_activity_id(tokens[j - 1]) {
+                    break;
+                }
                 if let Some(dur) = parse_dur_token(tokens[j]) {
                     let mut after_dur = j + 1;
                     if after_dur < tokens.len()
@@ -238,13 +263,14 @@ pub fn gantt_rows(text: &str) -> PdfGanttRowsResult {
                         after_dur += 1;
                     }
                     if let Some((start, after_start)) = parse_date_at(&tokens, after_dur)
-                        && let Some((finish, after_finish)) = parse_date_at(&tokens, after_start) {
-                            let name = tokens[i + 1..j].join(" ");
-                            if !name.is_empty() && name.len() <= 81 {
-                                matched = Some((name, dur, start, finish, after_finish));
-                                break;
-                            }
+                        && let Some((finish, after_finish)) = parse_date_at(&tokens, after_start)
+                    {
+                        let name = tokens[i + 1..j].join(" ");
+                        if !name.is_empty() && name.len() <= 81 {
+                            matched = Some((name, dur, start, finish, after_finish));
+                            break;
                         }
+                    }
                 }
                 if tokens[i + 1..=j].join(" ").len() > 85 {
                     break;
@@ -346,4 +372,22 @@ pub fn gantt_csv(rows: &[PdfGanttRow]) -> String {
         );
     }
     lines.join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn skips_wbs_header_before_activity_id() {
+        let gantt = "[page 1] Activity ID Activity Name Original Duration Start Finish WBS C1 Civil works A1000 Notice to proceed 0 04-Jan-27 04-Jan-27 A1010 Mobilise site 5 04-Jan-27 08-Jan-27";
+        let res = gantt_rows(gantt);
+        assert_eq!(res.pages, 1);
+        assert_eq!(res.rows.len(), 2);
+        assert_eq!(res.rows[0].id, "A1000");
+        assert_eq!(res.rows[0].name, "Notice to proceed");
+        assert_eq!(res.rows[0].dur, 0);
+        assert_eq!(res.rows[1].id, "A1010");
+        assert_eq!(res.rows[1].name, "Mobilise site");
+    }
 }

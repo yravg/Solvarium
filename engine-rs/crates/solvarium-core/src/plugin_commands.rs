@@ -192,9 +192,11 @@ pub fn command_descriptors(record: &Value, taken: &HashSet<String>) -> Vec<Value
                         .and_then(Value::as_array)
                         .cloned()
                         .unwrap_or_default();
-                    let hk = pl
-                        .iter()
-                        .find_map(|p| p.get("hotkey").and_then(Value::as_str).filter(|s| !s.is_empty()));
+                    let hk = pl.iter().find_map(|p| {
+                        p.get("hotkey")
+                            .and_then(Value::as_str)
+                            .filter(|s| !s.is_empty())
+                    });
                     let hotkey = hk
                         .filter(|h| !taken.contains(&canon_hotkey(h)))
                         .map(|h| Value::String(h.to_string()))
@@ -206,7 +208,11 @@ pub fn command_descriptors(record: &Value, taken: &HashSet<String>) -> Vec<Value
                         .map(String::from)
                         .or_else(|| {
                             pl.iter()
-                                .find_map(|p| p.get("label").and_then(Value::as_str).filter(|s| !s.is_empty()))
+                                .find_map(|p| {
+                                    p.get("label")
+                                        .and_then(Value::as_str)
+                                        .filter(|s| !s.is_empty())
+                                })
                                 .map(String::from)
                         })
                         .unwrap_or_else(|| format!("{m_name}: {cid}"));
@@ -258,8 +264,10 @@ pub fn placed_at(
         .iter()
         .filter(|f| {
             let has_ext = f.get("ext").is_some_and(|e| {
-                e.get("command").is_some_and(|v| !v.is_null() && v != &json!(false) && v != &json!(""))
-                    || e.get("window").is_some_and(|v| !v.is_null() && v != &json!(false) && v != &json!(""))
+                e.get("command")
+                    .is_some_and(|v| !v.is_null() && v != &json!(false) && v != &json!(""))
+                    || e.get("window")
+                        .is_some_and(|v| !v.is_null() && v != &json!(false) && v != &json!(""))
             });
             if !has_ext {
                 return false;
@@ -272,7 +280,10 @@ pub fn placed_at(
                             return false;
                         }
                         if at == "ribbon.group" {
-                            let tab = p.get("tab").and_then(Value::as_str).filter(|s| !s.is_empty());
+                            let tab = p
+                                .get("tab")
+                                .and_then(Value::as_str)
+                                .filter(|s| !s.is_empty());
                             return match tab {
                                 None => true,
                                 Some(t) => Some(t) == gid || canon_group(t) == gid,

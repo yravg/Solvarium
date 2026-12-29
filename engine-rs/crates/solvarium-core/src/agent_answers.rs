@@ -59,7 +59,8 @@ pub fn wants_finish(msg: &str) -> bool {
     if lo.contains("forecast finish") {
         return true;
     }
-    let has_finish_noun = lo.contains("finish") || lo.contains("completion") || lo.contains("end date");
+    let has_finish_noun =
+        lo.contains("finish") || lo.contains("completion") || lo.contains("end date");
     if (lo.contains("what") || lo.contains("when")) && has_finish_noun {
         return true;
     }
@@ -74,7 +75,9 @@ pub fn route_answer_core(msg: &str) -> Option<&'static str> {
     if starts_with_ask_for(&lo) {
         return None;
     }
-    if lo.contains("export") && (lo.contains("xer") || lo.contains("p6") || lo.contains("primavera")) {
+    if lo.contains("export")
+        && (lo.contains("xer") || lo.contains("p6") || lo.contains("primavera"))
+    {
         return Some("export");
     }
     let t = lo.trim_start();
@@ -98,15 +101,30 @@ pub fn route_answer_core(msg: &str) -> Option<&'static str> {
     {
         return Some("baseline");
     }
-    let has_evm = ["cpi", "earned value", "cost performance", "schedule performance index", "eac", "bac", "vac", "tcpi", "actual cost"]
-        .iter()
-        .any(|k| lo.contains(k))
+    let has_evm = [
+        "cpi",
+        "earned value",
+        "cost performance",
+        "schedule performance index",
+        "eac",
+        "bac",
+        "vac",
+        "tcpi",
+        "actual cost",
+    ]
+    .iter()
+    .any(|k| lo.contains(k))
         || (lo.contains("spi") && !lo.contains("spi(t") && !lo.contains("spi (t"));
     if has_evm {
         return Some("evm");
     }
     if lo.contains("critical path")
-        && (lo.contains("change") || lo.contains("moved") || lo.contains("shift") || lo.contains("differ") || lo.contains("joined") || lo.contains("left"))
+        && (lo.contains("change")
+            || lo.contains("moved")
+            || lo.contains("shift")
+            || lo.contains("differ")
+            || lo.contains("joined")
+            || lo.contains("left"))
         && !t.starts_with("compare ")
     {
         return Some("cpchange");
@@ -121,14 +139,22 @@ pub fn route_answer_core(msg: &str) -> Option<&'static str> {
         return Some("changed");
     }
     if lo.contains("milestone")
-        && (lo.contains("finish") || lo.contains("forecast") || lo.contains("complete") || lo.contains("completion") || lo.contains("date"))
+        && (lo.contains("finish")
+            || lo.contains("forecast")
+            || lo.contains("complete")
+            || lo.contains("completion")
+            || lo.contains("date"))
     {
         return Some("milestone");
     }
     if lo.contains("slipped")
         || lo.contains("slipping")
         || lo.contains("slippage")
-        || ((lo.contains("variance") || lo.contains("against") || lo.contains("versus") || lo.contains("vs") || lo.contains("behind"))
+        || ((lo.contains("variance")
+            || lo.contains("against")
+            || lo.contains("versus")
+            || lo.contains("vs")
+            || lo.contains("behind"))
             && lo.contains("baseline"))
     {
         return Some("variance");
@@ -314,7 +340,11 @@ pub fn evm_ids(f: &Value) -> Vec<String> {
             let cv = a.get("cv").and_then(Value::as_f64);
             let sv = a.get("sv").and_then(Value::as_f64);
             if cv.is_some_and(|v| v < 0.0) || sv.is_some_and(|v| v < 0.0) {
-                let id = a.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+                let id = a
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
                 Some((cv.unwrap_or(0.0), id))
             } else {
                 None
@@ -333,8 +363,14 @@ mod tests {
     #[test]
     fn routes_core_answers_and_formats() {
         assert_eq!(route_answer_core("What is the CPI?"), Some("evm"));
-        assert_eq!(route_answer_core("What changed since last update?"), Some("changed"));
-        assert_eq!(route_answer_core("When is the forecast finish?"), Some("finish"));
+        assert_eq!(
+            route_answer_core("What changed since last update?"),
+            Some("changed")
+        );
+        assert_eq!(
+            route_answer_core("When is the forecast finish?"),
+            Some("finish")
+        );
         assert_eq!(route_answer_core("Where is the Gantt?"), None);
         assert_eq!(
             source_line("CPM", Some("Rev 2"), Some("14/10/2024")),

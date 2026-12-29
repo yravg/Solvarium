@@ -398,10 +398,7 @@ fn build_spider_net(src: &Value, unit_ms: i64) -> Result<SpiderNet, String> {
                 .filter(|s| !s.is_empty())
                 .unwrap_or(&main_cal)
                 .to_string();
-            let cal_name = cal_names
-                .get(&cal)
-                .cloned()
-                .unwrap_or_else(|| cal.clone());
+            let cal_name = cal_names.get(&cal).cloned().unwrap_or_else(|| cal.clone());
             let dph = a.get("DPH").and_then(Value::as_str).unwrap_or("Duration");
             let dur_h = parse_f64_field(a.get("DurPlan")).unwrap_or(0.0);
             let is_ms = dph.eq_ignore_ascii_case("Milestone") || dur_h <= 0.0;
@@ -447,7 +444,11 @@ fn build_spider_net(src: &Value, unit_ms: i64) -> Result<SpiderNet, String> {
             else {
                 continue;
             };
-            let kind = match l.get("TypeSF").and_then(Value::as_str).unwrap_or("Finish-Start") {
+            let kind = match l
+                .get("TypeSF")
+                .and_then(Value::as_str)
+                .unwrap_or("Finish-Start")
+            {
                 "Start-Start" | "SS" => RelKind::Ss,
                 "Finish-Finish" | "FF" => RelKind::Ff,
                 "Start-Finish" | "SF" => RelKind::Sf,
@@ -534,7 +535,11 @@ fn solve_spider_cpm(net: &SpiderNet, zero_dur_idx: Option<usize>) -> Result<Spid
     for &i in &order {
         let t = &net.tasks[i];
         let cal = cal_of(net, &t.cal);
-        let dur = if zero_dur_idx == Some(i) { 0 } else { t.dur_units };
+        let dur = if zero_dur_idx == Some(i) {
+            0
+        } else {
+            t.dur_units
+        };
         let mut s = if dur > 0 {
             cal.snap_start(net.start_ms)
         } else {
@@ -548,13 +553,21 @@ fn solve_spider_cpm(net: &SpiderNet, zero_dur_idx: Option<usize>) -> Result<Spid
                 RelKind::Ss | RelKind::Sf => es[l.pred],
             };
             let target = if l.lag_units != 0 {
-                lcal.add(base, l.lag_units, matches!(l.kind, RelKind::Fs | RelKind::Ss))
+                lcal.add(
+                    base,
+                    l.lag_units,
+                    matches!(l.kind, RelKind::Fs | RelKind::Ss),
+                )
             } else {
                 base
             };
             match l.kind {
                 RelKind::Fs | RelKind::Ss => {
-                    let cand = if dur > 0 { cal.snap_start(target) } else { target };
+                    let cand = if dur > 0 {
+                        cal.snap_start(target)
+                    } else {
+                        target
+                    };
                     if cand > s {
                         s = cand;
                     }
@@ -568,7 +581,11 @@ fn solve_spider_cpm(net: &SpiderNet, zero_dur_idx: Option<usize>) -> Result<Spid
         }
         let mut f = if dur > 0 { cal.add(s, dur, false) } else { s };
         if min_f > f {
-            f = if dur > 0 { cal.snap_finish(min_f) } else { min_f };
+            f = if dur > 0 {
+                cal.snap_finish(min_f)
+            } else {
+                min_f
+            };
             s = if dur > 0 { cal.add(f, -dur, true) } else { f };
         }
         es[i] = s;
@@ -581,8 +598,16 @@ fn solve_spider_cpm(net: &SpiderNet, zero_dur_idx: Option<usize>) -> Result<Spid
     for &i in order.iter().rev() {
         let t = &net.tasks[i];
         let cal = cal_of(net, &t.cal);
-        let dur = if zero_dur_idx == Some(i) { 0 } else { t.dur_units };
-        let mut f = if dur > 0 { cal.snap_back(finish) } else { finish };
+        let dur = if zero_dur_idx == Some(i) {
+            0
+        } else {
+            t.dur_units
+        };
+        let mut f = if dur > 0 {
+            cal.snap_back(finish)
+        } else {
+            finish
+        };
         let mut max_s = i64::MAX;
         for l in &succs[i] {
             let lcal = cal_of(net, &l.cal);
@@ -597,7 +622,11 @@ fn solve_spider_cpm(net: &SpiderNet, zero_dur_idx: Option<usize>) -> Result<Spid
             };
             match l.kind {
                 RelKind::Fs | RelKind::Ff => {
-                    let cand = if dur > 0 { cal.snap_back(target) } else { target };
+                    let cand = if dur > 0 {
+                        cal.snap_back(target)
+                    } else {
+                        target
+                    };
                     if cand < f {
                         f = cand;
                     }
@@ -689,7 +718,11 @@ fn cpm_result_js(net: &SpiderNet, res: &SpiderCpmOut) -> JsValue {
     let p_lf = res.lf.iter().copied().max().unwrap_or(p_ef);
     let dur_plan = (main_cal.idx(p_ef) - main_cal.idx(p_es)).max(0);
     let dur_plan_h = dur_plan as f64 / per_h;
-    let dur_plan_d = if mean_h > 0.0 { dur_plan_h / mean_h } else { 0.0 };
+    let dur_plan_d = if mean_h > 0.0 {
+        dur_plan_h / mean_h
+    } else {
+        0.0
+    };
     let num_days = if n == 0 {
         0
     } else {
@@ -766,10 +799,9 @@ fn dispatch_spider_native(job: &Value) -> String {
         }
     };
 
-    let src_val = obj.get("source").or_else(|| {
-        obj.get("project")
-            .and_then(|p| p.get("spiderSource"))
-    });
+    let src_val = obj
+        .get("source")
+        .or_else(|| obj.get("project").and_then(|p| p.get("spiderSource")));
     let src = match src_val {
         Some(s) if !s.is_null() => match parse_source_value(s) {
             Ok(v) => v,
@@ -929,7 +961,10 @@ fn dispatch_spider_native(job: &Value) -> String {
         },
         _ => JsValue::Obj(vec![
             ("ok".into(), JsValue::Bool(false)),
-            ("error".into(), JsValue::Str(format!("Unknown Spider op: {op}"))),
+            (
+                "error".into(),
+                JsValue::Str(format!("Unknown Spider op: {op}")),
+            ),
         ]),
     };
 

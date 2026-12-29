@@ -214,7 +214,14 @@ mod tests {
     fn stock_check_finds_first_violation_per_material() {
         // Material 0 (qty 2): holds [0,5) u=1, [2,6) u=2 -> violation at day 2 with use 3
         // Material 1 (qty 5): hold [1,4) u=3 -> no violation
-        let out = stock_check_typed(&[0, 0, 1], &[0, 2, 1], &[5, 6, 4], &[1.0, 2.0, 3.0], &[2.0, 5.0], 10);
+        let out = stock_check_typed(
+            &[0, 0, 1],
+            &[0, 2, 1],
+            &[5, 6, 4],
+            &[1.0, 2.0, 3.0],
+            &[2.0, 5.0],
+            10,
+        );
         assert_eq!(out, vec![0.0, 2.0, 3.0, 2.0]);
     }
 
@@ -222,7 +229,13 @@ mod tests {
     fn walk_cash_tracks_culprit_short_and_weeks() {
         // Day 0: provide 100; Day 3: require 120 -> bal -20 (short days 3..=7, culprit idx 1)
         // Day 8: provide 50 -> bal +30
-        let out = walk_cash_typed(&[0, 3, 8], &[0, 1, 0], &[100.0, 120.0, 50.0], &[0, 1, 2], 10);
+        let out = walk_cash_typed(
+            &[0, 3, 8],
+            &[0, 1, 0],
+            &[100.0, 120.0, 50.0],
+            &[0, 1, 2],
+            10,
+        );
         assert_eq!(out[0], 1.0); // culprit index
         assert_eq!(out[1], 5.0); // short days: 3,4,5,6,7
         assert_eq!(out[2], 2.0); // 2 weeks: days 0..6, 7..10

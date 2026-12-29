@@ -126,9 +126,11 @@ fn spec_phases(spec: &BuilderSpecLike) -> Vec<String> {
     }
     for a in &spec.activities {
         if let Some(ref w) = a.wbs
-            && !w.is_empty() && seen.insert(w.clone()) {
-                out.push(w.clone());
-            }
+            && !w.is_empty()
+            && seen.insert(w.clone())
+        {
+            out.push(w.clone());
+        }
     }
     out
 }

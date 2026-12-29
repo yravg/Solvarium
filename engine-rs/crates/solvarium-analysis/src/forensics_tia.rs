@@ -19,7 +19,10 @@ pub fn forensics_tia_float_paths_typed(
     pred_off: &[u32],
     pred_idx: &[u32],
 ) -> Vec<f64> {
-    let n = tf_base.len().min(tf_imp.len()).min(pred_off.len().saturating_sub(1));
+    let n = tf_base
+        .len()
+        .min(tf_imp.len())
+        .min(pred_off.len().saturating_sub(1));
     let mut affected = vec![false; n];
     for i in 0..n {
         if tf_base[i].is_finite() && tf_imp[i].is_finite() && tf_imp[i] < tf_base[i] {

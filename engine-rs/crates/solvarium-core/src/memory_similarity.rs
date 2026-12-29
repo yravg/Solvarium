@@ -41,10 +41,10 @@ const STOP_WORDS: &[&str] = &[
     "under", "all", "any", "are", "was", "has", "have", "not", "but", "you", "your", "our",
     "their", "its", "out", "per", "via", "too", "can", "will", "would", "should", "could",
     "please", "just", "make", "day", "days", "wd", "week", "weeks", "month", "months", "percent",
-    "pct", "hour", "hours", "by", "to", "of", "in", "on", "at", "it", "is", "be", "as", "an",
-    "or", "if", "so", "do", "we", "me", "my", "us", "dan", "yang", "untuk", "dengan", "dari",
-    "ini", "itu", "ke", "di", "pada", "oleh", "atau", "hari", "minggu", "bulan", "persen",
-    "tolong", "buat",
+    "pct", "hour", "hours", "by", "to", "of", "in", "on", "at", "it", "is", "be", "as", "an", "or",
+    "if", "so", "do", "we", "me", "my", "us", "dan", "yang", "untuk", "dengan", "dari", "ini",
+    "itu", "ke", "di", "pada", "oleh", "atau", "hari", "minggu", "bulan", "persen", "tolong",
+    "buat",
 ];
 
 fn is_stop(w: &str) -> bool {
@@ -213,14 +213,30 @@ pub fn guess_op(text: &str) -> &'static str {
     // 4. weather_downtime
     if has_exact_word(
         &t,
-        &["weather", "monsoon", "rain", "storm", "downtime", "sea state", "cuaca"],
+        &[
+            "weather",
+            "monsoon",
+            "rain",
+            "storm",
+            "downtime",
+            "sea state",
+            "cuaca",
+        ],
     ) {
         return "weather_downtime";
     }
     // 5. resequence
     if has_prefix_word(
         &t,
-        &["resequenc", "re-sequenc", "reorder", "order of", "sequence", "parallelis", "paralleliz"],
+        &[
+            "resequenc",
+            "re-sequenc",
+            "reorder",
+            "order of",
+            "sequence",
+            "parallelis",
+            "paralleliz",
+        ],
     ) || has_exact_word(&t, &["swap"])
     {
         return "resequence";
@@ -228,14 +244,23 @@ pub fn guess_op(text: &str) -> &'static str {
     // 6. add_lag_after
     if has_exact_word(
         &t,
-        &["lag", "lead", "overlap", "fasttrack", "fast-track", "tumpang"],
+        &[
+            "lag",
+            "lead",
+            "overlap",
+            "fasttrack",
+            "fast-track",
+            "tumpang",
+        ],
     ) {
         return "add_lag_after";
     }
     // 7. delay_start
     if has_exact_word(
         &t,
-        &["delay", "postpone", "push", "defer", "slip", "later", "tunda", "mundur"],
+        &[
+            "delay", "postpone", "push", "defer", "slip", "later", "tunda", "mundur",
+        ],
     ) {
         return "delay_start";
     }
@@ -243,8 +268,17 @@ pub fn guess_op(text: &str) -> &'static str {
     if has_prefix_word(
         &t,
         &[
-            "crash", "accelerat", "speed", "shorten", "reduce", "faster", "compress", "cut",
-            "percepat", "kurangi", "productiv",
+            "crash",
+            "accelerat",
+            "speed",
+            "shorten",
+            "reduce",
+            "faster",
+            "compress",
+            "cut",
+            "percepat",
+            "kurangi",
+            "productiv",
         ],
     ) {
         return "multiply_duration";
@@ -321,10 +355,30 @@ fn type_of(project: &Value) -> &'static str {
             count_prefix_matches(
                 &t,
                 &[
-                    "excavat", "pile", "piling", "foundation", "concrete", "rebar", "formwork",
-                    "slab", "masonry", "roof", "facade", "facde", "plaster", "drainage",
-                    "backfill", "paving", "asphalt", "superstructure", "groundwork", "mep",
-                    "handover", "screed", "brick", "scaffold",
+                    "excavat",
+                    "pile",
+                    "piling",
+                    "foundation",
+                    "concrete",
+                    "rebar",
+                    "formwork",
+                    "slab",
+                    "masonry",
+                    "roof",
+                    "facade",
+                    "facde",
+                    "plaster",
+                    "drainage",
+                    "backfill",
+                    "paving",
+                    "asphalt",
+                    "superstructure",
+                    "groundwork",
+                    "mep",
+                    "handover",
+                    "screed",
+                    "brick",
+                    "scaffold",
                 ],
                 &[],
             ),
@@ -334,9 +388,23 @@ fn type_of(project: &Value) -> &'static str {
             count_prefix_matches(
                 &t,
                 &[
-                    "jacket", "topside", "pipeline", "subsea", "vessel", "mobilis", "mobiliz",
-                    "hookup", "hook-up", "riser", "spool", "fpso", "barge", "platform", "offshore",
-                    "sail", "decommission",
+                    "jacket",
+                    "topside",
+                    "pipeline",
+                    "subsea",
+                    "vessel",
+                    "mobilis",
+                    "mobiliz",
+                    "hookup",
+                    "hook-up",
+                    "riser",
+                    "spool",
+                    "fpso",
+                    "barge",
+                    "platform",
+                    "offshore",
+                    "sail",
+                    "decommission",
                 ],
                 &["tow"],
             ),
@@ -346,8 +414,17 @@ fn type_of(project: &Value) -> &'static str {
             count_prefix_matches(
                 &t,
                 &[
-                    "sprint", "epic", "backend", "frontend", "deploy", "release", "bug",
-                    "unit test", "code review", "feature", "backlog",
+                    "sprint",
+                    "epic",
+                    "backend",
+                    "frontend",
+                    "deploy",
+                    "release",
+                    "bug",
+                    "unit test",
+                    "code review",
+                    "feature",
+                    "backlog",
                 ],
                 &["api", "qa"],
             ),
@@ -356,7 +433,15 @@ fn type_of(project: &Value) -> &'static str {
             "surgery",
             count_prefix_matches(
                 &t,
-                &["surg", "patient", "theat", "anaesth", "anesth", "operating", "recovery"],
+                &[
+                    "surg",
+                    "patient",
+                    "theat",
+                    "anaesth",
+                    "anesth",
+                    "operating",
+                    "recovery",
+                ],
                 &["ward", "icu"],
             ),
         ),
@@ -365,8 +450,16 @@ fn type_of(project: &Value) -> &'static str {
             count_prefix_matches(
                 &t,
                 &[
-                    "machine", "changeover", "assembly", "weld", "cnc", "batch", "tooling",
-                    "lathe", "milling", "paint shop",
+                    "machine",
+                    "changeover",
+                    "assembly",
+                    "weld",
+                    "cnc",
+                    "batch",
+                    "tooling",
+                    "lathe",
+                    "milling",
+                    "paint shop",
                 ],
                 &[],
             ),
@@ -643,7 +736,10 @@ mod tests {
 
     #[test]
     fn tokenizes_and_classifies_projects() {
-        assert_eq!(tokenize("Crash the piling foundations by 2 days"), vec!["crash", "piling", "foundation"]);
+        assert_eq!(
+            tokenize("Crash the piling foundations by 2 days"),
+            vec!["crash", "piling", "foundation"]
+        );
         assert_eq!(guess_op("add 2 crews to piling"), "set_resource");
         let proj = json!({
             "name": "Offshore Jacket & Topside Installation",

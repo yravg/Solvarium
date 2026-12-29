@@ -81,13 +81,7 @@ fn count_work_days_range(
 }
 
 #[inline]
-fn wd_between_epoch(
-    a: i32,
-    b: i32,
-    week_mask: &[u8; 7],
-    off_days: &[i32],
-    on_days: &[i32],
-) -> i32 {
+fn wd_between_epoch(a: i32, b: i32, week_mask: &[u8; 7], off_days: &[i32], on_days: &[i32]) -> i32 {
     if a <= b {
         count_work_days_range(a, b, week_mask, off_days, on_days)
     } else {

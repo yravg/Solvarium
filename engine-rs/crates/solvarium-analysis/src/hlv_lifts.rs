@@ -96,11 +96,25 @@ mod tests {
 
     #[test]
     fn test_lift_register_and_kpis() {
-        let r = hlv_lift_register_typed(&[400.0, 500.0], &[40.0, 50.0], &[1.1, 1.1], &[0.05, 0.1], &[600.0, 600.0], &[0, 0]);
+        let r = hlv_lift_register_typed(
+            &[400.0, 500.0],
+            &[40.0, 50.0],
+            &[1.1, 1.1],
+            &[0.05, 0.1],
+            &[600.0, 600.0],
+            &[0, 0],
+        );
         assert_eq!(r[2], 0.0);
         assert_eq!(r[6], 1.0);
         assert_eq!(r[7], 1.0);
-        let k = hlv_lift_kpis_typed(&[400.0, 500.0], &[100.0, f64::NAN], &[25.0, 0.0], &[12.0, 0.0], 0.0, 200.0);
+        let k = hlv_lift_kpis_typed(
+            &[400.0, 500.0],
+            &[100.0, f64::NAN],
+            &[25.0, 0.0],
+            &[12.0, 0.0],
+            0.0,
+            200.0,
+        );
         assert_eq!(k[0], 1.0);
         assert_eq!(k[1], 400.0);
         assert_eq!(k[4], 1.0);

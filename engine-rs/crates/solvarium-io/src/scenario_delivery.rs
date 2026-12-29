@@ -261,8 +261,7 @@ pub fn verify_risk_curves(
         curve.len() == 21 && cost_curve.is_none_or(|c| c.len() == 21),
         "Missing risk comparison data.",
     )?;
-    let fail =
-        "The simulated results differ from the saved run. Open its original project version and rerun it.";
+    let fail = "The simulated results differ from the saved run. Open its original project version and rerun it.";
     need(
         finish_samples.len() == iterations as usize
             && cost_samples.is_some() == cost_curve.is_some(),
@@ -278,7 +277,9 @@ pub fn verify_risk_curves(
         let n = sorted.len() as f64;
         expected.iter().enumerate().all(|(i, &v)| {
             let p = (i as f64 / 20.0).max(0.001);
-            let idx = ((n * p).ceil() as usize).saturating_sub(1).min(sorted.len() - 1);
+            let idx = ((n * p).ceil() as usize)
+                .saturating_sub(1)
+                .min(sorted.len() - 1);
             (v - sorted[idx]).abs() == 0.0
         })
     };
@@ -359,13 +360,11 @@ pub fn verify_saved_case_bytes(bytes: &[u8]) -> Result<Value, ScenarioDeliveryEr
             },
         )
         .map_err(|e| ScenarioDeliveryError::Archive(e.to_string()))?;
-        pkg.get("case.json")
-            .cloned()
-            .ok_or_else(|| {
-                ScenarioDeliveryError::Validation(
-                    "No case.json in this ZIP. Use a complete scenario pack.".into(),
-                )
-            })?
+        pkg.get("case.json").cloned().ok_or_else(|| {
+            ScenarioDeliveryError::Validation(
+                "No case.json in this ZIP. Use a complete scenario pack.".into(),
+            )
+        })?
     } else {
         bytes.to_vec()
     };
@@ -465,7 +464,10 @@ pub fn measure_text(s: &str, mono: bool) -> f64 {
         .map(|k| {
             if mono {
                 0.61
-            } else if matches!(k, ' ' | 'i' | 'l' | 'I' | '1' | '.' | ',' | ':' | ';' | '\'' | '!' | '|') {
+            } else if matches!(
+                k,
+                ' ' | 'i' | 'l' | 'I' | '1' | '.' | ',' | ':' | ';' | '\'' | '!' | '|'
+            ) {
                 0.31
             } else if matches!(k, 'M' | 'W' | '@' | '%' | '#') {
                 0.91
@@ -540,9 +542,7 @@ pub fn brief_for(
         title.to_string(),
         "SOLVARIUM  /  SCENARIO REVIEW".to_string(),
         format!("Case SHA-256: {id}"),
-        format!(
-            "Project origin: {day0}    Reference: {base_name} / {base_finish} ({base_engine})"
-        ),
+        format!("Project origin: {day0}    Reference: {base_name} / {base_finish} ({base_engine})"),
         if has_src {
             "Last occupied day; milestones on the event date.".to_string()
         } else {
@@ -610,8 +610,11 @@ mod tests {
 
     #[test]
     fn risk_curve_cost_and_pages_helpers() {
-        validate_crash_ops(&[json!({ "type": "manual" }), json!({ "type": "auto" })], 10)
-            .expect("valid ops");
+        validate_crash_ops(
+            &[json!({ "type": "manual" }), json!({ "type": "auto" })],
+            10,
+        )
+        .expect("valid ops");
         assert!(validate_crash_ops(&[json!({ "type": "bad" })], 10).is_err());
 
         let samples: Vec<f64> = (1..=100).map(|i| i as f64).collect();

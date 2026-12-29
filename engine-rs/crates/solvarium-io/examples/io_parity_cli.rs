@@ -16,13 +16,13 @@ use solvarium_io::{
     build_skipped_and_changed, cell_serial, clean_text, col_to_idx, cross_check, csv_to_workbook,
     date_check, days_between, decode_scnf, despeckle, diff_items, digest_sha256_hex, dur_text,
     eot_from_workbook, eot_to_workbook, eval_ntp, exif_date, export_earned_hours_xlsx,
-    export_scurve_xlsx, export_site_progress_sheet_xlsx, fit_text, format_review_day,
-    format_shift, format_signed, gantt_csv, gantt_parse_text_date, gantt_rows, gantt_slug, grade,
-    grids, header_fingerprint, idx_to_col, impact_range, import_acumen, import_spider_modes,
-    ink_of, iso_to_serial, layout_from_plf, layout_patch_from_plf, list_workbook_sheets,
-    log_rows_op, map_template, measure_text, mom_from_docx, norm_header, norm_units,
-    normalize_warnings, ntp_dependents, ntp_sheet_cells, ocr_plan, open_workbook,
-    parse_defined_names, parse_event_template, parse_plf, parse_plf_bytes, parse_rpt_text,
+    export_scurve_xlsx, export_site_progress_sheet_xlsx, fit_text, format_review_day, format_shift,
+    format_signed, gantt_csv, gantt_parse_text_date, gantt_rows, gantt_slug, grade, grids,
+    header_fingerprint, idx_to_col, impact_range, import_acumen, import_spider_modes, ink_of,
+    iso_to_serial, layout_from_plf, layout_patch_from_plf, list_workbook_sheets, log_rows_op,
+    map_template, measure_text, mom_from_docx, norm_header, norm_units, normalize_warnings,
+    ntp_dependents, ntp_sheet_cells, ocr_plan, open_workbook, parse_defined_names,
+    parse_event_template, parse_plf, parse_plf_bytes, parse_rpt_text,
     parse_site_progress_sheet_xlsx, parse_uncertainty_template, patch_workbook_xml, patch_xlsx,
     plf_from_layout, pptx_parts, prob_range, probe_layer, profile_for, quantile, read_afw_metrics,
     read_cd_book, read_docx, read_dsv_book, read_metric_xml, read_pob_sheets, read_risk_outputs,
@@ -102,7 +102,8 @@ fn handle(req: &Value) -> Value {
             json!({ "text": write_scnf(&input) })
         }
         "spider_modes" => {
-            let rows: Vec<SpiderLayoutRow> = serde_json::from_value(p["rows"].clone()).unwrap_or_default();
+            let rows: Vec<SpiderLayoutRow> =
+                serde_json::from_value(p["rows"].clone()).unwrap_or_default();
             serde_json::to_value(import_spider_modes(&rows)).unwrap_or(Value::Null)
         }
         "exif_date" => {
@@ -206,7 +207,11 @@ fn handle(req: &Value) -> Value {
         "xer_archive_read" => {
             let bytes: Vec<u8> = p["bytes"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().map(|n| n as u8))
+                        .collect()
+                })
                 .unwrap_or_default();
             match read_xer_archive(&bytes) {
                 Ok(None) => json!({ "ok": true, "pack": true }),
@@ -249,14 +254,22 @@ fn handle(req: &Value) -> Value {
         "afw_metrics" => {
             let bytes: Vec<u8> = p["bytes"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().map(|n| n as u8))
+                        .collect()
+                })
                 .unwrap_or_default();
             serde_json::to_value(read_afw_metrics(&bytes)).unwrap_or(Value::Null)
         }
         "afw_risk_outputs" => {
             let bytes: Vec<u8> = p["bytes"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().map(|n| n as u8))
+                        .collect()
+                })
                 .unwrap_or_default();
             match read_risk_outputs(&bytes, false) {
                 Ok(r) => json!({ "ok": true, "result": r }),
@@ -296,7 +309,11 @@ fn handle(req: &Value) -> Value {
             let parsed_self = parse_site_progress_sheet_xlsx(&exp.bytes, proj, start_iso);
             let input_bytes: Vec<u8> = p["parseBytes"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().map(|n| n as u8))
+                        .collect()
+                })
                 .unwrap_or_else(|| exp.bytes.clone());
             let parsed_ext = parse_site_progress_sheet_xlsx(&input_bytes, proj, start_iso);
             let applied = apply_site_progress_diff(proj, &parsed_ext, start_iso);
@@ -377,7 +394,13 @@ fn handle(req: &Value) -> Value {
         "p6_alias" => {
             let proj: P6AliasProject =
                 serde_json::from_value(p["project"].clone()).unwrap_or_default();
-            let cal = Calendar::new("STD", "Standard", [true, true, true, true, true, false, false], 0, 200);
+            let cal = Calendar::new(
+                "STD",
+                "Standard",
+                [true, true, true, true, true, false, false],
+                0,
+                200,
+            );
             let cals = HashMap::from([("STD".into(), cal)]);
             serde_json::to_value(apply_p6_aliases(&proj, &cals)).unwrap_or(Value::Null)
         }
@@ -393,7 +416,11 @@ fn handle(req: &Value) -> Value {
                 .unwrap_or_default();
             let bytes: Vec<u8> = p["bytes"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().map(|n| n as u8))
+                        .collect()
+                })
                 .unwrap_or_default();
             let name = p["name"].as_str().unwrap_or("");
             let mode = p["mode"].as_str().unwrap_or("risk");
@@ -407,11 +434,19 @@ fn handle(req: &Value) -> Value {
         "w3_field_docx" => {
             let b1: Vec<u8> = p["bytes1"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().map(|n| n as u8))
+                        .collect()
+                })
                 .unwrap_or_default();
             let b2: Vec<u8> = p["bytes2"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().map(|n| n as u8))
+                        .collect()
+                })
                 .unwrap_or_default();
             let d1 = read_docx(&b1).ok();
             let d2 = read_docx(&b2).ok();
@@ -426,7 +461,11 @@ fn handle(req: &Value) -> Value {
         "w3_field_pdf" => {
             let pdf_bytes: Vec<u8> = p["pdfBytes"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().map(|n| n as u8))
+                        .collect()
+                })
                 .unwrap_or_default();
             let words: Vec<PdfWord> =
                 serde_json::from_value(p["words"].clone()).unwrap_or_default();
@@ -436,7 +475,11 @@ fn handle(req: &Value) -> Value {
                 serde_json::from_value(p["twinVals"].clone()).unwrap_or_default();
             let rgba: Vec<u8> = p["rgba"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().map(|n| n as u8))
+                        .collect()
+                })
                 .unwrap_or_default();
             json!({
                 "layer": probe_layer(&pdf_bytes).ok(),
@@ -457,7 +500,11 @@ fn handle(req: &Value) -> Value {
         "w3_field_xlsx" => {
             let bytes: Vec<u8> = p["bytes"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().map(|n| n as u8))
+                        .collect()
+                })
                 .unwrap_or_default();
             let pob = read_pob_sheets(&bytes, "HLV-1").ok();
             let mapped = open_workbook(&bytes)
@@ -502,7 +549,8 @@ fn handle(req: &Value) -> Value {
             let sheet_xml = p["sheetXml"].as_str().unwrap_or("");
             let sst: Vec<String> = serde_json::from_value(p["sst"].clone()).unwrap_or_default();
             let parsed_cells = ntp_sheet_cells(sheet_xml, &sst);
-            let input: EvalNtpInput = serde_json::from_value(p["input"].clone()).unwrap_or_default();
+            let input: EvalNtpInput =
+                serde_json::from_value(p["input"].clone()).unwrap_or_default();
             let eval = eval_ntp(&input);
             let trace = trace_ntp(&input, p["traceRef"].as_str().unwrap_or(""));
             let deps = ntp_dependents(&input, p["depRef"].as_str(), None);
@@ -523,7 +571,11 @@ fn handle(req: &Value) -> Value {
         "w3_xlsx_dsv_book" => {
             let bytes: Vec<u8> = p["bytes"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().map(|n| n as u8))
+                        .collect()
+                })
                 .unwrap_or_default();
             json!({
                 "shifted": shift_formula(p["formula"].as_str().unwrap_or(""), 2, 1),
@@ -552,7 +604,11 @@ fn handle(req: &Value) -> Value {
         "w3_whatif_template" => {
             let bytes: Vec<u8> = p["bytes"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().map(|n| n as u8))
+                        .collect()
+                })
                 .unwrap_or_default();
             let plans: Vec<WhatIfRowPlan> =
                 serde_json::from_value(p["plans"].clone()).unwrap_or_default();
@@ -565,7 +621,9 @@ fn handle(req: &Value) -> Value {
                 &plans,
                 None,
             ) {
-                Ok(r) => json!({ "ok": true, "rows": r.rows, "recalc": r.recalc, "zipOk": r.bytes.starts_with(b"PK") }),
+                Ok(r) => {
+                    json!({ "ok": true, "rows": r.rows, "recalc": r.recalc, "zipOk": r.bytes.starts_with(b"PK") })
+                }
                 Err(e) => json!({ "ok": false, "error": e.to_string() }),
             }
         }
@@ -668,7 +726,9 @@ fn handle(req: &Value) -> Value {
             let ms = parse_spider_date(p["dateStr"].as_str().unwrap_or("")).unwrap_or(0);
             let next_yr = add_spider_period(ms, 1, 1, "Year").unwrap_or(0);
             let inter = intersect_shifts(&[(480, 720), (780, 1020)], &[(600, 900)]);
-            let reduced = reduce_spider_source(&fixed, 600_000, 1_200_000).ok().flatten();
+            let reduced = reduce_spider_source(&fixed, 600_000, 1_200_000)
+                .ok()
+                .flatten();
             let vl = spider_variable_load(&fixed, "off").ok();
             let stale = spider_stale_export(&fixed).ok().flatten();
             json!({
@@ -696,12 +756,15 @@ fn handle(req: &Value) -> Value {
                 default_cal: None,
                 data_date: None,
             };
-            let prev: ExportProject = serde_json::from_value(p["prev"].clone()).unwrap_or_else(|_| empty_proj());
-            let cur: ExportProject = serde_json::from_value(p["cur"].clone()).unwrap_or_else(|_| empty_proj());
+            let prev: ExportProject =
+                serde_json::from_value(p["prev"].clone()).unwrap_or_else(|_| empty_proj());
+            let cur: ExportProject =
+                serde_json::from_value(p["cur"].clone()).unwrap_or_else(|_| empty_proj());
             let prov = provenance(&prev, &cur);
             let note = change_note(&prov, "Rev 1", "Rev 2");
             let prev_ids: Vec<String> = prev.activities.iter().map(|a| a.id.clone()).collect();
-            let xer_out = stable_ids(p["xer"].as_str().unwrap_or(""), &prev_ids, &note).unwrap_or_default();
+            let xer_out =
+                stable_ids(p["xer"].as_str().unwrap_or(""), &prev_ids, &note).unwrap_or_default();
             let p6 = xer_to_p6xml(&xer_out).ok();
             json!({
                 "prov": prov,
@@ -748,7 +811,8 @@ fn handle(req: &Value) -> Value {
             let payload = json!({ "input": { "version": "Solvarium.review/1", "title": "Demo" } });
             let csum = digest_sha256_hex(stable_json(&payload).unwrap_or_default().as_bytes());
             let saved = json!({ "input": { "version": "Solvarium.review/1", "title": "Demo" }, "checksum": csum });
-            let verified_ok = verify_saved_case_bytes(stable_json(&saved).unwrap_or_default().as_bytes()).is_ok();
+            let verified_ok =
+                verify_saved_case_bytes(stable_json(&saved).unwrap_or_default().as_bytes()).is_ok();
             let brief = brief_for(
                 "Demo",
                 "2026-01-05",
@@ -787,6 +851,9 @@ fn main() {
         let out: Vec<Value> = batch.iter().map(handle).collect();
         println!("{}", serde_json::to_string(&out).unwrap_or_default());
     } else {
-        println!("{}", serde_json::to_string(&handle(&parsed)).unwrap_or_default());
+        println!(
+            "{}",
+            serde_json::to_string(&handle(&parsed)).unwrap_or_default()
+        );
     }
 }

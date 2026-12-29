@@ -36,11 +36,7 @@ pub fn forensics_spread_union_typed(
         }
         let n_spans = spans.len() as i32;
         // Filter valid inclusive ranges (start <= end) matching `for (let d = start; d <= end; d++)`
-        let mut valid: Vec<(i32, i32)> = spans
-            .iter()
-            .copied()
-            .filter(|&(s, e)| s <= e)
-            .collect();
+        let mut valid: Vec<(i32, i32)> = spans.iter().copied().filter(|&(s, e)| s <= e).collect();
         if valid.is_empty() {
             out.extend_from_slice(&[0, n_spans, 0, 0]);
             continue;

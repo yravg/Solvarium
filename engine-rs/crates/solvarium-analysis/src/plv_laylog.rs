@@ -28,7 +28,11 @@ pub fn plv_lay_log_typed(
         .min(joints.len())
         .min(rep_counts.len());
     let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&a, &b| days[a].cmp(&days[b]).then_with(|| shifts[a].cmp(&shifts[b])));
+    order.sort_by(|&a, &b| {
+        days[a]
+            .cmp(&days[b])
+            .then_with(|| shifts[a].cmp(&shifts[b]))
+    });
 
     let mut day_totals: HashMap<i32, f64> = HashMap::new();
     let mut jt = 0.0f64;
@@ -156,7 +160,11 @@ pub fn plv_close_out_typed(
         out.push(laid);
         out.push(j - laid);
         out.push(round_dp(lay_d, 1));
-        out.push(if lay_d != 0.0 { round_dp(laid / lay_d, 0) } else { 0.0 });
+        out.push(if lay_d != 0.0 {
+            round_dp(laid / lay_d, 0)
+        } else {
+            0.0
+        });
         out.push(rep);
         out.push(round_dp(rate, 1));
         out.push(if rate > threshold { 1.0 } else { 0.0 });
@@ -259,11 +267,31 @@ mod tests {
 
     #[test]
     fn test_plv_lay_log_and_day_rate() {
-        let ll = plv_lay_log_typed(&[1, 1, 2], &[0, 1, 0], &[30.0, 35.0, 25.0], &[1, 0, 2], 12.2, 1.0, 2.0, 60.0);
+        let ll = plv_lay_log_typed(
+            &[1, 1, 2],
+            &[0, 1, 0],
+            &[30.0, 35.0, 25.0],
+            &[1, 0, 2],
+            12.2,
+            1.0,
+            2.0,
+            60.0,
+        );
         assert_eq!(ll[0], 0.0);
         assert_eq!(ll[2], 90.0);
         assert_eq!(ll[4], 3.0);
-        let dr = plv_day_rate_typed(&[1, 1], &[30.0, 35.0], &[1, 1], &[1, 0], &[12.0, 4.0], &[1, 1, 1], &[18.0, 14.0, 16.0], 1, 60.0, 80.0);
+        let dr = plv_day_rate_typed(
+            &[1, 1],
+            &[30.0, 35.0],
+            &[1, 1],
+            &[1, 0],
+            &[12.0, 4.0],
+            &[1, 1, 1],
+            &[18.0, 14.0, 16.0],
+            1,
+            60.0,
+            80.0,
+        );
         assert_eq!(dr[0], 65.0);
         assert_eq!(dr[5], 16.0);
     }

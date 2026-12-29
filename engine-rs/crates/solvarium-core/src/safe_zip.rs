@@ -74,7 +74,10 @@ impl fmt::Display for SafeZipError {
         match self {
             Self::InvalidArchive(m) => write!(f, "invalid ZIP archive: {m}"),
             Self::ZipBomb { total_mb, max_mb } => {
-                write!(f, "ZIP archive exceeds unpack limit ({total_mb} MB > {max_mb} MB)")
+                write!(
+                    f,
+                    "ZIP archive exceeds unpack limit ({total_mb} MB > {max_mb} MB)"
+                )
             }
             Self::UnsupportedMethod(m) => write!(f, "unsupported ZIP compression method {m}"),
             Self::DecompressFailed(m) => write!(f, "ZIP decompression failed: {m}"),
@@ -125,9 +128,11 @@ pub fn zip_entries(bytes: &[u8]) -> Result<Vec<ZipEntryMeta>, SafeZipError> {
             .ok_or_else(|| SafeZipError::InvalidArchive("truncated EOCD".into()))?,
     );
     let cd_size = read_u32(bytes, eocd + 12)
-        .ok_or_else(|| SafeZipError::InvalidArchive("truncated EOCD".into()))? as usize;
+        .ok_or_else(|| SafeZipError::InvalidArchive("truncated EOCD".into()))?
+        as usize;
     let cd_offset = read_u32(bytes, eocd + 16)
-        .ok_or_else(|| SafeZipError::InvalidArchive("truncated EOCD".into()))? as usize;
+        .ok_or_else(|| SafeZipError::InvalidArchive("truncated EOCD".into()))?
+        as usize;
     let cd_end = cd_offset
         .checked_add(cd_size)
         .ok_or_else(|| SafeZipError::InvalidArchive("central directory overflow".into()))?;
@@ -433,7 +438,10 @@ mod tests {
             b"".as_slice(),
             b"PK\x03\x04",
             b"not a zip file at all 12345678901234567890",
-            &[0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0],
+            &[
+                0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+                0, 0, 0, 0, 0, 0,
+            ],
         ] {
             assert!(zip_names(bad).is_err());
             assert!(safe_unzip(bad, SafeUnzipOpts::default()).is_err());

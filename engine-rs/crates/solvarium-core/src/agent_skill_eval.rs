@@ -181,10 +181,7 @@ pub fn check_case(expect: &SkillCaseExpect, got: &SkillRouteResult) -> Vec<Skill
         pass: route_ok,
         why: SkillCheckWhy {
             key: if route_ok { "route_ok" } else { "route_bad" }.to_string(),
-            vals: map_of(&[
-                ("got", json!(got.route)),
-                ("want", json!(expect.route)),
-            ]),
+            vals: map_of(&[("got", json!(got.route)), ("want", json!(expect.route))]),
         },
         ev: vec![route_ev],
     });
@@ -244,8 +241,14 @@ pub fn check_case(expect: &SkillCaseExpect, got: &SkillRouteResult) -> Vec<Skill
             why: SkillCheckWhy {
                 key: if ok { "scope_ok" } else { "scope_bad" }.to_string(),
                 vals: map_of(&[
-                    ("got", json!(if a_joined.is_empty() { "-" } else { &a_joined })),
-                    ("want", json!(if b_joined.is_empty() { "-" } else { &b_joined })),
+                    (
+                        "got",
+                        json!(if a_joined.is_empty() { "-" } else { &a_joined }),
+                    ),
+                    (
+                        "want",
+                        json!(if b_joined.is_empty() { "-" } else { &b_joined }),
+                    ),
                 ]),
             },
             ev: vec![format!("{} / {}", got.ids.len(), want_ids.len())],
@@ -387,8 +390,12 @@ pub fn compare_runs(
         strip_a,
         strip_b,
         per_check,
-        ms_a: a.filter(|r| r.total > 0).map_or(0.0, |r| r.ms / r.total as f64),
-        ms_b: b.filter(|r| r.total > 0).map_or(0.0, |r| r.ms / r.total as f64),
+        ms_a: a
+            .filter(|r| r.total > 0)
+            .map_or(0.0, |r| r.ms / r.total as f64),
+        ms_b: b
+            .filter(|r| r.total > 0)
+            .map_or(0.0, |r| r.ms / r.total as f64),
     }
 }
 
@@ -453,7 +460,12 @@ mod tests {
         let mut vars = HashMap::new();
         vars.insert("wbs".to_string(), "Deck works".to_string());
         vars.insert("pct".to_string(), "25".to_string());
-        let txt = fill_skill("Reduce {wbs} by {pct}%", &vars, ("#S1", "#A1", "Pour"), "please");
+        let txt = fill_skill(
+            "Reduce {wbs} by {pct}%",
+            &vars,
+            ("#S1", "#A1", "Pour"),
+            "please",
+        );
         assert_eq!(txt, "Reduce #\"Deck works\" by 25% please");
 
         let exp = SkillCaseExpect {

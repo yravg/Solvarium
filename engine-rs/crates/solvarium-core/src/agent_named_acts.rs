@@ -57,7 +57,10 @@ pub fn contains_bounded_id(haystack: &str, needle: &str) -> bool {
 pub fn named_acts(text: &str, project: Option<&Value>) -> Vec<Value> {
     let lo = text.to_lowercase();
     let mut out = Vec::new();
-    let Some(acts) = project.and_then(|p| p.get("activities")).and_then(Value::as_array) else {
+    let Some(acts) = project
+        .and_then(|p| p.get("activities"))
+        .and_then(Value::as_array)
+    else {
         return out;
     };
     for a in acts {
@@ -105,7 +108,11 @@ mod tests {
         assert_eq!(r[0]["id"], "A10");
         assert_eq!(r[1]["id"], "B");
         // A1 must not match inside A10
-        assert!(named_acts("A10 only", Some(&proj)).iter().all(|a| a["id"] != "A1"));
+        assert!(
+            named_acts("A10 only", Some(&proj))
+                .iter()
+                .all(|a| a["id"] != "A1")
+        );
         assert!(named_acts("anything", None).is_empty());
     }
 }

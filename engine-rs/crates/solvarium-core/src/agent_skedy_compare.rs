@@ -69,12 +69,15 @@ pub fn validate_compare_inputs(project: &Value) -> Result<(), String> {
     }
     if ids.len() != acts.len()
         || acts.iter().any(|a| {
-            a.get("preds")
-                .and_then(Value::as_array)
-                .is_some_and(|ps| ps.iter().any(|pr| !ids.contains(&id_str(pr.get("id").unwrap_or(&Value::Null)))))
+            a.get("preds").and_then(Value::as_array).is_some_and(|ps| {
+                ps.iter()
+                    .any(|pr| !ids.contains(&id_str(pr.get("id").unwrap_or(&Value::Null))))
+            })
         })
     {
-        return Err("Resolve missing links or duplicate activity IDs before comparing.".to_string());
+        return Err(
+            "Resolve missing links or duplicate activity IDs before comparing.".to_string(),
+        );
     }
 
     let mut res_ids = HashSet::with_capacity(resources.len());
@@ -130,11 +133,19 @@ pub fn learned_order(project: &Value, cpm: &Value) -> Vec<String> {
         }
     }
 
-    let makespan = cpm.get("makespan").and_then(Value::as_f64).unwrap_or(1.0).max(1.0);
+    let makespan = cpm
+        .get("makespan")
+        .and_then(Value::as_f64)
+        .unwrap_or(1.0)
+        .max(1.0);
     let mut pressure = Vec::with_capacity(resources.len());
     for r in resources {
         let rid = id_str(r.get("id").unwrap_or(&Value::Null));
-        let cap = r.get("cap").and_then(Value::as_f64).unwrap_or(1.0).max(1e-9);
+        let cap = r
+            .get("cap")
+            .and_then(Value::as_f64)
+            .unwrap_or(1.0)
+            .max(1e-9);
         let sum: f64 = acts
             .iter()
             .map(|a| {
@@ -165,16 +176,21 @@ pub fn learned_order(project: &Value, cpm: &Value) -> Vec<String> {
         let mut seen: HashSet<String> = HashSet::new();
         while let Some(id) = queue.pop() {
             if seen.insert(id.clone())
-                && let Some(ch) = children.get(&id) {
-                    queue.extend(ch.iter().cloned());
-                }
+                && let Some(ch) = children.get(&id)
+            {
+                queue.extend(ch.iter().cloned());
+            }
         }
         let mut max_d = 0.0_f64;
         let mut sum_d = 0.0_f64;
         let mut weighted_d = 0.0_f64;
         for (i, r) in resources.iter().enumerate() {
             let rid = id_str(r.get("id").unwrap_or(&Value::Null));
-            let cap = r.get("cap").and_then(Value::as_f64).unwrap_or(1.0).max(1e-9);
+            let cap = r
+                .get("cap")
+                .and_then(Value::as_f64)
+                .unwrap_or(1.0)
+                .max(1e-9);
             let req = a
                 .get("req")
                 .and_then(|q| q.get(&rid))
@@ -238,10 +254,7 @@ pub fn learned_order(project: &Value, cpm: &Value) -> Vec<String> {
         b.score
             .partial_cmp(&a.score)
             .unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| {
-                a.es.partial_cmp(&b.es)
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
+            .then_with(|| a.es.partial_cmp(&b.es).unwrap_or(std::cmp::Ordering::Equal))
             .then_with(|| a.id.cmp(&b.id))
     });
 
@@ -250,7 +263,9 @@ pub fn learned_order(project: &Value, cpm: &Value) -> Vec<String> {
 
 /// Rank verified schedule candidates by `(days, moved)` and build the summary response.
 #[must_use]
-pub fn rank_schedule_candidates(mut ranked: Vec<RankedScheduleCandidate>) -> CompareSchedulesOutcome {
+pub fn rank_schedule_candidates(
+    mut ranked: Vec<RankedScheduleCandidate>,
+) -> CompareSchedulesOutcome {
     if ranked.is_empty() {
         return CompareSchedulesOutcome {
             ok: false,

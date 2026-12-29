@@ -168,13 +168,22 @@ fn iso_to_day_offset(start_iso: &str, target_iso: &str) -> Option<i64> {
 
 fn normalize_status(raw: Option<&str>, pct_fallback: i64) -> String {
     let s = raw.unwrap_or("").trim().to_ascii_lowercase();
-    if matches!(s.as_str(), "complete" | "completed" | "done" | "tk_complete" | "100%") {
+    if matches!(
+        s.as_str(),
+        "complete" | "completed" | "done" | "tk_complete" | "100%"
+    ) {
         return "Complete".to_owned();
     }
-    if matches!(s.as_str(), "in progress" | "active" | "started" | "tk_active") {
+    if matches!(
+        s.as_str(),
+        "in progress" | "active" | "started" | "tk_active"
+    ) {
         return "In Progress".to_owned();
     }
-    if matches!(s.as_str(), "not started" | "planned" | "tk_notstart" | "open") {
+    if matches!(
+        s.as_str(),
+        "not started" | "planned" | "tk_notstart" | "open"
+    ) {
         return "Not Started".to_owned();
     }
     if pct_fallback >= 100 {
@@ -310,7 +319,11 @@ fn build_rows_from_project(
                 .filter(|s| !s.is_empty())
                 .unwrap_or(&id)
                 .to_owned();
-            let wbs = a.get("wbs").and_then(Value::as_str).unwrap_or("").to_owned();
+            let wbs = a
+                .get("wbs")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
 
             SiteProgressRow {
                 id,
@@ -439,7 +452,9 @@ pub fn export_site_progress_sheet_xlsx(
         ),
         (
             "EditableColumns",
-            Some("F:K (Status, % Complete, Actual Start, Actual Finish, Remaining Duration, Site Notes)"),
+            Some(
+                "F:K (Status, % Complete, Actual Start, Actual Finish, Remaining Duration, Site Notes)",
+            ),
             None,
         ),
     ];
@@ -747,10 +762,21 @@ pub fn parse_site_progress_sheet_xlsx(
     let find_col = |aliases: &[&str]| hdr.iter().position(|h| aliases.contains(&h.as_str()));
     let c_id = find_col(&["activity id", "id", "task id", "code"]);
     let c_status = find_col(&["status", "activity status"]);
-    let c_pct = find_col(&["% complete", "percent complete", "pct complete", "progress", "pct"]);
+    let c_pct = find_col(&[
+        "% complete",
+        "percent complete",
+        "pct complete",
+        "progress",
+        "pct",
+    ]);
     let c_act_start = find_col(&["actual start", "act start"]);
     let c_act_finish = find_col(&["actual finish", "act finish"]);
-    let c_rem = find_col(&["remaining duration", "rem dur", "remaining", "remaining days"]);
+    let c_rem = find_col(&[
+        "remaining duration",
+        "rem dur",
+        "remaining",
+        "remaining days",
+    ]);
     let c_notes = find_col(&["site notes", "notes", "note", "comments", "comment"]);
 
     let Some(c_id) = c_id else {
@@ -786,7 +812,11 @@ pub fn parse_site_progress_sheet_xlsx(
     let mut unchanged_count = 0usize;
 
     for row in &grid[1..] {
-        let cell = |idx: Option<usize>| idx.and_then(|i| row.get(i)).map(String::as_str).unwrap_or("");
+        let cell = |idx: Option<usize>| {
+            idx.and_then(|i| row.get(i))
+                .map(String::as_str)
+                .unwrap_or("")
+        };
         let id = cell(Some(c_id)).trim();
         if id.is_empty() {
             continue;
@@ -899,16 +929,32 @@ pub fn parse_site_progress_sheet_xlsx(
             fields.push(ProgressFieldChange {
                 field: "actualStart".into(),
                 label: "Actual Start".into(),
-                before: if cur.actual_start.is_empty() { "—".into() } else { cur.actual_start.clone() },
-                after: if next_act_start.is_empty() { "—".into() } else { next_act_start.clone() },
+                before: if cur.actual_start.is_empty() {
+                    "—".into()
+                } else {
+                    cur.actual_start.clone()
+                },
+                after: if next_act_start.is_empty() {
+                    "—".into()
+                } else {
+                    next_act_start.clone()
+                },
             });
         }
         if next_act_finish != cur.actual_finish {
             fields.push(ProgressFieldChange {
                 field: "actualFinish".into(),
                 label: "Actual Finish".into(),
-                before: if cur.actual_finish.is_empty() { "—".into() } else { cur.actual_finish.clone() },
-                after: if next_act_finish.is_empty() { "—".into() } else { next_act_finish.clone() },
+                before: if cur.actual_finish.is_empty() {
+                    "—".into()
+                } else {
+                    cur.actual_finish.clone()
+                },
+                after: if next_act_finish.is_empty() {
+                    "—".into()
+                } else {
+                    next_act_finish.clone()
+                },
             });
         }
         if next_rem != cur.rem_dur {
@@ -923,8 +969,16 @@ pub fn parse_site_progress_sheet_xlsx(
             fields.push(ProgressFieldChange {
                 field: "siteNotes".into(),
                 label: "Site Notes".into(),
-                before: if cur.site_notes.is_empty() { "—".into() } else { cur.site_notes.clone() },
-                after: if next_notes.is_empty() { "—".into() } else { next_notes.clone() },
+                before: if cur.site_notes.is_empty() {
+                    "—".into()
+                } else {
+                    cur.site_notes.clone()
+                },
+                after: if next_notes.is_empty() {
+                    "—".into()
+                } else {
+                    next_notes.clone()
+                },
             });
         }
 

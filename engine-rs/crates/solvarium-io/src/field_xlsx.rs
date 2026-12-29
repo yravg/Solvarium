@@ -173,14 +173,17 @@ fn parse_sheet_cells(x: &str, sst: &[String]) -> ParsedFieldSheet {
             };
             let t = get_attr(c_attrs, "t");
             let inner = c_body.unwrap_or("");
-            let f = find_elements(inner, "f").into_iter().next().map(|(_, _, _, fb)| {
-                let text = unxml(fb.unwrap_or(""));
-                if text.is_empty() {
-                    "(shared)".to_string()
-                } else {
-                    text
-                }
-            });
+            let f = find_elements(inner, "f")
+                .into_iter()
+                .next()
+                .map(|(_, _, _, fb)| {
+                    let text = unxml(fb.unwrap_or(""));
+                    if text.is_empty() {
+                        "(shared)".to_string()
+                    } else {
+                        text
+                    }
+                });
             let vm = find_elements(inner, "v")
                 .into_iter()
                 .next()
@@ -324,7 +327,10 @@ impl FieldWorkbook {
             if s.excluded || s.path.is_empty() {
                 continue;
             }
-            let rel_path = format!("{}.rels", s.path.replacen("worksheets/", "worksheets/_rels/", 1));
+            let rel_path = format!(
+                "{}.rels",
+                s.path.replacen("worksheets/", "worksheets/_rels/", 1)
+            );
             let rels = self
                 .head
                 .get(&rel_path)
@@ -412,11 +418,11 @@ pub fn read_pob_sheets(bytes: &[u8], vessel: &str) -> Result<Value, FieldXlsxErr
         }
         let sh = wb.read(&s.name)?;
         let row_nos = sh.row_numbers();
-        let Some(hr) = row_nos
-            .iter()
-            .copied()
-            .find(|&r| sh.row_cols(r).into_iter().any(|c| is_pob_id_header(&sh.text(r, c))))
-        else {
+        let Some(hr) = row_nos.iter().copied().find(|&r| {
+            sh.row_cols(r)
+                .into_iter()
+                .any(|c| is_pob_id_header(&sh.text(r, c)))
+        }) else {
             continue;
         };
         let cols = sh.row_cols(hr);
@@ -449,7 +455,12 @@ pub fn read_pob_sheets(bytes: &[u8], vessel: &str) -> Result<Value, FieldXlsxErr
 /// Write a Solvarium POB roster `.xlsx` (kept columns only).
 pub fn write_roster_xlsx(rows: &[Value], date: &str) -> Vec<u8> {
     let mut sheet_rows: Vec<Vec<Value>> = Vec::with_capacity(rows.len() + 1);
-    sheet_rows.push(ROSTER_COLS.iter().map(|s| Value::String((*s).to_string())).collect());
+    sheet_rows.push(
+        ROSTER_COLS
+            .iter()
+            .map(|s| Value::String((*s).to_string()))
+            .collect(),
+    );
     for r in rows {
         sheet_rows.push(vec![
             r.get("id").cloned().unwrap_or(Value::Null),
@@ -527,12 +538,7 @@ pub fn map_template(wb: &mut FieldWorkbook, profile: &Value) -> Result<Value, Fi
     let acols: Vec<usize> = profile
         .get("anchorCols")
         .and_then(Value::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(Value::as_str)
-                .map(col_to_idx)
-                .collect()
-        })
+        .map(|a| a.iter().filter_map(Value::as_str).map(col_to_idx).collect())
         .unwrap_or_else(|| vec![2, 3]);
 
     let label_at = |r: usize| -> String {
@@ -723,9 +729,7 @@ pub fn norm_units(v: &str) -> String {
     let mut merged: Vec<String> = Vec::with_capacity(words.len());
     let mut i = 0;
     while i < words.len() {
-        if i + 1 < words.len()
-            && words[i].bytes().last().is_some_and(|b| b.is_ascii_digit())
-        {
+        if i + 1 < words.len() && words[i].bytes().last().is_some_and(|b| b.is_ascii_digit()) {
             let next_u = words[i + 1].to_ascii_uppercase();
             if matches!(next_u.as_str(), "KNOT" | "KNOTS" | "KT" | "KTS" | "KN") {
                 merged.push(format!("{} kn", words[i]));

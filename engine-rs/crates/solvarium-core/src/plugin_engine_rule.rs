@@ -233,9 +233,16 @@ pub fn scan_rule_code(code: Option<&str>) -> RuleScanResult {
     if has_word(code, "__proto__") || has_word(code, "prototype") {
         return refuse("prototype access");
     }
-    if ["globalThis", "self", "window", "document", "process", "require"]
-        .iter()
-        .any(|w| has_word(code, w))
+    if [
+        "globalThis",
+        "self",
+        "window",
+        "document",
+        "process",
+        "require",
+    ]
+    .iter()
+    .any(|w| has_word(code, w))
     {
         return refuse("global object access");
     }
@@ -284,7 +291,9 @@ mod tests {
     fn scans_clean_and_blocked_rules() {
         assert!(scan_rule_code(Some("return { order: input.activities.map(a => a.id) };")).ok);
         assert_eq!(
-            scan_rule_code(Some("const x = Math.random();")).error.as_deref(),
+            scan_rule_code(Some("const x = Math.random();"))
+                .error
+                .as_deref(),
             Some("an engine rule may not use Math.random (use ctx.rng())")
         );
         assert_eq!(

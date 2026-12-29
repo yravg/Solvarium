@@ -111,7 +111,10 @@ pub fn add_gangs(
         })
         .collect();
 
-    let horizon = project.get("horizon").and_then(Value::as_f64).unwrap_or(0.0);
+    let horizon = project
+        .get("horizon")
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0);
     let new_horizon = (horizon * 2.0).ceil() as i64;
     let mut resources = project
         .get("resources")
@@ -153,7 +156,10 @@ pub fn with_crews(project: &Value, crews: &HashMap<String, f64>) -> Value {
     if crews.is_empty() {
         return project.clone();
     }
-    let gang_cap = ex.get("gangCap").and_then(Value::as_i64).unwrap_or(MAX_CREW);
+    let gang_cap = ex
+        .get("gangCap")
+        .and_then(Value::as_i64)
+        .unwrap_or(MAX_CREW);
     let acts = project
         .get("activities")
         .and_then(Value::as_array)
@@ -195,11 +201,7 @@ pub fn crew_usage(res: &Value) -> Vec<i64> {
     res.get("usage")
         .and_then(|u| u.get(LAB))
         .and_then(Value::as_array)
-        .map(|arr| {
-            arr.iter()
-                .map(|v| v.as_i64().unwrap_or(0))
-                .collect()
-        })
+        .map(|arr| arr.iter().map(|v| v.as_i64().unwrap_or(0)).collect())
         .unwrap_or_default()
 }
 

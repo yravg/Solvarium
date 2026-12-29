@@ -25,7 +25,9 @@ pub fn parity_spider_project_duration_typed(
             continue;
         }
         let c0 = cal_off[cid] as usize;
-        let c1 = (cal_off[cid + 1] as usize).min(cal_starts.len()).min(cal_ends.len());
+        let c1 = (cal_off[cid + 1] as usize)
+            .min(cal_starts.len())
+            .min(cal_ends.len());
         if c1 <= c0 {
             continue;
         }
@@ -100,12 +102,11 @@ pub fn parity_spider_cost_rollup_typed(plans: &[f64], exported: f64) -> Vec<f64>
             sum += v;
         }
     }
-    let matched = if exported.is_finite()
-        && (sum - exported).abs() <= (exported.abs() * 1e-9).max(0.005)
-    {
-        1.0
-    } else {
-        0.0
-    };
+    let matched =
+        if exported.is_finite() && (sum - exported).abs() <= (exported.abs() * 1e-9).max(0.005) {
+            1.0
+        } else {
+            0.0
+        };
     vec![sum, matched]
 }

@@ -81,10 +81,18 @@ pub fn xlg_book_revision_compare_typed(
     let nk = n_keys as usize;
 
     let mut b_idx: Vec<usize> = (0..nb).collect();
-    b_idx.sort_by(|&a, &b| base_s[a].cmp(&base_s[b]).then_with(|| base_e[a].cmp(&base_e[b])));
+    b_idx.sort_by(|&a, &b| {
+        base_s[a]
+            .cmp(&base_s[b])
+            .then_with(|| base_e[a].cmp(&base_e[b]))
+    });
 
     let mut c_idx: Vec<usize> = (0..nc).collect();
-    c_idx.sort_by(|&a, &b| cmp_s[a].cmp(&cmp_s[b]).then_with(|| cmp_e[a].cmp(&cmp_e[b])));
+    c_idx.sort_by(|&a, &b| {
+        cmp_s[a]
+            .cmp(&cmp_s[b])
+            .then_with(|| cmp_e[a].cmp(&cmp_e[b]))
+    });
 
     let mut gb: Vec<Vec<usize>> = vec![Vec::new(); nk];
     let mut b_order: Vec<usize> = Vec::new();
@@ -151,7 +159,8 @@ pub fn xlg_book_revision_compare_typed(
         }
     }
 
-    let mut out = Vec::with_capacity(4 + moved.len() + duration.len() + added.len() + removed.len());
+    let mut out =
+        Vec::with_capacity(4 + moved.len() + duration.len() + added.len() + removed.len());
     out.push((moved.len() / 2) as i32);
     out.extend_from_slice(&moved);
     out.push((duration.len() / 4) as i32);

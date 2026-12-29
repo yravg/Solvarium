@@ -23,7 +23,10 @@ pub fn spider_level_stretch_durations_typed(
     step_f: &[f64],
     step_u: &[f64],
 ) -> Vec<f64> {
-    let n = base_dur.len().min(cur_dur.len()).min(asg_off.len().saturating_sub(1));
+    let n = base_dur
+        .len()
+        .min(cur_dur.len())
+        .min(asg_off.len().saturating_sub(1));
     let mut out = vec![-1.0; n];
 
     for i in 0..n {

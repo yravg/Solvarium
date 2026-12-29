@@ -184,6 +184,9 @@ mod tests {
         let args = [0u32, 1, 0];
         let range = alice_formula_range_typed(&ops, &args, &[], 2, 2, &[16.0, 2.0, 24.0, 3.0]);
         assert_eq!(range, vec![8.0, 8.0]);
-        assert_eq!(alice_hours_to_days_batch_typed(&[8.0, 8.5, 0.0], 8.0), vec![1, 2, 0]);
+        assert_eq!(
+            alice_hours_to_days_batch_typed(&[8.0, 8.5, 0.0], 8.0),
+            vec![1, 2, 0]
+        );
     }
 }

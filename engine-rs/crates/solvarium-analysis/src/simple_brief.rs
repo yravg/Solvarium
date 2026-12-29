@@ -14,9 +14,9 @@ fn to_fixed2(v: f64) -> f64 {
 /// `bl_starts` / `bl_finishes`: NaN when absent.
 /// `makespan_finish_day`: `finishDayOf(cpm.makespan)` or NaN if `!cpm.ok`.
 /// Output: 15 f64s:
-///   [0] bac, [1] ev, [2] pv, [3] ac, [4] sv, [5] cv_or_nan,
-///   [6] spi_or_nan, [7] cpi_or_nan, [8] eac_or_nan, [9] etc_or_nan, [10] vac_or_nan,
-///   [11] blFinishDay_or_nan, [12] varianceDays_or_nan, [13] critCount, [14] avgPct.
+///   `[0]` bac, `[1]` ev, `[2]` pv, `[3]` ac, `[4]` sv, `[5]` cv_or_nan,
+///   `[6]` spi_or_nan, `[7]` cpi_or_nan, `[8]` eac_or_nan, `[9]` etc_or_nan, `[10]` vac_or_nan,
+///   `[11]` blFinishDay_or_nan, `[12]` varianceDays_or_nan, `[13]` critCount, `[14]` avgPct.
 #[allow(clippy::too_many_arguments)]
 pub fn simple_brief_kpis_typed(
     costs: &[f64],
@@ -59,8 +59,16 @@ pub fn simple_brief_kpis_typed(
         ev += c * pct;
         ac += actual_costs[i];
 
-        let s = if bl_starts[i].is_finite() { bl_starts[i] } else { sched_starts[i] };
-        let f = if blf.is_finite() { blf } else { sched_finishes[i] };
+        let s = if bl_starts[i].is_finite() {
+            bl_starts[i]
+        } else {
+            sched_starts[i]
+        };
+        let f = if blf.is_finite() {
+            blf
+        } else {
+            sched_finishes[i]
+        };
         let plan_pct = if f <= s {
             if dd >= f { 1.0 } else { 0.0 }
         } else if f <= dd {
@@ -80,16 +88,36 @@ pub fn simple_brief_kpis_typed(
     };
     let sv = round2(ev - pv);
     let cv = if ac > 0.0 { round2(ev - ac) } else { f64::NAN };
-    let spi = if pv > 0.0 { to_fixed2(ev / pv) } else { f64::NAN };
-    let cpi = if ac > 0.0 { to_fixed2(ev / ac) } else { f64::NAN };
+    let spi = if pv > 0.0 {
+        to_fixed2(ev / pv)
+    } else {
+        f64::NAN
+    };
+    let cpi = if ac > 0.0 {
+        to_fixed2(ev / ac)
+    } else {
+        f64::NAN
+    };
     let eac = if ac > 0.0 && cpi.is_finite() && cpi > 0.0 {
         round2(ac + (bac - ev) / cpi)
     } else {
         f64::NAN
     };
-    let etc = if eac.is_finite() { round2(eac - ac) } else { f64::NAN };
-    let vac = if eac.is_finite() { round2(bac - eac) } else { f64::NAN };
-    let avg_pct = if n > 0 { (sum_pct / (n as f64)).round() } else { 0.0 };
+    let etc = if eac.is_finite() {
+        round2(eac - ac)
+    } else {
+        f64::NAN
+    };
+    let vac = if eac.is_finite() {
+        round2(bac - eac)
+    } else {
+        f64::NAN
+    };
+    let avg_pct = if n > 0 {
+        (sum_pct / (n as f64)).round()
+    } else {
+        0.0
+    };
 
     vec![
         bac,
@@ -131,7 +159,11 @@ pub fn simple_brief_scurve_typed(
         let c = if costs[i].is_finite() && costs[i] != 0.0 {
             costs[i]
         } else {
-            let d = if durs[i].is_finite() && durs[i] != 0.0 { durs[i] } else { 1.0 };
+            let d = if durs[i].is_finite() && durs[i] != 0.0 {
+                durs[i]
+            } else {
+                1.0
+            };
             d * 1000.0
         };
         let w = c.max(1.0);
@@ -146,7 +178,11 @@ pub fn simple_brief_scurve_typed(
     for i in 0..=pts {
         let day = (span * (i as f64) / (pts as f64)).round();
         let within_dd = if dd > 0.0 { day <= dd } else { day == 0.0 };
-        let dd_frac = if dd > 0.0 { (day / dd.max(1.0)).min(1.0) } else { 1.0 };
+        let dd_frac = if dd > 0.0 {
+            (day / dd.max(1.0)).min(1.0)
+        } else {
+            1.0
+        };
         let mut plan_w = 0.0_f64;
         let mut earn_w = 0.0_f64;
         for a in 0..n {

@@ -375,11 +375,7 @@ fn parse_paragraph(px: &str) -> DocxBlock {
                 let t = runs_text(body, "t");
                 if let Some((from, at)) = pending_del.take() {
                     let prefix = &text[..at.min(text.len())];
-                    let seg = prefix
-                        .rsplit([';', '(', ','])
-                        .next()
-                        .unwrap_or("")
-                        .trim();
+                    let seg = prefix.rsplit([';', '(', ',']).next().unwrap_or("").trim();
                     let label = seg.split_whitespace().next().unwrap_or("").to_string();
                     changes.push(DocxChange {
                         from,
@@ -604,10 +600,7 @@ pub fn mom_from_docx(doc: &DocxDocument) -> MomDocument {
     };
     let doc_no = cell_after(head_rows, "DOC NO.").unwrap_or_default();
     let time_raw = cell_after(head_rows, "TIME").unwrap_or_default();
-    let time_parts: Vec<&str> = time_raw
-        .split(['-', '\u{2013}'])
-        .map(str::trim)
-        .collect();
+    let time_parts: Vec<&str> = time_raw.split(['-', '\u{2013}']).map(str::trim).collect();
     let from = time_parts
         .first()
         .copied()

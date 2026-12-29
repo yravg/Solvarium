@@ -18,7 +18,11 @@ pub fn days_from_civil(y: i32, m: i32, d: i32) -> i32 {
     let y = (y as i64) - if m <= 2 { 1 } else { 0 };
     let era = if y >= 0 { y } else { y - 399 } / 400;
     let yoe = (y - era * 400) as u64;
-    let mp = if m > 2 { (m - 3) as u64 } else { (m + 9) as u64 };
+    let mp = if m > 2 {
+        (m - 3) as u64
+    } else {
+        (m + 9) as u64
+    };
     let doy = (153 * mp + 2) / 5 + (d as u64) - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     (era * 146_097 + (doe as i64) - 719_468) as i32
@@ -37,7 +41,13 @@ pub fn edate_days(epoch_days: i32, months: i32) -> i32 {
     let last = match m2 {
         0 | 2 | 4 | 6 | 7 | 9 | 11 => 31,
         3 | 5 | 8 | 10 => 30,
-        _ => if leap { 29 } else { 28 },
+        _ => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
     };
     days_from_civil(y2, m2 + 1, d.min(last))
 }
@@ -100,7 +110,11 @@ pub fn cd_from_ntp_typed(
     let mut term_days = Vec::with_capacity(first_qty.len() + further_qty.len() + ext_days.len());
 
     for i in 0..first_qty.len() {
-        let d = if first_struck[i] != 0 { 0 } else { first_qty[i] * first_rule_days[i] };
+        let d = if first_struck[i] != 0 {
+            0
+        } else {
+            first_qty[i] * first_rule_days[i]
+        };
         s1 += d;
         term_days.push(d);
     }
@@ -112,7 +126,11 @@ pub fn cd_from_ntp_typed(
         }
     }
     for i in 0..further_qty.len() {
-        let d = if further_struck[i] != 0 { 0 } else { further_qty[i] * further_rule_days[i] };
+        let d = if further_struck[i] != 0 {
+            0
+        } else {
+            further_qty[i] * further_rule_days[i]
+        };
         s2 += d;
         term_days.push(d);
     }

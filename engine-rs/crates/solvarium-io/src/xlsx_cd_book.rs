@@ -156,9 +156,7 @@ fn parse_terms(f: &str) -> Option<Vec<FormulaTerm>> {
             return true;
         }
         let upper = t.to_ascii_uppercase();
-        if let Some(inner) = upper
-            .strip_prefix("SUM(")
-            .and_then(|x| x.strip_suffix(')'))
+        if let Some(inner) = upper.strip_prefix("SUM(").and_then(|x| x.strip_suffix(')'))
             && let Some((a, b)) = inner.split_once(':')
             && let (Some((c1, r1)), Some((c2, r2))) = (split_a1(a), split_a1(b))
         {
@@ -263,7 +261,11 @@ fn find_remark_code(remarks: &[String], n_val: f64) -> Option<String> {
 
 fn val_iso(v: Option<&Value>) -> Option<String> {
     let n = v?.as_f64()?;
-    if n > 0.0 { Some(serial_to_iso(n)) } else { None }
+    if n > 0.0 {
+        Some(serial_to_iso(n))
+    } else {
+        None
+    }
 }
 
 fn val_nonempty(v: Option<&Value>) -> Option<&Value> {

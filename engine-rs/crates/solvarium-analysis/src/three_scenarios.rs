@@ -170,16 +170,16 @@ fn quantile_val(model_code: u8, o: f64, ml: f64, p: f64, q: f64) -> f64 {
 /// Per-activity triples (`dur`, `fin`, `cost`, `units_sum`, `npv`, `irr`) are flat `n * 3` slices (`[o, ml, p]`).
 /// `crit_wb` is flat `n * 4` (`[wb0, wb1, wb2, wb3]`).
 /// Output: `n * 21` f64s per activity:
-///   [0] prob (clamped)
-///   [1] dur.target, [2] dur.prob
-///   [3] fin.target, [4] fin.prob, [5] fin.targetDay
-///   [6] cost.target, [7] cost.prob
-///   [8] wh.target, [9] wh.prob
-///   [10] npv.target (NaN if null), [11] npv.prob (NaN if null)
-///   [12] irr.target (NaN if null), [13] irr.prob (NaN if null)
-///   [14] crit_cost (NaN if !has_crit), [15] crit_wh
-///   [16] buf_startH, [17] buf_finishH, [18] buf_cost
-///   [19] wh_ml, [20] wh_o.
+///   `[0]` prob (clamped)
+///   `[1]` dur.target, `[2]` dur.prob
+///   `[3]` fin.target, `[4]` fin.prob, `[5]` fin.targetDay
+///   `[6]` cost.target, `[7]` cost.prob
+///   `[8]` wh.target, `[9]` wh.prob
+///   `[10]` npv.target (NaN if null), `[11]` npv.prob (NaN if null)
+///   `[12]` irr.target (NaN if null), `[13]` irr.prob (NaN if null)
+///   `[14]` crit_cost (NaN if !has_crit), `[15]` crit_wh
+///   `[16]` buf_startH, `[17]` buf_finishH, `[18]` buf_cost
+///   `[19]` wh_ml, `[20]` wh_o.
 #[allow(clippy::too_many_arguments)]
 pub fn three_scenarios_batch_typed(
     model_code: u8,

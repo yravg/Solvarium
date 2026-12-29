@@ -280,10 +280,7 @@ fn put_row(s: &mut ParsedSheet, r: usize, values: &[Value], styles: &BTreeMap<us
         if !is_blank {
             let col = i + 1;
             let a1 = format!("{}{r}", idx_to_col(col));
-            cells.insert(
-                col,
-                cell_xml(&a1, v, styles.get(&col).map(String::as_str)),
-            );
+            cells.insert(col, cell_xml(&a1, v, styles.get(&col).map(String::as_str)));
         }
     }
     s.rows.insert(
@@ -300,11 +297,9 @@ fn move_row(row: ParsedRow, delta: isize) -> ParsedRow {
         .and_then(|s| s.parse::<isize>().ok())
         .unwrap_or(1);
     let new_r = (old_r + delta).max(1) as usize;
-    let new_attrs = row.attrs.replacen(
-        &format!("r=\"{old_r}\""),
-        &format!("r=\"{new_r}\""),
-        1,
-    );
+    let new_attrs = row
+        .attrs
+        .replacen(&format!("r=\"{old_r}\""), &format!("r=\"{new_r}\""), 1);
     let mut cells = BTreeMap::new();
     for (c, x) in row.cells {
         let old_ref = format!("r=\"{}{old_r}\"", idx_to_col(c));
@@ -369,8 +364,8 @@ pub fn patch_xlsx(
             "not an Excel workbook (.xlsx / .xlsm)".to_string(),
         ));
     }
-    let mut pkg = safe_unzip(bytes, SafeUnzipOpts::default())
-        .map_err(|e| XlsxPatchError(e.to_string()))?;
+    let mut pkg =
+        safe_unzip(bytes, SafeUnzipOpts::default()).map_err(|e| XlsxPatchError(e.to_string()))?;
     if !pkg.contains_key("xl/workbook.xml") || !pkg.contains_key("xl/_rels/workbook.xml.rels") {
         return Err(XlsxPatchError(
             "not an Excel workbook (no xl/workbook.xml)".to_string(),
@@ -381,17 +376,18 @@ pub fn patch_xlsx(
     let mut sheets: BTreeMap<String, ParsedSheet> = BTreeMap::new();
     let mut report = XlsxPatchReport::default();
 
-    let get_text = |p: &str, pkg: &BTreeMap<String, Vec<u8>>, text: &mut BTreeMap<String, String>| -> String {
-        if let Some(s) = text.get(p) {
-            return s.clone();
-        }
-        let s = pkg
-            .get(p)
-            .map(|b| String::from_utf8_lossy(b).into_owned())
-            .unwrap_or_default();
-        text.insert(p.to_string(), s.clone());
-        s
-    };
+    let get_text =
+        |p: &str, pkg: &BTreeMap<String, Vec<u8>>, text: &mut BTreeMap<String, String>| -> String {
+            if let Some(s) = text.get(p) {
+                return s.clone();
+            }
+            let s = pkg
+                .get(p)
+                .map(|b| String::from_utf8_lossy(b).into_owned())
+                .unwrap_or_default();
+            text.insert(p.to_string(), s.clone());
+            s
+        };
 
     let current_list = |pkg: &BTreeMap<String, Vec<u8>>, text: &mut BTreeMap<String, String>| {
         let mut mini = BTreeMap::new();
@@ -406,7 +402,10 @@ pub fn patch_xlsx(
         list_sheets(&mini)
     };
 
-    let path_of = |name: &str, pkg: &BTreeMap<String, Vec<u8>>, text: &mut BTreeMap<String, String>| -> Result<String, XlsxPatchError> {
+    let path_of = |name: &str,
+                   pkg: &BTreeMap<String, Vec<u8>>,
+                   text: &mut BTreeMap<String, String>|
+     -> Result<String, XlsxPatchError> {
         current_list(pkg, text)
             .into_iter()
             .find(|s| s.name == name)
@@ -430,18 +429,19 @@ pub fn patch_xlsx(
         Ok(p)
     };
 
-    let next_sheet_no = |pkg: &BTreeMap<String, Vec<u8>>, text: &BTreeMap<String, String>| -> usize {
-        let mut max_n = 0usize;
-        for k in pkg.keys().chain(text.keys()) {
-            if let Some(rest) = k.strip_prefix("xl/worksheets/sheet")
-                && let Some(num) = rest.strip_suffix(".xml")
-                && let Ok(n) = num.parse::<usize>()
-            {
-                max_n = max_n.max(n);
+    let next_sheet_no =
+        |pkg: &BTreeMap<String, Vec<u8>>, text: &BTreeMap<String, String>| -> usize {
+            let mut max_n = 0usize;
+            for k in pkg.keys().chain(text.keys()) {
+                if let Some(rest) = k.strip_prefix("xl/worksheets/sheet")
+                    && let Some(num) = rest.strip_suffix(".xml")
+                    && let Ok(n) = num.parse::<usize>()
+                {
+                    max_n = max_n.max(n);
+                }
             }
-        }
-        max_n + 1
-    };
+            max_n + 1
+        };
 
     let create_sheet = |name: &str,
                         pkg: &BTreeMap<String, Vec<u8>>,
@@ -454,7 +454,9 @@ pub fn patch_xlsx(
                 .chars()
                 .any(|c| matches!(c, '[' | ']' | ':' | '*' | '?' | '/' | '\\'))
         {
-            return Err(XlsxPatchError(format!("'{name}' is not a valid sheet name")));
+            return Err(XlsxPatchError(format!(
+                "'{name}' is not a valid sheet name"
+            )));
         }
         let n = next_sheet_no(pkg, text);
         let part = format!("xl/worksheets/sheet{n}.xml");
@@ -681,8 +683,13 @@ pub fn patch_xlsx(
                         )));
                     };
                     from = at_r;
-                    let tail_keys: Vec<usize> =
-                        sh.rows.keys().copied().filter(|&r| r >= from).rev().collect();
+                    let tail_keys: Vec<usize> = sh
+                        .rows
+                        .keys()
+                        .copied()
+                        .filter(|&r| r >= from)
+                        .rev()
+                        .collect();
                     let shift = new_rows.len() as isize;
                     for r in tail_keys {
                         if let Some(row) = sh.rows.remove(&r) {
@@ -703,8 +710,12 @@ pub fn patch_xlsx(
                         .unwrap_or(last);
                     let span = to.saturating_sub(from) + 1;
                     let k = new_rows.len() as isize - span as isize;
-                    let del_keys: Vec<usize> =
-                        sh.rows.keys().copied().filter(|&r| r >= from && r <= to).collect();
+                    let del_keys: Vec<usize> = sh
+                        .rows
+                        .keys()
+                        .copied()
+                        .filter(|&r| r >= from && r <= to)
+                        .collect();
                     for r in del_keys {
                         sh.rows.remove(&r);
                     }
@@ -786,10 +797,17 @@ pub fn patch_xlsx(
                         cleaned
                     }
                 } else {
-                    insert_before(&cleaned, &AFTER_CF[1..], &format!("<dataValidations>{dv}</dataValidations>"))
+                    insert_before(
+                        &cleaned,
+                        &AFTER_CF[1..],
+                        &format!("<dataValidations>{dv}</dataValidations>"),
+                    )
                 };
                 // Update count attribute on <dataValidations>
-                if let Some((s, e, _, body)) = find_elements(&sh.post, "dataValidations").into_iter().next() {
+                if let Some((s, e, _, body)) = find_elements(&sh.post, "dataValidations")
+                    .into_iter()
+                    .next()
+                {
                     let b = body.unwrap_or("");
                     let cnt = find_elements(b, "dataValidation").len();
                     let rep = format!("<dataValidations count=\"{cnt}\">{b}</dataValidations>");
@@ -1025,8 +1043,7 @@ pub fn book_to_xlsx(book: &Value) -> Vec<u8> {
                             .unwrap_or("")
                             .trim_start_matches('=');
                         let inner_v = obj.get("v").unwrap_or(&Value::Null);
-                        let is_num_date =
-                            inner_v.as_f64().is_some_and(|n| n >= DATE_MIN);
+                        let is_num_date = inner_v.as_f64().is_some_and(|n| n >= DATE_MIN);
                         let attr = if is_num_date {
                             " s=\"1\""
                         } else if inner_v.as_str().is_some_and(is_err_str) {
@@ -1111,10 +1128,16 @@ pub fn book_to_xlsx(book: &Value) -> Vec<u8> {
                     )
                 })
                 .collect();
-            format!("<dataValidations count=\"{}\">{inner}</dataValidations>", dv_arr.len())
+            format!(
+                "<dataValidations count=\"{}\">{inner}</dataValidations>",
+                dv_arr.len()
+            )
         };
         parsed.post = format!("{cf_xml}{dv_xml}</worksheet>");
-        files.insert(format!("xl/worksheets/sheet{}.xml", i + 1), write_sheet(&parsed));
+        files.insert(
+            format!("xl/worksheets/sheet{}.xml", i + 1),
+            write_sheet(&parsed),
+        );
         ct.push(format!(
             "<Override PartName=\"/xl/worksheets/sheet{}.xml\" ContentType=\"{SHEET_CT}\"/>",
             i + 1
@@ -1219,7 +1242,10 @@ pub fn book_to_xlsx(book: &Value) -> Vec<u8> {
     let ext_refs = if link_refs.is_empty() {
         String::new()
     } else {
-        format!("<externalReferences>{}</externalReferences>", link_refs.join(""))
+        format!(
+            "<externalReferences>{}</externalReferences>",
+            link_refs.join("")
+        )
     };
     let def_names = if names_xml.is_empty() {
         String::new()
@@ -1241,7 +1267,12 @@ pub fn book_to_xlsx(book: &Value) -> Vec<u8> {
 }
 
 /// Build the `rows` patch op for `dsvLog.fixDays` (`logRowsOp`).
-pub fn log_rows_op(book: &Value, read: &Value, fixed: &[Value], end: f64) -> Result<Value, XlsxPatchError> {
+pub fn log_rows_op(
+    book: &Value,
+    read: &Value,
+    fixed: &[Value],
+    end: f64,
+) -> Result<Value, XlsxPatchError> {
     let sheet_name = read
         .get("log")
         .and_then(|l| l.get("sheet"))
@@ -1256,7 +1287,10 @@ pub fn log_rows_op(book: &Value, read: &Value, fixed: &[Value], end: f64) -> Res
     let sh = book
         .get("sheets")
         .and_then(Value::as_array)
-        .and_then(|arr| arr.iter().find(|s| s.get("name").and_then(Value::as_str) == Some(sheet_name)))
+        .and_then(|arr| {
+            arr.iter()
+                .find(|s| s.get("name").and_then(Value::as_str) == Some(sheet_name))
+        })
         .ok_or_else(|| XlsxPatchError(format!("missing sheet {sheet_name}")))?;
     let sh_rows = sh
         .get("rows")
@@ -1289,11 +1323,8 @@ pub fn log_rows_op(book: &Value, read: &Value, fixed: &[Value], end: f64) -> Res
         })
         .unwrap_or(sh_rows.len());
     let first = header_row + 2;
-    let col_letter = |n: &str| -> String {
-        col_idx(n)
-            .map(|i| idx_to_col(i + 1))
-            .unwrap_or_default()
-    };
+    let col_letter =
+        |n: &str| -> String { col_idx(n).map(|i| idx_to_col(i + 1)).unwrap_or_default() };
 
     let mut rows: Vec<Value> = Vec::with_capacity(fixed.len() + 1);
     for (i, r) in fixed.iter().enumerate() {
@@ -1305,7 +1336,9 @@ pub fn log_rows_op(book: &Value, read: &Value, fixed: &[Value], end: f64) -> Res
             let val = match h.as_str() {
                 "Date" => json!({ "d": (start / 1440.0).floor() * 1440.0 }),
                 "Start" => json!({ "d": start }),
-                "End" => json!({ "f": format!("={}{}", col_letter("Start"), (row_no as i64 + end_ref)) }),
+                "End" => {
+                    json!({ "f": format!("={}{}", col_letter("Start"), (row_no as i64 + end_ref)) })
+                }
                 "Dur h" if col_idx("End").is_some() => json!({
                     "f": format!("=({}{}-{}{})*24", col_letter("End"), row_no, col_letter("Start"), row_no)
                 }),

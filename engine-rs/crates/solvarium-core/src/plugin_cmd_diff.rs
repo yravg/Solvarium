@@ -89,7 +89,11 @@ pub fn diff_project(before: &Value, after: &Value) -> Vec<ProjectDiffRow> {
     let mut rows = Vec::new();
     for a in after_acts {
         let id = a.get("id").and_then(Value::as_str).unwrap_or("");
-        let name = a.get("name").and_then(Value::as_str).unwrap_or("").to_string();
+        let name = a
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
         let Some(b) = was.get(id).copied() else {
             rows.push(ProjectDiffRow {
                 id: id.to_string(),
@@ -141,7 +145,11 @@ pub fn diff_project(before: &Value, after: &Value) -> Vec<ProjectDiffRow> {
         if !now.contains(id) {
             rows.push(ProjectDiffRow {
                 id: id.to_string(),
-                name: b.get("name").and_then(Value::as_str).unwrap_or("").to_string(),
+                name: b
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string(),
                 what: "removed".to_string(),
                 from: dur_str(b),
                 to: String::new(),

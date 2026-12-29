@@ -4,129 +4,126 @@
 use serde::Deserialize;
 use serde_json::json;
 use solvarium_analysis::forensics::{
-    as_planned_vs_as_built, window_attribution, AsBuiltRequest, WindowAttributionRequest,
+    AsBuiltRequest, WindowAttributionRequest, as_planned_vs_as_built, window_attribution,
 };
 use solvarium_analysis::{
+    AnalysisProject, CollapsedRequest, CorrGroupInput, CrashCurveRequest, DcmaThresholds,
+    DiffRequest, DragRequest, EvaRequest, FloatDiagRequest, ForensicRevision, IntegrityRequest,
+    MeasuredMileRequest, MinCutRequest, RiskRequest, TiaRequest, VerifyRequest,
     acumen_histogram_typed, acumen_summary_typed, alice_autoparam_modes_typed,
     alice_check_group_typed, alice_cost_report_typed, alice_crews_bounds_typed,
-    alice_ratedur_batch_typed, alice_resource_level_typed, alice_round_up_days_batch_typed,
-    alice_spanning_forest_typed, gantt_activity_bac_batch_typed, gantt_overload_deficits_typed,
-    gantt_overload_rects_typed, gantt_overload_segments_typed, gantt_overload_windows_at_typed,
-    gantt_progress_pct_batch_typed, gantt_row_tops_typed, gantt_row_window_batch_typed,
-    gantt_steps_pct_batch_typed, gen_units_lag_to_days_batch_typed, gen_units_to_days_batch_typed,
-    gen_units_to_minutes_batch_typed, parity_elapsed_add_batch_typed,
-    parity_elapsed_idx_batch_typed, parity_msp_finish_day_typed, parity_msp_present_batch_typed,
-    parity_rsc_drag_map_typed, parity_spider_cost_limits_agg_typed,
-    parity_spider_cost_rollup_typed, parity_spider_finish_float_typed,
-    parity_spider_mat_amounts_typed, parity_spider_pool_order_typed,
-    parity_spider_project_duration_typed, parity_spider_res_rates_typed,
-    progress_check_data_date_typed, quality_trend_sparkline_typed, risk_fnv1a_bytes_typed,
-    risk_fnv1a_str_typed, risk_fnv1a_utf16_typed, risk_spider_map_days_typed,
-    risk_spider_scale_durs_typed, risk_uncertainty_coverage_typed, risk_uncertainty_expand_typed,
-    saturate_caps_typed, schedgen_hash32_str_typed, schedgen_holdout_dur_eval_typed,
-    schedgen_is_holdout_batch_typed, schedgen_logn_batch_typed, schedgen_mulberry32_batch_typed,
-    schedgen_normal_batch_typed, schedgen_stats_typed,
-    aon_pack_lanes_typed, baseline_evm_typed, cd_driving_path_typed, cd_edate_batch_typed,
-    cd_from_ntp_typed, cd_key_dates_typed, cd_ntp_chain_typed, cd_register_batch_typed,
-    cd_risk_eot_tracker_typed, cd_risk_ld_exposure_typed, cd_risk_pdates_typed,
-    cd_seasonal_inside_typed, cd_source_spread_typed, cd_time_to_cd_typed, check_matrix,
-    compute_collapsed, compute_drag, compute_float_diag, contract_exposure_typed,
-    cost_histogram_typed, cost_summary_typed, cost_tornado_events_typed,
-    cpm_kernel_solve_batch_typed, crash_curve, cumulative_plan_typed, dcma14_eval_typed,
-    detect_shape_typed, diff_revisions, dsv_actual_curve_typed, dsv_breakdowns_typed,
-    dsv_charter_period_typed, dsv_charter_table_typed, dsv_day_check_typed, dsv_derive_log_typed,
-    dsv_forecast_curve_typed, dsv_lift_check_typed, dsv_planned_curve_typed,
+    alice_formula_eval_rpn_typed, alice_formula_range_typed, alice_hours_to_days_batch_typed,
+    alice_operations_batch_typed, alice_ratedur_batch_typed, alice_resource_level_typed,
+    alice_round_up_days_batch_typed, alice_spanning_forest_typed, alice_whatif_cap_validate_typed,
+    alice_whatif_compare_batch_typed, alice_zones_grid_typed, aon_pack_lanes_typed,
+    baseline_evm_typed, cd_driving_path_typed, cd_edate_batch_typed, cd_from_ntp_typed,
+    cd_key_dates_typed, cd_ntp_chain_typed, cd_register_batch_typed, cd_risk_eot_tracker_typed,
+    cd_risk_ld_exposure_typed, cd_risk_pdates_typed, cd_seasonal_inside_typed,
+    cd_source_spread_typed, cd_time_to_cd_typed, check_matrix, compute_collapsed, compute_drag,
+    compute_float_diag, contract_exposure_typed, cost_histogram_typed, cost_summary_typed,
+    cost_tornado_events_typed, cpm_kernel_solve_batch_typed, crash_curve, cumulative_plan_typed,
+    dcma14_eval_typed, detect_shape_typed, diff_revisions, dsv_actual_curve_typed,
+    dsv_breakdowns_typed, dsv_charter_period_typed, dsv_charter_table_typed, dsv_day_check_typed,
+    dsv_derive_log_typed, dsv_forecast_curve_typed, dsv_lift_check_typed, dsv_planned_curve_typed,
     dsv_punch_summary_typed, dsv_spool_curve_typed, dsv_spool_status_typed, dsv_tiein_counts_typed,
     earned_schedule_batch_typed, eva_compute, exc_check_summary_typed, exc_lookahead_typed,
     exc_submission_calendar_typed, field_actuals_from_log_typed, field_downtime_summary_typed,
     field_forecast_rerun_typed, field_handover_lags_typed, field_in_window_typed,
     field_mws_chain_typed, field_passage_plans_typed, field_pob_capacity_typed,
     field_pob_cert_checks_typed, field_pob_forecast_typed, find_loop_typed, float_bands_typed,
+    forensics_asbuilt_batch_typed, forensics_diff_match_typed, forensics_diff_numeric_typed,
+    forensics_eot_add_wd_batch_typed, forensics_eot_totals_typed,
+    forensics_eot_wd_between_batch_typed, forensics_halfstep_delta_typed,
+    forensics_halfstep_plan_changes_typed, forensics_monthly_metrics_typed,
+    forensics_recovery_crit_rank_typed, forensics_recovery_opt_gains_typed,
+    forensics_snapshot_matrix_typed, forensics_spread_union_typed, forensics_tia_float_paths_typed,
+    forensics_tia_overlay_sort_typed, forensics_top_movements_typed,
+    forensics_windows_longest_path_typed, gantt_activity_bac_batch_typed, gantt_align_days_typed,
     gantt_bucketize_typed, gantt_daily_sum_series_typed, gantt_departments_typed,
-    gantt_eva_panel_typed, histogram_typed, hlv_check_main_typed, hlv_fuel_plan_typed,
-    hlv_hookup_counts_typed, hlv_hookup_delays_typed, hlv_hookup_rollup_typed,
-    hlv_hookup_step_plan_typed, hlv_lift_kpis_typed, hlv_lift_register_typed,
-    hlv_shift_hours_typed, hlv_vessel_pool_typed, hlv_vessel_time_typed, jcl_typed,
-    late_buckets_typed, ld_delay_curve_typed, ld_histogram_typed, ld_money_histogram_typed,
-    ld_summary_typed, ld_tradeoff_typed, logic_generate_typed, logic_open_counts_typed,
-    manpower_peak_typed, measured_mile, measured_mile_typed, min_cut, monthly_workability_typed,
-    nmi_distance_matrix_typed, norm_cdf_batch_typed, norm_inv_batch_typed,
-    objective_mobilisation_typed, objective_rank_metrics_typed, out_of_sequence_run,
-    pareto_optimal_typed, playback_count_curve_typed, playback_scurve_typed, plv_close_out_typed,
-    plv_day_rate_typed, plv_lay_log_typed, plv_scurve_typed, plv_vessel_time_typed,
-    rate_airl_feed_typed, rate_benchmark_typed, rate_risk_feed_typed, rate_spider_feed_typed,
-    rate_tender_estimate_typed, rate_to_duration_batch_typed, rate_to_duration_typed, risk_benchmark_curve_typed, risk_inverse_batch_typed, run_dcma14, run_guards,
-    schedgen_calendar_scan_typed, schedgen_classify_batch_typed, schedgen_net_metrics_typed,
-    schedgen_progress_snapshots_typed, schedgen_realism_dur_fit_typed, schedgen_three_point_typed,
-    schedule_contingency_typed, scorecard_composite_typed, scorecard_group_cards_typed,
-    scorecard_maturity_typed, simulate_mc, spearman, spider_area_typed, spider_summary_union_typed,
-    spider_topo_order_typed, spider_work_days_batch_typed, stock_check_typed, tail_analysis_typed,
-    tia_run, tighten_float_typed, utm_to_latlon_batch_typed, value_dist_samples_typed,
-    verify_schedule, vessel_utilisation_typed, waiting_time_typed, walk_cash_typed,
-    wbs_rollups_typed, xlg_curve_stats_typed, xlg_earned_vs_planned_typed,
-    gantt_align_days_typed, gantt_free_floats_typed, gantt_non_work_bands_typed,
-    gantt_project_months_typed, gantt_resource_deps_typed, gantt_split_gaps_typed,
-    p6_dates_day_batch_typed, p6_dates_delta_batch_typed, p6_dates_project_finish_typed,
-    p6_edit_critical_path_typed, p6_edit_dissolve_bridge_typed, p6_preview_update_progress_typed,
-    p6_progress_line_points_typed, p6_recalc_asg_costs_typed, p6_spotlight_activities_typed,
-    progress_apply_batch_typed, progress_effective_batch_typed, register_map_eval_rows_typed,
-    rules_apply_eval_cd_checks_typed, rules_apply_ld_total_typed, rules_apply_risk_run_typed,
-    rules_std_km_qty_batch_typed, rules_std_section_counts_typed, rules_std_semver_cmp_batch_typed,
-    rules_std_validate_batch_typed, std_core_class_rollup_typed, std_core_day_check_typed,
+    gantt_eva_panel_typed, gantt_free_floats_typed, gantt_interrupt_batch_typed,
+    gantt_non_work_bands_typed, gantt_overload_deficits_typed, gantt_overload_rects_typed,
+    gantt_overload_segments_typed, gantt_overload_windows_at_typed, gantt_progress_pct_batch_typed,
+    gantt_project_months_typed, gantt_resource_deps_typed, gantt_row_tops_typed,
+    gantt_row_window_batch_typed, gantt_split_gaps_typed, gantt_steps_pct_batch_typed,
+    gen_cost_compare_typed, gen_cost_version_rollup_typed, gen_generate_hours_batch_typed,
+    gen_generate_tarjan_scc_typed, gen_level_range_peaks_typed, gen_period_map_typed,
+    gen_period_task_report_typed, gen_regen_classify_typed, gen_regen_links_diff_typed,
+    gen_scope_sets_range_match_typed, gen_task_acts_batch_typed, gen_units_lag_to_days_batch_typed,
+    gen_units_to_days_batch_typed, gen_units_to_minutes_batch_typed, handover_delay_split_typed,
+    histogram_typed, hlv_check_main_typed, hlv_fuel_plan_typed, hlv_hookup_counts_typed,
+    hlv_hookup_delays_typed, hlv_hookup_rollup_typed, hlv_hookup_step_plan_typed,
+    hlv_lift_kpis_typed, hlv_lift_register_typed, hlv_shift_hours_typed, hlv_vessel_pool_typed,
+    hlv_vessel_time_typed, jcl_typed, late_buckets_typed, ld_delay_curve_typed, ld_histogram_typed,
+    ld_money_histogram_typed, ld_summary_typed, ld_tradeoff_typed, logic_generate_typed,
+    logic_open_counts_typed, manpower_peak_typed, measured_mile, measured_mile_typed, min_cut,
+    monthly_workability_typed, nmi_distance_matrix_typed, norm_cdf_batch_typed,
+    norm_inv_batch_typed, objective_mobilisation_typed, objective_rank_metrics_typed,
+    out_of_sequence_run, p6_dates_day_batch_typed, p6_dates_delta_batch_typed,
+    p6_dates_project_finish_typed, p6_edit_critical_path_typed, p6_edit_dissolve_bridge_typed,
+    p6_preview_update_progress_typed, p6_progress_line_points_typed, p6_recalc_asg_costs_typed,
+    p6_spotlight_activities_typed, pareto_optimal_typed, parity_benchmark_score_typed,
+    parity_branch_state_typed, parity_certify_fixedpoint_typed, parity_elapsed_add_batch_typed,
+    parity_elapsed_idx_batch_typed, parity_msp_finish_day_typed, parity_msp_present_batch_typed,
+    parity_network_open_ends_and_wbs_typed, parity_rsc_drag_map_typed,
+    parity_spider_cost_limits_agg_typed, parity_spider_cost_rollup_typed,
+    parity_spider_finish_float_typed, parity_spider_mat_amounts_typed,
+    parity_spider_pool_order_typed, parity_spider_project_duration_typed,
+    parity_spider_res_rates_typed, playback_count_curve_typed, playback_scurve_typed,
+    plv_close_out_typed, plv_day_rate_typed, plv_lay_log_typed, plv_scurve_typed,
+    plv_vessel_time_typed, progress_apply_batch_typed, progress_check_data_date_typed,
+    progress_credit_batch_typed, progress_effective_batch_typed, progress_qty_pct_batch_typed,
+    progress_status_conflicts_typed, quality_cleanse_rank_cands_typed,
+    quality_metrics_alice_chain_typed, quality_metrics_composite_typed,
+    quality_metrics_start_peak_and_cost_var_typed, quality_ribbon_order_typed,
+    quality_ribbon_scores_typed, quality_trend_sparkline_typed, rate_airl_feed_typed,
+    rate_benchmark_typed, rate_risk_feed_typed, rate_spider_feed_typed, rate_tender_estimate_typed,
+    rate_to_duration_batch_typed, rate_to_duration_typed, register_map_eval_rows_typed,
+    reports_ld_share_batch_typed, reports_portfolio_score_sub_typed,
+    reports_portfolio_top_risks_typed, risk_benchmark_curve_typed, risk_fnv1a_bytes_typed,
+    risk_fnv1a_str_typed, risk_fnv1a_utf16_typed, risk_hour_kernel_fwd_typed,
+    risk_inverse_batch_typed, risk_mc_fnv_i32_typed, risk_mc_stats_batch_typed,
+    risk_register_conflict_days_typed, risk_register_scores_and_heat_typed,
+    risk_spider_map_days_typed, risk_spider_scale_durs_typed, risk_uncertainty_coverage_typed,
+    risk_uncertainty_expand_typed, rules_apply_eval_cd_checks_typed, rules_apply_ld_total_typed,
+    rules_apply_risk_run_typed, rules_std_km_qty_batch_typed, rules_std_section_counts_typed,
+    rules_std_semver_cmp_batch_typed, rules_std_validate_batch_typed, run_dcma14, run_guards,
+    saturate_caps_typed, schedgen_apply_plan_typed, schedgen_calendar_scan_typed,
+    schedgen_classify_batch_typed, schedgen_enrich_calc_typed, schedgen_enrich_missing_links_typed,
+    schedgen_generate_peak_caps_typed, schedgen_hash32_str_typed, schedgen_holdout_dur_eval_typed,
+    schedgen_is_holdout_batch_typed, schedgen_library_merge_stats_typed, schedgen_logn_batch_typed,
+    schedgen_mulberry32_batch_typed, schedgen_net_metrics_typed, schedgen_normal_batch_typed,
+    schedgen_progress_snapshots_typed, schedgen_realism_dur_fit_typed,
+    schedgen_rules_rank_cols_typed, schedgen_rules_signals_typed, schedgen_stats_typed,
+    schedgen_three_point_typed, schedule_contingency_typed, scorecard_composite_typed,
+    scorecard_group_cards_typed, scorecard_maturity_typed, simple_brief_kpis_typed,
+    simple_brief_scurve_typed, simulate_mc, solution_metrics_batch_typed, spearman,
+    spider_area_typed, spider_delay_find_drivers_typed, spider_drag_adjust_bounds_typed,
+    spider_drag_compute_hours_typed, spider_level_stretch_durations_typed,
+    spider_optimize_score_typed, spider_optimize_verify_occ_typed, spider_parity_score_batch_typed,
+    spider_rsc_first_conflict_typed, spider_rsc_segments_batch_typed,
+    spider_rsc_team_weights_batch_typed, spider_summary_union_typed, spider_topo_order_typed,
+    spider_work_days_batch_typed, std_core_class_rollup_typed, std_core_day_check_typed,
     std_core_ledger_typed, std_core_op_minutes_typed, std_core_to_date_typed,
     std_dsv_dive_log_typed, std_dsv_simops_conflicts_typed, std_dsv_spool_progress_typed,
     std_hlv_downtime_flags_typed, std_hlv_hookup_typed, std_hlv_lift_register_typed,
     std_hlv_limit_windows_typed, std_hlv_pile_register_typed, std_hlv_weighted_wbs_typed,
     std_plv_balance_days_typed, std_plv_line_quantity_typed, std_plv_production_typed,
-    std_plv_special_ops_typed, xlg_book_revision_compare_typed, xlg_book_ripple_typed,
-    forensics_diff_match_typed, forensics_diff_numeric_typed, forensics_eot_add_wd_batch_typed,
-    forensics_eot_totals_typed, forensics_eot_wd_between_batch_typed,
-    forensics_halfstep_delta_typed, forensics_halfstep_plan_changes_typed,
-    forensics_monthly_metrics_typed, gantt_interrupt_batch_typed, handover_delay_split_typed,
-    parity_certify_fixedpoint_typed, progress_status_conflicts_typed,
-    quality_cleanse_rank_cands_typed, quality_ribbon_order_typed, quality_ribbon_scores_typed,
-    reports_portfolio_score_sub_typed, reports_portfolio_top_risks_typed,
-    risk_hour_kernel_fwd_typed, simple_brief_kpis_typed, simple_brief_scurve_typed,
-    solution_metrics_batch_typed, three_scenarios_batch_typed, timecost_accel_price_cuts_typed,
-    timecost_accel_snap_picks_typed,
-    forensics_tia_float_paths_typed, forensics_tia_overlay_sort_typed,
-    forensics_windows_longest_path_typed, gen_generate_hours_batch_typed,
-    gen_generate_tarjan_scc_typed, gen_period_map_typed, gen_period_task_report_typed,
-    gen_scope_sets_range_match_typed, parity_network_open_ends_and_wbs_typed,
-    quality_metrics_alice_chain_typed, quality_metrics_composite_typed,
-    quality_metrics_start_peak_and_cost_var_typed, risk_mc_fnv_i32_typed,
-    risk_mc_stats_batch_typed, risk_register_conflict_days_typed,
-    risk_register_scores_and_heat_typed, schedgen_generate_peak_caps_typed,
-    schedgen_library_merge_stats_typed, spider_drag_adjust_bounds_typed,
-    spider_drag_compute_hours_typed, spider_level_stretch_durations_typed,
-    spider_optimize_score_typed, spider_optimize_verify_occ_typed,
-    spider_parity_score_batch_typed, spider_rsc_first_conflict_typed,
-    spider_rsc_segments_batch_typed, spider_rsc_team_weights_batch_typed,
+    std_plv_special_ops_typed, stock_check_typed, tail_analysis_typed, three_scenarios_batch_typed,
+    tia_run, tighten_float_typed, timecost_accel_price_cuts_typed, timecost_accel_snap_picks_typed,
     timecost_costs_ld_batch_typed, timecost_costs_spread_union_typed, tlchart_derive_bands_typed,
-    tlchart_derive_geometry_bands_typed,
-    alice_formula_eval_rpn_typed, alice_formula_range_typed, alice_hours_to_days_batch_typed,
-    alice_operations_batch_typed, alice_whatif_cap_validate_typed,
-    alice_whatif_compare_batch_typed, alice_zones_grid_typed, forensics_asbuilt_batch_typed,
-    forensics_recovery_crit_rank_typed, forensics_recovery_opt_gains_typed,
-    forensics_snapshot_matrix_typed, forensics_spread_union_typed, forensics_top_movements_typed,
-    gen_cost_compare_typed, gen_cost_version_rollup_typed, gen_level_range_peaks_typed,
-    gen_regen_classify_typed, gen_regen_links_diff_typed, gen_task_acts_batch_typed,
-    parity_benchmark_score_typed, parity_branch_state_typed, progress_credit_batch_typed,
-    progress_qty_pct_batch_typed, reports_ld_share_batch_typed, schedgen_apply_plan_typed,
-    schedgen_enrich_calc_typed, schedgen_enrich_missing_links_typed,
-    schedgen_rules_rank_cols_typed, schedgen_rules_signals_typed, spider_delay_find_drivers_typed,
+    tlchart_derive_geometry_bands_typed, utm_to_latlon_batch_typed, value_dist_samples_typed,
+    verify_schedule, vessel_utilisation_typed, waiting_time_typed, walk_cash_typed,
+    wbs_rollups_typed, xlg_book_revision_compare_typed, xlg_book_ripple_typed,
+    xlg_curve_stats_typed, xlg_earned_vs_planned_typed, xlg_learning_curve_typed,
     xlg_plv_ar_log_typed, xlg_plv_ar_ticks_typed, xlg_plv_cargo_balance_typed,
     xlg_plv_crossings_typed, xlg_plv_head_box_typed, xlg_plv_kp_strip_typed,
-    xlg_plv_lay_forecast_batch_typed, xlg_plv_tally_cum_typed, xlg_sequence_check_typed,
-    xlg_learning_curve_typed, xlg_rate_alarm_typed, xlg_rate_downtime_split_typed,
-    xlg_rate_histogram_typed, xlg_rate_line_table_typed, xlg_rate_matrix_typed,
-    xlg_rate_pearson_typed, xlg_rate_repair_rates_typed, xlg_rate_scurve_typed,
-    xlg_weather_downtime_typed, xlg_weekly_report_typed, AnalysisProject, CollapsedRequest,
-    CorrGroupInput, CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest,
-    FloatDiagRequest, ForensicRevision, IntegrityRequest, MeasuredMileRequest, MinCutRequest,
-    RiskRequest, TiaRequest, VerifyRequest,
+    xlg_plv_lay_forecast_batch_typed, xlg_plv_tally_cum_typed, xlg_rate_alarm_typed,
+    xlg_rate_downtime_split_typed, xlg_rate_histogram_typed, xlg_rate_line_table_typed,
+    xlg_rate_matrix_typed, xlg_rate_pearson_typed, xlg_rate_repair_rates_typed,
+    xlg_rate_scurve_typed, xlg_sequence_check_typed, xlg_weather_downtime_typed,
+    xlg_weekly_report_typed,
 };
-use solvarium_core::{compute_multiple_float_paths, FloatPathRequest};
+use solvarium_core::{FloatPathRequest, compute_multiple_float_paths};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 fn err_json(msg: impl Into<String>) -> String {
@@ -589,7 +586,15 @@ pub fn analysis_spider_area_typed(
     targets: &[f64],
     invert: u8,
 ) -> Vec<u8> {
-    spider_area_typed(finish0, wd_idx, cost, field_codes, cond_codes, targets, invert)
+    spider_area_typed(
+        finish0,
+        wd_idx,
+        cost,
+        field_codes,
+        cond_codes,
+        targets,
+        invert,
+    )
 }
 
 /// Build sorted cumulative baseline plan curve `[order..., t..., n..., c..., w...]`.
@@ -808,35 +813,9 @@ pub fn analysis_cpm_kernel_solve_batch_typed(
     rem_batch: &[i32],
 ) -> Vec<i32> {
     cpm_kernel_solve_batch_typed(
-        ord,
-        p_s,
-        p_a,
-        p_t,
-        p_l,
-        s_s,
-        s_a,
-        s_t,
-        s_l,
-        cal,
-        status,
-        s0,
-        has_fin,
-        act_fin,
-        c_off,
-        c_type,
-        c_day,
-        wl_off,
-        wl_data,
-        fi_off,
-        fi_data,
-        ib_off,
-        ib_data,
-        hz,
-        data_date,
-        allow_neg,
-        n_iters,
-        d_batch,
-        rem_batch,
+        ord, p_s, p_a, p_t, p_l, s_s, s_a, s_t, s_l, cal, status, s0, has_fin, act_fin, c_off,
+        c_type, c_day, wl_off, wl_data, fi_off, fi_data, ib_off, ib_data, hz, data_date, allow_neg,
+        n_iters, d_batch, rem_batch,
     )
 }
 
@@ -1271,11 +1250,7 @@ pub fn analysis_playback_count_curve_typed(finishes: &[f64], t0: i32, t1: i32) -
 
 /// Zero-JSON XLG Rate Dashboard S-Curve (Wave 10: `analysis/xlg/rateCurves.ts`).
 #[wasm_bindgen]
-pub fn analysis_xlg_rate_scurve_typed(
-    qty: &[f64],
-    prod_min: &[f64],
-    plan_rate: f64,
-) -> Vec<f64> {
+pub fn analysis_xlg_rate_scurve_typed(qty: &[f64], prod_min: &[f64], plan_rate: f64) -> Vec<f64> {
     xlg_rate_scurve_typed(qty, prod_min, plan_rate)
 }
 
@@ -1320,11 +1295,7 @@ pub fn analysis_xlg_rate_repair_rates_typed(repairs: &[f64], joints: &[f64]) -> 
 
 /// Zero-JSON XLG Rate Dashboard Activity-Location Matrix (Wave 10: `analysis/xlg/rateCurves.ts`).
 #[wasm_bindgen]
-pub fn analysis_xlg_rate_matrix_typed(
-    h_flat: &[f64],
-    n_rows: u32,
-    n_locs: u32,
-) -> Vec<f64> {
+pub fn analysis_xlg_rate_matrix_typed(h_flat: &[f64], n_rows: u32, n_locs: u32) -> Vec<f64> {
     xlg_rate_matrix_typed(h_flat, n_rows as usize, n_locs as usize)
 }
 
@@ -1542,7 +1513,14 @@ pub fn analysis_hlv_check_main_typed(
     shift_a_h: &[f64],
     shift_b_h: &[f64],
 ) -> Vec<f64> {
-    hlv_check_main_typed(task_is_main, task_starts, task_h, shift_starts, shift_a_h, shift_b_h)
+    hlv_check_main_typed(
+        task_is_main,
+        task_starts,
+        task_h,
+        shift_starts,
+        shift_a_h,
+        shift_b_h,
+    )
 }
 
 #[wasm_bindgen]
@@ -1630,7 +1608,9 @@ pub fn analysis_plv_lay_log_typed(
     to_day: f64,
     plan: f64,
 ) -> Vec<f64> {
-    plv_lay_log_typed(days, shifts, joints, rep_counts, joint_len, from_day, to_day, plan)
+    plv_lay_log_typed(
+        days, shifts, joints, rep_counts, joint_len, from_day, to_day, plan,
+    )
 }
 
 #[wasm_bindgen]
@@ -1734,7 +1714,15 @@ pub fn analysis_field_pob_forecast_typed(
     move_out: &[f64],
     n_vessels: u32,
 ) -> Vec<f64> {
-    field_pob_forecast_typed(start_pob, beds, move_vessel, move_day, move_in, move_out, n_vessels)
+    field_pob_forecast_typed(
+        start_pob,
+        beds,
+        move_vessel,
+        move_day,
+        move_in,
+        move_out,
+        n_vessels,
+    )
 }
 
 #[wasm_bindgen]
@@ -1746,7 +1734,14 @@ pub fn analysis_field_pob_cert_checks_typed(
     ref_day: i32,
     lim_day: i32,
 ) -> Vec<i32> {
-    field_pob_cert_checks_typed(person_ids, vessel_ids, bosiet_days, medical_days, ref_day, lim_day)
+    field_pob_cert_checks_typed(
+        person_ids,
+        vessel_ids,
+        bosiet_days,
+        medical_days,
+        ref_day,
+        lim_day,
+    )
 }
 
 #[wasm_bindgen]
@@ -1780,7 +1775,14 @@ pub fn analysis_cd_risk_eot_tracker_typed(
     notice_days: i32,
     data_date: i32,
 ) -> Vec<i32> {
-    cd_risk_eot_tracker_typed(first_days, notified_days, noticed_days, notify_days, notice_days, data_date)
+    cd_risk_eot_tracker_typed(
+        first_days,
+        notified_days,
+        noticed_days,
+        notify_days,
+        notice_days,
+        data_date,
+    )
 }
 
 #[wasm_bindgen]
@@ -1835,7 +1837,15 @@ pub fn analysis_dsv_charter_table_typed(
     n_cats: u32,
     rate_day: f64,
 ) -> Vec<f64> {
-    dsv_charter_table_typed(starts, ends, cat_ids, cat_shares, claim_flags, n_cats, rate_day)
+    dsv_charter_table_typed(
+        starts,
+        ends,
+        cat_ids,
+        cat_shares,
+        claim_flags,
+        n_cats,
+        rate_day,
+    )
 }
 
 #[wasm_bindgen]
@@ -1880,11 +1890,23 @@ pub fn analysis_dsv_tiein_counts_typed(
     down_to_kind: &[u8],
     n_lines: u32,
 ) -> Vec<u32> {
-    dsv_tiein_counts_typed(spool_kinds, line_ids, up_gsk, up_to_kind, down_gsk, down_to_kind, n_lines)
+    dsv_tiein_counts_typed(
+        spool_kinds,
+        line_ids,
+        up_gsk,
+        up_to_kind,
+        down_gsk,
+        down_to_kind,
+        n_lines,
+    )
 }
 
 #[wasm_bindgen]
-pub fn analysis_dsv_lift_check_typed(spool_kinds: &[u8], dry_weights: &[f64], swl: f64) -> Vec<f64> {
+pub fn analysis_dsv_lift_check_typed(
+    spool_kinds: &[u8],
+    dry_weights: &[f64],
+    swl: f64,
+) -> Vec<f64> {
     dsv_lift_check_typed(spool_kinds, dry_weights, swl)
 }
 
@@ -1950,7 +1972,14 @@ pub fn analysis_cd_time_to_cd_typed(
     fc_offsets: &[u32],
     fc_finish_days: &[i32],
 ) -> Vec<f64> {
-    cd_time_to_cd_typed(start_days, req_days, data_dates, has_actual, fc_offsets, fc_finish_days)
+    cd_time_to_cd_typed(
+        start_days,
+        req_days,
+        data_dates,
+        has_actual,
+        fc_offsets,
+        fc_finish_days,
+    )
 }
 
 #[wasm_bindgen]
@@ -2003,7 +2032,14 @@ pub fn analysis_exc_submission_calendar_typed(
     has_approved: &[u8],
     data_date: i32,
 ) -> Vec<i32> {
-    exc_submission_calendar_typed(anchor_days, offsets, everys, has_submitted, has_approved, data_date)
+    exc_submission_calendar_typed(
+        anchor_days,
+        offsets,
+        everys,
+        has_submitted,
+        has_approved,
+        data_date,
+    )
 }
 
 #[wasm_bindgen]
@@ -2016,7 +2052,15 @@ pub fn analysis_exc_lookahead_typed(
     from_day: i32,
     days: i32,
 ) -> Vec<i32> {
-    exc_lookahead_typed(starts, finishes, cats, done_flags, early_flags, from_day, days)
+    exc_lookahead_typed(
+        starts,
+        finishes,
+        cats,
+        done_flags,
+        early_flags,
+        from_day,
+        days,
+    )
 }
 
 #[wasm_bindgen]
@@ -2029,7 +2073,15 @@ pub fn analysis_field_actuals_from_log_typed(
     has_cutoff: u8,
     cutoff: f64,
 ) -> Vec<f64> {
-    field_actuals_from_log_typed(row_act_ids, row_starts, row_ends, row_is_op, plan_hours, has_cutoff, cutoff)
+    field_actuals_from_log_typed(
+        row_act_ids,
+        row_starts,
+        row_ends,
+        row_is_op,
+        plan_hours,
+        has_cutoff,
+        cutoff,
+    )
 }
 
 #[wasm_bindgen]
@@ -2111,7 +2163,13 @@ pub fn analysis_field_passage_plans_typed(
     transit_mins: &[f64],
     lead_min: f64,
 ) -> Vec<f64> {
-    field_passage_plans_typed(step_counts, done_counts, cancelled_flags, transit_mins, lead_min)
+    field_passage_plans_typed(
+        step_counts,
+        done_counts,
+        cancelled_flags,
+        transit_mins,
+        lead_min,
+    )
 }
 
 #[wasm_bindgen]
@@ -2341,7 +2399,14 @@ pub fn analysis_gantt_eva_panel_typed(
     data_date: i32,
     makespan: f64,
 ) -> Vec<f64> {
-    gantt_eva_panel_typed(act_starts, act_finishes, act_bacs, act_pcts, data_date, makespan)
+    gantt_eva_panel_typed(
+        act_starts,
+        act_finishes,
+        act_bacs,
+        act_pcts,
+        data_date,
+        makespan,
+    )
 }
 
 // =========================================================================
@@ -2402,7 +2467,9 @@ pub fn analysis_rules_apply_risk_run_typed(
     spread_max: f64,
     p_vals: &[f64],
 ) -> Vec<f64> {
-    rules_apply_risk_run_typed(rem_days, req_days, d0, iterations, seed, spread_min, spread_max, p_vals)
+    rules_apply_risk_run_typed(
+        rem_days, req_days, d0, iterations, seed, spread_min, spread_max, p_vals,
+    )
 }
 
 #[wasm_bindgen]
@@ -2457,7 +2524,15 @@ pub fn analysis_rules_std_validate_batch_typed(
     has_draft: &[u8],
     has_clause: &[u8],
 ) -> Vec<u8> {
-    rules_std_validate_batch_typed(val_nums, has_num_range, range_lo, range_hi, enum_ok, has_draft, has_clause)
+    rules_std_validate_batch_typed(
+        val_nums,
+        has_num_range,
+        range_lo,
+        range_hi,
+        enum_ok,
+        has_draft,
+        has_clause,
+    )
 }
 
 #[wasm_bindgen]
@@ -2486,9 +2561,22 @@ pub fn analysis_p6_edit_critical_path_typed(
     res_ids: &[u32],
 ) -> Vec<u8> {
     p6_edit_critical_path_typed(
-        n_acts, target_idx, mode, max_paths, dur, es, ef, tf,
-        pred_offsets, pred_ids, pred_lags, succ_offsets, succ_ids, succ_lags,
-        res_offsets, res_ids,
+        n_acts,
+        target_idx,
+        mode,
+        max_paths,
+        dur,
+        es,
+        ef,
+        tf,
+        pred_offsets,
+        pred_ids,
+        pred_lags,
+        succ_offsets,
+        succ_ids,
+        succ_lags,
+        res_offsets,
+        res_ids,
     )
 }
 
@@ -2502,7 +2590,9 @@ pub fn analysis_p6_edit_dissolve_bridge_typed(
     succ_lags: &[f64],
     retain_lag: u8,
 ) -> Vec<f64> {
-    p6_edit_dissolve_bridge_typed(pred_ids, pred_types, pred_lags, succ_ids, succ_types, succ_lags, retain_lag)
+    p6_edit_dissolve_bridge_typed(
+        pred_ids, pred_types, pred_lags, succ_ids, succ_types, succ_lags, retain_lag,
+    )
 }
 
 #[wasm_bindgen]
@@ -2517,7 +2607,9 @@ pub fn analysis_xlg_book_ripple_typed(
     after_e: &[i32],
     n_vessels: u32,
 ) -> Vec<i32> {
-    xlg_book_ripple_typed(before_v, before_s, before_e, after_idx, after_v, after_s, after_e, n_vessels)
+    xlg_book_ripple_typed(
+        before_v, before_s, before_e, after_idx, after_v, after_s, after_e, n_vessels,
+    )
 }
 
 #[wasm_bindgen]
@@ -2549,8 +2641,17 @@ pub fn analysis_gantt_free_floats_typed(
     link_lag: &[f64],
 ) -> Vec<f64> {
     gantt_free_floats_typed(
-        n_acts, es, ef, tf, act_cal, cal_offsets, cal_wd_before,
-        link_succ, link_pred, link_type, link_lag,
+        n_acts,
+        es,
+        ef,
+        tf,
+        act_cal,
+        cal_offsets,
+        cal_wd_before,
+        link_succ,
+        link_pred,
+        link_type,
+        link_lag,
     )
 }
 
@@ -2589,9 +2690,23 @@ pub fn analysis_gantt_resource_deps_typed(
     cal_is_work: &[u8],
 ) -> Vec<u32> {
     gantt_resource_deps_typed(
-        n_acts, n_res, usage_stride, ev_act, ev_start, ev_prec_start, ev_delayed,
-        res_s, res_f, act_req_offsets, act_req_res, act_req_qty, res_caps, usage_flat,
-        act_cal, cal_offsets, cal_is_work,
+        n_acts,
+        n_res,
+        usage_stride,
+        ev_act,
+        ev_start,
+        ev_prec_start,
+        ev_delayed,
+        res_s,
+        res_f,
+        act_req_offsets,
+        act_req_res,
+        act_req_qty,
+        res_caps,
+        usage_flat,
+        act_cal,
+        cal_offsets,
+        cal_is_work,
     )
 }
 
@@ -2613,7 +2728,12 @@ pub fn analysis_gantt_project_months_typed(day0_utc_day: i32, ts: &[i32]) -> Vec
 }
 
 #[wasm_bindgen]
-pub fn analysis_gantt_align_days_typed(day0_utc_day: i32, ts: &[i32], mode: u8, hi: u8) -> Vec<i32> {
+pub fn analysis_gantt_align_days_typed(
+    day0_utc_day: i32,
+    ts: &[i32],
+    mode: u8,
+    hi: u8,
+) -> Vec<i32> {
     gantt_align_days_typed(day0_utc_day, ts, mode, hi)
 }
 
@@ -2632,8 +2752,16 @@ pub fn analysis_register_map_eval_rows_typed(
     ranged: u8,
 ) -> Vec<f64> {
     register_map_eval_rows_typed(
-        prob_val, prob_is_pct, has_title, has_prob_text,
-        o_val, ml_val, p_val, has_ml_text, has_acts, ranged,
+        prob_val,
+        prob_is_pct,
+        has_title,
+        has_prob_text,
+        o_val,
+        ml_val,
+        p_val,
+        has_ml_text,
+        has_acts,
+        ranged,
     )
 }
 
@@ -2651,8 +2779,15 @@ pub fn analysis_progress_effective_batch_typed(
     actual_units: &[f64],
 ) -> Vec<f64> {
     progress_effective_batch_typed(
-        status, pct_type, orig_dur, dur_for_rem, rem_dur,
-        phys, explicit_pct, budgeted_units, actual_units,
+        status,
+        pct_type,
+        orig_dur,
+        dur_for_rem,
+        rem_dur,
+        phys,
+        explicit_pct,
+        budgeted_units,
+        actual_units,
     )
 }
 
@@ -2678,9 +2813,22 @@ pub fn analysis_progress_apply_batch_typed(
     data_date: f64,
 ) -> Vec<f64> {
     progress_apply_batch_typed(
-        cur_status, pct_type, act_dur, cur_pct, cur_rem, budgeted_units,
-        act_start, act_finish, fallback_start, patch_status, patch_pct,
-        patch_rem, patch_units, patch_act_start, patch_act_finish, patch_act_cost,
+        cur_status,
+        pct_type,
+        act_dur,
+        cur_pct,
+        cur_rem,
+        budgeted_units,
+        act_start,
+        act_finish,
+        fallback_start,
+        patch_status,
+        patch_pct,
+        patch_rem,
+        patch_units,
+        patch_act_start,
+        patch_act_finish,
+        patch_act_cost,
         data_date,
     )
 }
@@ -2720,8 +2868,15 @@ pub fn analysis_p6_preview_update_progress_typed(
     honour_expected_finish: u8,
 ) -> Vec<f64> {
     p6_preview_update_progress_typed(
-        in_scope, dur, es, ef, status, expected_finish, existing_start,
-        target_dd, honour_expected_finish,
+        in_scope,
+        dur,
+        es,
+        ef,
+        status,
+        expected_finish,
+        existing_start,
+        target_dd,
+        honour_expected_finish,
     )
 }
 
@@ -2773,7 +2928,14 @@ pub fn analysis_std_plv_production_typed(
     shift_rep: &[f64],
 ) -> Vec<f64> {
     std_plv_production_typed(
-        laid_before, joint_dm, shift_joints, shift_mins, shift_fjc, shift_ndt, shift_acc, shift_rep,
+        laid_before,
+        joint_dm,
+        shift_joints,
+        shift_mins,
+        shift_fjc,
+        shift_ndt,
+        shift_acc,
+        shift_rep,
     )
 }
 
@@ -2839,7 +3001,9 @@ pub fn analysis_std_hlv_hookup_typed(
     other_done: &[f64],
     other_appl: &[f64],
 ) -> Vec<f64> {
-    std_hlv_hookup_typed(items, fitup, weld, visual, ndt, paint, other_done, other_appl)
+    std_hlv_hookup_typed(
+        items, fitup, weld, visual, ndt, paint, other_done, other_appl,
+    )
 }
 
 #[wasm_bindgen]
@@ -2851,7 +3015,14 @@ pub fn analysis_std_hlv_weighted_wbs_typed(
     pile_pts: f64,
     max_piles: f64,
 ) -> Vec<f64> {
-    std_hlv_weighted_wbs_typed(jacket_pts, piles, topside, platform_pts, pile_pts, max_piles)
+    std_hlv_weighted_wbs_typed(
+        jacket_pts,
+        piles,
+        topside,
+        platform_pts,
+        pile_pts,
+        max_piles,
+    )
 }
 
 #[wasm_bindgen]
@@ -2893,7 +3064,17 @@ pub fn analysis_std_dsv_dive_log_typed(
     min_interval_min: f64,
 ) -> Vec<f64> {
     std_dsv_dive_log_typed(
-        ls, rb, lb, rs, depth, is_surd, diver_ids, standby_ids, n_divers, surd_min, min_interval_min,
+        ls,
+        rb,
+        lb,
+        rs,
+        depth,
+        is_surd,
+        diver_ids,
+        standby_ids,
+        n_divers,
+        surd_min,
+        min_interval_min,
     )
 }
 
@@ -2925,8 +3106,16 @@ pub fn analysis_std_dsv_simops_conflicts_typed(
     excl_units: &[u32],
 ) -> Vec<u32> {
     std_dsv_simops_conflicts_typed(
-        dive_zone, dive_from, dive_to, other_zone, other_unit, other_from, other_to,
-        rule_zone, excl_offsets, excl_units,
+        dive_zone,
+        dive_from,
+        dive_to,
+        other_zone,
+        other_unit,
+        other_from,
+        other_to,
+        rule_zone,
+        excl_offsets,
+        excl_units,
     )
 }
 
@@ -2943,7 +3132,14 @@ pub fn analysis_timecost_accel_price_cuts_typed(
     opt_total: &[f64],
     opt_slope: &[f64],
 ) -> Vec<f64> {
-    timecost_accel_price_cuts_typed(act_cut, opt_offsets, opt_cap, opt_mode_step, opt_total, opt_slope)
+    timecost_accel_price_cuts_typed(
+        act_cut,
+        opt_offsets,
+        opt_cap,
+        opt_mode_step,
+        opt_total,
+        opt_slope,
+    )
 }
 
 #[wasm_bindgen]
@@ -2977,8 +3173,20 @@ pub fn analysis_quality_cleanse_rank_cands_typed(
     cand_n: u32,
 ) -> Vec<i32> {
     quality_cleanse_rank_cands_typed(
-        n as usize, live, es, ef, wbs_id, wbs1_id, reach_off, reach_to, have_off, have_to,
-        query_idx, is_succ_mode, excl_id, cand_n,
+        n as usize,
+        live,
+        es,
+        ef,
+        wbs_id,
+        wbs1_id,
+        reach_off,
+        reach_to,
+        have_off,
+        have_to,
+        query_idx,
+        is_succ_mode,
+        excl_id,
+        cand_n,
     )
 }
 
@@ -2991,7 +3199,14 @@ pub fn analysis_reports_portfolio_score_sub_typed(
     min_score: f64,
     score: f64,
 ) -> Vec<f64> {
-    reports_portfolio_score_sub_typed(find_status, find_cat_mask, find_is_hard, cat_mins, min_score, score)
+    reports_portfolio_score_sub_typed(
+        find_status,
+        find_cat_mask,
+        find_is_hard,
+        cat_mins,
+        min_score,
+        score,
+    )
 }
 
 #[wasm_bindgen]
@@ -3020,8 +3235,18 @@ pub fn analysis_handover_delay_split_typed(
     daily_indirect_cost: f64,
 ) -> Vec<f64> {
     handover_delay_split_typed(
-        ev_party, ev_concurrent, ev_impact, eval_finish_wd, baseline_wd, ab_completion_wd,
-        eot_awarded, base_target_wd, ld_per_day, ld_cap, gross_ld_exposure, daily_indirect_cost,
+        ev_party,
+        ev_concurrent,
+        ev_impact,
+        eval_finish_wd,
+        baseline_wd,
+        ab_completion_wd,
+        eot_awarded,
+        base_target_wd,
+        ld_per_day,
+        ld_cap,
+        gross_ld_exposure,
+        daily_indirect_cost,
     )
 }
 
@@ -3040,8 +3265,16 @@ pub fn analysis_simple_brief_kpis_typed(
     makespan_finish_day: f64,
 ) -> Vec<f64> {
     simple_brief_kpis_typed(
-        costs, pcts, actual_costs, bl_starts, bl_finishes, sched_starts, sched_finishes,
-        tfs, dd, makespan_finish_day,
+        costs,
+        pcts,
+        actual_costs,
+        bl_starts,
+        bl_finishes,
+        sched_starts,
+        sched_finishes,
+        tfs,
+        dd,
+        makespan_finish_day,
     )
 }
 
@@ -3079,8 +3312,20 @@ pub fn analysis_forensics_monthly_metrics_typed(
     near_wd: f64,
 ) -> Vec<f64> {
     forensics_monthly_metrics_typed(
-        is_loe, in_base, mile_kind, started, done, underway, bl_start_day, bl_fin_day,
-        cur_tf, base_dur, cur_span, from_day, to_day, near_wd,
+        is_loe,
+        in_base,
+        mile_kind,
+        started,
+        done,
+        underway,
+        bl_start_day,
+        bl_fin_day,
+        cur_tf,
+        base_dur,
+        cur_span,
+        from_day,
+        to_day,
+        near_wd,
     )
 }
 
@@ -3107,7 +3352,17 @@ pub fn analysis_forensics_diff_numeric_typed(
     active_b: &[u8],
     is_loe_both: &[u8],
 ) -> Vec<u8> {
-    forensics_diff_numeric_typed(dur_a, dur_b, rem_a, rem_b, tf_a, tf_b, active_a, active_b, is_loe_both)
+    forensics_diff_numeric_typed(
+        dur_a,
+        dur_b,
+        rem_a,
+        rem_b,
+        tf_a,
+        tf_b,
+        active_a,
+        active_b,
+        is_loe_both,
+    )
 }
 
 #[wasm_bindgen]
@@ -3151,7 +3406,14 @@ pub fn analysis_forensics_eot_totals_typed(
     notice_days: &[f64],
     limit_days: &[f64],
 ) -> Vec<f64> {
-    forensics_eot_totals_typed(ms_offsets, claimed, awarded, status_code, notice_days, limit_days)
+    forensics_eot_totals_typed(
+        ms_offsets,
+        claimed,
+        awarded,
+        status_code,
+        notice_days,
+        limit_days,
+    )
 }
 
 #[wasm_bindgen]
@@ -3213,11 +3475,39 @@ pub fn analysis_parity_certify_fixedpoint_typed(
     ext_rls_all_lt: &[u8],
 ) -> Vec<u32> {
     parity_certify_fixedpoint_typed(
-        n as usize, live, late_carrier, status, has_exp_end, not_start_ok, not_late_ok,
-        has_mand, stale_cal, dd_idx, es_idx, ls_idx, lf_idx, dur, max_in_idx, fin_lim_idx,
-        has_scd_end, retained_logic, pred_off, pred_from, pred_aref_idx, succ_off, succ_to,
-        succ_type, succ_arls_idx, succ_same_cal, succ_lag, lag_cal_blocked,
-        has_ext_ref_eq_es, has_ext_rls_eq_lf, has_fin_eq_lf, ext_rls_all_have_arls, ext_rls_all_lt,
+        n as usize,
+        live,
+        late_carrier,
+        status,
+        has_exp_end,
+        not_start_ok,
+        not_late_ok,
+        has_mand,
+        stale_cal,
+        dd_idx,
+        es_idx,
+        ls_idx,
+        lf_idx,
+        dur,
+        max_in_idx,
+        fin_lim_idx,
+        has_scd_end,
+        retained_logic,
+        pred_off,
+        pred_from,
+        pred_aref_idx,
+        succ_off,
+        succ_to,
+        succ_type,
+        succ_arls_idx,
+        succ_same_cal,
+        succ_lag,
+        lag_cal_blocked,
+        has_ext_ref_eq_es,
+        has_ext_rls_eq_lf,
+        has_fin_eq_lf,
+        ext_rls_all_have_arls,
+        ext_rls_all_lt,
     )
 }
 
@@ -3253,9 +3543,33 @@ pub fn analysis_risk_hour_kernel_fwd_typed(
     ext_start: u8,
 ) -> Vec<f64> {
     risk_hour_kernel_fwd_typed(
-        order, typ, st, dur, a_start, a_end, ext_es, has_cstr, date_cstr, task_cal,
-        p_s, p_from, p_type, p_lag, p_off, p_cal, cstr_off, cstr_kind, cstr_t,
-        cal_seg_off, seg_starts, seg_ends, seg_cum, unit_ms, dd, override_flag, ext_start,
+        order,
+        typ,
+        st,
+        dur,
+        a_start,
+        a_end,
+        ext_es,
+        has_cstr,
+        date_cstr,
+        task_cal,
+        p_s,
+        p_from,
+        p_type,
+        p_lag,
+        p_off,
+        p_cal,
+        cstr_off,
+        cstr_kind,
+        cstr_t,
+        cal_seg_off,
+        seg_starts,
+        seg_ends,
+        seg_cum,
+        unit_ms,
+        dd,
+        override_flag,
+        ext_start,
     )
 }
 
@@ -3274,7 +3588,8 @@ pub fn analysis_gantt_interrupt_batch_typed(
     merge_px: f64,
 ) -> Vec<f64> {
     gantt_interrupt_batch_typed(
-        stage_off, stage_pct, piece_s, piece_f, pause_off, pause_x0, pause_x1, work_dur, ppd, merge_px,
+        stage_off, stage_pct, piece_s, piece_f, pause_off, pause_x0, pause_x1, work_dur, ppd,
+        merge_px,
     )
 }
 
@@ -3295,8 +3610,18 @@ pub fn analysis_progress_status_conflicts_typed(
     is_partial: u8,
 ) -> Vec<u8> {
     progress_status_conflicts_typed(
-        act_exists, act_status, act_start, act_finish, prot_status, prot_start, prot_finish,
-        row_pct, row_start, row_finish, row_as_of, is_partial,
+        act_exists,
+        act_status,
+        act_start,
+        act_finish,
+        prot_status,
+        prot_start,
+        prot_finish,
+        row_pct,
+        row_start,
+        row_finish,
+        row_as_of,
+        is_partial,
     )
 }
 
@@ -3338,7 +3663,9 @@ pub fn analysis_solution_metrics_batch_typed(
     n_crit: &[u32],
     cpm_ok: &[u8],
 ) -> Vec<f64> {
-    solution_metrics_batch_typed(res_off, is_lab, direct, idle, util, busy_ud, n_acts, n_crit, cpm_ok)
+    solution_metrics_batch_typed(
+        res_off, is_lab, direct, idle, util, busy_ud, n_acts, n_crit, cpm_ok,
+    )
 }
 
 // ============================ Wave 15 (18 engines) ============================
@@ -3373,8 +3700,20 @@ pub fn analysis_spider_rsc_first_conflict_typed(
     span_occ: u8,
 ) -> Vec<f64> {
     spider_rsc_first_conflict_typed(
-        seg_s, seg_e, occ_s, occ_e, occ_u, occ_seg_off, occ_seg_s, occ_seg_e, av_s, av_f, av_cap,
-        req, cap, span_occ,
+        seg_s,
+        seg_e,
+        occ_s,
+        occ_e,
+        occ_u,
+        occ_seg_off,
+        occ_seg_s,
+        occ_seg_e,
+        av_s,
+        av_f,
+        av_cap,
+        req,
+        cap,
+        span_occ,
     )
 }
 
@@ -3401,7 +3740,9 @@ pub fn analysis_risk_mc_stats_batch_typed(
     spans: &[f64],
     every: u32,
 ) -> Vec<f64> {
-    risk_mc_stats_batch_typed(finish0, idx_before, cost, d_sum, d_sq, dx_c, dx_t, spans, every)
+    risk_mc_stats_batch_typed(
+        finish0, idx_before, cost, d_sum, d_sq, dx_c, dx_t, spans, every,
+    )
 }
 
 #[wasm_bindgen]
@@ -3555,7 +3896,9 @@ pub fn analysis_forensics_tia_overlay_sort_typed(
     id_rank: &[u32],
     max_rows: u32,
 ) -> Vec<f64> {
-    forensics_tia_overlay_sort_typed(skip, is_fragnet, imp_s, imp_f, base_s, base_f, id_rank, max_rows)
+    forensics_tia_overlay_sort_typed(
+        skip, is_fragnet, imp_s, imp_f, base_s, base_f, id_rank, max_rows,
+    )
 }
 
 #[wasm_bindgen]
@@ -3606,7 +3949,16 @@ pub fn analysis_spider_optimize_verify_occ_typed(
     res_use: &[u8],
 ) -> Vec<f64> {
     spider_optimize_verify_occ_typed(
-        res_seg_off, seg_s, seg_e, seg_u, res_av_off, av_s, av_f, av_cap, res_cap, res_use,
+        res_seg_off,
+        seg_s,
+        seg_e,
+        seg_u,
+        res_av_off,
+        av_s,
+        av_f,
+        av_cap,
+        res_cap,
+        res_use,
     )
 }
 
@@ -3692,7 +4044,15 @@ pub fn analysis_spider_drag_compute_hours_typed(
     is_24h: u8,
     is_backward: u8,
 ) -> Vec<f64> {
-    spider_drag_compute_hours_typed(a_val, b_val, mean_day, valid, u_per_hour, is_24h, is_backward)
+    spider_drag_compute_hours_typed(
+        a_val,
+        b_val,
+        mean_day,
+        valid,
+        u_per_hour,
+        is_24h,
+        is_backward,
+    )
 }
 
 #[wasm_bindgen]
@@ -3717,7 +4077,15 @@ pub fn analysis_forensics_windows_longest_path_typed(
     pred_implied: &[f64],
     end_idx: i32,
 ) -> Vec<u32> {
-    forensics_windows_longest_path_typed(skip, st_arr, ef_arr, pred_off, pred_idx, pred_implied, end_idx)
+    forensics_windows_longest_path_typed(
+        skip,
+        st_arr,
+        ef_arr,
+        pred_off,
+        pred_idx,
+        pred_implied,
+        end_idx,
+    )
 }
 
 #[wasm_bindgen]
@@ -4359,10 +4727,7 @@ pub fn analysis_alice_whatif_compare_batch_typed(
 }
 
 #[wasm_bindgen]
-pub fn analysis_alice_whatif_cap_validate_typed(
-    res_exists: &[u8],
-    cap_val: &[f64],
-) -> Vec<i32> {
+pub fn analysis_alice_whatif_cap_validate_typed(res_exists: &[u8], cap_val: &[f64]) -> Vec<i32> {
     alice_whatif_cap_validate_typed(res_exists, cap_val)
 }
 
@@ -4472,11 +4837,7 @@ pub fn analysis_alice_autoparam_modes_typed(
 }
 
 #[wasm_bindgen]
-pub fn analysis_alice_crews_bounds_typed(
-    n_res: u32,
-    req_res: &[u32],
-    req_qty: &[f64],
-) -> Vec<f64> {
+pub fn analysis_alice_crews_bounds_typed(n_res: u32, req_res: &[u32], req_qty: &[f64]) -> Vec<f64> {
     alice_crews_bounds_typed(n_res, req_res, req_qty)
 }
 
@@ -4541,10 +4902,7 @@ pub fn analysis_gantt_overload_windows_at_typed(
 }
 
 #[wasm_bindgen]
-pub fn analysis_gantt_overload_deficits_typed(
-    win_peak: &[f64],
-    win_cap: &[f64],
-) -> Vec<f64> {
+pub fn analysis_gantt_overload_deficits_typed(win_peak: &[f64], win_cap: &[f64]) -> Vec<f64> {
     gantt_overload_deficits_typed(win_peak, win_cap)
 }
 
@@ -4560,7 +4918,9 @@ pub fn analysis_gantt_progress_pct_batch_typed(
     bac: &[f64],
     field_code: u8,
 ) -> Vec<f64> {
-    gantt_progress_pct_batch_typed(dur, done, target, remain, own_phys, p6_phys, bac, field_code)
+    gantt_progress_pct_batch_typed(
+        dur, done, target, remain, own_phys, p6_phys, bac, field_code,
+    )
 }
 
 #[wasm_bindgen]
@@ -4581,7 +4941,14 @@ pub fn analysis_gantt_activity_bac_batch_typed(
     req_raw: &[f64],
     req_rates: &[f64],
 ) -> Vec<f64> {
-    gantt_activity_bac_batch_typed(act_cost, act_dur, req_offsets, req_units, req_raw, req_rates)
+    gantt_activity_bac_batch_typed(
+        act_cost,
+        act_dur,
+        req_offsets,
+        req_units,
+        req_raw,
+        req_rates,
+    )
 }
 
 #[wasm_bindgen]
@@ -4702,20 +5069,8 @@ pub fn analysis_parity_spider_cost_limits_agg_typed(
     asg_num: &[f64],
 ) -> Vec<f64> {
     parity_spider_cost_limits_agg_typed(
-        n_tasks,
-        n_comps,
-        n_res,
-        task_hrs,
-        ac_comp,
-        ac_task,
-        ac_fix,
-        ac_hour,
-        rc_comp,
-        rc_res,
-        rc_hour,
-        asg_res,
-        asg_task,
-        asg_num,
+        n_tasks, n_comps, n_res, task_hrs, ac_comp, ac_task, ac_fix, ac_hour, rc_comp, rc_res,
+        rc_hour, asg_res, asg_task, asg_num,
     )
 }
 
@@ -4900,12 +5255,7 @@ pub fn analysis_schedgen_normal_batch_typed(seed: u32, n: u32) -> Vec<f64> {
 }
 
 #[wasm_bindgen]
-pub fn analysis_schedgen_logn_batch_typed(
-    seed: u32,
-    n: u32,
-    median: f64,
-    sigma: f64,
-) -> Vec<f64> {
+pub fn analysis_schedgen_logn_batch_typed(seed: u32, n: u32, median: f64, sigma: f64) -> Vec<f64> {
     schedgen_logn_batch_typed(seed, n, median, sigma)
 }
 

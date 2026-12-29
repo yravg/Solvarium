@@ -1,11 +1,7 @@
 //! Spider skill pool ordering & resource rate kernels (`app/src/analysis/parity/spiderPools.ts`).
 
 /// Aggregates hourly rates per resource (`NaN` for resources with no valid `Hour`).
-pub fn parity_spider_res_rates_typed(
-    n_res: u32,
-    row_res: &[u32],
-    row_hour: &[f64],
-) -> Vec<f64> {
+pub fn parity_spider_res_rates_typed(n_res: u32, row_res: &[u32], row_hour: &[f64]) -> Vec<f64> {
     let nr = n_res as usize;
     let mut out = vec![f64::NAN; nr];
     let m = row_res.len().min(row_hour.len());

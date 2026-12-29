@@ -73,11 +73,7 @@ fn min_day(a: &Value) -> Option<i64> {
         }
     }
     for k in ["cstr", "cstr2"] {
-        if let Some(v) = a
-            .get(k)
-            .and_then(|c| c.get("day"))
-            .and_then(Value::as_i64)
-        {
+        if let Some(v) = a.get(k).and_then(|c| c.get("day")).and_then(Value::as_i64) {
             vals.push(v);
         }
     }
@@ -94,7 +90,11 @@ fn prefix_of(name: &str, taken: &HashSet<String>) -> String {
             while i < b.len() && b[i].is_ascii_alphanumeric() {
                 i += 1;
             }
-            base = name[start..i].chars().take(6).collect::<String>().to_ascii_uppercase();
+            base = name[start..i]
+                .chars()
+                .take(6)
+                .collect::<String>()
+                .to_ascii_uppercase();
             break;
         }
         i += 1;
@@ -150,9 +150,10 @@ fn strip_ext(name: &str) -> String {
 fn shift_field_val(a: &Value, f: &str, off: i64) -> Value {
     let v = a.get(f).cloned().unwrap_or(Value::Null);
     if matches!(f, "actStart" | "actFinish")
-        && let Some(n) = v.as_i64() {
-            return json!(n + off);
-        }
+        && let Some(n) = v.as_i64()
+    {
+        return json!(n + off);
+    }
     v
 }
 
@@ -205,12 +206,13 @@ pub fn plan_sub_merge(
 
     for a in &sub_acts {
         if let Some(md) = min_day(a)
-            && md + offset < 0 {
-                let id = a.get("id").and_then(Value::as_str).unwrap_or("");
-                return fail(format!(
-                    "{id} has a date before the master's start (day 0); open the file on its own, or move the master's start first"
-                ));
-            }
+            && md + offset < 0
+        {
+            let id = a.get("id").and_then(Value::as_str).unwrap_or("");
+            return fail(format!(
+                "{id} has a date before the master's start (day 0); open the file on its own, or move the master's start first"
+            ));
+        }
     }
 
     let m_map: HashMap<&str, &Value> = master_acts
@@ -245,7 +247,10 @@ pub fn plan_sub_merge(
         }
         let mut count_vec: Vec<(String, usize)> = counts.into_iter().collect();
         count_vec.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-        let phase = count_vec.first().map(|(w, _)| w.clone()).unwrap_or_default();
+        let phase = count_vec
+            .first()
+            .map(|(w, _)| w.clone())
+            .unwrap_or_default();
         let top = phase.split(" / ").next().unwrap_or("");
         let in_sub: HashSet<&str> = sub_acts
             .iter()
@@ -358,7 +363,11 @@ pub fn plan_sub_merge(
     let mut renamed = Vec::new();
     let mut added = Vec::new();
     for &a in &sub_acts {
-        let orig = a.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+        let orig = a
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
         let cand = format!("{pre}{orig}");
         let mapped = if taken.contains(&cand) {
             format!("{cand}-2")
@@ -384,7 +393,11 @@ pub fn plan_sub_merge(
     let mut graph: Vec<(String, Vec<String>)> = master_acts
         .iter()
         .map(|a| {
-            let id = a.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+            let id = a
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
             let preds = a
                 .get("preds")
                 .and_then(Value::as_array)
@@ -454,14 +467,11 @@ pub fn plan_sub_merge(
         } else {
             format!("same name \"{mname}\"")
         };
-        let has_in_s_pred = a
-            .get("preds")
-            .and_then(Value::as_array)
-            .is_some_and(|arr| {
-                arr.iter()
-                    .filter_map(|p| p.get("id").and_then(Value::as_str))
-                    .any(|pid| in_s.contains(pid))
-            });
+        let has_in_s_pred = a.get("preds").and_then(Value::as_array).is_some_and(|arr| {
+            arr.iter()
+                .filter_map(|p| p.get("id").and_then(Value::as_str))
+                .any(|pid| in_s.contains(pid))
+        });
         let mapped = id_of[aid].clone();
         let (from, to) = if !has_in_s_pred {
             (mid.to_string(), mapped)

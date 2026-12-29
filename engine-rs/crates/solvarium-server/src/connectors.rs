@@ -1247,7 +1247,12 @@ impl SxParser {
         let mut lhs = self.parse_add()?;
         loop {
             let op = match self.peek() {
-                SxTok::Sym(s) if matches!(s.as_str(), "===" | "!==" | "==" | "!=" | "<" | "<=" | ">" | ">=") => {
+                SxTok::Sym(s)
+                    if matches!(
+                        s.as_str(),
+                        "===" | "!==" | "==" | "!=" | "<" | "<=" | ">" | ">="
+                    ) =>
+                {
                     s.clone()
                 }
                 _ => break,
@@ -1399,7 +1404,9 @@ impl<'a> SxVm<'a> {
     fn tick(&mut self) -> Result<(), String> {
         self.steps += 1;
         if self.steps > MAX_SANDBOX_STEPS {
-            return Err(format!("Stopped: the run exceeded {MAX_SANDBOX_STEPS} steps."));
+            return Err(format!(
+                "Stopped: the run exceeded {MAX_SANDBOX_STEPS} steps."
+            ));
         }
         if tokio::time::Instant::now() > self.deadline {
             return Err(format!("Stopped: the run used its {RUN_MS} ms."));
@@ -1559,10 +1566,9 @@ impl<'a> SxVm<'a> {
                                 .map(|(_, v)| v.clone())
                                 .unwrap_or(JsValue::Null)
                         }
-                        JsValue::Arr(ref a) => a
-                            .get(i.number() as usize)
-                            .cloned()
-                            .unwrap_or(JsValue::Null),
+                        JsValue::Arr(ref a) => {
+                            a.get(i.number() as usize).cloned().unwrap_or(JsValue::Null)
+                        }
                         _ => JsValue::Null,
                     })
                 }
@@ -1657,25 +1663,22 @@ impl<'a> SxVm<'a> {
                         return match method.as_str() {
                             "context" => Ok(self.context_js.clone()),
                             "log" => {
-                                let msg = eval_args
-                                    .first()
-                                    .map(JsValue::string)
-                                    .unwrap_or_default();
+                                let msg =
+                                    eval_args.first().map(JsValue::string).unwrap_or_default();
                                 if self.logs.len() < 100 {
                                     self.logs.push(js::slice_utf16(&msg, 500));
                                 }
                                 Ok(JsValue::Null)
                             }
                             "connector" => {
-                                let name = eval_args
-                                    .first()
-                                    .map(JsValue::string)
-                                    .unwrap_or_default();
+                                let name =
+                                    eval_args.first().map(JsValue::string).unwrap_or_default();
                                 let req_v: Value = eval_args
                                     .get(1)
                                     .and_then(|v| serde_json::from_str(&v.stringify()).ok())
                                     .unwrap_or_else(|| json!({}));
-                                let res = call_connector(self.app, self.cctx, &name, &req_v).await?;
+                                let res =
+                                    call_connector(self.app, self.cctx, &name, &req_v).await?;
                                 Ok(jsvalue::parse(&res.to_string()).unwrap_or(JsValue::Null))
                             }
                             other => Err(format!("Unknown function {other}")),

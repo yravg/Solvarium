@@ -54,23 +54,21 @@ pub fn unxml(s: &str) -> String {
             && rel_semi <= 12
         {
             let ent = &s[i + 1..i + rel_semi];
-            let decoded = if let Some(hex) = ent.strip_prefix("#x").or_else(|| ent.strip_prefix("#X"))
-            {
-                u32::from_str_radix(hex, 16)
-                    .ok()
-                    .and_then(char::from_u32)
-            } else if let Some(dec) = ent.strip_prefix('#') {
-                dec.parse::<u32>().ok().and_then(char::from_u32)
-            } else {
-                match ent {
-                    "amp" => Some('&'),
-                    "lt" => Some('<'),
-                    "gt" => Some('>'),
-                    "quot" => Some('"'),
-                    "apos" => Some('\''),
-                    _ => None,
-                }
-            };
+            let decoded =
+                if let Some(hex) = ent.strip_prefix("#x").or_else(|| ent.strip_prefix("#X")) {
+                    u32::from_str_radix(hex, 16).ok().and_then(char::from_u32)
+                } else if let Some(dec) = ent.strip_prefix('#') {
+                    dec.parse::<u32>().ok().and_then(char::from_u32)
+                } else {
+                    match ent {
+                        "amp" => Some('&'),
+                        "lt" => Some('<'),
+                        "gt" => Some('>'),
+                        "quot" => Some('"'),
+                        "apos" => Some('\''),
+                        _ => None,
+                    }
+                };
             if let Some(ch) = decoded {
                 out.push(ch);
                 i += rel_semi + 1;
@@ -753,7 +751,10 @@ pub fn write_simple_xlsx(sheets: &[SimpleXlsxSheet]) -> Vec<u8> {
         let sheet_xml = format!(
             r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>{rows_xml}</sheetData></worksheet>"#
         );
-        files.insert(format!("xl/worksheets/sheet{n}.xml"), sheet_xml.into_bytes());
+        files.insert(
+            format!("xl/worksheets/sheet{n}.xml"),
+            sheet_xml.into_bytes(),
+        );
     }
 
     files.insert(
@@ -777,7 +778,10 @@ pub fn write_simple_xlsx(sheets: &[SimpleXlsxSheet]) -> Vec<u8> {
         )
         .into_bytes(),
     );
-    let entries: Vec<(&str, &[u8])> = files.iter().map(|(k, v)| (k.as_str(), v.as_slice())).collect();
+    let entries: Vec<(&str, &[u8])> = files
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_slice()))
+        .collect();
     zip_write(&entries, 6)
 }
 
@@ -1015,7 +1019,10 @@ mod tests {
     #[test]
     fn helpers_and_dates_match_js() {
         assert_eq!(unxml("A &amp; B &lt;3&#x21;"), "A & B <3!");
-        assert_eq!(xml_escape("A & <B> \"c\"\x01"), "A &amp; &lt;B&gt; &quot;c&quot;");
+        assert_eq!(
+            xml_escape("A & <B> \"c\"\x01"),
+            "A &amp; &lt;B&gt; &quot;c&quot;"
+        );
         assert_eq!(col_to_idx("A"), 1);
         assert_eq!(col_to_idx("AA"), 27);
         assert_eq!(idx_to_col(27), "AA");

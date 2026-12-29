@@ -14,21 +14,21 @@ fn round2(n: f64) -> f64 {
 /// `ev_impact`: non-negative impact working days per event.
 /// `ld_cap`: NaN if uncapped.
 /// Output: 15 f64s:
-///   [0] grossDelayWd
-///   [1] excusableWd
-///   [2] excusableCompensableWd
-///   [3] excusableNonCompensableWd
-///   [4] concurrentWd
-///   [5] nonExcusableWd
-///   [6] reconciled (1.0 or 0.0)
-///   [7] contractorTaggedWd
-///   [8] effectiveTargetWd
-///   [9] adjustedLateWd
-///   [10] grossLdExposure
-///   [11] adjustedLdExposure
-///   [12] ldReliefUsd
-///   [13] prolongationRecoveryUsd
-///   [14] totalEntitlementUsd
+///   `[0]` grossDelayWd
+///   `[1]` excusableWd
+///   `[2]` excusableCompensableWd
+///   `[3]` excusableNonCompensableWd
+///   `[4]` concurrentWd
+///   `[5]` nonExcusableWd
+///   `[6]` reconciled (1.0 or 0.0)
+///   `[7]` contractorTaggedWd
+///   `[8]` effectiveTargetWd
+///   `[9]` adjustedLateWd
+///   `[10]` grossLdExposure
+///   `[11]` adjustedLdExposure
+///   `[12]` ldReliefUsd
+///   `[13]` prolongationRecoveryUsd
+///   `[14]` totalEntitlementUsd
 #[allow(clippy::too_many_arguments)]
 pub fn handover_delay_split_typed(
     ev_party: &[u8],
@@ -66,7 +66,11 @@ pub fn handover_delay_split_typed(
     }
 
     let cpm_slip = round2(eval_finish_wd - baseline_wd).max(0.0);
-    let ab_slip = if ab_completion_wd > 0.0 { ab_completion_wd } else { 0.0 };
+    let ab_slip = if ab_completion_wd > 0.0 {
+        ab_completion_wd
+    } else {
+        0.0
+    };
     let tia_total_exc = round2(raw_emp + raw_neu + raw_conc);
     let gross_delay = round2(
         cpm_slip
@@ -90,12 +94,20 @@ pub fn handover_delay_split_typed(
     let exc_non_comp = round2(conc_wd + exc_weather);
     let exc_wd = round2(exc_comp + exc_non_comp);
     let non_exc_wd = round2((gross_delay - exc_wd).max(0.0));
-    let reconciled = if ((exc_wd + non_exc_wd) - gross_delay).abs() <= 1e-6 { 1.0 } else { 0.0 };
+    let reconciled = if ((exc_wd + non_exc_wd) - gross_delay).abs() <= 1e-6 {
+        1.0
+    } else {
+        0.0
+    };
 
     let eff_target = round2(base_target_wd + exc_wd);
     let adj_late = round2((eval_finish_wd - eff_target).max(0.0));
     let raw_adj_ld = adj_late * ld_per_day;
-    let adj_ld = round2(if ld_cap.is_finite() { ld_cap.min(raw_adj_ld) } else { raw_adj_ld });
+    let adj_ld = round2(if ld_cap.is_finite() {
+        ld_cap.min(raw_adj_ld)
+    } else {
+        raw_adj_ld
+    });
     let gross_ld = round2(gross_ld_exposure);
     let ld_relief = round2((gross_ld - adj_ld).max(0.0));
     let prol_rec = round2(exc_comp * daily_indirect_cost);

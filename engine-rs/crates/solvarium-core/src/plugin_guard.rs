@@ -104,9 +104,7 @@ pub fn fits(ty: &str, v: &Value) -> bool {
         let Some(s) = v.as_str() else {
             return false;
         };
-        return ty
-            .split('|')
-            .any(|part| part.trim().replace('"', "") == s);
+        return ty.split('|').any(|part| part.trim().replace('"', "") == s);
     }
     if let Some(rest) = ty.strip_prefix("string |") {
         return v.is_string() || fits(rest.trim_start(), v);
@@ -210,18 +208,20 @@ pub fn ids_of(method: &str, args: &[Value]) -> Vec<String> {
         "codes.get",
     ];
     if GET_METHODS.contains(&method)
-        && let Some(s) = args.first().and_then(Value::as_str) {
-            return vec![s.to_string()];
-        }
+        && let Some(s) = args.first().and_then(Value::as_str)
+    {
+        return vec![s.to_string()];
+    }
     if let Some(arr) = args.first().and_then(Value::as_array)
-        && arr.iter().all(Value::is_string) {
-            return arr
-                .iter()
-                .take(50)
-                .filter_map(Value::as_str)
-                .map(String::from)
-                .collect();
-        }
+        && arr.iter().all(Value::is_string)
+    {
+        return arr
+            .iter()
+            .take(50)
+            .filter_map(Value::as_str)
+            .map(String::from)
+            .collect();
+    }
     Vec::new()
 }
 
@@ -317,7 +317,11 @@ pub fn check_call(
     };
 
     if method == "changes.transaction" {
-        if !args.first().and_then(Value::as_str).is_some_and(|s| !s.is_empty()) {
+        if !args
+            .first()
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.is_empty())
+        {
             return refuse("VALIDATION", "a transaction needs a label".into(), "T0");
         }
         let Some(ops) = args.get(1).and_then(Value::as_array) else {
@@ -364,13 +368,14 @@ pub fn check_call(
     }
 
     if let Some(sc) = row.scope.as_deref()
-        && !scopes.contains(sc) {
-            return refuse(
-                "SCOPE_DENIED",
-                format!("the manifest does not ask for {sc}"),
-                "T0",
-            );
-        }
+        && !scopes.contains(sc)
+    {
+        return refuse(
+            "SCOPE_DENIED",
+            format!("the manifest does not ask for {sc}"),
+            "T0",
+        );
+    }
 
     let tier_str = tier_of_call(method, &args, scopes, methods);
     let tier = match tier_str {
@@ -480,11 +485,21 @@ mod tests {
             .into_iter()
             .collect();
         assert_eq!(
-            tier_of_call("cmd.run", &[json!("x"), json!({}), json!({"dryRun": false})], &scopes, &methods),
+            tier_of_call(
+                "cmd.run",
+                &[json!("x"), json!({}), json!({"dryRun": false})],
+                &scopes,
+                &methods
+            ),
             "T2"
         );
         assert_eq!(
-            tier_of_call("cmd.run", &[json!("x"), json!({}), json!({"dryRun": true})], &scopes, &methods),
+            tier_of_call(
+                "cmd.run",
+                &[json!("x"), json!({}), json!({"dryRun": true})],
+                &scopes,
+                &methods
+            ),
             "T0"
         );
 

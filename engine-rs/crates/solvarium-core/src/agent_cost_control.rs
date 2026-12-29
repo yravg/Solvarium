@@ -94,7 +94,10 @@ pub fn control_intent(msg: &str) -> Option<&'static str> {
     }
     if m.contains("reconcil")
         || ((m.contains("control budget") || m.contains("approved budget"))
-            && (m.contains("vs") || m.contains("versus") || m.contains("against") || m.contains("compar")))
+            && (m.contains("vs")
+                || m.contains("versus")
+                || m.contains("against")
+                || m.contains("compar")))
     {
         return Some("reconcile");
     }
@@ -104,7 +107,9 @@ pub fn control_intent(msg: &str) -> Option<&'static str> {
         || m.contains("po register")
         || m.contains("subcontract")
         || m.contains("sub-contract")
-        || msg.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| w == "POs")
+        || msg
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|w| w == "POs")
     {
         return Some("commitments");
     }
@@ -119,15 +124,24 @@ pub fn control_intent(msg: &str) -> Option<&'static str> {
     {
         return Some("cashin");
     }
-    if (m.contains("eac") && (m.contains("method") || m.contains("range") || m.contains("option") || m.contains("if we keep")))
+    if (m.contains("eac")
+        && (m.contains("method")
+            || m.contains("range")
+            || m.contains("option")
+            || m.contains("if we keep")))
         || m.contains("tcpi")
         || m.contains("to-complete performance")
         || m.contains("etc forecast")
-        || (m.contains("cpi") && m.contains("spi") && (m.contains('×') || m.contains('*') || m.contains(" x ") || m.contains("times")))
+        || (m.contains("cpi")
+            && m.contains("spi")
+            && (m.contains('×') || m.contains('*') || m.contains(" x ") || m.contains("times")))
     {
         return Some("eacmethods");
     }
-    let is_board = m.contains("dashboard") || m.contains("tile") || m.contains("widget") || m.contains("board");
+    let is_board = m.contains("dashboard")
+        || m.contains("tile")
+        || m.contains("widget")
+        || m.contains("board");
     if !is_board
         && (m.contains("cash flow")
             || m.contains("cash-flow")
@@ -178,15 +192,16 @@ pub fn money_in(text: &str) -> Option<f64> {
             }
         }
         // Currency code before number
-        if ch.is_ascii_alphabetic()
-            && (idx == 0 || !chars[idx - 1].1.is_ascii_alphanumeric())
-        {
+        if ch.is_ascii_alphabetic() && (idx == 0 || !chars[idx - 1].1.is_ascii_alphanumeric()) {
             let tail = &s[byte_i..];
             let end = tail
                 .find(|c: char| !c.is_ascii_alphabetic())
                 .unwrap_or(tail.len());
             let code = tail[..end].to_ascii_lowercase();
-            if matches!(code.as_str(), "usd" | "eur" | "gbp" | "idr" | "sgd" | "aud" | "myr" | "rp") {
+            if matches!(
+                code.as_str(),
+                "usd" | "eur" | "gbp" | "idr" | "sgd" | "aud" | "myr" | "rp"
+            ) {
                 let after = tail[end..].trim_start();
                 if let Some((v, mult)) = parse_num_and_scale(after) {
                     return Some(v * mult);
@@ -201,9 +216,10 @@ pub fn money_in(text: &str) -> Option<f64> {
         {
             let tail = &s[byte_i..];
             if let Some((v, mult)) = parse_num_and_scale(tail)
-                && mult > 1.0 {
-                    return Some(v * mult);
-                }
+                && mult > 1.0
+            {
+                return Some(v * mult);
+            }
         }
     }
     // Pass 2: last bare number
@@ -217,13 +233,16 @@ pub fn money_in(text: &str) -> Option<f64> {
                     || matches!(bytes[i - 1], b'_' | b'.' | b',' | b'-')))
         {
             let start = i;
-            while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b',' || bytes[i] == b'.') {
+            while i < bytes.len()
+                && (bytes[i].is_ascii_digit() || bytes[i] == b',' || bytes[i] == b'.')
+            {
                 i += 1;
             }
             if (i == bytes.len() || !(bytes[i].is_ascii_alphanumeric() || bytes[i] == b'-'))
-                && let Some(v) = amount_of(&Value::String(s[start..i].to_string())) {
-                    last = Some(v);
-                }
+                && let Some(v) = amount_of(&Value::String(s[start..i].to_string()))
+            {
+                last = Some(v);
+            }
         } else {
             i += 1;
         }
@@ -335,9 +354,7 @@ pub fn parse_variation(msg: &str) -> Option<ParsedVariation> {
             .or_else(|| r_lo.find(" to "))
             .map(|p| {
                 let tail = &rest[p + 4..];
-                let stop = tail
-                    .find([',', ';', '?', '!'])
-                    .unwrap_or(tail.len());
+                let stop = tail.find([',', ';', '?', '!']).unwrap_or(tail.len());
                 tail[..stop].trim().to_string()
             })
             .unwrap_or_default()
@@ -441,11 +458,13 @@ pub fn month_label(k: &str) -> String {
     const MON: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
-    if k.is_ascii() && k.len() >= 7
+    if k.is_ascii()
+        && k.len() >= 7
         && let Ok(m) = k[5..7].parse::<usize>()
-            && (1..=12).contains(&m) {
-                return format!("{} {}", MON[m - 1], &k[0..4]);
-            }
+        && (1..=12).contains(&m)
+    {
+        return format!("{} {}", MON[m - 1], &k[0..4]);
+    }
     k.to_string()
 }
 
@@ -464,11 +483,12 @@ pub fn cash_in_table(
     }
     for p in payments {
         if let Some(ref f) = p.forecast
-            && f.len() >= 7 {
-                let ym = f[0..7].to_string();
-                *inn.entry(ym.clone()).or_insert(0.0) += p.amount;
-                months.insert(ym);
-            }
+            && f.len() >= 7
+        {
+            let ym = f[0..7].to_string();
+            *inn.entry(ym.clone()).or_insert(0.0) += p.amount;
+            months.insert(ym);
+        }
     }
     let mut cum = 0.0;
     months
@@ -495,8 +515,14 @@ mod tests {
 
     #[test]
     fn parses_money_variations_eac_and_cashin() {
-        assert_eq!(control_intent("Show EAC methods and TCPI"), Some("eacmethods"));
-        assert_eq!(control_intent("Cash-flow forecast by month"), Some("cashflow"));
+        assert_eq!(
+            control_intent("Show EAC methods and TCPI"),
+            Some("eacmethods")
+        );
+        assert_eq!(
+            control_intent("Cash-flow forecast by month"),
+            Some("cashflow")
+        );
         assert_eq!(money_in("Add £50,000 for variation"), Some(50_000.0));
         assert_eq!(money_in("USD 1.2m"), Some(1_200_000.0));
         let v = parse_variation("add 10 days to Site clearing and 50k").unwrap();

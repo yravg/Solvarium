@@ -118,13 +118,25 @@ pub fn with_record(q: &str, a: &Value, env: &Value) -> Value {
     let is_demo = env.get("isDemo").and_then(|v| v.as_bool()).unwrap_or(false);
     let (rev, data_date) = if is_demo {
         (
-            env.get("demo").and_then(|d| d.get("rev")).and_then(|v| v.as_str()).unwrap_or("—"),
-            env.get("demo").and_then(|d| d.get("dataDate")).and_then(|v| v.as_str()).unwrap_or("—"),
+            env.get("demo")
+                .and_then(|d| d.get("rev"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("—"),
+            env.get("demo")
+                .and_then(|d| d.get("dataDate"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("—"),
         )
     } else {
         (
-            env.get("meta").and_then(|m| m.get("rev")).and_then(|v| v.as_str()).unwrap_or("—"),
-            env.get("meta").and_then(|m| m.get("dataDate")).and_then(|v| v.as_str()).unwrap_or("—"),
+            env.get("meta")
+                .and_then(|m| m.get("rev"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("—"),
+            env.get("meta")
+                .and_then(|m| m.get("dataDate"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("—"),
         )
     };
     let headline = if state == "unavailable" {
@@ -221,13 +233,15 @@ fn label_matches_rev(label_lo: &str, prefix3: &str, num: &str) -> bool {
                 }
             }
             if let Some(next) = toks.get(idx + 1)
-                && !next.is_empty() && next.bytes().all(|b| b.is_ascii_digit()) {
-                    let t = next.trim_start_matches('0');
-                    let t = if t.is_empty() { "0" } else { t };
-                    if t == num {
-                        return true;
-                    }
+                && !next.is_empty()
+                && next.bytes().all(|b| b.is_ascii_digit())
+            {
+                let t = next.trim_start_matches('0');
+                let t = if t.is_empty() { "0" } else { t };
+                if t == num {
+                    return true;
                 }
+            }
         }
     }
     false
@@ -245,15 +259,17 @@ pub fn proposal_expired(
     }
     let b_rev = basis.get("rev").and_then(|v| v.as_str()).unwrap_or("");
     if b_rev != current_rev {
-        return Some(format!("Made on {b_rev}; {current_rev} is open now. Ask again."));
+        return Some(format!(
+            "Made on {b_rev}; {current_rev} is open now. Ask again."
+        ));
     }
     if let (Some(cur_ms), Some(b_ms)) = (
         current_makespan,
         basis.get("makespan").and_then(|v| v.as_f64()),
-    )
-        && (cur_ms - b_ms).abs() > 1e-9 {
-            return Some("The schedule changed since this proposal. Ask again.".to_string());
-        }
+    ) && (cur_ms - b_ms).abs() > 1e-9
+    {
+        return Some("The schedule changed since this proposal. Ask again.".to_string());
+    }
     None
 }
 
@@ -267,7 +283,10 @@ pub fn analysis_lesson(
     let rev = record.get("rev").and_then(|v| v.as_str()).unwrap_or("");
     let ver = version.filter(|s| !s.is_empty()).unwrap_or(rev);
     let module = record.get("module").and_then(|v| v.as_str()).unwrap_or("");
-    let headline = record.get("headline").and_then(|v| v.as_str()).filter(|s| !s.is_empty());
+    let headline = record
+        .get("headline")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty());
     let state = record.get("state").and_then(|v| v.as_str()).unwrap_or("ok");
     let impact = headline.unwrap_or(state);
     let mut nodes: Vec<String> = record
@@ -331,7 +350,12 @@ pub fn compare_earlier(record: &Value, earlier: &[Value]) -> Option<Value> {
             } else {
                 v.as_i64()
                     .or_else(|| v.as_f64().map(|f| f as i64))
-                    .map(|ms| crate::agent_context_read::add_days_iso("1970-01-01", ms.div_euclid(86_400_000)))
+                    .map(|ms| {
+                        crate::agent_context_read::add_days_iso(
+                            "1970-01-01",
+                            ms.div_euclid(86_400_000),
+                        )
+                    })
             }
         })
         .unwrap_or_else(|| "1970-01-01".to_string());
@@ -372,7 +396,13 @@ fn num_or_nan(v: Option<&Value>) -> f64 {
                 s.trim().parse::<f64>().unwrap_or(f64::NAN)
             }
         }
-        Some(Value::Bool(b)) => if *b { 1.0 } else { 0.0 },
+        Some(Value::Bool(b)) => {
+            if *b {
+                1.0
+            } else {
+                0.0
+            }
+        }
         Some(Value::Null) => 0.0,
         _ => f64::NAN,
     }
@@ -518,9 +548,10 @@ pub fn parse_model_risks(
         .map_or(&[][..], Vec::as_slice)
     {
         if a.get("status").and_then(|v| v.as_str()) != Some("Complete")
-            && let Some(id) = a.get("id").and_then(|v| v.as_str()) {
-                live.insert(id.to_lowercase(), id.to_string());
-            }
+            && let Some(id) = a.get("id").and_then(|v| v.as_str())
+        {
+            live.insert(id.to_lowercase(), id.to_string());
+        }
     }
 
     let list = j
@@ -540,9 +571,10 @@ pub fn parse_model_risks(
         {
             if let Some(s) = x.as_str()
                 && let Some(real) = live.get(&s.to_lowercase())
-                    && seen_a.insert(real.clone()) {
-                        acts.push(real.clone());
-                    }
+                && seen_a.insert(real.clone())
+            {
+                acts.push(real.clone());
+            }
         }
         if title.is_empty() {
             out.refused.push(RefusedRisk {
@@ -633,19 +665,20 @@ pub fn parse_model_risks(
             "weight": 0,
         });
         if let Some(figs) = fig.figures
-            && let Some(obj) = row.as_object_mut() {
-                obj.insert(
-                    "suggest".to_string(),
-                    json!({
-                        "source": "model",
-                        "prob": figs.prob,
-                        "o": figs.o,
-                        "ml": figs.ml,
-                        "p": figs.p,
-                        "note": "suggested by the model, not applied"
-                    }),
-                );
-            }
+            && let Some(obj) = row.as_object_mut()
+        {
+            obj.insert(
+                "suggest".to_string(),
+                json!({
+                    "source": "model",
+                    "prob": figs.prob,
+                    "o": figs.o,
+                    "ml": figs.ml,
+                    "p": figs.p,
+                    "note": "suggested by the model, not applied"
+                }),
+            );
+        }
         out.rows.push(row);
     }
 
@@ -692,7 +725,8 @@ pub fn parse_model_risks(
             });
             continue;
         }
-        out.wording.insert(wid.to_string(), Rewording { title, text: body });
+        out.wording
+            .insert(wid.to_string(), Rewording { title, text: body });
     }
     out
 }
@@ -724,9 +758,21 @@ mod tests {
         assert!(proposal_expired(Some(&prop), "Rev 02", Some(100.0)).is_some());
         assert!(proposal_expired(Some(&prop), "Rev 01", Some(105.0)).is_some());
 
-        let ok_fig = check_risk_figures(&json!({"probability": 0.35, "optimistic": 2, "most_likely": 5, "pessimistic": 10}));
-        assert_eq!(ok_fig.figures, Some(RiskFigures { prob: 35.0, o: 2, ml: 5, p: 10 }));
-        let bad_fig = check_risk_figures(&json!({"probability": 1.5, "optimistic": 2, "most_likely": 5, "pessimistic": 10}));
+        let ok_fig = check_risk_figures(
+            &json!({"probability": 0.35, "optimistic": 2, "most_likely": 5, "pessimistic": 10}),
+        );
+        assert_eq!(
+            ok_fig.figures,
+            Some(RiskFigures {
+                prob: 35.0,
+                o: 2,
+                ml: 5,
+                p: 10
+            })
+        );
+        let bad_fig = check_risk_figures(
+            &json!({"probability": 1.5, "optimistic": 2, "most_likely": 5, "pessimistic": 10}),
+        );
         assert!(bad_fig.why.is_some());
 
         let proj = json!({"activities": [{"id": "A10", "name": "Lift", "status": "NotStart"}]});

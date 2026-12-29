@@ -104,10 +104,7 @@ pub fn near(a: &Value, b: &Value) -> bool {
 
 /// Working days one edit adds to its activity (`after - before`).
 pub fn edit_delay(edit: &Value) -> f64 {
-    let after = edit
-        .get("after")
-        .and_then(value_as_f64)
-        .unwrap_or(f64::NAN);
+    let after = edit.get("after").and_then(value_as_f64).unwrap_or(f64::NAN);
     let before = edit
         .get("before")
         .and_then(value_as_f64)
@@ -324,13 +321,20 @@ pub fn evaluate_explore_checks(
                 .map_or(0, Vec::len)
                 < 5
         })
-        .map(|sc| sc.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string())
+        .map(|sc| {
+            sc.get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string()
+        })
         .collect();
 
     let plus_id = main_res_id.map(|id| format!("plus-{id}"));
-    let plus = plus_id
-        .as_deref()
-        .and_then(|pid| scenarios.iter().find(|sc| sc.get("id").and_then(|v| v.as_str()) == Some(pid)));
+    let plus = plus_id.as_deref().and_then(|pid| {
+        scenarios
+            .iter()
+            .find(|sc| sc.get("id").and_then(|v| v.as_str()) == Some(pid))
+    });
     let sat = scenarios
         .iter()
         .find(|sc| sc.get("id").and_then(|v| v.as_str()) == Some("saturate"));
@@ -353,7 +357,12 @@ pub fn evaluate_explore_checks(
             let pname = p.get("name").and_then(|v| v.as_str()).unwrap_or("");
             (
                 pf <= bf,
-                format!("{} {} d vs base {} d", pname, format_num(pf), format_num(bf)),
+                format!(
+                    "{} {} d vs base {} d",
+                    pname,
+                    format_num(pf),
+                    format_num(bf)
+                ),
             )
         }
         _ => (true, "no exclusive resource".to_string()),
@@ -365,7 +374,9 @@ pub fn evaluate_explore_checks(
                 .iter()
                 .filter(|sc| {
                     let id = sc.get("id").and_then(|v| v.as_str()).unwrap_or("");
-                    id != "saturate" && id != "overtime" && sc.get("best").is_some_and(|b| !b.is_null())
+                    id != "saturate"
+                        && id != "overtime"
+                        && sc.get("best").is_some_and(|b| !b.is_null())
                 })
                 .all(|sc| best_finish(sc).is_none_or(|rf| sf <= rf));
             (all_ok, format!("saturate {} d", format_num(sf)))
@@ -374,9 +385,18 @@ pub fn evaluate_explore_checks(
     };
 
     vec![
-        ExploreCheck { ok: c1_ok, text: c1_text },
-        ExploreCheck { ok: c2_ok, text: c2_text },
-        ExploreCheck { ok: c3_ok, text: c3_text },
+        ExploreCheck {
+            ok: c1_ok,
+            text: c1_text,
+        },
+        ExploreCheck {
+            ok: c2_ok,
+            text: c2_text,
+        },
+        ExploreCheck {
+            ok: c3_ok,
+            text: c3_text,
+        },
     ]
 }
 
@@ -456,7 +476,10 @@ mod tests {
         };
         assert_eq!(
             score_turn(&turn, Some(&got_ok)),
-            TurnScore { pass: true, why: String::new() }
+            TurnScore {
+                pass: true,
+                why: String::new()
+            }
         );
 
         let got_unknown = ScenarioTurnAnswer {
@@ -465,7 +488,10 @@ mod tests {
             ids: vec![],
             edits: vec![],
         };
-        assert_eq!(score_turn(&turn, Some(&got_unknown)).why, "no edit proposed");
+        assert_eq!(
+            score_turn(&turn, Some(&got_unknown)).why,
+            "no edit proposed"
+        );
 
         let got_scope = ScenarioTurnAnswer {
             kind: "delay_start".to_string(),
@@ -498,12 +524,18 @@ mod tests {
         let imp = evaluate_impact_rows(&events, 50.0, &tf, &[Some(53.0)]).unwrap();
         assert_eq!(imp.len(), 1);
         assert!(imp[0].pass);
-        assert_eq!(imp[0].detail, "finish +3, expected +3 (delay 5 d − float 2 d)");
+        assert_eq!(
+            imp[0].detail,
+            "finish +3, expected +3 (delay 5 d − float 2 d)"
+        );
 
         assert!(evaluate_impact_rows(&events, f64::NAN, &tf, &[]).is_err());
         assert!(turn_rows(&[], &[events[0].got.clone().unwrap()]).is_err());
         assert!(validate_scenario_input(&json!(null)).is_err());
         assert!(validate_scenario_input(&json!({"id": "  "})).is_err());
-        assert_eq!(validate_scenario_input(&json!({"id": "offshore-1"})).unwrap(), "offshore-1");
+        assert_eq!(
+            validate_scenario_input(&json!({"id": "offshore-1"})).unwrap(),
+            "offshore-1"
+        );
     }
 }

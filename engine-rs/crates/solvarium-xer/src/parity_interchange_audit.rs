@@ -423,7 +423,13 @@ pub fn build_csv_from_project(project: &Value) -> String {
         "% Complete",
         "Calendar",
     ];
-    let mut rows = vec![header.iter().map(|s| csv_esc(s)).collect::<Vec<_>>().join(",")];
+    let mut rows = vec![
+        header
+            .iter()
+            .map(|s| csv_esc(s))
+            .collect::<Vec<_>>()
+            .join(","),
+    ];
     if let Some(acts) = project["activities"].as_array() {
         for a in acts {
             let preds = a["preds"]
@@ -451,8 +457,14 @@ pub fn build_csv_from_project(project: &Value) -> String {
                 "wd6" => "6d",
                 _ => "5d",
             };
-            let dur = a["dur"].as_i64().map(|n| n.to_string()).unwrap_or_else(|| "0".into());
-            let pct = a["pct"].as_i64().map(|n| n.to_string()).unwrap_or_else(|| "0".into());
+            let dur = a["dur"]
+                .as_i64()
+                .map(|n| n.to_string())
+                .unwrap_or_else(|| "0".into());
+            let pct = a["pct"]
+                .as_i64()
+                .map(|n| n.to_string())
+                .unwrap_or_else(|| "0".into());
             let cols = [
                 a["id"].as_str().unwrap_or(""),
                 a["name"].as_str().unwrap_or(""),
@@ -462,7 +474,12 @@ pub fn build_csv_from_project(project: &Value) -> String {
                 &pct,
                 cal_label,
             ];
-            rows.push(cols.iter().map(|s| csv_esc(s)).collect::<Vec<_>>().join(","));
+            rows.push(
+                cols.iter()
+                    .map(|s| csv_esc(s))
+                    .collect::<Vec<_>>()
+                    .join(","),
+            );
         }
     }
     format!("\u{FEFF}{}", rows.join("\r\n"))
@@ -470,7 +487,10 @@ pub fn build_csv_from_project(project: &Value) -> String {
 
 /// Summarize the canonical fixture metrics.
 pub fn fixture_summary(fixture: &Value) -> FixtureSummary {
-    let acts = fixture["activities"].as_array().cloned().unwrap_or_default();
+    let acts = fixture["activities"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
     let mut wbs = BTreeSet::new();
     let mut links = 0usize;
     let mut neg_lags = 0usize;
@@ -498,7 +518,10 @@ pub fn fixture_summary(fixture: &Value) -> FixtureSummary {
     }
     FixtureSummary {
         name: fixture["name"].as_str().unwrap_or("").to_string(),
-        start_date: fixture["startDate"].as_str().unwrap_or(AUDIT_START_ISO).to_string(),
+        start_date: fixture["startDate"]
+            .as_str()
+            .unwrap_or(AUDIT_START_ISO)
+            .to_string(),
         data_date: fixture["dataDate"].as_i64().unwrap_or(0),
         activities: acts.len(),
         wbs_count: wbs.len(),
@@ -685,7 +708,10 @@ pub fn run_interchange_parity_audit() -> InterchangeAuditReport {
         &summary,
         &dec_wb,
         wb_bytes,
-        vec!["Activity-level expenses are summarized in cost sheets rather than universal TASKRSRC".into()],
+        vec![
+            "Activity-level expenses are summarized in cost sheets rather than universal TASKRSRC"
+                .into(),
+        ],
     ));
 
     // Malformed cases
@@ -699,7 +725,9 @@ pub fn run_interchange_parity_audit() -> InterchangeAuditReport {
     malformed.push(check_err(
         "empty.xer",
         "XER",
-        xer_to_slv("", Some("empty.xer")).map(|_| ()).map_err(|e| e.to_string()),
+        xer_to_slv("", Some("empty.xer"))
+            .map(|_| ())
+            .map_err(|e| e.to_string()),
     ));
     malformed.push(check_err(
         "corrupt.p6.xml",
@@ -753,7 +781,9 @@ mod tests {
 
         let csv = build_csv_from_project(&fix);
         assert!(csv.starts_with('\u{FEFF}'));
-        assert!(csv.contains("Activity ID,Activity Name,WBS,Original Duration,Predecessors,% Complete,Calendar"));
+        assert!(csv.contains(
+            "Activity ID,Activity Name,WBS,Original Duration,Predecessors,% Complete,Calendar"
+        ));
         assert!(csv.contains("A30FF-1; A20FS-2"));
         assert!(csv.contains("Caf\u{00e9}"));
     }

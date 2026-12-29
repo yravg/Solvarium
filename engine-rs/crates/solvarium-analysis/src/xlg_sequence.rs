@@ -98,14 +98,7 @@ pub fn xlg_sequence_check_typed(
             let b_end = act_end[bi as usize];
             let a_start = act_start[ai as usize];
             if a_start < b_end + gap {
-                out.extend_from_slice(&[
-                    pf as i32,
-                    r as i32,
-                    bi,
-                    ai,
-                    b_end + gap - a_start,
-                    gap,
-                ]);
+                out.extend_from_slice(&[pf as i32, r as i32, bi, ai, b_end + gap - a_start, gap]);
             }
         }
     }

@@ -22,7 +22,11 @@ pub fn field_passage_plans_typed(
             pending_cnt += 1;
         }
         let t = transit_mins[i];
-        let needed = if t.is_finite() { t - lead_min } else { f64::NAN };
+        let needed = if t.is_finite() {
+            t - lead_min
+        } else {
+            f64::NAN
+        };
         per.push(if appr { 1.0 } else { 0.0 });
         per.push(needed);
     }

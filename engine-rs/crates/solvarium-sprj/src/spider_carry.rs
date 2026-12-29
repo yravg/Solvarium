@@ -189,7 +189,10 @@ pub fn build_spider_carry(
 }
 
 /// Reconstruct the full Spider JSON object by merging a reduced `source` with its `carry`.
-pub fn spider_from_source(source: &Map<String, Value>, carry: Option<&SpiderCarry>) -> Map<String, Value> {
+pub fn spider_from_source(
+    source: &Map<String, Value>,
+    carry: Option<&SpiderCarry>,
+) -> Map<String, Value> {
     let mut out = Map::new();
     let active_carry = carry.filter(|c| !c.dropped);
     let whole = active_carry.and_then(|c| c.whole.as_ref());
@@ -318,13 +321,14 @@ pub fn carried_attributes(
             .count()
     };
 
-    add("Volume (VolPlan)", count_acts(|a| has_val(a.get("VolPlan"))));
+    add(
+        "Volume (VolPlan)",
+        count_acts(|a| has_val(a.get("VolPlan"))),
+    );
     add("Priority (Prior)", count_acts(|a| has_val(a.get("Prior"))));
     add(
         "ALAP / ASAP direction (Alap)",
-        count_acts(|a| {
-            has_val(a.get("Alap")) && val_to_key_str(a.get("Alap")) != "ASAP"
-        }),
+        count_acts(|a| has_val(a.get("Alap")) && val_to_key_str(a.get("Alap")) != "ASAP"),
     );
     add(
         "Hammock activities",
@@ -383,7 +387,10 @@ pub fn carried_attributes(
             .count(),
     );
     if let Some(c) = carry {
-        add("Rows with columns beyond the kept ones", c.counts.rows_with_extra);
+        add(
+            "Rows with columns beyond the kept ones",
+            c.counts.rows_with_extra,
+        );
         add("Whole tables carried", c.counts.tables.len());
     }
     out
@@ -423,6 +430,10 @@ mod tests {
         assert!(rebuilt.contains_key("customTable"));
 
         let attrs = carried_attributes(&rebuilt, Some(&carry));
-        assert!(attrs.iter().any(|a| a.label == "Volume (VolPlan)" && a.count == 1));
+        assert!(
+            attrs
+                .iter()
+                .any(|a| a.label == "Volume (VolPlan)" && a.count == 1)
+        );
     }
 }

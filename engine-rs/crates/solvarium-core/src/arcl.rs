@@ -374,16 +374,16 @@ pub fn arcl_place(project: &ArclProject, priority: &[String]) -> ArclPlacementRe
                                     && st.to == a.id
                                     && (st.from == "*" || st.from == *prev_id)
                                 {
-                                    max_setup =
-                                        Some(max_setup.map_or(st.dur, |m| m.max(st.dur)));
+                                    max_setup = Some(max_setup.map_or(st.dur, |m| m.max(st.dur)));
                                 }
                             }
                             if let Some(sdur) = max_setup
-                                && prev_fin + sdur > s {
-                                    fits = false;
-                                    s = prev_fin + sdur;
-                                    break;
-                                }
+                                && prev_fin + sdur > s
+                            {
+                                fits = false;
+                                s = prev_fin + sdur;
+                                break;
+                            }
                         }
                         for &day in &days {
                             if res_u.get(day).copied().unwrap_or(0) + u > rcap {
@@ -481,13 +481,14 @@ pub fn arcl_place(project: &ArclProject, priority: &[String]) -> ArclPlacementRe
     for aid in tw_keys {
         if let Some(due) = tw[aid].due
             && let Some(&fin) = f_map.get(aid)
-                && fin > due {
-                    violations.push(ArclViolation {
-                        id: aid.clone(),
-                        kind: "due".into(),
-                        by: fin - due,
-                    });
-                }
+            && fin > due
+        {
+            violations.push(ArclViolation {
+                id: aid.clone(),
+                kind: "due".into(),
+                by: fin - due,
+            });
+        }
     }
     let mut overloads = Vec::new();
     for r in &project.resources {
@@ -528,10 +529,7 @@ pub fn arcl_place(project: &ArclProject, priority: &[String]) -> ArclPlacementRe
 
 /// Extract normalized 6-feature vectors for each activity given precomputed CPM dates.
 #[must_use]
-pub fn extract_features(
-    project: &ArclProject,
-    cpm: &SimpleCpm,
-) -> BTreeMap<String, FeatureVector> {
+pub fn extract_features(project: &ArclProject, cpm: &SimpleCpm) -> BTreeMap<String, FeatureVector> {
     let dom = domain_of(project);
     let tw = dom.time_windows.unwrap_or_default();
     let urg = dom.urgency.unwrap_or_default();
@@ -567,9 +565,10 @@ pub fn extract_features(
         let mut rl = 0.0f64;
         for (rid, &u) in &a.req {
             if let Some(&c) = caps.get(rid.as_str())
-                && c != 0.0 {
-                    rl += f64::from(u) / c;
-                }
+                && c != 0.0
+            {
+                rl += f64::from(u) / c;
+            }
         }
         let ls = cpm.ls.get(&a.id).copied().unwrap_or(0) as f64;
         let tf = cpm.tf.get(&a.id).copied().unwrap_or(0) as f64;

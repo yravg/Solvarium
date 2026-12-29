@@ -318,9 +318,8 @@ pub fn strip_agent_mentions(message: &str, roster_ids: &[String]) -> String {
             prev_ws = false;
         }
     }
-    let trimmed = collapsed.trim_start_matches(|c: char| {
-        c.is_whitespace() || matches!(c, ',' | ':' | ';' | '-')
-    });
+    let trimmed = collapsed
+        .trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':' | ';' | '-'));
     trimmed.trim().to_string()
 }
 
@@ -334,11 +333,29 @@ mod tests {
         assert_eq!(pill_text("Bulk excavation"), "#\"Bulk excavation\"");
         let segs = parse_segments("Delay #A1 and #\"Bulk excavation\" by 2d");
         assert_eq!(segs.len(), 5);
-        assert_eq!(segs[1], Segment { kind: "mention".into(), value: "A1".into() });
-        assert_eq!(segs[3], Segment { kind: "mention".into(), value: "Bulk excavation".into() });
+        assert_eq!(
+            segs[1],
+            Segment {
+                kind: "mention".into(),
+                value: "A1".into()
+            }
+        );
+        assert_eq!(
+            segs[3],
+            Segment {
+                kind: "mention".into(),
+                value: "Bulk excavation".into()
+            }
+        );
 
         let roster = vec!["skedy".into(), "risk".into()];
-        assert_eq!(agent_mentions("@skedy check @risk and user@host.com", &roster), vec!["skedy", "risk"]);
-        assert_eq!(strip_agent_mentions("@skedy, check critical path", &roster), "check critical path");
+        assert_eq!(
+            agent_mentions("@skedy check @risk and user@host.com", &roster),
+            vec!["skedy", "risk"]
+        );
+        assert_eq!(
+            strip_agent_mentions("@skedy, check critical path", &roster),
+            "check critical path"
+        );
     }
 }

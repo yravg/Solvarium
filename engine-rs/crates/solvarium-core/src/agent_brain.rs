@@ -167,11 +167,19 @@ pub fn build_brain(entries: &[Value], lessons: &[Value]) -> Brain {
                 "activity",
                 format!("{aid_raw} {aname}"),
             );
-            if let Some(wbs) = a.get("wbs").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+            if let Some(wbs) = a
+                .get("wbs")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+            {
                 let w = b.add_node(format!("w:{code}/{wbs}"), "wbs", wbs.to_string());
                 b.add_edge(&v, &w);
                 b.add_edge(&w, &aid);
-                let sc = b.add_node(format!("n:{}", wbs.to_lowercase()), "scope", wbs.to_string());
+                let sc = b.add_node(
+                    format!("n:{}", wbs.to_lowercase()),
+                    "scope",
+                    wbs.to_string(),
+                );
                 b.add_edge(&w, &sc);
             } else {
                 b.add_edge(&v, &aid);
@@ -305,13 +313,25 @@ fn has_word_dcma(text: &str) -> bool {
 #[must_use]
 pub fn refs_for(tag: &Value, chips: &[Value], lessons: &[Value], text: &str) -> Vec<Value> {
     let mut ver_parts = Vec::new();
-    if let Some(p) = tag.get("project").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+    if let Some(p) = tag
+        .get("project")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    {
         ver_parts.push(p.to_string());
     }
-    if let Some(v) = tag.get("version").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+    if let Some(v) = tag
+        .get("version")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    {
         ver_parts.push(v.to_string());
     }
-    if let Some(dd) = tag.get("dataDate").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+    if let Some(dd) = tag
+        .get("dataDate")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    {
         ver_parts.push(format!("dd {dd}"));
     }
     let mut refs = vec![json!({ "kind": "version", "label": ver_parts.join(" · ") })];
@@ -337,9 +357,15 @@ pub fn refs_for(tag: &Value, chips: &[Value], lessons: &[Value], text: &str) -> 
         refs.push(Value::Object(obj));
     }
     for l in lessons {
-        let proj = l.get("project").and_then(Value::as_str).unwrap_or("undefined");
+        let proj = l
+            .get("project")
+            .and_then(Value::as_str)
+            .unwrap_or("undefined");
         let req = slice_chars(l.get("request").and_then(Value::as_str).unwrap_or(""), 32);
-        let impact = l.get("impact").and_then(Value::as_str).unwrap_or("undefined");
+        let impact = l
+            .get("impact")
+            .and_then(Value::as_str)
+            .unwrap_or("undefined");
         let mut obj = serde_json::Map::new();
         obj.insert("kind".to_string(), json!("lesson"));
         if let Some(v) = l.get("id") {
@@ -348,7 +374,10 @@ pub fn refs_for(tag: &Value, chips: &[Value], lessons: &[Value], text: &str) -> 
         if let Some(v) = l.get("session") {
             obj.insert("session".to_string(), v.clone());
         }
-        obj.insert("label".to_string(), json!(format!("{proj} · {req} → {impact}")));
+        obj.insert(
+            "label".to_string(),
+            json!(format!("{proj} · {req} → {impact}")),
+        );
         refs.push(Value::Object(obj));
     }
     if has_word_dcma(text) {
@@ -359,12 +388,21 @@ pub fn refs_for(tag: &Value, chips: &[Value], lessons: &[Value], text: &str) -> 
 
 /// Filter lessons relevant to a project scope, newest first, up to `limit`.
 #[must_use]
-pub fn scope_lessons(lessons: &[Value], code: &str, activities: &[Value], limit: usize) -> Vec<Value> {
+pub fn scope_lessons(
+    lessons: &[Value],
+    code: &str,
+    activities: &[Value],
+    limit: usize,
+) -> Vec<Value> {
     let mut want: HashSet<String> = HashSet::new();
     for a in activities {
         let aid = str_or_empty(a.get("id"));
         want.insert(format!("a:{code}/{aid}"));
-        if let Some(wbs) = a.get("wbs").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+        if let Some(wbs) = a
+            .get("wbs")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        {
             want.insert(format!("w:{code}/{wbs}"));
             want.insert(format!("n:{}", wbs.to_lowercase()));
         }
@@ -380,9 +418,10 @@ pub fn scope_lessons(lessons: &[Value], code: &str, activities: &[Value], limit:
             if is_risks {
                 return false;
             }
-            l.get("nodes")
-                .and_then(Value::as_array)
-                .is_some_and(|ns| ns.iter().any(|n| n.as_str().is_some_and(|s| want.contains(s))))
+            l.get("nodes").and_then(Value::as_array).is_some_and(|ns| {
+                ns.iter()
+                    .any(|n| n.as_str().is_some_and(|s| want.contains(s)))
+            })
         })
         .cloned()
         .collect();

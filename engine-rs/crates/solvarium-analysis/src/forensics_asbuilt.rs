@@ -53,16 +53,30 @@ pub fn forensics_asbuilt_batch_typed(
     let mut slipped: Vec<usize> = Vec::new();
 
     for i in 0..n {
-        let p_dur = if base_s[i].is_finite() && base_f[i].is_finite() && (base_cal[i] as usize) < n_cals {
-            wd_between_cal(cal_off, cal_idx_before, base_cal[i] as usize, base_s[i] as i32, base_f[i] as i32) as f64
-        } else {
-            base_dur_fb[i].max(0.0)
-        };
-        let b_dur = if cur_s[i].is_finite() && cur_f[i].is_finite() && (cur_cal[i] as usize) < n_cals {
-            wd_between_cal(cal_off, cal_idx_before, cur_cal[i] as usize, cur_s[i] as i32, cur_f[i] as i32) as f64
-        } else {
-            cur_dur_fb[i].max(0.0)
-        };
+        let p_dur =
+            if base_s[i].is_finite() && base_f[i].is_finite() && (base_cal[i] as usize) < n_cals {
+                wd_between_cal(
+                    cal_off,
+                    cal_idx_before,
+                    base_cal[i] as usize,
+                    base_s[i] as i32,
+                    base_f[i] as i32,
+                ) as f64
+            } else {
+                base_dur_fb[i].max(0.0)
+            };
+        let b_dur =
+            if cur_s[i].is_finite() && cur_f[i].is_finite() && (cur_cal[i] as usize) < n_cals {
+                wd_between_cal(
+                    cal_off,
+                    cal_idx_before,
+                    cur_cal[i] as usize,
+                    cur_s[i] as i32,
+                    cur_f[i] as i32,
+                ) as f64
+            } else {
+                cur_dur_fb[i].max(0.0)
+            };
         out.push(p_dur);
         out.push(b_dur);
         if finish_var_wd[i] > 0.0 {

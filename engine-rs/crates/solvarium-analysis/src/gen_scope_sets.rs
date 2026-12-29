@@ -21,7 +21,10 @@ pub fn gen_scope_sets_range_match_typed(
     zone_from: &[f64],
     zone_to: &[f64],
 ) -> Vec<f64> {
-    let ns = scope_val.len().min(scope_qty.len()).min(scope_unit_cost.len());
+    let ns = scope_val
+        .len()
+        .min(scope_qty.len())
+        .min(scope_unit_cost.len());
     let nz = zone_from.len().min(zone_to.len());
 
     let mut z_cnt = vec![0.0f64; nz];

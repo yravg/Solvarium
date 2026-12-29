@@ -169,33 +169,35 @@ pub fn build_processing_steps(opts: &BuildStepsOptions) -> Vec<ProcessingStep> {
         });
     }
     if let Some(ref mode) = opts.mode
-        && let Some(rest) = mode.strip_prefix("llm:") {
-            raw.insert(
-                3,
-                ProcessingStep {
-                    id: "llm".into(),
-                    label: "Asking local model".into(),
-                    mono: None,
-                    detail: Some(rest.to_string()),
-                    team: None,
-                    merge: None,
-                    elapsed_ms: 0,
-                },
-            );
-        }
-    if let Some(ref wid) = opts.worker_id
-        && !opts.mode.as_deref().unwrap_or("").starts_with("agent:") {
-            let wname = opts.worker_name.as_deref().unwrap_or(wid.as_str());
-            raw.push(ProcessingStep {
-                id: "team".into(),
-                label: format!("{wname} worked on this"),
+        && let Some(rest) = mode.strip_prefix("llm:")
+    {
+        raw.insert(
+            3,
+            ProcessingStep {
+                id: "llm".into(),
+                label: "Asking local model".into(),
                 mono: None,
-                detail: None,
-                team: Some(wid.clone()),
+                detail: Some(rest.to_string()),
+                team: None,
                 merge: None,
                 elapsed_ms: 0,
-            });
-        }
+            },
+        );
+    }
+    if let Some(ref wid) = opts.worker_id
+        && !opts.mode.as_deref().unwrap_or("").starts_with("agent:")
+    {
+        let wname = opts.worker_name.as_deref().unwrap_or(wid.as_str());
+        raw.push(ProcessingStep {
+            id: "team".into(),
+            label: format!("{wname} worked on this"),
+            mono: None,
+            detail: None,
+            team: Some(wid.clone()),
+            merge: None,
+            elapsed_ms: 0,
+        });
+    }
     if !opts.template_id.is_empty() && opts.has_proposal {
         raw.push(ProcessingStep {
             id: "merge".into(),
@@ -307,9 +309,10 @@ pub fn mode_reply(msg: &Value, mode: Option<&str>) -> Value {
     // ask mode: strip proposal, preserve matches, append ask-mode notice
     let prop_val = out.remove("proposal").unwrap_or(Value::Null);
     if (!out.contains_key("matches") || out.get("matches").is_some_and(Value::is_null))
-        && let Some(pm) = prop_val.get("matches") {
-            out.insert("matches".into(), pm.clone());
-        }
+        && let Some(pm) = prop_val.get("matches")
+    {
+        out.insert("matches".into(), pm.clone());
+    }
     let base_text = out
         .get("text")
         .and_then(Value::as_str)
@@ -346,7 +349,11 @@ mod tests {
             mode: Some("llm:local".into()),
             ..Default::default()
         });
-        assert!(steps.iter().any(|s| s.id == "llm" && s.detail.as_deref() == Some("local")));
+        assert!(
+            steps
+                .iter()
+                .any(|s| s.id == "llm" && s.detail.as_deref() == Some("local"))
+        );
         assert!(steps.iter().any(|s| s.id == "merge"));
 
         let ask = mode_reply(

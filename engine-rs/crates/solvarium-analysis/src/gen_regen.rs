@@ -6,7 +6,11 @@
 #[inline]
 fn to_days(hours: f64, hpd: f64) -> f64 {
     let h = if hours.is_finite() { hours } else { 0.0 };
-    let d = if hpd > 0.0 && hpd.is_finite() { hpd } else { 8.0 };
+    let d = if hpd > 0.0 && hpd.is_finite() {
+        hpd
+    } else {
+        8.0
+    };
     if h <= 0.0 {
         0.0
     } else {

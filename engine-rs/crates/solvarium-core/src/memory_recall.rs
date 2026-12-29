@@ -590,8 +590,7 @@ pub fn memory_refs(hits: &[MemoryViewRecord]) -> Vec<MemoryRefItem> {
         .map(|h| MemoryRefItem {
             kind: "memory".to_string(),
             id: h.id.clone(),
-            label: memory_line(h)
-                .replacen("Earlier on similar projects · ", "", 1),
+            label: memory_line(h).replacen("Earlier on similar projects · ", "", 1),
         })
         .collect()
 }
@@ -612,10 +611,7 @@ pub fn apply_rerank(
     } else {
         0.5
     };
-    let top = hits
-        .iter()
-        .map(|h| h.score)
-        .fold(1e-9_f64, f64::max);
+    let top = hits.iter().map(|h| h.score).fold(1e-9_f64, f64::max);
     let mut out: Vec<ScoredMemoryHit> = hits
         .iter()
         .map(|h| {
@@ -665,8 +661,14 @@ mod tests {
                 s: "topside".into(),
                 m: "Add 2 crew".into(),
             },
-            kb: Some(MemoryKpiSnapshot { finish: Some(100.0), ..Default::default() }),
-            ka: Some(MemoryKpiSnapshot { finish: Some(90.0), ..Default::default() }),
+            kb: Some(MemoryKpiSnapshot {
+                finish: Some(100.0),
+                ..Default::default()
+            }),
+            ka: Some(MemoryKpiSnapshot {
+                finish: Some(90.0),
+                ..Default::default()
+            }),
             u: "d".into(),
             out: "accepted".into(),
             src: "user".into(),

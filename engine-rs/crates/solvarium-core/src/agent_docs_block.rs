@@ -64,7 +64,11 @@ fn ocr_said_block(r: &Value) -> String {
 pub fn refs_note(refs: &[Value]) -> String {
     let list: Vec<&Value> = refs
         .iter()
-        .filter(|r| r.get("name").and_then(Value::as_str).is_some_and(|s| !s.is_empty()))
+        .filter(|r| {
+            r.get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.is_empty())
+        })
         .collect();
     if list.is_empty() {
         return String::new();
@@ -109,7 +113,11 @@ pub fn docs_block(refs: &[Value], max_chars: usize) -> String {
         if r.get("kind").and_then(Value::as_str) != Some("document") {
             continue;
         }
-        let Some(text) = r.get("text").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+        let Some(text) = r
+            .get("text")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        else {
             continue;
         };
         let name = r.get("name").and_then(Value::as_str).unwrap_or("");

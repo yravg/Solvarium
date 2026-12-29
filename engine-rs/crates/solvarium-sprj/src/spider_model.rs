@@ -220,11 +220,12 @@ pub fn spider_import_map() -> BTreeMap<String, SpiderImportMapEntry> {
         }
     }
     for &(k, target) in IMPORTED_TARGETS {
-        map.entry(k.to_string()).or_insert_with(|| SpiderImportMapEntry {
-            status: "imported".to_string(),
-            target: Some(target.to_string()),
-            why: None,
-        });
+        map.entry(k.to_string())
+            .or_insert_with(|| SpiderImportMapEntry {
+                status: "imported".to_string(),
+                target: Some(target.to_string()),
+                why: None,
+            });
     }
     for k in ["structure_3", "structure_5", "structure_6"] {
         map.insert(
@@ -411,7 +412,13 @@ fn main_wbs_code(sp: &Value) -> Option<String> {
 fn seed_cost_model(project: &Value) -> Value {
     let day_cost = num_v(project.get("dayCost"), 0.0);
     let penalty = num_v(project.get("penaltyPerDay"), 0.0);
-    let make_comp = |id: &str, code: &str, name: &str, basis: &str, unit_cost: f64, system: Value, sched: bool| {
+    let make_comp = |id: &str,
+                     code: &str,
+                     name: &str,
+                     basis: &str,
+                     unit_cost: f64,
+                     system: Value,
+                     sched: bool| {
         json!({
             "discount": 0,
             "capital": false,
@@ -432,12 +439,44 @@ fn seed_cost_model(project: &Value) -> Value {
         })
     };
     let mut comps = vec![
-        make_comp("TD", "TD", "Time-dependent (indirect)", "wd", day_cost, json!("td"), false),
-        make_comp("FX", "FX", "Fixed costs and lump sums", "fixed", 1.0, Value::Null, true),
-        make_comp("RES", "RES", "Resource hire (rate card)", "hour", 0.0, json!("res"), true),
+        make_comp(
+            "TD",
+            "TD",
+            "Time-dependent (indirect)",
+            "wd",
+            day_cost,
+            json!("td"),
+            false,
+        ),
+        make_comp(
+            "FX",
+            "FX",
+            "Fixed costs and lump sums",
+            "fixed",
+            1.0,
+            Value::Null,
+            true,
+        ),
+        make_comp(
+            "RES",
+            "RES",
+            "Resource hire (rate card)",
+            "hour",
+            0.0,
+            json!("res"),
+            true,
+        ),
     ];
     if penalty > 0.0 {
-        comps.push(make_comp("LD", "LD", "Delay penalty (LDs)", "wd", penalty, json!("ld"), false));
+        comps.push(make_comp(
+            "LD",
+            "LD",
+            "Delay penalty (LDs)",
+            "wd",
+            penalty,
+            json!("ld"),
+            false,
+        ));
     }
     json!({
         "v": 1,
@@ -500,14 +539,16 @@ pub fn spider_model_ext(sp: &Value, project: &Value) -> SpiderModelExtResult {
                 arr.iter()
                     .filter(|r| {
                         r.get("code").and_then(Value::as_str).is_some()
-                            && r.get("points").and_then(Value::as_array).is_some_and(|pts| {
-                                pts.iter().all(|p| {
-                                    p.get("date").and_then(Value::as_str).is_some()
-                                        && p.get("value")
-                                            .and_then(Value::as_f64)
-                                            .is_some_and(f64::is_finite)
+                            && r.get("points")
+                                .and_then(Value::as_array)
+                                .is_some_and(|pts| {
+                                    pts.iter().all(|p| {
+                                        p.get("date").and_then(Value::as_str).is_some()
+                                            && p.get("value")
+                                                .and_then(Value::as_f64)
+                                                .is_some_and(f64::is_finite)
+                                    })
                                 })
-                            })
                     })
                     .cloned()
                     .collect()
@@ -899,9 +940,7 @@ pub fn spider_model_ext(sp: &Value, project: &Value) -> SpiderModelExtResult {
                         "M" => mat_of
                             .get(c)
                             .map(|id| json!({ "type": "material", "id": id })),
-                        "R" if res_ids.contains(c) => {
-                            Some(json!({ "type": "resource", "id": c }))
-                        }
+                        "R" if res_ids.contains(c) => Some(json!({ "type": "resource", "id": c })),
                         _ => None,
                     })
                     .collect();
@@ -994,12 +1033,18 @@ pub fn spider_model_ext(sp: &Value, project: &Value) -> SpiderModelExtResult {
             if otype != "O" || !acts.contains(&obj) {
                 continue;
             }
-            let Some(rv) = r.get("Value").filter(|v| !v.is_null() && v.as_str() != Some(""))
+            let Some(rv) = r
+                .get("Value")
+                .filter(|v| !v.is_null() && v.as_str() != Some(""))
             else {
                 continue;
             };
             let ftype = f.get("type").and_then(Value::as_str).unwrap_or("text");
-            let fcode = f.get("code").and_then(Value::as_str).unwrap_or("").to_string();
+            let fcode = f
+                .get("code")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
             let val = if ftype == "number" {
                 let s = str_v(Some(rv), "").replace(',', ".");
                 match s.parse::<f64>() {
@@ -1128,7 +1173,12 @@ pub fn spider_model_ext(sp: &Value, project: &Value) -> SpiderModelExtResult {
     // ---- F21 structures (OBS / RBS / MBS / additional WBS)
     let mut structures = Vec::new();
     let main_wbs = main_wbs_code(sp);
-    for (pre, stype) in [("obs", "OBS"), ("rbs", "RBS"), ("mbs", "MBS"), ("wbs", "WBS")] {
+    for (pre, stype) in [
+        ("obs", "OBS"),
+        ("rbs", "RBS"),
+        ("mbs", "MBS"),
+        ("wbs", "WBS"),
+    ] {
         let heads: Vec<&Map<String, Value>> = rows_of(sp, pre)
             .into_iter()
             .filter(|h| pre != "wbs" || Some(str_v(h.get("Code"), "")) != main_wbs)
@@ -1163,7 +1213,11 @@ pub fn spider_model_ext(sp: &Value, project: &Value) -> SpiderModelExtResult {
             let mut nodes: Vec<(String, String, Option<String>, Vec<String>)> = Vec::new();
             for r in conts.iter().filter(|c| {
                 let s_code = str_v(c.get("StructCode"), "");
-                let eff_sc = if s_code.is_empty() { "struct_main" } else { &s_code };
+                let eff_sc = if s_code.is_empty() {
+                    "struct_main"
+                } else {
+                    &s_code
+                };
                 eff_sc == sc && !str_v(c.get("Code"), "").is_empty()
             }) {
                 let lvl = num_v(r.get("Level"), (stack.len() + 1) as f64) as usize;
@@ -1362,12 +1416,7 @@ pub fn spider_model_ext(sp: &Value, project: &Value) -> SpiderModelExtResult {
         .as_object()
         .map(|obj| {
             obj.keys()
-                .filter(|k| {
-                    import_map
-                        .get(*k)
-                        .is_some_and(|e| e.status == "parked")
-                        && present(k)
-                })
+                .filter(|k| import_map.get(*k).is_some_and(|e| e.status == "parked") && present(k))
                 .cloned()
                 .collect()
         })
@@ -1409,6 +1458,9 @@ mod tests {
         assert_eq!(res.ext["F32"]["entries"].as_array().unwrap().len(), 1);
         assert_eq!(res.ext["F59"]["materials"][0]["price"], 1200.0);
         assert_eq!(res.ext["F49"]["values"]["A1"]["UF1"], "North");
-        assert_eq!(res.ext["F31"]["spiderLog"][0]["time"], "2022-04-01T08:00:00");
+        assert_eq!(
+            res.ext["F31"]["spiderLog"][0]["time"],
+            "2022-04-01T08:00:00"
+        );
     }
 }

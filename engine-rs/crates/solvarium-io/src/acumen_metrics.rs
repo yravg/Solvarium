@@ -424,9 +424,10 @@ fn parse_decimal(value: &str) -> Result<f64, MetricXmlError> {
         return invalid("invalid decimal");
     }
     if let Some(fp) = frac_part
-        && (fp.is_empty() || !fp.bytes().all(|b| b.is_ascii_digit())) {
-            return invalid("invalid decimal");
-        }
+        && (fp.is_empty() || !fp.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return invalid("invalid decimal");
+    }
     let n: f64 = value
         .parse()
         .map_err(|_| MetricXmlError("invalid decimal".into()))?;
@@ -510,9 +511,11 @@ fn parse_aggregate(formula: &str) -> Option<&str> {
     for prefix in ["SUM(", "AVERAGE(", "MIN(", "MAX("] {
         if let Some(rest) = formula.strip_prefix(prefix)
             && let Some(field) = rest.strip_suffix(')')
-                && !field.is_empty() && field.bytes().all(|b| b.is_ascii_alphabetic()) {
-                    return Some(field);
-                }
+            && !field.is_empty()
+            && field.bytes().all(|b| b.is_ascii_alphabetic())
+        {
+            return Some(field);
+        }
     }
     None
 }

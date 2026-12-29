@@ -182,7 +182,10 @@ pub fn answer_spider_query(q: &Value, view: &SpiderViewInput) -> Option<String> 
                     format!(" (late start {})", a.ls_text)
                 };
                 let rc = if view.rsc {
-                    format!(" Resource-constrained float on the levelled plan: {}.", a.rc_text)
+                    format!(
+                        " Resource-constrained float on the levelled plan: {}.",
+                        a.rc_text
+                    )
                 } else {
                     String::new()
                 };
@@ -206,11 +209,7 @@ pub fn answer_spider_query(q: &Value, view: &SpiderViewInput) -> Option<String> 
                 .iter()
                 .filter(|r| r.drag_h.is_some_and(|h| h > 0.0))
                 .collect();
-            top.sort_by(|a, b| {
-                b.drag_h
-                    .unwrap_or(0.0)
-                    .total_cmp(&a.drag_h.unwrap_or(0.0))
-            });
+            top.sort_by(|a, b| b.drag_h.unwrap_or(0.0).total_cmp(&a.drag_h.unwrap_or(0.0)));
             top.truncate(5);
             if top.is_empty() {
                 return Some("No activity carries positive drag right now.".into());

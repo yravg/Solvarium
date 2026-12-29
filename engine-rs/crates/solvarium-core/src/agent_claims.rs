@@ -104,17 +104,19 @@ fn is_ask_for(lower: &str) -> bool {
     }
     if let Some(rest) = t.strip_prefix("how") {
         let r = rest.trim_start();
-        if ["do", "can", "to"].iter().any(|w| {
-            r.starts_with(w) && r.as_bytes().get(w.len()).is_none_or(|b| !is_word_b(*b))
-        }) {
+        if ["do", "can", "to"]
+            .iter()
+            .any(|w| r.starts_with(w) && r.as_bytes().get(w.len()).is_none_or(|b| !is_word_b(*b)))
+        {
             return true;
         }
     }
     if let Some(rest) = t.strip_prefix("which") {
         let r = rest.trim_start();
-        if ["screen", "window", "tab", "menu"].iter().any(|w| {
-            r.starts_with(w) && r.as_bytes().get(w.len()).is_none_or(|b| !is_word_b(*b))
-        }) {
+        if ["screen", "window", "tab", "menu"]
+            .iter()
+            .any(|w| r.starts_with(w) && r.as_bytes().get(w.len()).is_none_or(|b| !is_word_b(*b)))
+        {
             return true;
         }
     }
@@ -156,7 +158,8 @@ pub fn claim_route(msg: &str) -> Option<&'static str> {
         || lower.contains("subcontractor's")
         || has_word(&lower, "submitted")
         || has_word(&lower, "received");
-    let has_claim_tok = has_word(&lower, "eot") || has_word(&lower, "claim") || has_word(&lower, "tia");
+    let has_claim_tok =
+        has_word(&lower, "eot") || has_word(&lower, "claim") || has_word(&lower, "tia");
     let has_sched_tok = has_word(&lower, "schedule")
         || has_word(&lower, "programme")
         || has_word(&lower, "program")
@@ -229,7 +232,10 @@ pub fn claim_route(msg: &str) -> Option<&'static str> {
         || lower.contains("delay damages")
         || has_prefix_word(&lower, "penalt");
     if (has_accel && has_ld)
-        || (has_word(&lower, "pay") && (has_word(&lower, "ld") || has_word(&lower, "lds") || lower.contains("liquidated damages")))
+        || (has_word(&lower, "pay")
+            && (has_word(&lower, "ld")
+                || has_word(&lower, "lds")
+                || lower.contains("liquidated damages")))
         || lower.contains("what is the break-even")
         || lower.contains("what is the breakeven")
     {
@@ -242,7 +248,9 @@ pub fn claim_route(msg: &str) -> Option<&'static str> {
         || lower.contains("time-related overhead")
         || lower.contains("time related overhead")
         || ((has_word(&lower, "overhead") || has_word(&lower, "overheads"))
-            && (has_word(&lower, "eot") || has_word(&lower, "extension") || has_word(&lower, "delay")))
+            && (has_word(&lower, "eot")
+                || has_word(&lower, "extension")
+                || has_word(&lower, "delay")))
         || lower.contains("cost of the eot")
         || lower.contains("cost of the extension")
     {
@@ -262,14 +270,17 @@ pub fn horizon_of(msg: &str) -> i64 {
         if matches!(w[0], "next" | "within" | "in" | "coming")
             && (w[2] == "day" || w[2] == "days")
             && let Ok(n) = w[1].parse::<i64>()
-                && (0..=999).contains(&n) {
-                    return n;
-                }
-        if (w[1] == "day" || w[1] == "days") && w[2] == "ahead"
+            && (0..=999).contains(&n)
+        {
+            return n;
+        }
+        if (w[1] == "day" || w[1] == "days")
+            && w[2] == "ahead"
             && let Ok(n) = w[0].parse::<i64>()
-                && (0..=999).contains(&n) {
-                    return n;
-                }
+            && (0..=999).contains(&n)
+        {
+            return n;
+        }
     }
     if lower.contains("fortnight") || lower.contains("two weeks") || lower.contains("2 weeks") {
         return 14;
@@ -365,7 +376,14 @@ fn push_sentence_chunk(chunk: &str, page: Option<i64>, out: &mut Vec<SentenceSpa
 
 pub fn clause_of(s: &str) -> Option<String> {
     let lower = s.to_lowercase();
-    for kw in ["sub-clause", "subclause", "clause", "article", "section", "cl."] {
+    for kw in [
+        "sub-clause",
+        "subclause",
+        "clause",
+        "article",
+        "section",
+        "cl.",
+    ] {
         if let Some((_, end)) = find_word_span(&lower, kw, 0).or_else(|| {
             if kw == "cl." {
                 lower.find("cl.").map(|p| (p, p + 3))
@@ -460,16 +478,17 @@ pub fn rate_in(text: &str, kind: &str) -> Option<RateHit> {
             continue;
         }
         if let Some((amount, cur, per, basis)) = extract_rate_from_sentence(&s.text)
-            && amount > 0.0 {
-                return Some(RateHit {
-                    amount,
-                    cur,
-                    per,
-                    basis,
-                    quote: clip_quote(&s.text),
-                    page: s.page,
-                });
-            }
+            && amount > 0.0
+        {
+            return Some(RateHit {
+                amount,
+                cur,
+                per,
+                basis,
+                quote: clip_quote(&s.text),
+                page: s.page,
+            });
+        }
     }
     None
 }
@@ -493,11 +512,20 @@ fn extract_rate_from_sentence(s: &str) -> Option<(f64, String, String, Option<St
         let before = s[..upos].trim_end();
         let before_lo = before.to_lowercase();
         let (basis, before_basis) = if before_lo.ends_with("calendar") {
-            (Some("calendar".to_string()), before[..before.len() - 8].trim_end())
+            (
+                Some("calendar".to_string()),
+                before[..before.len() - 8].trim_end(),
+            )
         } else if before_lo.ends_with("working") {
-            (Some("working".to_string()), before[..before.len() - 7].trim_end())
+            (
+                Some("working".to_string()),
+                before[..before.len() - 7].trim_end(),
+            )
         } else if before_lo.ends_with("business") {
-            (Some("working".to_string()), before[..before.len() - 8].trim_end())
+            (
+                Some("working".to_string()),
+                before[..before.len() - 8].trim_end(),
+            )
         } else {
             (None, before)
         };
@@ -541,10 +569,12 @@ fn extract_rate_from_sentence(s: &str) -> Option<(f64, String, String, Option<St
         }
         let clean_num = num_tok.replace(',', "");
         if let Ok(amount) = clean_num.parse::<f64>() {
-            if cur.is_empty() && idx >= 2
-                && let Some(c) = norm_cur(toks[idx - 2]) {
-                    cur = c;
-                }
+            if cur.is_empty()
+                && idx >= 2
+                && let Some(c) = norm_cur(toks[idx - 2])
+            {
+                cur = c;
+            }
             return Some((amount, cur, per.to_string(), basis));
         }
     }
@@ -569,14 +599,15 @@ pub fn cap_in(text: &str) -> Option<CapHit> {
             for sym in ["$", "€", "£"] {
                 if let Some(rest) = t.strip_prefix(sym)
                     && let Ok(amount) = rest.replace(',', "").parse::<f64>()
-                        && amount > 0.0 {
-                            return Some(CapHit {
-                                amount,
-                                cur: norm_cur(sym).unwrap_or_default(),
-                                quote: s.text,
-                                page: s.page,
-                            });
-                        }
+                    && amount > 0.0
+                {
+                    return Some(CapHit {
+                        amount,
+                        cur: norm_cur(sym).unwrap_or_default(),
+                        quote: s.text,
+                        page: s.page,
+                    });
+                }
             }
             if let Some(cur) = norm_cur(t) {
                 // Next token may be number
@@ -588,14 +619,15 @@ pub fn cap_in(text: &str) -> Option<CapHit> {
                         .unwrap_or("")
                         .trim_matches(|c: char| c == '.' || c == ',' || c == ';');
                     if let Ok(amount) = next_tok.replace(',', "").parse::<f64>()
-                        && amount > 0.0 {
-                            return Some(CapHit {
-                                amount,
-                                cur,
-                                quote: s.text,
-                                page: s.page,
-                            });
-                        }
+                        && amount > 0.0
+                    {
+                        return Some(CapHit {
+                            amount,
+                            cur,
+                            quote: s.text,
+                            page: s.page,
+                        });
+                    }
                 }
             }
         }
@@ -628,9 +660,11 @@ pub fn match_key<'a>(name: &str, project: &'a Value) -> Option<&'a Value> {
     let lo = name.to_lowercase();
     for a in &acts {
         if let Some(id) = a.get("id").and_then(|v| v.as_str())
-            && id.len() >= 2 && contains_id_token(&lo, &id.to_lowercase()) {
-                return Some(*a);
-            }
+            && id.len() >= 2
+            && contains_id_token(&lo, &id.to_lowercase())
+        {
+            return Some(*a);
+        }
     }
     let k = key_words(name);
     if k.is_empty() {
@@ -675,8 +709,23 @@ fn contains_id_token(hay: &str, id: &str) -> bool {
 
 fn key_words(s: &str) -> Vec<String> {
     const STOP: &[&str] = &[
-        "the", "and", "for", "with", "from", "shall", "date", "dates", "works", "work", "key",
-        "contract", "milestone", "achieved", "complete", "completed", "section",
+        "the",
+        "and",
+        "for",
+        "with",
+        "from",
+        "shall",
+        "date",
+        "dates",
+        "works",
+        "work",
+        "key",
+        "contract",
+        "milestone",
+        "achieved",
+        "complete",
+        "completed",
+        "section",
     ];
     s.to_lowercase()
         .split(|c: char| !c.is_ascii_alphanumeric())
@@ -778,11 +827,14 @@ fn find_first_date(s: &str) -> Option<(usize, usize, String)> {
         v
     };
     for &(st, en, tok) in &toks {
-        let clean = tok.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '/' && c != '.' && c != '-');
-        if clean.len() >= 8 && (clean.contains('/') || clean.contains('.'))
-            && let Some(iso) = date_of(clean) {
-                return Some((st, en, iso));
-            }
+        let clean = tok
+            .trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '/' && c != '.' && c != '-');
+        if clean.len() >= 8
+            && (clean.contains('/') || clean.contains('.'))
+            && let Some(iso) = date_of(clean)
+        {
+            return Some((st, en, iso));
+        }
     }
     for w in toks.windows(3) {
         let span = &s[w[0].0..w[2].1];
@@ -828,7 +880,10 @@ fn clean_key_name(s: &str) -> String {
         for &suf in TRAILING {
             if lo.ends_with(suf) {
                 let cut = t.len() - suf.len();
-                if cut == 0 || !t.as_bytes()[cut - 1].is_ascii_alphanumeric() || !suf.as_bytes()[0].is_ascii_alphanumeric() {
+                if cut == 0
+                    || !t.as_bytes()[cut - 1].is_ascii_alphanumeric()
+                    || !suf.as_bytes()[0].is_ascii_alphanumeric()
+                {
                     t = t[..cut].trim().to_string();
                     break;
                 }
@@ -906,7 +961,11 @@ pub fn net_time(o: &Value) -> NetTimeResult {
 
 /// Activity an event holds up: `e.via`, else the first fragnet tie target in `ids`.
 pub fn held_up(e: &Value, ids: &HashSet<String>) -> Option<String> {
-    if let Some(via) = e.get("via").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+    if let Some(via) = e
+        .get("via")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+    {
         return Some(via.to_string());
     }
     if let Some(ties) = e
@@ -916,9 +975,10 @@ pub fn held_up(e: &Value, ids: &HashSet<String>) -> Option<String> {
     {
         for t in ties {
             if let Some(to) = t.get("to").and_then(|v| v.as_str())
-                && ids.contains(to) {
-                    return Some(to.to_string());
-                }
+                && ids.contains(to)
+            {
+                return Some(to.to_string());
+            }
         }
     }
     None
@@ -932,7 +992,11 @@ pub struct ReviewPoint {
 }
 
 /// Extract questionable points from a claim schedule diff vs accepted schedule (`reviewPoints`).
-pub fn review_points(diff: &Value, health: Option<&Value>, theirs: Option<&Value>) -> Vec<ReviewPoint> {
+pub fn review_points(
+    diff: &Value,
+    health: Option<&Value>,
+    theirs: Option<&Value>,
+) -> Vec<ReviewPoint> {
     let mut pts: Vec<ReviewPoint> = Vec::new();
     let ch = diff
         .get("changes")
@@ -1012,7 +1076,11 @@ pub fn review_points(diff: &Value, health: Option<&Value>, theirs: Option<&Value
             if !via_fragnet(p, s) {
                 pts.push(ReviewPoint {
                     kind: "logic removed".to_string(),
-                    text: format!("Link {rid} ({}, {}) is deleted", str_of(r, "item"), str_of(r, "a")),
+                    text: format!(
+                        "Link {rid} ({}, {}) is deleted",
+                        str_of(r, "item"),
+                        str_of(r, "a")
+                    ),
                     ids: vec![p.to_string(), s.to_string()],
                 });
             }
@@ -1027,7 +1095,11 @@ pub fn review_points(diff: &Value, health: Option<&Value>, theirs: Option<&Value
             if !added.contains(p) && !added.contains(s) {
                 pts.push(ReviewPoint {
                     kind: "logic added".to_string(),
-                    text: format!("Link {rid} ({}, {}) is new between existing activities", str_of(r, "item"), str_of(r, "b")),
+                    text: format!(
+                        "Link {rid} ({}, {}) is new between existing activities",
+                        str_of(r, "item"),
+                        str_of(r, "b")
+                    ),
                     ids: vec![p.to_string(), s.to_string()],
                 });
             }
@@ -1047,19 +1119,43 @@ pub fn review_points(diff: &Value, health: Option<&Value>, theirs: Option<&Value
         if str_of(r, "cat") == "lags" {
             pts.push(ReviewPoint {
                 kind: "lag changed".to_string(),
-                text: format!("{} on {}: {} → {}", str_of(r, "field"), str_of(r, "id"), str_of(r, "a"), str_of(r, "b")),
+                text: format!(
+                    "{} on {}: {} → {}",
+                    str_of(r, "field"),
+                    str_of(r, "id"),
+                    str_of(r, "a"),
+                    str_of(r, "b")
+                ),
                 ids: acts_of(r),
             });
         }
     }
     for r in ch {
         if str_of(r, "fkey") == "dur" || str_of(r, "field") == "Original duration" {
-            let a_num = r.get("a").and_then(|v| v.as_f64()).or_else(|| str_of(r, "a").parse::<f64>().ok()).unwrap_or(0.0);
-            let b_num = r.get("b").and_then(|v| v.as_f64()).or_else(|| str_of(r, "b").parse::<f64>().ok()).unwrap_or(0.0);
-            let kind = if b_num < a_num { "duration shortened" } else { "duration lengthened" };
+            let a_num = r
+                .get("a")
+                .and_then(|v| v.as_f64())
+                .or_else(|| str_of(r, "a").parse::<f64>().ok())
+                .unwrap_or(0.0);
+            let b_num = r
+                .get("b")
+                .and_then(|v| v.as_f64())
+                .or_else(|| str_of(r, "b").parse::<f64>().ok())
+                .unwrap_or(0.0);
+            let kind = if b_num < a_num {
+                "duration shortened"
+            } else {
+                "duration lengthened"
+            };
             pts.push(ReviewPoint {
                 kind: kind.to_string(),
-                text: format!("{} {}: original duration {} → {}", str_of(r, "id"), str_of(r, "item"), val_str(r.get("a")), val_str(r.get("b"))),
+                text: format!(
+                    "{} {}: original duration {} → {}",
+                    str_of(r, "id"),
+                    str_of(r, "item"),
+                    val_str(r.get("a")),
+                    val_str(r.get("b"))
+                ),
                 ids: acts_of(r),
             });
         }
@@ -1067,10 +1163,22 @@ pub fn review_points(diff: &Value, health: Option<&Value>, theirs: Option<&Value
     for r in ch {
         if matches!(str_of(r, "fkey"), "cstr" | "cstr2") {
             let note = str_of(r, "note");
-            let note_suf = if note.is_empty() { String::new() } else { format!(" ({note})") };
+            let note_suf = if note.is_empty() {
+                String::new()
+            } else {
+                format!(" ({note})")
+            };
             pts.push(ReviewPoint {
                 kind: "constraint changed".to_string(),
-                text: format!("{} {}: {} {} → {}{}", str_of(r, "id"), str_of(r, "item"), str_of(r, "field").to_lowercase(), val_str(r.get("a")), val_str(r.get("b")), note_suf),
+                text: format!(
+                    "{} {}: {} {} → {}{}",
+                    str_of(r, "id"),
+                    str_of(r, "item"),
+                    str_of(r, "field").to_lowercase(),
+                    val_str(r.get("a")),
+                    val_str(r.get("b")),
+                    note_suf
+                ),
                 ids: acts_of(r),
             });
         }
@@ -1079,7 +1187,14 @@ pub fn review_points(diff: &Value, health: Option<&Value>, theirs: Option<&Value
         if matches!(str_of(r, "fkey"), "actStart" | "actFinish") {
             pts.push(ReviewPoint {
                 kind: "actual date changed".to_string(),
-                text: format!("{} {}: {} {} → {} (as-built history rewritten)", str_of(r, "id"), str_of(r, "item"), str_of(r, "field").to_lowercase(), val_str(r.get("a")), val_str(r.get("b"))),
+                text: format!(
+                    "{} {}: {} {} → {} (as-built history rewritten)",
+                    str_of(r, "id"),
+                    str_of(r, "item"),
+                    str_of(r, "field").to_lowercase(),
+                    val_str(r.get("a")),
+                    val_str(r.get("b"))
+                ),
                 ids: acts_of(r),
             });
         }
@@ -1087,10 +1202,21 @@ pub fn review_points(diff: &Value, health: Option<&Value>, theirs: Option<&Value
     for r in ch {
         if str_of(r, "cat") == "calendars" {
             let note = str_of(r, "note");
-            let note_suf = if note.is_empty() { String::new() } else { format!(" {note}") };
+            let note_suf = if note.is_empty() {
+                String::new()
+            } else {
+                format!(" {note}")
+            };
             pts.push(ReviewPoint {
                 kind: "calendar changed".to_string(),
-                text: format!("Calendar {}: {} {} → {}{}", str_of(r, "item"), str_of(r, "field").to_lowercase(), val_str(r.get("a")), val_str(r.get("b")), note_suf),
+                text: format!(
+                    "Calendar {}: {} {} → {}{}",
+                    str_of(r, "item"),
+                    str_of(r, "field").to_lowercase(),
+                    val_str(r.get("a")),
+                    val_str(r.get("b")),
+                    note_suf
+                ),
                 ids: vec![],
             });
         }
@@ -1099,7 +1225,12 @@ pub fn review_points(diff: &Value, health: Option<&Value>, theirs: Option<&Value
         if str_of(r, "cat") == "activities" && str_of(r, "field") == "Deleted" {
             pts.push(ReviewPoint {
                 kind: "activity deleted".to_string(),
-                text: format!("{} {} ({}) is deleted", str_of(r, "id"), str_of(r, "item"), val_str(r.get("a"))),
+                text: format!(
+                    "{} {} ({}) is deleted",
+                    str_of(r, "id"),
+                    str_of(r, "item"),
+                    val_str(r.get("a"))
+                ),
                 ids: vec![],
             });
         }
@@ -1108,7 +1239,12 @@ pub fn review_points(diff: &Value, health: Option<&Value>, theirs: Option<&Value
         if str_of(r, "cat") == "general" && str_of(r, "flag") == "red" {
             pts.push(ReviewPoint {
                 kind: "scheduling option changed".to_string(),
-                text: format!("{}: {} → {}", str_of(r, "field"), val_str(r.get("a")), val_str(r.get("b"))),
+                text: format!(
+                    "{}: {} → {}",
+                    str_of(r, "field"),
+                    val_str(r.get("a")),
+                    val_str(r.get("b"))
+                ),
                 ids: vec![],
             });
         }
@@ -1128,7 +1264,9 @@ pub fn review_points(diff: &Value, health: Option<&Value>, theirs: Option<&Value
             .map_or(&[][..], Vec::as_slice)
         {
             let xid = x.get("id").and_then(|v| v.as_str()).unwrap_or("");
-            if x.get("status").and_then(|v| v.as_str()) == Some("fail") && !failed_ours.contains(xid) {
+            if x.get("status").and_then(|v| v.as_str()) == Some("fail")
+                && !failed_ours.contains(xid)
+            {
                 let ids: Vec<String> = x
                     .get("ids")
                     .and_then(|v| v.as_array())
@@ -1172,12 +1310,29 @@ pub fn chronology(x: &Value) -> Vec<ChronologyRow> {
     let keep = |id: &str| only.is_none() || only == Some(id);
     let mut rows: Vec<ChronologyRow> = Vec::new();
 
-    for e in x.get("events").and_then(|v| v.as_array()).map_or(&[][..], Vec::as_slice) {
+    for e in x
+        .get("events")
+        .and_then(|v| v.as_array())
+        .map_or(&[][..], Vec::as_slice)
+    {
         let id = e.get("id").and_then(|v| v.as_str()).unwrap_or("");
-        if !keep(id) { continue; }
-        let src = if let Some(file) = e.get("from").and_then(|f| f.get("file")).and_then(|v| v.as_str()) {
-            let p = e.get("from").and_then(|f| f.get("page")).and_then(|v| v.as_i64());
-            let q = e.get("from").and_then(|f| f.get("quote")).and_then(|v| v.as_str()).unwrap_or("");
+        if !keep(id) {
+            continue;
+        }
+        let src = if let Some(file) = e
+            .get("from")
+            .and_then(|f| f.get("file"))
+            .and_then(|v| v.as_str())
+        {
+            let p = e
+                .get("from")
+                .and_then(|f| f.get("page"))
+                .and_then(|v| v.as_i64());
+            let q = e
+                .get("from")
+                .and_then(|f| f.get("quote"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
             let pg_s = p.map_or(String::new(), |n| format!(" (p. {n})"));
             format!("{file}{pg_s}: \"{q}\"")
         } else {
@@ -1196,33 +1351,61 @@ pub fn chronology(x: &Value) -> Vec<ChronologyRow> {
         };
         let what = format!("{id} {title}: the event{tag_s}").replace(" :", ":");
         rows.push(ChronologyRow {
-            iso: e.get("date").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(str::to_string),
+            iso: e
+                .get("date")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.is_empty())
+                .map(str::to_string),
             what,
             source: src,
             ev: Some(id.to_string()),
         });
     }
 
-    for n in x.get("notices").and_then(|v| v.as_array()).map_or(&[][..], Vec::as_slice) {
+    for n in x
+        .get("notices")
+        .and_then(|v| v.as_array())
+        .map_or(&[][..], Vec::as_slice)
+    {
         let id = n.get("id").and_then(|v| v.as_str()).unwrap_or("");
-        let due = n.get("noticeDue").and_then(|v| v.as_str()).filter(|s| !s.is_empty());
-        if !keep(id) || due.is_none() { continue; }
+        let due = n
+            .get("noticeDue")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty());
+        if !keep(id) || due.is_none() {
+            continue;
+        }
         rows.push(ChronologyRow {
             iso: due.map(str::to_string),
             what: format!("{id}: notice due"),
             source: "Contract · Notices: event date + the notice period".to_string(),
             ev: Some(id.to_string()),
         });
-        if let Some(served) = n.get("served").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+        if let Some(served) = n
+            .get("served")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+        {
             let barred = n.get("status").and_then(|v| v.as_str()) == Some("barred");
             rows.push(ChronologyRow {
                 iso: Some(served.to_string()),
-                what: format!("{id}: notice served{}", if barred { " (after the due date: time-barred)" } else { "" }),
+                what: format!(
+                    "{id}: notice served{}",
+                    if barred {
+                        " (after the due date: time-barred)"
+                    } else {
+                        ""
+                    }
+                ),
                 source: "Contract · Notices: the served date recorded".to_string(),
                 ev: Some(id.to_string()),
             });
         }
-        if let Some(cdue) = n.get("claimDue").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+        if let Some(cdue) = n
+            .get("claimDue")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+        {
             rows.push(ChronologyRow {
                 iso: Some(cdue.to_string()),
                 what: format!("{id}: detailed claim due"),
@@ -1232,8 +1415,16 @@ pub fn chronology(x: &Value) -> Vec<ChronologyRow> {
         }
     }
 
-    for r in x.get("revisions").and_then(|v| v.as_array()).map_or(&[][..], Vec::as_slice) {
-        if let Some(dd) = r.get("dd").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+    for r in x
+        .get("revisions")
+        .and_then(|v| v.as_array())
+        .map_or(&[][..], Vec::as_slice)
+    {
+        if let Some(dd) = r
+            .get("dd")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+        {
             let label = r.get("label").and_then(|v| v.as_str()).unwrap_or("");
             rows.push(ChronologyRow {
                 iso: Some(dd.to_string()),
@@ -1265,11 +1456,26 @@ mod tests {
     fn claim_routes_and_horizons() {
         assert_eq!(claim_route("Which notices are overdue?"), Some("notices"));
         assert_eq!(claim_route("Where do I open notices?"), None);
-        assert_eq!(claim_route("What are the contract key dates?"), Some("keydates"));
-        assert_eq!(claim_route("Is there concurrent delay?"), Some("concurrency"));
-        assert_eq!(claim_route("Should we accelerate or pay LDs?"), Some("accelld"));
-        assert_eq!(claim_route("What is the prolongation cost?"), Some("prolong"));
-        assert_eq!(claim_route("Review their submitted EoT claim schedule"), Some("claimreview"));
+        assert_eq!(
+            claim_route("What are the contract key dates?"),
+            Some("keydates")
+        );
+        assert_eq!(
+            claim_route("Is there concurrent delay?"),
+            Some("concurrency")
+        );
+        assert_eq!(
+            claim_route("Should we accelerate or pay LDs?"),
+            Some("accelld")
+        );
+        assert_eq!(
+            claim_route("What is the prolongation cost?"),
+            Some("prolong")
+        );
+        assert_eq!(
+            claim_route("Review their submitted EoT claim schedule"),
+            Some("claimreview")
+        );
 
         assert_eq!(horizon_of("notices due this week"), 7);
         assert_eq!(horizon_of("notices due in next 14 days"), 14);
@@ -1291,7 +1497,9 @@ mod tests {
         assert_eq!(c.amount, 1_500_000.0);
         assert_eq!(c.cur, "USD");
 
-        let kd = key_dates_from_doc(&json!({"text": "[page 3] Sectional completion of Jacket Lift shall be achieved by 2026-10-15."}));
+        let kd = key_dates_from_doc(
+            &json!({"text": "[page 3] Sectional completion of Jacket Lift shall be achieved by 2026-10-15."}),
+        );
         assert_eq!(kd.len(), 1);
         assert_eq!(kd[0].iso, "2026-10-15");
 
@@ -1302,21 +1510,32 @@ mod tests {
             ],
             "pairs": [{"a": {"e": {"id": "E1"}}, "wd": 4}]
         }));
-        assert_eq!(nt, NetTimeResult { employer_wd: 10, overlap_wd: 4, net_wd: 6 });
+        assert_eq!(
+            nt,
+            NetTimeResult {
+                employer_wd: 10,
+                overlap_wd: 4,
+                net_wd: 6
+            }
+        );
 
-        let pts = review_points(&json!({
-            "changes": [
-                {"cat": "activities", "field": "Added", "id": "F1"},
-                {"cat": "relationships", "field": "Deleted", "id": "A1 → A2", "item": "FS", "a": "0d"},
-                {"cat": "lags", "field": "Lag", "id": "A2 → A3", "a": "0d", "b": "5d", "acts": ["A2", "A3"]}
-            ]
-        }), None, Some(&json!({
-            "activities": [
-                {"id": "A1", "preds": []},
-                {"id": "F1", "preds": [{"id": "A1"}]},
-                {"id": "A2", "preds": [{"id": "F1"}]}
-            ]
-        })));
+        let pts = review_points(
+            &json!({
+                "changes": [
+                    {"cat": "activities", "field": "Added", "id": "F1"},
+                    {"cat": "relationships", "field": "Deleted", "id": "A1 → A2", "item": "FS", "a": "0d"},
+                    {"cat": "lags", "field": "Lag", "id": "A2 → A3", "a": "0d", "b": "5d", "acts": ["A2", "A3"]}
+                ]
+            }),
+            None,
+            Some(&json!({
+                "activities": [
+                    {"id": "A1", "preds": []},
+                    {"id": "F1", "preds": [{"id": "A1"}]},
+                    {"id": "A2", "preds": [{"id": "F1"}]}
+                ]
+            })),
+        );
         // A1 -> A2 replaced via fragnet F1 is NOT flagged; lag change IS flagged
         assert_eq!(pts.len(), 1);
         assert_eq!(pts[0].kind, "lag changed");

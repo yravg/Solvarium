@@ -218,6 +218,7 @@ export function charterTable(
     const starts = new Float64Array(derived.length);
     const ends = new Float64Array(derived.length);
     const catIds = new Uint32Array(derived.length);
+    const dayOrder = new Map<number, number[]>();
     for (let i = 0; i < derived.length; i++) {
       const r = derived[i];
       const t = byType.get(r.type);
@@ -227,6 +228,13 @@ export function charterTable(
       starts[i] = r.start;
       ends[i] = r.end;
       catIds[i] = ci;
+      for (let s = r.start; s < r.end;) {
+        const ds = dayOf(s);
+        let ord = dayOrder.get(ds);
+        if (!ord) { ord = []; dayOrder.set(ds, ord); }
+        if (!ord.includes(ci)) ord.push(ci);
+        s = Math.min(r.end, ds + MIN_DAY);
+      }
     }
     const nCats = catNames.length;
     const catShares = new Float64Array(nCats);
@@ -270,10 +278,13 @@ export function charterTable(
     const perDayEntries: Array<[number, Record<string, number>]> = [];
     for (let d = 0; d < nDays; d++) {
       const day = wr[pos++];
+      const vals = wr.subarray(pos, pos + nCats); pos += nCats;
       const obj: Record<string, number> = {};
-      for (let c = 0; c < nCats; c++) {
-        const v = wr[pos++];
-        if (v !== 0) obj[catNames[c]] = v;
+      const ord = dayOrder.get(day);
+      if (ord) {
+        for (const c of ord) if (vals[c] !== 0) obj[catNames[c]] = vals[c];
+      } else {
+        for (let c = 0; c < nCats; c++) if (vals[c] !== 0) obj[catNames[c]] = vals[c];
       }
       perDayEntries.push([day, obj]);
     }

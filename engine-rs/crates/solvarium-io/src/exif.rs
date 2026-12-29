@@ -18,10 +18,7 @@ pub fn exif_date(b: &[u8]) -> Option<String> {
         if marker == 0xDA || len < 2 {
             return None;
         }
-        if marker == 0xE1
-            && i + 10 <= b.len()
-            && &b[i + 4..i + 10] == b"Exif\0\0"
-        {
+        if marker == 0xE1 && i + 10 <= b.len() && &b[i + 4..i + 10] == b"Exif\0\0" {
             let end = b.len().min(i.saturating_add(2).saturating_add(len));
             return tiff_date(b, i + 10, end);
         }
@@ -80,12 +77,9 @@ fn tiff_date(b: &[u8], t: usize, end: usize) -> Option<String> {
             if e + 12 > end {
                 break;
             }
-            if let (Some(tag), Some(tag_type), Some(count), Some(value)) = (
-                u16_at(e),
-                u16_at(e + 2),
-                u32_at(e + 4),
-                u32_at(e + 8),
-            ) {
+            if let (Some(tag), Some(tag_type), Some(count), Some(value)) =
+                (u16_at(e), u16_at(e + 2), u32_at(e + 4), u32_at(e + 8))
+            {
                 out.insert(
                     tag,
                     TiffEntry {

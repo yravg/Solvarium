@@ -218,7 +218,20 @@ mod tests {
         let m = monthly_workability_typed(&ts, &hs, &tp, 2.0, 1.0, f64::NAN, f64::NAN);
         assert!((m[0] - 0.5).abs() < 1e-12);
         assert!(m[1].is_nan());
-        let w = waiting_time_typed(&ts, &hs, &tp, 1.0, 2.0, 1.0, f64::NAN, f64::NAN, 6.0, 0, 200, 7);
+        let w = waiting_time_typed(
+            &ts,
+            &hs,
+            &tp,
+            1.0,
+            2.0,
+            1.0,
+            f64::NAN,
+            f64::NAN,
+            6.0,
+            0,
+            200,
+            7,
+        );
         assert_eq!(w[0], 1.0);
         assert!(w[1] >= 0.0 && w[2] >= w[1]);
     }

@@ -63,10 +63,7 @@ pub fn xml_escape(s: &str) -> String {
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
-            '\u{0000}'..='\u{0008}'
-            | '\u{000b}'
-            | '\u{000c}'
-            | '\u{000e}'..='\u{001f}' => {}
+            '\u{0000}'..='\u{0008}' | '\u{000b}' | '\u{000c}' | '\u{000e}'..='\u{001f}' => {}
             _ => out.push(ch),
         }
     }
@@ -193,9 +190,15 @@ pub fn edate_iso(iso: &str, months: i64) -> Result<String, String> {
     if iso.len() != 10 || iso_to_days(iso).is_none() {
         return Err(format!("edate: not a date (YYYY-MM-DD): {iso}"));
     }
-    let y: i64 = iso[0..4].parse().map_err(|_| format!("edate: bad year: {iso}"))?;
-    let m: i64 = iso[5..7].parse().map_err(|_| format!("edate: bad month: {iso}"))?;
-    let d: i64 = iso[8..10].parse().map_err(|_| format!("edate: bad day: {iso}"))?;
+    let y: i64 = iso[0..4]
+        .parse()
+        .map_err(|_| format!("edate: bad year: {iso}"))?;
+    let m: i64 = iso[5..7]
+        .parse()
+        .map_err(|_| format!("edate: bad month: {iso}"))?;
+    let d: i64 = iso[8..10]
+        .parse()
+        .map_err(|_| format!("edate: bad day: {iso}"))?;
     let idx = y * 12 + (m - 1) + months;
     let y2 = idx.div_euclid(12);
     let m2 = idx.rem_euclid(12) as usize;
@@ -205,7 +208,20 @@ pub fn edate_iso(iso: &str, months: i64) -> Result<String, String> {
         ));
     }
     let leap = (y2 % 4 == 0 && y2 % 100 != 0) || y2 % 400 == 0;
-    let last = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m2];
+    let last = [
+        31,
+        if leap { 29 } else { 28 },
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31,
+    ][m2];
     Ok(format!("{y2:04}-{:02}-{:02}", m2 + 1, d.min(last)))
 }
 
@@ -216,11 +232,7 @@ pub fn get_attr(attrs: &str, name: &str) -> Option<String> {
     let mut pos = 0;
     while let Some(idx) = attrs[pos..].find(&needle) {
         let abs = pos + idx;
-        let boundary_ok = abs == 0
-            || matches!(
-                bytes[abs - 1],
-                b' ' | b'\t' | b'\r' | b'\n' | b'<'
-            );
+        let boundary_ok = abs == 0 || matches!(bytes[abs - 1], b' ' | b'\t' | b'\r' | b'\n' | b'<');
         if boundary_ok {
             let start = abs + needle.len();
             if let Some(end) = attrs[start..].find('"') {
@@ -245,10 +257,7 @@ pub fn find_elements<'a>(xml: &'a str, tag: &str) -> Vec<(usize, usize, &'a str,
         let start = pos + rel;
         let after_tag = start + open.len();
         if after_tag < bytes.len()
-            && !matches!(
-                bytes[after_tag],
-                b' ' | b'\t' | b'\r' | b'\n' | b'>' | b'/'
-            )
+            && !matches!(bytes[after_tag], b' ' | b'\t' | b'\r' | b'\n' | b'>' | b'/')
         {
             pos = after_tag;
             continue;
@@ -352,9 +361,11 @@ pub fn is_date_1904(pkg: &BTreeMap<String, Vec<u8>>) -> bool {
         .get("xl/workbook.xml")
         .map(|b| String::from_utf8_lossy(b).into_owned())
         .unwrap_or_default();
-    find_elements(&wb, "workbookPr").into_iter().any(|(_, _, attrs, _)| {
-        matches!(get_attr(attrs, "date1904").as_deref(), Some("1" | "true"))
-    })
+    find_elements(&wb, "workbookPr")
+        .into_iter()
+        .any(|(_, _, attrs, _)| {
+            matches!(get_attr(attrs, "date1904").as_deref(), Some("1" | "true"))
+        })
 }
 
 /// Sanitize a sheet name to Excel's 31-char rule (matches `analysis/quality/xlsx.ts`).

@@ -5,11 +5,11 @@
 /// `bl_start_day` / `bl_fin_day`: `i32::MIN` when null.
 /// `cur_tf`: `f64::NAN` when null (treated as 0 for critTf and F).
 /// Output: 21 f64s:
-///   [0] ps, [1] pss, [2] psn, [3] pf, [4] pff, [5] pfn,
-///   [6] blDur, [7] curDur, [8] spit_or_nan,
-///   [9] avgf_or_nan, [10] cps, [11] cpss, [12] cpsn,
-///   [13] cpf, [14] cpff, [15] cpfn,
-///   [16] avgn_or_nan, [17] near, [18] neg, [19] crit0, [20] f_len.
+///   `[0]` ps, `[1]` pss, `[2]` psn, `[3]` pf, `[4]` pff, `[5]` pfn,
+///   `[6]` blDur, `[7]` curDur, `[8]` spit_or_nan,
+///   `[9]` avgf_or_nan, `[10]` cps, `[11]` cpss, `[12]` cpsn,
+///   `[13]` cpf, `[14]` cpff, `[15]` cpfn,
+///   `[16]` avgn_or_nan, `[17]` near, `[18]` neg, `[19]` crit0, `[20]` f_len.
 #[allow(clippy::too_many_arguments)]
 pub fn forensics_monthly_metrics_typed(
     is_loe: &[u8],
@@ -55,7 +55,11 @@ pub fn forensics_monthly_metrics_typed(
             continue;
         }
         let tf_raw = cur_tf[i];
-        let tf_round = if tf_raw.is_finite() { tf_raw.round() } else { 0.0 };
+        let tf_round = if tf_raw.is_finite() {
+            tf_raw.round()
+        } else {
+            0.0
+        };
         let is_crit = tf_round <= near_wd;
 
         if in_base[i] != 0 {
@@ -63,19 +67,35 @@ pub fn forensics_monthly_metrics_typed(
             let s_day = bl_start_day[i];
             if mk != 2 && s_day != i32::MIN && s_day >= from_day && s_day <= to_day {
                 ps += 1;
-                if started[i] != 0 { pss += 1; } else { psn += 1; }
+                if started[i] != 0 {
+                    pss += 1;
+                } else {
+                    psn += 1;
+                }
                 if is_crit {
                     cps += 1;
-                    if started[i] != 0 { cpss += 1; } else { cpsn += 1; }
+                    if started[i] != 0 {
+                        cpss += 1;
+                    } else {
+                        cpsn += 1;
+                    }
                 }
             }
             let f_day = bl_fin_day[i];
             if mk != 1 && f_day != i32::MIN && f_day >= from_day && f_day <= to_day {
                 pf += 1;
-                if done[i] != 0 { pff += 1; } else { pfn += 1; }
+                if done[i] != 0 {
+                    pff += 1;
+                } else {
+                    pfn += 1;
+                }
                 if is_crit {
                     cpf += 1;
-                    if done[i] != 0 { cpff += 1; } else { cpfn += 1; }
+                    if done[i] != 0 {
+                        cpff += 1;
+                    } else {
+                        cpfn += 1;
+                    }
                 }
             }
         }
@@ -101,9 +121,21 @@ pub fn forensics_monthly_metrics_typed(
         }
     }
 
-    let spit = if cur_dur != 0.0 { bl_dur / cur_dur } else { f64::NAN };
-    let avgf = if f_len > 0 { f_sum / (f_len as f64) } else { f64::NAN };
-    let avgn = if near > 0 { near_sum / (near as f64) } else { f64::NAN };
+    let spit = if cur_dur != 0.0 {
+        bl_dur / cur_dur
+    } else {
+        f64::NAN
+    };
+    let avgf = if f_len > 0 {
+        f_sum / (f_len as f64)
+    } else {
+        f64::NAN
+    };
+    let avgn = if near > 0 {
+        near_sum / (near as f64)
+    } else {
+        f64::NAN
+    };
 
     vec![
         ps as f64,

@@ -453,7 +453,12 @@ fn color_hex(v: Option<&str>) -> String {
         return String::new();
     }
     let u = n as u64 as u32;
-    format!("#{:02X}{:02X}{:02X}", u & 0xff, (u >> 8) & 0xff, (u >> 16) & 0xff)
+    format!(
+        "#{:02X}{:02X}{:02X}",
+        u & 0xff,
+        (u >> 8) & 0xff,
+        (u >> 16) & 0xff
+    )
 }
 
 fn hex_to_p6(hex: &str) -> String {
@@ -495,9 +500,7 @@ fn bar_kind(b: &PlfBar) -> String {
     let e = b.end_field.as_str();
     let has = |field: &str, arg: Option<&str>, op: Option<&str>| {
         b.filters.iter().any(|f| {
-            f.field == field
-                && arg.is_none_or(|a| f.arg == a)
-                && op.is_none_or(|o| f.op == o)
+            f.field == field && arg.is_none_or(|a| f.arg == a) && op.is_none_or(|o| f.op == o)
         })
     };
     if b.summary {
@@ -603,7 +606,12 @@ pub fn layout_from_plf(doc: &PlfDoc) -> PlfLayout {
     };
 
     let mut mapped: HashSet<String> = HashSet::new();
-    fn take_pair(mapped: &mut HashSet<String>, node: &PlfNode, path: &str, key: &str) -> Option<String> {
+    fn take_pair(
+        mapped: &mut HashSet<String>,
+        node: &PlfNode,
+        path: &str,
+        key: &str,
+    ) -> Option<String> {
         let v = get_pair(node, key)?;
         mapped.insert(format!("{path}\0{key}"));
         Some(v.unwrap_or("").to_owned())
@@ -691,11 +699,13 @@ pub fn layout_from_plf(doc: &PlfDoc) -> PlfLayout {
         if let Some(gb) = g.children.iter().find(|c| c.label == "GroupBys") {
             for item in &gb.children {
                 let p = format!("{gp}/GroupBys/{}", item.label);
-                let show_val = take_pair(&mut mapped, item, &p, "show_code_value").unwrap_or_default();
+                let show_val =
+                    take_pair(&mut mapped, item, &p, "show_code_value").unwrap_or_default();
                 out.group.fields.push(PlfGroupField {
                     table: take_pair(&mut mapped, item, &p, "table_name").unwrap_or_default(),
                     join: take_pair(&mut mapped, item, &p, "join_path").unwrap_or_default(),
-                    field_type: take_pair(&mut mapped, item, &p, "groupby_type").unwrap_or_default(),
+                    field_type: take_pair(&mut mapped, item, &p, "groupby_type")
+                        .unwrap_or_default(),
                     sort: take_pair(&mut mapped, item, &p, "sort_type")
                         .unwrap_or_default()
                         .to_ascii_lowercase(),
@@ -844,7 +854,8 @@ pub fn layout_from_plf(doc: &PlfDoc) -> PlfLayout {
                         .iter()
                         .map(|c| {
                             let lp = format!("{p}/Labels/{}", c.label);
-                            let pos = take_pair(&mut mapped, c, &lp, "position").unwrap_or_default();
+                            let pos =
+                                take_pair(&mut mapped, c, &lp, "position").unwrap_or_default();
                             PlfBarLabel {
                                 field: c.label.clone(),
                                 position: pos,
@@ -857,29 +868,58 @@ pub fn layout_from_plf(doc: &PlfDoc) -> PlfLayout {
             let mut rec = PlfBar {
                 name: bar.label.clone(),
                 path: p.clone(),
-                start_field: take_pair(&mut mapped, bar, &p, "start_source_field").unwrap_or_default(),
+                start_field: take_pair(&mut mapped, bar, &p, "start_source_field")
+                    .unwrap_or_default(),
                 end_field: take_pair(&mut mapped, bar, &p, "end_source_field").unwrap_or_default(),
-                percent_field: take_pair(&mut mapped, bar, &p, "percent_source_field").unwrap_or_default(),
+                percent_field: take_pair(&mut mapped, bar, &p, "percent_source_field")
+                    .unwrap_or_default(),
                 summary: take_pair(&mut mapped, bar, &p, "summary").as_deref() == Some("Y"),
                 hide: take_pair(&mut mapped, bar, &p, "hide").as_deref() == Some("Y"),
-                show_collapsed: take_pair(&mut mapped, bar, &p, "show_collapsed").as_deref() == Some("Y"),
+                show_collapsed: take_pair(&mut mapped, bar, &p, "show_collapsed").as_deref()
+                    == Some("Y"),
                 row: parse_num(take_pair(&mut mapped, bar, &p, "row_position").as_deref()),
-                shape: mid.and_then(|m| parse_num(take_pair(&mut mapped, m, &format!("{p}/MidRect"), "shape").as_deref())),
+                shape: mid.and_then(|m| {
+                    parse_num(
+                        take_pair(&mut mapped, m, &format!("{p}/MidRect"), "shape").as_deref(),
+                    )
+                }),
                 pattern: mid.and_then(|m| {
-                    parse_num(take_pair(&mut mapped, m, &format!("{p}/MidRect"), "brush_style").as_deref())
+                    parse_num(
+                        take_pair(&mut mapped, m, &format!("{p}/MidRect"), "brush_style")
+                            .as_deref(),
+                    )
                 }),
                 color: mid
-                    .map(|m| color_hex(take_pair(&mut mapped, m, &format!("{p}/MidRect"), "color").as_deref()))
+                    .map(|m| {
+                        color_hex(
+                            take_pair(&mut mapped, m, &format!("{p}/MidRect"), "color").as_deref(),
+                        )
+                    })
                     .unwrap_or_default(),
-                start_shape: st
-                    .and_then(|s| parse_num(take_pair(&mut mapped, s, &format!("{p}/StartPoint"), "shape").as_deref())),
-                end_shape: en
-                    .and_then(|e| parse_num(take_pair(&mut mapped, e, &format!("{p}/EndPoint"), "shape").as_deref())),
+                start_shape: st.and_then(|s| {
+                    parse_num(
+                        take_pair(&mut mapped, s, &format!("{p}/StartPoint"), "shape").as_deref(),
+                    )
+                }),
+                end_shape: en.and_then(|e| {
+                    parse_num(
+                        take_pair(&mut mapped, e, &format!("{p}/EndPoint"), "shape").as_deref(),
+                    )
+                }),
                 start_color: st
-                    .map(|s| color_hex(take_pair(&mut mapped, s, &format!("{p}/StartPoint"), "color").as_deref()))
+                    .map(|s| {
+                        color_hex(
+                            take_pair(&mut mapped, s, &format!("{p}/StartPoint"), "color")
+                                .as_deref(),
+                        )
+                    })
                     .unwrap_or_default(),
                 end_color: en
-                    .map(|e| color_hex(take_pair(&mut mapped, e, &format!("{p}/EndPoint"), "color").as_deref()))
+                    .map(|e| {
+                        color_hex(
+                            take_pair(&mut mapped, e, &format!("{p}/EndPoint"), "color").as_deref(),
+                        )
+                    })
                     .unwrap_or_default(),
                 labels,
                 filters,
@@ -894,7 +934,8 @@ pub fn layout_from_plf(doc: &PlfDoc) -> PlfLayout {
         let ts = d.children.iter().find(|c| c.label == "timescale");
         let tp = format!("{dp}/timescale");
         out.timescale = PlfTimescale {
-            line_count: ts.and_then(|t| parse_num(take_pair(&mut mapped, t, &tp, "line_count").as_deref())),
+            line_count: ts
+                .and_then(|t| parse_num(take_pair(&mut mapped, t, &tp, "line_count").as_deref())),
             start: take_pair(&mut mapped, d, dp, "start_date").unwrap_or_default(),
             major: ts
                 .and_then(|t| take_pair(&mut mapped, t, &tp, "major_date_unit"))
@@ -925,19 +966,22 @@ pub fn layout_from_plf(doc: &PlfDoc) -> PlfLayout {
         let active_p6 = take_pair(&mut mapped, n, p, "active_tab").unwrap_or_default();
         out.details.active = tab_id(&active_p6).map(str::to_owned);
         out.details.active_p6 = active_p6;
-        out.details.show_bottom = take_pair(&mut mapped, n, p, "show_bottom").as_deref() == Some("Y");
+        out.details.show_bottom =
+            take_pair(&mut mapped, n, p, "show_bottom").as_deref() == Some("Y");
         out.details.position = PlfPosition {
             x: parse_num(take_pair(&mut mapped, n, p, "position_x").as_deref()),
             y: parse_num(take_pair(&mut mapped, n, p, "position_y").as_deref()),
         };
-        out.details.bottom_window = take_pair(&mut mapped, n, p, "bottom_window").unwrap_or_default();
+        out.details.bottom_window =
+            take_pair(&mut mapped, n, p, "bottom_window").unwrap_or_default();
     }
 
     if let Some(&(n, ref p)) = found.get("tabs") {
         for rk in ["left", "top", "width", "height"] {
-            out.details
-                .rect
-                .insert(rk.to_owned(), take_pair(&mut mapped, n, p, rk).unwrap_or_default());
+            out.details.rect.insert(
+                rk.to_owned(),
+                take_pair(&mut mapped, n, p, rk).unwrap_or_default(),
+            );
         }
         for c in &n.children {
             let cp = format!("{p}/{}", c.label);
@@ -1008,16 +1052,17 @@ pub fn layout_from_plf(doc: &PlfDoc) -> PlfLayout {
     }
 
     if let Some(&(n, ref p)) = found.get("summary") {
-        let collect_pairs = |label: &str, mapped: &mut HashSet<String>| -> BTreeMap<String, String> {
-            let mut o = BTreeMap::new();
-            if let Some(ch) = n.children.iter().find(|c| c.label == label) {
-                for (k, v) in &ch.pairs {
-                    o.insert(k.clone(), v.clone().unwrap_or_default());
-                    mapped.insert(format!("{p}/{label}\0{k}"));
+        let collect_pairs =
+            |label: &str, mapped: &mut HashSet<String>| -> BTreeMap<String, String> {
+                let mut o = BTreeMap::new();
+                if let Some(ch) = n.children.iter().find(|c| c.label == label) {
+                    for (k, v) in &ch.pairs {
+                        o.insert(k.clone(), v.clone().unwrap_or_default());
+                        mapped.insert(format!("{p}/{label}\0{k}"));
+                    }
                 }
-            }
-            o
-        };
+                o
+            };
         let cost = collect_pairs("CostColumnWidths", &mut mapped);
         let dates = collect_pairs("DateColumnWidths", &mut mapped);
         out.details.summary = Some(PlfSummaryDetails { cost, dates });
@@ -1079,7 +1124,11 @@ pub fn bar_settings_from_plf(layout: &PlfLayout) -> PlfBarSettings {
     let has = |k: &str| layout.bars.iter().any(|b| b.kind == k);
     let shown = |k: &str| layout.bars.iter().any(|b| b.kind == k && !b.hide);
     PlfBarSettings {
-        bar_colors: if colors.is_empty() { None } else { Some(colors) },
+        bar_colors: if colors.is_empty() {
+            None
+        } else {
+            Some(colors)
+        },
         show_compared: has("baseline").then(|| shown("baseline")),
         show_milestones: has("milestone").then(|| shown("milestone")),
         show_group_bars: has("summary").then(|| shown("summary")),
@@ -1206,7 +1255,12 @@ pub fn layout_patch_from_plf(layout: &PlfLayout) -> Value {
     })
 }
 
-fn make_node(label: &str, pairs: Vec<(&str, String)>, children: Vec<PlfNode>, num: &str) -> PlfNode {
+fn make_node(
+    label: &str,
+    pairs: Vec<(&str, String)>,
+    children: Vec<PlfNode>,
+    num: &str,
+) -> PlfNode {
     PlfNode {
         num: num.to_owned(),
         label: label.to_owned(),
@@ -1307,7 +1361,11 @@ fn minimal_doc(layout: Option<&PlfLayout>, state: Option<&Value>) -> PlfDoc {
         .and_then(|v| v.get("sortKey"))
         .and_then(Value::as_str)
         .map(str::to_owned)
-        .or_else(|| layout.and_then(|l| l.group.sort.first()).and_then(|s| s.key.clone()))
+        .or_else(|| {
+            layout
+                .and_then(|l| l.group.sort.first())
+                .and_then(|s| s.key.clone())
+        })
         .unwrap_or_default();
     let palette = g
         .and_then(|v| v.get("bandPalette"))
@@ -1319,7 +1377,8 @@ fn minimal_doc(layout: Option<&PlfLayout>, state: Option<&Value>) -> PlfDoc {
         .and_then(|v| v.get("groupShow"))
         .and_then(Value::as_str)
         .unwrap_or("");
-    if totals.is_some() || !sort_key_str.is_empty() || !palette.is_empty() || !group_show.is_empty() {
+    if totals.is_some() || !sort_key_str.is_empty() || !palette.is_empty() || !group_show.is_empty()
+    {
         let mut gkids = Vec::new();
         if !group_show.is_empty() {
             gkids.push(make_node(
@@ -1327,7 +1386,10 @@ fn minimal_doc(layout: Option<&PlfLayout>, state: Option<&Value>) -> PlfDoc {
                 Vec::new(),
                 vec![make_node(
                     "Item1",
-                    vec![("show_code_value", show_code(group_show).unwrap_or("V").to_owned())],
+                    vec![(
+                        "show_code_value",
+                        show_code(group_show).unwrap_or("V").to_owned(),
+                    )],
                     Vec::new(),
                     "0",
                 )],
@@ -1349,7 +1411,10 @@ fn minimal_doc(layout: Option<&PlfLayout>, state: Option<&Value>) -> PlfDoc {
                 Vec::new(),
                 vec![make_node(
                     "Item1",
-                    vec![("source_field", sf.to_owned()), ("sort_type", dir.to_owned())],
+                    vec![
+                        ("source_field", sf.to_owned()),
+                        ("sort_type", dir.to_owned()),
+                    ],
                     Vec::new(),
                     "0",
                 )],
@@ -1357,7 +1422,11 @@ fn minimal_doc(layout: Option<&PlfLayout>, state: Option<&Value>) -> PlfDoc {
             ));
         }
         if palette == "pastel" || palette == "p6" {
-            let pal: &[&str] = if palette == "pastel" { &PASTEL } else { &P6BAND };
+            let pal: &[&str] = if palette == "pastel" {
+                &PASTEL
+            } else {
+                &P6BAND
+            };
             let lv_kids = pal
                 .iter()
                 .take(3)
@@ -1375,7 +1444,10 @@ fn minimal_doc(layout: Option<&PlfLayout>, state: Option<&Value>) -> PlfDoc {
         }
         task_kids.push(make_node(
             "GroupSortBy",
-            vec![("show_group_totals", if totals == Some(true) { "Y" } else { "N" }.to_owned())],
+            vec![(
+                "show_group_totals",
+                if totals == Some(true) { "Y" } else { "N" }.to_owned(),
+            )],
             gkids,
             "0",
         ));
@@ -1423,7 +1495,8 @@ fn minimal_doc(layout: Option<&PlfLayout>, state: Option<&Value>) -> PlfDoc {
             display
                 .iter()
                 .filter_map(|id| {
-                    rev_tab(id).map(|p6| make_node(p6, vec![("width", String::new())], Vec::new(), "0"))
+                    rev_tab(id)
+                        .map(|p6| make_node(p6, vec![("width", String::new())], Vec::new(), "0"))
                 })
                 .collect(),
             "0",
@@ -1525,7 +1598,9 @@ pub fn plf_from_layout(layout: Option<&PlfLayout>, state: Option<&Value>) -> Vec
                                 && let Some(code) = ts_code(u)
                             {
                                 let pair_key = format!("{k}_date_unit");
-                                if let Some(ts_child) = range.children.iter_mut().find(|c| c.label == "timescale") {
+                                if let Some(ts_child) =
+                                    range.children.iter_mut().find(|c| c.label == "timescale")
+                                {
                                     put_pair(ts_child, &pair_key, code);
                                 }
                                 put_pair(range, &pair_key, code);
@@ -1543,7 +1618,10 @@ pub fn plf_from_layout(layout: Option<&PlfLayout>, state: Option<&Value>) -> Vec
 pub fn apply_activity_details(details: &PlfDetails) -> BTreeMap<String, Value> {
     let mut prefs = BTreeMap::new();
     if let Some(udf) = details.udf.as_ref() {
-        prefs.insert("udfHideEmpty".into(), Value::Bool(udf.hide_empty.unwrap_or(false)));
+        prefs.insert(
+            "udfHideEmpty".into(),
+            Value::Bool(udf.hide_empty.unwrap_or(false)),
+        );
         prefs.insert("udfColumns".into(), json!(udf.columns));
         prefs.insert("udfWidths".into(), json!(udf.widths));
         let names: Vec<String> = udf
@@ -1584,7 +1662,9 @@ pub fn apply_activity_details(details: &PlfDetails) -> BTreeMap<String, Value> {
                     ("resources", "rsrc_id" | "rsrc_name") => Some("rsrcName"),
                     ("resources", "role_id") => Some("role"),
                     ("predecessors" | "successors" | "relationships", "task_code") => Some("actId"),
-                    ("predecessors" | "successors" | "relationships", "task_name") => Some("actName"),
+                    ("predecessors" | "successors" | "relationships", "task_name") => {
+                        Some("actName")
+                    }
                     ("predecessors" | "successors" | "relationships", "pred_type") => Some("type"),
                     ("predecessors" | "successors" | "relationships", "lag_hr_cnt") => Some("lag"),
                     _ => None,

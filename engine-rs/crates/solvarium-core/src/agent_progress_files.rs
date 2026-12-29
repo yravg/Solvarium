@@ -56,7 +56,10 @@ fn words_padded(s: &str) -> String {
 /// an activity ID and unambiguously matches one activity name (longest unique match, len > 3).
 #[must_use]
 pub fn with_ids(line: &str, project: Option<&Value>) -> String {
-    let Some(acts) = project.and_then(|p| p.get("activities")).and_then(Value::as_array) else {
+    let Some(acts) = project
+        .and_then(|p| p.get("activities"))
+        .and_then(Value::as_array)
+    else {
         return line.to_string();
     };
     let w = words_padded(line);
@@ -181,7 +184,9 @@ fn find_qty_ratio(s: &str) -> Option<(usize, usize, f64, f64, String, String, St
                 j += 1;
             }
             let sep_ok = if s[j..].to_ascii_lowercase().starts_with("of")
-                && s.as_bytes().get(j + 2).is_none_or(|b| !b.is_ascii_alphanumeric())
+                && s.as_bytes()
+                    .get(j + 2)
+                    .is_none_or(|b| !b.is_ascii_alphanumeric())
             {
                 j += 2;
                 true
@@ -210,17 +215,18 @@ fn find_qty_ratio(s: &str) -> Option<(usize, usize, f64, f64, String, String, St
                     }
                     let unit = &s[u_start..j];
                     if is_unit(&unit.to_ascii_lowercase())
-                        && let (Ok(v1), Ok(v2)) = (num1_str.parse::<f64>(), num2_str.parse::<f64>()) {
-                            return Some((
-                                start,
-                                j,
-                                v1,
-                                v2,
-                                num1_str.to_string(),
-                                num2_str.to_string(),
-                                unit.to_string(),
-                            ));
-                        }
+                        && let (Ok(v1), Ok(v2)) = (num1_str.parse::<f64>(), num2_str.parse::<f64>())
+                    {
+                        return Some((
+                            start,
+                            j,
+                            v1,
+                            v2,
+                            num1_str.to_string(),
+                            num2_str.to_string(),
+                            unit.to_string(),
+                        ));
+                    }
                 }
             }
         } else {
@@ -272,11 +278,14 @@ pub fn progress_lines(text: &str) -> Vec<ProgressLineEntry> {
 
     for raw_line in text.split('\n') {
         let trimmed = raw_line.trim();
-        if let Some(inner) = trimmed.strip_prefix("[page ").and_then(|s| s.strip_suffix(']'))
-            && let Ok(p) = inner.parse::<u32>() {
-                page = Some(p);
-                continue;
-            }
+        if let Some(inner) = trimmed
+            .strip_prefix("[page ")
+            .and_then(|s| s.strip_suffix(']'))
+            && let Ok(p) = inner.parse::<u32>()
+        {
+            page = Some(p);
+            continue;
+        }
         for sub in trimmed.split(';') {
             let t = sub.trim();
             if t.is_empty() || !has_progress_cue(t) {
@@ -285,18 +294,23 @@ pub fn progress_lines(text: &str) -> Vec<ProgressLineEntry> {
             let mut line = replace_dates_with_dmy(t);
             if !line.contains('%')
                 && let Some((a, b, v1, v2, s1, s2, u)) = find_qty_ratio(&line)
-                    && v2 > 0.0 && v1 >= 0.0 {
-                        let pc = ((v1 / v2) * 100.0).clamp(0.0, 100.0);
-                        let pc_round = (pc * 10.0).round() / 10.0;
-                        let pc_str = if pc_round.fract().abs() < f64::EPSILON {
-                            format!("{}", pc_round as i64)
-                        } else {
-                            format!("{pc_round}")
-                        };
-                        let repl = format!("{pc_str}% ({s1} of {s2} {u})");
-                        line = format!("{}{}{}", &line[..a], repl, &line[b..]);
-                    }
-            if has_dmy_date(&line) || line.contains('%') || line.to_ascii_lowercase().contains("remain") {
+                && v2 > 0.0
+                && v1 >= 0.0
+            {
+                let pc = ((v1 / v2) * 100.0).clamp(0.0, 100.0);
+                let pc_round = (pc * 10.0).round() / 10.0;
+                let pc_str = if pc_round.fract().abs() < f64::EPSILON {
+                    format!("{}", pc_round as i64)
+                } else {
+                    format!("{pc_round}")
+                };
+                let repl = format!("{pc_str}% ({s1} of {s2} {u})");
+                line = format!("{}{}{}", &line[..a], repl, &line[b..]);
+            }
+            if has_dmy_date(&line)
+                || line.contains('%')
+                || line.to_ascii_lowercase().contains("remain")
+            {
                 out.push(ProgressLineEntry { line, page });
             }
         }
@@ -338,7 +352,8 @@ mod tests {
 
     #[test]
     fn extracts_progress_lines_and_prefixes_ids() {
-        let report = "[page 2]\nFoundation concrete 120 of 300 m3\nSteel erection started 2025-02-10";
+        let report =
+            "[page 2]\nFoundation concrete 120 of 300 m3\nSteel erection started 2025-02-10";
         let lines = progress_lines(report);
         assert_eq!(lines.len(), 2);
         assert_eq!(lines[0].page, Some(2));

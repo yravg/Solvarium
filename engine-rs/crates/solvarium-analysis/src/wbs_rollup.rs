@@ -130,13 +130,17 @@ pub fn wbs_rollups_typed(
         };
 
         let phase_cost = phase_costs.get(b).copied().unwrap_or(0.0);
-        let phase_cost = if phase_cost.is_finite() { phase_cost } else { 0.0 };
-        let finish_inclusive = if !finish_day.is_nan() && !start_day.is_nan() && finish_day > start_day
-        {
-            finish_day - 1.0
+        let phase_cost = if phase_cost.is_finite() {
+            phase_cost
         } else {
-            finish_day
+            0.0
         };
+        let finish_inclusive =
+            if !finish_day.is_nan() && !start_day.is_nan() && finish_day > start_day {
+                finish_day - 1.0
+            } else {
+                finish_day
+            };
 
         let act_cost_r = js_round(act_cost * 100.0) / 100.0;
         let phase_cost_r = js_round(phase_cost * 100.0) / 100.0;

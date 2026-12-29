@@ -16,6 +16,7 @@ import { bestEffort } from '../../util/safe.ts';
 import * as E from '../../engine/engine.js';
 import { ENGINES } from './skillEngines.ts';
 import { validateChangeSet } from '../../agent/scheduleApi.ts';
+import { preloadAgentWasm } from '../../engine/agentWasmBridge.ts';
 import { makeSol } from '../../plugins/sdk/sol.js';
 
 export { validateChangeSet };
@@ -91,6 +92,7 @@ export function makeSkillHandler(post?: any, opts: any = {}) {
     if (msg.type !== 'run') return;
     const scan = scanSkillCode(msg.code);
     if (!scan.ok) { post({ type: 'error', error: scan.error }); return; }
+    await preloadAgentWasm().catch(() => false);
     if (opts.lockdown !== false) lockdown(globalThis);
     if (msg.sol) { // PLG-021: an extension's JS command. Every sol call is a message to the host's guard; nothing here reaches the app directly.
       try {

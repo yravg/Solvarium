@@ -85,11 +85,7 @@ impl<'a> SegCal<'a> {
             return self.starts[0];
         }
         let k = lo - 1;
-        if ms <= self.ends[k] {
-            ms
-        } else {
-            self.ends[k]
-        }
+        if ms <= self.ends[k] { ms } else { self.ends[k] }
     }
 
     #[inline]
@@ -151,7 +147,7 @@ impl<'a> SegCal<'a> {
 /// Supports continuous 24h (`seg_offsets` empty) or exact piecewise working intervals per calendar.
 /// `cstr_kind`: 0=MSOA/MSO, 1=MANDSTART, 2=MEOA/MEO, 3=MANDFIN.
 /// Output: `1 + n * 4` f64s:
-///   [0] project finish ms
+///   `[0]` project finish ms
 ///   for each task i: `[ES[i], EF[i], DRV[i] as f64, DTY[i] as f64]`.
 #[allow(clippy::too_many_arguments)]
 pub fn risk_hour_kernel_fwd_typed(
@@ -203,7 +199,12 @@ pub fn risk_hour_kernel_fwd_typed(
                 unit_ms,
             }
         } else {
-            SegCal { starts: &[], ends: &[], cum: &[], unit_ms }
+            SegCal {
+                starts: &[],
+                ends: &[],
+                cum: &[],
+                unit_ms,
+            }
         }
     };
 
@@ -220,7 +221,11 @@ pub fn risk_hour_kernel_fwd_typed(
             continue;
         }
         let is_done = st[i] == 2;
-        let as_v = if a_start[i].is_finite() { a_start[i] } else { dd };
+        let as_v = if a_start[i].is_finite() {
+            a_start[i]
+        } else {
+            dd
+        };
         let ae_v = a_end[i];
         let ps = p_s[i] as usize;
         let pe = p_s[i + 1] as usize;
@@ -232,7 +237,11 @@ pub fn risk_hour_kernel_fwd_typed(
         }
         let c = get_cal(task_cal[i]);
         let d = if is_done { 0.0 } else { dur[i] };
-        let mut es = if is_done { f64::NEG_INFINITY } else { c.snap_start(dd) };
+        let mut es = if is_done {
+            f64::NEG_INFINITY
+        } else {
+            c.snap_start(dd)
+        };
         let mut ef_min: Option<f64> = None;
 
         c_start.clear();
@@ -271,7 +280,11 @@ pub fn risk_hour_kernel_fwd_typed(
             }
             let raw = if let Some(rv) = rs_p { v.max(rv) } else { v };
             let is_s = if t <= 1 { 1 } else { 0 };
-            let mv = if is_s != 0 { c.snap_start(raw) } else { c.snap_finish(raw) };
+            let mv = if is_s != 0 {
+                c.snap_start(raw)
+            } else {
+                c.snap_finish(raw)
+            };
             c_start.push(is_s);
             c_m.push(mv);
             c_r.push(raw);
@@ -307,7 +320,10 @@ pub fn risk_hour_kernel_fwd_typed(
                     1 => es = c.snap_start(ct),
                     2 => {
                         let f = c.snap_finish(ct);
-                        ef_min = Some(match ef_min { None => f, Some(p) => p.max(f) });
+                        ef_min = Some(match ef_min {
+                            None => f,
+                            Some(p) => p.max(f),
+                        });
                     }
                     _ => {}
                 }
@@ -365,7 +381,11 @@ pub fn risk_hour_kernel_fwd_typed(
         if st[i] == 1 {
             es_arr[i] = as_v;
             rs_arr[i] = es;
-            ef_arr[i] = if d > 0.0 { c.add(es, d, false) } else { c.snap_finish(es) };
+            ef_arr[i] = if d > 0.0 {
+                c.add(es, d, false)
+            } else {
+                c.snap_finish(es)
+            };
             continue;
         }
         es_arr[i] = es;
@@ -390,7 +410,11 @@ pub fn risk_hour_kernel_fwd_typed(
                         continue;
                     }
                     let lc = get_cal(p_cal[q]);
-                    let act = if p_type[q] == 0 || p_type[q] == 2 { a_end[p] } else { a_start[p] };
+                    let act = if p_type[q] == 0 || p_type[q] == 2 {
+                        a_end[p]
+                    } else {
+                        a_start[p]
+                    };
                     let act_nz = if act.is_finite() { act } else { dd };
                     if p_lag[q] - (lc.idx(dd) - lc.idx(act_nz)).max(0.0) > 0.0 {
                         at_dd = false;

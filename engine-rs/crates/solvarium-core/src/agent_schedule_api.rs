@@ -133,10 +133,7 @@ pub fn validate_change_set(cs: &Value) -> Option<&'static str> {
 
 /// Validate a `propose(proposal)` call payload.
 pub fn validate_propose(proposal: &Value) -> Result<(), String> {
-    let summary = proposal
-        .get("summary")
-        .cloned()
-        .unwrap_or(Value::Null);
+    let summary = proposal.get("summary").cloned().unwrap_or(Value::Null);
     let edits = proposal
         .get("edits")
         .or_else(|| proposal.get("rows"))
@@ -167,9 +164,10 @@ pub fn validate_commit(cs: &Value, plan: &Value, by: &str) -> Result<(), String>
         ));
     }
     if let Some(proj) = pobj.get("project")
-        && !proj.get("activities").is_some_and(Value::is_array) {
-            return Err("commit: plan.project is a project".to_string());
-        }
+        && !proj.get("activities").is_some_and(Value::is_array)
+    {
+        return Err("commit: plan.project is a project".to_string());
+    }
     if !tool_gate("commit", by).ok {
         return Err("commit: only the planner commits".to_string());
     }
@@ -183,7 +181,10 @@ mod tests {
 
     #[test]
     fn validates_change_sets_and_commit_gates() {
-        assert_eq!(validate_change_set(&Value::Null), Some("a change set is an object"));
+        assert_eq!(
+            validate_change_set(&Value::Null),
+            Some("a change set is an object")
+        );
         assert_eq!(
             validate_change_set(&json!({ "label": "  ", "edits": [] })),
             Some("a change set needs a label")
@@ -196,17 +197,21 @@ mod tests {
             validate_change_set(&json!({ "label": "Fix", "edits": [] })),
             None
         );
-        assert!(validate_commit(
-            &json!({ "label": "Fix", "edits": [] }),
-            &json!({ "project": { "activities": [] } }),
-            "planner"
-        )
-        .is_ok());
-        assert!(validate_commit(
-            &json!({ "label": "Fix", "edits": [] }),
-            &json!({ "project": { "activities": [] } }),
-            "model"
-        )
-        .is_err());
+        assert!(
+            validate_commit(
+                &json!({ "label": "Fix", "edits": [] }),
+                &json!({ "project": { "activities": [] } }),
+                "planner"
+            )
+            .is_ok()
+        );
+        assert!(
+            validate_commit(
+                &json!({ "label": "Fix", "edits": [] }),
+                &json!({ "project": { "activities": [] } }),
+                "model"
+            )
+            .is_err()
+        );
     }
 }

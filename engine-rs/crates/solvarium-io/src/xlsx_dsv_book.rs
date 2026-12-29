@@ -81,8 +81,8 @@ pub struct DsvBook {
 }
 
 const DATE_IDS: [usize; 31] = [
-    14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50,
-    51, 52, 53, 54, 55, 56, 57, 58,
+    14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51,
+    52, 53, 54, 55, 56, 57, 58,
 ];
 
 fn is_date_code(code: &str) -> bool {
@@ -224,8 +224,7 @@ pub fn shift_formula(f: &str, dr: isize, dc: isize) -> String {
                     k += 1;
                 }
                 let next_ok = k >= bytes.len()
-                    || !(bytes[k].is_ascii_alphanumeric()
-                        || matches!(bytes[k], b'_' | b'('));
+                    || !(bytes[k].is_ascii_alphanumeric() || matches!(bytes[k], b'_' | b'('));
                 if k > rs && next_ok {
                     let col_str = &f[cs..cs + col_len];
                     let row_str = &f[rs..k];
@@ -455,7 +454,11 @@ pub fn read_dsv_book(bytes: &[u8]) -> Result<DsvBook, DsvBookError> {
         .get("xl/styles.xml")
         .map(|b| read_styles(&String::from_utf8_lossy(b)))
         .unwrap_or_default();
-    let epoch = if is_date_1904(&meta) { 24107.0 } else { 25569.0 };
+    let epoch = if is_date_1904(&meta) {
+        24107.0
+    } else {
+        25569.0
+    };
 
     let parts = safe_unzip_filtered(bytes, SafeUnzipOpts::default(), |e| {
         let wanted_dir = e.name.starts_with("xl/worksheets/")
@@ -479,7 +482,10 @@ pub fn read_dsv_book(bytes: &[u8]) -> Result<DsvBook, DsvBookError> {
     let mut pivots = Vec::new();
     let mut sheets = Vec::new();
 
-    for s in list.iter().filter(|s| !excluded_set.contains(s.name.as_str())) {
+    for s in list
+        .iter()
+        .filter(|s| !excluded_set.contains(s.name.as_str()))
+    {
         let x = part_str(&s.path);
         let rels = part_str(&rels_of(&s.path));
 
@@ -561,18 +567,22 @@ pub fn read_dsv_book(bytes: &[u8]) -> Result<DsvBook, DsvBookError> {
                 .next()
                 .and_then(|(_, _, a, _)| get_attr(a, "name"))
                 .unwrap_or_default();
-            let cache_rows = rel_targets(&part_str(&rels_of(&p.path)), &p.path, Some("pivotCacheDefinition"))
-                .into_iter()
-                .next()
-                .and_then(|c| {
-                    let cx = part_str(&c.path);
-                    find_elements(&cx, "pivotCacheDefinition")
-                        .into_iter()
-                        .next()
-                        .and_then(|(_, _, a, _)| get_attr(a, "recordCount"))
-                        .and_then(|n| n.parse::<usize>().ok())
-                })
-                .unwrap_or(0);
+            let cache_rows = rel_targets(
+                &part_str(&rels_of(&p.path)),
+                &p.path,
+                Some("pivotCacheDefinition"),
+            )
+            .into_iter()
+            .next()
+            .and_then(|c| {
+                let cx = part_str(&c.path);
+                find_elements(&cx, "pivotCacheDefinition")
+                    .into_iter()
+                    .next()
+                    .and_then(|(_, _, a, _)| get_attr(a, "recordCount"))
+                    .and_then(|n| n.parse::<usize>().ok())
+            })
+            .unwrap_or(0);
             pivots.push(DsvPivot {
                 sheet: s.name.clone(),
                 name: pname,

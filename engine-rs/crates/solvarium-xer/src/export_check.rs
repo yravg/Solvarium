@@ -71,7 +71,13 @@ fn add_finding(list: &mut Vec<ExportFinding>, code: &str, ids: Vec<String>, labe
     }
     let preview: Vec<&str> = ids.iter().take(10).map(String::as_str).collect();
     let suffix = if ids.len() > 10 { ", …" } else { "" };
-    let text = format!("{} ({}): {}{}", label, ids.len(), preview.join(", "), suffix);
+    let text = format!(
+        "{} ({}): {}{}",
+        label,
+        ids.len(),
+        preview.join(", "),
+        suffix
+    );
     list.push(ExportFinding {
         code: code.to_string(),
         ids,
@@ -125,9 +131,10 @@ fn find_first_loop(acts: &[ExportCheckActivity]) -> Option<Vec<String>> {
 
     for a in acts {
         if color.get(a.id.as_str()).copied().unwrap_or(0) == 0
-            && let Some(cycle) = dfs(a.id.as_str(), &adj, &mut color, &mut stack) {
-                return Some(cycle);
-            }
+            && let Some(cycle) = dfs(a.id.as_str(), &adj, &mut color, &mut stack)
+        {
+            return Some(cycle);
+        }
     }
     None
 }
@@ -157,7 +164,12 @@ pub fn check_export(project: &ExportCheckProject, hours_per_day: f64) -> ExportC
             dup_ids.push(a.id.clone());
         }
     }
-    add_finding(&mut errors, "duplicate-id", dup_ids, "Duplicate activity IDs");
+    add_finding(
+        &mut errors,
+        "duplicate-id",
+        dup_ids,
+        "Duplicate activity IDs",
+    );
 
     let bad_dur: Vec<String> = acts
         .iter()

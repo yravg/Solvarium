@@ -3,11 +3,7 @@
 /// Computes per-resource `[floor, cap]` pairs across all activity demands.
 /// `floor[r] = max_a req[a][r]`, `cap[r] = max(floor[r], sum_a req[a][r])`.
 /// Output length is `2 * n_res`: `[floor_0, cap_0, floor_1, cap_1, ...]`.
-pub fn alice_crews_bounds_typed(
-    n_res: u32,
-    req_res: &[u32],
-    req_qty: &[f64],
-) -> Vec<f64> {
+pub fn alice_crews_bounds_typed(n_res: u32, req_res: &[u32], req_qty: &[f64]) -> Vec<f64> {
     let nr = n_res as usize;
     let mut out = vec![0.0f64; nr * 2];
     let m = req_res.len().min(req_qty.len());

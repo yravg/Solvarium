@@ -99,12 +99,28 @@ mod tests {
         let wd_idx: Vec<i32> = (0..25).collect();
         let cost = [100.0, 150.0, 120.0, 90.0];
         // finish <= 15 AND cost <= 130 -> indices 0 (10,100) and 2 (15,120)
-        let out = spider_area_typed(&finish0, &wd_idx, &cost, &[0, 1], &[0, 0], &[15.0, 130.0], 0);
+        let out = spider_area_typed(
+            &finish0,
+            &wd_idx,
+            &cost,
+            &[0, 1],
+            &[0, 0],
+            &[15.0, 130.0],
+            0,
+        );
         let hit = u32::from_le_bytes([out[0], out[1], out[2], out[3]]);
         assert_eq!(hit, 2);
         assert_eq!(&out[4..], &[1, 0, 1, 0]);
 
-        let inv = spider_area_typed(&finish0, &wd_idx, &cost, &[0, 1], &[0, 0], &[15.0, 130.0], 1);
+        let inv = spider_area_typed(
+            &finish0,
+            &wd_idx,
+            &cost,
+            &[0, 1],
+            &[0, 0],
+            &[15.0, 130.0],
+            1,
+        );
         let inv_hit = u32::from_le_bytes([inv[0], inv[1], inv[2], inv[3]]);
         assert_eq!(inv_hit, 2);
         assert_eq!(&inv[4..], &[0, 1, 0, 1]);

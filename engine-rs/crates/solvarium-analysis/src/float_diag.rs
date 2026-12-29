@@ -145,8 +145,11 @@ pub fn compute_float_diag(req: &FloatDiagRequest) -> FloatDiagResult {
         }
     }
     neg.sort_by(|&(ia, ta), &(ib, tb)| {
-        ta.cmp(&tb)
-            .then_with(|| req.project.activities[ia].id.cmp(&req.project.activities[ib].id))
+        ta.cmp(&tb).then_with(|| {
+            req.project.activities[ia]
+                .id
+                .cmp(&req.project.activities[ib].id)
+        })
     });
 
     let mut groups = empty_neg_groups();
@@ -192,9 +195,11 @@ pub fn compute_float_diag(req: &FloatDiagRequest) -> FloatDiagResult {
         }
     }
     hard_indices.sort_by(|&ia, &ib| {
-        base_es[ia]
-            .cmp(&base_es[ib])
-            .then_with(|| req.project.activities[ia].id.cmp(&req.project.activities[ib].id))
+        base_es[ia].cmp(&base_es[ib]).then_with(|| {
+            req.project.activities[ia]
+                .id
+                .cmp(&req.project.activities[ib].id)
+        })
     });
 
     let cap = req.cap;
@@ -301,7 +306,9 @@ fn empty_neg_groups() -> Vec<NegFloatGroup> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{AnalysisActivity, AnalysisCalendar, AnalysisConstraint, AnalysisLink, LinkKind};
+    use crate::model::{
+        AnalysisActivity, AnalysisCalendar, AnalysisConstraint, AnalysisLink, LinkKind,
+    };
     use std::collections::BTreeMap;
 
     #[test]
@@ -382,7 +389,10 @@ mod tests {
                 },
             ],
         };
-        let res = compute_float_diag(&FloatDiagRequest { project: p, cap: 40 });
+        let res = compute_float_diag(&FloatDiagRequest {
+            project: p,
+            cap: 40,
+        });
         assert!(res.ok);
         assert_eq!(res.negative_float.total, 1);
         assert!(res.negative_float.worst.unwrap() < 0);

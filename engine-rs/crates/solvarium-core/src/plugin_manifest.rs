@@ -270,10 +270,7 @@ fn is_semver_part(s: &str) -> bool {
         return true;
     }
     let b = s.as_bytes();
-    !b.is_empty()
-        && b.len() <= 5
-        && matches!(b[0], b'1'..=b'9')
-        && b.iter().all(u8::is_ascii_digit)
+    !b.is_empty() && b.len() <= 5 && matches!(b[0], b'1'..=b'9') && b.iter().all(u8::is_ascii_digit)
 }
 
 /// Semver check matching `SEMVER_RE` in `manifest.js`.
@@ -513,12 +510,7 @@ fn point_keys(point: &str) -> &'static [&'static str] {
     }
 }
 
-fn contributes_errors(
-    c: &Value,
-    commands: &[Value],
-    windows: &[Value],
-    e: &mut Vec<String>,
-) {
+fn contributes_errors(c: &Value, commands: &[Value], windows: &[Value], e: &mut Vec<String>) {
     let Some(cobj) = c.as_object() else {
         e.push("contributes must be an object of contribution points".to_string());
         return;
@@ -807,10 +799,7 @@ pub fn validate_manifest(
             keys_err(po, PLACEMENT, &pa, errs);
             let at_val = po.get("at").and_then(Value::as_str);
             if !at_val.is_some_and(|s| PLACEMENTS.contains(&s)) {
-                let shown = po
-                    .get("at")
-                    .and_then(Value::as_str)
-                    .unwrap_or("undefined");
+                let shown = po.get("at").and_then(Value::as_str).unwrap_or("undefined");
                 errs.push(format!("{pa}: unknown placement \"{shown}\""));
             }
             if let Some(oa) = po.get("openAs").filter(|x| !x.is_null())
@@ -825,7 +814,10 @@ pub fn validate_manifest(
             }
             let cad = po.get("cadence").filter(|x| !x.is_null());
             if at_val == Some("routine.cadence") {
-                if !cad.and_then(Value::as_str).is_some_and(|s| CADENCES.contains(&s)) {
+                if !cad
+                    .and_then(Value::as_str)
+                    .is_some_and(|s| CADENCES.contains(&s))
+                {
                     errs.push(format!(
                         "{pa}.cadence must be one of {}",
                         CADENCES.join(", ")
@@ -898,9 +890,8 @@ pub fn validate_manifest(
         e.push("version must be semver, like 1.2.0".to_string());
     }
     let apps_arr = mobj.get("apps").and_then(Value::as_array);
-    let apps_valid = apps_arr.is_some_and(|arr| {
-        !arr.is_empty() && arr.iter().all(|a| a.as_str().is_some_and(is_id))
-    });
+    let apps_valid = apps_arr
+        .is_some_and(|arr| !arr.is_empty() && arr.iter().all(|a| a.as_str().is_some_and(is_id)));
     if !apps_valid {
         e.push("apps must list the apps it runs in, like [\"solvarium\"]".to_string());
     } else if !apps_arr.is_some_and(|arr| arr.iter().any(|a| a.as_str() == Some(app))) {
@@ -960,13 +951,9 @@ pub fn validate_manifest(
     }
     for k in ["notes", "description"] {
         if let Some(val) = mobj.get(k).filter(|x| !x.is_null())
-            && !val
-                .as_str()
-                .is_some_and(|s| s.chars().count() <= MAX_TEXT)
+            && !val.as_str().is_some_and(|s| s.chars().count() <= MAX_TEXT)
         {
-            e.push(format!(
-                "{k} must be text of at most {MAX_TEXT} characters"
-            ));
+            e.push(format!("{k} must be text of at most {MAX_TEXT} characters"));
         }
     }
 
@@ -1114,11 +1101,7 @@ pub fn validate_manifest(
             continue;
         };
         keys_err(ho, HELP, &at, &mut e);
-        if !ho
-            .get("topic")
-            .and_then(Value::as_str)
-            .is_some_and(is_id)
-        {
+        if !ho.get("topic").and_then(Value::as_str).is_some_and(is_id) {
             e.push(format!("{at}.topic must be an id"));
         }
         add_file(
@@ -1229,7 +1212,9 @@ pub fn validate_manifest(
         }
         for (p, cap) in &used {
             match files.get(p) {
-                None => e.push(format!("{p} is named in the manifest but not in the package")),
+                None => e.push(format!(
+                    "{p} is named in the manifest but not in the package"
+                )),
                 Some(&sz) if sz > *cap => {
                     e.push(format!("{p} is over {} MB", cap / 1_048_576));
                 }
@@ -1261,7 +1246,8 @@ mod tests {
         let r = parse_manifest(good);
         assert!(r.ok, "errors: {:?}", r.errors);
 
-        let bad = r#"{"key":"acme.a","name":"A","version":"1.0.0","apps":["solvarium"],"__proto__":{}}"#;
+        let bad =
+            r#"{"key":"acme.a","name":"A","version":"1.0.0","apps":["solvarium"],"__proto__":{}}"#;
         let rb = parse_manifest(bad);
         assert!(!rb.ok);
         assert!(rb.errors[0].contains("__proto__"));

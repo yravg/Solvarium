@@ -154,10 +154,10 @@ pub fn dsv_charter_table_typed(
         if cid >= nc {
             continue;
         }
-        cat_seen[cid] = true;
         let mut s = starts[i];
         let r_end = ends[i];
         while s < r_end {
+            cat_seen[cid] = true;
             let d_start = day_of(s);
             let e = r_end.min(d_start + MIN_DAY);
             let dt = e - s;
@@ -177,7 +177,9 @@ pub fn dsv_charter_table_typed(
             }
             cat_by_month[cid][mi] += dt;
             cat_min[cid] += dt;
-            let pd = per_day.entry(d_start as i64).or_insert_with(|| vec![0.0; nc]);
+            let pd = per_day
+                .entry(d_start as i64)
+                .or_insert_with(|| vec![0.0; nc]);
             pd[cid] += dt;
             s = e;
         }

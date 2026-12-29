@@ -393,14 +393,22 @@ mod tests {
         let proj = UdfProjectInput {
             activities: vec![UdfActivityInput {
                 id: "A10".into(),
-                uf: [("Chainage".into(), json!(120.5)), ("Zone".into(), json!("North"))]
-                    .into_iter()
-                    .collect(),
+                uf: [
+                    ("Chainage".into(), json!(120.5)),
+                    ("Zone".into(), json!("North")),
+                ]
+                .into_iter()
+                .collect(),
             }],
             f16: Some(UdfF16Ext {
-                codes: [("A10".into(), [("Discipline".into(), json!("Civil"))].into_iter().collect())]
-                    .into_iter()
-                    .collect(),
+                codes: [(
+                    "A10".into(),
+                    [("Discipline".into(), json!("Civil"))]
+                        .into_iter()
+                        .collect(),
+                )]
+                .into_iter()
+                .collect(),
                 code_types: vec![UdfCodeTypeInput {
                     name: "Discipline".into(),
                     values: vec!["Civil".into(), "MEP".into()],

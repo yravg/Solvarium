@@ -45,7 +45,8 @@ pub fn scan_numeric_tokens(s: &str) -> Vec<NumericTokenSpan> {
             // Check date pattern like 22-Aug-24, 14/10/2024, or 02/01/24 17:00
             if j < n && matches!(bytes[j], b'-' | b'/') {
                 let mut k = j + 1;
-                while k < n && (bytes[k].is_ascii_alphanumeric() || matches!(bytes[k], b'-' | b'/')) {
+                while k < n && (bytes[k].is_ascii_alphanumeric() || matches!(bytes[k], b'-' | b'/'))
+                {
                     k += 1;
                 }
                 let base_cand = &s[start..k];
