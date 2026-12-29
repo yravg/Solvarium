@@ -102,9 +102,13 @@ export function originalBars(rows:Row[] | undefined,origin:number,ppd:number) {
   return bars;
 }
 
-export function comparisonBar(start:unknown,finish:unknown,origin:number,ppd:number){
+export function comparisonBar(start:unknown,finish:unknown,origin:number,ppd:number,milestone=false){
   const span=sourceSpan({Start:start,Fin:finish},origin);
-  if(!span || span.finish===span.start || !Number.isFinite(ppd) || ppd<=0)return;
+  if(!span || !Number.isFinite(ppd) || ppd<=0)return;
+  if(span.finish===span.start){
+    if(!milestone)return;
+    return 'position:absolute;left:'+(span.start*ppd-4).toFixed(1)+'px;top:3px;width:8px;height:8px;background:#ffebca;border:1px solid #505050;box-sizing:border-box;transform:rotate(45deg);pointer-events:none;';
+  }
   const x=(span.start*ppd).toFixed(1);
   const w=Math.max(2,(span.finish-span.start)*ppd).toFixed(1);
   return 'position:absolute;left:'+x+'px;width:'+w+'px;top:3px;height:3px;background:#ffebca;border-top:1px solid #808080;border-left:1px solid #808080;box-sizing:border-box;';
