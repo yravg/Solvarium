@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
+import { createPortal } from 'react-dom';
 import { tr, useLocale } from '../i18n/index.ts';
 import { HELP_EVENT } from './open.js';
 import { latestRelease, whatsNewDue } from './releases.js';
@@ -86,7 +87,7 @@ export default function HelpHost({ tab }: HelpHostProps): ReactElement {
     return () => window.removeEventListener('keydown', esc);
   }, [!!open]);
   const latest = latestRelease(releases) as ReleaseEntry | null;
-  return (
+  const overlay = (
     <>
       {notice && !open ? (
         <div className="an" data-testid="whats-new" style={{ position: 'fixed', right: 18, bottom: 18, zIndex: 520, height: 'auto', width: 320, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 10, boxShadow: 'var(--shadow-pop)', padding: '10px 14px', gap: 6 }}>
@@ -126,4 +127,5 @@ export default function HelpHost({ tab }: HelpHostProps): ReactElement {
       ) : null}
     </>
   );
+  return typeof document === 'undefined' ? overlay : createPortal(overlay, document.body);
 }
