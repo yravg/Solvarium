@@ -800,7 +800,11 @@ mod tests {
             base.finish.p80_contingency_days,
             base.finish.p80 - base.finish.det
         );
-        let a2_driver = base.drivers.iter().find(|d| d.id == "A2").expect("A2 driver");
+        let a2_driver = base
+            .drivers
+            .iter()
+            .find(|d| d.id == "A2")
+            .expect("A2 driver");
         assert!(a2_driver.swing_days > 1.0, "expected positive swing_days");
 
         let opp_req = RiskRequest {
