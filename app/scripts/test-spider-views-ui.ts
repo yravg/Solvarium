@@ -8,8 +8,8 @@ const url = new URL('/',process.env.UI_URL);
 assert.ok(['127.0.0.1','localhost'].includes(url.hostname));
 const source = process.env.SPIDER_VIEW_FILE ? fs.readFileSync(process.env.SPIDER_VIEW_FILE) : null;
 if (source && sprjAccess(source)) throw Error('Use the normal interactive login for protected files');
-const fixtures = ['Code 81 -1 Name 155 -1','Name 195 -1'].map((cols,i)=>({
-  Name:'Mode '+i, Source:'<Project><GantAct><Columns2>'+cols+'</Columns2><ScaleUnit>'+(i+1)*3600+'</ScaleUnit><SplitPos0>165</SplitPos0>'+(i?'':'<SplitPos1>302</SplitPos1><ColBound>1</ColBound>')+'<CurStruct>struct_main</CurStruct></GantAct></Project>'
+const fixtures = ['Code 81 -1 Name 155 -1','Name 195 -1','Code 81 -1 Name 120 -1'].map((cols,i)=>({
+  Name:'Mode '+i, Source:'<Project><GantAct><Columns2>'+cols+'</Columns2><ScaleUnit>'+(i+1)*3600+'</ScaleUnit><SplitPos0>165</SplitPos0>'+(i===1?'':'<SplitPos1>'+(i===2?173:302)+'</SplitPos1><ColBound>1</ColBound>')+'<CurStruct>struct_main</CurStruct></GantAct></Project>'
 }));
 const layouts = source ? sprjToSpiderJSON(source).layouts : fixtures;
 const expected = layouts.filter((r:any)=>['GanttAct','GanttRes','GanttMat'].some(k=>!String(r.f_DoNotShowInTables).split('|').includes(k)));
@@ -66,6 +66,11 @@ try {
         await page.waitForFunction(x=>document.querySelector('[data-testid=gantt-scroll]')!.scrollLeft===x,distance);
         await main.evaluate(e=>e.scrollLeft=0);
         await page.waitForFunction(()=>document.querySelector('[data-testid=saved-chart-scroll]')!.scrollLeft===0);
+      }
+      if(!source){
+        const heads=page.locator('[data-testid^="gt-head-"]');
+        assert.equal(await heads.nth(1).evaluate(el=>getComputedStyle(el).visibility),i===2?'hidden':'visible');
+        assert.equal(await heads.first().evaluate(el=>getComputedStyle(el).visibility),'visible');
       }
       const sides=await page.evaluate(()=>{
         const box=(id:string)=>document.querySelector('[data-testid="'+id+'"]')!.getBoundingClientRect();
