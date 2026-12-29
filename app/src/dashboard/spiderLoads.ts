@@ -98,3 +98,17 @@ export function spiderLoads(project:Row, query:Row, origin:number) {
   });
   return series.includes(null) ? null : {series,unit:hours?'h':''};
 }
+
+export function comparisonKey(project:Row, query:Row) {
+  const src=project.spiderSource?.project;
+  const version=project.ext?.SPMODES?.baselineVersion;
+  if(!src?.Code || !version)return undefined;
+  return JSON.stringify([2,src.Code,String(src.Version),String(version),project.startDate,query.source,
+    query.period,!!query.cumulative,Array.isArray(query.raw?.series)?query.raw.series.slice(0,200).map((s:Row)=>s?.text):null]);
+}
+
+export function savedComparison(project:Row,query:Row) {
+  const comparison=query.raw?.comparison;
+  if(!Array.isArray(comparison?.pts))return undefined;
+  return comparison.key===comparisonKey(project,query)?comparison:undefined;
+}
