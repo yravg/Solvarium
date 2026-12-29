@@ -146,7 +146,7 @@ export function buildGanttLowerPanes({ paneKeys, panelDefs, descCtx, p, bl, gs, 
   for (const pe of paneKeys) {
     const key = paneKey(pe), desc = typeof pe === 'string' ? null : pe.desc;
     const h = (gs.panelHs || {})[key] || (desc && desc.options.height) || PANE_H[key] || gs.panelH;
-    const res = desc ? descPaneResult(p, bl, desc, descCtx) : (panelDefs[key] || (() => ({ note: '' })))();
+    const res = desc ? descPaneResult(p, desc.query?.source==='material' && descCtx?.viewSchedule || bl, desc, descCtx) : (panelDefs[key] || (() => ({ note: '' })))();
     const col = (gs.panelColors || {})[key], all = (res.series || []).flatMap(s => s.pts.map(q => q.v));
     const capacity = savedCapacity(p,desc?.query);
     if (capacity?.background) all.push(capacity.limit);
