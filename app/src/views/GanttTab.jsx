@@ -627,7 +627,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             </div> : null}
             <style>{'@keyframes gtFlash{from{background-color:var(--track)}to{background-color:transparent}}.gt-flash{animation:gtFlash 800ms ease-out}@keyframes gtGhost{from{opacity:.95}to{opacity:0}}.gt-ghostbar{border:1.5px dashed var(--line-2);background:color-mix(in srgb, var(--muted) 35%, transparent);border-radius:2px;z-index:1;pointer-events:none;animation:gtGhost 600ms ease-out forwards}@keyframes gtRowIn{from{opacity:0}to{opacity:1}}.gt-rowin{animation:gtRowIn 120ms ease-out}@media (prefers-reduced-motion:reduce){.gt-flash,.gt-ghostbar,.gt-rowin{animation:none!important}}'}</style>
 
-            <div data-testid="gantt-chart-bg" style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW + (v.gtLead || 0), background:v.gtSavedLayout&&!v.gtActMode?'linear-gradient(to bottom,transparent '+(v.gtRowH-1)+'px,#ccc 0) 0 51px / 100% '+v.gtRowH+'px repeat-y':undefined, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+            <div data-testid="gantt-chart-bg" style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW + (v.gtLead || 0), background:v.gtSavedLayout?'linear-gradient(to bottom,transparent '+(v.gtRowH-1)+'px,#ccc 0) 0 51px / 100% '+v.gtRowH+'px repeat-y':undefined, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
               {v.gtBands.map(b => (
                 <div key={b.key} style={{ position: 'absolute', left: b.x + (v.gtLead || 0), top: 0, bottom: 0, width: b.w, background: v.gtThemeActive ? 'var(--gt-weekend)' : 'var(--card-2)' }} />
               ))}

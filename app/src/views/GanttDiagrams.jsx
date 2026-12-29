@@ -154,13 +154,17 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
           </div>
           <div data-testid={'gantt-panel-legend-' + pn.key} style={{ position: 'relative', flex: 1, minWidth: 0, ...(v.gtSavedLayout?{overflow:'hidden',color:'#000080'}:{}) }}>
             {pn.legend && pn.legend.length ? <div style={{ position: 'absolute', top: 2, insetInlineStart: 0, insetInlineEnd: axisWidth, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, fontSize:v.gtSavedLayout?12:10.5,fontFamily:v.gtSavedLayout?'Arial':undefined,lineHeight: 1.2 }}>
-              {pn.legend.map((l, i) => <span key={i} data-testid={'gantt-panel-legend-item-' + pn.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.name}</span>
+              {pn.legend.map((l, i) => <span key={i} data-testid={'gantt-panel-legend-item-' + pn.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: v.gtSavedLayout ? 'none' : '100%' }}>
+                <span title={l.name} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.name}</span>
                 {l.dash ? <svg width="12" height="8" aria-hidden="true"><line x1="0" x2="12" y1="4" y2="4" stroke={l.color} strokeWidth="2" strokeDasharray={l.dash} /></svg> : <span aria-hidden="true" style={{ width: v.gtSavedLayout?12:10, height: v.gtSavedLayout?12:10, flex: 'none', background: l.color, border: v.gtSavedLayout?'1px solid #222':'1px solid var(--line-2)' }} />}
                 {l.end ? <span data-testid="gantt-panel-legend-end" style={{ fontFamily: mono, fontSize: 10 }}>{l.end}</span> : null}
               </span>)}
             </div> : null}
-            {(pn.axis || []).map((t, i) => <span key={i} data-testid={'gantt-panel-axis-label-' + pn.key} style={{ position: 'absolute', insetInlineEnd:v.gtSavedLayout?10:4, top: Math.max(0, Math.min(pn.h - 14, t.y * pn.h / fullHeight - 7)), fontFamily: v.gtSavedLayout?'Arial':mono, fontSize: v.gtSavedLayout?12:10, color:v.gtSavedLayout?'#000':'var(--text)', whiteSpace: 'nowrap' }}>{t.label}</span>)}
+            {v.gtSavedLayout && pn.axis?.length>1 && <svg aria-hidden="true" width={8} height={pn.h} viewBox={'0 0 8 '+fullHeight} preserveAspectRatio="none" style={{position:'absolute',insetInlineEnd:2,top:0}} shapeRendering="crispEdges">
+              <line x1={6} x2={6} y1={pn.axis[0].y} y2={pn.axis.at(-1).y} stroke="#111"/>
+              {pn.axis.map((t,i)=><line key={i} x1={1} x2={6} y1={t.y} y2={t.y} stroke="#111"/>)}
+            </svg>}
+            {(pn.axis || []).map((t, i) => <span key={i} data-testid={'gantt-panel-axis-label-' + pn.key} style={{ position: 'absolute', insetInlineEnd:v.gtSavedLayout?10:4, top: Math.max(0, Math.min(pn.h - 14, t.y * pn.h / fullHeight - 7)), fontFamily: v.gtSavedLayout?'Arial':mono, fontSize: v.gtSavedLayout?12:10, color:v.gtSavedLayout?'#000080':'var(--text)', whiteSpace: 'nowrap' }}>{t.label}</span>)}
           </div>
         </div>
         <svg width={v.gtChartW} height={pn.h} viewBox={`0 0 ${v.gtChartW} ${fullHeight}`} preserveAspectRatio="none" role="img" aria-label={pn.title} style={{ marginLeft: v.gtLead, flex: 'none', display: 'block' }}>
