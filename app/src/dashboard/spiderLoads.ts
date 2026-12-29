@@ -1,0 +1,66 @@
+import { parseSeries, hex } from '../io/spiderModes.ts';
+type Row = Record<string, any>
+function sourceDay(value: unknown, origin: number) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{2}|\d{4})\s+(\d{2}):(\d{2}):(\d{2})$/.exec(String(value));
+  if (!m) return NaN;
+  const year = m[3].length === 4 ? +m[3] : Math.round((new Date(origin).getUTCFullYear() - +m[3]) / 100) * 100 + +m[3];
+  const time = Date.UTC(year,+m[1]-1,+m[2],+m[4],+m[5],+m[6]);
+  const date = new Date(time);
+  if (date.getUTCMonth() !== +m[1]-1 || date.getUTCDate() !== +m[2] || +m[4]>23 || +m[5]>59 || +m[6]>59) return NaN;
+  return (time-origin)/86400000;
+}
+
+export function sourceSpan(row: Row | undefined, origin: number) {
+  if (!row) return null;
+  const start=sourceDay(row.Start,origin), finish=sourceDay(row.Fin,origin);
+  return start>=0 && finish>=start && finish<=36525 ? {start,finish} : null;
+}
+
+export function sourceSeries(query: Row) {
+  if (!Array.isArray(query.raw?.series)) return [];
+  return query.raw.series.slice(0,200).flatMap((s:Row) => {
+    if(typeof s?.text !== 'string') return [];
+    const {pairs} = parseSeries(s.text);
+    const [kind,code] = pairs[0] || [];
+    const f = Object.fromEntries(pairs);
+    if(!kind || f.BaseType === 'Y') return [];
+    return [{kind,code,name:f.Name?.trim() || code,color:hex(f.Color)}];
+  });
+}
+
+export function spiderLoads(project:Row, query:Row, origin:number) {
+  const modes = project.ext?.SPMODES;
+  const inputs = sourceSeries(query);
+  if(!inputs.length || !Array.isArray(modes?.loads) || !modes.loads.length) return null;
+  const rows = new Map<string,Row>(project.activities.map((a:Row)=>[a.id,a]));
+  const hours = query.measure === 'hours';
+  const daily = new Map<string,number[]>();
+  let end = 0;
+  for(const row of modes.loads) {
+    const a = rows.get(row.OperCode);
+    const span = sourceSpan(row,origin);
+    if(!a || !span) continue;
+    const value = Number(hours ? row.WorkLoadSum : row.Number);
+    if(!Number.isFinite(value)) continue;
+    const cal = project.calendars?.[a.cal];
+    const days:number[] = [];
+    for(let d=Math.floor(span.start); d<Math.ceil(span.finish); d++) {
+      if(cal?.isWork?.[d] ?? cal?.week?.[(d+cal.day0)%7] ?? true) days.push(d);
+    }
+    if(!days.length) continue;
+    const points = daily.get(row.ResCode) || [];
+    const amount = hours ? value/days.length : value;
+    for(const d of days) points[d] = (points[d] || 0) + amount;
+    daily.set(row.ResCode,points);
+    end = Math.max(end,points.length);
+  }
+  if(!end) return null;
+  const series = inputs.map(({kind,code,name,color}:Row)=>{
+    const ids = kind === 'Field' ? [...daily.keys()] : kind === 'CenterRes' ? modes.resourceCentres?.[code] : [code];
+    if(!Array.isArray(ids)) return null;
+    const values = new Float64Array(end);
+    for(const id of new Set(ids)) daily.get(id)?.forEach((n,t)=>values[t]+=n);
+    return {name,color,agg:hours?'sum':'max',pts:Array.from(values,(v,t)=>({t,v}))};
+  });
+  return series.includes(null) ? null : {series,unit:hours?'h':''};
+}
