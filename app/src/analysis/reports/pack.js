@@ -25,13 +25,20 @@ import { ldShareOf, fmtLd, LD_BASIS } from './ldShare.ts';
 import { optionsOf, progressMode } from '../forensics/rev.js';
 import { withCover } from './cover.ts';
 import { MIN_SET } from '../quality/benchmark.js';
+import { buildCoreReportHtml } from './coreReportPack.ts';
 
 export const VERSION = 'Solvarium 1.4.0'; // keep equal to package.json "version": release-note.mjs sets both, test-release-notes checks it
 export const PACKS = [
   { key: 'exec', name: 'Executive summary', fmt: 'PDF · HTML', desc: '2 pages · score, slip, P80, top drivers' },
   { key: 'schedule', name: 'Schedule report', fmt: 'PDF · HTML', desc: 'DWTS P6 layout · activity table with bars' },
+  { key: 'lookahead', name: 'Look-Ahead (3-Week)', fmt: 'PDF · HTML', desc: 'upcoming incomplete work grouped by WBS' },
+  { key: 'milestones', name: 'Milestone Overview', fmt: 'PDF · HTML', desc: 'key dates, baseline variance, status & float' },
+  { key: 'variance', name: 'Baseline Variance', fmt: 'PDF · HTML', desc: 'baseline vs current dates and finish variance' },
+  { key: 'critical', name: 'Critical & Near-Critical', fmt: 'PDF · HTML', desc: 'critical path and near-critical float bands' },
+  { key: 'progress', name: 'Progress Report', fmt: 'PDF · HTML', desc: 'weighted % complete, actuals & remaining work' },
+  { key: 'dcma', name: 'Schedule Health (DCMA 14)', fmt: 'PDF · HTML', desc: 'DCMA 14-point assessment with flagged activity IDs' },
+  { key: 'wbs-summary', name: 'WBS Summary', fmt: 'PDF · HTML', desc: 'hierarchical WBS rollups: dates, dur, %, cost, min TF' },
   { key: 'workbook', name: 'Scheduler workbook', fmt: 'XLSX', desc: 'one sheet per category, activity lists' },
-  { key: 'dcma', name: 'DCMA report', fmt: 'PDF · HTML', desc: '14 checks with offending activity IDs' },
   { key: 'forensic', name: 'Forensic package', fmt: 'PDF', desc: 'diff · windows · half-step · TIA, MIP labels' },
   { key: 'risk', name: 'Risk package', fmt: 'PDF', desc: 'P-dates, curves, tornados, register' },
   { key: 'qualityrisk', name: 'Quality & Risk report', fmt: 'PDF · HTML', desc: 'one document · summary, DCMA 14, metrics, register, Monte Carlo, tornado' },
@@ -469,11 +476,16 @@ export function qualityRiskHtml(x) {
   return page('Quality & Risk report', body, st, null, x.block(dcmaIds(F)));
 }
 
-// DCMA report as a printable page: score, pass/warn/fail counts and each check with its offending activity IDs.
 export function dcmaHtml(project, F, st, block) {
-  const body = `<h1>DCMA report · ${esc(project.name || '')}</h1>`
-    + table(['Score', 'Pass', 'Warn', 'Fail'], [[F.score, F.sum.pass, F.sum.warn, F.sum.fail]])
-    + '<h2>Checks</h2>' + table(['Check', 'Status', 'Metric', 'Threshold', 'Detail', 'Activity IDs'], F.findings.map(f => [esc(f.title), `<b class="${esc(f.status)}">${esc(f.status.toUpperCase())}</b>`, esc(f.metric ?? ''), esc(f.threshold ?? ''), esc(f.message), esc((f.ids || []).join(' '))]));
+  const s = scheduleOf(project, F.cpm);
+  const d14 = runDcma14(s);
+  const flag = (r) => `<b class="${r === 'n/c' || r === 'info' ? '' : esc(r)}">${esc(String(r).toUpperCase())}</b>`;
+  const body = `<h1>DCMA 14-Point Schedule Health Report · ${esc(project.name || '')}</h1>`
+    + table(['Score', 'DCMA 14 Pass', 'Warn', 'Fail', 'Scored'], [[F.score, d14.counts.pass, d14.counts.warn, d14.counts.fail, `${d14.rows.length} / 14`]])
+    + `<h2>DCMA 14-Point Assessment (${esc(THRESHOLD_SET)})</h2>`
+    + table(['#', 'Check', 'Value', 'Threshold', 'GAO BP', 'Result', 'Activity IDs'], d14.rows.map(r => [r.no, esc(r.name), esc(r.fmt), esc(r.thr), esc(gaoRef(r.no)), flag(r.result), esc((r.ids || []).slice(0, 12).join(' '))]))
+    + '<h2>Validation Checks</h2>'
+    + table(['Check', 'Status', 'Metric', 'Threshold', 'Detail', 'Activity IDs'], F.findings.map(f => [esc(f.title), `<b class="${esc(f.status)}">${esc(f.status.toUpperCase())}</b>`, esc(f.metric ?? ''), esc(f.threshold ?? ''), esc(f.message), esc((f.ids || []).join(' '))]));
   return page('DCMA report', body, st, null, block);
 }
 export const dcmaIds = (F) => [...new Set(F.findings.filter(f => f.status !== 'pass').flatMap(f => f.ids || []))];
@@ -585,6 +597,9 @@ export function buildReport(key, x) {
   const opt = { ld: x.F.ld, optionFlags: x.F.optionFlags };
   if (key === 'exec') return html(execHtml(x.nar, x.rows, x.st, x.recipient, x.block(x.rows.map(r => r.id)), opt), '-summary.html');
   if (key === 'schedule') return { report: key, ok: true, name: x.base + '-schedule.html', type: 'text/html', data: withCover(scheduleHtml({ project: x.project, meta: x.meta, F: x.F, st: x.st, layout: x.layout, logo: x.logo }), cv) };
+  if (key === 'lookahead' || key === 'milestones' || key === 'variance' || key === 'critical' || key === 'progress' || key === 'wbs-summary') {
+    return html(buildCoreReportHtml(key, { project: x.project, meta: x.meta, cpm: x.F.cpm, st: x.st, recipient: x.recipient }), `-${key}.html`);
+  }
   if (key === 'workbook') return { report: key, ok: true, name: x.base + '-workbook.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: workbook(x.project, x.F, x.st, x.block(x.project.activities.map(a => a.id))) };
   if (key === 'dcma') return html(dcmaHtml(x.project, x.F, x.st, x.block(dcmaIds(x.F))), '-dcma.html');
   if (key === 'risk') return x.sim ? html(riskHtml(x.project, x.meta, x.sim, x.st, x.block(x.sim.crit.map(c => c[0]))), '-risk.html') : fail('needs-sim');

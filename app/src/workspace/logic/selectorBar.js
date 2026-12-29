@@ -4,6 +4,7 @@
 // table state (`tables`: column set, titles, widths, structure per table view; `sorts`; `filterDef`: the F24 filter definition), so one layout
 // reproduces the Gantt and every table. normalizeSettings keeps unknown keys, so the Gantt panel and older layouts load these records unchanged.
 import { structuresAvailable } from '../../analysis/gantt/filters.js';
+import { listCodeTypes } from '../../analysis/codes/activityCodes.ts';
 import { extOf } from './userFields.js';
 import { ZOOMS, ZOOM_PPD } from '../../analysis/gantt/settings.js';
 
@@ -22,7 +23,11 @@ export function structures(project) {
     { id: 'wbs', label: 'WBS 1 (Code: struct_main)', type: 'WBS', available: av.wbs, reason: av.wbs ? '' : 'no WBS in this project' },
     { id: 'obs', label: 'OBS 1 (Code: struct_obs)', type: 'OBS', available: av.obs, reason: av.obs ? '' : 'no resource demand' },
     { id: 'code', label: 'Code: activity code', type: 'activity code', available: av.code, reason: av.code ? '' : 'no activity codes' },
+    { id: 'responsible', label: 'Responsible / Contractor', type: 'responsible', available: true, reason: '', tableOnly: true },
   ];
+  for (const ct of listCodeTypes(project)) {
+    out.push({ id: 'code.' + ct.name, label: 'Code: ' + ct.name, type: 'activity code', available: true, reason: '', tableOnly: true });
+  }
   for (const d of ext.fields.filter(f => f.type === 'enum')) {
     const used = Object.values(ext.values).some(r => r[d.code] != null && r[d.code] !== '');
     out.push({ id: 'uf.' + d.code, label: 'Code: ' + d.name, type: 'user field', available: used, reason: used ? '' : 'no field values', tableOnly: true });

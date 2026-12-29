@@ -1,5 +1,6 @@
 import { openEndSets } from '../gantt/filters.js';
 import { buildSCurveSeries } from '../../io/scurveXlsx.js';
+import { activityPctComplete, computeWbsTreeRollups } from '../wbs/wbsRollups.ts';
 
 const DAY_MS = 86400000;
 const fmtD = (day0Ms, d) => (d == null ? '—' : new Date(day0Ms + Math.round(d) * DAY_MS).toISOString().slice(0, 10));
@@ -86,25 +87,40 @@ export function runStarterReport(id, project, cpm, opts = {}) {
     ]);
   } else if (id === 'progress-this-period') {
     cols = ['ID', 'Name', 'Status', 'Act Start', 'Act Finish', 'Rem (d)', '%'];
-    rows = acts.filter(a => a.status === 'Active' || a.status === 'Complete')
-      .map(a => [a.id, a.name, a.status, fmtD(day0Ms, a.actStart), fmtD(day0Ms, a.actFinish), a.status === 'Complete' ? 0 : (a.remain ?? a.dur), a.status === 'Complete' ? 100 : (a.phys ?? 0)]);
+    rows = acts
+      .filter((a) => {
+        const pct = activityPctComplete(a);
+        const st = String(a.status || '').toLowerCase();
+        return pct > 0 || st === 'active' || st === 'in progress' || st === 'complete' || st === 'tk_active' || st === 'tk_complete' || a.actualStart != null || a.actStart != null;
+      })
+      .map((a) => {
+        const pct = Math.round(activityPctComplete(a));
+        const done = pct >= 100 || String(a.status || '').toLowerCase() === 'complete' || a.actualFinish != null;
+        const statusLbl = done ? 'Complete' : 'In Progress';
+        const asVal = a.actualStart ?? a.actStart;
+        const afVal = a.actualFinish ?? a.actFinish;
+        const fmtA = (v) => (typeof v === 'string' ? v.slice(0, 10) : fmtD(day0Ms, v));
+        const rem = done ? 0 : (a.remDur ?? a.remain ?? Math.round((Number(a.dur) || 0) * (1 - pct / 100) * 10) / 10);
+        return [a.id, a.name, statusLbl, fmtA(asVal), fmtA(afVal), rem, pct];
+      });
   } else if (id === 'resource-usage-by-week') {
     const sc = buildSCurveSeries(project, cpm, { unit: 'week', day0Ms });
     cols = ['Week', 'Planned Hours', 'Cum Planned', 'Earned Hours', 'Cum Earned', 'Actual Hours'];
     rows = sc.rows.map(r => [r.period, r.pvUnits, r.cumPvUnits, r.evUnits, r.cumEvUnits, r.acUnits]);
   } else if (id === 'wbs-summary') {
-    const byWbs = new Map();
-    for (const a of acts) {
-      const k = a.wbs || 'Root';
-      const w = byWbs.get(k) || { wbs: k, count: 0, start: Infinity, finish: -Infinity, crit: 0 };
-      w.count++;
-      if (S[a.id] != null && S[a.id] < w.start) w.start = S[a.id];
-      if (F[a.id] != null && F[a.id] > w.finish) w.finish = F[a.id];
-      if (crit.has ? crit.has(a.id) : (TF[a.id] ?? 1) <= 0) w.crit++;
-      byWbs.set(k, w);
-    }
-    cols = ['WBS', 'Activities', 'Critical', 'Start', 'Finish'];
-    rows = [...byWbs.values()].map(w => [w.wbs, w.count, w.crit, fmtD(day0Ms, isFinite(w.start) ? w.start : null), fmtD(day0Ms, isFinite(w.finish) ? w.finish : null)]);
+    const tree = computeWbsTreeRollups(project, cpm, day0Ms);
+    cols = ['WBS', 'Activities', 'Critical', 'Start', 'Finish', 'Dur (d)', 'Weighted %', 'Total Cost', 'Min TF (d)'];
+    rows = tree.map(w => [
+      w.path,
+      w.count,
+      w.criticalCount,
+      w.startISO,
+      w.finishISO,
+      w.duration ?? '—',
+      `${w.pctComplete}%`,
+      Math.round(w.totalCost),
+      w.minTotalFloat ?? '—',
+    ]);
   }
 
   return { ok: true, id: meta.id, title: meta.title, group: meta.group, cols, rows, count: rows.length };

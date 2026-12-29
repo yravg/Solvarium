@@ -9,6 +9,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import * as ST from '../logic/structures.js';
 import { savedOf } from '../logic/filterBuilder.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
+import { computeWbsRollup, readWbsCollapsed, writeWbsCollapsed, wbsStorageScope } from '../../analysis/wbs/wbsRollups.ts';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, inp, lbl, mono } from './c02ui.tsx';
 import { keyActivate } from '../../util/keyActivate.js';
 
@@ -27,7 +28,14 @@ export default function F21Window({ api, props: open }) {
     if (o) setActive(o.code);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const [level, setLevel] = useState(null);
-  const [collapsed, setCollapsed] = useState({});
+  const scopeKey = 'f21:' + wbsStorageScope(project);
+  const [collapsed, setCollapsed] = useState(() => readWbsCollapsed(scopeKey));
+  useEffect(() => { setCollapsed(readWbsCollapsed(scopeKey)); }, [scopeKey]);
+  const toggleCollapsed = (code) => setCollapsed((c) => {
+    const next = { ...c, [code]: !c[code] };
+    writeWbsCollapsed(scopeKey, next);
+    return next;
+  });
   const [showActs, setShowActs] = useState(false);
   const [sel, setSel] = useState([]); // node codes
   const [selAct, setSelAct] = useState([]); // activity ids
@@ -63,22 +71,30 @@ export default function F21Window({ api, props: open }) {
   const isMain = s.kind === 'main';
   // ---- rows: nodes (with roll-ups), activities under them when asked, expand to level
   const hiddenBy = (x) => { for (let p = x.parent ? tree.byCode.get(x.parent) : null; p; p = p.parent ? tree.byCode.get(p.parent) : null) if (collapsed[p.code] || (level != null && p.level >= level)) return true; return false; };
+  const cpmNow = api.cpm ? api.cpm() : null;
   const rows = [];
-  const rollOf = (x) => ST.rollup(project, x.all, { solved, nodeCodes: subtreeCodes(tree, x), attrsOf: (c) => attrsAll[c] });
-  const root = ST.rollup(project, project.activities.map(a => a.id), { solved, nodeCodes: tree.nodes.map(x => x.code), attrsOf: (c) => attrsAll[c] });
+  const rollOf = (x) => {
+    const base = ST.rollup(project, x.all, { solved, nodeCodes: subtreeCodes(tree, x), attrsOf: (c) => attrsAll[c] });
+    const actsFor = x.all.map((id) => names.get(id)).filter(Boolean);
+    const wr = computeWbsRollup(project, actsFor, cpmNow, { startISO: startUTC, phaseCost: base.phaseCost });
+    return { ...base, cost: wr.totalCost, actCost: wr.actCost, pctComplete: wr.pctComplete, minTotalFloat: wr.minTotalFloat };
+  };
+  const rootBase = ST.rollup(project, project.activities.map(a => a.id), { solved, nodeCodes: tree.nodes.map(x => x.code), attrsOf: (c) => attrsAll[c] });
+  const rootWr = computeWbsRollup(project, project.activities, cpmNow, { startISO: startUTC, phaseCost: rootBase.phaseCost });
+  const root = { ...rootBase, cost: rootWr.totalCost, actCost: rootWr.actCost, pctComplete: rootWr.pctComplete, minTotalFloat: rootWr.minTotalFloat };
   rows.push({ id: '~root', kind: 'root', code: '', name: project.name || T('project'), level: 0, parent: '', r: root, wd: ST.workingDays(project, solved, project.activities.map(a => a.id)) });
   for (const x of tree.nodes) {
     if (hiddenBy(x)) continue;
     rows.push({ id: x.code, kind: 'node', code: x.code, name: x.name, level: x.level, parent: x.parent || '', count: x.all.length, r: rollOf(x), wd: ST.workingDays(project, solved, x.all), hasKids: x.children.length > 0 || (showActs && (x.acts.length > 0 || (x.objs || []).length > 0 || (x.projects || []).length > 0)) });
     if (showActs && !collapsed[x.code] && !(level != null && x.level >= level)) for (const o of ST.nodeObjects(project, x)) rows.push({ id: 'o:' + x.code + ':' + o.code, kind: 'obj', code: o.code, name: o.name + ' · ' + T('obj_' + o.type), level: x.level + 1, parent: x.code, r: ST.rollup(project, []) });
-    if (showActs && !collapsed[x.code] && !(level != null && x.level >= level)) for (const id of x.acts) { const a = names.get(id); rows.push({ id: 'a:' + id, kind: 'act', code: id, name: a.name, level: x.level + 1, parent: x.code, r: ST.rollup(project, [id], { solved }), wd: ST.workingDays(project, solved, [id]) }); }
+    if (showActs && !collapsed[x.code] && !(level != null && x.level >= level)) for (const id of x.acts) { const a = names.get(id); const ar = computeWbsRollup(project, a ? [a] : [], cpmNow, { startISO: startUTC }); rows.push({ id: 'a:' + id, kind: 'act', code: id, name: a.name, level: x.level + 1, parent: x.code, r: { ...ST.rollup(project, [id], { solved }), cost: ar.totalCost, pctComplete: ar.pctComplete, minTotalFloat: ar.minTotalFloat }, wd: ST.workingDays(project, solved, [id]) }); }
   }
-  if (tree.loose.length && showActs) for (const id of tree.loose) rows.push({ id: 'a:' + id, kind: 'act', code: id, name: names.get(id).name, level: 1, parent: T('unassigned'), r: ST.rollup(project, [id], { solved }) });
+  if (tree.loose.length && showActs) for (const id of tree.loose) { const a = names.get(id); const ar = computeWbsRollup(project, a ? [a] : [], cpmNow, { startISO: startUTC }); rows.push({ id: 'a:' + id, kind: 'act', code: id, name: a.name, level: 1, parent: T('unassigned'), r: { ...ST.rollup(project, [id], { solved }), cost: ar.totalCost, pctComplete: ar.pctComplete, minTotalFloat: ar.minTotalFloat } }); }
   const cols = [
     { k: 'code', label: T('code'), w: '62px', mono: true, render: r => (r.kind === 'act' || r.kind === 'obj' ? <span style={{ color: 'var(--muted)' }}>{r.code}</span> : <b>{r.code}</b>) },
     { k: 'name', label: T('node'), w: 'minmax(170px,2fr)', render: r => (
       <span style={{ paddingLeft: r.level * 14, fontWeight: r.kind === 'act' || r.kind === 'obj' ? 400 : 600, color: r.kind === 'act' || r.kind === 'obj' ? 'var(--muted)' : 'var(--text)' }}>
-        {r.kind === 'node' ? <button type="button" data-testid={'f21-tog-' + r.code} onClick={(e) => { e.stopPropagation(); setCollapsed(c => ({ ...c, [r.code]: !c[r.code] })); }} style={{ border: 0, background: 'transparent', cursor: 'pointer', width: 14, padding: 0, color: 'var(--muted)' }}>{r.hasKids ? (collapsed[r.code] ? '▸' : '▾') : '·'}</button> : null}
+        {r.kind === 'node' ? <button type="button" data-testid={'f21-tog-' + r.code} onClick={(e) => { e.stopPropagation(); toggleCollapsed(r.code); }} style={{ border: 0, background: 'transparent', cursor: 'pointer', width: 14, padding: 0, color: 'var(--muted)' }}>{r.hasKids ? (collapsed[r.code] ? '▸' : '▾') : '·'}</button> : null}
         {r.name}
       </span>) },
     { k: 'parent', label: T('parent'), w: '50px', mono: true },
@@ -87,6 +103,8 @@ export default function F21Window({ api, props: open }) {
     { k: 'start', label: T('start'), w: kind === 'spider' ? '104px' : '78px', mono: true, render: r => fmtWhen(r.r.start, kind, 'h:mm') },
     { k: 'finish', label: T('finish'), w: kind === 'spider' ? '104px' : '78px', mono: true, render: r => fmtWhen(r.r.finish, kind, 'h:mm') },
     { k: 'dur', label: T('dur'), w: '44px', align: 'right', mono: true, render: r => (r.wd != null ? r.wd : r.r.days != null ? r.r.days + 'cd' : '–') },
+    { k: 'pct', label: '%', w: '46px', align: 'right', mono: true, render: r => (r.r.pctComplete != null ? `${r.r.pctComplete}%` : '–') },
+    { k: 'tf', label: 'Min TF', w: '50px', align: 'right', mono: true, render: r => (r.r.minTotalFloat != null ? `${r.r.minTotalFloat}d` : '–') },
     { k: 'cost', label: T('cost'), w: '74px', align: 'right', mono: true, render: r => money(r.r.cost) },
     { k: 'vol', label: T('vol'), w: '70px', align: 'right', mono: true, render: r => (r.r.volume ? fmtN(r.r.volume) + ' ' + (r.r.volUnit || '') : '–') },
     { k: 'rh', label: T('res_h'), w: '56px', align: 'right', mono: true, render: r => fmtN(r.r.resHours) },

@@ -21,6 +21,7 @@ import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { insertRow, deleteRows, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, fill, propagateDown, distribute, dragFill, columnMatches, replaceColumn } from '../logic/bulkEdit.js';
 import { rowWindow } from '../logic/scheduleView.js';
 import { moveCursor, cellName, ariaSort, headerName, rowLabel, isRowHeaderKey, rowIndex, colIndex, rowCount, colCount } from '../logic/gridA11y.js';
+import { computeWbsRollup } from '../../analysis/wbs/wbsRollups.ts';
 
 const ROW_H = 26, GUT_W = 46, OVER = 8, BAND_H = 22;
 const LOAD_MIN = 500, LOAD_ROWS = 200; // a view with more rows than this shows the Loading card for a frame before its rows are built; the card names the first window of rows
@@ -450,13 +451,42 @@ export default function F09Window({ api, props }) {
             {padTop > 0 ? <tr aria-hidden="true" style={{ height: padTop }}><td colSpan={shownCols.length + 3} style={{ padding: 0, border: 0 }} /></tr> : null}
             {rows.slice(first, last).map((x, k) => {
               const ri = first + k;
-              if (x.kind === 'group') return (
-                <tr key={'g' + x.path} className="grp" role="row" aria-rowindex={rowIndex(ri)} aria-expanded={!x.closed} data-testid={'f09-group-' + x.path}>
-                  <td className="gut" role="gridcell" aria-colindex={1} aria-label={U('a2_rownum', { n: x.n })}>{x.n}</td>
-                  <td colSpan={shownCols.length + (leftPad > 0 ? 1 : 0) + (rightPad > 0 ? 1 : 0)} role="gridcell" aria-colindex={2} tabIndex={cur.r === ri ? 0 : -1} data-cur={cur.r === ri ? '1' : undefined}
-                    aria-label={U('a2_group', { name: x.name, n: x.count, state: x.closed ? U('a2_closed') : U('a2_open') })} style={{ paddingLeft: 8 + x.depth * 14, cursor: 'pointer', position: 'sticky', left: GUT_W }} onMouseDown={() => { setCur({ r: ri, c: cur.c }); toggleGroup(x.path); }}>
-                    {x.closed ? '+ ' : '− '}{x.name}<span className="c01-muted" style={{ fontWeight: 400 }}> · {T('n_rows', { n: x.count })}</span></td>
-                </tr>);
+              if (x.kind === 'group') {
+                const actById = new Map((project.activities || []).map(a => [a.id, a]));
+                const grpActs = view === 'activities' && Array.isArray(x.activityIds) ? x.activityIds.map(id => actById.get(id)).filter(Boolean) : [];
+                const roll = grpActs.length ? computeWbsRollup(project, grpActs, cpm, { startISO: day0 }) : null;
+                const grpCell = (c, i) => {
+                  const key = c.f.key;
+                  const frz = frozen.includes(i);
+                  const sty = frz ? { left: xs[i], position: 'sticky' } : undefined;
+                  const cls = (frz ? 'frz' + (i === frozen[frozen.length - 1] ? ' frzlast' : '') : '') + (c.f.num ? ' num' : '');
+                  if (key === 'name' || (i === 0 && !cols.some(col => col.f.key === 'name'))) {
+                    return (
+                      <td key={c.id} className={cls} role="gridcell" aria-colindex={colIndex(i)} tabIndex={cur.r === ri ? 0 : -1} data-cur={cur.r === ri ? '1' : undefined}
+                        aria-label={U('a2_group', { name: x.name, n: x.count, state: x.closed ? U('a2_closed') : U('a2_open') })} style={{ ...sty, paddingLeft: 8 + x.depth * 14, cursor: 'pointer', fontWeight: 600 }} onMouseDown={() => { setCur({ r: ri, c: cur.c }); toggleGroup(x.path); }}>
+                        {x.closed ? '+ ' : '− '}{x.name}<span className="c01-muted" style={{ fontWeight: 400 }}> · {T('n_rows', { n: x.count })}</span>
+                      </td>
+                    );
+                  }
+                  let txt = '';
+                  if (roll) {
+                    if (key === 'dur') txt = roll.duration != null ? `${roll.duration}` : '';
+                    else if (key === 'start') txt = roll.startDay != null && fctx.fmtDay ? fctx.fmtDay(roll.startDay) : roll.startISO;
+                    else if (key === 'finish') txt = roll.finishDay != null && fctx.fmtDay ? fctx.fmtDay(Math.max(roll.startDay || 0, roll.finishDay - 1)) : roll.finishISO;
+                    else if (key === 'pct') txt = `${roll.pctComplete}%`;
+                    else if (key === 'cost' || key === 'costTotal' || key === 'bac') txt = (fctx.currency || '$') + Math.round(roll.totalCost).toLocaleString('en-GB');
+                    else if (key === 'tf' || key === 'tfD') txt = roll.minTotalFloat != null ? `${roll.minTotalFloat}` : '';
+                  }
+                  return <td key={c.id} className={cls} style={sty} role="gridcell" aria-colindex={colIndex(i)} data-rollup-col={key}>{txt}</td>;
+                };
+                return (
+                  <tr key={'g' + x.path} className="grp" role="row" aria-rowindex={rowIndex(ri)} aria-expanded={!x.closed} data-testid={'f09-group-' + x.path}>
+                    <td className="gut" role="gridcell" aria-colindex={1} aria-label={U('a2_rownum', { n: x.n })} onMouseDown={() => { setCur({ r: ri, c: cur.c }); toggleGroup(x.path); }}>{x.n}</td>
+                    {shownCols.map(([c, i], kk) => [kk === frozen.length && leftPad > 0 ? <td key="lp" aria-hidden="true" /> : null, grpCell(c, i)])}
+                    {rightPad > 0 ? <td aria-hidden="true" /> : null}
+                  </tr>
+                );
+              }
               return (
                 <tr key={x.row.id} className={sel.ids.includes(x.row.id) ? 'sel' : ''} role="row" aria-rowindex={rowIndex(ri)} aria-selected={sel.ids.includes(x.row.id)} data-testid={'f09-row-' + x.row.id}>
                   <td className="gut" role="gridcell" aria-colindex={1} aria-label={U('a2_rownum', { n: x.n })} onMouseDown={e => { setCur({ r: ri, c: cur.c }); clickRow(ri, e); root.current.focus(); }}>{x.n}</td>

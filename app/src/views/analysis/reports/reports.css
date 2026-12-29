@@ -38,6 +38,7 @@
 .rp-pack.on b { font-weight: 600; }
 .rp-pack input { margin: 0; accent-color: var(--accent); }
 .rp-pack .rp-span { overflow-wrap: anywhere; }
+.rp-packlist { flex: 0 1 auto; max-height: 360px; overflow-y: auto; }
 .rp-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); }
 .rp-scroll > .ui-foldblock, .rp-scroll > .rp-pad + .ui-foldblock { border-top: 1px solid var(--line); }
 .rp-logo { justify-content: flex-start; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -132,4 +133,6 @@
 @container (max-width: 720px) {
   .rp-g.rp-with-preview, .rp-g.cs-rpt-grid.rp-with-preview { grid-template-columns: minmax(0, 1fr); height: auto; }
   .rp-g.rp-with-preview > .rp-col + .rp-col { border-inline-start: 0; border-top: 1px solid var(--line-2); }
+  .rp-g:not(.two):not(.one) > .rp-side { flex-direction: column; }
+  .rp-g:not(.two):not(.one) > .rp-side > .ui-section + .ui-section { border-inline-start: 0; border-top: 1px solid var(--line-2); }
 }
