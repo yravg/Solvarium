@@ -277,16 +277,30 @@ export function applyInlineCellEdit(
     nextAct.pct = pct;
     nextAct.pctComplete = pct;
     nextAct.percentComplete = pct;
+    nextAct.phys = pct;
     const dur = Number(oldAct.dur ?? 0);
-    nextAct.remDur = pct >= 100 ? 0 : Math.round(dur * (1 - pct / 100) * 10) / 10;
-    nextAct.status = pct >= 100 ? 'Complete' : pct > 0 ? 'In Progress' : 'Not Started';
+    const rem = pct >= 100 ? 0 : Math.round(dur * (1 - pct / 100) * 10) / 10;
+    nextAct.remDur = rem;
+    nextAct.remain = Math.round(rem);
+    nextAct.status = pct >= 100 ? 'Complete' : pct > 0 ? 'Active' : 'NotStart';
+    nextAct.p6 = { ...((oldAct.p6 as Record<string, unknown>) || {}), phys: pct, remain: Math.round(rem) };
     label = `${activityId} progress → ${pct}%`;
   } else if (field === 'actualStart') {
     const iso = normalizeDateInput(rawValue);
     if (iso == null) return { ok: false, error: 'Use YYYY-MM-DD date format' };
     changed = iso !== String(oldAct.actualStart ?? '');
-    if (iso) nextAct.actualStart = iso;
-    else delete nextAct.actualStart;
+    if (iso) {
+      nextAct.actualStart = iso;
+      if (typeof project.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(project.startDate)) {
+        const d0 = Date.parse(project.startDate + 'T00:00:00Z');
+        const d1 = Date.parse(iso + 'T00:00:00Z');
+        if (Number.isFinite(d0) && Number.isFinite(d1)) nextAct.actStart = Math.max(0, Math.round((d1 - d0) / 86400000));
+      }
+      if (nextAct.status !== 'Complete') nextAct.status = 'Active';
+    } else {
+      delete nextAct.actualStart;
+      delete nextAct.actStart;
+    }
     label = `${activityId} actual start → ${iso || 'cleared'}`;
   } else if (field === 'actualFinish') {
     const iso = normalizeDateInput(rawValue);
@@ -294,13 +308,22 @@ export function applyInlineCellEdit(
     changed = iso !== String(oldAct.actualFinish ?? '');
     if (iso) {
       nextAct.actualFinish = iso;
+      if (typeof project.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(project.startDate)) {
+        const d0 = Date.parse(project.startDate + 'T00:00:00Z');
+        const d1 = Date.parse(iso + 'T00:00:00Z');
+        if (Number.isFinite(d0) && Number.isFinite(d1)) nextAct.actFinish = Math.max(0, Math.round((d1 - d0) / 86400000));
+      }
       nextAct.pct = 100;
       nextAct.pctComplete = 100;
       nextAct.percentComplete = 100;
+      nextAct.phys = 100;
       nextAct.remDur = 0;
+      nextAct.remain = 0;
       nextAct.status = 'Complete';
+      nextAct.p6 = { ...((oldAct.p6 as Record<string, unknown>) || {}), phys: 100, remain: 0 };
     } else {
       delete nextAct.actualFinish;
+      delete nextAct.actFinish;
     }
     label = `${activityId} actual finish → ${iso || 'cleared'}`;
   } else if (field === 'preds') {

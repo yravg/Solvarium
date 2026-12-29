@@ -4,6 +4,7 @@
 // is the one place that writes the plan. No module of agent/ and no state/agent*.js imports the engine (test:pl5-worker 'AGT-001'). The skills sandbox has the same contract in a worker (workspace/logic/skillWorkerCore.js SCHEDULE_API).
 import { toolGate } from './tiers.ts';
 import { engineApi } from '../engine/engineApi.js';
+import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
 
 export const CHAT_SCHEDULE_API = {
   read: { args: '()', returns: 'a frozen copy of the open project (activities and resources copied, calendars shared)' },
@@ -45,7 +46,7 @@ const frozen = (v) => { if (v && typeof v === 'object') { Object.values(v).forEa
 export function scheduleApi(host) {
   const api = Object.freeze({
     read: () => { const p = host.project; return isProject(p) ? Object.freeze({ ...p, activities: frozen(structuredClone(p.activities)), resources: frozen(structuredClone(p.resources || [])) }) : p; },
-    cpm: (project = host.project) => { need(isProject(project), 'cpm(project): a project'); return host.E.solveCPM(project); },
+    cpm: (project = host.project, opts = {}) => { need(isProject(project), 'cpm(project): a project'); return cpmWithCalc(project, (p, o) => host.E.solveCPM(p, o), opts); },
     level: (order = host.order, project = host.project) => { need(Array.isArray(order) && isProject(project), 'level(order, project): an order and a project'); return host.levelPlan ? host.levelPlan(order, project) : host.E.airl(project, order); },
     levelAsync: (order = host.order, project = host.project) => { need(Array.isArray(order) && isProject(project), 'levelAsync(order, project): an order and a project'); return project.activities.length < 2000 ? Promise.resolve(host.levelPlan(order, project)) : host.levelPlanAsync(order, project); },
     order: (project = host.project, rule = 'LST') => { need(isProject(project), 'order(project, rule): a project'); return host.E.makeOrder(project, rule); },

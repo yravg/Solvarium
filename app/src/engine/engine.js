@@ -208,7 +208,12 @@ function impliedStart(project, pred, link, succ, Si, Fi, dSucc) {
 //   a.cstr / a.cstr2            { type, day }  type ∈ SNET SNLT FNET FNLT SO FO MSO MFO ALAP
 //   a.kind                      'LOE' → level of effort: spans preds→succs, never drives
 export const CSTR_TYPES = ['SNET', 'SNLT', 'FNET', 'FNLT', 'SO', 'FO', 'MSO', 'MFO', 'ALAP'];
-const statusOf = (a) => a.status || 'NotStart';
+const statusOf = (a) => {
+  const s = a.status || 'NotStart';
+  if (s === 'In Progress' || s === 'TK_Active') return 'Active';
+  if (s === 'Completed' || s === 'TK_Complete') return 'Complete';
+  return s;
+};
 const isLOE = (a) => a.kind === 'LOE';
 const isComplete = (a) => statusOf(a) === 'Complete';
 const isActive = (a) => statusOf(a) === 'Active';
@@ -535,7 +540,7 @@ function cpmSolve(project, opts, inc) {
   let LF = from('LF'), LS = from('LS'), RLS = from('RLS'), TF = from('TF');
   const target = opts.direction === 'backward' && Number.isFinite(opts.targetFinish) ? opts.targetFinish : null;
   const allowNeg = projectHasConstraints(project) || target != null;
-  const skipLate = (sa) => isLOE(sa) || isComplete(sa);
+  const skipLate = (sa) => isLOE(sa) || isComplete(sa) || (oos === 'progressOverride' && isActive(sa));
   const lateStartOf = (sid) => (isActive(map.get(sid)) ? RLS[sid] : LS[sid]);
   const lateFinishOf = (sid) => LF[sid];
   const bwd = (id) => {

@@ -18,15 +18,16 @@ import {
 import { useAppRev } from './c08kit.tsx';
 import { exportMultiBaseline } from '../../io/slvMultiBaseline.js';
 import { downloadFile } from '../../util/download.js';
+import F209ComparePanel from './F209ComparePanel.tsx';
 import './p6Wave2a.css';
 
 addStrings(w2a);
 
 const SLOT_LABELS = {
   project: 'Project Baseline',
-  primary: 'Primary User Baseline',
-  secondary: 'Secondary User Baseline',
-  tertiary: 'Tertiary User Baseline',
+  primary: 'Primary User Baseline (BL1)',
+  secondary: 'Secondary User Baseline (BL2)',
+  tertiary: 'Tertiary User Baseline (BL3)',
 };
 
 const fmtMoney = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
@@ -147,9 +148,10 @@ export default function F209Window({ api, props }) {
     saveProject(r.project, 'Update Baseline', `${activeSel} (${r.applied})`);
   };
 
-  const spiTxt = `SPI: ${evm.spi.toFixed(2)}`;
-  const cpiTxt = `CPI: ${evm.cpi.toFixed(2)}`;
+  const spiTxt = `SPI: ${evm.spi != null && Number.isFinite(evm.spi) ? evm.spi.toFixed(2) : '—'}`;
+  const cpiTxt = `CPI: ${evm.cpi != null && Number.isFinite(evm.cpi) ? evm.cpi.toFixed(2) : '—'}`;
   const fvarTxt = `${evm.finishVarDays}d`;
+  const startIso = (api.app && api.app.state && api.app.state.startDate) || project.startDate || '2026-06-15';
 
   return (
     <div className="p6w2" data-screen="F209" data-testid="f209">
@@ -170,6 +172,7 @@ export default function F209Window({ api, props }) {
 
       <div className="p6w2-tabs" role="tablist" aria-label={t('ws.w2a.f209_views')}>
         <button type="button" className="btn sm" role="tab" aria-selected={tab === 'maintain'} onClick={() => setTab('maintain')} data-testid="f209-tab-maintain">{t('ws.w2a.f209_tab_main')}</button>
+        <button type="button" className="btn sm" role="tab" aria-selected={tab === 'compare'} onClick={() => setTab('compare')} data-testid="f209-tab-compare">Compare &amp; EVM</button>
         <button type="button" className="btn sm" role="tab" aria-selected={tab === 'update'} onClick={() => { setTab('update'); if (!diffRows && activeSel) onPreviewUpdate(); }} data-testid="f209-tab-update">{t('ws.w2a.f209_tab_diff')}</button>
       </div>
 
@@ -261,6 +264,8 @@ export default function F209Window({ api, props }) {
             </table>
           </section>
         </>
+      ) : tab === 'compare' ? (
+        <F209ComparePanel project={project} startIso={startIso} initialSlot={blState.slots.primary ? 'primary' : blState.evmSlot} />
       ) : (
         <section className="p6w2-card" data-feature="PXO-43" data-testid="f209-update-panel">
           <div className="p6w2-ctitle">

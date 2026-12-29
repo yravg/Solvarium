@@ -1,3 +1,6 @@
+import { solveLiveDates } from '../baselines/baselineSync.ts';
+import { effectivePct, normalizeStatus } from './progressModel.ts';
+
 const num = (v: unknown): number => (Number.isFinite(+(v as number)) ? +(v as number) : 0);
 
 export interface ProgressChangeRow {
@@ -44,15 +47,17 @@ export interface ProgressLinePoint {
 export function previewUpdateProgress(project: any, { newDataDate, scopeIds = null, honourExpectedFinish = true }: PreviewUpdateProgressOptions = {}): { targetDd: number; changes: ProgressChangeRow[] } {
   const targetDd = num(newDataDate ?? ((project.dataDate | 0) + 5));
   const scope = Array.isArray(scopeIds) && scopeIds.length ? new Set(scopeIds) : null;
+  const live = solveLiveDates(project);
   const changes: ProgressChangeRow[] = [];
   for (const a of project.activities || []) {
     if (scope && !scope.has(a.id)) continue;
     const dur = Math.max(0, num(a.dur));
-    const es = num(a.es ?? a.start);
-    const ef = num(a.ef ?? a.finish ?? (es + dur));
-    if (a.status === 'Complete' || a.done) continue;
-    if (es >= targetDd && a.status !== 'In Progress') continue;
-    let nextStatus = 'In Progress';
+    const es = a.id in live.starts ? live.starts[a.id] : num(a.es ?? a.start);
+    const ef = a.id in live.finishes ? live.finishes[a.id] : num(a.ef ?? a.finish ?? (es + dur));
+    const curStatus = normalizeStatus(a);
+    if (curStatus === 'Complete') continue;
+    if (es >= targetDd && curStatus !== 'Active') continue;
+    let nextStatus = 'Active';
     let nextRem = Math.max(0, ef - targetDd);
     let nextPct = dur > 0 ? Math.max(0, Math.min(100, Math.round(((dur - nextRem) / dur) * 100))) : 100;
     if (honourExpectedFinish && Number.isFinite(+a.expectedFinishDay)) {
@@ -64,14 +69,15 @@ export function previewUpdateProgress(project: any, { newDataDate, scopeIds = nu
       nextRem = 0;
       nextPct = 100;
     }
+    const existingStart = a.actStart ?? a.actualStart ?? es;
     changes.push({
       id: a.id,
       name: a.name || a.id,
-      oldStatus: a.status || 'Not Started',
+      oldStatus: a.status || 'NotStart',
       newStatus: nextStatus,
-      actualStart: a.actualStart ?? es,
+      actualStart: existingStart,
       actualFinish: nextStatus === 'Complete' ? Math.min(targetDd, ef) : null,
-      oldRem: Number.isFinite(+a.remDur) ? +a.remDur : dur,
+      oldRem: Number.isFinite(+(a.remain ?? a.remDur)) ? +(a.remain ?? a.remDur) : dur,
       newRem: nextRem,
       newPct: nextPct,
     });
@@ -85,15 +91,28 @@ export function applyUpdateProgress(project: any, opts: PreviewUpdateProgressOpt
   const activities = (project.activities || []).map((a: any) => {
     const c = byId.get(a.id);
     if (!c) return a;
-    return {
+    const next: any = {
       ...a,
       status: c.newStatus,
       done: c.newStatus === 'Complete',
+      actStart: c.actualStart,
       actualStart: c.actualStart,
-      actualFinish: c.actualFinish,
+      remain: c.newRem,
       remDur: c.newRem,
+      pct: c.newPct,
       pctComplete: c.newPct,
+      percentComplete: c.newPct,
+      phys: c.newPct,
+      p6: { ...(a.p6 || {}), phys: c.newPct, remain: c.newRem },
     };
+    if (c.actualFinish != null) {
+      next.actFinish = c.actualFinish;
+      next.actualFinish = c.actualFinish;
+    } else {
+      delete next.actFinish;
+      delete next.actualFinish;
+    }
+    return next;
   });
   return { project: { ...project, dataDate: preview.targetDd, activities }, preview };
 }
@@ -104,7 +123,7 @@ export function previewApplyActuals(project: any, { newDataDate }: { newDataDate
   const skipped: ActualsSkippedRow[] = [];
   const rsrcRates = new Map<string, number>((project.resources || []).map((r: any) => [r.id, num(r.rate || r.costPerUnit || 100)]));
   for (const a of project.activities || []) {
-    const pct = a.status === 'Complete' || a.done ? 100 : num(a.pctComplete);
+    const pct = effectivePct(a);
     const asgs: any[] = Array.isArray(a.asg) ? a.asg : [];
     asgs.forEach((g, idx) => {
       const auto = g.autoComputeActuals !== undefined ? !!g.autoComputeActuals : a.autoComputeActuals !== false;
@@ -135,7 +154,7 @@ export function applyActuals(project: any, opts: { newDataDate?: number } = {}):
       actCostSum += hit.actualCost;
       return { ...g, actual: hit.actualUnits, remaining: hit.remainingUnits, actualCost: hit.actualCost };
     });
-    return { ...a, asg, actualCost: actCostSum };
+    return { ...a, asg, actualCost: actCostSum, actCost: actCostSum };
   });
   return { project: { ...project, activities }, preview };
 }

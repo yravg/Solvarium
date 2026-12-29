@@ -20,6 +20,7 @@ import { actFinishDay } from '../../util/finishDay.js';
 import { activityBac, unitsOf } from '../../analysis/gantt/progress.ts';
 import { archiveTotals, pctNow, hpdOf, assignmentSplit } from './perfInput.js';
 import { centreOfLine } from './costCentres.js';
+import { effectiveActualCost, effectivePct, normalizeStatus } from '../../analysis/progress/progressModel.ts';
 
 export const PARAM_KINDS = ['cost', 'resource', 'hours', 'volume', 'materials', 'centre', 'component'];
 // the cost-model bases (F32 components, F58 centres): the budget of an activity is what the cost calculation plans for it in that centre / component,
@@ -47,8 +48,8 @@ export function costBasis(calc, cmodel, param) {
   for (const act of per.keys()) { const v = val(act, target, 0); if (v.bac || v.actual) m.set(act, v); }
   return m;
 }
-const r6 = (v) => Math.round(v * 1e6) / 1e6;
-const div = (a, b) => (b ? a / b : null);
+const r6 = (v) => (Number.isFinite(v) ? Math.round(v * 1e6) / 1e6 : 0);
+const div = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b ? (Number.isFinite(a / b) ? a / b : null) : null);
 const calOf = (p, a) => (p.calendars && (p.calendars[a.cal] || p.calendars[p.defaultCal])) || null;
 const wdIdx = (cal, t) => { if (!cal) return t; const c = Math.max(0, Math.min(Math.round(t), cal.horizon + 1)); return cal.idxBefore[c] + (t > cal.horizon + 1 ? t - cal.horizon - 1 : 0); };
 const ratesOf = (p) => Object.fromEntries((p.resources || []).map(r => [r.id, +r.rate || 0]));
@@ -75,11 +76,12 @@ export function budgetOf(p, a, param, rates = ratesOf(p), plan = null, costMap =
 // what was actually spent / used on an activity (cumulative, from the archive facts) under a parameter; null = this parameter has no actuals.
 // FEAT-07: an activity with no archive facts falls back to the actuals the P6 import read (a.actCost, a.actQty hours; provenance 'import').
 const importedHours = (a) => Object.values(a.actQty || {}).reduce((t, q) => t + (+q || 0), 0);
-export const usesImportedActual = (a, totals) => !totals.get(a.id) && (a.actCost > 0 || importedHours(a) > 0);
+export const usesImportedActual = (a, totals) => !totals.get(a.id) && (effectiveActualCost(a, null) > 0 || importedHours(a) > 0);
 export function actualOf(p, a, param, totals, costMap = null) {
   const t = totals.get(a.id);
-  if (!t && (a.actCost > 0 || a.actQty)) {
-    if (param.kind === 'cost') return a.actCost > 0 ? a.actCost : 0;
+  const directCost = effectiveActualCost(a, null);
+  if (!t && (directCost > 0 || a.actQty)) {
+    if (param.kind === 'cost') return directCost;
     if (param.kind === 'hours') return importedHours(a);
   }
   switch (param.kind) {
@@ -109,10 +111,11 @@ export function indicators({ bac, bcws, bcwp, acwp, pf = null, atWd = null, esWd
   const pfDefault = cpi ? 1 / cpi : null;
   const pfUsed = pf != null ? pf : pfDefault;
   const eac = !noActual && pfUsed != null ? acwp + (bac - bcwp) * pfUsed : null;
+  const etc = eac == null || noActual ? null : r6(eac - acwp);
   const out = {
     bac: r6(bac), bcws: r6(bcws), bcwp: r6(bcwp), acwp: acwp == null ? null : r6(acwp),
     cv: noActual ? null : r6(bcwp - acwp), cvPct: noActual ? null : div(bcwp - acwp, bcwp), sv: r6(bcwp - bcws), svPct: div(bcwp - bcws, bcws),
-    cpi, spi, pf: pfUsed, pfDefault, noActual, eac: eac == null ? null : r6(eac), vac: eac == null ? null : r6(bac - eac), vacPct: eac == null ? null : div(bac - eac, eac),
+    cpi, spi, pf: pfUsed, pfDefault, noActual, eac: eac == null ? null : r6(eac), etc, vac: eac == null ? null : r6(bac - eac), vacPct: eac == null ? null : div(bac - eac, eac),
     tcpi: eac == null || !(eac - acwp) ? null : (bac - bcwp) / (eac - acwp), psc: div(bcws, bac), psp: div(bcwp, bac),
     esWd, atWd, svtWd: esWd != null && atWd != null ? esWd - atWd : null, svtHours: esWd != null && atWd != null ? (esWd - atWd) * hpd : null, spit: esWd != null && atWd ? esWd / atWd : null,
   };
@@ -143,7 +146,7 @@ export function evaCompute(o) {
     const bac = budgetOf(base, b, param, brates, plan, costMap);
     if (!(bac > 0)) continue;
     const cal = calOf(base, b), es = bcpm.ES[a.id], ef = bcpm.EF[a.id];
-    const earned = (a.status === 'Complete' ? 100 : pctNow(a)) / 100;
+    const earned = (normalizeStatus(a) === 'Complete' ? 100 : (a.p6 && a.p6.phys != null ? pctNow(a) : effectivePct(a))) / 100;
     items.push({ id: a.id, name: a.name, phase: phaseOf(a), bac, cal, es, ef, earned, acwp: actualOf(p, a, param, totals, costMap), a });
   }
   if (unmatched) notes.push({ code: 'unmatched', n: unmatched });
