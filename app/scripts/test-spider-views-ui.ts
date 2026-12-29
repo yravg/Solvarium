@@ -39,7 +39,7 @@ try {
       const duplicate=project.activities.find((a:any)=>a.preds?.length);
       duplicate.name="Long synthetic row name ".repeat(8);
       duplicate.preds.push({...duplicate.preds[0]});
-      project.spiderSource={project:{Code:'fixture'}};
+      project.spiderSource={project:{Code:'fixture'},activities:[{Code:duplicate.id,StartDir:'01/01/26  08:00:00'}]};
       project.ext={...project.ext,SPMODES:modes};
       a.finishImport('SPJ','fixture.sprj',project,{warnings:[]},null,{preview:true});
       if(!await a._filing) throw Error('Local view filing failed');
@@ -66,6 +66,29 @@ try {
       assert.equal(lines.map(([text])=>text).join(''),'COMPRESSION');
     }
     if(!source && i===0){
+      const marker=page.getByTestId('saved-start-marker').first();
+      assert.equal(await marker.count(),1);
+      const geometry=()=>marker.evaluate(el=>{
+        const rect=el.getBoundingClientRect(),row=el.closest('[data-gt-chart]')!.getBoundingClientRect();
+        return [rect.width,rect.height,rect.bottom-row.bottom,getComputedStyle(el.querySelector('path')!).fill];
+      });
+      assert.deepEqual(await geometry(),[11,6,1,'rgb(255, 255, 0)']);
+      const pixels=await marker.evaluate(async el=>{
+        const image=new Image();
+        image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(el).replace(/ style="[^"]*"/, ''));
+        await image.decode();
+        const canvas=document.createElement('canvas');
+        const ctx=canvas.getContext('2d')!;
+        ctx.drawImage(image,0,0);
+        const rgba=ctx.getImageData(0,0,11,6).data;
+        return Array.from({length:6},(_,y)=>Array.from({length:11},(_,x)=>{
+          const i=(y*11+x)*4;
+          if(!rgba[i+3])return '.';
+          if(rgba[i+3]!==255||rgba[i+2]!==0)return '?';
+          return rgba[i]===255&&rgba[i+1]===255?'Y':rgba[i]===0&&rgba[i+1]===0?'#':'?';
+        }).join(''));
+      });
+      assert.deepEqual(pixels,['.....#.....','....#Y#....','...#YYY#...','..#YYYYY#..','.#YYYYYYY#.','###########']);
       const clipped=await page.locator('[data-testid="gt-cell-name"]').evaluateAll(nodes=>nodes.some(cell=>{
         const inner=cell.firstElementChild;
         if(!inner||inner.scrollWidth<=inner.clientWidth)return false;
@@ -263,6 +286,7 @@ try {
     await page.locator('[data-saved-presentation="tokens"]').waitFor({timeout:3000});
     assert.equal(await byId('saved-status-toggle').count(),0);
     assert.ok(await byId('ws-sb-settings').isVisible());
+    assert.notEqual(await page.getByTestId('saved-start-marker').first().evaluate(el=>getComputedStyle(el.querySelector('path')!).fill),'rgb(255, 255, 0)');
     assert.ok((await glyphs()).some(cell=>cell.kerning!=='none'));
     assert.deepEqual((await paneIds()).slice(-1),['cost']);
   }
