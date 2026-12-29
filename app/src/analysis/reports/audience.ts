@@ -7,7 +7,7 @@
 //               drivers    rows of the "activities driving quality, delay and exposure" table (0 = no table)
 //   statement   { text, cite, status, ids }: cite = "<module> · <revision>" exactly as the cited narrative of pack.js writes it; ids = the activities it rests on
 // Every statement carries its basis: `uncited(report)` lists the ones that do not (none, by test), `basisTarget(line)` says where the basis opens.
-import { dmy, isoAdd } from './portfolio.js';
+import { dmy, isoAdd } from './portfolio.ts';
 import { distributionSvg } from './charts.ts';
 import { trackDecisions, type DecisionInput } from './distribution.ts';
 import { printPage, printTable, escHtml } from '../forensics/print.ts';

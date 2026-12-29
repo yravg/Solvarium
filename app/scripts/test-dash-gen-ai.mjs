@@ -4,11 +4,11 @@
 // Usage: node scripts/test-dash-gen-ai.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { generateTemplates, fillTemplate } from '../src/dashboard/templateGen.js';
-import { checkDraft, fillDraft, draftTemplate, MAX_REPAIRS, MAX_PAGES } from '../src/dashboard/draftGen.js';
+import { generateTemplates, fillTemplate } from '../src/dashboard/templateGen.ts';
+import { checkDraft, fillDraft, draftTemplate, MAX_REPAIRS, MAX_PAGES } from '../src/dashboard/draftGen.ts';
 import { dashDoor } from '../src/agent/dashApp.ts';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
-import { boardsOf } from '../src/dashboard/board.js';
+import { boardsOf } from '../src/dashboard/board.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

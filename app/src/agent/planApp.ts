@@ -12,7 +12,7 @@
 // Refusals: a route with nothing to read answers why (no code types, no matching template, no rows in the PDF text); nothing throws.
 import * as Agent from './agent.js';
 import { runHealth, dcmaSummary, dcmaHealthScore, schemeLabel } from './dcma.js';
-import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.js';
+import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.ts';
 import { sourceLine } from './answers.ts';
 import { calendarPlan, calendarAsk, pathReview, pathReviewText, uncoded, codeMatch, boqRows, boqPlan, templateAsk, templateName, crewAsk, newschedWording, PLAN_ROUTES } from './planChat.ts';
 import { listAsk } from '../io/activityList.ts';
@@ -121,7 +121,7 @@ const HANDLERS: Record<string, (app: any, msg: string, f: any) => any> = {
   async newsched(app, msg, f) { const k = newschedWording(msg); if (k && k !== 'office') return wordingReply(app, msg, f, k); return templateReply(app, msg, f, false); },
   // T-GEN-01: SchedGen (schedgen/): a realistic generated project opens as a new project on Accept; "make this schedule realistic" proposes the missing fields
   async schedgen(app, msg) {
-    const [{ schedgenIntent }, SG] = await Promise.all([import('../schedgen/intent.js'), import('../schedgen/index.js')]), it: any = schedgenIntent(msg), library = await SG.loadLibrary();
+    const [{ schedgenIntent }, SG] = await Promise.all([import('../schedgen/intent.ts'), import('../schedgen/index.js')]), it: any = schedgenIntent(msg), library = await SG.loadLibrary();
     if (it.kind === 'enrich') {
       const p = app.project;
       if (!p || !(p.activities || []).length) return reply('Open a schedule first: I propose what it is missing (work types, quantities, crews, costs, three-point ranges, user fields, formulas, filters and scripts).', { warn: true });

@@ -2,10 +2,10 @@
 // Usage: node scripts/test-dashboard-board.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as B from '../src/dashboard/board.js';
-import { CATALOGUE } from '../src/dashboard/catalogue.js';
+import * as B from '../src/dashboard/board.ts';
+import { CATALOGUE } from '../src/dashboard/catalogue.ts';
 import { evaluateQuery } from '../src/dashboard/query.js';
-import { boardDescriptions } from '../src/dashboard/convert.js';
+import { boardDescriptions } from '../src/dashboard/convert.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

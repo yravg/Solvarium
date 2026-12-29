@@ -5,7 +5,7 @@ import { createStore } from '../src/projects/store.ts';
 import { weekStart, nextReset, planStatus, fmtDmy } from '../src/analysis/reports/plan.ts';
 import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG } from '../src/analysis/reports/demoInputs.ts';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.ts';
-import { portfolioRow, scoreSubmission, deficiencyCsv, proposalsFromCsv, applyProposals, returnTemplateCsv, pctOf, sortRows } from '../src/analysis/reports/portfolio.js';
+import { portfolioRow, scoreSubmission, deficiencyCsv, proposalsFromCsv, applyProposals, returnTemplateCsv, pctOf, sortRows } from '../src/analysis/reports/portfolio.ts';
 import { runHealth } from '../src/agent/dcma.js';
 import { readFileSync } from 'node:fs';
 import { VERSION, stamp, facts, traced, narrative, trace, execHtml, dcmaMd, workbook, simFacts, riskHtml, crashLeastCost } from '../src/analysis/reports/pack.js';

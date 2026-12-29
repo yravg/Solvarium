@@ -1,13 +1,13 @@
 // The industry demo shelf (Projects > Demos): the specs and the file names, light enough for the Demos screen; the builder and the .sprj
 // writer load on a click (index.js, browser.js).
-import tower from './specs/tower.js';
-import bridge from './specs/bridge.js';
-import offshore from './specs/offshore.js';
-import refinery from './specs/refinery.js';
-import solar from './specs/solar.js';
-import pipeline from './specs/pipeline.js';
-import mining from './specs/mining.js';
-import hospital from './specs/hospital.js';
+import tower from './specs/tower.ts';
+import bridge from './specs/bridge.ts';
+import offshore from './specs/offshore.ts';
+import refinery from './specs/refinery.ts';
+import solar from './specs/solar.ts';
+import pipeline from './specs/pipeline.ts';
+import mining from './specs/mining.ts';
+import hospital from './specs/hospital.ts';
 
 export const INDUSTRY_SPECS = [tower, bridge, offshore, refinery, solar, pipeline, mining, hospital];
 export const DEMO_TEMPLATE = { folder: 'spider', name: '1km_road_CPM.005.sprj' };

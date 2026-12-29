@@ -10,8 +10,8 @@ const { outputFiles } = await build({
     import { createRoot } from 'react-dom/client';
     import '../src/i18n/ws/register.ts';
     import '../src/dashboard/board.css';
-    import Chart from '../src/dashboard/Chart.jsx';
-    import { sampleResult } from '../src/dashboard/forms/sample.js';
+    import Chart from '../src/dashboard/Chart.tsx';
+    import { sampleResult } from '../src/dashboard/forms/sample.ts';
     import { tokensOf } from '../src/dashboard/styles.js';
     const root = createRoot(document.getElementById('root'));
     window.draw = ({fixture, width = 660, zoom = 1, name = 'classic', format = {}, form = fixture}) => {

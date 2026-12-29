@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { FIXTURE, sampleResult, wdBetween } from '../src/dashboard/forms/sample.js';
+import { FIXTURE, sampleResult, wdBetween } from '../src/dashboard/forms/sample.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

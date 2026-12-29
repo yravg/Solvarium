@@ -12,7 +12,7 @@ import { failingFirst, versionDelta, defOf } from '../src/analysis/quality/metri
 // the DCMA preset's definition of check #no (its CP2 is the strict CPLI against the baseline, AUD2-C2, as runDcma14)
 const dcmaDef = no => defOf(presetScheme('DCMA').metrics.find(m => m.code === DCMA_MAP[no]));
 import { buildRibbon, axisBlock, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.ts';
-import { proposeCleanse, applyProposals, scoreProject, cleanseRecords, saveCleanseRecords, CLEANSE_KINDS, sourceKey } from '../src/analysis/quality/cleanse.js';
+import { proposeCleanse, applyProposals, scoreProject, cleanseRecords, saveCleanseRecords, CLEANSE_KINDS, sourceKey } from '../src/analysis/quality/cleanse.ts';
 import { createStore } from '../src/projects/store.ts';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.ts';
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.ts';
@@ -24,7 +24,7 @@ import { groupCards, PRD_GROUPS, xerVersionOf, scorecardMarkdown } from '../src/
 import { negativeFloatGroups, constraintFloat, NEG_GROUPS } from '../src/analysis/quality/floatDiag.ts';
 import { scoreTrend, sparkline } from '../src/analysis/quality/trend.ts';
 import { floatGradientRule, presetRule, colorOf, legendOf, ruleFor, FLOAT_GRADIENT } from '../src/analysis/gantt/colors.ts';
-import { portfolioRow } from '../src/analysis/reports/portfolio.js';
+import { portfolioRow } from '../src/analysis/reports/portfolio.ts';
 import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.ts';
 import { build } from 'esbuild';
@@ -598,7 +598,7 @@ if (sec('F19 cleanse', 'cleanse')) {
   const byRule = r.props.reduce((m, x) => m.set(x.rule, (m.get(x.rule) || 0) + 1), new Map());
   const bulkOk = [...byRule].every(([k, n]) => new RegExp('data-testid="cleanse-bulk-' + k + '"[\\s\\S]*?Accept all (<!-- -->)?' + n + '[\\s\\S]*?Reject all (<!-- -->)?' + n).test(rr));
   {
-    const { sourceKey } = await import('../src/analysis/quality/cleanse.js');
+    const { sourceKey } = await import('../src/analysis/quality/cleanse.ts');
     const k0 = sourceKey(p, 'Update 1');
     ok(k0 === sourceKey(JSON.parse(JSON.stringify(p)), 'Update 1') && k0 !== sourceKey(p, 'Update 2') && k0 !== sourceKey(all.project, 'Update 1'), 'source fingerprint: stable, changes with revision or logic');
     const dec = { [r.props[0].id]: { st: 'accepted', at: 'x' } };
@@ -647,7 +647,7 @@ if (sec('analysis header score', 'scorecard')) {
   ok(he && he.score == null && !he.blocked, 'no activities: not scored, not a loop');
   // T-26-11: scorecard, header, benchmark, health checks and submittal gate all read one metric set
   const { runHealth } = await import('../src/agent/dcma.js');
-  const { scoreScheme } = await import('../src/analysis/reports/portfolio.js');
+  const { scoreScheme } = await import('../src/analysis/reports/portfolio.ts');
   const ed = presetScheme('VALIDATION'); ed.metrics[0] = { ...ed.metrics[0], bands: { pass: 0, warn: 0 } };
   const s0 = scheduleOf(p, cpm), scs = buildScorecard(s0, { scheme: ed }), run0 = runScheme(ed, s0), hf = runHealth(p, cpm, ed);
   const card = scs.cards.find(k => k.no === 'VT1'), gate = scoreScheme(run0);

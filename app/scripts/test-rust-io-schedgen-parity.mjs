@@ -15,10 +15,10 @@ import { readActivityList } from '../src/io/activityList.ts';
 import { detectFormat, completeRead } from '../src/io/readSchedule.js';
 import { precheck, xmlProblem } from '../src/io/importCheck.ts';
 import { csvRows } from '../src/analysis/alice/recipeMatrix.ts';
-import { generateProject } from '../src/schedgen/generate/generate.js';
-import { extractFeatures } from '../src/schedgen/learn/features.js';
-import { seedClassifier } from '../src/schedgen/learn/classify.js';
-import { INDUSTRIES } from '../src/schedgen/knowledge.js';
+import { generateProject } from '../src/schedgen/generate/generate.ts';
+import { extractFeatures } from '../src/schedgen/learn/features.ts';
+import { seedClassifier } from '../src/schedgen/learn/classify.ts';
+import { INDUSTRIES } from '../src/schedgen/knowledge.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..');

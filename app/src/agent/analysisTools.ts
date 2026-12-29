@@ -5,14 +5,14 @@
 //        isDemo, demo (RIVERSIDE) }
 import { crashLeastCost, trace } from '../analysis/reports/pack.js';
 import { dcmaCounts, dcmaCoreFindings } from './dcma.js';
-import { isoAdd, dmy } from '../analysis/reports/portfolio.js';
+import { isoAdd, dmy } from '../analysis/reports/portfolio.ts';
 import { MONTHLY, TIA_FOOT, EOT_REGISTER } from '../analysis/forensics/demo.ts';
 import { DEMO_SSI, DEMO_PROPOSED } from '../analysis/risk/demo.ts';
 import { registerTotals } from '../analysis/forensics/eot.ts';
 import { MODULES } from '../analysis/reports/collect.ts';
 import { diffRevisions, CAT_LABEL } from '../analysis/forensics/diff.ts';
 import { runGuards, guardFindings } from '../analysis/quality/integrity.ts';
-import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.js';
+import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.ts';
 import { expandTemplate } from '../analysis/risk/uncertainty.ts';
 import { proposeRisks, validateRisk, acceptProposal, CATEGORIES as RISK_CATEGORIES } from '../analysis/risk/register.js';
 import { scopeLessons, lessonLine } from './brain.ts';

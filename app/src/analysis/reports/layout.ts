@@ -2,7 +2,7 @@
 // activity table in P6 column order with a bar per row, footer with revision and parity status. Generic is a plain table.
 // The layout is data (normalizeLayout); scheduleHtml builds the printable page from it. Nothing here writes to the project.
 import { scheduleOf } from '../quality/schedule.ts';
-import { isoAdd, dmy } from './portfolio.js';
+import { isoAdd, dmy } from './portfolio.ts';
 import { actFinishDay } from '../../util/finishDay.js';
 import { escapeHtml as esc } from '../../util/html.ts'; // QA-08: the shared escaper
 

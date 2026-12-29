@@ -1,6 +1,6 @@
 // DFS-001..008: the Format block contract (src/dashboard/format.js) and its place in normalizeDescription. Run: npm run test:dash-format
 import assert from 'node:assert/strict';
-import { normalizeFormat, seriesLook, sortTop, ruleColor, fmtNumber, axisRange, passes, mergeFormat, paintable, dateLabel, tileVars, shapeLabelled, ruleHit, ruleText } from '../src/dashboard/format.js';
+import { normalizeFormat, seriesLook, sortTop, ruleColor, fmtNumber, axisRange, passes, mergeFormat, paintable, dateLabel, tileVars, shapeLabelled, ruleHit, ruleText } from '../src/dashboard/format.ts';
 import { normalizeDescription } from '../src/dashboard/describe.js';
 
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; }; const ok = (c, m) => { assert.ok(c, m); n++; };

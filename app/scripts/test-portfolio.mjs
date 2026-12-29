@@ -1,7 +1,7 @@
 // Portfolio suite: snapshot shape and values (src/portfolio/schema.js, portfolioRow). Usage: npm run test:portfolio
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.ts';
-import { portfolioRow, sortBy } from '../src/analysis/reports/portfolio.js';
+import { portfolioRow, sortBy } from '../src/analysis/reports/portfolio.ts';
 import { SNAPSHOT_FIELDS, TREND_MAX, makeSnapshot, failedSnapshot, checkSnapshot } from '../src/portfolio/schema.js';
 
 let fails = 0;
@@ -130,7 +130,7 @@ const count = (html, id) => (html.match(new RegExp('data-testid="' + id + '"', '
   ok(/value="Why is Riv red at Update 2\?"/.test(ag), 'Ask Skedy hands the question to Reports › Agent' + (ag.startsWith('THROW') ? ' · ' + ag : '')); }
 
 console.log('gate rules editor');
-{ const { M } = globalThis.__pf; const { DEFAULT_GATES, CATEGORIES } = await import('../src/analysis/reports/portfolio.js');
+{ const { M } = globalThis.__pf; const { DEFAULT_GATES, CATEGORIES } = await import('../src/analysis/reports/portfolio.ts');
   const html = M.renderToString(M.createElement(M.GateEditor, { gates: { ...DEFAULT_GATES, name: 'Contract A · set A' }, onSave: () => null, onCancel: () => {} }));
   const boxes = (html.match(/type="checkbox"/g) || []).length, checked = (html.match(/type="checkbox" checked=""/g) || []).length;
   ok(boxes === Object.values(CATEGORIES).flat().length && checked === DEFAULT_GATES.hardStops.length, `a hard-stop checkbox per check (${boxes}), the scheme's ${checked} ticked`);
@@ -139,7 +139,7 @@ console.log('gate rules editor');
   ok(/data-testid="edit-gates"/.test(pf) && /Contract A · set A|Depot B/.test(pf), 'Submittals panel has Edit gates and shows the mock scheme'); }
 
 console.log('submittal register');
-{ const { compareSubmittals, filterSubmittals } = await import('../src/analysis/reports/portfolio.js');
+{ const { compareSubmittals, filterSubmittals } = await import('../src/analysis/reports/portfolio.ts');
   const rec = (rev, score, disposition, checks, deciding = '') => ({ rev, score, disposition, deciding, file: rev + '.xer', res: { deficiencies: checks.map(check => ({ check })) } });
   const L = [rec('rev 04', 81, 'Return', ['negative float', 'high float'], 'hard-stop · negative float'), rec('rev 03', 74, 'Conditional', ['short durations', 'high float'], 'durations 55 < 60'), rec('rev 02', 77, 'Pass', [])];
   const c = compareSubmittals(L[0], L[1]);
@@ -151,7 +151,7 @@ console.log('submittal register');
   ok(/data-testid="submittal-compare"/.test(html) && /rev 03 → rev 04/.test(html.replace(/<!-- -->/g, "")) && /data-testid="submittal-search"/.test(html), 'demo register shows search, filter and the Compare with previous strip'); }
 
 console.log('scored submittal view');
-{ const { M } = globalThis.__pf; const { scoreSubmission } = await import('../src/analysis/reports/portfolio.js'); const { runHealth } = await import('../src/agent/dcma.js');
+{ const { M } = globalThis.__pf; const { scoreSubmission } = await import('../src/analysis/reports/portfolio.ts'); const { runHealth } = await import('../src/agent/dcma.js');
   const P = E.datasets.construction(), f = runHealth(P, E.solveCPM(P)).map(x => (x.id === 'dcma-negative-float' ? { ...x, status: 'fail', ids: ['A1', 'A2'] } : x.id === 'dcma-high-float' ? { ...x, status: 'warn' } : { ...x, status: 'pass' }));
   const res = scoreSubmission(f);
   const html = M.renderToString(M.createElement(M.Deficiencies, { res })).replace(/<!-- -->/g, '');
@@ -162,7 +162,7 @@ console.log('scored submittal view');
   ok(count(demo, 'category-score') === 4 && /deficiency-group-hard/.test(demo) && /deficiency-group-fail/.test(demo) && /deficiency-group-warn/.test(demo), 'demo submittal shows category scores and the grouped list'); }
 
 console.log('submittal and gate records on the store API (T-57-05)');
-{ const PF = await import('../src/analysis/reports/portfolio.js');
+{ const PF = await import('../src/analysis/reports/portfolio.ts');
   const { latestCutoff } = await import('../src/projects/store.ts');
   const r0 = (await st.projects()).find(r => r.id === pr.id), cid = latestCutoff(r0).id;
   const sub = PF.submittalRecords(st, cid);
@@ -191,7 +191,7 @@ console.log('submittal and gate records on the store API (T-57-05)');
 
 console.log('US-PD01 top risks, days to next milestone, click-through to the scorecard');
 {
-  const PD = await import('../src/analysis/reports/portfolio.js');
+  const PD = await import('../src/analysis/reports/portfolio.ts');
   const rk = [{ id: 'R1', prob: 60, ml: 12, status: 'accepted', postProb: 10, postMl: 2 }, { id: 'R2', prob: 80, ml: 25, status: 'closed' }, { id: 'R3', prob: 20, ml: 3, status: 'proposed' }, { id: 'R4', prob: 90, ml: 30, status: 'accepted' }];
   ok(PD.TOP_RISK_SCORE === 15, 'the top-risk threshold is one constant (score 15 of 25, where the heat map turns red)');
   const c = PD.topRiskCount(rk);
@@ -221,7 +221,7 @@ console.log('US-PD01 top risks, days to next milestone, click-through to the sco
 
 console.log('US-TS01 submittal register and approval route in the Portfolio tab');
 {
-  const PF = await import('../src/analysis/reports/portfolio.js'), { latestCutoff } = await import('../src/projects/store.ts'), { runHealth } = await import('../src/agent/dcma.js');
+  const PF = await import('../src/analysis/reports/portfolio.ts'), { latestCutoff } = await import('../src/projects/store.ts'), { runHealth } = await import('../src/agent/dcma.js');
   const P = E.datasets.construction(), res = PF.scoreSubmission(runHealth(P, E.solveCPM(P)));
   const demo = await render({ demo: true });
   ok(/<span[^>]*>Party<\/span>|>Party</.test(demo) && /Subcontractor B/.test(demo) && count(demo, 'sub-route') === 1 && /Approval route/.test(demo) && /Submitter/.test(demo) && /Approver/.test(demo), 'demo register has the Party column and the approval route of the current submittal');
