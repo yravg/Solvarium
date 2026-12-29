@@ -1,5 +1,5 @@
 import { OPEN } from '../../alerts/store.js';
-import { current, nextStep } from '../../analysis/review/workflow.js';
+import { current, nextStep } from '../../analysis/review/workflow.ts';
 import { targetOf } from '../../workspace/logic/collab.js';
 
 import type { WatchdogLogEntry } from './triggerTypes.ts';

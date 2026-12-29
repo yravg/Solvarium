@@ -8,7 +8,7 @@
 //     found   { phases: [{ value, cite }], exclusions: [{ value, cite }] }   shown to the planner, not answers
 //     Never invents: no date, count or name that is not in the text. Empty text -> status 'unreadable' (no OCR).
 // shortcut: rules scan for English text and numeric dd/mm/yyyy, yyyy-mm-dd, "12 March 2027", "March 12, 2027"; upgrade to the model reader when a rule misses.
-import { validateAnswer } from './questions.js';
+import { validateAnswer } from './questions.ts';
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };

@@ -8,8 +8,8 @@ import { Sec, Kpi, Chip, Btn, Tabs } from './c04kit.tsx';
 import { useBook, Empty, Tbl as RawTbl, Layers, fmt, fmtDay, n0, n1 } from './F122kit.tsx';
 import type { BookApi, LayerSpan } from './F122kit.tsx';
 import { plvModel, shiftKey } from '../logic/fieldBooks.js';
-import { postShift, STANDBY } from '../../analysis/xlg/plvLayLog.js';
-import { DAY } from '../../analysis/xlg/fieldTime.js';
+import { postShift, STANDBY } from '../../analysis/xlg/plvLayLog.ts';
+import { DAY } from '../../analysis/xlg/fieldTime.ts';
 import { useHostView } from '../logic/hostView.js';
 
 const Tbl = RawTbl as unknown as <R = Record<string, unknown>>(props: {

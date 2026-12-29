@@ -9,7 +9,7 @@ import * as X from '../src/projects/xlgDemos.ts';
 import { loadSourceXlsx } from '../src/projects/sourceXlsx.ts';
 import { vesselRows, sequenceOf } from '../src/workspace/logic/xlgSync.js';
 import { withOpenSchedule } from '../src/workspace/logic/xlgContract.js';
-import { cdRegister } from '../src/analysis/xlg/cdRegister.js';
+import { cdRegister } from '../src/analysis/xlg/cdRegister.ts';
 import { downtimeEvents } from '../src/analysis/xlg/fieldDowntime.ts';
 import { mwsChain } from '../src/analysis/xlg/fieldGates.ts';
 import { readGanttWorkbook } from '../src/io/xlsxGantt.js';

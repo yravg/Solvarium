@@ -6,7 +6,7 @@ import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { zipSync, strToU8 } from 'fflate';
 import { solveCPM } from '../src/engine/engine.js';
-import { DEMO, demoInputs } from '../src/analysis/timecost/demo.js';
+import { DEMO, demoInputs } from '../src/analysis/timecost/demo.ts';
 import * as C from '../src/analysis/timecost/costs.js';
 import { makeCalendar } from '../src/engine/engine.js';
 import { crashModel } from '../src/analysis/timecost/crash.js';

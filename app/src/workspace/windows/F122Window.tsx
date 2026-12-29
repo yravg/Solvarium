@@ -8,7 +8,7 @@ import type { BookApi } from './F122kit.tsx';
 import { hlvModel, HLV_WINDOW } from '../logic/fieldBooks.js';
 import { textOf, isInterface, closePeriod } from '../../analysis/xlg/hlvGantt.ts';
 import { reissue, fileName } from '../../analysis/xlg/fieldIssue.ts';
-import { DAY } from '../../analysis/xlg/fieldTime.js';
+import { DAY } from '../../analysis/xlg/fieldTime.ts';
 import { useHostView } from '../logic/hostView.js';
 
 const W = 360;

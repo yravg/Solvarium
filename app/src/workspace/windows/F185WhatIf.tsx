@@ -6,7 +6,7 @@ import React, { useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { Sec, Btn, Chip, Check } from './c04kit.tsx';
 import { evaluate, whatIf, compare } from '../../analysis/alice/whatIf.js';
-import { cashCheck } from '../../analysis/alice/materials.js';
+import { cashCheck } from '../../analysis/alice/materials.ts';
 import { histogramGeometry } from '../logic/histogram.js';
 import { lockedNames } from '../../analysis/saturateLock.js';
 import { generateStrategies } from '../logic/generate.js';

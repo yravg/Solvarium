@@ -4,7 +4,7 @@
 // Generate writes 24 tasks through api.commit; scope sets from tag values, the location check, the options rounding; no errors, no overflow.
 // Usage: UI_URL=http://127.0.0.1:33156 node scripts/test-f194-ui.mjs   (browser only: on NOT_IN_CI in scripts/ci-suites.mjs)
 import { chromium } from 'playwright';
-import { boqRows, guessMapping, scopeFromRows, zoneSetsFrom, createRelations } from '../src/analysis/gen/boq.js';
+import { boqRows, guessMapping, scopeFromRows, zoneSetsFrom, createRelations } from '../src/analysis/gen/boq.ts';
 import { checkFonts } from './gen-board-fonts.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';

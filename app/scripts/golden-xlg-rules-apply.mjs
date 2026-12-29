@@ -3,10 +3,10 @@
 // (gen-engine-golden.mjs). The synthetic library and contract of rulesDemo.js / contractDemo.js through the app's own state builder, hand-made
 // edges and refusals (output { error }), and seeded synthetic calls (seed 2303). Invented names only, never client data.
 // Every input has its object keys sorted (canon): serde_json reads objects sorted, so JS insertion order = Rust order.
-import * as A from '../src/analysis/xlg/rulesApply.js';
-import { effectiveRules, effectiveBindings } from '../src/analysis/xlg/rulesStd.js';
-import { LIBRARY, PFCC_STD, PFCC_STD_13, PFDD_STD, SCHEMES, SOURCES, FACTS, TARGETS, RUN_SOURCES, SCOPE_KM } from '../src/analysis/xlg/rulesDemo.js';
-import { PFCC } from '../src/analysis/xlg/contractDemo.js';
+import * as A from '../src/analysis/xlg/rulesApply.ts';
+import { effectiveRules, effectiveBindings } from '../src/analysis/xlg/rulesStd.ts';
+import { LIBRARY, PFCC_STD, PFCC_STD_13, PFDD_STD, SCHEMES, SOURCES, FACTS, TARGETS, RUN_SOURCES, SCOPE_KM } from '../src/analysis/xlg/rulesDemo.ts';
+import { PFCC } from '../src/analysis/xlg/contractDemo.ts';
 import { buildCore, previewApply, stateUnder } from '../src/workspace/logic/xlgRules.js';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }

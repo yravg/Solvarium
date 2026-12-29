@@ -5,7 +5,7 @@
 import React, { useMemo, useState } from 'react';
 import { PANE, GRID2, Kpis, Kpi, Sec, Table, Btn, Basis, BASIS, Err, Note, muted, useAppRev, Num, Txt } from './F140Kit.tsx';
 import { rateToDuration, expandTemplate, p6Feed, spiderFeed, airlFeed, riskFeed } from '../../analysis/xlg/rateFeeds.ts';
-import { HERON, L314, R14, P3_TEMPLATE } from '../../analysis/xlg/rateDemo.js';
+import { HERON, L314, R14, P3_TEMPLATE } from '../../analysis/xlg/rateDemo.ts';
 
 const LINE_TEXT = 'Lay L3-14 14.6 km 18 in';
 const HERON_LAY = ['F2-PL14-20', 'F2-PL13-20', 'F2-PL12-20'];

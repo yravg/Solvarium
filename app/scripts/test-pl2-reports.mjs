@@ -6,7 +6,7 @@ import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { expandTemplate } from '../src/analysis/risk/uncertainty.js';
 import { facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
-import * as A from '../src/analysis/reports/audience.js';
+import * as A from '../src/analysis/reports/audience.ts';
 import { lobDemo } from '../src/workspace/logic/lob.js';
 import * as TIA from '../src/analysis/forensics/tia.js';
 import * as AC from '../src/workspace/logic/activity.js';

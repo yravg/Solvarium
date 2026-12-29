@@ -6,9 +6,9 @@ import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Table, Btn, Err, Note } from './fieldkit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import xlgstd from '../../i18n/ws/xlgstd.json' with { type: 'json' };
-import { canEdit, issue, parseFileName, ROLES, HLV_ROLES, SECTIONS, sign } from '../../analysis/xlg/stdCore.js';
+import { canEdit, issue, parseFileName, ROLES, HLV_ROLES, SECTIONS, sign } from '../../analysis/xlg/stdCore.ts';
 import { coreView, dsvView, hlvView, plvView, momView, reportsView, SAMPLES } from '../../analysis/xlg/stdView.ts';
-import { nextDpr, readForecast, momWeather, recordFinal } from '../../analysis/xlg/stdReports.js';
+import { nextDpr, readForecast, momWeather, recordFinal } from '../../analysis/xlg/stdReports.ts';
 import { useHostView } from '../logic/hostView.js';
 addStrings(xlgstd);
 

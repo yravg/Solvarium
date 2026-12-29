@@ -24,7 +24,7 @@
 //   platformsOf(meta) -> [{ code, donor }]   the platforms the sequence check judges: the workbook's platform list, else the codes the
 //       import saw on two or more vessel rows (meta.suggestedLinks)
 //   sequenceOf(project, cpm, meta, rules?, exceptions?) -> sequenceCheck result over the bars (rules / exceptions: F145 saved rules)
-import { sequenceCheck, phaseOf, platformOf } from '../../analysis/xlg/sequence.js';
+import { sequenceCheck, phaseOf, platformOf } from '../../analysis/xlg/sequence.ts';
 import { solveCPM, advanceWork, minStartForFinish, snapStart } from '../../engine/engine.js';
 
 // one sequence break (a sequenceCheck violation) as the key F114 keeps and F145 resolves

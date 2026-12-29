@@ -1,13 +1,13 @@
 // RS-XLG golden cases of the report standard cores (analysis/xlg/stdCore.js, stdDsv.js, stdHlv.js, stdPlv.js, stdMomPob.js, stdReports.js) for
 // engine-rs/golden/xlg-std.json (gen-engine-golden.mjs). The synthetic boards 56-60 data of stdDemo.js, hand-made refusals and seeded
 // variants (seed 1212). Each case: { name, input, out | error }; the key is the function. Never client data.
-import * as C from '../src/analysis/xlg/stdCore.js';
+import * as C from '../src/analysis/xlg/stdCore.ts';
 import * as D from '../src/analysis/xlg/stdDsv.ts';
 import * as H from '../src/analysis/xlg/stdHlv.ts';
 import * as P from '../src/analysis/xlg/stdPlv.ts';
-import * as M from '../src/analysis/xlg/stdMomPob.js';
-import * as R from '../src/analysis/xlg/stdReports.js';
-import * as X from '../src/analysis/xlg/stdDemo.js';
+import * as M from '../src/analysis/xlg/stdMomPob.ts';
+import * as R from '../src/analysis/xlg/stdReports.ts';
+import * as X from '../src/analysis/xlg/stdDemo.ts';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 const r = rng(1212), int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1)), pick = (a) => a[Math.floor(r() * a.length)];

@@ -4,10 +4,10 @@
 // the library in the tenant's storage (api.prefs) and the applied record on the project (api.setExt('F139')).
 import { PROFILES } from '../../projects/spiderCalc.ts';
 import { LEVEL_FIELDS, LEVEL_DIRECTIONS, LEVEL_VARIANTS } from '../../analysis/parity/spiderLevel.js';
-import { cdBook, forecastOf } from '../../analysis/xlg/cdRegister.js';
-import { effectiveRules, effectiveBindings, catalogueOf, monthsOf, kmQty, runTests, chainTests, findStd } from '../../analysis/xlg/rulesStd.js';
-import { resolveBindings, optionsOf, evalChecks, diffStates, applyStandard, runRows } from '../../analysis/xlg/rulesApply.js';
-import { SCHEMES } from '../../analysis/xlg/rulesDemo.js';
+import { cdBook, forecastOf } from '../../analysis/xlg/cdRegister.ts';
+import { effectiveRules, effectiveBindings, catalogueOf, monthsOf, kmQty, runTests, chainTests, findStd } from '../../analysis/xlg/rulesStd.ts';
+import { resolveBindings, optionsOf, evalChecks, diffStates, applyStandard, runRows } from '../../analysis/xlg/rulesApply.ts';
+import { SCHEMES } from '../../analysis/xlg/rulesDemo.ts';
 
 export const CORE_VERSION = '2026.10';
 const ORDER_RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS', 'RND']; // engine.js makeOrder

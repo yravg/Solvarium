@@ -4,9 +4,9 @@
 // the checks that hold curves, the OCR queue, the close-out tables, the L3-14 daily rows with remarks and the personal fields dropped.
 import React from 'react';
 import { ROOT, PANE, GRID2, Tabs, Kpis, Kpi, Sec, Table, Btn, Basis, Err, Note, muted, useAppRev, Txt } from './F140Kit.tsx';
-import { librarySummary, mapActivities, confirmKey, syntheticExport, seriesCurve, CONFIRM_BELOW } from '../../analysis/xlg/rateProfile.js';
-import { kestrelSeries, PLV_RULES, plvDprLines, P3_SOURCES, DPR_TEMPLATES, heronC2Files, L314_DAYS, IMPORT_CHECKS, shearwaterPdfs, DOC_CO_01, REMARK_DPR153, IMPORT_LOG_DROPPED, HERON } from '../../analysis/xlg/rateDemo.js';
-import { detectTemplate, onePerDay, pdfPlan, closeOutRows, checkSummary, kmFromJoints, fmtMinutes, addRemark } from '../../analysis/xlg/rateImport.js';
+import { librarySummary, mapActivities, confirmKey, syntheticExport, seriesCurve, CONFIRM_BELOW } from '../../analysis/xlg/rateProfile.ts';
+import { kestrelSeries, PLV_RULES, plvDprLines, P3_SOURCES, DPR_TEMPLATES, heronC2Files, L314_DAYS, IMPORT_CHECKS, shearwaterPdfs, DOC_CO_01, REMARK_DPR153, IMPORT_LOG_DROPPED, HERON } from '../../analysis/xlg/rateDemo.ts';
+import { detectTemplate, onePerDay, pdfPlan, closeOutRows, checkSummary, kmFromJoints, fmtMinutes, addRemark } from '../../analysis/xlg/rateImport.ts';
 import { rates140, libraryOf, demoImport } from '../logic/xlgRates.js';
 import { useHostView } from '../logic/hostView.js';
 

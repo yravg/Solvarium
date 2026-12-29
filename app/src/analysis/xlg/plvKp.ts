@@ -1,5 +1,5 @@
 // PLV book, KP Gantt (canvas row 9, board 41, cards XLG-80..84). Pure; moments in minutes (fieldTime.js), KP in km, joint length in m.
-import { DAY, round } from './fieldTime.js';
+import { DAY, round } from './fieldTime.ts';
 import { fileName, sheetName } from './fieldIssue.ts';
 
 export interface PlvKpLine {

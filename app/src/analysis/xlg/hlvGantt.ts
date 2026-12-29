@@ -7,7 +7,7 @@
 //   splitText / textOf / transitHours / isInterface XLG-63 bilingual text, transit nm / kn, interface rows of another vessel
 //   printPlan     XLG-64  the 2-week look-ahead print preset: 16 days of 6 h columns on A3, header rows repeated, sign-off
 // Refusals throw an Error naming the field.
-import { DAY, weekday, round, fmtDay } from './fieldTime.js';
+import { DAY, weekday, round, fmtDay } from './fieldTime.ts';
 
 export interface HlvCalendar {
   name: string;

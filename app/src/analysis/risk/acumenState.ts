@@ -4,7 +4,7 @@
 // The run result is not stored: it is re-run from these on demand (traces for the drivers are too large to keep).
 import { baseOf, records } from '../timecost/model.js';
 import { networkFromXer } from '../parity/network.js';
-import { acumenModel, simulateAcumen, acumenSummary, acumenDrivers, acumenHistogram } from './acumen.js';
+import { acumenModel, simulateAcumen, acumenSummary, acumenDrivers, acumenHistogram } from './acumen.ts';
 
 export type AcumenFileKey = 'unc' | 'register' | 'utpl' | 'matrix';
 export type AcumenScenario = 'uncertainty' | 'none' | 'excl' | 'incl';

@@ -11,7 +11,7 @@ import { Btn, Sec } from './c08kit.tsx';
 import { useLinked, gate, useView, Tabs, signed, RippleMode } from './xlgbookkit.tsx';
 import { vesselRows, pushBar, linkAfter, setLink, LINK_TYPES, sequenceOf, platformsOf, breakKey, crossPairs, setCrossRule } from '../logic/xlgSync.js';
 import { rippleOf } from '../logic/xlgBook.js';
-import { PHASES, DEFAULT_RULES } from '../../analysis/xlg/sequence.js';
+import { PHASES, DEFAULT_RULES } from '../../analysis/xlg/sequence.ts';
 
 const VIEWS = ['rules', 'resolve'];
 const sel = { padding: '2px 4px', border: '1px solid var(--line-2)', borderRadius: 5, background: '#fff', font: 'inherit' };

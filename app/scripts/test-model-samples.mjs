@@ -11,7 +11,7 @@ import { readIfc } from '../src/workspace/logic/ifcBind.js';
 import { ifcElements } from '../src/analysis/alice/ifcModel.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { recipeProject } from '../src/analysis/alice/recipeMatrix.js';
-import { boqRows, guessMapping, scopeFromRows, zoneSetsFrom } from '../src/analysis/gen/boq.js';
+import { boqRows, guessMapping, scopeFromRows, zoneSetsFrom } from '../src/analysis/gen/boq.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

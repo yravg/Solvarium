@@ -1,7 +1,7 @@
 // XLG-179..182 risk, LDs and payments per CD (src/analysis/xlg/cdRisk.js) on the synthetic PFCC contract: Acumen P-dates and P(meet) from
 // 1,000 iterations, LD deterministic and at P80 against the cap (draft), dispute D-02 both ways, EoT time bars, payment milestones. Board 64.
-import { PFCC, demoSamples } from '../src/analysis/xlg/contractDemo.js';
-import { cdRegister } from '../src/analysis/xlg/cdRegister.js';
+import { PFCC, demoSamples } from '../src/analysis/xlg/contractDemo.ts';
+import { cdRegister } from '../src/analysis/xlg/cdRegister.ts';
 import { pDates, ldExposure, disputeReadings, eotTracker, paymentShifts } from '../src/analysis/xlg/cdRisk.ts';
 
 let pass = 0, fail = 0;

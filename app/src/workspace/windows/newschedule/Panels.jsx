@@ -1,6 +1,6 @@
 // F190 New schedule: the non-question screens: summary, drop-in (zone, reading, mapping preview), thinking, merge review, result.
 import React from 'react';
-import { QUESTIONS } from '../../../analysis/newschedule/questions.js';
+import { QUESTIONS } from '../../../analysis/newschedule/questions.ts';
 import { sourceBadge, reviewModel, dcmaCard, barModel, missingKeys } from '../../logic/newScheduleUi.js';
 
 export const Badge = ({ t, source }) => { const b = sourceBadge(source); return <span className={'ns-chip src-' + b} data-testid={'ns-src-' + b}>{t('ws.ns.src_' + b)}</span>; };

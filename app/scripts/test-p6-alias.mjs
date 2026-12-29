@@ -6,7 +6,7 @@ import { parseXER, xerToProject, projectToXER } from '../src/io/xer.js';
 import { solveCPM } from '../src/engine/engine.js';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
-import { checkPreconditions } from '../src/analysis/parity/parity.js';
+import { checkPreconditions } from '../src/analysis/parity/parity.ts';
 import * as G from '../src/workspace/p6bp/generalStatus.js';
 
 let fail = 0;

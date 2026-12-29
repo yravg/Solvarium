@@ -1,7 +1,7 @@
 // XLG-149..152 HLV profile of the report standard (board 58): section 5 of a heavy lift vessel's DPR. Pure; integer arithmetic (tonnes,
 // hundredths of DAF, weights in 1/10,000) so the JS and the Rust port round alike, half up.
 import { atMoment } from './fieldUtil.js';
-import { classRollup, DOWNTIME_CLASSES, parseCode, rowMin } from './stdCore.js';
+import { classRollup, DOWNTIME_CLASSES, parseCode, rowMin } from './stdCore.ts';
 
 export interface HlvLiftInput {
   id: string;
@@ -20,10 +20,10 @@ export interface HlvLiftInput {
 
 export interface HlvPileInput {
   id: string;
-  steps: Record<string, 'C' | 'P' | 'L' | undefined>;
+  steps: Record<string, 'C' | 'P' | 'L' | string | undefined>;
   target?: number;
-  penetration?: number;
-  blows?: number;
+  penetration?: number | null;
+  blows?: number | null;
   refusal?: boolean;
 }
 
@@ -90,7 +90,7 @@ export function setStatus<T extends { coa?: string | null; status: string }>(lif
 export const PILE_STEPS = ['upend', 'stab', 'drive', 'restrike', 'grip', 'grout'] as const;
 export function pileRegister(piles: HlvPileInput[]) {
   const steps = Object.fromEntries(PILE_STEPS.map((s) => [s, { C: 0, P: 0, L: 0 }])) as Record<string, { C: number; P: number; L: number }>;
-  for (const p of piles) for (const s of PILE_STEPS) steps[s][p.steps[s] || 'L']++;
+  for (const p of piles) for (const s of PILE_STEPS) { const v = (p.steps[s] || 'L') as 'C' | 'P' | 'L'; steps[s][v]++; }
   return { piles: piles.length, steps, driven: steps.drive.C, refusals: piles.filter((p) => p.refusal).map((p) => p.id) };
 }
 
@@ -138,7 +138,7 @@ export function goAt(windows: Array<[string, string]>, at: string): boolean {
   return windows.some(([a, b]) => t >= (atMoment(a) as number) && t < (atMoment(b) as number));
 }
 
-export function downtimeFlags(log: Array<{ code: string; critical?: boolean; weather?: string; [key: string]: unknown }>) {
+export function downtimeFlags(log: Array<{ code: string; critical?: boolean; weather?: string | null; [key: string]: unknown }>) {
   const c = { total: 0, weather: 0, critical: 0, nonCritical: 0, agreed: 0, notAgreed: 0 };
   for (const r of log) {
     const p = parseCode(r.code) as { cls: string } | null;

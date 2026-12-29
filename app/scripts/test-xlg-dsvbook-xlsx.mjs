@@ -5,9 +5,9 @@
 import { readDsvBook, shiftFormula } from '../src/io/xlsxDsvBook.ts';
 import { readTemplate, bookHealth } from '../src/analysis/xlg/bookHealth.ts';
 import { MAX_UPLOAD_BYTES } from '../src/io/uploadGuard.js';
-import { tmin } from '../src/analysis/xlg/dsvTime.js';
+import { tmin } from '../src/analysis/xlg/dsvTime.ts';
 import { bookInputs } from '../src/analysis/xlg/dsvBookInputs.ts';
-import { decodeRows } from '../src/analysis/xlg/dsvGantt.js';
+import { decodeRows } from '../src/analysis/xlg/dsvGantt.ts';
 import { deriveLog } from '../src/analysis/xlg/dsvLog.ts';
 import { dsvBook, dsvSteps, dsvSpools, dsvLog, dsvChain, chainSheet, DATA_DATE, PUNCH, SPOOL_MENTIONS } from './xlg-dsv-synth.mjs';
 import { writeBookXlsx } from './xlg-dsv-xlsx.mjs';

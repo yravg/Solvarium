@@ -21,7 +21,7 @@ import { makeSpiderSolver } from './spiderDrag.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { spiderDelayReasons } from './spiderDelay.ts';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
-import { runParity } from './parity.js';
+import { runParity } from './parity.ts';
 import { RESOLUTIONS } from './units.js';
 
 const lastParity = new Map(); // unit -> { key: text, val }: the last file per resolution

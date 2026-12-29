@@ -8,7 +8,7 @@ import { hasResourceDemand } from '../../engine/resourceDemand.ts';
 import { Segmented, Select, Input, EmptyState } from '../../design/ui';
 import { isDemoGalleryProject } from '../../projects/store.js';
 import { planWhatIfs, whatIfFromText, savedPlan } from '../../agent/workflow/explore.js';
-import { DEFAULT_AXES, axisChoices, axisValue, normalizeAxes, paretoOptimal, filterSolutions, setFavourite, rangeSummary, clusterNear } from '../../analysis/optimize/solutionSet.js';
+import { DEFAULT_AXES, axisChoices, axisValue, normalizeAxes, paretoOptimal, filterSolutions, setFavourite, rangeSummary, clusterNear } from '../../analysis/optimize/solutionSet.ts';
 import { optimizeAcrossPlans, scoreTargeted } from '../../analysis/optimize/solutionMetrics.ts';
 import { useAppRev, useVersionList, Btn, Chip } from './c08kit.tsx';
 import { Scatter, Popover, colorFor, axisName, fmtAxis, money } from './F192Chart.tsx';

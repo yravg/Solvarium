@@ -4,7 +4,7 @@
 // Hand-computed values, synthetic only. Usage: node scripts/test-xlg.mjs
 import { unzipSync, strFromU8 } from 'fflate';
 import * as E from '../src/engine/engine.js';
-import { phaseOf, platformOf, sequenceCheck } from '../src/analysis/xlg/sequence.js';
+import { phaseOf, platformOf, sequenceCheck } from '../src/analysis/xlg/sequence.ts';
 import { remapNames, parseDefinedNames, patchWorkbookXml } from '../src/io/xlsxNames.ts';
 import { evalNtp, ntpSheetCells, writeCachedValues } from '../src/io/xlsxNtp.ts';
 import { vesselRows, pushBar, sequenceOf, linkAfter } from '../src/workspace/logic/xlgSync.js';

@@ -12,7 +12,7 @@
 
 import { timeToCd, daysBetween, edate } from './cdRules.js';
 import { isoAddDays } from '../../util/dates.js';
-import { cdRegister, cdBook, defaultDriver, forecastOf } from './cdRegister.js';
+import { cdRegister, cdBook, defaultDriver, forecastOf } from './cdRegister.ts';
 
 export type CdDateVal = any;
 

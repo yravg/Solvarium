@@ -2,7 +2,7 @@
 // check, template rules, settings, preview, cycle fix, the project written for api.commit, status-bar counts and the read-only assistant tools.
 // Hand-computed, synthetic. Run through scripts/test-gen.mjs (npm run test:gen); exports run() -> failures.
 import { generate } from '../src/analysis/gen/generate.ts';
-import { boqRows, guessMapping, scopeFromRows, zoneSetsFrom, createRelations } from '../src/analysis/gen/boq.js';
+import { boqRows, guessMapping, scopeFromRows, zoneSetsFrom, createRelations } from '../src/analysis/gen/boq.ts';
 import { costItemList, fromCostItems, checkMethodology, setLink, removeLink, methCounts } from '../src/analysis/gen/methodology.ts';
 import { evalRule, orderCtx, matchSet, setsFromTag, chainage, locationCheck, applyFixes } from '../src/analysis/gen/scopeSets.ts';
 import { settingsOf, roundingTable, libraryOf, checkTemplate, moveRule, buildInput, treeOf, previewRows, cycleReport, writeGenerated, genCounts, genColours } from '../src/analysis/gen/template.ts';

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { explainLevelling } from '../src/analysis/explain/levellingExplain.js';
+import { explainLevelling } from '../src/analysis/explain/levellingExplain.ts';
 import { explainLevelling as reExported } from '../src/analysis/explain/scheduleExplain.js';
 
 let passed = 0;

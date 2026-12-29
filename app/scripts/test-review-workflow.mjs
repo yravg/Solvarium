@@ -1,7 +1,7 @@
 // REV-01: the review and sign-off workflow core (src/analysis/review/workflow.js). Hand-worked cases, synthetic names only.
 // Run: node scripts/test-review-workflow.mjs
 import assert from 'node:assert/strict';
-import * as W from '../src/analysis/review/workflow.js';
+import * as W from '../src/analysis/review/workflow.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

@@ -10,7 +10,7 @@ import { TABLES, LOADERS, LOCALES, loadTable, setLocale } from '../src/i18n/inde
 import '../src/i18n/ws/register.js';
 import { lockedTokens } from '../src/i18n/glossary.js';
 import { explainActivity, explainScheduleLogItem } from '../src/analysis/explain/scheduleExplain.js';
-import { explainLevelling } from '../src/analysis/explain/levellingExplain.js';
+import { explainLevelling } from '../src/analysis/explain/levellingExplain.ts';
 import { getScreenHelp } from '../src/onboarding/screenHelp.js';
 import { PLANNER_ROLES, START_HERE_STEPS, roleText, stepText } from '../src/onboarding/plannerOnboarding.js';
 import { GUIDED_TOURS, tourTitle, tourSubtitle, tourStepTitle, tourStepBody, roleNoteForStep } from '../src/onboarding/guidedTours.js';

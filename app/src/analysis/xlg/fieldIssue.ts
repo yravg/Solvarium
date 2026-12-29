@@ -3,7 +3,7 @@
 //                 report day the cut-off closes (a 24:00 cut-off names its own day, a 06:00 cut-off the day it falls on)
 //   checkIssue    the file name, the sheet name, the cut-off cell and the version data date must name the same day
 //   contentHash / diffIssues / changeLog / reissue  one change-log entry per issue; a reissue with the content hash of the issue before is refused
-import { DAY, fmtDay } from './fieldTime.js';
+import { DAY, fmtDay } from './fieldTime.ts';
 
 export interface ParsedIssueFileName {
   project: string;

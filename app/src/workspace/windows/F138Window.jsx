@@ -5,12 +5,12 @@
 import React from 'react';
 import { Tabs, Sec, Kpi, Btn, Chip } from './c04kit.tsx';
 import { useRules, keyOf, labelOf, StdPick, UserPick, Table, muted } from './F137kit.tsx';
-import { effectiveRules, effectiveBindings, SECTIONS, validate, editRule, canSave, canEdit, runTests, chainTests, ruleState } from '../../analysis/xlg/rulesStd.js';
-import { resolveBindings, fmtDay } from '../../analysis/xlg/rulesApply.js';
+import { effectiveRules, effectiveBindings, SECTIONS, validate, editRule, canSave, canEdit, runTests, chainTests, ruleState } from '../../analysis/xlg/rulesStd.ts';
+import { resolveBindings, fmtDay } from '../../analysis/xlg/rulesApply.ts';
 import { applyNow } from '../logic/xlgRules.js';
 import { withStd, addMetric } from '../logic/xlgRulesStore.js';
-import { TARGETS, SOURCES, FACTS, SCOPE_KM } from '../../analysis/xlg/rulesDemo.js';
-import { PFCC } from '../../analysis/xlg/contractDemo.js';
+import { TARGETS, SOURCES, FACTS, SCOPE_KM } from '../../analysis/xlg/rulesDemo.ts';
+import { PFCC } from '../../analysis/xlg/contractDemo.ts';
 
 const show = (v) => (v == null ? '-' : Array.isArray(v) ? (typeof v[0] === 'number' ? v.join('-') : v.join(' / ')) : typeof v === 'object' ? Object.entries(v).map(([k, x]) => k + ' ' + x).join(' · ') : String(v));
 const STATE_KIND = { confirmed: 'good', draft: 'warn', out: 'bad' };
