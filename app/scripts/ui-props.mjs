@@ -39,8 +39,15 @@ function stop(code) {
 }
 
 async function bombadil(args) {
-  const run = (browserArgs) => spawnSync('npx', ['--no-install', 'bombadil', 'browser', ...browserArgs, ...args],
-    { cwd: appDir, encoding: 'utf8', stdio: 'inherit' });
+  const run = (browserArgs) => {
+    const result = spawnSync('npx', ['--no-install', 'bombadil', 'browser', ...browserArgs, ...args],
+      { cwd: appDir, encoding: 'utf8', stdio: ['inherit', 'inherit', 'pipe'] });
+    if (result.stderr) process.stderr.write(result.stderr);
+    if (result.stderr?.includes('time limit reached while waiting for driver')) {
+      return { ...result, status: 1 };
+    }
+    return result;
+  };
   if (!asideExecutable) return run(['test', '--headless', '--no-sandbox']);
 
   const profile = mkdtempSync(join(tmpdir(), 'solvarium-ui-props-aside-'));
