@@ -4,21 +4,19 @@
 // Demos only: 1km road #5 (Spider, SP-ROAD-5) and Riverside Depot (day grid, DEMO-RIV).
 import { chromium } from 'playwright';
 import { openTab } from './nav-lib.mjs';
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 
 const b = await chromium.launch();
-async function open(demo, code) {
+async function open(code) {
   const pg = await (await b.newContext({ viewport: { width: 1800, height: 1000 } })).newPage();
   pg.on('dialog', d => d.dismiss().catch(() => {}));
-  await pg.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
-  await pg.waitForSelector('[data-testid="demo-open"]', { timeout: 60000 });
-  await pg.selectOption('[data-testid="demo-choice"]', demo);
-  await pg.click('[data-testid="demo-open"]');
-  await pg.waitForFunction((c) => document.body.innerText.includes(c + ' [Update'), code, { timeout: 120000 });
-  await pg.locator('[data-testid="login-submit"]').click({ timeout: 8000 }).catch(() => {});
+  await pg.goto(new URL('/demo', BASE).href, { waitUntil: 'domcontentloaded' });
+  await pg.getByTestId('planner-welcome-dismiss').click();
+  await openDemoFromSwitcher(pg, code);
   await openTab(pg, 'Gantt');
   await pg.waitForSelector('[data-testid="gt-cell-dur"]', { timeout: 60000 });
   return pg;
@@ -39,7 +37,7 @@ const all = (xs, re) => xs.length > 0 && xs.every(x => re.test(x));
 
 try {
   // 1km road #5: Spider minute CPM, hours and dd/mm/yy hh:mm everywhere, cost in USD
-  let pg = await open('spider', 'SP-ROAD-5'), r = await read(pg);
+  let pg = await open('SP-ROAD-5'), r = await read(pg);
   const MIN = /^\d\d\/\d\d\/\d\d \d\d:\d\d$/;
   ok(/ h$/.test(r.dur.text) || /\dh$/.test(r.dur.text.replace(/\s/g, '')), 'SP-ROAD-5 header DUR is in hours like the grid: ' + r.dur.text);
   ok(all(r.cDur, /^[\d.]+h$/), 'SP-ROAD-5 every DUR cell (activities and WBS rows) is in hours: ' + [...new Set(r.cDur.map(x => x.replace(/[\d.]/g, '')))].join());
@@ -56,7 +54,7 @@ try {
   await pg.context().close();
 
   // Riverside Depot: day grid, working days and dd-Mon-yy everywhere, cost in pounds
-  pg = await open('riverside', 'DEMO-RIV'); r = await read(pg);
+  pg = await open('DEMO-RIV'); r = await read(pg);
   const DAY = /^\d\d-[A-Z][a-z]{2}-\d\d$/;
   ok(/wd$/.test(r.dur.text), 'Riverside header DUR in working days: ' + r.dur.text);
   ok(all(r.cDur, /^\d+wd$/) && all(r.cTf, /^-?\d+wd$/), 'Riverside DUR and TF cells all in wd: ' + [...new Set(r.cTf.map(x => x.replace(/[-\d]/g, '')))].join());

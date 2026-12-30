@@ -4,6 +4,7 @@
 // Usage: UI_URL=http://localhost:33102 node scripts/test-aud2-progress-ui.mjs
 import { chromium } from 'playwright';
 import { openTab as openTab0 } from './nav-lib.mjs';
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
@@ -15,7 +16,6 @@ pg.on('pageerror', e => errs.push(e.message));
 pg.on('dialog', d => d.dismiss().catch(() => {}));
 const login = async () => { const g = pg.locator('[data-testid="login-submit"]'); if (await g.count()) await g.click().catch(() => {}); };
 const openTab = async (n) => { await login(); return openTab0(pg, n); };
-const isOpen = (c) => !!document.querySelector('[data-testid="ws-sb-calc"]') && document.body.innerText.includes(c + ' [Update') && !document.querySelector('[data-testid="demo-loading"]');
 const text = async (sel) => (await pg.locator(sel).first().innerText({ timeout: 20000 })).trim();
 
 async function finishes() {
@@ -44,19 +44,16 @@ async function check(name) {
 }
 
 console.log('SP-ROAD-5');
-await pg.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
-await pg.waitForSelector('[data-testid="demo-open"]', { timeout: 30000 });
-await pg.click('[data-testid="demo-open"]');
-await pg.waitForFunction(isOpen, 'SP-ROAD-5', { timeout: 120000 });
+await pg.goto(new URL('/demo', BASE).href, { waitUntil: 'domcontentloaded' });
+await pg.getByTestId('planner-welcome-dismiss').click();
+await openDemoFromSwitcher(pg, 'SP-ROAD-5');
 await login();
+await openTab('Gantt');
 await pg.waitForFunction(() => document.body.textContent.includes('Calculation: Spider minute CPM'), null, { timeout: 30000 });
 await check('SP-ROAD-5');
 
 console.log('Riverside Depot');
-await openTab('Projects');
-await pg.selectOption('[data-testid="demo-choice"]', 'riverside');
-await pg.click('[data-testid="demo-open"]');
-await pg.waitForFunction(isOpen, 'DEMO-RIV', { timeout: 60000 });
+await openDemoFromSwitcher(pg, 'DEMO-RIV');
 await check('Riverside');
 
 ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
