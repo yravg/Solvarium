@@ -28,7 +28,8 @@ Repo `yravg/Solvarium` worktree `parity-planner-journeys`, branch `yravg/parity-
 | F9 + critical count | PASS | `smw-f9-btn`, `smw-health-crit >= 1` |
 | Snapshot, reload, restore | PASS | `smw-snapshot-btn` + `smw-snapshot-restore*` |
 | Full mode add + F9 (1440) | PASS | `data-add-act`, `data-apply` / `calc-profile-f9` |
-| F23 new project on vite preview | STILL-OPEN | `f23-create` stays disabled without `app.projApi` on static preview; Simple wizard is the working first-run path |
+| F23 create + reload on vite `/demo?r=23` | PASS | App always has `projApi`; API-less uses localStorage; code kept after reload |
+| F23 create + reload signed-in local API | PASS | Isolated `solvarium-server`; wait `dataset.store=remote`; `APIJ1`/`API390` survive reload |
 | 0 overflow / 0 overlap | PASS | assertNoOverflowAndNoOverlap at both viewports |
 
 ## Journey 2 — Import & check
@@ -73,12 +74,13 @@ Repo `yravg/Solvarium` worktree `parity-planner-journeys`, branch `yravg/parity-
 
 ## Still open (out of this track)
 
-- Gantt pred **display** (ids only) — `SimpleGanttTab.jsx` / Gantt Spider ownership.
-- F23 create on API-less vite preview.
+- Gantt pred **display** (ids only) — Spider / ladyfish (`SimpleGanttTab.jsx`).
+- Private overlay apply — Flounder (`SimpleChatPane.tsx`, `SimpleWorkbench.tsx`).
+- Inherited `test:fast` 14 failures — bowhead (same as origin/main).
 - Interchange parser bugs belong to Track 3; forensic pack to Track 6; cashflow to Track 7.
 
 ## Gates
 
 Run from `app/`: `npm run test:pred-text`, `npm run typecheck`, `npm run test:ts-ratchet`, `npm run test:design-tokens`, `npm run test:rules`, `npm run test:dead`, `npm run build`, `npm run test:planner-journeys-e2e-ui`.
 
-E2E 2026-12-29 (Aside.app, vite preview 33211): `PASS test-planner-journeys-e2e-ui: checks=11 (1440x900 + 390x844), 0 page errors, 0 console errors, 0 overlap, 0 overflow`.
+E2E 2026-12-30 (Aside.app Chromium): `PASS test-planner-journeys-e2e-ui: checks=17 (1440x900 + 390x844 preview+API), 0 page errors, 0 console errors, 0 overlap, 0 overflow`. Preview vite 33211 plus isolated `solvarium-server` for F23.

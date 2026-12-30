@@ -3,13 +3,20 @@
 // Usage: node scripts/test-planner-journeys-e2e-ui.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { createServer, request } from 'node:http';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.resolve(HERE, '..');
+const REPO = path.resolve(APP_DIR, '..');
+const SERVER_BIN = path.join(REPO, 'engine-rs/target/release/solvarium-server');
 const { chromium } = createRequire(path.join(APP_DIR, 'package.json'))('playwright');
 
 const PORT = 33211;
@@ -123,6 +130,49 @@ async function enterSimple(page) {
   if (await sw.isVisible().catch(() => false)) await sw.click();
   else await page.keyboard.press('Control+Shift+M');
   await root.waitFor({ state: 'visible', timeout: 20000 });
+}
+
+async function waitF23Fields(page, tag, { code, name }) {
+  await page.waitForFunction((want) => {
+    const nameEl = document.querySelector('[data-testid="f23-name"]');
+    const codeEl = document.querySelector('[data-testid="f23-code"]');
+    return !!(nameEl && 'value' in nameEl && String(nameEl.value).includes(want.name)
+      && codeEl && 'value' in codeEl && String(codeEl.value) === want.code);
+  }, { name, code }, { timeout: 25000 });
+  assert.equal(await page.locator('[data-testid="f23-code"]').inputValue(), code, `${tag} F23 saved code`);
+}
+
+async function exerciseF23Create(page, tag, { code, name, label = 'v1', store }) {
+  if (store) {
+    await page.waitForFunction((mode) => document.documentElement.dataset.store === mode, store, { timeout: 20000 });
+  }
+  await dismissOverlays(page);
+  await page.locator('[data-testid="f23"]').waitFor({ state: 'visible', timeout: 25000 });
+  const newTab = page.locator('[data-testid="tab-new"]');
+  if (await newTab.isVisible().catch(() => false)) await newTab.click();
+  await page.locator('[data-testid="f23-new-code"]').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('[data-testid="f23-new-code"]').fill(code);
+  const nameField = page.locator('[data-testid="f23-new-name"]');
+  if (await nameField.isVisible().catch(() => false)) await nameField.fill(name);
+  const labelField = page.locator('[data-testid="f23-new-label"]');
+  if (await labelField.isVisible().catch(() => false)) await labelField.fill(label);
+  await page.locator('[data-testid="f23-new-next"]').click();
+  const createBtn = page.locator('[data-testid="f23-create"]');
+  await createBtn.waitFor({ state: 'visible', timeout: 8000 });
+  assert.equal(await createBtn.isDisabled(), false, `${tag} f23-create enabled`);
+  await createBtn.click();
+  await waitF23Fields(page, `${tag} after create`, { code, name });
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+  if (store) {
+    await page.waitForFunction((mode) => document.documentElement.dataset.store === mode, store, { timeout: 20000 });
+  }
+  await dismissOverlays(page);
+  await page.locator('[data-testid="f23"]').waitFor({ state: 'visible', timeout: 25000 });
+  await waitF23Fields(page, `${tag} reload`, { code, name });
+  await assertNoOverflowAndNoOverlap(page, `${tag} F23`, [
+    '[data-testid="f23-name"]',
+    '[data-testid="f23-code"]',
+  ]);
 }
 
 async function clickIf(page, sel, timeout = 4000) {
@@ -456,12 +506,6 @@ async function runViewport(browser, vp, report) {
     }
     await clickIf(page, '[data-testid="data-apply"]');
     await clickIf(page, '[data-testid="calc-profile-f9"]');
-    await clickIf(page, '[data-testid="home-start-new"]');
-    if (await page.locator('[data-testid="f23-new-code"]').isVisible().catch(() => false)) {
-      await page.locator('[data-testid="f23-new-code"]').fill('JRNY1');
-      await clickIf(page, '[data-testid="f23-new-next"]');
-      await clickIf(page, '[data-testid="f23-create"]');
-    }
     await assertNoOverflowAndNoOverlap(page, `${tag} Full mode`, [
       '[data-testid="data-apply"]',
       '[data-testid="calc-profile-f9"]',
@@ -469,7 +513,116 @@ async function runViewport(browser, vp, report) {
     report.checks++;
   }
 
+  await page.goto(`${BASE}/demo?r=23`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForTimeout(800);
+  await exerciseF23Create(page, `${tag} preview`, {
+    code: vp.primary ? 'JRNY1' : 'JRNY390',
+    name: 'Journey F23 ' + vp.tag,
+    label: 'Initial review',
+  });
+  report.checks++;
+
   await ctx.close();
+}
+
+async function startSolv(args, env, children) {
+  const slot = createServer();
+  await new Promise((resolve) => slot.listen(0, '127.0.0.1', resolve));
+  const port = slot.address().port;
+  await new Promise((resolve) => slot.close(resolve));
+  const child = spawn(SERVER_BIN, args, {
+    cwd: REPO,
+    env: { PATH: process.env.PATH, PORT: String(port), HOST: '127.0.0.1', SCHEDMATE_SIGNUP: 'open', ...env },
+    stdio: 'ignore',
+  });
+  children.push(child);
+  for (let i = 0; i < 100; i++) {
+    if (child.exitCode !== null) throw new Error('Local server stopped');
+    if (await fetch('http://127.0.0.1:' + port + '/healthz').then(() => true, () => false)) {
+      return { port, pid: child.pid };
+    }
+    await pause(50);
+  }
+  throw new Error('Local server unavailable');
+}
+
+async function runF23WithLocalApi(browser, report) {
+  assert.ok(fs.existsSync(SERVER_BIN), 'solvarium-server release binary must exist for F23 API proof');
+  const children = [];
+  const dir = await mkdtemp(path.join(tmpdir(), 'solv-f23-'));
+  const database = path.join(dir, 'accounts.sqlite');
+  let api;
+  let front;
+  const srv = createServer((req, res) => {
+    const urlPath = new URL(req.url, 'http://localhost').pathname;
+    const local = /^\/api\/(desktop\/|storage-targets)/.test(urlPath);
+    const port = !local && (urlPath.startsWith('/api/') || urlPath.startsWith('/r/')) ? api.port : front.port;
+    const upstream = request(
+      { hostname: '127.0.0.1', port, path: req.url, headers: req.headers, method: req.method },
+      (reply) => {
+        res.writeHead(reply.statusCode, reply.headers);
+        reply.pipe(res);
+      },
+    );
+    upstream.on('error', () => res.destroy());
+    res.on('close', () => upstream.destroy());
+    req.pipe(upstream);
+  });
+  await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+  const baseURL = 'http://127.0.0.1:' + srv.address().port;
+  try {
+    api = await startSolv([database], { APP_URL: baseURL }, children);
+    front = await startSolv(['--dist', path.join(APP_DIR, 'dist')], { SCHEDMATE_DATA_DIR: dir, SCHEDMATE_FRONT_AUTH: 'accounts' }, children);
+    for (const vp of VIEWPORTS) {
+      const tag = `[${vp.tag} api]`;
+      const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, baseURL, ignoreHTTPSErrors: true });
+      const page = await ctx.newPage();
+      page.on('pageerror', (e) => report.pageErrors.push(`${tag} ${e}`));
+      page.on('console', (m) => {
+        if (m.type() !== 'error') return;
+        const txt = m.text();
+        if (!txt.includes('favicon.ico') && !txt.includes('401') && !txt.includes('Failed to load resource')) {
+          report.consoleErrors.push(`${tag} ${txt}`);
+        }
+      });
+      await page.goto('/demo?r=23', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForTimeout(800);
+      await exerciseF23Create(page, `${tag} API-less /demo`, {
+        code: vp.primary ? 'APIDEMO' : 'APID390',
+        name: 'API-less F23 ' + vp.tag,
+        label: 'Initial review',
+      });
+      report.checks++;
+
+      const email = `planner-${vp.tag.replace('x', '')}-${randomUUID().slice(0, 8)}@example.test`;
+      const signup = await ctx.request.fetch('/api/auth/signup', {
+        method: 'POST',
+        data: { email, password: randomUUID() + 'Aa1', name: 'Planner', orgName: 'F23 Org ' + vp.tag },
+      });
+      assert.equal(signup.status(), 200, `${tag} signup ${signup.status()}`);
+      const me = await ctx.request.fetch('/api/auth/me');
+      assert.equal(me.status(), 200, `${tag} auth/me ${me.status()}`);
+      const meBody = await me.json();
+      const orgId = meBody && meBody.orgs && meBody.orgs[0] && meBody.orgs[0].id;
+      assert.ok(orgId, `${tag} signup org`);
+      await page.addInitScript((id) => { try { localStorage.setItem('airl.org.v1', String(id)); } catch {} }, orgId);
+      await page.goto('/?r=23', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await exerciseF23Create(page, `${tag} signed-in API`, {
+        code: vp.primary ? 'APIJ1' : 'API390',
+        name: 'API F23 ' + vp.tag,
+        label: 'Initial review',
+        store: 'remote',
+      });
+      report.checks++;
+      await ctx.close();
+    }
+  } finally {
+    srv.close();
+    for (const child of children) {
+      try { child.kill(); } catch {}
+    }
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 let browser;
@@ -484,10 +637,11 @@ try {
   for (const vp of VIEWPORTS) {
     await runViewport(browser, vp, report);
   }
+  await runF23WithLocalApi(browser, report);
   assert.equal(report.pageErrors.length, 0, `page errors: ${report.pageErrors.join(' | ')}`);
   assert.equal(report.consoleErrors.length, 0, `console errors: ${report.consoleErrors.join(' | ')}`);
-  assert.ok(report.checks >= 10, `expected journey checks at both viewports, got ${report.checks}`);
-  console.log(`PASS test-planner-journeys-e2e-ui: checks=${report.checks} (1440x900 + 390x844), 0 page errors, 0 console errors, 0 overlap, 0 overflow`);
+  assert.ok(report.checks >= 14, `expected journey + F23 checks at both viewports, got ${report.checks}`);
+  console.log(`PASS test-planner-journeys-e2e-ui: checks=${report.checks} (1440x900 + 390x844 preview+API), 0 page errors, 0 console errors, 0 overlap, 0 overflow`);
 } finally {
   if (browser) await browser.close();
   vite.kill();
