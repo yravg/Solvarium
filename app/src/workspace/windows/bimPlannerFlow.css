@@ -1,0 +1,37 @@
+.bim-planner {
+  flex: 0 1 auto;
+  min-height: 30px;
+  min-width: 0;
+  overflow: auto;
+  padding: 3px 8px;
+  border-block-end: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.bim-planner[data-open="true"] { flex: 1 1 70%; }
+.bim-dock.b:has(.bim-planner[data-open="true"]) { height: clamp(245px, 38vh, 350px); }
+.bim-planner-body { display: grid; gap: 7px; min-width: 0; padding-block: 6px; }
+.bim-planner-body form, .bim-planner-body p, .bim-planner-body ul { margin: 0; }
+.bim-planner-body ul { padding-inline-start: 20px; }
+.bim-planner-body li { margin-block: 3px; }
+.bim-planner-body details { min-width: 0; overflow-wrap: anywhere; }
+.bim-planner-body summary { cursor: pointer; }
+.bim-planner-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 10px; min-width: 0; }
+.bim-planner-body label { display: grid; gap: 3px; min-width: 0; max-width: 100%; }
+.bim-planner-body :is(button, select, input) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 26px;
+  color: var(--text);
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  border-radius: 4px;
+  font: inherit;
+}
+.bim-planner-body button { padding: 3px 8px; justify-self: start; text-align: start; }
+.bim-planner-body button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.bim-planner-body button:disabled { opacity: .6; }
+.bim-planner-body input:not([type="checkbox"]) { box-sizing: border-box; width: 13em; padding-inline: 4px; }
+.bim-planner-body input[type="number"] { width: 7em; }
+.bim-planner-body select { padding-inline: 4px; }
+.bim-planner-body input[type="checkbox"] { justify-self: start; min-height: 0; }
