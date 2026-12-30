@@ -1,18 +1,4 @@
 /* Old UI / New UI switcher (CSP21) — CSS tokens only; feedback lives in the status bar dialog */
-.ui-sw-menu-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 6px 10px 8px;
-  border-bottom: 1px solid var(--line-2);
-}
-
-.ui-sw-menu-lbl {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--muted);
-}
-
 .ui-sw {
   display: inline-flex;
   align-items: center;

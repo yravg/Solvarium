@@ -56,9 +56,9 @@ const SPLIT_RIBBONS = {
 
 function resourceRibbon(menu, run) {
   const groups = [
-    { id: 'dictionary', label: 'Resources', items: [] },
-    { id: 'availability', label: 'Availability', items: [] },
-    { id: 'cost', label: 'Materials & Cost', items: [] },
+    { id: 'dictionary', label: tr('ws.hdr.g_resources'), items: [] },
+    { id: 'availability', label: tr('ws.rb.c_resource_avail'), items: [] },
+    { id: 'cost', label: tr('ws.rb.c_materials_cost'), items: [] },
   ];
   let index = 0;
   for (const item of menu.items) {

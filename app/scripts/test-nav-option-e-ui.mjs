@@ -3,6 +3,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { setUiModeInSettings } from './settings-ui-mode.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE_URL = process.env.SOLV_URL || '';
@@ -44,17 +45,6 @@ async function dismissWelcome(page) {
   }
 }
 
-async function openSettingsMenu(page) {
-  if (await page.locator('[data-testid="hdr-right-toggle"].is-collapsed').count()) {
-    await page.click('[data-testid="hdr-right-toggle"]');
-    await page.waitForTimeout(150);
-  }
-  if (!(await page.locator('[data-testid="settings-panel"]').count())) {
-    await page.click('[data-testid="settings-toggle"]');
-    await page.waitForSelector('[data-testid="settings-panel"]', { timeout: 5000 });
-  }
-}
-
 async function run() {
   const srv = BASE_URL ? { url: BASE_URL, close: () => {} } : await startPreview();
   const browser = await chromium.launch({ headless: true, executablePath: process.env.SOLV_ASIDE_EXECUTABLE });
@@ -81,9 +71,7 @@ async function run() {
     assert.equal(await page.locator('[data-testid="option-e-nav"]').count(), 0, 'Old UI keeps Option E hidden by default');
     assert.ok((await page.locator('[data-testid^="hdr-group-"]').count()) >= 6, 'Old UI keeps original group tabs intact');
 
-    await openSettingsMenu(page);
-    await page.click('[data-testid="ui-mode-new"]');
-    await page.keyboard.press('Escape');
+    await setUiModeInSettings(page, 'new');
     await page.waitForSelector('[data-testid="option-e-nav"]', { timeout: 5000 });
     assert.equal(await page.evaluate(() => localStorage.getItem('solv.uiMode.v1')), 'new', 'New UI mode persisted');
 
@@ -135,11 +123,11 @@ async function run() {
       const tbar = document.querySelector('[data-testid="oe-toolbar"]');
       const tbtn = document.querySelector('[data-testid="oe-tb-tb-schedule"]');
       const gtRow = document.querySelector('.gt-row');
-      const wf = document.querySelector('[data-testid="workflow-bar"]');
+      const workspace = document.querySelector('[data-testid="ws-host"]');
       const rRow = gtRow?.getBoundingClientRect();
       const rM = mbar?.getBoundingClientRect();
       const rT = tbar?.getBoundingClientRect();
-      const rW = wf?.getBoundingClientRect();
+      const rW = workspace?.getBoundingClientRect();
       return {
         mbarH: rM ? Math.round(rM.height) : 0,
         mbtnH: mbtn ? Math.round(mbtn.getBoundingClientRect().height) : 0,
@@ -149,7 +137,7 @@ async function run() {
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
         overlapRowMbar: rRow && rM ? rRow.bottom - rM.top > 1 : false,
         overlapMbarTbar: rM && rT ? rM.bottom - rT.top > 1 : false,
-        overlapTbarWf: rT && rW ? rT.bottom - rW.top > 1 : false,
+        overlapTbarWorkspace: rT && rW ? rT.bottom - rW.top > 1 : false,
       };
     });
     assert.ok(scale.mbarH >= 28 && scale.mbarH <= 32, `Menubar at true app scale ~30px (got ${scale.mbarH}px)`);
@@ -160,7 +148,7 @@ async function run() {
     assert.ok(scale.overflowX <= 2, `0 horizontal overflow at 1440x900 (delta=${scale.overflowX}px)`);
     assert.equal(scale.overlapRowMbar, false, '0 overlap between title row and menubar');
     assert.equal(scale.overlapMbarTbar, false, '0 overlap between menubar and toolbar');
-    assert.equal(scale.overlapTbarWf, false, '0 overlap between toolbar and workflow bar');
+    assert.equal(scale.overlapTbarWorkspace, false, '0 overlap between toolbar and workspace');
 
     const expectedMenuIds = ['file', 'edit', 'view', 'project', 'schedule', 'resources', 'analysis', 'reports', 'tools', 'help'];
     const fullRibbonActions = {
@@ -323,9 +311,7 @@ async function run() {
       assert.equal(await toolbar.getAttribute('data-active-menu'), 'schedule');
     }
 
-    await openSettingsMenu(page);
-    await page.click('[data-testid="ui-mode-old"]');
-    await page.keyboard.press('Escape');
+    await setUiModeInSettings(page, 'old');
     await page.waitForTimeout(200);
     assert.equal(await page.locator('[data-testid="option-e-nav"]').count(), 0, 'Toggling back to Old UI hides Option E cleanly');
     assert.ok((await page.locator('[data-testid^="hdr-group-"]').count()) >= 6, 'Old UI group tabs restored cleanly');
