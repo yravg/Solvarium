@@ -10,12 +10,16 @@ export interface RefBookRule {
   op: RefBookOp | string;
   value: number;
   label?: string;
+  sourceKind?: 'benchmark' | 'benchmark_assumption' | 'default' | string;
+  sourceNote?: string;
 }
 
 export interface RefBook {
   code: string;
   version?: string | number;
   name?: string;
+  sourceKind?: 'benchmark' | 'benchmark_assumption' | 'default' | string;
+  sourceNote?: string;
   rules: RefBookRule[];
 }
 

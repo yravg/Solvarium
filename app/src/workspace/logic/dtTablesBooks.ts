@@ -127,9 +127,9 @@ def('phases', 'Phases (WBS)', ['CODE'], [f('CODE'), f('NAME'), f('PARENT')],
   (p?: any) => phaseNodes(p).map((n?: any) => ({ CODE: n.code, NAME: n.name, PARENT: n.parent || '' })),
   (p?: any, v?: any, ex?: any) => {
     const nodes = phaseNodes(p), by = (c?: any) => nodes.find((n?: any) => n.code === c);
-    if (!ex) { // ASSUMED: the project numbers a new phase itself, so the code of the book row only links the row
+    if (!ex) {
       const par = str(v.PARENT) === '' ? { path: '' } : by(str(v.PARENT)); if (!par) return { error: 'no parent phase ' + v.PARENT };
-      return ST.newPhase(p, { at: par.path, below: !!par.path, name: v.NAME || v.CODE });
+      return ST.newPhase(p, { at: par.path, below: !!par.path, name: v.NAME || v.CODE, code: str(v.CODE) || undefined });
     }
     let q = p;
     if (has(v.NAME)) { const r = ST.renamePhase(q, by(ex.CODE).path, v.NAME); if ((r as any).error) return fail(r); q = (r as any).project; }
