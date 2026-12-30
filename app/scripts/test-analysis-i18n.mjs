@@ -12,7 +12,7 @@ import wsShell from '../src/i18n/ws/index.ts';
 import wsLazy from '../src/i18n/ws/lazy.ts';
 import id from '../src/i18n/id.ts';
 import { GLOSSARY, glossaryGuard, guardTranslation } from '../src/i18n/glossary.ts';
-import { fmt, localeFromNavigator, LOCALES, translationCoverage, loadTable } from '../src/i18n/index.ts';
+import { fmt, localeFromNavigator, LOCALES, LOADERS as NATIVE_LOADERS, translationCoverage, loadTable } from '../src/i18n/index.ts';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import { AREAS, ANALYSIS_TABS, makeAnalysisContext } from '../src/analysis/context.ts';
 const traverse = _traverse.default;
@@ -90,7 +90,7 @@ const M = await import(pathToFileURL(out).href);
 await M.loadAllAreas(); // T-08-11: the screens are lazy per area in the app
 await M.loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 // The older checks below assume no draft table is loaded; the T-17-05 section restores the real loaders.
-const REAL_LOADERS = { ...M.LOADERS }; for (const k of Object.keys(M.LOADERS)) delete M.LOADERS[k];
+for (const k of Object.keys(M.LOADERS)) delete M.LOADERS[k];
 rmSync(tmp, { recursive: true, force: true });
 const KEY = /\b(shell|parity|quality|forensics|timecost|risk|reports|projects)\.[a-z0-9_]{3,}\b/;
 const render = (tab, key) => {
@@ -174,7 +174,7 @@ console.log('picker, right-to-left and coverage on the real resolver (T-17-12)')
 console.log('machine-drafted tables for the ten locales (T-17-05)');
 {
   const drafts = LOCALES.map(l => l.code).filter(c => c !== 'en' && c !== 'id');
-  Object.assign(M.LOADERS, REAL_LOADERS);
+  Object.assign(M.LOADERS, NATIVE_LOADERS);
   ok(drafts.length === 10 && drafts.every(c => typeof M.LOADERS[c] === 'function'), 'each of the ten draft locales has a loader');
   const slots = s => (String(s).match(/\{\w+\}/g) || []).sort().join();
   for (const c of drafts) {
