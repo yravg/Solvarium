@@ -1,5 +1,5 @@
 import {MAX_PANES,paneKey} from './diagrams.js';
-import {PANELS} from './settings.js';
+import {normalizeSettings,PANELS} from './settings.js';
 
 export type DiagramPaneCallbacks={
   key:string,
@@ -10,8 +10,17 @@ export type DiagramPaneCallbacks={
   onPrint?:()=>void,
   onPlace?:()=>void,
   onClose?:()=>void,
-  onDeleteAll?:()=>void,
-  onMove?:(d:number)=>void
+  onDeleteAll?:()=>void
+};
+
+export type DiagramOptions = {
+  title?:string,
+  showGraphs?:boolean,
+  showValues?:boolean,
+  showScale?:boolean,
+  period?:string,
+  cumulative?:boolean,
+  histMode?:string
 };
 
 export type ContextMenuAction={
@@ -23,7 +32,7 @@ export type ContextMenuAction={
   run:()=>void
 };
 
-export function diagramActions(pane:DiagramPaneCallbacks,_index:number,length:number):ContextMenuAction[]{
+export function diagramActions(pane:DiagramPaneCallbacks):ContextMenuAction[]{
   return [
     {id:'settings',label:'ws.panes.menu_settings',disabled:!pane.onSettings,run:()=>pane.onSettings?.()},
     {id:'parameters',label:'ws.panes.menu_parameters',disabled:!pane.onParameters,run:()=>pane.onParameters?.()},
@@ -31,7 +40,7 @@ export function diagramActions(pane:DiagramPaneCallbacks,_index:number,length:nu
     {id:'print',label:'ws.panes.menu_print',disabled:!pane.onPrint,run:()=>pane.onPrint?.()},
     {id:'place',label:'ws.panes.menu_place',disabled:!pane.onPlace,run:()=>pane.onPlace?.()},
     {id:'delete',label:'ws.panes.menu_delete',sepBefore:true,disabled:!pane.onClose,run:()=>pane.onClose?.()},
-    {id:'deleteAll',label:'ws.panes.menu_delete_all',disabled:!pane.onDeleteAll||length<=0,run:()=>pane.onDeleteAll?.()}
+    {id:'deleteAll',label:'ws.panes.menu_delete_all',disabled:!pane.onDeleteAll,run:()=>pane.onDeleteAll?.()}
   ];
 }
 
@@ -67,7 +76,9 @@ export function diagramOrder(app:any,view:any,restore=false){
   const key='solv.diagramOrder.v1.'+JSON.stringify([ref.id,ref.cutoffId,ref.code,view.layoutId]);
   try{
     if(!restore){
-      sessionStorage.setItem(key,JSON.stringify({order:view.panels.map(paneKey),shown:view.diagrams!==false}));
+      sessionStorage.setItem(key,JSON.stringify({
+        order:view.panels.map(paneKey),shown:view.diagrams!==false,panelHs:view.panelHs,panelOpts:view.panelOpts
+      }));
       return view;
     }
     const saved=JSON.parse(sessionStorage.getItem(key)||'null');
@@ -76,6 +87,9 @@ export function diagramOrder(app:any,view:any,restore=false){
     for(const id of PANELS)items.set(id,id);
     if(saved.order.filter((id:string)=>PANELS.includes(id)).length>MAX_PANES)return view;
     if(new Set(saved.order).size!==saved.order.length||!saved.order.every((k:string)=>items.has(k)))return view;
-    return {...view,panels:saved.order.map((k:string)=>items.get(k)),diagrams:saved.shown};
+    const paneSettings=normalizeSettings({panelHs:saved.panelHs,panelOpts:saved.panelOpts});
+    const known=(values:Record<string,unknown>)=>Object.fromEntries(Object.entries(values).filter(([k])=>items.has(k)));
+    return {...view,panels:saved.order.map((k:string)=>items.get(k)),diagrams:saved.shown,
+      panelHs:{...view.panelHs,...known(paneSettings.panelHs)},panelOpts:{...view.panelOpts,...known(paneSettings.panelOpts)}};
   }catch{return view}
 }

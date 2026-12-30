@@ -65,7 +65,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   curtains: [], textAttachments: [], sightLines: false, lineNumbers: false, autoSchedule: true,
   openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
   // diagrams (SPG-27/28/29)
-  panels: [], diagrams: null, highlightOver: true, panelH: 84, panelHs: {}, panelColors: {}, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '', panelMat: '', panelField: '',
+  panels: [], diagrams: null, highlightOver: true, panelH: 84, panelHs: {}, panelOpts: {}, panelColors: {}, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '', panelMat: '', panelField: '',
   // output (SPG-31/33)
   pageSize: 'none', annotations: [],
   // table side: column widths, split position, collapsed nodes, which Gantt view (saved with the layout)
@@ -135,6 +135,17 @@ export function normalizeSettings(s) {
   o.interruptions = oneOf(o.interruptions, INTERRUPT_MODES, D.interruptions);
   const mapOf = (v, f) => { const r = {}; if (v && typeof v === 'object') for (const k of Object.keys(v).slice(0, 400)) { const x = f(v[k]); if (x !== undefined) r[k] = x; } return r; };
   o.panelHs = mapOf(o.panelHs, x => num(x, 20, 600, undefined));
+  o.panelOpts = mapOf(o.panelOpts, x => {
+    if (!x || typeof x !== 'object') return undefined;
+    const opts = {};
+    if (typeof x.title === 'string' && x.title.trim()) opts.title = x.title.trim().slice(0, 120);
+    for (const k of ['showGraphs', 'showValues', 'showScale', 'cumulative']) {
+      if (typeof x[k] === 'boolean') opts[k] = x[k];
+    }
+    if (HIST_BUCKETS.concat('project').includes(x.period)) opts.period = x.period;
+    if (HIST_MODES.includes(x.histMode)) opts.histMode = x.histMode;
+    return opts;
+  });
   o.panelColors = mapOf(o.panelColors, x => (/^#[0-9a-f]{6}$/i.test(x) ? x : undefined));
   o.colW = mapOf(o.colW, x => num(x, 28, 700, undefined));
   o.collapsed = mapOf(o.collapsed, x => (typeof x === 'boolean' ? x : undefined));
