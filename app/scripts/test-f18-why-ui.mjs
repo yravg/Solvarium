@@ -71,7 +71,7 @@ try {
   await pg.click('[data-testid="f18-lim-add"]');
   await pg.waitForSelector('[data-testid="f18-lim-fund"]');
   const row = await text('[data-testid="f18-lim-fund"]');
-  ok(/fund/.test(row) && row.includes('2024-01-01 - 2024-01-08: 100') && row.includes('2024-01-08 - 2024-01-15: 100'), 'the limit lists both periods: ' + row);
+  ok(/fund/.test(row) && row.includes('2024-01-01 – 2024-01-08: USD 100') && row.includes('2024-01-08 – 2024-01-15: USD 100'), 'the limit lists both periods with USD caps: ' + row);
   ok(!(await pg.isVisible('[data-testid="f18-lim-bad"]')), 'the alert clears after a valid add');
   await pg.fill('[data-testid="f18-lim-id"]', 'fund'); await pg.fill('[data-testid="f18-lim-from0"]', '2024-02-01'); await pg.fill('[data-testid="f18-lim-to0"]', '2024-02-08'); await pg.fill('[data-testid="f18-lim-cap0"]', '1');
   await pg.click('[data-testid="f18-lim-add"]');

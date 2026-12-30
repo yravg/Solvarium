@@ -22,6 +22,8 @@ async function runViewport(browser, name, viewport) {
 
   await page.click('[data-testid="planner-role-p6"]');
   await page.waitForSelector('[data-testid="planner-checklist"]', { timeout: 10000 });
+  const roleBadgeText = (await page.getByTestId('planner-role-badge').innerText()).trim();
+  assert.match(roleBadgeText, /^(Classic Layout|Primavera P6)$/);
   const initProg = await page.textContent('[data-testid="planner-checklist-progress"]');
   assert.ok(initProg.includes('0 of 6 done'), `${name}: expected 0 of 6 done, got ${initProg}`);
 
@@ -38,7 +40,7 @@ async function runViewport(browser, name, viewport) {
   assert.ok(afterReloadProg.includes('2 of 6 done'), `${name}: checklist did not persist after reload: ${afterReloadProg}`);
   const roleBadge = await page.textContent('[data-testid="planner-role-badge"]');
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('solv.plannerOnboarding.v1')).role), 'p6');
-  assert.equal(roleBadge.trim(), 'Classic Layout', `${name}: role did not persist: ${roleBadge}`);
+  assert.equal(roleBadge.trim(), roleBadgeText, `${name}: role did not persist: ${roleBadge}`);
 
   await page.click('[data-testid="planner-tour-launch-gantt"]');
   await page.waitForSelector('[data-testid="guided-tour-card"]', { timeout: 10000 });

@@ -4,6 +4,10 @@ import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { ALL_SUITE_IDS, ALL_SUITE_META } from '../src/analysis/benchmark/engineBench.ts';
+
+const ids = ALL_SUITE_IDS.flatMap(suite => ALL_SUITE_META[suite].cases.map(testCase => testCase.id));
+const totalCases = ids.length;
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.BENCH_UI_PORT) || 34131;
@@ -76,33 +80,25 @@ try {
   }));
   ok(geomBefore.scrollW <= geomBefore.innerW + 2, `0 horizontal overflow before run (${geomBefore.scrollW} <= ${geomBefore.innerW + 2})`);
 
-  // 3. Verify all 6 suite cards, scale panel, and all 17 benchmark rows exist before running
-  for (const sid of ['cpm', 'levelling', 'xer', 'slv-scale', 'slv-codec', 'slv-formats']) {
+  // 3. Verify every registered suite and case renders before running
+  for (const sid of ALL_SUITE_IDS) {
     ok(await page.locator(`[data-testid="bench-suite-${sid}"]`).isVisible(), `suite card ${sid} visible`);
   }
   ok(await page.locator('[data-testid="bench-slv-scale-panel"]').isVisible(), 'SLV 1k/10k/35k scale panel visible');
   const initialRows = await page.locator('[data-testid="bench-results-table"] tbody tr').count();
-  ok(initialRows === 17, `results table lists all 17 cases (got ${initialRows})`);
+  ok(initialRows === totalCases, `results table lists all ${totalCases} cases (got ${initialRows})`);
 
   // 4. Select 1 run and click Run all suites
   await page.selectOption('[data-testid="bench-runs-select"]', '1');
   await page.click('[data-testid="bench-run-all"]');
   await page.waitForFunction(
-    () => (document.querySelector('[data-testid="bench-kpi-cases"]')?.textContent || '').trim() === '17 / 17',
-    null,
+    (total) => (document.querySelector('[data-testid="bench-kpi-cases"]')?.textContent || '').trim() === `${total} / ${total}`,
+    totalCases,
     { timeout: 45000 },
   );
-  ok(true, 'Run all suites completed 17 / 17 cases');
+  ok(true, `Run all suites completed ${totalCases} / ${totalCases} cases`);
 
-  // 5. Verify numeric medians and status badges across all 17 cases
-  const ids = [
-    'cpm-100', 'cpm-500', 'cpm-2000',
-    'level-60', 'level-200',
-    'xer-100', 'xer-500',
-    'slv-scale-1k', 'slv-scale-10k', 'slv-scale-35k',
-    'slv-codec-10d',
-    'fmt-slv', 'fmt-sprj', 'fmt-xer', 'fmt-p6xml', 'fmt-mspdi', 'fmt-json',
-  ];
+  // 5. Verify numeric medians and status badges across every case
   for (const id of ids) {
     const medText = (await page.locator(`[data-testid="bench-median-${id}"]`).textContent() || '').trim();
     const statText = (await page.locator(`[data-testid="bench-status-${id}"]`).textContent() || '').trim();
@@ -134,14 +130,14 @@ try {
   ok(fmtRows === 6, `slv-formats filter narrows table to 6 rows (got ${fmtRows})`);
   await page.click('[data-testid="bench-filter-slv-formats"]');
   const restored1 = await page.locator('[data-testid="bench-results-table"] tbody tr').count();
-  ok(restored1 === 17, `Clearing slv-formats filter restores 17 rows (got ${restored1})`);
+  ok(restored1 === totalCases, `Clearing slv-formats filter restores ${totalCases} rows (got ${restored1})`);
 
   await page.click('[data-testid="bench-filter-cpm"]');
   const cpmRows = await page.locator('[data-testid="bench-results-table"] tbody tr').count();
   ok(cpmRows === 3, `CPM filter narrows table to 3 rows (got ${cpmRows})`);
   await page.click('[data-testid="bench-filter-cpm"]');
   const restored2 = await page.locator('[data-testid="bench-results-table"] tbody tr').count();
-  ok(restored2 === 17, `Clearing CPM filter restores 17 rows (got ${restored2})`);
+  ok(restored2 === totalCases, `Clearing CPM filter restores ${totalCases} rows (got ${restored2})`);
 
   // 9. Open F212 as a floating workspace window via #tab=gantt&r=F212
   await page.goto(`${BASE_URL}/#tab=gantt&r=F212`, { waitUntil: 'domcontentloaded', timeout: 30000 });
