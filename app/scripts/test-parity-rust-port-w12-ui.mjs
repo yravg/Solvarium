@@ -86,7 +86,6 @@ try {
     await ctx.addInitScript(() => {
       try {
         localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
-        localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
       } catch { /* ignore */ }
     });
     const page = await ctx.newPage();
@@ -108,7 +107,7 @@ try {
     const suiteStatus = (await page.locator('[data-testid="bench-suite-status-analysis-w12"]').textContent() || '').trim();
     const parityKpi = (await page.locator('[data-testid="bench-kpi-parity"]').textContent() || '').trim();
     const rows = await page.locator('[data-testid="bench-results-table"] tbody tr').count();
-    const exactCount = await page.locator('[data-testid="bench-results-table"] tbody tr', { hasText: 'EXACT' }).count();
+    const exactCount = await page.locator('[data-testid="bench-results-table"] tbody .bench-status-group .bench-pill', { hasText: /^EXACT\s*·/ }).count();
     const tableText = await page.locator('[data-testid="bench-results-table"]').textContent();
 
     assert.equal(suiteStatus, 'PASS', `${label}: expected analysis-w12 status PASS, got ${suiteStatus}`);

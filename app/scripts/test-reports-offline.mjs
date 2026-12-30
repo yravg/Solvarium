@@ -74,7 +74,13 @@ try {
     const cells = [...strFromU8(z[sheet]).matchAll(/<c [^>]*?(t="(\w+)")?[^>]*>(?:<v>([^<]*)<\/v>|<is><t[^>]*>([^<]*)<\/t><\/is>)/g)].map(m => m[2] === 's' ? shared[+m[3]] : (m[4] ?? m[3]));
     return cells.join(' ').replace(/\s+/g, ' ').match(SRC);
   };
-  const gen1 = async (k) => { await pick(k); return dl('[data-testid="pack-generate"]'); };
+  const gen1 = async (k) => {
+    await pick(k);
+    await pg.locator('[data-testid="pack-generate"]:enabled').waitFor({ timeout: 60000 }).catch(async (error) => {
+      throw new Error(k + ': ' + ((await gen.getAttribute('title')) || 'export is disabled'), { cause: error });
+    });
+    return dl('[data-testid="pack-generate"]');
+  };
   for (const k of ['exec', 'workbook', 'dcma']) {
     const f = await gen1(k); const m = srcOf(f);
     ok(!!m && m[1] === 'Update 1', k + ' (' + f.name + ') opens with its source block: ' + (m ? m[0].slice(0, 120) : 'none found'));
@@ -87,8 +93,14 @@ try {
   ok(Object.keys(z).length === 2 && riskRow && riskRow.ok === false && /Monte Carlo/.test(riskRow.error), 'a pack with the risk package not ready still downloads; its manifest says: ' + (riskRow && riskRow.error));
   await pg.click('[data-testid="pack-tick-exec"]'); await pg.click('[data-testid="pack-tick-risk"]');
   // meet both requirements: a second revision and a Monte Carlo run (on the page: the single file has no worker file)
-  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await pg.getByTestId('version-picker-btn').click();
+  await pg.getByRole('menuitem', { name: 'New update' }).click();
+  await pg.getByTestId('new-update-label').fill('Update 2');
+  await pg.getByTestId('new-update-submit').click();
+  await pg.waitForFunction(() => {
+    const revision = document.querySelector('[data-testid="pack-revision"]');
+    return revision?.options.length === 2 && revision.selectedOptions[0]?.textContent.startsWith('Update 2');
+  });
   const stored2 = await versions();
   await tab('Risk'); await pg.click('[data-testid="sub-results"]');
   await pg.click('[data-testid="risk-run"]');
@@ -107,8 +119,10 @@ try {
   // US-RP01: the combined Quality & Risk report, a stored cover template, and the PDF button without a server
   ok(/Quality & Risk report/.test(await card('qualityrisk')), 'the pack lists the Quality & Risk report');
   await pick('qualityrisk');
-  await pg.getByTestId('studio-compose').getByRole('button', { name: 'Compose report' }).click();
-  await pg.getByTestId('template-box').getByRole('button').first().click();
+  const compose = pg.getByTestId('studio-compose').getByRole('button', { name: 'Compose report' });
+  if (await compose.getAttribute('aria-expanded') === 'false') await compose.click();
+  const template = pg.getByTestId('template-box').getByRole('button').first();
+  if (await template.getAttribute('aria-expanded') === 'false') await template.click();
   await pg.fill('[data-testid="template-client"]', 'OWNERCO');
   await pg.click('[data-testid="template-save"]');
   await pg.waitForFunction(() => /project/i.test(document.querySelector('[data-testid="template-source"]').innerText));
