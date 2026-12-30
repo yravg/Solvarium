@@ -566,7 +566,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const raw = readPayload(raw0);
       let project = reviveProject(E, raw.project);
       const row = read().projects.find(p => p.kind === 'demo' && p.cutoffs.some(c => c.id === cid));
-      if (row && !project.ext?.SPMODES?.trainingVersion) {
+      if (row && !project.ext?.F187?.rulebookModel && !project.ext?.SPMODES?.trainingVersion) {
         const { trainingDemo } = await import('./demoTraining.ts');
         project = trainingDemo(project, row.industry?.includes('Offshore') ? 'offshore' : 'riverside', raw.startDate);
       }
