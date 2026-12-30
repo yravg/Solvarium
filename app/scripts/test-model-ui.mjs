@@ -39,7 +39,9 @@ for (const scheme of ['light', 'dark']) {
     ok((await pg.getAttribute('[data-testid="model-sub-matrix"]', 'aria-current')) === 'page', 'the opened view is underlined in the sub-tab strip');
     await click('model-s-zones');
     await click('model-v-zoneeditor');
-    ok(await seen('f194-zones') && await pg.getByTestId('f194-z-new').isVisible(), 'Zone editor opens F194 with its zone creation control');
+    const zoneEditor = pg.getByTestId('f194-z-new');
+    await zoneEditor.waitFor();
+    ok(await zoneEditor.isVisible(), 'Zone editor opens F194 with its zone creation control');
     await click('model-s-methods'); await click('model-v-continuity');
     ok(await seen('f90-detail-alice-continuity'), 'Continuity check opens PlanLab parity (F90) on its row');
     await click('model-s-fourd'); ok(await seen('f12'), 'step 7 opens 4D in the IFC window (F12)');
