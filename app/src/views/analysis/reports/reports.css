@@ -136,3 +136,6 @@
   .rp-g:not(.two):not(.one) > .rp-side { flex-direction: column; }
   .rp-g:not(.two):not(.one) > .rp-side > .ui-section + .ui-section { border-inline-start: 0; border-top: 1px solid var(--line-2); }
 }
+
+[data-testid=report-preview]::backdrop{background:rgba(20,51,44,.45)}
+[data-testid=pack-authored-notes] textarea{display:block;width:100%;resize:vertical;margin-top:4px}

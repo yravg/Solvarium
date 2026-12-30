@@ -1,3 +1,4 @@
+import { publicationCss } from './publication.ts';
 // Schedule report layouts. DWTS P6 schedule is the default: header block (logo, title, data date, revision, print date),
 // activity table in P6 column order with a bar per row, footer with revision and parity status. Generic is a plain table.
 // The layout is data (normalizeLayout); scheduleHtml builds the printable page from it. Nothing here writes to the project.
@@ -159,8 +160,8 @@ export function scheduleHtml({ project, meta, F, st, layout, logo = null }: Sche
   const rows = scheduleRows(project, F.cpm, meta.startDate, { groupBy: L.id === 'dwts' ? L.groupBy : 'none' });
   const acts = rows.filter((r): r is ScheduleActRow => r.kind === 'act');
   const cols = L.id === 'dwts' ? L.columns : L.columns.filter(c => c !== 'bar');
-  const min = Math.min(...acts.map(a => a.es), 0);
-  const ctx: BarContext = { min, span: Math.max(1, Math.max(...acts.map(a => a.ef), 1) - min), w: 220, accent: L.accent, critRed: L.critRed };
+  const min = acts.reduce((day, a) => Math.min(day, a.es), 0);
+  const ctx: BarContext = { min, span: Math.max(1, acts.reduce((day, row) => Math.max(day, row.ef), 1) - min), w: 220, accent: L.accent, critRed: L.critRed };
   const per = L.rowsPerPage, pages: ScheduleTableRow[][] = [];
   for (let i = 0; i < rows.length; i += per) pages.push(rows.slice(i, i + per));
   if (!pages.length) pages.push([]);
@@ -174,12 +175,15 @@ export function scheduleHtml({ project, meta, F, st, layout, logo = null }: Sche
     : `<h1>${esc(title)}</h1><p class="sub">${esc(meta$.map(([k, v]) => k + ' ' + (v ?? '')).join(' · '))}</p>`;
   const legend = L.id === 'dwts' && cols.includes('bar') ? `<span class="lgd"><i style="background:${L.accent};opacity:.6"></i>Activity <i style="background:#B4451F"></i>Critical <i style="background:${L.accent};transform:rotate(45deg);width:7px;height:7px"></i>Milestone</span>` : '';
   const foot = (n: number): string => `<div class="ft"><span>Revision ${esc(meta.rev ?? '')} · data date ${esc(meta.dataDate ?? '')}</span>${L.footerParity ? `<span>parity ${esc(st.parity)}</span>` : ''}<span>layout: ${esc(LAYOUT_NAMES[L.id])}</span><span>${esc(st.version)} · generated ${esc(st.generated)}${st.author ? ' · by ' + esc(st.author) : ''}</span>${legend}<span class="pn">Page ${n} of ${pages.length}</span></div>`;
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
 @page{size:${L.paper};margin:10mm}body{margin:0;font:11px/1.35 system-ui,sans-serif;color:#171717}.pg{padding:8px 12px;break-after:page}.pg:last-child{break-after:auto}
 .hd{display:flex;align-items:flex-end;gap:16px;border-bottom:3px solid ${L.accent};padding-bottom:6px;margin-bottom:8px}.lg{min-width:80px}.lt{font-size:18px;color:${L.accent}}.tt{flex-grow:1;display:flex;flex-direction:column}.tt b{font-size:16px}.tt span{color:#636363}
 .mt{border-collapse:collapse;font-size:10.5px}.mt th{text-align:left;color:#636363;padding:0 10px 0 0;font-weight:500}h1{font-size:18px;color:${L.accent};margin:0}.sub{margin:2px 0 8px;color:#636363}
 table.t{border-collapse:collapse;width:100%}table.t th{background:${L.accent};color:#fff;text-align:left;padding:3px 6px;font-weight:600}table.t td{border-bottom:1px solid #E6DECB;padding:2px 6px}.n{text-align:right}.m{font-family:monospace;white-space:nowrap}.neg{color:#B4451F}
 tr.grp td{background:#F0F0F0;font-weight:700}tr.crit td{color:#B4451F}td.bar{padding:0 6px}thead{display:table-header-group}tr{break-inside:avoid}
 .ft{display:flex;gap:16px;align-items:center;border-top:2px solid ${L.accent};margin-top:8px;padding-top:4px;font:10px monospace;color:#636363}.pn{margin-left:auto}.lgd i{display:inline-block;width:14px;height:6px;margin:0 3px 0 8px}
+${publicationCss}
+.hd{align-items:center}.tt b{font:400 22px/1.1 var(--rep-title)}table.t th{background:${L.accent};color:#fff}
+@media screen and (max-width:600px){.hd,.ft{flex-wrap:wrap}.lg:empty{display:none}.mt th,.mt td{min-width:0!important}.tt b{font-size:19px}}
 @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>${pages.map((p, i) => `<section class="pg">${header}<table class="t">${head}${body(p)}</table>${foot(i + 1)}</section>`).join('')}</body></html>`;
 }

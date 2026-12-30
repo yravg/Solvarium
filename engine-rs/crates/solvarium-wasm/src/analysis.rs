@@ -3196,6 +3196,16 @@ pub fn analysis_quality_cleanse_rank_cands_typed(
 }
 
 #[wasm_bindgen]
+pub fn analysis_report_movement(
+    prior_finish: &[f64],
+    finish: &[f64],
+    prior_float: &[f64],
+    total_float: &[f64],
+) -> Vec<f64> {
+    solvarium_analysis::report_movement::report_movement(prior_finish, finish, prior_float, total_float)
+}
+
+#[wasm_bindgen]
 pub fn analysis_reports_portfolio_score_sub_typed(
     find_status: &[u8],
     find_cat_mask: &[u8],

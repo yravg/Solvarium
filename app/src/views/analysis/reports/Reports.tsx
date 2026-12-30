@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ChangeEvent, FormEvent, ReactElement, ReactNode } from 'react';
 import { Head, Ref, Cite, download } from './bits.tsx';
 import { Select, Input, Table, Th, Section, Fold, KpiBand, KpiTile, StatusPill } from '../../../design/ui/index.jsx';
@@ -7,8 +8,6 @@ import { useReport, useAccount } from './useReport.ts';
 import type { ReportModel } from './useReport.ts';
 import { draftsOf } from '../risk/Exposure.tsx';
 import { PACKS, buildReport, trace as traceOf, svgOf, demoPackInputs } from '../../../analysis/reports/pack.ts';
-import { windowList } from '../../../analysis/forensics/windows.ts';
-import { loadRevisions } from '../forensics/useRevisions.ts';
 import { sourceBlock, recentExports, buildPack } from '../../../analysis/reports/manifest.ts';
 import { HALFSTEP_KIND } from '../../../analysis/forensics/halfStep.ts';
 import { proposalExpired, answerAnalysis } from '../../../agent/analysisTools.ts';
@@ -178,6 +177,25 @@ function TemplateBox({ ctx, R, b, set, tpl, tplApi }: { ctx: Record<string, any>
     </Fold>
   );
 }
+const reportNoteKey = (R: ReportModel, ctx: Record<string, any>): string => String(R.cid ?? ctx.meta?.name ?? 'demo');
+
+function reportInputs(ctx: Record<string, any>, R: ReportModel, b: Record<string, any>, L: Record<string, any>, tpl: Record<string, any>): Record<string, any> {
+  const st = R.st;
+  const notes = b.reportNotes?.[reportNoteKey(R, ctx)] || {};
+  const nearCriticalDays = b.nearCriticalDays;
+  if (!R.real) {
+    const project = ctx.E.datasets.construction(), meta = { name: 'Riverside · 30', rev: 'rev 07', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
+    const X = demoPackInputs(ctx.E, project, meta.startDate);
+    return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st, layout: L, logo: b.logo, base: 'demo', notes, nearCriticalDays, template: b.cover === false ? null : tpl, recipient: b.recipient, block: (ids: string[]) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids as any }) };
+  }
+  const newest = (kind: string): Record<string, any> | null => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x: { at?: string }, y: { at?: string }) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
+  return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, mitigation: R.mitigation, nar: draftNar(b, R), rows: R.rows, st, notes, nearCriticalDays, recipient: b.recipient, logo: b.logo, layout: L, template: b.cover === false ? null : tpl, register: R.register, thresholds: R.thresholds,
+    base: fileStem(ctx.meta.name) + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
+    block: (ids: string[]) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids as any }),
+    ldDrafts: draftsOf(ctx), halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: R.windows,
+    eot: R.eot };
+}
+
 function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): ReactElement {
   const b = bag(ctx);
   const pick: string = b.pack || 'exec';
@@ -185,6 +203,8 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
   const [recent, setRecent] = useState<RecentExportEntry[]>(() => recentExports().list());
   const need = needOf(pick, R);
   const sel: string[] = b.packSel || [];
+  const noteKey = reportNoteKey(R, ctx);
+  const notes = b.reportNotes?.[noteKey] || {};
   const logoRef = useRef<HTMLInputElement | null>(null);
   const group = useId();
   const set = (patch: Record<string, unknown>): void => ctx.setAn('reports', patch);
@@ -193,35 +213,7 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
   const tplApi = R.real && R.cid && ctx.store && ctx.store.api && ctx.store.api.loadRecords ? templateStore(ctx.store.api, R.cid) : null;
   const tpl = resolveTemplate(tplApi ? tplApi.list() : [], b.recipient);
   const acct = useAccount();
-  // Update windows of the open project up to the open version, for the forensic package (T-59-03)
-  const [wins, setWins] = useState<Array<{ label: string; pair: string; dF: unknown }> | null>(null);
-  useEffect(() => {
-    if (!R.real || !R.F || !R.F.attr) return undefined;
-    let live = true;
-    loadRevisions(ctx as any).then((revs: Array<{ cid?: string; tia?: boolean }>) => {
-      if (!live) return;
-      try {
-        const upto = revs.findIndex(r => r.cid === R.cid);
-        setWins(windowList((upto >= 0 ? revs.slice(0, upto + 1) : revs).filter(r => !r.tia)).map((w: { label: string; A: { label: string }; B: { label: string }; dd: string; dF: unknown }) => ({ label: w.label, pair: w.A.label + ' → ' + w.B.label + ' · ' + w.dd, dF: w.dF })));
-      } catch { setWins(null); }
-    }, () => live && setWins(null));
-    return () => { live = false; };
-  }, [R.real, R.cid, R.F]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Inputs of buildReport for the open revision; the demo previews against the construction fixture, with fixture
-  // diff, windows, half-step, TIA and Monte Carlo results so every package has a preview (T-59-03).
-  const inputs = (): Record<string, any> => {
-    if (!R.real) {
-      const project = ctx.E.datasets.construction(), meta = { name: 'Riverside · 30', rev: 'rev 07', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
-      const X = demoPackInputs(ctx.E, project, meta.startDate);
-      return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st, layout: L, logo: b.logo, base: 'demo', template: b.cover === false ? null : tpl, recipient: b.recipient, block: (ids: string[]) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids as any }) };
-    }
-    const newest = (kind: string): Record<string, any> | null => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x: { at?: string }, y: { at?: string }) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
-    return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: draftNar(b, R), rows: R.rows, st, recipient: b.recipient, logo: b.logo, layout: L, template: b.cover === false ? null : tpl, register: R.register, thresholds: R.thresholds,
-      base: fileStem(ctx.meta.name) + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
-      block: (ids: string[]) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids as any }),
-      ldDrafts: draftsOf(ctx), halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: wins,
-      eot: R.cid ? (() => { try { return readRegister(ctx.store.api, R.cid); } catch { return null; } })() : null };
-  };
+  const inputs = (): Record<string, any> => reportInputs(ctx, R, b, L, tpl);
   const errText = (r: { code?: string }): string => (r.code === 'needs-prev' ? tr('reports.needs_a_second_revision') : r.code === 'needs-sim' ? tr('reports.run_monte_carlo_first') : tr('reports.the_schedule_does_not_solve', { error: R.error || '' }));
   const generate = (): void => {
     if (!R.real) { ctx.toast(tr('reports.demo_open_your_own_project_to_generate')); return; }
@@ -320,6 +312,17 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
             <Row group label={tr('reports.logo')}><button type="button" className="btn sm rp-logo" onClick={() => (b.logo ? set({ logo: null, logoName: null }) : logoRef.current && logoRef.current.click())}>{b.logo ? b.logoName + ' · remove' : tr('reports.add_logo_generic_template')}</button></Row>
             <input ref={logoRef} type="file" accept="image/*" aria-label={tr('reports.logo')} hidden onChange={onLogo} />
           </div>
+          {pick === 'critical' ? <div className="rp-pad"><Row label={tr('timecost.near_critical_threshold')}>
+            <Select data-testid="pack-near-critical" value={String(b.nearCriticalDays ?? 10)}
+              onChange={(e: ChangeEvent<HTMLSelectElement>) => set({ nearCriticalDays: Number(e.target.value) })}
+              options={['5', '10', '20', '30']} />
+          </Row></div> : null}
+          {pick !== 'workbook' ? <Fold title={tr('gs.notes')} defaultOpen={false} testid="pack-authored-notes">
+            <label className="rp-pad"><span>{tr('gs.notes')}</span>
+              <textarea rows={3} maxLength={4000} data-testid="pack-authored-note" value={notes[pick] || ''}
+                onChange={e => set({ reportNotes: { ...b.reportNotes, [noteKey]: { ...notes, [pick]: e.target.value } } })} />
+            </label>
+          </Fold> : null}
           {pick === 'schedule' ? <LayoutBox L={L} set={set} onSave={() => { try { saveLayout(L); ctx.toast(tr('reports.layout_saved')); } catch { /* storage blocked */ } }} /> : null}
           {pick !== 'workbook' ? <TemplateBox key={(tpl.id || 'g') + (b.tplRev || 0) + (b.recipient || '')} ctx={ctx} R={R} b={b} set={set} tpl={tpl} tplApi={tplApi} /> : null}
           <Fold title={tr('reports.footer_stamp_every_page')} meta={st.revision} defaultOpen={false}>
@@ -568,20 +571,27 @@ export function AgentPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportMode
 function Preview({ ctx }: { ctx: Record<string, any> }): ReactElement | null {
   const p = bag(ctx).preview;
   const ref = useRef<HTMLIFrameElement | null>(null);
+  const dialog = useRef<HTMLDialogElement | null>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (p && element && !element.open) element.showModal();
+  }, [p]);
   if (!p) return null;
   const close = (): void => ctx.setAn('reports', { preview: null });
-  return (
-    <div role="dialog" aria-modal="true" aria-label={tr('reports.print_preview')} data-testid="report-preview" onKeyDown={e => e.key === 'Escape' && close()}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(20,51,44,.45)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div className="panel" style={{ width: 'min(860px, 100%)', height: 'min(92vh, 1100px)', display: 'flex', flexDirection: 'column' }}>
+  const content = (
+    <dialog ref={dialog} aria-label={tr('reports.print_preview')} data-testid="report-preview"
+      onCancel={(e: React.SyntheticEvent<HTMLDialogElement>) => { e.preventDefault(); close(); }}
+      style={{ width: 'min(860px, 96vw)', maxWidth: '96vw', padding: 0, border: 0, background: 'transparent' }}>
+      <div className="panel" style={{ width: '100%', height: 'min(92vh, 1100px)', display: 'flex', flexDirection: 'column' }}>
         <Head label={tr('reports.print_preview')} cap={((PACKS as PackEntry[]).find(x => x.key === p.key) || { name: '' }).name}>
           <button className="btn sm" type="button" onClick={() => ref.current && ref.current.contentWindow && ref.current.contentWindow.print()}>{tr('reports.print')}</button>
           <button className="btn ghost sm" type="button" autoFocus title={tr('ws.ph.fric_close')} aria-label={tr('ws.ph.fric_close')} onClick={close}>×</button>
         </Head>
         <iframe ref={ref} title={tr('reports.print_preview')} srcDoc={p.html} sandbox="allow-modals allow-same-origin" className="solv-keep-colours" style={{ flexGrow: 1, border: 0, background: '#fff', borderRadius: '0 0 8px 8px' }} />
       </div>
-    </div>
+    </dialog>
   );
+  return typeof document === 'undefined' ? content : createPortal(content, document.body);
 }
 
 function RecentExportsCard(): ReactElement {
@@ -619,28 +629,12 @@ function LivePackPreviewCol({ ctx, R }: { ctx: Record<string, any>; R: ReportMod
       const cpm = R.real ? (R.F && R.F.cpm) || ctx.cpm : ctx.E.solveCPM(proj);
       return { html: '', reason: null as string | null, project: proj, cpm, startISO: R.real ? (R.meta && R.meta.startDate) || ctx.startDate : '2024-07-01', name: packMeta.name };
     }
-    const buildInputs = (): Record<string, any> => {
-      if (!R.real) {
-        const project = ctx.E.datasets.construction();
-        const meta = { name: 'Riverside · 30', rev: 'rev 07', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
-        const X = demoPackInputs(ctx.E, project, meta.startDate);
-        return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st: R.st, layout: L, logo: b.logo, base: 'demo', template: b.cover === false ? null : tpl, recipient: b.recipient, block: (ids: string[]) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids as any }) };
-      }
-      const newest = (kind: string): Record<string, any> | null => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x: { at?: string }, y: { at?: string }) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
-      return {
-        project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: draftNar(b, R), rows: R.rows, st: R.st, recipient: b.recipient, logo: b.logo, layout: L, template: b.cover === false ? null : tpl, register: R.register, thresholds: R.thresholds,
-        base: fileStem(ctx.meta.name) + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
-        block: (ids: string[]) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids as any }),
-        ldDrafts: draftsOf(ctx), halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: null,
-        eot: R.cid ? (() => { try { return readRegister(ctx.store.api, R.cid); } catch { return null; } })() : null,
-      };
-    };
-    const inp = buildInputs();
+    const inp = reportInputs(ctx, R, b, L, tpl);
     const res: Record<string, any> = buildReport(pick, inp);
     const cpm = (inp.F && inp.F.cpm) || ctx.cpm || null;
     if (!res.ok) return { html: '', reason: res.code || R.error || 'Report unavailable', project: inp.project, cpm, startISO: inp.meta.startDate, name: packMeta.name };
     return { html: res.type === 'text/html' ? res.data : '', reason: null as string | null, project: inp.project, cpm, startISO: inp.meta.startDate, name: packMeta.name };
-  }, [pick, need, R.real, R.cid, R.F, R.sim, R.meta, R.rows, b.recipient, b.logo, b.cover, b.tplRev, L, ctx.project, ctx.cpm, ctx.startDate, packMeta.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pick, need, R.real, R.cid, R.F, R.sim, R.mitigation, R.windows, R.meta, R.rows, R.eot, R.thresholds, b.rewrite, b.reportNotes, b.nearCriticalDays, b.recipient, b.logo, b.cover, b.tplRev, L, ctx.project, ctx.cpm, ctx.startDate, packMeta.name]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const previewCtx = useMemo(() => (built.project ? {
     projectName: (R.real ? ctx.meta && ctx.meta.name : 'Riverside · 30') || built.name,

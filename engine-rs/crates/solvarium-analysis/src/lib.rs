@@ -108,6 +108,7 @@ pub mod progress_status;
 pub mod quality_cleanse;
 pub mod quality_ribbon;
 pub mod reports_portfolio;
+pub mod report_movement;
 pub mod risk_hour_kernel;
 pub mod simple_brief;
 pub mod solution_metrics;

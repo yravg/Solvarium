@@ -11,7 +11,7 @@ import { costSummary, jcl } from '../risk/jcl.ts';
 import { DEMO_TAG } from './demoInputs.ts';
 import { HALFSTEP, TIA_ROWS, WINDOWS } from '../forensics/demo.ts';
 import { eotRows } from '../forensics/eot.ts';
-import { ldDraftLines } from '../risk/exposure.ts';
+import { ldBasisOf, ldDraftLines } from '../risk/exposure.ts';
 import { scheduleHtml } from './layout.ts';
 import { DEMO_RUN, DEMO_CONF, DEMO_SSI, DEMO_ACT_MAP } from '../risk/demo.ts';
 import { runDcma14, thresholdSetText, THRESHOLD_SET, gaoRef } from '../quality/dcma14.ts';
@@ -26,6 +26,9 @@ import { optionsOf, progressMode } from '../forensics/rev.ts';
 import { withCover } from './cover.ts';
 import { MIN_SET } from '../quality/benchmark.ts';
 import { buildCoreReportHtml } from './coreReportPack.ts';
+import { PLANNING_REPORTS, planningReport } from './planningReports.ts';
+import { publicationCss, publicationPalette, publicationTable, reportBars, reportMetrics, reportStack } from './publication.ts';
+import { percentiles } from '../risk/sensitivity.ts';
 import { escapeHtml as esc } from '../../util/html.ts'; // QA-08: the shared escaper
 
 export const VERSION = 'Solvarium 1.5.0'; // keep equal to package.json "version": release-note.mjs sets both, test-release-notes checks it
@@ -42,7 +45,8 @@ export const PACKS = [
   { key: 'workbook', name: 'Scheduler workbook', fmt: 'XLSX', desc: 'one sheet per category, activity lists' },
   { key: 'forensic', name: 'Forensic package', fmt: 'PDF', desc: 'diff · windows · half-step · TIA, MIP labels' },
   { key: 'risk', name: 'Risk package', fmt: 'PDF', desc: 'P-dates, curves, tornados, register' },
-  { key: 'qualityrisk', name: 'Quality & Risk report', fmt: 'PDF · HTML', desc: 'one document · summary, DCMA 14, metrics, register, Monte Carlo, tornado' },
+  { key: 'qualityrisk', name: 'Quality & Risk report', fmt: 'PDF · HTML', desc: 'quality exceptions, risk register and simulation confidence' },
+  ...PLANNING_REPORTS,
 ];
 
 // Footer stamp printed on every page.
@@ -65,7 +69,7 @@ const pctOf = (arr: ArrayLike<number>, q: number): number => { const s = Array.f
 // budget: deterministic cost (Risk · Cost risk uses the same); costRisk holds cost P-values, contingency
 // (P80 cost − budget) and the joint confidence of finishing by the P80 date within budget, all from this run.
 export function simFacts(res: any, startDate: string, budget: number | null = null, opts: Record<string, any> = {}) {
-  if (!res || !res.ok || !res.finish || !res.finish[0]) return null;
+  if (!res?.ok || !res.finish?.[0]?.length || !Number.isFinite(Date.parse(startDate))) return null;
   const f = res.finish[0];
   const day = (t: number) => dmy(isoAdd(startDate, Math.max(0, t - 1)));
   const crit: Array<[string, number]> = (Object.entries(res.crit || {}) as Array<[string, number]>).sort((a, b) => b[1] - a[1]);
@@ -73,15 +77,31 @@ export function simFacts(res: any, startDate: string, budget: number | null = nu
   const p10t = pctOf(f, 0.1), p80t = pctOf(f, 0.8), cs = costSummary(res, budget);
   const costRisk = cs ? { ...cs, p10: pctOf(res.cost, 0.1), jcl: jcl(res, 0, p80t - 1, budget) } : null;
   // contract / LD date probability: share of iterations finishing on or before that date (Risk · Results markers)
-  const idx = (iso: string | null | undefined) => (iso && startDate ? Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(startDate + 'T00:00:00Z')) / 86400000) : null);
+  const idx = (iso: string | null | undefined) => {
+    const day = iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? Date.parse(iso + 'T00:00:00Z') : NaN;
+    return Number.isFinite(day) ? Math.round((day - Date.parse(startDate)) / 86400000) : null;
+  };
   const c = opts.contract || (res.stamp && res.stamp.contract) || null;
   const cIso = c && (c.contractDate || c.contract) || null, lIso = c && (c.ldDate || c.ld) || null;
-  const contract = cIso || lIso ? { contract: cIso, ld: lIso, cIdx: cIso ? idx(cIso) : null, lIdx: lIso ? idx(lIso) : null, pContract: cIso ? probBy(res, 0, idx(cIso)!) : null, pLd: lIso ? probBy(res, 0, idx(lIso)!) : null } : null;
+  const targetBasis = ldBasisOf(res, c);
+  const tracker = targetBasis.whole.k, cIdx = idx(cIso), lIdx = idx(lIso);
+  const contract = cIdx != null || lIdx != null ? { contract: cIdx == null ? null : cIso, ld: lIdx == null ? null : lIso, tracker, cIdx, lIdx,
+    pContract: tracker == null ? null : probBy(res, tracker, cIdx), pLd: tracker == null ? null : probBy(res, tracker, lIdx) } : null;
+  const sectionTargets = new Map<number, number>();
+  for (const section of targetBasis.sections) {
+    const target = idx(section.ldDate);
+    if (section.k != null && target != null && !sectionTargets.has(section.k)) sectionTargets.set(section.k, target);
+  }
   const raw = { 10: p10t, 50: pctOf(f, 0.5), 80: p80t, 90: pctOf(f, 0.9) };
   const dists: Record<string, number> = {}; for (const a of Object.values(opts.inputs || {}) as any[]) { const d = (a && a.dist) || 'tri'; dists[d] = (dists[d] || 0) + 1; }
   return {
     p10: day(p10t), p50: day(raw[50]), p80: day(p80t), p90: day(raw[90]), p80t, raw,
     iterations: res.iterations, seed: res.seed, crit, cost, costRisk, stamp: res.stamp || {}, contract, startDate,
+    trackedId: res.tracked?.[0] ?? null,
+    trackedFinishes: safe(() => (res.tracked || []).map((id: string, k: number) => {
+      const target = opts.targets?.[k] ?? (k === tracker ? cIdx ?? lIdx : sectionTargets.get(k)) ?? null;
+      return { id, name: res.names?.[id] || id, p: percentiles(res, k), target, probTarget: probBy(res, k, target) };
+    })),
     // chart data (plain numbers, so the report can draw it without the raw iteration arrays)
     hist: safe(() => histogram(res, 0, 24)), tracked: res.names ? res.names[res.tracked[0]] || res.tracked[0] : (res.tracked && res.tracked[0]) || null,
     costHist: res.hasCost ? safe(() => costHistogram(res)) : null,
@@ -148,6 +168,7 @@ export function facts(E: any, project: any, startDate: string, prev?: any, extra
     finish: dmy(isoAdd(startDate, Math.max(0, cpm.makespan - 1))), finishT: cpm.makespan,
     slipWd: prevCpm ? wd(prevCpm.makespan, cpm.makespan) : null, prevLabel: prev ? prev.label : null,
     failedBy, slipOf, cal, attr, contribOf, ld: extra.ld || null,
+    previous: prevCpm ? { project: prev.project, cpm: prevCpm, label: prev.label, startDate: prev.startDate || prev.project.startDate || startDate } : null,
     optionFlags: prev && prev.project ? schedOptionFlags(prev.project, project) : null,
   };
 }
@@ -292,11 +313,12 @@ const cssStr = (s: unknown) => '"' + String(s ?? '').replace(/[\\"]/g, '\\$&').r
 const withHeads = (html: string) => html.replace(/<table>(<tr>(?:<th>[^<]*<\/th>)+<\/tr>)/g, '<table><thead>$1</thead>');
 // PDF-ready page (print to PDF): A4 margins, repeated table heads, rows kept whole, the revision / data date / parity line and
 // "Page n of m" in the page margin on every page; the source block (manifest.js) opens page one.
-const page = (title: string, body: string, st: any, recipient: string | null | undefined, block: any) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+const page = (title: string, body: string, st: any, recipient: string | null | undefined, block: any) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
 @page{size:A4;margin:16mm 14mm 20mm;@bottom-left{content:${cssStr(footerText(st))};font:8px monospace;color:#636363;width:78%;text-align:left}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8px monospace;color:#636363;width:22%;text-align:right}}body{font:13px/1.55 system-ui,sans-serif;color:#171717;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:20px}h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#171717;margin:18px 0 4px;break-after:avoid}p{orphans:3;widows:3}h1,h2{break-inside:avoid}
 .cite{font:10px monospace;border:1px solid #D4D4D4;border-radius:4px;padding:0 5px;margin-left:4px;color:#636363;white-space:nowrap}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid #EBEBEB;padding:3px 6px;text-align:left;vertical-align:top}
 thead{display:table-header-group}tr{break-inside:avoid}table.source{width:auto;margin:0 0 14px;font:11px monospace;background:#F7F7F7}table.source th{color:#636363;font-weight:500;padding-right:14px}
-.pass{color:#2F6B4F}.warn{color:#9A6A12}.fail{color:#B4451F}footer{margin-top:24px;border-top:2px solid #171717;padding-top:6px;font:10px monospace;color:#636363}@media print{body{margin:0;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}footer{display:none}}</style></head><body>
+.pass{color:#2F6B4F}.warn{color:#9A6A12}.fail{color:#B4451F}footer{margin-top:24px;border-top:2px solid #171717;padding-top:6px;font:10px monospace;color:#636363}@media print{body{margin:0;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}footer{display:none}}
+${publicationCss}</style></head><body>
 ${recipient ? `<p style="color:#6B6B6B">For: ${esc(recipient)}</p>` : ''}${block ? sourceHtml(block) : ''}${withHeads(body)}${footerHtml(st)}</body></html>`;
 const table = (head: unknown[], rows: unknown[][]) => `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
@@ -313,9 +335,16 @@ export function optionFlagsHtml(flags: any[] | null, label = 'Scheduling options
 const ldCell = (r: any) => (r.ld == null ? '—' : esc(fmtLd(r.ld)));
 const tracedTable = (rows: any[], ld: any) => `<table><tr><th>ID</th><th>Activity</th><th>Checks failed</th><th>Days to slip</th><th>LD share</th><th>Exposure share</th></tr>${rows.map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.checks}</td><td>${(r.contribWd ?? r.slipWd) == null ? '—' : (r.contribWd ?? r.slipWd) + ' wd'}</td><td>${ldCell(r)}</td><td>${r.share == null ? 'not run' : Math.round(r.share * 100) + '%'}</td></tr>`).join('')}</table>`
   + `<p class="cite">LD share = ${esc(LD_BASIS)}${ld ? ' · ' + esc(ld.text) : ' · no LD rate is set'}${ld && ld.placeholder ? ' · PLACEHOLDER rate, not for claims' : ''}</p>`;
-export function execHtml(nar: any, rows: any[], st: any, recipient: string | null | undefined, block: any, { ld = null, optionFlags }: Record<string, any> = {}): string {
-  const body = `<h1>${esc(nar.title)}</h1>` + nar.sections.map((s: any) => `<h2>${esc(s.label)}</h2><p>${s.lines.map((l: any) => `${esc(l.text)}${citeChip(l)}`).join(' ')}</p>`).join('')
+export function execHtml(nar: any, rows: any[], st: any, recipient: string | null | undefined, block: any, { ld = null, optionFlags, F, sim }: Record<string, any> = {}): string {
+  const drivers = rows.filter(r => r.contribWd).map(r => ({ label: r.id + ' ' + r.name, value: r.contribWd }));
+  const focus = drivers.length
+    ? reportBars(drivers, { label: 'Schedule movement drivers', caption: 'Contribution to finish movement on the calculated chain · working days.', signed: true, adverse: 'positive' })
+    : reportBars(rows.filter(r => r.checks).map(r => ({ label: r.id + ' ' + r.name, value: r.checks })), { label: 'Schedule quality exceptions', caption: 'Shown activities by number of flagged Validation checks.', adverse: 'positive' });
+  const body = `<h1>${esc(nar.title)}</h1>`
+    + (F ? reportMetrics([['Forecast finish', F.finish], ['Finish vs prior · wd', sgn(F.slipWd)], ['Schedule health', F.score], ['P80 finish', sim?.p80 ?? 'No current run']]) : '')
+    + focus
     + `<h2>Activities driving quality, delay and exposure</h2>` + tracedTable(rows, ld)
+    + nar.sections.map((s: any) => `<h2>${esc(s.label)}</h2><p>${s.lines.map((l: any) => `${esc(l.text)}${citeChip(l)}`).join(' ')}</p>`).join('')
     + (optionFlags !== undefined ? optionFlagsHtml(optionFlags) : '');
   return page(nar.title, body, st, recipient, block);
 }
@@ -376,6 +405,7 @@ export function workbook(project: any, F: any, st: any, block: any = null) {
   sheets.push({ name: 'Validation checks', rows: checks });
   sheets.push({ name: 'Activities', rows: [['ID', 'Name', 'WBS', 'Duration', 'Status', 'ES', 'EF', 'Total float', 'Checks failed'],
     ...project.activities.map((a: any) => [a.id, a.name, a.wbs || '', a.dur, a.status || '', F.cpm.ES[a.id] ?? '', F.cpm.EF[a.id] ?? '', F.cpm.TF[a.id] ?? '', (F.failedBy[a.id] || []).map((f: any) => f.title).join(' · ')])] });
+  sheets[0].rows.push([], ['Reading the activity and metric sheets'], ['ES / EF', 'Calendar-day engine offsets; EF is exclusive'], ['Total float', 'Working time under the calculation profile'], ['Empty cells', 'No recorded input or calculation']);
   return writeXlsx(sheets);
 }
 // ---- Monte Carlo sections shared by the Risk package and the combined Quality & Risk report ----
@@ -417,7 +447,7 @@ function confidenceTables(sim: any): string {
 // S-curve + histogram (finish date), cost distribution and tornados as inline SVG: vector in print and in the server PDF.
 function mcCharts(sim: any): string {
   const fmt = fmtDay(sim), ct = sim.contract;
-  const target = ct && ct.ld != null && ct.lIdx != null ? { day: ct.lIdx, label: 'LD ' + dmy(ct.ld) + ' · ' + pc(ct.pLd) } : ct && ct.cIdx != null ? { day: ct.cIdx, label: 'contract ' + dmy(ct.contract) + ' · ' + pc(ct.pContract) } : null;
+  const target = ct?.tracker === 0 && ct.ld != null && ct.lIdx != null ? { day: ct.lIdx, label: 'LD ' + dmy(ct.ld) + ' · ' + pc(ct.pLd) } : ct?.tracker === 0 && ct.cIdx != null ? { day: ct.cIdx, label: 'contract ' + dmy(ct.contract) + ' · ' + pc(ct.pContract) } : null;
   const dist = sim.hist && sim.raw ? distributionSvg({ bins: sim.hist, iterations: sim.iterations, p: sim.raw, fmt, target, title: 'Finish date distribution and S-curve' }) : null;
   const costSvg = sim.costHist ? costDistributionSvg(sim.costHist, { p: sim.costP || {}, budget: sim.costRisk ? sim.costRisk.budget : null, title: 'Cost distribution and S-curve' }) : null;
   const t = sim.tornado || {};
@@ -433,7 +463,14 @@ const runLine = (sim: any) => { const s = sim.stamp || {}; return `<p class="cit
 
 export function riskHtml(project: any, meta: any, sim: any, st: any, block: any): string | null {
   if (!sim) return null;
-  const body = `<h1>Risk package · ${esc(meta.name)}</h1><h2>Run</h2>` + runHeader(project, meta, sim) + confidenceTables(sim) + mcCharts(sim) + critTable(project, sim) + runLine(sim);
+  const milestones = (sim.trackedFinishes || []).slice(1);
+  const tracked = milestones.length ? '<h2>Tracked activity and milestone confidence</h2>'
+    + publicationTable(['ID', 'Tracked finish', 'P10', 'P50', 'P80', 'P90', 'Target', 'Chance by target'], milestones.map((r: any) => [r.id, r.name, ...[10, 50, 80, 90].map(p => r.p[p] == null ? null : fmtDay(sim)(r.p[p])), r.target == null ? null : fmtDay(sim)(r.target + 1), pc(r.probTarget)]))
+    : '<p class="pub-note">The run has no additional tracked finishes.</p>';
+  const body = `<h1>Risk package · ${esc(meta.name)}</h1>`
+    + reportMetrics([['P50 finish', sim.p50], ['P80 finish', sim.p80], ['P90 finish', sim.p90], ['Iterations', sim.iterations]])
+    + confidenceTables(sim) + mcCharts(sim) + tracked + critTable(project, sim)
+    + '<h2>Run basis</h2>' + runHeader(project, meta, sim) + runLine(sim);
   return page('Risk package', body, st, null, block);
 }
 
@@ -464,8 +501,9 @@ export function qualityRiskHtml(x: any): string {
   const flag = (r: string) => `<b class="${r === 'n/c' || r === 'info' ? '' : esc(r)}">${esc(String(r).toUpperCase())}</b>`;
   const ids = (a: string[] | null | undefined) => (a || []).slice(0, 8).join(' ') + ((a || []).length > 8 ? ' +' + ((a || []).length - 8) : '');
   let body = `<h1>Quality &amp; Risk report · ${esc(meta.name)}</h1><p class="cite">${esc(meta.rev)} · data date ${esc(meta.dataDate)}${x.recipient ? ' · for ' + esc(x.recipient) : ''}</p>`;
-  body += '<h2>Executive summary</h2>' + nar.sections.map((sec: any) => `<h3>${esc(sec.label)}</h3><p>${sec.lines.map((l: any) => `${esc(l.text)}${citeChip(l)}`).join(' ')}</p>`).join('')
-    + '<h3>Activities driving quality, delay and exposure</h3>' + tracedTable(rows, x.ld);
+  body += reportMetrics([['Forecast finish', F.finish], ['DCMA failures', d14.counts.fail, 'bad'], ['P80 finish', sim?.p80 ?? 'No current run']])
+    + reportStack([{ label: 'Pass', value: d14.counts.pass, color: publicationPalette[0] }, { label: 'Warn', value: d14.counts.warn, color: publicationPalette[4] }, { label: 'Fail', value: d14.counts.fail, color: publicationPalette[3] }, { label: 'Not computed', value: d14.counts['n/c'], color: publicationPalette[2] }])
+    + '<h2>Activities driving quality, delay and exposure</h2>' + tracedTable(rows, x.ld);
   body += `<h2>DCMA scorecard</h2><p data-scorecard-set="dcma14">Set shown: DCMA 14-point assessment (Assurance · Quality, ${esc(THRESHOLD_SET)}) — ${d14.counts.pass} pass, ${d14.counts.warn} warn, ${d14.counts.fail} fail${d14.counts['n/c'] ? ', ' + d14.counts['n/c'] + ' not computed' : ''}. The Executive summary and DCMA report packs score the 13-check Validation set (${F.sum.pass} pass, ${F.sum.warn} warn, ${F.sum.fail} fail, score ${F.score}); the two sets overlap but are not the same list.</p>`
     + `<p class="cite">${esc(d14.set.text)} · ${esc(d14.denomNote)}</p>`
     + table(['#', 'Check', 'Value', 'Threshold', 'BP', 'Counted over', 'Result', 'Activity IDs'], d14.rows.map(r => [r.no, esc(r.name), esc(r.fmt), esc(r.thr), esc(gaoRef(r.no)), esc(r.over), flag(r.result), esc(ids(r.ids))]));
@@ -474,6 +512,7 @@ export function qualityRiskHtml(x: any): string {
   body += registerHtml(x.register, sim);
   body += '<h2>Monte Carlo output</h2>' + (sim ? '<h3>Run</h3>' + runHeader(project, meta, sim) + confidenceTables(sim).replace(/<h2>/g, '<h3>').replace(/<\/h2>/g, '</h3>') + mcCharts(sim) + runLine(sim)
     : '<p>No simulation has run on this revision; P-dates, cost confidence, S-curve and tornado are not reported. <span class="cite">Risk · not run</span></p>');
+  body += '<h2>Supporting findings</h2>' + nar.sections.map((sec: any) => `<h3>${esc(sec.label)}</h3><p>${sec.lines.map((l: any) => `${esc(l.text)}${citeChip(l)}`).join(' ')}</p>`).join('');
   if (F.optionFlags !== undefined) body += optionFlagsHtml(F.optionFlags);
   return page('Quality & Risk report', body, st, null, x.block(dcmaIds(F)));
 }
@@ -483,9 +522,10 @@ export function dcmaHtml(project: any, F: any, st: any, block: any): string {
   const d14 = runDcma14(s);
   const flag = (r: string) => `<b class="${r === 'n/c' || r === 'info' ? '' : esc(r)}">${esc(String(r).toUpperCase())}</b>`;
   const body = `<h1>DCMA 14-Point Schedule Health Report · ${esc(project.name || '')}</h1>`
-    + table(['Score', 'DCMA 14 Pass', 'Warn', 'Fail', 'Scored'], [[F.score, d14.counts.pass, d14.counts.warn, d14.counts.fail, `${d14.rows.length} / 14`]])
+    + reportMetrics([['Validation score', F.score], ['DCMA pass', d14.counts.pass, 'ok'], ['Warnings', d14.counts.warn, 'warn'], ['Failures', d14.counts.fail, 'bad'], ['Not computed', d14.counts['n/c']]])
+    + reportStack([{ label: 'Pass', value: d14.counts.pass, color: publicationPalette[0] }, { label: 'Warn', value: d14.counts.warn, color: publicationPalette[4] }, { label: 'Fail', value: d14.counts.fail, color: publicationPalette[3] }, { label: 'Not computed', value: d14.counts['n/c'], color: publicationPalette[2] }])
     + `<h2>DCMA 14-Point Assessment (${esc(THRESHOLD_SET)})</h2>`
-    + table(['#', 'Check', 'Value', 'Threshold', 'GAO BP', 'Result', 'Activity IDs'], d14.rows.map(r => [r.no, esc(r.name), esc(r.fmt), esc(r.thr), esc(gaoRef(r.no)), flag(r.result), esc((r.ids || []).slice(0, 12).join(' '))]))
+    + table(['#', 'Check', 'Value', 'Threshold', 'GAO BP', 'Result', 'Activity IDs'], d14.rows.map(r => [r.no, esc(r.name), esc(r.fmt), esc(r.thr), esc(gaoRef(r.no)), flag(r.result), esc((r.ids || []).join(' '))]))
     + '<h2>Validation Checks</h2>'
     + table(['Check', 'Status', 'Metric', 'Threshold', 'Detail', 'Activity IDs'], F.findings.map((f: any) => [esc(f.title), `<b class="${esc(f.status)}">${esc(f.status.toUpperCase())}</b>`, esc(f.metric ?? ''), esc(f.threshold ?? ''), esc(f.message), esc((f.ids || []).join(' '))]));
   return page('DCMA report', body, st, null, block);
@@ -502,6 +542,8 @@ export function forensicHtml(project: any, meta: any, F: any, st: any, { halfSte
   const moved = project.activities.map((a: any) => ({ a, d: F.slipOf(a.id) })).filter((x: any) => x.d).sort((x: any, y: any) => y.d - x.d);
   const sg = (v: number | null | undefined) => (v == null ? '—' : (v > 0 ? '+' : '') + v);
   let body = `<h1>Forensic package · ${esc(meta.name || '')}</h1>`
+    + reportMetrics([['Finish movement · wd', sg(F.slipWd)], ['Activities moved', moved.length], ['Current finish', F.finish]])
+    + reportBars(moved.slice().sort((a: any, b: any) => Math.abs(b.d) - Math.abs(a.d)).map(({ a, d }: any) => ({ label: a.id + ' ' + a.name, value: d })), { label: 'Largest activity movements', caption: 'Finish movement since prior revision · working days on the current default calendar.', signed: true, adverse: 'positive' })
     + `<h2>Diff · MIP 3.3 · ${esc(F.prevLabel)} → ${esc(meta.rev)}</h2><p>The finish moved ${sg(F.slipWd)} wd. Responsibility is not assigned.</p>`
     + table(['ID', 'Activity', 'Finish moved (wd)', 'Added to slip (wd)'], moved.map(({ a, d }: any) => [esc(a.id), esc(a.name), sg(d), sg(F.contribOf(a.id) || 0)]))
     + `<h2>Slip attribution</h2>` + table(['Part', 'wd'], [...(Object.entries(F.attr.byId) as Array<[string, number]>).map(([id, v]) => [esc(id), sg(v)]), ['Logic gaps', sg(F.attr.logicWd)], ['Chain start', sg(F.attr.startWd)], ['Other', sg(F.attr.otherWd)], ['<b>Total</b>', `<b>${sg(F.attr.totalWd)}</b>`]]);
@@ -592,15 +634,21 @@ export function buildReport(key: string, x: any) {
   if (!x.F) return fail('unsolved');
   const note = LD_REPORTS.includes(key) ? ldDraftLines(x.ldDrafts).map((l: string) => `<p class="fail" data-ld-drafts>${esc(l)}</p>`).join('') : '';
   const cv = coverFor(key, x);
+  const authored = typeof x.notes?.[key] === 'string' ? x.notes[key].trim() : '';
+  const commentary = authored ? `<section class="pub-note" data-report-commentary><h2>Author’s notes</h2><p style="white-space:pre-wrap">${esc(authored)}</p></section>` : '';
+  const addCommentary = (markup: string) => commentary ? markup.replace('</body>', commentary + '</body>') : markup;
   const html = (h: string, suffix: string) => {
-    const logo = x.logo && !cv ? `<img src="${x.logo}" alt="" style="max-height:48px">` : '';
-    return { report: key, ok: true as const, name: x.base + suffix, type: 'text/html', data: withCover(logo || note ? h.replace('<body>', '<body>' + logo + note) : h, cv) };
+    const logo = x.logo && !cv ? `<img src="${esc(x.logo)}" alt="" style="max-height:48px">` : '';
+    return { report: key, ok: true as const, name: x.base + suffix, type: 'text/html', data: withCover(addCommentary(logo || note ? h.replace('<body>', '<body>' + logo + note) : h), cv) };
   };
-  const opt = { ld: x.F.ld, optionFlags: x.F.optionFlags };
+  const opt = { ld: x.F.ld, optionFlags: x.F.optionFlags, F: x.F, sim: x.sim };
+  const planning = planningReport(key, x);
+  if (planning) return html(page(planning.title, `<h1>${esc(planning.title)}</h1>` + planning.html, x.st, x.recipient, x.block(planning.ids)), `-${key}.html`);
   if (key === 'exec') return html(execHtml(x.nar, x.rows, x.st, x.recipient, x.block(x.rows.map((r: any) => r.id)), opt), '-summary.html');
-  if (key === 'schedule') return { report: key, ok: true as const, name: x.base + '-schedule.html', type: 'text/html', data: withCover(scheduleHtml({ project: x.project, meta: x.meta, F: x.F, st: x.st, layout: x.layout, logo: x.logo }), cv) };
+  if (key === 'schedule') return { report: key, ok: true as const, name: x.base + '-schedule.html', type: 'text/html', data: withCover(addCommentary(scheduleHtml({ project: x.project, meta: x.meta, F: x.F, st: x.st, layout: x.layout, logo: x.logo })), cv) };
   if (key === 'lookahead' || key === 'milestones' || key === 'variance' || key === 'critical' || key === 'progress' || key === 'wbs-summary') {
-    return html(buildCoreReportHtml(key, { project: x.project, meta: x.meta, cpm: x.F.cpm, st: x.st, recipient: x.recipient }), `-${key}.html`);
+    const source = x.block(x.project.activities.map((a: any) => a.id));
+    return html(buildCoreReportHtml(key, { project: x.project, meta: x.meta, cpm: x.F.cpm, st: x.st, recipient: x.recipient, nearCriticalDays: x.nearCriticalDays, source: source ? sourceHtml(source) : '' }), `-${key}.html`);
   }
   if (key === 'workbook') return { report: key, ok: true as const, name: x.base + '-workbook.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: workbook(x.project, x.F, x.st, x.block(x.project.activities.map((a: any) => a.id))) };
   if (key === 'dcma') return html(dcmaHtml(x.project, x.F, x.st, x.block(dcmaIds(x.F))), '-dcma.html');

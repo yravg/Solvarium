@@ -12,7 +12,8 @@ import { baseOf, inputsFor } from '../../../analysis/timecost/model.ts';
 import { readRegister } from '../../../analysis/forensics/eot.ts';
 import { readAccount, pickOrg, savedOrg } from '../../../projects/account.ts';
 import { loadRevisions } from '../forensics/useRevisions.ts';
-import { scheduleSig } from '../risk/common.tsx';
+import { isReportRiskStale, scheduleSig } from '../risk/common.tsx';
+import { windowList } from '../../../analysis/forensics/windows.ts';
 
 export interface AccountView {
   state: string;
@@ -31,6 +32,8 @@ export interface ReportModel {
   error?: string;
   F?: Record<string, any>;
   sim?: Record<string, any> | null;
+  mitigation?: { pre: Record<string, any> | null; post: Record<string, any> | null };
+  windows?: Array<{ label: string; pair: string; dF: number }> | null;
   row?: Record<string, any> | null;
   collected?: Record<string, any> | null;
   ld?: Record<string, any> | null;
@@ -71,11 +74,11 @@ export function useReport(ctx: Record<string, any>): ReportModel {
   const openIdx = ctx.store && ctx.store.openCutoffId && cuts.some(c => c.id === ctx.store.openCutoffId) ? at : cuts.length - 1;
   const prevCut = openIdx > 0 ? cuts[openIdx - 1] : null;
   const cid = cuts.length ? cuts[openIdx].id : null;
-  const [prev, setPrev] = useState<{ project: unknown; label: string } | null>(null);
+  const [prev, setPrev] = useState<{ id: string; project: unknown; label: string; startDate?: string } | null>(null);
   useEffect(() => {
     if (!prevCut) { setPrev(null); return; }
     let live = true;
-    ctx.store.api.loadVersion(prevCut.id).then((v: { project: unknown }) => live && setPrev({ project: v.project, label: prevCut.label })).catch(() => live && setPrev(null));
+    ctx.store.api.loadVersion(prevCut.id).then((v: { project: unknown; startDate?: string }) => live && setPrev({ id: prevCut.id, project: v.project, label: prevCut.label, startDate: v.startDate })).catch(() => live && setPrev(null));
     return () => { live = false; };
   }, [prevCut && prevCut.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // saved revisions up to the open one: the milestone history the narrative reads (US-AI01)
@@ -91,9 +94,9 @@ export function useReport(ctx: Record<string, any>): ReportModel {
     return () => { live = false; };
   }, [real, cid, ctx.project]); // eslint-disable-line react-hooks/exhaustive-deps
   const risk = ctx.an.risk || {};
-  const res = risk.mode === 'post' ? risk.resultPost : risk.result;
+  const preRun = risk.result, postRun = risk.resultPost;
   return useMemo<ReportModel>(() => {
-    const st = stamp(ctx.meta, ctx.parity, Date.now(), ctx.isDemo, who.author, ctx.calc);
+    const st = stamp(ctx.meta, ctx.parity, Date.now(), ctx.isDemo, who.author, 'AIRL day-grid CPM');
     if (!real) return { real, st, cuts, cid: null, who };
     const meta = { ...ctx.meta, startDate: ctx.startDate };
     const api = ctx.store && ctx.store.api && ctx.store.api.loadRecords ? ctx.store.api : null;
@@ -105,16 +108,25 @@ export function useReport(ctx: Record<string, any>): ReportModel {
       const finishId = sc ? sc.sinkId : null;
       ld = ldContext({ inputs: inputsFor(baseOf(ctx)), reg: eot, finishId, rates: cid && api ? ratesStore(api, cid).rates() : null });
     } catch { ld = null; }
-    const F = facts(ctx.E, ctx.project, ctx.startDate, prev, { ld });
+    const F = facts(ctx.E, ctx.project, ctx.startDate, prev?.id === prevCut?.id ? prev : null, { ld });
     if (!F.ok) return { real, st, meta, cuts, cid, error: F.error, who };
-    const contract = (res && res.stamp && res.stamp.contract) || (ld && ld.milestone ? { contractDate: ld.milestone.contract, ldDate: ld.milestone.ld } : null);
-    const sim = simFacts(res, ctx.startDate, (res && res.hasCost ? detCost(risk.cost) ?? 100 : null) as any, { inputs: risk.inputs, contract }); // same budget as Risk · Cost risk
+    const runFacts = (res: Record<string, any> | null) => {
+      if (!res?.stamp?.sched || res.cancelled || isReportRiskStale(ctx, res)) return null;
+      const contract = res.stamp.contract || (ld?.milestone ? { contractDate: ld.milestone.contract, ldDate: ld.milestone.ld } : null);
+      return simFacts(res, ctx.startDate, res.hasCost ? detCost(risk.cost) : null, { inputs: risk.inputs, contract });
+    };
+    const mitigation = { pre: runFacts(preRun), post: runFacts(postRun) };
+    const sim = risk.mode === 'post' ? mitigation.post : mitigation.pre;
+    let windows: ReportModel['windows'] = null;
+    try {
+      if (F.attr && revs?.length) windows = windowList(revs).map((w: any) => ({ label: w.label, pair: w.A.label + ' → ' + w.B.label + ' · ' + w.dd, dF: w.dF }));
+    } catch { windows = null; }
     let benchmark: Record<string, any> | null = null;
     try { benchmark = { s: scheduleOf(ctx.project, F.cpm), library: loadLibrary(typeof localStorage !== 'undefined' ? localStorage : null) }; } catch { benchmark = null; }
     let sched: string | null = null; try { sched = scheduleSig(ctx.project); } catch { sched = null; }
     const collected = cid && api ? collectFindings(api, cid, { rev: ctx.meta.rev, startDate: ctx.startDate, sched, revs, benchmark, eot, ld }) : null;
     let register: unknown[] = [], assurance: Record<string, any> | null = null;
     try { register = cid && api ? registerStore(api, cid).list() : []; assurance = cid && api ? loadAssurance(api, cid) : null; } catch { register = []; }
-    return { real, st, meta, F, sim, cid, cuts, row, collected, who, ld, eot, register, thresholds: assurance && assurance.thresholds, nar: narrative(ctx.project, meta, F, sim, collected), rows: traced(ctx.project, F, sim) };
-  }, [real, ctx.project, prev, revs, res, cid, ctx.meta.rev, ctx.parity.state, who.author]); // eslint-disable-line react-hooks/exhaustive-deps
+    return { real, st, meta, F, sim, mitigation, windows, cid, cuts, row, collected, who, ld, eot, register, thresholds: assurance && assurance.thresholds, nar: narrative(ctx.project, meta, F, sim, collected), rows: traced(ctx.project, F, sim) };
+  }, [real, ctx.project, ctx.startDate, ctx.order, ctx.spiderLevel, prev, prevCut?.id, revs, preRun, postRun, risk.mode, risk.inputs, risk.cost, risk.register, risk.groups, risk.branches, risk.weather, risk.contract, risk.seed, risk.iterations, risk.rc, cid, ctx.meta.rev, ctx.parity.state, who.author]); // eslint-disable-line react-hooks/exhaustive-deps
 }

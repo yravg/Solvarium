@@ -1,9 +1,12 @@
 import { openEndSets } from '../gantt/filters.ts';
 import { buildSCurveSeries } from '../../io/scurveXlsx.ts';
 import { activityPctComplete, computeWbsTreeRollups } from '../wbs/wbsRollups.ts';
+import { actFinishDay, actStartDay } from '../../util/finishDay.js';
 
 const DAY_MS = 86400000;
-const fmtD = (day0Ms: any = undefined, d: any = undefined) => (d == null ? '—' : new Date(day0Ms + Math.round(d) * DAY_MS).toISOString().slice(0, 10));
+const fmtD = (day0Ms: number, day: number | null | undefined) =>
+  Number.isFinite(day0Ms) && day != null && Number.isFinite(day) ? new Date(day0Ms + Math.round(day) * DAY_MS).toISOString().slice(0, 10) : '—';
+const outstanding = (a: any): boolean => !['LOE', 'WBS'].includes(a.kind) && !/^(tk_)?complete$/i.test(a.status || '') && activityPctComplete(a) < 100;
 
 export const STARTER_REPORTS = [
   { id: 'activities-by-status', title: 'Activities by Status', group: 'Schedule', file: 'activities-by-status.rpt' },
@@ -29,7 +32,7 @@ export function runStarterReport(id: any = undefined, project: any = undefined, 
   const F = (cpm && (cpm.EF || cpm.F)) || {};
   const TF = (cpm && cpm.TF) || {};
   const crit = (cpm && cpm.critical) || new Set();
-  const dd = (project && project.dataDate) | 0;
+  const dd: number = project?.dataDate ?? NaN;
   const day0Ms = opts.day0Ms || Date.UTC(2024, 6, 15);
   let cols = ['ID', 'Name', 'WBS', 'Dur (d)', 'Start', 'Finish', 'TF (d)'];
   let rows: any[] = [];
@@ -37,44 +40,45 @@ export function runStarterReport(id: any = undefined, project: any = undefined, 
   if (id === 'activities-by-status') {
     cols = ['Status', 'ID', 'Name', 'Dur (d)', 'Rem (d)', 'Start', 'Finish'];
     rows = acts.slice().sort((a: any, b: any) => String(a.status || 'NotStart').localeCompare(String(b.status || 'NotStart')) || (S[a.id] ?? 0) - (S[b.id] ?? 0))
-      .map((a: any = undefined) => [a.status || 'NotStart', a.id, a.name, a.dur, a.status === 'Complete' ? 0 : (a.remain ?? a.dur), fmtD(day0Ms, S[a.id]), fmtD(day0Ms, F[a.id])]);
+      .map((a: any = undefined) => [a.status || 'NotStart', a.id, a.name, a.dur, a.status === 'Complete' ? 0 : (a.remain ?? a.dur), fmtD(day0Ms, actStartDay(a, S[a.id])), fmtD(day0Ms, actFinishDay(a, F[a.id]))]);
   } else if (id === 'assignments-by-resource') {
-    cols = ['Resource', 'ID', 'Activity', 'Units/d', 'Total Hours', 'Start', 'Finish'];
+    cols = ['Resource', 'ID', 'Activity', 'Units/d', 'Planned Hours', 'Hours per Workday', 'Start', 'Finish'];
     for (const a of acts) {
+      const hours = project?.calendars?.[a.cal || project.defaultCal]?.hoursPerDay;
       for (const [rid, u] of (Object.entries(a.req || {}) as [string, any][])) {
-        if (u > 0) rows.push([rid, a.id, a.name, u, Math.round(u * (a.dur || 0) * 8), fmtD(day0Ms, S[a.id]), fmtD(day0Ms, F[a.id])]);
+        if (u > 0) rows.push([rid, a.id, a.name, u, hours > 0 && Number.isFinite(a.dur) ? Math.round(u * a.dur * hours * 100) / 100 : '—', hours > 0 ? hours : '—', fmtD(day0Ms, actStartDay(a, S[a.id])), fmtD(day0Ms, actFinishDay(a, F[a.id]))]);
       }
     }
     rows.sort((a: any, b: any) => String(a[0]).localeCompare(String(b[0])));
   } else if (id === 'baseline-variance') {
-    cols = ['ID', 'Name', 'BL Start', 'BL Finish', 'Cur Start', 'Cur Finish', 'Finish Var (d)'];
+    cols = ['ID', 'Name', 'BL Start', 'BL Finish', 'Cur Start', 'Cur Finish', 'Finish Δ (calendar days)'];
     rows = acts.map((a: any = undefined) => {
-      const bs = a.blStart ?? a.tgtStart ?? S[a.id], bf = a.blFinish ?? a.tgtFinish ?? F[a.id];
-      const cf = F[a.id], fv = bf != null && cf != null ? Math.round(bf - cf) : 0;
-      return [a.id, a.name, fmtD(day0Ms, bs), fmtD(day0Ms, bf), fmtD(day0Ms, S[a.id]), fmtD(day0Ms, cf), fv];
+      const bs = actStartDay(a, a.blStart), bf = actFinishDay(a, a.blFinish);
+      const cf = actFinishDay(a, F[a.id]), fv = Number.isFinite(bf) && Number.isFinite(cf) ? Math.round(cf - bf) : '—';
+      return [a.id, a.name, fmtD(day0Ms, bs), fmtD(day0Ms, bf), fmtD(day0Ms, actStartDay(a, S[a.id])), fmtD(day0Ms, cf), fv];
     });
   } else if (id === 'critical-activities') {
-    rows = acts.filter((a: any = undefined) => crit.has ? crit.has(a.id) : (TF[a.id] ?? 1) <= 0)
-      .map((a: any = undefined) => [a.id, a.name, a.wbs || 'Root', a.dur, fmtD(day0Ms, S[a.id]), fmtD(day0Ms, F[a.id]), TF[a.id] ?? 0]);
+    rows = acts.filter((a: any) => outstanding(a) && (crit.has ? crit.has(a.id) : (TF[a.id] ?? 1) <= 0))
+      .map((a: any) => [a.id, a.name, a.wbs || 'Root', a.dur, fmtD(day0Ms, S[a.id]), fmtD(day0Ms, actFinishDay(a, F[a.id])), TF[a.id] ?? '—']);
   } else if (id === 'critical-and-near-critical') {
     const lim = opts.nearCriticalDays ?? 10;
-    rows = acts.filter((a: any = undefined) => TF[a.id] != null && TF[a.id] <= lim).sort((a: any, b: any) => (TF[a.id] ?? 0) - (TF[b.id] ?? 0))
-      .map((a: any = undefined) => [a.id, a.name, a.wbs || 'Root', a.dur, fmtD(day0Ms, S[a.id]), fmtD(day0Ms, F[a.id]), TF[a.id]]);
+    rows = acts.filter((a: any) => outstanding(a) && Number.isFinite(TF[a.id]) && TF[a.id] <= lim).sort((a: any, b: any) => TF[a.id] - TF[b.id])
+      .map((a: any) => [a.id, a.name, a.wbs || 'Root', a.dur, fmtD(day0Ms, S[a.id]), fmtD(day0Ms, actFinishDay(a, F[a.id])), TF[a.id]]);
   } else if (id === 'lookahead-2-week-by-wbs' || id === 'lookahead-3-week-by-wbs') {
     const win = id.includes('2-week') ? 14 : 21;
-    rows = acts.filter((a: any = undefined) => a.status !== 'Complete' && (S[a.id] ?? 0) <= dd + win && (F[a.id] ?? 0) >= dd)
+    rows = acts.filter((a: any) => outstanding(a) && S[a.id] <= dd + win && actFinishDay(a, F[a.id]) > dd)
       .sort((a: any, b: any) => String(a.wbs || '').localeCompare(String(b.wbs || '')) || (S[a.id] ?? 0) - (S[b.id] ?? 0))
-      .map((a: any = undefined) => [a.id, a.name, a.wbs || 'Root', a.dur, fmtD(day0Ms, S[a.id]), fmtD(day0Ms, F[a.id]), TF[a.id] ?? 0]);
+      .map((a: any) => [a.id, a.name, a.wbs || 'Root', a.dur, fmtD(day0Ms, S[a.id]), fmtD(day0Ms, actFinishDay(a, F[a.id])), TF[a.id] ?? '—']);
   } else if (id === 'milestones') {
     cols = ['ID', 'Milestone', 'WBS', 'Date', 'TF (d)', 'Status'];
-    rows = acts.filter((a: any = undefined) => (a.dur || 0) === 0 || a.msKind)
-      .map((a: any = undefined) => [a.id, a.name, a.wbs || 'Root', fmtD(day0Ms, F[a.id] ?? S[a.id]), TF[a.id] ?? 0, a.status || 'NotStart']);
+    rows = acts.filter((a: any) => !['LOE', 'WBS'].includes(a.kind) && (a.dur === 0 || a.msKind))
+      .map((a: any) => [a.id, a.name, a.wbs || 'Root', fmtD(day0Ms, actFinishDay(a, F[a.id])), TF[a.id] ?? '—', a.status || 'NotStart']);
   } else if (id === 'open-ends-and-logic-gaps') {
     const oe = openEndSets(project, cpm);
     cols = ['Gap Type', 'ID', 'Name', 'Start', 'Finish', 'TF (d)'];
     for (const a of acts) {
-      if (oe.noPred.has(a.id)) rows.push(['No Predecessor', a.id, a.name, fmtD(day0Ms, S[a.id]), fmtD(day0Ms, F[a.id]), TF[a.id] ?? 0]);
-      if (oe.noSucc.has(a.id)) rows.push(['No Successor', a.id, a.name, fmtD(day0Ms, S[a.id]), fmtD(day0Ms, F[a.id]), TF[a.id] ?? 0]);
+      if (oe.noPred.has(a.id)) rows.push(['No Predecessor', a.id, a.name, fmtD(day0Ms, actStartDay(a, S[a.id])), fmtD(day0Ms, actFinishDay(a, F[a.id])), TF[a.id] ?? '—']);
+      if (oe.noSucc.has(a.id)) rows.push(['No Successor', a.id, a.name, fmtD(day0Ms, actStartDay(a, S[a.id])), fmtD(day0Ms, actFinishDay(a, F[a.id])), TF[a.id] ?? '—']);
     }
   } else if (id === 'predecessors-and-successors') {
     const succs = new Map();

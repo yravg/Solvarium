@@ -267,6 +267,22 @@ export function savedRiskInputs(ctx: Record<string, any>, s: Record<string, any>
   const { cfg, opts } = simulationInputs(ctx, s.state, s.mode);
   return { kind: 'monteCarlo', cfg, opts, tracked: s.tracked, curve: s.curve, costCurve: s.costCurve || null };
 }
+function reportBasis(ctx: Record<string, any>, cfg: Record<string, any>, opts: Record<string, any>): string {
+  const { mode: _mode, ...input } = cfg;
+  const project = ctx.project;
+  return fnv1a(JSON.stringify([input, opts.startDate, opts.seed, opts.iterations, opts.rc, opts.spiderRsc, opts.hours, opts.order, opts.spiderLevel,
+    Boolean(opts.xer), project.dataDate, project.defaultCal,
+    Object.entries(project.calendars || {}).map(([id, cal]: [string, any]) => [id, cal.week, cal.exceptions, cal.idxBefore, cal.hoursPerDay]),
+    project.activities.map((a: any) => [a.id, a.req, a.actStart, a.actFinish, a.cstr, a.cstr2])]));
+}
+
+export function isReportRiskStale(ctx: Record<string, any>, res: Record<string, any>): boolean {
+  if (isStale(ctx, res)) return true;
+  if (!res.stamp?.reportBasis) return false;
+  const { cfg, opts } = simulationInputs(ctx, riskState(ctx), res.stamp.mode);
+  return res.stamp.reportBasis !== reportBasis(ctx, cfg, opts);
+}
+
 export function startRun(ctx: Record<string, any>, mode: string): void {
   const st = riskState(ctx);
   if (!ctx.project) { ctx.toast(tr('risk.open_a_project_to_run_the_simulation')); return; }
@@ -276,7 +292,7 @@ export function startRun(ctx: Record<string, any>, mode: string): void {
   const scen = !Object.keys(st.inputs).length && !(ctx.an.risk || {}).scenTried ? scenarioFiles(ctx) : null;
   if (scen) { loadScenarioInputs(ctx, scen).then(() => startRun(ctx, mode)); return; } // review F58: Spider's _opt / _exp / _pes files are the three-point inputs
   const { cfg, opts, wxPer } = simulationInputs(ctx, st, mode);
-  const stamp: Record<string, any> = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherSource: wxPer && wxPer.source ? { ...wxPer.source, perOperation: Object.keys(wxPer.perAct).length } : null, weatherRefused: cfg.weather ? null : tr('risk.no_hindcast_dataset'), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue), sampled: { plan: st.rc ? 'levelled' : 'cpm', engine: 'AIRL day grid', dataDate: dayDate(ctx.startDate, ctx.project.dataDate | 0).toISOString().slice(0, 10), detail: sampledDetail(ctx, st) } };
+  const stamp: Record<string, any> = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), reportBasis: reportBasis(ctx, cfg, opts), at: new Date().toISOString(), weatherSource: wxPer && wxPer.source ? { ...wxPer.source, perOperation: Object.keys(wxPer.perAct).length } : null, weatherRefused: cfg.weather ? null : tr('risk.no_hindcast_dataset'), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue), sampled: { plan: st.rc ? 'levelled' : 'cpm', engine: 'AIRL day grid', dataDate: dayDate(ctx.startDate, ctx.project.dataDate | 0).toISOString().slice(0, 10), detail: sampledDetail(ctx, st) } };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
   const keep = { inputs: st.inputs, inputsKey: inputsKey(ctx), register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
