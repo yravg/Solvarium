@@ -32,7 +32,7 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
-Classic single-row header (1700–2199px) — read `docs/handoff/classic-strip.md`.
+Classic single-row header (1700–2199px, desk 783d5d608) — read `docs/handoff/classic-strip.md`.
 
 Floating title-bar drag (F102 and shared windows) — read `docs/handoff/f102-drag.md`.
 
