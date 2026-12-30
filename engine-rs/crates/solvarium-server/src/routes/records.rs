@@ -885,7 +885,7 @@ fn put(
             }
         }
         let previous = cur.as_ref().map_or(f64::NAN, |r| {
-            js::date_parse(&sql_string(Some(&r.updated_at)))
+            jsvalue::date_parse(&sql_string(Some(&r.updated_at)))
         });
         let now = (c.clock)();
         let stamp = migrate::iso_from_ms(if previous.is_finite() {
