@@ -162,8 +162,9 @@ export function buildCoreReportHtml(key: CoreReportKey, input: CoreReportInput):
     const scale = (d: number) => 180 + (Math.min(winDays, Math.max(0, d - from)) / winDays) * 450;
     const svgBody = activeRows.map((a, i) => {
       const y = 28 + i * 23, x = scale(actStartDay(a, S[a.id])), end = scale(actFinishDay(a, F[a.id]) + 1);
-      const label = (a.id + ' ' + (a.name || '')).slice(0, 23);
-      return `<g><text x="0" y="${y + 10}">${esc(label)}</text><rect x="${x}" y="${y}" width="${Math.max(3, end - x)}" height="12" rx="2" fill="${TF[a.id] <= 0 ? palette[3] : palette[0]}"/></g>`;
+      const label = a.id + ' ' + (a.name || '');
+      const short = label.length > 28 ? label.slice(0, 27) + '…' : label;
+      return `<g><title>${esc(label)}</title><text x="0" y="${y + 10}" font-size="11">${esc(short)}</text><rect x="${x}" y="${y}" width="${Math.max(3, end - x)}" height="12" rx="2" fill="${TF[a.id] <= 0 ? palette[3] : palette[0]}"/></g>`;
     }).join('');
     const ticks = [0, 7, 14, winDays - 1].filter((v, i, a) => v <= winDays && a.indexOf(v) === i);
     const plot = activeRows.length ? `<figure class="pub-figure"><svg viewBox="0 0 666 ${45 + 23 * activeRows.length}" role="img" aria-label="First upcoming activities on a calendar scale" font-family="system-ui,sans-serif" font-size="12" fill="#172e32">${ticks.map(t => `<line x1="${scale(from + t)}" x2="${scale(from + t)}" y1="19" y2="${36 + activeRows.length * 23}" stroke="#cad9d5"/><text x="${scale(from + t)}" y="14" text-anchor="middle">${esc(fmtDay(day0, from + t).slice(5))}</text>`).join('')}${svgBody}</svg><figcaption>First ${activeRows.length} upcoming activities by start. CPM dates. Red indicates total float ≤ 0.</figcaption></figure>` : '';

@@ -12,9 +12,10 @@ table.source td,table.source th{padding-block:2px}table.source tr{background:non
 .cite{white-space:normal;border:0;border-radius:0;font-family:inherit;color:var(--rep-muted)}
 .pass,.cr-kpi.ok b{color:var(--rep-positive)}.fail,.cr-kpi.bad b,tr.crit td{color:var(--rep-adverse)}
 .cr-kpis{display:flex;flex-wrap:wrap;gap:0;border-block:1px solid var(--rep-grid);padding:6px 0}
-.cr-kpi{background:none;border:0;border-radius:0;flex:1 1 100px}
+.cr-kpi{background:none;border:0;border-radius:0;flex:1 1 100px;padding:5px 10px}
 .cr-kpi+.cr-kpi{border-left:1px solid var(--rep-grid)}
-.cr-kpi b{font:400 20px/1.16 var(--rep-title);margin-top:3px}
+.cr-kpi span{display:block;font-size:10px;letter-spacing:.045em;text-transform:uppercase;color:var(--rep-muted)}
+.cr-kpi b{display:block;font:400 20px/1.16 var(--rep-title);margin-top:3px}
 .pub-figure{margin:10px 0 15px;break-inside:avoid}.pub-figure svg{display:block;width:100%;height:auto}
 .pub-figure figcaption,.pub-note{color:var(--rep-muted);font-size:.9em}
 .pub-meter{display:flex;height:12px;background:var(--rep-soft);margin:6px 0}
