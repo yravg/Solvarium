@@ -132,6 +132,12 @@ try {
   await pg.click('[data-testid="dash-export-btn"]');
 
   console.log('export PNG: one image of the whole page (D13)');
+  const style = pg.getByTestId('dash-style');
+  if (await style.isHidden()) await pg.getByTestId('dash-more').click();
+  await style.click();
+  await pg.getByTestId('dash-style-name-A4').click();
+  await pg.keyboard.press('Escape');
+  await pg.locator('[data-testid="dash-grid"] [data-dstyle="A4"]').first().waitFor();
   await pg.click('[data-testid="dash-export-btn"]'); await pg.check('[data-testid="dash-x-png"]');
   const pngs = [], onDl = (d) => pngs.push(d); pg.on('download', onDl);
   await pg.click('[data-testid="dash-x-go"]'); await pg.waitForEvent('download', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(1500); pg.off('download', onDl);
@@ -144,9 +150,14 @@ try {
     // borders and fills inside a tile as on screen: a KPI cell's coloured left border and a tile's header rule (no text at either point)
     const pts = await pg.evaluate(() => {
       const g = document.querySelector('[data-testid="dash-grid"]').getBoundingClientRect(), at = (x, y) => [Math.round((x - g.left) * 2), Math.round((y - g.top + 30) * 2)];
-      const kp = document.querySelector('[data-testid="dash-grid"] .dshb-kstrip .kp'), th = document.querySelector('[data-testid="dash-grid"] section.dshb-tile .th');
-      const k = kp && kp.getBoundingClientRect(), h = th.getBoundingClientRect();
-      return { kp: k ? at(k.left + 2, k.top + k.height / 2) : null, th: at(h.left + h.width * 0.6, h.bottom - 0.5) };
+      const kp = document.querySelector('[data-testid="dash-grid"] .dshb-kstrip .kp');
+      const th = [...document.querySelectorAll('[data-testid="dash-grid"] section.dshb-tile .th')]
+        .find(el => el.offsetHeight > 0 && parseFloat(getComputedStyle(el).borderBottomWidth) > 0);
+      const k = kp && kp.getBoundingClientRect(), h = th?.getBoundingClientRect();
+      const left = kp ? parseFloat(getComputedStyle(kp).borderLeftWidth) : 0;
+      const bottom = th ? parseFloat(getComputedStyle(th).borderBottomWidth) : 0;
+      return { kp: left > 0 ? at(k.left + left / 2, k.top + k.height / 2) : null,
+        th: bottom > 0 ? at(h.left + h.width * 0.6, h.bottom - bottom / 2) : null };
     });
     const px = await pg.evaluate(async ([src, list]) => {
       const img = new Image(); img.src = src; await img.decode();
