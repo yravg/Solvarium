@@ -93,6 +93,7 @@ function withFact(p, r, q, env) {
 function resource(p, s, q, env) {
   const recorded = spiderLoads(p,q,env.day0);
   if (recorded) return recorded;
+  if (q.raw?.resourceSelection && Array.isArray(p.ext?.SPMODES?.loads)) return { series: [], unit: q.measure==='hours'?'h':'' };
   const mode = q.measure === 'hours' ? 'hours' : 'units', agg = mode === 'hours' ? 'sum' : 'max';
   const usage = env.usage || s.usage, win = env.win || Math.max(1, Math.ceil(s.makespan));
   const ids = q.ids || [], rs = ids.length ? p.resources.filter(r => ids.includes(r.id)) : p.resources;
@@ -402,6 +403,12 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
   if (!project || !schedule || !schedule.S) return out([], '', 'No schedule calculated yet');
   const q = nq.value, startIso = ctx.startIso || '2024-07-15';
   const env = { ...ctx, startIso, day0: ctx.day0 ?? Date.UTC(+startIso.slice(0, 4), +startIso.slice(5, 7) - 1, +startIso.slice(8, 10)), priced: ctx.priced || null, full: project };
+  const comparison = savedComparison(project,q);
+  const comparisonCurve = () => {
+    const style=sourceSeries(q,true)[0];
+    return { ...comparison, name:style?.name || 'Baseline · ' + comparison.name, color:style?.color || comparison.color, dash:style ? undefined : '4 3' };
+  };
+  if(q.raw?.comparisonOnly===true && !comparison)return out([], '', 'No baseline schedule given');
   const nativeScope = q.raw?.series && (q.source === 'material' || (q.source === 'resource' && project.ext?.SPMODES?.loads));
   const notes = [], sc = OWNER_OK.has(q.source) || nativeScope ? scoped(project, q.owner) : { project, note: q.owner && q.owner.id ? 'The owner filter is not applied to ' + q.source + ' yet' : null };
   if(q.owner?.type==='phase' && Array.isArray(q.raw?.members)) {
@@ -417,24 +424,24 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
   if (sc.note) notes.push(sc.note);
   // project.ext is untrusted import data: a builder that throws on it gives the tile a visible note, not a broken board
   const run = (sched, qq) => { try { return SOURCES[qq.source](sc.project, sched, qq, env); } catch (e) { return { note: 'Could not evaluate ' + qq.source + ': ' + ((e && e.message) || e) }; } };
-  const r = run(schedule, q);
+  const r = q.raw?.comparisonOnly===true
+    ? {series:[comparisonCurve()],unit:q.measure==='hours'?'h':''}
+    : run(schedule, q);
   if (!r.series) return out([], '', [noteOf(r), ...notes].join(' · '));
   if (r.note) notes.unshift(r.note);
   let series = r.series;
   const saved = sourceSeries(q);
-  if (saved.length && saved.length === series.length && ['material','cost'].includes(q.source)) {
+  if (!q.raw?.comparisonOnly && saved.length && saved.length === series.length && ['material','cost'].includes(q.source)) {
     series = series.map((s,i)=>({...s,name:saved[i].name || s.name,color:saved[i].color || s.color}));
   }
-  if (!r.indexed) {
-    const comparison = savedComparison(project,q);
+  if (!r.indexed && !q.raw?.comparisonOnly) {
     if (q.baseline != null && env.baseline) { // F06 baseline overlay: the same source on the baseline schedule
       const b = run(env.baseline, { ...q, baseline: null, alap: false, withFact: false });
       if (b.series) series = [...series, ...b.series.map(x => ({ ...x, name: 'Baseline · ' + x.name, dash: '4 3' }))];
     } else if (q.baseline != null && !comparison) notes.push('No baseline schedule given');
     series = series.map(s => bucketSeries(s, q.period, q.cumulative, env.day0, !!q.raw?.diag));
     if (q.baseline && !env.baseline && comparison) {
-      const style=sourceSeries(q,true)[0];
-      series.push({ ...comparison, name:style?.name || 'Baseline · ' + comparison.name, color:style?.color || comparison.color, dash:style ? undefined : '4 3' });
+      series.push(comparisonCurve());
     }
   }
   const clean = series.map(({ agg, alignPeriods, ...s }) => s);

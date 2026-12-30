@@ -57,7 +57,8 @@
     "ws.panes.dialog_to": "Report finish",
     "ws.panes.dialog_decimals": "Decimals",
     "ws.panes.dialog_default": "Default",
-    "ws.panes.dialog_range_error": "Report finish must be on or after report start."
+    "ws.panes.dialog_range_error": "Report finish must be on or after report start.",
+    "ws.panes.dialog_layout_version": "Saved layout"
   },
   "id": {
     "ws.panes.diagrams": "Diagram",
@@ -117,7 +118,8 @@
     "ws.panes.dialog_to": "Akhir laporan",
     "ws.panes.dialog_decimals": "Desimal",
     "ws.panes.dialog_default": "Bawaan",
-    "ws.panes.dialog_range_error": "Tanggal akhir laporan harus sama dengan atau sesudah tanggal awal."
+    "ws.panes.dialog_range_error": "Tanggal akhir laporan harus sama dengan atau sesudah tanggal awal.",
+    "ws.panes.dialog_layout_version": "Tata letak tersimpan"
   },
   "ar": {
     "ws.panes.dialog_apply": "تطبيق",

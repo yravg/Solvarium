@@ -82,7 +82,9 @@ function DiagramDialog({modal,pane,native,onClose,onSave}:{
   const update=(patch:PanePatch)=>setDraft(prev=>({...prev,...patch}));
   const period=opts.period || pane.desc?.query?.period || 'day';
   const histogramMode=opts.histMode || (pane.histMode==='hours'?'hours':'units');
-  const version=opts.version || 'current';
+  const version=opts.version || (pane.versions?.layout?'layout':'current');
+  const resources:{id:string;name:string;code?:string}[]=pane.resources || [];
+  const resourceName=(r:{id:string;name:string})=>resources.filter(candidate=>candidate.name===r.name).length>1 ? r.name+' ('+r.id+')' : r.name || r.id;
   const width=opts.lineWidth;
   const fields={display:'grid',gap:4};
   const checkField={display:'flex',alignItems:'center',gap:8};
@@ -221,17 +223,18 @@ function DiagramDialog({modal,pane,native,onClose,onSave}:{
             {pane.versions && <label style={fields}>
               <span>{label('version')}</span>
               <select data-testid="diagram-params-version" style={fieldStyle} value={version} onChange={e=>update({version:e.target.value})}>
+                {pane.versions.layout && <option value="layout">{label('layout_version')}</option>}
                 <option value="current">{label('current')}</option>
-                <option value="baseline" disabled={!pane.versions.baseline}>{label('baseline')}</option>
-                <option value="compared" disabled={!pane.versions.compared}>{label('compared')}</option>
+                <option value="baseline" disabled={!pane.versions.baseline || (draft.resource!==undefined && draft.resource!==pane.opts?.resource)}>{label('baseline')}</option>
+                <option value="compared" disabled={!pane.versions.compared || (draft.resource!==undefined && draft.resource!==pane.opts?.resource)}>{label('compared')}</option>
               </select>
             </label>}
             {pane.resourcePane && <>
               <label style={fields}>
                 <span>{label('resource')}</span>
-                <select data-testid="diagram-params-resource" style={fieldStyle} value={opts.resource || ''} onChange={e=>update({resource:e.target.value})}>
+                <select data-testid="diagram-params-resource" style={fieldStyle} value={opts.resource || ''} onChange={e=>update({resource:e.target.value,...(pane.versions?{version:'current'}:{})})}>
                   <option value="">{label('saved_resources')}</option>
-                  {pane.resources.map((r:{id:string;name:string})=><option key={r.id} value={r.id}>{r.name || r.id}</option>)}
+                  {resources.map(r=><option key={r.id} value={r.id}>{resourceName(r)}</option>)}
                 </select>
               </label>
               <label style={fields}>

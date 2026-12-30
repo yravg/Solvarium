@@ -239,6 +239,7 @@ const pairedPlan=evaluateQuery({...planned,ext:{...planned.ext,F59:{materials:[{
   {source:'material',ids:['M'],period:'month',cumulative:true,baseline:'baseline',raw:{diag:{Style:0},series:[{text:'P Material:m,Name:Sample'},{text:'P Material:m,Name:Prior,BaseType:Y'}],comparison:{pts:[{t:0,v:12}]}}});
 assert.deepEqual(pairedPlan.series.map(s=>[s.name,s.pts.at(-1).v]),[['Sample',17],['Prior',12]]);
 import {comparisonKey,savedComparison} from '../src/dashboard/spiderLoads.ts';
+import {buildGanttLowerPanes} from '../src/workspace/logic/ganttViewModel.js';
 const baseProject={spiderSource:{project:{Code:'X',Version:'2'}},ext:{SPMODES:{baselineVersion:'1'}}};
 const baseQuery={...paired,source:'resource',period:'week'};
 const withBase={...baseQuery,raw:{...paired.raw,comparison:{key:comparisonKey(baseProject,baseQuery),pts:[{t:3,v:6}]}}};
@@ -246,6 +247,55 @@ assert.equal(savedComparison(baseProject,JSON.parse(JSON.stringify(withBase))).p
 assert.equal(savedComparison(baseProject,{...withBase,period:'month'}),undefined);
 assert.equal(savedComparison(baseProject,{raw:{comparison:{pts:[]}}}),undefined);
 assert.equal(savedComparison({...baseProject,ext:{SPMODES:{baselineVersion:'0'}}},withBase),undefined);
+const sameNameResources=[{id:'R',name:'Crew'},{id:'S',name:'Crew'},{id:'T',name:'Crew outside department'}];
+const scopedResources={
+  ...baseProject,resources:sameNameResources,startDate:'2022-01-01',
+  activities:[{id:'a'},{id:'b'},{id:'c'}],
+  spiderSource:{...baseProject.spiderSource,resources:sameNameResources.map(({id})=>({Code:id}))},
+  ext:{SPMODES:{...baseProject.ext.SPMODES,loads:[
+    {OperCode:'a',ResCode:'R',Number:2,Start:'01/03/22 08:00:00',Fin:'01/03/22 17:00:00'},
+    {OperCode:'b',ResCode:'S',Number:7,Start:'01/03/22 08:00:00',Fin:'01/03/22 17:00:00'},
+    {OperCode:'c',ResCode:'T',Number:40,Start:'01/12/22 08:00:00',Fin:'01/12/22 17:00:00'}
+  ]}}
+};
+const datedSchedule={S:{a:2,b:2,c:11},F:{a:3,b:3,c:12},makespan:12};
+const nativeResourceQuery={...resourceQuery,period:'week',owner:{type:'obs',id:'dept'},raw:{...resourceQuery.raw,resourceMembers:['R','S']}};
+const originalResource={desc:{id:'resource',title:'Resource',form:'histogram',query:nativeResourceQuery,options:{}}};
+const resourcePanes=(panelOpts={})=>buildGanttLowerPanes({
+  paneKeys:[originalResource],panelDefs:{},descCtx:{viewSchedule:datedSchedule,day0:start,startIso:'2022-01-01'},
+  p:scopedResources,bl:datedSchedule,gs:{panelH:100,panelOpts},ppd:8,fmtDate:String,onToggle:()=>{},onMove:()=>{},onPlace:()=>{}
+});
+const selectedResource=resourcePanes({'d:resource':{resource:'S'}})[0];
+assert.deepEqual(selectedResource.desc.query.raw.series,nativeResourceQuery.raw.series);
+assert.deepEqual(selectedResource.desc.query.raw.resourceMembers,['R','S']);
+const resourceResult=evaluateQuery(scopedResources,datedSchedule,selectedResource.desc.query,{day0:start});
+assert.equal(resourceResult.note,undefined);
+assert.deepEqual(resourceResult.series[0].pts,[{t:0,v:0},{t:2,v:7}]);
+assert.equal(resourcePanes()[0].vmax,2);
+const materialProject={...baseProject,...planned, startDate:'2022-01-01',spiderSource:baseProject.spiderSource,ext:{...planned.ext,
+  SPMODES:{...planned.ext.SPMODES,baselineVersion:'1'},F59:{materials:[{id:'M',code:'m',name:'Water'}]}}};
+const materialQuery={source:'material',ids:['M'],period:'day',cumulative:true,baseline:'baseline',owner:{type:'phase',id:'phase'},
+  raw:{diag:{Style:0},members:['a'],stepped:true,series:[{text:'P Material:m,Name:Current'},{text:'P Material:m,Name:Reference,BaseType:Y'}]}};
+const materialReference={key:comparisonKey(materialProject,materialQuery),pts:[{t:0,v:2},{t:1,v:5}]};
+const materialEntry={desc:{id:'material',title:'Water',query:{...materialQuery,raw:{...materialQuery.raw,comparison:materialReference}},form:'line',options:{}}};
+const versionPanes=(version?:string,entry=materialEntry)=>buildGanttLowerPanes({
+  paneKeys:[entry],panelDefs:{},descCtx:{viewSchedule:live,day0:start,startIso:'2022-01-01'},
+  p:materialProject,bl:live,gs:{panelH:100,panelOpts:{'d:material':{version}}},ppd:8,fmtDate:String,onToggle:()=>{},onMove:()=>{},onPlace:()=>{}
+});
+assert.equal(versionPanes()[0].paths.length,2);
+for(const version of ['baseline','compared']){
+  const pane=versionPanes(version)[0];
+  assert.ok(pane.versions[version]);
+  assert.equal(pane.note,'');
+  assert.deepEqual(pane.desc.query.raw.members,['a']);
+  assert.deepEqual(pane.legend.map(s=>s.name),['Reference']);
+  assert.deepEqual(evaluateQuery(materialProject,live,pane.desc.query,{day0:start}).series[0].pts,
+    [{t:0,v:2},{t:1,v:2},{t:1,v:5},{t:2,v:5}]);
+}
+const unavailable=versionPanes('compared',{desc:{...materialEntry.desc,query:{...materialQuery,raw:{...materialQuery.raw,comparison:{...materialReference,key:'wrong version'}}}}})[0];
+assert.equal(unavailable.versions.compared,false);
+assert.equal(unavailable.paths.length,0);
+assert.equal(unavailable.note,'No baseline schedule given');
 assert.deepEqual(savedTicks(0,91,100).map(t=>t.v),[91,80,60,40,20,0]);
 assert.deepEqual(savedTicks(0,3700,136).map(t=>t.v),[3700,3000,2000,1000,0]);
 import {assignmentOrder} from '../src/io/spiderViewSource.ts';
@@ -310,7 +360,12 @@ const periods=paneShapes('histogram',[{color:'blue',pts:Array.from({length:250},
 const adjacent=savedBars(periods.bars,resourceQuery,null,112,0,2);
 assert.equal(adjacent.filter((r,i)=>i && Math.round(adjacent[i-1].x+adjacent[i-1].w)!==Math.round(r.x)).length,0);
 assert.equal(spiderCell('DurPlan','1234.5'),'1 234.50');
-import {savedAxisWidth,savedPlot} from '../src/analysis/gantt/spiderAxis.ts';
+import {projectStroke,savedAxisWidth,savedPlot} from '../src/analysis/gantt/spiderAxis.ts';
+const strokePlot=savedPlot(500,false,true);
+const cleanStroke=projectStroke('M0.0,6.0 L15.2,6.0 L15.2,480.0 L76.4,480.0',strokePlot.strokeY);
+assert.deepEqual(Array.from(cleanStroke.matchAll(/[ML]([\d.]+),/g),m=>m[1]),['0.0','15.2','15.2','76.4']);
+const strokeHeights=Array.from(cleanStroke.matchAll(/,([\d.]+)/g),m=>strokePlot.y(Number(m[1])));
+assert.ok(strokeHeights.every(y=>Math.abs(y-Math.floor(y)-0.5)<0.001));
 for(const digits of [true,false]){
   const plot=savedPlot(150,digits,true);
   assert.ok(Math.abs(plot.y(digits?20:6)-(digits?18:8))<1e-8);

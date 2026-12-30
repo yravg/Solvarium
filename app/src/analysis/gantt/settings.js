@@ -149,7 +149,7 @@ export function normalizeSettings(s) {
     if (HIST_BUCKETS.concat('project').includes(x.period)) opts.period = x.period;
     if (HIST_MODES.includes(x.histMode)) opts.histMode = x.histMode;
     if (typeof x.resource === 'string') opts.resource = x.resource.slice(0,120);
-    if (['current','baseline','compared'].includes(x.version)) opts.version = x.version;
+    if (['layout','current','baseline','compared'].includes(x.version)) opts.version = x.version;
     return opts;
   });
   o.panelColors = mapOf(o.panelColors, x => (/^#[0-9a-f]{6}$/i.test(x) ? x : undefined));

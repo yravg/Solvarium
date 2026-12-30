@@ -111,6 +111,7 @@ export function savedPlot(height:number,digits:boolean,enabled:boolean){
   const y=(v:number)=>v*scale+shift;
   const grid=(v:number)=>enabled?(Math.round(y(v))+0.5-shift)/scale:v;
   const tick=(v:number)=>enabled?(Math.ceil(y(v)-1e-8)+0.5-shift)/scale:v;
+  const strokeY=(v:number)=>enabled?(Math.floor(y(v)+1e-8)+1.5-shift)/scale:v;
   const barOffset=enabled?(0.5-1/256)/scale:0;
   const project=(low:number,high:number,normalized=false)=>{
     const lo=displayValue(low),span=displayValue(high)-lo;
@@ -120,5 +121,10 @@ export function savedPlot(height:number,digits:boolean,enabled:boolean){
     const factor=pixels/span;
     return (value:number)=>height-6-pixelProduct(displayValue(value)-lo,factor)/scale-barOffset;
   };
-  return {project,barOffset,transform:scale===1?undefined:'translate(0 '+shift+') scale(1 '+scale+')',y,grid,tick};
+  return {project,barOffset,transform:scale===1?undefined:'translate(0 '+shift+') scale(1 '+scale+')',y,grid,tick,strokeY};
+}
+
+export function projectStroke(path:string,strokeY:(y:number)=>number) {
+  return path.replace(/([ML]-?\d+(?:\.\d+)?,)(-?\d+(?:\.\d+)?)/g,
+    (_point,x,y)=>x+strokeY(Number(y)).toFixed(3));
 }

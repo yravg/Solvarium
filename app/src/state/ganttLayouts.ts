@@ -112,7 +112,7 @@ export const ganttLayoutActions: MethodGroup = {
     const each = list.map((e: any, i: number) => {
       const options=gs.panelOpts?.[paneKey(e)] || {};
       const title=titles[i] || options.title;
-      const desc=paneDescription(e,{...gs,histMode:options.histMode || gs.histMode},p,title);
+      const desc=paneDescription(e,{...gs,histMode:options.histMode || gs.histMode,panelRes:options.resource || gs.panelRes},p,title);
       return {...desc,title:title || desc.title,query:{...desc.query,
         ...(options.period?{period:options.period}:{}),
         ...(options.cumulative==null?{}:{cumulative:options.cumulative})

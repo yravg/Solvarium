@@ -4,7 +4,7 @@ import {seriesColor} from './SavedPresentation.tsx';
 // right-aligned) and a chart aligned to the Gantt time axis with the data-date line. Plus the "Diagrams" toolbar menu (a checkbox per pane kind,
 // "Add all Spider panes", "Hide all", the switch "Show diagrams under the Gantt"). Dumb renderers of v.gtPanels / v.gtDiagrams (state/ganttView.js).
 import React from 'react';
-import { savedAxisWidth, savedPlot } from '../analysis/gantt/spiderAxis.ts';
+import { projectStroke, savedAxisWidth, savedPlot } from '../analysis/gantt/spiderAxis.ts';
 import { SavedPaneStack, SavedRibbon } from './SavedRibbon.tsx';
 import { SpiderSource } from './SpiderSource.tsx';
 import { tr } from '../i18n/index.js';
@@ -134,6 +134,8 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
   const panes = list.map((pn, pi) => {
     const fullHeight = all[pi].h, plot = savedPlot(fullHeight, !!pn.periods, v.gtSavedLayout && app.state.gantt?.layoutId?.startsWith('m:'));
     const color=seriesColor(pn,v.gtTokenLayout);
+    const query=pn.desc?.query;
+    const fixedStroke=v.gtSavedLayout && !v.gtTokenLayout && query?.source==='cost' && query.cumulative && query.raw?.stepped;
     const drawBar = b => <rect key={b.key} data-testid={'gantt-panel-bar-' + pn.key} x={b.x} y={b.y} width={b.w} height={b.h} fill={v.gtTokenLayout && b.capacity?'var(--ok-soft)':color(b.color)} transform={plot.barOffset ? "translate(0 "+plot.barOffset+")":undefined} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} />;
     const periodValues = <>
           {pn.periods?.map(b=><svg key={b.key} data-testid="saved-period-value" x={b.x} y={0} width={b.w} height={19} overflow="hidden"><rect width={b.w} height={19} fill="#fff"/><text x={2} y={14} fill="#000080" fontFamily="Arial" fontSize={12} textAnchor="start">{b.text}</text><rect x={Math.max(0,b.w-2)} width={2} height={19} fill="white" shapeRendering="crispEdges"/><path d="M0.5,0 V19" stroke="#ccc" shapeRendering="crispEdges"/></svg>)}
@@ -200,7 +202,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
           {pn.opts?.showGraphs!==false && pn.capacityLine && pn.bars.filter(b=>b.capacity).map(drawBar)}
           {pn.opts?.showGraphs!==false && pn.capacityLine && <path data-testid="saved-capacity-line" d={pn.capacityLine} fill="none" stroke="#ff0000" strokeWidth="3" vectorEffect="non-scaling-stroke" shapeRendering="crispEdges" />}
           {pn.opts?.showGraphs!==false && pn.bars?.filter(b=>!b.capacity).map(drawBar)}
-          {pn.opts?.showGraphs!==false && pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={q.d} fill="none" stroke={color(q.color)} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} strokeLinecap={v.gtSavedLayout && !v.gtTokenLayout?"round":undefined} strokeLinejoin={v.gtSavedLayout?"round":undefined} strokeWidth={pn.opts?.lineWidth ?? (v.gtSavedLayout?3:1.6)} strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={color(q.color)} />))}
+          {pn.opts?.showGraphs!==false && pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={fixedStroke?projectStroke(q.d,plot.strokeY):q.d} vectorEffect={fixedStroke?'non-scaling-stroke':undefined} fill="none" stroke={color(q.color)} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} strokeLinecap={v.gtSavedLayout && !v.gtTokenLayout?"round":undefined} strokeLinejoin={v.gtSavedLayout?"round":undefined} strokeWidth={pn.opts?.lineWidth ?? (v.gtSavedLayout?3:1.6)} strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={color(q.color)} />))}
           {pn.opts?.showGraphs!==false && pn.ddLabel ? <g data-testid={'gantt-panel-ddlabel-' + pn.key}><circle cx={pn.ddLabel.x} cy={pn.ddLabel.y} r="3.5" fill={pn.paths[0] && pn.paths[0].color} /><text x={pn.ddLabel.x - 6} y={Math.max(10, pn.ddLabel.y - 6)} textAnchor="end" fontFamily={mono} fontSize="9.5" fontWeight="600" fill="var(--text)">{pn.ddLabel.text}</text></g> : null}
           </g>
           {!pn.capacityLine && pn.opts?.showValues!==false && periodValues}

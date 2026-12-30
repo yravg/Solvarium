@@ -1,3 +1,4 @@
+import {savedComparison,sourceSeries} from '../../dashboard/spiderLoads.ts';
 import {savedTicks,savedPeriodLabels} from '../../analysis/gantt/spiderAxis.ts';
 // Contract: pure view-model builders for state/ganttView.js -> plain row, pane, column, overlay, chooser, footer and export descriptors.
 // Units: days are integer day-grid indices from project start (day0 UTC ms); x/w/h are CSS pixels; durations follow project unit or floatUnit ('h' | 'd').
@@ -151,12 +152,26 @@ export function buildGanttLowerPanes({ paneKeys, panelDefs, descCtx, p, bl, gs, 
     const resourcePane=key==='workload' || source?.query?.source==='resource';
     const query=source && {...source.query,
       ...(period?{period}:{}),...(cumulative==null?{}:{cumulative})};
-    if(resourcePane && query && (resource || histMode)){
-      if(resource)Object.assign(query,{ids:[resource],split:null,raw:{...query.raw,series:undefined}});
+    const nativeQuery=!!query?.raw?.diag;
+    const chosen=resource && p.resources?.find(r=>r.id===resource);
+    if(resourcePane && query){
+      if(chosen && nativeQuery){
+        const nativeCodes=new Set((p.spiderSource?.resources || []).map(r=>r.Code));
+        const code=nativeCodes.has(chosen.code)?chosen.code:chosen.id;
+        const current=sourceSeries(query);
+        if(current.length!==1 || current[0].kind!=='Resource' || current[0].code!==code){
+          query.raw={...query.raw,resourceSelection:{code,name:chosen.name}};
+        }
+      }else if(chosen){
+        Object.assign(query,{ids:[chosen.id],split:null});
+      }
       if(histMode)query.measure=histMode;
     }
-    const selected=version==='baseline'?descCtx?.baselineSchedule:version==='compared'?descCtx?.comparedSchedule:null;
-    if(selected && query)Object.assign(query,{baseline:null,raw:{...query.raw,series:undefined}});
+    const importedComparison=nativeQuery && savedComparison(p,query);
+    const nativeVersion=nativeQuery && ['baseline','compared'].includes(version);
+    const selected=nativeQuery?null:version==='baseline'?descCtx?.baselineSchedule:version==='compared'?descCtx?.comparedSchedule:null;
+    if(nativeVersion)query.raw={...query.raw,comparisonOnly:true};
+    if(query && (version==='current' || selected))query.baseline=null;
     const desc = source && {...source,query,options:{...source.options,colors:{...source.options.colors,...paneOpts.seriesColors}}};
     const h = (gs.panelHs || {})[key] || (desc && desc.options.height) || PANE_H[key] || gs.panelH;
     const schedule=selected || (['material','cost'].includes(query?.source) && descCtx?.viewSchedule) || bl;
@@ -208,7 +223,7 @@ export function buildGanttLowerPanes({ paneKeys, panelDefs, descCtx, p, bl, gs, 
     const labelBars=strip && (shp?.bars.length ? shp.bars : paneOpts.showValues===true
       ? paneShapes('histogram',(res.series || []).map(series=>({...series,pts:series.pts.filter((point,i,pts)=>point.t!==pts[i+1]?.t)})),ppd,h-strip,range).bars : []);
     const periods=labelBars ? savedPeriodLabels(labelBars,paneOpts.decimals) : null;
-    out.push({ ...acwpExtra(key, res, h, vmin, vmax, ppd), key, desc, opts: paneOpts, canSetParams: !!desc || key === 'workload', hasPeriods: (res.series || []).some(s=>!s.point), showValues: !!showValues, hasLine:paths.some(path=>!path.bar && path.d), canShowAvailability:!!(recordedCapacity || genericCapacity || res.cap!=null), canShowOverload:!!(recordedCapacity || res.cap!=null || (query?.raw?.stepped && query?.measure==='units')), showAvailability:!!(capacity?.background || genericCapacity || res.cap!=null), showOverload:!!recordedCapacity || (query?.source==='resource' && !!query?.raw?.stepped), resourcePane, resources:resourcePane?p.resources:[], versions:desc?{baseline:!!descCtx?.baselineSchedule,compared:!!descCtx?.comparedSchedule}:null, histMode: histMode || query?.measure || gs.histMode, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color, dash: q.dash, end: SPIDER_SET.includes(key) && q.pts.length ? f2(q.pts[q.pts.length - 1].v) : '' })), axis, vmax, onClose: () => onToggle(key), onMove: (d) => onMove(key, d), onPlace: onPlace ? () => onPlace(desc ? {desc:{...desc,title}} : pe, title) : undefined, title: title + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, readout: res.read ? acwpReadout(res.read) : null, onNote: na && wsOpen ? () => wsOpen(na[0]) : null, noteLabel: na && na[1] ? tr('ws.panes.' + na[1]) : null, overBands, ...(key === 'overload' ? { overBars: res.overModel ? barRects(res.overModel, ppd) : [], overNote: res.overModel && !res.overModel.windows.length ? tr('ws.wc.ov_none') : '', onOverMenu: (b) => wsOpen && wsOpen('F14', { tab: 'over', range: [b.from, b.to], view: isLeveled() ? 'leveled' : 'unleveled' }) } : {}), capY: paneOpts.showAvailability!==false && res.cap != null ? h - 6 - ((res.cap - vmin) / (vmax - vmin)) * (h - 12) : null, periods, bars, capacityLine:capacityLine(bars,h,strip), band: shp && shp.band ? { d: shp.band, color: (res.series[0] || {}).color } : null });
+    out.push({ ...acwpExtra(key, res, h, vmin, vmax, ppd), key, desc, opts: paneOpts, canSetParams: !!desc || key === 'workload', hasPeriods: (res.series || []).some(s=>!s.point), showValues: !!showValues, hasLine:paths.some(path=>!path.bar && path.d), canShowAvailability:!!(recordedCapacity || genericCapacity || res.cap!=null), canShowOverload:!!(recordedCapacity || res.cap!=null || (query?.raw?.stepped && query?.measure==='units')), showAvailability:!!(capacity?.background || genericCapacity || res.cap!=null), showOverload:!!recordedCapacity || (query?.source==='resource' && !!query?.raw?.stepped), resourcePane, resources:resourcePane?p.resources:[], versions:desc?{layout:!!source.query.baseline,baseline:nativeQuery?!!importedComparison:!!descCtx?.baselineSchedule,compared:nativeQuery?!!importedComparison:!!descCtx?.comparedSchedule}:null, histMode: histMode || query?.measure || gs.histMode, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color, dash: q.dash, end: SPIDER_SET.includes(key) && q.pts.length ? f2(q.pts[q.pts.length - 1].v) : '' })), axis, vmax, onClose: () => onToggle(key), onMove: (d) => onMove(key, d), onPlace: onPlace ? () => onPlace(desc ? {desc:{...desc,title}} : pe, title) : undefined, title: title + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, readout: res.read ? acwpReadout(res.read) : null, onNote: na && wsOpen ? () => wsOpen(na[0]) : null, noteLabel: na && na[1] ? tr('ws.panes.' + na[1]) : null, overBands, ...(key === 'overload' ? { overBars: res.overModel ? barRects(res.overModel, ppd) : [], overNote: res.overModel && !res.overModel.windows.length ? tr('ws.wc.ov_none') : '', onOverMenu: (b) => wsOpen && wsOpen('F14', { tab: 'over', range: [b.from, b.to], view: isLeveled() ? 'leveled' : 'unleveled' }) } : {}), capY: paneOpts.showAvailability!==false && res.cap != null ? h - 6 - ((res.cap - vmin) / (vmax - vmin)) * (h - 12) : null, periods, bars, capacityLine:capacityLine(bars,h,strip), band: shp && shp.band ? { d: shp.band, color: (res.series[0] || {}).color } : null });
   }
   return out;
 }
