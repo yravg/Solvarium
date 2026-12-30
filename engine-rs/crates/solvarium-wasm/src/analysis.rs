@@ -1248,6 +1248,11 @@ pub fn analysis_playback_count_curve_typed(finishes: &[f64], t0: i32, t1: i32) -
     playback_count_curve_typed(finishes, t0, t1)
 }
 
+#[wasm_bindgen]
+pub fn analysis_accrued_cost_curve(daily: &[f64]) -> Vec<f64> {
+    solvarium_analysis::accrued_cost_curve(daily)
+}
+
 /// Zero-JSON XLG Rate Dashboard S-Curve (Wave 10: `analysis/xlg/rateCurves.ts`).
 #[wasm_bindgen]
 pub fn analysis_xlg_rate_scurve_typed(qty: &[f64], prod_min: &[f64], plan_rate: f64) -> Vec<f64> {
