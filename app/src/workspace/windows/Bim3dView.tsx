@@ -273,8 +273,7 @@ const Bim3dView = (React as any).forwardRef(function Bim3dView(props: any, ref: 
   React.useEffect(() => { const c = s.current; if (c) { c.selected = selected; select(c.model, selected); c.draw(); } }, [selected, meshes]);
   React.useEffect(() => { const c = s.current; if (c && hidden) { setHidden(c.model, hidden); c.draw(); } }, [hidden, meshes]);
   React.useEffect(() => { const c = s.current; if (c && (states || c.model.states)) { setStates(c.model, states || null, colours); c.draw(); } }, [states, colours, meshes]);
-  // colour-coded views (BIM-141): after the 4D effect, which they replace (the window never passes both)
-  React.useEffect(() => { const c = s.current; if (c && (paint || c.model.colours)) { setColours(c.model, paint ? paint.colours : null, !!(paint && paint.only)); if (!paint && c.model.states) setStates(c.model, c.model.states, colours); c.draw(); } }, [paint, meshes]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { const c = s.current; if (c && (paint || c.model.colours)) { setColours(c.model, paint ? paint.colours : null, !!(paint && paint.only)); c.draw(); } }, [paint, meshes]);
   React.useEffect(() => { const c = s.current; if (c && (own || tex || c.model.own || c.model.tex)) { setOwnColours(c.model, own || null, tex || null); c.draw(); } }, [own, tex, meshes]);
   React.useEffect(() => { const c = s.current; if (c) { c.persp.fov = Math.min(120, Math.max(10, Number(fov) || 45)); c.persp.updateProjectionMatrix(); c.draw(); } }, [fov, meshes]);
   React.useEffect(() => { const c = s.current; if (c) { c.setGrid(grid); c.draw(); } }, [grid, meshes]);
