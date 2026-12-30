@@ -19,9 +19,11 @@ async function open(fid, width = 1280) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* storage off */ } });
   const pg = await ctx.newPage();
+  await pg.route('**/api/agents/cli', route => route.fulfill({ json: { clis: [] } }));
+  await pg.route('**/favicon.ico', route => route.fulfill({ status: 302, headers: { location: '/favicon.svg' } }));
   pg.on('pageerror', e => errors.push(fid + ': ' + e.message));
   // the dev server has no accounts API behind it: those requests answer 401
-  pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource: the server responded with a status of 401/.test(m.text())) errors.push(fid + ': ' + m.text().slice(0, 200)); });
+  pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource: the server responded with a status of 401/.test(m.text())) errors.push(fid + ': ' + m.text().slice(0, 200) + ' (' + m.location().url + ')'); });
   await pg.goto(BASE + '/ws-harness.html?f=' + fid);
   await pg.waitForSelector(T(fid.toLowerCase()), { timeout: 60000 });
   return pg;
@@ -34,6 +36,7 @@ const frameOverflow = (pg) => pg.evaluate(() => { const f = document.querySelect
 // ---------- F192 Optimize ----------
 console.log('F192 empty');
 let pg = await open('F192');
+await pg.waitForSelector(T('f192-empty-sol'));
 ok(await count(pg, 'f192-empty-sol') === 1 && await count(pg, 'f192-scatter') === 0, 'before a run: the empty state says what to do, no chart');
 ok(await pg.isEnabled(T('f192-run')) && await pg.isEnabled(T('f192-new')), 'Find solutions and Create New Scenario are enabled on the demo');
 await shot(pg, 'f192-empty');
