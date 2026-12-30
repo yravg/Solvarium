@@ -9,6 +9,7 @@ import Chart from '../../src/dashboard/Chart.tsx';
 import { FORM_KEYS, normalizeDescription } from '../../src/dashboard/describe.js';
 import { tokensOf } from '../../src/dashboard/styles.ts';
 import { sampleResult, SAMPLE_DATA_DAY } from '../../src/dashboard/forms/sample.ts';
+import { preloadAnalysisWasm } from '../../src/engine/analysisWasmBridge.ts';
 
 const q = new URLSearchParams(location.search), look = { name: q.get('style') || 'classic', skin: 'sol', mode: q.get('mode') || 'light' };
 const GROUPS = { F11: ['scurve', 'flow', 'availability', 'probtrend', 'distribution', 'scatter'], F12: ['trigger', 'timeloc', 'network', 'ganttstrip', 'waterfall', 'tornado'],
@@ -29,4 +30,5 @@ function Page() {
       </div>
     </div>);
 }
+if (!(await preloadAnalysisWasm())) throw new Error('Dashboard forms require the built Rust/WASM package');
 createRoot(document.getElementById('root')).render(<Page />);
