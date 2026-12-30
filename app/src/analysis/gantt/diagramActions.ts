@@ -18,9 +18,18 @@ export type DiagramOptions = {
   showGraphs?:boolean,
   showValues?:boolean,
   showScale?:boolean,
+  showAvailability?:boolean,
+  showOverload?:boolean,
+  lineWidth?:number,
+  seriesColors?:Record<string,string>,
   period?:string,
+  from?:string,
+  to?:string,
+  decimals?:number,
   cumulative?:boolean,
-  histMode?:string
+  histMode?:string,
+  resource?:string,
+  version?:string
 };
 
 export type ContextMenuAction={

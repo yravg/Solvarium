@@ -14,8 +14,8 @@ const panes=['one','two','three'].map(key=>({
   onDeleteAll:()=>log.push(key+':deleteAll')
 }));
 
-for(const [i,pane] of panes.entries()){
-  const acts=diagramActions(pane,i,3);
+for(const pane of panes){
+  const acts=diagramActions(pane);
   assert.deepEqual(acts.map(a=>a.id),['settings','parameters','recalculate','print','place','delete','deleteAll']);
   assert.deepEqual(acts.filter(a=>a.sepBefore).map(a=>a.id),['recalculate','delete']);
   assert.ok(acts.every(a=>!a.disabled));
@@ -27,7 +27,7 @@ assert.deepEqual(log,[
   'three:settings','three:parameters','three:recalculate','three:print','three:place','three:delete','three:deleteAll'
 ]);
 
-const partial=diagramActions({key:'ro',title:'ReadOnly',onClose:()=>{}},0,0);
+const partial=diagramActions({key:'ro',title:'ReadOnly',onClose:()=>{}});
 assert.deepEqual(partial.map(a=>[a.id,a.disabled]),[
   ['settings',true],['parameters',true],['recalculate',true],['print',true],['place',true],['delete',false],['deleteAll',true]
 ]);
@@ -52,6 +52,11 @@ assert.deepEqual(diagramOrder(app,original,true).panels,[entries[2],entries[0]])
 assert.equal(entries.length,3);
 diagramOrder(app,{...original,panels:[entries[1],'workload',entries[2]]});
 assert.deepEqual(diagramOrder(app,original,true).panels,[entries[1],'workload',entries[2]]);
+diagramOrder(app,{...original,panelHs:{'d:one':20,'d:two':600},panelOpts:{'d:one':{title:'Renamed',period:'week',cumulative:false},'d:two':{showGraphs:false}}});
+const restored=diagramOrder(app,original,true);
+assert.deepEqual(restored.panelHs,{'d:one':20,'d:two':600});
+assert.deepEqual(restored.panelOpts,{'d:one':{title:'Renamed',period:'week',cumulative:false},'d:two':{showGraphs:false}});
+assert.equal(diagramOrder(app,{...original,layoutId:'m:other'},true).panelOpts,undefined);
 for(const panels of [['unknown'],['cost','cost'],['cost','workload','material','eva','scurve']]){
   diagramOrder(app,{...original,panels});
   assert.equal(diagramOrder(app,original,true),original);

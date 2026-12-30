@@ -1,3 +1,4 @@
+import {canEdit,getRole} from '../projects/role.ts';
 import {savedBar,savedLink,savedPhaseEndpoint} from '../analysis/gantt/spiderBars.ts';
 import {savedTiers} from '../analysis/gantt/spiderAxis.ts';
 import { defaultColumnView } from '../analysis/gantt/spiderDefaults.ts';
@@ -165,7 +166,11 @@ export const ganttViewActions = {
       };
       const kept0 = rowsInView().kept, calShade = this.memo('gtShade', [p, kept0], () => shadingCalendar(p, kept0));
       const isWorkDay = t => (t >= 0 && t <= calShade.horizon ? !!calShade.isWork[t] : !!calShade.week[(calShade.day0 + t % 7 + 7) % 7]);
-      const tiers = sourceMode ? savedTiers(day0-lead*DAY,tierWin+lead,ppd,t=>isWorkDay(t-lead),fraction) : buildTiers({ day0: day0 - lead * DAY, win: tierWin + lead, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: saved || gs.shadeNonWork ? (t) => isWorkDay(t - lead) : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
+      const explicitTimeScale=gt.timeStripZoom && gt.ppd==null;
+      const tiers = sourceMode && !explicitTimeScale ? savedTiers(day0-lead*DAY,tierWin+lead,ppd,t=>isWorkDay(t-lead),fraction) : buildTiers({ day0: day0 - lead * DAY, win: tierWin + lead, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: saved || gs.shadeNonWork ? (t) => isWorkDay(t - lead) : () => true, shade: gs.shadeNonWork, major: !explicitTimeScale && gs.timescale?.major || null, minor: !explicitTimeScale && gs.timescale?.minor || null });
+      if(sourceMode && explicitTimeScale && fraction){
+        for(const cell of [...tiers.top,...tiers.bottom,...tiers.vlines])cell.x-=fraction*ppd;
+      }
       const months = tiers.top, t2 = tiers.bottom, vlines = saved ? t2.map(t=>({key:t.key,x:t.x,color:'#cccccc'})) : tiers.vlines.slice();
       const bands = !saved && gs.shadeNonWork ? nonWorkBands(calShade, tierWin, ppd) : [];
       const chrome = rowChrome(baseRowH), barH = saved ? 8 : p6Classic ? 11 : chrome.barH;
@@ -452,12 +457,12 @@ export const ganttViewActions = {
         const overModel = () => this.memoCpm('gtOver', [p, bl, this.leveled], () => overModelOf(this, p));
         const panelDefs = { cost: () => costPanel(p, bl, dataP, false), scurve: () => costPanel(p, bl, dataP, true), eva: () => evaOf(true),
           acwp: () => acwpPanel(p, startIso, evaOf(false), { ac: evaColor('acwp', '#C2410C'), ev: evaColor('ev', '#2F6B4F'), pv: evaColor('pv', '#A3A3A3') }, p.spiderSource && p.spiderSource.project && +p.spiderSource.project.CurTime ? (+p.spiderSource.project.CurTime * 1000 - day0) / 86400000 : null),
-          workload: () => workloadPanel(p, dd.usage, win, gs.panelRes, gs.histMode, gs.histCentre), overload: () => ({ note: '', overModel: overModel() }), trend: () => trendPanel(this._gtTrend || []), trendscen: () => spT('3 scenarios', () => scenarioTrendPanel(p)), trendprob: () => probTrendPanel(p), trendmc: () => spT('monte carlo', () => mcTrendPanel(p)),
+          workload: (mode, resource) => workloadPanel(p, dd.usage, win, resource || gs.panelRes, mode || gs.histMode, gs.histCentre), overload: () => ({ note: '', overModel: overModel() }), trend: () => trendPanel(this._gtTrend || []), trendscen: () => spT('3 scenarios', () => scenarioTrendPanel(p)), trendprob: () => probTrendPanel(p), trendmc: () => spT('monte carlo', () => mcTrendPanel(p)),
           material: () => materialPanel(p, matCtx(p, bl, startIso), gs.panelMat, Math.max(1, Math.ceil(bl.makespan))),
           userfield: () => userFieldPanel(p, bl, computeTable(p, { cpm: bl, day0 }).values, gs.panelField),
           cashflow: () => cashFlowPanel(p, bl, dataP, startIso) };
-        const descCtx = { viewSchedule: sourceMode ? dd : null, priced: dataP, startIso, day0, usage: dd.usage, win, revisions: this._gtTrend || [] };
-        gtPanels = buildGanttLowerPanes({ paneKeys, panelDefs, descCtx, p, bl, gs, ppd, fmtDate: (d) => this.fmtDate(d), onToggle: (k) => this.gtPaneEdit(!!p.spiderSource, 'toggle', k), onMove: (k, d) => this.gtPaneEdit(!!p.spiderSource, 'move', { key: k, d }), onPlace: (pe, title) => this.gtPlacePanes([pe], [title]), wsOpen: typeof this.wsOpen === 'function' ? (id, arg) => this.wsOpen(id, arg) : null, isLeveled: () => !!this.leveled });
+        const descCtx = { viewSchedule: sourceMode ? dd : null, baselineSchedule:this.changeBaseline?.S ? {...bl,...this.changeBaseline} : bl, comparedSchedule:revCmp?.S ? {...bl,...revCmp} : null, priced: dataP, startIso, day0, usage: dd.usage, win, revisions: this._gtTrend || [] };
+        gtPanels = buildGanttLowerPanes({ paneKeys, panelDefs, descCtx, p, bl, gs, ppd, fmtDate: (d) => this.fmtDate(d), onToggle: (k) => this.gtPaneEdit(!!p.spiderSource, 'toggle', k), onMove: (k, d) => this.gtPaneEdit(!!p.spiderSource, 'move', { key: k, d }), onPlace: canEdit(getRole()) ? (pe, title) => this.gtPlacePanes([pe], [title]) : undefined, wsOpen: typeof this.wsOpen === 'function' ? (id, arg) => this.wsOpen(id, arg) : null, isLeveled: () => !!this.leveled });
       }
       const floatHead = { tf: 'TF', ff: 'FF', tff: 'TF-F' }[gs.floatKind];
       const headCols = saved || buildGanttHeadCols({ view, layOn, layDefs, eW, sdv, floatHead, spCols, p6W, chgOn, matx, mW });
@@ -532,10 +537,12 @@ export const ganttViewActions = {
           const dh = hw > 0 && Math.abs((this.state.gtHostW || 0) - hw) > 2;
           if (dw || dh) this.setState({ gtViewW: w, ...(hw > 0 ? { gtHostW: hw } : {}) });
         },
-        gtScroll: gs.ppd == null && gs.zoom === 'fromDD' ? { key: 'dd' + (p.dataDate | 0) + ':' + ppd.toFixed(2), x: Math.max(0, ((p.dataDate | 0) + (lead - fraction)) * ppd) } : gs.ppd == null && gs.zoom === 'whole' ? { key: 'whole:' + ppd.toFixed(2), x: Math.max(0, (lead - fraction) * ppd) } : saved ? { key: gt.layoutId, x: range.from * ppd + 20 } : range.from > 0 ? { key: 'rg' + range.from + ':' + ppd.toFixed(2), x: range.from * ppd } : null,
+        gtScroll: gs.ppd == null && ['fromDD','whole'].includes(gs.zoom)
+          ? { key: [gt.layoutId,gs.zoom,p.dataDate,ppd].join(':'), x: (lead - fraction + (gs.zoom==='fromDD' ? p.dataDate | 0 : 0))*ppd + 20 }
+          : saved ? { key: gt.layoutId, x: range.from * ppd + 20 } : range.from > 0 ? { key: 'rg' + range.from + ':' + ppd.toFixed(2), x: range.from * ppd } : null,
         gtScaleMenu: gt.scaleMenu || null, gtScaleMenuOpen: (x, y) => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: { x, y } } })), gtScaleMenuClose: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: null } })),
         gtOpenTimeSettings: () => { this.gtOpenPanel(); this.gtSetTab('time'); },
-        gtSetZoom: (z) => this.gtSetZoom(z),
+        gtSetZoom: (z) => this.setState(s => ({gantt:{...s.gantt,zoom:z,ppd:null,timeStripZoom:true}})),
         gtLegend: buildGanttLegend({ view, gtStyle: gt.style, showBase, actLegend, gs, matx, MG }),
         gtTableW: paneW, gtGutter: gutter, gtColsW: tableW + gutter, gtTableX: tableX,
         gtTwo: two ? { bound: saved && gt.spiderBound, l: paneL, r: paneR, lCols: leftCols, rCols: rightCols, xl: tableXL, setXL: (x) => { if (Math.round(x) !== tableXL) this.gtSet('tableXL', Math.round(x)); },

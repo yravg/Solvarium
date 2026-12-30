@@ -391,7 +391,7 @@ export function bucketSeries(s, period, cumulative, day0, saved = false) {
     let v = s.agg === 'min' ? part.reduce(lowest, null) : s.agg === 'sum' ? part.reduce((x, y) => x + y, 0) : s.agg === 'max' ? part.reduce((x, y) => Math.max(x, y), 0) : part[part.length - 1] ?? 0;
     if (s.agg === 'sum' && cumulative) v = run += v;
     else if (s.agg === 'cum' && !cumulative) { const end = v; v = end - prev; prev = end; }
-    return { t: saved ? t0 : a, v };
+    return { t: s.alignPeriods ? t0 : a, v };
   });
   return { ...s, pts };
 }
@@ -437,7 +437,7 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
       series.push({ ...comparison, name:style?.name || 'Baseline · ' + comparison.name, color:style?.color || comparison.color, dash:style ? undefined : '4 3' });
     }
   }
-  const clean = series.map(({ agg, ...s }) => s);
+  const clean = series.map(({ agg, alignPeriods, ...s }) => s);
   if (q.raw?.stepped === true) for (const s of clean) {
     const last=s.pts.at(-1);
     s.pts = s.pts.flatMap((pt,i,pts)=>i ? [{t:pt.t,v:pts[i-1].v},pt] : [pt]);

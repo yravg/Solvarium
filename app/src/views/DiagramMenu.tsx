@@ -1,8 +1,11 @@
-import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
+import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {tr} from '../i18n/index.js';
+import {fmt,tr,useLocale} from '../i18n/index.ts';
+import paneLabels from '../i18n/ws/panes.json' with {type:'json'};
+import {escapeHtml} from '../util/html.ts';
+import {downloadFile} from '../util/download.ts';
 import {diagramActions,menuPosition,timeStripActions} from '../analysis/gantt/diagramActions.ts';
-import type {ContextMenuAction} from '../analysis/gantt/diagramActions.ts';
+import type {ContextMenuAction,DiagramOptions} from '../analysis/gantt/diagramActions.ts';
 import {printHtml,printPage} from '../analysis/forensics/print.ts';
 
 type Target={key:string,host:HTMLElement,x:number,y:number,region:string};
@@ -19,7 +22,7 @@ function region(target:Element){
 
 function menuKeys(e:React.KeyboardEvent<HTMLDivElement>,onClose:()=>void){
   e.stopPropagation();
-  if(e.key==='Tab'){onClose();return}
+  if(e.key==='Tab'){e.preventDefault();onClose();return}
   if(e.key==='Escape'){e.preventDefault();onClose();return}
   if(!['Home','End','ArrowUp','ArrowDown'].includes(e.key))return;
   e.preventDefault();
@@ -36,7 +39,7 @@ function popupStyle(native:boolean):React.CSSProperties{
 
 function itemStyle(native:boolean,bold?:boolean):React.CSSProperties|undefined{
   if(!native)return bold?{fontWeight:700}:undefined;
-  return {display:'flex',alignItems:'center',width:'100%',textAlign:'start',padding:'4px 20px 4px 22px',border:'none',background:'transparent',color:'inherit',fontFamily:'Arial, sans-serif',fontSize:12,fontWeight:bold?700:400,lineHeight:1.35,cursor:'pointer',borderRadius:0};
+  return {display:'flex',alignItems:'center',width:'100%',textAlign:'start',padding:'4px 20px 4px 22px',border:'none',color:'inherit',fontFamily:'Arial, sans-serif',fontSize:12,fontWeight:bold?700:400,lineHeight:1.35,borderRadius:0};
 }
 
 function sepStyle(native:boolean):React.CSSProperties{
@@ -48,76 +51,99 @@ function sepStyle(native:boolean):React.CSSProperties{
 function renderMenuItems(items:ContextMenuAction[],prefix:string,native:boolean,onPick:(a:ContextMenuAction)=>void){
   return items.map(action=><React.Fragment key={action.id}>
     {action.sepBefore?<div role="separator" data-testid={prefix+'sep-'+action.id} style={sepStyle(native)}/>:null}
-    <button type="button" role="menuitem" data-testid={prefix+action.id} className={native?undefined:'export-item'}
+    <button type="button" role="menuitem" tabIndex={-1} data-testid={prefix+action.id} className="export-item"
       disabled={action.disabled} style={itemStyle(native,action.bold)} onClick={()=>onPick(action)}>
       <span className="lb" style={{whiteSpace:'normal',fontWeight:action.bold?700:undefined}}>{tr(action.label)}</span>
     </button>
   </React.Fragment>);
 }
 
-function escapeHtml(s:string){
-  return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]||c));
-}
+const minHeight=20, maxHeight=600;
+type PanePatch=DiagramOptions & {height?:number};
+type PaneLabels=Record<string,Record<string,string>>;
+type Section='settings'|'parameters'|'data';
 
-function DiagramDialog({modal,pane,native,onClose,onSaveSettings,onSaveParams}:{
+function DiagramDialog({modal,pane,native,onClose,onSave}:{
   modal:NonNullable<ModalState>,
   pane:any,
   native:boolean,
   onClose:()=>void,
-  onSaveSettings:(patch:{title?:string,height?:number,showGraphs?:boolean,showValues?:boolean,showScale?:boolean})=>void,
-  onSaveParams:(patch:{period?:string,cumulative?:boolean,histBucket?:string,histMode?:string})=>void
+  onSave:(patch:PanePatch)=>void
 }){
-  const [title,setTitle]=useState(String(pane.title||''));
-  const [height,setHeight]=useState(String(Math.round(pane.h||100)));
-  const [showGraphs,setShowGraphs]=useState(pane.opts?.showGraphs!==false);
-  const [showValues,setShowValues]=useState(pane.opts?.showValues!==false);
-  const [showScale,setShowScale]=useState(pane.opts?.showScale!==false);
-  const [period,setPeriod]=useState(String(pane.desc?.query?.period||pane.histBucket||'week'));
-  const [cumulative,setCumulative]=useState(!!pane.desc?.query?.cumulative);
-  const [histMode,setHistMode]=useState(String(pane.histMode||'units'));
+  const locale=useLocale(), tables:PaneLabels=paneLabels;
+  const label=(id:string)=>{
+    const key='ws.panes.dialog_'+id;
+    return tables[locale]?.[key] ?? tables.en[key];
+  };
+  const [section,setSection]=useState<Section>(modal.kind==='parameters'?'parameters':'settings');
+  const [draft,setDraft]=useState<PanePatch>({});
+  const [height,setHeight]=useState(String(Math.round(pane.fullHeight??pane.h)));
+  const opts:DiagramOptions={...pane.opts,...draft};
+  const update=(patch:PanePatch)=>setDraft(prev=>({...prev,...patch}));
+  const period=opts.period || pane.desc?.query?.period || 'day';
+  const histogramMode=opts.histMode || (pane.histMode==='hours'?'hours':'units');
+  const version=opts.version || 'current';
+  const width=opts.lineWidth;
+  const fields={display:'grid',gap:4};
+  const checkField={display:'flex',alignItems:'center',gap:8};
+  const fieldStyle={padding:'5px 8px',border:'1px solid var(--line-2)',borderRadius:4,background:'var(--surface)',color:'var(--text)'};
+  const sections:Section[]=pane.canSetParams?['settings','parameters','data']:['settings'];
+  const sectionName=(item:Section)=>item==='parameters'?tr('ws.panes.menu_parameters'):label(item==='settings'?'diagram':'data');
   const dialogRef=useRef<HTMLDivElement>(null);
 
   useEffect(()=>{
-    dialogRef.current?.querySelector<HTMLElement>('input,select,button')?.focus({preventScroll:true});
-    const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();onClose()}};
+    (dialogRef.current?.querySelector<HTMLElement>('input,select') || dialogRef.current?.querySelector<HTMLElement>('button'))?.focus({preventScroll:true});
+    const onKey=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){e.stopPropagation();e.preventDefault();onClose();return}
+      if(e.key!=='Tab')return;
+      const items=Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('input:enabled,select:enabled,button:enabled') || []);
+      const at=items.indexOf(document.activeElement as HTMLElement);
+      if(at===-1 || (e.shiftKey?at===0:at===items.length-1)){
+        e.preventDefault();
+        items[e.shiftKey?items.length-1:0]?.focus();
+      }
+    };
     document.addEventListener('keydown',onKey,true);
     return ()=>document.removeEventListener('keydown',onKey,true);
   },[onClose]);
 
-  const applySettings=()=>{
-    const n=Number(height);
-    onSaveSettings({
-      title:title.trim()||pane.title,
-      height:Number.isFinite(n)?Math.max(40,Math.min(600,Math.round(n))):pane.h,
-      showGraphs,showValues,showScale
-    });
+  const heightValue=Number(height);
+  const validHeight=Number.isInteger(heightValue) && heightValue>=minHeight && heightValue<=maxHeight;
+  const validRange=!opts.from || !opts.to || opts.from<=opts.to;
+  const submit=(close:boolean)=>{
+    if(!validHeight || !validRange)return;
+    onSave(draft);
+    if(close)onClose();
   };
-  const applyParams=()=>{
-    if(pane.desc)onSaveParams({period,cumulative});
-    else onSaveParams({histBucket:period,histMode});
+  const setHeightInput=(value:string)=>{
+    setHeight(value);
+    update({height:Number(value)});
   };
 
   const svgMarkup=()=>{
-    const svg=modal.host.querySelector('svg[role="img"]');
+    const svg=modal.host.querySelector<SVGSVGElement>('svg[role="img"]');
     if(!svg)return '';
     const clone=svg.cloneNode(true) as SVGSVGElement;
     clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    const original=[svg,...Array.from(svg.querySelectorAll<SVGElement>('*'))];
+    [clone,...Array.from(clone.querySelectorAll<SVGElement>('*'))].forEach((el,i)=>{
+      const source=original[i], computed=getComputedStyle(source);
+      for(const attr of ['stroke','fill']){
+        if(source.getAttribute(attr)?.includes('var('))el.setAttribute(attr,computed.getPropertyValue(attr));
+      }
+    });
     return clone.outerHTML;
   };
   const doPrint=()=>{
     const svg=svgMarkup();
-    printHtml(printPage(pane.title,`<h1>${escapeHtml(pane.title)}</h1><div style="border:1px solid #ccc;padding:8px;overflow:auto">${svg}</div>`,pane.title));
+    const printed=printHtml(printPage(pane.title,`<h1>${escapeHtml(pane.title)}</h1><style>svg[role=img]{width:100%;height:auto;margin:0!important}</style>${svg}`,pane.title));
+    if(!printed)doDownloadSvg();
   };
   const doDownloadSvg=()=>{
     const svg=svgMarkup();
     if(!svg)return;
-    const blob=new Blob([svg],{type:'image/svg+xml'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url;
-    a.download=String(pane.title||pane.key).replace(/[^\w.-]+/g,'_')+'.svg';
-    a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),2000);
+    const name=String(pane.title||pane.key).replace(/[^\w.-]+/g,'_')+'.svg';
+    downloadFile(name,svg,'image/svg+xml',{stamp:false});
   };
 
   const cardStyle:React.CSSProperties=native
@@ -127,7 +153,7 @@ function DiagramDialog({modal,pane,native,onClose,onSaveSettings,onSaveParams}:{
   const heading=modal.kind==='settings'?tr('ws.panes.menu_settings'):modal.kind==='parameters'?tr('ws.panes.menu_parameters'):tr('ws.panes.menu_print');
 
   return createPortal(
-    <div data-testid={'diagram-modal-'+modal.kind} data-pane={pane.key} role="dialog" aria-modal="true" aria-label={heading+' — '+pane.title}
+    <div data-gantt-menu-scope data-testid={'diagram-modal-'+modal.kind} data-pane={pane.key} role="dialog" aria-modal="true" aria-label={heading+' — '+pane.title}
       onClick={e=>{if(e.target===e.currentTarget)onClose()}}
       style={{position:'fixed',inset:0,zIndex:1050,background:'rgba(0,0,0,0.28)',display:'flex',alignItems:'center',justifyContent:'center',padding:12}}>
       <div ref={dialogRef} style={cardStyle} onClick={e=>e.stopPropagation()}>
@@ -136,72 +162,126 @@ function DiagramDialog({modal,pane,native,onClose,onSaveSettings,onSaveParams}:{
           <button type="button" className="btn sm ghost" data-testid="diagram-modal-close" aria-label={tr('ws.close')} onClick={onClose}>✕</button>
         </div>
 
-        {modal.kind==='settings' && <div style={{display:'grid',gap:10}}>
-          <label style={{display:'grid',gap:4}}>
-            <span>{tr('gs.f.name')}</span>
-            <input data-testid="diagram-settings-name" type="text" value={title} onChange={e=>setTitle(e.target.value)} style={{padding:'5px 8px',border:'1px solid var(--line-2)',borderRadius:4,background:'var(--surface)',color:'var(--text)'}}/>
-          </label>
-          <label style={{display:'grid',gap:4}}>
-            <span>{tr('gs.panelH')} (40–600)</span>
-            <input data-testid="diagram-settings-height" type="number" min={40} max={600} step={4} value={height} onChange={e=>setHeight(e.target.value)} style={{padding:'5px 8px',border:'1px solid var(--line-2)',borderRadius:4,background:'var(--surface)',color:'var(--text)',width:110}}/>
-          </label>
-          <label style={{display:'flex',alignItems:'center',gap:8}}>
-            <input data-testid="diagram-settings-graphs" type="checkbox" checked={showGraphs} onChange={e=>setShowGraphs(e.target.checked)}/>
-            <span>{tr('ws.panes.diagrams')}</span>
-          </label>
-          {pane.hasPeriods && <label style={{display:'flex',alignItems:'center',gap:8}}>
-            <input data-testid="diagram-settings-values" type="checkbox" checked={showValues} onChange={e=>setShowValues(e.target.checked)}/>
-            <span>{tr('gs.tab.labels')}</span>
-          </label>}
-          <label style={{display:'flex',alignItems:'center',gap:8}}>
-            <input data-testid="diagram-settings-scale" type="checkbox" checked={showScale} onChange={e=>setShowScale(e.target.checked)}/>
-            <span>{tr('gs.tab.time')}</span>
-          </label>
-          <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:8}}>
-            <button type="button" className="btn sm" data-testid="diagram-settings-apply" onClick={applySettings}>{tr('ws.apply')}</button>
-            <button type="button" className="btn sm primary" data-testid="diagram-settings-ok" onClick={()=>{applySettings();onClose()}}>{tr('ws.ok')}</button>
-            <button type="button" className="btn sm ghost" data-testid="diagram-settings-cancel" onClick={onClose}>{tr('ws.cancel')}</button>
+        {modal.kind!=='print' && <>
+          {sections.length>1 && <div style={{display:'flex',flexWrap:'wrap',gap:4,marginBottom:12}}>
+            {sections.map(item=><button type="button" key={item} className={'btn sm '+(section===item?'primary':'ghost')}
+              data-testid={'diagram-section-'+item} aria-pressed={section===item} onClick={()=>setSection(item)}>{sectionName(item)}</button>)}
+          </div>}
+          {section==='settings' && <div style={{display:'grid',gap:10}}>
+            <label style={fields}>
+              <span>{tr('gs.f.name')}</span>
+              <input data-testid="diagram-settings-name" type="text" value={opts.title??pane.title} onChange={e=>update({title:e.target.value})} maxLength={120} style={fieldStyle}/>
+            </label>
+            <label style={fields}>
+              <span>{tr('gs.panelH')}</span>
+              <input data-testid="diagram-settings-height" type="number" min={minHeight} max={maxHeight} step={1}
+                aria-invalid={!validHeight} aria-describedby={validHeight?undefined:'diagram-height-error'} value={height}
+                onChange={e=>setHeightInput(e.target.value)} style={{...fieldStyle,width:110}}/>
+            </label>
+            {!validHeight && <small id="diagram-height-error" role="alert">{fmt(label('height_error'),{min:minHeight,max:maxHeight})}</small>}
+            {!!pane.legend?.length && <div style={{display:'grid',gap:4}}>
+              {pane.legend.map((series:{name:string;color:string},i:number)=><label key={i} style={checkField}>
+                <input type="color" data-testid={'diagram-color-'+i} value={/^#[0-9a-f]{6}$/i.test(opts.seriesColors?.[series.name] || series.color) ? opts.seriesColors?.[series.name] || series.color : '#000000'}
+                  onChange={e=>update({seriesColors:{...opts.seriesColors,[series.name]:e.target.value}})}/>
+                <span>{series.name}</span>
+              </label>)}
+            </div>}
+            {pane.hasLine && <label style={fields}>
+              <span>{label('line_width')}</span>
+              <select data-testid="diagram-settings-line-width" value={width&&width>=3?width:''} style={fieldStyle}
+                onChange={e=>update({lineWidth:Number(e.target.value) || 0})}>
+                <option value="">{label('default')}</option>
+                {[3,4,5].map(value=><option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>}
+            <label style={checkField}>
+              <input data-testid="diagram-settings-graphs" type="checkbox" checked={opts.showGraphs!==false} onChange={e=>update({showGraphs:e.target.checked})}/>
+              <span>{label('graphs')}</span>
+            </label>
+            {pane.hasPeriods && <label style={checkField}>
+              <input data-testid="diagram-settings-values" type="checkbox" checked={opts.showValues ?? pane.showValues} onChange={e=>update({showValues:e.target.checked})}/>
+              <span>{label('values')}</span>
+            </label>}
+            <label style={checkField}>
+              <input data-testid="diagram-settings-scale" type="checkbox" checked={opts.showScale!==false} onChange={e=>update({showScale:e.target.checked})}/>
+              <span>{label('scale')}</span>
+            </label>
+            {pane.resourcePane && <>
+              <label style={checkField}>
+                <input data-testid="diagram-settings-availability" type="checkbox" disabled={!pane.canShowAvailability} checked={opts.showAvailability ?? pane.showAvailability} onChange={e=>update({showAvailability:e.target.checked})}/>
+                <span>{label('availability')}</span>
+              </label>
+              <label style={checkField}>
+                <input data-testid="diagram-settings-overload" type="checkbox" disabled={!pane.canShowOverload} checked={opts.showOverload ?? pane.showOverload} onChange={e=>update({showOverload:e.target.checked})}/>
+                <span>{label('overload')}</span>
+              </label>
+            </>}
+          </div>}
+          {section==='parameters' && <div style={{display:'grid',gap:10}}>
+            {pane.versions && <label style={fields}>
+              <span>{label('version')}</span>
+              <select data-testid="diagram-params-version" style={fieldStyle} value={version} onChange={e=>update({version:e.target.value})}>
+                <option value="current">{label('current')}</option>
+                <option value="baseline" disabled={!pane.versions.baseline}>{label('baseline')}</option>
+                <option value="compared" disabled={!pane.versions.compared}>{label('compared')}</option>
+              </select>
+            </label>}
+            {pane.resourcePane && <>
+              <label style={fields}>
+                <span>{label('resource')}</span>
+                <select data-testid="diagram-params-resource" style={fieldStyle} value={opts.resource || ''} onChange={e=>update({resource:e.target.value})}>
+                  <option value="">{label('saved_resources')}</option>
+                  {pane.resources.map((r:{id:string;name:string})=><option key={r.id} value={r.id}>{r.name || r.id}</option>)}
+                </select>
+              </label>
+              <label style={fields}>
+                <span>{tr('gs.histMode')}</span>
+                <select data-testid="diagram-params-mode" value={histogramMode} style={fieldStyle} onChange={e=>update({histMode:e.target.value})}>
+                  <option value="units">{tr('gs.hm.units')}</option>
+                  <option value="hours">{tr('gs.hm.hours')}</option>
+                </select>
+              </label>
+            </>}
+            {pane.desc && <label style={fields}>
+              <span>{tr('gs.histBucket')}</span>
+              <select data-testid="diagram-params-period" value={period} style={fieldStyle} onChange={e=>update({period:e.target.value})}>
+                <option value="day">{tr('gs.hb.day')}</option>
+                <option value="week">{tr('gs.hb.week')}</option>
+                <option value="month">{tr('gs.hb.month')}</option>
+                <option value="project">{tr('gs.z.whole')}</option>
+              </select>
+            </label>}
+            {pane.desc && <label style={checkField}>
+              <input data-testid="diagram-params-cumulative" type="checkbox" checked={opts.cumulative ?? !!pane.desc.query.cumulative} onChange={e=>update({cumulative:e.target.checked})}/>
+              <span>{label('cumulative')}</span>
+            </label>}
+          </div>}
+          {section==='data' && <div style={{display:'grid',gap:10}}>
+            <label style={fields}><span>{label('from')}</span><input type="date" data-testid="diagram-data-start" style={fieldStyle} value={opts.from || ''} onChange={e=>update({from:e.target.value})}/></label>
+            <label style={fields}><span>{label('to')}</span><input type="date" data-testid="diagram-data-finish" style={fieldStyle} value={opts.to || ''} onChange={e=>update({to:e.target.value})}/></label>
+            {!validRange && <small role="alert">{label('range_error')}</small>}
+            <label style={fields}>
+              <span>{label('decimals')}</span>
+              <select data-testid="diagram-data-decimals" style={fieldStyle} value={opts.decimals!=null&&opts.decimals>=0?opts.decimals:''} onChange={e=>update({decimals:e.target.value===''?-1:Number(e.target.value)})}>
+                <option value="">{label('default')}</option>
+                {[0,1,2,3,4,5,6].map(value=><option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+          </div>}
+          <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:12}}>
+            {(['apply','ok','cancel'] as const).map(action=><button type="button" key={action} className={'btn sm '+(action==='ok'?'primary':'ghost')}
+              data-testid={'diagram-'+(modal.kind==='settings'?'settings':'params')+'-'+action}
+              disabled={action!=='cancel' && (!validHeight || !validRange)}
+              onClick={()=>action==='cancel'?onClose():submit(action==='ok')}>{label(action)}</button>)}
           </div>
-        </div>}
-
-        {modal.kind==='parameters' && <div style={{display:'grid',gap:10}}>
-          <div style={{fontSize:11,color:'var(--muted)'}}>
-            {(pane.legend||[]).map((l:any,i:number)=><div key={i} style={{display:'flex',alignItems:'center',gap:6,marginBottom:2}}>
-              <span style={{width:10,height:10,background:l.color,border:'1px solid var(--line-2)',display:'inline-block'}}/>
-              <span>{l.name}</span>
-            </div>)}
-          </div>
-          <label style={{display:'grid',gap:4}}>
-            <span>{tr('gs.histBucket')}</span>
-            <select data-testid="diagram-params-period" value={period} onChange={e=>setPeriod(e.target.value)} style={{padding:'5px 8px',border:'1px solid var(--line-2)',borderRadius:4,background:'var(--surface)',color:'var(--text)'}}>
-              <option value="day">{tr('gs.hb.day')}</option>
-              <option value="week">{tr('gs.hb.week')}</option>
-              <option value="month">{tr('gs.hb.month')}</option>
-            </select>
-          </label>
-          {pane.desc ? <label style={{display:'flex',alignItems:'center',gap:8}}>
-            <input data-testid="diagram-params-cumulative" type="checkbox" checked={cumulative} onChange={e=>setCumulative(e.target.checked)}/>
-            <span>{tr('gs.pn.scurve')}</span>
-          </label> : <label style={{display:'grid',gap:4}}>
-            <span>{tr('gs.histMode')}</span>
-            <select data-testid="diagram-params-mode" value={histMode} onChange={e=>setHistMode(e.target.value)} style={{padding:'5px 8px',border:'1px solid var(--line-2)',borderRadius:4,background:'var(--surface)',color:'var(--text)'}}>
-              <option value="units">{tr('gs.hm.units')}</option>
-              <option value="hours">{tr('gs.hm.hours')}</option>
-            </select>
-          </label>}
-          <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:8}}>
-            <button type="button" className="btn sm" data-testid="diagram-params-apply" onClick={applyParams}>{tr('ws.apply')}</button>
-            <button type="button" className="btn sm primary" data-testid="diagram-params-ok" onClick={()=>{applyParams();onClose()}}>{tr('ws.ok')}</button>
-            <button type="button" className="btn sm ghost" data-testid="diagram-params-cancel" onClick={onClose}>{tr('ws.cancel')}</button>
-          </div>
-        </div>}
+        </>}
 
         {modal.kind==='print' && <div style={{display:'grid',gap:10}}>
           <div style={{fontSize:11,color:'var(--muted)'}}>{pane.title} · {Math.round(pane.h||0)} px</div>
           <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:4}}>
             <button type="button" className="btn sm" data-testid="diagram-print-svg" onClick={doDownloadSvg}>{tr('gs.exportSvg')}</button>
             <button type="button" className="btn sm primary" data-testid="diagram-print-run" onClick={doPrint}>{tr('ws.panes.menu_print')}</button>
-            <button type="button" className="btn sm ghost" data-testid="diagram-print-cancel" onClick={onClose}>{tr('ws.cancel')}</button>
+            <button type="button" className="btn sm ghost" data-testid="diagram-print-cancel" onClick={onClose}>{label('cancel')}</button>
           </div>
         </div>}
       </div>
@@ -210,11 +290,10 @@ function DiagramDialog({modal,pane,native,onClose,onSaveSettings,onSaveParams}:{
   );
 }
 
-export function useDiagramMenu(list:any[],layout:string,native=false,handlers?:{
-  onSettingsSave?:(key:string,patch:any)=>void,
-  onParamsSave?:(key:string,patch:any)=>void,
-  onRecalculate?:(key:string)=>void,
-  onDeleteAll?:()=>void
+export function useDiagramMenu(list:any[],scope:string,native:boolean,handlers:{
+  save:(key:string,patch:PanePatch)=>void,
+  recalculate:()=>void,
+  deleteAll:()=>void
 }){
   const [target,setTarget]=useState<Target|null>(null);
   const [modal,setModal]=useState<ModalState>(null);
@@ -228,7 +307,11 @@ export function useDiagramMenu(list:any[],layout:string,native=false,handlers?:{
     setTarget(null);
     if(restore)host?.focus({preventScroll:true});
   };
-  useEffect(()=>{setTarget(null);setModal(null)},[layout]);
+  const closeModal=useCallback(()=>{
+    setModal(null);
+    modal?.host.focus({preventScroll:true});
+  },[modal]);
+  useLayoutEffect(()=>{setTarget(null);setModal(null)},[scope]);
   useLayoutEffect(()=>{
     if(!target || !box.current || !pane)return;
     const menu=box.current;
@@ -270,9 +353,8 @@ export function useDiagramMenu(list:any[],layout:string,native=false,handlers?:{
     modal={modal}
     pane={modalPane}
     native={native}
-    onClose={()=>{const h=modal.host;setModal(null);h.focus({preventScroll:true})}}
-    onSaveSettings={patch=>handlers?.onSettingsSave?.(modalPane.key,patch)}
-    onSaveParams={patch=>handlers?.onParamsSave?.(modalPane.key,patch)}
+    onClose={closeModal}
+    onSave={patch=>handlers.save(modalPane.key,patch)}
   />:null;
 
   if(!target||!pane)return {bind,popup:modalNode};
@@ -280,21 +362,21 @@ export function useDiagramMenu(list:any[],layout:string,native=false,handlers?:{
   const scoped={
     ...pane,
     onSettings:()=>setModal({kind:'settings',key:pane.key,host:target.host}),
-    onParameters:()=>setModal({kind:'parameters',key:pane.key,host:target.host}),
-    onRecalculate:handlers?.onRecalculate?()=>handlers.onRecalculate!(pane.key):pane.onRecalculate,
+    onParameters:pane.canSetParams?()=>setModal({kind:'parameters',key:pane.key,host:target.host}):undefined,
+    onRecalculate:handlers.recalculate,
     onPrint:()=>setModal({kind:'print',key:pane.key,host:target.host}),
-    onDeleteAll:handlers?.onDeleteAll||pane.onDeleteAll
+    onDeleteAll:handlers.deleteAll
   };
-  const actions=diagramActions(scoped,index,list.length);
+  const actions=diagramActions(scoped);
 
-  const popup=createPortal(<div ref={box} className={native?undefined:'export-menu'} role="menu" aria-label={pane.title} data-testid="diagram-context" data-pane={pane.key} data-region={target.region}
+  const popup=createPortal(<div ref={box} data-gantt-menu-scope className={native?undefined:'export-menu'} role="menu" aria-label={pane.title} data-testid="diagram-context" data-pane={pane.key} data-region={target.region}
     onKeyDown={e=>menuKeys(e,()=>close(true))} onContextMenu={(e:React.MouseEvent)=>e.preventDefault()} onClick={e=>e.stopPropagation()}
     style={popupStyle(native)}>
     {renderMenuItems(actions,'diagram-',native,action=>{
       if(action.id==='delete'||action.id==='deleteAll'){
         const siblings=Array.from(target.host.parentElement?.querySelectorAll<HTMLElement>(':scope > [data-diagram-pane]')||[]);
         const at=siblings.indexOf(target.host);
-        const fallback=target.host.closest('[data-saved-presentation]')?.querySelector<HTMLElement>('[data-testid="gantt-pane-add"]')||document.querySelector<HTMLElement>('[data-testid="gantt-diagrams"]');
+        const fallback=document.querySelector<HTMLElement>('[data-testid="gantt-diagrams"], [data-testid="gantt-scale"]');
         const next=action.id==='delete'?(siblings[at+1]||siblings[at-1]||fallback):fallback;
         close();
         next?.focus({preventScroll:true});
@@ -336,10 +418,14 @@ export function TimeStripMenu({menu,native,onClose,onSettings,onZoom}:{
 
   const actions=timeStripActions({onSettings,onZoom});
   return createPortal(
-    <div ref={box} className={native?undefined:'export-menu'} role="menu" aria-label={tr('gs.tab.time')} data-testid="gantt-scale-menu"
+    <div ref={box} data-gantt-menu-scope className={native?undefined:'export-menu'} role="menu" aria-label={tr('gs.tab.time')} data-testid="gantt-scale-menu"
       onKeyDown={e=>menuKeys(e,()=>{onClose();document.querySelector<HTMLElement>('[data-testid="gantt-scale"]')?.focus({preventScroll:true})})}
       onContextMenu={(e:React.MouseEvent)=>e.preventDefault()} onClick={e=>e.stopPropagation()} style={popupStyle(native)}>
-      {renderMenuItems(actions,'gantt-scale-',native,action=>{onClose();action.run()})}
+      {renderMenuItems(actions,'gantt-scale-',native,action=>{
+        onClose();
+        document.querySelector<HTMLElement>('[data-testid="gantt-scale"]')?.focus({preventScroll:true});
+        action.run();
+      })}
     </div>,
     document.body
   );

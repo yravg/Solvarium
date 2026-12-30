@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {mkdtemp,readdir,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import { chromium } from 'playwright';
 import { sprjAccess, sprjToSpiderJSON } from '../src/io/sprj.js';
 import { importModes } from '../src/io/spiderModes.ts';
@@ -13,7 +17,8 @@ const fixtures = ['Code 81 -1 Name 155 -1','COMPRESSION 43 -1 Name 195 -1','Code
 }));
 const layouts = source ? sprjToSpiderJSON(source).layouts : fixtures;
 const expected = layouts.filter((r:any)=>['GanttAct','GanttRes','GanttMat'].some(k=>!String(r.f_DoNotShowInTables).split('|').includes(k)));
-const browser = await chromium.launch({executablePath:process.env.CHROME});
+const downloads=await mkdtemp(join(tmpdir(),'solv-diagram-download-'));
+const browser = await chromium.launch({executablePath:process.env.CHROME,downloadsPath:downloads});
 try {
   const page = await browser.newPage({viewport:{width:2040,height:960}});
   const errors:string[] = [];
@@ -28,6 +33,8 @@ try {
   await page.getByTestId('planner-checklist-min').click();
   await page.mouse.move(0,0);
   await page.evaluate(async ({data,modes})=>{
+    const {engineApi}=await import('/src/engine/engineApi.js');
+    if(!await engineApi.load())throw Error('Engine WASM did not initialize');
     const a=(window as any).__wsApp;
     if(data){
       const {readSchedule}=await import('/src/io/readSchedule.js');
@@ -284,10 +291,107 @@ try {
     const settingsModal=byId('diagram-modal-settings');
     await settingsModal.waitFor({timeout:2400});
     assert.equal(await settingsModal.getAttribute('data-pane'),'workload');
+    const height=byId('diagram-settings-height');
+    assert.deepEqual((await settingsModal.locator('button').allTextContents()).slice(-3),['Apply','OK','Cancel']);
+    assert.equal(await height.getAttribute('min'),'20');
+    assert.equal(await height.getAttribute('max'),'600');
+    const sibling=byId('gantt-panel-cost');
+    const originalSiblingHeight=(await sibling.boundingBox())!.height;
+    for(const invalid of ['19','601','20.5','']){
+      await height.fill(invalid);
+      assert.ok(await byId('diagram-settings-ok').isDisabled());
+      assert.ok(await byId('diagram-settings-apply').isDisabled());
+    }
+    await height.fill('20');
+    await byId('diagram-settings-apply').click();
+    assert.ok(await settingsModal.isVisible());
+    assert.equal(Math.round((await pane.boundingBox())!.height),20);
+    await height.fill('600');
+    assert.ok(await byId('diagram-settings-ok').isEnabled());
+    await byId('diagram-settings-cancel').click();
+    assert.equal(Math.round((await pane.boundingBox())!.height),20);
+    assert.equal((await sibling.boundingBox())!.height,originalSiblingHeight);
+    const openPaneMenu=async(p=pane)=>{
+      await p.focus();
+      await page.keyboard.press('Shift+F10');
+      await menu.waitFor({timeout:2400});
+    };
+    await openPaneMenu();
+    await byId('diagram-settings').click();
     await byId('diagram-settings-height').fill('124');
+    await byId('diagram-color-0').fill('#123456');
+    await byId('diagram-settings-line-width').selectOption('5');
+    await byId('diagram-settings-availability').uncheck();
     await byId('diagram-settings-ok').click();
     await settingsModal.waitFor({state:'detached',timeout:2200});
     assert.equal(Math.round((await pane.boundingBox())!.height),124);
+    assert.equal(await pane.locator('svg[role="img"] path[stroke-width="5"][stroke="#123456"]').count(),1);
+    await openPaneMenu();
+    await byId('diagram-parameters').click();
+    assert.equal(await byId('diagram-modal-parameters').getAttribute('data-pane'),'workload');
+    const metric=byId('diagram-params-mode');
+    await metric.selectOption('hours');
+    await byId('diagram-params-apply').click();
+    assert.ok(await byId('diagram-modal-parameters').isVisible());
+    await metric.selectOption('units');
+    await byId('diagram-params-cancel').click();
+    await openPaneMenu();
+    await byId('diagram-parameters').click();
+    assert.equal(await metric.inputValue(),'hours');
+    await metric.selectOption('units');
+    await byId('diagram-params-ok').click();
+    await openPaneMenu();
+    await byId('diagram-settings').click();
+    await byId('diagram-section-data').click();
+    await byId('diagram-data-start').fill('2026-02-02');
+    await byId('diagram-data-finish').fill('2026-01-01');
+    assert.ok(await byId('diagram-settings-ok').isDisabled());
+    await byId('diagram-settings-cancel').click();
+    const activeMode=await picker.inputValue();
+    const otherMode=options.find(([id])=>id!==activeMode)?.[0];
+    assert.ok(otherMode);
+    await picker.selectOption(otherMode,{force:true});
+    await picker.selectOption(activeMode,{force:true});
+    await pane.waitFor();
+    assert.equal(Math.round((await pane.boundingBox())!.height),124);
+    await openPaneMenu();
+    await byId('diagram-recalculate').click();
+    await menu.waitFor({state:'detached'});
+    assert.equal((await sibling.boundingBox())!.height,originalSiblingHeight);
+    await openPaneMenu();
+    await byId('diagram-print').click();
+    assert.equal(await byId('diagram-modal-print').getAttribute('data-pane'),'workload');
+    assert.equal(await byId('diagram-print-cancel').textContent(),'Cancel');
+    const plot=pane.locator('svg[role="img"]');
+    const plotPaths=await plot.locator('path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d')));
+    assert.ok(plotPaths.length>0);
+    const downloadSession=await page.context().newCDPSession(page);
+    await downloadSession.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+    await page.evaluate(()=>{window.open=(()=>null) as typeof window.open});
+    await byId('diagram-print-run').click();
+    let svgFile='';
+    for(let attempt=0;attempt<50&&!svgFile;attempt++){
+      const name=(await readdir(downloads)).find(file=>file.endsWith('.svg'));
+      if(name)svgFile=join(downloads,name);
+      else await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    assert.ok(svgFile,'Aside must write an SVG into the empty download folder');
+    assert.ok(fs.statSync(svgFile).size>200);
+    const reopened=await browser.newPage();
+    try{
+      await reopened.goto(pathToFileURL(svgFile).href);
+      assert.equal(await reopened.locator('parsererror').count(),0);
+      const savedPlot=reopened.locator('svg[role="img"]');
+      assert.equal(await savedPlot.getAttribute('aria-label'),await plot.getAttribute('aria-label'));
+      assert.deepEqual(await savedPlot.locator('path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d'))),plotPaths);
+      assert.ok(await savedPlot.isVisible());
+    }finally{await reopened.close()}
+    await page.keyboard.press('Escape');
+    const placed=()=>page.evaluate(()=>((window as any).__wsApp.project.ext.DASH?.boards?.pages?.[0]?.widgets || []).map((w:any)=>w.id));
+    const widgetsBefore=await placed();
+    await openPaneMenu();
+    await byId('diagram-place').click();
+    assert.deepEqual((await placed()).slice(widgetsBefore.length),['gantt-workload']);
     await pane.focus();
     await page.keyboard.press('Shift+F10');
     await menu.waitFor({timeout:2400});
@@ -302,8 +406,18 @@ try {
       await scaleMenu.locator('[role="menuitem"]').evaluateAll(els=>els.map(el=>el.getAttribute('data-testid'))),
       ['gantt-scale-settings','gantt-scale-whole','gantt-scale-fromDD','gantt-scale-year','gantt-scale-quarter','gantt-scale-month','gantt-scale-week','gantt-scale-day','gantt-scale-hour']
     );
+    const readScale=()=>scale.evaluate(el=>el.style.width);
+    const initialScale=await readScale();
     await byId('gantt-scale-week').click();
     await scaleMenu.waitFor({state:'detached',timeout:2200});
+    await scale.focus();
+    await page.keyboard.press('Shift+F10');
+    await byId('gantt-scale-hour').click();
+    assert.notEqual(await readScale(),initialScale);
+    await page.keyboard.press('Shift+F10');
+    await byId('gantt-scale-settings').click();
+    assert.equal(await byId('gantt-tab-time').getAttribute('aria-selected'),'true');
+    await byId('gantt-settings').locator('.gt-set-head button').click();
     const paneIds=()=>page.locator('[data-diagram-pane]').evaluateAll(els=>els.map(el=>el.getAttribute('data-diagram-pane')));
     await byId('hdr-mode').click();
     await byId('mode-solvarium').click();
@@ -317,7 +431,10 @@ try {
     await byId('gantt-panel-cost').click({button:'right'});
     await menu.waitFor({timeout:2400});
     assert.equal(await menu.getAttribute('data-pane'),'cost');
-    await page.keyboard.press('Escape');
+    assert.ok(await byId('diagram-parameters').isDisabled());
+    await byId('diagram-deleteAll').click();
+    await byId('gantt-panel-cost').waitFor({state:'detached'});
+    assert.deepEqual(await paneIds(),[]);
   }
   const builtin=await picker.locator('optgroup option:not([value^="m:"])').first().getAttribute('value');
   await picker.selectOption(builtin!,{force:true});
@@ -335,4 +452,4 @@ try {
   await page.waitForFunction(()=>document.querySelectorAll('[data-testid^=gt-head-]').length===47,null,{timeout:8000});
   assert.equal(errors.length,0);
   console.log('Passed',expected.length,'modes and',panes,'panes, return, built-in and Standard');
-}finally{await browser.close();}
+}finally{await browser.close();await rm(downloads,{recursive:true,force:true});}

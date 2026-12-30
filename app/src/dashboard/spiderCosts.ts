@@ -9,6 +9,8 @@ export function spiderCosts(project: any, schedule: any, query: any) {
   const inputs=sourceSeries(query);
   const profile=Number.isFinite(origin) && query.raw?.diag && schedule.makespan>0 && schedule.makespan<=36525 ? workProfile(project,origin) : null;
   const source=new Map<string,any>((project.spiderSource?.activities||[]).map((x:any)=>[x.Code,x]));
+  const compactHistogram = query.cumulative && !query.alap && !query.raw?.stepped &&
+    /^histogram$/i.test(query.raw?.diag?.f_DiagramShape || '');
   const rows=project.spiderSource?.fileRows;
   const materials=new Map<string,any[]>(), rates=new Map<string,any[]>();
   for(const row of rows?.activitiesMaterials||[]){
@@ -23,6 +25,14 @@ export function spiderCosts(project: any, schedule: any, query: any) {
     const allowed=parent?.materials && new Set(parent.materials);
     const included=plan?.materials && new Set(plan.materials);
     const daily=new Float64Array(Math.ceil(schedule.makespan)+1);
+    let first=daily.length,last=-1;
+    const add=(day:number,value:number)=>{
+      const index=Math.min(day,daily.length-1);
+      if(index<0 || value===0)return;
+      daily[index]+=value;
+      first=Math.min(first,index);
+      last=Math.max(last,index);
+    };
     for(const a of project.activities){
       let value=Number(values[a.id]);
       if(!Number.isFinite(value)||!value)continue;
@@ -41,18 +51,11 @@ export function spiderCosts(project: any, schedule: any, query: any) {
       const span=(late && sourceSpan({Start:row?.AlapStart,Fin:row?.AlapFin},origin)) || {start:schedule.S[a.id],finish:schedule.F[a.id]};
       const fractions=profile?.weights(a.cal,span,a.id) ?? [];
       if(!fractions.length && Number.isFinite(span.start))fractions.push({d:Math.floor(span.start),share:1});
-      if(fractions.length)daily[Math.min(fractions[fractions.length-1].d,daily.length-1)]+=sign*fixed;
-      for(const {d,share} of fractions)daily[Math.min(d,daily.length-1)]+=sign*(value-fixed)*share;
+      if(fractions.length)add(fractions[fractions.length-1].d,sign*fixed);
+      for(const {d,share} of fractions)add(d,sign*(value-fixed)*share);
     }
     let sum=0;
-    if(query.alap)return Array.from(daily,(v,t)=>({t,v:sum+=v}));
-    let first=-1,last=-1;
-    for(let d=0;d<daily.length;d++){
-      if(daily[d]===0)continue;
-      if(first<0)first=d;
-      last=d;
-    }
-    if(first<0)return [];
+    if(!compactHistogram)return Array.from(daily,(v,t)=>({t,v:sum+=v}));
     const pts:{t:number;v:number}[]=[];
     for(let t=first;t<=last;t++)pts.push({t,v:sum+=daily[t]});
     return pts;
@@ -70,7 +73,7 @@ export function spiderCosts(project: any, schedule: any, query: any) {
     const {name,amounts,centre}=plan;
     if(!query.raw.series[i]?.sub)parent=centre?plan:undefined;
     const sign = (Number(query.raw.diag?.Style) & 1024) ? -1 : 1;
-    if(profile)return {name,pts:curve(amounts,false,plan,query.raw.series[i]?.sub?parent:undefined,sign),agg:'cum'};
+    if(profile)return {name,pts:curve(amounts,false,plan,query.raw.series[i]?.sub?parent:undefined,sign),agg:'cum',alignPeriods:compactHistogram};
     const per = Object.fromEntries(Object.entries(amounts).map(([id, td]) => [id, { td: sign * td }]));
     return { name, ...(centre && query.split === 'component' ? { dash: '4 3' } : {}), pts: sCurve(project, schedule, per, 0, Math.ceil(schedule.makespan)), agg: 'cum' };
   });

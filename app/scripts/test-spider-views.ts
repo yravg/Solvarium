@@ -456,17 +456,21 @@ const mixedProject={
   calendars:{c:{week:[true,true,true,true,true,true,true],day0:1}},
   activities:[
     {id:'full',cal:'c',dur:28},
-    {id:'mid',cal:'c',dur:7}
+    {id:'mid',cal:'c',dur:5},
+    {id:'offset',cal:'c',dur:5}
   ],
   ext:{SPMODES:{plans:[
     {code:'TOT',centre:true,name:'Total',amounts:{full:280,mid:70}},
     {code:'DIR',centre:true,name:'Direct',amounts:{mid:70}},
-    {code:'ZERO',centre:true,name:'Zero',amounts:{}}
+    {code:'ZERO',centre:true,name:'Zero',amounts:{}},
+    {code:'NET',centre:true,name:'Net zero',amounts:{mid:70,offset:-70}}
   ]}}
 };
-const mixedSched={S:{full:0,mid:14},F:{full:28,mid:21},makespan:28};
-const mixedRes=spiderCosts(mixedProject,mixedSched,{raw:{diag:{Style:'66'},series:[{text:'P CenterCost:TOT'},{text:'P CenterCost:DIR'},{text:'P CenterCost:ZERO'}]},ids:['TOT','DIR','ZERO'],split:'costCentre'});
-assert.ok(mixedRes && mixedRes.series.length===3);
+const mixedSched={S:{full:0,mid:16,offset:16},F:{full:28,mid:21,offset:21},makespan:28};
+const mixedIds=['TOT','DIR','ZERO','NET'];
+const mixedQuery={raw:{diag:{Style:'66',f_DiagramShape:'Histogram'},series:mixedIds.map(id=>({text:'P CenterCost:'+id}))},ids:mixedIds,split:'costCentre',cumulative:true};
+const mixedRes=spiderCosts(mixedProject,mixedSched,mixedQuery);
+assert.ok(mixedRes && mixedRes.series.length===4);
 const totBuckets=bucketSeries(mixedRes.series[0],'week',true,mixedDay0,true);
 const dirBuckets=bucketSeries(mixedRes.series[1],'week',true,mixedDay0,true);
 const zeroBuckets=bucketSeries(mixedRes.series[2],'week',true,mixedDay0,true);
@@ -474,3 +478,12 @@ assert.deepEqual(totBuckets.pts.map(p=>p.t),[0,7,14,21]);
 assert.deepEqual(dirBuckets.pts.map(p=>p.t),[14]);
 assert.equal(dirBuckets.pts[0].v,70);
 assert.deepEqual(zeroBuckets.pts,[]);
+assert.deepEqual(bucketSeries(mixedRes.series[3],'week',true,mixedDay0,true).pts,[{t:14,v:0}]);
+for(const query of [{...mixedQuery,raw:{...mixedQuery.raw,stepped:true}},
+                   {...mixedQuery,raw:{...mixedQuery.raw,diag:{...mixedQuery.raw.diag,f_DiagramShape:'Line'}}},
+                   {...mixedQuery,cumulative:false}]){
+  const result=spiderCosts(mixedProject,mixedSched,query)!;
+  const points=bucketSeries(result.series[1],'week',query.cumulative,mixedDay0,true).pts;
+  assert.deepEqual(points.map(p=>p.t),[0,7,14,21,28]);
+  assert.deepEqual(points.map(p=>p.v),query.cumulative?[0,0,70,70,70]:[0,0,70,0,0]);
+}

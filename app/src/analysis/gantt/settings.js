@@ -139,11 +139,17 @@ export function normalizeSettings(s) {
     if (!x || typeof x !== 'object') return undefined;
     const opts = {};
     if (typeof x.title === 'string' && x.title.trim()) opts.title = x.title.trim().slice(0, 120);
-    for (const k of ['showGraphs', 'showValues', 'showScale', 'cumulative']) {
+    for (const k of ['showGraphs', 'showValues', 'showScale', 'showAvailability', 'showOverload', 'cumulative']) {
       if (typeof x[k] === 'boolean') opts[k] = x[k];
     }
+    if (Number.isInteger(x.lineWidth) && x.lineWidth >= 3 && x.lineWidth <= 5) opts.lineWidth = x.lineWidth;
+    if (Number.isInteger(x.decimals) && x.decimals >= 0 && x.decimals <= 6) opts.decimals = x.decimals;
+    if (x.seriesColors) opts.seriesColors = mapOf(x.seriesColors, c => /^#[0-9a-f]{6}$/i.test(c) ? c : undefined);
+    for (const k of ['from', 'to']) if (typeof x[k] === 'string' && /^\d{4}-\d\d-\d\d$/.test(x[k]) && Number.isFinite(Date.parse(x[k]))) opts[k] = x[k];
     if (HIST_BUCKETS.concat('project').includes(x.period)) opts.period = x.period;
     if (HIST_MODES.includes(x.histMode)) opts.histMode = x.histMode;
+    if (typeof x.resource === 'string') opts.resource = x.resource.slice(0,120);
+    if (['current','baseline','compared'].includes(x.version)) opts.version = x.version;
     return opts;
   });
   o.panelColors = mapOf(o.panelColors, x => (/^#[0-9a-f]{6}$/i.test(x) ? x : undefined));

@@ -92,6 +92,7 @@ export default function QuickAccess({ app, v }) {
       if (p6OwnsEvent(e)) return; // P6 Mode: the menu bar's one listener owns these keys (PM-020)
       if (spiderOwnsEvent(e)) return; // Spider Mode: the Spider bar's listener owns its keys (SM-005)
       if (e.target && e.target.closest && e.target.closest('[data-wq-capture]')) return; // a key-capture field records the key, it does not run it
+      if (e.target?.closest?.('[data-gantt-menu-scope]')) return;
       const combo = K.fromEvent(e, platform);
       if (!combo) return;
       const q = getQuick(), s = q.get();

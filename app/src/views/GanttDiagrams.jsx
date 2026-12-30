@@ -123,22 +123,13 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
   // DSH-014: more panes than the cap allows (description panes have none) do not squeeze: they keep their height and flow under the rows, the Gantt scrolls to them
   const flow = !!cap && sum > cap && all.length > MAX_PANES;
   const list = !v.gtSavedLayout && !flow && cap && sum > cap && freeSum > room ? all.map(q => (own(q) ? q : { ...q, h: Math.max(40, Math.floor(q.h * room / freeSum)) })) : all;
-  const setH = (key, h) => app.gtSet('panelHs', { ...(gs.panelHs || {}), [key]: Math.max(40, Math.min(600, Math.round(h))) });
-  const menu=useDiagramMenu(list,gs.layoutId,!!(v.gtSavedLayout&&!v.gtTokenLayout),{
-    onSettingsSave:(key,patch)=>{
-      if(patch.height!=null)setH(key,patch.height);
-      const cur=(gs.panelOpts||{})[key]||{};
-      app.gtSet('panelOpts',{...(gs.panelOpts||{}),[key]:{...cur,title:patch.title,showGraphs:patch.showGraphs,showValues:patch.showValues,showScale:patch.showScale}});
-    },
-    onParamsSave:(key,patch)=>{
-      if(app.gtUpdatePaneParams)app.gtUpdatePaneParams(key,patch);
-      else{
-        if(patch.histBucket)app.gtSet('histBucket',patch.histBucket);
-        if(patch.histMode)app.gtSet('histMode',patch.histMode);
-      }
-    },
-    onRecalculate:(key)=>{if(app.gtRecalcDiagram)app.gtRecalcDiagram(key);else if(app.gtBump)app.gtBump();},
-    onDeleteAll:()=>{if(app.gtPaneEdit)app.gtPaneEdit(!!app.project?.spiderSource,'hide');}
+  const setH = (key, height) => app.gtUpdatePaneOptions(key,{height:Math.round(height)});
+  const ref=app._custom?.proj;
+  const scope=JSON.stringify([ref?.id,ref?.cutoffId,ref?.code,app.gtProjectKey(),gs.layoutId]);
+  const menu=useDiagramMenu(list.map((pane,i)=>({...pane,fullHeight:all[i].h})),scope,!!(v.gtSavedLayout&&!v.gtTokenLayout),{
+    save:(key,patch)=>app.gtUpdatePaneOptions(key,patch),
+    recalculate:()=>app.gtBump(),
+    deleteAll:()=>app.gtPaneEdit(!!app.project?.spiderSource,'hide')
   });
   const panes = list.map((pn, pi) => {
     const fullHeight = all[pi].h, plot = savedPlot(fullHeight, !!pn.periods, v.gtSavedLayout && app.state.gantt?.layoutId?.startsWith('m:'));
@@ -160,7 +151,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
     const btn = { border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 12, color: 'var(--muted)', padding: '0 2px', lineHeight: 1 };
     return (
       <div key={pn.key} {...menu.bind(pn.key,pn.title)} data-saved-panel={v.gtSavedLayout||undefined} data-testid={'gantt-panel-' + pn.key} style={{ position: v.gtSavedLayout || flow ? 'relative' : 'sticky', bottom: v.gtSavedLayout || flow ? undefined : below, zIndex: 24, display: 'flex', width: v.gtTotalW, height: pn.h, background: v.gtSavedLayout ? '#fff' : 'var(--panel)', borderTop: v.gtSavedLayout ? pi>0 && pn.periods?.length ? '1px solid #000' : '1px solid transparent' : '2px solid var(--line-2)' }}>
-        <div role="separator" aria-orientation="horizontal" aria-label={tr('ws.panes.resize')} title={tr('ws.panes.resize')} tabIndex={0} data-testid={'gantt-panel-resize-' + pn.key} aria-valuenow={pn.h} aria-valuemin={40} aria-valuemax={600}
+        <div role="separator" aria-orientation="horizontal" aria-label={tr('ws.panes.resize')} title={tr('ws.panes.resize')} tabIndex={0} data-testid={'gantt-panel-resize-' + pn.key} aria-valuenow={pn.h} aria-valuemin={20} aria-valuemax={600}
           onPointerDown={resizeDown} onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setH(pn.key, pn.h + (e.key === 'ArrowUp' ? STEP : -STEP)); } }}
           style={{ position: 'absolute', insetInlineStart: 0, insetInlineEnd: 0, top: -4, height: 6, cursor: 'ns-resize', zIndex: 27, touchAction: 'none', borderTop: '2px solid transparent' }} />
         <div dir={td} style={{ position: sticky, left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', display:'flex',boxShadow:v.gtSavedLayout && pi>0?'0 -1px #000':undefined, background:v.gtSavedLayout?'#fff':'var(--card)', borderRight:v.gtSavedLayout?'2px solid #777':'2px solid var(--line-2)', overflow:'hidden',fontSize:11, color:v.gtSavedLayout?'#000080':'var(--text)' }}>
@@ -209,7 +200,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
           {pn.opts?.showGraphs!==false && pn.capacityLine && pn.bars.filter(b=>b.capacity).map(drawBar)}
           {pn.opts?.showGraphs!==false && pn.capacityLine && <path data-testid="saved-capacity-line" d={pn.capacityLine} fill="none" stroke="#ff0000" strokeWidth="3" vectorEffect="non-scaling-stroke" shapeRendering="crispEdges" />}
           {pn.opts?.showGraphs!==false && pn.bars?.filter(b=>!b.capacity).map(drawBar)}
-          {pn.opts?.showGraphs!==false && pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={q.d} fill="none" stroke={color(q.color)} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} strokeLinecap={v.gtSavedLayout && !v.gtTokenLayout?"round":undefined} strokeLinejoin={v.gtSavedLayout?"round":undefined} strokeWidth={v.gtSavedLayout?3:1.6} strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={color(q.color)} />))}
+          {pn.opts?.showGraphs!==false && pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={q.d} fill="none" stroke={color(q.color)} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} strokeLinecap={v.gtSavedLayout && !v.gtTokenLayout?"round":undefined} strokeLinejoin={v.gtSavedLayout?"round":undefined} strokeWidth={pn.opts?.lineWidth ?? (v.gtSavedLayout?3:1.6)} strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={color(q.color)} />))}
           {pn.opts?.showGraphs!==false && pn.ddLabel ? <g data-testid={'gantt-panel-ddlabel-' + pn.key}><circle cx={pn.ddLabel.x} cy={pn.ddLabel.y} r="3.5" fill={pn.paths[0] && pn.paths[0].color} /><text x={pn.ddLabel.x - 6} y={Math.max(10, pn.ddLabel.y - 6)} textAnchor="end" fontFamily={mono} fontSize="9.5" fontWeight="600" fill="var(--text)">{pn.ddLabel.text}</text></g> : null}
           </g>
           {!pn.capacityLine && pn.opts?.showValues!==false && periodValues}

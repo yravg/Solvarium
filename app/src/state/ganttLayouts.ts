@@ -1,4 +1,5 @@
 import {diagramOrder} from '../analysis/gantt/diagramActions.ts';
+import type {DiagramOptions} from '../analysis/gantt/diagramActions.ts';
 import {enterPresentation,leavePresentation} from '../analysis/gantt/spiderPresentation.ts';
 // Gantt settings panel + layouts state (F47-F54). Mixed into App next to ganttViewActions.
 // Every option lives in st.gantt (analysis/gantt/settings.js); layouts persist per (user, project) in localStorage,
@@ -15,7 +16,7 @@ import { promptDialog } from '../util/appDialog.ts';
 import { signalsOf } from '../workspace/logic/signals.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../analysis/gantt/settings.js';
 import { makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings } from '../analysis/gantt/layouts.ts';
-import { paneEdit, withPanes } from '../analysis/gantt/diagrams.js';
+import { paneEdit, paneKey, withPanes } from '../analysis/gantt/diagrams.js';
 import { paneDescription, placeInDashboard, modesOf, stackPanes } from '../dashboard/panes.js';
 import { comparedSchedule, compareOptions } from '../analysis/gantt/layers.ts';
 import { evaAvailable } from '../analysis/gantt/progress.ts';
@@ -93,40 +94,30 @@ export const ganttLayoutActions: MethodGroup = {
     const e = paneEdit(normalizeSettings(this.state.gantt || {}), isSpider, action, arg);
     if (e) this.setState((s: any) => ({ gantt: { ...(s.gantt || {}), ...e } }),()=>diagramOrder(this,this.state.gantt));
   },
-  gtUpdatePaneParams(this: any, key: string, patch: { period?: string; cumulative?: boolean; histBucket?: string; histMode?: string }): void {
-    const gs = normalizeSettings(this.state.gantt || {});
-    const isSpider = !!(this.project && this.project.spiderSource);
-    const list = withPanes(gs, isSpider).panels;
-    const hit = list.find((e: any) => typeof e !== 'string' && 'd:' + e.desc?.id === key);
-    if (hit && hit.desc) {
-      const nextDesc = {
-        ...hit.desc,
-        query: {
-          ...hit.desc.query,
-          ...(patch.period ? { period: patch.period } : {}),
-          ...(patch.cumulative !== undefined ? { cumulative: !!patch.cumulative } : {}),
-        },
-      };
-      this.gtPaneEdit(isSpider, 'add', nextDesc);
-      return;
-    }
-    if (patch.histBucket) this.gtSet('histBucket', patch.histBucket);
-    if (patch.histMode) this.gtSet('histMode', patch.histMode);
-  },
-  gtRecalcDiagram(this: any, _key?: string): void {
-    if (this.project && (!this.baseline || this.baseline.ok === false)) {
-      try { const solved = E.solveCPM(this.project); if (solved && solved.ok !== false) this.baseline = solved; } catch { /* keep existing */ }
-    }
-    this._gtCmpCache = {};
-    this.setState((s: any) => ({ calcRev: (s.calcRev || 0) + 1, gtRev: (s.gtRev || 0) + 1 }));
-    if (typeof this.toastUndo === 'function') this.toastUndo(tr('ws.panes.menu_recalculate'), 2200);
+  gtUpdatePaneOptions(this: any, key: string, {height,...options}: DiagramOptions & {height?:number}): void {
+    this.setState((s: any) => {
+      const g = s.gantt || {};
+      const updates = normalizeSettings({
+        panelOpts:{...g.panelOpts,[key]:{...g.panelOpts?.[key],...options}},
+        panelHs:height===undefined?g.panelHs:{...g.panelHs,[key]:height}
+      });
+      return {gantt:{...g,panelOpts:updates.panelOpts,panelHs:updates.panelHs}};
+    }, () => diagramOrder(this,this.state.gantt));
   },
   // DSH step 3: the panes (all the Gantt shows, or the given entries) as widgets of the dashboard, through api.setExt (one undo step, refused for a viewer);
   // all the panes of a Mode that share source and period go as one stacked tile (D05)
   gtPlacePanes(this: any, entries?: any[], titles: string[] = []): Record<string, any> {
     const p = this.project, gs = normalizeSettings(this.state.gantt || {}), list = entries || withPanes(gs, !!(p && p.spiderSource)).panels;
     if (!p || !list.length) { if (this.toastUndo) this.toastUndo(tr('ws.panes.place_none')); return { ok: false, error: tr('ws.panes.place_none') }; }
-    const each = list.map((e: any, i: number) => paneDescription(e, gs, p, titles[i]));
+    const each = list.map((e: any, i: number) => {
+      const options=gs.panelOpts?.[paneKey(e)] || {};
+      const title=titles[i] || options.title;
+      const desc=paneDescription(e,{...gs,histMode:options.histMode || gs.histMode},p,title);
+      return {...desc,title:title || desc.title,query:{...desc.query,
+        ...(options.period?{period:options.period}:{}),
+        ...(options.cumulative==null?{}:{cumulative:options.cumulative})
+      }};
+    });
     const descs = entries ? each : stackPanes(each, (modesOf(p).find((m: any) => 'm:' + m.code === gs.layoutId) || {}).name), label = tr('ws.panes.placed', { n: descs.length });
     const r = this.wsApi().setExt('DASH', placeInDashboard(p.ext && p.ext.DASH, descs), label);
     if (r.ok && this.toastUndo) this.toastUndo(label);
@@ -138,7 +129,7 @@ export const ganttLayoutActions: MethodGroup = {
     if (!m || m.gantt.view === 'table') return;
     enterPresentation(this,restore);
     sessionMode(this, code);
-    this.setState({ gantt: diagramOrder(this,spiderView(m, this.project),restore) });
+    this.setState({ gantt: diagramOrder(this,spiderView(m, this.project),true) });
   },
   gtToggleIn(this: any, key: string, item: string): void {
     const cur: string[] = normalizeSettings(this.state.gantt || {})[key] || [];
