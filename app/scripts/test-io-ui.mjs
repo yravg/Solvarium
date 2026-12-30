@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { P6_DIR as P6, clientFixture } from './fixtures.mjs';
 import { runAnalysisChecks } from './test-analysis-ui.mjs';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 
 import { openTab, activeTab } from './nav-lib.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
@@ -35,6 +36,7 @@ page.on('pageerror', e => errors.push('pageerror: ' + e.message));
 // known pre-existing warning from timelineLayout.js (parallel SS+FF links share a key) — not an IO/UI regression
 page.on('console', m => { if (m.type() === 'error' && !/Encountered two children with the same key/.test(m.text())) errors.push('console: ' + m.text()); });
 await page.addInitScript(() => { try { localStorage.setItem('airl.import.prefs.v1', JSON.stringify({ askSheet: false })); } catch { /* private mode */ } }); // multi-sheet workbooks import their best sheet without the picker
+await seedReturningPlanner(page);
 await page.goto(BASE + '#tab=projects'); // the import preview flow; Home has its own import check (test-home-tab-ui)
 await page.waitForSelector('.gtop');
 await page.waitForTimeout(800);
@@ -53,8 +55,10 @@ for (const [tag, file] of FILES) {
   const panelText = await page.locator('[data-testid="import-panel"]').innerText();
   const acts = (panelText.match(/ACTIVITIES\s+(\d+)/i) || [])[1];
   ok(acts && +acts > 0, `import panel shows ${acts} activities (panel after ${tPanel} ms, main thread responsive in ${tResp} ms)`);
-  const chip = await page.locator('[data-testid="switcher"]').innerText();
-  ok(/XER|SPJ|XLSX|SM/.test(chip), 'switcher: ' + chip);
+  const chip = await page.getByTestId('switcher-name').innerText();
+  const format = (await page.getByTestId('import-panel-badge').innerText()).trim();
+  const expected = tag.startsWith('xlsm') ? 'XLSX' : tag.split('-')[0].toUpperCase();
+  ok(chip.trim().length > 0 && format === expected, 'the project switcher has a project name and the import panel identifies ' + expected);
   const kpi = await page.locator('[data-testid="kpi-chips"]').innerText(); // the chips read DUR and FINISH
   ok(/dur/i.test(kpi) && /finish/i.test(kpi), 'KPI strip present (Duration + Finish date)');
   const startDate = await page.locator('input[type=date]').first().inputValue({ timeout: 2000 }).catch(() => '(no date picker)');
@@ -96,14 +100,42 @@ for (const [tag, file] of FILES) {
   for (const k of EXPORTS) {
     await page.click('[data-testid="export-toggle"]');
     await page.waitForSelector('[data-testid="export-menu"]');
-    const dl = page.waitForEvent('download', { timeout: 60000 });
-    await page.click(`[data-testid="export-${k}"]`);
-    let d, size = 0, names = [];
+    const files = [];
+    const count = k === 'spt' ? 2 : 1;
+    let complete;
+    const received = new Promise(resolve => { complete = resolve; });
+    const onDownload = download => {
+      files.push(download);
+      if (files.length === count) complete(true);
+    };
+    const timer = setTimeout(() => complete(false), 60000);
+    page.on('download', onDownload);
+    let size = 0;
+    const names = [];
     try {
-      d = await dl; size = fs.statSync(await d.path()).size; names.push(d.suggestedFilename());
-      if (k === 'spt') { const d2 = await page.waitForEvent('download', { timeout: 60000 }); size += fs.statSync(await d2.path()).size; names.push(d2.suggestedFilename()); }
-    } catch (e) { console.log('  download error ' + k + ': ' + e.message); }
-    ok(size > 0, `export ${k} → ${names.join(' + ') || '?'} (${size} bytes)`);
+      await page.click(`[data-testid="export-${k}"]`);
+      if (k === 'xer') {
+        const dialog = page.getByTestId('xer-export-dialog');
+        const isDialog = await Promise.race([
+          received.then(() => false),
+          dialog.waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false),
+        ]);
+        if (isDialog) await dialog.getByTestId('xer-export-go').click();
+      }
+      if (!(await received)) throw new Error(`expected ${count} native downloads, received ${files.length}`);
+      for (const file of files) {
+        size += fs.statSync(await file.path()).size;
+        names.push(file.suggestedFilename());
+      }
+    } catch (error) {
+      console.log('  download error ' + k + ': ' + error.message);
+      const cancel = page.getByTestId('xer-export-cancel');
+      if (await cancel.isVisible()) await cancel.click();
+    } finally {
+      clearTimeout(timer);
+      page.off('download', onDownload);
+    }
+    ok(names.length === count && size > 0, `export ${k} → ${names.join(' + ') || '?'} (${size} bytes)`);
   }
   await tab(page, 'Simulate');
   ok(errors.length === 0, errors.length ? 'console/page errors: ' + errors.slice(0, 3).join(' | ') : 'no console errors');
