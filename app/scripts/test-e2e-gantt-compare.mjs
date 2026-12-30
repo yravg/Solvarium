@@ -1,15 +1,14 @@
 // e2e flow "gantt-compare" (SPG-09): a stored revision as the compared schedule. Its bar draws under the current bar, and
 // "only in the comparison" lists the activities the open version lacks. Usage: UI_URL=http://localhost:33171 node scripts/test-e2e-gantt-compare.mjs
 import { runFlow, openDemoProject, tab } from './e2e-lib.mjs';
+import { createProjectUpdate, readProjectUpdates, selectProjectUpdate } from './lib/project-updates.ts';
 
 await runFlow('gantt-compare', async (pg, ok) => {
   pg.setDefaultTimeout(8000);
   await openDemoProject(pg);
-  const versions = () => pg.locator('[data-testid="version-picker"] option').count();
   const save = async () => {
-    const n = await versions();
-    await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
-    await pg.waitForFunction(c => document.querySelectorAll('[data-testid="version-picker"] option').length === c, n + 1);
+    const versions = await readProjectUpdates(pg);
+    await createProjectUpdate(pg, versions.length + 1);
   };
   await save(); // Update 1 keeps the demo as it is; the open version moves on
   // the open version gets a longer activity and one extra activity, then is saved too
@@ -21,12 +20,10 @@ await runFlow('gantt-compare', async (pg, ok) => {
   const rows0 = await pg.locator('[data-testid^="dur-"]').count();
   await pg.click('button:has-text("Add activity")');
   await pg.waitForFunction(n => document.querySelectorAll('[data-testid^="dur-"]').length > n, rows0);
-  await pg.locator('[data-testid="data-apply"]').evaluate(e => e.click()); // the docked Data layout can park the button off-screen
+  await pg.getByTestId('data-apply').click();
   await save();
   // reopen the untouched Update 1: the edited saved versions are the stored revisions to compare with
-  const older = pg.locator('[data-testid="version-picker"] select');
-  const label = (await older.locator('option').allInnerTexts()).find(t => t.startsWith('Update 1 '));
-  await older.selectOption({ label });
+  await selectProjectUpdate(pg, 'Update 1');
   await tab(pg, 'Gantt');
   await pg.waitForSelector('[data-testid="gantt-scroll"]');
   await pg.click('[data-testid="hdr-group-schedule"]'); await pg.waitForTimeout(400); // the ribbon measures its rows after the group change
