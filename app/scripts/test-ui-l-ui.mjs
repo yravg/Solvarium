@@ -19,6 +19,8 @@ const page = async () => {
 const open = async (pg, fid, sel, props) => {
   await pg.goto(BASE + '/ws-harness.html?f=' + fid + (props ? '&props=' + encodeURIComponent(JSON.stringify(props)) : ''));
   await pg.waitForSelector('[data-ws-harness] ' + sel, { timeout: 90000 });
+  const ready = await pg.evaluate(async () => (await import('/src/engine/ioWasmBridge.ts')).preloadIoWasm());
+  if (!ready) throw new Error('Build the Rust WASM package before running the Spider browser fixtures.');
   await pg.waitForTimeout(500);
 };
 const ev = (pg, fn, arg) => pg.evaluate(fn, arg);
