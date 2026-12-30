@@ -54,6 +54,7 @@ async function openSettingsMenu(page) {
 
 async function run() {
   const srv = BASE_URL ? { url: BASE_URL, close: () => {} } : await startPreview();
+  const demo = new URL('/demo#tab=gantt', srv.url).href;
   const browser = await chromium.launch({ headless: true });
   try {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -65,9 +66,9 @@ async function run() {
       if (m.type() === 'error' && !/favicon|401|net::ERR_/.test(m.text())) errors.push('console: ' + m.text());
     });
 
-    await page.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'domcontentloaded' });
+    await page.goto(demo, { waitUntil: 'domcontentloaded' });
     await dismissWelcome(page);
-    await page.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'networkidle' });
+    await page.goto(demo, { waitUntil: 'networkidle' });
     const fullBtn = page.locator('[data-testid="simple-exit"], [data-testid="simple-switch-full"]');
     if ((await fullBtn.count()) && !(await page.locator('.gtop').count())) {
       await fullBtn.first().click();
@@ -204,7 +205,7 @@ async function run() {
       localStorage.setItem('solv.uiMode.v1', 'new');
       localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDone: true, welcomeDismissed: true, checklistOpen: false }));
     });
-    await mpage.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'networkidle' });
+    await mpage.goto(demo, { waitUntil: 'networkidle' });
     await mpage.waitForSelector('[data-testid="oe-mob-bar"]', { timeout: 15000 });
 
     const mobGeom = await mpage.evaluate(() => {

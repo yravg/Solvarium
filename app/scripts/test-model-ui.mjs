@@ -1,6 +1,5 @@
 // Model tab browser smoke (boards IS21-IS28 in docs/design/is-canvas), light and dark, on the demo: the tab shows the seven-step strip, the step's views
-// and the sub-tab strip; a step opens its first built view; ALICE views open F185, the F90 ones open F90 on their row, 4D opens F12; a view not built yet is
-// disabled with "Coming in S<n>"; Assure still draws its five steps; no page or console errors.
+// and the sub-tab strip. Exercise the implemented zone, recipe, parity and 4D views and the four Guided review steps.
 // Usage: UI_URL=http://localhost:33033 [SHOT_DIR=<folder>] node scripts/test-model-ui.mjs   (browser only: on NOT_IN_CI in scripts/ci-suites.mjs)
 import { chromium } from 'playwright';
 
@@ -39,7 +38,8 @@ for (const scheme of ['light', 'dark']) {
     await click('model-v-matrix'); ok(await seen('f185'), 'Open Recipe Matrix opens Recipes (F185)');
     ok((await pg.getAttribute('[data-testid="model-sub-matrix"]', 'aria-current')) === 'page', 'the opened view is underlined in the sub-tab strip');
     await click('model-s-zones');
-    ok(await pg.isDisabled('[data-testid="model-v-zoneeditor"]') && (await pg.getAttribute('[data-testid="model-v-zoneeditor"]', 'title')) === 'Coming in S3', 'Zone editor (not built) is disabled: Coming in S3');
+    await click('model-v-zoneeditor');
+    ok(await seen('f194-zones') && await pg.getByTestId('f194-z-new').isVisible(), 'Zone editor opens F194 with its zone creation control');
     await click('model-s-methods'); await click('model-v-continuity');
     ok(await seen('f90-detail-alice-continuity'), 'Continuity check opens PlanLab parity (F90) on its row');
     await click('model-s-fourd'); ok(await seen('f12'), 'step 7 opens 4D in the IFC window (F12)');
@@ -48,8 +48,11 @@ for (const scheme of ['light', 'dark']) {
     await click('model-s-fourd'); await click('model-v-bimlink'); ok((await pg.getAttribute('[data-testid="bim-dock-schedule-editor"]', 'aria-selected')) === 'true', 'Link schedule to elements opens the Schedule Editor dock');
     await click('bim-tab-schedule'); await click('bim-cmd-zone-editor');
     ok(await seen('f185') && /Zone Editor opens in Recipes/.test(await pg.textContent('[data-testid="bim-msg"]')), 'the BIM Schedule tab Zone Editor opens the ALICE zones (BIM-181)');
+    await click('ws-close-F187');
+    await pg.getByTestId('f187').waitFor({ state: 'detached' });
     await click('model-s-zones');
-    ok(await pg.isDisabled('[data-testid="model-v-bimzones"]') && (await pg.getAttribute('[data-testid="model-v-bimzones"]', 'title')) === 'Coming in B2', 'Zones from levels (not built) is disabled with its stage');
+    await click('model-v-bimzones');
+    ok(await seen('f187') && await pg.getByTestId('bim-view-schedule-viewer').isVisible(), 'Zones from levels reopens F187 with its real BIM view tabs');
     await click('model-s-compare'); await click('model-v-whatif'); ok(await seen('f185'), 'What If opens Recipes again');
     await click('model-s-fourd'); await click('model-v-fourd'); ok(await seen('f12'), 'a second click on the same view reopens its window (token taken at click time)');
     await click('model-s-scope'); await pg.waitForTimeout(800);
