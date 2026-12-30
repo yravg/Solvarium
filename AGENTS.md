@@ -32,7 +32,7 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
-Generated report redesign on `yravg/redesign-solvarium-reports`: read `docs/handoff/report-redesign.md` for the template inventory, verification and private evidence location.
+Generated reports and F47 Studio on `yravg/redesign-solvarium-reports`: read `docs/handoff/report-redesign.md` for the template inventory, full-suite repair, and verification commands. Private reference library: `~/.local/share/solvarium/report-research-library/`.
 
 Track 8 planner journeys in PR #211. Read `docs/handoff/planner-journeys-landing.md` first, then `docs/handoff/planner-journeys-2026-12-29.md` and `docs/qa/planner-journeys-2026-12-29.md`.
 
