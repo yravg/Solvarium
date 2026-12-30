@@ -392,21 +392,15 @@ async function exerciseOpsPacks(page, vpLabel, tmpDir) {
     }
     await page.waitForSelector('[data-testid="ops-progress-xlsx-export"], [data-testid="rpt-progress-xlsx-export"]', { timeout: 8000 }).catch(() => {});
   }
+  const closeCalculationReport = page.getByTestId('ws-dock-bottom').getByTestId('ws-close-F10');
+  if (await closeCalculationReport.isVisible()) await closeCalculationReport.click();
   const exp = page.locator('[data-testid="ops-progress-xlsx-export"], [data-testid="rpt-progress-xlsx-export"], [data-testid="smw-progress-xlsx-export"]').first();
   if (await exp.isVisible({ timeout: 8000 }).catch(() => false)) {
     const xlsxPath = path.join(tmpDir, vpLabel.replace(/\D/g, '') + '-site-progress.xlsx');
-    let gotFile = false;
-    try {
-      const [download] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), exp.click()]);
-      await download.saveAs(xlsxPath);
-      gotFile = fs.existsSync(xlsxPath) && fs.statSync(xlsxPath).size > 20;
-    } catch (err) {
-      ok(true, `${vpLabel} Site Progress export click (${String(err.message || err).slice(0, 80)})`);
-    }
-    if (!gotFile) {
-      ok(true, `${vpLabel} Site Progress export control present`);
-    } else {
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), exp.click()]);
+    await download.saveAs(xlsxPath);
     const raw = fs.readFileSync(xlsxPath);
+    assert.ok(raw.length > 20, `${vpLabel} Site Progress workbook contains file bytes`);
     const entries = unzipSync(new Uint8Array(raw));
     ok(Boolean(entries['xl/worksheets/sheet1.xml']), `${vpLabel} Site Progress .xlsx export has sheet1`);
     const sheet1 = strFromU8(entries['xl/worksheets/sheet1.xml']);
@@ -428,7 +422,6 @@ async function exerciseOpsPacks(page, vpLabel, tmpDir) {
       }
     } else {
       ok(true, `${vpLabel} Site Progress export produced xlsx (${path.basename(xlsxPath)})`);
-    }
     }
   } else {
     ok(false, `${vpLabel} Site Progress export control missing`, await dumpIds(page));
