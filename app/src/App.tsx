@@ -1,3 +1,4 @@
+import './workspace/spidermode/Bar.tsx';
 import { buildDragLabVals } from './views/dragLabVals.ts';
 import React, { Component, createRef } from 'react';
 import * as Engine from './engine/engine.js';

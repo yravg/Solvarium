@@ -3,6 +3,7 @@ import { templates, templateFor, stylePage } from '../../../public/assets/review
 import { Select } from '../../design/ui/index.jsx';
 import React, { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { preloadIoWasm } from '../../engine/ioWasmBridge.ts';
 import { downloadFile } from '../../util/download.ts';
 import { deliveryLabels } from './deliveryLabels.ts';
 import './delivery.css';
@@ -75,6 +76,7 @@ export default function Delivery({make,test='scenario-delivery',disabled=false,r
     try{
       const {buildPack,rebuildPack,maxBytes}=await import('../../io/scenarioDelivery/pack.ts');
       if(file && file.size>maxBytes)throw new Error(L.wrong);
+      if(file) await preloadIoWasm();
       const spec=file?null:await make();
       if(token!==seq.current)return;
       const bytes=file?await file.arrayBuffer():null;

@@ -174,7 +174,13 @@ export const engineApi = {
     if (!loading) {
       const imp = Object.values(pkg)[0];
       loading = !imp ? Promise.reject(new Error('package not built (node scripts/build-engine-wasm.mjs)'))
-        : imp().then(async m => { await m.default(); wasm = m; return true; });
+        : imp().then(async m => {
+          const embedded = globalThis.__SOLVARIUM_OFFLINE_WASM__;
+          if (embedded) await m.default({ module_or_path: await embedded() });
+          else await m.default();
+          wasm = m;
+          return true;
+        });
       loading = loading.catch(e => { loadError = e.message || String(e); return false; });
     }
     return loading;

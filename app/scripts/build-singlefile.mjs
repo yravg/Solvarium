@@ -25,6 +25,8 @@ if (!jsFile || !cssFile) throw new Error('dist/assets incomplete — run `npm ru
 // T-08-11: `npm run build` is the code-split web edition (screens are chunks importing the entry); only the one-entry edition inlines.
 if (/name="sm-edition" content="web"/.test(index)) throw new Error(built + ' is the code-split web build: run `npm run build:single` and pass its folder (default dist-single)');
 
+const wasmAsset = files.find(name => /^solvarium_wasm_bg[^/]*\.wasm$/.test(name));
+const wasm = wasmAsset ? gzipSync(readFileSync(join(assets, wasmAsset)), { level: 9 }).toString('base64') : null;
 const pack = (text) => gzipSync(Buffer.from(text, 'utf8'), { level: 9 }).toString('base64');
 
 // T-17-09: lazy chunks with no imports of their own (the ten locale tables) ride along gzipped and load on demand
@@ -46,11 +48,13 @@ const best = readFileSync(join(root, 'public/best-order-227.json'), 'utf8').trim
 // this loader) and "Export ZIP" from the page (io/offlineHtml.js) rebuilds the same self-contained file.
 const loader = `
 var P = __SM_PAYLOAD__;
-function inflate(b64) {
+function unpack(b64) {
   var s = atob(b64), u = new Uint8Array(s.length);
   for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
-  return new Response(new Response(u).body.pipeThrough(new DecompressionStream('gzip'))).text();
+  return new Response(new Response(u).body.pipeThrough(new DecompressionStream('gzip')));
 }
+function inflate(b64) { return unpack(b64).text(); }
+if (P.wasm) window.__SOLVARIUM_OFFLINE_WASM__ = function () { return unpack(P.wasm).arrayBuffer(); };
 window.__SM_CHUNK__ = function (f) {
   return inflate(P.chunks[f]).then(function (src) { return import(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); });
 };
@@ -79,7 +83,7 @@ html, body { overflow: hidden; }
 <div id="root"></div>
 <script>window.__AIRL_EMBED__ = { sm: ${JSON.stringify(sm)}, best: ${best} };</script>
 <script>
-var __SM_PAYLOAD__ = ${JSON.stringify({ main: pack(js), css: pack(css), chunks })};${loader}</script>
+var __SM_PAYLOAD__ = ${JSON.stringify({ main: pack(js), css: pack(css), chunks, wasm })};${loader}</script>
 `;
 
 const out = process.argv[2] || join(root, 'dist/airl-singlefile.html');
