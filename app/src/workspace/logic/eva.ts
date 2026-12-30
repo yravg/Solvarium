@@ -17,6 +17,7 @@
 // VAC%, TCPI, PSc and PSp follow the Spider help text; CV% stays CV / BCWP (the help's prose says 'part of BCWP', its formula text is garbled: 'OCV / ACWP').
 import * as E from '../../engine/engine.js';
 import { actFinishDay } from '../../util/finishDay.js';
+import { readAssignments, otRule } from './resModel.js';
 import { activityBac, unitsOf } from '../../analysis/gantt/progress.ts';
 import { archiveTotals, pctNow, hpdOf, assignmentSplit } from './perfInput.ts';
 import { centreOfLine } from './costCentres.ts';
@@ -62,7 +63,14 @@ export const phaseOf = (a: any): string => String(a.wbs || '').split(' / ')[0] |
 
 // ---------------------------------------------------------------- the budget of an activity under an EVA parameter
 // param: { kind: 'cost' | 'resource' | 'hours' | 'volume' | 'materials', resource }
-export function budgetOf(p: any, a: any, param: any, rates: Record<string, number> = ratesOf(p), plan: any = null, costMap: Map<string, { bac: number; actual: number }> | null = null): number {
+function overtimeCosts(p: any) {
+  if (!otRule(p) && !p.ext?.F57?.otObjects?.length) return null;
+  const costs = new Map<string, number>();
+  for (const row of readAssignments(p).rows) costs.set(row.act, (costs.get(row.act) ?? 0) + row.cost);
+  return costs;
+}
+
+export function budgetOf(p: any, a: any, param: any, rates: Record<string, number> = ratesOf(p), plan: any = null, costMap: Map<string, { bac: number; actual: number }> | null = null, overtime = param.kind === 'cost' ? overtimeCosts(p) : null): number {
   const hpd = hpdOf(p, a);
   switch (param.kind) {
     case 'centre': case 'component': return costMap && costMap.get(a.id) ? costMap.get(a.id)!.bac : 0;
@@ -70,7 +78,7 @@ export function budgetOf(p: any, a: any, param: any, rates: Record<string, numbe
     case 'hours': return Object.keys(a.req || {}).reduce((t, k) => t + unitsOf(a, k), 0) * a.dur * hpd;
     case 'volume': { const v = (plan && plan[a.id] && plan[a.id].vol) || (a.spider && a.spider.volPlan) || 0; return +v > 0 ? +v : 0; }
     case 'materials': return 0; // no planned material cost on the day grid: the screen says so
-    default: return activityBac(a, rates);
+    default: return a.cost > 0 ? a.cost : overtime?.get(a.id) ?? activityBac(a, rates);
   }
 }
 // what was actually spent / used on an activity (cumulative, from the archive facts) under a parameter; null = this parameter has no actuals.
@@ -132,6 +140,7 @@ export function evaCompute(o: any) {
   if (!bcpm.ok) return { ok: false, reason: 'baseline-unsolved', notes };
   if (COST_BASES.has(param.kind) && !o.cost) return { ok: false, reason: 'no-cost-model', notes };
   const costMap = COST_BASES.has(param.kind) ? costBasis(o.cost.calc, o.cost.cmodel, param) : null;
+  const overtime = param.kind === 'cost' ? overtimeCosts(base) : null;
   const rates = ratesOf(p), brates = ratesOf(base), baseById = new Map<string, any>(base.activities.map((a: any) => [a.id, a]));
   const totals = archiveTotals((p.ext && p.ext.F34 && p.ext.F34.archive) || []);
   const plan = (p.ext && p.ext.F34 && p.ext.F34.plan) || null;
@@ -143,7 +152,7 @@ export function evaCompute(o: any) {
     const b = baseById.get(a.id);
     if (!b) { unmatched++; continue; }
     if (o.scope && phaseOf(a) !== o.scope) continue;
-    const bac = budgetOf(base, b, param, brates, plan, costMap);
+    const bac = budgetOf(base, b, param, brates, plan, costMap, overtime);
     if (!(bac > 0)) continue;
     const cal = calOf(base, b), es = bcpm.ES[a.id], ef = bcpm.EF[a.id];
     const earned = (normalizeStatus(a) === 'Complete' ? 100 : (a.p6 && a.p6.phys != null ? pctNow(a) : effectivePct(a))) / 100;

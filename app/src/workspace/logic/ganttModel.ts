@@ -1,6 +1,7 @@
 // A self-contained Gantt model for exports that do not depend on what the Gantt tab is showing (F12 SVG / HTML, F65 publish): the model
 // shape analysis/gantt/svgExport.js draws (ganttSvg / ganttSvgPages: table columns repeat on every page, A3 / A1 page widths). Pure.
 // Bars follow the schedule it is given (day-grid S / F, F exclusive); colours: critical activities red, the rest green, milestones diamonds.
+import { actStartDay, actFinishDay } from '../../util/finishDay.js';
 import { isoAddDays as isoOf } from '../../util/dates.ts';
 
 export interface GanttModelCalendar {
@@ -12,12 +13,14 @@ export interface GanttModelActivity {
   id: string;
   name: string;
   dur: number;
+  msKind?: string;
   cal?: string;
   pct?: number;
   preds?: Array<{ id: string; type?: string }>;
 }
 
 export interface GanttModelProject {
+  dataDate?: number | null;
   name?: string;
   defaultCal?: string;
   calendars?: Record<string, GanttModelCalendar>;
@@ -97,7 +100,7 @@ export function simpleGanttModel(input: SimpleGanttModelInput): SimpleGanttModel
     const s = firstWorkDay(project, a, sched.S[a.id]), f = Math.max(sched.F[a.id] ?? s, s), mile = !(a.dur > 0);
     rowOf.set(a.id, i);
     const color = crit.has(a.id) ? '#C2410C' : '#1F6F5C';
-    const cells = [a.id, a.name, String(a.dur), isoOf(startISO, s), isoOf(startISO, mile ? s : f - 1)];
+    const cells = [a.id, a.name, String(a.dur), isoOf(startISO, actStartDay(a, s)), isoOf(startISO, actFinishDay(a, f))];
     return mile ? { kind: 'act', h: rowH, cells, ms: { x: s * ppd, color: crit.has(a.id) ? '#C2410C' : '#171717' } }
       : { kind: 'act', h: rowH, cells, bar: { x: s * ppd, w: Math.max(3, (f - s) * ppd), color }, pct: a.pct || 0 };
   });
@@ -114,11 +117,14 @@ export function simpleGanttModel(input: SimpleGanttModelInput): SimpleGanttModel
   const want = input.links == null ? acts.length <= 120 : input.links;
   if (want) for (const a of acts) for (const p of a.preds || []) {
     if (!rowOf.has(p.id)) continue;
-    const ri = rowOf.get(p.id)!, ci = rowOf.get(a.id)!, type = p.type || 'FS', pa = project.activities.find(x => x.id === p.id);
-    const pe = type === 'SS' || type === 'SF' ? sched.S[p.id] : Math.max(sched.F[p.id] ?? 0, sched.S[p.id]), ce = type === 'FF' || type === 'SF' ? Math.max(sched.F[a.id] ?? 0, sched.S[a.id]) : sched.S[a.id];
-    const x1 = pe * ppd, y1 = ri * rowH + rowH / 2, x2 = ce * ppd, y2 = ci * rowH + rowH / 2;
-    if (pa) links.push({ d: `M${x1},${y1} L${x1 + 5},${y1} L${x1 + 5},${y2} L${Math.max(x1 + 5, x2)},${y2}`, stroke: crit.has(a.id) && crit.has(p.id) ? '#C2410C' : '#6B6B6B', width: 0.9 });
+    const ri = rowOf.get(p.id)!, ci = rowOf.get(a.id)!, type = p.type || 'FS';
+    const edge = (r: SimpleGanttRow, finish: boolean) => r.ms ? r.ms.x : r.bar!.x + (finish ? r.bar!.w : 0);
+    const x1 = edge(rows[ri], type[0] === 'F'), y1 = ri * rowH + rowH / 2;
+    const x2 = edge(rows[ci], type[1] === 'F'), y2 = ci * rowH + rowH / 2;
+    const bend = x1 + (type[0] === 'F' ? 5 : -5);
+    links.push({ d: `M${x1},${y1} L${bend},${y1} L${bend},${y2} L${x2},${y2}`, stroke: crit.has(a.id) && crit.has(p.id) ? '#C2410C' : '#6B6B6B', width: 0.9 });
   }
-  const dd = input.dataDay != null && input.dataDay > 0 ? { x: input.dataDay * ppd, label: 'Data date ' + isoOf(startISO, input.dataDay) } : null;
+  const day = input.dataDay ?? project.dataDate;
+  const dd = day != null && day >= 0 ? { x: day * ppd, label: 'Data date ' + isoOf(startISO, day) } : null;
   return { title: input.title || project.name || 'Schedule', cols, rows, top, bottom, bands: [], vlines, links, dd, deadline: null, legend: [{ label: 'Critical', color: '#C2410C' }, { label: 'Activity', color: '#1F6F5C' }], annotations: [], chartW, headH: 46, panels: [] };
 }
