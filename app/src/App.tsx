@@ -237,7 +237,8 @@ export default class App extends Component<AppProps, AppState> {
     // T-10-06: the single file and a signed-out visitor stay on localStorage; signed in, the organisation's storage takes over.
     // A slow server (the VPS over a poor link) keeps the empty browser copy on screen: say so, and say it again if the open fails.
     const slowStore = setTimeout(() => { if (this.toastUndo) this.toastUndo(tr('ws.act.store_slow'), 8000); }, 8000);
-    chooseStorage({ embed: demoSandbox || !!(window as any).__AIRL_EMBED__ }).then(async (b: any) => {
+    this.whenStorageReady = () => this._storageReadyP;
+    this._storageReadyP = chooseStorage({ embed: demoSandbox || !!(window as any).__AIRL_EMBED__ }).then(async (b: any) => {
       clearTimeout(slowStore);
       document.documentElement.dataset.store = b.mode;
       if (b.failed) reportFailure(this, tr('ws.act.store_failed'), b.reason);
