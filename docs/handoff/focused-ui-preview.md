@@ -42,12 +42,13 @@ The same case detected three stage elements on each of two screens and two viewp
 | Corrected public cold start on integrated main | 7.909 s | Pass |
 | Corrected public warm repeat on integrated main | 5.860 s | Pass |
 | Watch mode shutdown | 0.123 s | Exit 0 after sending `q` with stdin still open |
+| Corrected public cold start after PR #313 | 6.026 s | Pass, followed by watch exit 0 |
 
 The warm clock ran from immediately before applying the source patch through receipt of fresh JSON after the Aside assertions and captures. Each warm pass followed a baseline replay that failed on the intended stage assertion. Cold startup began at command launch with installed dependencies and generated engine assets. Setup, review, merge and desk rollout have independent clocks.
 
 For PR #310, the guarded updater installed the merge at 15:42:08 UTC, 49 min 18 s from the first strip commit. Catfish verified the deployed SHA over HTTP at 15:42:42 UTC, 49 min 52 s from that commit and 2 min 7 s from merge. Evidence is in `~/handoffs/solvarium-shell-338-339/live/desk-post-deploy.json`. The owner waived post-deploy Aside for this release. Earlier live Aside captures cover the baseline `ed8ede3d6`.
 
-Local evidence is under `~/handoffs/solvarium-focused-ui-340/`. The first samples are in `public-timing.jsonl`. The corrected cold run, warm repeat and teardown are in `current-base-aside.jsonl` at `f247f85aaf902ceb72a1b261d5cb19ca6f6eac84`, based on main `61b6798391ac`. Keep the private summary local.
+Local evidence is under `~/handoffs/solvarium-focused-ui-340/`. The first samples are in `public-timing.jsonl`. The corrected cold run, warm repeat and teardown are in `current-base-aside.jsonl` at `f247f85aaf902ceb72a1b261d5cb19ca6f6eac84`, based on main `61b6798391ac`. The post-PR #313 replay is in `latest-main/aside.jsonl` at `983fcb54b54c59e047a7179dee9eee3c42b8974e`, based on main `5f4dcbecb`. Keep the private summary local.
 
 A mismatched expected SHA exited before preview startup. An earlier watch process lingered after its browser and listener closed. The CLI now closes its input and explicitly exits after resource cleanup and output flush. The corrected replay produced distinct run IDs and result directories before the verified shutdown. Both runs had zero console or page errors, no blocked outbound requests and zero measured shell gap, overlap and overflow.
 
@@ -55,4 +56,6 @@ A mismatched expected SHA exited before preview startup. An earlier watch proces
 
 The fast loop covers a development preview on synthetic data. Home retains the normal test, production build, integration and authenticated deployment gates. Use PR #310 and the catfish handoff for its release checks and separate live timing. Browser emulation covers the listed viewport sizes. A physical phone and a live private account are outside this check.
 
-Design-token and structural rules checks passed on the original PR base. The current-base typecheck and build sequence stopped at the desk load pause. Full fast and browser property gates remain release work.
+On main `5f4dcbecb`, the Node 24 design-token, structural rules, typecheck, CPM and engine checks passed. Eleven focused suites passed serially through `test:fast`, including the PR #313 DOM fixture with the documented external `SOLV_JSDOM` dependency. The production build and 128-page docs build passed with the existing Vite warning for chunks above 800 kB. Logs are in `~/handoffs/solvarium-focused-ui-340/latest-main/`.
+
+Catfish's earlier full fast run logged 846 of 852 passes before the final shell repairs. Catfish then ran the changed suites, the six failure checks including HTTP-only v1.5.0 readiness, and the strict Aside property replay as part of PR #310. See `~/handoffs/solvarium-shell-338-339/logs/`. Item 340 did not repeat the full fast or property sweeps after those checks. Home retains those release gates.
