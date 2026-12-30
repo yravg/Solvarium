@@ -1,8 +1,10 @@
 # Planner workflow repairs and audit • 30 December 2026
 
-> Continue yravg/Solvarium on codex/planner-audit77. Read this file, app/src/workspace/logic/eva.ts, app/src/analysis/baselines/baselineSync.ts and F209ComparePanel.tsx. Reproduce F46 vs F209 in test-parity-baselines-evm-ui.mjs on Aside, align currency and reconcile activity-level EV and actuals for BL-00 before changing any budgets. Verify test-planner77, test-planner77-ui, test-projects, test:rules, typecheck, test:engine, test:cpm-props and test:ui-props. Coordinate files before editing. No main push or deployment.
+> Continue yravg/Solvarium on codex/planner-audit77. Read this file and AGENTS.md first. Check desk health and the WASM digest with test-planner-desk78-ui.mjs in Aside. Compare the current main and this branch, checking store.ts against the private desk patch in a disposable copy. Repeat the gates below before integration. After authorized deployment repeat the BL-00 checks on a disposable account. Do not edit owner projects or push main.
 
-Based on ed8ede3d6. Branch only. The owner authorized the isolated deletion hunk despite the report integration reservation. AGENTS.md remained reserved by catfish-release-evidence.
+## Reference and scope
+
+Branch only. The desk switched from 61b679839 to 5f4dcbecb during verification. Merge d5df16135 includes that UI. The live demo blocked non-GET/HEAD requests. Test script 2bd32a5cc checked the rendered A2 row, edited duration, inspected the bar and undid the edit. The loaded WASM digest matched the test package at both revisions (SHA-256 3e628bb90f69648e65c8d49a4dc4bd353d10c408e8a44b0f9ff1775b421b67b8). The original local binary differed.
 
 | Area | Status | Evidence |
 |---|---|---|
@@ -10,18 +12,40 @@ Based on ed8ede3d6. Branch only. The owner authorized the isolated deletion hunk
 | Gantt | Done locally 1037cb881, b1cfa2843 | F12/F65 use the printed finish convention. Routes meet actual drawn edges. On 26 Jan 2026 + 5 wd both cells for the closing milestone show 30 Jan. SVG endpoint within 0.1 px of the diamond centre at four widths. F65 explicit zero showed 15 July 2024. Main Gantt F01 edit 5 to 8 wd changed the bar 35 to 70 px and milestone 19 to 24 July. Ctrl+Z restored both. |
 | Scheduling | Done for tested paths | F9 critical count and snapshot reload, XER import, weekly date advance, out-of-sequence alert, retained finish 5 Dec vs override 2 Dec 2024, Undo/Redo. F65 offline HTML and ZIP, note and progress return moved A3 start from day 5 to 10, Undo restored plan. |
 | Resources | Done for tested paths | Calendar holiday shifted finish 6 to 13 Dec 2022. Equipment CRN1 at 150/hour added 64 h and 9,600. Histogram selected 25 drivers. Levelling cleared overloads, Undo/Redo passed. |
-| Cost | Part open 1037cb881 | F46 without a designated baseline reflected F57 cost-time overtime, 400 to 440 for A and 560 to 616 total. A separate 560 baseline stayed fixed. Cost ledger totals increased by 260 planned, 30 actual and 230 remaining. CSV and XLSX checked. |
+| Cost | Done for tested paths 1037cb881, ed606b2db | F46 without a designated baseline reflected F57 cost-time overtime, 400 to 440 for A and 560 to 616 total. A separate 560 baseline stayed fixed. Cost ledger totals increased by 260 planned, 30 actual and 230 remaining. CSV and XLSX checked. |
 
-## New findings and limitations
+## Reconciliation
 
-F46 displayed £25,110 earned and £32,500 actual while F209 displayed $23,859 and $36,500 after the same progress sequence. F209 hardcodes dollars. F46 uses project currency. Compare the actual selected slot, archived costs, physical progress and excluded zero-budget activities before assuming the numeric cause. The existing gate checks populated fields and persistence, not equality.
+On BL-00 at 12 Aug 2024, A2 and A7 had 50% progress. Whole remaining days implied 40% and 44.44%. F209 had used that approximation and elapsed calendar days. F46 skipped A1's 4,000 actual on a zero budget. F209 hardcoded dollars. The fixes use the project currency, preserve the stored budget and dates, calculate planned share in working days and include zero-budget spend. New snapshots respect assignment overtime and leave unpriced work at zero. A synthetic 616 budget previously froze at 1,060. Existing snapshots remain unchanged.
 
-Two older scripts (projects and gantt-assign) cannot find the old Projects tab after onboarding. Newer planner journeys cover creation, reload and scheduling. The synthetic Gantt assignment tree assertions remain unverified. The C07 run adapted for welcome dismissal and Aside download folders passed 131 assertions including F65 before timing out at F16 inline repair. Investigate that separately. Vite warned about mixed static/dynamic imports and large chunks. The UI property run reported Vite development WebSocket failures during reload. No production, owner accounts, private files, or real Spider exports tested.
+| Metric | F46 before | F209 before | Reconciled |
+|---|---:|---:|---:|
+| Budget | £222,870 | $222,870 | £222,870 |
+| Planned | £51,840 | $55,048 | £51,840 |
+| Earned | £25,110 | $23,859 | £25,110 |
+| Actual | £32,500 | $36,500 | £36,500 |
+
+The estimate at completion is £323,964.76. F68 materials contribute to project actuals only because these records have no WBS allocation. Compare like-for-like with the same baseline, date, cost basis, whole scope and default performance factor. A manual override in F46 can change the forecast.
 
 ## Reproduction
 
-Use Node 24 in app with dependencies, built WASM and a local solvarium-server release binary. Set CHROME and ASIDE_EXECUTABLE to ~/Applications/Aside.app/Contents/MacOS/Aside. Run node scripts/test-planner77.mjs and node scripts/test-planner77-ui.mjs. Run test-planner-journeys-e2e-ui.mjs (17 checks), test-parity-cost-cashflow-ui.mjs and test-parity-baselines-evm-ui.mjs from scripts with node. Point SOLV_URL at an isolated local preview for test-parity-resources-calendars-ui.mjs. The API checks used a pre-existing local release binary and disposable storage. The browser checks used Playwright with Aside 160.0.8195.45. The final dataDate fallback was checked with the focused tests after the broader preview build.
+Use Node 24 in app with installed dependencies. For private parity use a disposable archive and apply the local patch described in docs/handoff/pr308-private-desk.md outside git. Copy the matching generated WASM package from ~/.local/share/solvarium/desk/app/src/engine/wasm/pkg and use ~/.local/share/solvarium/bin/solvarium-server at engine-rs/target/release/solvarium-server with disposable databases only. Never commit these files. Run in app with CHROME and ASIDE_EXECUTABLE both pointing to ~/Applications/Aside.app/Contents/MacOS/Aside. Set SHOT_DIR to an existing private output folder.
 
-Local evidence in `/Users/ricodmarlon/.codex/visualizations/2026/12/30/01a2c76f-5d07-7293-bfe9-80fe273328eb/planner-audit`. Copy the three auxiliary .mjs probes into a disposable app directory with a Vite dev harness on port 42780 for check77 and ot77, 42781 for bars77. Create /tmp/e77 for output. Use synthetic data only.
+- Run node scripts/test-planner-desk78-ui.mjs to check the served demo. Run node scripts/test-planner-journeys-e2e-ui.mjs to rebuild the isolated app and exercise preview and temporary API sessions.
+- Run node scripts/test-parity-baselines-evm-ui.mjs, node scripts/test-parity-cost-cashflow-ui.mjs and node scripts/test-planner77-ui.mjs. Set SOLV_URL to an isolated Vite preview for node scripts/test-parity-resources-calendars-ui.mjs.
+- Point UI_URL at a dedicated offline Vite server started with --config bombadil/property-vite.config.mjs. Use node --import ./scripts/lib/aside-test-runtime.ts with scripts/test-gantt-assign-ui.mjs, scripts/test-ws-c07-ui.mjs and scripts/test-projects-ui.mjs --projects-only. Run npm run test:ui-props separately.
+- Run npm run test:rules, npm run typecheck, npm run test:cpm-props and npm run test:engine. Run the Node scripts test-planner77, test-baselines, test-parity-baselines-evm, test-projects, test-gantt-layers, test-ws-c08 and test-spider-eva-bcws in scripts with .mjs extensions.
 
-Final branch checks passed for rules, typecheck, six focused cases, projects, Gantt layers, finish dates, cost control, resource level and periods, Spider EVA BCWS, CPM properties and engine. UI property gate remains red.
+## Verification and limits
+
+Private logs and screenshots are in `/Users/ricodmarlon/.codex/visualizations/2026/12/30/01a2c76f-5d07-7293-bfe9-80fe273328eb/planner-audit/desk-5f4dcbe`. Earlier deletion, overtime and publication probes are in its parent folder. The owner approved the isolated deletion fix. The private overlay stayed outside git.
+
+| Gate | Result |
+|---|---|
+| Current desk overlay | Done on isolated 5f4dcbecb with the matching engine and private patch. Use node scripts/test-planner-journeys-e2e-ui.mjs --native-gantt (f0f9a5461). Six checks at 1440×900 and 390×844. Open Project tools then New, lock the baseline, edit A1010 from 5 to 8 working days, Undo, F9. Finish 19 Jun → 24 Jun → 19 Jun 2026. F23 local and temporary signed-in persistence passed. |
+| Standard branch | Done. The 17-check journey ran before adding the opt-in native path. The default script expects the standalone Simple grid. The private layout embeds the full Gantt, so use the native path there. |
+| EVM | Done ed606b2db and f48105167. F46 and F209 Compare agree for BAC, PV, EV, AC and EAC. F209 Maintain agrees for PV, EV and AC. F218 update, out-of-sequence handling, Undo/Redo, save and reload passed. Unit coverage includes units vs stale physical progress and cleared EVM slots. |
+| Other workflows | Done 2bd32a5cc. 46 project assertions, 38 Gantt assignment assertions, 156 C07 assertions. Import as a new project with sync off. F16 proposed and added two links (40 → 42), then Undo. Calendar, resource, histogram, levelling, cost and cash-flow CSV/XLSX suites passed. |
+| Gates | Rules, typecheck, CPM properties, engine, 10 focused cases, 67 WASM baseline/EVM, 23 baseline and 299 C08 checks passed. The UI property run hit a 40-second navigation deadline under load. The rerun passed navigation and Undo with strict replay and the random run. This used the dedicated dev harness during integration. The final desk UI was checked separately in Aside. |
+
+Open limits. Vite reports mixed-import and bundle-size warnings. The unrelated legacy Agent drawer section of test-projects-ui.mjs still expects agent-input. The project-only run excludes the Agent and analysis sections and filters expected offline 502 probes for auth and AI only. Private account data, production writes and the optional external Spider corpus were not tested. No merge to main or deployment. Keep the current desk untouched until integration is authorized.

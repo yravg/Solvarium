@@ -32,6 +32,8 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
+Planner audit across Gantt, scheduling, resources, costing and projects on `codex/planner-audit77`. Read [the workflow handoff](docs/handoff/planner77.md) first for the desk engine check, Aside tests and EVM reconciliation. Repairs remain on the branch.
+
 Classic single-row header (1700–2199px) — read `docs/handoff/classic-strip.md`.
 
 Floating title-bar drag (F102 and shared windows) — read `docs/handoff/f102-drag.md`.
