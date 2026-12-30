@@ -34,6 +34,8 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 Generated reports, Reports Workspace and F47 on `yravg/redesign-solvarium-reports` (draft PR #311). Read `docs/handoff/report-redesign.md` for the template inventory, complete `edcc70924` result and remaining verification. Private references live at `~/.local/share/solvarium/report-research-library/`.
 
+Item 340, focused Aside verification in PR #312. Read `docs/handoff/focused-ui-preview.md` for the one-command loop, timing and release gates.
+
 Classic single-row header (1700–2199px) — read `docs/handoff/classic-strip.md`.
 
 Floating title-bar drag (F102 and shared windows) — read `docs/handoff/f102-drag.md`.

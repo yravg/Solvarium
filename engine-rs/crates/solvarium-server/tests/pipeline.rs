@@ -143,6 +143,66 @@ async fn health_and_auth_config_byte_equal() {
 }
 
 #[tokio::test]
+async fn record_revision_advances_under_a_fixed_clock() {
+    let app = app_with(cfg()).await;
+    let signup = call(
+        &app,
+        "POST",
+        "/api/auth/signup",
+        &[("content-type", "application/json")],
+        br#"{"email":"planner@example.test","password":"example-password-2026","orgName":"Example","name":"Planner"}"#.to_vec(),
+    )
+    .await;
+    assert_eq!(signup.status, 200);
+    let cookie = signup
+        .header("set-cookie")
+        .expect("session cookie")
+        .split(';')
+        .next()
+        .expect("cookie value");
+    let headers = [("cookie", cookie), ("content-type", "application/json")];
+    let route = "/api/orgs/1/records/session/all";
+    let first = call(
+        &app,
+        "PUT",
+        route,
+        &headers,
+        br#"{"data":{"name":"Dig","dur":8}}"#.to_vec(),
+    )
+    .await;
+    assert_eq!(first.status, 200);
+    let first: serde_json::Value = serde_json::from_str(&first.body).expect("saved record");
+    let revision = &first["updatedAt"];
+    let update = |data: serde_json::Value| {
+        serde_json::json!({ "data": data, "base": revision })
+            .to_string()
+            .into_bytes()
+    };
+    let second = call(
+        &app,
+        "PUT",
+        route,
+        &headers,
+        update(serde_json::json!({ "name": "Excavate", "dur": 8 })),
+    )
+    .await;
+    assert_eq!(second.status, 200);
+    let second: serde_json::Value = serde_json::from_str(&second.body).expect("saved record");
+    assert!(second["updatedAt"].as_str() > revision.as_str());
+    let stale = call(
+        &app,
+        "PUT",
+        route,
+        &headers,
+        update(serde_json::json!({ "name": "Dig", "dur": 9 })),
+    )
+    .await;
+    assert_eq!(stale.status, 409);
+    let stale: serde_json::Value = serde_json::from_str(&stale.body).expect("conflict response");
+    assert_eq!(stale["current"], second);
+}
+
+#[tokio::test]
 async fn private_demo_probe_requires_a_signed_in_session() {
     let app = app_with(cfg()).await;
     let list = "/api/store/private-demos";
