@@ -329,6 +329,15 @@ export function extractRulebookControlsFromProject(
   const existing = (project.rulebookControls && typeof project.rulebookControls === 'object'
     ? project.rulebookControls
     : {}) as RulebookControlsSnapshot;
+  const baselines = project.baselines as Record<string, unknown> | undefined;
+  const { list, slots, evmSlot, ...baselineSettings } = baselines || {};
+  const hasBaselineData = (Array.isArray(list) && list.length > 0)
+    || (slots && Object.keys(slots).length > 0)
+    || (evmSlot && evmSlot !== 'project')
+    || Object.keys(baselineSettings).length > 0;
+  const risk = project.risk as Record<string, unknown> | undefined;
+  const { snapshot: _model, ...views } = ext.F187 || {};
+  void _model;
   return {
     ...existing,
     rulebook: existing.rulebook || (ext.F48 as Record<string, unknown> | undefined),
@@ -336,9 +345,9 @@ export function extractRulebookControlsFromProject(
       byGroupKey: ((ext.F12?.ifc as Record<string, unknown> | undefined)?.bind as Record<string, string> | undefined) || {},
       byGuid: (ext.F187?.links as Record<string, string> | undefined) || {},
     },
-    baselines: existing.baselines || (project.baselines as Record<string, unknown> | undefined),
-    criticality: existing.criticality || (project.risk as Record<string, unknown> | undefined),
-    views: existing.views || (ext.F187 as Record<string, unknown> | undefined),
+    baselines: existing.baselines || (hasBaselineData ? baselines : undefined),
+    criticality: existing.criticality || (risk && Object.keys(risk).length ? risk : undefined),
+    views: existing.views || (Object.keys(views).length ? views : undefined),
   };
 }
 

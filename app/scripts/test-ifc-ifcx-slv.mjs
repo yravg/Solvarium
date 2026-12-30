@@ -334,6 +334,25 @@ if (process.env.SOLV_IFCX_REFERENCE) {
   });
 }
 
+await test('Repacking an archive does not turn hydration defaults into Rule Book controls', () => {
+  const source = importIfcOrIfcx(syntheticIfcx, 'sphere.ifcx');
+  assert.equal(source.ok, true);
+  const original = {
+    name: 'Schedule with model and no authored controls',
+    activities: [],
+    ext: { F187: { camera: 'north' } },
+  };
+  const archived = unpackProjectFromSlv(packProjectToSlv(original, {
+    bimModel: source.model,
+    sourceBytesBase64: source.sourceBytesBase64,
+  }).bytes);
+  const rearchived = unpackProjectFromSlv(packProjectToSlv(archived.project).bytes);
+  assert.deepEqual(rearchived.rulebookControls, archived.rulebookControls);
+  assert.deepEqual(rearchived.rulebookControls.views, { camera: 'north' });
+  assert.deepEqual(rearchived.bimModel, archived.bimModel);
+  assert.deepEqual(rearchived.sourceEnvelope, archived.sourceEnvelope);
+});
+
 await test('Backward compatibility: legacy SLV1 without bimModel or rulebookControls still decodes', async () => {
   const legacyProj = { name: 'Legacy Schedule', activities: [{ id: 'A1', name: 'Start', dur: 5, preds: [] }], resources: [], calendars: {} };
   const enc = encodeSlvDocument(legacyProj);
