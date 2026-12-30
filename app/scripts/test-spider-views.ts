@@ -449,6 +449,7 @@ assert.deepEqual(savedTicks(0,1.90,86).map(t=>t.label),['1.90','1.50','1.00','0.
 
 // Mixed-range per-series cumulative cost curves: full-span series spans week 1..end while mid-span series leaves leading blank weeks and drops trailing excess weeks
 import {bucketSeries} from '../src/dashboard/query.js';
+import {modesOf} from '../src/dashboard/panes.js';
 const mixedStart='2022-04-04', mixedDay0=Date.parse(mixedStart+'T00:00:00Z');
 const mixedProject={
   startDate:mixedStart,
@@ -488,4 +489,28 @@ for(const query of [{...mixedQuery,raw:{...mixedQuery.raw,stepped:true}},
   const points=bucketSeries(result.series[1],'week',query.cumulative,mixedDay0,true).pts;
   assert.deepEqual(points.map(p=>p.t),[0,7,14,21,28]);
   assert.deepEqual(points.map(p=>p.v),query.cumulative?[0,0,70,70,70]:[0,0,70,0,0]);
+}
+
+const costDiag=(name:string,id:string,components=false)=>'<Diag><ObjName>'+name+'</ObjName><Style>66</Style><DurPlan>1</DurPlan>'+
+  '<f_DiagramShape></f_DiagramShape><Graph><Source>P CenterCost:'+id+',Name:'+name+'</Source></Graph>'+
+  (components?'<SubGraph><Source>P CenterCost:TOT,Name:Total</Source></SubGraph>':'')+'</Diag>';
+const importedCostModes=importModes([{Name:'Mixed cost diagrams',Source:
+  '<GantAct><Diags>'+costDiag('Histogram','DIR')+costDiag('Stepped line','DIR',true)+
+  costDiag('Net zero histogram','NET')+'</Diags></GantAct>'
+}]).modes;
+const mixedImport={...mixedProject,ext:{SPMODES:{...mixedProject.ext.SPMODES,modes:importedCostModes}}};
+for(const data of [mixedImport,JSON.parse(JSON.stringify(mixedImport))]){
+  const opened=modesOf(data)[0];
+  assert.deepEqual(opened.panes.map(desc=>[desc.form,Object.hasOwn(desc.query.raw,'stepped'),Object.hasOwn(desc.query.raw.diag,'f_DiagramShape'),desc.query.raw.diag.f_DiagramShape]),[
+    ['histogram',false,true,''],['line',false,true,''],['histogram',false,true,'']
+  ]);
+  const panes=spiderView(opened,data).panels;
+  assert.deepEqual(panes.map(({desc})=>[desc.form,desc.query.raw.stepped,desc.query.raw.diag.f_DiagramShape]),[
+    ['histogram',undefined,''],['line',true,''],['histogram',undefined,'']
+  ]);
+  const charts=panes.map(({desc})=>evaluateQuery(data,mixedSched,desc.query,{startIso:mixedStart}));
+  assert.deepEqual(charts[0].series[0].pts,[{t:14,v:70}]);
+  assert.deepEqual(charts[2].series[0].pts,[{t:14,v:0}]);
+  assert.deepEqual(charts[1].series[0].pts[0],{t:0,v:0});
+  assert.deepEqual(charts[1].series[0].pts.at(-1),{t:35,v:70});
 }
