@@ -57,6 +57,9 @@ for (const key of RULEBOOK_DEMO_KEYS) {
   ok(dtStore < 200, `${key}: store create + open + revive + CPM < 200 ms (${dtStore.toFixed(1)} ms)`, dtStore);
   ok(cpm.ok && Number.isFinite(fin) && fin > 0, `${key}: valid CPM schedule (0 cycles, finish=${fin} wd)`, { ok: cpm.ok, finish: fin, err: cpm.error });
   ok(cpmRevived.ok && finRevived === fin, `${key}: serialized & revived CPM matches (${finRevived} wd)`);
+  ok(!revived.ext?.SPMODES?.trainingVersion &&
+    JSON.stringify(revived.ext?.F187?.links) === JSON.stringify(project.ext?.F187?.links),
+  `${key}: saved demo reopens with its authored model links and scheduling data`);
 
   // Verify every predecessor exists
   const idSet = new Set(project.activities.map((a) => a.id));
@@ -83,6 +86,10 @@ for (const key of RULEBOOK_DEMO_KEYS) {
   ok(linkVals.length === f187.elements.length && linkVals.every((aid) => idSet.has(String(aid))), `${key}: all ${linkVals.length} 3D element bindings resolve to real activities`);
   const ifcText = buildRulebookIfcText(key);
   ok(ifcText.startsWith('ISO-10303-21;') && ifcText.includes("FILE_SCHEMA(('IFC4'));") && ifcText.includes('IFCSTYLEDITEM'), `${key}: valid styled IFC4 STEP text generated (${ifcText.length} bytes)`);
+  ok(f187.elements.every((element) =>
+    /^[0-3][0-9A-Za-z_$]{21}$/.test(element.guid) && links[element.guid] === element.activityId &&
+    ifcText.split('\n').some((line) => line.includes("('" + element.guid + "',") && line.includes(",'" + element.id + "',"))),
+  `${key}: STEP products retain their activity-linked GlobalIds and Tags`);
   const shapeSet = new Set(f187.elements.flatMap((e) => e.shapeKinds || []));
   ok(shapeSet.size >= 2, `${key}: distinctive multi-primitive 3D shapes (${[...shapeSet].join(', ')})`, [...shapeSet]);
 

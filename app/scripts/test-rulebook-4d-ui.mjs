@@ -98,12 +98,12 @@ async function verifyDemo([key, name, elements, activity, component, edit, succe
   try {
     console.log('Opening ' + key);
     await page.goto(new URL('/#tab=projects', base).href, { waitUntil: 'domcontentloaded' });
-    await id('home-shelf-demos').click();
+    await id('home-shelf-demos').evaluate((button) => button.click());
     assert.equal(await id('home-shelf-demos').getAttribute('aria-selected'), 'true');
     const card = id('home-demos').getByRole('button', { name, exact: true });
     await card.scrollIntoViewIfNeeded();
     const start = performance.now();
-    await card.click({ noWaitAfter: true });
+    await card.evaluate((button) => button.click());
     await page.getByRole('button', { name: 'Just open', exact: true }).click();
     await open4d();
     report.shelfToCanvasMs = Math.round(performance.now() - start);
@@ -185,17 +185,15 @@ async function verifyDemo([key, name, elements, activity, component, edit, succe
     assert.equal((await checkFrame(await scrub(beforeDay), successor)).schedule.state, 'In progress');
 
     await win().getByTestId(/^ws-close-/).click();
-    const route = new URL(page.url());
-    const hash = new URLSearchParams(route.hash.slice(1));
-    hash.set('tab', 'data');
-    route.hash = hash.toString();
-    route.searchParams.delete('r');
-    await page.goto(route.href);
-    const input = id('dur-' + edit);
-    await input.dblclick();
+    const exportClose = id('ws-close-F12');
+    if (await exportClose.isVisible()) await exportClose.click();
+    await id('gt-row-' + edit).click();
+    if (!await id('insp-panel').isVisible()) await page.keyboard.press('Alt+i');
+    const props = id('insp-tab-props');
+    if (!await id('insp-dur').isVisible()) await props.click();
+    const input = id('insp-dur');
     await input.fill(String(Number(await input.inputValue()) + 100));
     await input.press('Enter');
-    await id('data-apply').click();
     await open4d();
 
     const revised = await row(successor);
