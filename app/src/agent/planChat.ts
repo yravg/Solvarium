@@ -31,7 +31,7 @@
 //   crewAsk(msg) -> null | string   "load 4 welders on all Install activities" -> "Assign 4 welders to all Install activities" (the
 //       wording agent.resolveEditIntent reads as set_resource)
 // Refusals: nothing throws; a sentence with nothing to read returns null and the turn goes on as before.
-import { makeCalendar } from '../engine/engine.js';
+import { detachedSchedule } from './scheduleApi.ts';
 import { newScheduleIntent } from '../analysis/newschedule/intent.ts';
 import { schedgenIntent } from '../schedgen/intent.ts';
 import { applyEnrichment } from '../schedgen/enrich/apply.ts';
@@ -218,7 +218,7 @@ export function applyPlanOp(project: any, fix: any): any {
     const c = (project.calendars || {})[f.cal];
     if (!c || !Array.isArray(f.week) || f.week.length !== 7 || !Array.isArray(f.days)) return project;
     const H = c.horizon || project.horizon, work = (c.workExceptions || []).filter((t: number) => !f.days.includes(t));
-    const n = makeCalendar(c.id || f.cal, c.name, f.week.map((x: any) => (x ? 1 : 0)), c.day0, H, { nonWorkDays: f.days.filter((t: any) => Number.isInteger(t) && t >= 0 && t <= H + 1), workDays: work });
+    const n = detachedSchedule.calendar(c.id || f.cal, c.name, f.week.map((x: any) => (x ? 1 : 0)), c.day0, H, { nonWorkDays: f.days.filter((t: any) => Number.isInteger(t) && t >= 0 && t <= H + 1), workDays: work });
     return { ...project, calendars: { ...project.calendars, [f.cal]: { ...c, ...n } } };
   }
   if (f.op === 'plan:schedgen' && f.proposal && Array.isArray(f.proposal.rows)) return applyEnrichment(project, f.proposal, { links: f.links || [] }); // T-GEN-01: never overwrites a given field

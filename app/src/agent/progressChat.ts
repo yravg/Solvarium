@@ -30,10 +30,10 @@
 // Refusals: nothing throws; a turn with nothing to propose says why in its text.
 import { statusUpdate } from '../analysis/progress/status.ts';
 import { outOfSequence } from '../analysis/forensics/oos.ts';
-import { cpmWithCalc, calcEngineOptions, setCalcEngineOptions } from '../workspace/logic/calcEngine.ts';
+import { calcEngineOptions, setCalcEngineOptions } from '../workspace/logic/calcEngine.ts';
 import { addDaysIso, daysBetweenIso, dmy } from '../analysis/forensics/rev.ts';
 import { dateOf } from './contextRead.js';
-import { solveCPM, wdBefore } from '../engine/engine.js';
+import { detachedSchedule } from './scheduleApi.ts';
 import { parseCreditRule, withCreditRule, rulesOf, qtyPct } from '../analysis/progress/credit.ts';
 
 export interface ProgressRoute {
@@ -102,7 +102,7 @@ export const PROGRESS_KEYS: Set<string> = new Set(PROGRESS_ROUTES.map(r => r.key
 
 const isWork = (a: any): boolean => a.kind !== 'LOE' && a.kind !== 'WBS';
 const plural = (n: number, one: string, many: string = one + 's'): string => `${n} ${n === 1 ? one : many}`;
-const solver = (solve?: ((p: any) => any) | null) => solve || ((p: any) => cpmWithCalc(p, solveCPM));
+const solver = (solve?: ((p: any) => any) | null) => solve || detachedSchedule.cpmWithProjectOptions;
 const iso = (startDate: string, t: number): string => addDaysIso(startDate, t);
 const calOf = (p: any, a: any) => p.calendars[(a && a.cal) || p.defaultCal] || p.calendars[p.defaultCal];
 const edit = (activityId: string, activityName: string, field: string, before: string, after: string) => ({ raw: true as const, activityId, activityName, field, before, after });
@@ -203,7 +203,7 @@ export function oosPlan(project: any): { fixes: OosFix[]; check: OosCheck[] } {
   const by = new Map<string, any>(project.activities.map((a: any) => [a.id, a])), dd = project.dataDate, fixes: OosFix[] = [], check: OosCheck[] = [];
   const seen = (x: any): number | null => (x != null && (dd == null || x <= dd) ? x : null);
   for (const r of outOfSequence(project)) {
-    const a = by.get(r.from), b = by.get(r.to), cal = calOf(project, a), wd = (x: number) => wdBefore(cal, x);
+    const a = by.get(r.from), b = by.get(r.to), cal = calOf(project, a), wd = (x: number) => detachedSchedule.wdBefore(cal, x);
     const ps = seen(a.actStart), pf = seen(a.actFinish), ss = seen(b.actStart), sf = seen(b.actFinish);
     const row = { from: r.from, to: r.to, type: r.type, lag: r.lag };
     if (r.type === 'FS' || r.type === 'SS') {

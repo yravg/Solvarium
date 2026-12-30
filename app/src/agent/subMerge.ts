@@ -20,7 +20,7 @@
 //   mergeImpact(E, master, merged, ties) -> { before, after, ties: [{ ...tie, beforeDay, afterDay }] }   project finish days (exclusive makespan)
 //     and each tie's master-side activity finish, from E.solveCPM; null fields when a CPM fails.
 // Refusals: no activities, a date before day 0, or ids the master holds in update mode with nothing to change: { ok: false, error }; nothing throws.
-import { makeCalendar } from '../engine/engine.js';
+import { cpmWithHostEngine, detachedSchedule } from './scheduleApi.ts';
 import { withHorizon } from '../workspace/logic/projectEdit.ts';
 import { requireAgentWasm, wasmAgentSubMerge } from '../engine/agentWasmBridge.ts';
 
@@ -68,7 +68,7 @@ function calendarsFor(master: Record<string, any>, sub: Record<string, any>, use
     if (!c) continue;
     if (out[id]) { shared.push(id); if (JSON.stringify([...(out[id].week || [])]) !== JSON.stringify([...(c.week || [])])) warn.push(`calendar ${id} differs in the file; the master's ${id} is used`); continue; }
     const mv = (xs: number[] | undefined) => (xs || []).map((t) => t + off).filter((t) => t >= 0);
-    out[id] = { ...c, ...makeCalendar(c.id || id, c.name || id, c.week, mDay0, h, { nonWorkDays: mv(c.exceptions), workDays: mv(c.workExceptions) }) };
+    out[id] = { ...c, ...detachedSchedule.calendar(c.id || id, c.name || id, c.week, mDay0, h, { nonWorkDays: mv(c.exceptions), workDays: mv(c.workExceptions) }) };
     added.push(id);
   }
   return { calendars: out, added, shared, warn };
@@ -109,7 +109,7 @@ export function planSubMerge(master: Record<string, any>, sub: Record<string, an
       return { ...u, changes: ordered };
     });
     const addedActs = S.filter((a) => !M.has(a.id)).map((a) => { const s = shiftAct(a, off); return { ...s, cal: subCal(a), wbs: phase || s.wbs, preds: s.preds.filter((p: any) => M.has(p.id) || inSub.has(p.id)) }; });
-    const project = withHorizon({ makeCalendar }, { ...master, calendars: cal.calendars, resources, activities: [...acts, ...addedActs] }, master);
+    const project = withHorizon({ makeCalendar: detachedSchedule.calendar }, { ...master, calendars: cal.calendars, resources, activities: [...acts, ...addedActs] }, master);
     return { ...w, ok: true, mode, updated, calendars: { added: cal.added, shared: cal.shared }, warnings, project };
   }
 
@@ -122,12 +122,12 @@ export function planSubMerge(master: Record<string, any>, sub: Record<string, an
   for (const t of w.ties || []) {
     acts = acts.map((x) => (x.id === t.to ? { ...x, preds: [...x.preds, { id: t.from, type: 'FS', lag: 0 }] } : x));
   }
-  const project = withHorizon({ makeCalendar }, { ...master, calendars: cal.calendars, resources, activities: acts }, master);
+  const project = withHorizon({ makeCalendar: detachedSchedule.calendar }, { ...master, calendars: cal.calendars, resources, activities: acts }, master);
   return { ...w, ok: true, mode, calendars: { added: cal.added, shared: cal.shared }, warnings, project };
 }
 
-export function mergeImpact(E: { solveCPM: (p: any) => any }, master: Record<string, any>, merged: Record<string, any>, ties: ReadonlyArray<SubMergeTie> = []): SubMergeImpact {
-  const run = (p: any) => { try { const c = E.solveCPM(p); return c && c.ok ? c : null; } catch { return null; } }; // a loop or a bad file: the impact reads '—'
+export function mergeImpact(engine: { solveCPM: (p: any) => any }, master: Record<string, any>, merged: Record<string, any>, ties: ReadonlyArray<SubMergeTie> = []): SubMergeImpact {
+  const run = (p: any) => { try { const c = cpmWithHostEngine(engine, p); return c && c.ok ? c : null; } catch { return null; } }; // a loop or a bad file: the impact reads '—'
   const b = run(master), a = run(merged), fin = (c: any, id: string): number | null => (c && c.EF ? c.EF[id] ?? (c.F || {})[id] ?? null : null);
   const mid = (t: SubMergeTie): string => (master.activities.some((x: any) => x.id === t.to) ? t.to : t.from);
   return { before: b ? b.makespan : null, after: a ? a.makespan : null, ties: ties.map((t) => ({ ...t, at: mid(t), beforeDay: fin(b, mid(t)), afterDay: fin(a, mid(t)) })) };

@@ -20,8 +20,7 @@
 //            other resource what-if (overtime shortens durations, so it is left out of that bound).
 //
 // Floors are the test's business (scripts/test-skedy-offshore.mjs): a stage's `passes` may only go up.
-import * as E from '../../engine/engine.js';
-import { scheduleApi } from '../scheduleApi.ts';
+import { detachedPlannerScheduleApi, detachedSchedule } from '../scheduleApi.ts';
 import { checkSpec, generate, packOf } from '../scheduleBuilder.js';
 import { plannerReview } from '../plannerChecks.ts';
 import { resolveEditIntent, applyEdits, crashAdvice, compressionCandidates } from '../agent.ts';
@@ -65,8 +64,8 @@ export interface ScenarioRunResult {
   pending: Array<{ stage: string; q: string; why: string }>;
 }
 
-const schedule = scheduleApi({ E });
-const cpmOf = (project: Record<string, any>): Record<string, any> | null => { try { const c = E.solveCPM(project); return c && c.ok ? c : null; } catch { return null; } };
+const schedule = detachedPlannerScheduleApi();
+const cpmOf = (project: Record<string, any>): Record<string, any> | null => { try { const c = detachedSchedule.cpm(project); return c && c.ok ? c : null; } catch { return null; } };
 
 function answerOf(project: Record<string, any>, q: string): ScenarioTurnAnswer {
   const it = resolveEditIntent(project, q);
@@ -161,7 +160,7 @@ export async function runScenario(scenario: Record<string, any> = {}, opts: { to
   for (const r of events) if (r.pass && r.got) delayed = applyEdits(delayed, r.got.edits);
   const dcpm = cpmOf(delayed);
   const crit = (id: string): boolean => !!(dcpm && dcpm.TF[id] === 0);
-  const crash: Record<string, any>[] = dcpm ? crashAdvice(delayed, (id: string, cut: number) => E.crashWhatIf(delayed, id, cut)) : [];
+  const crash: Record<string, any>[] = dcpm ? crashAdvice(delayed, (id: string, cut: number) => detachedSchedule.crash(delayed, id, cut)) : [];
   const crashHits = crash.filter(r => crit(r.actId));
   let advice = '', recoverAdvice = crashHits.length > 0;
   if (recoverAdvice) advice = `crash advice: ${crashHits.length} proposal(s) on critical (${crashHits.slice(0, 3).map(r => `${r.actId} −${r.cut} d, net ${r.net}`).join('; ')})`;

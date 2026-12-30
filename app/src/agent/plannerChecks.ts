@@ -10,7 +10,7 @@
 // `dates` (resource-levelled ISO dates) the order and exclusivity checks read those; otherwise
 // they read CPM early start / early finish. Equal weights, one check per part, 0..100.
 // Pure: no React, no fetch, no I/O.
-import * as E from '../engine/engine.js';
+import { detachedSchedule } from './scheduleApi.ts';
 import type { BuilderActivityLike } from './builderScore.ts';
 import { requireAgentWasm, wasmAgentPlannerChecks } from '../engine/agentWasmBridge.ts';
 
@@ -76,7 +76,7 @@ interface CpmMapLike {
   TF: Record<string, number>;
 }
 
-const cpmOf = (project: unknown): CpmMapLike | null => { try { const c = E.solveCPM(project) as CpmMapLike | null; return c && c.ok ? c : null; } catch { return null; } };
+const cpmOf = (project: unknown): CpmMapLike | null => { try { const c = detachedSchedule.cpm(project) as CpmMapLike | null; return c && c.ok ? c : null; } catch { return null; } };
 const toNumDate = (v: string | number | undefined): number | null => {
   if (typeof v === 'number' && Number.isFinite(v)) return Math.round(v);
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) return Math.round(Date.parse(v.slice(0, 10) + 'T00:00:00Z') / 864e5);

@@ -4,8 +4,40 @@
 // is the one place that writes the plan. No module of agent/ and no state/agent*.js imports the engine (test:pl5-worker 'AGT-001'). The skills sandbox has the same contract in a worker (workspace/logic/skillWorkerCore.js SCHEDULE_API).
 import { toolGate } from './tiers.ts';
 import { engineApi } from '../engine/engineApi.js';
+import * as gridEngine from '../engine/engine.js';
+import { solveRcpspRlJs } from '../engine/rcpspRl.ts';
 import { cpmWithCalc } from '../workspace/logic/calcEngine.ts';
 import { requireAgentWasm, wasmAgentScheduleApi } from '../engine/agentWasmBridge.ts';
+
+const { airl, auditSchedule, computeCosts, crashWhatIf, createOptimizer, makeCalendar, makeOrder, mulberry32, solveCPM, wdBefore, wdBetween } = gridEngine;
+
+// Detached what-if and historical calculations keep their original engine
+// options. They never read or write the open plan.
+export const detachedSchedule = Object.freeze({
+  cpm: solveCPM,
+  cpmWithProjectOptions: (project: Parameters<typeof solveCPM>[0]) => cpmWithCalc(project, solveCPM),
+  level: airl,
+  order: makeOrder,
+  costs: computeCosts,
+  audit: auditSchedule,
+  crash: crashWhatIf,
+  optimizer: createOptimizer,
+  randomFromSeed: mulberry32,
+  calendar: makeCalendar,
+  wdBefore,
+  wdBetween,
+  searchPriority: solveRcpspRlJs,
+});
+
+export function cpmWithHostEngine(engine: { solveCPM: typeof solveCPM }, project: Parameters<typeof solveCPM>[0]) {
+  return engine.solveCPM(project);
+}
+
+export function detachedPlannerScheduleApi(engine?: { airl: typeof airl }) {
+  if (!engine) return scheduleApi({ E: gridEngine });
+  const level = (order: Parameters<typeof airl>[1], project: Parameters<typeof airl>[0]) => engine.airl(project, order);
+  return scheduleApi({ E: engine, levelPlan: level, levelPlanAsync: async (order: Parameters<typeof airl>[1], project: Parameters<typeof airl>[0]) => level(order, project) });
+}
 
 export const CHAT_SCHEDULE_API = {
   read: { args: '()', returns: 'a frozen copy of the open project (activities and resources copied, calendars shared)' },
