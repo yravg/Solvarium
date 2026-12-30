@@ -32,7 +32,14 @@ The preview blocks API and private data routes, non-GET/HEAD requests and browse
 
 The same case detected three stage elements on each of two screens and two viewport sizes before the edit. Each corrected run observed zero. Riverside Gantt had a visible activity row and bar, and the Reports Pack control passed Playwright's actionability check. Measured shell gap, overlap and document overflow were zero at 1440 × 900 and 390 × 844. The private check also opened Simple, selected Full toolbar, opened Settings and checked both removed controls. Private runs used no desk account or project files.
 
-| Run | Wall time | Result |
+| Typed runner at `ca24992fc` | Wall time | Result |
+| --- | ---: | --- |
+| Cold start on baseline | 6.610 s | Expected failure with 12 stage elements across four observations |
+| Warm source edits | 5.152 s, 5.267 s, 5.209 s | Three passes, each preceded by an observed baseline failure |
+| Corrected cold start on exact head | 6.509 s | Pass at both viewport sizes |
+| Watch shutdown | 0.084 s / 0.089 s | Exit 0 on the benchmark and exact-head processes after `q` |
+
+| Earlier JavaScript runner | Wall time | Result |
 | --- | ---: | --- |
 | Public cold start on baseline | 14.999 s | Expected failure, 12 stage elements across four observations |
 | Public warm edit 1 | 10.160 s | Pass |
@@ -48,14 +55,35 @@ The warm clock ran from immediately before applying the source patch through rec
 
 For PR #310, the guarded updater installed the merge at 15:42:08 UTC, 49 min 18 s from the first strip commit. Catfish verified the deployed SHA over HTTP at 15:42:42 UTC, 49 min 52 s from that commit and 2 min 7 s from merge. Evidence is in `~/handoffs/solvarium-shell-338-339/live/desk-post-deploy.json`. The owner waived post-deploy Aside for this release. Earlier live Aside captures cover the baseline `ed8ede3d6`.
 
-Local evidence is under `~/handoffs/solvarium-focused-ui-340/`. The first samples are in `public-timing.jsonl`. The corrected cold run, warm repeat and teardown are in `current-base-aside.jsonl` at `f247f85aaf902ceb72a1b261d5cb19ca6f6eac84`, based on main `61b6798391ac`. The post-PR #313 replay is in `latest-main/aside.jsonl` at `983fcb54b54c59e047a7179dee9eee3c42b8974e`, based on main `5f4dcbecb`. Keep the private summary local.
+Local evidence is under `~/handoffs/solvarium-focused-ui-340/`. The typed samples and teardown results are in `typed/benchmark.jsonl`. The first samples are in `public-timing.jsonl`. The corrected cold run, warm repeat and teardown are in `current-base-aside.jsonl` at `f247f85aaf902ceb72a1b261d5cb19ca6f6eac84`, based on main `61b6798391ac`. The post-PR #313 replay is in `latest-main/aside.jsonl` at `983fcb54b54c59e047a7179dee9eee3c42b8974e`, based on main `5f4dcbecb`. Keep the private summary local.
 
 A mismatched expected SHA exited before preview startup. An earlier watch process lingered after its browser and listener closed. The CLI now closes its input and explicitly exits after resource cleanup and output flush. The corrected replay produced distinct run IDs and result directories before the verified shutdown. Both runs had zero console or page errors, no blocked outbound requests and zero measured shell gap, overlap and overflow.
+
+## PR #313 split-ribbon patch replay
+
+The scratch checkout used pre-fix main `61b6798391ac56dce583a77eb85d754886a3b9f9`. The real patch was the app source diff to merged PR #313 `5f4dcbecbc0e0fcd36fd0429daca1177cdf42f32`, implemented in `b60396e2ce37d7f11388c17e21e048218a452435`. This measures replay of an existing patch. Diagnosis, coding, review and desk release have separate clocks.
+
+| Part | Wall time | UTC evidence |
+| --- | ---: | --- |
+| Shared scratch setup with installed dependencies and WASM copied in | 6.879 s | 16:19:35.482–16:19:42.360 |
+| Cold patch to fixed preview | 3.590 s | Verified at 16:19:45.950 |
+| Baseline watch warm-up after reverting patch | 3.208 s | Expected failure at 16:19:49.250 |
+| Warm patch to fixed preview | 1.941 s | Verified at 16:19:51.191 |
+
+Patch application took 9 ms cold and 10 ms warm. Document loading took 1.236 s cold and 0.900 s warm. Subsequent layout and action checks took 1.032 s cold and 0.748 s warm. The wall measurements also include startup or reload, captures and result writing. With scratch setup charged, cold took about 10.47 s. Warm took about 12.04 s when also charged for reverting the patch and priming the watch process. On an already-running preview the measured patch-to-result saving was 1.649 s.
+
+The 1440 × 900 baseline showed the compact Schedule tools with the full split ribbon absent. The fixed case measured a 98 px high full ribbon alongside the compact controls, with zero overlap, document overflow or browser diagnostics. Selecting Resources kept Home open and exposed the full Resources Dictionary command. Clicking it opened F17.
+
+To replay, create a disposable checkout at the pre-fix SHA and stage its normal dependencies and WASM. Run the focused command with its SHA, `--root` set to that checkout, and `--case` set to `~/handoffs/solvarium-focused-ui-340/typed/toolbar/home-split-ribbon.ts`. Generate the patch using `git diff 61b679839 5f4dcbecb -- app/src`. Use a fresh command for the cold sample. For the warm sample, start `--watch` on the baseline, apply the patch, then press Enter. The same local directory contains `replay.py`, `timing.jsonl` and the before, after and F17 captures.
+
+PR #313's earlier DOM click-to-commit measurements had different boundaries. No matched historical end-to-end baseline or attributable billable-token and weekly quota comparison was available.
 
 ## Release boundary
 
 The fast loop covers a development preview on synthetic data. Home retains the normal test, production build, integration and authenticated deployment gates. Use PR #310 and the catfish handoff for its release checks and separate live timing. Browser emulation covers the listed viewport sizes. A physical phone and a live private account are outside this check.
 
-On main `5f4dcbecb`, the Node 24 design-token, structural rules, typecheck, CPM and engine checks passed. Eleven focused suites passed serially through `test:fast`, including the PR #313 DOM fixture with the documented external `SOLV_JSDOM` dependency. The production build and 128-page docs build passed with the existing Vite warning for chunks above 800 kB. Logs are in `~/handoffs/solvarium-focused-ui-340/latest-main/`.
+Typed head `ca24992fc` is based on main `5f4dcbecb`. Node 24 design-token, structural rules, typecheck, CPM and engine checks passed. The production build and 128-page docs build passed with the existing Vite warning for chunks above 800 kB. The staged CadCraft assets matched their pin.
 
-Catfish's earlier full fast run logged 846 of 852 passes before the final shell repairs. Catfish then ran the changed suites, the six failure checks including HTTP-only v1.5.0 readiness, and the strict Aside property replay as part of PR #310. See `~/handoffs/solvarium-shell-338-339/logs/`. Item 340 did not repeat the full fast or property sweeps after those checks. Home retains those release gates.
+The strict property gate passed using the unchanged Bombadil runner against a loopback Vite server and disposable Aside. It completed the entry workflow, strict replays of `navigation-after-notifications.ts` and `undo-after-add.ts`, and a fresh 45-second randomized run. Logs and all three traces are in `~/handoffs/solvarium-focused-ui-340/typed/`.
+
+The bounded full fast run passed 852 of 853 suites, including v1.5.0 readiness with Aside. `pl5-collab` failed the simultaneous edits to different fields of one activity. Its isolated rerun passed all 75 checks with the same code. The full run's nonzero result remains recorded. The Playwright default launch paths for this run forwarded to Aside.app using a disposable browser cache. No release assertions or gates were changed.
