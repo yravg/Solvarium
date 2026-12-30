@@ -54,7 +54,9 @@ for (const dark of [false, true]) {
   await pg.waitForSelector('[data-testid=home-thread]', { timeout: 10000 }).catch(() => {});
   ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'home', 'HC2: the send keeps the user on Home');
   ok(await count(pg, '[data-testid=home-thread]') === 1, 'HC2: the centre column shows the thread');
-  ok(await count(pg, '[data-testid=home-thread] [role=log]') === 1, 'C1: the messages are a log (polite live region)');
+  const messageLog = pg.locator('[data-testid=home-thread] .home-thr-log[role=log]');
+  await messageLog.waitFor();
+  ok(await messageLog.count() === 1, 'C1: the messages have one log (polite live region)');
   ok(await count(pg, '[data-testid=home-greeting]') === 0 && await count(pg, '[data-testid=home-starts]') === 0, 'HC2: the hub (greeting, starts) gives way to the thread');
   await pg.waitForFunction(() => !window.__wsApp.state.agent.busy, null, { timeout: 30000 }).catch(() => {});
   await pg.waitForTimeout(300);
@@ -135,10 +137,13 @@ for (const dark of [false, true]) {
   await pg.evaluate(() => { window.__wsApp.agentKnowledge = () => new Promise(() => {}); });
   await pg.locator('[data-testid=home-cmp-text]').fill('Tell me about the roof sequence'); await pg.keyboard.press('Enter');
   await pg.waitForSelector('[data-testid=home-thread]', { timeout: 10000 }).catch(() => {});
+  await pg.waitForFunction(() => window.__wsApp.state.agent.busySteps.some(step => step.id === 'kb'));
   ok(await pg.evaluate(() => window.__wsApp.state.agent.busy), 'C2: the turn is still running');
   const live = await pg.evaluate(() => window.__wsApp.state.agent.busySteps.map(s => s.id));
   ok(live[0] === 'read' && live.includes('kb') && !live.includes('analyze'), 'LS1: the busy log shows the real steps so far (read, kb), not a template (' + live.join(',') + ')');
-  ok(await count(pg, '[data-testid=home-thread] [data-testid=ag-steps-live]') === 1, 'LS1: the thread shows the live steps');
+  const liveSteps = pg.getByTestId('home-thread').getByTestId('ag-steps-live');
+  await liveSteps.waitFor();
+  ok(await liveSteps.count() === 1 && /Looking in the knowledge base/.test(await liveSteps.innerText()), 'LS1: the thread shows the live knowledge-base step');
   await pg.locator('[data-testid=home-thread-back]').click(); await pg.waitForTimeout(300);
   ok(await count(pg, '[data-testid=home-cmp-stop]') === 1, 'C2: on the hub the composer still offers Stop');
   await pg.locator('[data-testid=home-cmp-stop]').click(); await pg.waitForTimeout(800);
