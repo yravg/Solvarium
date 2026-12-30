@@ -35,7 +35,7 @@ import QuickPins from '../workspace/shell/QuickPins.tsx';
 import ModeSwitch from '../workspace/shell/ModeSwitch.jsx';
 import SimpleSwitch from '../workspace/shell/SimpleSwitch.tsx';
 import { WhatsNewHeaderButton } from './WhatsNewHeaderButton.tsx';
-import { useRibbonPref } from '../workspace/logic/ribbonPref.js';
+import { useRibbonPref, setPeek } from '../workspace/logic/ribbonPref.js';
 import { getUiMode, subscribeUiMode } from '../workspace/logic/uiMode.ts';
 import { formFactor } from '../workspace/phone/phone-shell.ts';
 import OptionENavBar from '../workspace/nav/OptionENavBar.tsx';
@@ -552,7 +552,8 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
         </div>
         {combined ? (
           <OptionENavBar app={app} v={v} splitMenus combinedRibbon
-            ribbon={showRibbon ? (menu, run) => <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} splitMenu={menu} runSplitCommand={run} /> : undefined}
+            onSelectMenu={!tree && rp.collapsed ? () => setPeek(true) : undefined}
+            ribbon={!tree ? (menu, run) => <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} splitMenu={menu} runSplitCommand={run} /> : undefined}
             utilities={<div className="gt-tabs ws-compact-deck oe-utilities" data-testid="workspace-controls" data-ws-deck-collapsed={deckCollapsed ? '1' : undefined}>
               {deck}{tree ? null : <RibbonFold />}<ChromeToggles where="tabs" />{sdpmToggle}
             </div>}

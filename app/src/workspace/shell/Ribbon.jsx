@@ -617,9 +617,13 @@ export function Ribbon({ app, v, tabs, extra, m,
         el.scrollLeft += e.deltaY;
       }
     };
-    if (splitMenu) el.scrollLeft = 0;
-    sync();
-    const raf = typeof requestAnimationFrame !== 'undefined' ? requestAnimationFrame(sync) : 0;
+    const afterSwitch = () => {
+      if (splitMenu) el.scrollLeft = 0;
+      sync();
+    };
+    const canSchedule = typeof requestAnimationFrame !== 'undefined';
+    if (!splitMenu || !canSchedule) afterSwitch();
+    const raf = canSchedule ? requestAnimationFrame(afterSwitch) : 0;
     el.addEventListener('scroll', sync, { passive: true });
     el.addEventListener('wheel', onWheel, { passive: false });
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(sync) : null;
@@ -639,7 +643,7 @@ export function Ribbon({ app, v, tabs, extra, m,
   };
   React.useEffect(() => {
     if (!rp.peek) return undefined;
-    const away = (e) => { if (!e.target.closest || !e.target.closest('.ribbon, .hdr-groups, .pop, [role=menu]')) setPeek(false); };
+    const away = (e) => { if (!e.target.closest?.('.ribbon, .hdr-groups, .oe-combined .oe-menu-pair [data-menu-id], .pop, [role=menu]')) setPeek(false); };
     const esc = (e) => { if (e.key === 'Escape') setPeek(false); };
     const host = ribbonRef.current;
     const dismissOnCommand = (e) => {
