@@ -10,6 +10,7 @@ import { buildRulebookIfcText } from '../src/demos/rulebookDemoGeometry.ts';
 import { rulesOf } from '../src/analysis/progress/credit.ts';
 import { payloadOf } from '../src/workspace/logic/mcSetup.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
+import { validateRisk } from '../src/analysis/risk/register.ts';
 import { pct } from '../src/analysis/risk/sample.ts';
 import { statesAt } from '../src/bim/fourd.ts';
 
@@ -162,6 +163,13 @@ section('3. Demo-specific domain & Rule Book assertions');
   ok(kmIds.every((id) => idSet.has(id)), 'FPU includes all 13 key milestones KM-0010..KM-0130');
   const pl = payloadOf(p);
   ok(pl.ok && Object.keys(pl.cfg.inputs).length >= 50 && pl.cfg.events.length === 4, 'FPU Monte Carlo payload ready immediately (inputs + 4 discrete risk events)', { ok: pl.ok, inputs: Object.keys(pl.cfg?.inputs || {}).length, events: pl.cfg?.events?.length });
+  const row = await store.createProject({ from_template: 'rb-fpu-epcc-risk' });
+  const register = store.loadRecords(row.cutoffs[0].id, 'risk');
+  const accepted = register.filter(r => r.status === 'accepted');
+  ok(register.length === 5 && register.every(r => !validateRisk(r, idSet)) &&
+    accepted.length === 4 && accepted.every(r => pl.cfg.events.some(e => e.id === r.id)) &&
+    register.some(r => r.id === 'FPU-RISK-05' && r.status === 'proposed'),
+  'FPU register stores five valid risks with only the four Rule Book events accepted for Monte Carlo');
   const mc = simulate(pl.project, pl.cfg, { iterations: 400, seed: 42 });
   const arr = mc.finish && mc.finish[0] ? [...mc.finish[0]].sort((a, b) => a - b) : null;
   const p50 = arr ? pct(arr, 0.5) : NaN;

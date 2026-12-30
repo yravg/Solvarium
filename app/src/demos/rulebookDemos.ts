@@ -51,5 +51,25 @@ export function rulebookDemoRiskOverrides(project: Record<string, any>): {
     source: 'rulebook',
     status: 'accepted',
   }));
+  if (project.ext.F187?.rulebookModel === 'rb-fpu-epcc-risk') {
+    risks.push({
+      id: 'FPU-RISK-05',
+      title: 'Hull design review identifies late changes',
+      acts: ['FPU-E-HL'],
+      prob: 30,
+      postProb: 15,
+      o: 2,
+      ml: 6,
+      p: 12,
+      cost: 0,
+      mitigationCost: 0,
+      category: 'Schedule logic',
+      owner: 'Hull engineering lead',
+      due: '—',
+      mitigation: 'Review design changes before releasing the steel order',
+      source: 'demo',
+      status: 'proposed',
+    });
+  }
   return { inputs: f66.inputs, risks };
 }
