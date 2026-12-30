@@ -7,6 +7,7 @@ import {pathToFileURL} from 'node:url';
 import { chromium } from 'playwright';
 import { sprjAccess, sprjToSpiderJSON } from '../src/io/sprj.js';
 import { importModes } from '../src/io/spiderModes.ts';
+import { pdfToText } from '../src/io/pdfText.ts';
 
 const url = new URL('/',process.env.UI_URL);
 assert.ok(['127.0.0.1','localhost'].includes(url.hostname));
@@ -368,6 +369,29 @@ try {
     const plot=pane.locator('svg[role="img"]');
     const plotPaths=await plot.locator('path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d')));
     assert.ok(plotPaths.length>0);
+    await page.evaluate(()=>{
+      const open=window.open.bind(window);
+      window.open=(...args)=>{
+        const preview=open(...args);
+        if(preview)preview.print=()=>{preview.document.documentElement.dataset.printInvoked='true';};
+        return preview;
+      };
+    });
+    const opened=page.waitForEvent('popup');
+    await byId('diagram-print-run').click();
+    const preview=await opened;
+    try{
+      await preview.locator('[data-print-invoked="true"]').waitFor();
+      const printed=preview.locator('svg[role="img"]');
+      assert.equal(await preview.locator('h1').textContent(),await plot.getAttribute('aria-label'));
+      assert.deepEqual(await printed.locator('path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d'))),plotPaths);
+      await preview.emulateMedia({media:'print'});
+      assert.ok(await printed.isVisible());
+      const pdf=await preview.pdf({path:join(downloads,'diagram-preview.pdf'),preferCSSPageSize:true,printBackground:true});
+      const rendered=await pdfToText(new Uint8Array(pdf));
+      assert.equal(rendered.pages,1);
+      assert.ok(rendered.text.includes((await plot.getAttribute('aria-label'))!));
+    }finally{await preview.close();}
     const downloadSession=await page.context().newCDPSession(page);
     await downloadSession.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
     await page.evaluate(()=>{window.open=(()=>null) as typeof window.open});
@@ -484,9 +508,12 @@ try {
       saved.modes.push({...saved.modes[0],code:'monthly-fixture',name:'Monthly fixture',panes:[pane,cumulative]});
       a.gtApplyMode('monthly-fixture');
     });
-    await page.getByTestId('hdr-mode').click();
-    await page.getByTestId('mode-spider').click();
     const monthly=page.getByTestId('gantt-panel-d:monthly');
+    await monthly.waitFor();
+    if(!await page.locator('[data-saved-presentation="sdpm"]').count()){
+      await page.getByTestId('hdr-mode').click();
+      await page.getByTestId('mode-spider').click();
+    }
     const grid=monthly.getByTestId('saved-month-close');
     await grid.waitFor({state:'attached',timeout:5000}).catch(async error=>{
       const info=await page.evaluate(()=>{
@@ -497,6 +524,22 @@ try {
       throw new Error('Monthly terminal grid did not render '+JSON.stringify(info),{cause:error});
     });
     const last=monthly.getByTestId('gantt-panel-bar-d:monthly').last();
+    await page.evaluate(()=>{
+      const a=(window as any).__wsApp;
+      const origin=Date.parse(a.state.startDate || a.project.startDate);
+      const date=(day:number)=>{
+        const [year,month,dayOfMonth]=new Date(origin+day*86400000).toISOString().slice(0,10).split('-');
+        return month+'/'+dayOfMonth+'/'+year+' 00:00:00';
+      };
+      return new Promise(resolve=>a.setState(state=>({gantt:{...state.gantt,spiderGroups:{...state.gantt.spiderGroups,0:{Start:date(0),Fin:date(20)}}}}),resolve));
+    });
+    const rangeMarker=monthly.getByTestId('saved-panel-bound').first();
+    await rangeMarker.waitFor({state:'attached'});
+    assert.ok(await rangeMarker.evaluate(el=>{
+      const chart=el.ownerSVGElement!;
+      const firstBar=chart.querySelector('[data-testid="gantt-panel-bar-d:monthly"]')!;
+      return !!(el.compareDocumentPosition(firstBar)&Node.DOCUMENT_POSITION_FOLLOWING);
+    }),'The saved range marker belongs below native bar fill');
     const cumulative=page.getByTestId('gantt-panel-d:monthly-cumulative');
     assert.equal(await cumulative.getByTestId('saved-month-close').count(),0);
     assert.doesNotMatch(await cumulative.getByTestId('gantt-panel-bar-d:monthly-cumulative').last().getAttribute('style') || '',/--saved-month-end/);
@@ -540,6 +583,89 @@ try {
     }
     const discard=page.getByTestId('draft-recovery-discard');
     if(await discard.isVisible())await discard.click();
+    const title=page.getByTestId('gantt-panel-title-d:monthly');
+    const params=page.getByTestId('diagram-modal-parameters');
+    await title.dblclick({position:{x:12,y:9}});
+    assert.equal(await params.getAttribute('data-pane'),'d:monthly');
+    assert.equal(await params.getByTestId('diagram-print-run').count(),0);
+    const parameterPeriod=page.getByTestId('diagram-params-period');
+    const cumulativeMode=page.getByTestId('diagram-params-cumulative');
+    assert.equal(await cumulativeMode.inputValue(),'');
+    await parameterPeriod.selectOption('week');
+    await cumulativeMode.selectOption('true');
+    await page.getByTestId('diagram-template-new').click();
+    await page.getByTestId('diagram-template-name').fill('Weekly report');
+    await page.getByTestId('diagram-template-save').click();
+    await params.getByRole('status').getByText('Report template saved').waitFor();
+    const template=page.getByTestId('diagram-template-select');
+    const templateId=await template.locator('option').last().getAttribute('value');
+    assert.ok(templateId);
+    await page.getByTestId('diagram-params-cancel').click();
+    await title.dblclick({position:{x:12,y:9}});
+    assert.equal(await parameterPeriod.inputValue(),'month');
+    await template.selectOption(templateId);
+    assert.equal(await parameterPeriod.inputValue(),'week');
+    assert.equal(await cumulativeMode.inputValue(),'true');
+    await cumulativeMode.selectOption('false');
+    await page.getByTestId('diagram-template-existing').click();
+    await page.getByTestId('diagram-template-save').click();
+    await params.getByRole('status').getByText('Report template saved').waitFor();
+    await page.getByTestId('diagram-params-cancel').click();
+    await title.dblclick({position:{x:12,y:9}});
+    assert.equal(await parameterPeriod.inputValue(),'month');
+    await template.selectOption(templateId);
+    assert.equal(await cumulativeMode.inputValue(),'false');
+    await page.getByTestId('diagram-params-cancel').click();
+    await page.evaluate(()=>{(window as any).__wsApp.wsOpen('F47',{tab:'print'});});
+    const preview=page.getByTestId('f47-preview');
+    const diagrams=preview.locator('svg [data-print-diagram]');
+    await preview.waitFor();
+    assert.equal(await diagrams.count(),0);
+    await page.getByTestId('f47-fit-actual').check();
+    await page.getByTestId('hwd-pm-scale').fill('50');
+    await page.getByTestId('f47-zoom').selectOption('100');
+    await page.getByTestId('hwd-pm-diag-print').check();
+    assert.ok(await page.getByTestId('hwd-pm-diag-visible').isChecked());
+    assert.equal(await page.getByTestId('hwd-pm-diag-pages').inputValue(),'every');
+    assert.deepEqual(await diagrams.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-print-diagram'))),['Monthly cost','Monthly cost']);
+    assert.ok(await diagrams.first().locator('rect').count()>1);
+    assert.ok(await diagrams.last().locator('rect').count()>1);
+    await page.getByTestId('f47-name').fill('Monthly print');
+    await page.getByTestId('f47-save').click();
+    await page.getByTestId('f47-msg').getByText(/Monthly print/).waitFor();
+    await page.getByTestId('hwd-pm-diag-print').uncheck();
+    assert.equal(await diagrams.count(),0);
+    const printTemplates=page.getByTestId('f47-print-template');
+    await printTemplates.selectOption({label:'Monthly print'});
+    assert.ok(await page.getByTestId('hwd-pm-diag-print').isChecked());
+    assert.equal(await page.getByTestId('hwd-pm-scale').inputValue(),'50');
+    const output=await page.evaluate(()=>{
+      const print=HTMLIFrameElement.prototype;
+      const prop=Object.getOwnPropertyDescriptor(print,'contentWindow')!;
+      Object.defineProperty(print,'contentWindow',{...prop,get(){
+        const target=prop.get!.call(this);
+        if(target && this.getAttribute('aria-hidden')==='true') target.print=()=>{
+          window.dispatchEvent(new CustomEvent('capture-gantt-print',{detail:target.document.documentElement.outerHTML}));
+        };
+        return target;
+      }});
+      const result=new Promise<string>(resolve=>window.addEventListener('capture-gantt-print',event=>{
+        Object.defineProperty(print,'contentWindow',prop);
+        resolve((event as CustomEvent<string>).detail);
+      },{once:true}));
+      document.querySelector<HTMLButtonElement>('[data-testid="f47-print"]')!.click();
+      return result;
+    });
+    const printPreview=await browser.newPage();
+    try{
+      await printPreview.setContent(output);
+      const first=printPreview.locator('.pg').first().locator('[data-print-diagram]');
+      assert.deepEqual(await first.evaluateAll(nodes=>nodes.map(node=>node.innerHTML)),await diagrams.evaluateAll(nodes=>nodes.map(node=>node.innerHTML)));
+      const rendered=await pdfToText(new Uint8Array(await printPreview.pdf({preferCSSPageSize:true,printBackground:true})));
+      assert.ok(rendered.text.includes('Monthly cost'));
+    } finally { await printPreview.close(); }
+    await page.evaluate(()=>{(window as any).__wsApp.wsClose('F47');});
+    await preview.waitFor({state:'detached'});
     await page.getByTestId('hdr-mode').click();
     await page.getByTestId('mode-solvarium').click();
     await grid.waitFor({state:'detached'});

@@ -58,7 +58,18 @@
     "ws.panes.dialog_decimals": "Decimals",
     "ws.panes.dialog_default": "Default",
     "ws.panes.dialog_range_error": "Report finish must be on or after report start.",
-    "ws.panes.dialog_layout_version": "Saved layout"
+    "ws.panes.dialog_layout_version": "Saved layout",
+    "ws.panes.dialog_report_template": "Report template",
+    "ws.panes.dialog_use_template": "Use template",
+    "ws.panes.dialog_choose_template": "Select a report template",
+    "ws.panes.dialog_save_template_existing": "Save as existing Report Template",
+    "ws.panes.dialog_save_template_new": "Save as new Report Template",
+    "ws.panes.dialog_template_name": "Template name",
+    "ws.panes.dialog_template_save": "Save template",
+    "ws.panes.dialog_template_error": "Could not save the report template. Check its name, selection, and permissions.",
+    "ws.panes.dialog_template_saved": "Report template saved",
+    "ws.panes.dialog_yes": "Yes",
+    "ws.panes.dialog_no": "No"
   },
   "id": {
     "ws.panes.diagrams": "Diagram",
@@ -110,7 +121,7 @@
     "ws.panes.dialog_cumulative": "Kumulatif",
     "ws.panes.dialog_version": "Versi",
     "ws.panes.dialog_current": "Saat ini",
-    "ws.panes.dialog_baseline": "Tolok ukur",
+    "ws.panes.dialog_baseline": "Baseline",
     "ws.panes.dialog_compared": "Pembanding",
     "ws.panes.dialog_resource": "Sumber daya",
     "ws.panes.dialog_saved_resources": "Sumber daya tata letak",
@@ -119,7 +130,18 @@
     "ws.panes.dialog_decimals": "Desimal",
     "ws.panes.dialog_default": "Bawaan",
     "ws.panes.dialog_range_error": "Tanggal akhir laporan harus sama dengan atau sesudah tanggal awal.",
-    "ws.panes.dialog_layout_version": "Tata letak tersimpan"
+    "ws.panes.dialog_layout_version": "Tata letak tersimpan",
+    "ws.panes.dialog_report_template": "Templat laporan",
+    "ws.panes.dialog_use_template": "Gunakan templat",
+    "ws.panes.dialog_choose_template": "Pilih templat laporan",
+    "ws.panes.dialog_save_template_existing": "Simpan ke templat laporan yang ada",
+    "ws.panes.dialog_save_template_new": "Simpan sebagai templat laporan baru",
+    "ws.panes.dialog_template_name": "Nama templat",
+    "ws.panes.dialog_template_save": "Simpan templat",
+    "ws.panes.dialog_template_error": "Templat laporan gagal disimpan. Periksa nama, pilihan, dan izin.",
+    "ws.panes.dialog_template_saved": "Templat laporan disimpan",
+    "ws.panes.dialog_yes": "Ya",
+    "ws.panes.dialog_no": "Tidak"
   },
   "ar": {
     "ws.panes.dialog_apply": "تطبيق",

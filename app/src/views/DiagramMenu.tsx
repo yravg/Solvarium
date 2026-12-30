@@ -7,6 +7,8 @@ import {downloadFile} from '../util/download.ts';
 import {diagramActions,menuPosition,timeStripActions} from '../analysis/gantt/diagramActions.ts';
 import type {ContextMenuAction,DiagramOptions} from '../analysis/gantt/diagramActions.ts';
 import {printHtml,printPage} from '../analysis/forensics/print.ts';
+import DiagramReportTemplate from './DiagramReportTemplate.tsx';
+import type {ReportTemplateControls} from './DiagramReportTemplate.tsx';
 
 type Target={key:string,host:HTMLElement,x:number,y:number,region:string};
 type ModalState={kind:'settings'|'parameters'|'print',key:string,host:HTMLElement}|null;
@@ -63,12 +65,13 @@ type PanePatch=DiagramOptions & {height?:number};
 type PaneLabels=Record<string,Record<string,string>>;
 type Section='settings'|'parameters'|'data';
 
-function DiagramDialog({modal,pane,native,onClose,onSave}:{
+function DiagramDialog({modal,pane,native,onClose,onSave,reportTemplates}:{
   modal:NonNullable<ModalState>,
   pane:any,
   native:boolean,
   onClose:()=>void,
   onSave:(patch:PanePatch)=>void
+  reportTemplates?:ReportTemplateControls
 }){
   const locale=useLocale(), tables:PaneLabels=paneLabels;
   const label=(id:string)=>{
@@ -132,6 +135,10 @@ function DiagramDialog({modal,pane,native,onClose,onSave}:{
       const source=original[i], computed=getComputedStyle(source);
       for(const attr of ['stroke','fill']){
         if(source.getAttribute(attr)?.includes('var('))el.setAttribute(attr,computed.getPropertyValue(attr));
+      }
+      if(source.style.width.includes('var(--saved-month-end')){
+        el.setAttribute('width',computed.width);
+        el.style.removeProperty('width');
       }
     });
     return clone.outerHTML;
@@ -254,11 +261,22 @@ function DiagramDialog({modal,pane,native,onClose,onSave}:{
                 <option value="project">{tr('gs.z.whole')}</option>
               </select>
             </label>}
-            {pane.desc && <label style={checkField}>
+            {pane.desc && (native ? <label style={fields}>
+              <span>{label('cumulative')}</span>
+              <select data-testid="diagram-params-cumulative" style={fieldStyle} value={opts.cumulative == null ? '' : String(opts.cumulative)}
+                onChange={e=>update({cumulative:e.target.value===''?undefined:e.target.value==='true'})}>
+                <option value="">{label('use_template')}</option>
+                <option value="true">{label('yes')}</option>
+                <option value="false">{label('no')}</option>
+              </select>
+            </label> : <label style={checkField}>
               <input data-testid="diagram-params-cumulative" type="checkbox" checked={opts.cumulative ?? !!pane.desc.query.cumulative} onChange={e=>update({cumulative:e.target.checked})}/>
               <span>{label('cumulative')}</span>
-            </label>}
+            </label>)}
           </div>}
+          {reportTemplates && section!=='settings' && <DiagramReportTemplate label={label} controls={reportTemplates}
+            options={{...opts,period,cumulative:opts.cumulative ?? !!pane.desc?.query?.cumulative,
+              ...(pane.resourcePane?{histMode:histogramMode}:{}),version}} valid={validRange} onUse={update}/>}
           {section==='data' && <div style={{display:'grid',gap:10}}>
             <label style={fields}><span>{label('from')}</span><input type="date" data-testid="diagram-data-start" style={fieldStyle} value={opts.from || ''} onChange={e=>update({from:e.target.value})}/></label>
             <label style={fields}><span>{label('to')}</span><input type="date" data-testid="diagram-data-finish" style={fieldStyle} value={opts.to || ''} onChange={e=>update({to:e.target.value})}/></label>
@@ -295,6 +313,7 @@ function DiagramDialog({modal,pane,native,onClose,onSave}:{
 
 export function useDiagramMenu(list:any[],scope:string,native:boolean,handlers:{
   save:(key:string,patch:PanePatch)=>void,
+  reportTemplates?:(source:string)=>ReportTemplateControls,
   recalculate:()=>void,
   deleteAll:()=>void
 }){
@@ -349,6 +368,13 @@ export function useDiagramMenu(list:any[],scope:string,native:boolean,handlers:{
       setTarget({host,key,region:region(e.target as Element),x:mouse?e.clientX??0:Math.max(8,r.left+16),y:mouse?e.clientY??0:Math.max(8,r.top+16)});
     };
     return {'data-diagram-pane':key,tabIndex:0,role:'group','aria-label':title,'aria-haspopup':'menu' as const,onContextMenu:open,
+      onDoubleClick:(e:React.MouseEvent<HTMLElement>)=>{
+        const node=e.target as Element;
+        if(!native || node.closest('button') || region(node)!=='title' || !list.some(item=>item.key===key && item.canSetParams))return;
+        e.stopPropagation();
+        setTarget(null);
+        setModal({kind:'parameters',key,host:e.currentTarget});
+      },
       onKeyDown:(e:React.KeyboardEvent<HTMLElement>)=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))open(e)}};
   };
 
@@ -358,6 +384,7 @@ export function useDiagramMenu(list:any[],scope:string,native:boolean,handlers:{
     native={native}
     onClose={closeModal}
     onSave={patch=>handlers.save(modalPane.key,patch)}
+    reportTemplates={native && modal.kind!=='print' && modalPane.desc ? handlers.reportTemplates?.(modalPane.desc.query.source) : undefined}
   />:null;
 
   if(!target||!pane)return {bind,popup:modalNode};
