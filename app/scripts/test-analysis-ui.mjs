@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 
 import { openTab, activeTab } from './nav-lib.mjs';
+import { createProjectUpdate, readProjectUpdates, selectProjectUpdate } from './lib/project-updates.ts';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const LAB = ['Simulate', 'How it works', 'Drag Lab', 'Validation'];
 export const tab = async (pg, name) => {
@@ -46,8 +47,7 @@ async function demoVersions(pg, n) {
   await pg.click('button:text-is("Just open")');
   await pg.waitForSelector('[data-testid="version-picker"]');
   for (let k = 1; k < n; k++) {
-    await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
-    await pg.waitForFunction((c) => document.querySelectorAll('[data-testid="version-picker"] option').length === c, k + 1);
+    await createProjectUpdate(pg, k + 1);
   }
 }
 
@@ -68,7 +68,12 @@ async function ganttSnap(pg) {
     return t;
   }, WS_CHROME);
 }
-async function projectsSnap(pg) { await tab(pg, 'Projects'); await pg.waitForSelector('text=My projects'); return pg.locator('[data-testid="project-card-DEMO-J30"]').innerText(); }
+async function projectsSnap(pg) {
+  await tab(pg, 'Projects');
+  const project = await pg.getByTestId('pf-project-DEMO-J30').innerText();
+  const updates = await readProjectUpdates(pg);
+  return [project, ...updates].join('\n');
+}
 
 export const SECTIONS = {
   // T-22-03: ?demoInputs=fail mocks a failed seed. The schedule still opens; every analysis screen shows the error
@@ -210,8 +215,7 @@ export const SECTIONS = {
   async compare(pg, ok) {
     await demoVersions(pg, 1);
     await editDuration(pg, 'J2', 12);
-    await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
-    await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+    await createProjectUpdate(pg, 2);
     const before = { store: await storeSnap(pg), projects: await projectsSnap(pg) };
     await sub(pg, 'Forensics', 'compare');
     const fx = pg.locator('[data-testid="fx-compare"]');
@@ -353,12 +357,10 @@ SECTIONS.dcma14 = async function (pg, ok) {
   ok(/- Project: .+/.test(md) && /- Version: Update 1/.test(md) && /- Data date: \S+/.test(md) && /- Scheme: DCMA 14-point/.test(md) && /06 High float.*2 wd/.test(md), 'issue report holds project, version, data date, scheme and the thresholds used');
   ok(table.length === 14 && table[5].includes('| ' + r6[2] + ' | ' + r6[3] + ' | ' + r6[4] + ' |'), 'issue report has 14 rows and check 6 matches the screen (' + r6.slice(2, 5).join(' / ') + ')');
   // a newer version starts from the saved threshold; changing it leaves the older version as saved
-  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await createProjectUpdate(pg, 2);
   await quality(pg);
   await setHighFloat(pg, 3);
-  const v1 = await pg.locator('[data-testid="version-picker"] option').evaluateAll(o => o.find(x => x.textContent.startsWith('Update 1 ')).value);
-  await pg.selectOption('[data-testid="version-picker"] select', v1);
+  await selectProjectUpdate(pg, 'Update 1');
   await quality(pg);
   ok(await pg.inputValue(HF) === '2 wd', 'Update 1 keeps the 2 wd it was saved with after Update 2 moved to 3 wd (' + await pg.inputValue(HF) + ')');
   // another project keeps the default
@@ -493,15 +495,13 @@ SECTIONS.contract = async function (pg, ok) {
   await pg.reload(); await pg.waitForSelector('.gtop');
   ok(await regOf(pg) === reg, 'the register is the same after a reload');
   // Save version: the new version carries the register; editing it leaves the older one as it was
-  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await createProjectUpdate(pg, 2);
   ok(await regOf(pg) === reg, 'Update 2 opens with the same milestone, award and notice');
   fx = await eotPanel(pg);
   await pg.fill('input[aria-label="EoT awarded"]', '5');
   await untilReg(pg, '"awarded":5');
   ok((await regOf(pg)).includes('"awarded":5'), 'Update 2 takes a new award of 5');
-  const v1 = await pg.locator('[data-testid="version-picker"] option').evaluateAll(o => o.find(x => x.textContent.startsWith('Update 1 ')).value);
-  await pg.selectOption('[data-testid="version-picker"] select', v1);
+  await selectProjectUpdate(pg, 'Update 1');
   await pg.waitForTimeout(500);
   ok(await regOf(pg) === reg, 'Update 1 keeps its own register (award 10) after Update 2 changed to 5');
 };
@@ -540,8 +540,7 @@ SECTIONS.uncertainty = async function (pg, ok) {
   await riskInputs(pg);
   ok(await unmodelled(pg) === 0 && (await omlp(pg, 'J2')).join() === j2.join(), 'after a reload the ranges reopen with the same values');
   ok(await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv && await storeSnap(pg) === before.store, 'the Gantt, the schedule export and the saved version are unchanged by the ranges');
-  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await createProjectUpdate(pg, 2);
   await riskInputs(pg);
   ok(await unmodelled(pg) === 0 && (await omlp(pg, 'J2')).join() === j2.join(), 'Update 2 opens with the same ranges');
 };
@@ -702,8 +701,7 @@ SECTIONS.ribbon = async function (pg, ok) {
   await pg.click('[data-testid="gantt-focus-chip"]');
   ok(await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv, 'the Gantt and the schedule export are unchanged by the Ribbon');
   // a second version fills the Revision axis
-  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await createProjectUpdate(pg, 2);
   await sub(pg, 'Assurance', 'ribbon');
   await ribbonBelow(pg);
   await R.locator('.seg button:text-is("Revision")').click();
@@ -718,8 +716,7 @@ SECTIONS.history = async function (pg, ok) {
   await sub(pg, 'Forensics', 'compare');
   await pg.waitForSelector('[data-testid="fx-hist-one"]');
   ok(/Save at least two versions to compare milestone history/.test(await pg.locator('[data-testid="fx-hist-one"]').innerText()) && await pg.locator('[data-testid="fx-hist-one"] button').count() === 1, 'one version: "Save at least two versions to compare milestone history" with a Projects link');
-  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await createProjectUpdate(pg, 2);
   await tab(pg, 'Data');
   const dur = pg.locator('[data-testid="pred-A27"]').locator('xpath=ancestor::*[count(.//input)>=3][1]').locator('input').nth(1);
   const d0 = +(await dur.inputValue());
@@ -920,7 +917,7 @@ SECTIONS.submittal = async function (pg, ok) {
 SECTIONS.returns = async function (pg, ok) {
   const fs = await import('node:fs');
   await openDemo(pg, 'DEMO-RIV');
-  const vers = () => pg.locator('[data-testid="version-picker"] option').allInnerTexts();
+  const vers = () => readProjectUpdates(pg);
   const before = { gantt: await ganttSnap(pg), csv: await scheduleCsv(pg), vers: await vers() };
   await sub(pg, 'Projects', 'portfolio');
   await pfFull(pg);
@@ -968,8 +965,7 @@ SECTIONS.returns = async function (pg, ok) {
   const s0 = await saved();
   await leads.filter({ hasText: 'Set-up' }).click();
   await P.locator('button.primary:has-text("Accept 2")').click();
-  await pg.waitForFunction((n) => document.querySelectorAll('[data-testid="version-picker"] option').length === n, before.vers.length + 1);
-  const after = await vers();
+  const after = await readProjectUpdates(pg, before.vers.length + 1);
   const s1 = await saved();
   const [oldKey] = Object.keys(s0), newKey = Object.keys(s1).find(k => !(k in s0));
   const changed = newKey ? s1[newKey].filter((a, i) => JSON.stringify(a) !== JSON.stringify(s1[oldKey][i])) : [];
@@ -1032,7 +1028,7 @@ SECTIONS.trends = async function (pg, ok) {
   await pg.waitForSelector('[data-testid="fx-trend-one"]');
   ok(await pg.locator('[data-testid="fx-trend-one"]').innerText() === 'Save another version to see trends', 'one version: "Save another version to see trends"');
   ok(await pg.locator('[data-testid="fx-trend-scurve"] circle').count() === 1 && !(await pg.locator('[data-testid="fx-trend-tiles"], [data-testid="fx-trend-spi(t)"]').count()), 'one version: a single-point S-curve and no trend charts or tiles');
-  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
+  await createProjectUpdate(pg);
   await pg.waitForSelector('[data-testid="fx-trend-tiles"]');
   const tips2 = await pg.locator('[data-testid="fx-trend-scurve"] circle title').allTextContents();
   ok(tips2.length === 2 && /^Update 1 · DD \d\d\/\d\d/.test(tips2[0]) && /^Update 2 · DD \d\d\/\d\d/.test(tips2[1]), 'Save version redraws with both versions by name and data date: ' + tips2.join(' | '));
@@ -1196,7 +1192,8 @@ SECTIONS.portfolio = async function (pg, ok) {
   // the switcher text changes first, the tab follows; Presenting folds the ribbon (no marked tab to read), so the Gantt is told by its own tool row
   const opened = await pg.waitForSelector('[data-testid="gantt-play-strip"]', { timeout: 5000 }).then(() => 'Gantt', () => '');
   await wide(pg, 'today'); // the version picker lives in the ribbon, which Presenting folds (the preset opens the Gantt, where the row led)
-  const pick = await pg.locator('[data-testid="version-picker"] option:checked').innerText();
+  const title = await pg.getByTestId('version-picker-btn').getAttribute('title');
+  const pick = title.split(' · ').slice(1).join(' · ');
   const [, rev, d] = riv.match(/(Update \d+) (\d\d\/\d\d\/\d{4})/);
   const hd = new Date(Date.UTC(+d.slice(6), +d.slice(3, 5) - 1, +d.slice(0, 2))).toUTCString().split(' '); // "Tue, 29 Sep 2026" → 29-Sep-26
   ok(opened === 'Gantt', 'the row opens the Gantt tab (read: ' + opened + ')');
@@ -1393,7 +1390,7 @@ SECTIONS.ganttcurve = async function (pg, ok) {
     ok(/^Plan \S+k( · baseline \S+k · Δ \S+k)?$/.test(vals), 'cost at the cursor: ' + vals);
   }
   // a second saved version becomes the grey baseline
-  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
+  await createProjectUpdate(pg);
   await ganttPlay(pg);
   if (svg) {
     await pg.waitForSelector('[data-testid="gantt-scurve-svg"] [data-curve="baseline"]', { state: 'attached', timeout: 5000 }).catch(() => {});
@@ -1586,8 +1583,7 @@ SECTIONS.packpreview = async function (pg, ok) {
   ok(await scheduleCsv(pg) === csv0, 'previewing both packages leaves the schedule export unchanged');
   // a real project with two versions: the forensic package lists its update window from the stored versions
   await openDemo(pg, 'DEMO-RIV');
-  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await createProjectUpdate(pg, 2);
   await sub(pg, 'Reports', 'reports');
   await pg.click('[data-testid="pack-forensic"]');
   await pg.waitForSelector('[data-testid="pack-generate"]:not([disabled])');
