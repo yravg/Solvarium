@@ -1,0 +1,190 @@
+--- a/app/src/workspace/windows/F187Window.tsx
++++ b/app/src/workspace/windows/F187Window.tsx
+@@ -25,6 +25,12 @@
+ import BimSchedule from './BimSchedule.tsx';
+ import BimMilestones from './BimMilestones.tsx';
+ import BimAnimation from './BimAnimation.tsx';
++import BimPlannerFlow, { usePlannerEngine, usePlannerFrame } from './BimPlannerFlow.tsx';
++import { plannerAnimation, plannerElements, plannerPaint } from '../../bim/plannerFlow.ts';
++import type { PlannerModelMetadata, PlannerSettings } from '../../bim/plannerFlow.ts';
++import { detectModelFormat, importIfcOrIfcx, modelSnapshotToWorkerResult, recoverModelSource } from '../../io/ifcExchange.ts';
++import type { BimModelSnapshot } from '../../io/ifcExchange.ts';
++import { engineApi } from '../../engine/engineApi.js';
+ import { playState } from '../../views/GanttPlay.jsx';
+ import { statesAt, overlayAt } from '../../bim/fourd.ts';
+ import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog, ShotDialog, ColoursDialog, TextureDialog, AskDialog } from './BimDialogs.tsx';
+@@ -111,9 +117,21 @@
+     else if (t === 'colour') go((l: any) => ({ ...l, view: '3D Color Coded View', left: 'Custom Breakdowns', show: { ...l.show, left: true } }));
+   }, [props && props.tab, props && props.token]); // eslint-disable-line react-hooks/exhaustive-deps
+   const p: any = api.project();
++  const active: any = api.app?.projActive?.(), unsaved: any = api.app?.histSaveInfo?.().unsaved || 0;
++  const projectIdentity = active?.project?.id || active?.id || p?.id || p?.name || '';
++  const owner = React.useRef(projectIdentity);
++  owner.current = projectIdentity;
+   // the opened model: geometry lives in memory only (engine.js); a new file or closing the window frees it
+   const opening: any = React.useRef(null); // the AbortController of an open in progress (BIM-003 Cancel)
+-  const [model, setModel] = React.useState<any>(null), [busy, setBusy] = React.useState(''), [err, setErr] = React.useState('');
++  const [openedModel, setModel] = React.useState<any>(null), [busy, setBusy] = React.useState(''), [err, setErr] = React.useState('');
++  const model = openedModel?.projectIdentity === projectIdentity ? openedModel : null;
++  React.useEffect(() => {
++    opening.current?.abort();
++    autoDone.current = '';
++    readArchive.current = '';
++    setModel(null);
++    setBusy('');
++  }, [projectIdentity]);
+   // sections and measure (B2, BM04): the cut lives in the view only; tool '' | 'plane' | 'measure'
+   const [section, setSection] = React.useState<any>(null), [tool, setTool] = React.useState(''), [secAll, setSecAll] = React.useState<any>(null);
+   // view tools (B2, BM16): Field of View, Grid Options, Set Aspect Ratio live in this browser session; Element Colors on the project
+@@ -130,22 +148,32 @@
+     try {
+       if (f.size > MAX_BYTES) throw Object.assign(new Error('too large'), { code: 'size' });
+       setBusy(f.name);
+-      const m: any = await openInWorker(await f.arrayBuffer(), { signal: ac.signal }); // the engine runs in its own worker (bim/ifc.worker.js)
++      const bytes = new Uint8Array(await f.arrayBuffer());
++      const fmt = detectModelFormat(bytes, f.name);
++      let snapshot: BimModelSnapshot | undefined;
++      if (fmt === 'ifcx') {
++        await engineApi.load();
++        const imported = importIfcOrIfcx(bytes, f.name);
++        if (!imported.ok || !imported.model) throw new Error(imported.errors.join(' ') || 'Invalid IFCX model.');
++        snapshot = imported.model;
++      }
++      const m: any = snapshot ? modelSnapshotToWorkerResult(snapshot) : await openInWorker(bytes.buffer, { signal: ac.signal }); // the engine runs in its own worker (bim/ifc.worker.js)
+       setSel([]); setPop(''); setSection(null); setTool(''); setHidden(new Set()); setLocked(new Set()); setDim(null); setVpMenu(null); visHist.current = []; selHist.current = { list: [], i: -1, nav: false }; setDlg(''); setRender(settings.edges ? 'Shaded with edges' : (RENDER_MODES as any)[0]);
+-      setModel({ name: f.name, schema: m.schema, meshes: m.meshes, data: { spatial: m.spatial, index: m.index }, units: m.units, props: m.props, find: m.find, values: m.values, close: m.close, opened: new Date().toLocaleString() });
++      if (ac.signal.aborted || owner.current !== projectIdentity) { m.close(); return; }
++      setModel({ projectIdentity, file: f, snapshot, name: f.name, schema: m.schema, meshes: m.meshes, data: { spatial: m.spatial, index: m.index }, units: m.units, props: m.props, find: m.find, values: m.values, close: m.close, opened: new Date().toLocaleString() });
+       setLay((l: any) => {
+         const n = cleanLayout({ ...l, view: l.view === SV ? SV : (VIEW_TABS as any)[0] });
+         prefs.set('layout', n);
+         return n;
+       });
+     } catch (x: any) {
++      if (owner.current !== projectIdentity) return;
+       if (x && x.code === 'cancel') { setModel(null); setMsg(tr('ws.bim.open_cancelled', { f: f.name })); return; } // the worker stopped, with the model before
+       setErr(tr((ERR as any)[x && x.code] || 'ws.bim.err_other', { f: f.name, m: (x && x.message) || String(x) }));
+-    } finally { setBusy(''); opening.current = null; }
++    } finally { if (opening.current === ac) { setBusy(''); opening.current = null; } }
+   };
+   const closeModel: any = () => { setSection(null); setTool(''); setModel(null); setSel([]); setHidden(new Set()); setLocked(new Set()); setDim(null); setMsg(tr('ws.bim.closed')); };
+   // File > Save: the BIM name and links live on the schedule project, so Save saves a version of it (the Save version command)
+-  const active: any = api.app && api.app.projActive ? api.app.projActive() : null, unsaved: any = api.app && api.app.histSaveInfo ? api.app.histSaveInfo().unsaved : 0;
+   const saveProject: any = () => Promise.resolve(api.app.projSaveVersion(active.cutoff.id)).then((c: any) => { if (c) setMsg(tr('ws.bim.saved', { v: c.label })); });
+   const fileRun: any = { 'New from IFC': () => ifcRef.current && ifcRef.current.click(), Open: () => ifcRef.current && ifcRef.current.click(), 'Close Project': closeModel, Save: saveProject, Quit: () => api.close('F187') };
+   const fileOff: any = (m: any) => ((MENU_LATER as any)[m] ? tr('ws.bim.stage', { c: m, s: 'B3', r: (MENU_LATER as any)[m] }) : m === 'Close Project' && !model ? tr('ws.bim.need_model', { c: m }) : m === 'Save' && !active ? tr('ws.bim.save_none') : '');
+@@ -159,7 +187,7 @@
+   const rulebookModel: string = ext && typeof ext.rulebookModel === 'string' ? ext.rulebookModel : '';
+   const autoKey: any = sampleIfc ? ((active && active.id) || '') + '|' + sampleIfc : rulebookModel ? ((active && active.id) || '') + '|rb:' + rulebookModel : '', autoDone: any = React.useRef('');
+   React.useEffect(() => { // once per project: a model closed by hand stays closed
+-    if (!autoKey || autoDone.current === autoKey) return;
++    if (!autoKey || autoDone.current === autoKey || ext?.snapshot || p?.bimModel || p?.ext?.F12?.ifc?.snapshot) return;
+     let current = true;
+     const file = sampleIfc
+       ? demoFile('model', sampleIfc)
+@@ -173,6 +201,52 @@
+     });
+     return () => { current = false; };
+   }, [autoKey]); // eslint-disable-line react-hooks/exhaustive-deps
++  const savedSnapshot: BimModelSnapshot | undefined = ext?.snapshot || p?.bimModel || p?.ext?.F12?.ifc?.snapshot;
++  const kept = React.useRef<File | null>(null);
++  const [keeping, setKeeping] = React.useState(false);
++  const retained = model && (kept.current === model.file || model.snapshot === savedSnapshot && !!savedSnapshot);
++  const keepModel = async () => {
++    const f: File | undefined = model?.file;
++    if (!f || !p || keeping || api.role() === 'viewer') return;
++        setKeeping(true);
++    try {
++      await engineApi.load();
++      const parsed = importIfcOrIfcx(new Uint8Array(await f.arrayBuffer()), f.name);
++      if (!parsed.ok || !parsed.model || !parsed.sourceBytesBase64) throw new Error(parsed.errors.join(' ') || 'Unable to keep this model.');
++      const current = api.project();
++      if (!current || owner.current !== projectIdentity) return;
++      const result = api.commit({ ...current, bimModel: parsed.model,
++        ext: { ...current.ext, F187: { ...current.ext?.F187, snapshot: parsed.model } },
++        sourceEnvelope: { ...current.sourceEnvelope, originFormat: parsed.format === 'ifcx' ? 'IFCX' : 'IFC',
++          originalFilename: f.name, sourceSha256: parsed.sourceSha256, sourceBytesBase64: parsed.sourceBytesBase64 },
++      }, 'Keep model in project');
++      if (result?.ok === false) throw new Error(result.error || 'Unable to keep this model.');
++      kept.current = f;
++      setMsg('Model saved with the project and its source bytes.');
++    } catch (x) {
++      setErr(x instanceof Error ? x.message : String(x));
++    } finally {
++      setKeeping(false);
++    }
++  };
++  const archivedKey = savedSnapshot ? `${active?.id || p?.name}|${savedSnapshot.sourceSha256}` : '';
++  const readArchive = React.useRef('');
++  React.useEffect(() => {
++    if (!savedSnapshot || readArchive.current === archivedKey || model && kept.current === model.file) return;
++    readArchive.current = archivedKey;
++    const original = recoverModelSource(p);
++    if (savedSnapshot.format === 'ifc-step' && original && original.filename === savedSnapshot.sourceFile) {
++      const source = Uint8Array.from(original.bytes);
++      const file = new File([source.buffer], original.filename);
++      kept.current = file;
++      void openIfc(sampleEvent(file));
++      return;
++    }
++    const m = modelSnapshotToWorkerResult(savedSnapshot);
++    setModel({ projectIdentity, name: savedSnapshot.sourceFile, snapshot: savedSnapshot, schema: m.schema, meshes: m.meshes,
++      data: { spatial: m.spatial, index: m.index }, units: m.units, props: m.props, find: m.find, values: m.values,
++      close: m.close, opened: new Date().toLocaleString() });
++  }, [archivedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+   const bimName: any = (ext && ext.name) || localName || (model && model.data.spatial && model.data.spatial.name) || (model ? model.name.replace(/.ifc$/i, '') : '');
+   const rename: any = (n: any) => { if (p) api.setExt('F187', { ...(ext || {}), name: n }, tr('ws.bim.rename_label', { n })); else setLocalName(n); setMsg(tr('ws.bim.renamed', { n })); };
+   const byId: any = React.useMemo(() => new Map(model ? model.data.index.map((e: any) => [e.id, e]) : []), [model]);
+@@ -307,7 +381,20 @@
+   const links4: any = React.useMemo(() => (model && p ? linksOf(p, model.data.index) : null), [model, p]);
+   const elIds: any = React.useMemo(() => (model ? model.meshes.map((m: any) => m.id) : []), [model]);
+   const day4: any = play ? play.t : null;
+-  const fd: any = React.useMemo(() => (links4 && day4 != null ? statesAt(p, cpm, links4.byId, day4, elIds) : null), [links4, day4, cpm, elIds, p]);
++  const plannerSettings: PlannerSettings = ext?.planner ?? {};
++  const liveModelMetadata: PlannerModelMetadata[] = model?.snapshot?.elements ?? (retained ? savedSnapshot?.elements : undefined) ?? [];
++  const inventory = React.useMemo(() => model ? plannerElements(
++    model.data.index, levelsOf(spatialEff), [...(ext?.elements ?? []), ...liveModelMetadata],
++    plannerSettings.exclusions ?? ext?.exclusions, spatialEff?.name, plannerSettings.assignments,
++  ) : [], [model, spatialEff, ext?.elements, model?.snapshot, savedSnapshot, retained, plannerSettings.exclusions, ext?.exclusions, plannerSettings.assignments]);
++  const plannerLinks: Map<number, string> = React.useMemo(() => links4?.byId ?? new Map(), [links4]);
++  const plannerEngine = usePlannerEngine(!!model && lay.bottom === 'Schedule Animation');
++  const { frame, error: frameError } = usePlannerFrame(plannerEngine && !ccView, p, cpm?.ok === false ? null : cpm,
++    inventory, plannerLinks, day4, plannerSettings, p?.ext?.F66?.plannerCriticality ?? undefined);
++  const animation = React.useMemo(() => frame ? plannerAnimation(frame, inventory, elIds) : null, [frame, inventory, elIds]);
++  const overlayPaint = React.useMemo(() => frame && frame.overlayMode !== 'status' ? plannerPaint(frame, inventory) : null, [frame, inventory]);
++  const fd: any = React.useMemo(() => animation || (links4 && day4 != null ? statesAt(p, cpm, links4.byId, day4, elIds) : null),
++    [animation, links4, day4, cpm, elIds, p]);
+   const fourOn: any = !!(fd && (play.on || lay.view === SV));
+   // View > Assignment / Baseline Schedule (BIM-186, BIM-051): a colour scheme on the 3D and ortho views, legend with counts; the
+   // baseline view compares the states on the 4D date (the app's playback clock)
+@@ -321,7 +408,11 @@
+     setMsg(on ? tr(s === 'assignment' ? 'ws.bim.sch_assign_on' : 'ws.bim.sch_base_on') : tr('ws.bim.sch_off'));
+   };
+   const colours: any = React.useMemo(() => ({ progress: settings.animProgress, done: settings.animDone, future: settings.animFuture, unlinked: settings.animUnlinked }), [settings]);
+-  const bottomFor: any = (name: any) => (name === 'Schedule Animation' ? <BimAnimation project={p} cpm={cpm} start={startIso} play={play} byId={links4 && links4.byId} counts={fd && fd.counts} colours={colours} selected={sel} onSelect={selectFromTree} onSettings={() => setDlg('Schedule Settings')} />
++  const bottomFor: any = (name: any) => (name === 'Schedule Animation' ? <BimAnimation project={p} cpm={cpm} start={startIso} play={play} byId={links4 && links4.byId} counts={fd && fd.counts} colours={colours} selected={sel} onSelect={selectFromTree} onSettings={() => setDlg('Schedule Settings')} activityStates={animation?.activityStates}
++      planner={p ? <BimPlannerFlow key={projectIdentity} api={api} project={p} elements={inventory} settings={plannerSettings} frame={frame} links={plannerLinks}
++        linkStore={links4?.store || ext?.links || {}} selected={sel} onSelect={selectFromTree} initiallyOpen={props?.planner === true}
++        engineReady={plannerEngine} frameError={frameError}
++        modelAttachment={model?.file || retained ? { busy: keeping, retained: !!retained, save: () => { void keepModel(); } } : undefined} /> : null} />
+     : name === 'Schedule Editor' ? <div className="bim-se-wrap">{(model || p) ? <BimSchedule api={api} data={model && model.data} selected={sel} onSelect={selectFromTree} onOpenRule={() => setDlg('Link by Rule')} onMsg={setMsg} /> : null}<BimMilestones api={api} index={model ? model.data.index : null} selected={sel} onSelect={selectFromTree} onMsg={setMsg} /></div> : dockFor(name));
+   const levels: any = React.useMemo(() => (model ? levelsOf(spatialEff) : new Map()), [model, spatialEff]);
+   const applyRule: any = (pv: any) => {
+@@ -431,7 +522,7 @@
+         {!bd ? <span data-testid="bim-cc-none">{tr('ws.bim.cc_none')}</span> : null}
+       </div> : null}
+       {secPanel()}
+-      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : schemeLeaves ? <ViewLegend title={tr(scheme === 'assignment' ? 'ws.bim.sch_assign_t' : 'ws.bim.sch_base_t', { d: play ? play.date : '' })} leaves={schemeLeaves.map((l: any) => ({ ...l, key: tr('ws.bim.sch_' + l.key) }))} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView && !schemePaint ? fd.states : null} paint={paint || schemePaint} onCamera={setCam} own={own} tex={tex} fov={fov} grid={grid} aspect={aspect} section={section} tool={tool} onSection={onSection} onMeasure={onMeasure} fmtLen={fmtLen} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
++      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : schemeLeaves ? <ViewLegend title={tr(scheme === 'assignment' ? 'ws.bim.sch_assign_t' : 'ws.bim.sch_base_t', { d: play ? play.date : '' })} leaves={schemeLeaves.map((l: any) => ({ ...l, key: tr('ws.bim.sch_' + l.key) }))} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView && !schemePaint ? fd.states : null} paint={paint || schemePaint || (fourOn && !ccView ? overlayPaint : null)} onCamera={setCam} own={own} tex={tex} fov={fov} grid={grid} aspect={aspect} section={section} tool={tool} onSection={onSection} onMeasure={onMeasure} fmtLen={fmtLen} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
+       onError={(x: any) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} /></>;
+   };
+   // Enable Sectioning (BIM-030): the section box starts around the whole model; off ends the box (planes stay)
+@@ -570,7 +661,7 @@
+   return (
+     <div className="bim-ws" data-testid="f187">
+       <input ref={fileRef} type="file" hidden accept=".json,application/json" onChange={importLayout} data-testid="bim-layout-file" />
+-      <input ref={ifcRef} type="file" hidden accept=".ifc" onChange={openIfc} data-testid="bim-ifc-file" />
++      <input ref={ifcRef} type="file" hidden accept=".ifc,.ifcx" onChange={openIfc} data-testid="bim-ifc-file" />
+       <div className="bim-rtabs" role="tablist" aria-label={tr('ws.bim.ribbon')}>
+         <button type="button" className="bim-appb" aria-expanded={menu} data-testid="bim-file" onClick={() => setMenu((m: any) => !m)}><G n="p6:projects" s={14} />{tr('ws.bim.file')}</button>
+         {BIM_RIBBON.map(([n]: any) => <button type="button" key={n} role="tab" aria-selected={n === lay.tab} data-testid={'bim-tab-' + slug(n)} tabIndex={n === lay.tab ? 0 : -1} onKeyDown={(e: any) => tabKey(e, n)} onClick={() => { put({ tab: n }); setMenu(false); }}>{n}</button>)}
