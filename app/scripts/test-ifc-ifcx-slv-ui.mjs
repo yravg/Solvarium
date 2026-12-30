@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { recoverModelSource, unpackProjectFromSlv } from '../src/io/ifcExchange.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appDir = join(here, '..');
@@ -21,10 +22,12 @@ if (!ASIDE_BIN.endsWith('/Aside.app/Contents/MacOS/Aside') || !existsSync(ASIDE_
   throw new Error(`Aside.app binary not found at ${ASIDE_BIN}`);
 }
 
-const PORT = 41923;
-const BASE_URL = `http://127.0.0.1:${PORT}`;
+const suppliedUrl = process.env.SOLV_IFC_UI_URL;
+const PORT = Number(process.env.SOLV_IFC_UI_PORT || 41923);
+const BASE_URL = new URL(suppliedUrl || `http://127.0.0.1:${PORT}`).origin;
+assert.equal(new URL(BASE_URL).hostname, '127.0.0.1');
 
-const server = spawn(
+const server = suppliedUrl ? null : spawn(
   process.execPath,
   [join(appDir, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
   { cwd: appDir, stdio: ['ignore', 'pipe', 'pipe'] },
@@ -181,7 +184,7 @@ try {
   await page.waitForSelector('[data-testid="f12-ifcx-opts"]');
   const optsText = await page.textContent('[data-testid="f12-ifcx-opts"]');
   assert.ok(optsText.includes('ifcx_alpha'));
-  await page.evaluate(() => {
+  const captureExports = currentPage => currentPage.evaluate(() => {
     const create = URL.createObjectURL.bind(URL);
     window.capturedExport = null;
     URL.createObjectURL = value => {
@@ -189,11 +192,12 @@ try {
       return create(value);
     };
   });
-  const save = async (selector, filename) => {
-    await page.evaluate(() => { window.capturedExport = null; });
-    await page.getByTestId(selector).click();
-    await page.waitForFunction(() => !!window.capturedExport);
-    const bytes = Buffer.from(await page.evaluate(() => window.capturedExport));
+  await captureExports(page);
+  const save = async (selector, filename, currentPage = page) => {
+    await currentPage.evaluate(() => { window.capturedExport = null; });
+    await currentPage.getByTestId(selector).click();
+    await currentPage.waitForFunction(() => !!window.capturedExport);
+    const bytes = Buffer.from(await currentPage.evaluate(() => window.capturedExport));
     writeFileSync(join(tmp, filename), bytes);
     return bytes;
   };
@@ -209,6 +213,9 @@ try {
   await page.getByTestId('f12-fmt-slv').click();
   const slv = await save('f12-export', 'output.slv');
   assert.equal(slv.subarray(0, 2).toString(), 'PK');
+  const before = unpackProjectFromSlv(slv);
+  assert.equal(before.bimModel.elements.length, 2);
+  assert.deepEqual(Buffer.from(recoverModelSource(before.project).bytes), readFileSync(validIfcxPath));
   const fresh = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await fresh.route('**/*', route => new URL(route.request().url()).origin === BASE_URL ? route.continue() : route.abort());
   const reopened = await fresh.newPage();
@@ -234,6 +241,15 @@ try {
   if (process.env.SOLV_IFC_EVIDENCE) {
     await reopened.screenshot({ path: join(process.env.SOLV_IFC_EVIDENCE, 'pr296-aside-slv-reopen.png') });
   }
+  await reopened.locator('[data-testid="f12-tab"] button:nth-child(1)').click();
+  await reopened.getByTestId('f12-fmt-slv').click();
+  await captureExports(reopened);
+  assert.deepEqual(await save('f12-model-source', 'reopened-original.ifcx', reopened), readFileSync(validIfcxPath));
+  const after = unpackProjectFromSlv(await save('f12-export', 'reopened.slv', reopened));
+  assert.deepEqual(after.bimModel, before.bimModel);
+  assert.deepEqual(after.rulebookControls, before.rulebookControls);
+  assert.deepEqual(after.project.ext.F12.ifc, before.project.ext.F12.ifc);
+  await reopened.locator('[data-testid="f12-tab"] button:nth-child(2)').click();
   await reopened.getByTestId('f12-ifc-file').setInputFiles(join(tmp, 'output.ifc'));
   await reopened.getByText('output.ifc', { exact: true }).waitFor();
   assert.match(await reopened.getByTestId('f12-ifc-summary').innerText(), /IFC4X3_ADD2/);
@@ -246,9 +262,9 @@ try {
   assert.equal(overflow, true, 'no horizontal overflow at 1440x900');
   assert.equal(pageErrors.length, 0, `pageErrors: ${pageErrors.join('; ')}`);
 
-  console.log('PASS  Aside.app F12 IFCX and STEP import, painted geometry, rejected version, original/IFCX/STEP/SLV export and fresh local-only SLV reopen (0 pageerrors, 0 overflow)');
+  console.log('PASS  Aside.app F12 IFCX and STEP import, painted geometry, rejected version, original/IFCX/STEP/SLV export, and fresh local-only SLV reopen with identical source bytes and normalized state (0 pageerrors, 0 overflow)');
 } finally {
   if (browser) await browser.close();
-  server.kill('SIGTERM');
+  server?.kill('SIGTERM');
   rmSync(tmp, { recursive: true, force: true });
 }
