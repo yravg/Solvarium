@@ -201,6 +201,10 @@ try {
   assert.equal(JSON.parse(ifcx).header.ifcxVersion, 'ifcx_alpha');
   assert.equal(JSON.parse(ifcx).data.filter(item => item.attributes?.['usd::usdgeom::mesh']).length, 2);
   assert.deepEqual(await save('f12-model-source', 'original.ifcx'), readFileSync(validIfcxPath));
+  await page.getByTestId('f12-fmt-ifc').click();
+  const step = await save('f12-export', 'output.ifc');
+  assert.match(step.toString(), /FILE_SCHEMA\(\('IFC4X3_ADD2'\)\)/);
+  assert.equal((step.toString().match(/=IFCTRIANGULATEDFACESET\(/g) || []).length, 2);
   await page.getByTestId('f12-fmt-slv').click();
   const slv = await save('f12-export', 'output.slv');
   assert.equal(slv.subarray(0, 2).toString(), 'PK');
@@ -208,19 +212,40 @@ try {
   await fresh.route('**/*', route => new URL(route.request().url()).origin === BASE_URL ? route.continue() : route.abort());
   const reopened = await fresh.newPage();
   reopened.on('pageerror', e => pageErrors.push(String(e)));
-  await reopened.goto(`${BASE_URL}/demo?r=12`, { waitUntil: 'domcontentloaded' });
+  await reopened.goto(`${BASE_URL}/demo?r=12#tab=gantt`, { waitUntil: 'domcontentloaded' });
+  await reopened.getByTestId('f12').waitFor();
   await reopened.locator('[data-testid="import-input"], [data-testid="smw-import-input"]').first().setInputFiles(join(tmp, 'output.slv'));
-  await reopened.getByTestId('import-preview-confirm').click();
-  await reopened.getByTestId('import-panel').getByRole('button', { name: 'Close', exact: true }).click();
+  try {
+    await reopened.locator('[data-testid="import-preview-confirm"], [data-testid="import-panel"]').first().waitFor({ timeout: 12000 });
+  } catch (error) {
+    const state = await reopened.evaluate(() => ({ url: location.href, error: window.__wsApp?.state?.importError, text: document.body.innerText.slice(-3000) }));
+    throw new Error(JSON.stringify(state), { cause: error });
+  }
+  const confirm = reopened.getByTestId('import-preview-confirm');
+  if (await confirm.isVisible()) await confirm.click();
+  const importPanel = reopened.getByTestId('import-panel');
+  await importPanel.waitFor();
+  assert.equal(await importPanel.getByTestId('import-error-view').count(), 0, await importPanel.innerText());
+  await importPanel.getByRole('button', { name: 'Close', exact: true }).click();
   await reopened.locator('[data-testid="f12-tab"] button:nth-child(2)').click();
   assert.equal((await reopened.getByTestId('f12-ifc-file-name').innerText()).trim(), 'synthetic-sphere.ifcx');
   await reopened.getByTestId('f12-ifc-3d-canvas').waitFor();
+  if (process.env.SOLV_IFC_EVIDENCE) {
+    await reopened.screenshot({ path: join(process.env.SOLV_IFC_EVIDENCE, 'pr296-aside-slv-reopen.png') });
+  }
+  await reopened.getByTestId('f12-ifc-file').setInputFiles(join(tmp, 'output.ifc'));
+  await reopened.getByText('output.ifc', { exact: true }).waitFor();
+  assert.match(await reopened.getByTestId('f12-ifc-summary').innerText(), /IFC4X3_ADD2/);
+  await reopened.getByTestId('f12-ifc-3d-canvas').waitFor();
+  if (process.env.SOLV_IFC_EVIDENCE) {
+    await reopened.screenshot({ path: join(process.env.SOLV_IFC_EVIDENCE, 'pr296-aside-step-import.png') });
+  }
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2);
   assert.equal(overflow, true, 'no horizontal overflow at 1440x900');
   assert.equal(pageErrors.length, 0, `pageErrors: ${pageErrors.join('; ')}`);
 
-  console.log('PASS  Aside.app F12 IFCX import, 3D snapshot render, unsupported-version guard, IFCX/SLV export (0 pageerrors, 0 overflow)');
+  console.log('PASS  Aside.app F12 IFCX and STEP import, painted geometry, rejected version, original/IFCX/STEP/SLV export and fresh local-only SLV reopen (0 pageerrors, 0 overflow)');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');

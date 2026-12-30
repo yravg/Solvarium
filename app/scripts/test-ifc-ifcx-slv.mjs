@@ -267,6 +267,8 @@ await test('IFCX import -> usable 3D handle -> SLV save -> offline reopen -> IFC
   assert.equal(stepEl0.commissioningSystem, 'SYS-01-CIVIL');
   assert.equal(stepEl0.unknownAttrs['vendor::tag'], 'SYN-PILE-A');
   assert.ok(stepEl0.box && stepEl0.mesh);
+  assert.deepEqual(stepEl0.mesh.positions, el0.mesh.positions);
+  assert.deepEqual(stepEl0.mesh.indices, el0.mesh.indices);
   const stepArchive = packProjectToSlv(reopened.project, {
     bimModel: reStep.model,
     rulebookControls: controls,

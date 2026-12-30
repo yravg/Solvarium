@@ -229,6 +229,12 @@ fn rejects_malformed_unsupported_and_oversize_inputs() {
     assert!(!empty_ifc.ok);
     assert_eq!(empty_ifc.error_code.as_deref(), Some("malformed"));
 
+    let truncated = parse_ifc_model(
+        b"ISO-10303-21;HEADER;FILE_SCHEMA(('IFC4'));ENDSEC;DATA;",
+        None,
+    );
+    assert_eq!(truncated.error_code.as_deref(), Some("malformed"));
+
     let bad_schema = parse_ifc_model(
         b"ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC2X_PLATFORM'));\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n",
         Some("old.ifc"),

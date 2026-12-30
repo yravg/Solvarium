@@ -1202,11 +1202,11 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
             sha,
         );
     }
-    if !trimmed.starts_with("ISO-10303-21") {
+    if !trimmed.starts_with("ISO-10303-21;") || !trimmed.trim_end().ends_with("END-ISO-10303-21;") {
         return fail_parse(
             "ifc-step",
             "malformed",
-            "Not a valid ISO-10303-21 IFC STEP file (missing ISO-10303-21 header).",
+            "The IFC STEP header or end marker is missing.",
             sha,
         );
     }
@@ -1229,14 +1229,11 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
         );
     }
 
-    let mut warnings = Vec::new();
     if !dup_ids.is_empty() {
-        warnings.push(format!(
-            "Duplicate STEP entity IDs encountered: {}",
-            dup_ids.len()
-        ));
+        return fail_parse("ifc-step", "malformed", "Duplicate STEP entity IDs.", sha);
     }
 
+    let mut warnings = Vec::new();
     let units = parse_units(&entities);
 
     // Relationships: spatial aggregation, containment, properties, systems
@@ -1836,7 +1833,9 @@ pub fn write_ifc_model(input: &IfcModelWriteInput) -> IfcModelWriteResult {
             .map(|mesh| {
                 let points = mesh
                     .positions
-                    .chunks_exact(3)
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
                     .map(|p| {
                         format!(
                             "({},{},{})",
@@ -1849,7 +1848,9 @@ pub fn write_ifc_model(input: &IfcModelWriteInput) -> IfcModelWriteResult {
                     .join(",");
                 let faces = mesh
                     .indices
-                    .chunks_exact(3)
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
                     .map(|p| format!("({},{},{})", p[0] + 1, p[1] + 1, p[2] + 1))
                     .collect::<Vec<_>>()
                     .join(",");
