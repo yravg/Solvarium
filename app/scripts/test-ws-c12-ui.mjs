@@ -129,7 +129,9 @@ if (run('F48')) {
   ok(nStd >= 10 && bks.length === nStd && bks.find(b => b.code === 'STD-PROD').attached.length === 1, 'every standard book shown is stored (' + nStd + '), STD-PROD attached to this project');
   await click(pg, 'f48-row-add'); await fill(pg, 'f48-key-3', 'bad key');
   ok(await has(pg, 'f48-book-problems') && await pg.locator(sel('f48-bump')).isDisabled(), 'a bad key shows the problem and blocks a new version');
-  await fill(pg, 'f48-key-3', 'zem_ex'); await fill(pg, 'f48-val-3', 5);
+  await fill(pg, 'f48-key-3', 'zem_ex');
+  const newNorm = pg.locator(sel('f48-norm-row-ZEM_EX')).last();
+  await newNorm.getByRole('spinbutton', { name: 'Rate per day for ZEM_EX' }).fill('5');
   ok(/Duplicate/i.test(await text(pg, 'f48-book-problems')), 'duplicate key refused: ' + await text(pg, 'f48-book-problems'));
   await click(pg, 'f48-row-del-3');
   ok(!(await has(pg, 'f48-book-problems')), 'deleting the bad row makes the book valid again');
@@ -270,7 +272,7 @@ if (run('F50')) {
   // picker
   ok(/Português/.test(await text(pg, 'f50-row-pt')) && /Русский/.test(await text(pg, 'f50-row-ru')) && /日本語/.test(await text(pg, 'f50-row-ja')), 'each language is listed in its own name');
   ok(/reviewed/.test(await text(pg, 'f50-status-en')) && /reviewed/.test(await text(pg, 'f50-status-id')) && /machine draft/.test(await text(pg, 'f50-status-pt')), 'en and id reviewed, pt a machine draft');
-  await pg.waitForFunction(() => /\d+ \/ \d+ keys/.test((document.querySelector('[data-testid="f50-cov-pt"]') || {}).textContent || ''), null, { timeout: 15000 });
+  await pg.waitForFunction(() => /^\d[\d,.]* \/ \d[\d,.]* keys$/.test((document.querySelector('[data-testid="f50-cov-pt"]') || {}).textContent || ''), null, { timeout: 15000 });
   ok(/^\d[\d,.]* \/ \d[\d,.]* keys$/.test(await text(pg, 'f50-cov-pt')), 'key-coverage meter is measured from the loaded table: ' + await text(pg, 'f50-cov-pt'));
   ok(/\/ \d/.test(await text(pg, 'f50-cov-id')), 'every language shows done / total keys');
   ok(await has(pg, 'f50-active-en') && (await lang()) === 'en', 'English is in use');
@@ -359,9 +361,9 @@ if (run('F56')) {
   const lumOf = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
   const prevPx = (id) => pixel(pg.locator(sel(id)), 265, 97);
 
-  // theme: light default, a Gantt preview in each
-  ok(await pref('F56', 'theme') === null && (await css()) === '', 'default: light, no appearance css, the dark chrome as it is');
-  ok(await fill0('f56-prev-light') === '#FFFFFF' && await fill0('f56-prev-dark') !== '#FFFFFF', 'the light and dark previews paint different backgrounds');
+  // B1 chrome follows the active theme and each Gantt preview keeps its own palette.
+  ok(await pref('F56', 'theme') === null && (await css()) === '', 'default: light, no appearance css');
+  ok(await fill0('f56-prev-light') === '#F8F8F8' && await fill0('f56-prev-dark') === '#070707', 'the previews use the B1 light and dark panel colours');
   const L0 = await prevPx('f56-prev-light'), D0 = await prevPx('f56-prev-dark');
   ok(L0[0] > 235 && D0[0] < 40, 'on screen: light preview ' + L0 + ', dark preview ' + D0);
   const chrome = pg.locator('.gtop .gt-row'), hasChrome = (await chrome.count()) > 0;
@@ -372,7 +374,7 @@ if (run('F56')) {
   const Dd = await prevPx('f56-prev-dark'), Ld = await prevPx('f56-prev-light');
   ok(Dd[0] < 40 && Ld[0] > 225, 'previews keep their own theme on a dark page: dark ' + Dd + ', light ' + Ld);
   ok(lumOf(await pixel(pg.locator(sel('f56-theme')), 3, 3)) < 80, 'the window itself is dark now');
-  if (hasChrome) ok(chromeL < 90 && lumOf(await pixel(chrome, 6, 28)) < 90, 'the dark header stays dark in the dark theme (' + chromeL.toFixed(0) + ' before)'); else ok(true, 'no header in the harness: chrome check done in the unit test');
+  if (hasChrome) ok(chromeL > 235 && lumOf(await pixel(chrome, 6, 28)) < 90, 'B1 chrome follows the light and dark appearance (' + chromeL.toFixed(0) + ' before)'); else ok(true, 'no header in the harness: chrome check done in the unit test');
   await pg.emulateMedia({ colorScheme: 'dark' });
   await click(pg, 'f56-th-system');
   ok(await pref('F56', 'theme') === 'system' && /prefers-color-scheme: dark/.test(await css()) && /invert/.test(await filt('html')), 'Follow system with a dark OS: the page is dark');
@@ -409,20 +411,20 @@ if (run('F56')) {
   ok(g3.s === 0 && g3.o === 0, 'colour only: back to plain bars');
   await click(pg, 'f56-cs-hatched');
   const nm = await app(pg, () => { const el = document.querySelector('[data-testid="gt-bar-A4"]'); return el ? (el.getAttribute('aria-label') || el.getAttribute('title')) : null; });
-  ok(nm && /A4/.test(nm) && /Bulk excavation/.test(nm) && /TF: 0d/.test(nm), 'the real Gantt bar for A4 carries a name with its dates and float: ' + nm);
+  ok(nm && /A4/.test(nm) && /Bulk excavation/.test(nm) && /ES\/EF: 30-Jul-24 → 08-Aug-24/.test(nm) && /TF: 0wd\b/.test(nm), 'the real Gantt bar for A4 carries a name with its dates and working-day float: ' + nm);
 
   // contrast table
-  ok(await text(pg, 'f56-con-l-muted') === '5.28:1' && await text(pg, 'f56-con-l-body') !== '' && /^\d+\.\d\d:1$/.test(await text(pg, 'f56-con-d-g_normal')), 'muted text on the card is 4.55:1 (A-01: AA is the default); every row has a light and a dark ratio');
+  ok(await text(pg, 'f56-con-l-muted') === '5.51:1' && await text(pg, 'f56-con-d-muted') === '7.21:1' && await text(pg, 'f56-con-l-body') !== '' && /^\d+\.\d\d:1$/.test(await text(pg, 'f56-con-d-g_normal')), 'B1 muted text passes AA in both themes');
   ok(/\d+ of \d+ pass/i.test(await text(pg, 'f56-con-light')) && await has(pg, 'f56-con-g_critical') && await has(pg, 'f56-con-g_dataDate'), 'one row per schedule colour (critical, data date ...) with a pass count per theme');
   ok(/^#[0-9A-F]{6}$/.test(await text(pg, 'f56-con-fix-g_baseline')) && await text(pg, 'f56-con-fix-body') === '—' && await text(pg, 'f56-con-fix-muted') === '—', 'a failing colour shows the nearest pass; a passing one shows a dash');
   const before = await text(pg, 'f56-con-light');
   await click(pg, 'f56-aa');
-  ok(await pref('F56', 'aa') === false && /--muted: #6B6B6B !important/.test(await css()), 'AA switch off: the original palette is stored and the muted token is overridden');
+  ok(await pref('F56', 'aa') === false && /--muted: #8A8264 !important/.test(await css()), 'AA switch off: the original palette is stored and the muted token is overridden');
   const mutedNow = await app(pg, () => getComputedStyle(document.documentElement).getPropertyValue('--muted').trim());
-  ok(/^#6b6b6b$/i.test(mutedNow), 'the page token really changed: --muted ' + mutedNow);
-  ok(await text(pg, 'f56-con-l-muted') === '3.39:1' && before !== await text(pg, 'f56-con-light'), 'the table now shows the original palette failing: ' + await text(pg, 'f56-con-light'));
+  ok(/^#8a8264$/i.test(mutedNow), 'the page token really changed: --muted ' + mutedNow);
+  ok(await text(pg, 'f56-con-l-muted') === '3.53:1' && before !== await text(pg, 'f56-con-light'), 'the table now shows the original palette failing: ' + await text(pg, 'f56-con-light'));
   await click(pg, 'f56-aa');
-  ok(!/--muted/.test(await css()) && await text(pg, 'f56-con-l-muted') === '5.28:1', 'on again: the AA value returns');
+  ok(!/--muted/.test(await css()) && await text(pg, 'f56-con-l-muted') === '5.51:1', 'on again: the AA value returns');
 
   // reduced motion
   ok(await pg.locator(sel('f56-mot-table') + ' tr').count() === 4 && /MOT-001/.test(await text(pg, 'f56-mot-MOT-001')) && /MOT-004/.test(await text(pg, 'f56-mot-MOT-004')), 'MOT-001 to MOT-004 are listed');
