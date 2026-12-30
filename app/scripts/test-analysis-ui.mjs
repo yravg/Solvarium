@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 
 import { openTab, activeTab } from './nav-lib.mjs';
+import { setUiModeInSettings } from './settings-ui-mode.mjs';
 import { createProjectUpdate, readProjectUpdates, selectProjectUpdate } from './lib/project-updates.ts';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const LAB = ['Simulate', 'How it works', 'Drag Lab', 'Validation'];
@@ -1630,16 +1631,10 @@ SECTIONS.healthmd = async function (pg, ok) {
 // T-59-03: on the demo the Reports tab previews every package: the forensic package from the fixture diff, windows,
 // half-step and TIA, the risk package from the fixture Monte Carlo run; previewing never changes the schedule
 SECTIONS.packpreview = async function (pg, ok) {
-  const uiMode = async mode => {
-    const collapsed = pg.locator('[data-testid="hdr-right-toggle"].is-collapsed');
-    if (await collapsed.isVisible()) await collapsed.click();
-    await pg.getByTestId('settings-toggle').click();
-    await pg.getByTestId('ui-mode-' + mode).click();
-    await pg.keyboard.press('Escape');
-  };
+  const uiMode = mode => setUiModeInSettings(pg, mode);
   const reportsWorkspace = async () => {
     await uiMode('new');
-    await pg.getByTestId('oe-menu-reports').click();
+    await pg.getByTestId('oe-menu-reports').press('ArrowDown');
     await pg.getByTestId('oe-dropdown-reports').getByText('Reports Workspace', { exact: true }).click();
     await pg.getByTestId('rpt-live-preview-root').waitFor();
   };
