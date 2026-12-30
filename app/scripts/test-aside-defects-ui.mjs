@@ -115,13 +115,19 @@ console.log('2b Back across two projects (write review 2026-12-13, shots 37 / 38
 console.log('3 My activities in the Navigator');
 {
   const { ctx, pg } = await open('/?demo');
-  await pg.waitForFunction(() => window.__wsApp.projActive && window.__wsApp.projActive(), null, { timeout: 60000 }).catch(() => {});
+  await pg.waitForFunction(() => window.__wsApp.projActive?.(), null, { timeout: 60000 });
   await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' }));
-  await pg.waitForSelector('[data-testid=nav-filters]', { timeout: 20000 }).catch(() => {});
+  const navigator = pg.getByTestId('nav-panel'), rail = pg.getByTestId('ws-rail-nav');
+  await rail.waitFor();
+  if (!await navigator.isVisible()) {
+    const strip = pg.getByTestId('nav-strip');
+    await (await strip.isVisible() ? strip : rail).click();
+  }
+  await navigator.getByTestId('nav-filters').waitFor();
   const t = pg.locator('[data-testid=nav-filters-toggle]');
   if (await t.count() && (await t.getAttribute('aria-expanded')) !== 'true') await t.click();
   const mine = pg.locator('[data-testid=nav-quick-mine]');
-  await mine.waitFor({ timeout: 10000 }).catch(() => {});
+  await mine.waitFor();
   ok(await mine.isDisabled(), 'My activities is greyed on the demo (no OBS node names the user)');
   const title = (await mine.getAttribute('title')) || '';
   ok(/sign in|OBS/i.test(title) && /Diagrams/.test(title), 'its tooltip says why and how to enable it: "' + title + '"');
