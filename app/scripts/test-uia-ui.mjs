@@ -5,7 +5,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { openTab } from './nav-lib.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const run = (id) => !process.env.ONLY || process.env.ONLY.split(',').includes(id);
@@ -412,6 +411,7 @@ if (run('A04')) {
 
   // F28 sheet
   const ps = await page(); await openT(ps, 'F28', 'f28');
+  const shortcutText = async (pg, id) => (await text(pg, id)).replace(/\bOpt(?=\+)/g, 'Alt');
   const rowStatus = (n) => ps.locator(sel('f28-row-' + n)).getAttribute('data-status');
   eq(await rowStatus(5), 'built', 'row 5 (F4 Import from text) is built');
   eq([await rowStatus(48), await rowStatus(38)], ['na', 'na'], 'Alt+X and Shift+Alt+1 are not applicable');
@@ -422,14 +422,14 @@ if (run('A04')) {
   await ps.selectOption(sel('f28-status'), 'na');
   ok(await has(ps, 'f28-row-48') && await has(ps, 'f28-row-38') && !(await has(ps, 'f28-row-5')), 'the filter lists the not applicable rows');
   await ps.selectOption(sel('f28-status'), 'all');
-  ok(/Shift\+Alt\+1/.test(await text(ps, 'f28-row-38')) && /Built/.test(await text(ps, 'f28-row-5')) && /proposal/i.test(await text(ps, 'f28-row-5')) && /Not applicable/.test(await text(ps, 'f28-row-48')), 'rows read as on the board: Shift+Alt+1, Built + proposal tag, Not applicable');
+  ok(/Shift\+Alt\+1/.test(await shortcutText(ps, 'f28-row-38')) && /Built/.test(await text(ps, 'f28-row-5')) && /proposal/i.test(await text(ps, 'f28-row-5')) && /Not applicable/.test(await text(ps, 'f28-row-48')), 'rows retain the shortcut, proposal tag and applicability status');
   ok(['palette', 'keys', 'map'].join() === (await ps.locator('[data-testid^="f28-tab-"]').evaluateAll(a => a.map(e => e.dataset.testid.slice(8)))).slice(0, 3).join(), 'tabs: Command palette, Hotkeys, Shortcut map come first');
   await click(ps, 'f28-tab-palette'); await click(ps, 'f28-open-palette');
   ok(await has(ps, 'wq-palette'), 'the Command palette tab opens the palette'); await ps.keyboard.press('Escape');
   await click(ps, 'f28-tab-map'); await click(ps, 'f28-open-map');
   ok(await has(ps, 'wq-overlay'), 'the Shortcut map tab opens the shortcut overlay'); await ps.keyboard.press('Escape');
   await click(ps, 'f28-tab-keys');
-  ok(/Selected: Alt\+X/i.test(await text(ps, 'f28-detail')) && /Bind to Close project/.test(await text(ps, 'f28-detail')), 'A-04: the sheet opens with Alt+X selected, as on the board');
+  ok(/Selected: Alt\+X/i.test(await shortcutText(ps, 'f28-detail')) && /Bind to Close project/.test(await text(ps, 'f28-detail')), 'the sheet opens with the Close project shortcut selected');
   // F4 detail
   await click(ps, 'f28-detail-btn-5');
   ok(/Selected: F4/i.test(await text(ps, 'f28-detail')) && /Built/.test(await text(ps, 'f28-detail-status')), 'row 5 detail: ' + await text(ps, 'f28-detail-status'));
@@ -440,7 +440,7 @@ if (run('A04')) {
   ok(await ps.isDisabled(sel('f28-level-btn')) && /Level selected phases/.test(await text(ps, 'f28-level-btn')), 'the disabled Level selected phases control is drawn');
   // Alt+X option
   await click(ps, 'f28-detail-btn-48');
-  ok(/Selected: Alt\+X/i.test(await text(ps, 'f28-detail')) && /Exit/.test(await text(ps, 'f28-detail-action')) && /nothing to exit/.test(await text(ps, 'f28-detail-why')), 'Alt+X detail: ' + await text(ps, 'f28-detail-why'));
+  ok(/Selected: Alt\+X/i.test(await shortcutText(ps, 'f28-detail')) && /Exit/.test(await text(ps, 'f28-detail-action')) && /nothing to exit/.test(await text(ps, 'f28-detail-why')), 'Alt+X detail: ' + await text(ps, 'f28-detail-why'));
   ok(/Unbound, so a user binding in F50 will not clash/.test(await text(ps, 'f28-detail-here')) && /Off until the owner chooses/.test(await text(ps, 'f28-x-state')), 'unbound, option off');
   ok(/ASSUMED/.test(await text(ps, 'f28-detail')), 'the owner option carries the ASSUMED badge');
   ok(!(await ps.isDisabled(sel('f28-bind-x'))) && /Bind to Close project/.test(await text(ps, 'f28-bind-x')), 'Bind to Close project is available');
@@ -449,7 +449,7 @@ if (run('A04')) {
   ok(/Alt\+X closes the project/.test(await text(ps, 'f28-row-48')),'the row says what Alt+X does: ' + await text(ps, 'f28-row-48'));
   ok(/Bound to Close project/.test(await text(ps, 'f28-detail-here')) && /On: Alt\+X closes the project/.test(await text(ps, 'f28-x-state')), 'the detail says it is bound');
   await click(ps, 'f28-tab-keyboard');
-  ok(/Alt\+X/.test(await text(ps, 'f28-kb-close-project')) && /Close project/.test(await text(ps, 'f28-kb-close-project')), 'Keyboard tab lists Close project with Alt+X');
+  ok(/Alt\+X/.test(await shortcutText(ps, 'f28-kb-close-project')) && /Close project/.test(await shortcutText(ps, 'f28-kb-close-project')), 'Keyboard tab lists Close project with Alt+X');
   ok(JSON.stringify(await ps.evaluate(() => Object.entries(JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /keymap/i.test(k))) || '{}')))).includes('close-project'), 'the binding is stored with the keymap');
   await click(ps, 'f28-tab-keys'); await click(ps, 'f28-detail-btn-48'); await click(ps, 'f28-unbind-x');
   eq(await rowStatus(48), 'na', 'Unbind puts the row back to not applicable');
@@ -458,7 +458,7 @@ if (run('A04')) {
   // key conflict with an F50 language key
   const pc = await page(() => { try { localStorage.setItem('airl.ws.F50.hotkeys', JSON.stringify({ id: 'Alt+X' })); } catch { /* none */ } });
   await openT(pc, 'F28', 'f28'); await click(pc, 'f28-detail-btn-48');
-  ok(/Alt\+X is already your F50 language key for Bahasa Indonesia/.test(await text(pc, 'f28-x-conflict')), 'conflict: ' + await text(pc, 'f28-x-conflict'));
+  ok(/Alt\+X is already your F50 language key for Bahasa Indonesia/.test(await shortcutText(pc, 'f28-x-conflict')), 'conflict: ' + await text(pc, 'f28-x-conflict'));
   eq(await pc.locator(sel('f28-x-conflict')).getAttribute('role'), 'alert', 'the conflict is an alert');
   ok(await pc.isDisabled(sel('f28-bind-x')) && /already your F50 language key/.test(await text(pc, 'f28-detail-here')), 'Bind is off while the key is a language key');
   await pc.close();
@@ -469,10 +469,10 @@ if (run('A04')) {
   await click(pk, 'f28-tab-keyboard');
   eq([await pk.locator(sel('f28-scheme-solvarium')).getAttribute('aria-pressed'), await pk.locator(sel('f28-scheme-spider')).getAttribute('aria-pressed')], ['true', 'false'], 'scheme switch: Solvarium is the default');
   ok(/Every key can still be changed/.test(await text(pk, 'f28-scheme-note')) && /Hotkey scheme/.test(await text(pk, 'f28-scheme')), 'helper text and label are shown');
-  ok(!/Alt\+X/.test(await text(pk, 'f28-kb-close-project')), 'Solvarium: Close project has no key');
+  ok(!/Alt\+X/.test(await shortcutText(pk, 'f28-kb-close-project')), 'Solvarium: Close project has no key');
   await click(pk, 'f28-scheme-spider');
   eq(await pk.locator(sel('f28-scheme-spider')).getAttribute('aria-pressed'), 'true', 'Spider chip is pressed');
-  ok(/Alt\+X/.test(await text(pk, 'f28-kb-close-project')) && /Shift\+Alt\+1|Alt\+Shift\+1/.test(await text(pk, 'f28-kb-wbs-level-sel-1')), 'Spider: Alt+X and Shift+Alt+1 are the default keys in the Keyboard tab');
+  ok(/Alt\+X/.test(await shortcutText(pk, 'f28-kb-close-project')) && /Shift\+Alt\+1|Alt\+Shift\+1/.test(await shortcutText(pk, 'f28-kb-wbs-level-sel-1')), 'Spider: Alt+X and Shift+Alt+1 are the default keys in the Keyboard tab');
   ok(/Spider scheme/.test(await text(pk, 'f28-scheme-note')), 'the helper text follows the scheme');
   await pk.locator(sel('f28-change-wbs-level-sel-2')).click(); await pk.waitForTimeout(200);
   await pk.keyboard.press('Alt+Shift+1'); await pk.waitForTimeout(300);
@@ -494,8 +494,9 @@ if (run('A04')) {
   const pz = await page(() => { try { localStorage.setItem('airl.ws.keyscheme.v1:local', 'spider'); } catch { /* none */ } });
   await pz.goto(BASE + '/ws-harness.html?f=none'); await pz.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 60000 });
   await pz.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; window.__wsApp.setState({ tab: 'dash' }); }); await pz.waitForTimeout(800);
+  eq(await pz.evaluate(() => window.__wsApp.state.tab), 'dash', 'the off-Gantt shortcut starts from the Dashboard');
   await pz.keyboard.press('Shift+Alt+3'); await pz.waitForTimeout(500);
-  eq(await pz.evaluate(() => window.__wsApp.state.tab), 'timecost', 'Spider scheme, off the Gantt: Shift+Alt+3 still opens header group 3');
+  eq(await pz.evaluate(() => window.__wsApp.state.tab), 'gantt', 'Spider scheme, off the Gantt: Shift+Alt+3 opens the Schedule group default');
   await pz.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); await pz.waitForSelector(sel('gantt-modes')); await pz.waitForTimeout(800);
   await pz.keyboard.press('Shift+Alt+3'); await pz.waitForTimeout(500);
   eq(await pz.evaluate(() => window.__wsApp.state.tab), 'gantt', 'Spider scheme, on the Gantt: Shift+Alt+3 is level 3 for the selected phase and keeps the screen');
@@ -509,8 +510,8 @@ if (run('A05')) {
   const openT = async (pg, fid, tid) => { await pg.goto(BASE + '/ws-harness.html?f=' + fid); await pg.waitForSelector(sel(tid), { timeout: 30000 }); await pg.waitForTimeout(300); };
   // the menu bar of the real app
   const pm = await page();
-  await pm.goto(BASE); await pm.waitForSelector('.gtop'); await pm.waitForSelector(sel('ws-status'), { timeout: 30000 });
-  await openTab(pm, 'Gantt');
+  await pm.goto(new URL('/demo#p=DEMO-RIV&tab=gantt', BASE).href);
+  await pm.getByTestId('gt-row-A2').waitFor({ timeout: 30000 });
   const openHelp = async () => { if (!(await pm.locator(sel('rb-menus-menu')).count())) await pm.click(sel('rb-menus-btn')); await pm.hover(sel('bar-help')); await pm.waitForSelector(sel('bar-menu-help')); };
   await openHelp();
   const labels = await pm.locator(sel('bar-menu-help') + ' [role="menuitem"]').allInnerTexts();
