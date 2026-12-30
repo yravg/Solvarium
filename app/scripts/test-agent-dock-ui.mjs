@@ -77,7 +77,7 @@ await pg.click(T('agent-dock-history-list') + ' .hist-title');
 await pg.waitForSelector(PANE + ' ' + T('agent-composer'));
 ok(await count(T('agent-dock-history-list')) === 0 && /Show critical path/.test(await pg.innerText(PANE + ' .dk-chat')), 'a row opens that chat in the dock thread and closes the list');
 await pg.click(hist);
-await pg.click(T('agent-dock-history-list') + ' .hist-f');
+await pg.getByTestId('agent-dock-history-list').getByRole('button', { name: /^Fork:/ }).click();
 await pg.waitForSelector(PANE + ' ' + T('agent-composer'));
 await pg.click(hist);
 ok(await count(T('agent-dock-history-list') + ' .hist-row') === 2 && /\(fork\)/.test(await pg.innerText(T('agent-dock-history-list'))), 'Fork copies the chat as "(fork)": two chats listed');

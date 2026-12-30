@@ -133,11 +133,10 @@
 .ws-insp .dk-live.mx { margin: -2px 0 8px; }
 .ws-insp .dk-pre { margin: 0; white-space: pre-wrap; font: 10.5px var(--font-mono); max-height: 160px; overflow: auto; }
 .ws-insp .dk-chat .m.err { color: var(--bad); }
-/* the Agent pane's History view: the Agent tab's history rows, one Fork button beside the delete cross */
+/* the Agent pane's History view: history actions flow beside one another */
 .ws-insp .dk-hist .rail-filter { display: block; width: calc(100% - 4px); box-sizing: border-box; margin: 0 2px 6px; }
-.ws-insp .dk-hist .hist-row { padding-right: 66px; }
-.ws-insp .hist-f { position: absolute; right: 28px; top: 5px; height: 20px; padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); color: var(--muted); font: 10px var(--font-mono); cursor: pointer; }
-.ws-insp .hist-f:hover { background: var(--card-2); color: var(--text); }
+.ws-insp .dk-hist .hist-f { margin-inline-end: 4px; height: 20px; padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); color: var(--muted); font: 10px var(--font-mono); cursor: pointer; }
+.ws-insp .dk-hist .hist-f:hover { background: var(--card-2); color: var(--text); }
 .ws-insp-win { display: flex; flex-direction: column; height: 100%; background: var(--panel); }
 .ws-ins-id { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 4px; }
 .ws-ins-id b { font: 700 15px var(--font-mono); }
