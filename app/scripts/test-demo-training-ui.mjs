@@ -14,7 +14,7 @@ async function run(entries, width) {
     await page.goto(new URL('/demo', base).href);
     await page.waitForFunction(() => window.__wsApp?.projApi);
     await page.getByTestId('planner-welcome-dismiss').click({ timeout: 8000 });
-    await page.getByTestId('planner-checklist-min').click({ timeout: 5000 });
+    await page.getByTestId('planner-checklist').waitFor({ state: 'hidden', timeout: 5000 });
     for (const {key} of entries) {
       await page.evaluate(async k => {
         const app = window.__wsApp, row = await app.projApi.createProject({ from_template: k });
