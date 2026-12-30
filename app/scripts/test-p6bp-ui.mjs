@@ -1,5 +1,7 @@
 // Browser smoke for the P6 Activity Details dock (16 tabs). Not in FAST.
 // Usage: node scripts/test-p6bp-ui.mjs   (dev server on 33100, UI_URL=http://localhost:33100)
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -32,7 +34,8 @@ const TABS = [
 ];
 
 const browser = await chromium.launch();
-const pg = await browser.newPage({ viewport: { width: 1500, height: 900 } });
+const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
+const pg = await ctx.newPage();
 await pg.route('**/api/**', r => r.abort());
 const errors = [];
 const noise = [];
@@ -53,20 +56,20 @@ async function bpGo(k) {
 }
 
 try {
+  await seedReturningPlanner(pg);
   await pg.goto(BASE);
   await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
-  await pg.click(T('switcher'));
-  await pg.click(T('switch-construction'));
-  await pg.waitForTimeout(500);
-  const skip = pg.locator('button:text-is("Skip onboarding")');
-  if (await skip.count()) await skip.first().click().catch(() => {});
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
   await openTab(pg, 'Gantt');
   if (await pg.locator(T('bp-panel')).count() === 0) {
     await pg.keyboard.press('Control+j');
     await pg.waitForSelector(T('bp-panel'));
   }
-  ok(await pg.locator(T('bp-panel')).isVisible(), 'bottom dock is open');
+  const dock = pg.getByTestId('bp-panel');
+  ok(await dock.isVisible(), 'bottom dock is open');
+  if (await dock.getAttribute('data-panel') !== 'p6') await dock.getByTestId('bp-panel-p6').click();
   if (!(await pg.locator(T('nav-panel')).count())) await pg.click(T('ws-rail-nav'));
+  if (await pg.getByTestId('nav-panel').getAttribute('data-pinned') !== '1') await pg.getByTestId('nav-pin').click();
   await pg.click(T('nav-act-A7'));
   await pg.waitForTimeout(200);
   ok((await pg.inputValue(T('p6bp-id'))) === 'A7', 'header Activity ID is A7');
@@ -127,11 +130,14 @@ try {
   const layTab = await pg.getAttribute(T('bp-panel'), 'data-tab');
   ok(await pg.locator(T('bp-panel')).count() === 1 && layTab === 'general', 'Classic Schedule opens the dock on General (tab ' + layTab + ')');
 
-  ok(!(await pg.locator(T('hdr-layout-word')).isVisible()), 'at 1500 px the Layout label hides so the tab row fits');
+  const rowFits = () => pg.evaluate(() => { const r = document.querySelector('.gt-tabs'), a = r.getBoundingClientRect(); return [...r.children].every(c => { const b = c.getBoundingClientRect(); return b.width === 0 || b.right <= a.right + 1; }); });
+  const word = pg.getByTestId('hdr-layout-word');
+  await pg.setViewportSize({ width: 1250, height: 900 });
+  await word.waitFor({ state: 'hidden', timeout: 5000 });
+  ok(!(await word.isVisible()) && await pg.getByTestId('hdr-layouts-open').isVisible(), 'when the row is narrow, the Layout word hides and the menu stays available');
   await pg.setViewportSize({ width: 2100, height: 900 });
   await pg.waitForTimeout(200);
-  const wideFits = await pg.evaluate(() => { const r = document.querySelector('.gt-tabs'), a = r.getBoundingClientRect(); return [...r.children].every(c => { const b = c.getBoundingClientRect(); return b.width === 0 || b.right <= a.right + 1; }); });
-  ok(await pg.locator(T('hdr-layout-word')).isVisible() && wideFits, 'the Layout label shows once the tab row has room, and the row still fits');
+  ok(await word.isVisible() && await rowFits(), 'the Layout label shows once the tab row has room, and the row still fits');
   await pg.setViewportSize({ width: 1500, height: 900 });
   const rowH = await pg.evaluate(() => {
     const n = document.querySelector('[data-testid="gt-row-A7"]');
@@ -151,7 +157,7 @@ try {
   const sampleTab = await pg.getAttribute(T('bp-panel'), 'data-tab');
   ok(cols === 'id,name,dur,remain,schedPct,sd,fd,tf' && panel === 'p6' && sampleTab === 'general', 'the sample sets the Classic Schedule columns and opens Activity Details (' + cols + ', ' + panel + '/' + sampleTab + ')');
 
-  await pg.click(T('hdr-layouts-open'));
+  if (!(await pg.getByTestId('hdr-layouts-menu').isVisible())) await pg.click(T('hdr-layouts-open'));
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(T('hdr-layout-export'))]);
   const exported = parsePlf(readFileSync(await dl.path()));
   ok(!exported.error && exported.root && exported.root.label === 'ViewSettings', 'Export downloads a file parsePlf reads');
@@ -205,6 +211,7 @@ try {
   if (noise.length) console.log('  · console: ' + noise[0]);
 } catch (e) {
   console.log('  ✗ test crashed: ' + String(e.message || e).split('\n').slice(0, 8).join('\n'));
+  if (errors.length) console.log(errors.join('\n'));
   fails++;
 }
 await browser.close();
