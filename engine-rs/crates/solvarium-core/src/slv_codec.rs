@@ -71,7 +71,7 @@ pub struct SlvValidationReport {
     pub errors: Vec<String>,
 }
 
-fn sha256_hex(bytes: &[u8]) -> String {
+pub fn sha256_hex(bytes: &[u8]) -> String {
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     let digest = hasher.finalize();
@@ -123,6 +123,12 @@ pub fn encode_slv(doc: &SlvDocument) -> Result<Vec<u8>, SlvCodecError> {
         "ir/dictionaries.json".into(),
         to_json_bytes(&doc.dictionaries)?,
     );
+    if let Some(bim) = &doc.bim_model {
+        entries.insert("ir/bim_model.json".into(), to_json_bytes(bim)?);
+    }
+    if let Some(rb) = &doc.rulebook_controls {
+        entries.insert("ir/rulebook_controls.json".into(), to_json_bytes(rb)?);
+    }
 
     let has_env = doc
         .envelope
@@ -147,6 +153,18 @@ pub fn encode_slv(doc: &SlvDocument) -> Result<Vec<u8>, SlvCodecError> {
         }
         if let Some(ifc) = &env.ifc_text {
             entries.insert("envelope/source_ifc.ifc".into(), ifc.as_bytes().to_vec());
+        }
+        if let Some(ifcx) = &env.ifcx_text {
+            entries.insert("envelope/source_ifcx.ifcx".into(), ifcx.as_bytes().to_vec());
+        }
+        if let Some(sha) = &env.source_sha256 {
+            entries.insert("envelope/source.sha256".into(), sha.as_bytes().to_vec());
+        }
+        if let Some(raw_bytes) = &env.raw_source_bytes {
+            entries.insert("envelope/source_raw.bin".into(), raw_bytes.clone());
+        }
+        if let Some(unk) = &env.unknown_fields {
+            entries.insert("envelope/unknown_fields.json".into(), to_json_bytes(unk)?);
         }
     }
 
@@ -223,6 +241,16 @@ pub fn decode_slv(bytes: &[u8]) -> Result<SlvDocument, SlvCodecError> {
     let views: SlvViewsDomain = from_json_bytes(&entries, "ir/views.json")?;
     let extensions: SlvExtensionsDomain = from_json_bytes(&entries, "ir/extensions.json")?;
     let dictionaries: SharedDictionaries = from_json_bytes(&entries, "ir/dictionaries.json")?;
+    let bim_model = if entries.contains_key("ir/bim_model.json") {
+        Some(from_json_bytes(&entries, "ir/bim_model.json")?)
+    } else {
+        None
+    };
+    let rulebook_controls = if entries.contains_key("ir/rulebook_controls.json") {
+        Some(from_json_bytes(&entries, "ir/rulebook_controls.json")?)
+    } else {
+        None
+    };
 
     let envelope = if entries.contains_key("envelope/meta.json") {
         let meta: EnvelopeMeta = from_json_bytes(&entries, "envelope/meta.json")?;
@@ -248,6 +276,18 @@ pub fn decode_slv(bytes: &[u8]) -> Result<SlvDocument, SlvCodecError> {
         let ifc_text = entries
             .get("envelope/source_ifc.ifc")
             .map(|b| String::from_utf8_lossy(b).into_owned());
+        let ifcx_text = entries
+            .get("envelope/source_ifcx.ifcx")
+            .map(|b| String::from_utf8_lossy(b).into_owned());
+        let source_sha256 = entries
+            .get("envelope/source.sha256")
+            .map(|b| String::from_utf8_lossy(b).trim().to_owned());
+        let raw_source_bytes = entries.get("envelope/source_raw.bin").cloned();
+        let unknown_fields = if entries.contains_key("envelope/unknown_fields.json") {
+            Some(from_json_bytes(&entries, "envelope/unknown_fields.json")?)
+        } else {
+            None
+        };
         Some(SourceEnvelope {
             meta,
             sprj_tags_bin,
@@ -256,6 +296,10 @@ pub fn decode_slv(bytes: &[u8]) -> Result<SlvDocument, SlvCodecError> {
             raw_json,
             mpp_probe,
             ifc_text,
+            ifcx_text,
+            source_sha256,
+            raw_source_bytes,
+            unknown_fields,
         })
     } else {
         None
@@ -273,6 +317,8 @@ pub fn decode_slv(bytes: &[u8]) -> Result<SlvDocument, SlvCodecError> {
         views,
         extensions,
         dictionaries,
+        bim_model,
+        rulebook_controls,
         envelope,
     })
 }
