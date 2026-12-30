@@ -154,6 +154,7 @@ for (const [W, H] of [[1528, 900], [1024, 768]]) {
   const desk = await pg.evaluate(() => fetch('/api/agents/cli').then(r => r.status));
   if (desk !== 200) ok(true, 'no local desk: P4 browser checks skipped');
   else {
+    await pg.getByTestId('home-density').click();
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'hod-p4-')));
     copyFileSync(new URL('../public/uploads/j12051_2.sm', import.meta.url), join(dir, 'bench.sm'));
     await pg.evaluate((d) => fetch('/api/fs/grants', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: d }) }), dir);
