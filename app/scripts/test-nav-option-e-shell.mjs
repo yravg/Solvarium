@@ -148,6 +148,7 @@ try {
       await act(() => click('rb-collapse'));
       checkMenu('file');
 
+      await act(() => new Promise(resolve => window.requestAnimationFrame(resolve)));
       let layoutReads = 0;
       const ribbon = byTest('ribbon');
       Object.defineProperties(ribbon, {
