@@ -101,7 +101,7 @@ const headless = (project) => {
 };
 const last = (app) => app.state.agent.msgs[app.state.agent.msgs.length - 1];
 // the plan and the run the page itself gives (the plain source: not counted), to compare a worker's answer with
-const onPage = (app, o = {}) => { const run = runSpiderLevel(app.project, o); return { run, plan: levelledForApp(app.project, run, { day0: app.startUTC() }) }; };
+const onPage = (app, o = {}) => { const run = runSpiderLevel(app.project, { field: 'alapFinish', ...o }); return { run, plan: levelledForApp(app.project, run, { day0: app.startUTC() }) }; };
 const flat = (run) => ({ rows: [...run.rows.values()], links: run.links, start: run.start, finish: run.finish, workingH: run.workingH, cpmWorkingH: run.cpmWorkingH, summary: run.summary, rc: run.resourceCritical, picked: run.picked, variants: run.variants, options: run.options, order: run.res.order, assigned: run.res.assigned });
 const same = (app, o) => { const ref = onPage(app, o), run = app.spiderRunOf(app.leveled); assert.ok(run, 'a Spider RSC plan is on screen'); assert.deepEqual(flat(run), flat(ref.run)); assert.deepEqual(app.leveled, ref.plan); return true; };
 

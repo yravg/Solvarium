@@ -92,7 +92,9 @@ if (process.env.UI_URL) {
   const { chromium } = await import('playwright');
   const T = (id) => '[data-testid="' + id + '"]';
   const browser = await chromium.launch();
-  const pg = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await context.addInitScript(() => localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
+  const pg = await context.newPage();
   const errors = []; pg.on('pageerror', e => errors.push(e.message));
   const active = () => pg.evaluate(() => document.activeElement && (document.activeElement.getAttribute('data-testid') || document.activeElement.className));
   try {

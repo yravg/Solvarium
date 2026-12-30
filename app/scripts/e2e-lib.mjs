@@ -31,6 +31,7 @@ export async function runFlow(flow, fn) {
   const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
+  await ctx.addInitScript(() => localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
   const pg = await ctx.newPage();
   const errors = [];
   pg.on('pageerror', e => errors.push(e.message));

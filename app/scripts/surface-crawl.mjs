@@ -13,6 +13,7 @@ export const norm = (id) => id.replace(/^file-(bar-|reports-)/, '$1').replace(/-
 export async function crawl(url, { log = () => {} } = {}) {
   const { chromium } = await import('playwright');
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } });
+  await ctx.addInitScript(() => localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
   await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
   const p = await ctx.newPage(), seen = new Map(), T = id => `[data-testid="${id}"]`, skipped = [], failed = [], timedOut = [];
   const miss = (what) => () => { failed.push(what); };

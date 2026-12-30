@@ -12,7 +12,7 @@ export const PERF = {
   // Which loaders of LOADERS stay lazy. Each `x.lazy.js` has an `x.eager.js` twin with the same exports; a loader not listed here
   // (and every loader in the single-file build) resolves to its eager twin, i.e. back into the entry chunk.
   lazyModules: [
-    'src/i18n/fontFaces.lazy.js', // the Noto subsets for Devanagari / Bengali / Arabic / CJK (330 KB base64), after first paint (i18n/fonts.js)
+    'src/i18n/fontFaces.lazy.ts', // the Noto subsets for Devanagari / Bengali / Arabic / CJK (330 KB base64), after first paint (i18n/fonts.ts)
     'src/views/analysis/areas.lazy.ts', // Assurance, Forensics, Risk, Time-Cost, Reports, Projects sub-screens: one chunk per area
     'src/design/ui/segmented.lazy.js',  // the B1 SegmentedControl behind Segmented and Tabs, 5 KB gzip the first paint does not need
     'src/views/tabs.lazy.ts',           // Models, Team, Simulate, How it works, Drag Lab, Data, Validation, Dashboard tabs (React.lazy)
