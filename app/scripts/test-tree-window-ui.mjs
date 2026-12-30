@@ -1,4 +1,4 @@
-// W7 project tree + main window on the shipped 1km_road_5 demo (a Spider project): title "Project <code> [<version>] - <name>",
+// W7 project tree + main window on the Kestrel River Crossing demo: title "Project <code> [<version>] - <name>",
 // the 14 launcher groups, one icon per launcher, no word of another product, a launcher click opens its window.
 // Needs a dev server on UI_URL (default http://127.0.0.1:33033). Run from app/: node scripts/test-tree-window-ui.mjs
 import { chromium } from 'playwright';
@@ -16,7 +16,8 @@ await pg.getByRole('button', { name: 'Just open' }).click({ timeout: 8000 }).cat
 await pg.waitForFunction(() => window.__wsApp.projActive() && window.__wsApp.state.tab !== 'projects', null, { timeout: 40000 }).catch(() => {});
 await pg.getByRole('button', { name: 'Sign in' }).click({ timeout: 3000 }).catch(() => {});
 await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); await pg.evaluate(() => window.__wsApp.wsOpen('U13')); await pg.waitForSelector('[data-testid=navtree]', { timeout: 20000 });
-ok(/^Project 1km_road \[5\] - /.test(await pg.innerText('[data-testid=nt-title]')), 'the pane head reads Project <code> [<version>] - <name>');
+const heading = await pg.innerText('[data-testid=nt-title]');
+ok(heading === 'Project Kestrel_Bridge [5] - Kestrel River Crossing', 'the pane shows the demo project code, version and name: ' + heading);
 ok((await pg.$$eval('[data-testid^="nt-grp-"]', e => e.length)) === 14, 'fourteen launcher groups');
 const ic = await pg.$$eval('.nt-l:not(.locked) svg.ti', e => e.map(x => x.innerHTML));
 ok(ic.length >= 55 && new Set(ic).size === ic.length, 'one picture per launcher (' + ic.length + ')');
