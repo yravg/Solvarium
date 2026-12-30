@@ -3,12 +3,17 @@ import {chromium} from 'playwright';
 
 const root = new URL('/', process.env.UI_URL);
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(root.hostname));
-const browser = await chromium.launch();
+const executablePath = process.env.ASIDE_EXECUTABLE;
+if (executablePath !== undefined) assert.ok(executablePath.endsWith('/Aside.app/Contents/MacOS/Aside'));
+const browser = await chromium.launch({ executablePath });
 try {
   const p = await browser.newPage();
   p.setDefaultTimeout(15000);
   const errors = [], api = [];
   p.on('pageerror', e => errors.push(e.message));
+  p.on('console', m => {
+    if (m.type() === 'error' && m.text().includes('Maximum update depth exceeded')) errors.push(m.text());
+  });
   p.on('request', r => { if (new URL(r.url()).pathname.startsWith('/api/')) api.push(new URL(r.url()).pathname); });
   const id = name => p.getByTestId(name);
   const auth = p.waitForResponse(r => new URL(r.url()).pathname === '/api/auth/me');
@@ -65,7 +70,24 @@ try {
   await p.waitForFunction(expected => window.__wsApp.project.activities[0].dur === expected, duration);
   assert.deepEqual(await rows(), added);
   assert.equal(await cells.count(), added.length);
+  const name = p.getByTestId('name-' + added[0][0]);
+  const originalName = await name.inputValue();
+  const rapidDraft = 'Rapid draft '.repeat(16).trim();
+  const input = await p.context().newCDPSession(p);
+  try {
+    await name.selectText();
+    for (const text of rapidDraft) await input.send('Input.insertText', { text });
+    assert.equal(await name.inputValue(), rapidDraft, 'Rapid input reaches the uncommitted draft');
+    await name.fill(originalName);
+  } finally {
+    await input.detach();
+  }
+  await name.focus();
+  await name.pressSequentially('Grid edit '.repeat(24).trim());
+  await name.press('Escape');
+  assert.equal(await name.inputValue(), originalName, 'Escape restores the name after rapid typing');
+  assert.deepEqual(await rows(), added, 'Keystrokes and cancellation preserve the schedule');
   assert.equal(api.length, count, 'demo must not contact account APIs');
   assert.deepEqual(errors, []);
-  console.log('PASS Welcome, Mode, Add, Apply, edit, Undo and demo isolation');
+  console.log('PASS Welcome, Mode, Add, Apply, edit, Undo, rapid typing, Escape and demo isolation');
 } finally { await browser.close(); }

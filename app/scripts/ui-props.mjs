@@ -2,14 +2,20 @@
 // A failing trace is copied to bombadil/regressions and later runs reproduce it.
 // Bombadil 0.7.10 has no numeric seed. The trace file is the seed. Each spec in bombadil/scripted (one fixed action order) runs first.
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const long = process.argv.includes('--long');
 const limit = long ? '5m' : '45s';
 const base = process.env.UI_URL || 'http://127.0.0.1:33033';
+const asideExecutable = process.env.ASIDE_EXECUTABLE;
+if (asideExecutable !== undefined && !asideExecutable.endsWith('/Aside.app/Contents/MacOS/Aside')) {
+  throw new Error('ASIDE_EXECUTABLE must point to Aside.app/Contents/MacOS/Aside');
+}
 const grid = new URL('/demo#tab=data', base).href;
 const outDir = join(appDir, 'bombadil', 'out');
 const regressions = join(appDir, 'bombadil', 'regressions');
@@ -32,8 +38,38 @@ function stop(code) {
   process.exit(code);
 }
 
-function bombadil(args) {
-  return spawnSync('npx', ['bombadil', ...args], { cwd: appDir, encoding: 'utf8', stdio: 'inherit' });
+async function bombadil(args) {
+  const run = (browserArgs) => spawnSync('npx', ['--no-install', 'bombadil', 'browser', ...browserArgs, ...args],
+    { cwd: appDir, encoding: 'utf8', stdio: 'inherit' });
+  if (!asideExecutable) return run(['test', '--headless', '--no-sandbox']);
+
+  const profile = mkdtempSync(join(tmpdir(), 'solvarium-ui-props-aside-'));
+  let context;
+  try {
+    context = await chromium.launchPersistentContext(profile, {
+      executablePath: asideExecutable,
+      args: ['--remote-debugging-port=0'],
+    });
+    const page = context.pages()[0] ?? await context.newPage();
+    await page.goto(grid, { waitUntil: 'domcontentloaded' });
+    await page.locator('.gtop').waitFor({ timeout: 15000 });
+    const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
+    if (!port) throw new Error('The isolated Aside instance did not open its debugging endpoint');
+    return run(['test-external', '--remote-debugger', `http://127.0.0.1:${port}`, '--instrument-javascript', 'inline']);
+  } finally {
+    if (context) await context.close();
+    rmSync(profile, { recursive: true, force: true });
+  }
+}
+
+function hasTraceEvents(trace) {
+  try {
+    const events = statSync(trace).isDirectory() ? join(trace, 'trace.jsonl') : trace;
+    return statSync(events).size > 0;
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+    return false;
+  }
 }
 
 const entry = spawnSync(process.execPath, ['scripts/test-property-entry.mjs'], { cwd: appDir, env: { ...process.env, UI_URL: base }, stdio: 'inherit' });
@@ -42,29 +78,33 @@ let failed = 0;
 for (const name of readdirSync(regressions)) {
   if (!name.endsWith('.trace')) continue;
   console.log('reproduce ' + name);
-  const r = bombadil(['browser', 'test', '--headless', '--no-sandbox', '--reproduce', join(regressions, name), grid, 'bombadil/specification.ts']);
+  const r = await bombadil(['--reproduce', join(regressions, name), grid, 'bombadil/specification.ts']);
   if (r.status !== 0) failed++;
 }
 
 for (const name of readdirSync(join(appDir, 'bombadil', 'scripted'))) {
   if (!name.endsWith('.ts')) continue;
   console.log('scripted ' + name);
-  const r = bombadil(['browser', 'test', '--headless', '--no-sandbox', '--exit-on-violation', '--time-limit', '50s', '--output-path', join(outDir, name.replace(/\.ts$/, '.trace')), '--output-path-overwrite', grid, 'bombadil/scripted/' + name]);
-  if (r.status !== 0) failed++;
+  const trace = join(outDir, name.replace(/\.ts$/, '.trace'));
+  const r = await bombadil(['--exit-on-violation', '--time-limit', '50s', '--output-path', trace, '--output-path-overwrite', grid, 'bombadil/scripted/' + name]);
+  if (!hasTraceEvents(trace)) {
+    console.error('No browser states recorded for ' + name);
+    failed++;
+  } else if (r.status !== 0) failed++;
 }
 
 const trace = join(outDir, 'last.trace');
 console.log('bombadil ' + limit + ' ' + grid);
-const run = bombadil(['browser', 'test', '--headless', '--no-sandbox', '--exit-on-violation', '--time-limit', limit, '--output-path', trace, '--output-path-overwrite', grid, 'bombadil/specification.ts']);
-if (run.status !== 0) {
+const run = await bombadil(['--exit-on-violation', '--time-limit', limit, '--output-path', trace, '--output-path-overwrite', grid, 'bombadil/specification.ts']);
+if (!hasTraceEvents(trace)) {
+  console.error('No browser states recorded for the random property run');
+  failed++;
+} else if (run.status !== 0) {
   failed++;
   try {
-    if (statSync(trace).isFile()) {
-      const dest = join(regressions, 'fail-' + Date.now() + '.trace');
-      copyFileSync(trace, dest);
-      console.error('saved failing trace ' + dest);
-      console.error('reproduce: npx bombadil browser test --headless --no-sandbox --reproduce ' + dest + ' ' + grid + ' bombadil/specification.ts');
-    }
+    const dest = join(regressions, 'fail-' + Date.now() + '.trace');
+    cpSync(trace, dest, { recursive: true });
+    console.error('saved failing trace ' + dest);
   } catch (e) { console.error('no trace to save: ' + (e && e.message)); }
 }
 stop(failed ? 1 : 0);
