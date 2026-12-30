@@ -10,7 +10,7 @@ const { chromium } = await import(pathToFileURL(resolve(playwright)));
 const browser = await chromium.launch({ executablePath: aside, headless: true });
 await mkdir(output, { recursive: true });
 
-async function capture(width, height, expanded = false) {
+async function capture(width, height, expanded = false, key = String(width)) {
   const context = await browser.newContext({
     viewport: { width, height }, deviceScaleFactor: 1, serviceWorkers: 'block',
   });
@@ -59,11 +59,28 @@ async function capture(width, height, expanded = false) {
         const rect = document.querySelector('[data-testid="' + id + '"]')?.getBoundingClientRect();
         return rect?.width ? [{ id, b: rect.toJSON() }] : [];
       }));
-      await page.screenshot({ path: join(output, width + '-' + name + '.png'), animations: 'disabled' });
-      await writeFile(join(output, width + '-' + name + '.json'), JSON.stringify(geometry) + '\n');
+      await page.screenshot({ path: join(output, key + '-' + name + '.png'), animations: 'disabled' });
+      await writeFile(join(output, key + '-' + name + '.json'), JSON.stringify(geometry) + '\n');
     };
 
     await demo();
+    if (typeof expanded === 'string' && expanded.endsWith('-after')) {
+      if (width === 390) {
+        await page.evaluate(() => localStorage.setItem('solv.uiMode.v1', 'new'));
+        await page.reload();
+        await test('oe-mob-bar').waitFor();
+      } else {
+        if (expanded.startsWith('sdpm')) await chooseMode('spider');
+        await chooseInterface('new');
+        await test(expanded.startsWith('sdpm') ? 'sp-menu-btn-project' : 'oe-toolbar').waitFor();
+      }
+      const stages = page.locator('nav.wf-bar-nav');
+      await stages.waitFor();
+      await page.addStyleTag({ content: 'nav.wf-bar-nav { display: none !important }' });
+      await stages.waitFor({ state: 'hidden' });
+      await save(expanded);
+      return;
+    }
     if (expanded === 'ribbon') {
       const tabs = page.locator('[data-testid^="hdr-group-"]:visible');
       const groups = await tabs.evaluateAll(buttons => buttons.filter(button => ['schedule', 'report'].includes(button.dataset.gid)).map(button => ({
@@ -98,13 +115,13 @@ async function capture(width, height, expanded = false) {
         await page.evaluate(() => document.activeElement.blur());
         await page.mouse.move(0, height - 1);
         await page.screenshot({
-          path: join(output, width + '-ribbon-' + id + '.png'),
+          path: join(output, key + '-ribbon-' + id + '.png'),
           clip: { x: 0, y: measured.top, width, height: measured.height },
           animations: 'disabled',
         });
-        await writeFile(join(output, width + '-ribbon-' + id + '.json'), JSON.stringify(measured) + '\n');
+        await writeFile(join(output, key + '-ribbon-' + id + '.json'), JSON.stringify(measured) + '\n');
       }
-      await writeFile(join(output, width + '-ribbons.json'), JSON.stringify(groups) + '\n');
+      await writeFile(join(output, key + '-ribbons.json'), JSON.stringify(groups) + '\n');
       return;
     }
     if (expanded === 'placement-body') {
@@ -132,7 +149,7 @@ async function capture(width, height, expanded = false) {
     await test('oe-menubar').waitFor();
     await save('new');
 
-    if (width === 2040) {
+    if (width === 2040 && height === 1000) {
       const menus = ['file', 'edit', 'view', 'project', 'schedule', 'resources', 'analysis', 'reports', 'tools', 'help'];
       const commands = {};
       for (const id of menus) {
@@ -176,7 +193,19 @@ async function capture(width, height, expanded = false) {
 }
 
 try {
-  if (lane === 'placement') {
+  if (lane === 'stages') {
+    await Promise.all([
+      capture(2040, 946, false, '2040x946'), capture(2040, 946, 'ribbon', '2040x946'),
+      capture(390, 833, 'placement-after'), capture(390, 844, 'sdpm-existing-after'),
+    ]);
+    for (const [width, height, key] of [[2040, 1000, '2040'], [1440, 900, '1440'], [2040, 946, '2040x946']]) {
+      await Promise.all([
+        capture(width, height - 130, 'placement-after', key),
+        capture(width, height + 54, 'sdpm-split-after', key),
+        capture(width, height, 'sdpm-existing-after', key),
+      ]);
+    }
+  } else if (lane === 'placement') {
     await Promise.all([
       capture(2040, 1000, 'ribbon'), capture(1440, 900, 'ribbon'),
       capture(2040, 870, 'placement-body'), capture(1440, 770, 'placement-body'),

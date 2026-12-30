@@ -37,13 +37,15 @@ h1 { font-size:16px; margin:0 0 8px; }
 #frame .oe-tbar { min-height:47px; height:47px; }
 #frame .oe-menu-arrow { justify-content:center; }
 #frame .oe-menu-arrow[aria-expanded="true"] { background:var(--accent-soft); color:var(--accent-ink); }
-.oe-tbar.compact-schedule { padding-block:0; }
-.compact-schedule .icon-group { gap:0; padding-block:0; }
-.compact-schedule .icon-group .oe-tbar-gbtns { display:grid; grid-template-rows:repeat(2, 18px); grid-auto-flow:column; gap:0 1px; }
-.compact-schedule .icon-group .oe-tb-btn { width:26px; height:18px; padding:0; justify-content:center; }
-.compact-schedule .icon-group .oe-tb-btn span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-.compact-schedule .icon-group .oe-tb-btn svg { width:12px; height:12px; }
-.compact-schedule .icon-group .oe-tb-btn:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.oe-tbar.compact-toolbar { padding-block:0; }
+.compact-toolbar .icon-group { gap:0; padding-block:0; }
+.compact-toolbar .icon-group .oe-tbar-gbtns { display:grid; grid-template-rows:repeat(2, 18px); grid-auto-flow:column; gap:0 1px; }
+.compact-toolbar .icon-group .oe-tb-btn { width:26px; height:18px; padding:0; justify-content:center; }
+.compact-toolbar .icon-group .oe-tb-btn > span:first-of-type { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.compact-toolbar .icon-group .oe-tb-btn svg { width:12px; height:12px; }
+.compact-toolbar .icon-group .oe-tb-btn:has(.oe-tb-badge) { width:auto; min-width:26px; gap:2px; padding-inline:2px; }
+.compact-toolbar .oe-tb-badge { min-width:12px; height:12px; padding-inline:2px; }
+.compact-toolbar .icon-group .oe-tb-btn:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 .tool-tooltip { position:absolute; z-index:28; background:var(--surface); border:1px solid var(--line-2); border-radius:4px; padding:4px 7px; box-shadow:var(--shadow-pop); font-size:12px; pointer-events:none; }
 #frame .oe-drop { position:absolute; z-index:24; width:max-content; max-width:calc(100% - 16px); max-height:calc(100% - var(--top) - 84px); }
 #frame .oe-drop-sub { position:static; box-shadow:none; margin:3px 0 3px 16px; min-width:auto; border-radius:3px; }
@@ -52,7 +54,19 @@ h1 { font-size:16px; margin:0 0 8px; }
 .frame-note { position:absolute; right:32px; bottom:32px; z-index:32; max-width:calc(100% - 50px); margin:0; background:white; box-shadow:var(--shadow-pop); padding:8px 12px; border:1px solid var(--line-2); border-radius:5px; }
 .mobile-menu-trigger { position:absolute; top:51px; left:8px; width:68px; height:26px; justify-content:center; background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
 .mobile-menu-trigger:hover,.mobile-menu-trigger:focus-visible { background:var(--accent-2); color:var(--on-accent); }
+.phone-workspace { position:absolute; inset:11px 0 auto; width:100%; height:calc(100% - 11px); clip-path:inset(82px 0 0 0); }
+.phone-tools { position:absolute; top:46px; left:0; width:100%; height:47px; display:flex; align-items:center; background:var(--surface); border-bottom:1px solid var(--line-2); }
+.phone-tools .oe-tbar { flex:1; min-width:0; padding-inline:5px; border-bottom:0; }
+.phone-tools .oe-tbar-grp { padding-right:5px; }
+.phone-tools .oe-tbar-grp:last-child .oe-tb-btn { width:24px; padding:0; justify-content:center; }
+.phone-tools .oe-tbar-grp:last-child .oe-tb-btn > span,.phone-tools .oe-tbar-grp:last-child .oe-tbar-glbl { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.phone-tools .mobile-menu-trigger { position:static; width:61px; flex:none; margin-right:4px; padding:0; }
 .mobile-menu { position:absolute; top:83px; left:8px; right:8px; max-height:calc(100% - 152px); overflow:auto; padding:8px; background:white; z-index:24; border:1px solid var(--line-2); border-radius:6px; box-shadow:var(--shadow-pop); }
+.phone-menu-pairs { top:94px; }
+.phone-menu-pairs [role="menubar"] { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:3px 12px; }
+.phone-menu-pairs .oe-menu-pair { justify-content:space-between; border-bottom:1px solid var(--line); }
+.phone-menu-pairs .oe-mbar-btn { height:36px; }
+.phone-menu-pairs .oe-menu-arrow { width:36px; }
 .mobile-menu details > summary { min-height:34px; padding:7px; border-bottom:1px solid var(--line); cursor:pointer; }
 #frame .mobile-menu .oe-drop { position:static; max-width:100%; width:100%; padding:0; border:0; box-shadow:none; }
 @media (max-width:520px) { .review { padding:9px; } .controls { gap:7px; } }

@@ -13,40 +13,50 @@ const appCss = (sourceCss.split('.oe-pop-card {')[0] + sourceCss.slice(sourceCss
 const previewCss = await readFile(new URL('preview.css', here), 'utf8');
 const previewScript = await readFile(new URL('preview.js', here), 'utf8');
 const inter = (await readFile(font)).toString('base64');
-const widths = { 2040: 1000, 1440: 900, 390: 844 };
+const viewports = [
+  ['2040', 2040, 1000], ['2040x946', 2040, 946], ['1440', 1440, 900], ['390', 390, 844],
+];
 const commands = JSON.parse(await readFile(join(capture, 'commands-2040.json'), 'utf8'));
+
+async function stagesFree(key, name) {
+  const path = join(capture, key + '-' + name);
+  const geometry = JSON.parse(await readFile(path + '.json', 'utf8'));
+  assert(!geometry.some(item => item.id === 'workflow-bar'), path + ' contains workflow stages');
+  return 'data:image/png;base64,' + (await readFile(path + '.png')).toString('base64');
+}
 
 for (const board of ['placement', 'coexistence']) {
   const captures = {};
-  for (const [width, height] of Object.entries(widths)) {
-    const modes = width === '390' ? ['old', 'new'] : board === 'placement'
+  for (const [key, width, height] of viewports) {
+    const modes = width === 390 ? ['old', 'new'] : board === 'placement'
       ? ['old', 'new', 'classic-old', 'classic-new']
       : ['sdpm-old', 'sdpm-new', 'classic-old', 'classic-new'];
-    captures[width] = { height };
+    const view = captures[key] = { width, height };
     for (const mode of modes) {
-      const name = width + '-' + mode;
+      const name = key + '-' + mode;
       const geometry = JSON.parse(await readFile(join(capture, name + '.json'), 'utf8'));
       const top = geometry.find(item => ['option-e-nav', 'sp-menu-btn-project'].includes(item.id))?.b.y;
       const png = (await readFile(join(capture, name + '.png'))).toString('base64');
-      captures[width][mode] = { top, src: 'data:image/png;base64,' + png };
+      view[mode] = { top, src: 'data:image/png;base64,' + png };
     }
-    if (board === 'coexistence' && width !== '390') {
-      const expanded = join(capture, width + '-sdpm-expanded.png');
-      captures[width].expanded = 'data:image/png;base64,' + (await readFile(expanded)).toString('base64');
+    if (board === 'coexistence') {
+      view.existingAfter = await stagesFree(key, 'sdpm-existing-after');
+      if (width !== 390) view.expanded = await stagesFree(key, 'sdpm-split-after');
     }
-    if (board === 'placement' && width !== '390') {
-      const groups = JSON.parse(await readFile(join(capture, width + '-ribbons.json'), 'utf8'));
-      captures[width].ribbons = Object.fromEntries(await Promise.all(groups.map(async ({ id }) => {
-        const stem = join(capture, width + '-ribbon-' + id);
-        const geometry = JSON.parse(await readFile(stem + '.json', 'utf8'));
-        const image = 'data:image/png;base64,' + (await readFile(stem + '.png')).toString('base64');
-        return [id, { ...geometry, image }];
-      })));
-      captures[width].placementBody = 'data:image/png;base64,' +
-        (await readFile(join(capture, width + '-placement-body.png'))).toString('base64');
+    if (board === 'placement') {
+      view.placementBody = await stagesFree(key, 'placement-after');
+      if (width !== 390) {
+        const groups = JSON.parse(await readFile(join(capture, key + '-ribbons.json'), 'utf8'));
+        view.ribbons = Object.fromEntries(await Promise.all(groups.map(async ({ id }) => {
+          const stem = join(capture, key + '-ribbon-' + id);
+          const geometry = JSON.parse(await readFile(stem + '.json', 'utf8'));
+          const image = 'data:image/png;base64,' + (await readFile(stem + '.png')).toString('base64');
+          return [id, { ...geometry, image }];
+        })));
+      }
     }
   }
-  const title = board === 'placement' ? 'Solvarium · Compact Schedule tools and ribbon' : 'SDPM Layout · Split and existing toolbars';
+  const title = board === 'placement' ? 'Solvarium · Compact menu tools and ribbon' : 'SDPM Layout · Existing and split toolbars';
   const payload = JSON.stringify({ board, title, captures, commands }).replaceAll('<', '\\u003c');
   await writeFile(new URL(board + '.html', here), `<!doctype html>
 <html lang="en">
