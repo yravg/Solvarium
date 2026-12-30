@@ -4,6 +4,33 @@
 //! - `playback_scurve_typed`: cumulative planned cost / labour-hours curve over `[t0, t1]`
 //! - `playback_count_curve_typed`: cumulative finished-activity count curve over `[t0, t1]` in O(N + T)
 
+pub fn accrued_cost_curve(daily: &[f64]) -> Vec<f64> {
+    let mut sum = 0.0;
+    let mut correction = 0.0;
+    daily
+        .iter()
+        .map(|amount| {
+            let remaining = amount - correction;
+            let next = sum + remaining;
+            correction = (next - sum) - remaining;
+            sum = next;
+            sum
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[test]
+fn accrued_cost_curve_preserves_fractional_charges() {
+    let amounts = [100_000.0, 0.000000000001, 0.000000000001, -100_000.0];
+    let curve = accrued_cost_curve(&amounts);
+    assert_eq!(curve.len(), amounts.len());
+    assert_eq!(curve[0], 100_000.0);
+    assert!(curve[3].abs() < 1e-11);
+    let amounts = [1.0e6, 0.1, 0.1, 0.1, -1.0e6];
+    assert!((accrued_cost_curve(&amounts)[4] - 0.3).abs() < 5e-11);
+}
+
 /// Compute cumulative planned cost (or labour-hours) at each integer day `t` in `t0..=t1`.
 ///
 /// Output layout: `[any_flag (1.0 or 0.0), v(t0), v(t0 + 1), ..., v(t1)]`.

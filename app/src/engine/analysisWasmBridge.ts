@@ -2294,6 +2294,10 @@ export function wasmPlaybackSCurve(
   return raw;
 }
 
+export function wasmAccruedCostCurve(daily: Float64Array): Float64Array {
+  return requireAnalysisWasm('accrued cost curve', callWasmRaw<Float64Array>('analysis_accrued_cost_curve', [daily]), new Float64Array(0));
+}
+
 export function wasmPlaybackCountCurve(
   finishes: Float64Array,
   t0: number,

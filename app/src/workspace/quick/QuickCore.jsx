@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import './quick.css';
 import { tr } from '../../i18n/index.js';
 import '../../i18n/ws/w3reg.js';
-import LazyBoundary from '../../views/LazyBoundary.jsx';
+import LazyBoundary from '../../views/LazyBoundary.tsx';
 import { bestEffort } from '../../util/safe.js';
 import { getQuick } from '../logic/quick.js';
 import { p6OwnsEvent } from '../p6mode/keys.js';
@@ -92,6 +92,7 @@ export default function QuickAccess({ app, v }) {
       if (p6OwnsEvent(e)) return; // P6 Mode: the menu bar's one listener owns these keys (PM-020)
       if (spiderOwnsEvent(e)) return; // Spider Mode: the Spider bar's listener owns its keys (SM-005)
       if (e.target && e.target.closest && e.target.closest('[data-wq-capture]')) return; // a key-capture field records the key, it does not run it
+      if (e.target?.closest?.('[data-gantt-menu-scope]')) return;
       const combo = K.fromEvent(e, platform);
       if (!combo) return;
       const q = getQuick(), s = q.get();
@@ -114,7 +115,7 @@ export default function QuickAccess({ app, v }) {
       }
       const list = build(), hit = (K.bindingIndex(list, keymap).get(combo) || [])[0];
       if (!hit || hit.owner || (hit.onlyTab && a.state.tab !== hit.onlyTab) || (!hit.run && (matchShellKey(e) || (e.target && e.target.closest && e.target.closest('[data-ws-gid], [data-ws-harness]'))))) return; // a not-available command (Spider's Shift+Alt+1 level, Ctrl+W autofit) never takes a key the window host runs (Alt+Shift+1 opens a header group) or a focused window handles (F09 Ctrl+W)
-      const own = e.target && e.target.closest && (e.target.closest('[data-testid="f71"]') ? ['F10'] : e.target.closest('[data-testid="f207"]') ? ['Ctrl+Z', 'Ctrl+K'] : e.target.closest('[data-testid="dash-editor"]') ? ['Ctrl+Z'] : e.target.closest('[data-testid="f21-keys"], [data-testid="pbs-table-tab"]') ? ['Alt+Ins', 'Ctrl+Alt+Ins'] : e.target.closest('[data-testid="f24"]') ? ['Alt+C'] : e.target.closest('[data-testid="f14-root"]') ? ['Ctrl+F8'] : e.target.closest('[data-testid="f11-root"]') ? ['Ctrl+S'] : e.target.closest('[data-testid="f10"]') ? ['F8', 'F9', 'Ctrl+F8', 'Ctrl+F9'] : e.target.closest('[data-testid="f09-grid"]') ? ['Shift+F10'] : e.target.closest('[data-testid="bim-be-tree"], [data-testid="bim-canvas"], [data-testid="bim-props"]') ? ['Shift+F10'] : e.target.closest('[data-testid^="gt-bar-"]') ? ['Shift+F10', 'Enter', 'Ctrl+D', 'Ctrl+X', 'Ctrl+V'] : null);
+      const own = e.target && e.target.closest && (e.target.closest('[data-testid="f71"]') ? ['F10'] : e.target.closest('[data-testid="f207"]') ? ['Ctrl+Z', 'Ctrl+K'] : e.target.closest('[data-testid="dash-editor"]') ? ['Ctrl+Z'] : e.target.closest('[data-testid="f21-keys"], [data-testid="pbs-table-tab"]') ? ['Alt+Ins', 'Ctrl+Alt+Ins'] : e.target.closest('[data-testid="f24"]') ? ['Alt+C'] : e.target.closest('[data-testid="f14-root"]') ? ['Ctrl+F8'] : e.target.closest('[data-testid="f11-root"]') ? ['Ctrl+S'] : e.target.closest('[data-testid="f10"]') ? ['F8', 'F9', 'Ctrl+F8', 'Ctrl+F9'] : e.target.closest('[data-testid="f09-grid"], [data-diagram-pane], [data-testid="gantt-scale"]') ? ['Shift+F10'] : e.target.closest('[data-testid="bim-be-tree"], [data-testid="bim-canvas"], [data-testid="bim-props"]') ? ['Shift+F10'] : e.target.closest('[data-testid^="gt-bar-"]') ? ['Shift+F10', 'Enter', 'Ctrl+D', 'Ctrl+X', 'Ctrl+V'] : null);
       if (own && own.includes(combo)) return; // the phase window (F21: Alt+Ins, Ctrl+Alt+Ins), the script editor (F10), the dashboard tile editor (Ctrl+Z: its own undo), the calculation report (F8 / F9) and a focused Gantt bar (Shift+F10, Enter opens Properties, Ctrl+D / X / V) run these keys themselves, with their own progress toast
       if (hit.plainOnly) {
         const el = document.activeElement, idle = !el || el === document.body || (el.closest && !!el.closest('[data-testid="gantt-scroll"]') && !K.isTypingTarget(el));

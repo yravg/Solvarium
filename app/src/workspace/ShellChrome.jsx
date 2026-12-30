@@ -1,6 +1,7 @@
 // Project shell chrome (F02): the header's Project Window button and View menu, the status bar, and a left rail stub that shows the
 // rail pins (logic/pins.js) and their drop slot. W2 owns the real left rail; until it lands this stub keeps the pin contract visible.
 import { readEdition, capOf, capState, capHint, countOf, capLockReason } from './logic/editions.js';
+import { SavedStatus } from '../views/SavedStatus.tsx';
 import { PLAYBOOKS_DIR } from './windows/f215Model.ts';
 import { readLicence, statusLine } from './logic/licenceStore.js';
 import { LoginItem, LoginUsers } from './shell/LoginGate.jsx';
@@ -35,7 +36,7 @@ import { runAct } from './shell/barActions.ts';
 import { KpiChips, kpiFive, MetaBar } from './shell/Ribbon.jsx';
 import TourLaunch from '../onboarding/TourLaunch.jsx';
 import { bestEffort } from '../util/safe.js';
-import { openSettings } from '../views/settings/open.js';
+import { openSettings } from '../views/settings/open.ts';
 import { openHelp } from '../help/open.js';
 
 addStrings(p6s);
@@ -43,8 +44,8 @@ addStrings(hx);
 
 // SolvaMods (home-hub MOD-001 statusItem): loaded only once a mod is installed (plugins/boot.js sets app._xModsAny)
 const FeedbackButton = React.lazy(() => import('./shell/FeedbackButton.jsx')); // F204: point at an element and send a note
-const PersonChip = React.lazy(() => import('../views/PersonChip.jsx')); // F205: who is signed in, sign out, People & Access for owners
-const ModStatus = React.lazy(() => import('../views/mods/ModSlots.jsx').then(m => ({ default: m.ModStatus })));
+const PersonChip = React.lazy(() => import('../views/PersonChip.tsx')); // F205: who is signed in, sign out, People & Access for owners
+const ModStatus = React.lazy(() => import('../views/mods/ModSlots.tsx').then(m => ({ default: m.ModStatus })));
 const usePins = () => { const p = getPins(); useSyncExternalStore(p.subscribe, p.version, p.version); return p; };
 
 function sysDark() {
@@ -348,7 +349,7 @@ export function StatusBar({ app, v }) {
   const hms = (ms) => new Date(ms).toLocaleTimeString([], { hour12: false });
   const filterText = filter ? (filter.label || (filter.chips && filter.chips[0] && filter.chips[0].label) || tr('ws.sb.filter')) : '';
   const simpleOn = !!(app && app.state && app.state.simple && app.state.simple.on);
-  return (
+  const status = (
     <div className="ws-status" data-testid="ws-status" data-simple={simpleOn ? '1' : '0'} aria-label={tr('ws.sb.aria')}>
       <button type="button" className="it sb-icon-btn" data-testid="ws-sb-settings" title={tr('shell.settings')} aria-label={tr('shell.settings')} onClick={() => openSettings(app, 'general')}>
         <G n="gear" s={13} />
@@ -392,6 +393,9 @@ export function StatusBar({ app, v }) {
       {!simpleOn ? <button type="button" className="it" data-testid="ws-sb-stamp" title={stamp + (v.calcHelp ? '\n' + v.calcHelp : '') + '\n' + tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button> : null}
     </div>
   );
+  if (simpleOn || app.state.tab !== 'gantt' || hdr.mode !== 'spider' || !v.gtSavedLayout) return status;
+  return <SavedStatus key={app.state.gantt.layoutId} activity={v.gtActMode} selected={i.selected}
+    filter={v.gtFocus?.label || filterText} links={i.links || ''} attention={roWhy || (i.dirty ? tr('ws.sb.rerun') : '')}>{status}</SavedStatus>;
 }
 
 // Left rail stub: pinned screens (click opens, x unpins) and, while an entry is dragged, the drop slot. Hidden when nothing is pinned.

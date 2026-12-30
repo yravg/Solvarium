@@ -131,7 +131,7 @@ export function PrintMore({ api, setup, setSetup, norm, reset }: PrintMoreProps)
         <span className="c4-muted">{h('pm_diagrams')}</span>
         <Check checked={mo.diagrams.print} onChange={(v) => nested('diagrams', { print: v })} label={h('pm_diag_print')} testid="hwd-pm-diag-print" />
         <Check checked={mo.diagrams.visibleOnly} onChange={(v) => nested('diagrams', { visibleOnly: v })} label={h('pm_diag_visible')} testid="hwd-pm-diag-visible" />
-        <Opt value={mo.diagrams.pages} onChange={(v) => nested('diagrams', { pages: v })} list={['every', 'first', 'last', 'new']} h={h} prefix="pm_dp_" testid="hwd-pm-diag-pages" /><Chip kind="warn" testid="hwd-pm-diag-note">{api.t('ws.e4.pm_diag_note')}</Chip>
+        <Opt value={mo.diagrams.pages} onChange={(v) => nested('diagrams', { pages: v })} list={['every', 'first', 'last', 'new']} h={h} prefix="pm_dp_" testid="hwd-pm-diag-pages" />
       </div>
       <div className="c4-muted" style={{ marginTop: 6 }} data-testid="hwd-pm-raster-note">{h('pm_raster_note')}</div>
     </Sec>

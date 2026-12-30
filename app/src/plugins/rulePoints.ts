@@ -103,5 +103,9 @@ export function projectOf(out: any, { makeCalendar, name }: { makeCalendar?: (..
   };
 }
 
-export const exportFileOf = (out: any) =>
-  requireAgentWasm('exportFileOf', wasmPluginRulePoints<{ name: string; mime: string; text: string }>({ fn: 'export_file_of', out }));
+export const exportFileOf = (out: any) => {
+  const { name, mime, text } = requireAgentWasm(
+    'exportFileOf', wasmPluginRulePoints<{ name: string; mime: string; text: string }>({ fn: 'export_file_of', out }),
+  );
+  return { name, mime, text };
+};

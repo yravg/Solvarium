@@ -1,6 +1,7 @@
 {
   "en": {
     "ws.spmode.aria_bar": "SDPM Layout menu bar",
+    "ws.spmode.help_support": "Help and support",
     "ws.spmode.m_solvarium": "Solvarium",
     "ws.spmode.m_mode": "Mode…",
     "ws.spmode.back_mode": "back to the Mode tab",
@@ -27,6 +28,7 @@
   },
   "id": {
     "ws.spmode.aria_bar": "Bilah menu SDPM Layout",
+    "ws.spmode.help_support": "Bantuan dan dukungan",
     "ws.spmode.m_solvarium": "Solvarium",
     "ws.spmode.m_mode": "Mode…",
     "ws.spmode.back_mode": "kembali ke tab Mode",

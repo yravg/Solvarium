@@ -1,3 +1,5 @@
+import {calendarWeeks,savedStepEnd} from '../analysis/gantt/spiderAxis.ts';
+import { materialProfile } from './spiderProfiles.ts';
 // DSH-010: evaluate a widget query to series. Pure, deterministic. Never re-derives a calculation: every source calls the builder the Gantt
 // panes, playback, the custom dashboard page or the risk screens already use, then this file only cuts the result into periods
 // (day / week / month / project) and adds it up (cumulative).
@@ -16,6 +18,8 @@
 import { solveCPM } from '../engine/engine.js';
 import { costPanel, workloadPanel, trendPanel, dailySeries, sumSeries, bucketize } from '../analysis/gantt/resource.ts';
 import { sCurve } from '../analysis/timecost/playback.ts';
+import { spiderCosts } from './spiderCosts.ts';
+import { spiderLoads, savedComparison, savedComparisonSource, sourceSeries } from './spiderLoads.ts';
 import { evaPane, actualCostSeries, materialPanel, userFieldPanel, cashFlowPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel } from '../workspace/logic/ganttPanes.js';
 import { materialSeries, normalizeMaterials } from '../workspace/logic/materials.js';
 import { makeCtx } from '../workspace/logic/ctx.js';
@@ -57,6 +61,7 @@ function scoped(project, owner) {
 // ---------------------------------------------------------------- sources: each returns { series (with agg), unit, indexed? } or { note }
 // agg: 'sum' a per-day amount, 'max' a per-day peak (workload units, as bucketize), 'last' a level (stock), 'cum' a cumulative curve
 function cost(p, s, q, env) {
+  const saved = spiderCosts(p, s, q); if (saved) return saved;
   const priced = env.priced, n = Math.ceil(s.makespan);
   if (q.alap) { // banana: the early curve of the cost pane and the same cost spread (playback sCurve) over the engine's ALAP placement
     const early = costPanel(p, s, priced, true); if (!early.series) return early;
@@ -86,6 +91,9 @@ function withFact(p, r, q, env) {
   return ac ? { ...r, series: [...r.series, { name: 'Actual cost', color: evaColor('acwp', '#1A56C8'), pts: ac, agg: 'cum' }] } : r;
 }
 function resource(p, s, q, env) {
+  const recorded = spiderLoads(p,q,env.day0);
+  if (recorded) return recorded;
+  if (q.raw?.resourceSelection && Array.isArray(p.ext?.SPMODES?.loads)) return { series: [], unit: q.measure==='hours'?'h':'' };
   const mode = q.measure === 'hours' ? 'hours' : 'units', agg = mode === 'hours' ? 'sum' : 'max';
   const usage = env.usage || s.usage, win = env.win || Math.max(1, Math.ceil(s.makespan));
   const ids = q.ids || [], rs = ids.length ? p.resources.filter(r => ids.includes(r.id)) : p.resources;
@@ -116,6 +124,13 @@ function material(p, s, q, env) {
   }
   const mats = q.split === 'member' ? model.materials.filter(m => !ids.length || ids.includes(m.id)) : [model.materials.find(m => m.id === ids[0]) || null];
   const series = mats.flatMap(m => {
+    const planned = m && sourceSeries(q).length===1 && materialProfile(p,s,q,env.day0,m.code);
+    if(planned)return [{name:m.name,agg:'sum',pts:planned}];
+    if (!q.measure && !q.cumulative && sourceSeries(q).length === 1 && m) {
+      const ms = materialSeries(model,ctx,m.id,span);
+      const signed = Number(q.raw.diag?.Style) & 1024;
+      return [{name:m.name,agg:'sum',pts:ms.cons.map((v,t)=>({t,v:signed ? ms.sup[t]-v : v-ms.sup[t]}))}];
+    }
     if (!q.measure || q.measure === 'balance') return [{ ...materialPanel(p, ctx, m ? m.id : '', span).series[0], agg: 'last' }];
     const ms = materialSeries(model, ctx, m ? m.id : null, span), nm = m ? m.name + ' · ' : '', pts = (a) => a.map((v, t) => ({ t, v }));
     return [...(q.measure !== 'out' ? [{ name: nm + 'IN', color: '#2F6B4F', pts: pts(ms.sup), agg: 'sum' }] : []), ...(q.measure !== 'in' ? [{ name: nm + 'OUT', color: '#C2410C', pts: pts(ms.cons), agg: 'sum' }] : [])];
@@ -361,7 +376,7 @@ const SOURCES = { cost, resource, material, cash, eva, risk, trend, dcma, milest
 
 // ---------------------------------------------------------------- periods and cumulative
 /** one series cut into [t0, t1) buckets (bucketize's day / week / calendar-month edges, or the whole span) and added up */
-export function bucketSeries(s, period, cumulative, day0) {
+export function bucketSeries(s, period, cumulative, day0, saved = false) {
   if (s.point || !s.pts.length) return s;
   const T = (t) => Math.max(0, Math.floor(t)); // a point before day 0 (a Spider file that starts earlier) counts on day 0
   let lo = Infinity, len = 0; for (const q of s.pts) { lo = Math.min(lo, T(q.t)); len = Math.max(len, T(q.t) + 1); }
@@ -370,14 +385,14 @@ export function bucketSeries(s, period, cumulative, day0) {
   else if (s.agg === 'max') for (const q of s.pts) dense[T(q.t)] = Math.max(dense[T(q.t)], q.v);
   else if (s.agg === 'min') for (const q of s.pts) dense[T(q.t)] = lowest(dense[T(q.t)], q.v); // a lowest level (float): an empty day stays empty
   else { for (const q of s.pts) dense[T(q.t)] = q.v; for (let t = 1; t < len; t++) if (dense[t] == null) dense[t] = dense[t - 1]; } // a level / curve holds its last value
-  const edges = period === 'project' ? [{ t0: lo, t1: len }] : bucketize(dense.map(() => 0), 0, period, day0, 'hours').filter(b => b.t1 > lo);
+  const edges = period === 'project' ? [{ t0: lo, t1: len }] : (saved && period==='week' ? calendarWeeks(day0,len) : bucketize(dense.map(() => 0), 0, period, day0, 'hours')).filter(b => b.t1 > lo);
   let run = 0, prev = 0;
   const pts = edges.map(({ t0, t1 }) => {
     const a = Math.max(t0, lo), part = dense.slice(a, t1);
     let v = s.agg === 'min' ? part.reduce(lowest, null) : s.agg === 'sum' ? part.reduce((x, y) => x + y, 0) : s.agg === 'max' ? part.reduce((x, y) => Math.max(x, y), 0) : part[part.length - 1] ?? 0;
     if (s.agg === 'sum' && cumulative) v = run += v;
     else if (s.agg === 'cum' && !cumulative) { const end = v; v = end - prev; prev = end; }
-    return { t: a, v };
+    return { t: s.alignPeriods ? t0 : a, v };
   });
   return { ...s, pts };
 }
@@ -388,24 +403,68 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
   if (!project || !schedule || !schedule.S) return out([], '', 'No schedule calculated yet');
   const q = nq.value, startIso = ctx.startIso || '2024-07-15';
   const env = { ...ctx, startIso, day0: ctx.day0 ?? Date.UTC(+startIso.slice(0, 4), +startIso.slice(5, 7) - 1, +startIso.slice(8, 10)), priced: ctx.priced || null, full: project };
-  const notes = [], sc = OWNER_OK.has(q.source) ? scoped(project, q.owner) : { project, note: q.owner && q.owner.id ? 'The owner filter is not applied to ' + q.source + ' yet' : null };
+  const rebucketComparison=()=>{
+    const comparisonSource=savedComparisonSource(project,q);
+    if(!comparisonSource)return undefined;
+    const {series,day0,offset}=comparisonSource;
+    const bucketed=bucketSeries(series,q.period,q.cumulative,day0,true);
+    return {name:bucketed.name,color:bucketed.color,pts:bucketed.pts.map(pt=>({...pt,t:pt.t+offset}))};
+  };
+  const comparison = savedComparison(project,q) || rebucketComparison();
+  const comparisonCurve = () => {
+    const style=sourceSeries(q,true)[0];
+    return { ...comparison, name:style?.name || 'Baseline · ' + comparison.name, color:style?.color || comparison.color, dash:style ? undefined : '4 3' };
+  };
+  if(q.raw?.comparisonOnly===true && !comparison)return out([], '', 'No baseline schedule given');
+  const nativeScope = q.raw?.series && (q.source === 'material' || (q.source === 'resource' && project.ext?.SPMODES?.loads));
+  const notes = [], sc = OWNER_OK.has(q.source) || nativeScope ? scoped(project, q.owner) : { project, note: q.owner && q.owner.id ? 'The owner filter is not applied to ' + q.source + ' yet' : null };
+  if(q.owner?.type==='phase' && Array.isArray(q.raw?.members)) {
+    const members = new Set(q.raw.members);
+    sc.project = {...project,activities:project.activities.filter(a=>members.has(a.id))};
+  }
+  if(q.source==='resource' && q.owner?.type==='obs' && Array.isArray(q.raw?.resourceMembers) && Array.isArray(project.ext?.SPMODES?.loads)){
+    const ids=new Set(q.raw.resourceMembers);
+    const loads=project.ext.SPMODES.loads.filter(row=>ids.has(row.ResCode));
+    sc.project={...project,resources:(project.resources||[]).filter(r=>ids.has(r.id)||ids.has(r.code)),ext:{...project.ext,SPMODES:{...project.ext.SPMODES,loads}}};
+    sc.note=null;
+  }
   if (sc.note) notes.push(sc.note);
   // project.ext is untrusted import data: a builder that throws on it gives the tile a visible note, not a broken board
   const run = (sched, qq) => { try { return SOURCES[qq.source](sc.project, sched, qq, env); } catch (e) { return { note: 'Could not evaluate ' + qq.source + ': ' + ((e && e.message) || e) }; } };
-  const r = run(schedule, q);
+  const r = q.raw?.comparisonOnly===true
+    ? {series:[comparisonCurve()],unit:q.measure==='hours'?'h':''}
+    : run(schedule, q);
   if (!r.series) return out([], '', [noteOf(r), ...notes].join(' · '));
   if (r.note) notes.unshift(r.note);
   let series = r.series;
-  if (!r.indexed) {
+  const saved = sourceSeries(q);
+  if (!q.raw?.comparisonOnly && saved.length && saved.length === series.length && ['material','cost'].includes(q.source)) {
+    series = series.map((s,i)=>({...s,name:saved[i].name || s.name,color:saved[i].color || s.color}));
+  }
+  if (!r.indexed && !q.raw?.comparisonOnly) ctx.capturePeriodSource?.(series[0],env.day0);
+  if (!r.indexed && !q.raw?.comparisonOnly) {
     if (q.baseline != null && env.baseline) { // F06 baseline overlay: the same source on the baseline schedule
       const b = run(env.baseline, { ...q, baseline: null, alap: false, withFact: false });
       if (b.series) series = [...series, ...b.series.map(x => ({ ...x, name: 'Baseline · ' + x.name, dash: '4 3' }))];
-    } else if (q.baseline != null) notes.push('No baseline schedule given');
-    series = series.map(s => bucketSeries(s, q.period, q.cumulative, env.day0));
+    } else if (q.baseline != null && !comparison) notes.push('No baseline schedule given');
+    series = series.map(s => bucketSeries(s, q.period, q.cumulative, env.day0, !!q.raw?.diag));
+    if (q.baseline && !env.baseline && comparison) {
+      series.push(comparisonCurve());
+    }
   }
-  const clean = series.map(({ agg, ...s }) => s);
+  const clean = series.map(({ agg, alignPeriods, ...s }) => s);
+  if (q.raw?.stepped === true) for (const s of clean) {
+    const last=s.pts.at(-1);
+    s.pts = s.pts.flatMap((pt,i,pts)=>i ? [{t:pt.t,v:pts[i-1].v},pt] : [pt]);
+    if(q.raw.diag && last && !s.point){
+      const end=savedStepEnd(env.day0,last.t,q.period);
+      if(end>last.t)s.pts.push({t:end,v:last.v});
+    }
+  }
   const res = out(clean, r.unit || '', notes.join(' · ') || undefined);
+  if (ctx.includePeriodSeries && q.raw?.stepped === true) res.periodSeries=series.map(({agg,alignPeriods,...s})=>s);
   if (r.text != null) res.text = r.text;
+  if (r.explicitAccrual) res.explicitAccrual = true;
   if (r.indexed) res.indexed = true; // not on the time axis: a Gantt pane spaces the points evenly
   return res;
 }

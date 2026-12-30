@@ -43,6 +43,7 @@ import SheetPick from './views/SheetPick.tsx';
 import SprjLogin from './views/SprjLogin.tsx';
 import ImportPreview from './views/ImportPreview.tsx';
 import ExportP6Dialog from './views/ExportP6Dialog.tsx';
+import { bootProjectStorage } from './projects/bootStorage.ts';
 import { ProjectsDialogs } from './projects/ProjectsTab.tsx';
 import AnalysisShell from './views/analysis/Shell.tsx';
 import { LazyBody } from './workspace/shell/LazyBody.tsx';
@@ -52,17 +53,10 @@ import { generateActive } from './workspace/logic/ribbon.ts';
 import { calcState, staleNote } from './workspace/logic/calcState.ts';
 import { tabLabelKey } from './ids.ts';
 import { visibleTab, checksName } from './workspace/logic/tenantConfig.ts';
-import { chooseStorage } from './projects/remoteStorage.ts';
-import { openPlanApi } from './projects/planApi.ts';
-import { bindLayoutSync } from './workspace/logic/layoutPrefsSync.js';
 import { analysisDates } from './analysis/parity/api.ts';
 import { fmtDate as fmtMoment } from './analysis/parity/units.ts';
-import { baseOf as tcBaseOf, useRecordStore, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.ts';
-import { createStore } from './projects/store.ts';
-import { startMode, resumeChoice } from './workspace/logic/startOpen.ts';
-import { decodeView } from './workspace/logic/viewState.ts';
-import { resolveBootTarget, getTabIsolationStore } from './workspace/logic/tabIsolation.ts';
-import { STORAGE_KEYS } from './ids.ts';
+import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.ts';
+import { startMode } from './workspace/logic/startOpen.ts';
 import { tr, onLocale } from './i18n/index.ts';
 import { parseNum, fmtDay } from './i18n/format.ts';
 import { dataCrashError as crashError } from './crash/validate.ts';
@@ -88,6 +82,7 @@ import { howActions } from './state/how.ts';
 import { scenarioActions } from './state/scenarios.ts';
 import { agentActions } from './state/agent.ts';
 import { agentChatActions } from './state/agentChat.ts';
+import { bridgeSettingsOpen } from './views/settings/open.ts';
 import { settingsActions } from './state/settings.ts';
 import { dashboardActions } from './state/dashboard.ts';
 import { spiderActions } from './state/spider.ts';
@@ -106,7 +101,7 @@ import ShellBar from './workspace/shell/ShellBar.tsx';
 import WorkflowBar from './workspace/shell/WorkflowBar.tsx';
 import { ganttEditActions } from './state/ganttEdit.ts';
 import { ganttMotionActions } from './state/ganttMotion.ts';
-import { reportFailure, bestEffort } from './util/safe.ts';
+import { bestEffort } from './util/safe.ts';
 import { signalsActions } from './state/signalsView.ts';
 import { whyActions } from './state/whyView.ts';
 import QuickAccess from './workspace/quick/QuickAccess.jsx';
@@ -151,6 +146,7 @@ export default class App extends Component<AppProps, AppState> {
   // ---------- lifecycle ----------
   smFileRef = createRef<HTMLInputElement>();
   componentDidMount() {
+    this._unSettings = bridgeSettingsOpen(this);
     this._unLoc = onLocale(() => this.forceUpdate()); // T-17-01: a language change re-renders every tab, no reload
     this._unCalc = calcState.subscribe(() => { const f = !!calcState.get().failed; if (f !== !!this._calcStale) { this._calcStale = f; this.forceUpdate(); } }); // review stale-KPI: an abort or the next good run flips the marker
     if (import.meta.env && import.meta.env.DEV && typeof window !== 'undefined') (window as any).__wsApp = this; // UI tests' handle (dev only), set before the lazy window layer arrives
@@ -191,80 +187,10 @@ export default class App extends Component<AppProps, AppState> {
     fetch('/uploads/j120-manifest.json').then((r: any) => r.ok ? r.json() : null).then((map: any) => {
       if (map && Object.keys(map).length) { this._j120Map = map; this.setState({ j120MapReady: true }); }
     }).catch(bestEffort('j120 manifest: optional, the picker stays empty without it'));
-    const fetchText = (n: any) => {
-      const emb = typeof window !== 'undefined' && (window as any).__AIRL_EMBED__;
-      if (emb && emb.sm && /j12051_2/.test(n)) return Promise.resolve(emb.sm);
-      return fetch('/uploads/' + n).then((r: any) => (r.ok ? r.text() : Promise.reject(new Error(n + ' not found'))));
-    };
-    this.projApi = createStore({ E: Engine, storage: undefined, fetchText }); useRecordStore(this.projApi);
-    // Session: a fresh one (under an hour, same day) reopens; an older one is offered in the "Continue from ...?" prompt (views/ResumeAsk.jsx)
-    // over the blank schedule; none keeps the start schedule. A ?demo or #project= link opens its own project instead of the prompt.
-    const urlView = typeof location !== 'undefined' ? decodeView(location.hash, location.search) : {};
-    if (Object.keys(urlView).length) this._bootView = urlView;
-    const tabStore = getTabIsolationStore();
-    const boot = resolveBootTarget({ urlView, tabState: tabStore.get() });
-    const linked = boot.source === 'url';
-    const reopen = () => (sampleE ? Promise.resolve() : this.projLoad()).then((rows: any) => {
-      if (!rows) return;
-      if (boot.source === 'url') return;
-      if (boot.source === 'session' && !(demoSandbox && !linked)) {
-        const hit = rows.find((p: any) => (boot.projectId != null && p.id === boot.projectId) || (boot.projectCode && p.code === boot.projectCode));
-        if (hit) {
-          const cid = (boot.cutoffId != null && hit.cutoffs.some((x: any) => x.id === boot.cutoffId))
-            ? boot.cutoffId
-            : (boot.versionLabel ? (hit.cutoffs.find((x: any) => x.label === boot.versionLabel) || {}).id : null);
-          return this.projOpen(hit, cid).then((ok: any) => {
-            if (ok && boot.tab && this.state.tab === 'projects') this.setState({ tab: boot.tab });
-            return ok;
-          });
-        }
-      }
-      const r = resumeChoice(this.projApi.session(), rows, Date.now());
-      if (demoSandbox && !linked) { if (r.mode === 'resume' || r.mode === 'ask') { this._demoResume = { project: r.project, cutoffId: r.cutoffId, seen: r.seen }; this.setState((s: any) => ({ editRev: s.editRev + 1 })); } return; }
-      if (r.mode === 'resume' || (r.mode === 'ask' && (sample || wantDemo || linked))) return this.projResume(r.project, r.cutoffId);
-      if (r.mode === 'ask') this.setState({ resumeAsk: { project: r.project, cutoffId: r.cutoffId, seen: r.seen } });
-    });
-    this._onStorage = (ev: any) => {
-      if (ev && ev.key === STORAGE_KEYS.projects && this.projLoad) this.projLoad().catch(() => {});
-    };
-    window.addEventListener('storage', this._onStorage);
-    this._touch = () => { if (this.projApi && this.projApi.touchSession && (typeof document === 'undefined' || document.visibilityState === 'hidden')) this.projApi.touchSession(); };
-    window.addEventListener('pagehide', this._touch); document.addEventListener('visibilitychange', this._touch);
-    // UI-002: a link with #tab=...&sc=... reopens the same view. After the session reopen, not beside it: two concurrent opens of one
-    // version raced, and the page came up without what the version had saved (risk ranges, TIA events).
-    // landing page "Open the demo project" (?demo): after the session reopen, the demo project opens as the first run
-    const wantDemo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
-    // T-10-06: the single file and a signed-out visitor stay on localStorage; signed in, the organisation's storage takes over.
-    // A slow server (the VPS over a poor link) keeps the empty browser copy on screen: say so, and say it again if the open fails.
-    const slowStore = setTimeout(() => { if (this.toastUndo) this.toastUndo(tr('ws.act.store_slow'), 8000); }, 8000);
-    chooseStorage({ embed: demoSandbox || !!(window as any).__AIRL_EMBED__ }).then(async (b: any) => {
-      clearTimeout(slowStore);
-      document.documentElement.dataset.store = b.mode;
-      if (b.failed) reportFailure(this, tr('ws.act.store_failed'), b.reason);
-      if (b.mode === 'remote') {
-        this.sessions = createSessions(b.storage); bindLayoutSync(b.storage, { preserveMode: this._bootView && this._bootView.mode }); this.setState((s: any) => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, sessionId: s.agent.sessionId && this.sessions.get(s.agent.sessionId) ? s.agent.sessionId : null } }));
-        const planApi = await openPlanApi({ org: (b.storage as any).org }).catch(() => null);
-        this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi: planApi as any });
-        this._draftScope = [(b.storage as any).org, (b as any).user.id].map(encodeURIComponent).join('.');
-        useRecordStore(this.projApi);
-        const { startLive } = await import('./projects/live.ts');
-        this._live = startLive(this as any, b.storage as any);
-      } else bindLayoutSync(null);
-      await reopen();
-      if (wantDemo) {
-        await openDemoProject(this);
-        const u = new URL(location.href);
-        u.searchParams.delete('demo');
-        history.replaceState(null, '', u);
-      }
-      if (!boot.projectCode && !this._custom?.proj) this.histCheckRecovery();
-    }).catch((e: any) => reportFailure(this, tr('ws.act.failed_reopen'), e)).finally(() => {
-      this.viewUrlOnStorageReady();
-      this.viewUrlStart();
-    });
+    bootProjectStorage(this, sample, sampleE, demoSandbox);
     window.addEventListener('keydown', this.onProjEsc);
   }
-  componentWillUnmount() { setContextSource(null); if (this._unLoc) this._unLoc(); if (this._unCalc) this._unCalc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); if (this._onStorage) window.removeEventListener('storage', this._onStorage); if (this._touch) { window.removeEventListener('pagehide', this._touch); document.removeEventListener('visibilitychange', this._touch); } }
+  componentWillUnmount() { this._unSettings?.(); setContextSource(null); if (this._unLoc) this._unLoc(); if (this._unCalc) this._unCalc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); if (this._onStorage) window.removeEventListener('storage', this._onStorage); if (this._touch) { window.removeEventListener('pagehide', this._touch); document.removeEventListener('visibilitychange', this._touch); } }
   /** Hosted: the organisation's model requests against its limit (T-12-02); a no-op elsewhere. */
   refreshAiUsage() {
     if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then((aiUsage: any) => this.setState((s: any) => ({ agent: { ...s.agent, aiUsage } }))).catch(bestEffort('AI usage counter: no API in this build'));
@@ -293,7 +219,7 @@ export default class App extends Component<AppProps, AppState> {
   // the workspace as a saved project version.
   projFileRef = createRef<HTMLInputElement>();
 
-  renderVals(): AppRenderVals {
+  renderVals(printDiagrams?: 'visible' | 'all'): AppRenderVals {
     const st = this.state;
     const E = this.E;
     const ready = st.ready && !!E;
@@ -588,7 +514,7 @@ export default class App extends Component<AppProps, AppState> {
 
     const { audit, auditOverN, dcmaF, onExportHealthCsv, onExportHealthReport, passN, tests, vAuditRows, vBenches, vChangeStats, vChanges, vDcmaColor, vDcmaRows, vDcmaScore, vDcmaSet, vDcmaSummary, vGuards, vJ120Picker, vLoop, vMethod, vSpiderCmp, vTests } = this.validVals({ E, p, st });
 
-    const { gtv } = this.ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit, sdv });
+    const { gtv } = this.ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit, sdv, printDiagrams });
 
     return {
       // chrome
@@ -772,7 +698,6 @@ export default class App extends Component<AppProps, AppState> {
           {this.state.tab === 'settings' || this.state.tab === 'models' ? null : <React.Suspense fallback={null}><AgentDrawer v={v} app={this} pa={{ store: this.modelStore, provider: activeProvider(this.state.agent.model), ready: !!this.state.agent.model.on && providerReady(activeProvider(this.state.agent.model)), readOnly: this.gtIsViewer(), openScreen: (id: any, p: any) => this.wsOpen(id, p) }} /></React.Suspense>}{/* Settings is a full page: no Skedy button over it (CH07) */}
           <React.Suspense fallback={null}><HelpHost tab={this.state.tab} /></React.Suspense>
           <UpdatesTour />
-          {onboarding}
           <GlossaryDrawer app={this} />
           <LearnLessonHost app={this} />
           <React.Suspense fallback={null}><UpdatePopup app={this} /></React.Suspense>
@@ -780,6 +705,7 @@ export default class App extends Component<AppProps, AppState> {
         {v.simVisible ? <Footer v={v} /> : null}
         <StatusBar app={this} v={v} />
         </React.Suspense>
+        {onboarding}
         {pv ? <ProjectsDialogs pv={pv} /> : null}
         <PhoneShell app={this} />
         {projectExport}

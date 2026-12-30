@@ -1,8 +1,9 @@
+import { PrivateDemos } from '../views/PrivateDemos.tsx';
 // Folder tiles in Demos (owner ask 2026-11-02): the public P6 and Spider demo files, same tiles and table as Project folders (FolderLibrary.jsx).
 // The files ship with the app, so they reach every account; opening one goes through the normal import. Spider's demo users have no password, so Admin skips the login window.
 import React, { useState } from 'react';
 import { Icon, k, tint } from '../../vendor/yravg-a1/screens/app-shell';
-import { stop } from './a1.jsx';
+import { stop } from './a1.tsx';
 import { fmtSize } from './ProjectsTab.tsx';
 import { DEMO_FOLDERS, demoFileUrl } from './demoFiles.ts';
 import { INDUSTRY_SPECS, industryFiles } from '../demos/industry/catalog.js';
@@ -37,6 +38,7 @@ export function DemoFolders({ pv, needle }) {
   };
   return (
     <div className="pj-lib" data-testid="demo-folders">
+      {!needle && !folder ? <PrivateDemos pv={pv} /> : null}
       {needle ? null : folder ? (
         <div className="yr-folder__top">
           <nav className="yr-folder__crumbs" aria-label={tr('ws.pj.lib_crumbs')}>

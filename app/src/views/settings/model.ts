@@ -394,3 +394,9 @@ export function updateDecision({
 
 export const dismissKey = (u: UpdateDecision): string | null =>
   u.kind === 'web' ? u.commit : u.kind === 'desktop' ? u.version : null;
+
+export function settingsDetail<T extends object>(page: string | null | undefined, detail: T) {
+  if (page === 'lab') return { ...detail, showLab: true };
+  if (page === 'solvers' || page === 'bench') return { ...detail, sub: page };
+  return { ...detail };
+}

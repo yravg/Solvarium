@@ -1,3 +1,4 @@
+import { expectLayoutDownload } from './spider-download.ts';
 // UI smoke for Spider Mode (SM-001, SM-003, SM-006, SM-008, SM-010). Needs a dev server:
 //   SOLV_API_URL=http://127.0.0.1:9 npx vite --host 127.0.0.1 --port 33162 ; UI_URL=http://127.0.0.1:33162 node scripts/test-spidermode-ui.mjs
 // Opens the demo project, picks Spider Project on the Mode tab, walks the bar, reloads, and leaves the mode again.
@@ -7,14 +8,20 @@ const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const T = (id) => '[data-testid="' + id + '"]';
-const browser = await chromium.launch();
-const pg = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, headless: true, downloadsPath: process.env.SOLV_UI_DOWNLOADS });
+const context = await browser.newContext({acceptDownloads:true,viewport:{width:1500,height:900}});
+const pg = await context.newPage();
+if (process.env.SOLV_UI_DOWNLOADS) {
+  const session = await context.newCDPSession(pg);
+  await session.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: process.env.SOLV_UI_DOWNLOADS });
+}
 await pg.route('**/api/**', r => r.abort());
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 const btns = () => pg.$$eval(T('sp-bar') + ' > button[role="menuitem"]', l => l.map(b => b.dataset.testid.replace('sp-menu-btn-', '')));
 const openDemo = async () => {
   await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
+  if (await pg.getByTestId('planner-welcome-dismiss').isVisible()) await pg.getByTestId('planner-welcome-dismiss').click();
   if (!(await pg.evaluate(() => !!(window.__wsApp && window.__wsApp.project)))) { await pg.click(T('switcher')); await pg.click(T('switch-construction')); await pg.waitForTimeout(500); }
   await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt', menu: null })); // Home has no ribbon row: the Mode body shows on a schedule screen
   await pg.waitForTimeout(200);
@@ -58,13 +65,17 @@ try {
   await pg.keyboard.press('Escape');
   // SM-010: Gantt > Layout
   const layout = async (what) => { await pg.click(T('sp-menu-btn-gantt')); await pg.hover(T('bar-item-sp:layout')); await pg.click(T('bar-item-sp:layout:' + what)); };
-  pg.once('dialog', d => d.accept('Smoke view'));
-  await layout('save-new'); await pg.waitForTimeout(200);
+  await layout('save-new');
+  await pg.getByTestId('app-dialog-input').fill('Smoke view');
+  await pg.getByTestId('app-dialog-input').press('Enter');
+  await pg.waitForFunction(() => window.__wsApp.state.gantt.layoutId === 'm:smoke-view');
   const modes = () => pg.evaluate(() => ((window.__wsApp.project.ext || {}).SPMODES || { modes: [] }).modes.map(m => m.code));
   ok((await modes()).includes('smoke-view') && await pg.evaluate(() => window.__wsApp.state.gantt.layoutId) === 'm:smoke-view', 'Save to project as new adds the layout and makes it current');
-  const [dl] = await Promise.all([pg.waitForEvent('download'), layout('save-file')]);
-  const file = await dl.path(), fs = await import('node:fs'), saved = fs.readFileSync(file, 'utf8');
-  ok(dl.suggestedFilename() === 'Smoke view.scnf' && /^<Version>2<\/Version><ConfName>Smoke view<\/ConfName><Project><GantAct>/.test(saved), 'Save to file downloads a .scnf in the grammar');
+  const layoutDownload = expectLayoutDownload('Smoke view.scnf');
+  const downloadEvent = process.env.SOLV_UI_DOWNLOADS ? Promise.resolve(undefined) : pg.waitForEvent('download');
+  const [dl] = await Promise.all([downloadEvent, layout('save-file')]);
+  const file = await layoutDownload(dl), fs = await import('node:fs'), saved = fs.readFileSync(file, 'utf8');
+  ok((dl?.suggestedFilename() ?? file.split(/[\\/]/).at(-1)) === 'Smoke view.scnf' && /^<Version>2<\/Version><ConfName>Smoke view<\/ConfName><Project><GantAct>/.test(saved), 'Save to file downloads a .scnf in the grammar');
   const [fc] = await Promise.all([pg.waitForEvent('filechooser'), layout('load')]);
   await fc.setFiles({ name: 'other.scnf', mimeType: 'text/plain', buffer: Buffer.from(saved.replace('Smoke view', 'Other view')) }); await pg.waitForTimeout(300);
   ok((await modes()).includes('other-view') && await pg.evaluate(() => window.__wsApp.state.gantt.layoutId) === 'm:other-view', 'Load from file adds the layout and applies it');

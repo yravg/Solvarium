@@ -2,6 +2,7 @@
 // demo, nothing copied from a client). Dev server on UI_URL. Usage: node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 33100 &
 //   UI_URL=http://127.0.0.1:33100 PLAYWRIGHT_BROWSERS_PATH=... node scripts/test-resmat-gantt-ui.mjs
 import { chromium } from 'playwright';
+import { prepareRowSelection } from './prepare-row-selection.ts';
 import { openTab } from './nav-lib.mjs';
 
 const BASE = process.env.UI_URL || 'http://127.0.0.1:33100';
@@ -18,7 +19,8 @@ const n = (sel) => pg.locator(sel).count();
 const settle = () => pg.waitForTimeout(400);
 
 console.log('open Spider Demo: 1km road #5');
-await pg.goto(BASE); await pg.waitForSelector('.gtop', { timeout: 60000 });
+await pg.goto(new URL("/demo", BASE).href); await pg.waitForSelector('.gtop', { timeout: 60000 });
+await pg.getByTestId('planner-welcome-dismiss').click();
 await openTab(pg, 'Projects');
 await pg.click(tid('catalog-card-SP-ROAD-5'));
 await pg.click('button:text-is("Just open")');
@@ -69,6 +71,7 @@ console.log('RX-U3 click selects, double-click shows the activity');
 await pg.click(tid('rx-expand-all')); await settle();
 const c0 = pg.locator(tid('gantt-res-child')).first();
 const actId = (await c0.innerText()).split(' · ')[0].trim();
+await prepareRowSelection(c0);
 await c0.click(); await settle();
 ok(await c0.getAttribute('aria-selected') === 'true', 'a click on a child row selects it');
 await c0.dblclick(); await pg.waitForTimeout(900);
@@ -92,7 +95,7 @@ else {
   await matChip.click(); await pg.waitForSelector(tid('gantt-mat-root'), { timeout: 10000 });
   ok(/^Materials mode · \d+ of \d+ activities use material$/.test(await pg.locator(tid('gantt-mat-pill')).innerText()), 'the Materials pill is kept');
   ok(await n(tid('gantt-mat-root')) === 1 && await n(tid('gantt-mat-mat')) > 0, 'a root row and one parent row per material');
-  const heads = await pg.locator(tid('gantt-head')).first().innerText().catch(() => '');
+  const heads = (await pg.locator('[data-testid^=gt-head-]').allInnerTexts()).join(' ');
   const body = await pg.locator(tid('gantt-mat-root')).first().evaluate(e => e.closest('[data-testid="rx-tree"]').parentElement.innerText);
   ok(/Consumption/.test(heads + body) && /Material cost/.test(heads + body) && /Supply/.test(heads + body) && /Total/.test(heads + body), 'the Spider column groups are there (Consumption, Material cost, Supply, Total)');
   await pg.click(tid('rx-collapse-all')); await settle();
@@ -109,6 +112,7 @@ else {
   const pc = await cells(mat0), kids = await mat0.evaluate(m => { const out = []; for (let e = m.nextElementSibling; e && e.dataset.testid !== 'gantt-mat-mat'; e = e.nextElementSibling) if (e.dataset.testid === 'gantt-mat-act') out.push([...e.querySelectorAll('[data-gt-table] > span')].map(s => s.textContent.trim())); return out; });
   const sum = (i) => kids.reduce((t, k) => t + num(k[i]), 0);
   ok(Math.abs(sum(3) - num(pc[3])) < 0.01 + 1e-6 * num(pc[3]), 'the activity rows add up to the material: consumption [Remaining] ' + sum(3) + ' = ' + num(pc[3]));
+  await prepareRowSelection(acts.first());
   await acts.first().click(); await settle();
   ok(await acts.first().getAttribute('aria-selected') === 'true', 'a click on an activity row selects it');
   await acts.first().dblclick(); await pg.waitForTimeout(900);

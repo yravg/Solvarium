@@ -303,7 +303,7 @@ pub use p6_progress::{
 };
 pub use pareto::pareto_optimal_typed;
 pub use parity_certify::parity_certify_fixedpoint_typed;
-pub use playback_curves::{playback_count_curve_typed, playback_scurve_typed};
+pub use playback_curves::{accrued_cost_curve, playback_count_curve_typed, playback_scurve_typed};
 pub use plv_laylog::{plv_close_out_typed, plv_day_rate_typed, plv_lay_log_typed};
 pub use plv_scurve::{plv_scurve_typed, plv_vessel_time_typed};
 pub use progress_model::{progress_apply_batch_typed, progress_effective_batch_typed};

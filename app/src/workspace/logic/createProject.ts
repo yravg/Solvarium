@@ -15,6 +15,7 @@ type ProjectHost = {
   wsLoadFor: (key: string) => void;
   wsOpen: (id: string, props: { page: string }, dock: string) => void;
   wsGuard: (run: () => Promise<OpenProject | null>) => Promise<OpenProject | null>;
+  whenStorageReady?: () => Promise<unknown>;
 };
 type ProjectInput = {
   code: string;
@@ -33,6 +34,7 @@ type ProjectInput = {
 
 export function createFromProperties(app: ProjectHost, input: ProjectInput) {
   return app.wsGuard(async () => {
+    if (typeof app.whenStorageReady === 'function') await app.whenStorageReady();
     if (!app.projApi) {
       const fetchText = async (asset: string) => {
         const response = await fetch('/uploads/' + asset);

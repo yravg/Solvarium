@@ -1,7 +1,8 @@
+import { sessionMode, spiderProjectCode } from '../analysis/gantt/spiderView.ts';
 // Projects workspace: the projects collection, open/leave, create, import as version, save version, the AI schedule builder hand-off. Mixed into App (T-08-01).
 import { tr as trWs } from '../i18n/index.js';
-import { CATALOG, isTutorial, latestCutoff, blankProject } from '../projects/store.js';
-import { openDemoProject, openBenchmark } from '../projects/demo.js';
+import { CATALOG, isTutorial, latestCutoff, blankProject } from '../projects/store.ts';
+import { openDemoProject, openBenchmark } from '../projects/demo.ts';
 import { activeProvider, providerReady } from '../agent/models.js';
 import { saveScheduleModel } from '../projects/p6schedule.ts';
 import { saveSourceXer, loadSourceXer } from '../projects/sourceXer.ts';
@@ -9,7 +10,7 @@ import { saveSourceXlsx, loadSourceXlsx } from '../projects/sourceXlsx.ts';
 import { readSchedule } from '../io/readSchedule.js';
 import { findParent, idsOf, newSchedmateId } from '../projects/parentMatch.ts';
 import { startTab, spiderOpt, lastTab } from '../util/userPrefs.ts';
-import { logAudit, createAuditLog } from '../projects/auditLog.js';
+import { logAudit, createAuditLog } from '../projects/auditLog.ts';
 import { bestEffort } from '../util/safe.js';
 import { saveRefusal } from '../workspace/logic/editions.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.ts';
@@ -86,6 +87,8 @@ export const projectActions = {
       }
       this.setState(s => ({ customName: project.name, customKind: 'PRJ', importError: '', startDate: startDate || s.startDate, projUi: { ...s.projUi, error: '' } }));
       this.initDataset('custom', false);
+      const mode = sessionMode(this);
+      if (mode === '') this.gtApplyLayout(''); else if (mode) this.gtApplyMode(mode,true);
       const found = this.project && validateProject(this.project, { cpm: this.baseline }); // D2: a saved version with invalid values opens, and says so
       if (found && !found.ok && this.toastUndo) this.toastUndo('Opened with problems: ' + issueText(found.errors, 3, found.nErrors), 12000);
       this.projApi.setSession(p.id, cutoff.id);
@@ -123,9 +126,10 @@ export const projectActions = {
   // Save of the built-in Riverside demo on screen: a My project of the schedule as it is now, edits included (a template clone would drop them).
   async projSaveDemo() {
     try {
-      await this.projApi.createProject({ from_template: 'demo-riv', project: this.project, startDate: /^\d{4}-\d{2}-\d{2}$/.test(this.state.startDate || '') ? this.state.startDate : undefined });
+      const created = await this.projApi.createProject({ from_template: 'demo-riv', project: this.project, startDate: /^\d{4}-\d{2}-\d{2}$/.test(this.state.startDate || '') ? this.state.startDate : undefined });
       this.projUiSet({ new: false });
       await this.projLoad();
+      return created;
     } catch (err) { this.projErr(err); }
   },
   // Project folders shelf: stream the file from its folder (library.mjs) and import it in place;
@@ -135,7 +139,7 @@ export const projectActions = {
       // A folder picked in the browser (static build) carries its File; a demo file has its url (DemoFolders.jsx); the dev server streams the rest.
       const r = f.file ? null : await fetch(f.url || '/api/library/file?' + new URLSearchParams({ root: f.root, rel: f.rel }));
       if (r && !r.ok) throw new Error(f.name + ': ' + (await r.text() || r.status));
-      const err = await this.importFile(f.file ? new File([f.file], f.name) : new File([await r.blob()], f.name), { toProject, trainingDemo: f.trainingDemo === true, ...(f.login ? { sprjLogin: f.login } : {}) });
+      const err = await this.importFile(f.file ? new File([f.file], f.name) : new File([await r.blob()], f.name), { toProject, privateFolder: f.privateFolder, trainingDemo: f.trainingDemo === true, ...(f.login ? { sprjLogin: f.login } : {}) });
       if (err) throw new Error(err);
     } catch (err) { this.projErr(err); }
   },
@@ -210,7 +214,7 @@ export const projectActions = {
       // schedmateId: this project is known by its own ID from now on, never by proj_short_name (it changes every month)
       // WF-T04: the first version is dated by the file's data date (not today), so a later file attached as Update 2 sorts after it
       const title = (project.wbsRootName && project.wbsRootName.trim()) || (project.name && project.name !== name ? project.name : base);
-      const p = await this.projApi.createProject({ project, code: base, name: title, industry: kind + ' import', startDate: day0, schedmateId: newSchedmateId(), ...(dd ? { cutoff_date: dd } : {}) });
+      const p = await this.projApi.createProject({ project, code: spiderProjectCode(project, base), name: title, industry: kind + ' import', startDate: day0, schedmateId: newSchedmateId(), ...(dd ? { cutoff_date: dd } : {}) });
       if (this._custom === c) { c.proj = { id: p.id, cutoffId: p.cutoffs[0].id, code: p.code, label: p.cutoffs[0].label }; this.projApi.setSession(p.id, p.cutoffs[0].id); getTabIsolationStore().setActiveProject({ projectId: p.id, projectCode: p.code, cutoffId: p.cutoffs[0].id, versionLabel: p.cutoffs[0].label }); if (this.agentSessionRetag) this.agentSessionRetag('custom'); }
       this.projKeepP6Model(p.cutoffs[0].id, c, project, p.cutoffs[0].label);
       logAudit('save', { project: p.code, version: p.cutoffs[0].label, subject: name, message: 'new project from ' + kind + ' import', kind, activities: project.activities.length });

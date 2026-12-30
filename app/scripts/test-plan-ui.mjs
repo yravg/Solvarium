@@ -5,8 +5,8 @@ import { mkdtempSync, rmSync } from 'fs';
 import { join } from 'path';
 import { pathToFileURL, fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import en from '../src/i18n/en.js';
-import id from '../src/i18n/id.js';
+import en from '../src/i18n/en.ts';
+import id from '../src/i18n/id.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -21,6 +21,15 @@ try {
   globalThis.window = { addEventListener() {}, removeEventListener() {}, dispatchEvent() {} };
   const { default: Limits } = await import(pathToFileURL(join(tmp, 'l.mjs')).href);
   const render = (ctx) => renderToStaticMarkup(React.createElement(Limits, { ctx: { isDemo: true, toast() {}, go() {}, ...ctx } }));
+
+  for (const [limit,archives] of [[20,2],[8,5],[Infinity,Infinity]]) {
+    const store={api:{audit:()=>[],planStatus:()=>({active:[],archived:[],limit,used:0,free:limit,archivesUsed:0,
+      plan:{tier:'free',activeLimit:limit,archivesPerWeek:archives},tz:'UTC',weekOf:Date.now(),resetsAt:Date.now()})}};
+    const screen=render({isDemo:false,store});
+    const quota=n=>Number.isFinite(n)?String(n):en['projects.admin_unlimited'];
+    ok(screen.includes('data-testid="plan-project-limit">'+quota(limit)+'</b>') &&
+      screen.includes('data-testid="plan-archive-limit">'+quota(archives)+'</b>'), 'Rendered project and archive limits agree with account settings');
+  }
 
   console.log('read-only after a downgrade (T-14-04)');
   {

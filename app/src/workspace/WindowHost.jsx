@@ -12,6 +12,7 @@ import { tabKindBadge, clampSplitWidth } from './logic/homeWorkTabs.js';
 import hubStrings from '../i18n/ws/hub.json' with { type: 'json' };
 import LazyWindow from './LazyWindow.jsx';
 import { isFocusTab } from './logic/focusTabs.js';
+import { savedSpiderActive } from '../analysis/gantt/spiderView.ts';
 import { Icon } from './icons.jsx';
 import { LeftRailHost } from './shell/LeftRail.jsx';
 import { FavStar } from './shell/Favs.jsx';
@@ -21,13 +22,13 @@ import BottomPanel from './shell/BottomPanel.jsx';
 import { OPEN_EVENT } from './open.js';
 import UnsavedPrompt from './shell/UnsavedPrompt.jsx';
 import UnsavedBanner from './quick/UnsavedBanner.jsx';
-import BenchmarkDialog from '../views/BenchmarkDialog.jsx';
+import BenchmarkDialog from '../views/BenchmarkDialog.tsx';
 import { runAct } from './shell/barActions.ts';
 const HomePanePlus = React.lazy(() => import('./HomePanePlus.jsx')); // HOD-023: loads with the first work pane
 import { getPanels, toggleMaximise } from './logic/panels.js';
 import { isP6ClassicActive, isP6ChromeClassic } from './logic/ganttPanes.js';
 import * as HN from './logic/headerNav.js';
-import { openDemoProject } from '../projects/demo.js';
+import { openDemoProject } from '../projects/demo.ts';
 import { onRuntimeChange } from './registry.js';
 import { watchEngineRules } from '../plugins/engineList.js';
 
@@ -528,7 +529,7 @@ export default function WindowHost({ app, v, children }) {
         </div>
         {Bg ? <div className={'ws-dock bottom' + (bottomH(sizeOf('bottom')) <= D.DOCK_FOLDED ? ' folded' : '')} style={{ height: bottomH(sizeOf('bottom')) }} data-testid="ws-dock-bottom" data-folded={bottomH(sizeOf('bottom')) <= D.DOCK_FOLDED ? '1' : '0'}><div className="ws-split" onPointerDown={e => onSplitDown(e, 'bottom')} />{frame(Bg)}</div> : null}
         <div className="ws-edge-slot" data-edge="bottom" />
-        {app.state.tab === 'home' || isFocusTab(app.state.tab) ? null : <BottomPanel app={app} />}{/* HOM-002: Home is a page; its panes keep their stored state */}
+        {app.state.tab === 'home' || isFocusTab(app.state.tab) || savedSpiderActive(app.state) ? null : <BottomPanel app={app} />}{/* HOM-002: Home is a page; its panes keep their stored state */}
       </div>
       {Hg ? <HomePaneDock app={app} g={Hg} width={sizeOf('home')} hostW={box ? box.width : 0} frame={frame} onSplitDown={onSplitDown} /> : null}
       {Rg ? <div className="ws-dock right" style={{ width: sizeOf('right') }} data-testid="ws-dock-right"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'right')} />{frame(Rg)}</div> : null}

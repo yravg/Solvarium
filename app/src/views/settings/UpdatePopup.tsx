@@ -9,7 +9,7 @@ import strings from '../../i18n/ws/settings.json' with { type: 'json' };
 import { useUpdates, start, act, later } from './updates.ts';
 import { desktopPrimaryAction } from './desktopManifest.ts';
 import { Ic } from './parts.tsx';
-import { openSettings, bridgeSettingsOpen } from './open.ts';
+import { openSettings } from './open.ts';
 import './settings.css';
 addStrings(desk); addStrings(strings);
 
@@ -26,7 +26,6 @@ export interface UpdatePopupProps {
 export default function UpdatePopup({ app }: UpdatePopupProps): ReactElement | null {
   useLocale();
   useEffect(start, []);
-  useEffect(() => bridgeSettingsOpen(app) as (() => void) | undefined, [app]); // always mounted: also opens Settings for 'solv:settings-open' (openSkillLab, Quality links)
   const { u } = useUpdates();
   if (u.kind === 'desktop' && u.popup) {
     const busy = u.state === 'downloading' || u.state === 'installing';

@@ -92,11 +92,10 @@ export function useRuns(app: RunsAppLike): RunHistoryEntry[] {
     const pf = planFacts(app);
     if (!pf) return;
     const { kind, label, span, finish, over } = pf.plan;
-    setRuns((cur) => {
-      const next: RunHistoryEntry[] = RP.pushRun(cur, { at: Date.now(), kind, label, span, finish, over, unit: pf.plan.unit });
-      if (next !== cur) pref.set(key, next);
-      return next;
-    });
+    const next: RunHistoryEntry[] = RP.pushRun(runs, { at: Date.now(), kind, label, span, finish, over, unit: pf.plan.unit });
+    if (next === runs) return;
+    pref.set(key, next);
+    setRuns(next);
   });
   return runs;
 }
