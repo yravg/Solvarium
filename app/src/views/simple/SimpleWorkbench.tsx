@@ -969,7 +969,7 @@ export default function SimpleWorkbench({ app, v, pv }: SimpleWorkbenchProps) {
             ) : null}
             {!showNewTab && !showHome && activeTab.kind === 'compare' ? (
               <div className="smw-scroll" data-screen="S03" data-testid="smw-compare-tab" data-feature="SMW17">
-                <SimpleCompare app={app} onDone={() => { setUndoBanner(L.applied); bump(); }} />
+                <SimpleCompare app={app} onDone={(decision) => { if (decision === 'applied') setUndoBanner(L.applied); bump(); }} />
               </div>
             ) : null}
             {!showNewTab && !showHome && activeTab.kind === 'reports' ? (

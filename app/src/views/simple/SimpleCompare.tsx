@@ -16,7 +16,7 @@ const DeliveryComp = Delivery as (props: Record<string, any>) => ReactElement | 
 
 export interface SimpleCompareProps {
   app: Record<string, any>;
-  onDone?: (() => void) | null;
+  onDone?: ((decision: 'applied' | 'discarded') => void) | null;
 }
 
 const fmtDay = (startISO: string, d: number | null | undefined): string => {
@@ -97,7 +97,7 @@ export default function SimpleCompare({ app, onDone = null }: SimpleCompareProps
             type="button"
             className="smw-btn"
             data-testid="simple-reject"
-            onClick={() => { app.simpleLevelReject(); if (onDone) onDone(); }}
+            onClick={() => { app.simpleLevelReject(); onDone?.('discarded'); }}
           >
             {tr('ws.simple.reject')}
           </button>
@@ -106,7 +106,7 @@ export default function SimpleCompare({ app, onDone = null }: SimpleCompareProps
             className="smw-btn pri"
             data-testid="simple-apply"
             disabled={stale}
-            onClick={() => { if (app.simpleLevelApply() && onDone) onDone(); }}
+            onClick={() => { if (app.simpleLevelApply()) onDone?.('applied'); }}
           >
             {tr('ws.simple.apply')}
           </button>
