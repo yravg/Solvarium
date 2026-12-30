@@ -978,7 +978,8 @@ section('F47 templates: starters, stored with the project, per recipient, resolu
     'Executive summary', 'Schedule report', 'Look-Ahead (3-Week)', 'Milestone Overview',
     'Baseline Variance', 'Critical & Near-Critical', 'Progress Report', 'Schedule Health (DCMA 14)',
     'WBS Summary', 'Scheduler workbook', 'Forensic package', 'Risk package', 'Quality & Risk report',
-  ], 'the 13 built-in reports appear in the F37 catalog order');
+    'Update Movement & Float', 'Logic Exceptions by WBS & Period', 'Upcoming Resource Capacity', 'Pre/Post Mitigation Comparison',
+  ], 'all 17 built-in reports appear in the F37 catalog order');
   const S0 = RT.emptyStore();
   const st = RT.STARTERS;
   ok(st.every(t => t.builtin && /^starter:(report|variance|eva|sptrend|print):[a-z0-9_]+$/.test(t.id)), 'every starter is built in with a stable id');

@@ -3202,7 +3202,12 @@ pub fn analysis_report_movement(
     prior_float: &[f64],
     total_float: &[f64],
 ) -> Vec<f64> {
-    solvarium_analysis::report_movement::report_movement(prior_finish, finish, prior_float, total_float)
+    solvarium_analysis::report_movement::report_movement(
+        prior_finish,
+        finish,
+        prior_float,
+        total_float,
+    )
 }
 
 #[wasm_bindgen]
