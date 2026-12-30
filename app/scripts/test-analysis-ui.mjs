@@ -33,8 +33,23 @@ async function fresh(browser, errors) {
   // the Get started card (fixed, bottom-left) covers buttons such as Data > Apply & re-solve; test:onboarding covers it
   await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* opaque origin */ } });
   const pg = await ctx.newPage();
+  const localServices = {
+    '/api/auth/me': { authEnabled: false },
+    '/api/ai/setup': { providers: [] },
+    '/api/ai/usage': { records: [] },
+    '/api/agents/cli': { local: false, agents: [] },
+    '/api/skills': { prefs: {}, own: [] },
+    '/api/ai/shell/me': { signedIn: false },
+    '/api/ai/shell/models': { models: [] },
+  };
+  await pg.route(url => url.origin === new URL(BASE).origin && Object.hasOwn(localServices, url.pathname), route => {
+    if (route.request().method() !== 'GET') return route.continue();
+    return route.fulfill({ json: localServices[new URL(route.request().url()).pathname] });
+  });
   pg.on('pageerror', e => errors.push(e.message));
-  pg.on('console', m => { if (m.type() === 'error' && !/same key/.test(m.text())) errors.push(m.text()); });
+  pg.on('console', m => {
+    if (m.type() === 'error' && !/same key/.test(m.text())) errors.push(m.text() + ' ' + m.location().url);
+  });
   await pg.goto(BASE);
   await pg.waitForSelector('.gtop');
   return { ctx, pg };
@@ -54,19 +69,16 @@ async function demoVersions(pg, n) {
 // what must not move: the saved versions, the Gantt as drawn and the Projects version list
 const ganttHolds = async (pg, was) => { const now = new Set((await ganttSnap(pg)).split('\n')); return was.split('\n').every(l => now.has(l)); };
 const storeSnap = (pg) => pg.evaluate(() => Object.keys(localStorage).filter(k => /^airl\.projects\.v1\.p\./.test(k)).sort().map(k => k + '=' + localStorage[k]).join('\n'));
-// the workspace selection chrome (status bar, breadcrumb + quick-sum strip, mini toolbar) is left out: a view may select an activity without changing the Gantt
-const WS_CHROME = ['ws-status', 'wq-strip', 'wq-mini-toolbar', 'unsaved-banner'];
 async function ganttSnap(pg) {
-  await tab(pg, 'Gantt'); await pg.waitForTimeout(300);
-  await pg.waitForSelector('[data-testid="f20-bar-compact"]', { timeout: 8000 }).catch(() => {}); // the selector bar is a lazy chunk: snapshot after it has mounted and the screen redrew
-  await pg.waitForTimeout(300);
-  return pg.evaluate((ids) => {
-    const els = ids.flatMap(id => [...document.querySelectorAll('[data-testid="' + id + '"]')]);
-    const was = els.map(e => e.style.display); els.forEach(e => { e.style.display = 'none'; });
-    const t = document.querySelector('.gmain, main, #root').innerText;
-    els.forEach((e, i) => { e.style.display = was[i]; });
-    return t;
-  }, WS_CHROME);
+  await tab(pg, 'Gantt');
+  const rows = pg.locator('[data-screen="F07"] [data-rowkey]');
+  await rows.first().waitFor();
+  return rows.evaluateAll(items => items.map(row => {
+    const chart = row.querySelector('[data-gt-chart]');
+    const bars = chart ? [...chart.querySelectorAll('[data-bar], div[title]')].map(bar =>
+      [bar.getAttribute('aria-label') || bar.getAttribute('title'), bar.style.left, bar.style.width]) : [];
+    return JSON.stringify([row.dataset.rowkey, row.innerText.replace(/\s+/g, ' ').trim(), chart?.getAttribute('aria-label'), bars]);
+  }).join('\n'));
 }
 async function projectsSnap(pg) {
   await tab(pg, 'Projects');
@@ -119,7 +131,9 @@ export const SECTIONS = {
     await cards.first().click();
     ok(/W1/.test(await pg.locator('[data-testid="fx-windows"] .ph .lbl').first().innerText()), 'clicking a row opens that window');
     ok(await storeSnap(pg) === before.store, 'saved versions unchanged by the analysis');
-    ok(await ganttSnap(pg) === before.gantt, 'Gantt unchanged');
+    const afterGantt = await ganttSnap(pg);
+    const difference = afterGantt.split('\n').filter(row => !before.gantt.split('\n').includes(row));
+    ok(afterGantt === before.gantt, 'Gantt unchanged' + (difference.length ? ' (' + difference.slice(0, 5).join(' / ') + ')' : ''));
     ok(await projectsSnap(pg) === before.projects, 'Projects tab unchanged');
   },
 
@@ -139,7 +153,9 @@ export const SECTIONS = {
     await rows.first().click();
     await pg.waitForSelector('[data-testid="hdr-item-gantt"][aria-selected="true"], .gt-tabs button[aria-selected="true"]:text-is("Gantt")', { timeout: 5000 }).catch(() => {});
     ok(/Gantt/.test(await activeTab(pg).catch(() => '')), 'row click opens the Gantt');
-    ok(await pg.locator('body').innerText().then(t => t.includes(id)), 'Gantt shows ' + id);
+    const focussedRow = pg.locator('[data-screen="F07"] [data-aid="' + id + '"]');
+    await focussedRow.first().waitFor();
+    ok(await focussedRow.first().isVisible(), 'Gantt shows ' + id);
     await tab(pg, 'Validation');
     ok(await pg.locator('[data-testid="' + key + '"] [data-testid="dcma-drill-table"]').isVisible(), 'back on Validation the check is still expanded');
     const pass = pg.locator('[data-testid^="dcma-check-"][data-mark="PASS"]').first();
@@ -239,7 +255,9 @@ export const SECTIONS = {
     ok(csvRows === total, 'CSV carries the same ' + csvRows + ' rows');
     await fx.locator('select[aria-label="Compare"]').selectOption('0');
     await runIfEnabled(pg, '[data-testid="fx-compare-run"]');
-    ok(/No differences between these revisions/.test(await fx.innerText()), 'a revision against itself: no differences');
+    const identical = fx.getByText('No differences between these revisions.', { exact: true });
+    await identical.waitFor();
+    ok(await identical.isVisible() && await fx.getByRole('table', { name: 'Change register' }).locator('tbody tr').count() === 0, 'a revision against itself: no differences');
     ok(await storeSnap(pg) === before.store, 'saved versions unchanged');
     ok(await projectsSnap(pg) === before.projects, 'Projects tab unchanged');
     const { engineDiffOutsideFloatFix } = await import('./engineGuard.mjs'); // HEAD vs working tree, apart from the sanctioned float lines
@@ -299,11 +317,12 @@ export const SECTIONS = {
     const csv0 = await scheduleCsv(pg);
     await tab(pg, 'Risk');
     await pg.click('[data-testid="wx-propose"]');
-    // Propose opens Assist; the proposal card (with Accept) is read in the Inspector's Agent pane, which the four-panel shell keeps beside every screen
-    const insp = pg.locator('[data-testid="insp-panel"]');
-    await insp.locator('text=/Add \\d+ d weather lag before #J2/').first().waitFor();
+    const proposal = pg.getByTestId('agent-proposal').filter({ hasText: /Add \d+ d weather lag before #J2/ }).last();
+    await proposal.waitFor();
     ok(await scheduleCsv(pg) === csv0, 'Propose delay leaves the schedule as it was');
-    await insp.locator('button:text-is("Accept")').click();
+    const accept = proposal.getByTestId('agent-accept');
+    if (!(await accept.count())) await proposal.locator('button[aria-expanded]').first().click();
+    await accept.click();
     await pg.waitForTimeout(500);
     ok(await scheduleCsv(pg) !== csv0, 'after Accept the schedule carries the weather lag');
     ok(await pg.evaluate(() => /weather lag|J2/.test(localStorage['airl.updates.v1'] || '')), 'the Updates feed logs the change');
@@ -428,7 +447,10 @@ SECTIONS.scenarios = async function (pg, ok) {
   await sub(pg, 'Risk', 'results');
   const tileP80 = await pg.locator('[data-testid="risk-tile-p80"]').innerText(), rowP80 = (await pg.locator('[data-testid="conf-P80"] td').nth(1).innerText()).trim();
   ok(tileP80.includes(rowP80), 'the P80 tile reads the confidence table row: ' + rowP80);
-  await pg.locator('[data-testid="tornado-switch"]').waitFor(); ok(await pg.locator('[data-testid="tornado-switch"] [role="radio"]').count() === 2, 'Results carries the duration and cost tornado switch');
+  const modeSwitch = pg.getByTestId('tornado-switch');
+  await modeSwitch.waitFor();
+  const modes = await Promise.all(['Time', 'Corr (r)', 'Swing (wd)', 'Cost'].map(name => modeSwitch.getByRole('radio', { name, exact: true }).isVisible()));
+  ok(modes.every(Boolean) && await modeSwitch.getByRole('radio').count() === modes.length, 'Results carries the time, correlation, swing and cost tornado modes');
   await sub(pg, 'Risk', 'scenarios');
   await saveScen(pg, 'Run A');
   ok(await pg.locator('[data-testid="risk-scenarios-too-few"]').count() === 1, 'one scenario: "Select at least two scenarios to compare"');
@@ -480,6 +502,7 @@ SECTIONS.contract = async function (pg, ok) {
   ok(/M010 Handover/.test(r0) && /02\/09/.test(r0), 'the register lists M010 Handover with its contract date: ' + r0);
   await pg.fill('input[aria-label="EoT awarded"]', '10');
   await untilReg(pg, '"awarded":10');
+  await fx.locator('.t-eot .r:not(.h)').first().getByText('→ 16/09/2024', { exact: true }).waitFor();
   const r1 = await row();
   ok(r1 !== r0 && /16\/09/.test(r1), 'an award of 10 moves the current contract date 10 working days on its own Mon-Fri calendar, to 16/09/2024: ' + r1);
   const reg = await regOf(pg);
@@ -644,6 +667,7 @@ SECTIONS.ribbonside = async function (pg, ok) {
 // Portfolio, Dashboard view (PortfolioBoard): five tiles, one row per project, Reading the row; Full keeps the gate.
 SECTIONS.portfoliodash = async function (pg, ok) {
   await openDemo(pg, 'DEMO-RIV');
+  const project = await pg.getByTestId('switcher-name').innerText();
   await sub(pg, 'Projects', 'portfolio');
   await pg.waitForSelector('[data-testid="portfolio-dash"]');
   ok(await pg.locator('[data-testid="pf-view-dashboard"][aria-pressed="true"]').count() === 1, 'Dashboard is the default Portfolio view');
@@ -663,8 +687,9 @@ SECTIONS.portfoliodash = async function (pg, ok) {
   await pg.click('[data-testid="pf-view-dashboard"]');
   await pg.waitForSelector('[data-testid="portfolio-dash"]');
   await pg.locator('[data-testid="portfolio-row"]').first().click();
-  await pg.waitForSelector('.gtop');
-  ok(await pg.locator('[data-testid="gantt-focus-chip"], [data-testid="hdr-item-gantt"][aria-selected="true"]').count() >= 1, 'a row opens the project on the Gantt tab');
+  const gantt = pg.locator('[data-screen="F07"] [data-aid="A1"]').first();
+  await gantt.waitFor();
+  ok(await gantt.isVisible() && await pg.getByTestId('switcher-name').innerText() === project, 'a row opens Riverside Depot on the Gantt tab');
 };
 SECTIONS.ribbon = async function (pg, ok) {
   await openDemo(pg, 'DEMO-RIV');
@@ -757,6 +782,14 @@ const scoreOf = async (pg) => {
   return { composite: await pg.locator('[data-testid="composite"]').innerText(), maturity: (txt.match(/maturity (L\d · [^·]+?) /i) || [])[1], txt };
 };
 const fitsScreen = (pg) => pg.evaluate(() => document.documentElement.scrollHeight <= innerHeight && !!document.querySelector('[data-testid="scorecard-screen"]'));
+const malformedSchedules = [
+  ['plan.pdf', '%PDF-1.4', /\.pdf/],
+  ['bad.xer', 'ERMHDR\tx\n%T\tNOPE\n', /PROJECT/],
+  ['empty.xer', 'ERMHDR\t19.12\n%T\tPROJECT\n%F\tproj_id\tproj_short_name\n%R\t1\tX\n%E\n', /no activities/],
+];
+const uploadMalformed = (pg, name, body) => pg.getByTestId('import-input').setInputFiles({
+  name, mimeType: 'application/octet-stream', buffer: Buffer.from(body),
+});
 SECTIONS.scorecard = async function (pg, ok) {
   const fs = await import('node:fs');
   await pg.setViewportSize({ width: 1340, height: 900 });
@@ -791,22 +824,38 @@ SECTIONS.scorecard = async function (pg, ok) {
     const a = await scoreOf(pg), b = await scoreOf(pg);
     ok(/^\d+\.\d$/.test(a.composite) && a.maturity && a.txt === b.txt && await fitsScreen(pg), name + ': composite ' + a.composite + ', maturity ' + a.maturity + ', same on a second open, one screen');
   }
-  // unreadable files name the reason and offer another import; never a partial score
-  for (const [name, body, why] of [['plan.pdf', '%PDF-1.4', /\.pdf/], ['bad.xer', 'ERMHDR\tx\n%T\tNOPE\n', /PROJECT/], ['empty.xer', 'ERMHDR\t19.12\n%T\tPROJECT\n%F\tproj_id\tproj_short_name\n%R\t1\tX\n%E\n', /no activities/]]) {
-    await pg.setInputFiles('[data-testid="import-input"]', { name, mimeType: 'application/octet-stream', buffer: Buffer.from(body) });
+  const previousScore = await scoreOf(pg);
+  for (const [name, body, why] of malformedSchedules) {
+    await uploadMalformed(pg, name, body);
+    const failure = pg.getByTestId('import-error-view');
+    await failure.waitFor();
+    const t = await failure.innerText();
+    ok(why.test(t) && await pg.getByTestId('import-try-another').isVisible(),
+      name + ': identifies why the file failed and offers another import');
+    await pg.getByTestId('import-panel-close').click();
+    ok((await scoreOf(pg)).txt === previousScore.txt, name + ': the unreadable file never replaces the last valid score');
+  }
+};
+SECTIONS.scorecardempty = async function (pg, ok) {
+  await openDemo(pg, 'DEMO-RIV');
+  await editStoredVersion(pg, 'P.activities = [];');
+  for (const [name, body, why] of malformedSchedules) {
+    await uploadMalformed(pg, name, body);
+    await pg.getByTestId('import-panel-close').click();
     await sub(pg, 'Assurance', 'scorecard');
-    await pg.waitForSelector('[data-testid="scorecard-read-error"]');
-    const t = await pg.locator('[data-testid="scorecard-read-error"]').innerText();
-    ok(why.test(t) && /Import another file/.test(t) && !(await pg.locator('[data-testid="composite"]').count()), name + ': "' + t.split('\n')[1].slice(0, 90) + '" with Import another file, no score');
+    const error = pg.getByTestId('scorecard-read-error');
+    await error.waitFor();
+    ok(why.test(await error.innerText()) && await error.getByRole('button', { name: 'Import another file', exact: true }).isVisible()
+      && await pg.getByTestId('composite').count() === 0, name + ': Scorecard explains the error and offers another import without scoring the failed file');
   }
 };
 
 // T-47-11: Risk > Register on DEMO-RIV: empty state, add / edit / delete with every field, kept on reload, the 5×5
 // map with its pre/post toggle and cell filter, proposals accepted or rejected, and the schedule never moves
-const regRows = async (pg) => (await pg.locator('[data-testid="risk-register"] tr.click').allInnerTexts()).map(t => t.replace(/\s+/g, ' '));
+const regRows = async (pg) => (await pg.locator('[data-testid="risk-register"] tr.click').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
 async function addRisk(pg, vals) {
-  await pg.click('[data-testid="risk-register"] .hd button:has-text("Risk")');
-  const f = pg.locator('[data-testid="risk-editor"] input');
+  await pg.getByTestId('risk-add-btn').click();
+  const f = pg.locator('[data-testid="risk-editor"] input:not([type="checkbox"])');
   for (const [i, v] of vals.entries()) if (v != null) await f.nth(i).fill(String(v));
   await pg.click('[data-testid="risk-editor"] button:text-is("Save")');
   await pg.waitForSelector('[data-testid="risk-editor"]', { state: 'detached' });
@@ -817,7 +866,15 @@ SECTIONS.register = async function (pg, ok) {
   await sub(pg, 'Risk', 'register');
   await pg.waitForSelector('[data-testid="risk-register-screen"]');
   const R = pg.locator('[data-testid="risk-register"]');
-  ok(/No accepted risks yet/.test(await R.innerText()) && await R.locator('.hd button:has-text("Risk")').count() === 1, 'no risks: the empty-state message and an add button');
+  const seeded = await R.getByTestId(/^risk-row-/).all();
+  const seededIds = await Promise.all(seeded.map(row => row.getAttribute('data-testid')));
+  for (const id of seededIds) {
+    const row = R.getByTestId(id);
+    await row.click();
+    await pg.getByTestId('risk-editor').getByRole('button', { name: 'Remove', exact: true }).click();
+    await row.waitFor({ state: 'detached' });
+  }
+  ok(/No accepted risks yet/.test(await R.innerText()) && await R.getByTestId('risk-add-btn').count() === 1, 'no risks: the empty-state message and an add button');
   // title, category, description, acts, prob, post, O, ML, P, cost, mitigation cost, owner, due, mitigation
   // (WP5 put category and description after the title; null leaves a field as it is)
   await addRisk(pg, ['Glazing delivery late', null, null, 'A20', 70, 30, 2, 5, 9, 1200, 300, 'Site PM', '15/10', 'Second supplier']);
@@ -838,7 +895,7 @@ SECTIONS.register = async function (pg, ok) {
   await cellOfId('R-02').click({ position: { x: 3, y: 3 } });
   // edit, then reload: every value is kept
   await pg.locator('[data-testid="risk-register"] tr.click:has-text("R-01")').click();
-  await pg.locator('[data-testid="risk-editor"] input').nth(11).fill('Package manager');
+  await pg.locator('[data-testid="risk-editor"] input:not([type="checkbox"])').nth(11).fill('Package manager');
   await pg.click('[data-testid="risk-editor"] button:text-is("Save")');
   const r1 = (await regRows(pg))[0];
   await pg.reload(); await pg.waitForSelector('.gtop');
@@ -1002,7 +1059,6 @@ async function exportDl(pg, k) {
 const RED = 'bad', AMBER = 'warn'; // the tile's tone class on KpiTile
 const trendTiles = (pg) => pg.locator('[data-testid^="fx-trend-tile-"]').evaluateAll(els => els.map(e => { const v = e.querySelector('.ui-kpi-v'); return { id: e.dataset.testid.slice(14), v: v.innerText, c: v.classList[1] }; }));
 SECTIONS.trends = async function (pg, ok) {
-  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
   await sub(pg, 'Forensics', 'trend');
   await pg.waitForSelector('[data-testid="fx-trend-tiles"]');
   const spi = pg.locator('[data-testid="fx-trend-spi(t)"]');
@@ -1026,7 +1082,7 @@ SECTIONS.trends = async function (pg, ok) {
   await openDemo(pg, 'DEMO-RIV');
   await sub(pg, 'Forensics', 'trend');
   await pg.waitForSelector('[data-testid="fx-trend-one"]');
-  ok(await pg.locator('[data-testid="fx-trend-one"]').innerText() === 'Save another version to see trends', 'one version: "Save another version to see trends"');
+  ok(await pg.getByTestId('fx-trend-one').getByText('Save another version to see trends', { exact: true }).isVisible(), 'one version: "Save another version to see trends"');
   ok(await pg.locator('[data-testid="fx-trend-scurve"] circle').count() === 1 && !(await pg.locator('[data-testid="fx-trend-tiles"], [data-testid="fx-trend-spi(t)"]').count()), 'one version: a single-point S-curve and no trend charts or tiles');
   await createProjectUpdate(pg);
   await pg.waitForSelector('[data-testid="fx-trend-tiles"]');
@@ -1038,7 +1094,7 @@ SECTIONS.trends = async function (pg, ok) {
 // matches the Dashboard's critical count, AON ⇄ AOA keeps scroll and selection, AOA arrows carry ID and duration,
 // the side card (dates, TF, crew, preds, succs) links to the Gantt; a version with no activities or a loop
 const netRed = (pg) => pg.locator('[data-testid="tc-aon"] [data-node]').evaluateAll(els => els.filter(g => [...g.querySelectorAll('rect, path')].some(e => e.getAttribute('stroke') === '#C2410C' || e.getAttribute('fill') === '#C2410C')).map(g => g.dataset.node).sort());
-async function storedVersion(pg, edit) { // rewrite the open stored version, then reload into Time–Cost > Network
+async function editStoredVersion(pg, edit) { // rewrite and reload the open stored version
   await pg.evaluate((src) => {
     const k = Object.keys(localStorage).find(x => /^airl\.projects\.v1\.p\./.test(x));
     const raw = JSON.parse(localStorage[k]), P = JSON.parse(raw.project);
@@ -1046,6 +1102,9 @@ async function storedVersion(pg, edit) { // rewrite the open stored version, the
     raw.project = JSON.stringify(P); localStorage[k] = JSON.stringify(raw);
   }, edit);
   await pg.reload(); await pg.waitForSelector('.gtop');
+}
+async function storedVersion(pg, edit) {
+  await editStoredVersion(pg, edit);
   await sub(pg, 'Time–Cost', 'network');
 }
 SECTIONS.network = async function (pg, ok) {
