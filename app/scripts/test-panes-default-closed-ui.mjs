@@ -1,3 +1,4 @@
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { openTab } from './nav-lib.mjs';
@@ -55,8 +56,7 @@ const paneState = () => pg.evaluate(() => {
 try {
   await pg.goto(BASE, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
-  await pg.click(T('switcher'));
-  await pg.click(T('switch-construction'));
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
   await pg.waitForTimeout(400);
 
   const stHome = await paneState();
