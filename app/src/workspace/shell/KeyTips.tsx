@@ -52,7 +52,11 @@ export default function KeyTips() {
       if (e.key !== 'Alt' || !alone) return;
       alone = false;
       e.preventDefault();
-      if (live.current) end(); else if (!document.querySelector('.fb, .ws-modal')) tabs();
+      if (live.current) end();
+      else if (!document.querySelector('.fb, .ws-modal, .oe-drop')) {
+        if (document.querySelector('.oe-combined')) cmds();
+        else tabs();
+      }
     };
     const off = (): void => { alone = false; if (live.current) end(); };
     window.addEventListener('keydown', down, true); window.addEventListener('keyup', up, true); window.addEventListener('blur', off); window.addEventListener('pointerdown', off, true); window.addEventListener('resize', off);

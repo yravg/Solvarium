@@ -94,7 +94,7 @@ async function run() {
     for (const viewport of [{ width: 2040, height: 1000 }, { width: 1024, height: 768 }]) {
       await page.setViewportSize(viewport);
       await tab('resources').click();
-      await toolbar.getByText('Resources Dictionary', { exact: true }).waitFor();
+      await toolbar.getByRole('button', { name: 'Resources Dictionary', exact: true }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
       await tab('schedule').click();
     }
@@ -102,7 +102,7 @@ async function run() {
     await page.locator('[data-testid^="gt-row-"]').first().waitFor();
     await page.locator('[data-testid^="gt-bar-"]:visible').first().waitFor();
     await tab('view').click();
-    await toolbar.getByText('Hide title bar', { exact: true }).click();
+    await toolbar.getByRole('button', { name: 'Hide title bar', exact: true }).click();
     const restore = page.getByTestId('oe-show-title-bar');
     await restore.waitFor();
     await page.reload({ waitUntil: 'networkidle' });
@@ -110,7 +110,7 @@ async function run() {
     await page.locator('.gt-row').first().waitFor();
     assert.equal(await restore.isVisible(), false);
     await tab('view').click();
-    await toolbar.getByText('Hide title bar', { exact: true }).click();
+    await toolbar.getByRole('button', { name: 'Hide title bar', exact: true }).click();
     await page.getByTestId('oe-search-btn').click();
     await page.getByTestId('wq-palette-input').fill('title bar');
     await page.getByTestId('wq-pal-row-fold-header').click();
@@ -123,6 +123,10 @@ async function run() {
     await page.keyboard.press('Escape');
     await page.getByTestId('oe-dropdown-resources').waitFor({ state: 'hidden' });
     assert.equal(await toolbar.getAttribute('data-active-menu'), 'resources');
+    await page.keyboard.press('Alt');
+    await page.getByTestId('keytips').waitFor();
+    assert.equal(await page.getByTestId('keytips').getAttribute('data-stage'), 'cmds');
+    await page.keyboard.press('Escape');
     await tab('schedule').click();
 
     const scale = await page.evaluate(() => {
@@ -151,7 +155,7 @@ async function run() {
     assert.ok(scale.mbarH >= 28 && scale.mbarH <= 32, `Menubar at true app scale ~30px (got ${scale.mbarH}px)`);
     assert.equal(scale.mbtnH, 26, `Menubar button height 26px (got ${scale.mbtnH}px)`);
     assert.equal(scale.mbtnFont, '12px', `Menubar font 12px (got ${scale.mbtnFont})`);
-    assert.equal(scale.tbtnH, 26, `Toolbar button height 26px (got ${scale.tbtnH}px)`);
+    assert.equal(scale.tbtnH, 22, `Compact toolbar button height 22px (got ${scale.tbtnH}px)`);
     assert.equal(scale.tbtnFont, '12px', `Toolbar font 12px (got ${scale.tbtnFont})`);
     assert.ok(scale.overflowX <= 2, `0 horizontal overflow at 1440x900 (delta=${scale.overflowX}px)`);
     assert.equal(scale.overlapRowMbar, false, '0 overlap between title row and menubar');
@@ -168,7 +172,16 @@ async function run() {
       const drop = page.locator(`[data-testid="oe-dropdown-${id}"]`);
       assert.equal(await drop.isVisible(), false, `${id} label switches the toolbar with the dropdown closed`);
       assert.equal(await page.getByTestId('oe-toolbar').getAttribute('data-active-menu'), id);
-      assert.ok(await page.getByTestId('oe-toolbar').locator('button:not([data-testid="oe-tb-tb-customize"])').count() >= 4);
+      const counts = { file: [3, 3], edit: [2, 4], view: [5, 2], project: [3, 2], schedule: [4, 2], resources: [3, 3], analysis: [3, 3], reports: [3, 3], tools: [3, 3], help: [4, 2] };
+      const groups = toolbar.locator(`[data-testid^="oe-tb-group-${id}-"]`);
+      assert.deepEqual(await groups.evaluateAll(els => els.map(el => el.querySelectorAll('button').length)), counts[id]);
+      const band = page.locator('.oe-ribbon-band');
+      const contextual = await toolbar.boundingBox();
+      const full = await band.getByTestId('ribbon').boundingBox();
+      assert.ok(full && contextual.x < full.x && Math.abs(full.y - contextual.y) <= 1);
+      assert.equal(await page.locator('.gtop [data-testid^="hdr-group-"]').count(), 0);
+      assert.equal(await page.getByTestId('oe-menubar').getByTestId('workspace-controls').count(), 1);
+      if (EVIDENCE) await band.screenshot({ path: path.join(EVIDENCE, `strip-${DESKTOP.width}-${id}.png`), animations: 'disabled' });
       await page.getByTestId(`oe-open-${id}`).click();
       await drop.waitFor({ state: 'visible', timeout: 3000 });
       const info = await drop.evaluate((el) => {
@@ -182,6 +195,7 @@ async function run() {
       await drop.waitFor({ state: 'hidden', timeout: 3000 });
       assert.equal(page.url(), activeView, `${id} toolbar and dropdown leave the active view unchanged`);
     }
+    await tab('schedule').click();
     if (EVIDENCE) await page.screenshot({ path: path.join(EVIDENCE, `desktop-${DESKTOP.width}.png`), animations: 'disabled' });
 
     await page.click('[data-testid="oe-open-project"]');
@@ -241,6 +255,16 @@ async function run() {
       await page.getByTestId(`mode-${mode}`).click();
       await page.getByTestId('oe-open-file').waitFor({ state: 'hidden' });
       assert.equal(await page.locator('[data-active-menu]').count(), 0);
+      if (mode === 'spider') {
+        const toggle = page.getByTestId('sdpm-toolbar-toggle');
+        await toggle.click();
+        await page.getByTestId('oe-open-file').waitFor();
+        await page.reload({ waitUntil: 'networkidle' });
+        await page.getByTestId('oe-open-file').waitFor();
+        await toggle.click();
+        await page.getByTestId('sp-menu-btn-project').waitFor();
+        await page.getByTestId('oe-open-file').waitFor({ state: 'hidden' });
+      }
       await page.getByTestId('hdr-mode').click();
       await page.getByTestId('mode-solvarium').click();
       await page.getByTestId('oe-open-file').waitFor();

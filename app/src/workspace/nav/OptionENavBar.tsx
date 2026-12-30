@@ -39,6 +39,9 @@ export interface OptionENavBarProps {
   app: OptionEAppLike;
   v?: OptionEViewLike | null;
   splitMenus?: boolean;
+  combinedRibbon?: boolean;
+  ribbon?: React.ReactNode;
+  utilities?: React.ReactNode;
 }
 
 interface DropdownProps {
@@ -221,7 +224,7 @@ function OptionEDropdown({ group, anchorEl, onPick, onClose, onStepMenu, focusOn
   );
 }
 
-export default function OptionENavBar({ app, v, splitMenus = false }: OptionENavBarProps) {
+export default function OptionENavBar({ app, v, splitMenus = false, combinedRibbon = false, ribbon, utilities }: OptionENavBarProps) {
   const P = usePanels();
   const quick = getQuick();
   const titleBarHidden = useSyncExternalStore(quick.subscribe, () => !!(quick.get().chromeMin || quick.get().focusMode), () => false);
@@ -376,7 +379,7 @@ export default function OptionENavBar({ app, v, splitMenus = false }: OptionENav
   const activeGroup = openMenu ? menus.find((m) => m.id === openMenu) || null : null;
 
   return (
-    <div className="oe-nav" data-testid="option-e-nav" data-screen="S05" data-feature="NAV17">
+    <div className={combinedRibbon ? 'oe-nav oe-combined' : 'oe-nav'} data-testid="option-e-nav" data-screen="S05" data-feature="NAV17">
       <div className="oe-mbar" role="menubar" aria-label="Classic desktop menubar" data-testid="oe-menubar">
         <div className="oe-menu-scroll" role="presentation">
           {menus.map((g) => {
@@ -447,6 +450,7 @@ export default function OptionENavBar({ app, v, splitMenus = false }: OptionENav
           })}
         </div>
         <span className="oe-mbar-spacer" aria-hidden="true" />
+        {utilities}
         {splitMenus && titleBarHidden ? (
           <button ref={restoreRef} type="button" className="oe-mbar-find oe-title-restore" data-testid="oe-show-title-bar" onClick={() => handleAction({ do: 'title-bar' })}>
             <NavGlyph n="chevd" s={12} />
@@ -466,6 +470,7 @@ export default function OptionENavBar({ app, v, splitMenus = false }: OptionENav
         </button>
       </div>
 
+      <div className={combinedRibbon ? 'rb-row oe-ribbon-band' : undefined}>
       <div className="oe-tbar" role="toolbar" aria-label={selectedMenu ? `${selectedMenu.label} toolbar` : "Labelled desktop toolbar"} data-active-menu={selectedMenu?.id} data-testid="oe-toolbar" data-feature="NAV18">
         {toolbarGroups.map((grp) => (
           <div key={grp.id} className="oe-tbar-grp" data-testid={`oe-tb-group-${grp.id}`}>
@@ -487,12 +492,13 @@ export default function OptionENavBar({ app, v, splitMenus = false }: OptionENav
                     aria-pressed={btn.active}
                     aria-expanded={isRecent ? (exportsOpen ? 'true' : 'false') : undefined}
                     title={btn.title}
+                    aria-label={combinedRibbon ? btn.label : undefined}
                     data-testid={`oe-tb-${btn.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
                     data-fid={btn.fid || undefined}
                     onClick={(e: React.MouseEvent<HTMLElement>) => handleAction(btn.act, e.currentTarget)}
                   >
-                    <NavGlyph n={btn.icon} s={14} />
-                    <span>{btn.label}</span>
+                    <NavGlyph n={btn.icon} s={combinedRibbon ? 12 : 14} />
+                    {combinedRibbon ? null : <span>{btn.label}</span>}
                     {isRecent && typeof btn.badgeCount === 'number' ? (
                       <span className="oe-tb-badge" data-testid="oe-recent-exports-count">{btn.badgeCount}</span>
                     ) : null}
@@ -502,6 +508,8 @@ export default function OptionENavBar({ app, v, splitMenus = false }: OptionENav
             </div>
           </div>
         ))}
+      </div>
+      {ribbon ? <div className="rb-main">{ribbon}</div> : null}
       </div>
 
       <OptionEMobileDrawer menus={menus} quickButtons={mobileQuickButtons} onAction={handleAction} />

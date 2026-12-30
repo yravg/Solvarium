@@ -2,7 +2,22 @@
 
 ## Continue prompt
 
-> In Solvarium on `yravg/menu-toolbar-placement-review`, read this handoff and `docs/handoff/menu-toolbar-canvas.md`. Open both previews in Aside. In Solvarium New UI, select the ten menu labels and their chevrons, switch the restored ribbon to Report, and check the space immediately under the ribbon at 2040 × 946. In a fresh SDPM preview, verify Existing SDPM toolbar, explicitly opt in, reload, then return to the existing toolbar. Record owner review before implementing item 338. Keep the center strip out of this work.
+> In Solvarium on `yravg/menu-toolbar-placement-review`, read this handoff and open the Riverside demo in an isolated Aside session. Select New UI and Solvarium, then verify the single split menu row and the shared contextual/full ribbon band. Run the focused replay below on the candidate and the isolated desk overlay. Item 338 and the center and report lanes retain their separate decisions.
+
+## Owner-approved application layout
+
+PR #308 supersedes the stacked review previews below. The desktop New UI title row precedes one File–Help split menubar, with the workspace utilities next to Search. One ribbon band follows, with compact PR #306 contextual groups on the left and the existing full ribbon beside them. Menu labels select their exact contextual commands without navigating the active workspace. The full ribbon continues to follow the workspace. The split buttons, per-menu customization, keyboard access and title recovery reuse the PR #306 dispatch path.
+
+SDPM uses the existing toolbar by default. The split menu toggle persists only the SDPM choice in `solv.sdpmToolbar.v1`. Classic and Old UI use their existing navigation. 390 px retains the existing phone drawer and command paths. The workflow stages row remains mounted subject to its original visibility rules. The PR contains no changes in the center strip (335), report track (332), or workflow visibility (338).
+
+Aside evidence is in `~/.local/share/solvarium/toolbar-owner-layout/`. Open `schedule-2040.png` for the whole Schedule workspace and `all-ten-strips-2040.png` for actual captures of all ten active menus. The focused suite checks same-band placement, no duplicate tabs, commands and menus, screen-window launches, title recovery, KeyTips, saved customization and SDPM persistence. It passed on the clean candidate at 2040 × 1000 and 1440 × 900, including 1024 px transitions and the 390 × 844 drawer. The 1440 and phone cases also passed against the isolated desk overlay on Riverside. Private markup and overlay data stay outside git.
+
+```sh
+SOLV_URL="$loopback_origin/" SOLV_ASIDE_EXECUTABLE="$aside_executable" node app/scripts/test-nav-option-e-ui.mjs
+SOLV_URL="$loopback_origin/" SOLV_ASIDE_EXECUTABLE="$aside_executable" SOLV_OPTION_E_WIDE=1 node app/scripts/test-nav-option-e-ui.mjs
+```
+
+## Historical design evidence
 
 | Status | Surface | Evidence |
 | --- | --- | --- |
@@ -13,12 +28,10 @@
 | Done | Review evidence | [Ten-menu contact sheet](../design/menu-toolbar-placement/toolbar-contact-sheet.png). Aside passed 2040 × 1000, 2040 × 946, 1440 × 900 and 390 × 844. Both previews use embedded assets and make zero external requests. |
 | Open | Item 338 implementation | Design files only. Owner confirmed existing SDPM as the default and asked to omit the workflow stages row. Apply the steps below after review. |
 
-## Item 338 implementation plan
+## Separate item 338 workflow visibility plan
 
-1. In the Solvarium navigation path, make compact presentation a view of the existing PR #306 `buildOptionEMenuToolbar` output. Keep each menu-local command identity, order, group, pin and hidden preference, badge, disabled reason and shortcut hint. Keep the label and chevron actions separate, and use the existing command dispatcher. Mount the current Old UI ribbon beneath the compact strip on desktop. Keep the mobile drawer entry point and show the same selected menu's compact groups.
-2. Add a presentation preference scoped to SDPM. Missing or unrecognized values resolve to the current SDPM toolbar. Explicit opt-in uses the existing split menu and dispatcher. Verify reload, opt-out, and return to Solvarium and Classic. Keep the physical format and original routes of both SDPM presentations.
-3. Land workflow visibility as a separable change at the single `WorkflowBar` mount in `app/src/App.tsx`. Omit the component and any layout reservation together, retaining its source and `openWorkflowStage` logic for reversibility. Confirm project setup and import, Gantt and calculation, resources and costs, baseline, update, recovery and reports remain reachable through their existing menu, ribbon, keyboard or palette actions. Update the workflow UI assertions to check absent navigation and fold controls and workspace adjacency. Keep stage-logic tests and the `ShellBar`, Quick Access, center strip and dock contracts intact.
-4. In Aside, exercise the ten labels and chevrons at the four preview sizes, then open representative real windows from each stage's existing entry point. Check the 2040 × 946 workspace starts directly beneath the ribbon or toolbar, with real Gantt rows and bars and no stale spacer. Check classic, Old UI, SDPM default and preference persistence. Run the applicable repository rules, typecheck and focused navigation and workflow tests.
+1. After the separate decision, land workflow visibility at the single `WorkflowBar` mount in `app/src/App.tsx`. Omit the component and its reservation together, retaining its source and action logic for reversibility.
+2. Confirm project setup and import, Gantt and calculation, resources and costs, baseline, update, recovery and reports remain reachable. Check workspace adjacency at 2040 × 946 and retain the center strip and dock contracts.
 
 ## Review and replay
 
