@@ -163,9 +163,22 @@ async function run() {
     assert.equal(scale.overlapTbarWf, false, '0 overlap between toolbar and workflow bar');
 
     const expectedMenuIds = ['file', 'edit', 'view', 'project', 'schedule', 'resources', 'analysis', 'reports', 'tools', 'help'];
+    const fullRibbonActions = {
+      file: ['rb-file-versions', 'F05'],
+      edit: ['rb-cmd-select-all', null],
+      view: ['rb-f-F03', 'F03'],
+      project: ['rb-f-F182', 'F182'],
+      schedule: ['rb-m-calc', null],
+      resources: ['rb-resource-F17', 'F17'],
+      analysis: ['rb-f-F66', 'F66'],
+      reports: ['rb-f-F47', 'F47'],
+      tools: ['rb-f-F183', 'F183'],
+      help: ['rb-new-all', 'F102'],
+    };
     const renderedIds = await page.$$eval('[data-testid^="oe-menu-"]', (els) => els.map((e) => e.getAttribute('data-menu-id')));
     assert.deepEqual(renderedIds, expectedMenuIds, 'All 10 classic menus rendered in exact order');
 
+    const inventories = new Set();
     for (const id of expectedMenuIds) {
       const activeView = page.url();
       await page.click(`[data-testid="oe-menu-${id}"]`);
@@ -177,11 +190,16 @@ async function run() {
       assert.deepEqual(await groups.evaluateAll(els => els.map(el => el.querySelectorAll('button').length)), counts[id]);
       const band = page.locator('.oe-ribbon-band');
       const contextual = await toolbar.boundingBox();
-      const full = await band.getByTestId('ribbon').boundingBox();
+      const fullRibbon = band.getByTestId('ribbon');
+      const full = await fullRibbon.boundingBox();
       assert.ok(full && contextual.x < full.x && Math.abs(full.y - contextual.y) <= 1);
+      const commandIds = await fullRibbon.locator('.rb-cmd[data-testid]').evaluateAll(els => els.map(el => el.dataset.testid));
+      assert.ok(commandIds.includes(fullRibbonActions[id][0]), `${id} includes its representative full ribbon command`);
+      assert.equal(commandIds.includes('bar-tb-calc-cpm'), id === 'schedule', `${id} avoids the Schedule calculation fallback`);
+      inventories.add(commandIds.slice().sort().join(','));
       assert.equal(await page.locator('.gtop [data-testid^="hdr-group-"]').count(), 0);
       assert.equal(await page.getByTestId('oe-menubar').getByTestId('workspace-controls').count(), 1);
-      if (EVIDENCE) await band.screenshot({ path: path.join(EVIDENCE, `strip-${DESKTOP.width}-${id}.png`), animations: 'disabled' });
+      if (EVIDENCE) await page.getByTestId('option-e-nav').screenshot({ path: path.join(EVIDENCE, `strip-${DESKTOP.width}-${id}.png`), animations: 'disabled' });
       await page.getByTestId(`oe-open-${id}`).click();
       await drop.waitFor({ state: 'visible', timeout: 3000 });
       const info = await drop.evaluate((el) => {
@@ -195,6 +213,7 @@ async function run() {
       await drop.waitFor({ state: 'hidden', timeout: 3000 });
       assert.equal(page.url(), activeView, `${id} toolbar and dropdown leave the active view unchanged`);
     }
+    assert.equal(inventories.size, 10, 'All ten full ribbon inventories differ');
     await tab('schedule').click();
     if (EVIDENCE) await page.screenshot({ path: path.join(EVIDENCE, `desktop-${DESKTOP.width}.png`), animations: 'disabled' });
 
@@ -249,6 +268,21 @@ async function run() {
     await page.click('[data-testid="oe-customize-reset"]');
     await page.click('[data-testid="oe-customize-done"]');
     assert.equal(await page.locator('[data-testid="oe-tb-tb-pin-F66"]').count(), 0, 'Reset Defaults removes pinned F66');
+
+    for (const [id, [command, fid]] of Object.entries(fullRibbonActions)) {
+      await page.goto(srv.url + DEMO, { waitUntil: 'networkidle' });
+      await tab(id).click();
+      await page.getByTestId('ribbon').getByTestId(command).click();
+      if (fid) {
+        await page.locator('[data-testid^="ws-win-fid-"], [data-testid^="ws-tab-fid-"]').getByText(fid, { exact: true }).first().waitFor();
+      } else if (id === 'edit') {
+        await page.getByText(/^[1-9]\d* selected$/i).first().waitFor();
+      } else {
+        await page.getByTestId('rb-menu-m:calc').waitFor();
+        await page.keyboard.press('Escape');
+        await page.getByTestId('rb-menu-m:calc').waitFor({ state: 'hidden' });
+      }
+    }
 
     for (const mode of ['p6', 'spider']) {
       await page.getByTestId('hdr-mode').click();

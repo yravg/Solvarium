@@ -40,7 +40,7 @@ export interface OptionENavBarProps {
   v?: OptionEViewLike | null;
   splitMenus?: boolean;
   combinedRibbon?: boolean;
-  ribbon?: React.ReactNode;
+  ribbon?: (menu: OptionEMenuGroup, run: (act: OptionEAction) => void) => React.ReactNode;
   utilities?: React.ReactNode;
 }
 
@@ -509,7 +509,7 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
           </div>
         ))}
       </div>
-      {ribbon ? <div className="rb-main">{ribbon}</div> : null}
+      {ribbon && selectedMenu ? <div className="rb-main">{ribbon(selectedMenu, handleAction)}</div> : null}
       </div>
 
       <OptionEMobileDrawer menus={menus} quickButtons={mobileQuickButtons} onAction={handleAction} />
