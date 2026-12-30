@@ -32,7 +32,7 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
-Generated reports and F47 Studio on `yravg/redesign-solvarium-reports`: read `docs/handoff/report-redesign.md` for the template inventory, full-suite repair, and verification commands. Private reference library: `~/.local/share/solvarium/report-research-library/`.
+Generated reports, Reports Workspace and F47 on `yravg/redesign-solvarium-reports` (draft PR #311). Read `docs/handoff/report-redesign.md` for the template inventory, complete `edcc70924` result and remaining verification. Private references live at `~/.local/share/solvarium/report-research-library/`.
 
 Classic single-row header (1700–2199px) — read `docs/handoff/classic-strip.md`.
 
