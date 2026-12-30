@@ -5,6 +5,7 @@ import React from 'react';
 import type { ComponentType, ReactElement, RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '../../App.tsx';
+import { installAppDialogHost } from '../../views/AppDialogHost.tsx';
 import '../../styles.css';
 import { loadWsStrings } from '../strings.js';
 import { makeApi } from '../api.js';
@@ -70,4 +71,5 @@ function Root(): ReactElement {
   const AppAny = App as unknown as ComponentType<{ ref?: RefObject<HarnessAppInstance | null> }>;
   return (<><AppAny ref={ref} /><Overlay appRef={ref} /></>);
 }
+installAppDialogHost();
 createRoot(document.getElementById('root')!).render(<Root />);
