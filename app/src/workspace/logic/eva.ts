@@ -70,6 +70,11 @@ function overtimeCosts(p: any) {
   return costs;
 }
 
+export function costBudgetFor(project: any) {
+  const rates = ratesOf(project), overtime = overtimeCosts(project);
+  return (a: any) => budgetOf(project, a, { kind: 'cost' }, rates, null, null, overtime);
+}
+
 export function budgetOf(p: any, a: any, param: any, rates: Record<string, number> = ratesOf(p), plan: any = null, costMap: Map<string, { bac: number; actual: number }> | null = null, overtime = param.kind === 'cost' ? overtimeCosts(p) : null): number {
   const hpd = hpdOf(p, a);
   switch (param.kind) {
@@ -78,7 +83,10 @@ export function budgetOf(p: any, a: any, param: any, rates: Record<string, numbe
     case 'hours': return Object.keys(a.req || {}).reduce((t, k) => t + unitsOf(a, k), 0) * a.dur * hpd;
     case 'volume': { const v = (plan && plan[a.id] && plan[a.id].vol) || (a.spider && a.spider.volPlan) || 0; return +v > 0 ? +v : 0; }
     case 'materials': return 0; // no planned material cost on the day grid: the screen says so
-    default: return a.cost > 0 ? a.cost : overtime?.get(a.id) ?? activityBac(a, rates);
+    default: {
+      const explicit = +(a.cost || a.fixedCost || a.budgetCost || 0);
+      return explicit > 0 ? explicit : overtime?.get(a.id) ?? activityBac(a, rates);
+    }
   }
 }
 // what was actually spent / used on an activity (cumulative, from the archive facts) under a parameter; null = this parameter has no actuals.
@@ -103,7 +111,7 @@ export function actualOf(p: any, a: any, param: any, totals: Map<string, any>, c
 }
 
 // ---------------------------------------------------------------- planned share at time t (start of day t) from the baseline schedule
-function plannedShare(cal: any, es: number, ef: number, t: number): number { return shareOf(es, ef, t, wdIdx(cal, es), wdIdx(cal, ef), wdIdx(cal, Math.min(t, ef))); }
+export function plannedShare(cal: any, es: number, ef: number, t: number): number { return shareOf(es, ef, t, wdIdx(cal, es), wdIdx(cal, ef), wdIdx(cal, Math.min(t, ef))); }
 // the same on the working-day indices of es, ef and min(t, ef)
 function shareOf(es: number, ef: number, t: number, wEs: number, wEf: number, wMin: number): number {
   if (ef <= es) return t >= es ? 1 : 0;
@@ -133,6 +141,10 @@ export function indicators({ bac, bcws, bcwp, acwp, pf = null, atWd = null, esWd
 // ---------------------------------------------------------------- the whole computation
 // o: { project, baseline (a project; default = the project itself), startDate, param, scope (phase name or null), pf (number or null), dd (day index), plan }
 // -> { ok, reason, project (indicators), phases: [{ name, ...ind }], activities: [{ id, name, phase, ...ind }], curve: { t: [], pv: [] }, notes }
+export function earnedPercent(a: any) {
+  return normalizeStatus(a) === 'Complete' ? 100 : a.p6?.phys != null ? pctNow(a) : effectivePct(a);
+}
+
 export function evaCompute(o: any) {
   const p = o.project, base = o.baseline || p, param = o.param || { kind: 'cost' }, dd = o.dd != null ? o.dd : (p.dataDate | 0);
   const notes: any[] = [];
@@ -152,11 +164,13 @@ export function evaCompute(o: any) {
     const b = baseById.get(a.id);
     if (!b) { unmatched++; continue; }
     if (o.scope && phaseOf(a) !== o.scope) continue;
-    const bac = budgetOf(base, b, param, brates, plan, costMap, overtime);
-    if (!(bac > 0)) continue;
-    const cal = calOf(base, b), es = bcpm.ES[a.id], ef = bcpm.EF[a.id];
-    const earned = (normalizeStatus(a) === 'Complete' ? 100 : (a.p6 && a.p6.phys != null ? pctNow(a) : effectivePct(a))) / 100;
-    items.push({ id: a.id, name: a.name, phase: phaseOf(a), bac, cal, es, ef, earned, acwp: actualOf(p, a, param, totals, costMap), a });
+    const snap = param.kind === 'cost' ? b.evaSnapshot : null;
+    const bac = snap?.cost ?? budgetOf(base, b, param, brates, plan, costMap, overtime);
+    const acwp = actualOf(p, a, param, totals, costMap);
+    if (!(bac > 0) && !(param.kind === 'cost' && bac === 0 && acwp)) continue;
+    const cal = calOf(base, b), es = snap?.start ?? bcpm.ES[a.id], ef = snap?.finish ?? bcpm.EF[a.id];
+    const earned = earnedPercent(a) / 100;
+    items.push({ id: a.id, name: a.name, phase: phaseOf(a), bac, cal, es, ef, earned, acwp, a });
   }
   if (unmatched) notes.push({ code: 'unmatched', n: unmatched });
   { const n = (param.kind === 'cost' || param.kind === 'hours') ? items.filter(i => usesImportedActual(i.a, totals)).length : 0; if (n) notes.push({ code: 'importActual', n, source: 'import' }); }

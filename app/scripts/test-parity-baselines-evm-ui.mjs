@@ -244,6 +244,7 @@ try {
   const f46BaseText = (await pg.locator('[data-testid="f46-base"]').textContent()) || '';
   assert.ok(f46BaseText.includes('BL-00'), `F46 must use F209 BL-00 baseline, got "${f46BaseText}"`);
 
+  if (process.env.SHOT_DIR) await pg.screenshot({ path: process.env.SHOT_DIR + "/earned.png" });
   const kpiTexts = {};
   for (const k of ['spi', 'cpi', 'bac', 'bcws', 'bcwp', 'acwp', 'eac', 'etc', 'vac']) {
     kpiTexts[k] = ((await pg.locator(`[data-testid="f46-${k}"]`).textContent()) || '').trim();
@@ -270,6 +271,13 @@ try {
   await openWindowViaSearch(pg, 'F209', '[data-testid="f209"]');
   await pg.click('[data-testid="f209-tab-compare"]');
   await pg.waitForSelector('[data-testid="f209-kpi-ev"]');
+  for (const [key, value] of Object.entries({bac:'bac', bcws:'pv', bcwp:'ev', acwp:'ac', eac:'eac'})) {
+    const amount = await pg.getByTestId('f209-kpi-' + value).innerText();
+    assert.equal(amount, kpiTexts[key].slice(key.length), key + ' must match across the same baseline and data date');
+  }
+  if (process.env.SHOT_DIR) await pg.screenshot({ path: process.env.SHOT_DIR + "/compare.png" });
+  assert.equal(kpiTexts.bcwp, 'BCWP£25,110.00');
+  assert.equal(kpiTexts.acwp, 'ACWP£36,500.00');
   const f209EvAfter = ((await pg.locator('[data-testid="f209-kpi-ev"]').textContent()) || '').trim();
   const f209AcAfter = ((await pg.locator('[data-testid="f209-kpi-ac"]').textContent()) || '').trim();
   assert.ok(f209EvAfter !== '$0' && f209EvAfter !== '—', `F209 EV must update live after progress (got ${f209EvAfter})`);

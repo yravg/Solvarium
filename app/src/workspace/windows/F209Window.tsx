@@ -267,7 +267,7 @@ export default function F209Window({ api, props }: WinWindowProps) {
           </section>
         </>
       ) : tab === 'compare' ? (
-        (<F209ComparePanel project={project} startIso={startIso} initialSlot={blState.slots.primary ? 'primary' : blState.evmSlot} /> as any)
+        (<F209ComparePanel project={project} startIso={startIso} initialSlot={blState.slots[blState.evmSlot] ? blState.evmSlot : blState.slots.primary ? 'primary' : 'project'} /> as any)
       ) : (
         <section className="p6w2-card" data-feature="PXO-43" data-testid="f209-update-panel">
           <div className="p6w2-ctitle">

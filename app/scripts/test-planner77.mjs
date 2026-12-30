@@ -60,3 +60,27 @@ test('rejected local delete preserves the version and records', async () => {
   await assert.rejects(store.deleteProject(1, 'ONE'), /quota/);
   assert.deepEqual(m, before);
 });
+
+test('F46 and F209 reconcile physical progress, zero-budget spend and work calendars', async () => {
+  const {addBaselineCopy} = await import('../src/analysis/baselines/baselines.ts');
+  const {computeFullBaselineEvm, materializeBaselineProject} = await import('../src/analysis/baselines/baselineSync.ts');
+  const {datasets} = await import('../src/engine/engine.js');
+  const p = addBaselineCopy(datasets.construction(), {name:'BL'}).project;
+  p.dataDate = 28;
+  Object.assign(p.activities.find(a => a.id === 'A1'), {actCost:4000});
+  Object.assign(p.activities.find(a => a.id === 'A2'), {status:'Active', remain:3, actCost:6000, p6:{phys:50}});
+  const ev = evaCompute({ project:p, baseline:materializeBaselineProject(p).project }).project;
+  const cmp = computeFullBaselineEvm(p);
+  assert.equal(ev.acwp,10000);
+  assert.equal(ev.bcwp,1650);
+  for (const k of ['bac','bcws','bcwp','acwp','sv','cv','eac','etc','vac','cpi','spi']) assert.equal(cmp[k],ev[k],k);
+  for (const k of ['bac','bcws','bcwp','acwp']) assert.ok(Math.abs(cmp.byWbs.reduce((s,row)=>s+row[k],0)-ev[k]) < 0.001,k);
+});
+test('new snapshots keep overtime and do not invent a price for uncosted work', async () => {
+  const { addBaselineCopy } = await import('../src/analysis/baselines/baselines.ts');
+  const { computeFullBaselineEvm } = await import('../src/analysis/baselines/baselineSync.ts');
+  const p = structuredClone(both);
+  p.activities.push({ ...p.activities[0], id:'free', cost:0, req:{}, asg:[] });
+  const frozen = addBaselineCopy(p, {name:'OT'}).project;
+  assert.equal(computeFullBaselineEvm(frozen).bac, 616);
+});

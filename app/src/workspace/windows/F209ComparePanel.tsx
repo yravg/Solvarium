@@ -1,3 +1,4 @@
+import { money } from './c04kit.tsx';
 import React, { useMemo, useState } from 'react';
 import {
   computeBaselineVarianceRows,
@@ -19,17 +20,11 @@ const COMPARE_SLOTS: Array<{ key: BaselineSlotKey; label: string }> = [
   { key: 'project', label: 'Project Baseline' },
 ];
 
-const fmtMoney = (v: number | null | undefined): string => {
-  if (v == null || !Number.isFinite(v)) return '—';
-  const sign = v < 0 ? '-' : '';
-  return `${sign}$${Math.round(Math.abs(v)).toLocaleString('en-US')}`;
-};
-
 const fmtIdx = (v: number | null | undefined): string => (v == null || !Number.isFinite(v) ? '—' : v.toFixed(2));
 
 const fmtDays = (v: number): string => (v > 0 ? `+${v}d` : `${v}d`);
 
-function MiniSCurve({ buckets, mode }: { buckets: SCurveBucket[]; mode: 'cum' | 'per' | 'both' }) {
+function MiniSCurve({ buckets, mode, currency }: { currency?: string; buckets: SCurveBucket[]; mode: 'cum' | 'per' | 'both' }) {
   const W = 680;
   const H = 188;
   const L = 54;
@@ -67,7 +62,7 @@ function MiniSCurve({ buckets, mode }: { buckets: SCurveBucket[]; mode: 'cum' | 
           <g key={f}>
             <line x1={L} x2={W - R} y1={y} y2={y} stroke="var(--line)" strokeDasharray="3 3" />
             <text x={L - 6} y={y + 3} textAnchor="end" fill="var(--muted)">
-              {fmtMoney(val)}
+              {money(currency, val)}
             </text>
           </g>
         );
@@ -132,6 +127,7 @@ function MiniSCurve({ buckets, mode }: { buckets: SCurveBucket[]; mode: 'cum' | 
 }
 
 export default function F209ComparePanel({ project, startIso = '2026-06-15', initialSlot = 'primary' }: F209ComparePanelProps) {
+  const fmtMoney = money.bind(null, project.currency);
   const [slot, setSlot] = useState<BaselineSlotKey>(initialSlot);
   const [curveMode, setCurveMode] = useState<'cum' | 'per' | 'both'>('both');
 
@@ -182,7 +178,7 @@ export default function F209ComparePanel({ project, startIso = '2026-06-15', ini
         </div>
 
         <div style={{ marginTop: 8 }}>
-          <MiniSCurve buckets={evm.scurve} mode={curveMode} />
+          <MiniSCurve currency={project.currency} buckets={evm.scurve} mode={curveMode} />
         </div>
       </section>
 

@@ -1,5 +1,5 @@
+import { costBudgetFor } from '../../workspace/logic/eva.ts';
 import {
-  activityBudgetCost,
   computeFullBaselineEvm,
   nextBaselineId,
   solveLiveDates,
@@ -25,7 +25,7 @@ const num = (v: unknown): number => (Number.isFinite(+(v as any)) ? +(v as any) 
 function snapActivity(
   a: any,
   live: { starts: Record<string, number>; finishes: Record<string, number> } | null,
-  rates: Record<string, number>,
+  budgetFor: (a: any) => number,
 ): BaselineActivitySnap {
   const dur = num(a.dur ?? a.origDur ?? 0);
   const start = live && a.id in live.starts ? live.starts[a.id] : num(a.es ?? a.start ?? 0);
@@ -40,7 +40,7 @@ function snapActivity(
     remDur: rem,
     start,
     finish,
-    cost: activityBudgetCost(a, rates),
+    cost: budgetFor(a),
     status: normalizeStatus(a),
     pct: effectivePct(a),
     actStart: a.actStart ?? null,
@@ -69,8 +69,8 @@ function writeF209<T extends Record<string, any>>(project: T, nextF209: Baseline
 
 export function snapshotProject(project: Record<string, any>, opts: Record<string, any> = {}): BaselineSnapshot {
   const live = solveLiveDates(project);
-  const rates: Record<string, number> = Object.fromEntries((project.resources || []).map((r: any) => [r.id, num(r.rate)]));
-  const acts = (project.activities || []).map((a: any) => snapActivity(a, live, rates));
+  const budgetFor = costBudgetFor(project);
+  const acts = (project.activities || []).map((a: any) => snapActivity(a, live, budgetFor));
   const maxFinish = acts.reduce((m: number, a: BaselineActivitySnap) => Math.max(m, a.finish), 0);
   const bcws = acts.reduce((s: number, a: BaselineActivitySnap) => s + a.cost, 0);
   const id = opts.id || `BL-${String(opts.seq || 0).padStart(2, '0')}`;
@@ -204,8 +204,8 @@ export function previewUpdateBaseline(project: Record<string, any>, blId: string
   if (!bl) return { ok: false, error: 'Baseline not found: ' + blId, rows: [] as BaselineDiffRow[] };
   const blMap = new Map(bl.activities.map((a) => [a.id, a]));
   const live = solveLiveDates(project);
-  const rates: Record<string, number> = Object.fromEntries((project.resources || []).map((r: any) => [r.id, num(r.rate)]));
-  const curActs: BaselineActivitySnap[] = (project.activities || []).map((a: any) => snapActivity(a, live, rates));
+  const budgetFor = costBudgetFor(project);
+  const curActs: BaselineActivitySnap[] = (project.activities || []).map((a: any) => snapActivity(a, live, budgetFor));
   const curMap = new Map(curActs.map((a) => [a.id, a]));
   const rows: BaselineDiffRow[] = [];
   for (const a of curActs) {

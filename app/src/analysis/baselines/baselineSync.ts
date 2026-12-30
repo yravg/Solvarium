@@ -3,12 +3,9 @@ import { engineApi } from '../../engine/engineApi.js';
 import { requireAnalysisWasm, wasmBaselineEvm } from '../../engine/analysisWasmBridge.ts';
 import { cpmWithCalc } from '../../workspace/logic/calcEngine.ts';
 import { isoAddDays } from '../../util/dates.ts';
-import {
-  effectiveActualCost,
-  effectivePct,
-  normalizeStatus,
-  type ProgressActivityRecord,
-} from '../progress/progressModel.ts';
+import type { ProgressActivityRecord } from '../progress/progressModel.ts';
+import { costBudgetFor, actualOf, earnedPercent, indicators, materialActualCost, plannedShare } from '../../workspace/logic/eva.ts';
+import { archiveTotals } from '../../workspace/logic/perfInput.ts';
 
 export type BaselineSlotKey = 'project' | 'primary' | 'secondary' | 'tertiary';
 
@@ -133,18 +130,6 @@ function fmtIso(startIso: string, day: number): string {
   }
 }
 
-export function activityBudgetCost(a: ProgressActivityRecord, rates?: Record<string, number>): number {
-  const c = num(a.cost || a.fixedCost || a.budgetCost);
-  if (c > 0) return c;
-  const dur = Math.max(0, num(a.dur));
-  if (rates && a.req) {
-    const rateSum = Object.entries(a.req).reduce((s, [k, u]) => s + Math.max(0, num(u)) * (rates[k] || 0) * dur, 0);
-    if (rateSum > 0) return Math.round(rateSum);
-  }
-  const units = Object.values(a.req || {}).reduce((s, v) => s + num(v), 0);
-  return Math.round(dur * Math.max(1, units) * 100);
-}
-
 export function solveLiveDates(project: Record<string, any> | null | undefined): {
   starts: Record<string, number>;
   finishes: Record<string, number>;
@@ -241,6 +226,7 @@ export function materializeBaselineProject(
       ...a,
       dur: snap.dur,
       cost: snap.cost,
+      evaSnapshot: { cost: snap.cost, start: snap.start, finish: snap.finish },
       status: 'NotStart',
       cstr: snap.start > 0 ? { type: 'SNET', day: snap.start } : undefined,
       cstr2: undefined,
@@ -302,19 +288,6 @@ export function computeBaselineVarianceRows(
   return { baseline: bl, rows };
 }
 
-function archiveTotalsMap(project: Record<string, any>): Map<string, { actualCost: number }> {
-  const m = new Map<string, { actualCost: number }>();
-  const archive = project && project.ext && project.ext.F34 && Array.isArray(project.ext.F34.archive) ? project.ext.F34.archive : [];
-  for (const period of archive) {
-    for (const row of period.rows || []) {
-      const prev = m.get(row.id) || { actualCost: 0 };
-      prev.actualCost += num(row.actualCost);
-      m.set(row.id, prev);
-    }
-  }
-  return m;
-}
-
 export function computeFullBaselineEvm(
   project: Record<string, any> | null | undefined,
   slotOverride?: BaselineSlotKey,
@@ -325,13 +298,15 @@ export function computeFullBaselineEvm(
   const bl = blId ? cur.list.find((x) => x.id === blId) || null : null;
   const blMap = new Map(((bl && bl.activities) || []).map((a) => [a.id, a]));
   const live = solveLiveDates(project);
-  const rates = Object.fromEntries(((project && project.resources) || []).map((r: any) => [r.id, num(r.rate)]));
-  const archMap = project ? archiveTotalsMap(project) : new Map();
+  const budgetFor = costBudgetFor(project ?? {});
+  const archMap = archiveTotals(project?.ext?.F34?.archive || []);
   const dd = num(project && project.dataDate);
 
-  let bac = 0;
-  let bcws = 0;
-  let bcwp = 0;
+  const budget = () => ({ bac: 0, bcws: 0, bcwp: 0, acwp: 0 });
+  const groups: ReturnType<typeof budget>[] = [];
+  const total = budget();
+  const materials = materialActualCost(project);
+  total.acwp = materials;
   const rawActs = ((project && project.activities) || []) as ProgressActivityRecord[];
   const liveActs: ProgressActivityRecord[] = [];
   for (let i = 0; i < rawActs.length; i++) {
@@ -357,18 +332,27 @@ export function computeFullBaselineEvm(
   for (let i = 0; i < n; i++) {
     const a = liveActs[i];
     const snap = blMap.get(a.id);
-    const aBac = snap ? snap.cost : activityBudgetCost(a, rates);
+    const aBac = snap ? snap.cost : budgetFor(a);
     const start = snap ? snap.start : live.starts[a.id] ?? num(a.es ?? a.start);
     const finish = snap ? snap.finish : live.finishes[a.id] ?? start + num(a.dur);
     const liveF = live.finishes[a.id] ?? start + num(a.dur);
-    const pct = normalizeStatus(a) === 'Complete' ? 100 : effectivePct(a);
-    const ac = effectiveActualCost(a, archMap);
+    const pct = earnedPercent(a);
+    const ac = actualOf(project, a, { kind: 'cost' }, archMap) ?? 0;
     const w = a.wbs || '1.0';
     let wi = wbsIdMap.get(w);
     if (wi === undefined) {
       wi = wbsNames.length;
       wbsNames.push(w);
+      groups.push(budget());
       wbsIdMap.set(w, wi);
+    }
+    const cal = project?.calendars?.[a.cal || project.defaultCal] ?? project?.calendars?.[project.defaultCal];
+    const planned = aBac * plannedShare(cal, start, finish, dd);
+    for (const row of [total, groups[wi]]) {
+      row.bac += aBac;
+      row.bcws += planned;
+      row.bcwp += aBac * (pct / 100);
+      row.acwp += ac;
     }
     starts[i] = start;
     finishes[i] = finish;
@@ -384,58 +368,33 @@ export function computeFullBaselineEvm(
     wasmBaselineEvm(starts, finishes, liveFinishes, bacs, pcts, acs, wbsIdx, wbsNames.length, dd, blFinishNum, buckets),
     new Float64Array(14 + wbsNames.length * 8 + (buckets + 1) * 7),
   );
-  const opt = (v: number): number | null => (Number.isNaN(v) ? null : v);
-  const byWbs: FullBaselineEvm['byWbs'] = new Array(wbsNames.length);
-  let off = 14;
-  for (let w = 0; w < wbsNames.length; w++) {
-    byWbs[w] = {
-      wbs: wbsNames[w],
-      bac: wRes[off],
-      bcws: wRes[off + 1],
-      bcwp: wRes[off + 2],
-      acwp: wRes[off + 3],
-      sv: wRes[off + 4],
-      cv: opt(wRes[off + 5]),
-      spi: opt(wRes[off + 6]),
-      cpi: opt(wRes[off + 7]),
-    };
-    off += 8;
-  }
-  const scurve: SCurveBucket[] = new Array(buckets + 1);
-  for (let i = 0; i <= buckets; i++) {
+  const byWbs = groups.map((row, i) => ({ wbs: wbsNames[i], ...indicators(row), acwp: row.acwp }));
+  const scurve: SCurveBucket[] = [];
+  let off = 14 + wbsNames.length * 8;
+  for (let i = 0; i <= buckets; i++, off += 7) {
     const day = wRes[off];
-    scurve[i] = {
-      index: i,
-      day,
-      label: i === 0 ? 'D0' : `D${day}`,
-      cumPv: wRes[off + 1],
-      cumEv: opt(wRes[off + 2]),
-      cumAc: opt(wRes[off + 3]),
-      perPv: wRes[off + 4],
-      perEv: opt(wRes[off + 5]),
-      perAc: opt(wRes[off + 6]),
-    };
-    off += 7;
+    let cumPv = 0;
+    for (let k = 0; k < n; k++) {
+      const a = liveActs[k];
+      const cal = project?.calendars?.[a.cal || project.defaultCal] ?? project?.calendars?.[project.defaultCal];
+      cumPv += bacs[k] * plannedShare(cal, starts[k], finishes[k], day);
+    }
+    const previous = scurve[i - 1];
+    const optional = (value: number) => Number.isFinite(value) ? value : null;
+    const cumEv = optional(wRes[off + 2]);
+    const cumAc = materials && cumEv != null
+      ? total.acwp * (dd > 0 ? day / dd : 1)
+      : optional(wRes[off + 3]);
+    scurve.push({
+      index: i, day, label: `D${day}`, cumPv, cumEv, cumAc,
+      perPv: cumPv - (previous?.cumPv ?? 0),
+      perEv: optional(wRes[off + 5]),
+      perAc: materials && cumAc != null ? cumAc - (previous?.cumAc ?? 0) : optional(wRes[off + 6]),
+    });
   }
   return {
-    slot,
-    baselineId: bl ? bl.id : null,
-    baselineName: bl ? bl.name : 'None',
-    bac: wRes[0],
-    bcws: wRes[1],
-    bcwp: wRes[2],
-    acwp: wRes[3],
-    hasActualCost: wRes[4] === 1,
-    sv: wRes[5],
-    cv: opt(wRes[6]),
-    spi: opt(wRes[7]),
-    cpi: opt(wRes[8]),
-    eac: opt(wRes[9]),
-    etc: opt(wRes[10]),
-    vac: opt(wRes[11]),
-    tcpi: opt(wRes[12]),
-    finishVarDays: wRes[13],
-    byWbs,
-    scurve,
+    slot, baselineId: bl?.id ?? null, baselineName: bl?.name ?? 'None',
+    ...indicators(total), acwp: total.acwp, hasActualCost: total.acwp > 0,
+    finishVarDays: wRes[13], byWbs, scurve,
   };
 }
