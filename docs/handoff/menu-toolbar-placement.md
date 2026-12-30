@@ -1,5 +1,7 @@
 # Toolbar placement and SDPM coexistence
 
+Read [the private desk regression handoff](pr308-private-desk.md) for the follow-up repair and non-browser replay.
+
 ## Continue prompt
 
 > In Solvarium on `yravg/menu-toolbar-placement-review`, read this handoff and open the Riverside demo in an isolated Aside session. Select New UI and Solvarium, then verify the single split menu row and the shared contextual/full ribbon band. Run the focused replay below on the candidate and the isolated desk overlay. Item 338 and the center and report lanes retain their separate decisions.
