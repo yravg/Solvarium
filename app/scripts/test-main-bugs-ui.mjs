@@ -97,7 +97,7 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
 
   const boom = await open();
   await boom.route('**/projects/adminPlansApi.ts*', r => r.fulfill({ contentType: 'text/javascript', body: 'export const openAdminPlansApi = () => { throw new Error("boom"); };' }));
-  await boom.route('**/views/HowTab.jsx*', r => r.fulfill({ contentType: 'text/javascript', body: 'export default function HowTab() { throw new Error("boom"); }' }));
+  await boom.route('**/views/HowTab.tsx*', r => r.fulfill({ contentType: 'text/javascript', body: 'export default function HowTab() { throw new Error("boom"); }' }));
   await openTab(boom, 'Projects'); await boom.click(T('sub-adminplans'));
   await boom.waitForSelector('.ws-failed', { timeout: 8000 }).catch(() => {});
   ok(await boom.isVisible('.gtop') && await boom.isVisible(T('sub-portfolio')) && await boom.locator('.ws-failed').count() === 1, 'a crashing sub-screen stays inside its area, the strip still works');
