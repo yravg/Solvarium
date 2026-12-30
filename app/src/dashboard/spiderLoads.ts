@@ -19,7 +19,7 @@ export function sourceSpan(row: Row | undefined, origin: number) {
 
 export function sourceSeries(query: Row,baseline=false) {
   if (!Array.isArray(query.raw?.series)) return [];
-  return query.raw.series.slice(0,200).flatMap((s:Row) => {
+  const sources=query.raw.series.slice(0,200).flatMap((s:Row) => {
     if(typeof s?.text !== 'string') return [];
     const {pairs} = parseSeries(s.text);
     const [kind,code] = pairs[0] || [];
@@ -27,6 +27,9 @@ export function sourceSeries(query: Row,baseline=false) {
     if(!kind || (f.BaseType === 'Y')!==baseline) return [];
     return [{kind,code,name:f.Name?.trim() || code,color:hex(f.Color)}];
   });
+  const selected=query.source==='resource' && !baseline ? query.raw.resourceSelection : null;
+  if(!selected || typeof selected.code!=='string' || !selected.code)return sources;
+  return [{kind:'Resource',code:selected.code,name:String(selected.name || selected.code),color:sources[0]?.color}];
 }
 
 export function earlyDates(row:Row) {
@@ -111,6 +114,6 @@ export function comparisonKey(project:Row, query:Row) {
 
 export function savedComparison(project:Row,query:Row) {
   const comparison=query.raw?.comparison;
-  if(!Array.isArray(comparison?.pts))return undefined;
+  if(!Array.isArray(comparison?.pts) || query.raw.resourceSelection)return undefined;
   return comparison.key===comparisonKey(project,query)?comparison:undefined;
 }
