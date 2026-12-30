@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { buildBombadilUi } from './build-bombadil-ui.mjs';
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const long = process.argv.includes('--long');
@@ -16,9 +17,11 @@ const asideExecutable = process.env.ASIDE_EXECUTABLE;
 if (asideExecutable !== undefined && !asideExecutable.endsWith('/Aside.app/Contents/MacOS/Aside')) {
   throw new Error('ASIDE_EXECUTABLE must point to Aside.app/Contents/MacOS/Aside');
 }
-const grid = new URL('/demo#tab=data', base).href;
+const grid = new URL('/demo#p=DEMO-RIV&tab=data', base).href;
+const gridBootstrap = new URL('/demo?demo#tab=data', base).href;
 const outDir = join(appDir, 'bombadil', 'out');
 const regressions = join(appDir, 'bombadil', 'regressions');
+const executable = await buildBombadilUi();
 mkdirSync(outDir, { recursive: true });
 mkdirSync(regressions, { recursive: true });
 
@@ -40,25 +43,34 @@ function stop(code) {
 
 async function bombadil(args) {
   const run = (browserArgs) => {
-    const result = spawnSync('npx', ['--no-install', 'bombadil', 'browser', ...browserArgs, ...args],
+    const result = spawnSync(executable, ['browser', ...browserArgs, ...args],
       { cwd: appDir, encoding: 'utf8', stdio: ['inherit', 'inherit', 'pipe'] });
     if (result.stderr) process.stderr.write(result.stderr);
-    if (result.stderr?.includes('time limit reached while waiting for driver')) {
-      return { ...result, status: 1 };
-    }
+    if (result.error) throw result.error;
     return result;
   };
   if (!asideExecutable) return run(['test', '--headless', '--no-sandbox']);
 
   const profile = mkdtempSync(join(tmpdir(), 'solvarium-ui-props-aside-'));
+  const extensions = join(profile, 'allowed-extensions');
+  mkdirSync(extensions);
   let context;
   try {
     context = await chromium.launchPersistentContext(profile, {
       executablePath: asideExecutable,
-      args: ['--remote-debugging-port=0'],
+      args: ['--remote-debugging-port=0', '--disable-component-extensions-with-background-pages', '--disable-extensions-except=' + extensions],
     });
     const page = context.pages()[0] ?? await context.newPage();
-    await page.goto(grid, { waitUntil: 'domcontentloaded' });
+    await context.addInitScript(() => {
+      if (location.pathname === '/demo') localStorage.setItem('airl.demo.project.v1', 'riverside');
+    });
+    await page.goto(gridBootstrap, { waitUntil: 'domcontentloaded' });
+    await page.waitForURL(url => {
+      const hash = new URLSearchParams(url.hash.slice(1));
+      return hash.get('p') === 'DEMO-RIV' && hash.get('tab') === 'data';
+    });
+    await page.getByTestId('data-toolbar').waitFor();
+    await page.waitForFunction(() => document.querySelectorAll('input[data-testid^="dur-"]').length === 30);
     await page.getByRole('button', { name: '+ Add activity', exact: true }).waitFor({ timeout: 15000 });
     const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
     if (!port) throw new Error('The isolated Aside instance did not open its debugging endpoint');
