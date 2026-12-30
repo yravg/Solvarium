@@ -59,7 +59,7 @@ const fits = (pg) => pg.evaluate(() => {
 async function open(browser, width) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 } });
   await ctx.addInitScript(() => {
-    try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ }
+    try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ }
   });
   const pg = await ctx.newPage();
   const errs = [];

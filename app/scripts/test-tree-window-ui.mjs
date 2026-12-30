@@ -6,7 +6,7 @@ const BASE = process.env.UI_URL || 'http://127.0.0.1:33033';
 let n = 0, bad = 0;
 const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok  ' : '  FAIL ') + m); };
 const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.navmode', 'tree'); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch {} });
+await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.navmode', 'tree'); localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch {} });
 const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.goto(BASE + '/'); await pg.waitForTimeout(2000);
 await pg.evaluate(() => window.__wsApp.setState({ tab: 'projects' })); await pg.waitForTimeout(800);

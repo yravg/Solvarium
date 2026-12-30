@@ -86,7 +86,7 @@ try {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
     await ctx.addInitScript(() => {
       try {
-        localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+        localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
         localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false, checklistMinimized: true }));
       } catch { /* ignore */ }
     });

@@ -36,7 +36,7 @@ const file = (name, spj) => ({ name, mimeType: 'application/json', buffer: Buffe
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1560, height: 940 }, acceptDownloads: true });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ }
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ }
   // the current Welcome/checklist lives under solv.plannerOnboarding.v1: pick a role and dismiss it, or the modal eats every click
   try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'spider', welcomeDismissed: true, checklistOpen: false, checklistMinimized: false, done: {}, toursDone: {} })); } catch { /* none */ } });
 const pg = await ctx.newPage();

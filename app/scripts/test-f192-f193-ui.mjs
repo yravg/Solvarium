@@ -17,7 +17,7 @@ const browser = await chromium.launch();
 const errors = [];
 async function open(fid, width = 1280) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* storage off */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* storage off */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(fid + ': ' + e.message));
   // the dev server has no accounts API behind it: those requests answer 401

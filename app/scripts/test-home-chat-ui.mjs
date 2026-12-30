@@ -12,7 +12,7 @@ const b = await chromium.launch();
 const fresh = async (setup) => {
   const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } });
   await ctx.route('**/api/agents/cli', r => r.fulfill({ status: 404, body: '' })); // hosted desk: the local desk auto-opens the Files pane on a chat (HOD), which test-home-od-ui covers
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));
   if (setup) await setup(pg);
   await pg.goto(BASE + '/'); await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 40000 }).catch(() => {});

@@ -11,7 +11,7 @@ const browser = await chromium.launch(process.env.PW_EXE ? { executablePath: pro
 const errors = [];
 async function page() {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -228,7 +228,7 @@ if (want('F-03')) {
   await pg.click(tid('f78-open-portfolio')).catch(() => {});
   // loading state: record what the strip says while the members are read one by one
   await app(pg, () => { window.__f78seen = []; new MutationObserver(() => { const e = document.querySelector('[data-testid="f78-loading"]'); if (e) window.__f78seen.push(e.innerText.replace(/\s+/g, ' ')); }).observe(document.body, { childList: true, subtree: true, characterData: true }); });
-  await app(pg, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); window.__wsApi.setExt('F75', { prog: D.demoProgramme() }, 'Load demo'); });
+  await app(pg, async () => { const D = await import('/src/workspace/logic/portfolioDemo.ts'); window.__wsApi.setExt('F75', { prog: D.demoProgramme() }, 'Load demo'); });
   await pg.waitForSelector(tid('f78-table'), { timeout: 10000 });
   const seen = await app(pg, () => window.__f78seen);
   ok(seen.some(x => /Reading members/.test(x)) && seen.some(x => /Reading \d of 4 members\.\.\. \S/.test(x)), 'loading: skeleton strip says Reading n of 4 members... <name> (' + seen.slice(0, 2).join(' | ') + ')');
@@ -274,15 +274,15 @@ if (want('F-03')) {
 
   // no data dates anywhere: Actual is off and says why
   const pn = await page(); await open(pn, 'F78');
-  await app(pn, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); const p = D.demoProgramme(); p.members = p.members.map(m => ({ ...m, dataDate: null })); window.__wsApi.setExt('F75', { prog: p }, 'Load demo'); });
+  await app(pn, async () => { const D = await import('/src/workspace/logic/portfolioDemo.ts'); const p = D.demoProgramme(); p.members = p.members.map(m => ({ ...m, dataDate: null })); window.__wsApi.setExt('F75', { prog: p }, 'Load demo'); });
   await pn.waitForSelector(tid('f78-table'), { timeout: 10000 });
   ok(await pn.isDisabled(tid('f78-basis-actual')) && /Actual is off: .+ have no data date, so their actual is not defined/.test(await text(pn, tid('f78-actual-off'))), 'no data date on any member: Actual is disabled and names them: ' + await text(pn, tid('f78-actual-off')));
   // one member without a data date: Actual stays (the others have one) and the note names it
-  await app(pn, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); const p = D.demoProgramme(); p.members = p.members.map(m => (m.id === 'land' ? { ...m, dataDate: null } : m)); window.__wsApi.setExt('F75', { prog: p }, 'One without'); });
+  await app(pn, async () => { const D = await import('/src/workspace/logic/portfolioDemo.ts'); const p = D.demoProgramme(); p.members = p.members.map(m => (m.id === 'land' ? { ...m, dataDate: null } : m)); window.__wsApi.setExt('F75', { prog: p }, 'One without'); });
   await pn.waitForSelector(tid('f78-actual-part'), { timeout: 10000 });
   ok(!(await pn.isDisabled(tid('f78-basis-actual'))) && /No data date for Riverside Landscape/.test(await text(pn, tid('f78-actual-part'))), 'one member without a data date: named in a note, Actual stays');
   // only a failed member: nothing to add up
-  await app(pn, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); const p = D.demoProgramme(); p.members = p.members.filter(m => m.id === 'util'); window.__wsApi.setExt('F75', { prog: p }, 'Only failed'); });
+  await app(pn, async () => { const D = await import('/src/workspace/logic/portfolioDemo.ts'); const p = D.demoProgramme(); p.members = p.members.filter(m => m.id === 'util'); window.__wsApi.setExt('F75', { prog: p }, 'Only failed'); });
   await pn.waitForSelector(tid('f78-no-data'), { timeout: 10000 });
   ok(await pn.isDisabled(tid('f78-csv')) && await pn.isVisible(tid('f78-failed-util')), 'only a failed member: the reason shows, nothing is added up, no CSV');
   await pn.context().close();
@@ -292,7 +292,7 @@ if (want('F-03')) {
 if (want('F-03')) {
   const pl = await page(); await pl.context().addInitScript(() => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'lite' })); } catch { /* none */ } });
   await open(pl, 'F78');
-  await app(pl, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); window.__wsApi.setExt('F75', { prog: D.demoProgramme() }, 'Load demo'); });
+  await app(pl, async () => { const D = await import('/src/workspace/logic/portfolioDemo.ts'); window.__wsApi.setExt('F75', { prog: D.demoProgramme() }, 'Load demo'); });
   await pl.waitForSelector(tid('f78-table'), { timeout: 10000 });
   ok(/Portfolio expenses are a Pro feature/.test(await text(pl, tid('f78-locked'))) && await pl.isVisible(tid('f78-see-editions')), 'Lite: "Portfolio expenses are a Pro feature." and See editions');
   ok(await pl.isVisible(tid('f78-table')) && await pl.isDisabled(tid('f78-opt-level')) && await pl.isDisabled(tid('f78-opt-convert')), 'Lite: nothing hidden, the options that write are read-only');

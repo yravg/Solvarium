@@ -254,7 +254,7 @@ if (process.env.UI_URL) {
     const ctx = await browser.newContext({ viewport: { width, height }, acceptDownloads: true });
     await ctx.addInitScript(() => {
       try {
-        localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+        localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
         localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDismissed: true, dismissed: true, steps: {} }));
       } catch {}
     });

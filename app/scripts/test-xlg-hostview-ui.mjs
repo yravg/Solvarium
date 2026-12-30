@@ -21,7 +21,7 @@ for (const c of COMMANDS.filter(x => (x.tab === 'field' || x.tab === 'contract')
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 1300, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const errors = [];
   let pg = null;
   for (const c of cmds) {

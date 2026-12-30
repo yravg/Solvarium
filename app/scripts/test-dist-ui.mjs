@@ -31,7 +31,7 @@ const FAKE_FS = () => {
 
 async function start(fake) {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   await ctx.addInitScript(fake ? FAKE_FS : () => { delete window.showDirectoryPicker; });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));

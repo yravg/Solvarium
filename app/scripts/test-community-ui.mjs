@@ -17,7 +17,7 @@ const I = srv.ids, get = async (path, who = 'u-rd') => (await srv.call('GET', '/
 
 async function boot({ who = null, width = 1500, height = 1000 }) {
   const ctx = await browser.newContext({ viewport: { width, height } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* blocked storage */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* blocked storage */ } });
   if (who) {
     await ctx.route('**/api/community/**', async (route) => {
       const req = route.request(), u = new URL(req.url());

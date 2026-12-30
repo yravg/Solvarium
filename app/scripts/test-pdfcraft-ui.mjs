@@ -26,7 +26,7 @@ const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--ho
 try {
   for (let i = 0; ; i++) { try { if ((await fetch(BASE + '/')).ok) break; } catch { /* not up yet */ } if (i > 120) throw new Error('vite did not start'); await new Promise(r => setTimeout(r, 500)); }
   const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 1400, height: 950 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage(), errors = [], hosts = new Set();
   pg.on('pageerror', (e) => errors.push(e.message));
   pg.on('request', r => { const u = new URL(r.url()); if (u.protocol.startsWith('http')) hosts.add(u.host); });

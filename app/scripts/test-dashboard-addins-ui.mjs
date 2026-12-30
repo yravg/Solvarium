@@ -25,7 +25,7 @@ const TILE = { manifest: { key: 'community.cranelift', name: 'Crane lift chart',
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -37,7 +37,7 @@ const store = (op, arg) => pg.evaluate(async ([op, arg]) => {
   const [x, b, a] = await Promise.all([import('/src/workspace/logic/extInstall.ts'), import('/src/plugins/extBoot.js'), import('/src/workspace/api.js')]);
   const c = x.appCtx(a.makeApi(window.__wsApp), b.sharedRegistry()), enc = (s) => new TextEncoder().encode(s);
   if (op === 'install') { const r = await x.installPackage(c, { manifest: arg.manifest, files: Object.fromEntries(Object.entries(arg.files).map(([k, v]) => [k, enc(v)])) }); return r.ok ? 'ok' : r.errors.join('; '); }
-  if (op === 'policy') { (await import('/src/plugins/orgStore.js')).setDevicePolicy(arg); return 'ok'; }
+  if (op === 'policy') { (await import('/src/plugins/orgStore.ts')).setDevicePolicy(arg); return 'ok'; }
   const r = await x.uninstallPackage(c, arg); return r.ok ? 'ok' : (r.errors || []).join('; ');
 }, [op, arg]);
 

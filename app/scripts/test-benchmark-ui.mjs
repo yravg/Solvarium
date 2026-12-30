@@ -50,7 +50,7 @@ try {
   browser = await chromium.launch({ headless: true });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(() => {
-    try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* ignore */ }
+    try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* ignore */ }
   });
   await ctx.route('**/api/auth/me', (r) => r.fulfill({ status: 404, body: '' }));
   const page = await ctx.newPage();

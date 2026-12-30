@@ -13,7 +13,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); localStorage.removeItem('airl.whatsnew.seen.v1'); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); localStorage.removeItem('airl.whatsnew.seen.v1'); } catch { /* none */ } });
 await ctx.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' })); // no account server here: past the sign-in page
 const pg = await ctx.newPage();
 const errors = [];

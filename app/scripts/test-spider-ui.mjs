@@ -45,7 +45,7 @@ const file = (name, spj) => ({ name, mimeType: 'application/json', buffer: Buffe
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1560, height: 940 }, acceptDownloads: true });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));

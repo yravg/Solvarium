@@ -30,7 +30,7 @@ const ribbonBelow = async (pg) => { await pg.waitForSelector('[data-testid="ribb
 async function fresh(browser, errors) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
   // the Get started card (fixed, bottom-left) covers buttons such as Data > Apply & re-solve; test:onboarding covers it
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ skipped: true })); } catch { /* opaque origin */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* opaque origin */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/same key/.test(m.text())) errors.push(m.text()); });

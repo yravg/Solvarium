@@ -9,7 +9,7 @@ const T = (id) => '[data-testid="' + id + '"]';
 const browser = await chromium.launch();
 const open = async (width, height, stored = {}) => {
   const ctx = await browser.newContext({ viewport: { width, height } });
-  await ctx.addInitScript((s) => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); for (const k in s) localStorage.setItem(k, s[k]); } catch { /* none */ } }, stored);
+  await ctx.addInitScript((s) => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); for (const k in s) localStorage.setItem(k, s[k]); } catch { /* none */ } }, stored);
   const pg = await ctx.newPage();
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
   return pg;

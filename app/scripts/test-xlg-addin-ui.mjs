@@ -18,7 +18,7 @@ const summary = [];
 try {
   // one page for every demo: the next demo opens over the last, as a user opens another project (a fresh context per demo stalled the app's start)
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   let errors = [];
   pg.on('pageerror', (e) => errors.push(e.message));

@@ -109,7 +109,7 @@ const INIT_ONBOARDING = () => {
         dismissed: true,
       }),
     );
-    localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+    localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
     localStorage.setItem('solv.uiMode.v1', 'new');
   } catch {
     /* ignore */

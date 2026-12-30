@@ -11,7 +11,7 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok  ' : '  FAIL '
 const b = await chromium.launch();
 const fresh = async (dark = false) => {
   const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } });
-  await ctx.addInitScript((d) => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); if (d) localStorage.setItem('airl.ws.F56.theme', JSON.stringify('dark')); } catch { /* none */ } }, dark);
+  await ctx.addInitScript((d) => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); if (d) localStorage.setItem('airl.ws.F56.theme', JSON.stringify('dark')); } catch { /* none */ } }, dark);
   const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto(BASE + '/'); await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 40000 }).catch(() => {});
   await pg.waitForSelector('[data-testid=home-composer]', { timeout: 20000 }).catch(() => {});

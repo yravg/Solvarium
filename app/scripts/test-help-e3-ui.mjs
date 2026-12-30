@@ -6,7 +6,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1560, height: 940 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -101,7 +101,7 @@ await pg.click('[data-testid="f74-up-make-' + ph + '"]'); await pg.waitForTimeou
 ok(await pg.evaluate(([p, id]) => window.__wsApi.ext('F75').prog.managers[p][0] === id, [ph, uid]) && await pg.isVisible('[data-testid="f74-up-resp-' + ph + '"]'), 'Responsible button puts the user first');
 const orgJson = await pg.evaluate(() => JSON.stringify(window.__wsApi.ext('F74').org));
 await openWin('F75');
-await pg.evaluate(async ([o, id]) => { const LG = await import('/src/workspace/logic/loginGate.js'), org = JSON.parse(o); org.security = { ...org.security, loginRequired: true }; const app = window.__wsApp; LG.startSession(String((app.gtProjectKey && app.gtProjectKey()) || (app.project && app.project.name) || ''), org.users.find(x => x.id === id)); window.__wsApi.setExt('F74', { org }, 'test'); }, [orgJson, uid]);
+await pg.evaluate(async ([o, id]) => { const LG = await import('/src/workspace/logic/loginGate.ts'), org = JSON.parse(o); org.security = { ...org.security, loginRequired: true }; const app = window.__wsApp; LG.startSession(String((app.gtProjectKey && app.gtProjectKey()) || (app.project && app.project.name) || ''), org.users.find(x => x.id === id)); window.__wsApi.setExt('F74', { org }, 'test'); }, [orgJson, uid]);
 await pg.waitForSelector('[data-testid="f75-noopen"]', { timeout: 10000 });
 ok(true, 'the portfolio shows the user table refusal for that user');
 

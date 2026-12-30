@@ -23,7 +23,7 @@ const shot = async (pg, name) => { if (SHOTS) await pg.screenshot({ path: SHOTS 
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await open(ctx, 'F124');
   const tab = (p, f, v) => p.click(T(f) + ' ' + T('tab-' + v));
   ok(await pg.locator(T('f124-empty')).count() === 1, 'F124: empty state before the book is loaded');

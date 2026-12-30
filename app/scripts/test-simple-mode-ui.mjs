@@ -23,7 +23,7 @@ try {
   for (const w of WIDTHS) {
     const tag = w + 'px';
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 } });
-    await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
     const pg = await ctx.newPage();
     const errs = [];
     pg.on('pageerror', (e) => errs.push(String(e.message).slice(0, 200)));

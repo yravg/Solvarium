@@ -10,7 +10,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
 await ctx.addInitScript(() => {
   try {
-    localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+    localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
     if (!sessionStorage.getItem('gds-seeded')) {
       localStorage.setItem('airl.ws.F188.gds.recent', JSON.stringify([{ id: 'drv_A1', name: 'Road update.xer', at: 1 }, { id: 'drv_B2', name: 'Depot.xml', at: 0 }]));
       sessionStorage.setItem('gds-seeded', '1');

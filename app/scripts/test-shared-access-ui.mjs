@@ -25,7 +25,7 @@ const pageErrors = [], consoleErrors = [];
 
 async function context(label) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => pageErrors.push(label + ': ' + e.message));
   pg.on('console', m => { if (m.type() === 'error') consoleErrors.push({ label, text: m.text().slice(0, 240), url: (m.location() || {}).url || '' }); });

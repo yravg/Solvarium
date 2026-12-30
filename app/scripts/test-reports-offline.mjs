@@ -1,7 +1,7 @@
 // T-59-11: every report generated in the single-file build with the network cut off.
 // Builds dist into a temp folder, bundles it with build-singlefile.mjs, opens the page from file:// in an
 // offline browser that aborts any non-file request, and on DEMO-RIV: lists the five report types, checks the
-// source block of each report, the disabled Generate with its reason, the pack .zip and its manifest (a failed
+// source block of each report, the disabled export with its reason, the pack .zip and its manifest (a failed
 // report still gives a zip), and that nothing in the schedule or the stored versions moves.
 // Usage: node scripts/test-reports-offline.mjs        (SINGLE_HTML=path reuses a built single-file page)
 import { launchChromium } from '../../server/pdf.mjs'; // playwright's Chromium, or the one in PLAYWRIGHT_BROWSERS_PATH / /opt/pw-browsers
@@ -28,11 +28,15 @@ if (!html) {
 let browser = null;
 try { browser = await launchChromium(); } catch (e) { console.log('  - reports offline skipped: no Chromium (' + e.message + ')'); process.exit(0); }
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true, offline: true });
+await ctx.addInitScript(() => {
+  try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* file origin without storage */ }
+});
 const net = [], errors = [];
 await ctx.route('**/*', r => { const u = r.request().url(); if (/^(file|data|blob):/.test(u)) return r.continue(); net.push(u); return r.abort(); });
 const pg = await ctx.newPage();
 pg.on('pageerror', e => errors.push(e.message));
 const tab = (name) => openTab(pg, '' + name + '');
+const pick = (key) => pg.getByTestId('pack-' + key).getByRole('radio').check();
 const dl = async (sel) => { const [d] = await Promise.all([pg.waitForEvent('download'), pg.click(sel)]); return { name: d.suggestedFilename(), buf: readFileSync(await d.path()) }; };
 const text = (h) => h.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const versions = () => pg.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => /^airl\.projects\.v1\.p\./.test(k)).map(k => [k, localStorage[k]])));
@@ -54,11 +58,11 @@ try {
   const card =async (k) => (await pg.locator('[data-testid="pack-' + k + '"]').innerText()).replace(/\s+/g, ' ');
   const KEYS = ['exec', 'workbook', 'dcma', 'forensic', 'risk'];
   const cards = await Promise.all(KEYS.map(card));
-  ok(['Executive summary', 'Scheduler workbook', 'DCMA report', 'Forensic package', 'Risk package'].every((n, i) => cards[i].startsWith(n)), 'the Reports tab lists the five report types with a description each');
+  ok(['Executive summary', 'Scheduler workbook', 'Schedule Health (DCMA 14)', 'Forensic package', 'Risk package'].every((n, i) => cards[i].startsWith(n)), 'the five offline fixture reports appear with a description each');
   // requirements not met: Generate is disabled and says why
   const gen = pg.locator('[data-testid="pack-generate"]');
   const blocked = {};
-  for (const k of ['forensic', 'risk']) { await pg.click('[data-testid="pack-' + k + '"]'); blocked[k] = await gen.isDisabled(); }
+  for (const k of ['forensic', 'risk']) { await pick(k); blocked[k] = await gen.isDisabled(); }
   ok(blocked.forensic && /Needs a second revision to compare/.test(cards[3]), 'with one revision the forensic package is disabled: "Needs a second revision to compare"');
   ok(blocked.risk && /Run a Monte Carlo simulation first/.test(cards[4]), 'with no simulation the risk package is disabled: "Run a Monte Carlo simulation first"');
   // the source block on the first page / first sheet
@@ -70,7 +74,7 @@ try {
     const cells = [...strFromU8(z[sheet]).matchAll(/<c [^>]*?(t="(\w+)")?[^>]*>(?:<v>([^<]*)<\/v>|<is><t[^>]*>([^<]*)<\/t><\/is>)/g)].map(m => m[2] === 's' ? shared[+m[3]] : (m[4] ?? m[3]));
     return cells.join(' ').replace(/\s+/g, ' ').match(SRC);
   };
-  const gen1 = async (k) => { await pg.click('[data-testid="pack-' + k + '"]'); return dl('[data-testid="pack-generate"]'); };
+  const gen1 = async (k) => { await pick(k); return dl('[data-testid="pack-generate"]'); };
   for (const k of ['exec', 'workbook', 'dcma']) {
     const f = await gen1(k); const m = srcOf(f);
     ok(!!m && m[1] === 'Update 1', k + ' (' + f.name + ') opens with its source block: ' + (m ? m[0].slice(0, 120) : 'none found'));
@@ -102,7 +106,9 @@ try {
   ok(man.files.length === 5 && man.files.every(f => f.ok && z[f.name]) && man.revision === 'Update 2' && /^(Passed|Failed|Not run)$/.test(man.parity), 'Build pack gives one .zip of ' + Object.keys(z).length + ' files; manifest: ' + man.revision + ', parity ' + man.parity + ', ' + names.join(', '));
   // US-RP01: the combined Quality & Risk report, a stored cover template, and the PDF button without a server
   ok(/Quality & Risk report/.test(await card('qualityrisk')), 'the pack lists the Quality & Risk report');
-  await pg.click('[data-testid="pack-qualityrisk"]');
+  await pick('qualityrisk');
+  await pg.getByTestId('studio-compose').getByRole('button', { name: 'Compose report' }).click();
+  await pg.getByTestId('template-box').getByRole('button').first().click();
   await pg.fill('[data-testid="template-client"]', 'OWNERCO');
   await pg.click('[data-testid="template-save"]');
   await pg.waitForFunction(() => /project/i.test(document.querySelector('[data-testid="template-source"]').innerText));
@@ -110,7 +116,7 @@ try {
   const qflags = { name: /quality-risk\.html$/.test(qr.name), cover: /<section class="cover"/.test(qh), client: /OWNERCO/.test(qt), dcma: /DCMA scorecard/.test(qt) && /DCMA 14-point/.test(qt), mc: /Monte Carlo output/.test(qt), svg: (qh.match(/<svg/g) || []).length, stamp: /Prepared by|generated \d\d\/\d\d\/\d{4}/.test(qt) };
   ok(qflags.name && qflags.cover && qflags.client && qflags.dcma && qflags.mc && qflags.svg >= 1 && qflags.stamp, 'Quality & Risk report: cover with the stored client, DCMA 14-point scorecard, Monte Carlo output with inline SVG chart(s) ' + JSON.stringify(qflags));
   ok(!/<script/i.test(qh), 'the report carries no script');
-  await pg.click('[data-testid="pack-exec"]');
+  await pick('exec');
   await pg.click('[data-testid="pack-pdf"]');
   await pg.waitForSelector('[data-testid="report-preview"]', { timeout: 10000 });
   ok(true, 'PDF with no server (signed out): the print preview opens for the browser\'s own print-to-PDF');
@@ -121,7 +127,7 @@ try {
   ok(await scheduleCsv() === before.csv && Object.keys(stored2).every(k => after[k] === stored2[k]) && Object.keys(before.stored).every(k => after[k] === before.stored[k]), 'generating reports leaves the schedule export and every stored version unchanged');
   ok(net.length === 0, 'no network request was made (' + net.length + ')');
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
-} catch (e) { ok(false, 'threw: ' + e.message.split('\n')[0]); }
+} catch (e) { ok(false, 'threw: ' + (e.stack || e.message)); }
 await browser.close();
 if (tmp) rmSync(tmp, { recursive: true, force: true });
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');

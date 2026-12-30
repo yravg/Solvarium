@@ -14,7 +14,7 @@ const perms = ['clipboard-read', 'clipboard-write'];
 const fresh = async (width, height, setup) => {
   const ctx = await b.newContext({ viewport: { width, height }, permissions: perms });
   if (setup) await setup(ctx);
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage(), errs = [], cons = [];
   pg.on('pageerror', e => errs.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon|ERR_CONNECTION_REFUSED|net::/.test(m.text())) cons.push(m.text()); });

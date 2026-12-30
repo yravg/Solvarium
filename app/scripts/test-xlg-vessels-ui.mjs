@@ -14,7 +14,7 @@ const FIELD = [{ code: 'PF-01', lat: 7.70, lon: 104.10 }, { code: 'PF-02', lat: 
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 420, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('dialog', d => d.accept()); // a committed edit asks before leaving the page; the default dismiss would cancel the next goto

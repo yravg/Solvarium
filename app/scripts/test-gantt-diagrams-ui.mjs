@@ -14,7 +14,7 @@ const browser = await chromium.launch();
 const errors = [];
 const open = async (card) => {
   const ctx = await browser.newContext({ viewport: { width: 2000, height: 1080 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   await pg.addLocatorHandler(pg.locator(T('login-gate')), () => pg.click(T('login-submit')));
   pg.on('pageerror', e => errors.push(e.message));

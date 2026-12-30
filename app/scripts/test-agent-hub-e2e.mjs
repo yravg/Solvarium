@@ -3,7 +3,7 @@
 // Usage: UI_URL=http://127.0.0.1:<port> node scripts/test-agent-hub-e2e.mjs
 import { chromium } from 'playwright';
 
-const BASE = (process.env.UI_URL || 'http://127.0.0.1:33039').replace(/\/$/, '');
+const BASE = (process.env.SOLVARIUM_AUTH_UI_URL || process.env.UI_URL || 'http://127.0.0.1:33039').replace(/\/$/, '');
 const PERSONAL_BOTS = ['Zedd Hermes', 'Worker 1', 'Worker 2', 'Worker 3', 'Worker 4', 'Worker 5', 'Grabber Bot', '2nd Brain', 'Suhu PMT'];
 const tid = (id) => '[data-testid="' + id + '"]';
 
@@ -99,7 +99,7 @@ try {
     const ctx = await browser.newContext({ viewport: vp });
     await ctx.addInitScript(() => {
       try {
-        localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+        localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
       } catch { /* ignore */ }
     });
     const page = await ctx.newPage();

@@ -13,7 +13,7 @@ const browser = await chromium.launch(); const errors = [];
 try {
   for (const [w, h] of [[1440, 900], [1024, 768]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
-    await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
     const pg = await ctx.newPage(); pg.on('pageerror', (e) => errors.push(e.message));
     await pg.goto(BASE + '/ws-harness.html?f=F198');
     await pg.waitForFunction(() => window.__wsApi && window.__wsApp && window.__wsApp.state.ready, null, { timeout: 90000 });
@@ -68,15 +68,15 @@ try {
     await pg.waitForFunction(() => document.querySelector('[data-testid="f198"]').dataset.kind === 'monthly-narrative');
     ok(true, 'keyboard: Tab + Enter picks the next draft');
     // chat route (simulated until the router lands): the reply the router would push, with its Open chip
-    const rep = await pg.evaluate(async () => { const m = await import('/src/agent/draftChat.js'); return m.draftReply(window.__wsApp, 'Draft the weekly status email for the client'); });
+    const rep = await pg.evaluate(async () => { const m = await import('/src/agent/draftChat.ts'); return m.draftReply(window.__wsApp, 'Draft the weekly status email for the client'); });
     ok(rep && rep.opens && rep.opens[0].feature === 'F198' && rep.text.includes('Nothing is sent'), 'draftReply: chat reply with the Open chip');
-    ok(await pg.evaluate(async () => (await import('/src/agent/draftChat.js')).draftReply(window.__wsApp, 'When does the project finish?')) === null, 'draftReply: other questions fall through');
+    ok(await pg.evaluate(async () => (await import('/src/agent/draftChat.ts')).draftReply(window.__wsApp, 'When does the project finish?')) === null, 'draftReply: other questions fall through');
     await ctx.close();
   }
   // the real shell: Search (Ctrl+K) -> "drafts" -> Enter opens the window
   {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
     const pg = await ctx.newPage(); pg.on('pageerror', (e) => errors.push(e.message));
     await pg.goto(BASE + '/#tab=gantt');
     await pg.waitForTimeout(4000);

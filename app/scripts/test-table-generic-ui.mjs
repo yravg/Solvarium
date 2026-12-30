@@ -8,7 +8,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 920 } });
-await ctx.addInitScript(() => localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })));
+await ctx.addInitScript(() => localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
 const pg = await ctx.newPage();
 const goView = async (v) => { // T-01: a view lives in a group of the catalogue pane; open groups until its button shows
   for (const g of ['act', 'res', 'cal', 'cost', 'str', 'risk', 'admin']) {

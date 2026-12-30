@@ -10,7 +10,7 @@ const browser = await chromium.launch();
 const errors = [];
 const page = async () => {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); localStorage.setItem('airl.ws.F10.showReports', 'false'); } catch { /* none */ } }); // a run also opens the report in the dock: one copy only
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); localStorage.setItem('airl.ws.F10.showReports', 'false'); } catch { /* none */ } }); // a run also opens the report in the dock: one copy only
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -259,7 +259,7 @@ console.log('L-12 Incremental CPM switch, popover, last run lines, F23 Calculati
 console.log('L-09 Calculation menu report entries (main app shell)');
 {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => { if (!/chunk missing/.test(e.message)) errors.push(e.message); });
   await pg.goto(BASE); await pg.waitForSelector('.gtop'); await pg.waitForSelector('[data-testid="ws-status"]', { timeout: 30000 });
@@ -396,7 +396,7 @@ console.log('L-07 Portfolio page on F18 (the F75 record)');
   ok(/not in a portfolio/.test(await txt(pg, '[data-testid="f18-pf-notin-why"]')) && /Portfolio flag without portfolio/.test(await txt(pg, '[data-testid="f18-pf-f10"]')), 'the reason and the F10 rule it matches');
   ok(!(await pg.isDisabled('[data-testid="f18-pf-base-opt"]')) && !(await pg.isChecked('[data-testid="f18-pf-base-opt"]')), 'baseline comparison: enabled and off by default (L-07, finish wave)');
   await ev(pg, async () => {
-    const { demoProgramme } = await import('/src/workspace/logic/portfolioDemo.js'), p = demoProgramme();
+    const { demoProgramme } = await import('/src/workspace/logic/portfolioDemo.ts'), p = demoProgramme();
     window.__wsApi.setExt('F75', { prog: { ...p, members: [...p.members, { id: 'open', name: 'Open project', src: 'open', version: 'Update 1', dataDate: null, start: window.__wsApp.state.startDate, progress: 0, node: null }] } }, 'test');
   });
   await pg.waitForSelector('[data-testid="f18-pf-scope-members"]:not([disabled])', { timeout: 10000 });

@@ -11,7 +11,7 @@ const T = (id) => '[data-testid="' + id + '"]';
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch {} });
   const page = await ctx.newPage(), warn = [];
   page.on('console', m => { if (m.type() === 'warning' || m.type() === 'error') warn.push(m.text().slice(0, 120)); });
   await page.goto(BASE); await page.waitForSelector(T('ws-status'), { timeout: 30000 });

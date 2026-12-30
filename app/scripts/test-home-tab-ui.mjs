@@ -11,7 +11,7 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok  ' : '  FAIL '
 const b = await chromium.launch();
 const fresh = async (width, height, hash = '') => {
   const ctx = await b.newContext({ viewport: { width, height } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto(BASE + '/' + hash); await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 40000 }).catch(() => {});
   return { ctx, pg, errs };
@@ -97,7 +97,7 @@ const count = (pg, sel) => pg.locator(sel).count();
 // ---- first send before the chat turns chunk has loaded (cold start): the question is still accepted
 {
   const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   await ctx.route(/agentChatTurns/, async (r) => { await new Promise(d => setTimeout(d, 4000)); await r.continue(); });
   const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto(BASE + '/'); await pg.waitForSelector('[data-testid=home-cmp-text]', { timeout: 40000 });

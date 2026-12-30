@@ -62,7 +62,7 @@ async function dismissWelcome(page) {
       raw.welcomeDismissed = true;
       raw.checklistOpen = false;
       localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify(raw));
-      localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+      localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
     } catch { /* ignore */ }
   });
   const skipBtn = page.locator('[data-testid="planner-welcome-dismiss"], button:text-is("Skip onboarding")');
@@ -140,7 +140,7 @@ try {
     await ctx.addInitScript(() => {
       try {
         localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
-        localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+        localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
       } catch { /* ignore */ }
       const orig = URL.createObjectURL.bind(URL);
       window.__lastDl = null;

@@ -11,7 +11,7 @@ const browser = await chromium.launch();
 const errors = [];
 async function start(role) {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -118,7 +118,7 @@ try {
 
   // empty programme: the empty card adds the first node
   console.log('PBS table, no nodes yet');
-  const pe = await browser.newContext({ viewport: { width: 1560, height: 1000 } }); await pe.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true })); } catch { /* none */ } });
+  const pe = await browser.newContext({ viewport: { width: 1560, height: 1000 } }); await pe.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const p2 = await pe.newPage(); p2.on('pageerror', e => errors.push(e.message));
   await p2.goto(BASE + '/ws-harness.html?f=F75'); await p2.waitForSelector('[data-ws-harness] .c11');
   await p2.click('[data-testid="f75-new"]'); await p2.click('[data-testid="f75-tab-pbs"]');

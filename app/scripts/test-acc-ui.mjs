@@ -15,7 +15,7 @@ const T = (id) => '[data-testid="' + id + '"]';
 
 async function start(url) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon|401|503/i.test(m.text())) errors.push(m.text().slice(0, 200)); });

@@ -39,7 +39,7 @@ const useTree = async (pg) => { await pg.click(sel('nav-mode-tree')); await pg.w
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 } });
-  await ctx.addInitScript(() => { try { if (!localStorage.getItem('schedmate.onboarding.local')) localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('schedmate.onboarding.local')) localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await start(ctx);
 
   console.log('The switch');

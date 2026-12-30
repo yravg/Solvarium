@@ -4,7 +4,7 @@ import type { ChangeEvent, FormEvent, ReactElement, ReactNode } from 'react';
 import { Head, Ref, Cite, download } from './bits.tsx';
 import { Select, Input, Table, Th, Section, Fold, KpiBand, KpiTile, StatusPill } from '../../../design/ui/index.jsx';
 import './reports.css';
-import { useReport, useAccount } from './useReport.ts';
+import { useReport } from './useReport.ts';
 import type { ReportModel } from './useReport.ts';
 import { draftsOf } from '../risk/Exposure.tsx';
 import { PACKS, buildReport, trace as traceOf, svgOf, demoPackInputs } from '../../../analysis/reports/pack.ts';
@@ -183,6 +183,7 @@ const reportNoteKey = (R: ReportModel, ctx: Record<string, any>): string => Stri
 
 type StudioDocs = Record<string, StudioDraft>;
 type StudioEdit = (key: string, patch: Partial<StudioDraft>) => void;
+type StudioReport = ReturnType<typeof buildReport>;
 function reportInputs(ctx: Record<string, any>, R: ReportModel, b: Record<string, any>, L: Record<string, any>, tpl: Record<string, any>, studioDocs: StudioDocs, coverTemplates?: unknown[]): Record<string, any> {
   const st = R.st;
   const notes = b.reportNotes?.[reportNoteKey(R, ctx)] || {};
@@ -200,14 +201,13 @@ function reportInputs(ctx: Record<string, any>, R: ReportModel, b: Record<string
     eot: R.eot };
 }
 
-function PackPanel({ ctx, R, studioDocs, edit, stored }: { ctx: Record<string, any>; R: ReportModel; studioDocs: StudioDocs; edit: StudioEdit; stored: boolean }): ReactElement {
+function PackPanel({ ctx, R, studioDocs, edit, stored, need, current, inputs }: { ctx: Record<string, any>; R: ReportModel; studioDocs: StudioDocs; edit: StudioEdit; stored: boolean; need: string | null; current: StudioReport | null; inputs: Record<string, any> }): ReactElement {
   const b = bag(ctx);
   const pick: string = b.pack || 'exec';
   const newUi = useUiMode() === 'new';
   const [recent, setRecent] = useState<RecentExportEntry[]>(() => recentExports().list());
   const [query, setQuery] = useState('');
   const draft = studioDocs[pick] || studioDraft({ notes: b.reportNotes?.[reportNoteKey(R, ctx)]?.[pick] });
-  const need = needOf(pick, R) || (pick === 'schedule' && draft.from && draft.to && draft.from > draft.to ? 'End date must be on or after the start date.' : null);
   const sel: string[] = b.packSel || [];
   const logoRef = useRef<HTMLInputElement | null>(null);
   const group = useId();
@@ -217,8 +217,6 @@ function PackPanel({ ctx, R, studioDocs, edit, stored }: { ctx: Record<string, a
   const tplApi = R.real && R.cid && ctx.store && ctx.store.api && ctx.store.api.loadRecords ? templateStore(ctx.store.api, R.cid) : null;
   const coverTemplates = tplApi?.list() || [];
   const tpl = resolveTemplate(coverTemplates, draft.recipient);
-  const acct = useAccount();
-  const inputs = (): Record<string, any> => reportInputs(ctx, R, b, L, tpl, studioDocs, coverTemplates);
   const outline = useMemo(() => {
     if (need || pick === 'workbook' || pick === 'schedule') return [];
     const r = buildReport(pick, { ...reportInputs(ctx, R, b, L, tpl, {}), template: null, notes: {} });
@@ -227,7 +225,7 @@ function PackPanel({ ctx, R, studioDocs, edit, stored }: { ctx: Record<string, a
   const errText = (r: { code?: string }): string => (r.code === 'needs-prev' ? tr('reports.needs_a_second_revision') : r.code === 'needs-sim' ? tr('reports.run_monte_carlo_first') : tr('reports.the_schedule_does_not_solve', { error: R.error || '' }));
   const generate = (): void => {
     if (!R.real) { ctx.toast(tr('reports.demo_open_your_own_project_to_generate')); return; }
-    const r: Record<string, any> = buildReport(pick, inputs());
+    const r = current || buildReport(pick, inputs);
     if (!r.ok) { ctx.toast(errText(r)); return; }
     download(r.name, r.type === 'text/html' ? r.data : new Blob([r.data], { type: r.type }), r.type);
     auditReport({ report: pick, name: r.name, format: r.type === 'text/html' ? 'html' : 'xlsx', project: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev });
@@ -239,14 +237,14 @@ function PackPanel({ ctx, R, studioDocs, edit, stored }: { ctx: Record<string, a
     if (!R.real) { ctx.toast(tr('reports.demo_open_your_own_project_to_generate')); return; }
     if (!sel.length) { ctx.toast(tr('reports.tick_reports_for_the_pack')); return; }
     const keys = (PACKS as PackEntry[]).map(p => p.key).filter(k => sel.includes(k));
-    const pk = buildPack(keys, inputs());
+    const pk = buildPack(keys, inputs);
     download(pk.name, new Blob([pk.data], { type: 'application/zip' }), 'application/zip');
     auditReport({ report: 'pack', name: pk.name, format: 'zip', project: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev });
     setRecent(recentExports().add({ report: 'pack', name: pk.name, projectCode: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev, parity: pk.manifest.parity }));
     ctx.toast(pk.failed.length ? tr('reports.pack_built_with_failures', { n: keys.length - pk.failed.length, failed: pk.failed.map((k: string) => ((PACKS as PackEntry[]).find(p => p.key === k) || { name: k }).name).join(', ') }) : tr('reports.pack_built', { n: keys.length }));
   };
   const preview = (): void => {
-    const r: Record<string, any> = buildReport(pick, inputs());
+    const r = current || buildReport(pick, inputs);
     if (!r.ok) { ctx.toast(errText(r)); return; }
     if (r.type !== 'text/html') { ctx.toast(tr('reports.no_preview_for_workbook')); return; }
     set({ preview: { key: pick, html: r.data } });
@@ -255,14 +253,14 @@ function PackPanel({ ctx, R, studioDocs, edit, stored }: { ctx: Record<string, a
   // print-to-PDF (the preview's Print button) is the fallback when the server cannot, or nobody is signed in.
   const pdf = async (): Promise<void> => {
     if (!R.real) { ctx.toast(tr('reports.demo_open_your_own_project_to_generate')); return; }
-    const r: Record<string, any> = buildReport(pick, inputs());
+    const r = current || buildReport(pick, inputs);
     if (!r.ok) { ctx.toast(errText(r)); return; }
     if (r.type !== 'text/html') { ctx.toast(tr('reports.pdf_xlsx')); return; }
     const info = { report: pick, project: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev };
     const fall = (why: string): void => { set({ preview: { key: pick, html: r.data } }); ctx.toast(tr('reports.pdf_fallback', { reason: why })); auditReport({ ...info, name: r.name.replace(/\.html$/, '.pdf'), format: 'pdf', via: 'print' }); };
-    if (!acct.org) { fall(tr('reports.pdf_signed_out')); return; }
+    if (!R.who.org) { fall(tr('reports.pdf_signed_out')); return; }
     try {
-      const resp = await fetch('/api/orgs/' + encodeURIComponent(acct.org.id) + '/reports/pdf', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ html: r.data, name: r.name }) });
+      const resp = await fetch('/api/orgs/' + encodeURIComponent(R.who.org.id) + '/reports/pdf', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ html: r.data, name: r.name }) });
       if (!resp.ok) { const j = await resp.json().catch(() => null); fall((j && j.error) || 'HTTP ' + resp.status); return; }
       const blob = await resp.blob(), name = r.name.replace(/\.html$/, '.pdf');
       download(name, blob, 'application/pdf');
@@ -271,7 +269,7 @@ function PackPanel({ ctx, R, studioDocs, edit, stored }: { ctx: Record<string, a
     } catch (e) { fall(e instanceof Error ? e.message : String(e)); }
   };
   const chart = (): void => {
-    const r = buildReport(pick, inputs());
+    const r = current || buildReport(pick, inputs);
     const svg = r.ok && typeof r.data === 'string' ? new DOMParser().parseFromString(r.data, 'text/html').querySelector('figure svg') : null;
     const s = svg ? svgOf({ querySelector: () => svg }) : null;
     if (!s) { ctx.toast(tr('reports.no_chart_on_this_screen_open_a_chart')); return; }
@@ -640,37 +638,21 @@ function RecentExportsCard(): ReactElement {
   );
 }
 
-function LivePackPreviewCol({ ctx, R, studioDocs, edit }: { ctx: Record<string, any>; R: ReportModel; studioDocs: StudioDocs; edit: StudioEdit }): ReactElement {
+function LivePackPreviewCol({ ctx, studioDocs, edit, need, current }: { ctx: Record<string, any>; studioDocs: StudioDocs; edit: StudioEdit; need: string | null; current: StudioReport | null }): ReactElement {
   const b = bag(ctx);
   const pick: string = b.pack || 'exec';
   const L = b.layout || loadLayout();
-  const tplApi = R.real && R.cid && ctx.store && ctx.store.api && ctx.store.api.loadRecords ? templateStore(ctx.store.api, R.cid) : null;
-  const coverTemplates = tplApi?.list() || [];
-  const tpl = resolveTemplate(coverTemplates, studioDocs[pick]?.recipient ?? b.recipient);
   const packMeta = (PACKS as PackEntry[]).find(p => p.key === pick) || (PACKS as PackEntry[])[0];
-  const need = needOf(pick, R);
-
-  const built = useMemo(() => {
-    if (need) return { html: '', reason: need, project: null as Record<string, any> | null, cpm: null as Record<string, any> | null, startISO: ctx.startDate || '2026-06-15', name: packMeta.name };
-    if (pick === 'workbook') {
-      const proj = R.real ? ctx.project : ctx.E.datasets.construction();
-      const cpm = R.real ? (R.F && R.F.cpm) || ctx.cpm : ctx.E.solveCPM(proj);
-      return { html: '', reason: 'The scheduler workbook contains 12 worksheets. Export XLSX to open the workbook.', project: proj, cpm, startISO: R.real ? (R.meta && R.meta.startDate) || ctx.startDate : '2024-07-01', name: packMeta.name };
-    }
-    const inp = reportInputs(ctx, R, b, L, tpl, studioDocs, coverTemplates);
-    const res: Record<string, any> = buildReport(pick, inp);
-    const cpm = (inp.F && inp.F.cpm) || ctx.cpm || null;
-    if (!res.ok) return { html: '', reason: res.error || R.error || 'Report unavailable', project: inp.project, cpm, startISO: inp.meta.startDate, name: packMeta.name };
-    return { html: res.type === 'text/html' ? res.data : '', reason: null as string | null, project: inp.project, cpm, startISO: inp.meta.startDate, name: packMeta.name };
-  }, [pick, need, R.real, R.cid, R.F, R.sim, R.mitigation, R.windows, R.meta, R.rows, R.eot, R.thresholds, b.rewrite, b.reportNotes, b.nearCriticalDays, b.recipient, b.logo, b.cover, b.tplRev, L, ctx.project, ctx.cpm, ctx.startDate, packMeta.name, studioDocs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const html = current?.ok && typeof current.data === 'string' ? current.data : '';
+  const reason = need || (pick === 'workbook' ? 'The scheduler workbook contains 12 worksheets. Export XLSX to open the workbook.' : current && !current.ok ? current.error || 'Report unavailable' : null);
   const draft = studioDocs[pick];
-  const paper = draft?.paper || (pick === 'schedule' ? L.paper : /@page\{size:A3/.test(built.html) ? 'A3 landscape' : 'A4 portrait');
+  const paper = draft?.paper || (pick === 'schedule' ? L.paper : /@page\{size:A3/.test(html) ? 'A3 landscape' : 'A4 portrait');
 
   return (
     <LiveReportPreview
       key={pick + paper}
-      reportTitle={built.name}
-      html={built.html}
+      reportTitle={packMeta.name}
+      html={html}
       exactDocument
       initialPaper={paper.startsWith('A1') ? 'A1' : paper.startsWith('A2') ? 'A2' : paper.startsWith('A3') ? 'A3' : 'A4'}
       initialOrientation={paper.includes('landscape') ? 'landscape' : 'portrait'}
@@ -684,7 +666,7 @@ function LivePackPreviewCol({ ctx, R, studioDocs, edit }: { ctx: Record<string, 
         else if (patch.dateTo != null) edit(pick, { to: patch.dateTo });
       }}
       testidPrefix="rpt-live-preview"
-      unavailableReason={built.reason}
+      unavailableReason={reason}
     />
   );
 }
@@ -700,6 +682,17 @@ function ReportWorkspace({ ctx, R, scope }: { ctx: Record<string, any>; R: Repor
   const [studioDocs, setStudioDocs] = useState<StudioDocs>(() => loadStudio(scope));
   const [stored, setStored] = useState(true);
   const [centerTab, setCenterTab] = useState<'preview' | 'narrative'>('preview');
+  const b = bag(ctx);
+  const pick = b.pack || 'exec';
+  const draft = studioDocs[pick];
+  const need = needOf(pick, R) || (pick === 'schedule' && draft?.from && draft.to && draft.from > draft.to ? 'End date must be on or after the start date.' : null);
+  const inputs = useMemo(() => {
+    const api = R.real && R.cid && ctx.store?.api?.loadRecords ? templateStore(ctx.store.api, R.cid) : null;
+    const covers = api?.list() || [];
+    const layout = b.layout || loadLayout();
+    return reportInputs(ctx, R, b, layout, resolveTemplate(covers, draft?.recipient ?? b.recipient), studioDocs, covers);
+  }, [R, ctx.project, ctx.meta, ctx.parity, ctx.store?.api, b, studioDocs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const current = useMemo(() => need || pick === 'workbook' ? null : buildReport(pick, inputs), [need, pick, inputs]);
   const edit: StudioEdit = (key, patch) => {
     const current = studioDocs[key] || { notes: bag(ctx).reportNotes?.[reportNoteKey(R, ctx)]?.[key] };
     const next = { ...studioDocs, [key]: studioDraft({ ...current, ...patch }) };
@@ -709,7 +702,7 @@ function ReportWorkspace({ ctx, R, scope }: { ctx: Record<string, any>; R: Repor
   return (
     <div className="rp">
       <div className={newUi ? 'rp-g cs-rpt-grid rp-with-preview' : 'rp-g rp-with-preview'} data-testid="reports" data-screen={newUi ? 'S05' : undefined}>
-        <PackPanel ctx={ctx} R={R} studioDocs={studioDocs} edit={edit} stored={stored} />
+        <PackPanel ctx={ctx} R={R} studioDocs={studioDocs} edit={edit} stored={stored} need={need} current={current} inputs={inputs} />
         <div className="rp-col rp-center-col">
           {!newUi ? (
             <div className="rp-center-tabs" role="tablist" aria-label={tr('reports.center_view')}>
@@ -717,7 +710,7 @@ function ReportWorkspace({ ctx, R, scope }: { ctx: Record<string, any>; R: Repor
               <button type="button" role="tab" aria-selected={centerTab === 'narrative'} className={'rp-center-tab' + (centerTab === 'narrative' ? ' on' : '')} data-testid="rpt-tab-narrative" onClick={() => setCenterTab('narrative')}>{tr('reports.draft_narrative')}</button>
             </div>
           ) : null}
-          {newUi || centerTab === 'preview' ? <LivePackPreviewCol ctx={ctx} R={R} studioDocs={studioDocs} edit={edit} /> : <NarrativePanel ctx={ctx} R={R} />}
+          {newUi || centerTab === 'preview' ? <LivePackPreviewCol ctx={ctx} studioDocs={studioDocs} edit={edit} need={need} current={current} /> : <NarrativePanel ctx={ctx} R={R} />}
         </div>
         <div className="rp-col rp-side">
           {newUi ? <RecentExportsCard /> : null}

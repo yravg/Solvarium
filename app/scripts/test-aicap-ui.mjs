@@ -12,7 +12,7 @@ const api = (path, init) => fetch(BASE + path, { ...init, headers: { 'content-ty
 const before = await api('/api/model-setup');
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 const page = await ctx.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 const shot = async (name) => { if (!SHOTS) return; for (const scheme of ['light', 'dark']) { await page.emulateMedia({ colorScheme: scheme }); await page.waitForTimeout(300); await page.screenshot({ path: join(SHOTS, name + '-' + scheme + '.png') }); } await page.emulateMedia({ colorScheme: 'light' }); };

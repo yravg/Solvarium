@@ -15,7 +15,7 @@ const browser = await chromium.launch();
 const errors = [];
 async function page() {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -401,7 +401,7 @@ console.log('F46 Earned value');
   ok((await text(pg, '[data-testid="f46-cpi"]')).includes('—'), 'CPI is not available without actual cost');
   // progress: A2 complete (120 res-hours), A3 50 % (40 res-hours), applied as Update 2 at 22-Jul-24
   const exp = await app(pg, async () => {
-    const a = window.__wsApp, P = await import('/src/workspace/logic/perfInput.ts'), AP = await import('/src/workspace/logic/perfApply.js');
+    const a = window.__wsApp, P = await import('/src/workspace/logic/perfInput.ts'), AP = await import('/src/workspace/logic/perfApply.ts');
     const pr = a.project, act = a.projActive(), S = a.state.startDate;
     const rec = { plan: {}, input: { ...P.emptyInput('2024-07-22'), rows: { A2: { pct: 100, resHours: 120 }, A3: { pct: 50, resHours: 40 } } }, archive: [] };
     const res = await AP.applyPeriod(a.projApi, a.E, { cid: act.cutoff.id, project: P.withRecord(pr, rec), startDate: S, endIso: '2024-07-22', ids: ['A2', 'A3'] });
@@ -544,7 +544,7 @@ console.log('F54 control cycle');
     const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
     await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
     await new Promise(r => setTimeout(r, 400));
-    const P = await import('/src/workspace/logic/perfInput.ts'), AP = await import('/src/workspace/logic/perfApply.js');
+    const P = await import('/src/workspace/logic/perfInput.ts'), AP = await import('/src/workspace/logic/perfApply.ts');
     const ends = ['2024-07-22', '2024-07-29', '2024-08-05', '2024-08-12'], pct = [{ A2: 40 }, { A2: 100, A3: 30 }, { A3: 70 }, { A3: 100, A4: 20 }];
     for (let k = 0; k < 4; k++) {
       const pr = a.project, act = a.projActive(), rows = Object.fromEntries(Object.entries(pct[k]).map(([id, v]) => [id, { pct: v, resHours: 10 }]));

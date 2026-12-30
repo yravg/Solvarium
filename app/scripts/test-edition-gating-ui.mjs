@@ -8,7 +8,7 @@ const b = await chromium.launch();
 const errors = [];
 async function riskMenu(edition) {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
-  await ctx.addInitScript((e) => { try { if (e) localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: e })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } }, edition);
+  await ctx.addInitScript((e) => { try { if (e) localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: e })); localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } }, edition);
   const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
   await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
@@ -43,7 +43,7 @@ console.log('Locked screen and licence key');
   const { publicKey, privateKey } = await generateLicenceKeys();
   const token = await signLicence({ holder: 'Synthetic Civil Pty', edition: 'standard', issued: '2026-01-01', expires: '2099-12-31' }, privateKey);
   const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
-  await ctx.addInitScript(([pk]) => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'lite' })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true })); } catch {} globalThis.__SOLVARIUM_LICENCE_PUBLIC_KEY__ = pk; }, [publicKey]);
+  await ctx.addInitScript(([pk]) => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'lite' })); localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch {} globalThis.__SOLVARIUM_LICENCE_PUBLIC_KEY__ = pk; }, [publicKey]);
   const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
   await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
@@ -87,7 +87,7 @@ console.log('Locked screen and licence key');
 console.log('Activity cap');
 {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: 5 })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true })); } catch {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: 5 })); localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch {} });
   const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
   await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
@@ -142,7 +142,7 @@ console.log('Activity cap');
 console.log('Cap hint and skeleton');
 {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
-  const setEd = (cap) => ctx.addInitScript((c) => { try { if (!localStorage.getItem('airl.edition.v1')) localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: c })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true })); } catch {} }, cap);
+  const setEd = (cap) => ctx.addInitScript((c) => { try { if (!localStorage.getItem('airl.edition.v1')) localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: c })); localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch {} }, cap);
   await setEd(100000);
   const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
@@ -179,7 +179,7 @@ console.log('E-01 round 1');
 {
   const open = async (edition, init) => {
     const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
-    await ctx.addInitScript(([e, i]) => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: e })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); if (i) eval(i); } catch { /* none */ } }, [edition, init || '']);
+    await ctx.addInitScript(([e, i]) => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: e })); localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); if (i) eval(i); } catch { /* none */ } }, [edition, init || '']);
     const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
     await pg.goto(BASE); await pg.waitForSelector('.gtop');
     await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');

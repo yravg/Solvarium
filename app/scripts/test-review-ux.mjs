@@ -30,7 +30,7 @@ console.log('static');
 const browser = await chromium.launch();
 const fresh = async (w, h, { onboarding = 'skip' } = {}) => {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } });
-  if (onboarding === 'skip') await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  if (onboarding === 'skip') await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg._errors = []; pg.on('pageerror', e => pg._errors.push(e.message));
   return pg;

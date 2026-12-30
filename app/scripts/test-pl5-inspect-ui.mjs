@@ -6,7 +6,7 @@ const BASE = process.env.UI_URL || 'http://localhost:33153';
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
 const browser = await chromium.launch(), errors = [];
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 await ctx.routeWebSocket(/.*/, () => {});
 const pg = await ctx.newPage();
 pg.on('pageerror', e => errors.push(e.message));

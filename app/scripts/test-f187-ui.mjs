@@ -18,7 +18,7 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '-
 for (const scheme of ['light', 'dark']) {
   console.log(scheme);
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 900 }, colorScheme: scheme, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); if (!sessionStorage.getItem('f187-run')) { sessionStorage.setItem('f187-run', '1'); localStorage.removeItem('airl.ws.F187.layout'); } } catch { /* storage off */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); if (!sessionStorage.getItem('f187-run')) { sessionStorage.setItem('f187-run', '1'); localStorage.removeItem('airl.ws.F187.layout'); } } catch { /* storage off */ } });
   const pg = await ctx.newPage(), errors = [];
   pg.on('pageerror', e => errors.push(e.message));
   // dev only: under the worker policy the Vite live-reload socket inside the IFC worker is refused; production serves no Vite client

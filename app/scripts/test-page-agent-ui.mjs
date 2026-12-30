@@ -15,7 +15,7 @@ const browser = await chromium.launch();
 async function session(viewport) {
   const ctx = await browser.newContext({ viewport });
   await ctx.addInitScript(() => {
-    try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); if (localStorage.getItem('solv.pageAgent') === null) localStorage.setItem('solv.pageAgent', '1'); } catch { /* none */ }
+    try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); if (localStorage.getItem('solv.pageAgent') === null) localStorage.setItem('solv.pageAgent', '1'); } catch { /* none */ }
     // the fake model: scripted by goal; records every snapshot it is shown
     window.__paSeen = [];
     window.__paFakeStep = async ({ goal, snapshot, history }) => {

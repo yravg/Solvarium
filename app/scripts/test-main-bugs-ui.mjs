@@ -10,7 +10,7 @@ const T = (id) => '[data-testid="' + id + '"]';
 const browser = await chromium.launch();
 const open = async () => {
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
   return pg;
@@ -116,7 +116,7 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
   const panels = (pg) => pg.evaluate(() => { const s = JSON.parse(localStorage.getItem('airl.ws.panels.v1:local') || '{}'); return [!!(s.nav && s.nav.open), !!(s.insp && s.insp.open)].join(); });
   const first = async (width, seed) => {
     const ctx = await browser.newContext({ viewport: { width, height: 768 } });
-    await ctx.addInitScript((seed) => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); if (seed && !localStorage.getItem('airl.ws.panels.v1:local')) localStorage.setItem('airl.ws.panels.v1:local', seed); } catch { /* none */ } }, seed || '');
+    await ctx.addInitScript((seed) => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); if (seed && !localStorage.getItem('airl.ws.panels.v1:local')) localStorage.setItem('airl.ws.panels.v1:local', seed); } catch { /* none */ } }, seed || '');
     const pg = await ctx.newPage(); await pg.goto(BASE); await pg.waitForSelector('.gtop');
     return pg;
   };

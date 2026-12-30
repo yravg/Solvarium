@@ -11,7 +11,7 @@ const browser = await chromium.launch(process.env.PW_EXE ? { executablePath: pro
 const errors = [];
 async function page() {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -56,7 +56,7 @@ if (want('F-01')) {
 console.log('F-03 F78 options');
 if (want('F-03')) {
   const pg = await page(); await open(pg, 'F78');
-  await app(pg, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); const p = D.demoProgramme(); window.__wsApi.setExt('F75', { prog: { ...p, sharedLevelling: true, sharedMaterials: true } }, 'Load demo'); });
+  await app(pg, async () => { const D = await import('/src/workspace/logic/portfolioDemo.ts'); const p = D.demoProgramme(); window.__wsApi.setExt('F75', { prog: { ...p, sharedLevelling: true, sharedMaterials: true } }, 'Load demo'); });
   await pg.waitForSelector(tid('f78-table'), { timeout: 10000 });
   ok(await pg.isVisible(tid('f78-opts')) && !(await pg.isChecked(tid('f78-opt-level'))) && !(await pg.isChecked(tid('f78-opt-convert'))), 'both options are shown and default off');
   ok(await pg.isVisible(tid('f78-not-levelled')), 'default: chip Not levelled');

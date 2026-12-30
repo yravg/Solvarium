@@ -12,7 +12,7 @@ for (const scheme of ['light', 'dark']) {
   console.log(scheme);
   const ctx = await browser.newContext({ viewport: { width: 1528, height: 960 }, colorScheme: scheme });
   // the app keeps its own theme (F56): dark is set there, not only as the browser scheme
-  await ctx.addInitScript((d) => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); if (d) localStorage.setItem('airl.ws.F56.theme', JSON.stringify('dark')); } catch { /* storage off */ } }, scheme === 'dark');
+  await ctx.addInitScript((d) => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); if (d) localStorage.setItem('airl.ws.F56.theme', JSON.stringify('dark')); } catch { /* storage off */ } }, scheme === 'dark');
   // no account server in the smoke: /api/auth/me answers 404, so the app opens as on a static host (state 'none') instead of the sign-in page
   await ctx.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' }));
   const pg = await ctx.newPage(), errors = [];
