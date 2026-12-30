@@ -813,8 +813,10 @@
     "ws.gt.asg_kind_pool": "skill pool",
     "ws.gt.asg_kind_res": "resource",
     "ws.gt.asg_tip": "{act} · {kind} {name} × {n} · {s} → {f} · expenses {x}",
-    "ws.f07.asg_show": "Assignments under activities (+ / − at the row start)",
-    "ws.f07.asg_show_note": "Off: the earlier flat resource rows. Expand all and collapse all are in the Gantt toolbar."
+    "ws.gt.asg_compact": "Compact",
+    "ws.gt.asg_detailed": "Detailed",
+    "ws.f07.asg_show": "Assignment row style",
+    "ws.f07.asg_show_note": "Compact shows resource names and units. Detailed includes crews, skill pools, dates and expenses."
   },
   "id": {
     "ws.f06.title": "Float, drag, dan kekritisan",
@@ -1630,7 +1632,9 @@
     "ws.gt.asg_kind_pool": "kumpulan keahlian",
     "ws.gt.asg_kind_res": "sumber daya",
     "ws.gt.asg_tip": "{act} · {kind} {name} × {n} · {s} → {f} · biaya {x}",
-    "ws.f07.asg_show": "Penugasan di bawah aktivitas (+ / − di awal baris)",
-    "ws.f07.asg_show_note": "Mati: baris sumber daya datar seperti sebelumnya. Buka semua dan tutup semua ada di toolbar Gantt."
+    "ws.gt.asg_compact": "Ringkas",
+    "ws.gt.asg_detailed": "Detail",
+    "ws.f07.asg_show": "Gaya baris penugasan",
+    "ws.f07.asg_show_note": "Ringkas menampilkan nama dan jumlah sumber daya. Detail mencakup kru, kumpulan keahlian, tanggal, dan biaya."
   }
 }

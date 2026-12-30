@@ -86,6 +86,11 @@ export const ganttLayoutActions: MethodGroup = {
   gtOpenPanel(this: any): void { this.gtResolveUser(); this.gtLoadRevs(); this.setState((s: any) => ({ gantt: { ...(s.gantt || {}), panel: (s.gantt || {}).panel || 'show' } })); },
   gtClosePanel(this: any): void { this.setState((s: any) => ({ gantt: { ...(s.gantt || {}), panel: null } })); },
   gtSetTab(this: any, tab: string): void { this.setState((s: any) => ({ gantt: { ...(s.gantt || {}), panel: tab } })); },
+  gtSetAssignmentsExpanded(this: any, open: boolean): void {
+    this.setState((s: any) => ({
+      gantt: { ...s.gantt, view: 'act', asgRows: open, asgOpen: {}, asgShut: {} },
+    }));
+  },
   gtSet(this: any, key: string, value: unknown): void {
     this.setState((s: any) => { const g = s.gantt || {}; const n = normalizeSettings({ ...g, [key]: value }); return { gantt: { ...g, [key]: n[key] === undefined ? value : n[key] } }; });
   },

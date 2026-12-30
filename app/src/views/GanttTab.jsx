@@ -464,12 +464,19 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           {v.gtActMode ? GSEP : null}
           {v.gtActMode ? <DiagramsMenu v={v} /> : null}
           {v.gtActMode && v.gtAcwpRows != null ? <span data-testid="gantt-acwp-rows" role="status" title={tr('ws.f07.pane_acwp')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 12, border: '1px solid var(--line-2)', fontSize: 11, color: 'var(--accent-ink)', whiteSpace: 'nowrap' }}><span aria-hidden="true">{'✓ '}</span>{tr('ws.gt.acwp_rows', { n: v.gtAcwpRows })}</span> : null}
-          {v.gtActMode && v.gtAsg ? GSEP : null}
-          {v.gtActMode && v.gtAsg ? <button type="button" className={'btn' + (v.gtAsg.on ? ' on' : '')} data-testid="gantt-asg-show" aria-pressed={v.gtAsg.on ? 'true' : 'false'} title={tr('ws.gt.asg_show_t')} aria-label={tr('ws.gt.asg_show_t')} onClick={() => v.gtAsgShow(!v.gtAsg.on)}><G n="users" s={14} /></button> : null}
-          {v.gtActMode && v.gtAsg && v.gtAsg.on && v.gtAsg.has ? (
+          {v.gtActMode && v.gtAsg ? (
             <>
-              <button type="button" className="btn" data-testid="gantt-asg-expand" title={tr('ws.gt.asg_expand_t')} aria-label={tr('ws.gt.asg_expand_t')} onClick={() => v.gtAsgAll(true)}><G n="plus" s={14} /></button>
-              <button type="button" className="btn" data-testid="gantt-asg-collapse" title={tr('ws.gt.asg_collapse_t')} aria-label={tr('ws.gt.asg_collapse_t')} onClick={() => v.gtAsgAll(false)}><G n="minus" s={14} /></button>
+              {GSEP}
+              <button type="button" className={'btn' + (v.gtAsg.on ? ' on' : '')} data-testid="gantt-asg-show"
+                aria-pressed={v.gtAsg.on} aria-label={tr('ws.gt.asg_show')}
+                title={tr(v.gtAsg.on ? 'ws.gt.asg_collapse_t' : 'ws.gt.asg_expand_t')}
+                onClick={() => v.gtAsgAll(!v.gtAsg.on)}><G n="users" s={14} /></button>
+              <select className="btn" data-testid="gantt-asg-style" aria-label={tr('ws.f07.asg_show')}
+                title={tr('ws.f07.asg_show')} value={v.gtAsg.detailed ? 'detailed' : 'compact'}
+                onChange={e => v.gtAsgShow(e.target.value === 'detailed')}>
+                <option value="compact">{tr('ws.gt.asg_compact')}</option>
+                <option value="detailed">{tr('ws.gt.asg_detailed')}</option>
+              </select>
             </>
           ) : null}
           {v.gtActMode && !inFocus && app.wsFeature && app.wsFeature('F108') ? GSEP : null}

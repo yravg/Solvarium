@@ -351,15 +351,17 @@ export const ganttViewActions = {
       }
       const asgH = Math.max(15, Math.round(rowH * 0.7));
       const asgOf = (r, a) => {
-        if (asgNew) {
-          const n = (AA.byAct.get(a.id) || []).length;
-          r.hasAsg = n > 0; r.asgOpen = n > 0 && isAsgOpen(gs, a.id); r.asgPlus = true;
-          r.onAsgToggle = () => this.setState(s => { const g = s.gantt || {}, k = g.asgRows ? 'asgShut' : 'asgOpen', o = { ...(g[k] || {}) }; if (o[a.id]) delete o[a.id]; else o[a.id] = true; return { gantt: { ...g, [k]: o } }; });
-          return [];
-        }
-        const list = asgRows(p, a, dd.S, dd.F, resColors);
-        r.hasAsg = list.length > 0; r.asgOpen = !!(gs.asgRows || (gs.asgOpen || {})[a.id]);
-        r.onAsgToggle = () => this.setState(s => { const g = s.gantt || {}, o = { ...(g.asgOpen || {}) }; if (o[a.id]) delete o[a.id]; else o[a.id] = true; return { gantt: { ...g, asgOpen: o } }; });
+        const list = asgNew ? [] : asgRows(p, a, dd.S, dd.F, resColors);
+        r.hasAsg = asgNew ? !!AA.byAct.get(a.id)?.length : list.length > 0;
+        r.asgOpen = r.hasAsg && isAsgOpen(gs, a.id);
+        r.asgPlus = asgNew;
+        r.onAsgToggle = () => this.setState(s => {
+          const g = s.gantt || {}, key = g.asgRows ? 'asgShut' : 'asgOpen';
+          const exceptions = { ...g[key] };
+          if (exceptions[a.id]) delete exceptions[a.id];
+          else exceptions[a.id] = true;
+          return { gantt: { ...g, [key]: exceptions } };
+        });
         return list;
       };
       const rowOf = (r) => { if (!r.a) return r; const f = mkActRow(r.a, r.lvl); asgOf(f, r.a); return f; };
@@ -369,7 +371,7 @@ export const ganttViewActions = {
           out.push(r);
           if (!(r.isAct && r.aid)) continue;
           const a = r.a || byId.get(r.aid);
-          if (r.a && !(asgNew ? isAsgOpen(gs, a.id) : gs.asgRows || (gs.asgOpen || {})[a.id])) continue;
+          if (r.a && !isAsgOpen(gs, a.id)) continue;
           const list = asgOf(r, a);
           if (!r.asgOpen || dd.S[a.id] === undefined) continue;
           if (asgNew) { out.push(...buildAsgSubRows({ asgList: asgOfId(a.id), r, a, act: r.a ? mkActRow(r.a, r.lvl) : r, dd, sdv, day0, ppd, resColors, spFmt, fmtDate: (d) => this.fmtDate(d), spCols, fldBy, fld, yPad, rowH, barH, fsN, onMenu: (e, aid, q) => this.gtAsgMenu(e, aid, q), onSelect: (aid) => this.setState(s => (s.selection === aid ? null : { selection: aid })) })); continue; }
@@ -525,8 +527,8 @@ export const ganttViewActions = {
         gtHeadCols: headCols, gtObjectCells: saved && view === 'res' ? rr => savedObjectCells(rr, saved, p, d => this.fmtDate(d)) : null,
         gtWhy: st.why && view === 'act' ? { model: this.whyModel(st.why.id, st.why.field), fmt: (d) => this.fmtDate(d), currency: p.currency || '', onField: (f) => this.whyField(f), onJump: (id) => this.whyOpen(id, st.why.field), onClose: () => this.whyClose(), onReports: () => this.whyGoReports(st.why.id), onForensics: () => this.whyGoForensics(), onWindow: typeof this.wsOpen === 'function' ? () => this.wsOpen('F53', { id: st.why.id, field: st.why.field }) : null } : null,
         gtWhyClick: gs.whyClick !== false && view === 'act', gtWhyOpen: (id, field) => this.whyOpen(id, field),
-        gtAsg: view === 'act' ? { on: asgNew, has: !!(AA && AA.byAct.size), all: !!gs.asgRows } : null,
-        gtAsgAll: (open) => this.setState(s => ({ gantt: { ...(s.gantt || {}), asgRows: !!open, asgOpen: {}, asgShut: {} } })),
+        gtAsg: view === 'act' ? { on: gtRows.some(r => r.isAsg && !r.isMat), detailed: asgNew } : null,
+        gtAsgAll: (open) => this.gtSetAssignmentsExpanded(open),
         gtAsgShow: (on) => this.gtSet('asgShow', !!on),
         gtLayOn: layOn, gtSavedLayout: !!saved, gtTokenLayout: !!saved && getPanels().get('header').mode !== 'spider',
         gtSpActive: !!sdv || dgOk || dgLater, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
