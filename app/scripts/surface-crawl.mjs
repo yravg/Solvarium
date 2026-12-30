@@ -27,11 +27,11 @@ export async function crawl(url, { log = () => {} } = {}) {
   const alive = async () => {
     await p.bringToFront(); for (const q of ctx.pages()) if (q !== p) await q.close().catch(() => {});
     if (await app(() => !!(window.__wsApp && document.querySelector('[data-testid="ws-status"]')))) { await app(() => { const a = window.__wsApp; if (a.wsCloseAll) a.wsCloseAll(); }); return; }
-    log('left the app at ' + p.url()); await p.goto(url); await p.waitForSelector(T('ws-status'), { timeout: 60000 }); await p.click(T('switcher')); await p.click(T('switch-construction')); await p.waitForTimeout(1200);
+    log('left the app at ' + p.url()); await p.goto(url); await p.waitForSelector(T('ws-status'), { timeout: 60000 }); await p.click(T('switcher')); await p.getByTestId('switch-row-DEMO-RIV').getByRole('menuitem').click(); await p.waitForTimeout(1200);
   };
   const esc = async () => { await p.keyboard.press('Escape').catch(() => {}); await p.mouse.click(960, 700).catch(() => {}); await p.waitForTimeout(60); };
   await p.goto(url); await p.waitForSelector(T('ws-status'), { timeout: 120000 });
-  await p.click(T('switcher')); await collect('switcher'); await p.click(T('switch-construction')); await p.waitForTimeout(1200);
+  await p.click(T('switcher')); await collect('switcher'); await p.getByTestId('switch-row-DEMO-RIV').getByRole('menuitem').click(); await p.waitForTimeout(1200);
 
   // every button that opens something inside `scope`: click, collect, close
   const popups = async (scope, via) => {
