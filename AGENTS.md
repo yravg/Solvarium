@@ -30,7 +30,7 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
-Spider Gantt saved views on `yravg/fix-gantt-spider-view`. Read `docs/handoff/spider-saved-views.md` first. Main through 8b6293c86 is integrated. Aside verified paired monthly comparison, chart raster samples, diagram report templates, local Gantt PDF, predecessor display and early F23 persistence. The handoff tracks the final release checks.
+Spider Gantt saved views on `yravg/fix-gantt-spider-view`. Read `docs/handoff/spider-saved-views.md` first. Main through 8b6293c86 is integrated. The corrected fast, Docker and isolated Aside property gates passed. The handoff records the verification inputs, how to replay the property fixture and the remaining native comparison limits.
 
 Dashboard panes regression: `64697b940` repairs native Node 24 imports for Gantt layout actions and preserves pane and Dashboard placement coverage. Read `docs/handoff/dashboard-panes.md` for combined print verification and integration status.
 

@@ -2,7 +2,7 @@
 
 > Continue prompt
 >
-> In yravg/Solvarium on yravg/fix-gantt-spider-view, read AGENTS.md and this handoff. Confirm claims and the current origin/main before integrating. Use Node 24, a matching Rust server, and a fresh Aside profile with an isolated database. Complete the remaining release checks below, including the full fast gate, full UI property run, and recovery. Replay early F23 creation with project storage held pending and then released. Check a read-only copy of the current private overlay by applying it and building in an isolated checkout. Verify bundle and WASM hashes for the authorized current and sibling files, then repeat the paired monthly comparison, Week restoration and the saved chart paint checks at both target heights. Keep the protected inputs, patch and captures private. Verify Gantt print preview with local PDF output and no printer job. Open the PR only after the required checks pass.
+> In yravg/Solvarium on yravg/fix-gantt-spider-view, read AGENTS.md and this handoff. Verify the PR head against the checked revision below and inspect any review feedback. Use Node 24, a matching Rust server, and a fresh Aside profile with an isolated database. If the code changes, repeat the affected checks with matching inputs. Use the held-storage F23 replay for boot or persistence changes. For private verification, apply a read-only copy of the current overlay and build in an isolated checkout. Confirm bundle and WASM hashes before testing the authorized current and sibling schedules. Keep the protected inputs, patch and captures private. Use local PDF output for print checks without a printer job. Home owns the merge and deployment.
 
 ## Report and print checkpoint
 
@@ -17,7 +17,10 @@
 | Done | ae78b1136, b66940b6c | Docker passed all 501 checks from inside the isolated VM's mounted checkout root. The installed private overlay passed a normal apply check and an isolated build. With the matching Rust server, Aside opened Simple and Models, and desktop and mobile draft restore, Undo and discard passed on replay. One full smoke attempt timed out after mobile Undo. |
 | Done | b66940b6c, 8ba3d7de0 | The unchanged full UI property gate exited zero with 900 scripted and 774 randomized observations and zero violations. The export adapter retains the existing ordered file fields at the JavaScript boundary. The unchanged hand calculation, engine and schema tests pass. |
 | Done | 86013444b | The full scripted and randomized UI property gate exited zero using the merged Aside runner. The Docker deployment suite passed all 501 checks again. |
-| Open | 990db3c9e | Integrated PR 297 and released all 14 claims. Rust and WASM inputs are unchanged. The full fast sweep and final matched-server smoke remain to run on this tree. The installed overlay passed normal apply and built in isolation. Two traced cold starts on the prior integration passed desktop and mobile restore, Undo and discard. |
+| Done | 990db3c9e, 0d65f2398 | Integrated PR 297 and released all 14 claims. Restored main’s always-increasing toast suffix so capped bursts keep unique keys. The corrected full fast sweep passed 851/851 with the original assertions and the exact WASM bundle. The YRM test passed 535/535 at 4.97 ms in JavaScript, 2.07 ms in native Rust and 4.17 ms in WASM. The previous full run measured 8.79 ms in JavaScript and 12.35 ms in WASM. Its isolated replay measured 7.61 ms and 5.75 ms. The installed overlay passed normal apply and built in isolation. |
+| Done | 0d65f2398 | Docker passed 501 checks. The unchanged property runner on the isolated fixture completed both saved reload replays, 1,058 scripted states and 615 randomized states with zero violations. The randomized trace contains a real reload and an observed final typing action and state. The runner logged a teardown quiescence warning. Default Vite and plain Aside also passed a real stylesheet hot update, a browser reload and both HTTP 101 connections without browser errors. |
+| Done | 0d65f2398 | The current private overlay passed normal apply and built on the exact source revision. With the matching Rust server, Simple and Models rendered without browser errors or failed app requests. Settings, guest review, restore, Undo, discard and held-storage F23 creation passed at 1440 × 900 and 390 × 844 with zero app errors, measured overlap or horizontal overflow. |
+| Done | 3da95561f | Authorized Aside runs verified both imported schedules and 28 available views against matching entry and WASM bytes. Both monthly series and the 50 weekly values restored on switching back, with the adjacent pane unchanged. The three chart terminal bands each matched every reported sampled pixel at both target heights. |
 
 ## Diagram menus and cumulative ranges
 
@@ -40,6 +43,45 @@
 From app, rebuild WASM with `node scripts/build-engine-wasm.mjs`. Run `npm run test:rules`, `npm run typecheck`, `npm run test:cpm-props`, `npm run test:engine`, `npm run test:workspace`, `npm run test:shell`, `npm run test:dashboard-panes`, `npm run test:gantt-lowerpanes` and `npm run test:spider-modes`. Run the saved-view and SDPM browser checks in Aside, with a separate loopback origin and a fresh download directory. Keep the Docker build context free of historical browser traces. Check randomized UI traces for executed actions if the driver reports a timeout.
 
 For the early F23 check, build the app distribution and use the matching isolated Rust binary with `SOLV_SERVER=/path/to/solvarium-server SOLV_RECOVERY_CASE=storage-ready node scripts/test-parity-persistence-recovery-ui.mjs`. The regression holds the project list response before submitting the real F23 form and checks storage before release and after reload. Run the same command with `SOLV_RECOVERY_CASE` unset for the existing desktop and mobile recovery suite.
+
+### Aside property fixture
+
+Use an independent checkout with the same commit, Node 24 dependencies, WASM and matching loopback Rust account server. In plain Aside, use default Vite and verify that a temporary stylesheet edit produces a hot update without navigation. Then reload the app and verify that both WebSocket upgrades returned HTTP 101. Restore the original stylesheet bytes.
+
+Keep the property assertions and instrumentation as shipped. Bombadil fulfills intercepted HTML through CDP, which causes Aside to block Vite’s development WebSocket after reload. The same bytes forwarded as a normal HTTP document permit the upgrade. For the property run, serve the real Vite app through the existing `UI_URL` option with development hot reload disabled in the isolated fixture. Vite 5 still loads its client for stylesheet helpers, so omit only the client’s hot transport startup. Put this temporary config next to `vite.config.js` in the isolated checkout.
+
+```js
+import config from './vite.config.js';
+import { fileURLToPath } from 'node:url';
+
+const startup = '  socket = setupWebSocket(socketProtocol, socketHost, fallback);';
+const propertyTransport = {
+  name: 'property-fixture-without-vite-hot-transport',
+  enforce: 'post',
+  transform(code, id) {
+    if (!id.endsWith('/vite/dist/client/client.mjs')) return null;
+    const parts = code.split(startup);
+    if (parts.length !== 2) throw new Error('Expected one Vite hot transport startup');
+    return parts.join('');
+  },
+};
+
+export default {
+  ...config,
+  server: { ...config.server, hmr: false },
+  plugins: [...config.plugins, propertyTransport],
+  cacheDir: fileURLToPath(new URL('./.vite-property-cache', import.meta.url)),
+};
+```
+
+From the isolated app directory, use a fresh Aside profile and an available loopback port. Put saved traces in the fixture’s `bombadil/regressions` directory for the existing replay step.
+
+```sh
+SOLV_API_URL=http://127.0.0.1:5673 npm exec vite -- --config property-vite.config.mjs --host 127.0.0.1 --port 5660 --strictPort
+ASIDE_EXECUTABLE="$HOME/Applications/Aside.app/Contents/MacOS/Aside" UI_URL=http://127.0.0.1:5660 npm run test:ui-props
+```
+
+This fixture covers real browser navigation and reload and retains console assertions. Hot reload is verified separately in plain Aside. The default instrumented Vite run reproduced a browser local-network refusal.
 
 | State | Revision | Evidence |
 | --- | --- | --- |
