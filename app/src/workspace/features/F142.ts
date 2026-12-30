@@ -6,7 +6,14 @@ const descriptor: FeatureDescriptorInput = {
   id: 'F142', name: 'Rates to the schedule', category: 'plan',
   keywords: ['rate', 'duration', 'template', 'p6 draft', 'spider', 'airl', 'risk', 'laju ke durasi'],
   stories: ['XLG-220', 'XLG-221', 'XLG-222', 'XLG-223'], size: { w: 1000, h: 700 },
-  load: () => import('../windows/F142Window.tsx'),
+  load: async () => {
+    const [window, { preloadAnalysisWasm }] = await Promise.all([
+      import('../windows/F142Window.tsx'),
+      import('../../engine/analysisWasmBridge.ts'),
+    ]);
+    await preloadAnalysisWasm();
+    return window;
+  },
 };
 
 export default defineFeature(descriptor) as FeatureDescriptor;
