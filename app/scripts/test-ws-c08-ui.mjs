@@ -348,6 +348,10 @@ console.log('F36 Comparison');
     return { delta: cpmNow - cpm1 };
   });
   await pg.waitForSelector('[data-testid="f36-table"]', { timeout: 20000 });
+  await pg.waitForFunction(() => {
+    const sides = document.querySelector('[data-testid="f36-sides"]')?.textContent || '';
+    return sides.includes('DEMO-RIV Update 1') && sides.includes('Update 2');
+  });
   ok(mk.delta > 0, 'A4 +4 wd lengthens the schedule (hand: A4 is on the critical path, +' + mk.delta + ' wd)');
   ok((await text(pg, '[data-testid="f36-shift"]')).includes('+' + mk.delta + ' wd'), 'the comparison with the baseline shows the same finish shift as the two schedules');
   ok((await text(pg, '[data-testid="f36-sides"]')).includes('DEMO-RIV Update 1') && (await text(pg, '[data-testid="f36-sides"]')).includes('Update 2'), 'sides: baseline Update 1 to the current Update 2');
@@ -398,7 +402,8 @@ console.log('F46 Earned value');
   const pg = await page();
   await open(pg, 'F46');
   await app(pg, async () => {
-    const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
+    const a = window.__wsApp;
+    const p = await a.projApi.createProject({ project: a.E.buildConstruction(), code: 'DEMO-RIV', startDate: '2024-07-15', cutoff_date: '2024-07-15' });
     await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
     await new Promise(r => setTimeout(r, 400));
   });
