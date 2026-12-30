@@ -43,4 +43,10 @@ For a future authorized authenticated desk run, set `UI_URL` to the desk HTTPS o
 
 Private logs and screenshots are under `$HOME/handoffs/solvarium-rulebook/evidence/pr5-planner/`. The production preview uses the normal F187 feature entry on an isolated combination of the rebased PR 293 candidate, PR 295, PR 296 and PR 297. The sibling commits remain outside the PR 297 diff. Vite reported the existing mixed-import and large-chunk warnings. The desk remains untested in this task.
 
+### Shared integration gate
+
+The single Node 24 fast sweep on integration commit `1d47934cd` finished with 835 of 851 suites passing. See `production-smoke/shared-verification.md` in the private evidence directory for the pinned inputs, targeted replay results and remaining failures. Six failures have passing targeted repairs. The ten outstanding suites import obsolete JavaScript paths for project storage, account, role or locale modules. These also appeared in PR 211's sweep. The two shared assertion repairs are on `yravg/shared-fast-guard-fixes` and are available for the coordinator to integrate.
+
+The current combined candidate passed rules, typecheck, design tokens, the production build and the common overlay check. The original combined build passed all ten Aside planner smoke cases. The patched strict runner also passed signed-out entry and drained the final action with zero violations. Final verification still requires the merged dependency base.
+
 Read `aside-baseline-fpu.log` and the trust ladder, property gate and IFCX logs in `latest/`. The IFCX probe uses the synthetic PR 296 fixture and opens it through File > Open in F187. The first failed property trace is saved in `latest/aside-driver-timeout.trace.jsonl`. Re-run the property gate with an isolated Aside profile on the final branch base and compare any failure against PR 295's recorded run.
