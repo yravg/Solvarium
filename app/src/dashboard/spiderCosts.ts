@@ -9,8 +9,9 @@ export function spiderCosts(project: any, schedule: any, query: any) {
   const inputs=sourceSeries(query);
   const profile=Number.isFinite(origin) && query.raw?.diag && schedule.makespan>0 && schedule.makespan<=36525 ? workProfile(project,origin) : null;
   const source=new Map<string,any>((project.spiderSource?.activities||[]).map((x:any)=>[x.Code,x]));
-  const compactHistogram = query.cumulative && !query.alap && !query.raw?.stepped &&
-    /^histogram$/i.test(query.raw?.diag?.f_DiagramShape || '');
+  const diag=query.raw?.diag;
+  const compactHistogram = query.cumulative && !query.alap && diag && !query.raw?.stepped &&
+    /^histogram$/i.test(diag.f_DiagramShape || 'Histogram');
   const rows=project.spiderSource?.fileRows;
   const materials=new Map<string,any[]>(), rates=new Map<string,any[]>();
   for(const row of rows?.activitiesMaterials||[]){

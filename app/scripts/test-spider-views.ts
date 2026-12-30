@@ -471,6 +471,8 @@ const mixedIds=['TOT','DIR','ZERO','NET'];
 const mixedQuery={raw:{diag:{Style:'66',f_DiagramShape:'Histogram'},series:mixedIds.map(id=>({text:'P CenterCost:'+id}))},ids:mixedIds,split:'costCentre',cumulative:true};
 const mixedRes=spiderCosts(mixedProject,mixedSched,mixedQuery);
 assert.ok(mixedRes && mixedRes.series.length===4);
+const defaultShape=spiderCosts(mixedProject,mixedSched,{...mixedQuery,raw:{...mixedQuery.raw,diag:{Style:'66'}}});
+assert.deepEqual(defaultShape,mixedRes);
 const totBuckets=bucketSeries(mixedRes.series[0],'week',true,mixedDay0,true);
 const dirBuckets=bucketSeries(mixedRes.series[1],'week',true,mixedDay0,true);
 const zeroBuckets=bucketSeries(mixedRes.series[2],'week',true,mixedDay0,true);
