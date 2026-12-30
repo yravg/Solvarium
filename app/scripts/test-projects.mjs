@@ -158,6 +158,100 @@ console.log('folder picker fallback (T-07-04): a picked folder groups like the d
   ok(src.includes('showDirectoryPicker') && src.includes('webkitdirectory') && src.includes("'projects.pick_folder'"), 'the shelf offers Pick a folder with both browser paths');
 }
 
+console.log('F23 local store fallback');
+{
+  const { createFromProperties } = await import('../src/workspace/logic/createProject.ts');
+  const storage = mem(), calls = [];
+  const localDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+  try {
+    const host = {
+      E,
+      wsGuard: run => run(),
+      projLoad() { return this.projApi.projects(); },
+      async projOpen(row, cutoff) {
+        calls.push('project');
+        this.opened = await this.projApi.loadVersion(cutoff);
+        return row.cutoffs[0].label === 'Initial review';
+      },
+      setState: (_update, done) => done(),
+      wsProjectKey: () => 'p:1',
+      wsLoadFor: () => calls.push('layout'),
+      wsOpen: (id) => calls.push(id),
+    };
+    const created = await createFromProperties(host, {
+      code: 'LOCAL', name: 'Local review plan', label: 'Initial review',
+      dataDate: '2026-01-05', targetDate: '2026-01-30', dataTime: '08:00', targetTime: '18:00',
+      cal: 'wd5', fmt: 'yyyy-mm-dd', crit: 0, dur: 5, template: 'blank',
+    });
+    const reopened = createStore({ E, storage, fetchText: async () => '' });
+    ok(created?.code === 'LOCAL' && (await reopened.projects())[0].cutoffs[0].label === 'Initial review', 'creates and reopens a browser project without a supplied projApi');
+    ok(host.opened.startDate === '2026-01-05' && host.opened.project.ext.F23.targetTime === '18:00', 'dates and properties survive opening the local version');
+    ok(calls.join(',') === 'project,layout,F23', 'loads the project layout before opening its F23 window');
+  } finally {
+    if (localDescriptor) Object.defineProperty(globalThis, 'localStorage', localDescriptor);
+    else delete globalThis.localStorage;
+  }
+}
+
+console.log('F23 delayed remote store');
+{
+  const { createFromProperties } = await import('../src/workspace/logic/createProject.ts');
+  const KEY = 'airl.projects.v1';
+  const tracked = () => {
+    const inner = mem();
+    const writes = [];
+    return {
+      writes,
+      getItem: inner.getItem,
+      setItem: (k, v) => { writes.push(k); inner.setItem(k, v); },
+      removeItem: inner.removeItem,
+    };
+  };
+  const local = tracked();
+  const remote = tracked();
+  const calls = [];
+  let settle;
+  const ready = new Promise((resolve) => { settle = resolve; });
+  const host = {
+    E,
+    projApi: createStore({ E, storage: local, fetchText: async () => '' }),
+    whenStorageReady: () => ready.then(() => {
+      host.projApi = createStore({ E, storage: remote, fetchText: async () => '' });
+    }),
+    wsGuard: run => run(),
+    projLoad() { return this.projApi.projects(); },
+    async projOpen(row, cutoff) {
+      calls.push('project');
+      this.opened = await this.projApi.loadVersion(cutoff);
+      return true;
+    },
+    setState: (_update, done) => done(),
+    wsProjectKey: () => 'p:wait',
+    wsLoadFor: () => calls.push('layout'),
+    wsOpen: (id) => calls.push(id),
+  };
+  const localWritesAtStart = local.writes.length;
+  const pending = createFromProperties(host, {
+    code: 'WAIT1', name: 'Wait remote plan', label: 'Initial review',
+    dataDate: '2026-01-05', targetDate: '2026-01-30', dataTime: '08:00', targetTime: '18:00',
+    cal: 'wd5', fmt: 'yyyy-mm-dd', crit: 0, dur: 5, template: 'blank',
+  });
+  await new Promise((r) => setTimeout(r, 40));
+  const localIndexWhilePending = JSON.parse(local.getItem(KEY) || '{}');
+  ok(local.writes.length === localWritesAtStart, 'does not write the local store while remote init is pending');
+  ok(!(localIndexWhilePending.projects || []).some((p) => p.code === 'WAIT1'), 'no silent local fallback during the wait');
+  ok(remote.writes.length === 0, 'does not write remote until storage is ready');
+  settle();
+  const created = await pending;
+  const remoteIndex = JSON.parse(remote.getItem(KEY) || '{}');
+  const localIndexAfter = JSON.parse(local.getItem(KEY) || '{}');
+  ok(created?.code === 'WAIT1', 'create returns after remote store is ready');
+  ok((remoteIndex.projects || []).filter((p) => p.code === 'WAIT1').length === 1, 'one durable remote project');
+  ok(!(localIndexAfter.projects || []).some((p) => p.code === 'WAIT1'), 'local store still has no WAIT1 copy');
+  ok(calls.join(',') === 'project,layout,F23', 'opens F23 from the remote store');
+}
+
 console.log('parent proposal on import (US-EN01): activity-ID overlap, two consecutive monthly revisions');
 {
   const { idOverlap, proposeParent, findParent, idsOf, blockedReason, OVERLAP_MIN } = await import('../src/projects/parentMatch.ts');
@@ -412,42 +506,6 @@ console.log('WF-T21: a first version an import dated by the save date (before WF
   await ma.projApi.createProject({ project: proj, code: 'OLD', name: 'Old', industry: 'XER import', startDate: '2025-01-06' });
   await ma.projLoad(); await ma.projLoad();
   ok(ma.state.projRows[0].cutoffs[0].cutoff_date === '2025-01-16' && ma.notes.length === 1 && /OLD · Update 1/.test(ma.notes[0]), 'projLoad re-dates on the first load only and says so: ' + ma.notes.join(' | '));
-}
-
-console.log('F23 local store fallback');
-{
-  const { createFromProperties } = await import('../src/workspace/logic/createProject.ts');
-  const storage = mem(), calls = [];
-  const localDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
-  try {
-    const host = {
-      E,
-      wsGuard: run => run(),
-      projLoad() { return this.projApi.projects(); },
-      async projOpen(row, cutoff) {
-        calls.push('project');
-        this.opened = await this.projApi.loadVersion(cutoff);
-        return row.cutoffs[0].label === 'Initial review';
-      },
-      setState: (_update, done) => done(),
-      wsProjectKey: () => 'p:1',
-      wsLoadFor: () => calls.push('layout'),
-      wsOpen: (id) => calls.push(id),
-    };
-    const created = await createFromProperties(host, {
-      code: 'LOCAL', name: 'Local review plan', label: 'Initial review',
-      dataDate: '2026-01-05', targetDate: '2026-01-30', dataTime: '08:00', targetTime: '18:00',
-      cal: 'wd5', fmt: 'yyyy-mm-dd', crit: 0, dur: 5, template: 'blank',
-    });
-    const reopened = createStore({ E, storage, fetchText: async () => '' });
-    ok(created?.code === 'LOCAL' && (await reopened.projects())[0].cutoffs[0].label === 'Initial review', 'creates and reopens a browser project without a supplied projApi');
-    ok(host.opened.startDate === '2026-01-05' && host.opened.project.ext.F23.targetTime === '18:00', 'dates and properties survive opening the local version');
-    ok(calls.join(',') === 'project,layout,F23', 'loads the project layout before opening its F23 window');
-  } finally {
-    if (localDescriptor) Object.defineProperty(globalThis, 'localStorage', localDescriptor);
-    else delete globalThis.localStorage;
-  }
 }
 
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');

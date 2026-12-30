@@ -2,7 +2,7 @@
 
 Paste this:
 
-You are in `yravg/Solvarium` worktree `parity-planner-journeys`, branch `yravg/parity-planner-journeys`, PR #211. F23 API-less `/demo` and signed-in local API create+reload are proven in Aside. Read `docs/qa/planner-journeys-2026-12-29.md`. Do not touch `GanttTab*`, `app/src/views/gantt/*`, or `SimpleGanttTab*` (ladyfish `spider-print` / Spider predecessor claim). Overlay is Flounder (`git apply --check $HOME/.local/share/solvarium/bin/simple-private.patch` fails on `SimpleChatPane.tsx` and `SimpleWorkbench.tsx`). `test:fast` 14 inherited failures sent to bowhead. Do not merge or deploy.
+You are in `yravg/Solvarium` worktree `parity-planner-journeys`, branch `yravg/parity-planner-journeys`, PR #211. F23 Create waits for `whenStorageReady` so a signed-in click before `dataset.store=remote` still lands on organisation storage. Read `docs/qa/planner-journeys-2026-12-29.md`. Do not touch `GanttTab*`, `app/src/views/gantt/*`, or `SimpleGanttTab*` (ladyfish `spider-print` / Spider predecessor claim). Overlay is Flounder (`git apply --check $HOME/.local/share/solvarium/bin/simple-private.patch` fails on `SimpleChatPane.tsx` and `SimpleWorkbench.tsx`). `test:fast` 14 inherited failures sent to bowhead. Do not merge or deploy.
 
 ## Status
 
@@ -13,7 +13,7 @@ You are in `yravg/Solvarium` worktree `parity-planner-journeys`, branch `yravg/p
 | Skedy playbooks always visible (PJ-03) | done | `SimpleChatPane.tsx` + CSS min-height |
 | 5 journeys × 2 viewports | done | Aside E2E `checks=17`, 0 page/console errors, 0 overlap, 0 overflow |
 | F23 API-less `/demo?r=23` | done | localStorage store; create+reload keeps code (`JRNY1`/`APIDEMO` and 390 variants) |
-| F23 signed-in local API `/?r=23` | done | wait `dataset.store=remote` then create+reload (`APIJ1`/`API390`); isolated `solvarium-server` + `--dist` |
+| F23 signed-in local API `/?r=23` | done | earliest enabled Create without waiting `dataset.store`; delayed `/api/auth/me`; code durable; 0 local copy; 1 remote index row (`APIJ1`/`API390`) |
 | Merge `origin/main` | done | `49cd17e13` + `b5dea9eab`; not merged to main |
 | Private overlay | part open | Flounder; does not apply on SimpleChatPane/SimpleWorkbench |
 | Gantt pred display | open | Spider / ladyfish |

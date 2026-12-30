@@ -142,8 +142,8 @@ async function waitF23Fields(page, tag, { code, name }) {
   assert.equal(await page.locator('[data-testid="f23-code"]').inputValue(), code, `${tag} F23 saved code`);
 }
 
-async function exerciseF23Create(page, tag, { code, name, label = 'v1', store }) {
-  if (store) {
+async function exerciseF23Create(page, tag, { code, name, label = 'v1', store, waitStore = !!store } = {}) {
+  if (waitStore && store) {
     await page.waitForFunction((mode) => document.documentElement.dataset.store === mode, store, { timeout: 20000 });
   }
   await dismissOverlays(page);
@@ -606,13 +606,35 @@ async function runF23WithLocalApi(browser, report) {
       const orgId = meBody && meBody.orgs && meBody.orgs[0] && meBody.orgs[0].id;
       assert.ok(orgId, `${tag} signup org`);
       await page.addInitScript((id) => { try { localStorage.setItem('airl.org.v1', String(id)); } catch {} }, orgId);
+      await page.route('**/api/auth/me', async (route) => {
+        await pause(4000);
+        await route.continue();
+      });
       await page.goto('/?r=23', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      const signedCode = vp.primary ? 'APIJ1' : 'API390';
       await exerciseF23Create(page, `${tag} signed-in API`, {
-        code: vp.primary ? 'APIJ1' : 'API390',
+        code: signedCode,
         name: 'API F23 ' + vp.tag,
         label: 'Initial review',
         store: 'remote',
+        waitStore: false,
       });
+      const localHas = await page.evaluate((want) => {
+        const raw = localStorage.getItem('airl.projects.v1');
+        if (!raw) return false;
+        try {
+          return (JSON.parse(raw).projects || []).some((p) => p && p.code === want);
+        } catch {
+          return raw.includes(want);
+        }
+      }, signedCode);
+      assert.equal(localHas, false, `${tag} no silent local fallback for ${signedCode}`);
+      const idxRes = await ctx.request.fetch(`/api/orgs/${encodeURIComponent(orgId)}/records/project/index`);
+      assert.equal(idxRes.status(), 200, `${tag} remote project index ${idxRes.status()}`);
+      const idxBody = await idxRes.json();
+      const idxData = typeof idxBody.data === 'string' ? JSON.parse(idxBody.data) : idxBody;
+      const remoteHits = (idxData.projects || []).filter((p) => p && p.code === signedCode);
+      assert.equal(remoteHits.length, 1, `${tag} one remote ${signedCode}, got ${remoteHits.length}`);
       report.checks++;
       await ctx.close();
     }

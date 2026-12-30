@@ -14,6 +14,7 @@ Repo `yravg/Solvarium` worktree `parity-planner-journeys`, branch `yravg/parity-
 | PJ-01 | Pred cell `A1:SS+2` stored as missing/FS lag 0 | `handleEditActivity` treated the whole token as an activity id | `predText.ts` + `SimpleWorkbench.tsx` parse type and lag |
 | PJ-02 | Full/old Data tab Add activity had no test id | testid only on New UI toolbar | `data-testid="data-add-act"` on the Old UI tools button |
 | PJ-03 | J5 Check & Fix Logic never appeared | Playbooks hidden when a model is selected; pane `flex-shrink` collapsed the grid; mobile rail hid the expand strip | Always render `smw-playbooks`; keep pane min-height; show collapsed strip; open via `desk-chat` |
+| PJ-04 | Signed-in F23 Create before `dataset.store=remote` wrote local or vanished on reload | App assigned a local `projApi` then swapped remote; `createFromProperties` used the local store | Await `whenStorageReady` (the `chooseStorage` promise) then create; local fallback only when still no `projApi` |
 
 ## Journey 1 — New project from scratch
 
@@ -29,7 +30,7 @@ Repo `yravg/Solvarium` worktree `parity-planner-journeys`, branch `yravg/parity-
 | Snapshot, reload, restore | PASS | `smw-snapshot-btn` + `smw-snapshot-restore*` |
 | Full mode add + F9 (1440) | PASS | `data-add-act`, `data-apply` / `calc-profile-f9` |
 | F23 create + reload on vite `/demo?r=23` | PASS | App always has `projApi`; API-less uses localStorage; code kept after reload |
-| F23 create + reload signed-in local API | PASS | Isolated `solvarium-server`; wait `dataset.store=remote`; `APIJ1`/`API390` survive reload |
+| F23 create + reload signed-in local API | PASS | Isolated `solvarium-server`; delay first page `/api/auth/me`; click enabled Create without waiting `dataset.store`; `APIJ1`/`API390` survive reload; no local index copy; one remote `project/index` row |
 | 0 overflow / 0 overlap | PASS | assertNoOverflowAndNoOverlap at both viewports |
 
 ## Journey 2 — Import & check
