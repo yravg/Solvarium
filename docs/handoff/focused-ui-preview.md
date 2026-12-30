@@ -1,0 +1,55 @@
+# Focused Aside preview for Solvarium
+
+> **Continue prompt**
+>
+> In `yravg/Solvarium`, read this handoff and inspect `app/scripts/verify-ui-focused.mjs` and `app/scripts/focused-ui-planner-strip.mjs`. Recheck the candidate on current `origin/main` using Node 24 and a disposable Aside.app context. Run the planner-strip baseline and corrected edit at the revisions below. Compare the fresh result JSON for layout and diagnostics. Use the existing full release gates for Home integration. Home owns merge and deployment.
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| 340 · Focused loop | Implemented | One loopback Vite preview and one disposable Aside browser process per command. Each read gets a new context, document identity and evidence directory. |
+| Planner strip | Reproduced and verified | Started at `ed8ede3d60fb0618f12ecc2efa323ce3e8c0a3a3` and alternated only the `WorkflowBar.tsx` patch from `3406923ff9606a3f10f2275f7a4d72af3b7cc726`. |
+| Private overlay | Verified in isolation | Installed patch applied to a disposable checkout at PR #310 head `6aa69b86cd1e2d3817336d7821599be82227445c`. Synthetic Riverside only. |
+| PR #310 merge and desk release | Separate from this run | Use the PR merge timestamp and catfish's exact-revision desk verification. |
+
+## Run a focused case
+
+Use Node 24, install dependencies with `npm ci` in the target's `app/`, and prepare the target's generated WASM package using the normal engine build instructions. From the repo root run:
+
+```sh
+ASIDE_EXECUTABLE="$HOME/Applications/Aside.app/Contents/MacOS/Aside" \
+  node app/scripts/verify-ui-focused.mjs --revision "$(git rev-parse HEAD)" --watch
+```
+
+Use an independently resolved full SHA for a fixed candidate. Omit `--watch` for a one-shot check. The first run includes Vite and Aside startup. Save a source edit and press Enter to run the same case on the warm process. Type `q` to quit. The command exits with the last run's status. To exercise a different checkout, pass `--root /absolute/path/to/source` and that checkout's full SHA. Restart after a revision, dependency or config change. The toolkit can verify an uncommitted edit on the pinned revision.
+
+Use `--case /absolute/path/to/case.mjs` for a trusted case module exporting `async function verify({ inspect, privateOverlay })`. Call `inspect(viewport, async ({ page, open, record, shot }) => { … })` for each viewport. Use `open` for document navigation so the runner verifies the response identity. Record observable state via `record` and use `shot` for public synthetic captures. Provide explicit assertions on real rendered content and action results.
+
+Vite uses the property runner's config without hot transport and binds a unique loopback port. The runner invalidates Vite module transforms before each read and keeps its dependency cache and fresh browser contexts inside the command. It verifies the target HEAD, app diff and non-ignored untracked app files before and after each result. It checks each document for the current run's response token. The per-run `result.json` and public captures are written under a newly created evidence directory outside the source tree. `--out` selects the parent directory.
+
+The preview blocks API and private data routes, non-GET/HEAD requests and browser requests outside its own origin. For an authorized private overlay, apply it in a separate disposable checkout and use `--private` with the shipped synthetic case. That mode suppresses screenshots and raw browser diagnostics and records only aggregate counts and the case's sanitized measurements. Keep overlay inputs, cache and logs on the local machine. The source fingerprint covers Git-visible app source. Prepare ignored generated assets and dependencies separately for the target revision.
+
+## Measurement and evidence
+
+The same case detected three stage elements on each of two screens and two viewport sizes before the edit. Each corrected run observed zero. Riverside Gantt had a visible activity row and bar, and the Reports Pack control passed Playwright's actionability check. Measured shell gap, overlap and document overflow were zero at 1440 × 900 and 390 × 844. The private check also opened Simple, selected Full toolbar, opened Settings and checked both removed controls. Private runs used no desk account or project files.
+
+| Run | Wall time | Result |
+| --- | ---: | --- |
+| Public cold start on baseline | 14.999 s | Expected failure, 12 stage elements across four observations |
+| Public warm edit 1 | 10.160 s | Pass |
+| Public warm edit 2 | 9.571 s | Pass |
+| Public warm edit 3 | 11.727 s | Pass |
+| Private candidate cold start | 19.123 s | Pass with zero browser diagnostics |
+
+The warm clock ran from immediately before applying the source patch through receipt of fresh JSON after the Aside assertions and captures. Each warm pass followed a baseline replay that failed on the intended stage assertion. Cold startup began at command launch with installed dependencies and generated engine assets. Setup, review, merge and desk rollout have independent clocks.
+
+Local evidence is under `~/handoffs/solvarium-focused-ui-340/`. The public timing JSONL holds run IDs and the metrics for all timing samples. Keep the private summary local.
+
+A mismatched expected SHA exited before preview startup. An earlier watch process lingered after its browser and listener closed. The CLI now closes its input and explicitly exits after resource cleanup and output flush. A final browser replay of the teardown and a separate corrected cold public sample remain open after the desk load pause.
+
+## Release boundary
+
+The fast loop covers a development preview on synthetic data. Home retains the normal test, production build, integration and authenticated deployment gates. Use PR #310 and the catfish handoff for its release checks and separate live timing. Browser emulation covers the listed viewport sizes. A physical phone and a live private account are outside this check.
+
+Design-token and structural rules checks passed on the PR base. The current-base typecheck and build sequence stopped at the desk load pause. Full fast and browser property gates remain release work. PR #310 was still open when these measurements were recorded, so merge and live timing are pending.
+
+The Classic release held the shared `AGENTS.md` claim during this PR. Add this handoff to its Current work section when the claim is free.
