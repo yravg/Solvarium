@@ -309,6 +309,19 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
     ? buildOptionEMenuToolbar(ctx, selectedMenu, customPrefs, menuDefaults)
     : buildOptionEToolbar(ctx, customPrefs), [ctx, customPrefs, selectedMenu, menuDefaults]);
 
+  const shared = toolbarGroups.find(group => group.id === 'toolbar');
+  const contextual = toolbarGroups.filter(group => group !== shared);
+  const customize = shared?.buttons.find(button => button.id === 'tb:customize');
+  const integrated = combinedRibbon && customize && contextual.length > 0;
+  const pins = shared?.buttons.filter(button => button !== customize) ?? [];
+  const ribbonGroups = integrated
+    ? [
+      ...contextual.map((group, index) => index === contextual.length - 1
+        ? { ...group, buttons: [...group.buttons, customize] } : group),
+      ...(shared && pins.length ? [{ ...shared, buttons: pins }] : []),
+    ]
+    : toolbarGroups;
+
   const mobileQuickButtons = useMemo(() => {
     const wanted = new Set(['tb:schedule', 'tb:level', 'tb:baseline', 'tb:progress', 'tb:lookahead', 'tb:dcma', 'tb:reports', 'tb:recent-exports']);
     return defaultBtns.filter((b) => wanted.has(b.id));
@@ -472,7 +485,7 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
 
       <div className={combinedRibbon ? 'rb-row oe-ribbon-band' : undefined}>
       <div className="oe-tbar" role="toolbar" aria-label={selectedMenu ? `${selectedMenu.label} toolbar` : "Labelled desktop toolbar"} data-active-menu={selectedMenu?.id} data-testid="oe-toolbar" data-feature="NAV18">
-        {toolbarGroups.map((grp) => (
+        {ribbonGroups.map((grp) => (
           <div key={grp.id} className="oe-tbar-grp" data-testid={`oe-tb-group-${grp.id}`}>
             <span className="oe-tbar-glbl">{grp.label}</span>
             <div className="oe-tbar-gbtns">

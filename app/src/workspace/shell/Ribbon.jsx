@@ -641,8 +641,17 @@ export function Ribbon({ app, v, tabs, extra, m,
     if (!rp.peek) return undefined;
     const away = (e) => { if (!e.target.closest || !e.target.closest('.ribbon, .hdr-groups, .pop, [role=menu]')) setPeek(false); };
     const esc = (e) => { if (e.key === 'Escape') setPeek(false); };
+    const host = ribbonRef.current;
+    const dismissOnCommand = (e) => {
+      const cmd = e.target.closest?.('.rb-items button.cmd:not(.rb-sub)');
+      if (cmd && host.contains(cmd)) setTimeout(() => setPeek(false), 0);
+    };
+    host?.addEventListener('click', dismissOnCommand);
     document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+    return () => {
+      host?.removeEventListener('click', dismissOnCommand);
+      document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc);
+    };
   }, [rp.peek]);
   const tbOf = (k) => m.tb.find(b => b.key === k) || {};
   const rd = ready && ctx.canRedo, save = tbOf('save'), dock = tbOf('dock');
@@ -667,10 +676,9 @@ export function Ribbon({ app, v, tabs, extra, m,
     {pinMenu}
     <KeyTips />
     {slim ? flow : (
-    // taste-ignore U02 toolbar click only closes peek; commands inside are buttons
     <div className="rb-scroll-wrap">
       {scrollNav.left ? <button type="button" className="rb-scroll-btn left" data-testid="rb-scroll-left" aria-label={tr('ws.rb.scroll_left')} title={tr('ws.rb.scroll_left')} onClick={() => scrollRibbon(-1)}><G n="chevl" s={14} /></button> : null}
-      <div ref={ribbonRef} className={'ribbon' + (iconOnly ? ' icons' : '') + (p6Mode ? ' p6-icon-strip' : '')} data-testid="ribbon" data-mode={iconOnly ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
+      <div ref={ribbonRef} className={'ribbon' + (iconOnly ? ' icons' : '') + (p6Mode ? ' p6-icon-strip' : '')} data-testid="ribbon" data-mode={iconOnly ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }}>
         {flow}
         <Bars app={app} tabs={tabs} m={m} ctx={ctx} rp={rp} iconOnly={iconOnly} special={special} gid={gid} bars={bars} extra={extra} />
       </div>

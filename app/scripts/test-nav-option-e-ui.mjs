@@ -155,7 +155,7 @@ async function run() {
     assert.ok(scale.mbarH >= 28 && scale.mbarH <= 32, `Menubar at true app scale ~30px (got ${scale.mbarH}px)`);
     assert.equal(scale.mbtnH, 26, `Menubar button height 26px (got ${scale.mbtnH}px)`);
     assert.equal(scale.mbtnFont, '12px', `Menubar font 12px (got ${scale.mbtnFont})`);
-    assert.equal(scale.tbtnH, 22, `Compact toolbar button height 22px (got ${scale.tbtnH}px)`);
+    assert.equal(scale.tbtnH, 24, `Compact toolbar button height 24px (got ${scale.tbtnH}px)`);
     assert.equal(scale.tbtnFont, '12px', `Toolbar font 12px (got ${scale.tbtnFont})`);
     assert.ok(scale.overflowX <= 2, `0 horizontal overflow at 1440x900 (delta=${scale.overflowX}px)`);
     assert.equal(scale.overlapRowMbar, false, '0 overlap between title row and menubar');
@@ -187,7 +187,22 @@ async function run() {
       assert.equal(await page.getByTestId('oe-toolbar').getAttribute('data-active-menu'), id);
       const counts = { file: [3, 3], edit: [2, 4], view: [5, 2], project: [3, 2], schedule: [4, 2], resources: [3, 3], analysis: [3, 3], reports: [3, 3], tools: [3, 3], help: [4, 2] };
       const groups = toolbar.locator(`[data-testid^="oe-tb-group-${id}-"]`);
-      assert.deepEqual(await groups.evaluateAll(els => els.map(el => el.querySelectorAll('button').length)), counts[id]);
+      assert.deepEqual(await groups.evaluateAll(els => els.map(el => el.querySelectorAll('button:not([data-testid="oe-tb-tb-customize"])').length)), counts[id]);
+      assert.equal(await groups.last().getByTestId('oe-tb-tb-customize').count(), 1);
+      const compact = await groups.evaluateAll(els => els.map(group => {
+        const label = group.querySelector('.oe-tbar-glbl').getBoundingClientRect();
+        const icons = group.querySelector('.oe-tbar-gbtns').getBoundingClientRect();
+        return {
+          caption: Math.round(label.top), icons: Math.round(icons.top), bottom: Math.round(icons.bottom),
+          targets: Array.from(group.querySelectorAll('button'), button => {
+            const rect = button.getBoundingClientRect();
+            return rect.width >= 24 && rect.height >= 24;
+          }),
+        };
+      }));
+      assert.equal(compact[0].caption, compact[1].caption);
+      assert.equal(compact[0].icons, compact[1].icons);
+      assert.ok(compact.every(group => group.caption >= group.bottom && group.targets.every(Boolean)));
       const band = page.locator('.oe-ribbon-band');
       const contextual = await toolbar.boundingBox();
       const fullRibbon = band.getByTestId('ribbon');
@@ -247,7 +262,10 @@ async function run() {
     await page.waitForSelector('[data-testid="oe-recent-exports-pop"]', { timeout: 3000 });
     const popTop = await page.evaluate(() => Math.round(document.querySelector('[data-testid="oe-recent-exports-pop"]').getBoundingClientRect().top));
     assert.ok(popTop < 350, `Recent Exports popover opens above the fold (top=${popTop}px)`);
+    const customizeBox = await page.getByTestId('oe-tb-tb-customize').boundingBox();
+    assert.ok(customizeBox.y + customizeBox.height <= popTop);
     await page.keyboard.press('Escape');
+    await page.getByTestId('oe-recent-exports-pop').waitFor({ state: 'hidden' });
 
     await page.click('[data-testid="oe-tb-tb-customize"]');
     await page.waitForSelector('[data-testid="oe-customize-modal"]', { timeout: 3000 });
@@ -311,6 +329,20 @@ async function run() {
     await page.waitForTimeout(200);
     assert.equal(await page.locator('[data-testid="option-e-nav"]').count(), 0, 'Toggling back to Old UI hides Option E cleanly');
     assert.ok((await page.locator('[data-testid^="hdr-group-"]').count()) >= 6, 'Old UI group tabs restored cleanly');
+    await page.getByTestId('rb-collapse').click();
+    await page.getByTestId('ribbon').waitFor({ state: 'hidden' });
+    await page.getByTestId('hdr-group-schedule').click();
+    const peek = page.getByTestId('ribbon');
+    await peek.waitFor();
+    await peek.getByTestId('rb-m-calc').click();
+    await page.getByTestId('rb-menu-m:calc').waitFor();
+    assert.ok(await peek.isVisible(), 'A ribbon submenu leaves peek open');
+    await page.keyboard.press('Escape');
+    await peek.waitFor({ state: 'hidden' });
+    await page.getByTestId('hdr-group-schedule').click();
+    await peek.getByTestId('rb-f-F03').focus();
+    await page.keyboard.press('Enter');
+    await peek.waitFor({ state: 'hidden' });
     assert.equal(errors.length, 0, '0 desktop errors: ' + errors.join('; '));
     await ctx.close();
 

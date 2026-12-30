@@ -651,28 +651,32 @@ html[data-phone="1"] .oe-mob-bar::-webkit-scrollbar {
   gap: 0;
 }
 .oe-combined .oe-tbar-grp {
-  align-items: flex-start;
-  gap: 2px;
-  padding-inline: 4px;
+  display: grid;
+  grid-template-rows: calc(2 * var(--h-field) + var(--radius-s) / 2) var(--h-tab);
+  justify-items: start;
+  align-content: center;
+  gap: var(--radius-s);
+  padding-inline: var(--radius-s);
   margin: 0;
 }
 .oe-combined .oe-tbar-glbl {
+  grid-row: 2;
+  align-self: start;
   max-inline-size: 76px;
   padding: 0;
   font: 400 var(--fs-s)/1.12 var(--font-sans);
   text-transform: none;
   letter-spacing: normal;
 }
-.oe-combined .oe-tbar-grp:last-child { align-self: center; }
-.oe-combined .oe-tbar-grp:last-child .oe-tbar-glbl { display: none; }
-.oe-combined .oe-tbar-grp:last-child .oe-tbar-gbtns { grid-template-rows: repeat(2, 22px); }
-.oe-combined .oe-tbar-grp:last-child .oe-tbar-gbtns:has(> button:only-child) { grid-template-rows: 22px; }
+.oe-combined .oe-tbar[data-active-menu] .oe-tbar-grp:last-child { margin-inline-start: 0; }
+.oe-combined .oe-tbar-grp[data-testid="oe-tb-group-toolbar"] .oe-tbar-glbl { visibility: hidden; }
 .oe-combined .oe-tbar-gbtns {
   display: grid;
-  grid-template-rows: repeat(2, 22px);
+  grid-row: 1;
+  grid-template-rows: repeat(2, var(--h-field));
   grid-auto-flow: column;
-  gap: 1px 2px;
+  gap: calc(var(--radius-s) / 2);
 }
-.oe-combined .oe-tb-btn { height: 22px; min-width: 24px; justify-self: start; justify-content: center; padding-inline: 3px; }
+.oe-combined .oe-tb-btn { height: var(--h-field); min-width: var(--h-field); justify-self: start; justify-content: center; padding-inline: 3px; }
 .oe-combined .oe-tb-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .oe-combined .oe-tb-badge { min-width: 12px; height: 13px; padding-inline: 2px; }
