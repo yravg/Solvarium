@@ -174,33 +174,30 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
       if (data === undefined) throw new HttpError(400, 'Give the record data.');
       // COL-001: `base` is the updatedAt the caller read. A record someone changed since then is not overwritten: 409 with the
       // current record, so the caller merges (collab.mjs mergeEdits) and sends again. Without `base` the write is last-write-wins.
-      // ponytail: compares timestamps (1 ms); a revision counter column is the upgrade if two writes can land in one millisecond.
-      const stale = async (h, show = (r) => r) => {
-        const cur = base == null ? null : await h.get('SELECT * FROM records WHERE account_id = ? AND kind = ? AND id = ?', Number(orgId), kind, String(id));
-        return cur && cur.updated_at !== String(base) ? new HttpError(409, 'Someone else changed this after you opened it.', { conflict: true, current: row(show(cur)) }) : null;
-      };
-      // size capped by the request body limit in index.mjs
-      const upsert = (h, json = JSON.stringify(data)) => h.run(`INSERT INTO records (account_id, kind, id, project, data, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT (account_id, kind, id) DO UPDATE SET project = excluded.project, data = excluded.data, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-      Number(orgId), kind, String(id), project == null ? null : String(project), json, user.id, iso());
       const gated = kind === 'project' || kind === 'version' || kind === 'scenario';
-      if (gated || base != null) {
-        // The gate reads plan state and the index, then the write follows: one transaction under the account's write
-        // lock, so an archive or a second write cannot slip in between. A refusal is returned (its audit row commits)
-        // and thrown after the commit.
-        const blocked = await db.tx(async (t) => {
-          await t.lockAccount(Number(orgId));
-          if (!gated) { const e = await stale(t); if (!e) await upsert(t); return e; }
-          const sc = await scope(t, user, orgId, role), index = kind === 'project' && String(id) === 'index';
-          if (kind !== 'project' && !sc.canCut(id)) return new HttpError(404, 'Not found.');
-          const next = index ? keepHidden(sc, data) : data;
-          if (index && openedUp(sc.idx, next)) return new HttpError(403, 'Only a new project can be a demo project: share a project from its Share dialog.');
-          const e = (await stale(t, sc.show)) || await entitlement(t, user, orgId, kind, String(id), next);
-          if (!e) { await upsert(t, JSON.stringify(next)); if (index) await settleOwners(t, user, orgId, sc.idx, next); }
-          return e;
-        });
-        if (blocked) throw blocked;
-      } else await upsert(db);
+      // The account lock keeps the plan check, revision check and write atomic. An entitlement refusal's audit row commits.
+      const blocked = await db.tx(async (t) => {
+        await t.lockAccount(Number(orgId));
+        const sc = gated ? await scope(t, user, orgId, role) : null;
+        if (sc && kind !== 'project' && !sc.canCut(id)) return new HttpError(404, 'Not found.');
+        const index = kind === 'project' && String(id) === 'index';
+        const next = index ? keepHidden(sc, data) : data;
+        if (index && openedUp(sc.idx, next)) return new HttpError(403, 'Only a new project can be a demo project: share a project from its Share dialog.');
+        const cur = await t.get('SELECT * FROM records WHERE account_id = ? AND kind = ? AND id = ?', Number(orgId), kind, String(id));
+        if (base != null && cur && cur.updated_at !== String(base)) {
+          return new HttpError(409, 'Someone else changed this after you opened it.', { conflict: true, current: row(sc ? sc.show(cur) : cur) });
+        }
+        const refusal = gated ? await entitlement(t, user, orgId, kind, String(id), next) : null;
+        if (refusal) return refusal;
+        const previous = Date.parse(cur?.updated_at);
+        const stamp = new Date(Number.isFinite(previous) ? Math.max(now(), previous + 1) : now()).toISOString();
+        await t.run(`INSERT INTO records (account_id, kind, id, project, data, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT (account_id, kind, id) DO UPDATE SET project = excluded.project, data = excluded.data, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+        Number(orgId), kind, String(id), project == null ? null : String(project), JSON.stringify(next), user.id, stamp);
+        if (index) await settleOwners(t, user, orgId, sc.idx, next);
+        return null;
+      });
+      if (blocked) throw blocked;
       const saved = await this.get(user, orgId, kind, id);
       // COL-001: the organisation's listeners learn the new revision at once (collab.mjs stream); the data stays behind the GET
       await publish(orgId, 'record', { kind, id: saved.id, project: saved.project, updatedAt: saved.updatedAt, updatedBy: saved.updatedBy, by: user.name || user.email });

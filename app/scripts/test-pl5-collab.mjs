@@ -23,7 +23,8 @@ const quiet = () => sleep(150); // long enough for a change that should NOT come
 
 const mailer = memoryMailer();
 const db = await openTestDb();
-const srv = createServer(createApp({ db, mailer, collab: { pingMs: 60 } }));
+let fixedNow;
+const srv = createServer(createApp({ db, mailer, now: () => fixedNow ?? Date.now(), collab: { pingMs: 60 } }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
 const bearer = (session) => (session ? { authorization: 'Bearer ' + session } : {});
@@ -211,8 +212,16 @@ try {
     eq(JSON.parse(await stored('scenario', 'live.21')).rows.map(r => [r.id, r.dur]), [['A2', 8]], 'what travels is the changed activity, kept on the server beside the stored version (which is not rewritten)');
     edit(a, g => { g('A2').name = 'Dig'; }); edit(b, g => { g('A3').name = 'Handover'; });
     ok(await until(() => shape(a) === shape(b) && act(a, 'A3').name === 'Handover' && act(b, 'A2').name === 'Dig'), 'both type at once, in different activities: each sees the other\'s change and keeps their own');
-    edit(a, g => { g('A2').name = 'Excavate'; }); edit(b, g => { g('A2').dur = 9; });
-    ok(await until(() => shape(a) === shape(b) && act(a, 'A2').dur === 9 && act(b, 'A2').name === 'Excavate'), 'at once in one activity, different fields: merged on both sides');
+    const readRevision = async () => (await call('GET', `/api/orgs/${A}/records/scenario/live.21`, null, ana)).body.updatedAt;
+    const revision = await readRevision();
+    fixedNow = Date.parse(revision);
+    try {
+      edit(a, g => { g('A2').name = 'Excavate'; }); edit(b, g => { g('A2').dur = 9; });
+      ok(await until(() => shape(a) === shape(b) && act(a, 'A2').dur === 9 && act(b, 'A2').name === 'Excavate'), 'at once in one activity, different fields: merged on both sides');
+      ok(Date.parse(await readRevision()) >= fixedNow + 2, 'the two saves advance the same record revision even when the clock is frozen');
+    } finally {
+      fixedNow = undefined;
+    }
     eq([a._live.conflicts(), b._live.conflicts(), a.toasts.length + b.toasts.length], [[], [], 0], 'no conflict and no warning for any of that');
   }
 

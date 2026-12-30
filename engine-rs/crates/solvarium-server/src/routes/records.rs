@@ -835,84 +835,76 @@ fn put(
     let Some(data) = body.get("data") else {
         return Err(http(400, "Give the record data."));
     };
-    let stale = |t: &Tx<'_>, sc: Option<&Scope>| -> R<Option<Oops>> {
-        let Some(base) = &base else { return Ok(None) };
-        let Some(cur) = t.get(ONE_SQL, &[c.onum(), text(kind), text(id)])? else {
-            return Ok(None);
-        };
-        let cur = Rec::of(&cur);
-        if sql_string(Some(&cur.updated_at)) == *base && matches!(cur.updated_at, SqlValue::Text(_))
-        {
-            return Ok(None);
-        }
-        let shown = match sc {
-            Some(sc) => sc.show(cur)?,
-            None => Some(cur),
-        };
-        let current = match shown {
-            Some(r) => r.json()?,
-            None => "null".into(),
-        };
-        Ok(Some(Oops::Http(
-            409,
-            "Someone else changed this after you opened it.".into(),
-            vec![
-                ("conflict".into(), "true".into()),
-                ("current".into(), current),
-            ],
-        )))
-    };
-    let upsert = |t: &Tx<'_>, data: &str| -> R<()> {
-        t.run(
-            "INSERT INTO records (account_id, kind, id, project, data, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT (account_id, kind, id) DO UPDATE SET project = excluded.project, data = excluded.data, updated_by = excluded.updated_by, updated_at = excluded.updated_at",
-            &[c.onum(), text(kind), text(id), project.clone(), text(data), text(&c.user.id), text(&c.iso())],
-        )?;
-        Ok(())
-    };
     let gated = kind == "project" || kind == "version" || kind == "scenario";
-    if gated || base.is_some() {
-        let blocked = in_tx(t, |t| {
-            if !gated {
-                let e = stale(t, None)?;
-                if e.is_none() {
-                    upsert(t, &data.stringify())?;
-                }
-                return Ok(e);
-            }
-            let sc = scope(t, c, &role)?;
-            let index = kind == "project" && id == "index";
+    let blocked = in_tx(t, |t| {
+        t.lock_account(c.onum().as_i64().unwrap_or(0))?;
+        let sc = gated.then(|| scope(t, c, &role)).transpose()?;
+        let index = kind == "project" && id == "index";
+        let mut next = data.clone();
+        if let Some(sc) = &sc {
             if kind != "project" && !sc.can_cut(id)? {
                 return Ok(Some(http(404, "Not found.")));
             }
-            let next = if index {
-                sc.keep_hidden(data)?
-            } else {
-                data.clone()
-            };
-            if index && opened_up(sc.idx.as_ref(), &next)? {
-                return Ok(Some(http(
-                    403,
-                    "Only a new project can be a demo project: share a project from its Share dialog.",
-                )));
-            }
-            let e = match stale(t, Some(&sc))? {
-                Some(e) => Some(e),
-                None => entitlement(t, c, kind, id, &next)?,
-            };
-            if e.is_none() {
-                upsert(t, &next.stringify())?;
-                if index {
-                    settle_owners(t, c, sc.idx.as_ref(), &next)?;
+            if index {
+                next = sc.keep_hidden(data)?;
+                if opened_up(sc.idx.as_ref(), &next)? {
+                    return Ok(Some(http(
+                        403,
+                        "Only a new project can be a demo project: share a project from its Share dialog.",
+                    )));
                 }
             }
-            Ok(e)
-        })?;
-        if let Some(e) = blocked {
-            return Err(e);
         }
-    } else {
-        upsert(t, &data.stringify())?;
+        let cur = t
+            .get(ONE_SQL, &[c.onum(), text(kind), text(id)])?
+            .as_ref()
+            .map(Rec::of);
+        if let (Some(base), Some(cur)) = (&base, &cur) {
+            if !matches!(&cur.updated_at, SqlValue::Text(at) if at == base) {
+                let shown = match &sc {
+                    Some(sc) => sc.show(cur.clone())?,
+                    None => Some(cur.clone()),
+                };
+                let current = match shown {
+                    Some(r) => r.json()?,
+                    None => "null".into(),
+                };
+                return Ok(Some(Oops::Http(
+                    409,
+                    "Someone else changed this after you opened it.".into(),
+                    vec![
+                        ("conflict".into(), "true".into()),
+                        ("current".into(), current),
+                    ],
+                )));
+            }
+        }
+        if gated {
+            if let Some(refusal) = entitlement(t, c, kind, id, &next)? {
+                return Ok(Some(refusal));
+            }
+        }
+        let previous = cur.as_ref().map_or(f64::NAN, |r| {
+            js::date_parse(&sql_string(Some(&r.updated_at)))
+        });
+        let now = (c.clock)();
+        let stamp = migrate::iso_from_ms(if previous.is_finite() {
+            now.max(previous as i64 + 1)
+        } else {
+            now
+        });
+        t.run(
+            "INSERT INTO records (account_id, kind, id, project, data, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (account_id, kind, id) DO UPDATE SET project = excluded.project, data = excluded.data, updated_by = excluded.updated_by, updated_at = excluded.updated_at",
+            &[c.onum(), text(kind), text(id), project, text(&next.stringify()), text(&c.user.id), text(&stamp)],
+        )?;
+        if let Some(sc) = sc.filter(|_| index) {
+            settle_owners(t, c, sc.idx.as_ref(), &next)?;
+        }
+        Ok(None)
+    })?;
+    if let Some(e) = blocked {
+        return Err(e);
     }
     let saved = get_rec(t, c, kind, id)?;
     // index.mjs publish: ENG-004, a saved version is a 'schedule-update' trigger event (an error is logged, never answered)
