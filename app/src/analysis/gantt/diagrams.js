@@ -57,13 +57,15 @@ const BAR_FORMS = new Set(['histogram', 'stacked', 'flow']);
  * stacked: the bars pile up (the range grows to the top of the stack); a dashed series (capacity, a total) and every other form stay lines;
  * banana: the band between its first two curves.  -> { range: [vmin, vmax], barred: Set(series index), bars: [{ key, t, x, y, w, h, color }], band: d | null }
  */
-export function paneShapes(form, series, px, h, [vmin, vmax]) {
+export function paneShapes(form, series, px, h, [vmin, vmax], lastPeriodEnd) {
   const barred = new Set(BAR_FORMS.has(form) ? series.flatMap((s, i) => (s.dash || s.point ? [] : [i])) : []), stack = form === 'stacked';
   let lo = vmin, hi = vmax;
   if (stack) { const sum = new Map(); for (const i of barred) for (const q of series[i].pts) { const [u, d] = sum.get(q.t) || [0, 0]; sum.set(q.t, q.v > 0 ? [u + q.v, d] : [u, d + q.v]); } for (const [u, d] of sum.values()) { hi = Math.max(hi, u); lo = Math.min(lo, d); } }
   const span = Math.max(1e-9, hi - lo), y = (v) => h - 6 - ((v - lo) / span) * (h - 12), k = stack ? 1 : Math.max(1, barred.size), base = new Map(), bars = [];
   [...barred].forEach((i, j) => series[i].pts.forEach((q, n, pts) => {
-    const per = ((pts[n + 1] ? pts[n + 1].t : q.t + (n ? q.t - pts[n - 1].t : 1)) - q.t) * px, gap = Math.min(1, per * 0.15), w = Math.max(0.5, (per - 2 * gap) / k);
+    const last = pts[n + 1] ? undefined : lastPeriodEnd?.(q.t);
+    const end = pts[n + 1]?.t ?? (last > q.t ? last : q.t + (n ? q.t - pts[n - 1].t : 1));
+    const per = (end - q.t) * px, gap = Math.min(1, per * 0.15), w = Math.max(0.5, (per - 2 * gap) / k);
     const key = q.v > 0 ? 'u' + q.t : 'd' + q.t, v0 = stack ? base.get(key) || 0 : 0, v1 = v0 + q.v; if (stack) base.set(key, v1);
     bars.push({ value:q.v, baseValue:v0, gap:gap/k, periodX:q.t*px+(stack?0:j*per/k), periodW:per/k, key: 'b' + i + ':' + q.t, t: q.t, x: +(q.t * px + gap + (stack ? 0 : j * w)).toFixed(1), y: +Math.min(y(v0), y(v1)).toFixed(1), w: +w.toFixed(1), h: Math.max(0.5, +Math.abs(y(v1) - y(v0)).toFixed(1)), color: series[i].color });
   }));
