@@ -1,5 +1,5 @@
 import type { ChangeEvent, KeyboardEvent, ReactElement } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   resolveGridKeyDown,
   type GridColumnKind,
@@ -71,7 +71,7 @@ export default function InlineCellEditor({
   const committedRef = useRef(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     editingSyncRef.current = isEditing;
     if (!isEditing) {
       if (localVal !== value) setLocalVal(value);
@@ -79,7 +79,7 @@ export default function InlineCellEditor({
     }
   }, [value, isEditing]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isEditing && !wasEditingRef.current) {
       cancelledRef.current = false;
       committedRef.current = false;

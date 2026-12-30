@@ -61,6 +61,7 @@ pub mod explore_deep;
 pub mod float_paths;
 pub mod memory_recall;
 pub mod memory_similarity;
+pub mod model4d_flow;
 pub mod planner_policy;
 pub mod plugin_cmd_diff;
 pub mod plugin_commands;
