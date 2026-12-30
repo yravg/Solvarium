@@ -859,30 +859,28 @@ fn put(
             .get(ONE_SQL, &[c.onum(), text(kind), text(id)])?
             .as_ref()
             .map(Rec::of);
-        if let (Some(base), Some(cur)) = (&base, &cur) {
-            if !matches!(&cur.updated_at, SqlValue::Text(at) if at == base) {
-                let shown = match &sc {
-                    Some(sc) => sc.show(cur.clone())?,
-                    None => Some(cur.clone()),
-                };
-                let current = match shown {
-                    Some(r) => r.json()?,
-                    None => "null".into(),
-                };
-                return Ok(Some(Oops::Http(
-                    409,
-                    "Someone else changed this after you opened it.".into(),
-                    vec![
-                        ("conflict".into(), "true".into()),
-                        ("current".into(), current),
-                    ],
-                )));
-            }
+        if let (Some(base), Some(cur)) = (&base, &cur)
+            && !matches!(&cur.updated_at, SqlValue::Text(at) if at == base)
+        {
+            let shown = match &sc {
+                Some(sc) => sc.show(cur.clone())?,
+                None => Some(cur.clone()),
+            };
+            let current = match shown {
+                Some(r) => r.json()?,
+                None => "null".into(),
+            };
+            return Ok(Some(Oops::Http(
+                409,
+                "Someone else changed this after you opened it.".into(),
+                vec![
+                    ("conflict".into(), "true".into()),
+                    ("current".into(), current),
+                ],
+            )));
         }
-        if gated {
-            if let Some(refusal) = entitlement(t, c, kind, id, &next)? {
-                return Ok(Some(refusal));
-            }
+        if gated && let Some(refusal) = entitlement(t, c, kind, id, &next)? {
+            return Ok(Some(refusal));
         }
         let previous = cur.as_ref().map_or(f64::NAN, |r| {
             jsvalue::date_parse(&sql_string(Some(&r.updated_at)))
