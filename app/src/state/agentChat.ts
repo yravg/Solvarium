@@ -173,6 +173,7 @@ export const agentChatActions: MethodGroup = {
         const act = providers.find((p: Record<string, any>) => p.active);
         return {
           lang: getLocale(), onMention: (id: string) => this.agentMention(id),
+          applyMode: this.agentApplyMode(), onApplyMode: (mode: string) => this.agentApplySet(mode),
           agents: ROSTER.map((a: Record<string, any>) => ({ id: a.id, name: a.name, kind: a.kind, brand: a.brand, domain: a.domain, role: rosterText(a.role, getLocale()), memory: rosterText(a.memory, getLocale()), helps: a.helps, examples: a.examples, pack: packInfo(a.id), label: memoryLabel(a.id) })),
           providers, bench: ag.bench, benchCases: evalCounts(this).e, broadCases: evalCounts(this).b, autoresearch: AR_BEST, onBench: (id: string) => this.agentBench(id),
           readiness: [

@@ -11,7 +11,7 @@ import type { SettingsPageId, SettingsSearchResult } from './model.ts';
 import { consumePending, takePending } from './open.ts';
 import { useUpdates } from './updates.ts';
 import { Ic, Mk, PageHead } from './parts.tsx';
-import { useAiCap, QualityPage, LabPage, MemoryPage } from './aiPages.tsx';
+import { AgentApplyModeCard, useAiCap, QualityPage, LabPage, MemoryPage } from './aiPages.tsx';
 import type { SettingsApiLike, SettingsAppSessionsLike, SettingsDetail } from './aiPages.tsx';
 import { GeneralPage, OnboardPage, IntegPage, TeamPage, BillingPage } from './setupPages.tsx';
 import type { SetupPageApp } from './setupPages.tsx';
@@ -23,7 +23,12 @@ import './settings.css';
 addStrings(strings);
 
 export interface SettingsTabViewModel {
-  ms: { providers: Array<{ storedIn?: string; [key: string]: unknown }>; [key: string]: unknown };
+  ms: {
+    providers: Array<{ storedIn?: string; [key: string]: unknown }>;
+    applyMode?: string;
+    onApplyMode?: (mode: string) => void;
+    [key: string]: unknown;
+  };
   agChat?: unknown;
 }
 
@@ -205,7 +210,7 @@ export default function SettingsTab({ v, app }: SettingsTabProps): ReactElement 
   const label = (p: SettingsPageId): string => tr('ws.set.p_' + p);
   const props = { ms, chat, aic, local, app, api, go, onOpen, detail };
   const body: Record<SettingsPageId, ReactElement> = {
-    models: <F215Section tab="models" {...props} />,
+    models: <div className="s-stack"><F215Section tab="models" {...props} /><AgentApplyModeCard ms={ms} /></div>,
     capabilities: detail && detail.showLab
       ? <LabPage {...props} />
       : <div className="s-stack"><F215Section tab="capabilities" {...props} /><IntegPage {...props} /></div>,
