@@ -1,5 +1,5 @@
 // Demo and benchmark project in the browser, on a clean profile (empty localStorage): the Projects home, the landing page link, the
-// tutorial and the Benchmark button all lead to 1km road #5; the Demo project switch brings Riverside Depot 30 back and persists.
+// tutorial and the Benchmark button all lead to Solvarium Bridge #5; the Demo project switch brings Riverside Depot 30 back and persists.
 // Times the first open of the 9 MB file (fetch + parse + store) and checks the progress state is shown while it runs.
 // Screenshots go to SHOTS (default E:/orca/tmp/w7-demo). Usage: node scripts/test-demo-ui.mjs   (UI_URL=http://127.0.0.1:<port> on a dev server)
 import { chromium } from 'playwright';
@@ -16,6 +16,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+await ctx.addInitScript(() => localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
 const pg = await ctx.newPage();
 const errs = [];
 pg.on('pageerror', e => errs.push(e.message));
@@ -26,14 +27,14 @@ const isOpen = (c) => !!document.querySelector('[data-testid="ws-sb-calc"]') && 
 const waitOpen = (p, code, ms = 120000) => p.waitForFunction(isOpen, code, { timeout: ms });
 
 console.log('first run, clean profile');
-await pg.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+await pg.goto(BASE + '/#tab=projects', { waitUntil: 'domcontentloaded' });
 await pg.waitForSelector('[data-testid="demo-feature"]', { timeout: 30000 });
-ok((await pg.locator('[data-testid="demo-feature"] .project-name').innerText()).includes('1km road #5'), 'the featured card on the Projects home is 1km road #5');
+ok((await pg.locator('[data-testid="demo-feature"] .project-name').innerText()).includes('Solvarium Bridge #5'), 'the featured card on the Projects home is Solvarium Bridge #5');
 ok((await pg.locator('[data-testid="demo-choice"]').inputValue()) === 'spider', 'switch Demo project defaults to 1km road #5 (Recommended)');
 ok((await pg.locator('[data-testid="demo-choice"] option').allInnerTexts()).join('|') === '1km road #5 (Recommended)|Riverside Depot 30', 'switch offers 1km road #5 (Recommended) and Riverside Depot 30');
 const first = await pg.locator('#projects-demos [data-testid^="catalog-card-"]').first();
-ok((await first.getAttribute('data-testid')) === 'catalog-card-SP-ROAD-5' && (await first.locator('[data-testid="demo-badge"]').count()) === 1, 'Demos shelf leads with 1km road #5, marked "Demo and benchmark project"');
-ok((await pg.locator('[data-testid="catalog-card-TUT-ROAD5"]').count()) === 1 && (await pg.locator('[data-testid="catalog-card-TUT1"]').count()) === 0, 'Templates shelf offers the 1km road #5 tutorial, not the Riverside one');
+ok((await first.getAttribute('data-testid')) === 'catalog-card-SP-ROAD-5' && (await first.locator('[data-testid="demo-badge"]').count()) === 1, 'Demos shelf leads with Solvarium Bridge #5, marked "Demo and benchmark project"');
+ok((await pg.locator('[data-testid="catalog-card-TUT-ROAD5"]').count()) === 1 && (await pg.locator('[data-testid="catalog-card-TUT1"]').count()) === 0, 'Templates shelf offers the Solvarium Bridge #5 tutorial, not the Riverside one');
 await pg.screenshot({ path: SHOTS + '/1-projects-home.png' });
 
 console.log('Open demo (9 MB file, timed)');
@@ -73,7 +74,7 @@ console.log('Tutorial');
 await openTab(pg, 'Projects');
 await pg.click('[data-testid="demo-tutorial"]');
 const tour = await pg.waitForSelector('.dialog.tour', { timeout: 120000 }).then(() => true, () => false);
-ok(tour && /TUT-ROAD5/.test(await pg.locator('.dialog.tour h3').innerText()), 'Tutorial offers the guided tour on the 1km road #5 clone');
+ok(tour && /TUT-ROAD5/.test(await pg.locator('.dialog.tour h3').innerText()), 'Tutorial offers the guided tour on the Solvarium Bridge #5 clone');
 await pg.screenshot({ path: SHOTS + '/5-tutorial.png' });
 await pg.click('.dialog.tour .actions button');
 
@@ -86,7 +87,7 @@ await l.screenshot({ path: SHOTS + '/6-landing.png' });
 await l.click('[data-testid="landing-demo"]');
 await l.waitForFunction(isOpen, 'SP-ROAD-5', { timeout: 120000 });
 await l.waitForFunction(() => !/[?&]demo/.test(location.search), null, { timeout: 5000 }).catch(() => {});
-ok(!/[?&]demo\b/.test(l.url()), 'landing "Open the demo project" opens 1km road #5 in the app (and drops ?demo from the address)');
+ok(!/[?&]demo\b/.test(l.url()), 'landing "Open the demo project" opens Solvarium Bridge #5 in the app (and drops ?demo from the address)');
 await ctx2.close();
 
 console.log('switch back to Riverside Depot 30');
