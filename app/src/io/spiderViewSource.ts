@@ -88,9 +88,10 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   if (!imported?.modes?.length) return;
   const wanted = new Set(defaultSpiderColumns.map(c=>c.field));
   for (const mode of imported.modes) for (const col of mode.gantt.columns) wanted.add(col.field);
+  const hasCostPanes=imported.modes.some((mode:any)=>mode.panes.some((pane:any)=>pane.query.source==='cost'));
   const values = new Map<string, Map<string, string>>();
-  const put = (field: string, id: string, value: unknown) => {
-    if (!wanted.has(field) || value == null || value === '') return;
+  const put = (field: string, id: string, value: unknown, usedByPanes=false) => {
+    if ((!wanted.has(field) && !usedByPanes) || value == null || value === '') return;
     if (!values.has(field)) values.set(field, new Map());
     values.get(field)!.set(id, String(value));
   };
@@ -121,7 +122,7 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   }
   for (const record of (layout.tables as Table[]).find(t=>t.kind===111)?.records || []) {
     const id=tag(record,1);
-    if(id)for(const [field,pair] of savedProfiles(record.tags,json))put(field,id,pair);
+    if(id)for(const [field,pair] of savedProfiles(record.tags,json))put(field,id,pair,hasCostPanes && field.startsWith('c_prf_'));
     const stamps=decodeDates(record.tags);
     if(id && stamps.Start && stamps.Fin){
       viewDates.set(id,stamps);
@@ -196,7 +197,16 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   const tables: Table[] = layout.tables;
   const baseline = layout.project?.tags?.find(([key, type]: number[]) => key === 330 && type === 3)?.[2];
   if (baseline && imported.modes.some((m:any)=>m.panes.some((p:any)=>p.query.baseline))) imported.baselineVersion=String(baseline);
-  const plans = savedPlans(tables, groups, wanted, (json.materials||[]).map((x:any)=>x.Code));
+  const costComponents=new Map<string,Set<string>>();
+  for(const {CentCode,ObjCode,ObjType} of json.costCentersCont || []){
+    if(ObjType!=='C' || !CentCode || !ObjCode)continue;
+    if(!costComponents.has(CentCode))costComponents.set(CentCode,new Set());
+    costComponents.get(CentCode)!.add(ObjCode);
+  }
+  const plans = savedPlans(tables, groups, wanted, (json.materials||[]).map((x:any)=>x.Code)).map(plan=>{
+    const components=plan.centre && costComponents.get(plan.code);
+    return components?{...plan,components:[...components]}:plan;
+  });
   if (plans.length) imported.plans = plans;
   for (const plan of plans) {
     const field = 's_pln_' + plan.code;
