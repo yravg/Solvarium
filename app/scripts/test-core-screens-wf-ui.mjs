@@ -42,7 +42,8 @@ try {
       assert.equal(await host.getAttribute('data-mode'), 'spider');
       if (tab === 'reports') {
         await id('pack-build').waitFor();
-        assert.match(await id('pack-build').innerText(), /pack/i);
+        assert.match(await id('pack-build').innerText(), /^Export ZIP \(0\)$/);
+        await id('studio-template-search').waitFor();
       } else if (viewport.width === 390) {
         await id('phone-gantt').getByText('Mobilise & site setup', { exact: true }).waitFor();
         assert.ok((await page.locator('[data-testid^=phone-gantt-bar-]').first().boundingBox()).width > 0);

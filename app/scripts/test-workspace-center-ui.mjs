@@ -131,6 +131,7 @@ try {
       await setUiModeInSettings(page, 'old');
       await id('ws-center-tab-F19').waitFor();
       await page.reload();
+      await page.locator('html[data-ui-mode=old]').waitFor({ state: 'attached' });
       assert.equal(await page.locator('html').getAttribute('data-ui-mode'), 'old');
       await id('ws-center-tab-F19').waitFor();
     }
