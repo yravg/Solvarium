@@ -27,7 +27,7 @@ import { importRedates } from './redate.ts';
 import { bestEffort } from '../util/safe.ts';
 import { normalizeSharedDicts, migrateProjectToShared, restoreSharedBackup, deleteSharedItem } from './sharedDicts.ts';
 import { normalizeEpsState } from './eps.ts';
-import { RULEBOOK_DEMO_CATALOG } from '../demos/rulebookDemos.ts';
+import { RULEBOOK_DEMO_CATALOG } from '../demos/rulebookDemoCatalog.ts';
 
 const KEY = STORAGE_KEYS.projects;
 const DAY = 86400000;

@@ -1,5 +1,5 @@
 /* F187 BIM workspace (board BM12, docs/design/ifc3d-canvas): app tokens only, light and dark through the app variables. */
-.bim-ws { height: 100%; display: flex; flex-direction: column; min-width: 0; min-height: 0; font-family: var(--font-sans, 'Inter', sans-serif); font-size: 12px; color: var(--text, #171717); background: var(--panel, #fff); }
+.bim-ws { height: 100%; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto; container: bim-workspace / inline-size; font-family: var(--font-sans, 'Inter', sans-serif); font-size: 12px; color: var(--text, #171717); background: var(--panel, #fff); }
 .bim-rtabs { display: flex; gap: 2px; align-items: flex-end; padding: 0 6px; min-height: 28px; background: var(--card, #F5F5F5); border-bottom: 1px solid var(--line, #E5E5E5); overflow-x: auto; flex: none; }
 .bim-rtabs button { border: 0; background: none; font: inherit; padding: 5px 9px; border-radius: 5px 5px 0 0; color: var(--text-2, #404040); white-space: nowrap; cursor: pointer; }
 .bim-rtabs button[aria-selected="true"] { background: var(--panel, #fff); box-shadow: inset 0 2px 0 var(--accent, #0A7473); font-weight: 600; color: var(--text, #171717); }
@@ -56,6 +56,16 @@
 .bim-3d { position: relative; align-self: stretch; flex: 1; min-width: 0; min-height: 0; }
 .bim-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 .bim-3d canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent, #0A7473); }
+
+@container bim-workspace (max-width: 680px) {
+  .bim-rb { flex-wrap: nowrap; overflow-x: auto; min-height: auto; }
+  .bim-body { display: contents; }
+  .bim-center { min-height: 245px; flex: none; }
+  .bim-cv { min-height: 170px; }
+  .bim-dock.b { height: 205px; }
+  .bim-dock.l, .bim-dock.r { order: 1; flex: 0 0 150px; border: 0; border-top: 1px solid var(--line, #E5E5E5); }
+  .bim-credit { overflow-wrap: anywhere; }
+}
 .bim-busy { margin: 0; padding: 10px 14px; background: var(--panel, #fff); border-radius: 6px; border: 1px solid var(--line-2, #D4D4D4); }
 .bim-err { margin: 0; padding: 4px 10px; font-size: 12px; color: var(--danger, #B91C1C); background: var(--danger-soft, #FEF2F2); border-bottom: 1px solid var(--line, #E5E5E5); }
 .bim-credit { margin: 0; padding: 2px 8px; font-size: 10.5px; color: var(--text-3, #737373); border-top: 1px solid var(--line, #E5E5E5); }

@@ -76,14 +76,19 @@ async function verifyDemo([key, name, elements, activity, component, edit, succe
     return frame();
   };
   const open4d = async () => {
+    const navigationStart = performance.now();
     await id('hdr-group-schedule').click();
     if (!await id('model-strip').isVisible()) await id('rb-generate').click();
+    const viewerStart = performance.now();
     await id('model-s-fourd').click();
-    await id('model-v-bim4d').click();
     await id('bim-title').filter({ hasText: key + '.ifc' }).waitFor();
     await page.waitForFunction(() => Number(document.querySelector('[data-testid="bim-3d"]')?.getAttribute('data-tris')) > 0);
+    const canvasReady = performance.now();
     if (await win().getAttribute('data-mode') !== 'max') await win().getByTestId(/^ws-max-/).click();
     assert.equal(await id('bim-view-schedule-viewer').getAttribute('aria-selected'), 'true');
+    assert.equal(await id('ws-close-F12').count(), 0, 'the demo goes straight to F187');
+    return { ribbonMs: Math.round(viewerStart - navigationStart), viewerMs: Math.round(canvasReady - viewerStart),
+      maximizeMs: Math.round(performance.now() - canvasReady) };
   };
   const checkFrame = async (value, act) => {
     const schedule = await row(act);
@@ -104,8 +109,13 @@ async function verifyDemo([key, name, elements, activity, component, edit, succe
     await card.scrollIntoViewIfNeeded();
     const start = performance.now();
     await card.evaluate((button) => button.click());
-    await page.getByRole('button', { name: 'Just open', exact: true }).click();
-    await open4d();
+    const prompt = page.getByRole('button', { name: 'Just open', exact: true });
+    await prompt.waitFor();
+    const promptReady = performance.now();
+    await prompt.evaluate(button => button.click());
+    await page.waitForURL(url => new URLSearchParams(url.hash.slice(1)).get('p')?.startsWith('RB-'));
+    const projectReady = performance.now();
+    report.timing = { cloneMs: Math.round(promptReady - start), confirmMs: Math.round(projectReady - promptReady), ...await open4d() };
     report.shelfToCanvasMs = Math.round(performance.now() - start);
     console.log('Rendered ' + key + ' in ' + report.shelfToCanvasMs + ' ms');
 
@@ -185,8 +195,6 @@ async function verifyDemo([key, name, elements, activity, component, edit, succe
     assert.equal((await checkFrame(await scrub(beforeDay), successor)).schedule.state, 'In progress');
 
     await win().getByTestId(/^ws-close-/).click();
-    const exportClose = id('ws-close-F12');
-    if (await exportClose.isVisible()) await exportClose.click();
     await id('gt-row-' + edit).click();
     if (!await id('insp-panel').isVisible()) await page.keyboard.press('Alt+i');
     const props = id('insp-tab-props');
@@ -206,6 +214,18 @@ async function verifyDemo([key, name, elements, activity, component, edit, succe
     assert.equal(newBoundary.schedule.state, 'In progress');
     report.reschedule = { edit, successor, original, revised, oldBoundary, newBoundary };
 
+    await page.setViewportSize({ width: 390, height: 844 });
+    await id('bim-canvas').scrollIntoViewIfNeeded();
+    const phoneCanvas = await id('bim-canvas').boundingBox();
+    assert.ok(phoneCanvas?.width >= 300 && phoneCanvas.height >= 150, 'phone has a usable canvas');
+    await id('bim-an-play').scrollIntoViewIfNeeded();
+    await id('bim-an-reset').click();
+    await waitDay(first.min);
+    await id('bim-an-fwd').click();
+    assert.ok((await frame()).day > first.min, 'phone playback controls move the date');
+    report.phone = { canvasWidth: phoneCanvas.width, canvasHeight: phoneCanvas.height };
+    assert.ok(await id('f187').evaluate(root => root.scrollWidth <= root.clientWidth + 1), 'no horizontal overflow in F187');
+    await shot('phone');
     assert.deepEqual(errors, []);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     console.log(JSON.stringify({ ...report, outcome: 'passed' }));
