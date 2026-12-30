@@ -13,7 +13,14 @@ const SINGLE = process.env.SINGLE_FILE || fileURLToPath(new URL('../../airl-engi
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const tab = (pg, name) => openTab(pg, '' + name + '');
-const versions = (pg) => pg.locator('[data-testid="version-picker"] option').count();
+const versions = async (pg) => {
+  await pg.getByTestId('version-picker-btn').click();
+  const menu = pg.getByTestId('version-menu');
+  await menu.waitFor();
+  const count = await menu.locator('[data-testid^="ver-row-"]').count();
+  await pg.keyboard.press('Escape');
+  return count;
+};
 
 async function localMode(browser, url, label, offline) {
   console.log('\n== ' + label);
@@ -34,9 +41,13 @@ async function localMode(browser, url, label, offline) {
   await pg.click('button:text-is("Just open")');
   await pg.waitForSelector('[data-testid="version-picker"]');
   const n0 = await versions(pg);
-  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
-  await pg.waitForFunction(c => document.querySelectorAll('[data-testid="version-picker"] option').length === c, n0 + 1);
-  ok(true, 'project opened and a version saved (' + (n0 + 1) + ' versions)');
+  await pg.getByTestId('version-picker-btn').click();
+  await pg.getByTestId('picker-new-update').click();
+  const updateLabel = 'Storage verification update';
+  await pg.getByTestId('new-update-label').fill(updateLabel);
+  await pg.getByTestId('new-update-submit').click();
+  await pg.getByTestId('version-picker-btn').getByText(updateLabel, { exact: true }).waitFor();
+  ok(await versions(pg) === n0 + 1, 'project opened and a new update was saved (' + (n0 + 1) + ' versions)');
   ok(await pg.evaluate(() => Object.keys(localStorage).some(k => /^airl\.projects\.v1\.p\./.test(k))), 'the versions live in this browser (localStorage)');
   await pg.reload();
   await pg.waitForSelector('[data-testid="version-picker"]');
