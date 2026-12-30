@@ -27,6 +27,7 @@ import { importRedates } from './redate.ts';
 import { bestEffort } from '../util/safe.ts';
 import { normalizeSharedDicts, migrateProjectToShared, restoreSharedBackup, deleteSharedItem } from './sharedDicts.ts';
 import { normalizeEpsState } from './eps.ts';
+import { RULEBOOK_DEMO_CATALOG } from '../demos/rulebookDemos.ts';
 
 const KEY = STORAGE_KEYS.projects;
 const DAY = 86400000;
@@ -56,6 +57,7 @@ export interface CatalogEntry {
   sample?: string;
   model?: boolean;
   xlg?: string;
+  rulebook?: string;
 }
 
 export interface ProjectRow {
@@ -96,6 +98,7 @@ export const CATALOG: CatalogEntry[] = [
   { key: 'sample-road', code: 'SMP-RD', name: 'Highway upgrade', shelf: 'demos', industry: 'Construction · civils', desc: '69 activities, 6 segments, 2 bridges, one paving crew, 6-day week.', sample: 'road', location: 'Sample' },
   { key: 'sample-tower', code: 'SMP-HR', name: 'High-rise building', shelf: 'demos', industry: 'Construction · buildings · Spider source', desc: '127 activities, 16 floors on one tower crane. Opens with a Spider source (Spider RSC).', sample: 'tower', location: 'Sample' },
   { key: 'sample-hospital', code: 'SMP-HSP', name: 'Hospital fit-out', shelf: 'demos', industry: 'Healthcare · fit-out', desc: '64 activities, 5 clinical zones, infection-control hold points, medical gas.', sample: 'hospital', location: 'Sample' },
+  ...RULEBOOK_DEMO_CATALOG,
   { key: 'sample-datacentre', code: 'SMP-DC', name: 'Data-centre build', shelf: 'demos', industry: 'Industrial · data centre · Spider source', desc: '54 activities, 4 data halls, 5-level commissioning. Opens with a Spider source (Spider RSC).', sample: 'datacentre', location: 'Sample' },
   { key: 'sample-software', code: 'SMP-SW', name: 'Software release', shelf: 'demos', industry: 'Software · release train', desc: '57 activities, 6 epics, QA cycles, go / no-go gate, hypercare.', sample: 'software', location: 'Sample' },
   { key: 'sample-harbour', code: 'SMP-HV', name: 'Harbour Viaduct', shelf: 'demos', industry: 'Construction · bridge refurbishment', desc: '258 activities, 13 zones, 4 crews, two bearing batches, 6-day week.', sample: 'harbour', location: 'Sample' },
@@ -343,7 +346,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     async createProject(body = {}) {
       const entry = catalogEntry(String(body.from_template || 'blank').toLowerCase()) || fail('Unknown template');
       if (body.cutoff_date && !validIso(body.cutoff_date)) fail('Date must be yyyy-mm-dd');
-      const payload = body.project || await catalogProject(entry);
+      const payload = body.project || (entry.rulebook ? (await import('../demos/rulebookDemos.ts')).buildRulebookDemo(entry.rulebook, E) : await catalogProject(entry));
       // with no identity (a template or blank project) the project always takes a slot of its own
       // body.schedmateId (a file import): the project keeps that SchedMate ID, so it is not keyed on a short name that changes monthly
       const identity = body.identity || (body.schedmateId ? { ...freshIdentity(), schedmateId: String(body.schedmateId) } : null);
@@ -372,6 +375,11 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const Pack = clone && entry.shelf === 'demos' && !entry.scope ? await import('./demoPack.ts') : null, startDate = body.startDate || payload.startDate;
       let pack = null;
       try { pack = Pack ? Pack.demoPack(E, payload, { now: clock(), startDate: startDate || '2024-07-15' }) : null; } catch (e) { console.warn('demo pack left out:', e.message); } // a demo always opens, with or without its pack
+      if (pack && entry.rulebook) {
+        const { rulebookDemoRiskOverrides } = await import('../demos/rulebookDemos.ts');
+        const ov = rulebookDemoRiskOverrides(payload);
+        if (ov) { pack.inputs = ov.inputs; pack.risks = ov.risks; }
+      }
       const firstMeta = clone && Array.isArray(entry.spiderUpdates) && entry.spiderUpdates[0] ? entry.spiderUpdates[0] : null;
       const c1 = addCutoff(db, p, {
         label: firstMeta ? firstMeta.label : versionLabel(1),

@@ -150,13 +150,17 @@ export default function F187Window({ api, props }: WinWindowProps) {
   const saveSettings: any = (x: any) => { const c = cleanSettings(x); prefs.set('settings', c); setSettingsState(c); setMsg(tr('ws.bim.settings_saved')); };
   // the BIM project name (Rename Project): kept on the project (undoable) when one is open, else for this session only
   const ext: any = (p && api.ext('F187')) || null, [localName, setLocalName] = React.useState(''), [askSample, setAskSample] = React.useState(false);
-  // a project that names a shipped sample model (the Model demo building, ext.F187.sample) opens it by itself; only names on the sample list are fetched
+  // a project that names a shipped sample model (ext.F187.sample) or a synthetic Rule-Book model (ext.F187.rulebookModel) opens it by itself
   const sampleIfc: any = ext && Object.values(MODEL_SAMPLES).includes(ext.sample) ? ext.sample : '';
-  const autoKey: any = sampleIfc ? ((active && active.id) || '') + '|' + sampleIfc : '', autoDone: any = React.useRef('');
+  const rulebookModel: string = ext && typeof ext.rulebookModel === 'string' ? ext.rulebookModel : '';
+  const autoKey: any = sampleIfc ? ((active && active.id) || '') + '|' + sampleIfc : rulebookModel ? ((active && active.id) || '') + '|rb:' + rulebookModel : '', autoDone: any = React.useRef('');
   React.useEffect(() => { // once per project: a model closed by hand stays closed
     if (!autoKey || autoDone.current === autoKey) return;
     autoDone.current = autoKey;
-    if (!model) demoFile('model', sampleIfc).then((f: any) => openIfc(sampleEvent(f)), (x: any) => setErr(x.message));
+    if (!model) {
+      if (sampleIfc) demoFile('model', sampleIfc).then((f: any) => openIfc(sampleEvent(f)), (x: any) => setErr(x.message));
+      else if (rulebookModel) import('../../demos/rulebookDemoGeometry.ts').then((m: any) => openIfc(sampleEvent(m.buildRulebookIfcFile(rulebookModel))), (x: any) => setErr(x.message));
+    }
   }, [autoKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const bimName: any = (ext && ext.name) || localName || (model && model.data.spatial && model.data.spatial.name) || (model ? model.name.replace(/.ifc$/i, '') : '');
   const rename: any = (n: any) => { if (p) api.setExt('F187', { ...(ext || {}), name: n }, tr('ws.bim.rename_label', { n })); else setLocalName(n); setMsg(tr('ws.bim.renamed', { n })); };
