@@ -3,6 +3,7 @@
 // The single-file build is a lite edition and ships no lazy chunks: there the core stays away and nothing else breaks.
 import React from 'react';
 import { createHistory } from '../logic/history.ts';
+import { useSettingsReturn } from './settingsReturn.ts';
 
 export const navHistory = createHistory(40);
 const Core = React.lazy(() => import('./QuickCore.jsx'));
@@ -15,5 +16,6 @@ export class Z extends React.Component {
 }
 
 export default function QuickAccess(props) {
+  useSettingsReturn(props.app, props.app.state.tab);
   return <Z><Core {...props} /></Z>;
 }

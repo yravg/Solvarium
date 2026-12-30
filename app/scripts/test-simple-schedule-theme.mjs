@@ -83,6 +83,23 @@ try {
   await byId('simple-switch-simple').click();
   await byId('smw-tab-gantt').click();
   assert.deepEqual(await state(), ['ocean', 'modern']);
+  const [id, first, second] = await page.evaluate(() => {
+    const app = window.__wsApp;
+    const project = structuredClone(app.project);
+    const [first, second] = project.activities;
+    const linked = project.activities.at(-1);
+    linked.preds = [{ id: first.id, type: 'SS', lag: 2 }, { id: second.id, type: 'FF', lag: -1 }];
+    app.project = project;
+    app.setState(s => ({ editRev: s.editRev + 1 }));
+    return [linked.id, first.id, second.id];
+  });
+  const pred = byId('smw-row-' + id).locator('td').last();
+  const expected = first + ':SS+2, ' + second + ':FF-1';
+  assert.equal(await pred.textContent(), expected);
+  assert.equal(await pred.getAttribute('title'), expected);
+  await pred.dblclick();
+  assert.equal(await byId('smw-edit-' + id + '-preds').inputValue(), expected);
+  await page.keyboard.press('Escape');
   assert.deepEqual(errors, []);
   console.log('PASS header fallback, context menu sync, unchanged project and Full mode inheritance');
 } finally {

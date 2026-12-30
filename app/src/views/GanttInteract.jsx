@@ -247,7 +247,7 @@ export default function GanttInteract({ v, host, onColumns }) {
     const openMenu = (o) => { clearTip(); patch({ menu: { ...o, sub: null } }); };
     const onCtx = (e) => {
       const ed = edit(); if (!ed || e.defaultPrevented) return; // a menu of the quick-access layer (several rows selected) already answered
-      if (e.target.closest('[data-testid="gantt-scale"]')) return; // the time-scale menu keeps its own
+      if (e.target.closest('[data-testid="gantt-scale"],[data-diagram-pane]')) return; // the time-scale menu keeps its own
       const base = { x: e.clientX, y: e.clientY };
       if (e.target.closest('[data-testid="gantt-over-bar"]')) return; // a red bar of the overloads pane opens its own report menu
       const bar = e.target.closest('[data-bar]');

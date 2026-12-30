@@ -12,6 +12,7 @@ export interface SpiderLayoutRow {
   Code?: string | number | null;
   Name?: string | number | null;
   Source?: string | null;
+  f_DoNotShowInTables?: string;
 }
 
 export interface SpiderGanttColumn {
@@ -31,6 +32,20 @@ export interface SpiderGanttConfig {
   filters: string[];
   sort: string | null;
   scale: SpiderGanttScale;
+  view?: 'act' | 'res' | 'mat' | 'table';
+  structure?: string;
+  split?: number | null;
+  splitEnd?: number | null;
+  bound?: number | null;
+  visualStyle?: number;
+  lines?: number | null;
+  detail?: number | null;
+  exceptions?: string[];
+  collapsed?: string[];
+  expanded?: string[];
+  condition?: string;
+  filterName?: string;
+  paths?: Record<string, string>;
 }
 
 export interface SpiderUnknownBit {
@@ -124,7 +139,7 @@ const SPEND: Record<string, string> = { I: 'income', E: 'expense' };
 const yes = (v: unknown): boolean => /^(y|yes|1|true)$/i.test(String(v || '').trim());
 
 /** "P CenterCost:c1,Name:a, b,Color:255" -> { type: 'P', pairs: [['CenterCost', 'c1'], ['Name', 'a, b'], ['Color', '255']] } (a comma inside a value stays in it) */
-function parseSeries(text: string): { type: string; pairs: Array<[string, string]> } {
+export function parseSeries(text: string): { type: string; pairs: Array<[string, string]> } {
   const m = /^(\S+)\s+([\s\S]*)$/.exec(text.trim()), pairs: Array<[string, string]> = [];
   for (const part of (m ? m[2] : text).split(',')) {
     const i = part.indexOf(':'), k = part.slice(0, i).trim();
@@ -138,7 +153,7 @@ function parseSeries(text: string): { type: string; pairs: Array<[string, string
 const bitsOf = (n: number): number[] => { const out: number[] = []; for (let b = 1; b <= n && out.length < 53; b *= 2) if (Math.floor(n / b) % 2) out.push(b); return out; };
 
 /** Windows COLORREF (0x00BBGGRR, Spider's Color) -> '#rrggbb', or null */
-const hex = (v: unknown): string | null => {
+export const hex = (v: unknown): string | null => {
   const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > 0xffffff) return null;
   return '#' + [n % 256, Math.floor(n / 256) % 256, Math.floor(n / 65536)].map(x => x.toString(16).padStart(2, '0')).join('');
 };
@@ -151,11 +166,18 @@ function modeCode(name: string, used: Set<string>): string {
   return code;
 }
 
-function ganttOf(g: XmlNode): SpiderGanttConfig {
+function ganttOf(g: XmlNode, hidden?: string): SpiderGanttConfig {
   const cols = txt(g, 'Columns2').split(/\s+/).filter(Boolean), columns: SpiderGanttColumn[] = [];
   for (let i = 0; i < cols.length; i += 3) columns.push({ field: cols[i], width: Number(cols[i + 1]) || 0, flag: Number(cols[i + 2]) || 0 });
   const n = (k: string): number | null => (txt(g, k) === '' || !Number.isFinite(Number(txt(g, k))) ? null : Number(txt(g, k)));
-  return { columns, filters: txt(g, 'Filter') ? [txt(g, 'Filter')] : [], sort: txt(g, 'Sort') || null, scale: { unit: n('ScaleUnit'), begin: n('ScaleBegin'), end: n('ScaleEnd') } };
+  const excluded = new Set(typeof hidden === 'string' ? hidden.split('|') : []);
+  const groups = (key: string) => kid(g, key) ? (kidsOf(kid(g, key), 'Group') as XmlNode[]).map(row => row.text.trim()) : undefined;
+  const exceptions=(kidsOf(kid(g,'Exceptions'),'Exception') as XmlNode[]).map(e=>txt(e,'Code')).filter(Boolean);
+  const style = n('VisObjStyle');
+  const view = !excluded.has('GanttAct') ? 'act' : !excluded.has('GanttRes') ? 'res' : !excluded.has('GanttMat') ? 'mat' : 'table';
+  return { ...(exceptions.length?{exceptions}:{}), ...(style != null || excluded.size || txt(g, 'CurStruct') || n('SplitPos0') != null
+    ? { view, ...(style!=null ? {visualStyle:style} : {}), structure: txt(g, 'CurStruct'), split: n('SplitPos0'), splitEnd: n('SplitPos1'), bound: n('ColBound'), collapsed: groups('CollapsedGroups'), expanded: groups('ExpandedGroups'), lines: n('RowLines'), detail: n('LastDetailLevel') } : {}),
+    columns, filters: txt(g, 'Filter') ? [txt(g, 'Filter')] : [], sort: txt(g, 'Sort') || null, scale: { unit: n('ScaleUnit'), begin: n('ScaleBegin'), end: n('ScaleEnd') } };
 }
 
 function paneOf(d: XmlNode, id: string, unknown: SpiderUnknownBit[]): SpiderPaneDescription | null {
@@ -179,7 +201,7 @@ function paneOf(d: XmlNode, id: string, unknown: SpiderUnknownBit[]): SpiderPane
   for (const s of all) if (!srcOf(s)) note('series', s.kind === 'Field' ? 'Field:' + s.code : s.kind || s.text || '');
   if (!mapped.length) return null;
 
-  const query: SpiderPaneQuery = { source: srcOf(mapped[0])!, period: 'day', raw }; // shortcut: DurPlan (1 on every sample pane) is not decoded, the period stays 'day' and DurPlan sits in raw; decode it once a sample varies it
+  const query: SpiderPaneQuery = { source: srcOf(mapped[0])!, period: 'day', raw };
   const field = mapped.map(s => s.kind === 'Field' ? s.code : s.f.Field).find(x => Boolean(x && MEASURE_OF[x]));
   const spends = [...new Set(mapped.map(s => SPEND[String(s.f.SpendType || '').trim().toUpperCase()]).filter(Boolean))];
   if (field) query.measure = MEASURE_OF[field];
@@ -197,6 +219,10 @@ function paneOf(d: XmlNode, id: string, unknown: SpiderUnknownBit[]): SpiderPane
   else if (txt(d, 'MainObjType')) note('MainObjType', Number.isSafeInteger(type) ? type : txt(d, 'MainObjType'));
   if (ids.length) query.ids = ids;
   const style = Number(txt(d, 'Style'));
+  if (Number.isSafeInteger(style) && style > 0 && txt(d,'DurPlan') === '1') {
+    if (style % 4 === 2) query.period = 'week';
+    if (style % 4 === 3) query.period = 'month';
+  }
   query.cumulative = (Number.isSafeInteger(style) && style >= 0 && bitsOf(style).includes(CUMULATIVE)) || mapped.some(s => yes(s.f.Inc));
   const base = mapped.some(s => yes(s.f.BaseType)), alap = mapped.some(s => yes(s.f.Alap));
   if (base) query.baseline = 'baseline';
@@ -205,7 +231,7 @@ function paneOf(d: XmlNode, id: string, unknown: SpiderUnknownBit[]): SpiderPane
   if (spends.length === 1) query.spend = spends[0];
   query.raw = raw;
 
-  const form: SpiderPaneDescription['form'] = spends.length ? 'flow' : alap && mapped.some(s => !yes(s.f.Alap)) ? 'banana' : query.split === 'component' ? 'stacked' : base || /^line$/i.test(shape) ? 'line' : 'histogram';
+  const form: SpiderPaneDescription['form'] = spends.length ? 'flow' : alap && mapped.some(s => !yes(s.f.Alap)) ? 'banana' : query.split === 'component' && (mapped.some(s=>s.sub) || !query.cumulative) && query.source !== 'cost' ? 'stacked' : mapped.length > 1 && query.split === 'component' || base || /^line$/i.test(shape) ? 'line' : 'histogram';
   const options: SpiderPaneDescription['options'] = {};
   const h = Number(txt(d, 'Height'));
   if (Number.isFinite(h) && h > 0) options.height = h;
@@ -226,7 +252,7 @@ export function importModes(layoutsRows: ReadonlyArray<SpiderLayoutRow | null | 
     if (!gantt) { report.push({ code, becomes: 'Gantt layout', panes: 0, result: source ? 'skipped: no Gantt layout (GantAct) in the Mode Source' : 'skipped: the Mode has no Source' }); continue; }
     const unknownBits: SpiderUnknownBit[] = [], panes: SpiderPaneDescription[] = [];
     (kidsOf(kid(gantt, 'Diags'), 'Diag') as XmlNode[]).forEach((d, i) => { const p = paneOf(d, code + '-' + (i + 1), unknownBits); if (p) panes.push(p); });
-    modes.push({ code, name, gantt: ganttOf(gantt), panes, unknownBits });
+    modes.push({ code, name, gantt: ganttOf(gantt, row.f_DoNotShowInTables), panes, unknownBits });
     report.push({ code, becomes: panes.length ? 'Gantt + panes' : 'Gantt layout', panes: panes.length, result: unknownBits.length ? 'imported, bits kept' : 'imported' });
   }
   return { modes, report };

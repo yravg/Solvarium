@@ -13,6 +13,8 @@
 //! Known differences (JSON bodies Node accepts and serde_json refuses with 400): a lone UTF-16 surrogate escape, a number beyond f64,
 //! nesting deeper than 128.
 
+#[path = "private_demos.rs"]
+mod private_demos;
 use crate::auth::{self, Auth, User};
 use crate::config::{BuildInfo, Config};
 use crate::db::Db;
@@ -286,6 +288,19 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
         }
     }
 
+    if path == "/api/store/private-demos" {
+        let token =
+            session::session_of(headers).map_err(|_| Fail::Internal("Invalid session".into()))?;
+        let user = app
+            .auth
+            .user_for(&app.db, token.as_deref())
+            .await
+            .map_err(|e| Fail::Internal(e.to_string()))?;
+        let optional = user.is_some()
+            && js::node_header(headers, "x-solv-optional-auth").as_deref() == Some("1");
+        let allowed = user.is_some_and(|u| app.auth.is_privileged(&u.email.to_lowercase()));
+        return Ok(private_demos::serve(method, allowed, optional, &url));
+    }
     if path == "/api/plugins/solver/list" || path == "/api/plugins/solver/run" {
         if let Some(problem) = guard::csrf_problem(method, headers, session::COOKIE) {
             return Ok(error(403, problem));

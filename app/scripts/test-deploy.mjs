@@ -161,7 +161,7 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   ok(['/review.html','/review.js','/review.css'].every(p=>openTokens.includes(p)) && acc.includes('|review-links|'), 'public presentation shell and protected review API routes');
   ok(['/assets/*', '/changelog', '/favicon.svg', '/fonts/*', '/healthz', '/login'].every(p => openTokens.includes(p)) && openTokens.every(p => allowedOpen.has(p)), 'Caddyfile.accounts: only login, public docs/demo/site, release list and static files are open: ' + open);
   has(acc, /@api path_regexp \^\/api\/\(auth\|/, 'Caddyfile.accounts: account API routes go to the api container');
-  { // every hosted API prefix must reach the api container
+  { // every /api/<first> of the hosted API (hostedApi.ts ROUTES) must reach the api container, else it falls through to the app and 404s
     const { ROUTES } = await import(pathToFileURL(path.join(APP, 'src', 'workspace', 'logic', 'hostedApi.ts')).href);
     const alt = ((/@api path_regexp \^\/api\/\(([^)]+)\)/.exec(acc) || [])[1] || '').replace(/\\/g, '').split('|');
     const firsts = [...new Set(ROUTES.map(r => (/^\/api\/([^/]+)/.exec(r.path) || [])[1]).filter(Boolean))];
@@ -490,7 +490,7 @@ if (noDocker && process.env.DEPLOY_TEST_DOCKER === '1') {
     ok(b.status === 0, 'docker build: ' + (b.stderr || '').split('\n').slice(-12).join('\n'));
 
     const usr = docker(['inspect', '--format', '{{.Config.User}}', tag]).stdout.trim();
-    ok(usr === 'node', 'image runs as user node (not root): ' + usr);
+    ok(usr === 'solvarium', 'image runs as user solvarium (not root): ' + usr);
     ok(docker(['run', '--rm', '--entrypoint', 'id', tag, '-u']).stdout.trim() === '1000', 'uid 1000 inside the container');
     const leak = docker(['run', '--rm', '--entrypoint', 'sh', tag, '-c', 'find /app /data /home /root /srv /tmp -xdev -path "*/uploads/demo-files" -prune -o \\( -name "*.local.json" -o -name ".git" -o -name ".env" -o -name "*.xer" -o -name "*.xlsx" -o -name "*.pem" -o -name "id_rsa*" \\) -print 2>/dev/null; ls -d /app/dist/data /app/public/data 2>/dev/null; ls /app/node_modules 2>/dev/null | head -1'], { timeout: 60_000 });
     ok(leak.stdout.trim() === '', 'image holds no *.local.json, .git, .env, .xer, keys, client data or node_modules: [' + leak.stdout.trim() + ']');

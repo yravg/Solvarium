@@ -212,16 +212,16 @@ export default function MentionInput({
     }
   }, [inputRef]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const q = trailingQuery(value);
-    if (q == null) { setFrag(null); return; }
-    setFrag(q);
-    setActive(0);
+    if (q !== frag) setFrag(q);
+    if (active) setActive(0);
   }, [value]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const q = richAt ? richAtQuery(value) : atQuery(value);
-    setAtFrag(q);
+    if (q !== atFrag) setAtFrag(q);
+    if (!atActive) return;
     setAtActive(0);
   }, [value, richAt]);
 

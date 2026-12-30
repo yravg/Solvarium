@@ -74,7 +74,7 @@ export default function InlineCellEditor({
   useLayoutEffect(() => {
     editingSyncRef.current = isEditing;
     if (!isEditing) {
-      setLocalVal(value);
+      if (localVal !== value) setLocalVal(value);
       snapshotRef.current = value;
     }
   }, [value, isEditing]);

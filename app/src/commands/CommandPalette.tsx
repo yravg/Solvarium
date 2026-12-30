@@ -268,10 +268,10 @@ export default function CommandPalette({
       .slice(0, 60);
   }, [query, category, cmds, app, ctx, keymap, platform, stateOf, effectiveKeys, formatCombo, searchLegacy, recentIds, typedByLegacyId]);
 
-  useEffect(() => {
+  const resetSelection = () => {
     setActiveIdx(0);
     setFlash('');
-  }, [query, category]);
+  };
 
   useEffect(() => {
     const el = listRef.current?.querySelector('[data-at="1"]');
@@ -341,7 +341,7 @@ export default function CommandPalette({
             ref={inputRef}
             className="cmdp-input"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); resetSelection(); }}
             placeholder="Search commands, F-screens, or P6 / MS Project / Spider terms..."
             aria-label="Search commands"
             data-testid="wq-palette-input"
@@ -363,7 +363,7 @@ export default function CommandPalette({
               aria-selected={category === cat}
               data-testid={'cmd-cat-' + cat.toLowerCase()}
               className={'cmdp-cat' + (category === cat ? ' on' : '')}
-              onClick={() => setCategory(cat)}
+              onClick={() => { if (cat !== category) { setCategory(cat); resetSelection(); } }}
             >
               {cat}
             </button>

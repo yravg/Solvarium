@@ -2,6 +2,7 @@
 // which keeps the best plan so far (completeSearch; the search is anytime). state/schedule.js runOptimize loads this module when a search starts; the
 // overlay owns a small root on document.body, reads the app twice a second and removes itself when the search ends. No JSX: node tests import it.
 import React from 'react';
+import { loadWsStrings } from '../strings.js';
 import { tr } from '../../i18n/index.js';
 
 /** What the overlay shows, from the app's own search state. conv = [{ i, v, b }] (state/schedule.js pushConv), b = best so far.
@@ -39,7 +40,7 @@ function Overlay({ app, onEnd }) {
 let root = null;
 export async function showOverlay(app) {
   if (root || typeof document === 'undefined') return;
-  const { createRoot } = await import('react-dom/client');
+  const [{ createRoot }] = await Promise.all([import('react-dom/client'), loadWsStrings()]);
   if (root) return;
   const host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);

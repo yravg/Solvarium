@@ -4,16 +4,16 @@ import { navRect, clampFloat, readNavWin, NAV_WIN_KEY, DEFAULT_NAV_WIN } from '.
 import './projects.css';
 import * as ST from './storages.ts';
 import { StorageTree, StorageTools, userStorageId } from './StorageBar.tsx';
-import { CATALOG, isDemoGalleryProject, fmtDate, nextPeriod, versionLabel, latestCutoff } from './store.js';
+import { CATALOG, isDemoGalleryProject, fmtDate, nextPeriod, versionLabel, latestCutoff } from './store.ts';
 import ParityBadge from './ParityBadge.tsx';
 import { tr } from '../i18n/index.js';
-import { isChosenDemo } from './demo.js';
+import { isChosenDemo } from './demo.ts';
 import { shapeLibrary, projectCat, samePath } from './libraryCats.ts';
-import { ProfileChoice } from '../views/SpiderBits.jsx';
+import { ProfileChoice } from '../views/SpiderBits.tsx';
 import { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 import { G } from '../workspace/shell/glyphs.jsx';
-import { keyActivate } from '../util/keyActivate.js';
-import { isDemoSandbox } from './account.js';
+import { keyActivate } from '../util/keyActivate.ts';
+import { isDemoSandbox } from './account.ts';
 
 export type LibCatEntry = readonly [string, string, string];
 
@@ -112,9 +112,7 @@ function NewProjectModal({ pv }: { pv: Record<string, any> }): React.ReactElemen
   );
 }
 
-function TourPrompt({ pv }: { pv: Record<string, any> }): React.ReactElement {
-  const p = pv.tourFor;
-  const Group = ({ title, sub, watch, practise }: { title: string; sub: string; watch: string; practise: string }) => (
+const TourGroup = ({ pv, title, sub, watch, practise }: { pv: Record<string, any>; title: string; sub: string; watch: string; practise: string }) => (
     <div className="tour-group">
       <div><b>{title}</b><span>{sub}</span></div>
       <div className="btns">
@@ -123,13 +121,16 @@ function TourPrompt({ pv }: { pv: Record<string, any> }): React.ReactElement {
       </div>
     </div>
   );
+
+function TourPrompt({ pv }: { pv: Record<string, any> }): React.ReactElement {
+  const p = pv.tourFor;
   return (
     <div className="overlay">
       <div className="dialog tour" role="dialog" aria-modal="true">
         <h3>Take a tour of {p.code}?</h3>
         <p>{p.name}. Watch plays a guided walkthrough; Practise opens the tool to try it yourself.</p>
-        <Group title="Tour general" sub="Watch: Simulate tour · Practise: ask the Agent" watch="general-watch" practise="general-practise" />
-        <Group title="Tour for planner" sub="Watch: How it works · Practise: Gantt" watch="planner-watch" practise="planner-practise" />
+        <TourGroup pv={pv} title="Tour general" sub="Watch: Simulate tour · Practise: ask the Agent" watch="general-watch" practise="general-practise" />
+        <TourGroup pv={pv} title="Tour for planner" sub="Watch: How it works · Practise: Gantt" watch="planner-watch" practise="planner-practise" />
         <div className="actions"><button className="dc-btn ghost" onClick={() => pv.onTour('open')}>Just open</button></div>
       </div>
     </div>
@@ -397,7 +398,7 @@ function ParentPrompt({ pv }: { pv: Record<string, any> }): React.ReactElement {
     <div className="overlay">
       <div className="dialog" role="dialog" aria-modal="true" aria-label={tr('projects.parent_title')} data-testid="parent-prompt">
         <h3>{tr('projects.parent_title')}</h3>
-        <p data-testid="parent-prompt-text">{tr('projects.parent_text', { name: f.projectName, shared: f.shared.toLocaleString('en-US'), total: f.total.toLocaleString('en-US'), pct, next: f.next })}</p>
+        <p data-testid="parent-prompt-text">{tr('projects.parent_text', { name: f.code ? `${f.code} · ${f.projectName}` : f.projectName, shared: f.shared.toLocaleString('en-US'), total: f.total.toLocaleString('en-US'), pct, next: f.next })}</p>
         <p className="cap" style={{ fontSize: 11.5 }}>{f.blocked ? tr(f.blocked === 'archived' ? 'projects.parent_blocked_archived' : 'projects.parent_blocked_readonly', { name: f.projectName }) : tr('projects.parent_no_slot')}</p>
         <div className="actions">
           <button className="dc-btn ghost" data-testid="parent-cancel" onClick={() => pv.chooseParent('cancel')}>{tr('projects.parent_cancel')}</button>
@@ -412,7 +413,18 @@ function ParentPrompt({ pv }: { pv: Record<string, any> }): React.ReactElement {
 // Dialog stack, rendered once at the app root. Top of stack wins Esc (App.onKeyDown).
 export function ProjectsDialogs({ pv }: ProjectsDialogsProps): React.ReactElement {
   return (
-    <div className="ydcs">
+    <div className="ydcs project-dialogs">
+      <style>{`
+        .project-dialogs > .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+        .project-dialogs > .overlay > .dialog { min-width: 0; max-height: 100%; overflow: auto; overflow-wrap: anywhere; box-sizing: border-box; }
+        .project-dialogs > .overlay > .dialog[data-testid="parent-prompt"] { width: min(540px, 100%); }
+        .project-dialogs > .overlay > .dialog input { min-width: 0; max-width: 100%; box-sizing: border-box; }
+        .project-dialogs > .overlay > .dialog > .actions { flex-wrap: wrap; }
+        .project-dialogs > .overlay > .dialog > .actions > button { max-width: 100%; min-width: 0; height: auto; min-height: var(--h-control); white-space: normal; overflow-wrap: anywhere; padding-block: 5px; }
+        @media (max-width: 560px) {
+          .project-dialogs > .overlay > .dialog > .actions > button { width: 100%; }
+        }
+      `}</style>
       <input type="file" ref={pv.projFileRef} accept=".slv,.SLV,.yrm,.YRM,.sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.sprj,.xlsx,.xlsm,.csv,.CSV" onChange={pv.onProjFile} style={{ display: 'none' }} data-testid="project-import-input" />
       {pv.navOpen ? <Navigator pv={pv} /> : null}
       {pv.newOpen ? <NewProjectModal pv={pv} /> : null}

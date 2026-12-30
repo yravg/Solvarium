@@ -5,7 +5,7 @@ import { scheduleSkin } from '../../analysis/printLab/skin.ts';
 //   ganttModel(project, cpm, { day0, title, ppd, extra, ids })  extra = more table columns, ids = the activities kept (printView.js); rows (a phase row per top WBS level, then its activities), cols, top / bottom scale, chartW, legend
 //   plan(model, setup)                              printSetup.planPages over the model's measures
 //   renderPage(model, plan, page)                   the SVG of one page; pageText(plan, n) = "n of N"
-import { ganttSvg } from '../../analysis/gantt/svgExport.ts';
+import { ganttSvg, type GanttSvgPanel } from '../../analysis/gantt/svgExport.ts';
 import { planPages, normalizeSetup, printable, pageSizePx, expandTokens, moreOf, bandsMm, hfLines, titleLines, pageLabel, lineHas, legendFor, type PrintSetup, type PrintPagePlan, type PrintPage, type PrintHeaderLine, type PrintLegendEntry } from './printSetup.ts';
 import { wbsLevel, isoOfDay } from './reportGrid.ts';
 import { escapeHtml as esc } from '../../util/html.ts'; // QA-08: the shared escaper
@@ -40,11 +40,7 @@ export interface PrintModelCpm {
   TF?: Record<string, number>;
 }
 
-export interface PrintModelPanel {
-  title: string;
-  h: number;
-  [k: string]: unknown;
-}
+type PrintModelPanel = GanttSvgPanel;
 
 export interface PrintModelRow {
   kind: 'group' | 'act';

@@ -35,9 +35,10 @@ export interface GanttSvgRow {
 export interface GanttSvgPanel {
   title: string;
   h: number;
+  scaleX?: number;
   band?: { d: string; color: string } | null;
   bars?: Array<{ x: number; y: number; w: number; h: number; color: string }>;
-  paths?: Array<{ d: string; color: string }>;
+  paths?: Array<{ d: string; color: string; width?: number; dash?: string }>;
   note?: string;
 }
 
@@ -139,9 +140,13 @@ export function ganttSvg(m: GanttSvgModel, opts: GanttSvgOptions = {}): string {
   let py = oy + rowsH;
   for (const p of m.panels || []) {
     o.push(`<rect x="${tableW}" y="${py}" width="${cw}" height="${p.h}" fill="${skin?.paper || '#FFFFFF'}" stroke="${skin?.edge || '#D4D4D4'}"/>`);
-    if (p.band) o.push(`<path transform="translate(${ox},${py})" d="${p.band.d}" fill="${p.band.color}" fill-opacity="0.15" stroke="none"/>`); // a banana pane: the band between its curves, as GanttDiagrams.jsx draws it
-    for (const b of p.bars || []) o.push(`<rect x="${ox + b.x}" y="${py + b.y}" width="${b.w}" height="${b.h}" fill="${b.color}"/>`);
-    for (const q of p.paths || []) o.push(`<path transform="translate(${ox},${py})" d="${q.d}" fill="none" stroke="${q.color}" stroke-width="1.6"/>`);
+    const scaleX = p.scaleX ?? 1;
+    const transform = `translate(${ox},${py}) scale(${scaleX},1)`;
+    o.push(`<g data-print-diagram="${esc(p.title)}">`);
+    if (p.band) o.push(`<path transform="${transform}" d="${esc(p.band.d)}" fill="${esc(p.band.color)}" fill-opacity="0.15" stroke="none"/>`);
+    for (const b of p.bars || []) o.push(`<rect x="${ox + b.x * scaleX}" y="${py + b.y}" width="${b.w * scaleX}" height="${b.h}" fill="${esc(b.color)}"/>`);
+    for (const q of p.paths || []) o.push(`<path transform="${transform}" d="${esc(q.d)}" fill="none" stroke="${esc(q.color)}" stroke-width="${q.width ?? 1.6}"${q.dash ? ` stroke-dasharray="${esc(q.dash)}"` : ''}/>`);
+    o.push('</g>');
     py += p.h;
   }
   o.push('</g>');

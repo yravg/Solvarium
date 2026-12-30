@@ -178,6 +178,8 @@ try {
   await page.evaluate(() => { window.location.hash = '#tab=dash'; });
   await page.waitForTimeout(2000);
   ok((await page.evaluate(() => !!(window.__wsApp && window.__wsApp.project && window.__wsApp.project.activities.length))), 'a project is open (the demo)');
+  if (!(await panes()).includes('nav-body')) await page.click(tid('ws-rail-nav'));
+  await page.waitForSelector(tid('nav-body'));
   const before = await panes();
   ok(before.length === PANES.length, 'Dashboard shows Navigator, bottom panel, right panel and Skedy button (' + before.join(', ') + ')');
   await page.evaluate(() => { window.location.hash = '#tab=settings'; });
@@ -199,7 +201,7 @@ try {
 
   await page.goto(BASE + '/#tab=home');
   await page.reload();
-  await page.waitForTimeout(2000);
+  await page.waitForSelector(tid('ws-status'), { timeout: 30000 });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('solv:settings-open', { detail: { page: 'lab' } })));
   await page.waitForSelector(tid('skilllab-page'), { timeout: 15000 }).catch(() => null);
   ok(await page.isVisible(tid('skilllab-page')) && await page.getAttribute(tid('settings-nav-capabilities'), 'aria-current') === 'page',
@@ -214,7 +216,7 @@ try {
   console.log('Billing sheets on Team & access page');
   await open('team');
   await page.click(tid('settings-bi-wallet'));
-  await page.waitForSelector(tid('cbill-wallet'), { timeout: 10000 }).catch(() => null);
+  await page.getByTestId('cbill-wallet').filter({ hasText: /Sign in/ }).waitFor({ timeout: 10000 });
   ok(/Sign in/.test(await page.textContent(tid('cbill-wallet')).catch(() => '')), 'signed out: the wallet sheet says to sign in');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);

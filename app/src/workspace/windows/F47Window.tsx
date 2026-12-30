@@ -160,7 +160,25 @@ export default function F47Window({ api, props }: WinWindowProps) {
   const view: any = React.useMemo(() => (ready ? printView(proj, cpm, { layout: norm.layout, filter: norm.filter }, ({ layouts: layoutList, day0, E: api.engine() } as any)) : null), [ready, proj, cpm, day0, norm.layout, norm.filter, layoutList.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const theme: any=api.app?.state?.gantt?.ganttTheme||schedulePanels().get('header').ganttTheme;
   const skin: any=api.app?.state?.gantt?.p6Skin||schedulePanels().get('header').p6Skin;
-  const model: any = React.useMemo(() => (ready ? PM.ganttModel(proj, cpm, ({ theme, skin, day0, title: projName, ppd: view.ppd, extra: view.extra, ids: view.ids, right: view.right } as any)) : null), [ready, proj, cpm, day0, projName, view, theme, skin]);
+  const { print, visibleOnly } = PS.moreOf(norm).diagrams;
+  const printDiagrams = ready && tab === 'print' && print;
+  const app = api.app;
+  const diagrams = React.useMemo(() => {
+    if (!printDiagrams || !app?.renderVals) return [];
+    const gantt = app.renderVals(visibleOnly ? 'visible' : 'all');
+    const scaleX = view.ppd / gantt.gtPpd;
+    return gantt.gtPanels?.map((pane: any) => {
+      const graphs = pane.opts?.showGraphs !== false;
+      return {
+        title: pane.title, h: pane.h, note: pane.note, scaleX,
+        bars: graphs ? pane.bars : [], band: graphs ? pane.band : null,
+        paths: graphs ? pane.paths.filter((path: any) => path.d && !path.bar).map((path: any) => ({
+          d: path.d, color: path.color, width: pane.opts?.lineWidth, dash: path.dash,
+        })) : [],
+      };
+    }) || [];
+  }, [app, app?.state?.gantt, app?.state?.gtViewW, proj, cpm, visibleOnly, view?.ppd, printDiagrams]);
+  const model: any = React.useMemo(() => (ready ? PM.ganttModel(proj, cpm, ({ theme, skin, day0, title: projName, ppd: view.ppd, extra: view.extra, ids: view.ids, right: view.right, panels: diagrams } as any)) : null), [ready, proj, cpm, day0, projName, view, theme, skin, diagrams]);
   const pl: any = model ? PM.plan(model, norm) : null;
   const pi: any = pl ? Math.min(pageIdx, pl.count - 1) : 0;
   const ctx: any = { project: projName, date: today(), datadate: RG.isoOfDay(day0) };
@@ -411,6 +429,17 @@ export default function F47Window({ api, props }: WinWindowProps) {
     return (
       <>
         <Sec title={t('ws.f47.sec_setup')} right={<span className="c4-muted">{t('ws.f47.setup_sub')}</span>} testid="f47-setup">
+          <div className="c10-filters">
+            <Field label={t('ws.e4.pm_load_template')}>
+              <Sel value="" onChange={(id: string) => {
+                const template = RT.listTemplates(store, 'print').find(item => item.id === id);
+                if (template) useTpl(template);
+              }} tipKey="pv_layout" testid="f47-print-template" options={[
+                { v: '', label: t('ws.f47.pv_none') },
+                ...RT.listTemplates(store, 'print').map(template => ({ v: template.id, label: template.name })),
+              ]} />
+            </Field>
+          </div>
           <div className="c10-filters">
             <Sel value={norm.paper} onChange={(v: any) => { setSetup((s: any) => ({ ...s, paper: v })); setPageIdx(0); }} tipKey="paper" testid="f47-paper" options={PS.PAPERS.map((v: any) => ({ v, label: v }))} />
             <Radio value={norm.orientation} onChange={(v: any) => { setSetup((s: any) => ({ ...s, orientation: v })); setPageIdx(0); }} testid="f47-orient" options={[{ v: 'landscape', label: t('ws.f47.or_landscape') }, { v: 'portrait', label: t('ws.f47.or_portrait') }]} />

@@ -1,14 +1,15 @@
+import { PrivateDemos } from './PrivateDemos.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../i18n/index.js';
-import { CATALOG, fmtDate } from '../projects/store.js';
-import { openDemoProject } from '../projects/demo.js';
+import { CATALOG, fmtDate } from '../projects/store.ts';
+import { openDemoProject } from '../projects/demo.ts';
 import { isDev } from '../projects/devFolder.ts';
 import { groupSwitcherProjects, projectKindOf, buildNewTabUrl, openUrlInNewTab } from '../workspace/logic/projectSwitcher.ts';
 import { compareTargetForProject, openBeside } from '../workspace/logic/compareVersion.ts';
 import { getDocTabs } from '../workspace/logic/docTabs.js';
 import { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 import { G } from '../workspace/shell/glyphs.jsx';
-import { ImportTemplatesMenu } from './ImportPanel.jsx';
+import { ImportTemplatesMenu } from './ImportPanel.tsx';
 
 const sortVersions = (cs) => [...(cs || [])].sort((a, b) => String(b.cutoff_date || '').localeCompare(String(a.cutoff_date || '')) || (b.ver || 0) - (a.ver || 0));
 
@@ -445,6 +446,7 @@ export default function ProjectSwitcher({ v, pv, app, pillLabel }) {
         <div ref={menuRef} className="cps-drop cps-drop-projects" role="menu" data-testid="switch-menu">
           {renderGroup(groups.real, 'real', 'ws.cps.real_projects', 'switch-group-real')}
           {renderGroup(groups.demo, 'demo', 'ws.cps.demo_projects', 'switch-group-demo')}
+          <PrivateDemos app={app} close={closeAll} />
           <div className="cps-drop-sep" />
           <div className="cps-row">
             <button

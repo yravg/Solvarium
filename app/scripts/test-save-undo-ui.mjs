@@ -12,7 +12,10 @@ await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
-await page.goto(BASE);
+await page.goto(new URL('/demo', BASE).href);
+await page.getByTestId('planner-welcome-dismiss').click();
+const minimize = page.getByTestId('planner-checklist-min');
+if (await minimize.isVisible()) await minimize.click();
 await page.waitForFunction(() => window.__wsApp && window.__wsApp.project, null, { timeout: 30000 });
 await page.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); // the right rail, where these buttons live, is off on the Projects page
 await page.waitForSelector('[data-testid="wq-undo"]', { state: 'visible', timeout: 30000 });
@@ -52,11 +55,17 @@ await page.click(T('wq-undo-redo'));
 await page.waitForFunction((d) => window.__wsApp.project.activities.find(x => x.dur > 0).dur === d, dur1);
 ok(true, 'Redo brings it back');
 
-// 4. Save: a new version, the dot goes, the menu lists it as a recent save
-const before = await app(() => window.__wsApp.projActive().project.cutoffs.length);
+// 4. Save updates the current version. Only New update adds another version.
+const before = await app(() => window.__wsApp.projActive());
+ok((await page.getAttribute(T('wq-save'), 'title')).startsWith('Save current version'), 'Save describes the current version');
 await page.click(T('wq-save'));
-await page.waitForFunction((n) => window.__wsApp.projActive() && window.__wsApp.projActive().project.cutoffs.length > n, before, { timeout: 15000 });
 await page.waitForFunction(() => !document.querySelector('[data-testid="wq-save-dot"]'));
+const persisted = await app(async () => {
+  const a = window.__wsApp, { project, cutoff } = a.projActive();
+  const saved = await a.projApi.loadVersion(cutoff.id);
+  return [project.cutoffs.length, cutoff.id, saved.project.activities.find(x => x.dur > 0).dur];
+});
+ok(persisted[0] === before.project.cutoffs.length && persisted[1] === before.cutoff.id && persisted[2] === dur1, 'Save persists the redone duration in place');
 ok(/^Saved/.test(await page.innerText(T('wq-save-status'))), 'status reads "Saved hh:mm" after Save');
 await page.click(T('wq-save-caret'));
 await page.waitForSelector(T('wq-cm'));
@@ -65,6 +74,11 @@ ok(/Save now/.test(menu) && /Save as new version/.test(menu) && /Recent saves/i.
 ok(/\d\d:\d\d · Saved/.test(menu), 'Recent saves lists the save just made');
 await page.keyboard.press('Escape');
 if (await page.isVisible(T('wq-cm'))) await page.mouse.click(5, 5);
+await page.click(T('version-picker-btn'));
+await page.click(T('picker-new-update'));
+await page.click(T('new-update-submit'));
+await page.waitForFunction(n => window.__wsApp.projActive()?.project.cutoffs.length === n + 1, before.project.cutoffs.length, {timeout:15000});
+ok(await app(id => window.__wsApp.projActive().cutoff.id !== id, before.cutoff.id), 'New update creates and opens a separate version');
 
 // 5. autosave ring: capped by the Max setting, manual saves untouched
 await page.click(T('settings-toggle'));

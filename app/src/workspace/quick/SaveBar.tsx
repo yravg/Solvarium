@@ -1,5 +1,6 @@
 // UI-SAVE-UNDO: the always-visible Undo and Save buttons at the foot of the right rail, above Changes.
 import React from 'react';
+import { saveNewProject } from './saveResult.ts';
 import { tr } from '../../i18n/index.ts';
 import { G } from '../shell/glyphs.jsx';
 import { canEditNow } from '../logic/appOps.js';
@@ -21,7 +22,7 @@ export async function saveSchedule(app: Record<string, any>, a: Record<string, a
   const why = saveRefusal(app.project), pv = !a && app.projVals ? app.projVals() : null;
   if (why) { app.wsToast(why); return false; }
   if (a) { const c = await app.projSaveVersion(a.cutoff.id); if (c) app.wsToast(tr('ws.bar.saved', { name: a.project.code + ' · ' + c.label })); return !!c; }
-  if (pv && pv.saveCurrent) { await pv.saveCurrent(); app.wsToast(tr('ws.sv.saved_new')); return true; }
+  if (pv && pv.saveCurrent) return saveNewProject(pv, () => app.wsToast(tr('ws.sv.saved_new')));
   app.wsToast(tr('ws.bar.save_none')); return false;
 }
 
@@ -41,7 +42,7 @@ export default function SaveBar({ app, q, a }: SaveBarProps) {
     q.menu({
       x: r.left, flipX: r.left - 6, y: r.top, title: line,
       items: [
-        item('now', tr('ws.sv.m_now'), tr('ws.sv.m_now_h'), save, why ? { locked: true, reason: why } : canSave ? null : { disabled: true, reason: tr('ws.bar.save_none') }),
+        item('now', tr('ws.sv.m_now'), tr(a ? 'ws.pj.save_in_place' : 'ws.rvux.open_save'), save, why ? { locked: true, reason: why } : canSave ? null : { disabled: true, reason: tr('ws.bar.save_none') }),
         item('as', tr('ws.sv.m_as'), tr('ws.sv.m_as_h'), () => app.wsOpen('F05', { tab: 'saveas' })),
         { type: 'head', title: tr('ws.sv.m_recent') },
         ...(recent.length ? recent.map((b: any) => item('r' + b.id, when(b.at) + ' · ' + tr(tag[b.kind]), b.edits ? tr('ws.sv.edits', { n: b.edits }) : '', () => app.histRestoreBackup(b.id)))
@@ -56,7 +57,7 @@ export default function SaveBar({ app, q, a }: SaveBarProps) {
     <span className="sv" data-testid="wq-save-wrap">
       <UndoMenu app={app as any} strip tid="wq-undo" />
       <span className="split sv-split" style={{ position: 'relative' }}>
-        <button type="button" className="btn ghost" data-testid="wq-save" disabled={!canSave} aria-disabled={why ? 'true' : undefined} title={(why || ((a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line))} aria-label={(why || ((a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line))} onClick={save}>
+        <button type="button" className="btn ghost" data-testid="wq-save" disabled={!canSave} aria-disabled={why ? 'true' : undefined} title={(why || ((a ? tr('ws.pj.save_in_place') : tr('ws.rvux.open_save')) + ' · ' + line))} aria-label={(why || ((a ? tr('ws.pj.save_in_place') : tr('ws.rvux.open_save')) + ' · ' + line))} onClick={save}>
           <Glyph n={why ? 'lock' : 'save'} s={14} /><span className="lbl">{tr('ws.sv.save')}</span>{info.unsaved ? <i className="sv-dot" data-testid="wq-save-dot" aria-hidden="true" /> : null}
         </button>
         <button type="button" className="btn ghost" data-testid="wq-save-caret" aria-haspopup="menu" title={tr('ws.sv.menu_t')} aria-label={tr('ws.sv.menu_t')} onClick={menu}><Glyph n="chevd" s={11} /></button>
