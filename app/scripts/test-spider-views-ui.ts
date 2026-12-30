@@ -234,6 +234,8 @@ try {
     await page.waitForFunction(id=>(window as any).__wsApp.state.gantt.layoutId===id,selected,{timeout:8000});
     assert.ok(await snapshot()===before,'Reload changed rendered source, rows or diagrams');
     await page.evaluate(async()=>{
+      const {engineApi}=await import('/src/engine/engineApi.js');
+      if(!await engineApi.load())throw Error('Engine WASM did not initialize after reload');
       const a=(window as any).__wsApp;
       const row=a.projActive().project;
       const demo=await a.projApi.createProject({from_template:'demo-meupredio'});
@@ -478,7 +480,8 @@ try {
         source:'cost',period:'month',split:'costCentre',ids:['monthly'],cumulative:false,
         raw:{diag:{Style:'0',sf_ShowDigits:'0'},series:[{text:'P CenterCost:monthly,Color:255'}]}
       }};
-      saved.modes.push({...saved.modes[0],code:'monthly-fixture',name:'Monthly fixture',panes:[pane]});
+      const cumulative={...pane,id:'monthly-cumulative',query:{...pane.query,cumulative:true}};
+      saved.modes.push({...saved.modes[0],code:'monthly-fixture',name:'Monthly fixture',panes:[pane,cumulative]});
       a.gtApplyMode('monthly-fixture');
     });
     await page.getByTestId('hdr-mode').click();
@@ -494,7 +497,9 @@ try {
       throw new Error('Monthly terminal grid did not render '+JSON.stringify(info),{cause:error});
     });
     const last=monthly.getByTestId('gantt-panel-bar-d:monthly').last();
-    const edge=Number(await last.getAttribute('x'))+Number(await last.getAttribute('width'));
+    const cumulative=page.getByTestId('gantt-panel-d:monthly-cumulative');
+    assert.equal(await cumulative.getByTestId('saved-month-close').count(),0);
+    assert.doesNotMatch(await cumulative.getByTestId('gantt-panel-bar-d:monthly-cumulative').last().getAttribute('style') || '',/--saved-month-end/);
     assert.match(await last.getAttribute('style') || '',/--saved-month-end/);
     const paint=await last.evaluate(el=>{
       const grid=el.ownerSVGElement!.querySelector('[data-testid="saved-month-close"]')!.getBoundingClientRect();
@@ -506,8 +511,13 @@ try {
     assert.doesNotMatch(await prior.getAttribute('style') || '',/--saved-month-end/);
     const value=monthly.getByTestId('saved-period-value').last();
     assert.equal(Number(await value.getAttribute('width')),Number(await last.getAttribute('width')));
-    for(const height of [960,1000]){
+    for(const [height,zoom] of [[960,'saved'],[1000,'saved'],[1000,'day']] as const){
       await page.setViewportSize({width:2040,height});
+      if(zoom==='day'){
+        await page.getByTestId('gantt-scale').focus();
+        await page.keyboard.press('Shift+F10');
+        await page.getByTestId('gantt-scale-day').click();
+      }
       await last.scrollIntoViewIfNeeded();
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const pixels=await page.screenshot({scale:'device'});
@@ -526,14 +536,14 @@ try {
         const rgba=ctx.getImageData(0,0,3,1).data;
         return [0,4,8].map(i=>Array.from(rgba.slice(i,i+3)));
       },pixels.toString('base64'));
-      assert.deepEqual(colors,[[255,0,0],[255,255,255],[204,204,204]]);
+      assert.deepEqual(colors,[[255,0,0],[255,255,255],[204,204,204]],'Monthly paint at '+height+'px, zoom '+zoom);
     }
     const discard=page.getByTestId('draft-recovery-discard');
     if(await discard.isVisible())await discard.click();
     await page.getByTestId('hdr-mode').click();
     await page.getByTestId('mode-solvarium').click();
     await grid.waitFor({state:'detached'});
-    assert.equal(Number(await last.getAttribute('x'))+Number(await last.getAttribute('width')),edge);
+    assert.equal(Number(await last.getAttribute('width')),Number(await value.getAttribute('width')));
   }
   assert.equal(errors.length,0);
   console.log('Passed',expected.length,'modes and',panes,'panes, return, built-in and Standard');
