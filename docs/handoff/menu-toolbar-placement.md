@@ -18,6 +18,8 @@ The applied variant's before/after evidence, measurements, and scans are in `~/.
 
 The approved source passed the focused Aside suite on the clean 2040 px build and the isolated private-overlay 1440 px build. Both runs check the 1024 px transitions, 390 px drawer, ten full ribbon inventories and representative commands, keyboard, title recovery, menu customization and persistence, SDPM opt-in and Classic/Old UI. They also check submenu and command behavior during ribbon peek, Recent Exports clearance, integrated Customize, aligned captions and minimum targets. The evidence uses Riverside demo data; logged-in private project behavior, full locale/theme coverage and physical touch hardware were outside this verification.
 
+The broader Aside property gate passed with the shared Vite property fixture. Its first run on ordinary Vite flagged the development HMR WebSocket during a randomized reload. The original trace and successful fixture log are retained beside the focused evidence.
+
 ```sh
 SOLV_URL="$loopback_origin/" SOLV_ASIDE_EXECUTABLE="$aside_executable" node app/scripts/test-nav-option-e-ui.mjs
 SOLV_URL="$loopback_origin/" SOLV_ASIDE_EXECUTABLE="$aside_executable" SOLV_OPTION_E_WIDE=1 node app/scripts/test-nav-option-e-ui.mjs
