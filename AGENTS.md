@@ -32,6 +32,8 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
+Classic single-row header (1700–2199px) — read `docs/handoff/classic-strip.md`.
+
 Floating title-bar drag (F102 and shared windows) — read `docs/handoff/f102-drag.md`.
 
 Item 335, New UI in SDPM, is tracked by PR #307 with baseline repair PR #309. Read `docs/handoff/workspace-center-tab-review.md` for the release and `docs/handoff/registry-property-baseline.md` for the manifest, strict replay and clean demo board evidence.
