@@ -1,5 +1,6 @@
 // Browser smoke for the Open Layout dialog (P6BP-230). Not in FAST.
 // Usage: node scripts/test-p6bp-230-ui.mjs   (UI_URL=http://localhost:<port>, SHOTS=<folder> for screenshots)
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,20 +27,26 @@ const openDlg = async () => {
 const item = (name) => pg.locator(T('ol-list') + ' [role="option"]', { hasText: name }).first();
 
 try {
+  await seedReturningPlanner(pg);
   await pg.goto(BASE);
   await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
   await pg.click(T('switcher'));
-  await pg.click(T('switch-construction'));
+  await pg.getByTestId('switch-row-DEMO-RIV').getByRole('menuitem').click();
   await pg.waitForTimeout(500);
   const skip = pg.locator('button:text-is("Skip onboarding")');
   if (await skip.count()) await skip.first().click().catch(() => {});
   await openTab(pg, 'Gantt');
 
   await openDlg();
-  const groups = await pg.locator(T('ol-list') + ' .r.g').allInnerTexts();
-  ok(groups.length === 4 && /^Solvarium\s*4/.test(groups[0]) && /^Spider Project/.test(groups[1]) && /^Primavera P6\s*31/.test(groups[2]) && /^User - You/.test(groups[3]), 'groups by app: ' + groups.map(g => g.replace(/\s+/g, ' ')).join(' | '));
-  ok(await pg.locator(T('ol-spider-none')).count() === 1, 'Spider Project shows its empty line on a non-Spider project');
-  ok(await pg.locator(T('ol-list') + ' [role="option"]').count() >= 31 + 4, 'the 31 P6 layouts and the presets are listed');
+  const groupIds = await pg.getByTestId('ol-list').getByRole('group').evaluateAll(groups =>
+    groups.map(group => group.getAttribute('aria-labelledby')));
+  ok(JSON.stringify(groupIds) === JSON.stringify(['ol-g-solv', 'ol-g-spider', 'ol-g-p6', 'ol-g-user']), 'the four layout groups are listed in order');
+  const expectedCounts = { solv: 4, spider: 32, p6: 31, user: 0 };
+  for (const [id, count] of Object.entries(expectedCounts)) {
+    const group = pg.locator('[aria-labelledby="ol-g-' + id + '"]');
+    ok(await group.getByRole('option').count() === count, id + ' exposes ' + count + ' selectable layouts');
+  }
+  ok(await pg.getByTestId('ol-copy-spider').isVisible(), 'SDPM layouts include the project copy action');
   ok(await pg.locator(T('ol-delete')).isDisabled(), 'Delete is off on a shipped layout');
 
   for (const name of ['Classic Schedule Layout', 'Earned Value Analysis', 'Gantt Chart']) {

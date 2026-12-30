@@ -1,3 +1,4 @@
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { existsSync, writeFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -52,6 +53,7 @@ try {
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('dialog', d => { errors.push('dialog: ' + d.type()); d.accept(); });
 
+  await seedReturningPlanner(pg);
   await pg.goto(srv.base);
   await pg.waitForSelector('.gtop');
   await pg.waitForFunction(() => document.documentElement.dataset.store === 'remote', null, { timeout: 15000 });

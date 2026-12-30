@@ -1,5 +1,6 @@
 // Favourites in the browser (UI_URL): icons under the Navigator tab, hover card, a click expands in the left panel, templates, Customise, the star, the 5 second
 // suggestion, Quick templates, All features.
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 
 const URL = process.env.UI_URL;
@@ -10,10 +11,11 @@ const T = (s) => '[data-testid="' + s + '"]';
 const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 } });
 const errs = [];
 p.on('pageerror', e => errs.push(e.message));
+await seedReturningPlanner(p);
 await p.goto(URL); await p.waitForSelector(T('ws-status'), { timeout: 90000 }); await p.waitForTimeout(1200);
 if (await p.locator(T('demo-open')).count()) await p.click(T('demo-open'));
 await p.waitForTimeout(4000);
-await p.evaluate(() => { localStorage.removeItem('schedmate.favs'); localStorage.removeItem('schedmate.ribbon'); });
+await p.evaluate(() => { localStorage.removeItem('solv.favs'); localStorage.removeItem('solv.ribbon'); });
 await p.reload(); await p.waitForSelector(T('ws-status'), { timeout: 90000 }); await p.waitForTimeout(1500);
 if (await p.locator(T('demo-open')).count()) await p.click(T('demo-open'));
 await p.waitForTimeout(4000);
@@ -36,6 +38,8 @@ ok(await p.evaluate(() => getComputedStyle(document.querySelector('.ws-favcard')
 await p.mouse.move(800, 400); await p.waitForTimeout(150);
 ok(await p.locator(T('ws-fav-card')).count() === 0, 'the card goes when the pointer leaves');
 
+if (!await p.getByTestId('nav-panel').isVisible()) await p.getByTestId('ws-rail-nav').click();
+await p.getByTestId('nav-panel').waitFor();
 await p.click(T('ws-fav-lk-cal')); await p.waitForSelector(T('ws-dock-left'));
 ok(await p.locator(T('ws-dock-left') + ' ' + T('ws-win-F03')).count() + await p.locator(T('ws-dock-left') + ' [data-testid^="ws-pane-"]').count() > 0, 'a favourite expands in the left panel');
 ok(await p.locator(T('nav-panel')).count() === 0, 'the Navigator steps aside so the main page keeps its room');
@@ -75,7 +79,7 @@ await p.locator(T('ws-fav-star-' + key)).click(); await p.waitForTimeout(150);
 ok(await p.locator(T('ws-fav-F66')).count() === 1, 'the title bar star adds it');
 const t0 = Date.now(); await p.mouse.move(800, 300); await p.locator(T('ws-fav-toast')).waitFor({ state: 'detached', timeout: 7000 });
 ok(Date.now() - t0 < 6000, 'with no click the suggestion leaves within 5 seconds');
-ok(await p.evaluate(() => JSON.parse(localStorage.getItem('schedmate.favs')).left) === 'spider', 'and the template stays');
+ok(await p.evaluate(() => JSON.parse(localStorage.getItem('solv.favs')).left) === 'spider', 'and the template stays');
 await p.locator(T('ws-fav-star-' + key)).click();
 await p.evaluate(() => { const a = window.__wsApp; a.wsCloseAll && a.wsCloseAll(); }); await p.waitForTimeout(300);
 await p.evaluate(() => window.__wsApp.setState({ tab: 'risk' })); await p.waitForSelector(T('ws-fav-toast'));

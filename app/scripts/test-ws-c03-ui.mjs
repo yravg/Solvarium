@@ -1,6 +1,7 @@
 // Cluster c03 UI smoke: every window of F06 F07 F22 F39 F52 F53 F55 F72 in a real Chromium, through the dev harness
 // (src/workspace/dev/harness.tsx) with the real App underneath. Edit -> commit -> numbers change -> undo works.
 // Usage: UI_URL=http://localhost:33113 PLAYWRIGHT_BROWSERS_PATH=... node scripts/test-ws-c03-ui.mjs [F06 F22 ...]
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 import * as E from '../src/engine/engine.js';
 import { linkFilter, beamOf } from '../src/workspace/logic/ganttPanes.js';
@@ -20,6 +21,7 @@ async function open(id, { props, w = 1500, h = 900, route } = {}) {
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push(m.text()); });
   pg.setDefaultTimeout(15000);
+  await seedReturningPlanner(pg);
   await pg.goto(BASE + (route || '/ws-harness.html') + '?f=' + id + (props ? '&props=' + encodeURIComponent(JSON.stringify(props)) : ''));
   await pg.waitForSelector('[data-ws-harness="' + id + '"] > *');
   await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready);

@@ -2,6 +2,7 @@
 // Both modes: no sign-in prompt, and a project can be opened, versioned, reloaded and reopened in the browser.
 // Usage: node scripts/test-store-local-ui.mjs   (dev server on :33033 or UI_URL=...; single file at
 // ../airl-engine-singlefile.html or SINGLE_FILE=...; build it with npm run build && node scripts/build-singlefile.mjs)
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 import { existsSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -22,6 +23,7 @@ async function localMode(browser, url, label, offline) {
   const errors = [], requests = [];
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('request', r => { if (/^https?:/.test(r.url())) requests.push(r.url()); });
+  await seedReturningPlanner(pg);
   await pg.goto(url);
   await pg.waitForSelector('.gtop');
   await pg.waitForFunction(() => document.documentElement.dataset.store, null, { timeout: 15000 });

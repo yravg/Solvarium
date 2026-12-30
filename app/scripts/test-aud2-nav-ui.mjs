@@ -4,6 +4,7 @@
 //   T-A3  #tab=portfolio opens the real Portfolio screen; #tab=xyz (and two more unknown names) shows one 404 screen and no banner.
 //   A6    the Monte Carlo window opened on Risk is gone after going to the Gantt.  D6  #tab=weather opens Risk on Weather windows.
 // Usage: dev server running, then  UI_URL=http://localhost:33101 node scripts/test-aud2-nav-ui.mjs
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 import { openTab } from './nav-lib.mjs';
 
@@ -11,7 +12,11 @@ const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const browser = await chromium.launch();
-const fresh = async () => { const pg = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); pg._errors = []; pg.on('pageerror', e => pg._errors.push(e.message)); pg.on('dialog', d => d.dismiss().catch(() => {})); return pg; };
+const fresh = async () => {
+  const pg = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await seedReturningPlanner(pg);
+  pg._errors = []; pg.on('pageerror', e => pg._errors.push(e.message)); pg.on('dialog', d => d.dismiss().catch(() => {})); return pg;
+};
 const kpi = (pg) => pg.evaluate(() => ({ finish: ((document.querySelector('[data-testid="kpi-finish"]') || {}).innerText || '').replace(/\s+/g, ' '), cost: ((document.querySelector('[data-testid="kpi-cost"]') || {}).innerText || '').replace(/\s+/g, ' '), hash: location.hash }));
 const login = async (pg) => { const g = pg.locator('[data-testid="login-submit"]'); if (await g.count()) await g.click().catch(() => {}); };
 const roadOpen = (pg, ms = 120000) => pg.waitForFunction(() => document.body.innerText.includes('SP-ROAD-5 [Update 1]') && !document.querySelector('[data-testid="demo-loading"]'), null, { timeout: ms }).then(() => true, () => false);

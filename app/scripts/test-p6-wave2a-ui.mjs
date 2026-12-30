@@ -1,3 +1,4 @@
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -65,6 +66,7 @@ try {
   await pg.route('**/api/auth/me', (r) => r.fulfill({ status: 404, body: '' }));
 
   // Start at app root and navigate to Gantt (Full mode)
+  await seedReturningPlanner(pg);
   await pg.goto(`${BASE}/#tab=gantt`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('[data-testid="ws-status"]', { timeout: 30000 });
   const skip = pg.locator('button:text-is("Skip onboarding")');

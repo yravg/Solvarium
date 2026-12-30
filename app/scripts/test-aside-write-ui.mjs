@@ -4,6 +4,7 @@
 // one save status after a stored rename (P2-d).
 // Starts the built app (dist/) plus the API on a throwaway in-memory database (scripts/aside-server.mjs); needs `npm run build`.
 // Usage: node --no-warnings scripts/test-aside-write-ui.mjs   (SHOTS=<dir> also saves one screenshot per check)
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +26,7 @@ const page = async () => {
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('dialog', d => { errors.push('dialog: ' + d.type()); d.accept(); });
+  await seedReturningPlanner(pg);
   await pg.goto(srv.base); await pg.waitForSelector('.gtop');
   await pg.waitForFunction(() => document.documentElement.dataset.store === 'remote', null, { timeout: 15000 });
   await pg.locator('button:text-is("Skip onboarding")').click({ timeout: 3000 }).catch(() => {});

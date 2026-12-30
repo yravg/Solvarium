@@ -1,5 +1,6 @@
 // UI smoke for the app shell: landing, switcher, Lab menu, KPI strip, next step + undo, predecessor check.
 // Usage: node scripts/test-shell-ui.mjs   (dev server on :33033, or UI_URL=...)
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 
 import { openTab, activeTab } from './nav-lib.mjs';
@@ -14,6 +15,7 @@ const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
+await seedReturningPlanner(page);
 await page.goto(BASE);
 await page.waitForSelector('.gtop');
 

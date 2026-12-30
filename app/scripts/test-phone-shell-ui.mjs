@@ -2,6 +2,7 @@
 // Contract: reads UI_URL (default http://localhost:33033/); one clean profile per viewport; prints PASS / FAIL per check, exit 1 on any FAIL.
 // Server convention (as test-nav-ia-ui): SOLV_API_URL=http://127.0.0.1:9 npx vite --port <free port> ; UI_URL=http://localhost:<port>/ node scripts/test-phone-shell-ui.mjs
 // "Failed to load resource" console lines are the absent API of that convention and are counted apart, not as errors. SHOTS=<dir> saves screenshots.
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033/';
@@ -28,6 +29,7 @@ async function open(browser, w, h, hash) {
   const errs = [], net = [];
   pg.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   pg.on('console', (m) => { if (m.type() !== 'error') return; if (/^Failed to load resource/.test(m.text())) net.push(m.text()); else errs.push('console: ' + m.text().slice(0, 200)); });
+  await seedReturningPlanner(pg);
   await pg.goto(BASE + hash, { waitUntil: 'load' });
   await pg.waitForSelector(T('ws-host'), { timeout: 30000 });
   await settle(pg, 1500);

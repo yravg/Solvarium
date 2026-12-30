@@ -1,5 +1,6 @@
 // UI test for the Development shelf on Projects home (C2): the scenarios are listed, Run now shows the stage table, Save run survives a reload,
 // and Update cycle on a project with two versions shows a narrative. Usage: node scripts/test-devfolder-ui.mjs (dev server on UI_URL, default :33033)
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 import { openTab } from './nav-lib.mjs';
 import { runScenario } from '../src/agent/workflow/scenarioRun.ts';
@@ -16,6 +17,7 @@ const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/same key|Failed to load resource/.test(m.text())) errors.push(m.text()); });
 await page.route('**/api/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{}' })); // local mode: nothing here needs the server
+await seedReturningPlanner(page);
 await page.goto(BASE);
 await page.waitForSelector('.gtop');
 const home = async () => { await openTab(page, 'Projects'); await page.click('[data-testid="home-shelf-development"]'); };

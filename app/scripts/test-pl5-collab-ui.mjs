@@ -3,6 +3,7 @@
 // Starts its own server (the built app from dist/ plus the API on a throwaway in-memory database) on PORT (default 33154); needs
 // `npm run build` first, no dev server and no fixture. Not in CI (needs a browser).
 // Usage: node --no-warnings scripts/test-pl5-collab-ui.mjs
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -50,6 +51,7 @@ try {
     const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
     await ctx.addCookies([{ name: 'sm_session', value: session, url: base }]);
     const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
+    await seedReturningPlanner(pg);
     await pg.goto(base); await pg.waitForSelector('.gtop');
     await pg.waitForFunction(() => document.documentElement.dataset.store === 'remote', null, { timeout: 15000 });
     await pg.locator('button:text-is("Skip onboarding")').click({ timeout: 3000 }).catch(() => {}); // the Get started card covers Data > Apply
