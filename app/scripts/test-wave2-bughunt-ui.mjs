@@ -356,8 +356,8 @@ try {
     };
     if (await setUiMode('new')) {
       const mode1 = await page.evaluate(() => document.documentElement.getAttribute('data-ui-mode'));
-      const hasWfBar = await page.locator('.wf-bar-nav, [data-testid="wf-bar"]').first().isVisible().catch(() => false);
-      check(mode1 === 'new' && hasWfBar, `[${vp.label}] Old -> New UI toggle activates New UI + WorkflowBar`, `mode=${mode1}, wfBar=${hasWfBar}`);
+      const stages = await page.locator('.wf-bar-nav, .wf-bar-row, [data-testid="wf-bar-toggle"]').count();
+      check(mode1 === 'new' && stages === 0, `[${vp.label}] Old -> New UI keeps the planner stage bar removed`, `mode=${mode1}, stages=${stages}`);
       await auditLayout(page, 'New UI Gantt', vp.label);
 
       // Check New UI on Data Table (also verify edited duration survived toggle!)
