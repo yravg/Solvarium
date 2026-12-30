@@ -112,11 +112,43 @@ export function PaneStrip({ v, app }) {
 /** One pane height step on the keyboard (px) and the limits settings.js clamps to */
 const STEP = 8;
 
+function MonthEndGrid({ x, top, bottom }) {
+  const line=React.useRef(null);
+  React.useLayoutEffect(()=>{
+    const chart=line.current?.ownerSVGElement;
+    if(!chart)return;
+    let frame=0;
+    const align=()=>{
+      const matrix=chart.getScreenCTM();
+      if(!matrix?.a)return;
+      const scale=window.devicePixelRatio || 1;
+      const edge=Math.round((matrix.e+matrix.a*x)*scale)/scale;
+      chart.style.setProperty('--saved-month-end',((edge-matrix.e)/matrix.a)+'px');
+      chart.style.setProperty('--saved-month-pixel',(1/(scale*matrix.a))+'px');
+    };
+    const refresh=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(align);};
+    align();
+    const observer=new ResizeObserver(refresh);
+    observer.observe(chart);
+    window.addEventListener('resize',refresh);
+    window.addEventListener('scroll',refresh,true);
+    return ()=>{
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener('resize',refresh);
+      window.removeEventListener('scroll',refresh,true);
+      chart.style.removeProperty('--saved-month-end');
+      chart.style.removeProperty('--saved-month-pixel');
+    };
+  },[x]);
+  return <rect ref={line} data-testid="saved-month-close" x={x} y={top} width={1} height={bottom-top}
+    style={{x:'var(--saved-month-end, '+x+'px)',width:'var(--saved-month-pixel, 1px)'}} fill="#ccc" shapeRendering="crispEdges"/>;
+}
+
 /** The panes, sticky at the bottom of the Gantt scroller (same width as the rows, so they scroll sideways with them). */
 export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
   const [hideEmpty] = useHideEmptyTrends();
   const [activeTitle,setActiveTitle]=React.useState(null);
-  const clipPrefix=React.useId();
   const rawAll = v.gtPanels || [], all = hideEmpty ? rawAll.filter(pn => !isEmptyTrendPane(pn)) : rawAll;
   const sum = all.reduce((a, q) => a + q.h, 0), cap = maxH ? Math.max(120, v.gtSavedLayout ? maxH - 120 : Math.floor(maxH * 0.45)) : 0;
   // the stack never takes more than 45 % of the scroller, so the rows stay in reach on a short window; a height the owner set by hand is kept
@@ -140,15 +172,19 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
     const color=value=>overrides.includes(value)?value:themeColor(value);
     const query=pn.desc?.query;
     const fixedStroke=v.gtSavedLayout && !v.gtTokenLayout && query?.source==='cost' && query.cumulative && query.raw?.stepped;
+    const lead=v.gtLead || 0, grid=v.gtVLines || [];
+    const endsAtMonth=b=>!b.capacity && b.x+b.w>=b.closingEdge-1e-6 && b.w>1;
+    const close=v.gtSavedLayout && !v.gtTokenLayout && query?.period==='month' && !query.cumulative &&
+      pn.opts?.showGraphs!==false && pn.bars?.find(endsAtMonth);
+    const closeLine=close && grid.find(l=>Math.abs(l.x-lead-close.closingEdge)<=0.5);
+    const closeX=closeLine && closeLine.x-lead;
+    const gridTop=v.gtSavedLayout && pn.axis?.length?plot.y(pn.axis[0].y):0;
+    const gridBottom=v.gtSavedLayout && pn.axis?.length?plot.y(pn.axis.at(-1).y):pn.h;
     const drawBar = b => {
-      const clip=v.gtSavedLayout && !v.gtTokenLayout && !b.capacity &&
-        b.closingEdge-1>b.x && b.x+b.w>b.closingEdge-1;
-      const clipId=clipPrefix+'-month-'+pi+'-'+b.key;
-      return <React.Fragment key={b.key}>
-        {clip && <clipPath id={clipId} data-testid="saved-month-close"><rect width={b.closingEdge-1} height={fullHeight} shapeRendering="crispEdges"/></clipPath>}
-        <rect data-testid={'gantt-panel-bar-' + pn.key} x={b.x} y={b.y} width={b.w} height={b.h} clipPath={clip?'url(#'+clipId+')':undefined}
-          fill={v.gtTokenLayout && b.capacity?'var(--ok-soft)':color(b.color)} transform={plot.barOffset ? "translate(0 "+plot.barOffset+")":undefined} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} />
-      </React.Fragment>;
+      const inset=closeLine && b.closingEdge===close.closingEdge && endsAtMonth(b);
+      const style=inset?{width:'clamp(0px, calc(var(--saved-month-end, '+closeX+'px) - var(--saved-month-pixel, 1px) - '+b.x+'px), '+b.w+'px)'}:undefined;
+      return <rect key={b.key} data-testid={'gantt-panel-bar-' + pn.key} x={b.x} y={b.y} width={b.w} height={b.h} style={style}
+        fill={v.gtTokenLayout && b.capacity?'var(--ok-soft)':color(b.color)} transform={plot.barOffset ? "translate(0 "+plot.barOffset+")":undefined} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} />;
     };
     const periodValues = <>
           {pn.periods?.map(b=><svg key={b.key} data-testid="saved-period-value" x={b.x} y={0} width={b.w} height={19} overflow="hidden"><rect width={b.w} height={19} fill="#fff"/><text x={2} y={14} fill="#000080" fontFamily="Arial" fontSize={12} textAnchor="start">{b.text}</text><rect x={Math.max(0,b.w-2)} width={2} height={19} fill="white" shapeRendering="crispEdges"/><path d="M0.5,0 V19" stroke="#ccc" shapeRendering="crispEdges"/></svg>)}
@@ -200,7 +236,8 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
           </div>
         </div>
         <svg width={v.gtChartW} height={pn.h} viewBox={`0 0 ${v.gtChartW} ${fullHeight}`} preserveAspectRatio="none" role="img" aria-label={pn.title} style={{ marginLeft: v.gtLead, flex: 'none', display: 'block' }}>
-          {(v.gtVLines || []).map(vl => <line key={vl.key} x1={vl.x + 0.5 - (v.gtLead || 0)} x2={vl.x + 0.5 - (v.gtLead || 0)} y1={v.gtSavedLayout && pn.axis?.length?plot.y(pn.axis[0].y):0} y2={v.gtSavedLayout && pn.axis?.length?plot.y(pn.axis.at(-1).y):pn.h} stroke={v.gtSavedLayout?"#ccc":vl.color} strokeWidth="1" opacity={v.gtSavedLayout?1:0.7} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} />)}
+          {grid.map(vl=>vl===closeLine?<MonthEndGrid key={vl.key} x={closeX} top={gridTop} bottom={gridBottom}/>:
+            <line key={vl.key} x1={vl.x + 0.5 - lead} x2={vl.x + 0.5 - lead} y1={gridTop} y2={gridBottom} stroke={v.gtSavedLayout?"#ccc":vl.color} strokeWidth="1" opacity={v.gtSavedLayout?1:0.7} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} />)}
           {(pn.overBands || []).map(ob => <rect key={ob.key} data-testid="gantt-panel-over" x={ob.x} y="0" width={ob.w} height={pn.h} fill="color-mix(in srgb, var(--bad) 10%, transparent)" />)}
           {pn.overBars ? <OverBars pn={pn} /> : null}
           <g transform={plot.transform}>

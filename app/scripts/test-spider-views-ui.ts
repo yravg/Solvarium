@@ -20,7 +20,7 @@ const expected = layouts.filter((r:any)=>['GanttAct','GanttRes','GanttMat'].some
 const downloads=await mkdtemp(join(tmpdir(),'solv-diagram-download-'));
 const browser = await chromium.launch({executablePath:process.env.CHROME,downloadsPath:downloads});
 try {
-  const page = await browser.newPage({viewport:{width:2040,height:960}});
+  const page = await browser.newPage({viewport:{width:2040,height:960},deviceScaleFactor:Number(process.env.SPIDER_TEST_DPR || '1')});
   const errors:string[] = [];
   page.on('console',m=>{if(/same key|duplicate key/i.test(m.text()))errors.push(m.text())});
   page.on('pageerror',e=>errors.push(e.message));
@@ -475,8 +475,8 @@ try {
       const a=(window as any).__wsApp, saved=a.project.ext.SPMODES;
       saved.plans=[{code:'monthly',centre:true,name:'Monthly cost',amounts:Object.fromEntries(a.project.activities.map(activity=>[activity.id,100]))}];
       const pane={id:'monthly',title:'Monthly cost',form:'histogram',options:{height:140},query:{
-        source:'cost',period:'month',split:'costCentre',ids:['monthly'],cumulative:true,
-        raw:{diag:{Style:'64',sf_ShowDigits:'0'},series:[{text:'P CenterCost:monthly,Color:255'}]}
+        source:'cost',period:'month',split:'costCentre',ids:['monthly'],cumulative:false,
+        raw:{diag:{Style:'0',sf_ShowDigits:'0'},series:[{text:'P CenterCost:monthly,Color:255'}]}
       }};
       saved.modes.push({...saved.modes[0],code:'monthly-fixture',name:'Monthly fixture',panes:[pane]});
       a.gtApplyMode('monthly-fixture');
@@ -484,28 +484,55 @@ try {
     await page.getByTestId('hdr-mode').click();
     await page.getByTestId('mode-spider').click();
     const monthly=page.getByTestId('gantt-panel-d:monthly');
-    const clip=monthly.getByTestId('saved-month-close');
-    await clip.locator('rect').waitFor({state:'attached',timeout:5000}).catch(async error=>{
+    const grid=monthly.getByTestId('saved-month-close');
+    await grid.waitFor({state:'attached',timeout:5000}).catch(async error=>{
       const info=await page.evaluate(()=>{
         const a=(window as any).__wsApp;
         return [a.state.gantt.layoutId,a.state.gantt.panels,document.querySelector('[data-saved-presentation]')?.getAttribute('data-saved-presentation'),
           document.querySelector('[data-testid="gantt-panel-d:monthly"]')?.textContent];
       });
-      throw new Error('Monthly terminal clip did not render '+JSON.stringify(info),{cause:error});
+      throw new Error('Monthly terminal grid did not render '+JSON.stringify(info),{cause:error});
     });
     const last=monthly.getByTestId('gantt-panel-bar-d:monthly').last();
     const edge=Number(await last.getAttribute('x'))+Number(await last.getAttribute('width'));
-    assert.equal(await last.getAttribute('clip-path'),'url(#'+await clip.getAttribute('id')+')');
-    assert.ok(Math.abs(Number(await clip.locator('rect').getAttribute('width'))-(edge-1))<0.0001);
+    assert.match(await last.getAttribute('style') || '',/--saved-month-end/);
+    const paint=await last.evaluate(el=>{
+      const grid=el.ownerSVGElement!.querySelector('[data-testid="saved-month-close"]')!.getBoundingClientRect();
+      return {gap:(grid.left-el.getBoundingClientRect().right)*devicePixelRatio,aligned:grid.left*devicePixelRatio};
+    });
+    assert.ok(Math.abs(paint.gap-1)<0.05);
+    assert.ok(Math.abs(paint.aligned-Math.round(paint.aligned))<0.05);
     const prior=monthly.getByTestId('gantt-panel-bar-d:monthly').nth(-2);
-    assert.equal(await prior.getAttribute('clip-path'),null);
+    assert.doesNotMatch(await prior.getAttribute('style') || '',/--saved-month-end/);
     const value=monthly.getByTestId('saved-period-value').last();
     assert.equal(Number(await value.getAttribute('width')),Number(await last.getAttribute('width')));
+    for(const height of [960,1000]){
+      await page.setViewportSize({width:2040,height});
+      await last.scrollIntoViewIfNeeded();
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const pixels=await page.screenshot({scale:'device'});
+      const colors=await last.evaluate(async (el,data)=>{
+        const chart=el.ownerSVGElement!;
+        const grid=chart.querySelector('[data-testid="saved-month-close"]')!.getBoundingClientRect();
+        const rect=el.getBoundingClientRect();
+        const x=Math.round(grid.left*devicePixelRatio),y=Math.floor((rect.top+rect.height/2)*devicePixelRatio);
+        const image=new Image();
+        image.src='data:image/png;base64,'+data;
+        await image.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=3;canvas.height=1;
+        const ctx=canvas.getContext('2d')!;
+        ctx.drawImage(image,x-2,y,3,1,0,0,3,1);
+        const rgba=ctx.getImageData(0,0,3,1).data;
+        return [0,4,8].map(i=>Array.from(rgba.slice(i,i+3)));
+      },pixels.toString('base64'));
+      assert.deepEqual(colors,[[255,0,0],[255,255,255],[204,204,204]]);
+    }
     const discard=page.getByTestId('draft-recovery-discard');
     if(await discard.isVisible())await discard.click();
     await page.getByTestId('hdr-mode').click();
     await page.getByTestId('mode-solvarium').click();
-    await clip.waitFor({state:'detached'});
+    await grid.waitFor({state:'detached'});
     assert.equal(Number(await last.getAttribute('x'))+Number(await last.getAttribute('width')),edge);
   }
   assert.equal(errors.length,0);
