@@ -42,18 +42,19 @@ if (run('A01')) {
   ok(await has(pg, 'f56-cd') && await has(pg, 'f56-ide'), 'the contrast default and the colour themes sections are on the F56 window');
   ok(await has(pg, 'f56-cd-notice'), 'first run: the one-time notice says text colours were darkened');
   eq(await token(pg, '--muted'), '#636363', 'the page ships the AA muted token');
-  ok(/5\.28/.test(await text(pg, 'f56-cd-after')) && /3\.39/.test(await text(pg, 'f56-cd-before')), 'before / after boxes show the numbers of the mock (3.39 fails, 5.28 passes)');
+  eq(await text(pg, 'f56-cd-before-dur'), '3.53 : 1 ✕', 'the original duration text fails AA');
+  eq(await text(pg, 'f56-cd-after-dur'), '5.51 : 1 ✓', 'the B1 duration text passes AA');
   // the audit table: old switch column, result pills, now / proposed counts, the footnote
   ok(/light 3 of 8, dark 7 of 8/.test(await text(pg, 'f56-con-now')) && /8 of 8/.test(await text(pg, 'f56-con-prop')), 'audit chips: original light 3 of 8, dark 7 of 8; AA 8 of 8');
-  ok(/2\.83/.test(await text(pg, 'f56-con-s-critical')) && /4\.84|4\.8/.test(await text(pg, 'f56-con-s-mutedPanel')), 'AA switch today column: critical text still 2.83, muted on panel fixed');
+  ok(/2\.85/.test(await text(pg, 'f56-con-s-critical')) && /4\.67/.test(await text(pg, 'f56-con-s-mutedPanel')), 'the previous AA switch still fails critical text and fixes muted text on the B1 panel');
   ok(/Fail/.test(await text(pg, 'f56-con-res-dim')) && /Pass/.test(await text(pg, 'f56-con-res-body')), 'result pills: original Fail / AA Pass');
   ok(/bold cells/.test(await text(pg, 'f56-con-foot')), 'footnote names the bold cells');
   ok(!(await has(pg, 'f56-val-baseline')), 'default colours raise no custom-colour message');
   await click(pg, 'f56-cd-notice-ok');
   ok(!(await has(pg, 'f56-cd-notice')) && await pref(pg, 'F56', 'aaNotice') === true, 'OK dismisses the notice and remembers it');
   await click(pg, 'f56-cdm-original');
-  ok(await pref(pg, 'F56', 'contrast') === 'original' && /--muted: #6B6B6B !important/i.test(await css(pg)), 'Original palette: stored, the muted token is overridden');
-  eq((await token(pg, '--muted')).toUpperCase(), '#6B6B6B', 'the page token really changed');
+  ok(await pref(pg, 'F56', 'contrast') === 'original' && /--muted: #8A8264 !important/i.test(await css(pg)), 'Original palette: stored, the muted token is overridden');
+  eq((await token(pg, '--muted')).toUpperCase(), '#8A8264', 'the page token really changed');
   await click(pg, 'f56-cdm-system');
   ok(await pref(pg, 'F56', 'contrast') === 'system' && /prefers-contrast: more/.test(await css(pg)), 'System: the original palette only while the OS does not ask for more contrast');
   await click(pg, 'f56-cdm-aa');
@@ -141,7 +142,10 @@ if (run('A02')) {
   await press('End'); const end = await active(); ok(end.row === r0 && end.col === cc, 'End: last cell in the row (colindex ' + end.col + ' of ' + cc + ')');
   await press('Home'); const home = await active(); ok(home.row === r0 && home.col === 2, 'Home: first cell in the row (colindex ' + home.col + ')');
   await press('Control+End'); const ce = await active(); ok(ce.row === rc && ce.col === cc, 'Ctrl+End: last cell in the grid (row ' + ce.row + ' of ' + rc + ', col ' + ce.col + ')');
-  await press('Control+Home'); const ch = await active(); ok(ch.row === 2 && ch.col === 2, 'Ctrl+Home: first cell in the grid (row ' + ch.row + ')');
+  await press('Control+Home');
+  const firstGroup = pg.locator('tr.grp[aria-rowindex="2"]');
+  const firstGroupName = firstGroup.getByRole('gridcell', { name: /group of \d+ rows/ });
+  ok(await firstGroupName.evaluate(cell => cell === document.activeElement), 'Ctrl+Home focuses the named group cell in the first grid row');
   await press('PageDown'); const pd = await active(); ok(pd.row > 8 && pd.row < rc, 'PageDown: a screen of rows down (row ' + pd.row + ')');
   await press('PageUp'); const pu = await active(); ok(pu.row < pd.row, 'PageUp: back up (row ' + pu.row + ')');
   await pg.locator(cell('A4', 'dur')).click(); await pg.waitForTimeout(200);
@@ -181,7 +185,8 @@ if (run('A02')) {
   // group rows: expanded state on the row
   const grp = pg.locator('tr.grp').first();
   eq(await grp.getAttribute('aria-expanded'), 'true', 'a group row is aria-expanded');
-  ok(/group of \d+ rows, expanded$/.test(await grp.locator('td').nth(1).getAttribute('aria-label')), 'its cell is named with the count and state: ' + await grp.locator('td').nth(1).getAttribute('aria-label'));
+  const groupName = grp.getByRole('gridcell', { name: /group of \d+ rows, expanded$/ });
+  eq(await groupName.count(), 1, 'the group name cell reports the activity count and expanded state');
 
   // an empty table keeps one focusable header and says why
   await pg.evaluate(async () => { const { bus } = await import('/src/workspace/components/useBus.js'); bus.set('filter', { ids: ['__none__'], chips: [] }); });
