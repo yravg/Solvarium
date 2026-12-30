@@ -11,7 +11,8 @@ const open = async (width, height, stored = {}) => {
   const ctx = await browser.newContext({ viewport: { width, height } });
   await ctx.addInitScript((s) => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); for (const k in s) localStorage.setItem(k, s[k]); } catch { /* none */ } }, stored);
   const pg = await ctx.newPage();
-  await pg.goto(BASE); await pg.waitForSelector('.gtop');
+  await pg.goto(new URL('/demo#p=DEMO-RIV&tab=gantt', BASE).href);
+  await pg.getByTestId('gt-row-A2').waitFor();
   return pg;
 };
 const tab = async (pg, id) => { await pg.evaluate((t) => window.__wsApp.setState({ tab: t }), id); await pg.waitForTimeout(500); };
