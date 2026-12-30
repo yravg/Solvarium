@@ -9,8 +9,8 @@
    "title": "Activity properties",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F01.js",
-    "app/src/workspace/windows/F01Window.jsx"
+    "app/src/workspace/features/F01.ts",
+    "app/src/workspace/windows/F01Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -38,8 +38,8 @@
    "title": "Project shell",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F02.js",
-    "app/src/workspace/windows/F02Window.jsx"
+    "app/src/workspace/features/F02.ts",
+    "app/src/workspace/windows/F02Window.tsx"
    ],
    "tests": [
     "test:ws-w1",
@@ -66,8 +66,8 @@
    "title": "Calendars",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F03.js",
-    "app/src/workspace/windows/F03Window.jsx"
+    "app/src/workspace/features/F03.ts",
+    "app/src/workspace/windows/F03Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -96,8 +96,8 @@
    "title": "Activity types",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F04.js",
-    "app/src/workspace/windows/F04Window.jsx"
+    "app/src/workspace/features/F04.ts",
+    "app/src/workspace/windows/F04Window.tsx"
    ],
    "tests": [
     "test:ws-c02",
@@ -118,8 +118,8 @@
    "title": "Storage, Save as and versions",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F05.js",
-    "app/src/workspace/windows/F05Window.jsx"
+    "app/src/workspace/features/F05.ts",
+    "app/src/workspace/windows/F05Window.tsx"
    ],
    "tests": [
     "test:ws-c08",
@@ -146,8 +146,8 @@
    "title": "Float, drag & criticality",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F06.js",
-    "app/src/workspace/windows/F06Window.jsx"
+    "app/src/workspace/features/F06.ts",
+    "app/src/workspace/windows/F06Window.tsx"
    ],
    "tests": [
     "test:ws-c03",
@@ -171,8 +171,8 @@
    "title": "SolvaGantt · Gantt view",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F07.js",
-    "app/src/workspace/windows/F07Window.jsx"
+    "app/src/workspace/features/F07.ts",
+    "app/src/workspace/windows/F07Window.tsx"
    ],
    "tests": [
     "test:ws-c03",
@@ -198,8 +198,8 @@
    "title": "Acceptance suite runner & golden datasets (Test & compare)",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F08.js",
-    "app/src/workspace/windows/F08Window.jsx"
+    "app/src/workspace/features/F08.ts",
+    "app/src/workspace/windows/F08Window.tsx"
    ],
    "tests": [
     "test:ws-c10",
@@ -220,8 +220,8 @@
    "title": "Table",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F09.js",
-    "app/src/workspace/windows/F09Window.jsx"
+    "app/src/workspace/features/F09.ts",
+    "app/src/workspace/windows/F09Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -257,8 +257,8 @@
    "title": "Calculation report",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F10.js",
-    "app/src/workspace/windows/F10Window.jsx"
+    "app/src/workspace/features/F10.ts",
+    "app/src/workspace/windows/F10Window.tsx"
    ],
    "tests": [
     "test:ws-c03-ui",
@@ -297,8 +297,8 @@
    "title": "Execute script",
    "area": "automation",
    "code": [
-    "app/src/workspace/features/F100.js",
-    "app/src/workspace/windows/F100Window.jsx"
+    "app/src/workspace/features/F100.ts",
+    "app/src/workspace/windows/F100Window.tsx"
    ],
    "tests": [
     "test:ws-s-console",
@@ -320,8 +320,8 @@
    "title": "Project menu dialogs",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F101.js",
-    "app/src/workspace/windows/F101Window.jsx"
+    "app/src/workspace/features/F101.ts",
+    "app/src/workspace/windows/F101Window.tsx"
    ],
    "tests": [
     "test:ws-s-console",
@@ -343,8 +343,8 @@
    "title": "What\\",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F102.js",
-    "app/src/workspace/windows/F102Window.jsx"
+    "app/src/workspace/features/F102.ts",
+    "app/src/workspace/windows/F102Window.tsx"
    ],
    "tests": [],
    "windowId": "F102",
@@ -361,8 +361,8 @@
    "title": "Assignments grid",
    "area": "resources",
    "code": [
-    "app/src/workspace/features/F11.js",
-    "app/src/workspace/windows/F11Window.jsx"
+    "app/src/workspace/features/F11.ts",
+    "app/src/workspace/windows/F11Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -396,8 +396,8 @@
    "title": "Export",
    "area": "exchange",
    "code": [
-    "app/src/workspace/features/F12.js",
-    "app/src/workspace/windows/F12Window.jsx"
+    "app/src/workspace/features/F12.ts",
+    "app/src/workspace/windows/F12Window.tsx"
    ],
    "tests": [
     "test:ws-c07",
@@ -431,8 +431,8 @@
    "title": "Spider tables (TSV)",
    "area": "exchange",
    "code": [
-    "app/src/workspace/features/F13.js",
-    "app/src/workspace/windows/F13Window.jsx"
+    "app/src/workspace/features/F13.ts",
+    "app/src/workspace/windows/F13Window.tsx"
    ],
    "tests": [
     "test:ws-c07",
@@ -463,8 +463,8 @@
    "title": "Resource loading",
    "area": "resources",
    "code": [
-    "app/src/workspace/features/F14.js",
-    "app/src/workspace/windows/F14Window.jsx"
+    "app/src/workspace/features/F14.ts",
+    "app/src/workspace/windows/F14Window.tsx"
    ],
    "tests": [
     "test:ws-c05",
@@ -491,8 +491,8 @@
    "title": "Links",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F15.js",
-    "app/src/workspace/windows/F15Window.jsx"
+    "app/src/workspace/features/F15.ts",
+    "app/src/workspace/windows/F15Window.tsx"
    ],
    "tests": [
     "test:ws-c02",
@@ -516,8 +516,8 @@
    "title": "SolvaImport · Import wizard",
    "area": "exchange",
    "code": [
-    "app/src/workspace/features/F16.js",
-    "app/src/workspace/windows/F16Window.jsx"
+    "app/src/workspace/features/F16.ts",
+    "app/src/workspace/windows/F16Window.tsx"
    ],
    "tests": [
     "test:ws-c07",
@@ -549,8 +549,8 @@
    "title": "Resource master table",
    "area": "resources",
    "code": [
-    "app/src/workspace/features/F17.js",
-    "app/src/workspace/windows/F17Window.jsx"
+    "app/src/workspace/features/F17.ts",
+    "app/src/workspace/windows/F17Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -584,8 +584,8 @@
    "title": "Resource-constrained scheduling options",
    "area": "resources",
    "code": [
-    "app/src/workspace/features/F18.js",
-    "app/src/workspace/windows/F18Window.jsx"
+    "app/src/workspace/features/F18.ts",
+    "app/src/workspace/windows/F18Window.tsx"
    ],
    "tests": [
     "test:ws-c04",
@@ -619,8 +619,8 @@
    "title": "Scheduling options",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F19.js",
-    "app/src/workspace/windows/F19Window.jsx"
+    "app/src/workspace/features/F19.ts",
+    "app/src/workspace/windows/F19Window.tsx"
    ],
    "tests": [
     "test:ws-c04",
@@ -651,8 +651,8 @@
    "title": "Selector bar and layouts",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F20.js",
-    "app/src/workspace/windows/F20Window.jsx"
+    "app/src/workspace/features/F20.ts",
+    "app/src/workspace/windows/F20Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -674,8 +674,8 @@
    "title": "Structures",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F21.js",
-    "app/src/workspace/windows/F21Window.jsx"
+    "app/src/workspace/features/F21.ts",
+    "app/src/workspace/windows/F21Window.tsx"
    ],
    "tests": [
     "test:ws-c02",
@@ -713,8 +713,8 @@
    "title": "Gantt interactions",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F22.js",
-    "app/src/workspace/windows/F22Window.jsx"
+    "app/src/workspace/features/F22.ts",
+    "app/src/workspace/windows/F22Window.tsx"
    ],
    "tests": [
     "test:ws-c03",
@@ -738,8 +738,8 @@
    "title": "Project properties",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F23.js",
-    "app/src/workspace/windows/F23Window.jsx"
+    "app/src/workspace/features/F23.ts",
+    "app/src/workspace/windows/F23Window.tsx"
    ],
    "tests": [
     "test:ws-c03-ui",
@@ -771,8 +771,8 @@
    "title": "Filters and sort",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F24.js",
-    "app/src/workspace/windows/F24Window.jsx"
+    "app/src/workspace/features/F24.ts",
+    "app/src/workspace/windows/F24Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -802,8 +802,8 @@
    "title": "Performance, capacity and determinism",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F25.js",
-    "app/src/workspace/windows/F25Window.jsx"
+    "app/src/workspace/features/F25.ts",
+    "app/src/workspace/windows/F25Window.tsx"
    ],
    "tests": [
     "test:ws-c04",
@@ -823,8 +823,8 @@
    "title": "Bulk editing",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F26.js",
-    "app/src/workspace/windows/F26Window.jsx"
+    "app/src/workspace/features/F26.ts",
+    "app/src/workspace/windows/F26Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -850,8 +850,8 @@
    "title": "Glossary & Spider / P6 / MSP term mapping",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F27.js",
-    "app/src/workspace/windows/F27Window.jsx"
+    "app/src/workspace/features/F27.ts",
+    "app/src/workspace/windows/F27Window.tsx"
    ],
    "tests": [
     "test:ws-c10",
@@ -872,8 +872,8 @@
    "title": "Command palette and hotkeys",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F28.js",
-    "app/src/workspace/windows/F28Window.jsx"
+    "app/src/workspace/features/F28.ts",
+    "app/src/workspace/windows/F28Window.tsx"
    ],
    "tests": [
     "test:ws-s-console-ui",
@@ -896,8 +896,8 @@
    "title": "About, platform, offline & privacy settings",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F29.js",
-    "app/src/workspace/windows/F29Window.jsx"
+    "app/src/workspace/features/F29.ts",
+    "app/src/workspace/windows/F29Window.tsx"
    ],
    "tests": [
     "test:ws-c10",
@@ -917,8 +917,8 @@
    "title": "Headless CLI, automation API & run console",
    "area": "automation",
    "code": [
-    "app/src/workspace/features/F30.js",
-    "app/src/workspace/windows/F30Window.jsx"
+    "app/src/workspace/features/F30.ts",
+    "app/src/workspace/windows/F30Window.tsx"
    ],
    "tests": [
     "test:ws-c10",
@@ -945,8 +945,8 @@
    "title": "Undo list and logbook",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F31.js",
-    "app/src/workspace/windows/F31Window.jsx"
+    "app/src/workspace/features/F31.ts",
+    "app/src/workspace/windows/F31Window.tsx"
    ],
    "tests": [
     "test:ws-c08",
@@ -974,8 +974,8 @@
    "title": "Cost components, entries and calculation",
    "area": "cost",
    "code": [
-    "app/src/workspace/features/F32.js",
-    "app/src/workspace/windows/F32Window.jsx"
+    "app/src/workspace/features/F32.ts",
+    "app/src/workspace/windows/F32Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -1016,8 +1016,8 @@
    "title": "Spider discrepancy & gap register",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F33.js",
-    "app/src/workspace/windows/F33Window.jsx"
+    "app/src/workspace/features/F33.ts",
+    "app/src/workspace/windows/F33Window.tsx"
    ],
    "tests": [
     "test:ws-c10",
@@ -1037,8 +1037,8 @@
    "title": "Performance Input",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F34.js",
-    "app/src/workspace/windows/F34Window.jsx"
+    "app/src/workspace/features/F34.ts",
+    "app/src/workspace/windows/F34Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -1072,8 +1072,8 @@
    "title": "Command registry, policy & agent/audit bridge",
    "area": "automation",
    "code": [
-    "app/src/workspace/features/F35.js",
-    "app/src/workspace/windows/F35Window.jsx"
+    "app/src/workspace/features/F35.ts",
+    "app/src/workspace/windows/F35Window.tsx"
    ],
    "tests": [
     "test:ws-c11",
@@ -1097,8 +1097,8 @@
    "title": "Comparison",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F36.js",
-    "app/src/workspace/windows/F36Window.jsx"
+    "app/src/workspace/features/F36.ts",
+    "app/src/workspace/windows/F36Window.tsx"
    ],
    "tests": [
     "test:ws-c08",
@@ -1131,8 +1131,8 @@
    "title": "Plans, limits & editions",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F37.js",
-    "app/src/workspace/windows/F37Window.jsx"
+    "app/src/workspace/features/F37.ts",
+    "app/src/workspace/windows/F37Window.tsx"
    ],
    "tests": [
     "test:ws-c10",
@@ -1158,8 +1158,8 @@
    "title": "Documentation hub: sources, schema, requirements & scope map",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F38.js",
-    "app/src/workspace/windows/F38Window.jsx"
+    "app/src/workspace/features/F38.ts",
+    "app/src/workspace/windows/F38Window.tsx"
    ],
    "tests": [
     "test:ws-c10",
@@ -1180,8 +1180,8 @@
    "title": "Motion & feedback",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F39.js",
-    "app/src/workspace/windows/F39Window.jsx"
+    "app/src/workspace/features/F39.ts",
+    "app/src/workspace/windows/F39Window.tsx"
    ],
    "tests": [
     "test:ws-c03",
@@ -1202,8 +1202,8 @@
    "title": "Workplace settings and colours",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F40.js",
-    "app/src/workspace/windows/F40Window.jsx"
+    "app/src/workspace/features/F40.ts",
+    "app/src/workspace/windows/F40Window.tsx"
    ],
    "tests": [
     "test:ws-c10",
@@ -1240,8 +1240,8 @@
    "title": "Levelling benchmark vs Spider",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F41.js",
-    "app/src/workspace/windows/F41Window.jsx"
+    "app/src/workspace/features/F41.ts",
+    "app/src/workspace/windows/F41Window.tsx"
    ],
    "tests": [
     "test:ws-c04",
@@ -1269,8 +1269,8 @@
    "title": "Guided tutorials, workflow gallery & persona entry points",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F42.js",
-    "app/src/workspace/windows/F42Window.jsx"
+    "app/src/workspace/features/F42.ts",
+    "app/src/workspace/windows/F42Window.tsx"
    ],
    "tests": [
     "test:ws-c10",
@@ -1290,8 +1290,8 @@
    "title": "SolvaRisk · Analyze risks",
    "area": "risk",
    "code": [
-    "app/src/workspace/features/F43.js",
-    "app/src/workspace/windows/F43Window.jsx"
+    "app/src/workspace/features/F43.ts",
+    "app/src/workspace/windows/F43Window.tsx"
    ],
    "tests": [
     "test:ws-c09",
@@ -1321,8 +1321,8 @@
    "title": "Levelling results",
    "area": "resources",
    "code": [
-    "app/src/workspace/features/F44.js",
-    "app/src/workspace/windows/F44Window.jsx"
+    "app/src/workspace/features/F44.ts",
+    "app/src/workspace/windows/F44Window.tsx"
    ],
    "tests": [
     "test:ws-c04",
@@ -1350,8 +1350,8 @@
    "title": "Interchange fidelity",
    "area": "exchange",
    "code": [
-    "app/src/workspace/features/F45.js",
-    "app/src/workspace/windows/F45Window.jsx"
+    "app/src/workspace/features/F45.ts",
+    "app/src/workspace/windows/F45Window.tsx"
    ],
    "tests": [
     "test:ws-c07",
@@ -1372,8 +1372,8 @@
    "title": "Earned value",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F46.js",
-    "app/src/workspace/windows/F46Window.jsx"
+    "app/src/workspace/features/F46.ts",
+    "app/src/workspace/windows/F46Window.tsx"
    ],
    "tests": [
     "test:ws-c08",
@@ -1404,8 +1404,8 @@
    "title": "SolvaReport · Report templates, period grids, print preview & page setup",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F47.js",
-    "app/src/workspace/windows/F47Window.jsx"
+    "app/src/workspace/features/F47.ts",
+    "app/src/workspace/windows/F47Window.tsx"
    ],
    "tests": [
     "test:ws-c08",
@@ -1441,8 +1441,8 @@
    "title": "Fragnets & reference books",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F48.js",
-    "app/src/workspace/windows/F48Window.jsx"
+    "app/src/workspace/features/F48.ts",
+    "app/src/workspace/windows/F48Window.tsx"
    ],
    "tests": [
     "test:ws-c10",
@@ -1473,8 +1473,8 @@
    "title": "User fields and formulas",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F49.js",
-    "app/src/workspace/windows/F49Window.jsx"
+    "app/src/workspace/features/F49.ts",
+    "app/src/workspace/windows/F49Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -1505,8 +1505,8 @@
    "title": "Language, locale and date order",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F50.js",
-    "app/src/workspace/windows/F50Window.jsx"
+    "app/src/workspace/features/F50.ts",
+    "app/src/workspace/windows/F50Window.tsx"
    ],
    "tests": [
     "test:ws-c12",
@@ -1529,8 +1529,8 @@
    "title": "Crews, skills and teams",
    "area": "resources",
    "code": [
-    "app/src/workspace/features/F51.js",
-    "app/src/workspace/windows/F51Window.jsx"
+    "app/src/workspace/features/F51.ts",
+    "app/src/workspace/windows/F51Window.tsx"
    ],
    "tests": [
     "test:ws-c04",
@@ -1563,8 +1563,8 @@
    "title": "Signals & indicators",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F52.js",
-    "app/src/workspace/windows/F52Window.jsx"
+    "app/src/workspace/features/F52.ts",
+    "app/src/workspace/windows/F52Window.tsx"
    ],
    "tests": [
     "test:ws-c03",
@@ -1596,8 +1596,8 @@
    "title": "Why? trace",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F53.js",
-    "app/src/workspace/windows/F53Window.jsx"
+    "app/src/workspace/features/F53.ts",
+    "app/src/workspace/windows/F53Window.tsx"
    ],
    "tests": [
     "test:ws-c03",
@@ -1621,8 +1621,8 @@
    "title": "Control cycle and change control",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F54.js",
-    "app/src/workspace/windows/F54Window.jsx"
+    "app/src/workspace/features/F54.ts",
+    "app/src/workspace/windows/F54Window.tsx"
    ],
    "tests": [
     "test:ws-c08",
@@ -1645,8 +1645,8 @@
    "title": "Diagrams",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F55.js",
-    "app/src/workspace/windows/F55Window.jsx"
+    "app/src/workspace/features/F55.ts",
+    "app/src/workspace/windows/F55Window.tsx"
    ],
    "tests": [
     "test:ws-c03",
@@ -1674,8 +1674,8 @@
    "title": "Themes, accessibility and contrast",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F56.js",
-    "app/src/workspace/windows/F56Window.jsx"
+    "app/src/workspace/features/F56.ts",
+    "app/src/workspace/windows/F56Window.tsx"
    ],
    "tests": [
     "test:ws-c12",
@@ -1695,8 +1695,8 @@
    "title": "Resource periods",
    "area": "resources",
    "code": [
-    "app/src/workspace/features/F57.js",
-    "app/src/workspace/windows/F57Window.jsx"
+    "app/src/workspace/features/F57.ts",
+    "app/src/workspace/windows/F57Window.tsx"
    ],
    "tests": [
     "test:help-e3-books",
@@ -1731,8 +1731,8 @@
    "title": "Cost centres and derived centres",
    "area": "cost",
    "code": [
-    "app/src/workspace/features/F58.js",
-    "app/src/workspace/windows/F58Window.jsx"
+    "app/src/workspace/features/F58.ts",
+    "app/src/workspace/windows/F58Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -1769,8 +1769,8 @@
    "title": "Materials, sets and consumption / supply entries",
    "area": "cost",
    "code": [
-    "app/src/workspace/features/F59.js",
-    "app/src/workspace/windows/F59Window.jsx"
+    "app/src/workspace/features/F59.ts",
+    "app/src/workspace/windows/F59Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -1812,8 +1812,8 @@
    "title": "Three scenarios",
    "area": "risk",
    "code": [
-    "app/src/workspace/features/F60.js",
-    "app/src/workspace/windows/F60Window.jsx"
+    "app/src/workspace/features/F60.ts",
+    "app/src/workspace/windows/F60Window.tsx"
    ],
    "tests": [
     "test:ws-c09",
@@ -1846,8 +1846,8 @@
    "title": "Switch & Trigger",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F61.js",
-    "app/src/workspace/windows/F61Window.jsx"
+    "app/src/workspace/features/F61.ts",
+    "app/src/workspace/windows/F61Window.tsx"
    ],
    "tests": [
     "test:ws-c02",
@@ -1869,8 +1869,8 @@
    "title": "Trend and variance tables",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F62.js",
-    "app/src/workspace/windows/F62Window.jsx"
+    "app/src/workspace/features/F62.ts",
+    "app/src/workspace/windows/F62Window.tsx"
    ],
    "tests": [
     "test:ws-c08",
@@ -1898,8 +1898,8 @@
    "title": "Targets, buffers and trends",
    "area": "risk",
    "code": [
-    "app/src/workspace/features/F63.js",
-    "app/src/workspace/windows/F63Window.jsx"
+    "app/src/workspace/features/F63.ts",
+    "app/src/workspace/windows/F63Window.tsx"
    ],
    "tests": [
     "test:ws-c03-ui",
@@ -1935,8 +1935,8 @@
    "title": "Funding, financing, cost of money and currencies",
    "area": "cost",
    "code": [
-    "app/src/workspace/features/F64.js",
-    "app/src/workspace/windows/F64Window.jsx"
+    "app/src/workspace/features/F64.ts",
+    "app/src/workspace/windows/F64Window.tsx"
    ],
    "tests": [
     "test:ws-c06",
@@ -1965,8 +1965,8 @@
    "title": "Publish",
    "area": "exchange",
    "code": [
-    "app/src/workspace/features/F65.js",
-    "app/src/workspace/windows/F65Window.jsx"
+    "app/src/workspace/features/F65.ts",
+    "app/src/workspace/windows/F65Window.tsx"
    ],
    "tests": [
     "test:ws-c07",
@@ -1992,8 +1992,8 @@
    "title": "SolvaRisk · Risk analysis (Monte Carlo)",
    "area": "risk",
    "code": [
-    "app/src/workspace/features/F66.js",
-    "app/src/workspace/windows/F66Window.jsx"
+    "app/src/workspace/features/F66.ts",
+    "app/src/workspace/windows/F66Window.tsx"
    ],
    "tests": [
     "test:ws-c03",
@@ -2030,8 +2030,8 @@
    "title": "Measurement round",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F67.js",
-    "app/src/workspace/windows/F67Window.jsx"
+    "app/src/workspace/features/F67.ts",
+    "app/src/workspace/windows/F67Window.tsx"
    ],
    "tests": [
     "test:ws-c08",
@@ -2063,8 +2063,8 @@
    "title": "Material balance, Material Gantt and constrained scheduling",
    "area": "cost",
    "code": [
-    "app/src/workspace/features/F68.js",
-    "app/src/workspace/windows/F68Window.jsx"
+    "app/src/workspace/features/F68.ts",
+    "app/src/workspace/windows/F68Window.tsx"
    ],
    "tests": [
     "test:ws-c06",
@@ -2090,8 +2090,8 @@
    "title": "Interruptions",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F69.js",
-    "app/src/workspace/windows/F69Window.jsx"
+    "app/src/workspace/features/F69.ts",
+    "app/src/workspace/windows/F69Window.tsx"
    ],
    "tests": [
     "test:ws-c02",
@@ -2118,8 +2118,8 @@
    "title": "Command reference",
    "area": "automation",
    "code": [
-    "app/src/workspace/features/F70.js",
-    "app/src/workspace/windows/F70Window.jsx"
+    "app/src/workspace/features/F70.ts",
+    "app/src/workspace/windows/F70Window.tsx"
    ],
    "tests": [
     "test:ws-c07",
@@ -2150,8 +2150,8 @@
    "title": "Script editor, library & recorder",
    "area": "automation",
    "code": [
-    "app/src/workspace/features/F71.js",
-    "app/src/workspace/windows/F71Window.jsx"
+    "app/src/workspace/features/F71.ts",
+    "app/src/workspace/windows/F71Window.tsx"
    ],
    "tests": [
     "test:ws-c10",
@@ -2184,8 +2184,8 @@
    "title": "SolvaTL · Time-location chart",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F72.js",
-    "app/src/workspace/windows/F72Window.jsx"
+    "app/src/workspace/features/F72.ts",
+    "app/src/workspace/windows/F72Window.tsx"
    ],
    "tests": [
     "test:ws-c03",
@@ -2209,8 +2209,8 @@
    "title": "Investment analysis and payment schedule generator",
    "area": "cost",
    "code": [
-    "app/src/workspace/features/F73.js",
-    "app/src/workspace/windows/F73Window.jsx"
+    "app/src/workspace/features/F73.ts",
+    "app/src/workspace/windows/F73Window.tsx"
    ],
    "tests": [
     "test:ws-c01",
@@ -2244,8 +2244,8 @@
    "title": "Users, access rights, notifications & chat",
    "area": "automation",
    "code": [
-    "app/src/workspace/features/F74.js",
-    "app/src/workspace/windows/F74Window.jsx"
+    "app/src/workspace/features/F74.ts",
+    "app/src/workspace/windows/F74Window.tsx"
    ],
    "tests": [
     "test:ws-c11",
@@ -2278,8 +2278,8 @@
    "title": "Portfolio: Projects Gantt, hierarchy & dashboard",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F75.js",
-    "app/src/workspace/windows/F75Window.jsx"
+    "app/src/workspace/features/F75.ts",
+    "app/src/workspace/windows/F75Window.tsx"
    ],
    "tests": [
     "test:ws-c04",
@@ -2306,8 +2306,8 @@
    "title": "Alerts and recommendations",
    "area": "risk",
    "code": [
-    "app/src/workspace/features/F76.js",
-    "app/src/workspace/windows/F76Window.jsx"
+    "app/src/workspace/features/F76.ts",
+    "app/src/workspace/windows/F76Window.tsx"
    ],
    "tests": [],
    "windowId": "F76",
@@ -2324,8 +2324,8 @@
    "title": "Cost and material periods",
    "area": "cost",
    "code": [
-    "app/src/workspace/features/F77.js",
-    "app/src/workspace/windows/F77Window.jsx"
+    "app/src/workspace/features/F77.ts",
+    "app/src/workspace/windows/F77Window.tsx"
    ],
    "tests": [
     "test:ws-finui-ui"
@@ -2344,8 +2344,8 @@
    "title": "Expenses by cost centre (programme)",
    "area": "cost",
    "code": [
-    "app/src/workspace/features/F78.js",
-    "app/src/workspace/windows/F78Window.jsx"
+    "app/src/workspace/features/F78.ts",
+    "app/src/workspace/windows/F78Window.tsx"
    ],
    "tests": [
     "test:ws-finui",
@@ -2365,8 +2365,8 @@
    "title": "SolvaScenario · Scenarios, derived schedules and bookmarks",
    "area": "risk",
    "code": [
-    "app/src/workspace/features/F80.js",
-    "app/src/workspace/windows/F80Window.jsx"
+    "app/src/workspace/features/F80.ts",
+    "app/src/workspace/windows/F80Window.tsx"
    ],
    "tests": [
     "test:ws-pls-ui"
@@ -2385,8 +2385,8 @@
    "title": "Schedule changes",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F84.js",
-    "app/src/workspace/windows/F84Window.jsx"
+    "app/src/workspace/features/F84.ts",
+    "app/src/workspace/windows/F84Window.tsx"
    ],
    "tests": [
     "test:ws-c10"
@@ -2405,8 +2405,8 @@
    "title": "SolvaHealth · Health checks (DCMA 14)",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F85.js",
-    "app/src/workspace/windows/F85Window.jsx"
+    "app/src/workspace/features/F85.ts",
+    "app/src/workspace/windows/F85Window.tsx"
    ],
    "tests": [],
    "windowId": "F85",
@@ -2423,8 +2423,8 @@
    "title": "Skills: wiki-page skills in a sandbox, routines and overnight research",
    "area": "automation",
    "code": [
-    "app/src/workspace/features/F86.js",
-    "app/src/workspace/windows/F86Window.jsx"
+    "app/src/workspace/features/F86.ts",
+    "app/src/workspace/windows/F86Window.tsx"
    ],
    "tests": [],
    "windowId": "F86",
@@ -2441,8 +2441,8 @@
    "title": "Knowledge base: wiki pages, cited facts, conflicts, errata and specification links",
    "area": "automation",
    "code": [
-    "app/src/workspace/features/F87.js",
-    "app/src/workspace/windows/F87Window.jsx"
+    "app/src/workspace/features/F87.ts",
+    "app/src/workspace/windows/F87Window.tsx"
    ],
    "tests": [
     "test:ws-pls"
@@ -2461,8 +2461,8 @@
    "title": "Workspace panes",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F88.js",
-    "app/src/workspace/windows/F88Window.jsx"
+    "app/src/workspace/features/F88.ts",
+    "app/src/workspace/windows/F88Window.tsx"
    ],
    "tests": [],
    "windowId": "F88",
@@ -2479,8 +2479,8 @@
    "title": "Workspace home",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F89.js",
-    "app/src/workspace/windows/F89Window.jsx"
+    "app/src/workspace/features/F89.ts",
+    "app/src/workspace/windows/F89Window.tsx"
    ],
    "tests": [],
    "windowId": "F89",
@@ -2497,8 +2497,8 @@
    "title": "PlanLab parity",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F90.js",
-    "app/src/workspace/windows/F90Window.jsx"
+    "app/src/workspace/features/F90.ts",
+    "app/src/workspace/windows/F90Window.tsx"
    ],
    "tests": [
     "test:ws-planlab",
@@ -2518,8 +2518,8 @@
    "title": "Help pages: hotkeys, API description, what\\",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F92.js",
-    "app/src/workspace/windows/F92Window.jsx"
+    "app/src/workspace/features/F92.ts",
+    "app/src/workspace/windows/F92Window.tsx"
    ],
    "tests": [
     "test:ws-w1"
@@ -2538,8 +2538,8 @@
    "title": "Licence and activation",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F97.js",
-    "app/src/workspace/windows/F97Window.jsx"
+    "app/src/workspace/features/F97.ts",
+    "app/src/workspace/windows/F97Window.tsx"
    ],
    "tests": [
     "test:ws-w1-ui"
@@ -2558,8 +2558,8 @@
    "title": "Risk results",
    "area": "risk",
    "code": [
-    "app/src/workspace/features/F98.js",
-    "app/src/workspace/windows/F98Window.jsx"
+    "app/src/workspace/features/F98.ts",
+    "app/src/workspace/windows/F98Window.tsx"
    ],
    "tests": [
     "test:ws-s-console",
@@ -2582,8 +2582,8 @@
    "title": "General Report",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F99.js",
-    "app/src/workspace/windows/F99Window.jsx"
+    "app/src/workspace/features/F99.ts",
+    "app/src/workspace/windows/F99Window.tsx"
    ],
    "tests": [
     "test:ws-s-console-ui",
@@ -2604,8 +2604,8 @@
    "title": "Project Window",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/U01.js",
-    "app/src/workspace/windows/U01Window.jsx"
+    "app/src/workspace/features/U01.ts",
+    "app/src/workspace/windows/U01Window.tsx"
    ],
    "tests": [
     "test:ws-w1",
@@ -2628,8 +2628,8 @@
    "title": "Windows and layouts",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/U02.js",
-    "app/src/workspace/windows/U02Window.jsx"
+    "app/src/workspace/features/U02.ts",
+    "app/src/workspace/windows/U02Window.tsx"
    ],
    "tests": [
     "test:ws-w1",
@@ -2651,8 +2651,8 @@
    "title": "Left rail and navigator",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/U03.js",
-    "app/src/workspace/windows/U03Window.jsx"
+    "app/src/workspace/features/U03.ts",
+    "app/src/workspace/windows/U03Window.tsx"
    ],
    "tests": [
     "test:ws-w2",
@@ -2672,8 +2672,8 @@
    "title": "Context inspector",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/U04.js",
-    "app/src/workspace/windows/U04Window.jsx"
+    "app/src/workspace/features/U04.ts",
+    "app/src/workspace/windows/U04Window.tsx"
    ],
    "tests": [
     "test:ws-w2",
@@ -2693,8 +2693,8 @@
    "title": "Bottom panel",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/U05.js",
-    "app/src/workspace/windows/U05Window.jsx"
+    "app/src/workspace/features/U05.ts",
+    "app/src/workspace/windows/U05Window.tsx"
    ],
    "tests": [
     "test:ws-w2",
@@ -2714,8 +2714,8 @@
    "title": "Quick access",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/U06.js",
-    "app/src/workspace/windows/U06Window.jsx"
+    "app/src/workspace/features/U06.ts",
+    "app/src/workspace/windows/U06Window.tsx"
    ],
    "tests": [
     "test:ws-w3",
@@ -2735,8 +2735,8 @@
    "title": "Drag and drop",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/U07.js",
-    "app/src/workspace/windows/U07Window.jsx"
+    "app/src/workspace/features/U07.ts",
+    "app/src/workspace/windows/U07Window.tsx"
    ],
    "tests": [
     "test:ws-w3",
@@ -2756,8 +2756,8 @@
    "title": "Side-by-side versions",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/U08.js",
-    "app/src/workspace/windows/U08Window.jsx"
+    "app/src/workspace/features/U08.ts",
+    "app/src/workspace/windows/U08Window.tsx"
    ],
    "tests": [
     "test:ws-u08-bring",
@@ -2778,8 +2778,8 @@
    "title": "Workspace presets and focus mode",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/U09.js",
-    "app/src/workspace/windows/U09Window.jsx"
+    "app/src/workspace/features/U09.ts",
+    "app/src/workspace/windows/U09Window.tsx"
    ],
    "tests": [
     "test:ws-w3",
@@ -2799,7 +2799,7 @@
    "title": "Header layout",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/U10.js"
+    "app/src/workspace/features/U10.ts"
    ],
    "tests": [
     "test:ws-w2",
@@ -2819,7 +2819,7 @@
    "title": "Activity centre",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/U11.js"
+    "app/src/workspace/features/U11.ts"
    ],
    "tests": [
     "test:ws-w2",
@@ -2839,8 +2839,8 @@
    "title": "Discoverability",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/U12.js",
-    "app/src/workspace/windows/U12Window.jsx"
+    "app/src/workspace/features/U12.ts",
+    "app/src/workspace/windows/U12Window.tsx"
    ],
    "tests": [
     "test:ws-w2",
@@ -2920,7 +2920,7 @@
    "spider_ref": "Workspace options (help idx 4)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/wsSettings.js"
+    "app/src/workspace/logic/wsSettings.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -2973,7 +2973,7 @@
    "spider_ref": "Color setup (help idx 6)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F40Window.jsx"
+    "app/src/workspace/windows/F40Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -3008,7 +3008,7 @@
    "spider_ref": "Micros for scripts (help idx 8)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/cmdScript.js"
+    "app/src/workspace/logic/cmdScript.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -3026,7 +3026,7 @@
    "spider_ref": "Subprojects distribution options (help idx 9)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/groupWork.js"
+    "app/src/workspace/logic/groupWork.ts"
    ],
    "tests": [
     "test:help-e3-books",
@@ -3047,7 +3047,7 @@
    "spider_ref": "Subprojects consolidation options (help idx 10)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/groupWork.js"
+    "app/src/workspace/logic/groupWork.ts"
    ],
    "tests": [
     "test:help-e3-books",
@@ -3066,7 +3066,7 @@
    "spider_ref": "Group work (help idx 11)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/groupWork.js"
+    "app/src/workspace/logic/groupWork.ts"
    ],
    "tests": [
     "test:portfolio-group"
@@ -3159,7 +3159,7 @@
    "spider_ref": "New project (help idx 17)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F23Window.jsx"
+    "app/src/workspace/windows/F23Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -3179,7 +3179,7 @@
     "W-01"
    ],
    "code": [
-    "app/src/workspace/windows/F23Window.jsx"
+    "app/src/workspace/windows/F23Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -3333,7 +3333,7 @@
    "spider_ref": "Project pop-up menu in Main window (help idx 27)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/exportFormats.js"
+    "app/src/workspace/logic/exportFormats.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -3429,7 +3429,7 @@
    "spider_ref": "Enclosing objects into new groups (help idx 33)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/structures.js"
+    "app/src/workspace/logic/structures.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -3481,7 +3481,7 @@
    "spider_ref": "Standard page Materials (help idx 37)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F01Window.jsx"
+    "app/src/workspace/windows/F01Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -3531,7 +3531,7 @@
    "spider_ref": "Standard page References (help idx 40)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/activityProps.js"
+    "app/src/workspace/logic/activityProps.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -3586,7 +3586,7 @@
    "spider_ref": "WBS (help idx 43)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/structures.js"
+    "app/src/workspace/logic/structures.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -3636,7 +3636,7 @@
    "spider_ref": "Creating hierarchical structures (help idx 46)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/cmdAll.js"
+    "app/src/workspace/logic/cmdAll.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -3783,7 +3783,7 @@
    "spider_ref": "Rules for working with Gantt charts (help idx 55)",
    "prd": [],
    "code": [
-    "app/src/analysis/gantt/materialRows.js"
+    "app/src/analysis/gantt/materialRows.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -3817,7 +3817,7 @@
    "spider_ref": "Setting priority of painting (phases) (help idx 57)",
    "prd": [],
    "code": [
-    "app/src/analysis/gantt/colors.js"
+    "app/src/analysis/gantt/colors.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -3849,7 +3849,7 @@
    "spider_ref": "Scale bar (help idx 59)",
    "prd": [],
    "code": [
-    "app/src/analysis/gantt/timescale.js"
+    "app/src/analysis/gantt/timescale.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -3898,9 +3898,9 @@
    "spider_ref": "Activity Gantt menu (help idx 62)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/menuBar.js",
-    "app/src/workspace/logic/riskMenu.js",
-    "app/src/workspace/logic/reportsMenu.js"
+    "app/src/workspace/logic/menuBar.ts",
+    "app/src/workspace/logic/riskMenu.ts",
+    "app/src/workspace/logic/reportsMenu.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -3934,8 +3934,8 @@
    "spider_ref": "Activity Gantt columns (help idx 64)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/tableEngine.js",
-    "app/src/workspace/logic/eva.js",
+    "app/src/workspace/logic/tableEngine.ts",
+    "app/src/workspace/logic/eva.ts",
     "app/src/workspace/logic/spiderFieldList.js"
    ],
    "tests": [
@@ -3955,8 +3955,8 @@
    "spider_ref": "Resource Gantt (help idx 65)",
    "prd": [],
    "code": [
-    "app/src/analysis/gantt/resourceRows.js",
-    "app/src/analysis/gantt/asgTree.js"
+    "app/src/analysis/gantt/resourceRows.ts",
+    "app/src/analysis/gantt/asgTree.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -3975,7 +3975,7 @@
    "spider_ref": "Resource Gantt menu (help idx 66)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/menuBar.js"
+    "app/src/workspace/logic/menuBar.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -3992,7 +3992,7 @@
    "spider_ref": "Resource Gantt toolbar (help idx 67)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/tableEngine.js"
+    "app/src/workspace/logic/tableEngine.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -4009,9 +4009,9 @@
    "spider_ref": "Resource Gantt columns (help idx 68)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/tableEngine.js",
-    "app/src/workspace/logic/riskTargets.js",
-    "app/src/analysis/parity/spiderRsc.js"
+    "app/src/workspace/logic/tableEngine.ts",
+    "app/src/workspace/logic/riskTargets.ts",
+    "app/src/analysis/parity/spiderRsc.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -4028,7 +4028,7 @@
    "spider_ref": "Material Gantt (help idx 69)",
    "prd": [],
    "code": [
-    "app/src/analysis/gantt/materialRows.js"
+    "app/src/analysis/gantt/materialRows.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -4097,7 +4097,7 @@
    "spider_ref": "WBS (window) (help idx 73)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F55Window.jsx"
+    "app/src/workspace/windows/F55Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -4180,7 +4180,7 @@
    "spider_ref": "OBS (window) (help idx 78)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F55Window.jsx"
+    "app/src/workspace/windows/F55Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -4227,7 +4227,7 @@
    "spider_ref": "Activity network (help idx 81)",
    "prd": [],
    "code": [
-    "app/src/views/analysis/timecost/Network.jsx"
+    "app/src/views/analysis/timecost/Network.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -4246,7 +4246,7 @@
    "spider_ref": "Activity network menu (help idx 82)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/filterBuilder.js"
+    "app/src/workspace/logic/filterBuilder.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -4295,7 +4295,7 @@
    "spider_ref": "Activity network pop-up menu (help idx 85)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F55Window.jsx"
+    "app/src/workspace/windows/F55Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -4312,7 +4312,7 @@
    "spider_ref": "Activity network view (help idx 86)",
    "prd": [],
    "code": [
-    "app/src/views/analysis/timecost/Network.jsx"
+    "app/src/views/analysis/timecost/Network.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -4333,20 +4333,20 @@
     "DSH"
    ],
    "code": [
-    "app/src/views/DashboardTab.jsx",
-    "app/src/state/dashboard.js",
-    "app/src/analysis/reports/charts.js",
+    "app/src/views/DashboardTab.tsx",
+    "app/src/state/dashboard.ts",
+    "app/src/analysis/reports/charts.ts",
     "app/src/workspace/logic/dashboardCompose.js",
-    "app/src/dashboard/board.js",
-    "app/src/dashboard/Board.jsx",
-    "app/src/dashboard/Chart.jsx",
+    "app/src/dashboard/board.ts",
+    "app/src/dashboard/Board.tsx",
+    "app/src/dashboard/Chart.tsx",
     "app/src/dashboard/describe.js",
-    "app/src/dashboard/catalogue.js",
+    "app/src/dashboard/catalogue.ts",
     "app/src/dashboard/query.js",
-    "app/src/dashboard/templates.js",
-    "app/src/dashboard/suggest.js",
-    "app/src/dashboard/addins.js",
-    "app/src/dashboard/tools.js"
+    "app/src/dashboard/templates.ts",
+    "app/src/dashboard/suggest.ts",
+    "app/src/dashboard/addins.ts",
+    "app/src/dashboard/tools.ts"
    ],
    "tests": [
     "test:wc-dashboard-compose",
@@ -4439,7 +4439,7 @@
    "spider_ref": "Dashboard pop-up menu (help idx 93)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/trendTable.js",
+    "app/src/workspace/logic/trendTable.ts",
     "app/src/workspace/logic/dashboardCompose.js"
    ],
    "tests": [],
@@ -4461,9 +4461,9 @@
     "TLC-004"
    ],
    "code": [
-    "app/src/workspace/windows/F72Window.jsx",
-    "app/src/workspace/logic/lob.js",
-    "app/src/analysis/tlchart/derive.js"
+    "app/src/workspace/windows/F72Window.tsx",
+    "app/src/workspace/logic/lob.ts",
+    "app/src/analysis/tlchart/derive.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -4497,7 +4497,7 @@
    "spider_ref": "Time-Location chart toolbar (help idx 96)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F72Window.jsx"
+    "app/src/workspace/windows/F72Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -4531,9 +4531,9 @@
     "LOB-003"
    ],
    "code": [
-    "app/src/workspace/windows/F72Window.jsx",
-    "app/src/workspace/logic/model2d.js",
-    "app/src/workspace/windows/F49Model2d.jsx"
+    "app/src/workspace/windows/F72Window.tsx",
+    "app/src/workspace/logic/model2d.ts",
+    "app/src/workspace/windows/F49Model2d.tsx"
    ],
    "tests": [
     "test:wc-model2d"
@@ -4554,7 +4554,7 @@
    "spider_ref": "Time-location Metric Scale settings (help idx 99)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F72Window.jsx"
+    "app/src/workspace/windows/F72Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -4608,7 +4608,7 @@
    "spider_ref": "Table settings (help idx 108)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F40Window.jsx"
+    "app/src/workspace/windows/F40Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -4627,7 +4627,7 @@
    "code": [
     "app/src/i18n/ws/c01.json",
     "app/src/workspace/logic/spiderFieldList.js",
-    "app/src/views/GanttSelectFields.jsx",
+    "app/src/views/GanttSelectFields.tsx",
     "app/src/state/ganttView.js"
    ],
    "tests": [
@@ -4692,7 +4692,7 @@
    "spider_ref": "Field codes (c_/s_/m_/u_/z_ + fix_/pln_/act_/prf_... + object code) (help idx 115)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/costFormula.js"
+    "app/src/workspace/logic/costFormula.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -4742,7 +4742,7 @@
    "spider_ref": "Calculation by formula (help idx 120)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/costFormula.js"
+    "app/src/workspace/logic/costFormula.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -4759,7 +4759,7 @@
    "spider_ref": "Cost centers, table, properties (help idx 124-126)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/costCentres.js"
+    "app/src/workspace/logic/costCentres.ts"
    ],
    "tests": [
     "test:help-e1-centres"
@@ -4783,7 +4783,7 @@
    ],
    "code": [
     "app/src/workspace/logic/costModel.js",
-    "app/src/workspace/logic/periods.js"
+    "app/src/workspace/logic/periods.ts"
    ],
    "tests": [
     "test:help-e1-costperiods"
@@ -4837,7 +4837,7 @@
    "spider_ref": "Add / edit / move / copy / delete phases (Gantt, WBS), pop-ups (help idx 141-147,152-155)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/phaseOps.js"
+    "app/src/workspace/logic/phaseOps.ts"
    ],
    "tests": [
     "test:e2-paste-recode",
@@ -4857,7 +4857,7 @@
    "spider_ref": "Copy phase as new project; insert project as phase; replace phase with project (help idx 148-150)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/phaseOps.js"
+    "app/src/workspace/logic/phaseOps.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -4875,7 +4875,7 @@
    "spider_ref": "Merging objects window (help idx 151)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/groupWork.js"
+    "app/src/workspace/logic/groupWork.ts"
    ],
    "tests": [
     "test:help-e3-books",
@@ -4894,7 +4894,7 @@
    "spider_ref": "Activities, table, properties, group properties, add/edit/delete in table (help idx 161-167)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/spiderColumns.js"
+    "app/src/workspace/logic/spiderColumns.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -4914,7 +4914,7 @@
    "spider_ref": "Type (help idx 168)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/activityProps.js"
+    "app/src/workspace/logic/activityProps.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -4931,7 +4931,7 @@
    "spider_ref": "DPH type; Switch (help idx 169,170)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/activityProps.js"
+    "app/src/workspace/logic/activityProps.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -4950,7 +4950,7 @@
    "spider_ref": "Priority (simple, relative, phase, project) (help idx 171)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/priorityModel.js"
+    "app/src/workspace/logic/priorityModel.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -4986,8 +4986,8 @@
    "spider_ref": "Productivity and workload calculation (help idx 176)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/assignCalc.js",
-    "app/src/workspace/logic/activityProps.js"
+    "app/src/workspace/logic/assignCalc.ts",
+    "app/src/workspace/logic/activityProps.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5024,7 +5024,7 @@
    "spider_ref": "Interruptible activities (help idx 182)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/cmdSched.js",
+    "app/src/workspace/logic/cmdSched.ts",
     "app/src/i18n/ws/c04.json"
    ],
    "tests": [],
@@ -5043,7 +5043,7 @@
    "spider_ref": "Editing activity duration (help idx 183)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F19Adjust.jsx"
+    "app/src/workspace/windows/F19Adjust.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -5078,8 +5078,8 @@
    "spider_ref": "Activity / group pop-ups on Gantt and network (help idx 187,188,194)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/filterBuilder.js",
-    "app/src/workspace/logic/reportsMenu.js"
+    "app/src/workspace/logic/filterBuilder.ts",
+    "app/src/workspace/logic/reportsMenu.ts"
    ],
    "tests": [
     "test:e2-filter-direct",
@@ -5120,8 +5120,8 @@
     "LNK-006"
    ],
    "code": [
-    "app/src/workspace/logic/links.js",
-    "app/src/workspace/windows/F15Window.jsx",
+    "app/src/workspace/logic/links.ts",
+    "app/src/workspace/windows/F15Window.tsx",
     "app/src/views/GanttInteract.jsx"
    ],
    "tests": [],
@@ -5138,7 +5138,7 @@
    "spider_ref": "Link Table columns (help idx 197)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/links.js"
+    "app/src/workspace/logic/links.ts"
    ],
    "tests": [
     "test:e2-links"
@@ -5157,9 +5157,9 @@
    "spider_ref": "Link properties (help idx 198)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F15Window.jsx",
-    "app/src/workspace/logic/links.js",
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/windows/F15Window.tsx",
+    "app/src/workspace/logic/links.ts",
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [
     "test:props-windows"
@@ -5177,8 +5177,8 @@
    "spider_ref": "Group of links properties (help idx 199)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F15Window.jsx",
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/windows/F15Window.tsx",
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [
     "test:props-windows"
@@ -5201,7 +5201,7 @@
     "LNK-001"
    ],
    "code": [
-    "app/src/workspace/logic/links.js"
+    "app/src/workspace/logic/links.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5237,8 +5237,8 @@
     "LNK-002"
    ],
    "code": [
-    "app/src/workspace/logic/links.js",
-    "app/src/workspace/windows/F15Window.jsx"
+    "app/src/workspace/logic/links.ts",
+    "app/src/workspace/windows/F15Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -5254,9 +5254,9 @@
    "spider_ref": "Move activity between phases on Activity Network (Shift-drag) (help idx 195)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F55Window.jsx",
-    "app/src/workspace/windows/SceneSvg.jsx",
-    "app/src/workspace/shell/NavBody.jsx",
+    "app/src/workspace/windows/F55Window.tsx",
+    "app/src/workspace/windows/SceneSvg.tsx",
+    "app/src/workspace/shell/NavBody.tsx",
     "app/src/workspace/quick/DndLayer.jsx"
    ],
    "tests": [
@@ -5277,7 +5277,7 @@
    "spider_ref": "Pred/succ diagram, toolbar, pop-up menus (help idx 209-212)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F55Window.jsx"
+    "app/src/workspace/windows/F55Window.tsx"
    ],
    "tests": [
     "test:e2-network",
@@ -5297,9 +5297,9 @@
    "spider_ref": "Department properties (help idx 213)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/loading.js",
-    "app/src/analysis/gantt/resourceRows.js",
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/loading.ts",
+    "app/src/analysis/gantt/resourceRows.ts",
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [
     "test:props-windows"
@@ -5317,11 +5317,11 @@
    "spider_ref": "Add / edit / delete / pop-up / group / move departments on Resource Gantt (help idx 214-219)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F14Window.jsx",
+    "app/src/workspace/windows/F14Window.tsx",
     "app/src/views/GanttInteract.jsx",
-    "app/src/workspace/windows/F14Edit.jsx",
-    "app/src/workspace/logic/propsKit.js",
-    "app/src/workspace/logic/ganttCmds.js"
+    "app/src/workspace/windows/F14Edit.tsx",
+    "app/src/workspace/logic/propsKit.ts",
+    "app/src/workspace/logic/ganttCmds.ts"
    ],
    "tests": [
     "test:props-windows"
@@ -5339,8 +5339,8 @@
    "spider_ref": "Add / edit / delete / pop-up department in OBS (help idx 220-223)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F21Window.jsx",
-    "app/src/workspace/logic/structures.js"
+    "app/src/workspace/windows/F21Window.tsx",
+    "app/src/workspace/logic/structures.ts"
    ],
    "tests": [
     "test:e2-obs",
@@ -5360,8 +5360,8 @@
    "spider_ref": "Resource, Resource Table (help idx 224, 225)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F17Window.jsx",
-    "app/src/workspace/logic/resMaster.js"
+    "app/src/workspace/windows/F17Window.tsx",
+    "app/src/workspace/logic/resMaster.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5377,8 +5377,8 @@
    "spider_ref": "Resource properties (help idx 226)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F17Window.jsx",
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/windows/F17Window.tsx",
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [
     "test:props-windows",
@@ -5397,7 +5397,7 @@
    "spider_ref": "Group of resources properties (help idx 227)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5415,7 +5415,7 @@
    "spider_ref": "Add / edit / delete in Resource Table (help idx 228-230)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/resMaster.js"
+    "app/src/workspace/logic/resMaster.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5455,7 +5455,7 @@
    "spider_ref": "Resource pop-up and group pop-up on Resource Gantt (Table report, Diagram, Colour copy/paste, Show only selected / Hide / Only overloaded, Cut, Copy, Convert to Dept) (help idx 234, 235)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F14Window.jsx",
+    "app/src/workspace/windows/F14Window.tsx",
     "app/src/views/GanttInteract.jsx"
    ],
    "tests": [
@@ -5475,8 +5475,8 @@
    "spider_ref": "Move resources (Cut/Paste), Enclose into new group (help idx 236, 237)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/propsKit.js",
-    "app/src/workspace/logic/ganttCmds.js"
+    "app/src/workspace/logic/propsKit.ts",
+    "app/src/workspace/logic/ganttCmds.ts"
    ],
    "tests": [
     "test:props-windows"
@@ -5494,8 +5494,8 @@
    "spider_ref": "Multi-resource, table, properties, add/edit/delete (help idx 238-243)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/crews.js",
-    "app/src/workspace/windows/F51Window.jsx"
+    "app/src/workspace/logic/crews.ts",
+    "app/src/workspace/windows/F51Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -5511,7 +5511,7 @@
    "spider_ref": "Resource skill, table, properties (By Quantity / By Productivity, priority order), add/edit/delete (help idx 244-249)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/crews.js"
+    "app/src/workspace/logic/crews.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5529,7 +5529,7 @@
    "spider_ref": "Resource centers, table, properties (help idx 250-252)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/resMaster.js"
+    "app/src/workspace/logic/resMaster.ts"
    ],
    "tests": [
     "test:help-e1-centreqty"
@@ -5552,8 +5552,8 @@
     "RES-005"
    ],
    "code": [
-    "app/src/workspace/windows/F57Window.jsx",
-    "app/src/workspace/logic/periods.js"
+    "app/src/workspace/windows/F57Window.tsx",
+    "app/src/workspace/logic/periods.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5569,7 +5569,7 @@
    "spider_ref": "Resource cost period properties (+ group) (help idx 254, 255)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/periods.js"
+    "app/src/workspace/logic/periods.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5586,9 +5586,9 @@
    "spider_ref": "Overtime simulation, table, properties, group (help idx 256-259)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/overtime.js",
-    "app/src/workspace/logic/overtimeObjects.js",
-    "app/src/workspace/windows/F57Window.jsx"
+    "app/src/workspace/logic/overtime.ts",
+    "app/src/workspace/logic/overtimeObjects.ts",
+    "app/src/workspace/windows/F57Window.tsx"
    ],
    "tests": [
     "test:help-e1-overtime",
@@ -5610,8 +5610,8 @@
    "spider_ref": "Resource production (+ table, props) (help idx 260-262)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/periods.js",
-    "app/src/workspace/logic/activityProps.js"
+    "app/src/workspace/logic/periods.ts",
+    "app/src/workspace/logic/activityProps.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5633,7 +5633,7 @@
    ],
    "code": [
     "app/src/workspace/logic/resModel.js",
-    "app/src/workspace/logic/assignCalc.js"
+    "app/src/workspace/logic/assignCalc.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5649,8 +5649,8 @@
    "spider_ref": "Assignment Table (help idx 264)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F11Window.jsx",
-    "app/src/workspace/logic/spiderColumns.js"
+    "app/src/workspace/windows/F11Window.tsx",
+    "app/src/workspace/logic/spiderColumns.ts"
    ],
    "tests": [
     "test:ws-c05"
@@ -5672,7 +5672,7 @@
    "prd": [],
    "code": [
     "app/src/workspace/logic/resModel.js",
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5691,7 +5691,7 @@
    "spider_ref": "Group of assignments properties / assignment on group of activities (help idx 267, 268)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [
     "test:help-e3-books"
@@ -5709,8 +5709,8 @@
    "spider_ref": "Fixed cost of assignments (help idx 271)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/activityTypes.js",
-    "app/src/workspace/logic/propsKit.js",
+    "app/src/workspace/logic/activityTypes.ts",
+    "app/src/workspace/logic/propsKit.ts",
     "app/src/workspace/logic/costModel.js"
    ],
    "tests": [
@@ -5730,8 +5730,8 @@
    "spider_ref": "Assignment / group pop-up (Color, Filter, Delete, Replace, Remove from skill, Cut) (help idx 272, 273)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/ganttAsgMenu.js",
-    "app/src/state/ganttViewHelpers.js"
+    "app/src/workspace/logic/ganttAsgMenu.ts",
+    "app/src/state/ganttViewHelpers.ts"
    ],
    "tests": [
     "test:e2-asg-menu",
@@ -5766,8 +5766,8 @@
    "spider_ref": "Productivity period table / properties (help idx 276, 277)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/periods.js",
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/periods.ts",
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [
     "test:help-e1-prodperiods"
@@ -5787,7 +5787,7 @@
    "spider_ref": "Multi-resource assignment table / Gantt / table / network / properties / group / pop-up (help idx 278-284)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F11Window.jsx"
+    "app/src/workspace/windows/F11Window.tsx"
    ],
    "tests": [
     "test:e2-asg-menu",
@@ -5829,7 +5829,7 @@
     "W-27"
    ],
    "code": [
-    "app/src/workspace/logic/crews.js"
+    "app/src/workspace/logic/crews.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5850,7 +5850,7 @@
     "W-29"
    ],
    "code": [
-    "app/src/workspace/logic/crews.js"
+    "app/src/workspace/logic/crews.ts"
    ],
    "tests": [
     "test:help-e1-teamfixed",
@@ -5870,7 +5870,7 @@
    "spider_ref": "Team Table (help idx 295)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F51Window.jsx"
+    "app/src/workspace/windows/F51Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -5889,7 +5889,7 @@
    "spider_ref": "Team assignment properties (activity / group) (help idx 296-297)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [
     "test:props-windows"
@@ -5907,8 +5907,8 @@
    "spider_ref": "Team pop-up on Activity Gantt (help idx 298)",
    "prd": [],
    "code": [
-    "app/src/analysis/gantt/asgTree.js",
-    "app/src/workspace/logic/ganttAsgMenu.js"
+    "app/src/analysis/gantt/asgTree.ts",
+    "app/src/workspace/logic/ganttAsgMenu.ts"
    ],
    "tests": [
     "test:e2-asg-menu",
@@ -5931,7 +5931,7 @@
    "prd": [],
    "code": [
     "app/src/workspace/logic/materials.js",
-    "app/src/workspace/logic/limitUse.js"
+    "app/src/workspace/logic/limitUse.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -5964,7 +5964,7 @@
    "spider_ref": "Material properties / selected materials (help idx 301-302)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [
     "test:props-windows"
@@ -6003,7 +6003,7 @@
    ],
    "code": [
     "app/src/workspace/logic/materials.js",
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6021,8 +6021,8 @@
    "spider_ref": "Group of materials (MBS) properties + pop-up (help idx 308-309)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/structures.js",
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/structures.ts",
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6041,7 +6041,7 @@
    "prd": [],
    "code": [
     "app/src/workspace/logic/materials.js",
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6061,7 +6061,7 @@
     "W-07"
    ],
    "code": [
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6142,7 +6142,7 @@
    "spider_ref": "Calendars, Calendar/Week/Exception tables + properties, New Calendar (help idx 330-337)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/calendarBook.js"
+    "app/src/workspace/logic/calendarBook.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6160,7 +6160,7 @@
    "spider_ref": "Filters, Filter Table, window, properties, new filter, by value (help idx 338-343)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/filterBuilder.js"
+    "app/src/workspace/logic/filterBuilder.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6179,7 +6179,7 @@
    "spider_ref": "Formulas, Table, window, properties, new formula (help idx 344-348)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/formula.js"
+    "app/src/workspace/logic/formula.ts"
    ],
    "tests": [
     "test:e2-formula-table",
@@ -6201,7 +6201,7 @@
    "spider_ref": "Modifier field (offset [-1], cell from another row) (help idx 349)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/formula.js"
+    "app/src/workspace/logic/formula.ts"
    ],
    "tests": [
     "test:wc-formula"
@@ -6219,7 +6219,7 @@
    "spider_ref": "Functions + window (help idx 350-351)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/formula.js"
+    "app/src/workspace/logic/formula.ts"
    ],
    "tests": [
     "test:wc-formula",
@@ -6291,7 +6291,7 @@
    "spider_ref": "Markers (dated lines / bars on Gantt) (help idx 358-360)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F52Markers.jsx"
+    "app/src/workspace/windows/F52Markers.tsx"
    ],
    "tests": [
     "test:wc-markers"
@@ -6332,7 +6332,7 @@
     "W-55"
    ],
    "code": [
-    "app/src/workspace/logic/refBooks.js"
+    "app/src/workspace/logic/refBooks.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6354,7 +6354,7 @@
     "W-44"
    ],
    "code": [
-    "app/src/workspace/logic/trendTable.js"
+    "app/src/workspace/logic/trendTable.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6408,7 +6408,7 @@
    "spider_ref": "Undo actions, Undo Table (help idx 373-374)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/undoHistory.js"
+    "app/src/workspace/logic/undoHistory.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6444,7 +6444,7 @@
    "spider_ref": "CPM Scheduling options (help idx 376)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/calcOptions.js"
+    "app/src/workspace/logic/calcOptions.ts"
    ],
    "tests": [
     "test:sch002"
@@ -6465,7 +6465,7 @@
    "spider_ref": "Resource constrained scheduling options (help idx 377)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F18Prev.jsx"
+    "app/src/workspace/windows/F18Prev.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -6483,7 +6483,7 @@
    "spider_ref": "Restore broken dependencies (help idx 378)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/calcOptions.js"
+    "app/src/workspace/logic/calcOptions.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6499,7 +6499,7 @@
    "spider_ref": "Resource peak workloads options (exclude resources from peak calc) (help idx 379)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/calcCommands.js"
+    "app/src/workspace/logic/calcCommands.ts"
    ],
    "tests": [
     "test:wc-overload-bar"
@@ -6517,8 +6517,8 @@
    "spider_ref": "Resource overloads indicator + window (help idx 380-381)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/calcReport.js",
-    "app/src/workspace/windows/F14Window.jsx",
+    "app/src/workspace/logic/calcReport.ts",
+    "app/src/workspace/windows/F14Window.tsx",
     "app/src/state/ganttView.js"
    ],
    "tests": [
@@ -6557,7 +6557,7 @@
    "prd": [],
    "code": [
     "app/src/workspace/logic/costModel.js",
-    "app/src/workspace/logic/payments.js"
+    "app/src/workspace/logic/payments.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6577,7 +6577,7 @@
    "spider_ref": "Economic efficiency (NPV, IRR, MIRR, payback) (help idx 385)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/npvIrr.js"
+    "app/src/workspace/logic/npvIrr.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6597,7 +6597,7 @@
     "W-19"
    ],
    "code": [
-    "app/src/workspace/windows/F73Fields.jsx"
+    "app/src/workspace/windows/F73Fields.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -6618,7 +6618,7 @@
     "W-37"
    ],
    "code": [
-    "app/src/workspace/logic/perfInput.js"
+    "app/src/workspace/logic/perfInput.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6653,7 +6653,7 @@
    "spider_ref": "Adding activities/phases into Perf Input (dialog) (help idx 392-393)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F34Window.jsx"
+    "app/src/workspace/windows/F34Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -6670,7 +6670,7 @@
    "spider_ref": "Perf Input windows: activity / resource / material / team (help idx 394-397)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/perfInput.js"
+    "app/src/workspace/logic/perfInput.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6690,8 +6690,8 @@
     "WEB-002"
    ],
    "code": [
-    "app/src/workspace/windows/F67Window.jsx",
-    "app/src/workspace/logic/measure.js"
+    "app/src/workspace/windows/F67Window.tsx",
+    "app/src/workspace/logic/measure.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6713,7 +6713,7 @@
     "GRP-002"
    ],
    "code": [
-    "app/src/workspace/logic/measure.js"
+    "app/src/workspace/logic/measure.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6749,7 +6749,7 @@
    "spider_ref": "Performance Archive table (help idx 408)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F34Window.jsx"
+    "app/src/workspace/windows/F34Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -6768,9 +6768,9 @@
    "spider_ref": "Actual period properties; group of periods; editing actual periods (help idx 409-410, 412)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/perfInput.js",
-    "app/src/workspace/windows/F34Window.jsx",
-    "app/src/workspace/windows/F34Pages.jsx"
+    "app/src/workspace/logic/perfInput.ts",
+    "app/src/workspace/windows/F34Window.tsx",
+    "app/src/workspace/windows/F34Pages.tsx"
    ],
    "tests": [
     "test:help-e3-books"
@@ -6789,7 +6789,7 @@
    "spider_ref": "Import Performance Archive from another project (help idx 411)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/cmdRegBStatus.js"
+    "app/src/workspace/logic/cmdRegBStatus.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6806,8 +6806,8 @@
    "spider_ref": "Earned Value Analysis (help idx 413)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/eva.js",
-    "app/src/workspace/logic/eva.js"
+    "app/src/workspace/logic/eva.ts",
+    "app/src/workspace/logic/eva.ts"
    ],
    "tests": [
     "test:help-e1-eva"
@@ -6828,7 +6828,7 @@
    "spider_ref": "Variance trends (help idx 414)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/trendTable.js"
+    "app/src/workspace/logic/trendTable.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6848,8 +6848,8 @@
     "W-42"
    ],
    "code": [
-    "app/src/workspace/logic/compare.js",
-    "app/src/workspace/windows/F36Window.jsx"
+    "app/src/workspace/logic/compare.ts",
+    "app/src/workspace/windows/F36Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -6868,7 +6868,7 @@
    "spider_ref": "Document comparison + setup (help idx 417-418)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/cmdAll.js"
+    "app/src/workspace/logic/cmdAll.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6923,7 +6923,7 @@
    "spider_ref": "Actual data synchronization + window (help idx 421-422)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/riskVersions.js"
+    "app/src/workspace/logic/riskVersions.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -6956,7 +6956,7 @@
    "spider_ref": "Monte Carlo settings (help idx 425)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/mcSetup.js"
+    "app/src/workspace/logic/mcSetup.ts"
    ],
    "tests": [
     "test:help-e1-mcvalues"
@@ -6977,7 +6977,7 @@
    "spider_ref": "Export MC data to Three scenarios (help idx 426)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F98Window.jsx"
+    "app/src/workspace/windows/F98Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -7012,8 +7012,8 @@
    "spider_ref": "MC fields window; probability distribution by MC (help idx 428-429)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F66Dist.jsx",
-    "app/src/workspace/windows/F66Spider.jsx"
+    "app/src/workspace/windows/F66Dist.tsx",
+    "app/src/workspace/windows/F66Spider.tsx"
    ],
    "tests": [
     "test:wc-risk-spider"
@@ -7048,8 +7048,8 @@
     "MC-003"
    ],
    "code": [
-    "app/src/workspace/windows/F66Window.jsx",
-    "app/src/workspace/logic/mcSetup.js"
+    "app/src/workspace/windows/F66Window.tsx",
+    "app/src/workspace/logic/mcSetup.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7068,9 +7068,9 @@
    "spider_ref": "Trigger; State of trigger (help idx 437-438)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/switches.js",
-    "app/src/workspace/logic/activityProps.js",
-    "app/src/analysis/risk/spiderRisk.js"
+    "app/src/workspace/logic/switches.ts",
+    "app/src/workspace/logic/activityProps.ts",
+    "app/src/analysis/risk/spiderRisk.ts"
    ],
    "tests": [
     "test:wc-risk-spider"
@@ -7088,7 +7088,7 @@
    "spider_ref": "Trigger diagram (help idx 439)",
    "prd": [],
    "code": [
-    "app/src/analysis/risk/spiderRisk.js"
+    "app/src/analysis/risk/spiderRisk.ts"
    ],
    "tests": [
     "test:wc-risk-spider"
@@ -7140,8 +7140,8 @@
     "MC-004"
    ],
    "code": [
-    "app/src/workspace/logic/mcSetup.js",
-    "app/src/analysis/risk/spiderRisk.js"
+    "app/src/workspace/logic/mcSetup.ts",
+    "app/src/analysis/risk/spiderRisk.ts"
    ],
    "tests": [
     "test:wc-risk-spider"
@@ -7159,7 +7159,7 @@
    "spider_ref": "Risk properties; Risk period table; Risk period properties (help idx 445-447)",
    "prd": [],
    "code": [
-    "app/src/analysis/risk/spiderRisk.js"
+    "app/src/analysis/risk/spiderRisk.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7176,8 +7176,8 @@
    "spider_ref": "Risk exception table + properties (help idx 448-449)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/calendarBook.js",
-    "app/src/analysis/risk/spiderRisk.js"
+    "app/src/workspace/logic/calendarBook.ts",
+    "app/src/analysis/risk/spiderRisk.ts"
    ],
    "tests": [
     "test:wc-risk-spider"
@@ -7197,7 +7197,7 @@
     "MC-004"
    ],
    "code": [
-    "app/src/workspace/windows/F66Window.jsx"
+    "app/src/workspace/windows/F66Window.tsx"
    ],
    "tests": [
     "test:wc-risk-spider"
@@ -7219,7 +7219,7 @@
     "W-41"
    ],
    "code": [
-    "app/src/workspace/logic/trendTable.js"
+    "app/src/workspace/logic/trendTable.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7241,7 +7241,7 @@
     "W-41"
    ],
    "code": [
-    "app/src/workspace/logic/reportTemplates.js"
+    "app/src/workspace/logic/reportTemplates.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7280,9 +7280,9 @@
    "spider_ref": "Risk impact analysis, settings, tornado chart (help idx 458-460)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/mcSetup.js",
-    "app/src/analysis/risk/spiderRisk.js",
-    "app/src/workspace/windows/F66Spider.jsx"
+    "app/src/workspace/logic/mcSetup.ts",
+    "app/src/analysis/risk/spiderRisk.ts",
+    "app/src/workspace/windows/F66Spider.tsx"
    ],
    "tests": [
     "test:wc-risk-spider"
@@ -7326,8 +7326,8 @@
    "spider_ref": "Table reports; report and diagram settings; parameter properties; formula parameter (help idx 463-469)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F47Window.jsx",
-    "app/src/workspace/logic/reportGrid.js"
+    "app/src/workspace/windows/F47Window.tsx",
+    "app/src/workspace/logic/reportGrid.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7395,7 +7395,7 @@
    "spider_ref": "EVA report settings; EVA parameter properties; EVA diagram settings (help idx 474-476)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F46Window.jsx"
+    "app/src/workspace/windows/F46Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -7416,7 +7416,7 @@
     "W-41"
    ],
    "code": [
-    "app/src/workspace/logic/reportVariance.js"
+    "app/src/workspace/logic/reportVariance.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7437,7 +7437,7 @@
     "W-44"
    ],
    "code": [
-    "app/src/workspace/logic/trendTable.js"
+    "app/src/workspace/logic/trendTable.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7457,7 +7457,7 @@
     "W-39"
    ],
    "code": [
-    "app/src/workspace/logic/control.js"
+    "app/src/workspace/logic/control.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7476,7 +7476,7 @@
    "spider_ref": "Report templates: general info, table, properties, version and period (help idx 482-485)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/reportTemplates.js"
+    "app/src/workspace/logic/reportTemplates.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7495,7 +7495,7 @@
    "spider_ref": "Standard Report Templates (help idx 486)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/reportTemplates.js"
+    "app/src/workspace/logic/reportTemplates.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7512,8 +7512,8 @@
    "spider_ref": "EVA template table / properties (help idx 487-488)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/eva.js",
-    "app/src/workspace/logic/reportTemplates.js"
+    "app/src/workspace/logic/eva.ts",
+    "app/src/workspace/logic/reportTemplates.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7530,7 +7530,7 @@
    "spider_ref": "Variance report template table / properties (help idx 489-490)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/reportVariance.js"
+    "app/src/workspace/logic/reportVariance.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7547,7 +7547,7 @@
    "spider_ref": "General information (documents, books, reports, Performance Input doc) (help idx 491)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/docSheets.js"
+    "app/src/workspace/logic/docSheets.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7567,8 +7567,8 @@
    "spider_ref": "General document; New document; New document from Project Table (Copy as new document) (help idx 492, 493, 496)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/docSheets.js",
-    "app/src/workspace/windows/F70Window.jsx"
+    "app/src/workspace/logic/docSheets.ts",
+    "app/src/workspace/windows/F70Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -7602,8 +7602,8 @@
    "spider_ref": "Document menu / toolbar / pop-up menu (help idx 497, 498, 502)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F70Window.jsx",
-    "app/src/workspace/logic/docSheets.js"
+    "app/src/workspace/windows/F70Window.tsx",
+    "app/src/workspace/logic/docSheets.ts"
    ],
    "tests": [
     "test:help-e3-books"
@@ -7624,9 +7624,9 @@
     "APP-005"
    ],
    "code": [
-    "app/src/workspace/logic/docSheets.js",
-    "app/src/workspace/logic/refBooks.js",
-    "app/src/workspace/windows/F70Window.jsx"
+    "app/src/workspace/logic/docSheets.ts",
+    "app/src/workspace/logic/refBooks.ts",
+    "app/src/workspace/windows/F70Window.tsx"
    ],
    "tests": [
     "test:help-e3-books"
@@ -7645,8 +7645,8 @@
    "spider_ref": "Adding rows and columns from other documents (help idx 503)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/docSheets.js",
-    "app/src/workspace/windows/F70Window.jsx"
+    "app/src/workspace/logic/docSheets.ts",
+    "app/src/workspace/windows/F70Window.tsx"
    ],
    "tests": [
     "test:help-e3-books"
@@ -7664,8 +7664,8 @@
    "spider_ref": "Merging documents settings (help idx 504)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/docSheets.js",
-    "app/src/workspace/windows/F70Window.jsx"
+    "app/src/workspace/logic/docSheets.ts",
+    "app/src/workspace/windows/F70Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -7683,7 +7683,7 @@
     "W-55"
    ],
    "code": [
-    "app/src/workspace/logic/normBooks.js"
+    "app/src/workspace/logic/normBooks.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7718,10 +7718,10 @@
    "spider_ref": "Performance Archive reference book; Actual period properties (help idx 508, 509)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/dtTablesBooks.js",
-    "app/src/workspace/logic/normBooks.js",
-    "app/src/workspace/logic/perfInput.js",
-    "app/src/workspace/windows/F34Window.jsx"
+    "app/src/workspace/logic/dtTablesBooks.ts",
+    "app/src/workspace/logic/normBooks.ts",
+    "app/src/workspace/logic/perfInput.ts",
+    "app/src/workspace/windows/F34Window.tsx"
    ],
    "tests": [
     "test:help-e3-books"
@@ -7741,8 +7741,8 @@
    "spider_ref": "Material / Projects / Activity (WBS) / Resource (OBS) Gantt reference books (help idx 510-513)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/dtTablesBooks.js",
-    "app/src/workspace/logic/pbsEdit.js"
+    "app/src/workspace/logic/dtTablesBooks.ts",
+    "app/src/workspace/logic/pbsEdit.ts"
    ],
    "tests": [
     "test:help-e3-books"
@@ -7761,7 +7761,7 @@
    "spider_ref": "Multi-resource / resource workload and productivity on assignments books (help idx 514, 515, 551, 552)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/normBooks.js"
+    "app/src/workspace/logic/normBooks.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7795,8 +7795,8 @@
    "spider_ref": "Calendar / calendar properties / calendar exceptions / Weeks books (help idx 517, 518, 519, 536)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/normBooks.js",
-    "app/src/workspace/logic/calendarBook.js"
+    "app/src/workspace/logic/normBooks.ts",
+    "app/src/workspace/logic/calendarBook.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7813,7 +7813,7 @@
    "spider_ref": "Teams / multi-resource assignment / skill assignment books (help idx 520, 534, 535)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/dtTablesBooks.js"
+    "app/src/workspace/logic/dtTablesBooks.ts"
    ],
    "tests": [
     "test:help-e3-books"
@@ -7832,7 +7832,7 @@
    "spider_ref": "Material sets / multi-resource / resource skill / cost components / material centers books + Participants pages (help idx 521, 522, 529, 530, 565, 566, 572, 582)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/normBooks.js"
+    "app/src/workspace/logic/normBooks.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7851,7 +7851,7 @@
     "REF-001"
    ],
    "code": [
-    "app/src/workspace/logic/normBooks.js"
+    "app/src/workspace/logic/normBooks.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7868,7 +7868,7 @@
    "spider_ref": "Layouts / corporate / marker / trigger descriptions / work interruptions / user fields / links / signals (+ interval properties) / material, WBS, resource structure books (help idx 523, 524, 526, 540, 541, 548, 569, 570, 571, 573, 575, 576)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/normBooks.js"
+    "app/src/workspace/logic/normBooks.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7885,10 +7885,10 @@
    "spider_ref": "Linear characteristics reference book (help idx 525)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/dtTablesBooks.js",
-    "app/src/workspace/logic/linearChars.js",
-    "app/src/workspace/logic/lob.js",
-    "app/src/workspace/windows/F48Window.jsx"
+    "app/src/workspace/logic/dtTablesBooks.ts",
+    "app/src/workspace/logic/linearChars.ts",
+    "app/src/workspace/logic/lob.ts",
+    "app/src/workspace/windows/F48Window.tsx"
    ],
    "tests": [
     "test:help-e3-books"
@@ -7921,7 +7921,7 @@
    "spider_ref": "Areas for Risk / Types / Actual material cost books (help idx 537, 578, 579)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/dtTablesBooks.js"
+    "app/src/workspace/logic/dtTablesBooks.ts"
    ],
    "tests": [
     "test:help-e3-books"
@@ -7942,8 +7942,8 @@
    "spider_ref": "Material / Productivity / Resource / Cost periods books + object type properties (help idx 542-546)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/periods.js",
-    "app/src/workspace/logic/dtTablesBooks.js"
+    "app/src/workspace/logic/periods.ts",
+    "app/src/workspace/logic/dtTablesBooks.ts"
    ],
    "tests": [
     "test:help-e3-books"
@@ -7964,7 +7964,7 @@
    "spider_ref": "Users / Access rights books + properties (help idx 547, 549, 550)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/access.js"
+    "app/src/workspace/logic/access.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -7981,8 +7981,8 @@
    "spider_ref": "Resource Production reference book (help idx 553)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/periods.js",
-    "app/src/workspace/logic/dtTablesBooks.js"
+    "app/src/workspace/logic/periods.ts",
+    "app/src/workspace/logic/dtTablesBooks.ts"
    ],
    "tests": [
     "test:help-e3-books"
@@ -8001,7 +8001,7 @@
    "spider_ref": "General document reference book (help idx 554)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/docSheets.js"
+    "app/src/workspace/logic/docSheets.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8018,7 +8018,7 @@
    "spider_ref": "Material and cost consumption books (assignments: per hour / per volume / fixed per quantity / fixed per volume; activities: per hour / per volume / fixed per volume) + Object type properties (help idx 555-562)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/normBooks.js"
+    "app/src/workspace/logic/normBooks.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8035,9 +8035,9 @@
    "spider_ref": "Overtime book + properties (help idx 567, 568)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/overtime.js",
-    "app/src/workspace/logic/dtTablesBooks.js",
-    "app/src/workspace/logic/overtimeObjects.js"
+    "app/src/workspace/logic/overtime.ts",
+    "app/src/workspace/logic/dtTablesBooks.ts",
+    "app/src/workspace/logic/overtimeObjects.ts"
    ],
    "tests": [
     "test:help-e3-books"
@@ -8056,7 +8056,7 @@
    "spider_ref": "Project structures reference book (help idx 574)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/dtTablesBooks.js"
+    "app/src/workspace/logic/dtTablesBooks.ts"
    ],
    "tests": [
     "test:help-e3-books"
@@ -8075,7 +8075,7 @@
    "spider_ref": "Material / Resource / Cost center ref books and their properties (Data page, Participants page, Name for columns, Sort) (help idx 583-587)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/normBooks.js"
+    "app/src/workspace/logic/normBooks.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8092,7 +8092,7 @@
    "spider_ref": "EVA, Report, Variance report, Trends report, Print template ref books (help idx 588-592)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/reportTemplates.js"
+    "app/src/workspace/logic/reportTemplates.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8111,8 +8111,8 @@
    "spider_ref": "Data transfer + Data transfer window (doc/ref book -> project tables or doc columns; whole/filtered/selected rows; linking fields) (help idx 593-594)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/docSheets.js",
-    "app/src/workspace/logic/cmdRef.js"
+    "app/src/workspace/logic/docSheets.ts",
+    "app/src/workspace/logic/cmdRef.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8129,8 +8129,8 @@
    "spider_ref": "Transfer-field / linking-field settings per ref book type (enumerable values, Performance Archive, Assignments, Multi-resource, Skill assignments, Links) (help idx 595-600)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/docSheets.js",
-    "app/src/workspace/logic/cmdRef.js"
+    "app/src/workspace/logic/docSheets.ts",
+    "app/src/workspace/logic/cmdRef.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8147,8 +8147,8 @@
    "spider_ref": "Scripts language, Add command window, command arguments window (help idx 601, 604-605)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/cmdScript.js",
-    "app/src/workspace/logic/cmdAll.js"
+    "app/src/workspace/logic/cmdScript.ts",
+    "app/src/workspace/logic/cmdAll.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8166,8 +8166,8 @@
    "spider_ref": "New script / Script properties (Name, Code, Favorite, text, File path, Load/Insert from file) / script file properties (help idx 602-603, 608)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/scriptLib.js",
-    "app/src/workspace/windows/F71Window.jsx"
+    "app/src/workspace/logic/scriptLib.ts",
+    "app/src/workspace/windows/F71Window.tsx"
    ],
    "tests": [],
    "windowId": null,
@@ -8187,7 +8187,7 @@
    "spider_ref": "Execute after transferring performance data / after cost calculation / after scheduling (script hooks) and Scripts Table columns (Group, Favorite, Identifier, Code, Notes, URL refs) (help idx 603, 609)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/scriptHooks.js"
+    "app/src/workspace/logic/scriptHooks.ts"
    ],
    "tests": [
     "test:script-hooks"
@@ -8206,8 +8206,8 @@
    "spider_ref": "Script history window (repeat scripts run this session, Time + Script) (help idx 606)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/scriptLib.js",
-    "app/src/workspace/logic/scriptHooks.js"
+    "app/src/workspace/logic/scriptLib.ts",
+    "app/src/workspace/logic/scriptHooks.ts"
    ],
    "tests": [
     "test:script-hooks"
@@ -8244,8 +8244,8 @@
    "spider_ref": "Scripts window (groups, Put into group, Execute group, multi-select execute) (help idx 610)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/scriptLib.js",
-    "app/src/workspace/logic/scriptHooks.js"
+    "app/src/workspace/logic/scriptLib.ts",
+    "app/src/workspace/logic/scriptHooks.ts"
    ],
    "tests": [
     "test:script-hooks"
@@ -8263,9 +8263,9 @@
    "spider_ref": "Print / Print preview (print scale 50-1000, view scale, Save/Load template, page format, printer) (help idx 611-612)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/printSetup.js",
-    "app/src/workspace/logic/printModel.js",
-    "app/src/workspace/windows/F47PrintMore.jsx"
+    "app/src/workspace/logic/printSetup.ts",
+    "app/src/workspace/logic/printModel.ts",
+    "app/src/workspace/windows/F47PrintMore.tsx"
    ],
    "tests": [
     "test:print-setup"
@@ -8286,7 +8286,7 @@
    "spider_ref": "Print setup + Print Templates Table (Title/Subtitle, titles first page only, Insert tag, 1-5 header/footer lines with Show on pages, matrix/throughout/total pagination, left/right table part, graphic part, diagrams on pages + visible only, logo corner/page, manual legend/legend picture, page note) (help idx 613-614)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/printSetup.js"
+    "app/src/workspace/logic/printSetup.ts"
    ],
    "tests": [
     "test:print-setup"
@@ -8310,8 +8310,8 @@
     "GRP-002"
    ],
    "code": [
-    "app/src/workspace/windows/F75Window.jsx",
-    "app/src/workspace/logic/groupWork.js"
+    "app/src/workspace/windows/F75Window.tsx",
+    "app/src/workspace/logic/groupWork.ts"
    ],
    "tests": [
     "test:portfolio-group"
@@ -8331,8 +8331,8 @@
    "spider_ref": "Assigning manager to Phase (several managers, first = responsible, Managers Gantt column) (help idx 616)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F21Window.jsx",
-    "app/src/workspace/logic/groupWork.js"
+    "app/src/workspace/windows/F21Window.tsx",
+    "app/src/workspace/logic/groupWork.ts"
    ],
    "tests": [
     "test:e2-gantt-cols",
@@ -8354,8 +8354,8 @@
     "W-68"
    ],
    "code": [
-    "app/src/workspace/logic/access.js",
-    "app/src/workspace/logic/groupWork.js"
+    "app/src/workspace/logic/access.ts",
+    "app/src/workspace/logic/groupWork.ts"
    ],
    "tests": [
     "test:portfolio-group"
@@ -8376,7 +8376,7 @@
     "W-66"
    ],
    "code": [
-    "app/src/workspace/logic/access.js"
+    "app/src/workspace/logic/access.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8395,7 +8395,7 @@
    "spider_ref": "Access rights, table, properties (per project TABLE: Full / Edit existing rows only / Edit only from corporate ref books / View only; per object: By default / Columns only / View only / Hide / Hide+edit from ref books; fixed Administrator rights) (help idx 621-623)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/access.js"
+    "app/src/workspace/logic/access.ts"
    ],
    "tests": [
     "test:access-rules"
@@ -8414,8 +8414,8 @@
    "spider_ref": "Login window / Changing password (help idx 624, 627)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/loginGate.js",
-    "app/src/workspace/logic/access.js"
+    "app/src/workspace/logic/loginGate.ts",
+    "app/src/workspace/logic/access.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8431,7 +8431,7 @@
    "spider_ref": "User and Access rights window / User of a document window (document users: Administrator, Edit, View only, From corporate ref books only) (help idx 625-626)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/access.js"
+    "app/src/workspace/logic/access.ts"
    ],
    "tests": [
     "test:access-rules"
@@ -8451,7 +8451,7 @@
    "spider_ref": "Project Portfolio / New Project Portfolio (add from storage, add from file, create multi-project lower/same level) (help idx 628-629)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/portfolioProps.js"
+    "app/src/workspace/logic/portfolioProps.ts"
    ],
    "tests": [
     "test:portfolio-props"
@@ -8469,7 +8469,7 @@
    "spider_ref": "Project Portfolio properties (name, code rule, version) (help idx 630)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/portfolioProps.js"
+    "app/src/workspace/logic/portfolioProps.ts"
    ],
    "tests": [
     "test:portfolio-props"
@@ -8487,7 +8487,7 @@
    "spider_ref": "Multi-project properties (Type, Short name, Priority, calendar, ASAP/ALAP start+finish, Level, pages) (help idx 631)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/portfolioProps.js"
+    "app/src/workspace/logic/portfolioProps.ts"
    ],
    "tests": [
     "test:portfolio-props"
@@ -8506,7 +8506,7 @@
    "spider_ref": "Project properties in Portfolio (Code, replace project, storage, calendar, Manager + Responsible, notes, refs) (help idx 632)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/portfolioProps.js"
+    "app/src/workspace/logic/portfolioProps.ts"
    ],
    "tests": [
     "test:portfolio-props"
@@ -8524,9 +8524,9 @@
    "spider_ref": "Properties of Resource assignment on project (Show assignments to projects in Resource portfolio Gantt) (help idx 633)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/portfolio.js",
-    "app/src/workspace/logic/portfolioProps.js",
-    "app/src/workspace/windows/F75Props.jsx"
+    "app/src/workspace/logic/portfolio.ts",
+    "app/src/workspace/logic/portfolioProps.ts",
+    "app/src/workspace/windows/F75Props.tsx"
    ],
    "tests": [
     "test:portfolio-props"
@@ -8565,7 +8565,7 @@
     "W-68"
    ],
    "code": [
-    "app/src/workspace/windows/F75Window.jsx",
+    "app/src/workspace/windows/F75Window.tsx",
     "app/src/workspace/logic/cmdRegistry.js",
     "app/src/workspace/logic/cmdSession.js"
    ],
@@ -8637,10 +8637,10 @@
    "spider_ref": "Project import/export text files, Export/import window (folder, delimiter, file type, First Lines, document/table export) (help idx 648-650)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/spiderTsv.js",
-    "app/src/workspace/logic/importText.js",
-    "app/src/workspace/logic/exportFormats.js",
-    "app/src/workspace/logic/tableExport.js"
+    "app/src/workspace/logic/spiderTsv.ts",
+    "app/src/workspace/logic/importText.ts",
+    "app/src/workspace/logic/exportFormats.ts",
+    "app/src/workspace/logic/tableExport.ts"
    ],
    "tests": [
     "test:hwd-step7"
@@ -8661,10 +8661,10 @@
    "spider_ref": "MS Project XML import/export, XER import/export + windows (help idx 651-656)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/exportFormats.js",
-    "app/src/io/mspxml.js",
+    "app/src/workspace/logic/exportFormats.ts",
+    "app/src/io/mspxml.ts",
     "app/src/io/xer.js",
-    "app/src/io/xerExport.js"
+    "app/src/io/xerExport.ts"
    ],
    "tests": [
     "test:hwd-step7"
@@ -8683,8 +8683,8 @@
    "spider_ref": "Resource working periods export to ICS (help idx 657)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/ics.js",
-    "app/src/workspace/logic/exportFormats.js"
+    "app/src/workspace/logic/ics.ts",
+    "app/src/workspace/logic/exportFormats.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8700,9 +8700,9 @@
    "spider_ref": "Export of documents/tables to text and HTML; document import from CSV (help idx 658-659)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/exportFormats.js",
-    "app/src/workspace/logic/tableExport.js",
-    "app/src/workspace/logic/importText.js"
+    "app/src/workspace/logic/exportFormats.ts",
+    "app/src/workspace/logic/tableExport.ts",
+    "app/src/workspace/logic/importText.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8720,8 +8720,8 @@
    "spider_ref": "Export to Excel (Assignment Level option writes A for performance import) (help idx 660)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/exportFormats.js",
-    "app/src/workspace/logic/tableExport.js"
+    "app/src/workspace/logic/exportFormats.ts",
+    "app/src/workspace/logic/tableExport.ts"
    ],
    "tests": [
     "test:hwd-step7"
@@ -8760,9 +8760,9 @@
     "WEB-001"
    ],
    "code": [
-    "app/src/workspace/logic/hostedApi.js",
-    "app/src/workspace/logic/startupOptions.js",
-    "app/src/workspace/windows/F40Startup.jsx"
+    "app/src/workspace/logic/hostedApi.ts",
+    "app/src/workspace/logic/startupOptions.ts",
+    "app/src/workspace/windows/F40Startup.tsx"
    ],
    "tests": [
     "test:web-landing"
@@ -8804,8 +8804,8 @@
    "spider_ref": "Import from IFC, IFC plugin, structure bound to IFC file, View 3D model with timescale (help idx 668-670)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/ifcBind.js",
-    "app/src/workspace/logic/ifcView.js"
+    "app/src/workspace/logic/ifcBind.ts",
+    "app/src/workspace/logic/ifcView.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8822,7 +8822,7 @@
    "spider_ref": "Chat in Spider Project and WEB, Message window (image with text, Chat messages [number] Gantt column) (help idx 671-672)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F74Window.jsx"
+    "app/src/workspace/windows/F74Window.tsx"
    ],
    "tests": [
     "test:e2-gantt-cols",
@@ -8844,10 +8844,10 @@
    "spider_ref": "References to documents/sites/folders (URL) on any object, Reference properties (name, path, Select file/folder/URL, relative path, storage name, full path) (help idx 673-674)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/activityProps.js",
-    "app/src/workspace/logic/propsKit.js",
-    "app/src/workspace/logic/refPaths.js",
-    "app/src/workspace/windows/F104Window.jsx"
+    "app/src/workspace/logic/activityProps.ts",
+    "app/src/workspace/logic/propsKit.ts",
+    "app/src/workspace/logic/refPaths.ts",
+    "app/src/workspace/windows/F104Window.tsx"
    ],
    "tests": [
     "test:props-windows"
@@ -8885,7 +8885,7 @@
    "spider_ref": "Window menu (Close all, Cascade, Tile, Next/Previous, Maximize/Restore, Main window F11) (help idx 676)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/menuBar.js",
+    "app/src/workspace/logic/menuBar.ts",
     "app/src/workspace/logic/commands.js"
    ],
    "tests": [],
@@ -8923,7 +8923,7 @@
    "spider_ref": "Help and support (glossary, manual, scripting language, API, FAQ, About, What's new) (help idx 678)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/helpFor.js"
+    "app/src/workspace/logic/helpFor.ts"
    ],
    "tests": [],
    "windowId": null,
@@ -8939,9 +8939,9 @@
    "title": "Data transfer",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F103.js",
-    "app/src/workspace/windows/F103Window.jsx",
-    "app/src/workspace/logic/dataTransfer.js"
+    "app/src/workspace/features/F103.ts",
+    "app/src/workspace/windows/F103Window.tsx",
+    "app/src/workspace/logic/dataTransfer.ts"
    ],
    "tests": [
     "test:data-transfer",
@@ -8965,9 +8965,9 @@
    "title": "Properties",
    "area": "resources",
    "code": [
-    "app/src/workspace/features/F104.js",
-    "app/src/workspace/windows/F104Window.jsx",
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/features/F104.ts",
+    "app/src/workspace/windows/F104Window.tsx",
+    "app/src/workspace/logic/propsKit.ts"
    ],
    "tests": [
     "test:props-windows",
@@ -8996,9 +8996,9 @@
    "title": "Formulas",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F108.js",
-    "app/src/workspace/windows/F108Window.jsx",
-    "app/src/workspace/logic/formulaTable.js"
+    "app/src/workspace/features/F108.ts",
+    "app/src/workspace/windows/F108Window.tsx",
+    "app/src/workspace/logic/formulaTable.ts"
    ],
    "tests": [
     "test:e2-formula-table",
@@ -9027,17 +9027,17 @@
    "title": "Vessel profiles",
    "area": "exchange",
    "code": [
-    "app/src/workspace/features/F140.js",
-    "app/src/workspace/windows/F140Window.jsx",
-    "app/src/workspace/windows/F140Kit.jsx",
-    "app/src/workspace/logic/xlgRates.js",
-    "app/src/analysis/xlg/rateProfile.js",
-    "app/src/analysis/xlg/rateDemo.js",
-    "app/src/analysis/xlg/rateImport.js",
-    "app/src/analysis/xlg/rateCurves.js",
-    "app/src/analysis/xlg/rateFeeds.js",
-    "app/src/analysis/xlg/rateForecast.js",
-    "app/src/analysis/xlg/rateBench.js"
+    "app/src/workspace/features/F140.ts",
+    "app/src/workspace/windows/F140Window.tsx",
+    "app/src/workspace/windows/F140Kit.tsx",
+    "app/src/workspace/logic/xlgRates.ts",
+    "app/src/analysis/xlg/rateProfile.ts",
+    "app/src/analysis/xlg/rateDemo.ts",
+    "app/src/analysis/xlg/rateImport.ts",
+    "app/src/analysis/xlg/rateCurves.ts",
+    "app/src/analysis/xlg/rateFeeds.ts",
+    "app/src/analysis/xlg/rateForecast.ts",
+    "app/src/analysis/xlg/rateBench.ts"
    ],
    "tests": [
     "test:xlg-rates",
@@ -9059,9 +9059,9 @@
    "title": "Production-rate dashboard",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F141.js",
-    "app/src/workspace/windows/F141Window.jsx",
-    "app/src/workspace/windows/F140Kit.jsx"
+    "app/src/workspace/features/F141.ts",
+    "app/src/workspace/windows/F141Window.tsx",
+    "app/src/workspace/windows/F140Kit.tsx"
    ],
    "tests": [
     "test:xlg-rates",
@@ -9083,9 +9083,9 @@
    "title": "Rates to the schedule",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F142.js",
-    "app/src/workspace/windows/F142Window.jsx",
-    "app/src/workspace/windows/F140Kit.jsx"
+    "app/src/workspace/features/F142.ts",
+    "app/src/workspace/windows/F142Window.tsx",
+    "app/src/workspace/windows/F140Kit.tsx"
    ],
    "tests": [
     "test:xlg-rates",
@@ -9107,9 +9107,9 @@
    "title": "Rate forecast and benchmark",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F143.js",
-    "app/src/workspace/windows/F143Window.jsx",
-    "app/src/workspace/windows/F140Kit.jsx"
+    "app/src/workspace/features/F143.ts",
+    "app/src/workspace/windows/F143Window.tsx",
+    "app/src/workspace/windows/F140Kit.tsx"
    ],
    "tests": [
     "test:xlg-rates",
@@ -9131,11 +9131,11 @@
    "title": "Solvarium for Excel",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F144.js",
-    "app/src/workspace/windows/F144Window.jsx",
-    "app/src/workspace/xlhost/ribbon.js",
-    "app/src/workspace/xlhost/host.js",
-    "app/src/workspace/xlhost/XlGrid.jsx"
+    "app/src/workspace/features/F144.ts",
+    "app/src/workspace/windows/F144Window.tsx",
+    "app/src/workspace/xlhost/ribbon.ts",
+    "app/src/workspace/xlhost/host.ts",
+    "app/src/workspace/xlhost/XlGrid.tsx"
    ],
    "tests": [
     "test:xlhost"
@@ -9156,11 +9156,11 @@
    "title": "Sequence",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F145.js",
-    "app/src/workspace/windows/F145Window.jsx",
-    "app/src/workspace/windows/xlgbookkit.jsx",
-    "app/src/workspace/logic/xlgBook.js",
-    "app/src/analysis/xlg/xlgBook.js"
+    "app/src/workspace/features/F145.ts",
+    "app/src/workspace/windows/F145Window.tsx",
+    "app/src/workspace/windows/xlgbookkit.tsx",
+    "app/src/workspace/logic/xlgBook.ts",
+    "app/src/analysis/xlg/xlgBook.ts"
    ],
    "tests": [
     "test:xlg-book"
@@ -9181,11 +9181,11 @@
    "title": "Write back",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F146.js",
-    "app/src/workspace/windows/F146Window.jsx",
-    "app/src/workspace/windows/xlgbookkit.jsx",
-    "app/src/workspace/logic/xlgBook.js",
-    "app/src/analysis/xlg/xlgBook.js"
+    "app/src/workspace/features/F146.ts",
+    "app/src/workspace/windows/F146Window.tsx",
+    "app/src/workspace/windows/xlgbookkit.tsx",
+    "app/src/workspace/logic/xlgBook.ts",
+    "app/src/analysis/xlg/xlgBook.ts"
    ],
    "tests": [
     "test:xlg-book"
@@ -9206,11 +9206,11 @@
    "title": "Link a workbook",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F147.js",
-    "app/src/workspace/windows/F147Window.jsx",
-    "app/src/workspace/windows/xlgbookkit.jsx",
-    "app/src/workspace/logic/xlgBook.js",
-    "app/src/analysis/xlg/xlgBook.js"
+    "app/src/workspace/features/F147.ts",
+    "app/src/workspace/windows/F147Window.tsx",
+    "app/src/workspace/windows/xlgbookkit.tsx",
+    "app/src/workspace/logic/xlgBook.ts",
+    "app/src/analysis/xlg/xlgBook.ts"
    ],
    "tests": [
     "test:xlg-book"
@@ -9231,11 +9231,11 @@
    "title": "Names",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F148.js",
-    "app/src/workspace/windows/F148Window.jsx",
-    "app/src/workspace/windows/xlgbookkit.jsx",
-    "app/src/workspace/logic/xlgBook.js",
-    "app/src/analysis/xlg/xlgBook.js"
+    "app/src/workspace/features/F148.ts",
+    "app/src/workspace/windows/F148Window.tsx",
+    "app/src/workspace/windows/xlgbookkit.tsx",
+    "app/src/workspace/logic/xlgBook.ts",
+    "app/src/analysis/xlg/xlgBook.ts"
    ],
    "tests": [
     "test:xlg-book"
@@ -9256,11 +9256,11 @@
    "title": "NTP milestones",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F149.js",
-    "app/src/workspace/windows/F149Window.jsx",
-    "app/src/workspace/windows/xlgbookkit.jsx",
-    "app/src/workspace/logic/xlgBook.js",
-    "app/src/analysis/xlg/xlgBook.js"
+    "app/src/workspace/features/F149.ts",
+    "app/src/workspace/windows/F149Window.tsx",
+    "app/src/workspace/windows/xlgbookkit.tsx",
+    "app/src/workspace/logic/xlgBook.ts",
+    "app/src/analysis/xlg/xlgBook.ts"
    ],
    "tests": [
     "test:xlg-book"
@@ -9281,11 +9281,11 @@
    "title": "Trace",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F150.js",
-    "app/src/workspace/windows/F150Window.jsx",
-    "app/src/workspace/windows/xlgbookkit.jsx",
-    "app/src/workspace/logic/xlgBook.js",
-    "app/src/analysis/xlg/xlgBook.js"
+    "app/src/workspace/features/F150.ts",
+    "app/src/workspace/windows/F150Window.tsx",
+    "app/src/workspace/windows/xlgbookkit.tsx",
+    "app/src/workspace/logic/xlgBook.ts",
+    "app/src/analysis/xlg/xlgBook.ts"
    ],
    "tests": [
     "test:xlg-book"
@@ -9306,11 +9306,11 @@
    "title": "Revisions",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F151.js",
-    "app/src/workspace/windows/F151Window.jsx",
-    "app/src/workspace/windows/xlgbookkit.jsx",
-    "app/src/workspace/logic/xlgBook.js",
-    "app/src/analysis/xlg/xlgBook.js"
+    "app/src/workspace/features/F151.ts",
+    "app/src/workspace/windows/F151Window.tsx",
+    "app/src/workspace/windows/xlgbookkit.tsx",
+    "app/src/workspace/logic/xlgBook.ts",
+    "app/src/analysis/xlg/xlgBook.ts"
    ],
    "tests": [
     "test:xlg-book"
@@ -9331,10 +9331,10 @@
    "title": "Scenarios from chat",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F152.js",
-    "app/src/workspace/windows/F152Window.jsx",
-    "app/src/workspace/logic/xlgVessel.js",
-    "app/src/workspace/logic/chatWire.js"
+    "app/src/workspace/features/F152.ts",
+    "app/src/workspace/windows/F152Window.tsx",
+    "app/src/workspace/logic/xlgVessel.ts",
+    "app/src/workspace/logic/chatWire.ts"
    ],
    "tests": [
     "test:xlg-vessels"
@@ -9355,9 +9355,9 @@
    "title": "Scenario compare",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F153.js",
-    "app/src/workspace/windows/F153Window.jsx",
-    "app/src/workspace/logic/xlgVessel.js"
+    "app/src/workspace/features/F153.ts",
+    "app/src/workspace/windows/F153Window.tsx",
+    "app/src/workspace/logic/xlgVessel.ts"
    ],
    "tests": [
     "test:xlg-vessels"
@@ -9378,10 +9378,10 @@
    "title": "Scenario book",
    "area": "compare",
    "code": [
-    "app/src/workspace/features/F154.js",
-    "app/src/workspace/windows/F154Window.jsx",
-    "app/src/workspace/logic/xlgVessel.js",
-    "app/src/workspace/logic/chatWire.js"
+    "app/src/workspace/features/F154.ts",
+    "app/src/workspace/windows/F154Window.tsx",
+    "app/src/workspace/logic/xlgVessel.ts",
+    "app/src/workspace/logic/chatWire.ts"
    ],
    "tests": [
     "test:xlg-vessels"
@@ -9402,10 +9402,10 @@
    "title": "Weather windows",
    "area": "resources",
    "code": [
-    "app/src/workspace/features/F155.js",
-    "app/src/workspace/windows/F155Window.jsx",
-    "app/src/workspace/logic/xlgVessel.js",
-    "app/src/analysis/xlg/weather.js"
+    "app/src/workspace/features/F155.ts",
+    "app/src/workspace/windows/F155Window.tsx",
+    "app/src/workspace/logic/xlgVessel.ts",
+    "app/src/analysis/xlg/weather.ts"
    ],
    "tests": [
     "test:xlg-vessels"
@@ -9426,10 +9426,10 @@
    "title": "Vessel utilisation",
    "area": "resources",
    "code": [
-    "app/src/workspace/features/F156.js",
-    "app/src/workspace/windows/F156Window.jsx",
-    "app/src/workspace/logic/xlgVessel.js",
-    "app/src/analysis/xlg/vesselUse.js"
+    "app/src/workspace/features/F156.ts",
+    "app/src/workspace/windows/F156Window.tsx",
+    "app/src/workspace/logic/xlgVessel.ts",
+    "app/src/analysis/xlg/vesselUse.ts"
    ],
    "tests": [
     "test:xlg-vessels"
@@ -9450,10 +9450,10 @@
    "title": "SIMOPS board",
    "area": "resources",
    "code": [
-    "app/src/workspace/features/F157.js",
-    "app/src/workspace/windows/F157Window.jsx",
-    "app/src/workspace/logic/xlgVessel.js",
-    "app/src/analysis/xlg/vesselUse.js"
+    "app/src/workspace/features/F157.ts",
+    "app/src/workspace/windows/F157Window.tsx",
+    "app/src/workspace/logic/xlgVessel.ts",
+    "app/src/analysis/xlg/vesselUse.ts"
    ],
    "tests": [
     "test:xlg-vessels"
@@ -9474,10 +9474,10 @@
    "title": "Transit calculator",
    "area": "resources",
    "code": [
-    "app/src/workspace/features/F158.js",
-    "app/src/workspace/windows/F158Window.jsx",
-    "app/src/workspace/logic/xlgVessel.js",
-    "app/src/analysis/xlg/tracks.js"
+    "app/src/workspace/features/F158.ts",
+    "app/src/workspace/windows/F158Window.tsx",
+    "app/src/workspace/logic/xlgVessel.ts",
+    "app/src/analysis/xlg/tracks.ts"
    ],
    "tests": [
     "test:xlg-vessels"
@@ -9498,10 +9498,10 @@
    "title": "Export center",
    "area": "exchange",
    "code": [
-    "app/src/workspace/features/F159.js",
-    "app/src/workspace/windows/F159Window.jsx",
-    "app/src/workspace/logic/exportCenter.js",
-    "app/src/util/download.js"
+    "app/src/workspace/features/F159.ts",
+    "app/src/workspace/windows/F159Window.tsx",
+    "app/src/workspace/logic/exportCenter.ts",
+    "app/src/util/download.ts"
    ],
    "tests": [
     "test:xlg-reportpanes"
@@ -9522,9 +9522,9 @@
    "title": "Activity log",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F160.js",
-    "app/src/workspace/windows/F160Window.jsx",
-    "app/src/workspace/logic/activityLog.js"
+    "app/src/workspace/features/F160.ts",
+    "app/src/workspace/windows/F160Window.tsx",
+    "app/src/workspace/logic/activityLog.ts"
    ],
    "tests": [
     "test:xlg-reportpanes"
@@ -9545,14 +9545,14 @@
    "title": "Standards library",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F137.js",
-    "app/src/workspace/windows/F137Window.jsx",
-    "app/src/workspace/windows/F137kit.jsx",
-    "app/src/workspace/logic/xlgRules.js",
-    "app/src/workspace/logic/xlgRulesStore.js",
-    "app/src/analysis/xlg/rulesStd.js",
-    "app/src/analysis/xlg/rulesDemo.js",
-    "app/src/analysis/xlg/rulesApply.js"
+    "app/src/workspace/features/F137.ts",
+    "app/src/workspace/windows/F137Window.tsx",
+    "app/src/workspace/windows/F137kit.tsx",
+    "app/src/workspace/logic/xlgRules.ts",
+    "app/src/workspace/logic/xlgRulesStore.ts",
+    "app/src/analysis/xlg/rulesStd.ts",
+    "app/src/analysis/xlg/rulesDemo.ts",
+    "app/src/analysis/xlg/rulesApply.ts"
    ],
    "tests": [
     "test:xlg-rules",
@@ -9574,14 +9574,14 @@
    "title": "Rules and bindings",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F138.js",
-    "app/src/workspace/windows/F138Window.jsx",
-    "app/src/workspace/windows/F137kit.jsx",
-    "app/src/workspace/logic/xlgRules.js",
-    "app/src/workspace/logic/xlgRulesStore.js",
-    "app/src/analysis/xlg/rulesStd.js",
-    "app/src/analysis/xlg/rulesDemo.js",
-    "app/src/analysis/xlg/rulesApply.js"
+    "app/src/workspace/features/F138.ts",
+    "app/src/workspace/windows/F138Window.tsx",
+    "app/src/workspace/windows/F137kit.tsx",
+    "app/src/workspace/logic/xlgRules.ts",
+    "app/src/workspace/logic/xlgRulesStore.ts",
+    "app/src/analysis/xlg/rulesStd.ts",
+    "app/src/analysis/xlg/rulesDemo.ts",
+    "app/src/analysis/xlg/rulesApply.ts"
    ],
    "tests": [
     "test:xlg-rules",
@@ -9604,14 +9604,14 @@
    "title": "Apply a standard",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F139.js",
-    "app/src/workspace/windows/F139Window.jsx",
-    "app/src/workspace/windows/F137kit.jsx",
-    "app/src/workspace/logic/xlgRules.js",
-    "app/src/workspace/logic/xlgRulesStore.js",
-    "app/src/analysis/xlg/rulesStd.js",
-    "app/src/analysis/xlg/rulesDemo.js",
-    "app/src/analysis/xlg/rulesApply.js"
+    "app/src/workspace/features/F139.ts",
+    "app/src/workspace/windows/F139Window.tsx",
+    "app/src/workspace/windows/F137kit.tsx",
+    "app/src/workspace/logic/xlgRules.ts",
+    "app/src/workspace/logic/xlgRulesStore.ts",
+    "app/src/analysis/xlg/rulesStd.ts",
+    "app/src/analysis/xlg/rulesDemo.ts",
+    "app/src/analysis/xlg/rulesApply.ts"
    ],
    "tests": [
     "test:xlg-rules-apply",
@@ -9633,13 +9633,13 @@
    "title": "Community",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F174.js",
-    "app/src/workspace/windows/F174Window.jsx",
-    "app/src/community/channels.js",
-    "app/src/community/model.js",
-    "app/src/community/client.js",
-    "app/src/community/seed.js",
-    "app/src/workspace/windows/CommunityKit.jsx"
+    "app/src/workspace/features/F174.ts",
+    "app/src/workspace/windows/F174Window.tsx",
+    "app/src/community/channels.ts",
+    "app/src/community/model.ts",
+    "app/src/community/client.ts",
+    "app/src/community/seed.ts",
+    "app/src/workspace/windows/CommunityKit.tsx"
    ],
    "tests": [
     "test:community-model",
@@ -9663,14 +9663,14 @@
    "title": "Community post",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F175.js",
-    "app/src/workspace/windows/F175Window.jsx",
-    "app/src/community/install.js",
-    "app/src/community/channels.js",
-    "app/src/community/model.js",
-    "app/src/community/client.js",
-    "app/src/community/seed.js",
-    "app/src/workspace/windows/CommunityKit.jsx"
+    "app/src/workspace/features/F175.ts",
+    "app/src/workspace/windows/F175Window.tsx",
+    "app/src/community/install.ts",
+    "app/src/community/channels.ts",
+    "app/src/community/model.ts",
+    "app/src/community/client.ts",
+    "app/src/community/seed.ts",
+    "app/src/workspace/windows/CommunityKit.tsx"
    ],
    "tests": [
     "test:community-model",
@@ -9695,15 +9695,15 @@
    "title": "New community post",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F176.js",
-    "app/src/workspace/windows/F176Window.jsx",
-    "app/src/community/repro.js",
-    "app/src/community/ask.js",
-    "app/src/community/channels.js",
-    "app/src/community/model.js",
-    "app/src/community/client.js",
-    "app/src/community/seed.js",
-    "app/src/workspace/windows/CommunityKit.jsx"
+    "app/src/workspace/features/F176.ts",
+    "app/src/workspace/windows/F176Window.tsx",
+    "app/src/community/repro.ts",
+    "app/src/community/ask.ts",
+    "app/src/community/channels.ts",
+    "app/src/community/model.ts",
+    "app/src/community/client.ts",
+    "app/src/community/seed.ts",
+    "app/src/workspace/windows/CommunityKit.tsx"
    ],
    "tests": [
     "test:community-model",
@@ -9727,13 +9727,13 @@
    "title": "Community moderation",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F177.js",
-    "app/src/workspace/windows/F177Window.jsx",
-    "app/src/community/channels.js",
-    "app/src/community/model.js",
-    "app/src/community/client.js",
-    "app/src/community/seed.js",
-    "app/src/workspace/windows/CommunityKit.jsx"
+    "app/src/workspace/features/F177.ts",
+    "app/src/workspace/windows/F177Window.tsx",
+    "app/src/community/channels.ts",
+    "app/src/community/model.ts",
+    "app/src/community/client.ts",
+    "app/src/community/seed.ts",
+    "app/src/workspace/windows/CommunityKit.tsx"
    ],
    "tests": [
     "test:community-model",
@@ -9757,9 +9757,9 @@
    "title": "Project folders",
    "area": "exchange",
    "code": [
-    "app/src/workspace/features/F181.js",
-    "app/src/workspace/windows/F181Window.jsx",
-    "app/src/projects/FolderLibrary.jsx"
+    "app/src/workspace/features/F181.ts",
+    "app/src/workspace/windows/F181Window.tsx",
+    "app/src/projects/FolderLibrary.tsx"
    ],
    "tests": [
     "test:workspace"
@@ -9778,9 +9778,9 @@
    "title": "Publish to the store",
    "area": "automation",
    "code": [
-    "app/src/workspace/features/F180.js",
-    "app/src/workspace/windows/F180Window.jsx",
-    "app/src/plugins/storePublic.js",
+    "app/src/workspace/features/F180.ts",
+    "app/src/workspace/windows/F180Window.tsx",
+    "app/src/plugins/storePublic.ts",
     "server/publicStore.mjs"
    ],
    "tests": [
@@ -9805,10 +9805,10 @@
    "title": "Agent team",
    "area": "automation",
    "code": [
-    "app/src/workspace/features/F183.js",
-    "app/src/workspace/windows/F183Window.jsx",
-    "app/src/agent/roster.js",
-    "app/src/agent/rosterChat.js",
+    "app/src/workspace/features/F183.ts",
+    "app/src/workspace/windows/F183Window.tsx",
+    "app/src/agent/roster.ts",
+    "app/src/agent/rosterChat.ts",
     "app/src/i18n/ws/skedy.json"
    ],
    "tests": [
@@ -9833,14 +9833,14 @@
    "title": "Mods",
    "area": "automation",
    "code": [
-    "app/src/workspace/features/F184.js",
-    "app/src/workspace/windows/F184Window.jsx",
-    "app/src/workspace/windows/ModPanelWindow.jsx",
-    "app/src/views/mods/ModSlots.jsx",
-    "app/src/views/mods/ModView.jsx",
-    "app/src/plugins/modsCore.js",
-    "app/src/plugins/modHost.js",
-    "app/src/plugins/viewTree.js",
+    "app/src/workspace/features/F184.ts",
+    "app/src/workspace/windows/F184Window.tsx",
+    "app/src/workspace/windows/ModPanelWindow.tsx",
+    "app/src/views/mods/ModSlots.tsx",
+    "app/src/views/mods/ModView.tsx",
+    "app/src/plugins/modsCore.ts",
+    "app/src/plugins/modHost.ts",
+    "app/src/plugins/viewTree.ts",
     "app/src/i18n/ws/mods.json"
    ],
    "tests": [
@@ -9864,10 +9864,10 @@
    "title": "GridCraft spreadsheet",
    "area": "exchange",
    "code": [
-    "app/src/workspace/features/F182.js",
-    "app/src/workspace/windows/F182Window.jsx",
-    "app/src/workspace/logic/gridcraftBridge.js",
-    "app/src/workspace/logic/milestoneHandoff.js",
+    "app/src/workspace/features/F182.ts",
+    "app/src/workspace/windows/F182Window.tsx",
+    "app/src/workspace/logic/gridcraftBridge.ts",
+    "app/src/workspace/logic/milestoneHandoff.ts",
     "server/signin-ticket.mjs",
     "app/src/i18n/ws/gridcraft.json",
     "app/scripts/build-gridcraft.mjs",
@@ -9897,10 +9897,10 @@
    "title": "Tutorials",
    "area": "help",
    "code": [
-    "app/src/workspace/features/F201.js",
-    "app/src/workspace/windows/F201Window.jsx",
-    "app/src/tutorials/gallery.js",
-    "app/src/tutorials/stage/WorkflowStage.jsx",
+    "app/src/workspace/features/F201.ts",
+    "app/src/workspace/windows/F201Window.tsx",
+    "app/src/tutorials/gallery.ts",
+    "app/src/tutorials/stage/WorkflowStage.tsx",
     "app/src/i18n/ws/tutorials.json"
    ],
    "tests": [
@@ -9926,8 +9926,8 @@
    "title": "Files",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F202.js",
-    "app/src/workspace/windows/F202Window.jsx",
+    "app/src/workspace/features/F202.ts",
+    "app/src/workspace/windows/F202Window.tsx",
     "app/cliPty.mjs",
     "app/src/workspace/logic/homeWorkTabs.js"
    ],
@@ -9954,8 +9954,8 @@
    "title": "Web preview",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F203.js",
-    "app/src/workspace/windows/F203Window.jsx",
+    "app/src/workspace/features/F203.ts",
+    "app/src/workspace/windows/F203Window.tsx",
     "app/src/workspace/logic/homeWorkTabs.js"
    ],
    "tests": [
@@ -9980,10 +9980,10 @@
    "title": "Feedback inbox",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F204.js",
-    "app/src/workspace/windows/F204Window.jsx",
+    "app/src/workspace/features/F204.ts",
+    "app/src/workspace/windows/F204Window.tsx",
     "app/src/workspace/shell/FeedbackButton.jsx",
-    "app/src/workspace/logic/feedbackCapture.js",
+    "app/src/workspace/logic/feedbackCapture.ts",
     "app/src/i18n/ws/feedback.json",
     "server/feedback.mjs",
     "engine-rs/crates/solvarium-server/src/feedback.rs"
@@ -10011,9 +10011,9 @@
    "title": "Reviews and sign-off",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F200.js",
-    "app/src/workspace/windows/F200Window.jsx",
-    "app/src/analysis/review/workflow.js",
+    "app/src/workspace/features/F200.ts",
+    "app/src/workspace/windows/F200Window.tsx",
+    "app/src/analysis/review/workflow.ts",
     "app/src/i18n/ws/review.json"
    ],
    "tests": [
@@ -10041,9 +10041,9 @@
    "title": "PdfCraft PDF editor",
    "area": "exchange",
    "code": [
-    "app/src/workspace/features/F199.js",
-    "app/src/workspace/windows/F199Window.jsx",
-    "app/src/workspace/logic/pdfcraftBridge.js",
+    "app/src/workspace/features/F199.ts",
+    "app/src/workspace/windows/F199Window.tsx",
+    "app/src/workspace/logic/pdfcraftBridge.ts",
     "app/src/i18n/ws/pdfcraft.json",
     "app/scripts/build-pdfcraft.mjs",
     "app/scripts/pdfcraft.pin.json",
@@ -10073,15 +10073,15 @@
    "title": "Recipes",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F185.js",
-    "app/src/workspace/windows/F185Window.jsx",
-    "app/src/analysis/alice/recipeMatrix.js",
-    "app/src/analysis/alice/recipeEdit.js",
-    "app/src/analysis/alice/adjacency.js",
-    "app/src/analysis/alice/operations.js",
+    "app/src/workspace/features/F185.ts",
+    "app/src/workspace/windows/F185Window.tsx",
+    "app/src/analysis/alice/recipeMatrix.ts",
+    "app/src/analysis/alice/recipeEdit.ts",
+    "app/src/analysis/alice/adjacency.ts",
+    "app/src/analysis/alice/operations.ts",
     "app/src/i18n/ws/alice.json",
-    "app/src/workspace/windows/F185WhatIf.jsx",
-    "app/src/analysis/alice/whatIf.js"
+    "app/src/workspace/windows/F185WhatIf.tsx",
+    "app/src/analysis/alice/whatIf.ts"
    ],
    "tests": [
     "test:workspace",
@@ -10104,10 +10104,10 @@
    "title": "BoQ to zones",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F186.js",
-    "app/src/workspace/windows/F186Window.jsx",
-    "app/src/analysis/gen/boq.js",
-    "app/src/analysis/gen/period.js",
+    "app/src/workspace/features/F186.ts",
+    "app/src/workspace/windows/F186Window.tsx",
+    "app/src/analysis/gen/boq.ts",
+    "app/src/analysis/gen/period.ts",
     "app/src/i18n/ws/gen.json"
    ],
    "tests": [
@@ -10131,15 +10131,15 @@
    "title": "Schedule generator",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F194.js",
-    "app/src/workspace/windows/F194Window.jsx",
-    "app/src/workspace/windows/F194Parts.jsx",
-    "app/src/analysis/gen/generate.js",
-    "app/src/analysis/gen/methodology.js",
-    "app/src/analysis/gen/scopeSets.js",
-    "app/src/analysis/gen/template.js",
-    "app/src/analysis/gen/skedy.js",
-    "app/src/analysis/gen/regen.js",
+    "app/src/workspace/features/F194.ts",
+    "app/src/workspace/windows/F194Window.tsx",
+    "app/src/workspace/windows/F194Parts.tsx",
+    "app/src/analysis/gen/generate.ts",
+    "app/src/analysis/gen/methodology.ts",
+    "app/src/analysis/gen/scopeSets.ts",
+    "app/src/analysis/gen/template.ts",
+    "app/src/analysis/gen/skedy.ts",
+    "app/src/analysis/gen/regen.ts",
     "app/src/i18n/ws/genw.json"
    ],
    "tests": [
@@ -10168,9 +10168,9 @@
    "title": "Generated views",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F195.js",
-    "app/src/workspace/windows/F195Window.jsx",
-    "app/src/analysis/gen/views.js",
+    "app/src/workspace/features/F195.ts",
+    "app/src/workspace/windows/F195Window.tsx",
+    "app/src/analysis/gen/views.ts",
     "app/src/i18n/ws/genw.json"
    ],
    "tests": [
@@ -10198,9 +10198,9 @@
    "title": "Period map",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F196.js",
-    "app/src/workspace/windows/F196Window.jsx",
-    "app/src/analysis/gen/period.js",
+    "app/src/workspace/features/F196.ts",
+    "app/src/workspace/windows/F196Window.tsx",
+    "app/src/analysis/gen/period.ts",
     "app/src/i18n/ws/genw.json"
    ],
    "tests": [
@@ -10226,12 +10226,12 @@
    "title": "Generator data",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F197.js",
-    "app/src/workspace/windows/F197Window.jsx",
-    "app/src/analysis/gen/taskActs.js",
-    "app/src/analysis/gen/levelRange.js",
-    "app/src/analysis/gen/library.js",
-    "app/src/analysis/gen/costVersions.js",
+    "app/src/workspace/features/F197.ts",
+    "app/src/workspace/windows/F197Window.tsx",
+    "app/src/analysis/gen/taskActs.ts",
+    "app/src/analysis/gen/levelRange.ts",
+    "app/src/analysis/gen/library.ts",
+    "app/src/analysis/gen/costVersions.ts",
     "app/src/i18n/ws/gen7.json"
    ],
    "tests": [
@@ -10260,9 +10260,9 @@
    "title": "Google Drive and Sheets",
    "area": "exchange",
    "code": [
-    "app/src/workspace/features/F188.js",
-    "app/src/workspace/windows/F188Window.jsx",
-    "app/src/io/google/drive.js",
+    "app/src/workspace/features/F188.ts",
+    "app/src/workspace/windows/F188Window.tsx",
+    "app/src/io/google/drive.ts",
     "app/src/i18n/ws/gds.json"
    ],
    "tests": [
@@ -10286,8 +10286,8 @@
    "title": "Contract",
    "area": "control",
    "code": [
-    "app/src/workspace/features/F189.js",
-    "app/src/workspace/windows/F189Window.jsx",
+    "app/src/workspace/features/F189.ts",
+    "app/src/workspace/windows/F189Window.tsx",
     "app/src/workspace/windows/contract/",
     "app/src/analysis/contract/",
     "app/src/i18n/ws/contract.json"
@@ -10321,10 +10321,10 @@
    "title": "New schedule",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F190.js",
+    "app/src/workspace/features/F190.ts",
     "app/src/analysis/newschedule/",
     "app/src/workspace/windows/newschedule/",
-    "app/src/workspace/logic/newScheduleUi.js"
+    "app/src/workspace/logic/newScheduleUi.ts"
    ],
    "tests": [
     "test:new-schedule-core",
@@ -10351,8 +10351,8 @@
    "title": "Logic review",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F191.js",
-    "app/src/workspace/windows/F191Window.jsx",
+    "app/src/workspace/features/F191.ts",
+    "app/src/workspace/windows/F191Window.tsx",
     "app/src/workspace/logic/logicReview.js"
    ],
    "tests": [
@@ -10375,14 +10375,14 @@
    "title": "Optimize",
    "area": "plan",
    "code": [
-    "app/src/workspace/features/F192.js",
-    "app/src/workspace/windows/F192Window.jsx",
-    "app/src/workspace/windows/F192Chart.jsx",
-    "app/src/workspace/windows/F192Compare.jsx",
+    "app/src/workspace/features/F192.ts",
+    "app/src/workspace/windows/F192Window.tsx",
+    "app/src/workspace/windows/F192Chart.tsx",
+    "app/src/workspace/windows/F192Compare.tsx",
     "app/src/workspace/windows/F192.css",
-    "app/src/analysis/optimize/solutionSet.js",
-    "app/src/analysis/optimize/solutionMetrics.js",
-    "app/src/i18n/ws/optimize.js"
+    "app/src/analysis/optimize/solutionSet.ts",
+    "app/src/analysis/optimize/solutionMetrics.ts",
+    "app/src/i18n/ws/optimize.ts"
    ],
    "tests": [
     "test:optimize-screen",
@@ -10404,14 +10404,14 @@
      "title": "Site canvas",
      "area": "plan",
      "code": [
-        "app/src/workspace/features/F193.js",
-        "app/src/workspace/windows/F193Window.jsx",
-        "app/src/site/canvas.js",
-        "app/src/site/paint.js",
-        "app/src/site/upload.js",
-    "app/src/site/pdfRender.js",
-        "app/src/site/markup.js",
-        "app/src/site/lapse.js"
+        "app/src/workspace/features/F193.ts",
+        "app/src/workspace/windows/F193Window.tsx",
+        "app/src/site/canvas.ts",
+        "app/src/site/paint.ts",
+        "app/src/site/upload.ts",
+    "app/src/site/pdfRender.ts",
+        "app/src/site/markup.ts",
+        "app/src/site/lapse.ts"
      ],
      "tests": [
         "test:site-canvas",
@@ -10433,14 +10433,14 @@
    "title": "Now vs Levelled",
    "area": "workspace",
    "code": [
-    "app/src/workspace/features/F208.js",
-    "app/src/workspace/windows/F208Window.jsx",
-    "app/src/views/simple/SimpleCompare.jsx",
-    "app/src/views/simple/e/SimpleReal.jsx",
-    "app/src/views/simple/e/realRun.js",
-    "app/src/state/simple.js",
-    "app/src/workspace/logic/simpleMode.js",
-    "app/src/workspace/shell/SimpleSwitch.jsx",
+    "app/src/workspace/features/F208.ts",
+    "app/src/workspace/windows/F208Window.tsx",
+    "app/src/views/simple/SimpleCompare.tsx",
+    "app/src/views/simple/e/SimpleReal.tsx",
+    "app/src/views/simple/e/realRun.ts",
+    "app/src/state/simple.ts",
+    "app/src/workspace/logic/simpleMode.ts",
+    "app/src/workspace/shell/SimpleSwitch.tsx",
     "app/src/i18n/ws/simple.json"
    ],
    "tests": [

@@ -28,7 +28,7 @@ mkdirSync(regressions, { recursive: true });
 
 let child = null;
 if (!process.env.UI_URL) {
-  child = spawn('npx', ['vite', '--port', '33033', '--strictPort', '--host', '127.0.0.1'], { cwd: appDir, stdio: 'ignore', detached: true });
+  child = spawn('npx', ['vite', '--port', '33033', '--strictPort', '--host', '127.0.0.1', '--config', 'bombadil/property-vite.config.mjs'], { cwd: appDir, stdio: 'ignore', detached: true });
   let up = false;
   for (let i = 0; i < 60; i++) {
     try { const r = await fetch(base); if (r.ok) { up = true; break; } } catch { /* starting */ }
@@ -139,6 +139,11 @@ for (const name of readdirSync(join(appDir, 'bombadil', 'scripted'))) {
     console.error('No browser states recorded for ' + name);
     failed++;
   } else if (r.status !== 0) failed++;
+  else {
+    console.log('strict scripted replay ' + name);
+    const replay = await bombadil(['--reproduce', trace, grid, 'bombadil/scripted/' + name]);
+    if (replay.status !== 0) failed++;
+  }
 }
 
 const trace = join(outDir, 'last.trace');
