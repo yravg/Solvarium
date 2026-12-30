@@ -125,10 +125,7 @@ try {
     page.on('pageerror', (e) => pageErrors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 
-    await page.goto(preview.baseUrl + '/demo#p=DEMO-RIV&tab=gantt', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.location.hash.includes('DEMO-RIV') && document.body.innerText.length > 80, { timeout: 30000 });
-    await page.waitForTimeout(800);
-    await page.evaluate(() => { window.location.hash = '#tab=gantt&r=F215'; });
+    await page.goto(preview.baseUrl + '/demo?r=215#p=DEMO-RIV&tab=gantt', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector(tid('f215'), { timeout: 15000 });
     await page.click(tid('hub-tab-developers'));
     await page.waitForSelector(tid('desktop-mcp-panel'), { timeout: 10000 });
@@ -171,9 +168,6 @@ try {
     // Switch to apply, verify persistence across full page reload
     await page.click(tid('desktop-mcp-mode-apply'));
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => document.body.innerText.length > 80, { timeout: 30000 });
-    await page.waitForTimeout(800);
-    await page.evaluate(() => { window.location.hash = '#tab=gantt&r=F215'; });
     await page.waitForSelector(tid('f215'), { timeout: 15000 });
     await page.click(tid('hub-tab-developers'));
     await page.waitForSelector(tid('desktop-mcp-panel'), { timeout: 10000 });
