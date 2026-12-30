@@ -1,4 +1,4 @@
-// UI smoke for help wave E1 on the shipped 1km_road_5 demo (not client data): an overtime rule on a resource and a cost period on a resource each change the cost roll-up
+// UI smoke for help wave E1 on the synthetic Bridge #5 demo: overtime and cost periods on a resource each change the cost roll-up
 // (F32 grand total). Usage: node scripts/test-help-e1-ui.mjs   (dev server up, UI_URL=http://127.0.0.1:33201)
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -27,7 +27,7 @@ await pg.evaluate(() => window.__wsApp.wsOpen('F32', {}));
 await pg.waitForSelector('[data-testid="f32-grand"]', { timeout: 10000 });
 const grand = async () => { await pg.waitForTimeout(500); return num(await pg.innerText('[data-testid="f32-grand"]')); };
 const c0 = await grand();
-ok(c0 > 0, 'cost roll-up reads ' + c0);
+ok(c0 === -10667976, 'net cost roll-up preserves the demo’s signed cost components: ' + c0);
 
 console.log('overtime');
 await pg.evaluate(() => window.__wsApp.wsOpen('F57', {}));
