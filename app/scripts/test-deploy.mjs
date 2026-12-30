@@ -161,8 +161,8 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   ok(['/review.html','/review.js','/review.css'].every(p=>openTokens.includes(p)) && acc.includes('|review-links|'), 'public presentation shell and protected review API routes');
   ok(['/assets/*', '/changelog', '/favicon.svg', '/fonts/*', '/healthz', '/login'].every(p => openTokens.includes(p)) && openTokens.every(p => allowedOpen.has(p)), 'Caddyfile.accounts: only login, public docs/demo/site, release list and static files are open: ' + open);
   has(acc, /@api path_regexp \^\/api\/\(auth\|/, 'Caddyfile.accounts: account API routes go to the api container');
-  { // every /api/<first> of the hosted API (hostedApi.js ROUTES) must reach the api container, else it falls through to the app and 404s
-    const { ROUTES } = await import(pathToFileURL(path.join(APP, 'src', 'workspace', 'logic', 'hostedApi.js')).href);
+  { // every /api/<first> of the hosted API (hostedApi.ts ROUTES) must reach the api container, else it falls through to the app and 404s
+    const { ROUTES } = await import(pathToFileURL(path.join(APP, 'src', 'workspace', 'logic', 'hostedApi.ts')).href);
     const alt = ((/@api path_regexp \^\/api\/\(([^)]+)\)/.exec(acc) || [])[1] || '').replace(/\\/g, '').split('|');
     const firsts = [...new Set(ROUTES.map(r => (/^\/api\/([^/]+)/.exec(r.path) || [])[1]).filter(Boolean))];
     const missing = firsts.filter(f => !alt.includes(f));
