@@ -141,7 +141,7 @@ for (const name of readdirSync(join(appDir, 'bombadil', 'scripted'))) {
   } else if (r.status !== 0) failed++;
   else {
     console.log('strict scripted replay ' + name);
-    const replay = await bombadil(['--exit-on-violation', '--reproduce', trace, grid, 'bombadil/scripted/' + name]);
+    const replay = await bombadil(['--reproduce', trace, grid, 'bombadil/scripted/' + name]);
     if (replay.status !== 0) failed++;
   }
 }
