@@ -7,10 +7,11 @@
 | Status | Surface | Evidence |
 | --- | --- | --- |
 | Done | Branch baseline | `0c936e92bcd052f0b9cce6306178c2477620ce31`, merge of PR #306. The previous branch and its evidence are preserved. |
+| Done | Review candidate | `f85787a` in [draft PR #308](https://github.com/yravg/Solvarium/pull/308). Both previews passed in Aside at all three sizes. Tastemaker scored 99 (A) with zero errors and zero warnings. |
 | Done | Solvarium placement | [Compact tools and restored ribbon](../design/menu-toolbar-placement/placement.html). The owner's marked Calculate and Track groups use six 12 px command icons in adjacent stacks at the left edge. The Old UI ribbon sits immediately below in Solvarium New UI. Schedule and Report switch the captured ribbon independently of the PR #306 menu selection. The phone uses its existing quick commands and menu drawer. |
 | Done | SDPM coexistence | [Split and existing toolbar](../design/menu-toolbar-placement/coexistence.html). Ten labels switch contextual tools. Each adjacent chevron opens its command menu. Schedule is open on entry. The existing SDPM presentation and Classic captures are directly selectable. |
 | Done | Reference checks | In Aside at 2040 × 1000, the Milestonium editor's More tools → Ribbon exposes `div.rbx-quick` at x=0, y=84, 69 × 106 px with 15 px Open, Save, Print, Close and Simple toolbar icons. Production Solvarium's public DEMO-RIV rendered the grouped Calculate ribbon. The split Schedule toolbar's Calculate and Track commands came from the verified PR #306 build. |
-| Done | Coordination | The active item 335 claim covers the center shell and root `AGENTS.md`. These previews read the captured center strip and have their own handoff and file claim. |
+| Done | Coordination | Item 335 owns the center shell review in PR #307. A parallel claim holds root `AGENTS.md`. These previews use the captured center strip and have their own handoff and file claim. |
 | Open | Owner decision | Recommend compact Calculate and Track plus the restored ribbon in Solvarium. Offer the split toolbar as an additional SDPM choice and preserve the existing SDPM toolbar. Home owns the Design Feedback relay and follow-up. |
 
 ## Review and replay
