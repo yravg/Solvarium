@@ -2,6 +2,9 @@
 # Changelog
 
 ## Unreleased
+
+Changes after v1.5.0 will be listed here.
+
 ## 1.5.0 — 2026-12-30
 
 - Restore Spider Gantt saved views on import, including hierarchy, activity bars, dependency links and lower diagrams.
