@@ -267,6 +267,7 @@ fn rejects_malformed_unsupported_and_oversize_inputs() {
     );
     assert!(!bad_schema.ok);
     assert_eq!(bad_schema.error_code.as_deref(), Some("schema"));
+    assert_eq!(bad_schema.schema, "IFC2X_PLATFORM");
 
     let zip_ifc = parse_ifc_model(b"PK\x03\x04fakezip", Some("model.ifczip"));
     assert!(!zip_ifc.ok);

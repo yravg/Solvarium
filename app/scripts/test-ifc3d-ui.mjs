@@ -1,6 +1,6 @@
 // UI smoke of the I-09 3D IFC viewer (F12 Export, IFC 4D binding tab) through the workspace dev harness. Synthetic data only: the harness demo project and an IFC built here.
 // Covers the Schematic / 3D switch (default Schematic, persisted on the project), canvas drawing, mouse orbit + wheel zoom, keyboard orbit, reduced motion, state colours at the
-// 4D date, click-to-select, the supported-schema list and refusal, the BIM edition lock and the "open the file again" message after a reload.
+// 4D date, click-to-select, the supported-schema list and refusal, the BIM edition lock and recovery from a saved snapshot.
 // Usage: UI_URL=http://localhost:33129 node scripts/test-ifc3d-ui.mjs      (node node_modules/vite/bin/vite.js --port 33129 first)
 import { chromium } from 'playwright';
 
@@ -52,7 +52,7 @@ try {
   await pg.waitForSelector(T('f12-ifc-3d-canvas'));
   ok(await pg.locator(T('f12-ifc-tiles')).count() === 0, 'choosing 3D replaces the tiles');
   ok(await pg.evaluate(() => window.__wsApp.project.ext.F12.ifc.view === '3d'), 'the choice is kept on the project (ext.F12.ifc.view)');
-  ok(await pg.evaluate(() => { const g = window.__wsApp.project.ext.F12.ifc; return !JSON.stringify(g).includes('"boxes"'); }), 'the geometry itself is not stored in the project');
+  ok(await pg.evaluate(() => window.__wsApp.project.ext.F12.ifc.snapshot.elements.filter(e => e.box).length) === 2, 'the portable model snapshot stores both geometric elements');
   const c0 = await camOf();
   ok(c0.drawn === 2 && c0.yaw === 45 && c0.pitch === 35 && c0.zoom === 1, 'two element boxes drawn at the isometric home view', JSON.stringify(c0));
   ok(/1 elements have no box/.test(await text('f12-ifc-3d-nogeo')), 'the slab without geometry is reported', await text('f12-ifc-3d-nogeo'));
@@ -93,15 +93,26 @@ try {
   const after = await accentPixels();
   ok(before.accent === 0 && after.accent > 200, 'a bound group turns solid at the activity finish (accent pixels ' + before.accent + ' -> ' + after.accent + ')');
 
-  // the file the project remembers is not the file opened in this session (as after a reload): the view is kept, the geometry is not
+  // Remount the viewer with the saved snapshot under a different file name.
   await pg.evaluate(() => { const e = window.__wsApp.project.ext.F12; window.__wsApi.setExt('F12', { ...e, ifc: { ...e.ifc, file: 'moved.ifc', view: '3d' } }, 'test'); });
   await pg.click(T('f12-tab-export')); await pg.click(T('f12-tab-ifc'));
-  await pg.waitForSelector(T('f12-ifc-3d-reopen'));
-  ok(await pg.isChecked(T('f12-ifc-view-3d')), 'a saved 3D view stays selected when the geometry of this session is not that file');
-  ok(/Open the IFC file again/.test(await text('f12-ifc-3d-reopen')), 'without the geometry the 3D view asks for the file again');
+  await pg.waitForSelector(T('f12-ifc-3d-canvas'));
+  ok(await pg.isChecked(T('f12-ifc-view-3d')), 'a saved 3D view stays selected after remount');
+  ok(await text('f12-ifc-file-name') === 'moved.ifc' && (await camOf()).drawn === 2 && (await accentPixels()).any > 500, 'the saved snapshot redraws both elements without reopening the file');
   await pg.locator(T('f12-ifc-view-tiles')).check({ force: true });
   await pg.waitForSelector(T('f12-ifc-tiles'));
   ok(await pg.evaluate(() => window.__wsApp.project.ext.F12.ifc.view === 'tiles'), 'switching back to Schematic is kept too');
+
+  // A legacy source with bindings but no snapshot still requires reopening.
+  await pg.evaluate(() => {
+    const e = window.__wsApp.project.ext.F12;
+    const legacy = { ...e.ifc, view: '3d' };
+    delete legacy.snapshot;
+    window.__wsApi.setExt('F12', { ...e, ifc: legacy }, 'test');
+  });
+  await pg.click(T('f12-tab-export')); await pg.click(T('f12-tab-ifc'));
+  await pg.waitForSelector(T('f12-ifc-3d-reopen'));
+  ok(await pg.isChecked(T('f12-ifc-view-3d')) && /Open the IFC file again/.test(await text('f12-ifc-3d-reopen')), 'a legacy 3D binding without a snapshot asks for the file again');
 
   // BIM edition lock
   await pg.evaluate(() => localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'lite' })));
