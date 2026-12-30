@@ -219,7 +219,7 @@ export default class App extends Component<AppProps, AppState> {
   // the workspace as a saved project version.
   projFileRef = createRef<HTMLInputElement>();
 
-  renderVals(): AppRenderVals {
+  renderVals(printDiagrams?: 'visible' | 'all'): AppRenderVals {
     const st = this.state;
     const E = this.E;
     const ready = st.ready && !!E;
@@ -514,7 +514,7 @@ export default class App extends Component<AppProps, AppState> {
 
     const { audit, auditOverN, dcmaF, onExportHealthCsv, onExportHealthReport, passN, tests, vAuditRows, vBenches, vChangeStats, vChanges, vDcmaColor, vDcmaRows, vDcmaScore, vDcmaSet, vDcmaSummary, vGuards, vJ120Picker, vLoop, vMethod, vSpiderCmp, vTests } = this.validVals({ E, p, st });
 
-    const { gtv } = this.ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit, sdv });
+    const { gtv } = this.ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit, sdv, printDiagrams });
 
     return {
       // chrome

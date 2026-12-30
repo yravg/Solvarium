@@ -63,16 +63,16 @@ const T = (k, v) => tr('gs.' + k, v);
 const DAYMS = 86400000;
 export const ganttViewActions = {
   ...ganttViewHelpers,
-  ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit, sdv }) {
+  ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit, sdv, printDiagrams }) {
     const gt = defaultColumnView(st.gantt || { zoom: 'week', links: null },p);
-    const gs = withPanes(normalizeSettings(gt), !!p.spiderSource);
+    const gs = withPanes(normalizeSettings(printDiagrams === 'all' ? {...gt, diagrams:true} : gt), !!p.spiderSource);
     if (!gs.rcpHighlight && dd.kind !== 'cpm' && !dd.crashed && this.baseline) geom = { ...geom, crit: this.baseline.critical };
     const nAct = p.activities.length;
     const { p6Mode, p6Skin, p6Classic, p6Chrome, p6ChromeClassic, themeId, themePreset, themeActive, lc, pal } = p6ThemeContext(getPanels().get('header'), gt, st, p.ext);
     const barCol = (k, d) => (gs.barColors && gs.barColors[k]) || d;
     const gtLinksOn = gt.links == null ? nAct <= 60 : gt.links;
     let gtv = { ganttVisible: false, gtRows: [], gtMonths: [], gtT2: [], gtVLines: [], gtBands: [], gtLinks: [], gtHeadCols: [], gtZoomChips: [], gtLegend: [], gtTableW: 490, gtChartW: 200, gtTotalW: 690, gtRowH: 24, gtLinksTop: 76, gtLinksH: 10, gtHasDl: false, gtDlX: 0, gtDlLabel: '', gtCaption: '', gtFootLeft: '', gtFootRight: '', gtSum: { name: '', dur: '', sd: '', fd: '', barStyle: 'display:none;', lbl: '', lblStyle: 'display:none;' }, gtLinksToggle: () => {}, gtLinksLabel: '', gtLinksStyle: '', gtActMode: true, gtResMode: false, gtModeChips: [], gtResRows: [], gtNameW: 194, gtSumNameW: 234, gtGrpNameW: 234, gtResNameW: 180, gtHasWbs: false, gtWbsToggle: () => {}, gtWbsLabel: '', gtWbsStyle: '', gtColDown: () => {} };
-    if (st.tab === 'gantt' || st.f203View === 'gantt') {
+    if (st.tab === 'gantt' || st.f203View === 'gantt' || printDiagrams) {
       const isConG = p.defaultCal === 'wd5';
       const calG = p.calendars[p.defaultCal];
       const dlElapsed = p.deadlineWd ? (calG.workList[Math.min(p.deadlineWd - 1, calG.workList.length - 1)] + 1) : null;
@@ -167,7 +167,12 @@ export const ganttViewActions = {
       const kept0 = rowsInView().kept, calShade = this.memo('gtShade', [p, kept0], () => shadingCalendar(p, kept0));
       const isWorkDay = t => (t >= 0 && t <= calShade.horizon ? !!calShade.isWork[t] : !!calShade.week[(calShade.day0 + t % 7 + 7) % 7]);
       const explicitTimeScale=gt.timeStripZoom && gt.ppd==null;
-      const tiers = sourceMode && !explicitTimeScale ? savedTiers(day0-lead*DAY,tierWin+lead,ppd,t=>isWorkDay(t-lead),fraction) : buildTiers({ day0: day0 - lead * DAY, win: tierWin + lead, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: saved || gs.shadeNonWork ? (t) => isWorkDay(t - lead) : () => true, shade: gs.shadeNonWork, major: !explicitTimeScale && gs.timescale?.major || null, minor: !explicitTimeScale && gs.timescale?.minor || null });
+      const tierOptions = { weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: saved || gs.shadeNonWork ? (t) => isWorkDay(t - lead) : () => true, shade: gs.shadeNonWork, major: !explicitTimeScale && gs.timescale?.major || null, minor: !explicitTimeScale && gs.timescale?.minor || null };
+      const tiers = sourceMode && !explicitTimeScale
+        ? savedTiers(day0 - lead * DAY, tierWin + lead, ppd, t => isWorkDay(t - lead), fraction)
+        : lead
+          ? buildTiers({ day0: day0 - lead * DAY, win: tierWin + lead, ppd, ...tierOptions })
+          : buildTiers({ day0, win: tierWin, ppd, ...tierOptions });
       if(sourceMode && explicitTimeScale && fraction){
         for(const cell of [...tiers.top,...tiers.bottom,...tiers.vlines])cell.x-=fraction*ppd;
       }
@@ -400,7 +405,7 @@ export const ganttViewActions = {
       const ties = has.ties;
       const lfSet = view === 'act' && layersOn && (gs.linkDrivingOnly || (gs.linkBeam && st.selection)) ? linkFilter(p, bl, { beamOf: gs.linkBeam ? st.selection : null, drivingOnly: gs.linkDrivingOnly }) : null;
       if (gtLinksOn && view === 'act') {
-        const seen = new Set();
+        const seen = new Set(), linkKeys = new Set();
         for (const a of p.activities) {
           const b2 = linkEnd(a.id); if (!b2) continue;
           for (const [predIndex,pr] of a.preds.entries()) {
@@ -415,7 +420,12 @@ export const ganttViewActions = {
             const isDrv = !!(drv && drv.has(lk)), isLp = !!(lpath && lpath.links.has(lk));
             const lp = ganttLinkPaint(pr, { critical: isCl, longest: isLp, driving: isDrv });
             const p6Paint = themeActive ? { ...lp, stroke: isCl || isDrv ? lc.linkCrit : lc.link, op: isCl || isDrv ? 0.95 : 0.85, w: isCl || isDrv ? 1.5 : 1.2 } : lp;
-            gtLinks.push({ key: JSON.stringify([pr.id,a.id,ty,predIndex,!!(b1.g || b2.g)]), d: dPath, ...p6Paint, mk: isCl || (themeActive && isDrv) ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null), soft: !!pr.soft, ...(sourceMode?{stroke:'#111',op:1,w:1,mk:'url(#garrSaved)'}:{}) });
+            const grouped = !!(b1.g || b2.g), suffix = grouped ? ':g' : '';
+            const legacyKey = lk + ':' + ty + suffix;
+            const key = sourceMode ? JSON.stringify([pr.id,a.id,ty,predIndex,grouped])
+              : linkKeys.has(legacyKey) ? JSON.stringify([pr.id,a.id,ty,predIndex]) + suffix : legacyKey;
+            linkKeys.add(legacyKey);
+            gtLinks.push({ key, d: dPath, ...p6Paint, mk: isCl || (themeActive && isDrv) ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null), soft: !!pr.soft, ...(sourceMode?{stroke:'#111',op:1,w:1,mk:'url(#garrSaved)'}:{}) });
           }
         }
         if ((gs.resDeps || (sdv && sdv.run)) && this.leveled) {
@@ -464,6 +474,7 @@ export const ganttViewActions = {
         const descCtx = { viewSchedule: sourceMode ? dd : null, baselineSchedule:this.changeBaseline?.S ? {...bl,...this.changeBaseline} : bl, comparedSchedule:revCmp?.S ? {...bl,...revCmp} : null, priced: dataP, startIso, day0, usage: dd.usage, win, revisions: this._gtTrend || [] };
         gtPanels = buildGanttLowerPanes({ paneKeys, panelDefs, descCtx, p, bl, gs, ppd, fmtDate: (d) => this.fmtDate(d), onToggle: (k) => this.gtPaneEdit(!!p.spiderSource, 'toggle', k), onMove: (k, d) => this.gtPaneEdit(!!p.spiderSource, 'move', { key: k, d }), onPlace: canEdit(getRole()) ? (pe, title) => this.gtPlacePanes([pe], [title]) : undefined, wsOpen: typeof this.wsOpen === 'function' ? (id, arg) => this.wsOpen(id, arg) : null, isLeveled: () => !!this.leveled });
       }
+      if (printDiagrams) return { gtv: { gtPanels, gtPpd: ppd } };
       const floatHead = { tf: 'TF', ff: 'FF', tff: 'TF-F' }[gs.floatKind];
       const headCols = saved || buildGanttHeadCols({ view, layOn, layDefs, eW, sdv, floatHead, spCols, p6W, chgOn, matx, mW });
       const actLegend = buildActLegend({ rule, barCol, matMode, matNeg, gs, gtRows, pal, has, p, dd, showBase, revCmp, layersOn, gtPanels, hasBac, chgBase, crash, dlElapsed });
