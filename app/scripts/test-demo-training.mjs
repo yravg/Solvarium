@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CATALOG, createStore } from '../src/projects/store.ts';
+import { buildRulebookDemo } from '../src/demos/rulebookDemos.ts';
+import { RULEBOOK_DEMO_KEYS } from '../src/demos/rulebookDemoCatalog.ts';
+import { validateRisk } from '../src/analysis/risk/register.ts';
 import { trainingDemo } from '../src/projects/demoTraining.ts';
 import { DEMO_FOLDERS } from '../src/projects/demoFiles.ts';
 import { INDUSTRY_SPECS, industryFiles } from '../src/demos/industry/catalog.js';
@@ -47,19 +50,45 @@ function check(p, label, startIso = '2024-07-15') {
   for (const m of modes.filter(x => reference.some(r => r.name === x.name))) assert.ok(modeSettings(m).fieldCols.some(id => known.has(id)), label + ' ' + m.name);
   checked++;
 }
+const authored = new Set();
+const scheduleOf = project => project.activities.map(({ id, name, dur, preds, req, cal, wbsCode }) =>
+  ({ id, name, dur, preds, req, cal, wbsCode }));
+function checkAuthored(project, original, label) {
+  assert.ok(!project.ext.SPMODES?.trainingVersion, label + ' stays in its authored planning mode');
+  assert.deepEqual(scheduleOf(project), scheduleOf(original), label + ' preserves its activity schedule');
+  assert.deepEqual(project.ext.F66, original.ext.F66, label + ' preserves its authored risk settings');
+  assert.deepEqual(project.ext.F187, original.ext.F187, label + ' preserves its model inventory and links');
+}
+
 for (const entry of CATALOG.filter(e => e.shelf === 'demos' || e.tutorial)) {
-  const db = new Map(), store = createStore({ E, storage: { getItem:k=>db.get(k), setItem:(k,v)=>db.set(k,v), removeItem:k=>db.delete(k) }, fetchText:async f=>bytes(f).toString() });
+  const db = new Map();
+  const openStore = () => createStore({ E, storage: { getItem:k=>db.get(k), setItem:(k,v)=>db.set(k,v), removeItem:k=>db.delete(k) }, fetchText:async f=>bytes(f).toString() });
+  const store = openStore();
   const row = await store.createProject({ from_template: entry.key });
+  const original = entry.rulebook && buildRulebookDemo(entry.rulebook, E);
   for (const c of row.cutoffs) {
     const before = [...db], v = await store.loadVersion(c.id);
     assert.deepEqual([...db], before);
-    check(v.project, entry.key, v.startDate || undefined);
+    if (original) {
+      authored.add(entry.key);
+      checkAuthored(v.project, original, entry.key);
+      const risks = store.loadRecords(c.id, 'risk');
+      const activityIds = new Set(original.activities.map(a => a.id));
+      assert.ok(risks.length && risks.every(r => !validateRisk(r, activityIds)), entry.key + ' stores risks on real activities');
+      const reopened = openStore();
+      checkAuthored((await reopened.loadVersion(c.id)).project, original, entry.key + ' after reopen');
+      assert.deepEqual(reopened.loadRecords(c.id, 'risk'), risks, entry.key + ' reopens with its risk register');
+      assert.deepEqual([...db], before);
+    } else {
+      check(v.project, entry.key, v.startDate || undefined);
+    }
   }
   if (entry.key === 'demo-riv') {
     const real = await store.createProject({ project: E.datasets.construction() });
     assert.ok(!(await store.loadVersion(real.cutoffs[0].id)).project.ext?.SPMODES);
   }
 }
+assert.deepEqual([...authored].sort(), [...RULEBOOK_DEMO_KEYS].sort());
 function file(b, name, domain) {
   const {project, meta} = readSchedule(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), name, {});
   const start = project.startDate || meta.startDate, before = E.solveCPM(project);
@@ -69,5 +98,5 @@ function file(b, name, domain) {
 }
 for (const folder of DEMO_FOLDERS) for (const [name] of folder.files) file(bytes('demo-files/' + folder.id + '/' + name), name, 'offshore');
 for (const spec of INDUSTRY_SPECS) for (const {name} of industryFiles(spec)) file(await industryDemoBytes(name), name, spec.id);
-console.log({checked, applied, charts}, [...gaps].map(([k,v])=>[k,[...v].slice(0,12)]));
+console.log({checked, applied, charts, authored: authored.size}, [...gaps].map(([k,v])=>[k,[...v].slice(0,12)]));
 assert.equal(gaps.size, 0);

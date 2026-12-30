@@ -58,7 +58,13 @@ export function pushToast(list, text, now = Date.now(), max = TOASTS_MAX) {
   const t = String(text || '').trim();
   if (!t) return list || [];
   if (list && list[0] && list[0].text === t && now - list[0].at < 1000) return list; // the same toast set twice in a render burst
-  return [{ id: 'toast:' + now + ':' + (list ? list.length : 0), text: t, at: now, error: isErrorToast(t) }, ...(list || [])].slice(0, max);
+  const history = list || [];
+  const prefix = 'toast:' + now + ':';
+  let suffix = history.length;
+  for (const item of history) {
+    if (item.id?.startsWith(prefix)) suffix = Math.max(suffix, Number(item.id.slice(prefix.length)) + 1);
+  }
+  return [{ id: prefix + suffix, text: t, at: now, error: isErrorToast(t) }, ...history].slice(0, max);
 }
 
 // Save state strip: unsaved edit count (the undo history's counter), the autosave the history keeps every 30 s (state/history.js `_auto`), the last
