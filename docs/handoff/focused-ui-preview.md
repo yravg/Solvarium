@@ -9,7 +9,7 @@
 | 340 · Focused loop | Implemented | One loopback Vite preview and one disposable Aside browser process per command. Each read gets a new context, document identity and evidence directory. |
 | Planner strip | Reproduced and verified | Started at `ed8ede3d60fb0618f12ecc2efa323ce3e8c0a3a3` and alternated only the `WorkflowBar.tsx` patch from `3406923ff9606a3f10f2275f7a4d72af3b7cc726`. |
 | Private overlay | Verified in isolation | Installed patch applied to a disposable checkout at PR #310 head `6aa69b86cd1e2d3817336d7821599be82227445c`. Synthetic Riverside only. |
-| PR #310 merge and desk release | Separate from this run | Use the PR merge timestamp and catfish's exact-revision desk verification. |
+| PR #310 merge and desk release | Separate from this run | First strip commit `5835454a7e9cfc2a1b1c59aae6e1d847d41185b2` at 14:52:50 UTC. Use the PR merge timestamp and catfish's exact-revision desk verification to calculate elapsed release time. |
 
 ## Run a focused case
 
@@ -51,5 +51,3 @@ A mismatched expected SHA exited before preview startup. An earlier watch proces
 The fast loop covers a development preview on synthetic data. Home retains the normal test, production build, integration and authenticated deployment gates. Use PR #310 and the catfish handoff for its release checks and separate live timing. Browser emulation covers the listed viewport sizes. A physical phone and a live private account are outside this check.
 
 Design-token and structural rules checks passed on the PR base. The current-base typecheck and build sequence stopped at the desk load pause. Full fast and browser property gates remain release work. PR #310 was still open when these measurements were recorded, so merge and live timing are pending.
-
-The Classic release held the shared `AGENTS.md` claim during this PR. Add this handoff to its Current work section when the claim is free.

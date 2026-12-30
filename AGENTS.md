@@ -32,6 +32,8 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
+Item 340, focused Aside verification in PR #312. Read `docs/handoff/focused-ui-preview.md` for the one-command loop, timing and release gates.
+
 Classic single-row header (1700–2199px) — read `docs/handoff/classic-strip.md`.
 
 Floating title-bar drag (F102 and shared windows) — read `docs/handoff/f102-drag.md`.
