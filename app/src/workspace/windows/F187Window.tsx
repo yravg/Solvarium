@@ -133,7 +133,11 @@ export default function F187Window({ api, props }: WinWindowProps) {
       const m: any = await openInWorker(await f.arrayBuffer(), { signal: ac.signal }); // the engine runs in its own worker (bim/ifc.worker.js)
       setSel([]); setPop(''); setSection(null); setTool(''); setHidden(new Set()); setLocked(new Set()); setDim(null); setVpMenu(null); visHist.current = []; selHist.current = { list: [], i: -1, nav: false }; setDlg(''); setRender(settings.edges ? 'Shaded with edges' : (RENDER_MODES as any)[0]);
       setModel({ name: f.name, schema: m.schema, meshes: m.meshes, data: { spatial: m.spatial, index: m.index }, units: m.units, props: m.props, find: m.find, values: m.values, close: m.close, opened: new Date().toLocaleString() });
-      put({ view: (VIEW_TABS as any)[0] });
+      setLay((l: any) => {
+        const n = cleanLayout({ ...l, view: l.view === SV ? SV : (VIEW_TABS as any)[0] });
+        prefs.set('layout', n);
+        return n;
+      });
     } catch (x: any) {
       if (x && x.code === 'cancel') { setModel(null); setMsg(tr('ws.bim.open_cancelled', { f: f.name })); return; } // the worker stopped, with the model before
       setErr(tr((ERR as any)[x && x.code] || 'ws.bim.err_other', { f: f.name, m: (x && x.message) || String(x) }));
@@ -156,11 +160,18 @@ export default function F187Window({ api, props }: WinWindowProps) {
   const autoKey: any = sampleIfc ? ((active && active.id) || '') + '|' + sampleIfc : rulebookModel ? ((active && active.id) || '') + '|rb:' + rulebookModel : '', autoDone: any = React.useRef('');
   React.useEffect(() => { // once per project: a model closed by hand stays closed
     if (!autoKey || autoDone.current === autoKey) return;
-    autoDone.current = autoKey;
-    if (!model) {
-      if (sampleIfc) demoFile('model', sampleIfc).then((f: any) => openIfc(sampleEvent(f)), (x: any) => setErr(x.message));
-      else if (rulebookModel) import('../../demos/rulebookDemoGeometry.ts').then((m: any) => openIfc(sampleEvent(m.buildRulebookIfcFile(rulebookModel))), (x: any) => setErr(x.message));
-    }
+    let current = true;
+    const file = sampleIfc
+      ? demoFile('model', sampleIfc)
+      : import('../../demos/rulebookDemoGeometry.ts').then((m: any) => m.buildRulebookIfcFile(rulebookModel));
+    file.then((f: File) => {
+      if (!current) return;
+      autoDone.current = autoKey;
+      void openIfc(sampleEvent(f));
+    }).catch((x: Error) => {
+      if (current) setErr(x.message);
+    });
+    return () => { current = false; };
   }, [autoKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const bimName: any = (ext && ext.name) || localName || (model && model.data.spatial && model.data.spatial.name) || (model ? model.name.replace(/.ifc$/i, '') : '');
   const rename: any = (n: any) => { if (p) api.setExt('F187', { ...(ext || {}), name: n }, tr('ws.bim.rename_label', { n })); else setLocalName(n); setMsg(tr('ws.bim.renamed', { n })); };

@@ -10,6 +10,7 @@ import { rulesOf } from '../src/analysis/progress/credit.ts';
 import { payloadOf } from '../src/workspace/logic/mcSetup.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { pct } from '../src/analysis/risk/sample.ts';
+import { statesAt } from '../src/bim/fourd.ts';
 
 let fails = 0;
 const ok = (cond, msg, got) => {
@@ -81,7 +82,29 @@ for (const key of RULEBOOK_DEMO_KEYS) {
   ok(f187?.rulebookModel === key && Array.isArray(f187?.elements) && f187.elements.length >= 10, `${key}: synthetic 3D/4D elements attached (${f187?.elements?.length})`);
   ok(linkVals.length === f187.elements.length && linkVals.every((aid) => idSet.has(String(aid))), `${key}: all ${linkVals.length} 3D element bindings resolve to real activities`);
   const ifcText = buildRulebookIfcText(key);
-  ok(ifcText.startsWith('ISO-10303-21;') && ifcText.includes("FILE_SCHEMA(('IFC4'));") && ifcText.includes('IFCEXTRUDEDAREASOLID'), `${key}: valid IFC4 STEP text generated (${ifcText.length} bytes)`);
+  ok(ifcText.startsWith('ISO-10303-21;') && ifcText.includes("FILE_SCHEMA(('IFC4'));") && ifcText.includes('IFCSTYLEDITEM'), `${key}: valid styled IFC4 STEP text generated (${ifcText.length} bytes)`);
+  const shapeSet = new Set(f187.elements.flatMap((e) => e.shapeKinds || []));
+  ok(shapeSet.size >= 2, `${key}: distinctive multi-primitive 3D shapes (${[...shapeSet].join(', ')})`, [...shapeSet]);
+
+  // Verify 4D schedule state transitions (early -> middle -> finish) and rescheduling shift
+  const byId = new Map(f187.elements.map((e, i) => [i + 1, e.activityId]));
+  const elIds = [...byId.keys()];
+  const cpmObj = { S: cpm.ES || cpm.S || {}, F: cpm.EF || cpm.F || {} };
+  const early = statesAt(project, cpmObj, byId, 0, elIds).counts;
+  const mid = statesAt(project, cpmObj, byId, Math.floor(fin / 2), elIds).counts;
+  const end = statesAt(project, cpmObj, byId, fin + 5, elIds).counts;
+  ok(early.done < end.done && end.done === elIds.length && (mid.done > 0 || mid.progress > 0), `${key}: 4D transitions progress early(done=${early.done}) -> mid(done=${mid.done},prog=${mid.progress}) -> finish(done=${end.done}/${elIds.length})`, { early, mid, end });
+
+  // Prove rescheduling shifts a linked 3D element's transition day
+  const targetEl = f187.elements[f187.elements.length - 1];
+  const targetStart0 = cpmObj.S[targetEl.activityId];
+  const shiftedProj = {
+    ...project,
+    activities: project.activities.map((a) => (a.dur > 0 && (cpmObj.F[a.id] ?? 0) <= targetStart0 ? { ...a, dur: a.dur + 10 } : a)),
+  };
+  const cpmShifted = E.solveCPM(shiftedProj);
+  const shiftedStart = (cpmShifted.ES || cpmShifted.S || {})[targetEl.activityId];
+  ok(Number.isFinite(shiftedStart) && shiftedStart > targetStart0, `${key}: rescheduling shifts linked element ${targetEl.id} (${targetEl.activityId}) start day ${targetStart0} -> ${shiftedStart}`, { targetStart0, shiftedStart });
 }
 
 section('3. Demo-specific domain & Rule Book assertions');
