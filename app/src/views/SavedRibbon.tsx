@@ -223,7 +223,7 @@ export function savedHeaderSpacing(label: string, width: number) {
 
 export const savedHeaderFace = {
   background:'#dadad0',
-  boxShadow:'inset 0 1px #a0a0a0, inset 0 2px #696969, inset 0 3px white, inset 0 -1px #a0a0a0, inset 0 -2px white, inset 0 -3px #e3e3e3, inset 1px 0 white'
+  boxShadow:'var(--sdpm-header-face-shadow, inset 0 1px #a0a0a0, inset 0 2px #696969, inset 0 3px white, inset 0 -1px #a0a0a0, inset 0 -2px white, inset 0 -3px #e3e3e3, inset 1px 0 white)'
 };
 
 export function SavedTableEdge(){

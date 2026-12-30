@@ -514,6 +514,31 @@ try {
       await page.getByTestId('hdr-mode').click();
       await page.getByTestId('mode-spider').click();
     }
+    for(const selector of ['[data-testid^="gantt-panel-title-"]', '[data-testid^="gantt-panel-legend-item-"]', '[data-testid^="gantt-panel-axis-label-"]']){
+      assert.equal(await monthly.locator(selector).first().evaluate(el=>getComputedStyle(el).color),'rgb(0, 0, 0)',selector);
+    }
+    assert.equal(await monthly.locator('[data-testid="saved-period-value"] text').first().evaluate(el=>getComputedStyle(el).fill),'rgb(0, 0, 0)');
+    const rendering=await page.screenshot({scale:'device'});
+    const bands=await monthly.evaluate(async (el,data)=>{
+      const header=document.querySelector('[data-testid^="gt-head-"]')!.getBoundingClientRect();
+      const scale=document.querySelector('[data-testid="gantt-scale"]')!.getBoundingClientRect();
+      const legend=el.querySelector('[data-testid^="gantt-panel-legend-"]')!.getBoundingClientRect();
+      const panel=el.getBoundingClientRect();
+      const image=new Image();
+      image.src='data:image/png;base64,'+data;
+      await image.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=image.width;canvas.height=image.height;
+      const ctx=canvas.getContext('2d')!;
+      ctx.drawImage(image,0,0);
+      const read=(x:number,y:number)=>[...ctx.getImageData(Math.floor(x*devicePixelRatio),Math.floor(y*devicePixelRatio),1,1).data].slice(0,3);
+      return {
+        header:[-2,-1,0,1].map(d=>read(header.left+5,scale.bottom+d+0.5)),
+        axis:[-12,-11,-10].map(d=>read(legend.right+d+0.5,panel.top+panel.height/2+6)),
+      };
+    },rendering.toString('base64'));
+    assert.deepEqual(bands.header,[[227,227,227],[255,255,255],[160,160,160],[105,105,105]]);
+    assert.deepEqual(bands.axis,[[255,255,255],[0,0,0],[255,255,255]]);
     const grid=monthly.getByTestId('saved-month-close');
     await grid.waitFor({state:'attached',timeout:5000}).catch(async error=>{
       const info=await page.evaluate(()=>{
@@ -666,10 +691,16 @@ try {
     } finally { await printPreview.close(); }
     await page.evaluate(()=>{(window as any).__wsApp.wsClose('F47');});
     await preview.waitFor({state:'detached'});
-    await page.getByTestId('hdr-mode').click();
-    await page.getByTestId('mode-solvarium').click();
-    await grid.waitFor({state:'detached'});
-    assert.equal(Number(await last.getAttribute('width')),Number(await value.getAttribute('width')));
+    for(const theme of ['p6','solvarium']){
+      await page.getByTestId('hdr-mode').click();
+      await page.getByTestId('mode-'+theme).click();
+      await grid.waitFor({state:'detached'});
+      const scope=page.locator('[data-saved-presentation="tokens"]');
+      await scope.waitFor();
+      assert.equal(await title.evaluate(el=>getComputedStyle(el).color),await monthly.evaluate(el=>getComputedStyle(el.parentElement!).color));
+      assert.equal(await scope.locator('[data-saved-header]').evaluate(el=>getComputedStyle(el,'::after').content),'none');
+      assert.equal(Number(await last.getAttribute('width')),Number(await value.getAttribute('width')));
+    }
   }
   assert.equal(errors.length,0);
   console.log('Passed',expected.length,'modes and',panes,'panes, return, built-in and Standard');

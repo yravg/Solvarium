@@ -2,7 +2,18 @@
 
 > Continue prompt
 >
-> In yravg/Solvarium on yravg/fix-gantt-spider-view, read AGENTS.md and this handoff. Verify the PR head against the checked revision below and inspect any review feedback. Use Node 24, a matching Rust server, and a fresh Aside profile with an isolated database. If the code changes, repeat the affected checks with matching inputs. Use the held-storage F23 replay for boot or persistence changes. For private verification, apply a read-only copy of the current overlay and build in an isolated checkout. Confirm bundle and WASM hashes before testing the authorized current and sibling schedules. Keep the protected inputs, patch and captures private. Use local PDF output for print checks without a printer job. Home owns the merge and deployment.
+> In yravg/Solvarium, read AGENTS.md and this handoff. For the SDPM paint follow-up use yravg/spider-sdpm-visual-followup and the checks below. Verify the revision and inspect any review feedback. Use Node 24, a matching Rust server, and a fresh Aside profile. Confirm the bundle and WASM hashes before browser-local testing with authorized schedules. For unrelated boot or persistence changes, use the isolated storage and overlay checks below. Use local PDF output for print checks without a printer job. Home owns the merge and deployment.
+
+## SDPM paint follow-up
+
+| State | Revision | Evidence |
+| --- | --- | --- |
+| Done | 6cf063c2a | Saved SDPM diagram labels use black ink. The vertical axis rule lands on a single CSS pixel. The bottom header bevel aligns with the scale without changing row, pane or chart dimensions. The synthetic Aside regression samples the painted pixels at device scales 1 and 2 and checks the corresponding token-based themes. |
+| Done | 6cf063c2a | The exact bundle and WASM passed the protected browser-local replay in Aside. All 28 views, sibling overlays, Standard and the return to the saved view rendered at both target heights. All 14 sampled header bands and 10 axis rules matched the reference colors. Compared table bounds, chart bounds, bar rectangles and plotted paths were unchanged. |
+| Measured | 030c808f4 | The reported 10-pixel width change compares two browser runs. In the current 2,040-pixel viewport, the sampled fitted charts meet the right edge of the scroll container. Long charts retain their horizontal scroll range. Native window chrome and font rasterization differ from Aside. |
+| Open | 6cf063c2a | The first local fast sweep passed 850 of 851 suites. The unrelated extension test kit failed its random-fixture CLI assertion. The focused replay passed. Keep the original failure open until diagnosed and repeat the unchanged sweep in an exclusive slot. |
+
+Run `app/scripts/test-spider-views-ui.ts` with Node 24 against a loopback Vite fixture using `UI_URL` and `CHROME` pointing to the fixture and the Aside executable. Repeat with `SPIDER_TEST_DPR=2`. For the protected comparison use two browser-local imports in a fresh profile, allowing only loopback static reads. Compare visible row, header and plot geometry at 2,040 × 960 and 2,040 × 1,000. Exercise the sibling overlays, Standard and the return to a saved view. Keep the imported files, account details and captures outside git.
 
 ## Report and print checkpoint
 
