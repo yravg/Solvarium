@@ -5,7 +5,7 @@
   overflow: auto;
   padding: 3px 8px;
   border-block-end: 1px solid var(--line);
-  font-size: 12px;
+  font-size: var(--fs-xs, 0.75rem);
 }
 
 .bim-planner[data-open="true"] { flex: 1 1 70%; }
