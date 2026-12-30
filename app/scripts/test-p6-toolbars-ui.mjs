@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { signInContexts } from './lib/demo-login.mjs';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 const URL = process.env.UI_URL || 'http://localhost:33033/', SHOTS = process.env.SHOTS;
 const fix = JSON.parse(fs.readFileSync(new globalThis.URL('./fixtures/p6-toolbars.json', import.meta.url), 'utf8'));
 const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
@@ -11,11 +12,15 @@ let fail = 0; const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m);
 const T = (id) => '[data-testid="' + id + '"]';
 for (const scheme of ['light', 'dark']) {
   const ctx = await browser.newContext({ viewport: { width: 1707, height: 960 }, colorScheme: scheme });
+  await seedReturningPlanner(ctx);
+  await ctx.addInitScript(s => localStorage.setItem('airl.ws.F56.theme', JSON.stringify(s)), scheme);
     const pg = await ctx.newPage(), errs = [];
   pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errs.push(m.text()); });
-  await pg.goto(URL); await pg.waitForSelector(T('ribbon'), { timeout: 30000 });
-  await pg.evaluate((s) => { localStorage.setItem('schedmate.ribbon', JSON.stringify({ icons: true, maintain: true })); localStorage.setItem('airl.ws.F56.theme', JSON.stringify(s)); }, scheme); // after the first-load frame migration, which resets the style
-  await pg.reload(); await pg.waitForSelector('.ribbon.icons', { timeout: 30000 }); await pg.waitForTimeout(1500);
+  await pg.goto(new globalThis.URL('/demo#tab=gantt', URL).href);
+  await pg.waitForSelector(T('ribbon'), { timeout: 30000 });
+  await pg.getByTestId('rb-style').click();
+  await pg.getByTestId('rb-style-menu').getByTestId('bar-item-icons').click();
+  await pg.waitForSelector('.ribbon.icons', { timeout: 30000 });
   console.log(scheme);
   const bars = await pg.$$eval('[data-testid="ribbon"] > .tbx', els => els.map(e => ({ id: e.dataset.tb, cap: (e.querySelector('.grip') || {}).title, n: e.querySelectorAll('.rb-items > *').length })));
   ok(bars.slice(0, 20).every(b => b.id.startsWith('p6.')) && !bars.slice(20).some(b => b.id.startsWith('p6.')), 'the 20 bars come first: ' + bars.length + ' bars in all');
