@@ -59,7 +59,7 @@ async function bombadil(args) {
     });
     const page = context.pages()[0] ?? await context.newPage();
     await page.goto(grid, { waitUntil: 'domcontentloaded' });
-    await page.locator('.gtop').waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: '+ Add activity', exact: true }).waitFor({ timeout: 15000 });
     const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
     if (!port) throw new Error('The isolated Aside instance did not open its debugging endpoint');
     return run(['test-external', '--remote-debugger', `http://127.0.0.1:${port}`, '--instrument-javascript', 'inline']);
