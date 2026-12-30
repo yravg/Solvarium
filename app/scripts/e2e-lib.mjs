@@ -13,7 +13,12 @@ export const readDownload = async (d) => readFileSync(await d.path(), 'utf8');
 export async function exportAs(pg, k) {
   await pg.click('[data-testid="export-toggle"]');
   await pg.waitForSelector('[data-testid="export-menu"]');
-  const [d] = await Promise.all([pg.waitForEvent('download', { timeout: 60000 }), pg.click('[data-testid="export-' + k + '"]')]);
+  let trigger = pg.getByTestId('export-' + k);
+  if (k === 'xer') {
+    await trigger.click();
+    trigger = pg.getByTestId('xer-export-go');
+  }
+  const [d] = await Promise.all([pg.waitForEvent('download', { timeout: 60000 }), trigger.click()]);
   return { name: d.suggestedFilename(), text: await readDownload(d) };
 }
 
