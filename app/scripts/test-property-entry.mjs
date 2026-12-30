@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 
-const root = new URL('/', process.env.UI_URL);
+const root = new URL('/', process.env.SOLVARIUM_PROPERTY_UI_URL || process.env.UI_URL);
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(root.hostname));
 const executablePath = process.env.ASIDE_EXECUTABLE;
 if (executablePath !== undefined) assert.ok(executablePath.endsWith('/Aside.app/Contents/MacOS/Aside'));
