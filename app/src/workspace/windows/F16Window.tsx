@@ -24,7 +24,7 @@ import type { WinWindowProps } from './winApi.ts';
 
 const KIND_CHIP: any = { SLV: 'good', YRM: 'good', XER: 'good', P6XML: 'good', MSPXML: 'info', SPJ: 'warn', JSONT: 'warn', XLSX: 'info', TSV: 'warn', SM: 'na' };
 
-export default function F16Window({ api, props }: WinWindowProps) {
+export default function F16Window({ api, props, close }: WinWindowProps) {
   const t: any = useT(api), app: any = api.app;
   const [files, setFiles] = React.useState<any>(null);
   const [opts, setOpts] = React.useState<any>({});
@@ -359,7 +359,7 @@ export default function F16Window({ api, props }: WinWindowProps) {
               <Btn kind="primary" onClick={() => importNow(false)} disabled={viewer || !!snap || xerDone || xerBlocked || (errorCount(A) > 0 && !ack)} data-testid="f16-import">{t('f16_import')}</Btn>
               <Btn onClick={() => importNow(true)} disabled={viewer || !!snap || (errorCount(A) > 0 && !ack)} data-testid="f16-import-project">{t('f16_import_project')}</Btn>
               {snap && !asProject ? <Btn onClick={undo} data-testid="f16-undo">{t('f16_undo')}</Btn> : null}
-              {snap || xerDone ? <Btn kind="primary" onClick={() => { if (app.setState) app.setState({ tab: 'gantt' }); if (api.close) api.close(); }} data-testid="f16-open-gantt">Open in Gantt</Btn> : null}
+              {snap || xerDone ? <Btn kind="primary" onClick={() => { if (app.setState) app.setState({ tab: 'gantt' }); if (close) close(); else api.close?.(); }} data-testid="f16-open-gantt">Open in Gantt</Btn> : null}
               {snap || xerDone ? <Chip kind="good" testid="f16-done">{asProject ? t('f16_done_project') : t('f16_done')}</Chip> : null}
             </div>
           </>
