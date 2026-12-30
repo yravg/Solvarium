@@ -55,6 +55,8 @@ Screenshots and logs are in `~/handoffs/solvarium-shell-338-339/`. Compare `publ
 
 Both builds completed with the existing Vite warning for chunks above 800 kB. The Reports and integrated Option E tests use the Analysis label and the menu-arrow interaction from landed PR #308. The Reports test also checks that selecting the Analysis toolbar leaves the Reports content visible.
 
-The original randomized Aside failure is preserved locally as `fail-1798642951493.trace/`. Its trace JSONL SHA-256 is `1a0b31a894c057cfa1093cbf1bb1878fb0e306a723fd92f9f3461d59a723a892`. The focused regression checks WBS → No grouping → WBS, visible group rows, both selection states and the computed 600/500 font weights.
+The original randomized Aside failure is preserved locally as `fail-1798642951493.trace/`. Its trace JSONL SHA-256 is `1a0b31a894c057cfa1093cbf1bb1878fb0e306a723fd92f9f3461d59a723a892`. The focused regression checks WBS → No grouping → WBS, visible group rows, both selection states and the computed 600/500 font weights. The unchanged property runner passed the original trace, both strict scripted replays, and a fresh 45-second randomized run after the repair.
+
+The integrated Warp/OPS check passed 75 assertions. Legacy Wave 2 passed the changed Settings flow, Gantt and Reports checks and duration retention on desktop and phone. Its later phone F209 Add Baseline step timed out after a folded bottom dock intercepted the click. A direct trial click on F209 passed on both the landed base and candidate, so the earlier sequence remains necessary to investigate that timeout.
 
 F102 recovered from `(1784, 783)` to `(784, 233)` after the window crossed the viewport edge at 2040 × 945. The isolated baseline and candidate previews used demo data and disposable browser contexts. The desk rollout requires the existing authorized test account and a fresh Aside context.

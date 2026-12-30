@@ -36,6 +36,7 @@ try {
     for (const tab of ['gantt', 'reports']) {
       await page.goto(new URL(`/demo#p=DEMO-RIV&tab=${tab}&mode=spider`, base).href);
       await page.locator('html[data-ui-mode=new]').waitFor({ state: 'attached' });
+      await id('switcher-name').filter({ hasText: 'DEMO-RIV' }).waitFor();
       const host = id('ws-host');
       await host.waitFor();
       assert.equal(await host.getAttribute('data-mode'), 'spider');
@@ -46,6 +47,7 @@ try {
         await id('phone-gantt').getByText('Mobilise & site setup', { exact: true }).waitFor();
         assert.ok((await page.locator('[data-testid^=phone-gantt-bar-]').first().boundingBox()).width > 0);
       } else {
+        await id('gt-row-A2').filter({ hasText: 'Mobilise & site setup' }).waitFor();
         await id('gt-bar-A2').waitFor();
         assert.match(await id('gt-row-A2').innerText(), /Mobilise & site setup/);
         assert.ok((await id('gt-bar-A2').boundingBox()).width > 12);
@@ -97,7 +99,7 @@ try {
 
     for (const mode of ['solvarium', 'p6', 'spider']) {
       if (viewport.width === 390) {
-        await page.goto(new URL(`/demo#p=DEMO-RIV&tab=gantt&mode=${mode}`, base).href);
+        await page.goto(new URL(`/demo?shell-mode=${mode}#p=DEMO-RIV&tab=gantt&mode=${mode}`, base).href);
       } else {
         await id('hdr-mode').click();
         await id(`mode-${mode}`).click();
