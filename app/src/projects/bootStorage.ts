@@ -71,7 +71,7 @@ export function bootProjectStorage(app: App, sample: boolean, sampleE: boolean, 
       app.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi: planApi as any });
       app._draftScope = [(b.storage as any).org, (b as any).user.id].map(encodeURIComponent).join('.');
       useRecordStore(app.projApi);
-      const { startLive } = await import('./projects/live.ts');
+      const { startLive } = await import('./live.ts');
       app._live = startLive(app as any, b.storage as any);
     } else bindLayoutSync(null);
     await reopen();
