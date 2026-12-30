@@ -123,7 +123,7 @@ export function viewPose(bounds: any, view: string, camera: any, target?: any): 
 }
 
 const allMats = (model: SceneModel): any[] => [...model.materials, model.highlight, ...Object.values(model.stateMats || {})];
-const baseOf = (mesh: any): any => mesh.userData.dimmed || mesh.userData.base || mesh.userData.mat;
+const baseOf = (mesh: any): any => mesh.userData.dimmed || mesh.userData.overlay || mesh.userData.base || mesh.userData.mat;
 const showOf = (mesh: any): boolean => !mesh.userData.userHidden && !mesh.userData.stateHidden && !mesh.userData.colourHidden;
 
 export function setRenderMode(model: SceneModel, mode: RenderMode | string): void {
@@ -175,6 +175,12 @@ const repaint = (model: SceneModel): void => {
   }
 };
 
+function overlayOf(model: SceneModel, mesh: any, hex?: string | null) {
+  if (!hex || !HEX.test(hex)) return null;
+  const alpha = mesh.userData.base?.userData.alpha ?? 1;
+  return stateMat(model, 'overlay' + hex.toLowerCase() + '/' + alpha, hex, alpha);
+}
+
 export function setStates(model: SceneModel, states: Map<any, string> | null, c: FourDStyleConfig = {}): void {
   const ghost = stateMat(model, 'ghost', '#9CA3AF', 0.15);
   const prog = states ? stateMat(model, 'progress', c.progress && HEX.test(c.progress) ? c.progress : '#F59E0B', 1) : null;
@@ -183,6 +189,7 @@ export function setStates(model: SceneModel, states: Map<any, string> | null, c:
     const st = states ? states.get(mesh.userData.id) || 'unlinked' : null;
     const how = st === 'notstarted' ? c.future : st === 'unlinked' ? c.unlinked : 'Shown';
     mesh.userData.base = !st ? null : st === 'progress' ? prog : st === 'done' ? done : how === 'Shown' ? null : ghost;
+    mesh.userData.overlay = overlayOf(model, mesh, model.colours?.get(mesh.userData.id));
     mesh.userData.stateHidden = !!st && how === 'Hidden';
     mesh.visible = showOf(mesh);
   }
@@ -193,7 +200,7 @@ export function setStates(model: SceneModel, states: Map<any, string> | null, c:
 export function setColours(model: SceneModel, colours: Map<any, string> | null, only = false): void {
   for (const mesh of model.group.children) {
     const c = colours ? colours.get(mesh.userData.id) : null;
-    mesh.userData.base = c && HEX.test(c) ? stateMat(model, 'c' + c.toLowerCase(), c, 1) : null;
+    mesh.userData.overlay = overlayOf(model, mesh, c);
     mesh.userData.colourHidden = !!colours && only && !c;
     mesh.visible = showOf(mesh);
   }

@@ -93,6 +93,12 @@ ok(!m4.group.children[0].visible, 'hidden by the user stays hidden whatever its 
 setHidden(m4, new Set());
 setStates(m4, new Map([[40, 'done']]), { progress: '#F59E0B', done: '', future: 'Hidden', unlinked: 'Transparent' });
 ok(m4.group.children[0].material === own40, 'done with no done colour keeps the element colour');
+setColours(m4, new Map([[40, '#D72735'], [41, '#D72735']]));
+ok(m4.group.children[0].material.color.getHexString() === 'd72735' &&
+  m4.group.children[1].material.opacity === 0.15, 'overlay colours preserve playback translucency');
+setColours(m4, null);
+ok(m4.group.children[0].material === own40 && m4.group.children[1].material.opacity === 0.15,
+  'clearing an overlay restores playback materials immediately');
 setStates(m4, null);
 ok(m4.group.children[0].material === own40 && m4.group.children[1].visible && m4.group.children[1].material === m4.group.children[1].userData.mat, '4D off restores every element');
 setOpacity(m4, 50);

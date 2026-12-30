@@ -143,7 +143,11 @@ section('QSR-014 every run is stored with its inputs snapshot and outputs, and c
   ok(old.sameInputs === null && old.changed === null && old.p[80] === rec.p[80] - 110, 'a run stored before snapshots still compares its P-values');
   const big = MS.snapshotOf({ ...pl, cfg: { ...pl.cfg, inputs: Object.fromEntries(Array.from({ length: 6000 }, (_, i) => ['X' + i, { o: 1, ml: 2, p: 3, dist: 'tri', basis: 'template' }])) } }, st);
   ok(big.truncated && big.hash && big.counts.inputs === 6000 && !big.inputs && JSON.stringify(big).length < 1000 && MS.compareRuns(rec, { ...rec2, inputs: big }).changed.inputs === undefined, 'a very large snapshot keeps its hash and counts only, so the version stays small');
-  ok(/runRecord\(res, st, \{ at: new Date\(\)\.toISOString\(\), inputs: snapshotOf\(pl, st\) \}\)/.test(win) && /\.slice\(-20\)/.test(win) && win.includes("'f66-run-json-' +") && win.includes('"f66-run-cmp"'), 'the window stores the record of every run (the last 20 stay with the version), shows the comparison and downloads a record');
+  ok(/const at = new Date\(\)\.toISOString\(\);/.test(win) &&
+    /runs: \[\.\.\.st\.runs, runRecord\(res, st, \{ at, inputs: snapshotOf\(pl, st\) \}\)\]\.slice\(-20\)/.test(win) &&
+    /api\.setExt\('F66', \{ \.\.\.saved, plannerCriticality \}/.test(win) &&
+    win.includes("'f66-run-json-' +") && win.includes('"f66-run-cmp"'),
+  'the window stores each run with its inputs, keeps the last 20 with the version, compares runs, and downloads a record');
 }
 
 section('RSK-002: risks created and updated from documents, every estimate with its source, unknown estimates as questions');

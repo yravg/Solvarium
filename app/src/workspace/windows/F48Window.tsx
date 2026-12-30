@@ -155,6 +155,9 @@ export default function F48Window({ api, props }: WinWindowProps) {
         <span className="c4-sub">{t('ws.c12.f48_sub')}</span>
         <span className="c4-grow" />
         <div className="f48-rb-actions">
+          <Btn onClick={() => api.open('F187', { tab: '4d', planner: true })} data-testid="f48-open-4d-planner">
+            Open 4D planner
+          </Btn>
           <Btn kind="primary" onClick={loadEpccRuleBook} disabled={ro} data-testid="f48-load-epcc-head">
             Load EPCC Rule Book
           </Btn>
