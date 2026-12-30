@@ -6,7 +6,14 @@ const descriptor: FeatureDescriptorInput = {
   id: 'F137', name: 'Standards library', category: 'control',
   keywords: ['standard', 'standards', 'library', 'rules', 'pack', 'inherit', 'pin', 'solstd', 'tenant', 'release gate', 'pustaka standar'],
   stories: ['XLG-187', 'XLG-188', 'XLG-189', 'XLG-190', 'XLG-204', 'XLG-205', 'XLG-206'], size: { w: 1100, h: 720 },
-  load: () => import('../windows/F137Window.tsx'),
+  load: async () => {
+    const [window, { preloadAnalysisWasm }] = await Promise.all([
+      import('../windows/F137Window.tsx'),
+      import('../../engine/analysisWasmBridge.ts'),
+    ]);
+    await preloadAnalysisWasm();
+    return window;
+  },
 };
 
 export default defineFeature(descriptor) as FeatureDescriptor;
