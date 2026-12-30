@@ -2,7 +2,9 @@
 // A failing trace is copied to bombadil/regressions and later runs reproduce it.
 // Bombadil 0.7.10 has no numeric seed. The trace file is the seed. Each spec in bombadil/scripted (one fixed action order) runs first.
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { once } from 'node:events';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +20,6 @@ if (asideExecutable !== undefined && !asideExecutable.endsWith('/Aside.app/Conte
   throw new Error('ASIDE_EXECUTABLE must point to Aside.app/Contents/MacOS/Aside');
 }
 const grid = new URL('/demo#p=DEMO-RIV&tab=data', base).href;
-const gridBootstrap = new URL('/demo?demo#tab=data', base).href;
 const outDir = join(appDir, 'bombadil', 'out');
 const regressions = join(appDir, 'bombadil', 'regressions');
 const executable = await buildBombadilUi();
@@ -54,29 +55,57 @@ async function bombadil(args) {
   const profile = mkdtempSync(join(tmpdir(), 'solvarium-ui-props-aside-'));
   const extensions = join(profile, 'allowed-extensions');
   mkdirSync(extensions);
-  let context;
+  let browser;
   try {
-    context = await chromium.launchPersistentContext(profile, {
+    const socket = createServer().listen(0, '127.0.0.1');
+    await once(socket, 'listening');
+    const port = socket.address().port;
+    socket.close();
+    await once(socket, 'close');
+    const debuggerUrl = `http://127.0.0.1:${port}`;
+    browser = await chromium.launch({
       executablePath: asideExecutable,
-      args: ['--remote-debugging-port=0', '--disable-component-extensions-with-background-pages', '--disable-extensions-except=' + extensions],
+      args: ['--remote-debugging-port=' + port, '--disable-component-extensions-with-background-pages', '--disable-extensions-except=' + extensions],
     });
-    const page = context.pages()[0] ?? await context.newPage();
-    await context.addInitScript(() => {
-      if (location.pathname === '/demo') localStorage.setItem('airl.demo.project.v1', 'riverside');
-    });
-    await page.goto(gridBootstrap, { waitUntil: 'domcontentloaded' });
-    await page.waitForURL(url => {
-      const hash = new URLSearchParams(url.hash.slice(1));
-      return hash.get('p') === 'DEMO-RIV' && hash.get('tab') === 'data';
-    });
-    await page.getByTestId('data-toolbar').waitFor();
-    await page.waitForFunction(() => document.querySelectorAll('input[data-testid^="dur-"]').length === 30);
-    await page.getByRole('button', { name: '+ Add activity', exact: true }).waitFor({ timeout: 15000 });
-    const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
-    if (!port) throw new Error('The isolated Aside instance did not open its debugging endpoint');
-    return run(['test-external', '--remote-debugger', `http://127.0.0.1:${port}`, '--instrument-javascript', 'inline']);
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(grid, { waitUntil: 'domcontentloaded' });
+    const toolbar = page.getByTestId('data-toolbar');
+    const add = page.getByRole('button', { name: '+ Add activity', exact: true });
+    const welcome = page.getByTestId('planner-welcome-dismiss');
+    const dismissWelcome = async () => {
+      if (await welcome.isVisible()) {
+        await welcome.click();
+        await page.getByTestId('planner-welcome').waitFor({ state: 'hidden' });
+        console.log('Dismissed Welcome before the Data Grid property run');
+      }
+    };
+    try {
+      await toolbar.or(welcome).first().waitFor({ timeout: 15000 });
+      await dismissWelcome();
+      await page.waitForURL(url => {
+        const hash = new URLSearchParams(url.hash.slice(1));
+        return hash.get('p') === 'DEMO-RIV' && hash.get('tab') === 'data';
+      }, { waitUntil: 'domcontentloaded' });
+      await toolbar.waitFor();
+      await page.waitForFunction(() => document.querySelectorAll('input[data-testid^="dur-"]').length === 30);
+      await add.or(welcome).first().waitFor({ timeout: 15000 });
+      await dismissWelcome();
+      await add.waitFor({ timeout: 15000 });
+    } catch (error) {
+      console.error('Data Grid fixture failed at ' + page.url(), await page.evaluate(() => ({
+        welcome: !!document.querySelector('[data-testid="planner-welcome"]'),
+        durationFields: document.querySelectorAll('input[data-testid^="dur-"]').length,
+      })));
+      throw error;
+    }
+    const response = await fetch(debuggerUrl + '/json/list');
+    if (!response.ok) throw new Error('Aside debugging endpoint returned HTTP ' + response.status);
+    const pages = (await response.json()).filter(target => target.type === 'page');
+    if (pages.length !== 1 || pages[0].url !== page.url()) throw new Error('Aside debugger did not expose the isolated Data Grid page');
+    return run(['test-external', '--remote-debugger', debuggerUrl, '--instrument-javascript', 'inline']);
   } finally {
-    if (context) await context.close();
+    if (browser) await browser.close();
     rmSync(profile, { recursive: true, force: true });
   }
 }
