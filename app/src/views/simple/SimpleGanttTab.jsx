@@ -19,6 +19,12 @@ const fmtDay = (startISO, d) => {
   try { return isoAddDays(startISO || '2026-06-15', Math.round(d)); } catch { return 'D' + d; }
 };
 
+const formatPredecessors = (preds = []) => preds.map(({ id, type, lag }) => {
+  const relation = type && type !== 'FS' ? ':' + type : '';
+  const offset = lag > 0 ? '+' + lag : lag < 0 ? String(lag) : '';
+  return id + relation + offset;
+}).join(', ');
+
 export default function SimpleGanttTab({
   app, project, cpm, startISO, focusIds, onScheduleF9,
   onAddActivity, onAddMilestone, onAddWbs, onEditActivity,
@@ -112,7 +118,7 @@ export default function SimpleGanttTab({
 
   const startEdit = (act, field) => {
     const cur = field === 'preds'
-      ? (act.preds || []).map(p => `${p.id}${p.type && p.type !== 'FS' ? ':' + p.type : ''}${p.lag ? '+' + p.lag : ''}`).join(', ')
+      ? formatPredecessors(act.preds || [])
       : String(act[field] ?? '');
     setEditing({ id: act.id, field });
     setEditVal(cur);
@@ -261,7 +267,7 @@ export default function SimpleGanttTab({
                 const tf = cpm && cpm.TF ? cpm.TF[a.id] : 0;
                 const isSel = selectedIds.includes(a.id);
                 const isFocus = focusIds && focusIds.includes(a.id);
-                const predStr = (a.preds || []).map(p => p.id).join(', ') || '—';
+                const predStr = formatPredecessors(a.preds || []) || '—';
                 const renderCell = (field, display) => {
                   if (editing && editing.id === a.id && editing.field === field) {
                     return (
