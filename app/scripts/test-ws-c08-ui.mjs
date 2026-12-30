@@ -734,7 +734,10 @@ console.log('the real host');
     const miss = await pg.evaluate((f) => [...document.querySelectorAll(['button', 'input', 'select', 'textarea'].map(t => '[data-testid="ws-win-' + f + '"] .c4 ' + t + '[data-testid]').join(', '))].filter(e => !e.getAttribute('data-tip') || !e.getAttribute('title')).map(e => e.getAttribute('data-testid')), fid);
     ok(miss.length === 0, fid + ': every button, input and select has a tooltip' + (miss.length ? ' (missing: ' + miss.slice(0, 6).join(', ') + ')' : ''));
   }
-  const tipU = await pg.evaluate(() => document.querySelector('[data-testid="ws-win-F31"] [data-testid="f31-undo"]').getAttribute('data-tip'));
+  await pg.evaluate(() => window.__wsApp.wsOpen('F31'));
+  const undo = pg.getByTestId('ws-win-F31').getByTestId('f31-undo');
+  await undo.waitFor();
+  const tipU = await undo.getAttribute('data-tip');
   ok(tipU.includes('Ctrl+Z') && tipU.includes('Alt+Backspace'), 'tooltips name the shortcut (Undo: Ctrl+Z or Alt+Backspace)');
   // the host window of F31 runs the real history: an edit shows up as a step
   await app(pg, () => { const a = window.__wsApi || null; const app = window.__wsApp, p = app.project; app.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A4' ? { ...x, dur: x.dur + 1 } : x)) }, 'Host edit'); });
