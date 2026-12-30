@@ -5,7 +5,7 @@
 ## 1.5.0 — 2026-12-30
 
 - Restore Spider Gantt saved views on import, including hierarchy, activity bars, dependency links and lower diagrams.
-- Add Neon quota monitoring, preflight checks and an offline fallback for planning.
+- Wait for storage selection before saving a new project from F23.
 - Ship pinned CadCraft IFC assets with web, desktop and container installers.
 - Expand the EPCI Rule Book, 4D planner and reproducible Dashboard printing.
 
