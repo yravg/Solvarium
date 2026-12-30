@@ -2,7 +2,7 @@
 
 ## Continue prompt
 
-> In Solvarium on branch `yravg/menu-toolbar-canvas`, read this handoff and PR #306. The owner selected Option A for desktop on 30 December. Review the implementation and test evidence, then follow the repo release policy. Verify the desktop split controls, title recovery, toolbar preferences and the Classic/SDPM return path in Aside. Review item 335 through PR #307 for the center strip decision.
+> In Solvarium on branch `yravg/menu-toolbar-canvas`, read this handoff and PR #306. The owner selected Option A for desktop on 30 December. Review the isolated clean and private-overlay evidence below, then follow the repo release policy. Verify the desktop split controls, title recovery, toolbar preferences and the Classic/SDPM return path in Aside. Review item 335 through PR #307 for the center strip decision.
 
 | Status | Scope | Evidence |
 | --- | --- | --- |
@@ -18,7 +18,7 @@
 
 ## Interaction contract
 
-- All ten menu sets are present in their existing order. Existing separators, submenus, disabled states, keyboard hints and F/U numbers come from the app menu model. The prototypes also show a direct title-bar command in View, a state-aware palette result and a dedicated restore button beside search whenever the title bar is folded.
+- All ten menu sets are present in their existing order. Existing separators, submenus, disabled states, keyboard hints and F/U numbers come from the app menu model. View and the dedicated button restore the folded title bar. The palette retains its existing Hide or show the title bar command.
 - Schedule is the initial toolbar. A uses a label and a separate dropdown arrow. B uses one button per menu. Its dropdown opens below the toolbar so both are visible, and closing the dropdown keeps the new toolbar. Left and Right step through menus and Up and Down move through their commands.
 - Keep the existing `runOptionEAction` dispatcher and command-palette routes. For customization, reuse the current `solv.navOptionE.tb.v1` hidden and pinned lists as migration inputs. Map hidden default buttons to stable action identities across menus and preserve shared pins across menus. Per-menu visibility is a separate setting. Retain the current Recent Exports popover and count.
 - Gate the selected behavior to the exact Full desktop New UI + Solvarium mode case. Verify Old UI, Classic and SDPM against the baseline. Keep the existing workflow strip placement and live calculation/status data. Verify windows via real F-number opening, favourite and dock actions, and reload restoration.
@@ -37,3 +37,22 @@ node tools/coord.mjs status
 ```
 
 `solv_dist` is the local app's `dist`. `playwright_index` is `app/node_modules/playwright/index.mjs`. `inter_woff2` is `dist/assets/inter-latin-wght-*.woff2` resolved to one file. `capture_dir` and `evidence_dir` are fresh temporary directories. The board source can be rebuilt from the capture. The final HTML files are the review attachments. No external design service is needed for this review.
+
+## Dispatch verification
+
+The application implementation is `1f2465fcc`. The follow-up adds regression coverage for unchanged active-view URLs on all ten menu labels and arrows, the 2040 × 1000 pass, Classic and SDPM round-trips, and real phone Gantt bars and F209 activation. The desktop tests also check real F209, F218 and F85 windows, Recent Exports, both title restore routes and per-menu preference reload.
+
+The private-overlay replay uses a standalone archive of the same source. Copy the installed overlay to a scratch directory and run `git apply --check` before applying it there. Copy the matching generated WASM package, build locally and serve the archive's build in a separate loopback preview. Compare the HTTP index to that preview's `dist/index.html` before testing. Do not copy credentials, account storage or the private overlay into git.
+
+With Node 24 and the generated WASM package available, start a local Vite dev server for the clean replay. From `app/`, set `SOLV_URL` to the clean or isolated overlay origin with a trailing slash and set `SOLV_ASIDE_EXECUTABLE` to the Aside executable. Run the same test twice. The second invocation enables the wide desktop pass. Both include the 390 × 844 phone checks.
+
+```sh
+node scripts/test-nav-option-e-ui.mjs
+SOLV_OPTION_E_WIDE=1 node scripts/test-nav-option-e-ui.mjs
+```
+
+To capture local evidence, set `SOLV_OPTION_E_EVIDENCE` to an existing scratch directory. The full UI property gate uses the clean Vite development origin as `UI_URL` and the Aside executable as `ASIDE_EXECUTABLE`.
+
+The clean and private-overlay matrices passed at 2040 × 1000, 1440 × 900 and 390 × 844. Both desktop runs had zero document overflow and passed all ten menu transitions. The mobile evidence uses a settled screenshot with animations finished. An earlier screenshot caught F209 opening over the Gantt. In the settled replay the two panels were readable and the screenshots from the clean and overlay builds were byte-identical. The existing Start here bubble was still visible. Desktop Option A adds no phone controls.
+
+Node 24 rules, typecheck, CPM properties, engine, navigation (34/61/50 assertions) and the full Aside UI property gate passed. The private-overlay production build completed with Vite warnings. The source copy and evidence are outside git at `~/.local/share/solvarium/pr306-aside.cGbTsS/`. The private patch was byte-identical to the installed input after the replay. The center strip and report work remain in their own lanes.
