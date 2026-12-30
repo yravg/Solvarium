@@ -162,6 +162,7 @@ fn golden_feature2_schedule_completeness_55_vs_100() {
             distinct_system_count: 9,
             has_system_breakdown: true,
         },
+        ..Default::default()
     };
     let res100 = evaluate_schedule_completeness(&full);
     assert_eq!(res100.score_pct, 100.0);
@@ -411,6 +412,7 @@ fn golden_features456_4d_overlays_mc_float_not_safe_and_view_switch() {
         links: links.clone(),
         overlay_mode: OverlayMode::CriticalPath,
         group_by: GroupByMode::AreaDeck,
+        mc_thresholds: None,
     });
     assert_eq!(cp_res.groups.len(), 3);
     let e1 = cp_res
@@ -443,6 +445,7 @@ fn golden_features456_4d_overlays_mc_float_not_safe_and_view_switch() {
         links: links.clone(),
         overlay_mode: OverlayMode::BaselineVariance,
         group_by: GroupByMode::AreaDeck,
+        mc_thresholds: None,
     });
     let bv_e1 = bv_res
         .elements
@@ -469,6 +472,7 @@ fn golden_features456_4d_overlays_mc_float_not_safe_and_view_switch() {
         links,
         overlay_mode: OverlayMode::McCriticality,
         group_by: GroupByMode::CommissioningSystem,
+        mc_thresholds: None,
     });
     assert_eq!(mc_res.groups.len(), 2);
     let sys01 = mc_res

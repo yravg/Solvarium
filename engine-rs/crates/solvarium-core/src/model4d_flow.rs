@@ -1,20 +1,24 @@
 //! Pure Rust compute engine for 6 connected 4D & schedule-controls workflows:
-//! 1. Model-to-WBS Assistant (`audit_model_to_wbs`) — discipline/area counts, explicit exclusions,
-//!    100% rule reconciliation, and WBS template proposals.
+//! 1. Model-to-WBS Assistant (`audit_model_to_wbs` / `audit_model_to_wbs_with_parent`) —
+//!    discipline/area counts, explicit exclusions, 100% rule reconciliation against actual
+//!    parent scope (detecting both missing and duplicated assignments), and WBS template proposals.
 //! 2. Schedule Input Completeness Check (`evaluate_schedule_completeness`) — evaluates the 6
-//!    required schedule inputs beyond a 3D-model-only ~55% baseline.
+//!    required schedule inputs (separating contract scope vs milestones and MDR vs vendor data),
+//!    separating actual checked inputs from tunable heuristic model-baseline assumptions so
+//!    missing evidence is never presented as 55% verified by default.
 //! 3. Automatic 3D Element-to-Activity Linking (`auto_link_elements_to_activities`) — priority
-//!    chain linking (explicit -> exact UDF/ID -> binding key pattern -> structured tokens) with
-//!    unmatched review lists.
+//!    chain linking (explicit -> exact UDF/ID -> binding key pattern -> structured tokens) that
+//!    keeps ambiguous heuristic matches reviewable instead of silently binding wrong activities.
 //! 4. 4D Frame State Engine (`compute_4d_frame_state`) — playback status, critical path overlay,
-//!    late-vs-baseline red variance, Monte Carlo criticality heat + `floatNotSafe` warning, and
-//!    instant `area_deck` vs `commissioning_system` view grouping.
+//!    late-vs-baseline red variance, Monte Carlo criticality heat + `floatNotSafe` warning with
+//!    explicitly labelled tunable CI thresholds, and instant `area_deck` vs `commissioning_system`
+//!    view grouping.
 
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 // ---------------------------------------------------------------------------
-// Shared helpers
+// Shared helpers & tunable assumption metadata
 // ---------------------------------------------------------------------------
 
 fn round1(v: f64) -> f64 {
@@ -91,6 +95,18 @@ impl ScheduleDay {
             }
         }
     }
+}
+
+/// Transparent record for any tunable heuristic or threshold used by the engine.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TunableAssumption {
+    pub key: String,
+    pub label: String,
+    pub value: f64,
+    pub unit: String,
+    pub source_kind: String,
+    pub note: String,
 }
 
 // ---------------------------------------------------------------------------
@@ -175,10 +191,16 @@ pub struct ExcludedElementRecord {
 #[serde(rename_all = "camelCase")]
 pub struct Reconciliation100Rule {
     pub parent_count: u64,
+    pub parent_count_source: String,
+    pub unique_work_element_count: u64,
+    pub work_element_delta: i64,
+    pub duplicate_element_count: u64,
+    pub duplicate_element_ids: Vec<String>,
     pub sum_children_by_area: u64,
     pub sum_children_by_discipline: u64,
     pub area_delta: i64,
     pub discipline_delta: i64,
+    pub discipline_delta_by_area: BTreeMap<String, i64>,
     pub passed: bool,
     pub unassigned_element_ids: Vec<String>,
     pub unassigned_area_ids: Vec<String>,
@@ -354,6 +376,18 @@ pub fn audit_model_to_wbs(
     exclusions: &[ModelExclusionInput],
     wbs_templates: &[WbsTemplateHint],
 ) -> ModelToWbsAuditResult {
+    audit_model_to_wbs_with_parent(elements, exclusions, wbs_templates, None)
+}
+
+/// Audits 3D model elements with an optional authoritative `expected_parent_count`, detecting both
+/// missing child assignments (positive delta) and duplicated element/child assignments (negative
+/// delta and non-empty `duplicate_element_ids`).
+pub fn audit_model_to_wbs_with_parent(
+    elements: &[ModelElementInput],
+    exclusions: &[ModelExclusionInput],
+    wbs_templates: &[WbsTemplateHint],
+    expected_parent_count: Option<u64>,
+) -> ModelToWbsAuditResult {
     let mut excl_map: HashMap<String, &ModelExclusionInput> = HashMap::new();
     for ex in exclusions {
         excl_map.insert(ex.element_id.trim().to_owned(), ex);
@@ -364,6 +398,10 @@ pub fn audit_model_to_wbs(
     let mut excl_cat_counts: BTreeMap<String, u64> = BTreeMap::new();
     let mut excl_cat_reasons: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
+    let mut seen_work_ids: HashSet<String> = HashSet::new();
+    let mut duplicate_ids_set: BTreeSet<String> = BTreeSet::new();
+    let mut duplicate_element_count: u64 = 0;
+
     let mut disc_counts: BTreeMap<String, u64> = BTreeMap::new();
     let mut area_counts: BTreeMap<String, u64> = BTreeMap::new();
     let mut area_disc_counts: BTreeMap<(String, String), u64> = BTreeMap::new();
@@ -372,7 +410,7 @@ pub fn audit_model_to_wbs(
     let mut unassigned_discipline_ids: Vec<String> = Vec::new();
     let mut unassigned_set: BTreeSet<String> = BTreeSet::new();
 
-    let mut work_element_count: u64 = 0;
+    let mut unique_work_element_count: u64 = 0;
     let mut excluded_element_count: u64 = 0;
 
     let mut signal_corpus: Vec<String> = Vec::new();
@@ -385,6 +423,9 @@ pub fn audit_model_to_wbs(
         let is_excluded = el.excluded.unwrap_or(false) || explicit_excl.is_some();
 
         if is_excluded {
+            if seen_excluded_ids.contains(&id) {
+                continue;
+            }
             let category = explicit_excl
                 .map(|x| x.category.trim().to_owned())
                 .filter(|s| !s.is_empty())
@@ -413,7 +454,12 @@ pub fn audit_model_to_wbs(
             continue;
         }
 
-        work_element_count += count;
+        if seen_work_ids.insert(id.clone()) {
+            unique_work_element_count += count;
+        } else {
+            duplicate_ids_set.insert(id.clone());
+            duplicate_element_count += count;
+        }
 
         if let Some(f) = norm_opt(&el.facility) {
             signal_corpus.push(norm_upper(&f));
@@ -464,6 +510,7 @@ pub fn audit_model_to_wbs(
             ex.reason.trim().to_owned()
         };
         let ex_count = ex.count.unwrap_or(1).max(1);
+        seen_excluded_ids.insert(id.clone());
         excluded_element_count += ex_count;
         *excl_cat_counts.entry(category.clone()).or_insert(0) += ex_count;
         excl_cat_reasons
@@ -482,15 +529,29 @@ pub fn audit_model_to_wbs(
     unassigned_area_ids.sort();
     unassigned_discipline_ids.sort();
 
+    let parent_count = expected_parent_count.unwrap_or(unique_work_element_count);
     let sum_children_by_area: u64 = area_counts.values().copied().sum();
     let sum_children_by_discipline: u64 = disc_counts.values().copied().sum();
-    let area_delta = work_element_count as i64 - sum_children_by_area as i64;
-    let discipline_delta = work_element_count as i64 - sum_children_by_discipline as i64;
+    let area_delta = parent_count as i64 - sum_children_by_area as i64;
+    let discipline_delta = parent_count as i64 - sum_children_by_discipline as i64;
+    let work_element_delta = parent_count as i64 - unique_work_element_count as i64;
+    let mut discipline_delta_by_area: BTreeMap<String, i64> = area_counts
+        .iter()
+        .map(|(area, &count)| (area.clone(), count as i64))
+        .collect();
+    for ((area, _), &count) in &area_disc_counts {
+        *discipline_delta_by_area.entry(area.clone()).or_default() -= count as i64;
+    }
     let unassigned_element_ids: Vec<String> = unassigned_set.into_iter().collect();
-    let passed = area_delta == 0 && discipline_delta == 0 && unassigned_element_ids.is_empty();
+    let duplicate_element_ids: Vec<String> = duplicate_ids_set.into_iter().collect();
+    let passed = work_element_delta == 0
+        && area_delta == 0
+        && discipline_delta == 0
+        && unassigned_element_ids.is_empty()
+        && duplicate_element_ids.is_empty();
 
-    let denom = if work_element_count > 0 {
-        work_element_count as f64
+    let denom = if parent_count > 0 {
+        parent_count as f64
     } else {
         1.0
     };
@@ -528,7 +589,6 @@ pub fn audit_model_to_wbs(
         })
         .collect();
 
-    // Score WBS templates against detected facility/area/discipline metadata.
     let templates = if wbs_templates.is_empty() {
         default_wbs_templates()
     } else {
@@ -560,7 +620,7 @@ pub fn audit_model_to_wbs(
                 name: format!("{} — Construction Scope", tpl.name),
                 level: 2,
                 parent: None,
-                element_count: work_element_count,
+                element_count: parent_count,
             }];
 
             for (area_name, &a_count) in &area_counts {
@@ -604,19 +664,30 @@ pub fn audit_model_to_wbs(
     });
 
     ModelToWbsAuditResult {
-        total_model_elements: work_element_count + excluded_element_count,
-        work_element_count,
+        total_model_elements: unique_work_element_count + excluded_element_count,
+        work_element_count: unique_work_element_count,
         excluded_element_count,
         by_discipline,
         by_area,
         excluded_by_category,
         excluded_elements: excluded_records,
         reconciliation: Reconciliation100Rule {
-            parent_count: work_element_count,
+            parent_count,
+            parent_count_source: if expected_parent_count.is_some() {
+                "expected_scope"
+            } else {
+                "observed_elements"
+            }
+            .into(),
+            unique_work_element_count,
+            work_element_delta,
+            duplicate_element_count,
+            duplicate_element_ids,
             sum_children_by_area,
             sum_children_by_discipline,
             area_delta,
             discipline_delta,
+            discipline_delta_by_area,
             passed,
             unassigned_element_ids,
             unassigned_area_ids,
@@ -712,6 +783,8 @@ pub struct ScheduleCompletenessInput {
     #[serde(default)]
     pub linked_3d_activity_count: u64,
     #[serde(default)]
+    pub model_baseline_pct_override: Option<f64>,
+    #[serde(default)]
     pub contract_milestones: ContractMilestonesEvidence,
     #[serde(default)]
     pub mdr_vendor_data: MdrVendorDataEvidence,
@@ -742,6 +815,7 @@ pub struct CompletenessInputAssessment {
     pub weight_pct: f64,
     pub earned_pct: f64,
     pub evidence_counts: BTreeMap<String, u64>,
+    pub sub_checks: BTreeMap<String, CompletenessStatus>,
     pub summary: String,
     pub rulebook_suggestions: Vec<String>,
 }
@@ -749,12 +823,22 @@ pub struct CompletenessInputAssessment {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ScheduleCompletenessResult {
+    /// Tunable heuristic weight of a verified 3D model (default 55.0%).
     pub model_baseline_pct: f64,
+    /// True only when real 3D model evidence (`has3dModel && modelElementCount > 0`) is present.
+    pub model_evidence_verified: bool,
+    /// Heuristic baseline points actually applied (`modelBaselinePct` when verified, else `0.0`).
+    pub model_baseline_applied_pct: f64,
+    /// Score from the 6 evidence statuses. The weighting gives half credit to partial inputs.
+    pub checked_inputs_pct: f64,
+    /// Composite score (`modelBaselineAppliedPct + sum(earnedPct)`): `0%` when all evidence is missing,
+    /// `55%` when only a verified 3D model is present, `100%` when model + all 6 inputs are present.
     pub score_pct: f64,
     pub present_count: usize,
     pub partial_count: usize,
     pub missing_count: usize,
     pub readiness_band: String,
+    pub assumptions: Vec<TunableAssumption>,
     pub inputs: Vec<CompletenessInputAssessment>,
 }
 
@@ -766,21 +850,55 @@ fn score_status(status: &CompletenessStatus, weight: f64) -> f64 {
     }
 }
 
-/// Evaluates a schedule across the 6 required EPCC/offshore control inputs beyond a 3D model (~55% baseline).
+/// Evaluates a schedule across the 6 required EPCC/offshore control inputs, separating actual
+/// checked inputs from tunable heuristic 3D-model baseline assumptions.
 pub fn evaluate_schedule_completeness(
     input: &ScheduleCompletenessInput,
 ) -> ScheduleCompletenessResult {
-    let model_baseline_pct = 55.0;
-    let per_input_weight = 7.5; // 6 * 7.5 = 45.0 -> 55.0 + 45.0 = 100.0
+    let (model_baseline_pct, baseline_source) = match input.model_baseline_pct_override {
+        Some(v) if v.is_finite() => (round1(v.clamp(0.0, 80.0)), "user_override"),
+        _ => (55.0, "tunable_default"),
+    };
+    let per_input_weight = (100.0 - model_baseline_pct) / 6.0;
+    let model_evidence_verified = input.has_3d_model && input.model_element_count > 0;
+    let model_baseline_applied_pct = if model_evidence_verified {
+        model_baseline_pct
+    } else {
+        0.0
+    };
 
-    // 1. Contract milestones
+    let assumptions = vec![TunableAssumption {
+        key: "model_baseline_pct".into(),
+        label: "3D Model Baseline Scope Heuristic".into(),
+        value: model_baseline_pct,
+        unit: "%".into(),
+        source_kind: baseline_source.into(),
+        note: "Estimated scope weight applied only when model evidence is present. This weight does not measure verified schedule inputs.".into(),
+    }];
+
+    // 1. Contract scope vs milestones (evaluated separately; BOTH required for Present)
     let cm = &input.contract_milestones;
-    let cm_status = if cm.milestone_count >= 2 && (cm.has_contract_dates || cm.has_scope_baseline) {
+    let scope_sub = if cm.has_scope_baseline {
+        CompletenessStatus::Present
+    } else {
+        CompletenessStatus::Missing
+    };
+    let milestone_sub = if cm.milestone_count >= 2 && cm.has_contract_dates {
         CompletenessStatus::Present
     } else if cm.milestone_count >= 1
         || cm.has_contract_dates
-        || cm.has_scope_baseline
         || cm.constrained_milestone_count >= 1
+    {
+        CompletenessStatus::Partial
+    } else {
+        CompletenessStatus::Missing
+    };
+    let cm_status = if scope_sub == CompletenessStatus::Present
+        && milestone_sub == CompletenessStatus::Present
+    {
+        CompletenessStatus::Present
+    } else if scope_sub != CompletenessStatus::Missing
+        || milestone_sub != CompletenessStatus::Missing
     {
         CompletenessStatus::Partial
     } else {
@@ -792,23 +910,44 @@ pub fn evaluate_schedule_completeness(
         "constrainedMilestoneCount".into(),
         cm.constrained_milestone_count,
     );
-    let cm_suggestions = match cm_status {
-        CompletenessStatus::Present => vec![],
-        _ => vec![
-            "Apply WBS template EPCC-WBS-PLT or EPCC-WBS-FPU Level-1 contract milestone nodes (Award, Ready for Sail-Away, Mechanical Completion, First Production).".into(),
-            "Attach contractual key dates and baseline constraints before freezing the schedule baseline.".into(),
-        ],
-    };
+    let mut cm_subs = BTreeMap::new();
+    cm_subs.insert("contractScope".into(), scope_sub.clone());
+    cm_subs.insert("contractMilestones".into(), milestone_sub.clone());
+    let mut cm_suggestions = Vec::new();
+    if scope_sub != CompletenessStatus::Present {
+        cm_suggestions.push(
+            "Establish and freeze the contractual scope baseline before locking schedule dates."
+                .into(),
+        );
+    }
+    if milestone_sub != CompletenessStatus::Present {
+        cm_suggestions.push(
+            "Apply WBS template EPCC-WBS-PLT or EPCC-WBS-FPU Level-1 contract milestone nodes (Award, Ready for Sail-Away, Mechanical Completion, First Production) with key contract dates.".into(),
+        );
+    }
 
-    // 2. Engineering MDR & vendor data
+    // 2. Engineering MDR vs Vendor Data (evaluated separately; BOTH required for Present)
     let mdr = &input.mdr_vendor_data;
-    let mdr_status = if (mdr.mdr_deliverable_count >= 3 && mdr.vendor_data_count >= 1)
-        || (mdr.has_engineering_register && mdr.mdr_deliverable_count >= 2)
+    let mdr_sub = if mdr.mdr_deliverable_count >= 2
+        || (mdr.has_engineering_register && mdr.mdr_deliverable_count >= 1)
     {
         CompletenessStatus::Present
-    } else if mdr.mdr_deliverable_count >= 1
-        || mdr.vendor_data_count >= 1
-        || mdr.has_engineering_register
+    } else if mdr.mdr_deliverable_count >= 1 || mdr.has_engineering_register {
+        CompletenessStatus::Partial
+    } else {
+        CompletenessStatus::Missing
+    };
+    let vendor_data_sub = if mdr.vendor_data_count >= 1 {
+        CompletenessStatus::Present
+    } else {
+        CompletenessStatus::Missing
+    };
+    let mdr_status = if mdr_sub == CompletenessStatus::Present
+        && vendor_data_sub == CompletenessStatus::Present
+    {
+        CompletenessStatus::Present
+    } else if mdr_sub != CompletenessStatus::Missing
+        || vendor_data_sub != CompletenessStatus::Missing
     {
         CompletenessStatus::Partial
     } else {
@@ -817,25 +956,42 @@ pub fn evaluate_schedule_completeness(
     let mut mdr_counts = BTreeMap::new();
     mdr_counts.insert("mdrDeliverableCount".into(), mdr.mdr_deliverable_count);
     mdr_counts.insert("vendorDataCount".into(), mdr.vendor_data_count);
-    let mdr_suggestions = match mdr_status {
-        CompletenessStatus::Present => vec![],
-        _ => vec![
-            "Insert engineering deliverable fragnets from SOLV-EPCC-RB and apply EPCC-CREDIT engineering document credit rules (IFR/IFA/IFC/AFC).".into(),
-            "Link vendor data receipt milestones to IFC drawing release before fabrication starts.".into(),
-        ],
-    };
+    let mut mdr_subs = BTreeMap::new();
+    mdr_subs.insert("mdrDeliverables".into(), mdr_sub.clone());
+    mdr_subs.insert("vendorData".into(), vendor_data_sub.clone());
+    let mut mdr_suggestions = Vec::new();
+    if mdr_sub != CompletenessStatus::Present {
+        mdr_suggestions.push(
+            "Insert engineering deliverable (MDR) fragnets from SOLV-EPCC-RB and apply EPCC-CREDIT engineering document credit rules (IFR/IFA/IFC/AFC).".into(),
+        );
+    }
+    if vendor_data_sub != CompletenessStatus::Present {
+        mdr_suggestions.push(
+            "Add vendor data (VDR / certified supplier drawings) deliverables and tie them to IFC drawing release before fabrication starts.".into(),
+        );
+    }
 
     // 3. BOQ / MTO quantities & productivity norms
     let boq = &input.boq_mto_quantities;
-    let boq_status = if (boq.quantity_activity_count >= 3 || boq.boq_item_count >= 3)
-        && (boq.norm_linked_activity_count >= 1 || boq.has_productivity_norms)
+    let qty_sub = if boq.quantity_activity_count >= 3 || boq.boq_item_count >= 3 {
+        CompletenessStatus::Present
+    } else if boq.quantity_activity_count >= 1 || boq.boq_item_count >= 1 {
+        CompletenessStatus::Partial
+    } else {
+        CompletenessStatus::Missing
+    };
+    let norm_sub = if boq.norm_linked_activity_count >= 1 && boq.has_productivity_norms {
+        CompletenessStatus::Present
+    } else if boq.norm_linked_activity_count >= 1 || boq.has_productivity_norms {
+        CompletenessStatus::Partial
+    } else {
+        CompletenessStatus::Missing
+    };
+    let boq_status = if qty_sub == CompletenessStatus::Present
+        && norm_sub == CompletenessStatus::Present
     {
         CompletenessStatus::Present
-    } else if boq.quantity_activity_count >= 1
-        || boq.norm_linked_activity_count >= 1
-        || boq.has_productivity_norms
-        || boq.boq_item_count >= 1
-    {
+    } else if qty_sub != CompletenessStatus::Missing || norm_sub != CompletenessStatus::Missing {
         CompletenessStatus::Partial
     } else {
         CompletenessStatus::Missing
@@ -847,6 +1003,9 @@ pub fn evaluate_schedule_completeness(
         boq.norm_linked_activity_count,
     );
     boq_counts.insert("boqItemCount".into(), boq.boq_item_count);
+    let mut boq_subs = BTreeMap::new();
+    boq_subs.insert("boqQuantities".into(), qty_sub);
+    boq_subs.insert("productivityNorms".into(), norm_sub);
     let boq_suggestions = match boq_status {
         CompletenessStatus::Present => vec![],
         _ => vec![
@@ -857,8 +1016,8 @@ pub fn evaluate_schedule_completeness(
 
     // 4. Vendor lead times & long-lead procurement
     let vlt = &input.vendor_lead_times;
-    let vlt_status = if (vlt.procurement_activity_count >= 2 && vlt.has_vendor_durations)
-        || vlt.long_lead_count >= 2
+    let vlt_status = if (vlt.procurement_activity_count >= 2 || vlt.long_lead_count >= 2)
+        && vlt.has_vendor_durations
     {
         CompletenessStatus::Present
     } else if vlt.procurement_activity_count >= 1
@@ -875,6 +1034,8 @@ pub fn evaluate_schedule_completeness(
         vlt.procurement_activity_count,
     );
     vlt_counts.insert("longLeadCount".into(), vlt.long_lead_count);
+    let mut vlt_subs = BTreeMap::new();
+    vlt_subs.insert("vendorLeadTimes".into(), vlt_status.clone());
     let vlt_suggestions = match vlt_status {
         CompletenessStatus::Present => vec![],
         _ => vec![
@@ -885,7 +1046,13 @@ pub fn evaluate_schedule_completeness(
 
     // 5. Execution plan sequence
     let ep = &input.execution_plan;
-    let stage_count = ep.execution_stage_count.max(ep.stages_present.len() as u64);
+    let named_stages: HashSet<String> = ep
+        .stages_present
+        .iter()
+        .map(|stage| norm_lower(stage))
+        .filter(|stage| !stage.is_empty())
+        .collect();
+    let stage_count = ep.execution_stage_count.max(named_stages.len() as u64);
     let ep_status = if stage_count >= 3 && ep.logic_link_count >= 3 {
         CompletenessStatus::Present
     } else if stage_count >= 1 || ep.logic_link_count >= 1 {
@@ -896,6 +1063,8 @@ pub fn evaluate_schedule_completeness(
     let mut ep_counts = BTreeMap::new();
     ep_counts.insert("executionStageCount".into(), stage_count);
     ep_counts.insert("logicLinkCount".into(), ep.logic_link_count);
+    let mut ep_subs = BTreeMap::new();
+    ep_subs.insert("executionSequence".into(), ep_status.clone());
     let ep_suggestions = match ep_status {
         CompletenessStatus::Present => vec![],
         _ => vec![
@@ -924,6 +1093,8 @@ pub fn evaluate_schedule_completeness(
         cs.commissioning_activity_count,
     );
     cs_counts.insert("distinctSystemCount".into(), cs.distinct_system_count);
+    let mut cs_subs = BTreeMap::new();
+    cs_subs.insert("commissioningSystems".into(), cs_status.clone());
     let cs_suggestions = match cs_status {
         CompletenessStatus::Present => vec![],
         _ => vec![
@@ -940,9 +1111,16 @@ pub fn evaluate_schedule_completeness(
             status: cm_status,
             weight_pct: per_input_weight,
             evidence_counts: cm_counts,
+            sub_checks: cm_subs,
             summary: format!(
-                "{} contract milestone(s), {} constrained.",
-                cm.milestone_count, cm.constrained_milestone_count
+                "{} contract milestone(s), {} constrained; scope baseline {}.",
+                cm.milestone_count,
+                cm.constrained_milestone_count,
+                if cm.has_scope_baseline {
+                    "present"
+                } else {
+                    "missing"
+                }
             ),
             rulebook_suggestions: cm_suggestions,
         },
@@ -953,8 +1131,9 @@ pub fn evaluate_schedule_completeness(
             status: mdr_status,
             weight_pct: per_input_weight,
             evidence_counts: mdr_counts,
+            sub_checks: mdr_subs,
             summary: format!(
-                "{} engineering deliverable(s), {} vendor data item(s).",
+                "{} MDR engineering deliverable(s), {} vendor data item(s).",
                 mdr.mdr_deliverable_count, mdr.vendor_data_count
             ),
             rulebook_suggestions: mdr_suggestions,
@@ -966,6 +1145,7 @@ pub fn evaluate_schedule_completeness(
             status: boq_status,
             weight_pct: per_input_weight,
             evidence_counts: boq_counts,
+            sub_checks: boq_subs,
             summary: format!(
                 "{} quantity-driven activities, {} linked to productivity norms.",
                 boq.quantity_activity_count, boq.norm_linked_activity_count
@@ -979,6 +1159,7 @@ pub fn evaluate_schedule_completeness(
             status: vlt_status,
             weight_pct: per_input_weight,
             evidence_counts: vlt_counts,
+            sub_checks: vlt_subs,
             summary: format!(
                 "{} procurement activities, {} long-lead item(s).",
                 vlt.procurement_activity_count, vlt.long_lead_count
@@ -992,6 +1173,7 @@ pub fn evaluate_schedule_completeness(
             status: ep_status,
             weight_pct: per_input_weight,
             evidence_counts: ep_counts,
+            sub_checks: ep_subs,
             summary: format!(
                 "{} execution stage(s), {} logic link(s).",
                 stage_count, ep.logic_link_count
@@ -1005,6 +1187,7 @@ pub fn evaluate_schedule_completeness(
             status: cs_status,
             weight_pct: per_input_weight,
             evidence_counts: cs_counts,
+            sub_checks: cs_subs,
             summary: format!(
                 "{} commissioning activities across {} system(s).",
                 cs.commissioning_activity_count, cs.distinct_system_count
@@ -1026,25 +1209,19 @@ pub fn evaluate_schedule_completeness(
         .filter(|i| i.status == CompletenessStatus::Missing)
         .count();
 
-    let added_pct: f64 = items.iter().map(|i| i.earned_pct).sum();
-    let base = if input.has_3d_model || input.model_element_count > 0 {
-        model_baseline_pct
-    } else {
-        // Still anchor 55..100 scale when evaluating a schedule that already has activities,
-        // or reflect pure 6-input progress when no model is attached.
-        if input.activity_count > 0 {
-            model_baseline_pct
-        } else {
-            0.0
-        }
-    };
-    let score_pct = round1((base + added_pct).min(100.0));
+    let evidence_points = present_count as f64 + 0.5 * partial_count as f64;
+    let checked_inputs_pct = round1(evidence_points / 6.0 * 100.0);
+    let score_pct = round1(model_baseline_applied_pct + evidence_points * per_input_weight);
 
-    let readiness_band = if score_pct >= 95.0 {
+    let readiness_band = if !model_evidence_verified && present_count == 0 && partial_count == 0 {
+        "unverified_missing_evidence"
+    } else if !model_evidence_verified {
+        "no_model_partial_controls"
+    } else if present_count == items.len() {
         "execution_grade"
-    } else if score_pct >= 80.0 {
+    } else if checked_inputs_pct >= 80.0 {
         "controls_ready"
-    } else if score_pct > 55.0 {
+    } else if checked_inputs_pct > 0.0 {
         "partial_controls"
     } else {
         "model_only"
@@ -1053,11 +1230,15 @@ pub fn evaluate_schedule_completeness(
 
     ScheduleCompletenessResult {
         model_baseline_pct,
+        model_evidence_verified,
+        model_baseline_applied_pct,
+        checked_inputs_pct,
         score_pct,
         present_count,
         partial_count,
         missing_count,
         readiness_band,
+        assumptions,
         inputs: items,
     }
 }
@@ -1140,7 +1321,18 @@ pub struct AutoLinkRecord {
     pub activity_id: String,
     pub method: String,
     pub confidence: f64,
+    pub is_heuristic: bool,
     pub matched_pattern: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AmbiguousLinkCandidate {
+    pub element_id: String,
+    pub method: String,
+    pub top_score: f64,
+    pub candidate_activity_ids: Vec<String>,
+    pub reason: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1167,6 +1359,7 @@ pub struct UnmatchedActivity {
 #[serde(rename_all = "camelCase")]
 pub struct AutoLinkResult {
     pub links: Vec<AutoLinkRecord>,
+    pub ambiguous_links: Vec<AmbiguousLinkCandidate>,
     pub total_work_elements: usize,
     pub excluded_elements_skipped: usize,
     pub linked_elements_count: usize,
@@ -1237,7 +1430,6 @@ fn detect_binding_pattern(
         return Some(("EPCC-WBS-FPU".into(), tid));
     }
     if parts.len() >= 4 && last_is_digits {
-        // Distinguish platform (<platform>-<deck>-<disc>-<nnnn>) vs sphere (<area>-<disc>-<comp>-<nnnn>)
         if (parts[0].starts_with("PX") || parts[0].starts_with("PY") || parts[0] == "PXY")
             && parts.len() == 4
         {
@@ -1300,8 +1492,9 @@ fn is_activity_physical(act: &LinkableActivityInput) -> bool {
     )
 }
 
-/// Automatically links non-excluded 3D elements to schedule activities using a 4-tier priority chain,
-/// returning deterministic links, coverage percentages, and unmatched elements/activities review lists.
+/// Automatically links non-excluded 3D elements to schedule activities using a 4-tier priority chain.
+/// Ambiguous heuristic matches (ties/multiple candidates in `binding_pattern` or `structured_tokens`)
+/// are NOT silently bound — they are returned in `ambiguous_links` and `unmatched_elements` for review.
 pub fn auto_link_elements_to_activities(
     elements: &[LinkableElementInput],
     activities: &[LinkableActivityInput],
@@ -1317,46 +1510,48 @@ pub fn auto_link_elements_to_activities(
     let act_ids: HashSet<String> = activities.iter().map(|a| a.id.trim().to_owned()).collect();
 
     // Index Priority 1: existing explicit links
-    let mut existing_by_el: HashMap<String, String> = HashMap::new();
+    let mut existing_by_el: HashMap<String, BTreeSet<String>> = HashMap::new();
     for lk in existing_links {
         let el_id = lk.element_id.trim().to_owned();
         let act_id = lk.activity_id.trim().to_owned();
         if !el_id.is_empty() && act_ids.contains(&act_id) {
-            existing_by_el.entry(el_id).or_insert(act_id);
+            existing_by_el.entry(el_id).or_default().insert(act_id);
         }
     }
 
     // Index Priority 2: exact elementId / udf_3d_element_id / element_ids on activities
-    let mut exact_udf_by_el: HashMap<String, String> = HashMap::new();
+    let mut exact_udf_by_el: HashMap<String, BTreeSet<String>> = HashMap::new();
     for act in activities {
         if let Some(ref eid) = act.element_id {
             let k = norm_upper(eid);
             if !k.is_empty() {
-                exact_udf_by_el.entry(k).or_insert_with(|| act.id.clone());
+                exact_udf_by_el.entry(k).or_default().insert(act.id.clone());
             }
         }
         for eid in &act.element_ids {
             let k = norm_upper(eid);
             if !k.is_empty() {
-                exact_udf_by_el.entry(k).or_insert_with(|| act.id.clone());
+                exact_udf_by_el.entry(k).or_default().insert(act.id.clone());
             }
         }
     }
 
-    // Index Priority 3: activity binding keys (exact and prefix without serial)
-    let mut act_binding_exact: HashMap<String, String> = HashMap::new();
-    let mut act_binding_prefix: HashMap<String, String> = HashMap::new();
-    for act in activities {
+    // Index Priority 3: activity binding keys (exact and prefix without serial) — collect ALL matches
+    let mut act_binding_exact: HashMap<String, BTreeSet<String>> = HashMap::new();
+    let mut act_binding_prefix: HashMap<String, BTreeSet<String>> = HashMap::new();
+    for act in activities.iter().filter(|act| is_activity_physical(act)) {
         if let Some(ref bk) = act.binding_key {
             let u = norm_upper(bk);
             if !u.is_empty() {
                 act_binding_exact
                     .entry(u.clone())
-                    .or_insert_with(|| act.id.clone());
+                    .or_default()
+                    .insert(act.id.clone());
                 let pref = strip_trailing_serial(&u);
                 act_binding_prefix
                     .entry(pref)
-                    .or_insert_with(|| act.id.clone());
+                    .or_default()
+                    .insert(act.id.clone());
             }
         }
     }
@@ -1410,6 +1605,7 @@ pub fn auto_link_elements_to_activities(
     sorted_elements.sort_by(|a, b| a.id.cmp(&b.id));
 
     let mut links: Vec<AutoLinkRecord> = Vec::new();
+    let mut ambiguous_links: Vec<AmbiguousLinkCandidate> = Vec::new();
     let mut unmatched_elements: Vec<UnmatchedElement> = Vec::new();
     let mut method_counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut linked_activity_set: HashSet<String> = HashSet::new();
@@ -1427,7 +1623,27 @@ pub fn auto_link_elements_to_activities(
         let el_id_upper = norm_upper(&el_id);
 
         // Priority 1: Existing explicit link
-        if let Some(act_id) = existing_by_el.get(&el_id) {
+        if let Some(cands) = existing_by_el.get(&el_id)
+            && let Some(act_id) = cands.first()
+        {
+            if cands.len() > 1 {
+                let reason = "Conflicting saved links. Select the intended activity.".to_owned();
+                ambiguous_links.push(AmbiguousLinkCandidate {
+                    element_id: el_id.clone(),
+                    method: "existing_explicit".into(),
+                    top_score: 1.0,
+                    candidate_activity_ids: cands.iter().cloned().collect(),
+                    reason: reason.clone(),
+                });
+                unmatched_elements.push(UnmatchedElement {
+                    element_id: el_id,
+                    name: el.name.clone(),
+                    area_module: el.area_module.clone(),
+                    discipline: el.discipline.clone(),
+                    reason,
+                });
+                continue;
+            }
             *method_counts.entry("existing_explicit".into()).or_insert(0) += 1;
             linked_activity_set.insert(act_id.clone());
             links.push(AutoLinkRecord {
@@ -1435,48 +1651,100 @@ pub fn auto_link_elements_to_activities(
                 activity_id: act_id.clone(),
                 method: "existing_explicit".into(),
                 confidence: 1.0,
+                is_heuristic: false,
                 matched_pattern: None,
             });
             continue;
         }
 
         // Priority 2: Exact elementId / udf_3d_element_id / element_ids match
-        if let Some(act_id) = exact_udf_by_el.get(&el_id_upper) {
-            *method_counts.entry("exact_element_id".into()).or_insert(0) += 1;
-            linked_activity_set.insert(act_id.clone());
-            links.push(AutoLinkRecord {
-                element_id: el_id,
-                activity_id: act_id.clone(),
-                method: "exact_element_id".into(),
-                confidence: 0.98,
-                matched_pattern: None,
-            });
-            continue;
+        if let Some(cands) = exact_udf_by_el.get(&el_id_upper) {
+            if cands.len() == 1
+                && let Some(act_id) = cands.first()
+            {
+                let act_id = act_id.clone();
+                *method_counts.entry("exact_element_id".into()).or_insert(0) += 1;
+                linked_activity_set.insert(act_id.clone());
+                links.push(AutoLinkRecord {
+                    element_id: el_id,
+                    activity_id: act_id,
+                    method: "exact_element_id".into(),
+                    confidence: 0.98,
+                    is_heuristic: false,
+                    matched_pattern: None,
+                });
+                continue;
+            } else if cands.len() > 1 {
+                let reason = format!(
+                    "Ambiguous exact_element_id: {} activities claim this element; manual review required.",
+                    cands.len()
+                );
+                ambiguous_links.push(AmbiguousLinkCandidate {
+                    element_id: el_id.clone(),
+                    method: "exact_element_id".into(),
+                    top_score: 0.98,
+                    candidate_activity_ids: cands.iter().cloned().collect(),
+                    reason: reason.clone(),
+                });
+                unmatched_elements.push(UnmatchedElement {
+                    element_id: el_id,
+                    name: el.name.clone(),
+                    area_module: el.area_module.clone(),
+                    discipline: el.discipline.clone(),
+                    reason,
+                });
+                continue;
+            }
         }
 
-        // Priority 3: Rule Book binding-key pattern match
+        // Priority 3: Rule Book binding-key pattern match (never silently bind when multiple activities match)
         let candidate_key = norm_opt(&el.binding_key)
             .map(|k| norm_upper(&k))
             .unwrap_or_else(|| el_id_upper.clone());
         let candidate_prefix = strip_trailing_serial(&candidate_key);
         let detected_pat = detect_binding_pattern(&candidate_key, &patterns);
 
-        let p3_match = act_binding_exact
+        let p3_cands = act_binding_exact
             .get(&candidate_key)
-            .or_else(|| act_binding_prefix.get(&candidate_prefix))
-            .cloned();
+            .or_else(|| act_binding_prefix.get(&candidate_prefix));
 
-        if let Some(act_id) = p3_match {
-            *method_counts.entry("binding_pattern".into()).or_insert(0) += 1;
-            linked_activity_set.insert(act_id.clone());
-            links.push(AutoLinkRecord {
-                element_id: el_id,
-                activity_id: act_id,
-                method: "binding_pattern".into(),
-                confidence: 0.92,
-                matched_pattern: detected_pat.map(|(_, pat)| pat),
-            });
-            continue;
+        if let Some(cands) = p3_cands {
+            if cands.len() == 1
+                && let Some(act_id) = cands.first()
+            {
+                let act_id = act_id.clone();
+                *method_counts.entry("binding_pattern".into()).or_insert(0) += 1;
+                linked_activity_set.insert(act_id.clone());
+                links.push(AutoLinkRecord {
+                    element_id: el_id,
+                    activity_id: act_id,
+                    method: "binding_pattern".into(),
+                    confidence: 0.92,
+                    is_heuristic: true,
+                    matched_pattern: detected_pat.map(|(_, pat)| pat),
+                });
+                continue;
+            } else if cands.len() > 1 {
+                let reason = format!(
+                    "Ambiguous binding_pattern match across {} activities; left unlinked for review.",
+                    cands.len()
+                );
+                ambiguous_links.push(AmbiguousLinkCandidate {
+                    element_id: el_id.clone(),
+                    method: "binding_pattern".into(),
+                    top_score: 0.92,
+                    candidate_activity_ids: cands.iter().cloned().collect(),
+                    reason: reason.clone(),
+                });
+                unmatched_elements.push(UnmatchedElement {
+                    element_id: el_id,
+                    name: el.name.clone(),
+                    area_module: el.area_module.clone(),
+                    discipline: el.discipline.clone(),
+                    reason,
+                });
+                continue;
+            }
         }
 
         // Priority 4: Structured area/module + discipline (+ deck/component) token match
@@ -1485,7 +1753,7 @@ pub fn auto_link_elements_to_activities(
         let el_disc = norm_opt(&el.discipline);
         let el_comp = norm_opt(&el.component);
 
-        let mut best_act: Option<(&LinkableActivityInput, f64)> = None;
+        let mut scored_cands: Vec<(&LinkableActivityInput, f64)> = Vec::new();
         if el_area.is_some() && el_disc.is_some() {
             let area_toks = tokenize_upper(el_area.as_deref().unwrap_or(""));
             let deck_toks = tokenize_upper(el_deck.as_deref().unwrap_or(""));
@@ -1512,29 +1780,55 @@ pub fn auto_link_elements_to_activities(
                 if !comp_toks.is_empty() && comp_toks.iter().any(|t| atoks.contains(t)) {
                     score += 0.06;
                 }
-                match best_act {
-                    None => best_act = Some((act, score)),
-                    Some((prev, prev_score)) => {
-                        if score > prev_score
-                            || ((score - prev_score).abs() < 1e-9 && act.id < prev.id)
-                        {
-                            best_act = Some((act, score));
-                        }
-                    }
-                }
+                scored_cands.push((act, round2(score)));
             }
         }
 
-        if let Some((act, score)) = best_act {
-            *method_counts.entry("structured_tokens".into()).or_insert(0) += 1;
-            linked_activity_set.insert(act.id.clone());
-            links.push(AutoLinkRecord {
-                element_id: el_id,
-                activity_id: act.id.clone(),
-                method: "structured_tokens".into(),
-                confidence: round2(score),
-                matched_pattern: None,
-            });
+        if !scored_cands.is_empty() {
+            let max_score = scored_cands
+                .iter()
+                .map(|(_, s)| *s)
+                .fold(f64::NEG_INFINITY, f64::max);
+            let mut top_cands: Vec<&LinkableActivityInput> = scored_cands
+                .iter()
+                .filter(|(_, s)| (max_score - *s).abs() <= 0.02)
+                .map(|(a, _)| *a)
+                .collect();
+            top_cands.sort_by(|a, b| a.id.cmp(&b.id));
+
+            if top_cands.len() == 1 {
+                let act = top_cands[0];
+                *method_counts.entry("structured_tokens".into()).or_insert(0) += 1;
+                linked_activity_set.insert(act.id.clone());
+                links.push(AutoLinkRecord {
+                    element_id: el_id,
+                    activity_id: act.id.clone(),
+                    method: "structured_tokens".into(),
+                    confidence: max_score,
+                    is_heuristic: true,
+                    matched_pattern: None,
+                });
+            } else {
+                let reason = format!(
+                    "Ambiguous structured_tokens heuristic ({} activities tied near score {:.2}); left unlinked for review.",
+                    top_cands.len(),
+                    max_score
+                );
+                ambiguous_links.push(AmbiguousLinkCandidate {
+                    element_id: el_id.clone(),
+                    method: "structured_tokens".into(),
+                    top_score: max_score,
+                    candidate_activity_ids: top_cands.iter().map(|a| a.id.clone()).collect(),
+                    reason: reason.clone(),
+                });
+                unmatched_elements.push(UnmatchedElement {
+                    element_id: el_id,
+                    name: el.name.clone(),
+                    area_module: el.area_module.clone(),
+                    discipline: el.discipline.clone(),
+                    reason,
+                });
+            }
         } else {
             unmatched_elements.push(UnmatchedElement {
                 element_id: el_id,
@@ -1583,6 +1877,7 @@ pub fn auto_link_elements_to_activities(
 
     AutoLinkResult {
         links,
+        ambiguous_links,
         total_work_elements,
         excluded_elements_skipped,
         linked_elements_count,
@@ -1614,6 +1909,21 @@ pub enum OverlayMode {
 pub enum GroupByMode {
     AreaDeck,
     CommissioningSystem,
+}
+
+/// Optional tunable Monte Carlo criticality thresholds (defaults: moderate 10%, floatNotSafe 20%,
+/// elevated 25%, hotspot 45%).
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McThresholdsInput {
+    #[serde(default)]
+    pub moderate_ci_pct: Option<f64>,
+    #[serde(default)]
+    pub float_not_safe_ci_pct: Option<f64>,
+    #[serde(default)]
+    pub elevated_ci_pct: Option<f64>,
+    #[serde(default)]
+    pub hotspot_ci_pct: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -1687,6 +1997,8 @@ pub struct FourDFrameInput {
     pub links: Vec<ElementActivityLinkInput>,
     pub overlay_mode: OverlayMode,
     pub group_by: GroupByMode,
+    #[serde(default)]
+    pub mc_thresholds: Option<McThresholdsInput>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1749,17 +2061,30 @@ pub struct FourDFrameResult {
     pub data_day: f64,
     pub overlay_mode: OverlayMode,
     pub group_by: GroupByMode,
+    pub assumptions: Vec<TunableAssumption>,
     pub elements: Vec<ElementVisualState>,
     pub groups: Vec<GroupFrameSummary>,
     pub totals: FrameTotals,
 }
 
-fn mc_heat_tier(ci: f64) -> &'static str {
-    if ci >= 45.0 {
+fn resolve_threshold(opt: Option<f64>, default: f64) -> (f64, &'static str) {
+    match opt {
+        Some(v) if v.is_finite() => (round1(v.clamp(0.0, 100.0)), "user_override"),
+        _ => (default, "tunable_default"),
+    }
+}
+
+fn mc_heat_tier_with_thresholds(
+    ci: f64,
+    moderate: f64,
+    elevated: f64,
+    hotspot: f64,
+) -> &'static str {
+    if ci >= hotspot {
         "hotspot"
-    } else if ci >= 25.0 {
+    } else if ci >= elevated {
         "elevated"
-    } else if ci >= 10.0 {
+    } else if ci >= moderate {
         "moderate"
     } else {
         "low"
@@ -1768,10 +2093,52 @@ fn mc_heat_tier(ci: f64) -> &'static str {
 
 /// Computes per-element 4D visual state (status, critical path, baseline variance late-red,
 /// Monte Carlo criticality heat + `floatNotSafe`) and grouped summaries (`area_deck` vs
-/// `commissioning_system`).
+/// `commissioning_system`), returning all tunable CI thresholds in `assumptions`.
 pub fn compute_4d_frame_state(input: &FourDFrameInput) -> FourDFrameResult {
     let playback_day = input.playback_date.to_day_f64().unwrap_or(0.0);
     let data_day = input.data_date.to_day_f64().unwrap_or(playback_day);
+
+    let th = input.mc_thresholds.as_ref();
+    let (moderate_ci, mod_src) = resolve_threshold(th.and_then(|t| t.moderate_ci_pct), 10.0);
+    let (float_not_safe_ci, fns_src) =
+        resolve_threshold(th.and_then(|t| t.float_not_safe_ci_pct), 20.0);
+    let (elevated_ci, elev_src) = resolve_threshold(th.and_then(|t| t.elevated_ci_pct), 25.0);
+    let (hotspot_ci, hot_src) = resolve_threshold(th.and_then(|t| t.hotspot_ci_pct), 45.0);
+
+    let assumptions = vec![
+        TunableAssumption {
+            key: "mc_float_not_safe_ci_pct".into(),
+            label: "Monte Carlo Float-Not-Safe CI Threshold".into(),
+            value: float_not_safe_ci,
+            unit: "%".into(),
+            source_kind: fns_src.into(),
+            note: "Activities with positive deterministic Total Float (> 0) and Criticality Index >= threshold are flagged floatNotSafe.".into(),
+        },
+        TunableAssumption {
+            key: "mc_heat_moderate_ci_pct".into(),
+            label: "Monte Carlo Moderate Heat Tier Threshold".into(),
+            value: moderate_ci,
+            unit: "%".into(),
+            source_kind: mod_src.into(),
+            note: "Lower bound for moderate criticality heat tier.".into(),
+        },
+        TunableAssumption {
+            key: "mc_heat_elevated_ci_pct".into(),
+            label: "Monte Carlo Elevated Heat Tier Threshold".into(),
+            value: elevated_ci,
+            unit: "%".into(),
+            source_kind: elev_src.into(),
+            note: "Lower bound for elevated criticality heat tier.".into(),
+        },
+        TunableAssumption {
+            key: "mc_heat_hotspot_ci_pct".into(),
+            label: "Monte Carlo Hotspot Heat Tier Threshold".into(),
+            value: hotspot_ci,
+            unit: "%".into(),
+            source_kind: hot_src.into(),
+            note: "Lower bound for hotspot criticality heat tier.".into(),
+        },
+    ];
 
     let act_map: HashMap<&str, &FourDActivityInput> = input
         .activities
@@ -1880,7 +2247,6 @@ pub fn compute_4d_frame_state(input: &FourDFrameInput) -> FourDFrameResult {
         let eff_start = act_s.unwrap_or(es);
         let eff_finish = act_f.unwrap_or(ef);
 
-        // Status at playback_day
         let status = if act_f.is_some_and(|af| af <= playback_day)
             || (act.pct_complete.is_some_and(|p| p >= 100.0) && playback_day >= eff_finish)
             || (eff_finish > eff_start && playback_day >= eff_finish)
@@ -1910,14 +2276,12 @@ pub fn compute_4d_frame_state(input: &FourDFrameInput) -> FourDFrameResult {
             }
         }
 
-        // Critical path
         let is_critical = act.is_critical.unwrap_or(act.total_float <= 0.0);
         if is_critical {
             totals.critical_count += 1;
             acc.critical_count += 1;
         }
 
-        // Baseline variance (negative = behind baseline / late)
         let variance_days = bl_f.map(|bf| round2(bf - eff_finish));
         let is_late_red = variance_days.is_some_and(|v| v < 0.0);
         if is_late_red {
@@ -1931,12 +2295,13 @@ pub fn compute_4d_frame_state(input: &FourDFrameInput) -> FourDFrameResult {
             });
         }
 
-        // Monte Carlo criticality & floatNotSafe
         let ci = act
             .criticality_index
             .filter(|v| v.is_finite())
             .map(|v| round2(v.clamp(0.0, 100.0)));
-        let heat = ci.map(|v| mc_heat_tier(v).to_owned());
+        let heat = ci.map(|v| {
+            mc_heat_tier_with_thresholds(v, moderate_ci, elevated_ci, hotspot_ci).to_owned()
+        });
         if heat.as_deref() == Some("hotspot") {
             totals.hotspot_count += 1;
             acc.hotspot_count += 1;
@@ -1945,7 +2310,7 @@ pub fn compute_4d_frame_state(input: &FourDFrameInput) -> FourDFrameResult {
             acc.ci_sum += v;
             acc.ci_count += 1;
         }
-        let float_not_safe = act.total_float > 0.0 && ci.is_some_and(|v| v >= 20.0);
+        let float_not_safe = act.total_float > 0.0 && ci.is_some_and(|v| v >= float_not_safe_ci);
         if float_not_safe {
             totals.float_not_safe_count += 1;
             acc.float_not_safe_count += 1;
@@ -2020,6 +2385,7 @@ pub fn compute_4d_frame_state(input: &FourDFrameInput) -> FourDFrameResult {
         data_day,
         overlay_mode: input.overlay_mode.clone(),
         group_by: input.group_by.clone(),
+        assumptions,
         elements: element_states,
         groups,
         totals,

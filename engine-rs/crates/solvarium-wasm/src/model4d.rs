@@ -5,8 +5,8 @@ use serde_json::json;
 use solvarium_core::model4d_flow::{
     BindingPatternInput, ExistingLinkInput, FourDFrameInput, LinkableActivityInput,
     LinkableElementInput, ModelElementInput, ModelExclusionInput, ScheduleCompletenessInput,
-    WbsTemplateHint, audit_model_to_wbs, auto_link_elements_to_activities, compute_4d_frame_state,
-    evaluate_schedule_completeness,
+    WbsTemplateHint, audit_model_to_wbs_with_parent, auto_link_elements_to_activities,
+    compute_4d_frame_state, evaluate_schedule_completeness,
 };
 use wasm_bindgen::prelude::wasm_bindgen;
 
@@ -15,7 +15,7 @@ fn refuse(why: String) -> String {
 }
 
 /// Feature 1: Model-to-WBS Assistant — discipline/area counts, explicit exclusions,
-/// 100% rule reconciliation, and WBS template proposals.
+/// 100% rule reconciliation (missing & duplicated assignments), and WBS template proposals.
 #[wasm_bindgen]
 pub fn model4d_audit_model_to_wbs(input: &str) -> String {
     #[derive(serde::Deserialize)]
@@ -27,12 +27,19 @@ pub fn model4d_audit_model_to_wbs(input: &str) -> String {
         exclusions: Vec<ModelExclusionInput>,
         #[serde(default)]
         wbs_templates: Vec<WbsTemplateHint>,
+        #[serde(default)]
+        expected_parent_count: Option<u64>,
     }
     let parsed: In = match serde_json::from_str(input) {
         Ok(v) => v,
         Err(e) => return refuse(format!("bad model4d audit input ({e})")),
     };
-    let out = audit_model_to_wbs(&parsed.elements, &parsed.exclusions, &parsed.wbs_templates);
+    let out = audit_model_to_wbs_with_parent(
+        &parsed.elements,
+        &parsed.exclusions,
+        &parsed.wbs_templates,
+        parsed.expected_parent_count,
+    );
     serde_json::to_string(&out).unwrap_or_else(|e| refuse(e.to_string()))
 }
 

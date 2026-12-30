@@ -4,9 +4,11 @@ import { fileURLToPath } from 'node:url';
 import * as M4D from '../src/analysis/quality/model4dFlowEngine.ts';
 
 let fails = 0;
+let passes = 0;
 const ok = (cond, msg, got) => {
   console.log((cond ? '  ✓ ' : '  ✗ ') + msg + (!cond && got !== undefined ? '  -> ' + JSON.stringify(got) : ''));
-  if (!cond) fails++;
+  if (cond) passes++;
+  else fails++;
 };
 const section = (s) => console.log('\n' + s);
 
@@ -66,6 +68,19 @@ section('1. Feature 1 — Model-to-WBS Assistant (10,746 elements 100% rule + 12
     'Missing area on 120 elements detected with exact areaDelta = 120',
     { passed: failRes.reconciliation.passed, delta: failRes.reconciliation.areaDelta, unassigned: failRes.reconciliation.unassignedElementIds.length },
   );
+  const assigned = { id: 'SPOOL-01', areaModule: 'Deck 1', discipline: 'Piping', elementCount: 2 };
+  const actual = M4D.auditProjectModelToWbs({}, [assigned, { ...assigned, areaModule: 'Deck 2' }], [], [], 4);
+  ok(actual.reconciliation.parentCountSource === 'expected_scope' &&
+    actual.reconciliation.areaDelta === 0 && actual.reconciliation.workElementDelta === 2 &&
+    actual.reconciliation.duplicateElementCount === 2 && !actual.reconciliation.passed,
+  'A duplicate cannot mask missing real work scope even when gross child totals match', actual.reconciliation);
+  const missing = M4D.auditModelToWbs([assigned, {
+    id: 'SPOOL-02', areaModule: 'Deck 1', elementCount: 3,
+  }], [], [], 7).reconciliation;
+  ok(missing.areaDelta === 2 && missing.disciplineDelta === 5 &&
+    missing.disciplineDeltaByArea['Deck 1'] === 3 &&
+    missing.unassignedDisciplineIds.includes('SPOOL-02') && !missing.passed,
+  'An area parent independently reconciles all discipline children against imported scope', missing);
 }
 
 section('2. Feature 2 — Schedule Input Completeness Check (55% model-only vs 100% full controls)');
@@ -77,8 +92,9 @@ section('2. Feature 2 — Schedule Input Completeness Check (55% model-only vs 1
     linked3dActivityCount: 100,
   });
   ok(
-    r55.modelBaselinePct === 55 && r55.scorePct === 55 && r55.missingCount === 6 && r55.readinessBand === 'model_only',
-    'Model-only schedule scores 55% with 6 missing control inputs',
+    r55.modelBaselineAppliedPct === 55 && r55.checkedInputsPct === 0 && r55.scorePct === 55 &&
+    r55.modelEvidenceVerified && r55.missingCount === 6 && r55.readinessBand === 'model_only',
+    'Geometry alone earns estimated model weight and zero checked control input points',
     { score: r55.scorePct, missing: r55.missingCount, band: r55.readinessBand },
   );
   ok(
@@ -103,6 +119,51 @@ section('2. Feature 2 — Schedule Input Completeness Check (55% model-only vs 1
     'Complete 6-input schedule scores 100% (execution_grade)',
     { score: r100.scorePct, present: r100.presentCount, band: r100.readinessBand },
   );
+
+  const absent = M4D.evaluateProjectScheduleCompleteness({ ext: { F187: { links: { orphan: 'missing' } } } });
+  ok(absent.scorePct === 0 && absent.checkedInputsPct === 0 && absent.modelBaselineAppliedPct === 0 &&
+    !absent.modelEvidenceVerified && absent.readinessBand === 'unverified_missing_evidence',
+  'Saved links without geometry cannot supply model evidence', absent);
+  const named = M4D.evaluateProjectScheduleCompleteness({ activities: [
+    { id: 'A', name: 'MDR and vendor data', dur: 0, blStart: 10 },
+    { id: 'B', name: 'RFQ and vendor data', dur: 0, blFinish: 40 },
+  ] });
+  ok(named.inputs[0]?.subChecks.contractScope === 'missing' &&
+    named.inputs[0]?.subChecks.contractMilestones === 'partial' &&
+    named.inputs[1]?.status === 'missing' && named.inputs[3]?.status === 'missing',
+  'Milestones, generic baseline dates and activity labels cannot substitute for contract or register evidence', named.inputs);
+  const f48 = M4D.evaluateProjectScheduleCompleteness({
+    activities: [
+      { id: 'A', qty: 2, normKey: ' weld_crw ' },
+      { id: 'B', qty: 5, normKey: 'OPEN' },
+      { id: 'C', qty: 3, normKey: 'MISSING' },
+    ],
+    ext: { F48: { books: [{ kind: 'productivity', rows: [
+      { key: 'WELD_CRW', ratePerDay: 10 },
+      { key: 'OPEN', ratePerDay: null },
+    ] }] } },
+  });
+  ok(f48.inputs[2]?.status === 'present' &&
+    f48.inputs[2]?.evidenceCounts.normLinkedActivityCount === 1,
+  'F48 positive daily rates contribute evidence while open or unknown norms remain uncounted', f48.inputs[2]);
+  for (const scopeOnly of [true, false]) {
+    const result = M4D.evaluateScheduleCompleteness({
+      modelBaselinePctOverride: 32,
+      contractMilestones: scopeOnly ? { hasScopeBaseline: true } : { milestoneCount: 2, hasContractDates: true },
+      mdrVendorData: scopeOnly ? { mdrDeliverableCount: 2 } : { vendorDataCount: 2 },
+      boqMtoQuantities: { boqItemCount: 3, hasProductivityNorms: true },
+      vendorLeadTimes: { longLeadCount: 2 },
+    });
+    const [contract, register, quantities, procurement] = result.inputs;
+    ok(contract.status === 'partial' && register.status === 'partial' &&
+      contract.subChecks.contractScope === (scopeOnly ? 'present' : 'missing') &&
+      contract.subChecks.contractMilestones === (scopeOnly ? 'missing' : 'present') &&
+      register.subChecks.mdrDeliverables === (scopeOnly ? 'present' : 'missing') &&
+      register.subChecks.vendorData === (scopeOnly ? 'missing' : 'present') &&
+      quantities.status === 'partial' && procurement.status === 'partial' &&
+      result.assumptions.some((a) => a.value === 32 && a.sourceKind === 'user_override'),
+    `Separate evidence subchecks and partial scores for ${scopeOnly ? 'scope and MDR' : 'milestones and vendor data'}`, result);
+  }
 }
 
 section('3. Feature 3 — Automatic 3D Element-to-Activity Linking (4-tier priority + unmatched review lists)');
@@ -147,6 +208,23 @@ section('3. Feature 3 — Automatic 3D Element-to-Activity Linking (4-tier prior
     'Unmatched elements & physical activities review lists accurate (engineering excluded)',
     { uEl: linkRes.unmatchedElements, uAct: linkRes.unmatchedActivities },
   );
+  const ambiguousElements = [
+    { id: 'TOK', areaModule: 'PX-MEZZ', discipline: 'Structure', deck: 'D2', component: 'Beam' },
+    { id: 'KEY', bindingKey: 'FPU-PL-D2-PIP-0140' },
+  ];
+  const ambiguousActivities = [
+    { id: 'T1', name: 'PX-MEZZ Structure D2', phaseKind: 'construction' },
+    { id: 'T2', name: 'PX-MEZZ Structure Beam', phaseKind: 'construction' },
+    { id: 'B1', name: 'Pipe install one', bindingKey: 'FPU-PL-D2-PIP-0001', phaseKind: 'construction' },
+    { id: 'B2', name: 'Pipe install two', bindingKey: 'FPU-PL-D2-PIP-0002', phaseKind: 'construction' },
+    { id: 'ENG', name: 'Issue drawing', bindingKey: 'FPU-PL-D2-PIP-0140', phaseKind: 'engineering' },
+  ];
+  const ambiguous = M4D.autoLinkElementsToActivities(ambiguousElements, ambiguousActivities);
+  const reversed = M4D.autoLinkElementsToActivities(ambiguousElements, ambiguousActivities.toReversed());
+  ok(ambiguous.links.length === 0 && ambiguous.unmatchedElements.length === 2 &&
+    JSON.stringify(ambiguous.ambiguousLinks.map((l) => l.candidateActivityIds)) === '[["B1","B2"],["T1","T2"]]' &&
+    JSON.stringify(ambiguous) === JSON.stringify(reversed),
+  'Competing binding prefixes and near-tied tokens remain unlinked and reviewable in any input order', ambiguous);
 }
 
 section('4. Features 4, 5 & 6 — 4D Playback, Critical Path, Late-Red Baseline, MC Criticality & View Switch');
@@ -259,10 +337,22 @@ section('4. Features 4, 5 & 6 — 4D Playback, Critical Path, Late-Red Baseline,
   // Project-schema completeness adapter check
   const projComp = M4D.evaluateProjectScheduleCompleteness(project);
   ok(
-    projComp.modelBaselinePct === 55 && projComp.scorePct >= 55 && projComp.scorePct <= 100,
-    'Project-schema completeness adapter runs cleanly',
+    projComp.modelBaselineAppliedPct === 55 && projComp.checkedInputsPct === 0,
+    'The project adapter separates model evidence from unprovided control inputs',
     { score: projComp.scorePct, band: projComp.readinessBand },
   );
+  const tuned = M4D.computeProject4dFrameState(project, cpm, {
+    playbackDate: 18,
+    dataDate: 18,
+    overlayMode: 'mc_criticality',
+    groupBy: 'commissioning_system',
+    criticalityByActivity,
+    mcThresholds: { hotspotCiPct: 70, floatNotSafeCiPct: 60 },
+  });
+  const tunedElement = tuned.elements.find((e) => e.elementId === 'E2');
+  ok(tunedElement?.mcHeatTier === 'elevated' && !tunedElement.floatNotSafe &&
+    tuned.assumptions.filter((a) => a.sourceKind === 'user_override').length === 2,
+  'CI override thresholds affect heat and float safety and expose applied values', tunedElement);
 }
 
 section('5. Clean-room banned-word audit across all PR 4 files');
@@ -298,5 +388,5 @@ section('5. Clean-room banned-word audit across all PR 4 files');
   ok(hits.length === 0, 'ZERO banned strings across all 5 PR 4 files', hits);
 }
 
-console.log(fails ? `\nFAILED (${fails})` : '\nALL MODEL4D FLOW ENGINE CHECKS PASSED');
+console.log(`\nMODEL4D FLOW ENGINE: ${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

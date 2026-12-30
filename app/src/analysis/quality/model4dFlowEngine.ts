@@ -13,6 +13,15 @@ export type CompletenessStatus = 'present' | 'partial' | 'missing';
 export type FourDOverlayMode = 'status' | 'critical_path' | 'baseline_variance' | 'mc_criticality';
 export type FourDGroupByMode = 'area_deck' | 'commissioning_system';
 
+export interface TunableAssumption {
+  key: string;
+  label: string;
+  value: number;
+  unit: string;
+  sourceKind: 'tunable_default' | 'user_override';
+  note: string;
+}
+
 // ---------------------------------------------------------------------------
 // Feature 1: Model-to-WBS Assistant
 // ---------------------------------------------------------------------------
@@ -67,10 +76,16 @@ export interface ExcludedElementRecord {
 
 export interface Reconciliation100Rule {
   parentCount: number;
+  parentCountSource: 'expected_scope' | 'observed_elements';
+  uniqueWorkElementCount: number;
+  workElementDelta: number;
+  duplicateElementCount: number;
+  duplicateElementIds: string[];
   sumChildrenByArea: number;
   sumChildrenByDiscipline: number;
   areaDelta: number;
   disciplineDelta: number;
+  disciplineDeltaByArea: Record<string, number>;
   passed: boolean;
   unassignedElementIds: string[];
   unassignedAreaIds: string[];
@@ -152,6 +167,7 @@ export interface ScheduleCompletenessInput {
   modelElementCount?: number;
   activityCount?: number;
   linked3dActivityCount?: number;
+  modelBaselinePctOverride?: number;
   contractMilestones?: ContractMilestonesEvidence;
   mdrVendorData?: MdrVendorDataEvidence;
   boqMtoQuantities?: BoqMtoQuantitiesEvidence;
@@ -167,17 +183,25 @@ export interface CompletenessInputAssessment {
   weightPct: number;
   earnedPct: number;
   evidenceCounts: Record<string, number>;
+  subChecks: Record<string, CompletenessStatus>;
   summary: string;
   rulebookSuggestions: string[];
 }
 
 export interface ScheduleCompletenessResult {
+  /** Configured model scope estimate in percent. */
   modelBaselinePct: number;
+  modelEvidenceVerified: boolean;
+  modelBaselineAppliedPct: number;
+  checkedInputsPct: number;
+  /** Composite readiness estimate combining model weight and control scores. */
   scorePct: number;
   presentCount: number;
   partialCount: number;
   missingCount: number;
-  readinessBand: 'model_only' | 'partial_controls' | 'controls_ready' | 'execution_grade';
+  readinessBand: 'unverified_missing_evidence' | 'no_model_partial_controls' |
+    'model_only' | 'partial_controls' | 'controls_ready' | 'execution_grade';
+  assumptions: TunableAssumption[];
   inputs: CompletenessInputAssessment[];
 }
 
@@ -229,7 +253,16 @@ export interface AutoLinkRecord {
   activityId: string;
   method: 'existing_explicit' | 'exact_element_id' | 'binding_pattern' | 'structured_tokens' | string;
   confidence: number;
+  isHeuristic: boolean;
   matchedPattern: string | null;
+}
+
+export interface AmbiguousLinkCandidate {
+  elementId: string;
+  method: string;
+  topScore: number;
+  candidateActivityIds: string[];
+  reason: string;
 }
 
 export interface UnmatchedElement {
@@ -250,6 +283,7 @@ export interface UnmatchedActivity {
 
 export interface AutoLinkResult {
   links: AutoLinkRecord[];
+  ambiguousLinks: AmbiguousLinkCandidate[];
   totalWorkElements: number;
   excludedElementsSkipped: number;
   linkedElementsCount: number;
@@ -300,6 +334,13 @@ export interface ElementActivityLinkInput {
   activityId: string;
 }
 
+export interface McThresholdsInput {
+  moderateCiPct?: number;
+  elevatedCiPct?: number;
+  hotspotCiPct?: number;
+  floatNotSafeCiPct?: number;
+}
+
 export interface FourDFrameInput {
   playbackDate: ScheduleDayValue;
   dataDate: ScheduleDayValue;
@@ -308,6 +349,7 @@ export interface FourDFrameInput {
   links: ElementActivityLinkInput[];
   overlayMode: FourDOverlayMode;
   groupBy: FourDGroupByMode;
+  mcThresholds?: McThresholdsInput;
 }
 
 export interface ElementVisualState {
@@ -362,6 +404,7 @@ export interface FourDFrameResult {
   dataDay: number;
   overlayMode: FourDOverlayMode;
   groupBy: FourDGroupByMode;
+  assumptions: TunableAssumption[];
   elements: ElementVisualState[];
   groups: GroupFrameSummary[];
   totals: FrameTotals;
@@ -393,11 +436,13 @@ export function auditModelToWbs(
   elements: ModelElementInput[],
   exclusions: ModelExclusionInput[] = [],
   wbsTemplates: WbsTemplateHint[] = [],
+  expectedParentCount?: number,
 ): ModelToWbsAuditResult {
   return callModel4dWasm<ModelToWbsAuditResult>('model4d_audit_model_to_wbs', {
     elements,
     exclusions,
     wbsTemplates,
+    expectedParentCount,
   });
 }
 
@@ -564,117 +609,67 @@ export function auditProjectModelToWbs(
   elementsOverride?: ModelElementInput[],
   exclusionsOverride?: ModelExclusionInput[],
   wbsTemplates: WbsTemplateHint[] = [],
+  expectedParentCount?: number,
 ): ModelToWbsAuditResult {
   const elements = elementsOverride ?? extractModelElementsFromProject(project);
   const exclusions = exclusionsOverride ?? project.ext?.F187?.exclusions ?? [];
-  return auditModelToWbs(elements, exclusions, wbsTemplates);
+  return auditModelToWbs(elements, exclusions, wbsTemplates, expectedParentCount);
 }
 
+/**
+ * Uses observable project records for the model, schedule milestones and
+ * quantities. Pass checked source evidence for the remaining controls. Activity
+ * labels, generic baselines and saved links alone cannot establish that evidence.
+ */
 export function evaluateProjectScheduleCompleteness(
   project: SolvariumProjectLike,
   overrides: Partial<ScheduleCompletenessInput> = {},
 ): ScheduleCompletenessResult {
   const acts = project.activities ?? [];
-  const existingLinks = extractExistingLinksFromProject(project);
-  const linkedActIds = new Set(existingLinks.map((l) => l.activityId));
+  const exclusions = new Set((project.ext?.F187?.exclusions ?? []).map((e) => e.elementId.trim()));
   const elements = extractModelElementsFromProject(project);
-  const totalModelCount = elements.reduce((acc, e) => acc + (e.elementCount ?? 1), 0);
-
-  let milestoneCount = 0;
-  let constrainedMilestoneCount = 0;
-  let mdrDeliverableCount = 0;
-  let vendorDataCount = 0;
-  let quantityActivityCount = 0;
-  let normLinkedActivityCount = 0;
-  let procurementActivityCount = 0;
-  let longLeadCount = 0;
-  let logicLinkCount = 0;
-  let commissioningActivityCount = 0;
-  const stages = new Set<string>();
-  const systems = new Set<string>();
-
-  for (const a of acts) {
-    const label = `${a.name ?? ''} ${a.wbs ?? ''} ${a.phase ?? ''} ${a.phaseKind ?? ''}`.toLowerCase();
-    const isMs = a.milestone === true || a.dur === 0;
-    if (isMs) {
-      milestoneCount++;
-      if (a.constraint) constrainedMilestoneCount++;
+  const workElements = new Map<string, number>();
+  for (const e of elements) {
+    const id = e.id.trim();
+    if (id && !e.excluded && !exclusions.has(id) && !workElements.has(id)) {
+      workElements.set(id, e.elementCount ?? 1);
     }
-    if (/\b(mdr|ifr|ifa|ifc|afc|drawing|engineering|deliverable|datasheet)\b/.test(label)) {
-      mdrDeliverableCount++;
-    }
-    if (/\b(vendor\s*data|vdr|vendor\s*dwg|supplier\s*doc)\b/.test(label)) {
-      vendorDataCount++;
-    }
-    if (typeof a.qty === 'number' && a.qty > 0) quantityActivityCount++;
-    if (asString(a.normKey)) normLinkedActivityCount++;
-    if (/\b(procure|po\b|rfq|manufactur|fat\b|deliver|shipping|vendor)\b/.test(label)) {
-      procurementActivityCount++;
-    }
-    if (/\b(long[\s-]*lead|lli\b|compressor|turbine|vessel|pump|transformer)\b/.test(label)) {
-      longLeadCount++;
-    }
-    if (Array.isArray(a.preds)) logicLinkCount += a.preds.length;
-    for (const stage of ['fabricat', 'lift', 'load-out', 'loadout', 'tow', 'marine', 'yard', 'install', 'erect']) {
-      if (label.includes(stage)) stages.add(stage);
-    }
-    if (/\b(comm|pre-comm|hydrotest|loop\s*check|energiz|handover|rfs|turnover)\b/.test(label) || a.phaseKind === 'commissioning') {
-      commissioningActivityCount++;
-    }
-    const sys = asString(a.commissioningSystem);
-    if (sys) systems.add(sys);
   }
+  const modelElementCount = Array.from(workElements.values()).reduce((sum, count) => sum + count, 0);
+  const activityIds = new Set(acts.map((a) => a.id));
+  const linkedActIds = new Set(extractExistingLinksFromProject(project)
+    .filter((l) => workElements.has(l.elementId) && activityIds.has(l.activityId))
+    .map((l) => l.activityId));
 
-  const prodBooks = (project.ext?.F48?.books ?? []).filter((b) => b.kind === 'productivity');
-  const hasProductivityNorms = prodBooks.some((b) => Array.isArray(b.rows) && b.rows.length > 0);
-  const hasBaseline = acts.some((a) => a.blFinish != null || a.blStart != null);
+  const milestones = acts.filter((a) => a.milestone === true || a.dur === 0);
+  const bookKeys = new Set((project.ext?.F48?.books ?? [])
+    .filter((book) => book.kind === 'productivity')
+    .flatMap((book) => (book.rows ?? []).flatMap((row) => {
+      if (row == null || typeof row !== 'object' || !('key' in row)) return [];
+      const key = asString(row.key)?.toUpperCase();
+      const rate = 'ratePerDay' in row ? row.ratePerDay : 'value' in row ? row.value : null;
+      return key && typeof rate === 'number' && Number.isFinite(rate) && rate > 0 ? [key] : [];
+    })));
+  const quantityActivities = acts.filter((a) => typeof a.qty === 'number' && Number.isFinite(a.qty) && a.qty > 0);
 
-  const summary: ScheduleCompletenessInput = {
-    has3dModel: totalModelCount > 0 || existingLinks.length > 0,
-    modelElementCount: totalModelCount || existingLinks.length,
+  return evaluateScheduleCompleteness({
+    has3dModel: modelElementCount > 0,
+    modelElementCount,
     activityCount: acts.length,
     linked3dActivityCount: linkedActIds.size,
+    ...overrides,
     contractMilestones: {
-      milestoneCount,
-      hasContractDates: constrainedMilestoneCount > 0 || milestoneCount >= 2,
-      hasScopeBaseline: hasBaseline,
-      constrainedMilestoneCount,
+      milestoneCount: milestones.length,
+      constrainedMilestoneCount: milestones.filter((a) => asString(a.constraint)).length,
       ...overrides.contractMilestones,
     },
-    mdrVendorData: {
-      mdrDeliverableCount,
-      vendorDataCount,
-      hasEngineeringRegister: mdrDeliverableCount >= 3,
-      ...overrides.mdrVendorData,
-    },
     boqMtoQuantities: {
-      quantityActivityCount,
-      normLinkedActivityCount,
-      hasProductivityNorms,
-      boqItemCount: quantityActivityCount,
+      quantityActivityCount: quantityActivities.length,
+      normLinkedActivityCount: quantityActivities.filter((a) => bookKeys.has(asString(a.normKey)?.toUpperCase() ?? '')).length,
+      hasProductivityNorms: bookKeys.size > 0,
       ...overrides.boqMtoQuantities,
     },
-    vendorLeadTimes: {
-      procurementActivityCount,
-      longLeadCount,
-      hasVendorDurations: procurementActivityCount >= 2,
-      ...overrides.vendorLeadTimes,
-    },
-    executionPlan: {
-      executionStageCount: stages.size,
-      stagesPresent: Array.from(stages).sort(),
-      logicLinkCount,
-      ...overrides.executionPlan,
-    },
-    commissioningSystems: {
-      commissioningActivityCount,
-      distinctSystemCount: systems.size,
-      hasSystemBreakdown: systems.size >= 2,
-      ...overrides.commissioningSystems,
-    },
-  };
-
-  return evaluateScheduleCompleteness(summary);
+  });
 }
 
 export function autoLinkProjectElements(
@@ -708,16 +703,14 @@ export function computeProject4dFrameState(
     elements?: FourDElementInput[];
     links?: ElementActivityLinkInput[];
     criticalityByActivity?: Record<string, number>;
+    mcThresholds?: McThresholdsInput;
   },
 ): FourDFrameResult {
   const critSet = new Set<string>(
     Array.isArray(cpm?.critical) ? cpm.critical : cpm?.critical ? Array.from(cpm.critical) : [],
   );
-  const riskCrit =
-    options.criticalityByActivity ??
-    project.ext?.risk?.criticalityIndex ??
-    project.ext?.risk?.crit ??
-    {};
+  const percentCi = options.criticalityByActivity ?? project.ext?.risk?.criticalityIndex;
+  const riskCrit = percentCi ?? project.ext?.risk?.crit ?? {};
 
   const activities: FourDActivityInput[] = (project.activities ?? []).map((a) => {
     const es = cpm?.ES?.[a.id] ?? cpm?.S?.[a.id] ?? 0;
@@ -726,7 +719,7 @@ export function computeProject4dFrameState(
     const rawCi = riskCrit[a.id];
     const normalizedCi =
       typeof rawCi === 'number' && Number.isFinite(rawCi)
-        ? rawCi <= 1 && rawCi > 0 && !options.criticalityByActivity && project.ext?.risk?.crit
+        ? percentCi == null && rawCi > 0 && rawCi <= 1
           ? rawCi * 100
           : rawCi
         : null;
@@ -778,5 +771,6 @@ export function computeProject4dFrameState(
     links,
     overlayMode: options.overlayMode,
     groupBy: options.groupBy,
+    mcThresholds: options.mcThresholds,
   });
 }
