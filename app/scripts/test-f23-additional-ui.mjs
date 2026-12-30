@@ -15,7 +15,7 @@ const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
 const T = (sel) => pg.innerText(sel).then(s => s.replace(/\s+/g, ' ').trim());
-const q = (id) => '[data-testid="' + id + '"]';
+const q = (id) => '[data-ws-harness="F23"] [data-testid="' + id + '"]';
 const open = async (props) => {
   await pg.goto(BASE + '/ws-harness.html?f=F23' + (props ? '&props=' + encodeURIComponent(JSON.stringify(props)) : ''));
   await pg.waitForSelector('[data-ws-harness] .c4', { timeout: 90000 });
