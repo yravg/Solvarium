@@ -437,10 +437,11 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (p.kind === 'catalog') fail('Catalog projects cannot be deleted');
       if (String(code || '').trim().toUpperCase() !== p.code) fail('Confirmation code does not match');
       if (!allowLast && p.kind === 'my' && db.projects.filter(x => x.kind === 'my').length <= 1) fail('Cannot delete the last remaining project');
-      for (const c of p.cutoffs) { st.removeItem(pkey(c.id)); st.removeItem(rkey(c.id)); st.removeItem(KEY + '.l.' + c.id); } // .l.: its shared unsaved edits (live.js)
       db.projects = db.projects.filter(x => x.id !== id);
       db.audit = [...(db.audit || []), { at: now(), action: 'delete', code: p.code, name: p.name }].slice(-200);
       write(db);
+      if (st.flush) await settle();
+      for (const c of p.cutoffs) { st.removeItem(pkey(c.id)); st.removeItem(rkey(c.id)); st.removeItem(KEY + '.l.' + c.id); } // .l.: its shared unsaved edits (live.js)
       const s = this.session(); if (s && s.project_id === id) st.removeItem(KEY + '.session');
       await settle();
     },
