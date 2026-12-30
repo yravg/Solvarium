@@ -57,11 +57,16 @@ export const scheduleActions: MethodGroup = {
     this.histReset(); // another project / version replaces the working schedule: the undo timeline goes with it
     if (key === 'custom' && !this._custom) key = 'construction';
     this.project = key === 'custom' ? this.cloneCustomProject() : key === 'surgery' ? ARCL.buildSurgery() : key === 'mfg' ? ARCL.buildManufacturing() : E.datasets[key]();
-    this.baseline = cpmWithCalc(this.project, (p: any, o: any) => engineApi.cpm(p, o)); // the JS solveCPM, or the Rust port by default, ?engine=js opts out (RS-WASM.1 / .3); with the calculation options (audit v2 D1)
-    // a stored or imported version with a logic loop: the CPM leaves each loop-closing link out so the rest still draws;
-    // loopBlock(this.project) names the loop on the screens that check it (DCMA, Network)
-    const solvable = !this.baseline.ok && loopBlock(this.project) ? breakLoops(this.project) : this.project;
-    if (solvable !== this.project) this.baseline = cpmWithCalc(solvable, E.solveCPM);
+    const solve = (project: any) => cpmWithCalc(project, (p: any, o: any) => engineApi.cpm(p, o));
+    let solvable = this.project;
+    this.baseline = solve(solvable);
+    // Use the solver's cycle on cold startup. Only the display copy drops the closing links.
+    while (!this.baseline.ok && this.baseline.cycle?.length) {
+      const next = breakLoops(solvable, [this.baseline.cycle]);
+      if (next === solvable) break;
+      solvable = next;
+      this.baseline = solve(solvable);
+    }
     this.orderRule = this.tw().rule || 'LST';
     this.order = E.makeOrder(solvable, this.orderRule);
     this.leveled = null; this.levelEvents = null; this._opt = null; this._draft = null; this._p6Live = null; this._p6Level = null;
