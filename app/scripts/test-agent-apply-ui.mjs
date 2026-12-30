@@ -12,8 +12,7 @@ const page = await ctx.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 
 await page.goto(BASE + '/#tab=models');
-await page.waitForSelector('[data-testid=models-tab-agents]', { timeout: 60000 });
-await page.click('[data-testid=models-tab-agents]'); // #tab=models opens Settings on AI Provider Accounts; Agent apply is on Agents
+await page.getByTestId('models-tab-conn').click({ timeout: 60000 });
 await page.waitForSelector('[data-testid=models-apply-mode]', { timeout: 10000 });
 ok((await page.$eval('[data-testid=models-apply-mode]', s => s.tagName + ':' + s.value)) === 'SELECT:accept', 'Models tab: a real <select>, default Accept required');
 await page.selectOption('[data-testid=models-apply-mode]', 'auto');
@@ -56,7 +55,7 @@ ok(true, 'the next proposal waits for Accept');
 
 // The page's folds: reply steps stay listed until folded, the composer's secondary actions sit behind its ... menu, a pane tab swaps its list
 const stepsBtn = page.getByRole('button', { name: /^\d+ steps · /i }).last();
-ok((await stepsBtn.getAttribute('aria-expanded')) === 'true' && await page.locator('text=Processing query').last().isVisible(), 'reply steps are listed by default');
+ok((await stepsBtn.getAttribute('aria-expanded')) === 'true' && await page.getByText('Reading your message', { exact: true }).last().isVisible(), 'reply steps are listed by default');
 await stepsBtn.click();
 ok((await stepsBtn.getAttribute('aria-expanded')) === 'false', 'the steps fold on request');
 await stepsBtn.click();
