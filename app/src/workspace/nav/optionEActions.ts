@@ -15,6 +15,13 @@ export function runOptionEAction(
   cb: OptionEActionCallbacks = {},
 ): unknown {
   if (!act || act.do === 'submenu') return null;
+  if (act.do === 'title-bar') {
+    const quick = getQuick();
+    const { focusMode, chromeMin } = quick.get();
+    if (focusMode) quick.focus(false);
+    quick.chromeMin(!(focusMode || chromeMin));
+    return null;
+  }
   if (act.do === 'recent-exports') {
     if (cb.onToggleRecentExports) cb.onToggleRecentExports();
     return null;

@@ -21,6 +21,7 @@ import './header-deck.css';
 import { readWsDeckCollapsed, writeWsDeckCollapsed, wsDeckToggleProps, deckApplies, modelChipNarrow, readHdrRightCollapsed, writeHdrRightCollapsed, hdrRightToggleProps } from '../workspace/logic/wsDeck.ts';
 import { formatModelChipLabel } from '../workspace/logic/headerChip.js';
 import { dismissOn } from '../util/dismiss.ts';
+import { bestEffort } from '../util/safe.ts';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { modelLabel } from '../agent/models.js';
 import { ProfileChip as RawProfileChip, ProfileChoice, SpiderLevelMenu as RawSpiderLevelMenu, VarLoadChip } from './SpiderBits.tsx';
@@ -33,10 +34,10 @@ import { useBar } from '../workspace/shell/ShellBar.tsx';
 import QuickPins from '../workspace/shell/QuickPins.tsx';
 import ModeSwitch from '../workspace/shell/ModeSwitch.jsx';
 import SimpleSwitch from '../workspace/shell/SimpleSwitch.tsx';
-import UiModeToggle from '../workspace/shell/UiModeToggle.tsx';
 import { WhatsNewHeaderButton } from './WhatsNewHeaderButton.tsx';
-import { useRibbonPref } from '../workspace/logic/ribbonPref.js';
+import { useRibbonPref, setPeek } from '../workspace/logic/ribbonPref.js';
 import { getUiMode, subscribeUiMode } from '../workspace/logic/uiMode.ts';
+import { formFactor } from '../workspace/phone/phone-shell.ts';
 import OptionENavBar from '../workspace/nav/OptionENavBar.tsx';
 import { FavTabStar } from '../workspace/shell/Favs.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
@@ -234,11 +235,11 @@ function HelpMenu({ app, compact }: { app: any; compact?: boolean }) {
 function SettingsMenu({ app, hideAi }: { app: any; hideAi?: boolean }) {
   const [open, setOpen] = useState(false);
   const root = React.useRef<HTMLDivElement | null>(null), btn = React.useRef<HTMLButtonElement | null>(null);
-  React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t as Node)) || !!(t && (t as Element).closest && (t as Element).closest('[data-testid="ui-mode-feedback-pop"]')), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
+  React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t as Node)), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
   return (
     <div ref={root} style={{ position: 'relative' }}>
       <button type="button" ref={btn} className="btn icon" data-testid="settings-toggle" title={tr('shell.settings')} aria-label={tr('shell.settings')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen((o) => !o)}><G n="gear" s={14} /></button>
-      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 268, maxHeight: 'calc(100vh - 70px)', overflowY: 'auto' }}><div className="menu-hd">{tr('shell.settings')}</div><button type="button" className="export-item" data-testid="settings-open-page" onClick={() => { setOpen(false); openSettings(app, 'general'); }}>{tr('ws.set.all')}</button><UiModeToggle app={app} inMenu /><SaveSettings app={app} /><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings />{hideAi ? null : <button type="button" className="export-item" data-testid="settings-aicap" onClick={() => { setOpen(false); openSettings(app, 'agents'); }}>{tr('ws.aic.nav')}</button>}{hideAi ? null : <button type="button" className="export-item" data-testid="settings-agent-access" title={tr('ws.hdr.agent_access_tip')} onClick={() => { setOpen(false); app.wsOpen('F173'); }}>{tr('ws.hdr.agent_access')}</button>}<button type="button" className="export-item" data-testid="settings-team" title={tr('team.open_tip')} onClick={() => { setOpen(false); window.location.hash = '#tab=team'; }}>{tr('team.open')}</button><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
+      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 268, maxHeight: 'calc(100vh - 70px)', overflowY: 'auto' }}><div className="menu-hd">{tr('shell.settings')}</div><button type="button" className="export-item" data-testid="settings-open-page" onClick={() => { setOpen(false); openSettings(app, 'general'); }}>{tr('ws.set.all')}</button><SaveSettings app={app} /><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings />{hideAi ? null : <button type="button" className="export-item" data-testid="settings-aicap" onClick={() => { setOpen(false); openSettings(app, 'agents'); }}>{tr('ws.aic.nav')}</button>}{hideAi ? null : <button type="button" className="export-item" data-testid="settings-agent-access" title={tr('ws.hdr.agent_access_tip')} onClick={() => { setOpen(false); app.wsOpen('F173'); }}>{tr('ws.hdr.agent_access')}</button>}<button type="button" className="export-item" data-testid="settings-team" title={tr('team.open_tip')} onClick={() => { setOpen(false); window.location.hash = '#tab=team'; }}>{tr('team.open')}</button><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
     </div>
   );
 }
@@ -443,7 +444,28 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
   });
   const deckOn = deckApplies(width);
   const compactDeck = React.useSyncExternalStore(subscribeUiMode, getUiMode, () => 'old') === 'new';
-  const hasDeckToggle = deckOn && (BarComp ? compactDeck : !compactDeck);
+  const [splitSdpm, setSplitSdpm] = useState(() => {
+    try {
+      return globalThis.localStorage?.getItem('solv.sdpmToolbar.v1') === 'split';
+    } catch (error) {
+      bestEffort('read SDPM toolbar preference')(error);
+      return false;
+    }
+  });
+  const desktop = formFactor(width) === 'desktop';
+  const sdpmChoice = compactDeck && desktop && curMode?.id === 'spider';
+  const combined = compactDeck && desktop && (curMode?.id === 'solvarium' || (sdpmChoice && splitSdpm));
+  const hasDeckToggle = deckOn && (combined || (BarComp ? compactDeck : !compactDeck));
+  const switchSdpm = () => {
+    const next = !splitSdpm;
+    try {
+      globalThis.localStorage?.setItem('solv.sdpmToolbar.v1', next ? 'split' : 'existing');
+    } catch (error) {
+      bestEffort('save SDPM toolbar preference')(error);
+    }
+    setSplitSdpm(next);
+  };
+  const sdpmToggle = sdpmChoice ? <button type="button" className="oe-mbar-find" data-testid="sdpm-toolbar-toggle" onClick={switchSdpm}>{splitSdpm ? 'Use existing SDPM toolbar' : 'Use split menus'}</button> : null;
   const deck = <>
     {deckOn ? <WsDeckToggle collapsed={deckCollapsed} onToggle={toggleDeck} /> : null}
     {app && app.wsOpen ? <FavTabStar app={app} /> : null}
@@ -468,6 +490,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
     v.importError ? <div key="imperr" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--bad-ink)', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null,
   ].filter(Boolean);
   const openTree = () => { if (app && app.wsOpen) app.wsOpen('U13'); };
+  const showRibbon = !tree && !homePage && !isFocusTab(app && app.state && app.state.tab);
   return (
     <div className="gtop" data-nav="groups" onClickCapture={(e: any) => {
       if (pv && (e.ctrlKey || e.metaKey) && (e.target as Element | null)?.closest('[data-testid="switcher"],[data-testid="hdr-home"]')) { e.preventDefault(); e.stopPropagation(); pv.setNav(true); }
@@ -528,14 +551,22 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
           <ChromeToggles where="row" />
           <WinControls />
         </div>
-        {BarComp ? (
+        {combined ? (
+          <OptionENavBar app={app} v={v} splitMenus combinedRibbon
+            onSelectMenu={!tree && rp.collapsed ? () => setPeek(true) : undefined}
+            ribbon={!tree ? (menu, run) => <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} splitMenu={menu} runSplitCommand={run} /> : undefined}
+            utilities={<div className="gt-tabs ws-compact-deck oe-utilities" data-testid="workspace-controls" data-ws-deck-collapsed={deckCollapsed ? '1' : undefined}>
+              {deck}{tree ? null : <RibbonFold />}<ChromeToggles where="tabs" />{sdpmToggle}
+            </div>}
+          />
+        ) : BarComp ? (
           <div className="gt-barwrap">
             <React.Suspense fallback={null}><BarComp app={app} v={v} tabs={tabMap} m={m} /></React.Suspense>
-            {compactDeck && deckOn ? <div className="gt-tabs ws-compact-deck ws-menubar-deck" data-testid="workspace-controls" data-ws-deck-collapsed={deckCollapsed ? '1' : undefined}>{deck}</div> : null}
+            {compactDeck && deckOn ? <div className="gt-tabs ws-compact-deck ws-menubar-deck" data-testid="workspace-controls" data-ws-deck-collapsed={deckCollapsed ? '1' : undefined}>{deck}{sdpmToggle}</div> : sdpmToggle}
             <ChromeToggles where="tabs" />
           </div>
         ) : compactDeck ? (
-          <OptionENavBar app={app} v={v} />
+          <OptionENavBar app={app} v={v} splitMenus={curMode?.id === 'solvarium' && formFactor(width) === 'desktop'} />
         ) : (
           <div className="gt-tabs" data-nav="groups" data-ws-deck-collapsed={deckOn && deckCollapsed ? '1' : undefined}>
           <HeaderButtons app={app} v={v} />
@@ -547,7 +578,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
           <ChromeToggles where="tabs" />
         </div>
         )}
-        {tree || homePage || (!BarComp && compactDeck) || isFocusTab(app && app.state && app.state.tab) ? null : <div className="rb-row"><div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
+        {!combined && showRibbon && (BarComp || !compactDeck) ? <div className="rb-row"><div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div> : null}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />

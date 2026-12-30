@@ -9,12 +9,12 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { chromium } from 'playwright';
+import { setUiModeInSettings } from './settings-ui-mode.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, '..');
 const ASIDE = path.join(os.homedir(), 'Applications/Aside.app/Contents/MacOS/Aside');
 const MENUS = ['file', 'edit', 'view', 'project', 'schedule', 'resources', 'analysis', 'reports', 'tools', 'help'];
-const TB_GROUPS = ['schedule', 'tracking', 'edit', 'quality', 'toolbar'];
 
 let pass = 0;
 let fail = 0;
@@ -207,21 +207,6 @@ async function clickVisible(page, sel, timeout = 8000) {
   return loc;
 }
 
-async function revealUiModeToggle(page) {
-  if (await page.locator('[data-testid="ui-mode-old"]').isVisible().catch(() => false)) return true;
-  if (await page.locator('[data-testid="hdr-right-toggle"].is-collapsed').count()) {
-    await page.click('[data-testid="hdr-right-toggle"]');
-    await page.waitForTimeout(150);
-  }
-  if (await page.locator('[data-testid="ui-mode-old"]').isVisible().catch(() => false)) return true;
-  const settings = page.locator('[data-testid="settings-toggle"]').first();
-  if (await settings.isVisible().catch(() => false)) {
-    await settings.click();
-    await page.waitForSelector('[data-testid="settings-panel"], [data-testid="ui-mode-old"]', { timeout: 5000 }).catch(() => {});
-  }
-  return page.locator('[data-testid="ui-mode-old"]').isVisible().catch(() => false);
-}
-
 async function exerciseFullChrome(page, vpLabel, mobile) {
   await page.goto('/demo#tab=gantt', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await dismissOverlays(page);
@@ -249,14 +234,18 @@ async function exerciseFullChrome(page, vpLabel, mobile) {
     }
   } else {
     if (!(await page.locator('[data-testid="option-e-nav"]').isVisible().catch(() => false))) {
-      const tog = page.locator('[data-testid="ui-mode-new"]').first();
-      if (await tog.isVisible().catch(() => false)) await tog.click();
+      await setUiModeInSettings(page, 'new');
       await page.waitForSelector('[data-testid="option-e-nav"]', { timeout: 10000 });
     }
     ok(await page.locator('[data-testid="option-e-nav"]').isVisible(), `${vpLabel} Option E nav visible in New UI`);
+    const toolbars = [];
     let opened = 0;
     for (const id of MENUS) {
       await page.click('[data-testid="oe-menu-' + id + '"]');
+      const toolbar = page.getByTestId('oe-toolbar');
+      assert.equal(await toolbar.getAttribute('data-active-menu'), id);
+      toolbars.push(await toolbar.getAttribute('aria-label'));
+      await page.getByTestId('oe-open-' + id).click();
       const dd = page.locator('[data-testid="oe-dropdown-' + id + '"]');
       if (await dd.isVisible({ timeout: 3000 }).catch(() => false)) {
         opened++;
@@ -265,26 +254,17 @@ async function exerciseFullChrome(page, vpLabel, mobile) {
       }
     }
     ok(opened === 10, `${vpLabel} opened all 10 Option E menus (${opened})`);
-    let groups = 0;
-    for (const g of TB_GROUPS) {
-      if (await page.locator('[data-testid="oe-tb-group-' + g + '"]').isVisible().catch(() => false)) groups++;
-    }
-    ok(groups === 5, `${vpLabel} labelled toolbar groups visible (${groups}/5)`);
-    const toggleReady = await revealUiModeToggle(page);
-    ok(toggleReady, `${vpLabel} Old/New UI toggle is reachable`);
-    if (toggleReady) {
-      await clickVisible(page, '[data-testid="ui-mode-old"]');
-      await page.waitForTimeout(250);
-      ok(
-        (await page.locator('[data-testid="option-e-nav"]').count()) === 0,
-        `${vpLabel} Old UI hides Option E nav`,
-      );
-      await revealUiModeToggle(page);
-      await clickVisible(page, '[data-testid="ui-mode-new"]');
-      await page.waitForSelector('[data-testid="option-e-nav"]', { timeout: 8000 }).catch(() => {});
-      ok(await page.locator('[data-testid="option-e-nav"]').isVisible().catch(() => false), `${vpLabel} Old ↔ New UI switch is clean`);
-      await page.keyboard.press('Escape');
-    }
+    ok(new Set(toolbars).size === MENUS.length, `${vpLabel} all ten toolbar labels are distinct`);
+    await setUiModeInSettings(page, 'old');
+    ok(true, `${vpLabel} Old/New UI toggle is reachable in full Settings`);
+    ok(
+      (await page.locator('[data-testid="option-e-nav"]').count()) === 0,
+      `${vpLabel} Old UI hides Option E nav`,
+    );
+    await setUiModeInSettings(page, 'new');
+    await page.getByTestId('option-e-nav').waitFor();
+    ok(true, `${vpLabel} Old ↔ New UI switch is clean`);
+
   }
 
   await page.keyboard.press('Escape');

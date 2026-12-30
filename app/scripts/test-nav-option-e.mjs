@@ -7,11 +7,13 @@ import {
   OPTION_E_MENUS,
   OPTION_E_TOOLBAR_GROUPS,
   buildOptionEMenuBar,
+  buildOptionEMenuToolbar,
   buildOptionEToolbar,
   collectReachableFids,
   defaultOptionECustomPrefs,
   defaultToolbarButtons,
   readOptionECustomPrefs,
+  setMenuToolbarButtonVisible,
   togglePinnedFeature,
   toggleToolbarButton,
   writeOptionECustomPrefs,
@@ -104,6 +106,18 @@ for (const label of ['Schedule (F9)', 'Level', 'Critical Path', 'Baseline', 'Upd
 const recentBtn = allTbBtns.find((b) => b.id === 'tb:recent-exports');
 assert.equal(recentBtn?.badgeCount, 3, 'Recent Exports toolbar button carries live export count');
 passed++;
+
+const reports = menuBar.find((menu) => menu.id === 'reports');
+const file = menuBar.find((menu) => menu.id === 'file');
+const idsFor = (menu, prefs) => buildOptionEMenuToolbar(ctx, menu, prefs).flatMap((group) => group.buttons.map((button) => button.id));
+const migrated = { hiddenIds: ['tb:recent-exports'], pinnedFids: ['F66'] };
+ok(!idsFor(file, migrated).includes('tb:recent-exports') && !idsFor(reports, migrated).includes('tb:recent-exports'),
+  'legacy visibility follows the existing Recent Exports action into both toolbars');
+const perMenu = setMenuToolbarButtonVisible(migrated, 'reports', 'tb:recent-exports', true);
+ok(idsFor(reports, perMenu).includes('tb:recent-exports') && !idsFor(file, perMenu).includes('tb:recent-exports'),
+  'per-menu visibility overrides the legacy setting only in that menu');
+ok(idsFor(file, perMenu).includes('tb:pin:F66') && idsFor(reports, perMenu).includes('tb:pin:F66'),
+  'shared pins appear on both toolbars');
 
 const viewerBar = buildOptionEMenuBar({ ...ctx, role: 'viewer' });
 const schedCpm = viewerBar.find((m) => m.id === 'schedule')?.items.find((i) => i.key === 'sched:cpm');

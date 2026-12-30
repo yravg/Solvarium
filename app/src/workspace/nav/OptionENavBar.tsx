@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { FEATURES } from '../features.js';
 import { bestEffort } from '../../util/safe.ts';
@@ -6,9 +6,12 @@ import { recentExports } from '../../analysis/reports/manifest.ts';
 import NavGlyph from './NavGlyph.tsx';
 import { usePanels } from '../shell/adapter.js';
 import * as D from '../logic/dock.js';
+import { getQuick } from '../logic/quick.js';
 import {
   buildOptionEMenuBar,
   buildOptionEToolbar,
+  buildOptionEMenuToolbar,
+  menuToolbarDefaults,
   defaultToolbarButtons,
   OPTION_E_MENUS,
   readOptionECustomPrefs,
@@ -35,6 +38,11 @@ import './nav-option-e.css';
 export interface OptionENavBarProps {
   app: OptionEAppLike;
   v?: OptionEViewLike | null;
+  splitMenus?: boolean;
+  combinedRibbon?: boolean;
+  onSelectMenu?: () => void;
+  ribbon?: (menu: OptionEMenuGroup, run: (act: OptionEAction) => void) => React.ReactNode;
+  utilities?: React.ReactNode;
 }
 
 interface DropdownProps {
@@ -43,6 +51,7 @@ interface DropdownProps {
   onPick: (item: OptionEMenuItem) => void;
   onClose: () => void;
   onStepMenu: (dir: -1 | 1) => void;
+  focusOnOpen: boolean;
 }
 
 function renderAccel(label: string, accel: string): React.ReactNode {
@@ -57,7 +66,7 @@ function renderAccel(label: string, accel: string): React.ReactNode {
   );
 }
 
-function OptionEDropdown({ group, anchorEl, onPick, onClose, onStepMenu }: DropdownProps) {
+function OptionEDropdown({ group, anchorEl, onPick, onClose, onStepMenu, focusOnOpen }: DropdownProps) {
   const boxRef = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [sub, setSub] = useState<{ key: string; left: number; top: number } | null>(null);
@@ -81,6 +90,10 @@ function OptionEDropdown({ group, anchorEl, onPick, onClose, onStepMenu }: Dropd
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
   }, [anchorEl, onClose]);
+
+  useLayoutEffect(() => {
+    if (pos && focusOnOpen) boxRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  }, [pos, focusOnOpen]);
 
   const openSub = (it: OptionEMenuItem, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
@@ -212,13 +225,20 @@ function OptionEDropdown({ group, anchorEl, onPick, onClose, onStepMenu }: Dropd
   );
 }
 
-export default function OptionENavBar({ app, v }: OptionENavBarProps) {
+export default function OptionENavBar({ app, v, splitMenus = false, combinedRibbon = false, onSelectMenu, ribbon, utilities }: OptionENavBarProps) {
   const P = usePanels();
+  const panelRevision = P.version();
+  const quick = getQuick();
+  const titleBarHidden = useSyncExternalStore(quick.subscribe, () => !!(quick.get().chromeMin || quick.get().focusMode), () => false);
+  const [selected, setSelected] = useState<OptionEMenuId>('schedule');
   const [openMenu, setOpenMenu] = useState<OptionEMenuId | null>(null);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [exportsOpen, setExportsOpen] = useState(false);
   const [exportsAnchor, setExportsAnchor] = useState<HTMLElement | null>(null);
   const [customPrefs, setCustomPrefs] = useState<OptionECustomPrefs>(() => readOptionECustomPrefs());
+  const showMenuRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const searchRef = useRef<HTMLButtonElement | null>(null);
+  const restoreRef = useRef<HTMLButtonElement | null>(null);
   const menuBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const exportsBtnRef = useRef<HTMLButtonElement | null>(null);
 
@@ -279,12 +299,30 @@ export default function OptionENavBar({ app, v }: OptionENavBarProps) {
         status: !!(ws.panels && ws.panels.status !== false),
         max: !!(p.header && p.header.max),
       },
+      titleBarHidden: splitMenus ? titleBarHidden : undefined,
     };
-  }, [app, v, P, featureList, exportEntries.length]);
+  }, [app, app?.project, app?.state?.tab, app?.state?.ws, v, P, panelRevision, featureList, exportEntries.length, splitMenus, titleBarHidden]);
 
   const menus = useMemo(() => buildOptionEMenuBar(ctx), [ctx]);
   const defaultBtns = useMemo(() => defaultToolbarButtons(ctx), [ctx]);
-  const toolbarGroups = useMemo(() => buildOptionEToolbar(ctx, customPrefs), [ctx, customPrefs]);
+  const selectedMenu = splitMenus ? menus.find((menu) => menu.id === selected) : undefined;
+  const menuDefaults = useMemo(() => selectedMenu ? menuToolbarDefaults(ctx, selectedMenu, defaultBtns) : [], [ctx, selectedMenu, defaultBtns]);
+  const toolbarGroups = useMemo(() => selectedMenu
+    ? buildOptionEMenuToolbar(ctx, selectedMenu, customPrefs, menuDefaults)
+    : buildOptionEToolbar(ctx, customPrefs), [ctx, customPrefs, selectedMenu, menuDefaults]);
+
+  const shared = toolbarGroups.find(group => group.id === 'toolbar');
+  const contextual = toolbarGroups.filter(group => group !== shared);
+  const customize = shared?.buttons.find(button => button.id === 'tb:customize');
+  const integrated = combinedRibbon && customize && contextual.length > 0;
+  const pins = shared?.buttons.filter(button => button !== customize) ?? [];
+  const ribbonGroups = integrated
+    ? [
+      ...contextual.map((group, index) => index === contextual.length - 1
+        ? { ...group, buttons: [...group.buttons, customize] } : group),
+      ...(shared && pins.length ? [{ ...shared, buttons: pins }] : []),
+    ]
+    : toolbarGroups;
 
   const mobileQuickButtons = useMemo(() => {
     const wanted = new Set(['tb:schedule', 'tb:level', 'tb:baseline', 'tb:progress', 'tb:lookahead', 'tb:dcma', 'tb:reports', 'tb:recent-exports']);
@@ -308,85 +346,135 @@ export default function OptionENavBar({ app, v }: OptionENavBarProps) {
           setCustomizeOpen(true);
         },
       });
+      if (act.do === 'title-bar') {
+        requestAnimationFrame(() => (restoreRef.current || searchRef.current)?.focus());
+      }
     },
     [app, v],
   );
 
-  const stepMenu = useCallback((dir: -1 | 1) => {
-    setOpenMenu((cur) => {
-      const idx = cur ? OPTION_E_MENUS.findIndex((m) => m.id === cur) : 0;
-      const nextIdx = (idx + dir + OPTION_E_MENUS.length) % OPTION_E_MENUS.length;
-      const nextId = OPTION_E_MENUS[nextIdx].id;
-      menuBtnRefs.current[nextId]?.focus();
-      return nextId;
-    });
-  }, []);
+  const openDesktopMenu = useCallback((id: OptionEMenuId, toggle = false) => {
+    setExportsOpen(false);
+    if (splitMenus) setSelected(id);
+    setOpenMenu((cur) => toggle && cur === id ? null : id);
+  }, [splitMenus]);
 
-  useEffect(() => {
+  const stepMenu = (dir: -1 | 1, from: OptionEMenuId = openMenu || selected) => {
+    const idx = OPTION_E_MENUS.findIndex((m) => m.id === from);
+    const next = OPTION_E_MENUS[(idx + dir + OPTION_E_MENUS.length) % OPTION_E_MENUS.length].id;
+    menuBtnRefs.current[next]?.focus();
+    if (openMenu || !splitMenus) openDesktopMenu(next);
+  };
+
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const key = e.key.toUpperCase();
-      const match = OPTION_E_MENUS.find((m) => m.accel === key);
+      const match = OPTION_E_MENUS.find((m) => m.accel === key)
+        || OPTION_E_MENUS.find((m) => e.code === `Key${m.accel}`);
       if (!match) return;
       e.preventDefault();
-      e.stopPropagation();
-      setExportsOpen(false);
-      setOpenMenu(match.id);
-      menuBtnRefs.current[match.id]?.focus();
+      if (e.eventPhase === Event.CAPTURING_PHASE) e.stopImmediatePropagation();
+      else e.stopPropagation();
+      openDesktopMenu(match.id);
+      (showMenuRefs.current[match.id] || menuBtnRefs.current[match.id])?.focus();
     };
+    const onMenuKey = (e: KeyboardEvent) => {
+      const target = e.target;
+      if (splitMenus && target instanceof Element && target.closest('[data-testid="oe-menubar"]')) onKey(e);
+    };
+    window.addEventListener('keydown', onMenuKey, true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+    return () => {
+      window.removeEventListener('keydown', onMenuKey, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [openDesktopMenu, splitMenus]);
 
   const activeGroup = openMenu ? menus.find((m) => m.id === openMenu) || null : null;
 
   return (
-    <div className="oe-nav" data-testid="option-e-nav" data-screen="S05" data-feature="NAV17">
+    <div className={combinedRibbon ? 'oe-nav oe-combined' : 'oe-nav'} data-testid="option-e-nav" data-screen="S05" data-feature="NAV17">
       <div className="oe-mbar" role="menubar" aria-label="Classic desktop menubar" data-testid="oe-menubar">
-        {menus.map((g) => {
-          const isOpen = openMenu === g.id;
-          return (
-            <button
-              key={g.id}
-              type="button"
-              ref={(el: HTMLButtonElement | null) => {
-                menuBtnRefs.current[g.id] = el;
-              }}
-              role="menuitem"
-              className={'oe-mbar-btn' + (isOpen ? ' open' : '')}
-              aria-haspopup="menu"
-              aria-expanded={isOpen ? 'true' : 'false'}
-              data-testid={`oe-menu-${g.id}`}
-              data-menu-id={g.id}
-              onClick={() => {
-                setExportsOpen(false);
-                setOpenMenu((cur) => (cur === g.id ? null : g.id));
-              }}
-              onMouseEnter={() => {
-                if (openMenu && openMenu !== g.id) setOpenMenu(g.id);
-              }}
-              onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => {
-                if (e.key === 'ArrowRight') {
-                  e.preventDefault();
-                  stepMenu(1);
-                } else if (e.key === 'ArrowLeft') {
-                  e.preventDefault();
-                  stepMenu(-1);
-                } else if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setOpenMenu(g.id);
-                } else if (e.key === 'Escape' && openMenu) {
-                  e.preventDefault();
-                  setOpenMenu(null);
-                }
-              }}
-            >
-              {renderAccel(g.label, g.accel)}
-            </button>
-          );
-        })}
+        <div className="oe-menu-scroll" role="presentation">
+          {menus.map((g) => {
+            const isOpen = openMenu === g.id;
+            const menuButton = (
+              <button
+                key={g.id}
+                type="button"
+                ref={(el) => { menuBtnRefs.current[g.id] = el; }}
+                role="menuitem"
+                className={'oe-mbar-btn' + (isOpen ? ' open' : '')}
+                aria-current={splitMenus && selected === g.id ? 'true' : undefined}
+                aria-haspopup={splitMenus ? undefined : 'menu'}
+                aria-expanded={splitMenus ? undefined : isOpen}
+                data-testid={`oe-menu-${g.id}`}
+                data-menu-id={g.id}
+                onClick={() => {
+                  if (splitMenus) {
+                    setOpenMenu(null);
+                    setExportsOpen(false);
+                    setSelected(g.id);
+                    onSelectMenu?.();
+                  } else openDesktopMenu(g.id, true);
+                }}
+                onMouseEnter={() => {
+                  if (!splitMenus && openMenu && openMenu !== g.id) setOpenMenu(g.id);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    stepMenu(e.key === 'ArrowRight' ? 1 : -1, g.id);
+                  } else if (e.key === 'ArrowDown' || (!splitMenus && (e.key === 'Enter' || e.key === ' '))) {
+                    e.preventDefault();
+                    openDesktopMenu(g.id);
+                  } else if (e.key === 'Escape' && openMenu) {
+                    e.preventDefault();
+                    setOpenMenu(null);
+                  }
+                }}
+              >
+                {renderAccel(g.label, g.accel)}
+              </button>
+            );
+            return splitMenus ? (
+              <div key={g.id} role="presentation" className="oe-menu-pair" data-selected={selected === g.id}>
+                {menuButton}
+                <button
+                  type="button"
+                  role="menuitem"
+                  ref={(el) => { showMenuRefs.current[g.id] = el; }}
+                  className="oe-mbar-btn oe-menu-arrow"
+                  data-testid={`oe-open-${g.id}`}
+                  aria-label={`${g.label} menu`}
+                  title={`${g.label} menu (Alt+${g.accel})`}
+                  aria-haspopup="menu"
+                  aria-expanded={isOpen}
+                  onClick={() => openDesktopMenu(g.id, true)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      openDesktopMenu(g.id);
+                    }
+                  }}
+                >
+                  <NavGlyph n="chevd" s={11} />
+                </button>
+              </div>
+            ) : menuButton;
+          })}
+        </div>
         <span className="oe-mbar-spacer" aria-hidden="true" />
+        {utilities}
+        {splitMenus && titleBarHidden ? (
+          <button ref={restoreRef} type="button" className="oe-mbar-find oe-title-restore" data-testid="oe-show-title-bar" onClick={() => handleAction({ do: 'title-bar' })}>
+            <NavGlyph n="chevd" s={12} />
+            Show title bar
+          </button>
+        ) : null}
         <button
+          ref={searchRef}
           type="button"
           className="oe-mbar-find"
           data-testid="oe-search-btn"
@@ -398,8 +486,9 @@ export default function OptionENavBar({ app, v }: OptionENavBarProps) {
         </button>
       </div>
 
-      <div className="oe-tbar" role="toolbar" aria-label="Labelled desktop toolbar" data-testid="oe-toolbar" data-feature="NAV18">
-        {toolbarGroups.map((grp) => (
+      <div className={combinedRibbon ? 'rb-row oe-ribbon-band' : undefined}>
+      <div className="oe-tbar" role="toolbar" aria-label={selectedMenu ? `${selectedMenu.label} toolbar` : "Labelled desktop toolbar"} data-active-menu={selectedMenu?.id} data-testid="oe-toolbar" data-feature="NAV18">
+        {ribbonGroups.map((grp) => (
           <div key={grp.id} className="oe-tbar-grp" data-testid={`oe-tb-group-${grp.id}`}>
             <span className="oe-tbar-glbl">{grp.label}</span>
             <div className="oe-tbar-gbtns">
@@ -416,15 +505,16 @@ export default function OptionENavBar({ app, v }: OptionENavBarProps) {
                       (btn.active || (isRecent && exportsOpen) ? ' on' : '')
                     }
                     disabled={btn.disabled}
-                    aria-pressed={btn.id === 'tb:critical' ? (btn.active ? 'true' : 'false') : undefined}
+                    aria-pressed={btn.active}
                     aria-expanded={isRecent ? (exportsOpen ? 'true' : 'false') : undefined}
                     title={btn.title}
+                    aria-label={combinedRibbon ? btn.label : undefined}
                     data-testid={`oe-tb-${btn.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
                     data-fid={btn.fid || undefined}
                     onClick={(e: React.MouseEvent<HTMLElement>) => handleAction(btn.act, e.currentTarget)}
                   >
-                    <NavGlyph n={btn.icon} s={14} />
-                    <span>{btn.label}</span>
+                    <NavGlyph n={btn.icon} s={combinedRibbon ? 12 : 14} />
+                    {combinedRibbon ? null : <span>{btn.label}</span>}
                     {isRecent && typeof btn.badgeCount === 'number' ? (
                       <span className="oe-tb-badge" data-testid="oe-recent-exports-count">{btn.badgeCount}</span>
                     ) : null}
@@ -435,13 +525,16 @@ export default function OptionENavBar({ app, v }: OptionENavBarProps) {
           </div>
         ))}
       </div>
+      {ribbon && selectedMenu ? <div className="rb-main">{ribbon(selectedMenu, handleAction)}</div> : null}
+      </div>
 
       <OptionEMobileDrawer menus={menus} quickButtons={mobileQuickButtons} onAction={handleAction} />
 
       {activeGroup ? (
         <OptionEDropdown
           group={activeGroup}
-          anchorEl={menuBtnRefs.current[activeGroup.id] || null}
+          anchorEl={showMenuRefs.current[activeGroup.id] || menuBtnRefs.current[activeGroup.id] || null}
+          focusOnOpen={splitMenus}
           onPick={(it) => handleAction(it.act)}
           onClose={() => setOpenMenu(null)}
           onStepMenu={stepMenu}
@@ -461,7 +554,8 @@ export default function OptionENavBar({ app, v }: OptionENavBarProps) {
       <OptionECustomizeModal
         open={customizeOpen}
         prefs={customPrefs}
-        defaultButtons={defaultBtns}
+        defaultButtons={selectedMenu ? menuDefaults.flatMap((group) => group.buttons) : defaultBtns}
+        menu={selectedMenu}
         features={featureList}
         onChange={handleSavePrefs}
         onClose={() => setCustomizeOpen(false)}

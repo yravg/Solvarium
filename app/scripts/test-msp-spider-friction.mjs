@@ -81,6 +81,6 @@ assert.match(gtDiag, /isEmptyTrendPane/, 'GanttDiagrams must filter empty trend 
 
 // SPF-04: Ribbon re-syncs horizontal scroll affordance on mode change
 const ribbon = read('../src/workspace/shell/Ribbon.jsx');
-assert.match(ribbon, /\[gid, iconOnly, slim, bars\.length, hdrP\.mode\]/, 'Ribbon scroll sync must re-run when hdrP.mode changes');
+assert.match(ribbon, /\[gid, splitMenu\?\.id, iconOnly, slim, bars\.length, hdrP\.mode\]/, 'Ribbon scroll sync must re-run when hdrP.mode changes');
 
 console.log('PASS  test-msp-spider-friction (MSF-01..03, SPF-01..04, SMF-01..05)');

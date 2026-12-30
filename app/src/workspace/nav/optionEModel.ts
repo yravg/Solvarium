@@ -222,6 +222,12 @@ export function buildOptionEMenuBar(ctx: OptionEModelCtx): OptionEMenuGroup[] {
         act: { do: 'critical-filter' },
       },
       { key: 'view:clear-filter', label: 'Clear Active Filter', icon: 'clearf', act: { do: 'clear-filter' } },
+      ...(ctx.titleBarHidden === undefined ? [] : [{
+        key: 'view:title-bar',
+        label: ctx.titleBarHidden ? 'Show title bar' : 'Hide title bar',
+        icon: ctx.titleBarHidden ? 'chevd' : 'chevu',
+        act: { do: 'title-bar' } as const,
+      }]),
       { key: 'view:p-nav', label: 'Left Navigator Panel', hint: 'Alt+1', icon: 'tree', sep: true, on: !!P.nav, act: { do: 'panel', sec: 'nav' } },
       { key: 'view:p-insp', label: 'Right Inspector Dock', hint: 'Alt+I', icon: 'panes', on: !!P.insp, act: { do: 'panel', sec: 'insp' } },
       { key: 'view:p-bottom', label: 'Bottom Details Panel', hint: 'Ctrl+J', icon: 'panesH', on: !!P.bottom, act: { do: 'panel', sec: 'bottom' } },
@@ -465,7 +471,10 @@ export function readOptionECustomPrefs(storage?: Storage | null): OptionECustomP
     const raw = s && s.getItem ? s.getItem(OPTION_E_CUSTOM_KEY) : null;
     if (!raw) return defaultOptionECustomPrefs();
     const parsed = JSON.parse(raw) as Partial<OptionECustomPrefs>;
+    const menuVisibility = Object.fromEntries(Object.entries(parsed.menuVisibility || {})
+      .filter(([, value]) => typeof value === 'boolean'));
     return {
+      ...(Object.keys(menuVisibility).length ? { menuVisibility } : {}),
       hiddenIds: Array.isArray(parsed.hiddenIds) ? parsed.hiddenIds.filter((x): x is string => typeof x === 'string') : [],
       pinnedFids: Array.isArray(parsed.pinnedFids) ? parsed.pinnedFids.filter((x): x is string => typeof x === 'string') : [],
     };
@@ -479,6 +488,7 @@ export function writeOptionECustomPrefs(prefs: OptionECustomPrefs, storage?: Sto
   const clean: OptionECustomPrefs = {
     hiddenIds: [...new Set(prefs.hiddenIds)],
     pinnedFids: [...new Set(prefs.pinnedFids)],
+    ...(prefs.menuVisibility ? { menuVisibility: prefs.menuVisibility } : {}),
   };
   try {
     const s = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -695,4 +705,113 @@ export function buildOptionEToolbar(
       buttons: allDefaults.filter((b) => b.groupId === g.id),
     };
   }).filter((g) => g.buttons.length > 0);
+}
+
+type MenuShortcut = [key: string, label: string, primary?: boolean];
+type MenuToolbarSection = [label: string, shortcuts: MenuShortcut[]];
+
+const MENU_TOOLBARS: Record<OptionEMenuId, MenuToolbarSection[]> = {
+  file: [
+    ['Project files', [['f:F190', 'New Schedule', true], ['file:projects', 'Open / Projects'], ['file:save', 'Save Version']]],
+    ['Interchange', [['f:F16', 'Import Schedule'], ['f:F12', 'Export Schedule'], ['file:recent-exports', 'Recent Exports']]],
+  ],
+  edit: [
+    ['Edit history', [['edit:undo', 'Undo'], ['edit:redo', 'Redo']]],
+    ['Activities', [['edit:add', 'Add Activity', true], ['f:F01', 'Activity Properties'], ['f:F15', 'Links'], ['f:F26', 'Bulk Editing']]],
+  ],
+  view: [
+    ['Views', [['view:gantt', 'Activity Gantt', true], ['view:data', 'Activities Table'], ['f:F20', 'Layouts & Columns'], ['f:F24', 'Filters & Sort'], ['view:crit', 'Critical Path Filter']]],
+    ['Panels', [['view:title-bar', 'Title bar'], ['view:p-insp', 'Inspector Dock']]],
+  ],
+  project: [
+    ['Project setup', [['f:F23', 'Project Properties', true], ['f:F03', 'Calendars & Shifts'], ['f:F214', 'Multi-Project Workspace']]],
+    ['Reference plan', [['f:F209', 'Baselines'], ['f:F36', 'Compare Versions']]],
+  ],
+  schedule: [
+    ['Calculate', [['sched:cpm', 'Schedule (F9)', true], ['sched:level', 'Level'], ['f:F19', 'Scheduling Options'], ['f:F10', 'Calculation Report']]],
+    ['Track', [['f:F218', 'Update Progress'], ['sched:lookahead', 'Look-Ahead']]],
+  ],
+  resources: [
+    ['People & assignments', [['f:F17', 'Resources Dictionary', true], ['f:F11', 'Assignments Grid'], ['f:F51', 'Crews, Skills & Teams']]],
+    ['Demand & cost', [['f:F14', 'Resource Usage'], ['f:F44', 'Levelling Results'], ['f:F32', 'Cost Components']]],
+  ],
+  analysis: [
+    ['Quality & logic', [['f:F85', 'DCMA Check', true], ['f:F06', 'Float & Criticality'], ['f:F53', 'Logic Trace']]],
+    ['Risk & comparison', [['f:F66', 'Monte Carlo'], ['f:F112', 'As-Planned vs As-Built'], ['f:F113', 'Time Impact Analysis']]],
+  ],
+  reports: [
+    ['Publish', [['rep:tab', 'Reports Workspace', true], ['f:F47', 'Print Preview'], ['rep:recent', 'Recent Exports']]],
+    ['Progress reporting', [['f:F116', 'RAG Status Pack'], ['f:F46', 'Earned Value'], ['rep:lookahead-xls', 'Look-Ahead Excel']]],
+  ],
+  tools: [
+    ['Assist & automate', [['f:F217', 'Skedy (F8)', true], ['f:F206', 'Skills & Playbooks'], ['f:F173', 'MCP Clients']]],
+    ['Setup', [['f:F216', 'Check Setup'], ['f:F171', 'Add-ins'], ['f:F28', 'Palette & Hotkeys']]],
+  ],
+  help: [
+    ['Learn', [['f:F220', 'How-to Center', true], ['f:F221', 'Practice Lessons'], ['help:glossary', 'Glossary'], ['help:tour', 'Guided Tour']]],
+    ['Support', [['f:F92', 'Help & Hotkeys'], ['f:F102', 'What’s New']]],
+  ],
+};
+
+const LEGACY_BUTTON_BY_COMMAND: Readonly<Partial<Record<string, string>>> = {
+  'sched:cpm': 'tb:schedule', 'sched:level': 'tb:level', 'view:crit': 'tb:critical',
+  'f:F209': 'tb:baseline', 'f:F218': 'tb:progress', 'sched:lookahead': 'tb:lookahead',
+  'edit:add': 'tb:add', 'f:F15': 'tb:link', 'f:F17': 'tb:resources', 'f:F85': 'tb:dcma',
+  'rep:tab': 'tb:reports', 'file:recent-exports': 'tb:recent-exports',
+  'rep:recent': 'tb:recent-exports',
+};
+
+export function menuToolbarButtonVisible(prefs: OptionECustomPrefs, menu: OptionEMenuId, id: string): boolean {
+  return prefs.menuVisibility?.[`${menu}/${id}`] ?? !prefs.hiddenIds.includes(id);
+}
+
+export function setMenuToolbarButtonVisible(
+  prefs: OptionECustomPrefs, menu: OptionEMenuId, id: string, visible: boolean,
+): OptionECustomPrefs {
+  return { ...prefs, menuVisibility: { ...prefs.menuVisibility, [`${menu}/${id}`]: visible } };
+}
+
+export function menuToolbarDefaults(
+  ctx: OptionEModelCtx, menu: OptionEMenuGroup, defaults = defaultToolbarButtons(ctx),
+): OptionEToolbarGroup[] {
+  const items = new Map(menu.items.map((item) => [item.key, item]));
+  const legacyButtons = new Map(defaults.map((button) => [button.id, button]));
+  return MENU_TOOLBARS[menu.id].map(([label, shortcuts], idx) => ({
+    id: `${menu.id}-${idx}`,
+    label,
+    buttons: shortcuts.flatMap(([key, shortLabel, primary]): OptionEToolbarButton[] => {
+      const item = items.get(key);
+      if (!item) return [];
+      const legacy = legacyButtons.get(LEGACY_BUTTON_BY_COMMAND[key] || '');
+      return [{
+        id: legacy?.id || `tb:${key}`,
+        groupId: legacy?.groupId || 'toolbar',
+        label: item.act.do === 'title-bar' ? item.label : shortLabel,
+        shortLabel,
+        icon: item.icon || 'doc',
+        tone: primary ? 'pri' : legacy?.tone === 'hi' ? 'hi' : 'std',
+        fid: item.fid,
+        hint: item.hint,
+        title: [item.label, item.hint, item.disabled && item.reason].filter(Boolean).join(' · '),
+        act: item.act,
+        active: item.on ?? legacy?.active,
+        disabled: item.disabled ?? legacy?.disabled,
+        badgeCount: legacy?.badgeCount,
+      }];
+    }),
+  }));
+}
+
+export function buildOptionEMenuToolbar(
+  ctx: OptionEModelCtx,
+  menu: OptionEMenuGroup,
+  prefs: OptionECustomPrefs,
+  defaults = menuToolbarDefaults(ctx, menu),
+): OptionEToolbarGroup[] {
+  const shared = buildOptionEToolbar(ctx, prefs).find((group) => group.id === 'toolbar');
+  const visible = defaults.map((group) => ({
+    ...group,
+    buttons: group.buttons.filter((button) => menuToolbarButtonVisible(prefs, menu.id, button.id)),
+  })).filter((group) => group.buttons.length > 0);
+  return shared ? [...visible, shared] : visible;
 }

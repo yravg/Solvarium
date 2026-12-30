@@ -34,6 +34,12 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 Generated reports and F47 Studio on `yravg/redesign-solvarium-reports`: read `docs/handoff/report-redesign.md` for the template inventory, full-suite repair, and verification commands. Private reference library: `~/.local/share/solvarium/report-research-library/`.
 
+Classic single-row header (1700–2199px) — read `docs/handoff/classic-strip.md`.
+
+Floating title-bar drag (F102 and shared windows) — read `docs/handoff/f102-drag.md`.
+
+Item 335, New UI in SDPM, is tracked by PR #307 with baseline repair PR #309. Read `docs/handoff/workspace-center-tab-review.md` for the release and `docs/handoff/registry-property-baseline.md` for the manifest, strict replay and clean demo board evidence.
+
 Track 8 planner journeys in PR #211. Read `docs/handoff/planner-journeys-landing.md` first, then `docs/handoff/planner-journeys-2026-12-29.md` and `docs/qa/planner-journeys-2026-12-29.md`.
 
 Spider Gantt saved views on `yravg/fix-gantt-spider-view`. Read `docs/handoff/spider-saved-views.md` first. Main through 8b6293c86 is integrated. The corrected fast, Docker and isolated Aside property gates passed. The handoff records the verification inputs, how to replay the property fixture and the remaining native comparison limits.

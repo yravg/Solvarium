@@ -24,6 +24,8 @@ import UnsavedPrompt from './shell/UnsavedPrompt.jsx';
 import UnsavedBanner from './quick/UnsavedBanner.jsx';
 import BenchmarkDialog from '../views/BenchmarkDialog.tsx';
 import { runAct } from './shell/barActions.ts';
+import { useUiMode } from './shell/useUiMode.js';
+import { usesCenterWindowMenu } from './logic/viewTabs.ts';
 const HomePanePlus = React.lazy(() => import('./HomePanePlus.jsx')); // HOD-023: loads with the first work pane
 import { getPanels, toggleMaximise } from './logic/panels.js';
 import { isP6ClassicActive, isP6ChromeClassic } from './logic/ganttPanes.js';
@@ -420,7 +422,7 @@ export default function WindowHost({ app, v, children }) {
       if (!d.started && Math.hypot(dx, dy) < (d.key ? 14 : 5)) return;
       const b = layerBox(), H = { w: b.width, h: b.height }, p = { x: ev.clientX - b.left, y: ev.clientY - b.top };
       // free float (Spider style): no magnetism, no edge snaps; only the dock hints and another window's title bar are drop targets
-      const rect = D.clampRect({ ...d.orig, x: d.orig.x + dx, y: d.orig.y + dy }, app.wsHostSize());
+      const rect = D.clampRect({ ...d.orig, x: d.orig.x + dx, y: d.orig.y + dy }, app.wsHostSize(), { dragging: true });
       const target = D.dropTarget(p, { host: H, titles: titleRects(b, d.key ? null : d.gid), self: d.key ? null : d.gid, dock: (app.state.ws || D.emptyWs()).dock, edges: false });
       const next = { ...d, started: true, rect, target };
       dragRef.current = next; setDrag(next);
@@ -493,6 +495,7 @@ export default function WindowHost({ app, v, children }) {
   const hdrP = P.get('header') || {};
   const wsMode = hdrP.mode || 'solvarium';
   const wsSimpleOn = !!(app.state && app.state.simple && app.state.simple.on);
+  const centerWindowMenu = usesCenterWindowMenu(wsMode, useUiMode(), wsSimpleOn);
   const wsGanttSkin = app.state && app.state.gantt && app.state.gantt.p6Skin;
   const wsP6Skin = isP6ClassicActive(wsMode, hdrP.p6Skin, wsGanttSkin, wsSimpleOn) ? 'classic' : 'modern';
   const wsP6Chrome = isP6ChromeClassic(wsMode, hdrP.p6Chrome, hdrP.p6Skin, wsSimpleOn) ? 'classic' : 'modern';
@@ -513,7 +516,7 @@ export default function WindowHost({ app, v, children }) {
       <div className="ws-edge-slot" data-edge="left" />
       {Lg ? <div className="ws-dock left" style={{ width: sizeOf('left') }} data-testid="ws-dock-left">{frame(Lg)}<div className="ws-split" onPointerDown={e => onSplitDown(e, 'left')} /></div> : null}
       <div className="ws-center">
-        {Cg && !isFocusTab(app.state.tab) ? (
+        {Cg && !centerWindowMenu && !isFocusTab(app.state.tab) ? (
           <div className="ws-cstrip" role="tablist" data-testid="ws-center-strip">
             <button type="button" role="tab" className="tab" aria-selected={Cg.min ? 'true' : 'false'} data-testid="ws-center-main" onClick={() => app.wsMin(Cg.gid, true)}>{tr('ws.win.main_view')}</button>
             {Cg.keys.map(k => (
