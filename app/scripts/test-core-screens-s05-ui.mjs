@@ -5,6 +5,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { setUiModeInSettings } from './settings-ui-mode.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = path.resolve(ROOT, '..', 'docs/qa/core-screens-shots');
@@ -46,7 +47,7 @@ async function dismissWelcome(page) {
 
 async function run() {
   const srv = await startPreview();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.ASIDE_EXECUTABLE });
   try {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
@@ -66,29 +67,26 @@ async function run() {
     await page.screenshot({ path: path.join(SHOTS, 'pr5-s05-old-1440.png') });
 
     // Switch to New UI via Settings menu
-    if (await page.locator('[data-testid="hdr-right-toggle"].is-collapsed').count()) {
-      await page.click('[data-testid="hdr-right-toggle"]');
-    }
-    await page.click('[data-testid="settings-toggle"]');
-    await page.click('[data-testid="ui-mode-new"]');
-    await page.keyboard.press('Escape');
+    await setUiModeInSettings(page, 'new');
     await page.waitForSelector('[data-testid="rpt-recent-above-fold"]', { timeout: 5000 });
 
     // Verify Recent exports is above the fold (top < 450px on 1440x900) and inline health definition is visible
     const geom = await page.evaluate(() => {
       const rec = document.querySelector('[data-testid="rpt-recent-above-fold"]').getBoundingClientRect();
       const def = document.querySelector('[data-testid="rpt-health-def"]');
-      const grpAnalyse = document.querySelector('[data-testid="hdr-group-analyse"]');
       return {
         recTop: Math.round(rec.top),
         defVisible: !!(def && def.offsetHeight > 0),
-        analyseLabel: grpAnalyse ? grpAnalyse.textContent.trim() : '',
         overflow: document.documentElement.scrollWidth > window.innerWidth + 2,
       };
     });
     assert.ok(geom.recTop < 450, `Recent exports above the fold (got top=${geom.recTop}px)`);
     assert.equal(geom.defVisible, true, 'Inline SolvaHealth / DCMA definition visible');
-    assert.equal(geom.analyseLabel, 'Quality & Analysis', 'Ribbon group label aligned with view name');
+    const analysis = page.getByTestId('oe-menu-analysis');
+    assert.equal((await analysis.textContent()).trim(), 'Analysis');
+    await analysis.click();
+    assert.equal(await page.getByTestId('oe-toolbar').getAttribute('aria-label'), 'Analysis toolbar');
+    await page.getByTestId('rpt-recent-above-fold').waitFor();
     assert.equal(geom.overflow, false, '0 overflow at 1440x900');
 
     await page.screenshot({ path: path.join(SHOTS, 'pr5-s05-new-1440.png') });

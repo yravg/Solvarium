@@ -6,6 +6,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { setUiModeInSettings } from './settings-ui-mode.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = process.env.GANTT_PROOF_DIR;
@@ -40,7 +41,7 @@ async function demo(page, base, mode) {
 
 async function run() {
   const srv = process.env.UI_URL ? { url: new URL('/', process.env.UI_URL).href, close() {} } : await startPreview();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.ASIDE_EXECUTABLE });
   try {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
@@ -60,12 +61,7 @@ async function run() {
     await shot(page.getByTestId('gantt-toolbar'), 'gantt-toolbar-old.png');
 
     // Switch to New UI via Settings gear menu
-    if (await page.locator('[data-testid="hdr-right-toggle"].is-collapsed').count()) {
-      await page.click('[data-testid="hdr-right-toggle"]');
-    }
-    await page.click('[data-testid="settings-toggle"]');
-    await page.click('[data-testid="ui-mode-new"]');
-    await page.keyboard.press('Escape');
+    await setUiModeInSettings(page, 'new');
     await page.waitForSelector('[data-testid="gantt-zone-track"]', { timeout: 5000 });
 
     const toolbar = page.getByTestId('gantt-toolbar');

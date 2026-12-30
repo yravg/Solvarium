@@ -105,7 +105,13 @@ export default function GanttViewLens({ v, app }: GanttViewLensProps): ReactElem
   const chip = (key: string | number, on: boolean, label: string, onClick: () => void, testid: string): ReactElement => (
     <button key={key} type="button" className={on ? 'on' : ''} aria-pressed={on ? 'true' : 'false'} data-testid={testid} onClick={onClick}>{label}</button>
   );
-  const item: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 30, padding: '0 8px', border: 0, borderRadius: 7, background: 'none', font: '500 12px var(--font-sans)', color: 'var(--text)', cursor: 'pointer', textAlign: 'start' };
+  const item = (selected: boolean): CSSProperties => ({
+    display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 30, padding: '0 8px', border: 0, borderRadius: 7,
+    background: selected ? 'var(--accent-soft)' : 'none',
+    font: `${selected ? 600 : 500} 12px var(--font-sans)`,
+    color: selected ? 'var(--accent-2)' : 'var(--text)',
+    cursor: 'pointer', textAlign: 'start',
+  });
   return (
     <>
       <button ref={btn} type="button" className={'btn' + (open ? ' on' : '')} data-testid="gantt-view-lens" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} title={tr('ws.gt.lens')} aria-label={tr('ws.gt.lens') + ': ' + summary.join(', ')} onClick={toggle} style={{ maxWidth: 300 }}>
@@ -129,7 +135,7 @@ export default function GanttViewLens({ v, app }: GanttViewLensProps): ReactElem
             <div role="radiogroup" aria-label={tr('ws.gt.lens_struct')}>
               {[...m.structures, ...(m.structures.includes('wbs') ? ['none'] : [])].map(k => {
                 const on = k === 'none' ? !m.wbsOn : m.wbsOn && m.structure === k;
-                return <button key={k} type="button" role="radio" aria-checked={on ? 'true' : 'false'} data-testid={'gantt-lens-st-' + k} onClick={() => setStruct(k)} style={{ ...item, ...(on ? { background: 'var(--accent-soft)', color: 'var(--accent-2)', fontWeight: 600 } : null) }}>{k === 'none' ? tr('ws.gt.lens_none') : tr('gs.st.' + k)}</button>;
+                return <button key={k} type="button" role="radio" aria-checked={on ? 'true' : 'false'} data-testid={'gantt-lens-st-' + k} onClick={() => setStruct(k)} style={item(on)}>{k === 'none' ? tr('ws.gt.lens_none') : tr('gs.st.' + k)}</button>;
               })}
             </div>
             {v.gtGroupOpen ? <button type="button" className="btn" data-testid="gantt-group-sort" onClick={() => { setOpen(false); v.gtGroupOpen!(); }} style={{ alignSelf: 'flex-start', marginInlineStart: 8, marginTop: 4 }}><G n="sort" s={13} />{tr('ws.gt.group_sort')}</button> : null}
@@ -143,7 +149,7 @@ export default function GanttViewLens({ v, app }: GanttViewLensProps): ReactElem
             <div role="listbox" aria-label={tr('ws.gt.lens_layout')} style={{ overflow: 'auto', minHeight: 0, flex: 1 }}>
               {m.layouts.length ? m.layouts.map(l => {
                 const on = l.id === v.gtLayoutId;
-                return <button key={l.id} type="button" role="option" aria-selected={on ? 'true' : 'false'} title={l.title || l.label} data-testid={'gantt-lens-lay-' + l.id} onClick={() => { v.gtLayoutPick(l.id); setOpen(false); }} style={{ ...item, ...(on ? { background: 'var(--accent-soft)', color: 'var(--accent-2)', fontWeight: 600 } : null) }}>{l.label}</button>;
+                return <button key={l.id} type="button" role="option" aria-selected={on ? 'true' : 'false'} title={l.title || l.label} data-testid={'gantt-lens-lay-' + l.id} onClick={() => { v.gtLayoutPick(l.id); setOpen(false); }} style={item(on)}>{l.label}</button>;
               }) : <div role="status" style={{ padding: '6px 8px', fontSize: 12, color: 'var(--muted)' }}>{tr('ws.gt.lens_nomatch')}</div>}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, paddingTop: 6, borderTop: '1px solid var(--line)' }}>

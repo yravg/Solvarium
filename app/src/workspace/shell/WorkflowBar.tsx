@@ -29,6 +29,12 @@ interface WorkflowStage {
 }
 
 export default function WorkflowBar({ app, v }: WorkflowBarProps) {
+  return plannerWorkflowStagesEnabled ? <PlannerWorkflowStages app={app} v={v} /> : null;
+}
+
+const plannerWorkflowStagesEnabled = false;
+
+function PlannerWorkflowStages({ app, v }: WorkflowBarProps) {
   useLocale();
   const mode = useUiMode();
   const tabStore = getTabIsolationStore();
