@@ -50,9 +50,11 @@
 @media(max-width:768px){
   .app-root:has(> .smw-root .pd-rail) { min-width:0 !important; width:100% !important; max-width:100vw; overflow:hidden; }
   .smw-root:has(.pd-rail) .smw-top { overflow-x:auto; max-width:100vw; }
-  .smw-body:has(.pd-rail) .smw-chat.collapsed { display:flex; }
-  .smw-body:has(.pd-rail) .smw-chat:not(.collapsed) { inset-inline-start:66px; max-width:calc(100vw - 66px); }
-  .pd-rail { width:66px; }
+  .smw-body:has(.pd-rail) .smw-chat.collapsed { display:none; }
+  .smw-body:has(.pd-rail) .smw-chat:not(.collapsed) { inset-inline-start:var(--pd-mobile-rail); max-width:calc(100vw - var(--pd-mobile-rail)); }
+  .smw-body:has(.pd-rail) { --pd-mobile-rail:48px; }
+  .pd-rail { width:var(--pd-mobile-rail); }
+  .pd-rail button { white-space:normal; overflow-wrap:anywhere; }
   .pd-tabs { scrollbar-width:thin; }
   .pd-canvas footer { padding:5px 8px; }
 }
