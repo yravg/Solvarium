@@ -48,6 +48,7 @@ import EditDialogs from '../workspace/p6mode/EditDialogs.jsx';
 const GanttSelectFields = React.lazy(() => import('./GanttSelectFields.tsx')); // the Select fields pane loads when it opens (bundle plan step 5)
 import GanttViewLens from './GanttViewLens.tsx';
 import { DiagramsMenu, DiagramPanes, PaneStrip } from './GanttDiagrams.jsx';
+import { TimeStripMenu } from './DiagramMenu.tsx';
 import RemainingGrid from '../workspace/p6bp/RemainingGrid.jsx'; // P6BP-162 date grid
 import ActivityTablePane from '../workspace/p6bp/ActivityTablePane.jsx';
 import { SavedObjectBars, savedRowRule, savedChartRule } from './SavedObjectBars.tsx';
@@ -662,7 +663,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 })}
               </TSplit>
               </div>
-              <div data-testid="gantt-scale" role={v.gtActMode ? 'columnheader' : undefined} aria-label={v.gtActMode ? 'Gantt' : undefined} onContextMenu={e => { e.preventDefault(); v.gtScaleMenuOpen(e.clientX, e.clientY); }} style={{ width: v.gtChartW + (v.gtLead || 0), flex: 'none', position: 'relative', overflow: 'hidden' }}>
+              <div data-testid="gantt-scale" tabIndex={0} aria-haspopup="menu" role={v.gtActMode ? 'columnheader' : undefined} aria-label={v.gtActMode ? 'Gantt' : undefined} onContextMenu={e => { e.preventDefault(); e.stopPropagation(); v.gtScaleMenuOpen(e.clientX, e.clientY); }} onKeyDown={e => { if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); v.gtScaleMenuOpen(Math.max(8, r.left + 16), Math.max(8, r.bottom)); } }} style={{ width: v.gtChartW + (v.gtLead || 0), flex: 'none', position: 'relative', overflow: 'hidden' }}>
                 {v.gtMonths.map(m => (
                   <div key={m.key} style={{ position: 'absolute', left: m.x, top: 0, width: m.w, height: 24, borderRight: '1px solid var(--line-2)', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', paddingLeft: 7, fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.08em', color: 'var(--muted)', overflow: 'hidden', whiteSpace: 'nowrap', boxSizing: 'border-box', ...(v.gtSavedLayout ? {font:'11px Arial,sans-serif',boxShadow:'inset 1px 1px white',height:27,paddingLeft:0,letterSpacing:0,borderRight:'1px solid #777',borderBottom:'1px solid #555',justifyContent:'center',background:'#dadad0',color:'#000000'} : {}) }}>{m.label}</div>
                 ))}
@@ -1310,14 +1311,10 @@ function SettingsPanel({ v }) {
   );
 }
 
-// Right-click on the time scale: zoom presets, as in Spider.
+// Right-click on the time scale: Settings, Whole project, From the data date, and zoom presets, matching Spider.
 function ScaleMenu({ v }) {
   const m = v.gtScaleMenu;
-  return (
-    <div data-testid="gantt-scale-menu" onMouseLeave={v.gtScaleMenuClose} style={{ position: 'fixed', zIndex: 60, left: m.x, top: m.y, background: 'var(--panel)', border: '1px solid var(--line-2)', borderRadius: 6, boxShadow: '0 4px 14px color-mix(in srgb, var(--ink) 15%, transparent)', padding: 4, minWidth: 150 }}>
-      {v.gtZoomChips.map(z => <button key={z.key} type="button" data-testid={'gantt-scale-' + z.key} onClick={() => { z.onClick(); v.gtScaleMenuClose(); }} style={{ display: 'block', width: '100%', textAlign: 'left', fontSize: 12, padding: '5px 10px', border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-2)' }}>{z.label}</button>)}
-    </div>
-  );
+  return <TimeStripMenu menu={m} native={!!(v.gtSavedLayout && !v.gtTokenLayout)} onClose={v.gtScaleMenuClose} onSettings={v.gtOpenTimeSettings || (() => { v.gtPanelOpenFn?.(); })} onZoom={v.gtSetZoom || ((k) => v.gtZoomChips.find(z => z.key === k)?.onClick())} />;
 }
 
 // XLG-135: the open MOM actions held by this activity; red once a due passes the activity start (or no due, or overdue)

@@ -93,6 +93,34 @@ export const ganttLayoutActions: MethodGroup = {
     const e = paneEdit(normalizeSettings(this.state.gantt || {}), isSpider, action, arg);
     if (e) this.setState((s: any) => ({ gantt: { ...(s.gantt || {}), ...e } }),()=>diagramOrder(this,this.state.gantt));
   },
+  gtUpdatePaneParams(this: any, key: string, patch: { period?: string; cumulative?: boolean; histBucket?: string; histMode?: string }): void {
+    const gs = normalizeSettings(this.state.gantt || {});
+    const isSpider = !!(this.project && this.project.spiderSource);
+    const list = withPanes(gs, isSpider).panels;
+    const hit = list.find((e: any) => typeof e !== 'string' && 'd:' + e.desc?.id === key);
+    if (hit && hit.desc) {
+      const nextDesc = {
+        ...hit.desc,
+        query: {
+          ...hit.desc.query,
+          ...(patch.period ? { period: patch.period } : {}),
+          ...(patch.cumulative !== undefined ? { cumulative: !!patch.cumulative } : {}),
+        },
+      };
+      this.gtPaneEdit(isSpider, 'add', nextDesc);
+      return;
+    }
+    if (patch.histBucket) this.gtSet('histBucket', patch.histBucket);
+    if (patch.histMode) this.gtSet('histMode', patch.histMode);
+  },
+  gtRecalcDiagram(this: any, _key?: string): void {
+    if (this.project && (!this.baseline || this.baseline.ok === false)) {
+      try { const solved = E.solveCPM(this.project); if (solved && solved.ok !== false) this.baseline = solved; } catch { /* keep existing */ }
+    }
+    this._gtCmpCache = {};
+    this.setState((s: any) => ({ calcRev: (s.calcRev || 0) + 1, gtRev: (s.gtRev || 0) + 1 }));
+    if (typeof this.toastUndo === 'function') this.toastUndo(tr('ws.panes.menu_recalculate'), 2200);
+  },
   // DSH step 3: the panes (all the Gantt shows, or the given entries) as widgets of the dashboard, through api.setExt (one undo step, refused for a viewer);
   // all the panes of a Mode that share source and period go as one stacked tile (D05)
   gtPlacePanes(this: any, entries?: any[], titles: string[] = []): Record<string, any> {

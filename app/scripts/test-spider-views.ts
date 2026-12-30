@@ -438,3 +438,39 @@ assert.equal(assignedRows[1].compareStyle,undefined);
 assert.equal(resourceBars[2].compareStyle,undefined);
 assert.match(assignedRows[2].compareStyle,/left:25.0px;width:35.0px;top:3px/);
 assert.equal(assignedRows[2].segs[0].x,12.5);
+
+// All-zero saved diagram axis (Mode 115) and Mode 047 small-plot ticks at equal height (h=100, strip=14 -> 86)
+assert.deepEqual(savedTicks(0,0,200).map(t=>t.label),['0.00']);
+assert.deepEqual(savedTicks(0,0.50,86).map(t=>t.label),['0.50','0.20','0.00']);
+assert.deepEqual(savedTicks(0,0.53,86).map(t=>t.label),['0.53','0.40','0.20','0.00']);
+assert.deepEqual(savedTicks(0,0.42,86).map(t=>t.label),['0.42','0.20','0.00']);
+assert.deepEqual(savedTicks(0,0.95,86).map(t=>t.label),['0.95','0.80','0.60','0.40','0.20','0.00']);
+assert.deepEqual(savedTicks(0,1.90,86).map(t=>t.label),['1.90','1.50','1.00','0.50','0.00']);
+
+// Mixed-range per-series cumulative cost curves: full-span series spans week 1..end while mid-span series leaves leading blank weeks and drops trailing excess weeks
+import {bucketSeries} from '../src/dashboard/query.js';
+const mixedStart='2022-04-04', mixedDay0=Date.parse(mixedStart+'T00:00:00Z');
+const mixedProject={
+  startDate:mixedStart,
+  defaultCal:'c',
+  calendars:{c:{week:[true,true,true,true,true,true,true],day0:1}},
+  activities:[
+    {id:'full',cal:'c',dur:28},
+    {id:'mid',cal:'c',dur:7}
+  ],
+  ext:{SPMODES:{plans:[
+    {code:'TOT',centre:true,name:'Total',amounts:{full:280,mid:70}},
+    {code:'DIR',centre:true,name:'Direct',amounts:{mid:70}},
+    {code:'ZERO',centre:true,name:'Zero',amounts:{}}
+  ]}}
+};
+const mixedSched={S:{full:0,mid:14},F:{full:28,mid:21},makespan:28};
+const mixedRes=spiderCosts(mixedProject,mixedSched,{raw:{diag:{Style:'66'},series:[{text:'P CenterCost:TOT'},{text:'P CenterCost:DIR'},{text:'P CenterCost:ZERO'}]},ids:['TOT','DIR','ZERO'],split:'costCentre'});
+assert.ok(mixedRes && mixedRes.series.length===3);
+const totBuckets=bucketSeries(mixedRes.series[0],'week',true,mixedDay0,true);
+const dirBuckets=bucketSeries(mixedRes.series[1],'week',true,mixedDay0,true);
+const zeroBuckets=bucketSeries(mixedRes.series[2],'week',true,mixedDay0,true);
+assert.deepEqual(totBuckets.pts.map(p=>p.t),[0,7,14,21]);
+assert.deepEqual(dirBuckets.pts.map(p=>p.t),[14]);
+assert.equal(dirBuckets.pts[0].v,70);
+assert.deepEqual(zeroBuckets.pts,[]);

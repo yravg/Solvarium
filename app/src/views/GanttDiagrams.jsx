@@ -124,7 +124,22 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
   const flow = !!cap && sum > cap && all.length > MAX_PANES;
   const list = !v.gtSavedLayout && !flow && cap && sum > cap && freeSum > room ? all.map(q => (own(q) ? q : { ...q, h: Math.max(40, Math.floor(q.h * room / freeSum)) })) : all;
   const setH = (key, h) => app.gtSet('panelHs', { ...(gs.panelHs || {}), [key]: Math.max(40, Math.min(600, Math.round(h))) });
-  const menu=useDiagramMenu(list,gs.layoutId);
+  const menu=useDiagramMenu(list,gs.layoutId,!!(v.gtSavedLayout&&!v.gtTokenLayout),{
+    onSettingsSave:(key,patch)=>{
+      if(patch.height!=null)setH(key,patch.height);
+      const cur=(gs.panelOpts||{})[key]||{};
+      app.gtSet('panelOpts',{...(gs.panelOpts||{}),[key]:{...cur,title:patch.title,showGraphs:patch.showGraphs,showValues:patch.showValues,showScale:patch.showScale}});
+    },
+    onParamsSave:(key,patch)=>{
+      if(app.gtUpdatePaneParams)app.gtUpdatePaneParams(key,patch);
+      else{
+        if(patch.histBucket)app.gtSet('histBucket',patch.histBucket);
+        if(patch.histMode)app.gtSet('histMode',patch.histMode);
+      }
+    },
+    onRecalculate:(key)=>{if(app.gtRecalcDiagram)app.gtRecalcDiagram(key);else if(app.gtBump)app.gtBump();},
+    onDeleteAll:()=>{if(app.gtPaneEdit)app.gtPaneEdit(!!app.project?.spiderSource,'hide');}
+  });
   const panes = list.map((pn, pi) => {
     const fullHeight = all[pi].h, plot = savedPlot(fullHeight, !!pn.periods, v.gtSavedLayout && app.state.gantt?.layoutId?.startsWith('m:'));
     const color=seriesColor(pn,v.gtTokenLayout);
@@ -171,11 +186,11 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
                 {l.end ? <span data-testid="gantt-panel-legend-end" style={{ fontFamily: mono, fontSize: 10 }}>{l.end}</span> : null}
               </span>)}
             </div> : null}
-            {v.gtSavedLayout && pn.axis?.length>1 && <svg aria-hidden="true" width={8} height={pn.h} viewBox={'0 0 8 '+fullHeight} preserveAspectRatio="none" style={{position:'absolute',insetInlineEnd:8,top:0}} shapeRendering="crispEdges">
-              <line x1={6} x2={6} y1={plot.y(pn.axis[0].y)} y2={plot.y(pn.axis.at(-1).y)} stroke="#111"/>
+            {v.gtSavedLayout && pn.opts?.showScale!==false && pn.axis?.length>0 && <svg aria-hidden="true" width={8} height={pn.h} viewBox={'0 0 8 '+fullHeight} preserveAspectRatio="none" style={{position:'absolute',insetInlineEnd:8,top:0}} shapeRendering="crispEdges">
+              <line x1={6} x2={6} y1={pn.axis.length>1?plot.y(pn.axis[0].y):plot.y(6)} y2={plot.y(pn.axis.at(-1).y)} stroke="#111"/>
               {pn.axis.map((t,i)=><line key={i} x1={1} x2={6} y1={plot.y(plot.tick(t.y))} y2={plot.y(plot.tick(t.y))} stroke="#111"/>)}
             </svg>}
-            {(pn.axis || []).map((t, i) => <span key={i} data-testid={'gantt-panel-axis-label-' + pn.key} style={{ position: 'absolute', insetInlineEnd:v.gtSavedLayout?16:4, top: Math.max(0, Math.min(pn.h - 14, plot.y(t.y) * pn.h / fullHeight - 7)), fontFamily: v.gtSavedLayout?'Arial':mono, fontSize: v.gtSavedLayout?12:10, color:v.gtSavedLayout?'#000080':'var(--text)', whiteSpace: 'nowrap' }}>{t.label}</span>)}
+            {pn.opts?.showScale!==false && (pn.axis || []).map((t, i) => <span key={i} data-testid={'gantt-panel-axis-label-' + pn.key} style={{ position: 'absolute', insetInlineEnd:v.gtSavedLayout?16:4, top: Math.max(0, Math.min(pn.h - 14, plot.y(t.y) * pn.h / fullHeight - 7)), fontFamily: v.gtSavedLayout?'Arial':mono, fontSize: v.gtSavedLayout?12:10, color:v.gtSavedLayout?'#000080':'var(--text)', whiteSpace: 'nowrap' }}>{t.label}</span>)}
           </div>
         </div>
         <svg width={v.gtChartW} height={pn.h} viewBox={`0 0 ${v.gtChartW} ${fullHeight}`} preserveAspectRatio="none" role="img" aria-label={pn.title} style={{ marginLeft: v.gtLead, flex: 'none', display: 'block' }}>
@@ -185,19 +200,19 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
           <g transform={plot.transform}>
           {v.gtSavedExceptions?.map(e=><rect key={e.key} data-testid="saved-panel-calendar-band" x={e.x} y={6} width={e.w} height={Math.max(0,pn.h-12)} fill={e.color} stroke="#999"/>)}
           </g>
-          {pn.capacityLine && periodValues}
+          {pn.capacityLine && pn.opts?.showValues!==false && periodValues}
           <g transform={plot.transform}>
           {(pn.axis || []).map((t, i) => <g key={'ax' + i} data-testid={'gantt-panel-axis-' + pn.key}><line x1="0" x2={v.gtChartW} y1={plot.tick(t.y)} y2={plot.tick(t.y)} vectorEffect={v.gtSavedLayout?"non-scaling-stroke":undefined} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} stroke={v.gtSavedLayout?(i===0 && !(pn.capacityLine && pn.periods))||i===pn.axis.length-1?"#000":"#c0c0c0":"var(--text)"} strokeWidth={v.gtSavedLayout?1:0.5} opacity={v.gtSavedLayout?1:0.14} /></g>)}
           {pn.capY != null ? <line x1="0" x2={v.gtChartW} y1={pn.capY} y2={pn.capY} stroke="var(--text)" strokeDasharray="3 3" opacity="0.4" /> : null}
           {pn.budgetLine ? <g data-testid={'gantt-panel-budget-' + pn.key}><line x1="0" x2={v.gtChartW} y1={pn.budgetLine.y} y2={pn.budgetLine.y} stroke="var(--text)" strokeWidth="0.5" strokeDasharray="1 3" opacity="0.35" /><text x={v.gtChartW - 4} y={Math.max(10, pn.budgetLine.y - 3)} textAnchor="end" fontFamily={mono} fontSize="9.5" fill="var(--muted)">{pn.budgetLine.text}</text></g> : null}
-          {pn.band && !v.gtSavedLayout ? <path data-testid={'gantt-panel-band-' + pn.key} d={pn.band.d} fill={pn.band.color} opacity="0.15" stroke="none" /> : null}
-          {pn.capacityLine && pn.bars.filter(b=>b.capacity).map(drawBar)}
-          {pn.capacityLine && <path data-testid="saved-capacity-line" d={pn.capacityLine} fill="none" stroke="#ff0000" strokeWidth="3" vectorEffect="non-scaling-stroke" shapeRendering="crispEdges" />}
-          {pn.bars?.filter(b=>!b.capacity).map(drawBar)}
-          {pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={q.d} fill="none" stroke={color(q.color)} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} strokeLinecap={v.gtSavedLayout && !v.gtTokenLayout?"round":undefined} strokeLinejoin={v.gtSavedLayout?"round":undefined} strokeWidth={v.gtSavedLayout?3:1.6} strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={color(q.color)} />))}
-          {pn.ddLabel ? <g data-testid={'gantt-panel-ddlabel-' + pn.key}><circle cx={pn.ddLabel.x} cy={pn.ddLabel.y} r="3.5" fill={pn.paths[0] && pn.paths[0].color} /><text x={pn.ddLabel.x - 6} y={Math.max(10, pn.ddLabel.y - 6)} textAnchor="end" fontFamily={mono} fontSize="9.5" fontWeight="600" fill="var(--text)">{pn.ddLabel.text}</text></g> : null}
+          {pn.band && !v.gtSavedLayout && pn.opts?.showGraphs!==false ? <path data-testid={'gantt-panel-band-' + pn.key} d={pn.band.d} fill={pn.band.color} opacity="0.15" stroke="none" /> : null}
+          {pn.opts?.showGraphs!==false && pn.capacityLine && pn.bars.filter(b=>b.capacity).map(drawBar)}
+          {pn.opts?.showGraphs!==false && pn.capacityLine && <path data-testid="saved-capacity-line" d={pn.capacityLine} fill="none" stroke="#ff0000" strokeWidth="3" vectorEffect="non-scaling-stroke" shapeRendering="crispEdges" />}
+          {pn.opts?.showGraphs!==false && pn.bars?.filter(b=>!b.capacity).map(drawBar)}
+          {pn.opts?.showGraphs!==false && pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={q.d} fill="none" stroke={color(q.color)} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} strokeLinecap={v.gtSavedLayout && !v.gtTokenLayout?"round":undefined} strokeLinejoin={v.gtSavedLayout?"round":undefined} strokeWidth={v.gtSavedLayout?3:1.6} strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={color(q.color)} />))}
+          {pn.opts?.showGraphs!==false && pn.ddLabel ? <g data-testid={'gantt-panel-ddlabel-' + pn.key}><circle cx={pn.ddLabel.x} cy={pn.ddLabel.y} r="3.5" fill={pn.paths[0] && pn.paths[0].color} /><text x={pn.ddLabel.x - 6} y={Math.max(10, pn.ddLabel.y - 6)} textAnchor="end" fontFamily={mono} fontSize="9.5" fontWeight="600" fill="var(--text)">{pn.ddLabel.text}</text></g> : null}
           </g>
-          {!pn.capacityLine && periodValues}
+          {!pn.capacityLine && pn.opts?.showValues!==false && periodValues}
           {v.gtSavedEdges?.map((x,i)=><line key={i} data-testid="saved-panel-bound" x1={x} x2={x} y1={0} y2={pn.h} stroke="#d00" strokeDasharray="5 4" shapeRendering="crispEdges"/>)}
           {v.gtDd ? <line data-testid={'gantt-panel-dd-' + pn.key} x1={v.gtDd.x} x2={v.gtDd.x} y1="0" y2={pn.h} stroke="var(--bad)" strokeWidth="1" strokeDasharray="4 3" /> : null}
         </svg>

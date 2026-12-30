@@ -532,8 +532,10 @@ export const ganttViewActions = {
           const dh = hw > 0 && Math.abs((this.state.gtHostW || 0) - hw) > 2;
           if (dw || dh) this.setState({ gtViewW: w, ...(hw > 0 ? { gtHostW: hw } : {}) });
         },
-        gtScroll: saved ? { key: gt.layoutId, x: range.from * ppd + 20 } : gs.zoom === 'fromDD' ? { key: 'dd' + (p.dataDate | 0) + ':' + ppd.toFixed(2), x: (p.dataDate | 0) * ppd } : range.from > 0 ? { key: 'rg' + range.from + ':' + ppd.toFixed(2), x: range.from * ppd } : null,
+        gtScroll: gs.ppd == null && gs.zoom === 'fromDD' ? { key: 'dd' + (p.dataDate | 0) + ':' + ppd.toFixed(2), x: Math.max(0, ((p.dataDate | 0) + (lead - fraction)) * ppd) } : gs.ppd == null && gs.zoom === 'whole' ? { key: 'whole:' + ppd.toFixed(2), x: Math.max(0, (lead - fraction) * ppd) } : saved ? { key: gt.layoutId, x: range.from * ppd + 20 } : range.from > 0 ? { key: 'rg' + range.from + ':' + ppd.toFixed(2), x: range.from * ppd } : null,
         gtScaleMenu: gt.scaleMenu || null, gtScaleMenuOpen: (x, y) => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: { x, y } } })), gtScaleMenuClose: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: null } })),
+        gtOpenTimeSettings: () => { this.gtOpenPanel(); this.gtSetTab('time'); },
+        gtSetZoom: (z) => this.gtSetZoom(z),
         gtLegend: buildGanttLegend({ view, gtStyle: gt.style, showBase, actLegend, gs, matx, MG }),
         gtTableW: paneW, gtGutter: gutter, gtColsW: tableW + gutter, gtTableX: tableX,
         gtTwo: two ? { bound: saved && gt.spiderBound, l: paneL, r: paneR, lCols: leftCols, rCols: rightCols, xl: tableXL, setXL: (x) => { if (Math.round(x) !== tableXL) this.gtSet('tableXL', Math.round(x)); },

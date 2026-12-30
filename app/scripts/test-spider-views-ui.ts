@@ -271,19 +271,40 @@ try {
     await page.keyboard.press('Shift+F10');
     await menu.waitFor({timeout:2400});
     assert.equal(await menu.getAttribute('data-pane'),'workload');
+    assert.deepEqual(
+      await menu.locator('[role="menuitem"]').evaluateAll(els=>els.map(el=>el.getAttribute('data-testid'))),
+      ['diagram-settings','diagram-parameters','diagram-recalculate','diagram-print','diagram-place','diagram-delete','diagram-deleteAll']
+    );
+    assert.equal(await menu.locator('[role="separator"]').count(),2);
     await page.keyboard.press('Escape');
     assert.ok(await pane.evaluate(el=>document.activeElement===el));
     await pane.locator('svg').last().click({button:'right'});
     assert.equal(await menu.getAttribute('data-pane'),'workload');
-    await byId('diagram-down').click();
-    const paneIds=()=>page.locator('[data-diagram-pane]').evaluateAll(els=>els.map(el=>el.getAttribute('data-diagram-pane')));
-    assert.deepEqual((await paneIds()).slice(-2),['cost','workload']);
+    await byId('diagram-settings').click();
+    const settingsModal=byId('diagram-modal-settings');
+    await settingsModal.waitFor({timeout:2400});
+    assert.equal(await settingsModal.getAttribute('data-pane'),'workload');
+    await byId('diagram-settings-height').fill('124');
+    await byId('diagram-settings-ok').click();
+    await settingsModal.waitFor({state:'detached',timeout:2200});
+    assert.equal(Math.round((await pane.boundingBox())!.height),124);
     await pane.focus();
     await page.keyboard.press('Shift+F10');
-    await page.keyboard.press('End');
-    await page.keyboard.press('Enter');
+    await menu.waitFor({timeout:2400});
+    await byId('diagram-delete').click();
     await pane.waitFor({state:'detached',timeout:2200});
     assert.ok(await byId('gantt-panel-cost').evaluate(el=>document.activeElement===el));
+    const scale=byId('gantt-scale');
+    await scale.click({button:'right',position:{x:40,y:12}});
+    const scaleMenu=byId('gantt-scale-menu');
+    await scaleMenu.waitFor({timeout:2400});
+    assert.deepEqual(
+      await scaleMenu.locator('[role="menuitem"]').evaluateAll(els=>els.map(el=>el.getAttribute('data-testid'))),
+      ['gantt-scale-settings','gantt-scale-whole','gantt-scale-fromDD','gantt-scale-year','gantt-scale-quarter','gantt-scale-month','gantt-scale-week','gantt-scale-day','gantt-scale-hour']
+    );
+    await byId('gantt-scale-week').click();
+    await scaleMenu.waitFor({state:'detached',timeout:2200});
+    const paneIds=()=>page.locator('[data-diagram-pane]').evaluateAll(els=>els.map(el=>el.getAttribute('data-diagram-pane')));
     await byId('hdr-mode').click();
     await byId('mode-solvarium').click();
     await page.locator('[data-saved-presentation="tokens"]').waitFor({timeout:3000});
@@ -293,6 +314,10 @@ try {
     assert.notEqual(await page.getByTestId('saved-start-marker').first().evaluate(el=>getComputedStyle(el.querySelector('path')!).fill),'rgb(255, 255, 0)');
     assert.ok((await glyphs()).some(cell=>cell.kerning!=='none'));
     assert.deepEqual((await paneIds()).slice(-1),['cost']);
+    await byId('gantt-panel-cost').click({button:'right'});
+    await menu.waitFor({timeout:2400});
+    assert.equal(await menu.getAttribute('data-pane'),'cost');
+    await page.keyboard.press('Escape');
   }
   const builtin=await picker.locator('optgroup option:not([value^="m:"])').first().getAttribute('value');
   await picker.selectOption(builtin!,{force:true});

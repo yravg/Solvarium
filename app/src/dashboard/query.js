@@ -391,7 +391,7 @@ export function bucketSeries(s, period, cumulative, day0, saved = false) {
     let v = s.agg === 'min' ? part.reduce(lowest, null) : s.agg === 'sum' ? part.reduce((x, y) => x + y, 0) : s.agg === 'max' ? part.reduce((x, y) => Math.max(x, y), 0) : part[part.length - 1] ?? 0;
     if (s.agg === 'sum' && cumulative) v = run += v;
     else if (s.agg === 'cum' && !cumulative) { const end = v; v = end - prev; prev = end; }
-    return { t: a, v };
+    return { t: saved ? t0 : a, v };
   });
   return { ...s, pts };
 }

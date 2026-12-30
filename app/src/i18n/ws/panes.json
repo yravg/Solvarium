@@ -25,7 +25,15 @@
     "ws.panes.strip": "Panes under the Gantt",
     "ws.panes.place_one": "Place this pane in the dashboard",
     "ws.panes.placed": "Placed {n} pane(s) in the dashboard",
-    "ws.panes.place_none": "The Gantt shows no pane to place"
+    "ws.panes.place_none": "The Gantt shows no pane to place",
+    "ws.panes.menu_settings": "Settings",
+    "ws.panes.menu_parameters": "Parameters",
+    "ws.panes.menu_recalculate": "Recalculate",
+    "ws.panes.menu_print": "Print",
+    "ws.panes.menu_place": "Place to Dashboard",
+    "ws.panes.menu_delete": "Delete",
+    "ws.panes.menu_delete_all": "Delete all",
+    "ws.panes.time_from_dd": "From the data date"
   },
   "id": {
     "ws.panes.diagrams": "Diagram",
@@ -53,6 +61,14 @@
     "ws.panes.strip": "Panel di bawah Gantt",
     "ws.panes.place_one": "Taruh panel ini di dasbor",
     "ws.panes.placed": "{n} panel ditaruh di dasbor",
-    "ws.panes.place_none": "Gantt tidak menampilkan panel untuk ditaruh"
+    "ws.panes.place_none": "Gantt tidak menampilkan panel untuk ditaruh",
+    "ws.panes.menu_settings": "Pengaturan",
+    "ws.panes.menu_parameters": "Parameter",
+    "ws.panes.menu_recalculate": "Hitung ulang",
+    "ws.panes.menu_print": "Cetak",
+    "ws.panes.menu_place": "Taruh di Dasbor",
+    "ws.panes.menu_delete": "Hapus",
+    "ws.panes.menu_delete_all": "Hapus semua",
+    "ws.panes.time_from_dd": "Dari tanggal data"
   }
 }

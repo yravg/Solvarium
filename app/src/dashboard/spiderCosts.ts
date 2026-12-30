@@ -45,7 +45,17 @@ export function spiderCosts(project: any, schedule: any, query: any) {
       for(const {d,share} of fractions)daily[Math.min(d,daily.length-1)]+=sign*(value-fixed)*share;
     }
     let sum=0;
-    return Array.from(daily,(v,t)=>({t,v:sum+=v}));
+    if(query.alap)return Array.from(daily,(v,t)=>({t,v:sum+=v}));
+    let first=-1,last=-1;
+    for(let d=0;d<daily.length;d++){
+      if(daily[d]===0)continue;
+      if(first<0)first=d;
+      last=d;
+    }
+    if(first<0)return [];
+    const pts:{t:number;v:number}[]=[];
+    for(let t=first;t<=last;t++)pts.push({t,v:sum+=daily[t]});
+    return pts;
   };
   const totals=project.ext?.SPMODES?.values?.CostPlan;
   if(profile && query.alap && totals && inputs.length===2 && inputs.every((s:any)=>s.kind==='Field' && s.code==='CostTotal')){
