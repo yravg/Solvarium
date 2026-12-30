@@ -4,9 +4,10 @@
 // changed task (measure, cost, revision). Logic, lags, constraints and every other line are untouched.
 import { wdBetween } from '../../engine/engine.js';
 import { xerToProject, diffProjects, parseXER } from '../../io/xer.js';
-import { drivingNet, optionsFor, HARD, cutsAtStep } from './crash.js';
+import { drivingNet, optionsFor, HARD, cutsAtStep } from './crash.ts';
 import { ldExposure, newCrashOption } from './costs.js';
-import { dateIdx } from './model.js';
+import { dateIdx } from './model.ts';
+import { requireAnalysisWasm, wasmTimecostAccelPriceCuts, wasmTimecostAccelSnapPicks } from '../../engine/analysisWasmBridge.ts';
 
 export const ACCEL_PCT = 20;
 const remOf = (a: any): number => (a.status === 'Active' ? (a.remain ?? a.dur) : a.dur);
@@ -181,12 +182,37 @@ export function stepSizes(opts: any[] | null | undefined, cap: number, step = '1
 }
 /** Every ticked cut moved down to the nearest size the step allows; a cut with none left is unticked. */
 export function snapPicks(cands: AccelCandidateRow[], picks: Record<string, AccelPick> | null | undefined, { step = '1', options = null }: { step?: string; options?: Record<string, any[]> | null } = {}): Record<string, AccelPick> {
-  return Object.fromEntries(cands.map(c => {
-    const p = (picks && picks[c.id]) || { on: false, cut: '' }, n = Number(p.cut);
-    if (!p.on || !Number.isInteger(n) || n <= 0) return [c.id, p];
-    const ok = stepSizes(options && options[c.id], c.cap, step).filter(x => x <= n), m = ok.length ? Math.max(...ok) : 0;
-    return [c.id, m ? { on: true, cut: String(m) } : { on: false, cut: '' }];
-  }));
+  if (!cands.length) return {};
+  const n = cands.length;
+  const caps = new Float64Array(n);
+  const pickOn = new Uint8Array(n);
+  const pickCut = new Float64Array(n);
+  const optOffsets = new Uint32Array(n + 1);
+  const optCaps: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const c = cands[i];
+    caps[i] = c.cap;
+    const p = (picks && picks[c.id]) || { on: false, cut: '' };
+    pickOn[i] = p.on ? 1 : 0;
+    pickCut[i] = Number(p.cut);
+    const os = (options && options[c.id]) || [];
+    for (let j = 0; j < os.length; j++) optCaps.push(os[j].cap);
+    optOffsets[i + 1] = optCaps.length;
+  }
+  const mode = step === 'discrete' ? 2 : step === '2' ? 1 : 0;
+  const snapped = requireAnalysisWasm(
+    'snapPicks',
+    wasmTimecostAccelSnapPicks(caps, pickOn, pickCut, optOffsets, Float64Array.from(optCaps), mode),
+    new Float64Array(n).fill(-1),
+  );
+  const out: Record<string, AccelPick> = {};
+  for (let i = 0; i < n; i++) {
+    const c = cands[i];
+    const m = snapped[i];
+    if (m < 0) out[c.id] = (picks && picks[c.id]) || { on: false, cut: '' };
+    else out[c.id] = m > 0 ? { on: true, cut: String(m) } : { on: false, cut: '' };
+  }
+  return out;
 }
 // cutsAtStep(log, n): the cuts after the first n steps of a crash log lives in crash.js (shared with the scenario comparison)
 export { cutsAtStep };
@@ -197,19 +223,48 @@ export function leastCostCuts(model: any): { step: number; cuts: Record<string, 
 }
 /** Price of cuts from the crash options of setup: { total (null when one is unpriced), per: { id: { cost, measures[], discrete } } }. A STEP option charges once. */
 export function priceCuts(options: Record<string, any[]>, cuts: Record<string, number> | null | undefined): { total: number | null; per: Record<string, { cost: number | null; measures: string[]; discrete: boolean }> } {
-  const per: Record<string, { cost: number | null; measures: string[]; discrete: boolean }> = {}; let total: number | null = 0;
-  for (const [id, d] of Object.entries(cuts || {})) {
-    if (!(d > 0)) continue;
-    let k = d, cost = 0, discrete = false; const measures: string[] = [];
-    for (const o of options[id] || []) {
-      if (k <= 0) break;
-      const take = Math.min(k, o.cap); k -= take;
-      cost += o.mode === 'STEP' ? o.total : o.slope * take; discrete = discrete || o.mode === 'STEP'; measures.push(o.measure || o.label);
+  const entries = Object.entries(cuts || {}).filter(([, d]) => d > 0);
+  if (!entries.length) return { total: 0, per: {} };
+  const n = entries.length;
+  const actCut = new Float64Array(n);
+  const optOffsets = new Uint32Array(n + 1);
+  const optCaps: number[] = [];
+  const optStep: number[] = [];
+  const optTotals: number[] = [];
+  const optSlopes: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const [id, d] = entries[i];
+    actCut[i] = d;
+    const os = options[id] || [];
+    for (let j = 0; j < os.length; j++) {
+      optCaps.push(os[j].cap);
+      optStep.push(os[j].mode === 'STEP' ? 1 : 0);
+      optTotals.push(os[j].total || 0);
+      optSlopes.push(os[j].slope || 0);
     }
-    per[id] = { cost: k > 0 || !measures.length ? null : cost, measures, discrete };
-    total = total == null || per[id].cost == null ? null : total + per[id].cost;
+    optOffsets[i + 1] = optCaps.length;
   }
-  return { total, per };
+  const raw = requireAnalysisWasm(
+    'priceCuts',
+    wasmTimecostAccelPriceCuts(
+      actCut, optOffsets, Float64Array.from(optCaps), Uint8Array.from(optStep),
+      Float64Array.from(optTotals), Float64Array.from(optSlopes),
+    ),
+    new Float64Array(n * 3 + 1).fill(NaN),
+  );
+  const per: Record<string, { cost: number | null; measures: string[]; discrete: boolean }> = {};
+  for (let i = 0; i < n; i++) {
+    const [id] = entries[i];
+    const os = options[id] || [];
+    const costV = raw[i * 3];
+    const discrete = raw[i * 3 + 1] !== 0;
+    const taken = raw[i * 3 + 2] | 0;
+    const measures: string[] = [];
+    for (let j = 0; j < taken; j++) measures.push(os[j].measure || os[j].label);
+    per[id] = { cost: Number.isNaN(costV) ? null : costV, measures, discrete };
+  }
+  const totV = raw[n * 3];
+  return { total: Number.isNaN(totV) ? null : totV, per };
 }
 /** The crash side-table of setup by activity task_code (library project + task_code; never proj_short_name or task_id):
  *  { task_code: [{ optionId, measure, label, kind: 'discrete' | 'per-day', daysSaved, cost, risk }] }. */

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { confirmDialog } from '../../util/appDialog.ts';
-import { fmtDayISO, solveSimpleCpm } from '../../workspace/logic/simpleProgress.js';
+import { fmtDayISO, solveSimpleCpm } from '../../workspace/logic/simpleProgress.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import {
   createScenarioEntry,
@@ -205,17 +205,27 @@ export default function ScenarioWorkbench({
                 {tr('ws.f219.scn_back_live')}
               </button>
             ) : null}
-            <button
-              type="button"
-              className="smw-btn pri sm"
-              data-testid="scn-open-matrix-btn"
-              disabled={scenarios.length < 1}
-              onClick={handleLaunchCompare}
-            >
-              {tr('ws.f219.scn_compare_btn', {
-                n: Math.min(4, selectedForCompare.length || scenarios.length),
-              })}
-            </button>
+            {scenarios.length < 1 ? (
+              <button
+                type="button"
+                className="smw-btn pri sm"
+                data-testid="scn-save-current-empty"
+                onClick={handleCreate}
+              >
+                {tr('ws.f219.scn_save_live_btn')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="smw-btn pri sm"
+                data-testid="scn-open-matrix-btn"
+                onClick={handleLaunchCompare}
+              >
+                {tr('ws.f219.scn_compare_btn', {
+                  n: Math.min(4, selectedForCompare.length || scenarios.length),
+                })}
+              </button>
+            )}
           </div>
         </div>
 
@@ -257,8 +267,16 @@ export default function ScenarioWorkbench({
         </div>
 
         {!scenarios.length ? (
-          <div className="swb-empty" data-testid="scn-empty">
-            {tr('ws.f219.scn_empty')}
+          <div className="swb-empty swb-empty-cta" data-testid="scn-empty">
+            <div>{tr('ws.f219.scn_empty')}</div>
+            <button
+              type="button"
+              className="smw-btn pri"
+              data-testid="scn-empty-save-current"
+              onClick={handleCreate}
+            >
+              {tr('ws.f219.scn_save_live_btn')}
+            </button>
           </div>
         ) : (
           <div className="swb-list" data-testid="scn-list">

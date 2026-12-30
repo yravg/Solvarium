@@ -2,16 +2,17 @@
 // project, through the same modules the analysis screens use. Loaded on demand by state/agentChat.js (`live`), so none of it is in the entry
 // chunk. Everything above `live` is pure: it answers from the project and the request, writes nothing, and asks when the request does not say
 // enough (AST-013: nothing is assumed). An answer is { text, meta?, ref?, ids?, state? } as analysisTools.js `answerCore` returns it.
-import { simFacts } from '../analysis/reports/pack.js';
-import { convergence } from '../analysis/risk/sensitivity.js';
-import { runFingerprint } from '../analysis/risk/fingerprint.js';
-import { impact, validateFragnet, nextEventId, floatPaths, overlayRows, MIP_TIA } from '../analysis/forensics/tia.js';
-import { recoveryPlan, recoveryByOptimiser, recoveryAsync } from '../analysis/forensics/recovery.js';
-import { BIG as BIG_RECOVERY } from '../workspace/logic/offPage.js';
-import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../analysis/forensics/rev.js';
-import { statusUpdate } from '../analysis/progress/status.js';
+import { simFacts } from '../analysis/reports/pack.ts';
+import { convergence } from '../analysis/risk/sensitivity.ts';
+import { runFingerprint } from '../analysis/risk/fingerprint.ts';
+import { impact, validateFragnet, nextEventId, floatPaths, overlayRows, MIP_TIA } from '../analysis/forensics/tia.ts';
+import { recoveryPlan, recoveryByOptimiser, recoveryAsync } from '../analysis/forensics/recovery.ts';
+import { BIG as BIG_RECOVERY } from '../workspace/logic/offPage.ts';
+import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../analysis/forensics/rev.ts';
+import { statusUpdate } from '../analysis/progress/status.ts';
 import { parseProgressCsv } from '../analysis/progress/pulls.ts';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
+import { requireAgentWasm, wasmAgentAnalysisLive } from '../engine/agentWasmBridge.ts';
 
 export type RichPart = string | { b: string };
 
@@ -64,15 +65,10 @@ const RISK_REF: LiveScreenRef = { to: ['risk', 'results'], label: 'Risk · Simul
 /** What-if edits of the risk register a question asks for ("R-03 probability 40%", "without R-05"). The stored register is never changed.
  *  -> { register, changes: [text], unknown: [id named but not in the register] } */
 export function registerEdit(q: string, register: ReadonlyArray<Record<string, any>>): { register: Array<Record<string, any>>; changes: string[]; unknown: string[] } {
-  const changes: string[] = [], out = register.map((r) => {
-    const id = esc(r.id);
-    if (new RegExp('\\b(?:remove|close|without|drop)\\s+(?:risk\\s+)?' + id + '\\b', 'i').test(q)) { changes.push(`${r.id} removed`); return { ...r, status: 'closed' }; }
-    const m = new RegExp('\\b' + id + '\\b[^.;]*?\\b(\\d{1,3})\\s*%', 'i').exec(q);
-    if (m && +m[1] <= 100 && +m[1] !== r.prob) { changes.push(`${r.id} probability ${r.prob}% → ${+m[1]}%`); return { ...r, prob: +m[1] }; }
-    return r;
-  });
-  const have = new Set(register.map((r) => String(r.id).toLowerCase()));
-  return { register: out, changes, unknown: [...new Set((String(q).match(/\bR-\d+\b/gi) || []).filter((x) => !have.has(x.toLowerCase())))] };
+  return requireAgentWasm(
+    'registerEdit',
+    wasmAgentAnalysisLive<{ register: Array<Record<string, any>>; changes: string[]; unknown: string[] }>({ fn: 'register_edit', q: String(q || ''), register }),
+  );
 }
 /** P-date answer from a Monte Carlo run made in this turn. mk(register) -> the mc.js cfg; run({ project, cfg, opts }) -> the result (async).
  *  saved: the facts of the run the Risk screen holds. -> null when that saved run answers the question, else { sim, live } (live = the answer). */
@@ -165,17 +161,18 @@ const TIA_REF: LiveScreenRef = { to: ['forensics', 'tia'], label: 'Forensics · 
 /** A one-activity fragnet from a sentence: "fragnet: late steel delivery, 8 days before A1120 on 14/10/2024". "before X" puts the delay between
  *  X and its predecessors; "after X" between X and its successors. -> { ev } or { need: [what the sentence does not say] } */
 export function draftFragnet(q: string, project: Record<string, any>, startDate: string): { host?: Record<string, any>; after?: boolean; ev?: Record<string, any>; need?: string[] } {
-  const s = q.replace(DATE, ' '), dur = /(\d+)\s*(?:wd|working days?|days?|d)\b/i.exec(s);
-  // WF-T03: "steel for A1120 arrives 8 days late" names the activity without before / after: the one it holds up (before it)
-  const host = actIn(s, project, 'before|after') || actIn(dur ? s.replace(dur[0], ' ') : s, project);
-  const need = [...(dur ? [] : ['the delay in working days']), ...(host ? [] : ['the activity it holds up'])];
-  if (need.length) return { need };
-  const after = new RegExp('\\bafter\\s+' + esc(host!.id) + '\\b', 'i').test(s), d = DATE.exec(q);
-  const title = ((/fragnet\s*(?:for|:)?\s*(.+?)\s*(?:,|\d+\s*(?:wd|working|days?|d)\b|$)/i.exec(s) || [])[1] || '').replace(/^(?:a|an|the)\s+/i, '') || 'Delay event';
-  const ties = after
-    ? [{ from: host!.id, to: 'F1', type: 'FS', lag: 0 }, ...project.activities.filter((a: any) => (a.preds || []).some((l: any) => l.id === host!.id)).map((a: any) => ({ from: 'F1', to: a.id, type: 'FS', lag: 0 }))]
-    : [...(host!.preds || []).map((l: any) => ({ from: l.id, to: 'F1', type: 'FS', lag: 0 })), { from: 'F1', to: host!.id, type: 'FS', lag: 0 }];
-  return { host: host!, after, ev: { id: 'DRAFT', title, date: d ? isoOf(d) : addDaysIso(startDate, project.dataDate | 0), tag: 'neutral', fragnet: { acts: [{ id: 'F1', name: title, dur: +dur![1] }], links: [], ties } } };
+  const w = requireAgentWasm(
+    'draftFragnet',
+    wasmAgentAnalysisLive<{ hostId?: string; after?: boolean; ev?: Record<string, any>; need?: string[] }>({
+      fn: 'draft_fragnet',
+      q: String(q || ''),
+      project: { dataDate: project?.dataDate | 0, activities: (project?.activities || []).map((a: any) => ({ id: a.id, name: a.name || '', preds: a.preds || [] })) },
+      startDate: String(startDate || ''),
+    }),
+  );
+  if (w.need) return { need: w.need };
+  const host = (project?.activities || []).find((a: any) => a.id === w.hostId);
+  return { host, after: w.after, ev: w.ev };
 }
 /** Impact of one delay event on the open project: an event of the TIA store named in the question, else a draft from the sentence.
  *  A draft whose request says "save" is stored through `save(ev)` as the next free event of the TIA library (TIA-001).
@@ -309,11 +306,11 @@ export function progressLive(app: Record<string, any>, q: string, env: Record<st
 // ------------------------------------------------------------------ glue (browser): fills env.sim / env.live for answerAnalysis
 export async function live(app: Record<string, any>, key: string, msg: string, env: Record<string, any>, ctx: Record<string, any>): Promise<void> {
   if (key === 'fragnet') {
-    let events: Array<Record<string, any>> = [], st: Record<string, any> | null = null; try { st = (await import('../analysis/forensics/stores.js')).tiaStoreFor(ctx); events = st!.events() || []; } catch { events = []; }
+    let events: Array<Record<string, any>> = [], st: Record<string, any> | null = null; try { st = (await import('../analysis/forensics/stores.ts')).tiaStoreFor(ctx); events = st!.events() || []; } catch { events = []; }
     env.live = await fragnetAnswer(msg, env, { events, save: canEditNow(app) && st ? (ev) => st!.saveEvent(ev) : null, offPage: true });
   } else if (key === 'progress') env.live = progressLive(app, msg, env);
   else {
-    const [C, { startSimulation }] = await Promise.all([import('../analysis/risk/runState.js'), import('../analysis/risk/mcPool.js')]);
+    const [C, { startSimulation }] = await Promise.all([import('../analysis/risk/runState.ts'), import('../analysis/risk/mcPool.ts')]);
     const st = C.riskState(ctx), p = env.project;
     const r = await qsra(msg, env, {
       register: st.register, saved: env.sim, contract: st.contract, mk: (register) => C.buildCfg({ ...st, register }, st.mode, p, ctx.cpm),

@@ -2,25 +2,25 @@ import React from 'react';
 import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import { Input, KpiTile, Segmented, StatusPill } from '../../../design/ui';
 import { branchProblems, runBlock } from '../../../analysis/risk/mc.js';
-import { startSimulation, DEFAULT_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, clampIterations, iterationAdvice, workersAvailable } from '../../../analysis/risk/mcPool.js';
-import { fnv1a } from '../../../analysis/risk/fingerprint.js';
+import { startSimulation, DEFAULT_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, clampIterations, iterationAdvice, workersAvailable } from '../../../analysis/risk/mcPool.ts';
+import { fnv1a } from '../../../analysis/risk/fingerprint.ts';
 import { scenarioStoreKey, listScenarios, writeScenarios, uniqueName } from '../../../analysis/risk/scenarios.ts';
 import { DEMO_RUN } from '../../../analysis/risk/demo.ts';
-import { convergence, staleReason, resultsStore, percentiles } from '../../../analysis/risk/sensitivity.js';
+import { convergence, staleReason, resultsStore, percentiles } from '../../../analysis/risk/sensitivity.ts';
 import { wxPerAct, weatherCfg } from '../../../analysis/risk/weather.ts';
-import { logAudit } from '../../../projects/auditLog.js';
+import { logAudit } from '../../../projects/auditLog.ts';
 import { tr, addStrings } from '../../../i18n/index.js';
 import RISK_UI from '../../../i18n/ws/riskui.json' with { type: 'json' };
-import { baseOf, records } from '../../../analysis/timecost/model.js';
+import { baseOf, records } from '../../../analysis/timecost/model.ts';
 import { checkMatrix } from '../../../analysis/risk/correlate.ts';
 import { SetInSetup } from '../timecost/SetupMoney.tsx';
-import { downloadFile } from '../../../util/download.js';
-import { inputsKey, riskState, buildCfg, wxReadStore, scheduleSig, saveInputs } from '../../../analysis/risk/runState.js';
+import { downloadFile } from '../../../util/download.ts';
+import { inputsKey, riskState, buildCfg, wxReadStore, scheduleSig, saveInputs } from '../../../analysis/risk/runState.ts';
 import { siblingNames, loadSiblingInputs } from '../../../analysis/risk/scenarioSiblings.ts';
 import { SPIDER_RSC_MAX } from '../../../analysis/risk/spiderSampler.ts';
 import { DEMO_FOLDERS, demoFileUrl } from '../../../projects/demoFiles.ts';
 import { parseIndustryFile } from '../../../demos/industry/catalog.js';
-export { setupMoney, setupInputs, regStore, modelStore, inputsKey, savedInputs, saveInputs, saveRegister, saveRiskModel, riskState, templateInputs, generatedCost, pricedCost, terminalOf, trackedFor, buildCfg, wxReadStore, scheduleSig } from '../../../analysis/risk/runState.js'; // the run state lives there (CODE-09)
+export { setupMoney, setupInputs, regStore, modelStore, inputsKey, savedInputs, saveInputs, saveRegister, saveRiskModel, riskState, templateInputs, generatedCost, pricedCost, terminalOf, trackedFor, buildCfg, wxReadStore, scheduleSig } from '../../../analysis/risk/runState.ts'; // the run state lives there (CODE-09)
 
 addStrings(RISK_UI);
 
@@ -217,7 +217,7 @@ export function dayIndex(startDate: string | undefined, s: string | null | undef
 // ---------------------------------------------------------------- iterations (US-MC01)
 // Default 10,000, settable from 100 to 100,000; below LOW_ITERATIONS the run bar warns, and a schedule big enough to
 // make a run slow gets an estimate beside it. The numbers and the estimate live in mcPool.js (pure, tested in node).
-export { DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, clampIterations, estimateSeconds, iterationAdvice, workersAvailable } from '../../../analysis/risk/mcPool.js';
+export { DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, clampIterations, estimateSeconds, iterationAdvice, workersAvailable } from '../../../analysis/risk/mcPool.ts';
 
 // ---------------------------------------------------------------- running (worker pool, or the page in slices)
 let worker: RiskRunHandle | null = null; // the running simulation handle (mcPool.js startSimulation): { cancel(), abort() }
@@ -417,7 +417,7 @@ export function RunBar({ ctx, note, children, showConv = true, convTag = false, 
   );
 }
 
-export const download = (name: string, text: string | Blob | Uint8Array, type = 'text/csv'): void => { downloadFile(name, text, type); }; // util/download.js (CODE-17)
+export const download = (name: string, text: string | Blob | Uint8Array, type = 'text/csv'): void => { downloadFile(name, text, type); }; // util/download.ts (CODE-17)
 // PNG of an SVG string (T-48-09): draws it on a 2x canvas and downloads the bitmap. Browser only.
 export function downloadPng(name: string, svg: string): void {
   if (typeof document === 'undefined') return;

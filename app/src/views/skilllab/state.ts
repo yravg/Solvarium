@@ -3,12 +3,12 @@
 // resolveEditIntent; a reply with no tool call falls back to the rule path). The model never edits: the result is scored, never applied.
 import { useCallback, useMemo, useRef, useState } from 'react';
 import * as E from '../../engine/engine.js';
-import * as Agent from '../../agent/agent.js';
-import { loadLab, saveLab } from '../../agent/skillLab.js';
-import { rulesRoute } from '../../agent/skillEval.js';
+import * as Agent from '../../agent/agent.ts';
+import { loadLab, saveLab } from '../../agent/skillLab.ts';
+import { rulesRoute } from '../../agent/skillEval.ts';
 import { buildGrounding, normalizeArgs, providerFor, providerReady, readModelConfig, isDecisionProvider, PROVIDER_PRESETS } from '../../agent/models.js';
 import { lsStore } from './kit.tsx';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 export type TranslateFn = (key: string, vars?: Record<string, unknown>) => string;
 export type OnOpenPage = (page: string, detail?: Record<string, unknown>) => void;

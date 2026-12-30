@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { Body } from './HelpTab.tsx';
 import type { LegalDocId, LegalDocument } from './legal.ts';
 

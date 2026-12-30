@@ -1,10 +1,11 @@
 // Session rail on Home (docs/requirements/home-hub.prd.md SES-001 to SES-010; canvas board HM17): the section models are pure
-// (workspace/logic/sessionRail.js), the session record gains status / pinned / paneTabs / outputs / changes additively (agent/sessions.js
+// (workspace/logic/sessionRail.js), the session record gains status / pinned / paneTabs / outputs / changes additively (agent/sessions.ts
 // patch). SES-009 sync is proved against a stubbed organisation records API. Hand-computed cases only. Usage: node scripts/test-session-rail.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as R from '../src/workspace/logic/sessionRail.js';
-import { createSessions, mergeSessionLists, mergeSessionText } from '../src/agent/sessions.js';
+import { isDeepStrictEqual } from 'node:util';
+import * as R from '../src/workspace/logic/sessionRail.ts';
+import { createSessions, mergeSessionLists, mergeSessionText } from '../src/agent/sessions.ts';
 import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import { createJobs } from '../src/workspace/shell/jobStore.ts';
 import { runningJobs } from '../src/workspace/logic/activity.js';
@@ -13,7 +14,7 @@ import rail from '../src/i18n/ws/rail.json' with { type: 'json' };
 
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
-const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : ' :: got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b)));
+const eq = (a, b, m) => ok(isDeepStrictEqual(a, b), m + (isDeepStrictEqual(a, b) ? '' : ' :: got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b)));
 const src = (p) => readFileSync(fileURLToPath(new URL('../src/' + p, import.meta.url)), 'utf8');
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
 
@@ -230,7 +231,7 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
   eq(R.switcherAll(S2.list(), { project: 'RIV', current: null, query: '', dayStart: 0 })[0].groups[0], { group: 'pinned', items: [{ id: x.id, title: '', current: false, paneTabs: 0, pending: 0, outputs: 0, status: 'new', pinned: true }] }, 'a pin survives a reload (a new store on the same storage reads it)');
 }
 
-// ---- SES-009: the session list merges three ways by id when two devices write it (agent/sessions.js mergeSessionLists)
+// ---- SES-009: the session list merges three ways by id when two devices write it (agent/sessions.ts mergeSessionLists)
 {
   const s = (id, updated, title = id) => ({ id, title, updated, turns: [] });
   const prior = [s('a', 1), s('b', 1), s('c', 1)];
@@ -313,7 +314,7 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
   const untagged = run.map(j => ({ ...j, session: null }));
   eq([tk('s1', untagged).rows.map(r => r.id), tk('s1', untagged).scope], [['opt', 'level:1', 'imp'], 'all'], 'no job names a session: every running job shows (scope all, the view says so)');
   eq(tk('s1', []).scope, 'session', 'nothing running: no note');
-  ok(/\bopt\.session\s*=/.test(src('workspace/logic/optRun.js')), 'an optimize started from a Skedy session (chatOptimise) carries the session id');
+  ok(/\bopt\.session\s*=/.test(src('workspace/logic/optRun.ts')), 'an optimize started from a Skedy session (chatOptimise) carries the session id');
 }
 
 // ---- wiring: one slot in HomeTab, lazy view, Accept through agentDecide, strings in EN and ID

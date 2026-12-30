@@ -11,14 +11,15 @@
 // Adding a route (for example wf-drafts' "draft the weekly email"): add one row to ANSWER_ROUTES (key, tool, test), add one case to
 // ANSWER_CASES in agent/evalset.js, and one handler under the same key in answersApp.js HANDLERS. Nothing else changes.
 // Refusals: nothing throws; a question the route table does not know returns null.
-import { parseLookahead } from '../analysis/lookahead/lookahead.js';
-import { dmy } from '../analysis/forensics/rev.js';
-import { draftIntent } from '../analysis/drafts/drafts.js';
+import { parseLookahead } from '../analysis/lookahead/lookahead.ts';
+import { dmy } from '../analysis/forensics/rev.ts';
+import { draftIntent } from '../analysis/drafts/drafts.ts';
 import { PROGRESS_ROUTES } from './progressChat.ts';
-import { reviewIntent } from '../analysis/drafts/reviewDrafts.js';
+import { reviewIntent } from '../analysis/drafts/reviewDrafts.ts';
 import { CLAIM_ROUTES } from './claims.ts';
-import { FILE_ROUTES } from './filesChat.js';
+import { FILE_ROUTES } from './filesChat.ts';
 import { PLAN_ROUTES } from './planChat.ts';
+import { requireAgentWasm, wasmAgentAnswers } from '../engine/agentWasmBridge.ts';
 
 export interface AnswerRouteSpec {
   key: string;
@@ -50,7 +51,7 @@ export const ANSWER_ROUTES: readonly AnswerRouteSpec[] = [
   // WF-T06: "write the weekly status email", "draft the EoT notice": a draft from the open schedule (agent/draftChat.js, Drafts F198); first, so
   // "milestone forecast table for the monthly report" is the table, not the milestone answer
   // WF-T12: also the monthly progress report, "review this update" (the review comments register), "answer these comments", "close the period"
-  // and the baseline submission package (analysis/drafts/reviewDrafts.js reviewIntent, the same draft handler)
+  // and the baseline submission package (analysis/drafts/reviewDrafts.ts reviewIntent, the same draft handler)
   { key: 'draft', tool: 'q', test: (m) => !!(reviewIntent(m) || draftIntent(m)) && !ASK_FOR.test(m) },
   // WF-T11: contract notices, key dates, chronology, concurrency, accelerate vs LDs, prolongation, their claim schedule (agent/claims.js); before
   // 'tia' and 'review', so "prolongation cost of the EoT" and "review their claim schedule" are these answers
@@ -83,7 +84,8 @@ const n3 = (v: unknown): string => (v == null || !Number.isFinite(Number(v)) ? '
 const sg = (n: number | null | undefined): string => (n == null ? '—' : n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0');
 const plural = (n: number, one: string, many = one + 's'): string => `${n} ${n === 1 ? one : many}`;
 const list = (xs: readonly string[], n = 6): string => xs.slice(0, n).join(', ') + (xs.length > n ? ` and ${xs.length - n} more` : '');
-export const sourceLine = (what: string, f: { rev?: string; dataDate?: string }): string => `Source: ${what} · ${f.rev || 'open schedule'} · data date ${f.dataDate || '—'}.`;
+export const sourceLine = (what: string, f: { rev?: string; dataDate?: string }): string =>
+  requireAgentWasm('sourceLine', wasmAgentAnswers<string>({ fn: 'source_line', what, rev: f?.rev ?? null, dataDate: f?.dataDate ?? null }));
 
 // ------------------------------------------------------------------ PLAN-01 first review
 /** f: { name, rev, dataDate (dmy), size: { acts, milestones, rels, resources, complete, active }, critical: { ids, span, unit },
@@ -142,7 +144,8 @@ export function evmText(f: Record<string, any>): string {
   lines.push('', `Basis: baseline ${f.basis}. ` + sourceLine('Earned value (eva.js, the Earned value window F46)', f));
   return lines.join('\n');
 }
-export const evmIds = (f: Record<string, any>): string[] => (f.ok ? (f.acts as Array<Record<string, any>>).filter((a) => (a.cv != null && a.cv < 0) || (a.sv != null && a.sv < 0)).sort((a, b) => (a.cv ?? 0) - (b.cv ?? 0)).slice(0, 5).map((a) => a.id) : []);
+export const evmIds = (f: Record<string, any>): string[] =>
+  requireAgentWasm('evmIds', wasmAgentAnswers<string[]>({ fn: 'evm_ids', f: { ok: Boolean(f?.ok), acts: f?.acts || [] } }), () => []);
 
 // ------------------------------------------------------------------ UPDATE-01 / UPDATE-07 the period update between the last two versions
 /** u: periodUpdate.js runUpdate result; prev / cur: version labels (older -> newer); diff: { total, redFlags, top: [text] } | null */
@@ -152,16 +155,25 @@ export function updateText(u: Record<string, any>, prev: string, cur: string, di
     '', sourceLine('Period update (agent/update/periodUpdate.js) on the saved versions ' + prev + ' and ' + cur, f)].join('\n');
 }
 export function cpChangeText(u: Record<string, any>, prev: string, cur: string, f: Record<string, any>): string {
-  const c = u.critical;
-  return [`**Critical path: ${prev} → ${cur}** (older → newer)`,
-    `- Joined the critical path: ${c.added.length ? list(c.added, 8) : 'none'}.`,
-    `- Left the critical path (done or float gained): ${c.dropped.length ? list(c.dropped, 8) : 'none'}.`,
-    `- Newly near-critical (float 1 to 5 working days): ${u.nearCritical.length ? list(u.nearCritical, 8) : 'none'}.`,
-    `- Forecast finish ${u.finish.movePrev ? `moved ${sg(u.finish.movePrev)} working days` : 'unchanged'} since ${prev}.`,
-    '', sourceLine('Period update (agent/update/periodUpdate.js) on the saved versions ' + prev + ' and ' + cur, f)].join('\n');
+  return requireAgentWasm(
+    'cpChangeText',
+    wasmAgentAnswers<string>({
+      fn: 'cp_change_text',
+      added: u.critical?.added || [],
+      dropped: u.critical?.dropped || [],
+      nearCritical: u.nearCritical || [],
+      movePrev: u.finish?.movePrev || 0,
+      prev,
+      cur,
+      rev: f?.rev ?? null,
+      dataDate: f?.dataDate ?? null,
+    }),
+  );
 }
-export const tooFewVersions = (n: number, label: string): string => `${n ? `Only one version (${label}) of this project is saved` : 'This schedule is not saved as a project version yet'}, so there is nothing to compare yet. The finish has not changed. Accept below to save the open schedule as a version now, or import the next update file (Projects, Import a version file); then ask again.`;
-export const wantsFinish = (m: string): boolean => FINISH.test(String(m || ''));
+export const tooFewVersions = (n: number, label: string): string =>
+  requireAgentWasm('tooFewVersions', wasmAgentAnswers<string>({ fn: 'too_few_versions', n, label }));
+export const wantsFinish = (m: string): boolean =>
+  requireAgentWasm('wantsFinish', wasmAgentAnswers<boolean>({ fn: 'wants_finish', msg: String(m || '') }), () => false);
 
 // ------------------------------------------------------------------ UPDATE-05 variance against the baseline
 /** v: asBuilt.js asPlannedAsBuilt result; baseLabel names the baseline and why it was picked */
@@ -172,9 +184,11 @@ export function varianceText(v: Record<string, any>, baseLabel: string, f: Recor
     `- ${s.length} of ${v.rows.length} activities finish later than the baseline${s.length ? ':' : '.'}`,
     ...s.slice(0, max).map((r) => `  - ${r.id} ${r.name}: finish ${dmy(r.plannedFinish)} → ${dmy(r.builtFinish)}, ${sg(r.finishVar)} wd${r.state === 'actual' ? ' (actual)' : r.state === 'started' ? ' (started, forecast finish)' : ' (forecast)'}`),
     ...(s.length > max ? [`  - … ${s.length - max} more in As-planned vs as-built (F112).`] : []),
-    '', sourceLine('As-planned vs as-built (analysis/forensics/asBuilt.js, AACE MIP 3.1 / 3.2)', f)].join('\n');
+    '', sourceLine('As-planned vs as-built (analysis/forensics/asBuilt.ts, AACE MIP 3.1 / 3.2)', f)].join('\n');
 }
 
 // ------------------------------------------------------------------ number answers: the chat's own query answer plus where it came from
-export const withSource = (text: string, what: string, f: { rev?: string; dataDate?: string }): string => `${text}\n\n${sourceLine(what, f)}`;
-export const finishExtra = (f: Record<string, any>): string => `Data date ${f.dataDate}; the finish is ${f.finishCd} calendar days after it.` + (f.baseFinish ? ` Baseline ${f.baseLabel} finish ${f.baseFinish} (${sg(f.baseWd)} working days).` : '');
+export const withSource = (text: string, what: string, f: { rev?: string; dataDate?: string }): string =>
+  requireAgentWasm('withSource', wasmAgentAnswers<string>({ fn: 'with_source', text, what, rev: f?.rev ?? null, dataDate: f?.dataDate ?? null }));
+export const finishExtra = (f: Record<string, any>): string =>
+  requireAgentWasm('finishExtra', wasmAgentAnswers<string>({ fn: 'finish_extra', dataDate: f?.dataDate || '—', finishCd: f?.finishCd || 0, baseFinish: f?.baseFinish ?? null, baseLabel: f?.baseLabel ?? null, baseWd: f?.baseWd ?? null }));

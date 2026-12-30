@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/analysis/reports/audience.ts';
-import { facts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
-import { deliver } from '../src/alerts/notify.js';
+import { facts, narrative, traced, stamp } from '../src/analysis/reports/pack.ts';
+import { deliver } from '../src/alerts/notify.ts';
 import S from '../src/i18n/ws/pl2r.json' with { type: 'json' };
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -43,7 +43,7 @@ ok(res.find(r => r.channel === 'discord').sent && !res.find(r => r.channel === '
 
 // the window and the strings
 const win = readFileSync(new URL('../src/workspace/windows/F47Audience.tsx', import.meta.url), 'utf8');
-ok(win.includes('N.deliver(A.shareNotice(rep)') && win.includes('N.webhookConfig()') && win.includes('testid="f47a-share"'), 'the audience tab has Send to channels, using the user webhook config');
+ok(win.includes('N.deliver(A.shareNotice(rep') && win.includes('N.webhookConfig()') && win.includes('testid="f47a-share"'), 'the audience tab has Send to channels, using the user webhook config');
 ok(['s_health', 'share', 'share_tip', 'shared'].every(k => S.en['ws.f47a.' + k] && S.id['ws.f47a.' + k]), 'EN and ID strings');
 ok(!/discord\.com\/api\/webhooks\/\d{6,}/.test(win), 'no webhook URL in the source');
 console.log('report-health: ' + n + ' checks passed');

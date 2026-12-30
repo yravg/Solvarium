@@ -4,14 +4,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as SK from '../src/workspace/spidermode/keys.js';
-import { composeBar, solvariumItems } from '../src/workspace/spidermode/bar.js';
+import { composeBar, solvariumItems } from '../src/workspace/spidermode/bar.ts';
 import * as M from '../src/workspace/logic/modes.js';
 import * as P from '../src/workspace/logic/panels.js';
 import { SPIDER_ROWS, buildCommands } from '../src/workspace/logic/commands.js';
 import { isBrowserKey, SHELL_KEYS } from '../src/workspace/logic/keys.js';
-import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
+import { buildMenuBar } from '../src/workspace/logic/menuBar.ts';
 import { loadFeatures } from './lib-workspace.mjs';
-import WS from '../src/i18n/ws/index.js';
+import WS from '../src/i18n/ws/index.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -60,7 +60,7 @@ const feats = (await loadFeatures()).map(x => x.d), features = new Map(feats.map
 eq(features.get('U04').hotkey, 'Alt+I', 'Solvarium: Alt+I is the Context inspector');
 eq(features.get('F49').hotkey, 'Alt+R', 'Solvarium: Alt+R is User fields and formulas');
 ok(SHELL_KEYS.some(k => k.combo === 'F2' && k.label === 'Project Window'), 'Solvarium: F2 is the Project Window');
-ok(/fillDown', hotkey: 'Ctrl\+D'/.test(read('../src/workspace/logic/ganttEdit.js')), 'Solvarium: Ctrl+D fills on the Gantt');
+ok(/fillDown', hotkey: 'Ctrl\+D'/.test(read('../src/workspace/logic/ganttEdit.ts')), 'Solvarium: Ctrl+D fills on the Gantt');
 const solv = solvariumItems((k) => k);
 eq(solv.map(i => [i.key, i.hint || '']), [['sp-mode', ''], ['sp-solv-insp', 'Alt+I'], ['sp-solv-pw', 'F2'], ['sp-solv-f49', 'Alt+R'], ['sp-solv-fill', 'Ctrl+D']], 'the Solvarium menu: Mode, then each shadowed command with its Solvarium key');
 eq(solv.slice(1).map(i => i.act), [{ do: 'panel', sec: 'insp' }, { do: 'open', id: 'U01' }, { do: 'open', id: 'F49' }, { do: 'fill-down' }], 'and each still runs its command');
@@ -85,11 +85,11 @@ ok(WS.id[SK.ASK.filter], 'and its Indonesian text');
 eq([SK.filterOn({}), SK.filterOn(null), SK.filterOn({ focus: null, openFilter: 'none', filterRes: '' })], [false, false, false], 'no filter in force');
 eq([SK.filterOn({ focus: { ids: ['A1'], label: 'x' } }), SK.filterOn({ focus: { ids: [] } }), SK.filterOn({ focus: ['A1'] }), SK.filterOn({ openFilter: 'open' }), SK.filterOn({ filterRes: 'R1' })], [true, false, false, true, true], 'a focus filter (showInGantt shape), an open filter or a resource filter is in force; junk is not');
 ok(!SK.filterOn({ ...{ focus: { ids: ['A1'] }, openFilter: 'open', filterRes: 'R1', invertFilter: true }, ...SK.NO_FILTER }), 'Yes cancels every part of it');
-const bar = read('../src/workspace/spidermode/Bar.jsx'), ask = read('../src/workspace/spidermode/Ask.jsx');
+const bar = read('../src/workspace/spidermode/Bar.tsx'), ask = read('../src/workspace/spidermode/Ask.tsx');
 ok(/if \(id === 'filter' && filterOn\(appRef\.current\.state\.gantt\)\) \{ setAsk\('filter'\); return; \}/.test(bar), 'Alt+F with a filter in force asks first');
-ok(/if \(yes\) app\.setState\(s => \(\{ gantt: \{ \.\.\.\(s\.gantt \|\| \{\}\), \.\.\.NO_FILTER \} \}\)\);\s*runAct\(app, \{ do: 'cmd', id: 'filter' \}\);/.test(bar), 'Yes cancels the filter, No keeps it; both then open Filter');
+ok(/if \(yes\) app\.setState\(\(?s(?:: any)?\)? => \(\{ gantt: \{ \.\.\.\(s\.gantt \|\| \{\}\), \.\.\.NO_FILTER \} \}\)\);\s*runAct\(app, \{ do: 'cmd', id: 'filter' \}\);/.test(bar), 'Yes cancels the filter, No keeps it; both then open Filter');
 ok(/runAct\(appRef\.current, \{ do: 'cmd', id \}\)/.test(bar), 'a Spider key runs through the registry (a command that cannot run says why, S5)');
-ok(/role="dialog" aria-modal="true"/.test(ask) && /useDialog\(!!ASK\[what\], \(\) => onAnswer\(false\)\)/.test(ask) && /data-default="true"/.test(ask), 'the prompt is a modal dialog; Esc is No; Yes is the default');
+ok(/role="dialog" aria-modal="true"/.test(ask) && /useDialog\(!!(?:ASK\[what\]|promptKey), \(\) => onAnswer\(false\)\)/.test(ask) && /data-default="true"/.test(ask), 'the prompt is a modal dialog; Esc is No; Yes is the default');
 ok(/if \(spiderOwnsEvent\(e\)\) return;/.test(read('../src/workspace/quick/QuickCore.jsx')), 'the Solvarium dispatcher leaves Spider keys to the bar');
 for (const k of ['ws.spmode.p_title', 'ws.spmode.yes', 'ws.spmode.no', 'ws.spmode.m_insp', 'ws.spmode.m_pw', 'ws.spmode.m_f49', 'ws.spmode.m_fill']) ok(WS.en[k] && WS.id[k], 'string ' + k + ' in en and id');
 

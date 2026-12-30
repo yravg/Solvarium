@@ -2,13 +2,13 @@
 // import (IMP) and the schedule view (GNT). Node, no browser.
 // Usage: node scripts/test-pl2-shell.mjs
 import assert from 'node:assert/strict';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
-import { createAuditLog } from '../src/projects/auditLog.js';
-import * as V from '../src/workspace/logic/versions.js';
-import * as S from '../src/workspace/logic/schedulePage.js';
+import { createStore } from '../src/projects/store.ts';
+import { createAuditLog } from '../src/projects/auditLog.ts';
+import * as V from '../src/workspace/logic/versions.ts';
+import * as S from '../src/workspace/logic/schedulePage.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -89,7 +89,7 @@ console.log('WS-007 Save as tag');
 
 console.log('WS-006 a tag as the baseline');
 {
-  const C = await import('../src/workspace/logic/compare.js');
+  const C = await import('../src/workspace/logic/compare.ts');
   const stored = (await store.loadVersion(c1.id)).project, d0 = stored.activities[3].dur;
   const edited = { ...stored, activities: stored.activities.map((a, i) => (i === 3 ? { ...a, dur: d0 + 6 } : a)) };
   const tag = S.saveTag(store, c1.id, 'Tender', { project: edited, startDate: '2024-07-15', by: 'ana@x', at: 4500 });
@@ -106,25 +106,25 @@ console.log('WS-006 a tag as the baseline');
   store.deleteRecord(c1.id, S.TAG, tag.id);
   const gone = V.baselineStatus(ref, rows, 'BLD', tagsOf);
   ok(gone.missing && /Tender/.test(gone.reason), 'a deleted tag is reported as a missing baseline (' + gone.reason + ')');
-  for (const f of ['F36', 'F46']) ok(/tagProject\(/.test(src('workspace/windows/' + f + 'Window.jsx')), f + ' reads the tag when the baseline is one');
-  ok(/f05-tag-setbl-/.test(src('workspace/windows/F05Window.jsx')), 'a saved tag has Set as baseline');
+  for (const file of ['F36Window.tsx', 'F46Window.tsx']) ok(/tagProject\(/.test(src('workspace/windows/' + file)), file + ' reads the tag when the baseline is one');
+  ok(/f05-tag-setbl-/.test(src('workspace/windows/F05Window.tsx')), 'a saved tag has Set as baseline');
 }
 
 console.log('F05 window wiring (WS-003 / 004 / 006 / 007 / 010, HCK-008)');
 {
-  const w = src('workspace/windows/F05Window.jsx');
+  const w = src('workspace/windows/F05Window.tsx');
   for (const id of ['f05-schedules', 'f05-caret-', 'f05-tag-name', 'f05-tag-save', 'f05-tags', 'f05-checks']) ok(w.includes(id), 'the Versions tab has ' + id);
   ok(/scheduleRows\(/.test(w) && /openMenu\(/.test(w) && /saveTag\(/.test(w), 'the table, the caret and Save as tag come from logic/schedulePage.js');
   ok(/api\.open\('F85', \{ tab: 'all', run: true \}\)/.test(w), 'HCK-008: the Checks button of the project page opens the checks across all schedules and runs them');
-  ok(/props\.run/.test(src('workspace/windows/F85Window.jsx')), 'F85 runs the checks when asked to');
+  ok(/props\.run/.test(src('workspace/windows/F85Window.tsx')), 'F85 runs the checks when asked to');
 }
 
 console.log('SHR-001 Share button in the header');
 {
   const h = src('views/Header.tsx');
   eq((h.match(/data-testid="share-toggle"/g) || []).length, 2, 'both header layouts have the Share button');
-  ok(/onClick=\{v\.onShare\}/.test(h) && /onShare: \(\) => this\.wsOpen\('F65'\)/.test(src('App.jsx')), 'Share opens the sharing dialog (window F65)');
-  ok(/id: 'F65'/.test(src('workspace/features/F65.js')), 'F65 is a registered window');
+  ok(/onClick=\{v\.onShare\}/.test(h) && /onShare: \(\) => this\.wsOpen\('F65'\)/.test(src('App.tsx')), 'Share opens the sharing dialog (window F65)');
+  ok(/id: 'F65'/.test(src('workspace/features/F65.ts')), 'F65 is a registered window');
   for (const l of ['en', 'id']) ok(new RegExp('"shell\\.share": "\\S').test(src('i18n/' + l + '.json')), 'the button has its ' + l + ' label');
 }
 
@@ -198,11 +198,11 @@ console.log('IMP-006 "Rescheduling finished" toast after the import re-solve');
 
 console.log('GNT-018 the time-location chart follows and sets the selection');
 {
-  const w = src('workspace/windows/F72Window.jsx'), api = src('workspace/api.js');
-  ok(w.includes("const picked = (l) => l.kind === 'seg' && api.selection().includes(l.id.slice(4));") && w.includes('strokeWidth={picked(l) ? l.w + 3 : l.w} data-selected={picked(l) || undefined}'), 'the activity selected in the table is the marked line on the chart');
+  const w = src('workspace/windows/F72Window.tsx'), api = src('workspace/api.js');
+  ok(/const picked(?:: any)? = \(l(?:: any)?\) => l\.kind === 'seg' && api\.selection\(\)\.includes\(l\.id\.slice\(4\)\);/.test(w) && w.includes('strokeWidth={picked(l) ? l.w + 3 : l.w} data-selected={picked(l) || undefined}'), 'the activity selected in the table is the marked line on the chart');
   eq(w.split('onClick={() => api.select([l.id.slice(4)])}').length - 1 + w.split('? () => api.select([l.id.slice(4)]) : undefined}').length - 1, 2, 'a click on a chart line (or its wider hit line) selects that activity');
   ok(w.includes('useAppRev(api)') && /key = \[[^\]]*st\.selection/.test(src('workspace/windows/c03ui.tsx')), 'the chart redraws when the selection changes');
-  ok(src('workspace/logic/lob.js').includes("id: 'seg-' + s.id"), 'a chart line carries the id of its activity');
+  ok(src('workspace/logic/lob.ts').includes("id: 'seg-' + s.id"), 'a chart line carries the id of its activity');
   // the same selection the table and F84 use: one id, a list, or none
   const { makeApi } = await import('../src/workspace/api.js');
   const app = { state: { selection: null }, setState(p) { Object.assign(this.state, p); } }, a = makeApi(app);
@@ -235,7 +235,10 @@ console.log('IMP-001 tables the app does not read are carried through the export
     'its rows point at the exported activity and project; the row of a removed activity and an orphan row are dropped');
   ok(kept.task_id !== t1.task_id, 'the export renumbers activities, so the carried row was re-pointed, not copied');
   ok(!out.tables.RSRCROLE, 'a table keyed on an id the export renumbers (resource, WBS, calendar) is left out, not written with wrong keys');
-  ok(!X.parseXER(X.projectToXER(proj, E.solveCPM(proj), { start: imp.meta.day0 })).tables.TASKMEMO, 'without the source file nothing is added');
+  const fresh = X.parseXER(X.projectToXER(proj, E.solveCPM(proj), { start: imp.meta.day0 }));
+  eq(fresh.tables.TASKMEMO.rows.map(r => [r.task_id, r.task_memo]),
+    [[fresh.tables.TASK.rows.find(r => r.task_code === t1.task_code).task_id, 'Site note Check the survey']],
+    'fresh exports retain the surviving activity note from the project');
   ok(X.xerToProject(X.writeXER(out), {}).project.activities.length === proj.activities.length, 'the exported file reads back');
 }
 

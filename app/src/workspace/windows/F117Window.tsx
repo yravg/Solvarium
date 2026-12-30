@@ -1,14 +1,14 @@
 // F117 Vessel movement (XLG-9): the imported vessel Gantt on a field map (inline SVG, platforms from the workbook's FIELD COORDINATES sheet,
 // projected lat / lon, no tiles) with a day slider and the vessel markers, and a time-location chart (platforms in visit order across, spaced by
 // straight-line nmi; days down) with the SIMOPS circles (dashed and lighter when one vessel works and the others stand by). The coordinates
-// ride on the project (project.fieldCoords), so a saved version keeps the map. Numbers: analysis/xlg/tracks.js through engineApi.xlgTracks (Rust when loaded).
+// ride on the project (project.fieldCoords), so a saved version keeps the map. Numbers: analysis/xlg/tracks.ts through engineApi.xlgTracks (Rust when loaded).
 // XLG-232 add-in host: props.cmd 'map' (board 16) shows the map only, 'linear' (board 17) the time-location chart with its SIMOPS windows; none shows both.
 import React, { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { vesselTracks } from '../../analysis/xlg/tracks.js';
+import { vesselTracks } from '../../analysis/xlg/tracks.ts';
 import { simopsWindows } from '../../analysis/xlg/vesselUse.ts';
 import { engineApi } from '../../engine/engineApi.js';
-import { tracksInput, projector, chainX } from '../logic/xlgMap.js';
+import { tracksInput, projector, chainX } from '../logic/xlgMap.ts';
 import { useAppRev, Sec, Kpi } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import xlgvessel from '../../i18n/ws/xlgvessel.json' with { type: 'json' };

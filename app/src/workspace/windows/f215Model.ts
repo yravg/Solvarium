@@ -1,4 +1,4 @@
-import { ROSTER } from '../../agent/roster.js';
+import { ROSTER } from '../../agent/roster.ts';
 
 export interface F215TabDef {
   id: 'models' | 'capabilities' | 'memory' | 'permissions' | 'developers';

@@ -2,7 +2,7 @@
 // named member of another centre stays there (the more specific membership wins); other lines are untouched.
 // Usage: node scripts/test-help-e1-centres.mjs   (npm run test:help-e1-centres)
 import assert from 'node:assert/strict';
-import * as G from '../src/workspace/logic/costCentres.js';
+import * as G from '../src/workspace/logic/costCentres.ts';
 
 let n = 0; const eq = (a, b, m) => { assert.equal(a, b, m); n++; };
 const mk = (...cs) => G.normalizeCentres({ centres: cs });

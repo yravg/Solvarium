@@ -1,5 +1,5 @@
 // PlanLab PRD wave 4, agent cluster (docs/prds/planlabai.prd.md).
-//   - AGT-001: the chat agent's turn code solves and writes the plan only through the typed schedule API (agent/scheduleApi.js):
+//   - AGT-001: the chat agent's turn code solves and writes the plan only through the typed schedule API (agent/scheduleApi.ts):
 //     a scan of its source, the API object itself, and live turns with every write of the plan and every engine solve counted.
 //   - NFR-007: the text of a model reply arrives piece by piece. A fake provider started here streams the three wire formats
 //     (OpenAI-compatible server-sent events, Anthropic events, Ollama JSON lines); the reply is read through callModel, the
@@ -91,16 +91,16 @@ async function gated(f) {
   return { early, firstMs, out: await run, got };
 }
 
-section('AGT-001 the chat agent reaches the engine and the open plan only through the typed schedule API (agent/scheduleApi.js)');
+section('AGT-001 the chat agent reaches the engine and the open plan only through the typed schedule API (agent/scheduleApi.ts)');
 {
   const { makeApp, E } = await loadKit();
-  const SA = await import('../src/agent/scheduleApi.js'), AT = await import('../src/agent/analysisTools.ts'), SK = await import('../src/workspace/logic/skillWorkerCore.js');
+  const SA = await import('../src/agent/scheduleApi.ts'), AT = await import('../src/agent/analysisTools.ts'), SK = await import('../src/workspace/logic/skillWorkerCore.ts');
   const mk = () => { const app = makeApp(E.datasets.construction(), { startDate: '2024-07-01' }); app.agentAnalysis = async () => null; return app; };
   const send = async (app, q) => { const n = app.state.agent.msgs.length; await app.agentSend(q); return app.state.agent.msgs.slice(n).filter(m => m.role === 'agent'); };
   const throws = (f) => { try { f(); return false; } catch (e) { return e instanceof TypeError; } };
 
   // the source of the agent's turn code: no engine solve and no write of the plan outside the API
-  const CODE = ['state/agent.ts', 'state/agentChat.ts', 'agent/agent.js', 'agent/analysisTools.ts', 'agent/analysisLive.ts', 'agent/sources.ts', 'agent/spiderAnswers.ts', 'agent/kbChat.ts', 'workspace/logic/chatWire.js', 'workspace/logic/editStream.js'];
+  const CODE = ['state/agent.ts', 'state/agentChat.ts', 'agent/agent.ts', 'agent/analysisTools.ts', 'agent/analysisLive.ts', 'agent/sources.ts', 'agent/spiderAnswers.ts', 'agent/kbChat.ts', 'workspace/logic/chatWire.ts', 'workspace/logic/editStream.ts'];
   const SOLVE = /\.(solveCPM|airl|makeOrder|crashWhatIf|computeCosts)\(|\blevelPlan\(/, WRITE = /\b(this|app)\.(project|baseline|leveled|levelEvents|order|orderRule)\s*=(?!=)/;
   const own = (ln) => ln.replace(/\b(S|schedule\(\)|schedule)\.\w+\(/g, ''); // a call of the API itself
   const bad = [];

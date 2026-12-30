@@ -10,12 +10,12 @@ import { useT, chatModels, useLab, openPage } from '../skilllab/state.ts';
 import type { BenchRunRecord, FamilyRow, RatchetData } from '../../analysis/quality/pages.ts';
 import { evalSetRows, rulesKpis, parseAutoresearch, trendPoints, estimateRun, benchRunRecord, appendRun, modelRows, readRuns, writeRuns, missRows, editLines, familyRows } from '../../analysis/quality/pages.ts';
 import { openOrgRuns, mergeRuns } from '../../analysis/quality/benchRunsSync.ts';
-import { allSkills, addCase } from '../../agent/skillLab.js';
+import { allSkills, addCase } from '../../agent/skillLab.ts';
 import type { BenchmarkRow, BenchmarkRunOutput } from './benchRun.ts';
 import { runBenchmark, caseOf, SIZES } from './benchRun.ts';
 import ratchet from '../../agent/versions/ratchet.json';
 import tsv from '../../../autoresearch/results.tsv?raw';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import './quality.css';
 
 interface StoredBenchRun extends BenchRunRecord {

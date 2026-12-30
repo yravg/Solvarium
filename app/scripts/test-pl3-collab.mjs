@@ -8,15 +8,15 @@ import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
-import '../src/i18n/ws/register.js';
-import { tr } from '../src/i18n/index.js';
+import '../src/i18n/ws/register.ts';
+import { tr } from '../src/i18n/index.ts';
 import * as E from '../src/engine/engine.js';
-import * as AC from '../src/workspace/logic/access.js';
-import * as H from '../src/workspace/logic/healthView.js';
-import { orgRequest, collabClient, targetOf, threads, workflowOf, workflowId } from '../src/workspace/logic/collab.js';
-import { approvalError } from '../src/workspace/logic/approve.js';
+import * as AC from '../src/workspace/logic/access.ts';
+import * as H from '../src/workspace/logic/healthView.ts';
+import { orgRequest, collabClient, targetOf, threads, workflowOf, workflowId } from '../src/workspace/logic/collab.ts';
+import { approvalError } from '../src/workspace/logic/approve.ts';
 import { memFs } from '../src/workspace/logic/cmdSession.js';
-import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.js';
+import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.ts';
 import { addTenantCheck, emptyTenantLib, tenantChecks } from '../src/analysis/quality/customChecks.ts';
 import { makeApi } from '../src/workspace/api.js';
 import pl3c from '../src/i18n/ws/pl3c.json' with { type: 'json' };
@@ -157,7 +157,7 @@ try {
     eq([(await cEd.runWorkflow(id, true)).report.dryRun, (await cl(zed).runWorkflow(id, false)).status, (await cl(bo, B).runWorkflow(id, false)).status], [true, 404, 404], 'dry run comes from the button; a stranger and another organisation do not find it');
     const audit = await call('GET', '/api/orgs/' + A + '/audit?limit=50', null, ana);
     ok(JSON.stringify(audit.body).includes('workflow ' + id), 'each run is a row of the audit trail');
-    const w = src('workspace/windows/F71Window.jsx');
+    const w = src('workspace/windows/F71Window.tsx');
     ok(/client\.saveWorkflow\(id, make\(\)\)/.test(w) && /client\.runWorkflow\(id, dry\)/.test(w) && /workflowOf\(text, fsFor\(\), macroMap\)/.test(w), 'F71 wires both buttons to these calls with the editor text, the script folder and the macros in force');
   }
 
@@ -176,7 +176,7 @@ try {
     const stale = await (await tick(), cEd.saveChecks(addTenantCheck(lib1, org, { ...own, code: 'XA3' }).lib, s1.base));
     eq([s2.ok, stale.ok, stale.status, tenantChecks(stale.current.lib, org).map(d => d.code), stale.current.base], [true, false, 409, ['XA1', 'XA2'], s2.base], 'a save on an old revision is refused and hands back the colleague\'s list');
     eq((await cEd.saveChecks(addTenantCheck(stale.current.lib, org, { ...own, code: 'XA3' }).lib, stale.current.base)).ok, true, 'made again on the current list, the change is saved');
-    const w = src('workspace/windows/F85Window.jsx');
+    const w = src('workspace/windows/F85Window.tsx');
     ok(/client\.loadChecks\(\)/.test(w) && /client\.saveChecks\(next, base\.current\)/.test(w) && /String\(auditOrg\(\)\)/.test(w) && /chk_conflict/.test(w), 'F85 takes the organisation from the signed-in account, loads and saves through these calls and shows the conflict');
   }
 
@@ -198,7 +198,7 @@ try {
     const prefs = {}, api = (o, by) => { prefs.by = by; return { ext: () => ({ org: o }), prefs: () => ({ get: (k, d) => prefs[k] ?? d }), t: tr }; };
     const no = approvalError(api(org, 'u2'), ['*']);
     ok(/Ben Okoro may not approve/.test(no) && /the whole schedule/.test(no) && approvalError(api(org, 'u1'), ['*']) === null && approvalError(api(null, 'u2'), ['*']) === null, 'the screens get one sentence, or nothing when the person may approve: ' + no);
-    const f54 = src('workspace/windows/F54Window.jsx'), f86 = src('workspace/windows/F86Window.jsx');
+    const f54 = src('workspace/windows/F54Window.tsx'), f86 = src('workspace/windows/F86Window.tsx');
     ok(/const no = approvalError\(api, \['\*'\]\);[^\n]*\r?\n\s*if \(no\) throw new Error\(no\);/.test(f54) && f54.indexOf('approvalError(api') < f54.indexOf("t('ws.ctl.cr_label'"), 'F54 Accept change request asks before it commits anything');
     ok(/const no = approvalError\(api, \['\*'\]\); if \(no\) return setMsg\(no\); K\.approveSkill/.test(f86), 'F86 Approve skill asks before it approves');
   }
@@ -206,7 +206,7 @@ try {
   // ---------------------------------------------------------------- COL-005
   console.log('COL-005 sharing: private link, publishable read-only view, PDF, shareable bookmark');
   {
-    const VS = await import('../src/workspace/logic/viewState.ts'), PB = await import('../src/workspace/logic/publish.js');
+    const VS = await import('../src/workspace/logic/viewState.ts'), PB = await import('../src/workspace/logic/publish.ts');
     const view = { project: 'RIV', version: '7', tab: 'gantt' }, url = VS.shareUrl('https://plan.example/app#old', view);
     eq([url, VS.decodeView(new URL(url).hash)], ['https://plan.example/app#p=RIV&v=7&tab=gantt', view], 'a link names the project, the version and the screen; it carries nothing of the schedule itself');
     const opened = [];
@@ -260,7 +260,7 @@ try {
     ok(/data-testid="f71-wf-save"[^>]*disabled/.test(f71) && f71.includes(pl3c.en['ws.pl3c.wf_none']) && /data-testid="f71-wf-run"/.test(f71), 'F71 shows Save as workflow and Re-run on the server; signed out they are off and the note says why');
     const f85 = (await ssr('F85'))(makeApi(app(p)), { tab: 'own' });
     ok(/data-testid="f85-own-where"/.test(f85) && f85.includes(pl3c.en['ws.pl3c.chk_local'].replace(/'/g, '&#x27;')), 'F85 Own checks says where the checks are kept (signed out: this browser)');
-    const used = ['F74Team.jsx', 'F71Window.jsx', 'F85Window.jsx', 'F74Window.jsx', 'F65Window.tsx'].flatMap(w => [...src('workspace/windows/' + w).matchAll(/(?:ws\.pl3c\.|\bp\(')([a-z_0-9]+)'/g)].map(m => 'ws.pl3c.' + m[1])).filter(k => !k.endsWith('_')).concat(['no_approve', 'all_nodes', 'approve', 'refuse', 'on_schedule', 'on_activity', 'on_phase', 'on_thread', 'conf_mine', 'conf_theirs', 'live_by', 'live_team', 'live_conflict', 'live_failed', 'live_moved', 'merged'].map(k => 'ws.pl3c.' + k));
+    const used = ['F74Team.tsx', 'F71Window.tsx', 'F85Window.tsx', 'F74Window.tsx', 'F65Window.tsx'].flatMap(w => [...src('workspace/windows/' + w).matchAll(/(?:ws\.pl3c\.|\bp\(')([a-z_0-9]+)'/g)].map(m => 'ws.pl3c.' + m[1])).filter(k => !k.endsWith('_')).concat(['no_approve', 'all_nodes', 'approve', 'refuse', 'on_schedule', 'on_activity', 'on_phase', 'on_thread', 'conf_mine', 'conf_theirs', 'live_by', 'live_team', 'live_conflict', 'live_failed', 'live_moved', 'merged'].map(k => 'ws.pl3c.' + k));
     eq(used.filter(k => !(k in pl3c.en && k in pl3c.id)), [], 'every string of these screens exists in English and Indonesian');
     eq(Object.keys(pl3c.en).filter(k => !used.includes(k)), [], 'no unused string');
   }

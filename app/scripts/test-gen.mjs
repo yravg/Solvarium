@@ -5,7 +5,7 @@ import { toDays, lagToDays, toMinutes, pctLagHours } from '../src/analysis/gen/u
 import { solveCPM } from '../src/engine/engine.js';
 import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../src/analysis/gen/boq.ts';
 import { rateDurations } from '../src/analysis/alice/rateDur.ts';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

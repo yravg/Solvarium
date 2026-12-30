@@ -4,13 +4,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import * as L from '../src/workspace/logic/lob.js';
-import * as ED from '../src/workspace/logic/lobEdit.js';
-import * as T from '../src/workspace/logic/tenantConfig.js';
-import * as S from '../src/workspace/logic/schedulePage.js';
-import * as R from '../src/workspace/logic/rightViews.js';
+import * as L from '../src/workspace/logic/lob.ts';
+import * as ED from '../src/workspace/logic/lobEdit.ts';
+import * as T from '../src/workspace/logic/tenantConfig.ts';
+import * as S from '../src/workspace/logic/schedulePage.ts';
+import * as R from '../src/workspace/logic/rightViews.ts';
 import * as H from '../src/workspace/logic/headerNav.js';
-import * as D from '../src/workspace/logic/publicDrag.js';
+import * as D from '../src/workspace/logic/publicDrag.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -142,10 +142,10 @@ console.log('UI-004 / WS-002 tenant set and workspace home');
   ok(secs.find(s => s.id === 'wiki').hidden === true && secs.find(s => s.id === 'projects').hidden === false, 'a hidden section is flagged');
   ok(secs.every(s => s.open && (s.open.feature || s.open.tab)), 'every section opens something that exists');
   ok(T.homeSections({ ...c0, sections: ['projects'] }).find(s => s.id === 'projects').hidden === false, 'Projects can never be hidden');
-  const reg = [...src('workspace/logic/tenantConfig.js').matchAll(/feature: '(F\d+)'/g)].map(m => m[1]);
-  ok(reg.every(f => existsSync(new URL('../src/workspace/features/' + f + '.js', import.meta.url))), 'every section feature is registered: ' + reg.join(' '));
-  ok(existsSync(new URL('../src/workspace/features/F89.js', import.meta.url)) && src('workspace/features/F89.js').includes("'WS-002'"), 'F89 Workspace home exists and names WS-002');
-  const app = src('App.jsx');
+  const reg = [...src('workspace/logic/tenantConfig.ts').matchAll(/feature: '(F\d+)'/g)].map(m => m[1]);
+  ok(reg.every(f => existsSync(new URL('../src/workspace/features/' + f + '.js', import.meta.url)) || existsSync(new URL('../src/workspace/features/' + f + '.ts', import.meta.url))), 'every section feature is registered: ' + reg.join(' '));
+  ok(existsSync(new URL('../src/workspace/features/F89.ts', import.meta.url)) && src('workspace/features/F89.ts').includes("'WS-002'"), 'F89 Workspace home exists and names WS-002');
+  const app = src('App.tsx');
   ok(app.includes('visibleTab'), 'App filters the header tabs by the tenant set');
 }
 
@@ -175,9 +175,9 @@ console.log('WS-003 project page');
   eq(S.COLUMNS, ['actions', 'name', 'date', 'type', 'editors', 'last', 'baseline', 'outdated', 'bookmarks'], 'the columns of PRD 5.1, in order');
   eq(S.derivedPanel(rows, 1).map(r => r.id), [3, 2], 'Derived schedules of the selected one, newest first');
   eq(S.derivedPanel(rows, 3), [], 'none derived: the panel says so');
-  const f = src('workspace/windows/F05Window.jsx');
+  const f = src('workspace/windows/F05Window.tsx');
   ok(f.includes('ws.ui6.col_type') && f.includes('ws.ui6.col_outdated') && f.includes('ws.ui6.col_bookmarks') && f.includes('f05-add-schedule') && f.includes('f05-upload') && f.includes('f05-derived'), 'F05 shows the columns, Add schedule, Upload schedule and the Derived panel');
-  const st = src('projects/store.js');
+  const st = src('projects/store.ts');
   ok(st.includes('fromHash'), 'a clone stores the hash of its source');
 }
 
@@ -189,11 +189,11 @@ console.log('DRG-004 public drag tool');
   ok(D.dragCsv(out.rows).split('\n')[0] === 'id,name,duration,drag,critical' && D.dragCsv(out.rows).split('\n').length === out.rows.length + 1, 'CSV export');
   ok(D.dragCsv([{ id: 'a', name: 'x, "y"', dur: 1, drag: 2, critical: true }]).includes('"x, ""y"""'), 'CSV quotes');
   ok(D.NO_UPLOAD.length >= 3, 'the page states its promise');
-  const page = src('landing/DragPage.jsx') + src('workspace/logic/publicDrag.js');
+  const page = src('landing/DragPage.tsx') + src('workspace/logic/publicDrag.ts');
   ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|navigator\.sendBeacon/.test(page), 'the page cannot send the file anywhere (no network call in its code)');
   ok(page.includes('readSchedule') && page.includes('FileReader') || page.includes('arrayBuffer'), 'the file is read in the browser');
-  const m = src('main.jsx');
-  ok(m.includes('/drag') && m.includes("import('./landing/DragPage.jsx')"), 'main.jsx serves /drag, lazily');
+  const m = src('main.tsx');
+  ok(m.includes('/drag') && m.includes("import('./landing/DragPage.tsx')"), 'main.tsx serves /drag, lazily');
 }
 
 console.log('ui-wave: ' + n + ' checks passed');

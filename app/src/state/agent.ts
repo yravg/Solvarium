@@ -1,17 +1,17 @@
 // Scheduling agent: model setup and test, the accuracy benchmark, replies, chat sessions, forks, the knowledge network and query answering. Mixed into App (T-08-01).
-import * as Agent from '../agent/agent.js';
+import * as Agent from '../agent/agent.ts';
 import { confirmDialog } from '../util/appDialog.ts';
 import { MODES_SAMPLE } from '../agent/samples/modesSample.ts';
 import { buildAssuranceNarrative, dcmaHealthScore, runHealth } from '../agent/dcma.js';
-import { buildBrain, chipNodeIds, refsFor } from '../agent/brain.js';
-import { memoryRefs } from '../agent/memory/index.js';
+import { buildBrain, chipNodeIds, refsFor } from '../agent/brain.ts';
+import { memoryRefs } from '../agent/memory/index.ts';
 import { buildGrounding, normalizeArgs, providerFor } from '../agent/models.js';
-import { buildProcessingSteps, modeReply } from '../agent/steps.js';
+import { buildProcessingSteps, modeReply } from '../agent/steps.ts';
 import { buildProjectSummary } from '../agent/projectSummary.ts';
-import { classifyQuery } from '../agent/templates.js';
-import { compressIntro, compressReduceLine, diagnoseDrivingWording } from '../agent/wording.js';
+import { classifyQuery } from '../agent/templates.ts';
+import { compressIntro, compressReduceLine, diagnoseDrivingWording } from '../agent/wording.ts';
 import { answerSpiderQuery } from '../agent/spiderAnswers.ts';
-import { scheduleApi } from '../agent/scheduleApi.js';
+import { scheduleApi } from '../agent/scheduleApi.ts';
 import { finishDayOf, actFinishDay, actStartDay, spanDays } from '../util/finishDay.js';
 import { tr } from '../i18n/index.js';
 import type { MethodGroup } from './mixin.ts';
@@ -105,7 +105,7 @@ export const agentActions: MethodGroup = {
     const cpm = this.schedule().cpm(p);
     const edit = (r: any) => (r && r.ok ? { kind: r.kind, value: r.value, ids: [...new Set(r.proposal.edits.map((e: any) => e.activityId))] } : null);
     this.setState((s: any) => ({ agent: { ...s.agent, bench: { busy: true, id } } }));
-    const [{ rulesAnswer, runEval }, { runBroad, broadRulesAnswer }] = await Promise.all([import('../agent/evalset.js'), import('../agent/evalset.broad.js')]);
+    const [{ rulesAnswer, runEval }, { runBroad, broadRulesAnswer }] = await Promise.all([import('../agent/evalset.ts'), import('../agent/evalset.broad.ts')]);
     const rules = await runEval((q: string) => rulesAnswer(p, q));
     const broad = await runBroad((c: any) => broadRulesAnswer(p, c)); // the broad set (evalset.broad.js): rules path, scored apart from the 37 core cases
     let model: unknown = null, pipeline: unknown = null, error = '';

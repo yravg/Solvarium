@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RELEASES as current, findEntry } from '../src/workspace/logic/whatsNew.js';
+import { RELEASES as current, findEntry } from '../src/workspace/logic/whatsNew.ts';
 import {
   RCPSP_RL_SHOWCASE_CASES,
   SHOWCASE_DISMISS_KEY,
@@ -17,7 +17,7 @@ import {
   runRcpspRlShowcase,
   waveSignature,
   writeDismissedWave,
-} from '../src/workspace/logic/officialShowcases.js';
+} from '../src/workspace/logic/officialShowcases.ts';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.resolve(SCRIPT_DIR, '..');

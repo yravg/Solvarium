@@ -1,7 +1,14 @@
 // XLG-153..156 PLV profile of the report standard (board 59): section 5 of a pipelay vessel's DPR. Pure; lengths as integer metres or
 // decimetres (joint length 12.2 m = 122 dm, stored once per line), rates half up, so JS and Rust agree.
-import { atMoment, isoOf } from './fieldUtil.js';
+import { atMoment, isoOf } from './fieldUtil.ts';
 import { classRollup, DOWNTIME_CLASSES, CLASSES, opMinutes, parseCode, rowMin } from './stdCore.ts';
+import {
+  requireAnalysisWasm,
+  wasmStdPlvBalanceDays,
+  wasmStdPlvLineQuantity,
+  wasmStdPlvProduction,
+  wasmStdPlvSpecialOps,
+} from '../../engine/analysisWasmBridge.ts';
 
 export interface PlvProductionShift {
   shift: '06-18' | '18-06' | string;
@@ -50,23 +57,45 @@ const m10 = (dm: number): number => rdiv(dm, 10);
 const SHIFTS: Record<string, [number, number]> = { '06-18': [0, 720], '18-06': [720, 1440] };
 
 export function production({ line, laidBefore, shifts, log = [] }: { line: string; laidBefore: number; shifts: PlvProductionShift[]; log?: PlvLogEntry[] }, { jointDm = 122 }: { jointDm?: number } = {}) {
-  let laid = laidBefore;
-  const rows = shifts.map((s) => {
-    const [a, b] = SHIFTS[s.shift] || [0, 1440];
-    const min = opMinutes(log.filter((r) => !r.line || r.line === line), 'OP.LAY', { fromMin: a, toMin: b }) as number;
-    const from = m10(laid * jointDm); laid += s.joints;
+  const lineLog = log.filter((r) => !r.line || r.line === line);
+  const n = shifts.length;
+  if (!n) {
     return {
-      line, shift: s.shift, joints: s.joints, metres: s.joints * jointDm / 10, kpFrom: from / 1000, kpTo: m10(laid * jointDm) / 1000,
-      prodH: Math.round(min / 6) / 10, jph: min ? rdiv(s.joints * 600, min) / 10 : 0, fjc: s.fjc, ndt: s.ndt, accepted: s.accepted, repairs: s.repairs,
+      rows: [],
+      day: { joints: 0, metres: 0, kpFrom: null, kpTo: null, prodH: 0, jph: 0, fjc: 0, ndt: 0, accepted: 0, repairs: 0 },
+    };
+  }
+  const sJoints = new Float64Array(n);
+  const sMins = new Float64Array(n);
+  const sFjc = new Float64Array(n);
+  const sNdt = new Float64Array(n);
+  const sAcc = new Float64Array(n);
+  const sRep = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const s = shifts[i];
+    const [a, b] = SHIFTS[s.shift] || [0, 1440];
+    sJoints[i] = s.joints;
+    sMins[i] = opMinutes(lineLog, 'OP.LAY', { fromMin: a, toMin: b }) as number;
+    sFjc[i] = s.fjc; sNdt[i] = s.ndt; sAcc[i] = s.accepted; sRep[i] = s.repairs;
+  }
+  const w = requireAnalysisWasm(
+    'production',
+    wasmStdPlvProduction(laidBefore, jointDm, sJoints, sMins, sFjc, sNdt, sAcc, sRep),
+    new Float64Array(n * 5 + 10),
+  );
+  const rows = shifts.map((s, i) => {
+    const b = i * 5;
+    return {
+      line, shift: s.shift, joints: s.joints, metres: w[b], kpFrom: w[b + 1], kpTo: w[b + 2],
+      prodH: w[b + 3], jph: w[b + 4], fjc: s.fjc, ndt: s.ndt, accepted: s.accepted, repairs: s.repairs,
     };
   });
-  const sum = (k: 'joints' | 'fjc' | 'ndt' | 'accepted' | 'repairs'): number => rows.reduce((x, r) => x + r[k], 0);
-  const joints = sum('joints'), min = rows.reduce((x, r) => x + Math.round(r.prodH * 60), 0);
+  const d = n * 5;
   return {
     rows,
     day: {
-      joints, metres: joints * jointDm / 10, kpFrom: rows.length ? rows[0].kpFrom : null, kpTo: rows.length ? rows[rows.length - 1].kpTo : null,
-      prodH: Math.round(min / 6) / 10, jph: min ? rdiv(joints * 600, min) / 10 : 0, fjc: sum('fjc'), ndt: sum('ndt'), accepted: sum('accepted'), repairs: sum('repairs'),
+      joints: w[d], metres: w[d + 1], kpFrom: Number.isNaN(w[d + 2]) ? null : w[d + 2], kpTo: Number.isNaN(w[d + 3]) ? null : w[d + 3],
+      prodH: w[d + 4], jph: w[d + 5], fjc: w[d + 6], ndt: w[d + 7], accepted: w[d + 8], repairs: w[d + 9],
     },
   };
 }
@@ -76,37 +105,61 @@ export const repairRate = (repairs: number, welded: number): number => (welded ?
 export function lineQuantity(versions: PlvLineVersion[], laid: Record<string, PlvLaidRecord> = {}, { jointDm = 122 }: { jointDm?: number } = {}) {
   const latest = new Map<string, PlvLineVersion>(), history = new Map<string, number[]>();
   for (const v of versions) { latest.set(v.line, v); history.set(v.line, [...(history.get(v.line) || []), v.joints]); }
-  const rows = [...latest.values()].map((v) => {
-    const l = laid[v.line] || { joints: 0, repairs: 0, layMin: 0 };
+  const vals = [...latest.values()];
+  if (!vals.length) {
     return {
-      line: v.line, size: v.size, joints: v.joints, versions: history.get(v.line)!, note: v.note || '', km: m10(v.joints * jointDm) / 1000,
-      laid: l.joints, laidKm: m10(l.joints * jointDm) / 1000, balance: v.joints - l.joints, repairs: l.repairs, rate: l.joints ? repairRate(l.repairs, l.joints) : null,
-      layDays: Math.round(l.layMin / 144) / 10, perDay: l.layMin ? rdiv(l.joints * 1440, l.layMin) : null,
+      rows: [],
+      total: { joints: 0, km: 0, laid: 0, laidKm: 0, balance: 0, repairs: 0, rate: 0, laidPct: 0 },
+    };
+  }
+  const n = vals.length;
+  const jArr = new Float64Array(n);
+  const lArr = new Float64Array(n);
+  const rArr = new Float64Array(n);
+  const mArr = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = vals[i], l = laid[v.line] || { joints: 0, repairs: 0, layMin: 0 };
+    jArr[i] = v.joints; lArr[i] = l.joints; rArr[i] = l.repairs; mArr[i] = l.layMin;
+  }
+  const w = requireAnalysisWasm('lineQuantity', wasmStdPlvLineQuantity(jointDm, jArr, lArr, rArr, mArr), new Float64Array(n * 6 + 8));
+  const rows = vals.map((v, i) => {
+    const l = laid[v.line] || { joints: 0, repairs: 0, layMin: 0 };
+    const b = i * 6;
+    return {
+      line: v.line, size: v.size, joints: v.joints, versions: history.get(v.line)!, note: v.note || '',
+      km: w[b], laid: l.joints, laidKm: w[b + 1], balance: w[b + 2], repairs: l.repairs,
+      rate: Number.isNaN(w[b + 3]) ? null : w[b + 3], layDays: w[b + 4], perDay: Number.isNaN(w[b + 5]) ? null : w[b + 5],
     };
   });
-  const s = (k: 'joints' | 'laid' | 'balance' | 'repairs'): number => rows.reduce((x, r) => x + r[k], 0);
-  const joints = s('joints'), laidJ = s('laid');
+  const t = n * 6;
   return {
     rows,
     total: {
-      joints, km: m10(joints * jointDm) / 1000, laid: laidJ, laidKm: m10(laidJ * jointDm) / 1000, balance: s('balance'), repairs: s('repairs'),
-      rate: repairRate(s('repairs'), laidJ), laidPct: joints ? rdiv(laidJ * 100, joints) : 0,
+      joints: w[t], km: w[t + 1], laid: w[t + 2], laidKm: w[t + 3], balance: w[t + 4], repairs: w[t + 5],
+      rate: w[t + 6], laidPct: w[t + 7],
     },
   };
 }
 
 export function balanceDays(balance: number, avg7: number, cutoff: string): { days: number | null; forecast: string | null } {
   if (!(avg7 > 0)) return { days: null, forecast: null };
-  const t = (atMoment(cutoff) as number) + Math.round(balance / avg7 * 1440);
-  return { days: Math.round(balance / avg7 * 10) / 10, forecast: isoOf(Math.floor(t / 1440)) as string };
+  const cMin = atMoment(cutoff) as number;
+  const w = requireAnalysisWasm('balanceDays', wasmStdPlvBalanceDays(balance, avg7, cMin), Float64Array.of(NaN, NaN));
+  return { days: Number.isNaN(w[0]) ? null : w[0], forecast: Number.isNaN(w[1]) ? null : (isoOf(w[1]) as string) };
 }
 
 export const SPECIAL_TYPES = ['start-up', 'A&R', 'crossing', 'lay-down', 'riser'] as const;
 export function specialOps<T extends PlvSpecialOpInput>(ops: T[]) {
-  return ops.map((o) => {
-    const a = atMoment(o.abandon) as number | null, r = atMoment(o.recover) as number | null;
-    return { ...o, known: (SPECIAL_TYPES as readonly string[]).includes(o.type), hours: o.type === 'A&R' && a != null && r != null ? Math.round((r - a) / 6) / 10 : null };
-  });
+  if (!ops.length) return [];
+  const isAr = Uint8Array.from(ops, (o) => (o.type === 'A&R' ? 1 : 0));
+  const abArr = Float64Array.from(ops, (o) => { const a = atMoment(o.abandon) as number | null; return a == null ? NaN : a; });
+  const rcArr = Float64Array.from(ops, (o) => { const r = atMoment(o.recover) as number | null; return r == null ? NaN : r; });
+  const w = requireAnalysisWasm('specialOps', wasmStdPlvSpecialOps(isAr, abArr, rcArr), new Float64Array(ops.length).fill(NaN));
+  return ops.map((o, i) => ({
+    ...o,
+    known: (SPECIAL_TYPES as readonly string[]).includes(o.type),
+    hours: Number.isNaN(w[i]) ? null : w[i],
+  }));
 }
 
 export function anchorPattern<T extends { id: string }>(anchors: T[], log: PlvLogEntry[]) {

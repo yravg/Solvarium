@@ -1,7 +1,7 @@
 // TypeSafe Jev as the System One route: wire format, error mapping, health probe, the edit decision (confidence-gated, never
 // edits directly) and the model-setup server's /api/llm/decide. A live call runs only when TYPESAFE_API_KEY is set.
 import * as E from '../src/engine/engine.js';
-import * as A from '../src/agent/agent.js';
+import * as A from '../src/agent/agent.ts';
 import * as ML from '../src/agent/models.js';
 import * as S1 from '../src/agent/systemOne.ts';
 import * as J from '../src/agent/jevEdit.ts';

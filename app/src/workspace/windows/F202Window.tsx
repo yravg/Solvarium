@@ -6,7 +6,7 @@ import home from '../../i18n/ws/home.json' with { type: 'json' };
 import { G as RawG } from '../shell/glyphs.jsx';
 import { FILE_FILTERS, fileKindOf, fileMatches, filterTreeEntries } from '../logic/homeWorkTabs.js';
 import { ACCEPT } from '../logic/homeDrop.js';
-import { useDesk, deskJson } from '../../views/homeDesk.js';
+import { useDesk, deskJson } from '../../views/homeDesk.ts';
 
 addStrings(home);
 

@@ -3,15 +3,15 @@
 // the project health strip and a role preview. Model: workspace/logic/projectWindow.js.
 import React, { useMemo, useRef, useState, Fragment } from 'react';
 import type { KeyboardEvent, SyntheticEvent, DragEvent, ReactElement } from 'react';
-import { CATALOG } from '../catalog.js';
-import * as P from '../logic/projectWindow.js';
+import { CATALOG } from '../catalog.ts';
+import * as P from '../logic/projectWindow.ts';
 import { getPins } from '../logic/pins.js';
 import { ROLES } from '../registry.js';
 import { unsavedEdits } from '../shell/adapter.js';
 import { problemsOf } from '../shell/problemsFeed.ts';
-import * as PB from '../logic/problems.js';
+import * as PB from '../logic/problems.ts';
 import { Icon as RawIcon } from '../icons.jsx';
-import { TI } from '../shell/treeIcons.jsx';
+import { TI } from '../shell/treeIcons.tsx';
 import { SideNav, Segmented } from '../../design/ui';
 import css from './w1win.css?inline';
 import { injectCss } from './injectCss.ts';

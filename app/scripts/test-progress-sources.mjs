@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { zipSync, strToU8 } from 'fflate';
 import * as E from '../src/engine/engine.js';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { parseCreditRule, creditPct, parseStepsDone, qtyPct, rowPct, withCreditRule, ruleFor } from '../src/analysis/progress/credit.ts';
 import { exifDate } from '../src/io/exifDate.ts';
 import { readContextFile } from '../src/agent/contextRead.js';
@@ -17,10 +17,10 @@ import { sheetKind, fileRole } from '../src/agent/fileRole.js';
 import { dueNotReported, requestSheets, REQUEST_HEAD, dataDateAsk, dataDateTurn, oosPlan, oosTurn, creditTurn, photoTurn, applyOp, disciplineOf, PROGRESS_KEYS } from '../src/agent/progressChat.ts';
 import { progressReply } from '../src/agent/progressApp.ts';
 import { routeAnswer } from '../src/agent/answers.ts';
-import { resolveEditIntent } from '../src/agent/agent.js';
-import { outOfSequence } from '../src/analysis/forensics/oos.js';
-import { calcEngineOptions } from '../src/workspace/logic/calcEngine.js';
-import { grids } from '../src/io/importTemplates.js';
+import { resolveEditIntent } from '../src/agent/agent.ts';
+import { outOfSequence } from '../src/analysis/forensics/oos.ts';
+import { calcEngineOptions } from '../src/workspace/logic/calcEngine.ts';
+import { grids } from '../src/io/importTemplates.ts';
 import { planBatch } from '../src/workspace/logic/homeDrop.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };

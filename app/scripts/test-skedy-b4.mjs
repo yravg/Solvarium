@@ -3,13 +3,13 @@
 // profile per industry, G4 critical path test through SS links.
 // Run: node scripts/test-skedy-b4.mjs
 import * as E from '../src/engine/engine.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { runHealth } from '../src/agent/dcma.js';
 import { industryScheme } from '../src/agent/industryScheme.ts';
-import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
+import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.ts';
 import { generate, builderPrompt, parseReply, checkSpec } from '../src/agent/scheduleBuilder.js';
 import { plannerReview } from '../src/agent/plannerChecks.ts';
-import { INDUSTRY_PACKS } from '../src/agent/industry/index.js';
+import { INDUSTRY_PACKS } from '../src/agent/industry/index.ts';
 import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.ts';
 
 const TODAY = '2026-11-02';

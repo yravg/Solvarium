@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { solveCPM } from '../src/engine/engine.js';
-import { LEARN_LESSONS, checkLessonStep, getLessonById } from '../src/learn/learnCheckers.js';
-import { buildLearnSandboxProject, enterLearnSandbox, exitLearnSandbox } from '../src/learn/learnSandbox.js';
+import { LEARN_LESSONS, checkLessonStep, getLessonById } from '../src/learn/learnCheckers.ts';
+import { buildLearnSandboxProject, enterLearnSandbox, exitLearnSandbox } from '../src/learn/learnSandbox.ts';
 import {
   readLearnProgress,
   markLessonComplete,
@@ -13,8 +13,8 @@ import {
   advanceLearnStep,
   getLearnSession,
   closeLearnSession,
-} from '../src/learn/learnStore.js';
-import { lt } from '../src/learn/learnI18n.js';
+} from '../src/learn/learnStore.ts';
+import { lt } from '../src/learn/learnI18n.ts';
 
 function makeMemoryStorage() {
   const m = new Map();
@@ -90,10 +90,10 @@ test('L3 run-f9-cpm pure checkers verify F9 run, critical selection (TF=0), and 
   assert.equal(checkLessonStep('run-f9-cpm', 2, { project, baseline, tab: 'gantt', selection: 'A7' }, {}).passed, true);
 });
 
-test('L4 calendars-basics pure checkers verify F24 open, calendar switch on A4, and Gantt check', () => {
+test('L4 calendars-basics pure checkers verify F03 open, calendar switch on A4, and Gantt check', () => {
   const project = buildLearnSandboxProject('calendars-basics');
   assert.equal(checkLessonStep('calendars-basics', 0, { project, openWindows: [] }).passed, false);
-  assert.equal(checkLessonStep('calendars-basics', 0, { project, openWindows: ['F24'] }).passed, true);
+  assert.equal(checkLessonStep('calendars-basics', 0, { project, openWindows: ['F03'] }).passed, true);
   assert.equal(checkLessonStep('calendars-basics', 1, { project }).passed, false);
 
   project.activities.find((a) => a.id === 'A4').cal = 'all7';
@@ -134,7 +134,7 @@ test('L6 weekly-progress pure checkers verify dataDate >= 7, A1=100%, A2 in-prog
   assert.equal(checkLessonStep('weekly-progress', 2, { project }).passed, true);
 });
 
-test('L7 three-week-lookahead pure checkers verify open F218/F48, 3W window, and copy', () => {
+test('L7 three-week-lookahead pure checkers verify open F218, 3W window, and copy', () => {
   const project = buildLearnSandboxProject('three-week-lookahead');
   assert.equal(checkLessonStep('three-week-lookahead', 0, { project, openWindows: [] }, {}).passed, false);
   assert.equal(checkLessonStep('three-week-lookahead', 0, { project, openWindows: ['F218'] }, {}).passed, true);
@@ -147,7 +147,7 @@ test('L7 three-week-lookahead pure checkers verify open F218/F48, 3W window, and
 test('L8 export-report pure checkers verify health check, F85 open, and export', () => {
   const project = buildLearnSandboxProject('export-report');
   assert.equal(checkLessonStep('export-report', 0, { project, openWindows: [], tab: 'gantt' }, {}).passed, false);
-  assert.equal(checkLessonStep('export-report', 0, { project, openWindows: ['F26'] }, {}).passed, true);
+  assert.equal(checkLessonStep('export-report', 0, { project, tab: 'valid' }, {}).passed, true);
   assert.equal(checkLessonStep('export-report', 1, { project, openWindows: [] }, {}).passed, false);
   assert.equal(checkLessonStep('export-report', 1, { project, openWindows: ['F85'] }, {}).passed, true);
   assert.equal(checkLessonStep('export-report', 2, { project }, {}).passed, false);
@@ -156,11 +156,16 @@ test('L8 export-report pure checkers verify health check, F85 open, and export',
 
 test('sandbox enter/exit isolates user project and restores original state', () => {
   const realProject = { name: 'Real Client Refinery', code: 'REAL-01', activities: [{ id: 'R1', dur: 10, preds: [], req: {} }], resources: [] };
+  const savedProject = { ...realProject, activities: [{ ...realProject.activities[0], dur: 8 }] };
   const app = {
     project: realProject,
-    _custom: { kind: 'PRJ', name: 'Real Client Refinery', project: realProject, proj: { id: 'real-1', cutoffId: 'c1' } },
+    _custom: { kind: 'PRJ', name: 'Real Client Refinery', project: savedProject, proj: { id: 'real-1', cutoffId: 'c1' } },
     state: { datasetKey: 'custom', startDate: '2026-01-01', tab: 'gantt', simple: { on: false } },
     changeBaseline: { makespan: 10 },
+    _hist: { steps: ['unsaved duration change'] },
+    _histDirty: 1,
+    histCapture() { return { project: this.project }; },
+    histRestore(snapshot) { this.project = snapshot.project; },
     cloneProject: (p) => JSON.parse(JSON.stringify(p)),
     setCustom(kind, name, project) { this._custom = { kind, name, project, proj: null }; },
     setState(patch) { Object.assign(this.state, patch); },
@@ -172,13 +177,19 @@ test('sandbox enter/exit isolates user project and restores original state', () 
 
   enterLearnSandbox(app, 'add-activities');
   assert.equal(app.project._learnSandbox, true);
+  assert.equal(app.changeBaseline, null);
+  assert.equal(app._hist, null);
   assert.equal(app._custom.proj, null);
   assert.notEqual(app.project.name, 'Real Client Refinery');
 
   exitLearnSandbox(app);
   assert.equal(app.project.name, 'Real Client Refinery');
+  assert.equal(app.project.activities[0].dur, 10);
+  assert.equal(app._custom.project.activities[0].dur, 8);
   assert.equal(app._custom.proj.id, 'real-1');
   assert.equal(app.changeBaseline.makespan, 10);
+  assert.deepEqual(app._hist.steps, ['unsaved duration change']);
+  assert.equal(app._histDirty, 1);
 });
 
 test('progress persistence, session advance, and completion badges work cleanly', () => {

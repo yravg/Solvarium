@@ -1,10 +1,10 @@
 // Guided tour, the Data tab editor (draft, validation, apply) and the j30/j120 benchmarks. Mixed into App (T-08-01).
 import { contractError, growCalendars } from './shared.ts';
 import { commitEdit } from './commit.ts';
-import { dataCrashError as crashError } from '../crash/validate.js';
+import { dataCrashError as crashError } from '../crash/validate.ts';
 import { parseNum } from '../i18n/format.js';
-import { parsePredText } from '../util/preds.js';
-import { reportFailure } from '../util/safe.js';
+import { parsePredText } from '../util/preds.ts';
+import { reportFailure } from '../util/safe.ts';
 import { tr } from '../i18n/index.js';
 import type { MethodGroup } from './mixin.ts';
 

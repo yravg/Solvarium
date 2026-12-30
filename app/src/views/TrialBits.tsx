@@ -1,11 +1,11 @@
 // T-15-03: the trial-expired screen. Shown once per page load when the organisation's free trial is over and no plan is
-// paid; the app continues read-only behind it (projects/role.js makes the effective role 'viewer'). "See plans" opens
+// paid; the app continues read-only behind it (projects/role.ts makes the effective role 'viewer'). "See plans" opens
 // the existing pricing screen (help/HelpHost.jsx); "Continue read-only" closes the overlay.
 import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
-import { useTrial } from '../projects/role.js';
+import { useTrial } from '../projects/role.ts';
 import { openHelp } from '../help/open.js';
-import { fmtTrialDate } from '../workspace/logic/trial.js';
+import { fmtTrialDate } from '../workspace/logic/trial.ts';
 
 export default function TrialExpired() {
   const t = useTrial() as { state?: string; endsAt?: string | number | null };

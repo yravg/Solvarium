@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { createRequire } from 'node:module';
-import * as M from '../src/workspace/logic/chatMentions.js';
+import * as M from '../src/workspace/logic/chatMentions.ts';
 import { attachmentBlock, rootsOf, ATT, HEAD } from '../../server/chat/attach.mjs';
 import { createUpstream, houseEgress } from '../../server/chat/upstream.mjs';
 import { createServer } from 'node:http';

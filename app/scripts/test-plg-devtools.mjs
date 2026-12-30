@@ -3,11 +3,11 @@
 // (semver bump, a .solx that reads back, a refused scan finding), the line diff, Copy AI context, the editor modes (highlight spans join back
 // into the line, sol.* / tx.* completion from the schema, lint), multi-file inlining of the frame, and the test kit on a working copy.
 //   node scripts/test-plg-devtools.mjs
-import * as D from '../src/plugins/devtools.js';
-import { modeOf, highlight, completeAt, lint } from '../src/plugins/devEditor.js';
-import { inlineFiles, frameDoc } from '../src/plugins/runtime.js';
-import { readSolx } from '../src/plugins/solx.js';
-import { METHODS } from '../src/plugins/schema.js';
+import * as D from '../src/plugins/devtools.ts';
+import { modeOf, highlight, completeAt, lint } from '../src/plugins/devEditor.ts';
+import { inlineFiles, frameDoc } from '../src/plugins/runtime.ts';
+import { readSolx } from '../src/plugins/solx.ts';
+import { METHODS } from '../src/plugins/schema.ts';
 import { fixtureProjects, testExtension } from './solvarium-ext.mjs';
 
 let pass = 0, fail = 0;

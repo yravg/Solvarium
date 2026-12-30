@@ -1,6 +1,6 @@
 // New schedule wizard agent door (NS-09): the chat sentence parse and the wizard prefill. Pure, no model.
 // Usage: node scripts/test-new-schedule-intent.mjs
-import { newScheduleIntent, prefillWizard } from '../src/analysis/newschedule/intent.js';
+import { newScheduleIntent, prefillWizard } from '../src/analysis/newschedule/intent.ts';
 import { validateAnswer, nextKey } from '../src/analysis/newschedule/questions.ts';
 
 let fails = 0;

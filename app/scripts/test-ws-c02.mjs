@@ -1,23 +1,23 @@
 // Cluster c02 (calendars, activity types, links, structure, switches, interruptions): the pure logic behind the F03 F04 F15 F21 F61 F69
 // windows. Synthetic Spider JSON (scripts/spider-synth.mjs: 2024-01-01 is a Monday; CAL = Mon-Fri 08-12 + 13-17, RC = Mon-Fri 08-16,
 // C24 = round the clock) and the Riverside demo; every moment below is hand-computed in the comment next to it and checked against
-// the Spider minute CPM the app runs (analysis/parity/api.js spiderAnalysis) or the day-grid engine. No client data.
+// the Spider minute CPM the app runs (analysis/parity/api.ts spiderAnalysis) or the day-grid engine. No client data.
 //
 // Usage: npm run test:ws-c02
 import * as E from '../src/engine/engine.js';
 import * as GB from '../src/workspace/logic/ganttBranch.js';
 import * as SP from '../src/io/spider.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
-import { serializeProject, reviveProject } from '../src/projects/store.js';
+import { serializeProject, reviveProject } from '../src/projects/store.ts';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
-import * as CB from '../src/workspace/logic/calendarBook.js';
-import * as CC from '../src/workspace/logic/c02common.js';
-import * as AT from '../src/workspace/logic/activityTypes.js';
-import * as LK from '../src/workspace/logic/links.js';
-import * as ST from '../src/workspace/logic/structures.js';
-import * as SW from '../src/workspace/logic/switches.js';
-import * as NW from '../src/analysis/parity/network.js';
+import * as CB from '../src/workspace/logic/calendarBook.ts';
+import * as CC from '../src/workspace/logic/c02common.ts';
+import * as AT from '../src/workspace/logic/activityTypes.ts';
+import * as LK from '../src/workspace/logic/links.ts';
+import * as ST from '../src/workspace/logic/structures.ts';
+import * as SW from '../src/workspace/logic/switches.ts';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as IN from '../src/workspace/logic/interruptions.js';
 

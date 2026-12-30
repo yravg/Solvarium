@@ -2,20 +2,20 @@
 // (navigation, density, KPI strip, the "where did every tab go" table) and the search button. The grouped ribbon (Ribbon.jsx) is the default navigation (owner choice, Option A);
 // the flat tab row stays available; Header.jsx chooses between them from the header option 'nav'.
 import React from 'react';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import hx from '../../i18n/ws/headerx.json' with { type: 'json' };
 import { G } from './glyphs.jsx';
 import { engineView, engineCopy } from '../logic/headerChip.js';
 import { usePanels } from './adapter.js';
 import * as HN from '../logic/headerNav.js';
 import { getQuick } from '../logic/quick.js';
-import { useFuse, setFuse } from '../logic/fusePref.js';
-import { RIBBON_PRESETS, activeRibbonPreset, applyRibbonPreset } from '../logic/ribbonPresets.js';
-import { tabLabelKey } from '../../ids.js';
+import { useFuse, setFuse } from '../logic/fusePref.ts';
+import { RIBBON_PRESETS, activeRibbonPreset, applyRibbonPreset } from '../logic/ribbonPresets.ts';
+import { tabLabelKey } from '../../ids.ts';
 import { useRibbonPref, setRibbon } from '../logic/ribbonPref.js';
-import { maintainOn } from '../logic/ribbon.js';
-import ToolbarList from './ToolbarList.jsx';
-import UiModeToggle from './UiModeToggle.jsx';
+import { maintainOn } from '../logic/ribbon.ts';
+import ToolbarList from './ToolbarList.tsx';
+import UiModeToggle from './UiModeToggle.tsx';
 
 addStrings(hx);
 

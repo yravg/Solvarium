@@ -7,7 +7,7 @@ import { ROOT, PANE, GRID2, Tabs, Kpis, Kpi, Sec, Table, Btn, Basis, BASIS, Err,
 import { earnedVsPlanned, rateAlarm, forecastFinish, weeklyReport, actualsToDraft } from '../../analysis/xlg/rateForecast.ts';
 import { monthRate, benchmark, tenderEstimate, lessonsForTender, askProfile } from '../../analysis/xlg/rateBench.ts';
 import { L314_DAYS, L314, HERON, R14, PROD_H_BY_MONTH, FACTORS, BENCH_PAIRS, TENDER_T07, LESSONS, KESTREL_LINE_TABLE, WEEK37_DSV, RISK_MODEL_ROW13, demoLibrary } from '../../analysis/xlg/rateDemo.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 const TABS = ['forecast', 'benchmark'];
 const DATA_DATE = '2026-09-14';

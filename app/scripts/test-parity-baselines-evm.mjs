@@ -12,22 +12,22 @@ import {
   deleteBaseline,
   readBaselines,
   restoreBaselineToProject,
-} from '../src/analysis/baselines/baselines.js';
+} from '../src/analysis/baselines/baselines.ts';
 import {
   computeBaselineVarianceRows,
   materializeBaselineProject,
 } from '../src/analysis/baselines/baselineSync.ts';
 import { applyActivityProgress, effectivePct, normalizeStatus } from '../src/analysis/progress/progressModel.ts';
 import { applyUpdateProgress } from '../src/analysis/progress/p6Progress.ts';
-import { applyProgressUpdates, detectOutOfSequence } from '../src/workspace/logic/simpleProgress.js';
+import { applyProgressUpdates, detectOutOfSequence } from '../src/workspace/logic/simpleProgress.ts';
 import { applyInlineCellEdit } from '../src/views/table/gridKeyboard.ts';
-import { cpmWithCalc, setCalcEngineOptions } from '../src/workspace/logic/calcEngine.js';
-import { networkFromProject } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
-import { outOfSequence } from '../src/analysis/forensics/oos.js';
-import { evaCompute, indicators } from '../src/workspace/logic/eva.js';
+import { cpmWithCalc, setCalcEngineOptions } from '../src/workspace/logic/calcEngine.ts';
+import { networkFromProject } from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
+import { outOfSequence } from '../src/analysis/forensics/oos.ts';
+import { evaCompute, indicators } from '../src/workspace/logic/eva.ts';
 import { computeSimpleKpis, computeStatusPack } from '../src/analysis/reports/simpleBrief.ts';
-import { reviveProject, serializeProject } from '../src/projects/store.js';
+import { reviveProject, serializeProject } from '../src/projects/store.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG_DIR = join(HERE, '..', 'src', 'engine', 'wasm', 'pkg');

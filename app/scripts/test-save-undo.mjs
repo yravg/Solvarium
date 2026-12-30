@@ -2,10 +2,10 @@
 // the undo step cap (workspace/logic/undoHistory.ts setMax) and the app mixin (state/history.js) on a fake app. Pure logic, no browser.
 // Usage: node scripts/test-save-undo.mjs   (the Playwright smoke is scripts/test-save-undo-ui.mjs)
 import assert from 'node:assert/strict';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
-import * as P from '../src/workspace/logic/savePrefs.js';
-import * as V from '../src/workspace/logic/versions.js';
+import * as P from '../src/workspace/logic/savePrefs.ts';
+import * as V from '../src/workspace/logic/versions.ts';
 import * as H from '../src/workspace/logic/undoHistory.ts';
 import { historyActions } from '../src/state/history.ts';
 

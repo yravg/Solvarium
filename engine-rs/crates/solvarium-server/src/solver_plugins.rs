@@ -192,6 +192,7 @@ pub struct BaselineResult {
     #[serde(rename = "durationMs")]
     pub duration_ms: f64,
     pub kpis: ScheduleKpis,
+    pub schedule: Vec<ScheduledActivity>,
 }
 
 fn valid_plugin_id(id: &str) -> bool {
@@ -280,7 +281,7 @@ fn try_load_manifest(path: &Path) -> Option<PluginManifest> {
     if m.protocol != PROTOCOL_VERSION || !valid_plugin_id(&m.id) {
         return None;
     }
-    if !matches!(m.transport.as_str(), "stdio" | "http" | "browser") {
+    if !matches!(m.transport.as_str(), "stdio" | "http" | "browser" | "wasm") {
         return None;
     }
     m.manifest_dir = path.parent()?.to_path_buf();
@@ -323,7 +324,7 @@ pub fn discover_manifests(env: &Env) -> Vec<PluginManifest> {
 
 fn public_manifest_json(m: &PluginManifest, server_enabled: bool) -> Value {
     let runnable = match m.transport.as_str() {
-        "browser" => true,
+        "browser" | "wasm" => true,
         "stdio" | "http" => server_enabled,
         _ => false,
     };
@@ -498,14 +499,7 @@ async fn run_stdio_plugin(
         .spawn()
         .map_err(|e| (502, format!("Failed to spawn solver plugin '{cmd}': {e}")))?;
 
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin
-            .write_all(req_json)
-            .await
-            .map_err(|e| (502, format!("Failed writing request to solver stdin: {e}")))?;
-        let _ = stdin.shutdown().await;
-    }
-
+    let stdin = child.stdin.take();
     let mut stdout = child
         .stdout
         .take()
@@ -515,28 +509,52 @@ async fn run_stdio_plugin(
         .take()
         .ok_or_else(|| (502, "Solver stderr unavailable.".to_string()))?;
 
-    let read_fut = async {
-        let mut out_buf = Vec::new();
-        let mut err_buf = Vec::new();
-        let mut chunk = [0u8; 8192];
-        loop {
-            let n = stdout
-                .read(&mut chunk)
-                .await
-                .map_err(|e| (502, format!("Reading solver stdout failed: {e}")))?;
-            if n == 0 {
-                break;
+    let io_fut = async {
+        let write_fut = async {
+            if let Some(mut s) = stdin {
+                let _ = s.write_all(req_json).await;
+                let _ = s.shutdown().await;
             }
-            if out_buf.len() + n > max_bytes {
-                return Err((
-                    502,
-                    format!("Solver output exceeded {max_bytes} byte limit."),
-                ));
+        };
+        let out_fut = async {
+            let mut out_buf = Vec::new();
+            let mut chunk = [0u8; 8192];
+            loop {
+                let n = stdout
+                    .read(&mut chunk)
+                    .await
+                    .map_err(|e| (502, format!("Reading solver stdout failed: {e}")))?;
+                if n == 0 {
+                    break;
+                }
+                if out_buf.len() + n > max_bytes {
+                    return Err((
+                        502,
+                        format!("Solver output exceeded {max_bytes} byte limit."),
+                    ));
+                }
+                out_buf.extend_from_slice(&chunk[..n]);
             }
-            out_buf.extend_from_slice(&chunk[..n]);
-        }
-        let mut err_take = (&mut stderr).take(16 * 1024);
-        let _ = err_take.read_to_end(&mut err_buf).await;
+            Ok(out_buf)
+        };
+        let err_fut = async {
+            let mut err_buf = Vec::new();
+            let mut chunk = [0u8; 4096];
+            loop {
+                match stderr.read(&mut chunk).await {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => {
+                        let remain = (16_usize * 1024).saturating_sub(err_buf.len());
+                        if remain > 0 {
+                            err_buf.extend_from_slice(&chunk[..n.min(remain)]);
+                        }
+                    }
+                }
+            }
+            err_buf
+        };
+        let (_, out_res, err_buf) = tokio::join!(write_fut, out_fut, err_fut);
+        let out_buf = out_res?;
         let status = child
             .wait()
             .await
@@ -545,8 +563,13 @@ async fn run_stdio_plugin(
     };
 
     let (status, out_buf, err_buf) =
-        match tokio::time::timeout(Duration::from_millis(timeout_ms), read_fut).await {
-            Ok(res) => res?,
+        match tokio::time::timeout(Duration::from_millis(timeout_ms), io_fut).await {
+            Ok(Ok(res)) => res,
+            Ok(Err(err)) => {
+                let _ = child.kill().await;
+                let _ = child.wait().await;
+                return Err(err);
+            }
             Err(_) => {
                 let _ = child.kill().await;
                 let _ = child.wait().await;
@@ -710,7 +733,51 @@ pub fn verify_schedule(
         }
     }
 
+    for res in &project.resources {
+        if !res.capacity.is_finite() || res.capacity < -EPS {
+            violations.push(Violation {
+                kind: "invalid_resource_capacity".to_string(),
+                activity_id: None,
+                predecessor_id: None,
+                resource_id: Some(res.id.clone()),
+                time: None,
+                message: format!(
+                    "Resource '{}' has invalid capacity ({}).",
+                    res.id, res.capacity
+                ),
+            });
+        }
+    }
+
     for act in &project.activities {
+        if !act.duration.is_finite() || act.duration < -EPS {
+            violations.push(Violation {
+                kind: "invalid_duration".to_string(),
+                activity_id: Some(act.id.clone()),
+                predecessor_id: None,
+                resource_id: None,
+                time: None,
+                message: format!(
+                    "Activity '{}' has invalid duration ({}).",
+                    act.id, act.duration
+                ),
+            });
+        }
+        for req in &act.resources {
+            if !req.units.is_finite() || req.units < -EPS {
+                violations.push(Violation {
+                    kind: "invalid_resource_demand".to_string(),
+                    activity_id: Some(act.id.clone()),
+                    predecessor_id: None,
+                    resource_id: Some(req.id.clone()),
+                    time: None,
+                    message: format!(
+                        "Activity '{}' has invalid demand ({}) for resource '{}'.",
+                        act.id, req.units, req.id
+                    ),
+                });
+            }
+        }
         let Some(item) = sched_map.get(act.id.as_str()) else {
             violations.push(Violation {
                 kind: "missing_activity".to_string(),
@@ -822,7 +889,51 @@ pub fn verify_schedule(
 
     // Resource capacity check via exact event-point sweep per resource
     let mut intervals_by_res: HashMap<&str, Vec<(f64, f64, f64)>> = HashMap::new();
+    for res in &project.resources {
+        if !res.capacity.is_finite() || res.capacity < -EPS {
+            violations.push(Violation {
+                kind: "invalid_resource_capacity".to_string(),
+                activity_id: None,
+                predecessor_id: None,
+                resource_id: Some(res.id.clone()),
+                time: None,
+                message: format!(
+                    "Resource '{}' has invalid capacity ({}).",
+                    res.id, res.capacity
+                ),
+            });
+        }
+    }
+
     for act in &project.activities {
+        if !act.duration.is_finite() || act.duration < -EPS {
+            violations.push(Violation {
+                kind: "invalid_duration".to_string(),
+                activity_id: Some(act.id.clone()),
+                predecessor_id: None,
+                resource_id: None,
+                time: None,
+                message: format!(
+                    "Activity '{}' has invalid duration ({}).",
+                    act.id, act.duration
+                ),
+            });
+        }
+        for req in &act.resources {
+            if !req.units.is_finite() || req.units < -EPS {
+                violations.push(Violation {
+                    kind: "invalid_resource_demand".to_string(),
+                    activity_id: Some(act.id.clone()),
+                    predecessor_id: None,
+                    resource_id: Some(req.id.clone()),
+                    time: None,
+                    message: format!(
+                        "Activity '{}' has invalid demand ({}) for resource '{}'.",
+                        act.id, req.units, req.id
+                    ),
+                });
+            }
+        }
         let Some(item) = sched_map.get(act.id.as_str()) else {
             continue;
         };
@@ -929,8 +1040,17 @@ pub fn verify_schedule(
 }
 
 /// Fast, deterministic Rust SSGS baseline solver for head-to-head comparison in F212.
-pub fn run_rust_baseline(project: &SolverProject, _seed: u64) -> BaselineResult {
+pub fn run_rust_baseline(project: &SolverProject, seed: u64) -> BaselineResult {
+    run_rust_baseline_with_rule(project, seed, "LFT")
+}
+
+pub fn run_rust_baseline_with_rule(
+    project: &SolverProject,
+    _seed: u64,
+    priority_rule: &str,
+) -> BaselineResult {
     let t0 = Instant::now();
+    let rule = priority_rule.trim().to_ascii_uppercase();
     let activities = &project.activities;
     let by_id: HashMap<&str, &ActivityDef> =
         activities.iter().map(|a| (a.id.as_str(), a)).collect();
@@ -974,7 +1094,6 @@ pub fn run_rust_baseline(project: &SolverProject, _seed: u64) -> BaselineResult 
         }
     }
 
-    // Forward/backward CPM for LFT priority
     let mut es: HashMap<&str, f64> = HashMap::new();
     let mut ef: HashMap<&str, f64> = HashMap::new();
     for &aid in &topo {
@@ -1017,6 +1136,15 @@ pub fn run_rust_baseline(project: &SolverProject, _seed: u64) -> BaselineResult 
         }
     }
 
+    let score_of = |aid: &str| -> f64 {
+        match rule.as_str() {
+            "EST" => es.get(aid).copied().unwrap_or(0.0),
+            "SPT" => by_id[aid].duration,
+            "MTS" => -(succs.get(aid).map(Vec::len).unwrap_or(0) as f64),
+            _ => lf.get(aid).copied().unwrap_or(horizon),
+        }
+    };
+
     let mut scheduled: HashMap<&str, (f64, f64)> = HashMap::new();
     let mut usage: HashMap<&str, Vec<(f64, f64, f64)>> = HashMap::new();
     let mut remaining: HashSet<&str> = topo.iter().copied().collect();
@@ -1034,7 +1162,7 @@ pub fn run_rust_baseline(project: &SolverProject, _seed: u64) -> BaselineResult 
         if eligible.is_empty() {
             break;
         }
-        eligible.sort_by(|a, b| lf[a].total_cmp(&lf[b]).then_with(|| a.cmp(b)));
+        eligible.sort_by(|a, b| score_of(a).total_cmp(&score_of(b)).then_with(|| a.cmp(b)));
         let aid = eligible[0];
         remaining.remove(aid);
         let act = by_id[aid];
@@ -1126,6 +1254,7 @@ pub fn run_rust_baseline(project: &SolverProject, _seed: u64) -> BaselineResult 
         makespan: report.kpis.makespan,
         duration_ms,
         kpis: report.kpis,
+        schedule,
     }
 }
 
@@ -1179,7 +1308,13 @@ async fn execute_run_core(body: &Value, env: &Env) -> (u16, Value) {
         .unwrap_or("req-1")
         .to_string();
 
-    // Direct verification mode (for browser-computed or candidate schedules)
+    let priority_rule = req_val
+        .get("options")
+        .or_else(|| obj.get("options"))
+        .and_then(|o| o.get("priorityRule"))
+        .and_then(Value::as_str)
+        .unwrap_or("LFT");
+
     if let Some(verify_sched_val) = obj.get("verifyOnlySchedule") {
         let t0 = Instant::now();
         let schedule: Vec<ScheduledActivity> =
@@ -1194,7 +1329,7 @@ async fn execute_run_core(body: &Value, env: &Env) -> (u16, Value) {
             };
         let verification = verify_schedule(&project, &schedule);
         let baseline = if compare_baseline {
-            Some(run_rust_baseline(&project, seed))
+            Some(run_rust_baseline_with_rule(&project, seed, priority_rule))
         } else {
             None
         };
@@ -1233,10 +1368,10 @@ async fn execute_run_core(body: &Value, env: &Env) -> (u16, Value) {
         );
     };
 
-    if manifest.transport == "browser" {
+    if manifest.transport == "browser" || manifest.transport == "wasm" {
         return (
             400,
-            json!({ "error": "Browser transport plugins execute client-side; pass verifyOnlySchedule to verify via Rust." }),
+            json!({ "error": "Browser and WASM transport plugins execute client-side; pass verifyOnlySchedule to verify via Rust." }),
         );
     }
 
@@ -1302,14 +1437,40 @@ async fn execute_run_core(body: &Value, env: &Env) -> (u16, Value) {
         .get("solverDurationMs")
         .and_then(Value::as_f64)
         .unwrap_or(total_round_trip_ms);
-    let schedule: Vec<ScheduledActivity> = resp_val
-        .get("schedule")
-        .and_then(|v| serde_json::from_value(v.clone()).ok())
-        .unwrap_or_default();
+    let mut schedule_malformed = false;
+    let schedule: Vec<ScheduledActivity> = match resp_val.get("schedule") {
+        Some(v) => match serde_json::from_value(v.clone()) {
+            Ok(s) => s,
+            Err(_) => {
+                schedule_malformed = true;
+                Vec::new()
+            }
+        },
+        None => {
+            if status_str == "ok" {
+                schedule_malformed = true;
+            }
+            Vec::new()
+        }
+    };
 
-    let verification = verify_schedule(&project, &schedule);
+    let mut verification = verify_schedule(&project, &schedule);
+    if schedule_malformed {
+        verification.feasible = false;
+        verification.violations.insert(
+            0,
+            Violation {
+                kind: "malformed_schedule".to_string(),
+                activity_id: None,
+                predecessor_id: None,
+                resource_id: None,
+                time: None,
+                message: "Solver response is missing a valid 'schedule' array.".to_string(),
+            },
+        );
+    }
     let baseline = if compare_baseline {
-        Some(run_rust_baseline(&project, seed))
+        Some(run_rust_baseline_with_rule(&project, seed, priority_rule))
     } else {
         None
     };
@@ -1472,9 +1633,44 @@ mod tests {
     #[test]
     fn rust_baseline_produces_feasible_schedule() {
         let proj = sample_project();
-        let base = run_rust_baseline(&proj, 42);
-        assert!(base.feasible);
-        assert!(base.makespan >= 7.0);
+        for rule in ["LFT", "EST", "SPT", "MTS"] {
+            let base = run_rust_baseline_with_rule(&proj, 42, rule);
+            assert!(base.feasible, "rule {rule} must be feasible");
+            assert!(base.makespan >= 7.0);
+            assert_eq!(base.schedule.len(), proj.activities.len());
+        }
+    }
+
+    #[test]
+    fn wasm_transport_manifest_is_enabled_client_side() {
+        let m = PluginManifest {
+            protocol: PROTOCOL_VERSION.to_string(),
+            id: "wasm-rust-ssgs".to_string(),
+            name: "WASM Rust SSGS".to_string(),
+            version: "1.0.0".to_string(),
+            description: String::new(),
+            author: String::new(),
+            license: String::new(),
+            language: "rust".to_string(),
+            industries: vec![],
+            transport: "wasm".to_string(),
+            entrypoint: PluginEntrypoint {
+                command: None,
+                args: None,
+                cwd: None,
+                url: None,
+                health_url: None,
+                headers: None,
+                module: Some("solvarium_wasm".to_string()),
+                export_name: Some("solve_plugin_ssgs".to_string()),
+            },
+            capabilities: Value::Null,
+            limits: PluginLimits::default(),
+            manifest_dir: PathBuf::new(),
+        };
+        let pub_json = public_manifest_json(&m, false);
+        assert_eq!(pub_json["transport"], "wasm");
+        assert_eq!(pub_json["enabled"], true);
     }
 
     #[test]

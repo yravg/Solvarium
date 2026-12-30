@@ -1,5 +1,5 @@
-import RawDelivery from '../../views/whatif/Delivery.jsx';
-import { fromEntries } from '../../views/whatif/deliverySources.js';
+import RawDelivery from '../../views/whatif/Delivery.tsx';
+import { fromEntries } from '../../views/whatif/deliverySources.ts';
 // F153 Scenario compare (XLG-234, board 13; also Excel Data > What-If): the open schedule and every scenario side by side on their CPM dates,
 // deltas against the pinned baseline (logic/xlgVessel.js compareScenarios: finish, sequence breaks, vessel days, platforms behind CD), SIMOPS
 // windows and the finish per platform when the field has coordinates. Pin as baseline (per user), Make it the plan (app.restoreScenario, the
@@ -8,7 +8,7 @@ import React, { useMemo, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { simopsWindows } from '../../analysis/xlg/vesselUse.ts';
 import { platformOf } from '../../analysis/xlg/sequence.ts';
-import { compareScenarios, tracksOf } from '../logic/xlgVessel.js';
+import { compareScenarios, tracksOf } from '../logic/xlgVessel.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { useAppRev, Sec, Btn, Chip, signed } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';

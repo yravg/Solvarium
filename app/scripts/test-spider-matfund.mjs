@@ -18,13 +18,13 @@ import { build, act, link, iso } from './spider-synth.mjs';
 import { makeApi } from '../src/workspace/api.js';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { loadKit } from './agent-harness.mjs';
-import { startLevel } from '../src/workspace/logic/levelRun.js';
-import { limitsForEngine } from '../src/workspace/logic/limitUse.js';
-import { normalizeRcsOptions, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.js';
+import { startLevel } from '../src/workspace/logic/levelRun.ts';
+import { limitsForEngine } from '../src/workspace/logic/limitUse.ts';
+import { normalizeRcsOptions, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.ts';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
-import { resolvedItems } from '../src/workspace/logic/calcReport.js';
-import { emptyFunding } from '../src/workspace/logic/finance.js';
+import { resolvedItems } from '../src/workspace/logic/calcReport.ts';
+import { emptyFunding } from '../src/workspace/logic/finance.ts';
 
 const kit = await loadKit();
 const headless = (project, o) => {

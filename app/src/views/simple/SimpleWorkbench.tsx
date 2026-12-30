@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, MouseEvent as ReactMouseEvent } from 'react';
 import './simple-workbench.css';
-import { useSimpleKey } from '../../workspace/shell/SimpleSwitch.jsx';
+import { useSimpleKey } from '../../workspace/shell/SimpleSwitch.tsx';
 import { StatusBar } from '../../workspace/ShellChrome.jsx';
 import SimpleTopBar from './SimpleTopBar.tsx';
 import SimpleHomeTab from './SimpleHomeTab.tsx';
@@ -22,18 +22,18 @@ import {
   serializeSnapshots,
 } from '../../data/simpleBlueprints.js';
 import * as E from '../../engine/engine.js';
-import { SIMPLE_PLAYBOOKS, runSimplePlaybook, runCadencePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.js';
+import { SIMPLE_PLAYBOOKS, runSimplePlaybook, runCadencePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.ts';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { engineApi } from '../../engine/engineApi.js';
-import { boardData } from '../../workspace/logic/simpleData.js';
+import { boardData } from '../../workspace/logic/simpleData.ts';
 import { realRun } from './e/realRun.ts';
 import { bestEffort } from '../../util/safe.js';
 import { tr } from '../../i18n/index.js';
 import { L } from './simpleLabels.ts';
 import { forkProposalToF80Scenario, applySpecialProposalPlan } from './simpleProposalOps.ts';
-import * as SM from '../../workspace/logic/simpleMode.js';
-import { useMemberHidden, activeProjectId, isPartHidden } from '../../workspace/logic/memberHidden.js';
+import * as SM from '../../workspace/logic/simpleMode.ts';
+import { useMemberHidden, activeProjectId, isPartHidden } from '../../workspace/logic/memberHidden.ts';
 import SprjLogin from '../SprjLogin.tsx';
 import PlannerDesk from './PlannerDesk.tsx';
 import { useSimpleCollab } from './useSimpleCollab.ts';
@@ -46,7 +46,7 @@ export interface SimpleWorkbenchProps {
   pv: any;
 }
 
-const F207Window = React.lazy(() => import('../../workspace/windows/F207Window.jsx'));
+const F207Window = React.lazy(() => import('../../workspace/windows/F207Window.tsx'));
 const WindowHost = React.lazy(() => import('../../workspace/WindowHost.jsx'));
 const CommandPalette = React.lazy(() => import('../../commands/CommandPalette.tsx'));
 const FloatPathsPanel = React.lazy(() => import('../analysis/FloatPathsPanel.tsx'));

@@ -14,9 +14,9 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { build, act, link } from './spider-synth.mjs';
 import * as E from '../src/engine/engine.js';
 import { projectToXER, parseXER, writeXER } from '../src/io/xer.js';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
-import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.js';
-import { buildExport } from '../src/workspace/logic/exportFormats.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
+import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.ts';
+import { buildExport } from '../src/workspace/logic/exportFormats.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.SHOTS || '';
@@ -422,7 +422,7 @@ console.log('Canvas alignment additions (F12 F13 F16 F45 F65 F70)');
   ok(/<LagFormat>5<\/LagFormat>/.test(dl2.buf.toString('utf8')), 'F12: link format "according to settings" follows the duration format');
   // a cost centre as the task cost
   await app(pg, async () => {
-    const C = await import('/src/workspace/logic/costModel.js'), G = await import('/src/workspace/logic/costCentres.js'), a = window.__wsApi;
+    const C = await import('/src/workspace/logic/costModel.js'), G = await import('/src/workspace/logic/costCentres.ts'), a = window.__wsApi;
     let m = C.emptyModel(); let r = C.addComponent(m, { code: 'FX', name: 'Fixed', basis: 'fixed' }); m = r.model; const fx = r.id;
     r = C.addEntry(m, { comp: fx, kind: 'activity', obj: 'A4', fix: 20000 }); a.setExt('F32', r.model, 'test cost model');
     let cm = G.emptyCentres(); const g = G.addCentre(cm, { code: 'FXC', name: 'Fixed centre' }); a.setExt('F58', G.setMember(g.model, g.id, 'component', fx), 'test centres');

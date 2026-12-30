@@ -353,7 +353,7 @@ pub enum Port {
 
 /// method, pattern source, signed in, Rust handler
 #[rustfmt::skip]
-pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 232] = [
+pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 233] = [
     ("GET", r#"^\/health$"#, false, Some(Port::Health)),
     ("POST", r#"^\/api\/auth\/link$"#, false, Some(Port::AuthLink)),
     ("POST", r#"^\/api\/auth\/signin$"#, false, Some(Port::AuthSignin)),
@@ -490,6 +490,7 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 232] = [
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/store\/updates$"#, true, Some(Port::Store(publicstore::Op::Updates))),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/reports\/share$"#, true, Some(Port::Share)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/client-link$"#, true, Some(Port::ClientLink(clientlink::Op::Create))),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/client-link\/([A-Za-z0-9]+)$"#, true, Some(Port::ClientLink(clientlink::Op::Revoke))),
     ("GET", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, Some(Port::ClientLink(clientlink::Op::List))),
     ("POST", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, Some(Port::ClientLink(clientlink::Op::Comment))),
     ("GET", r#"^\/r\/([A-Za-z0-9]+)$"#, false, Some(Port::ClientLink(clientlink::Op::Page))),
@@ -872,10 +873,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_all_232_are_ported() {
+    fn every_pattern_compiles_and_all_233_are_ported() {
         let r = compile().unwrap();
-        assert_eq!(r.len(), 232);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 232);
+        assert_eq!(r.len(), 233);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 233);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),

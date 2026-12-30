@@ -8,8 +8,8 @@ import { tr } from '../../i18n/index.js';
 import { Sec, Btn, Check } from './c04kit.tsx';
 import { placeholderProject, rezone, zoneSweep } from '../../analysis/alice/zones.ts';
 import { ifcElements } from '../../analysis/alice/ifcModel.ts';
-import { recipeProject } from '../../analysis/alice/recipeMatrix.js';
-import { readIfc } from '../logic/ifcBind.js';
+import { recipeProject } from '../../analysis/alice/recipeMatrix.ts';
+import { readIfc } from '../logic/ifcBind.ts';
 import { sampleEvent } from '../../projects/demoFiles.ts';
 import SampleChoice from './SampleChoice.tsx';
 

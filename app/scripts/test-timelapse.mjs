@@ -107,9 +107,9 @@ console.log('playback strip wiring and states (T-44-05, T-44-10)');
   const tmp = mkdtempSync(join(here, '../node_modules/.tl-'));
   const f = x => JSON.stringify(join(here, x).split(String.fromCharCode(92)).join('/'));
   writeFileSync(join(tmp, 'entry.jsx'), `export { default as TC } from ${f('../src/views/analysis/timecost/index.ts')};
-export { makeAnalysisContext } from ${f('../src/analysis/context.js')};
-export { primeRevisions } from ${f('../src/views/analysis/forensics/useRevisions.js')};
-export * as MODEL from ${f('../src/analysis/timecost/model.js')};
+export { makeAnalysisContext } from ${f('../src/analysis/context.ts')};
+export { primeRevisions } from ${f('../src/views/analysis/forensics/useRevisions.ts')};
+export * as MODEL from ${f('../src/analysis/timecost/model.ts')};
 export { GanttSCurve } from ${f('../src/views/GanttPlay.jsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
@@ -143,7 +143,7 @@ export { createElement } from 'react';`);
   ok(!asBase.startsWith('THROW') && /<option value="baseline" selected="">Baseline · Baseline R0/.test(asBase) && asBase.includes('— baseline (Baseline R0)') && !asBase.includes('— — ') && asBase.includes('— crash state'), 'playing the baseline: it is the planned curve, the crash state becomes the grey reference');
   ok(demo.includes('Baseline · normal durations') && demo.includes('data-testid="tc-curve-mode"') && />Activities</.test(demo), 'demo: the normal-duration run is a source; the curve basis offers Cost, Labour-hours and Activities');
   { // a saved crash scenario is a source: replayed on its own inputs, bars and curve follow it
-    const MM = M.MODEL, { crashModel } = await import('../src/analysis/timecost/crash.js');
+    const MM = M.MODEL, { crashModel } = await import('../src/analysis/timecost/crash.ts');
     const cq = solveCPM(Q), crit = Q.activities.filter(a => a.status !== 'Complete' && a.dur >= 3 && cq.TF[a.id] === 0).map(a => a.id);
     const lastId = Q.activities.filter(a => a.kind !== 'LOE').reduce((b, a) => (!b || cq.EF[a.id] > cq.EF[b.id] ? a : b), null).id;
     const inpQ = { money: { indirectRateWeek: 7 }, indirectEndMilestone: lastId, crashLimitPct: 50, activities: Object.fromEntries(crit.map(id => [id, { slope: 1 }])) };
@@ -153,7 +153,7 @@ export { createElement } from 'react';`);
     ok(!withSc.startsWith('THROW') && withSc.includes('Scenario · Night shift') && /<option value="sc:tl-sc" selected="">/.test(withSc) && withSc.includes('— Night shift') && withSc.includes('data-curve="planned"'), 'a saved crash scenario is a playback source: listed, selected and drawn as the planned curve' + (withSc.startsWith('THROW') ? ' · ' + withSc.slice(0, 200) : ''));
   }
   { // Gantt S-curve strip (US-CC06): draws the active crash scenario, not only the open schedule
-    const { crashModel } = await import('../src/analysis/timecost/crash.js');
+    const { crashModel } = await import('../src/analysis/timecost/crash.ts');
     const cq = solveCPM(Q), crit = Q.activities.filter(a => a.status !== 'Complete' && a.dur >= 3 && cq.TF[a.id] === 0).map(a => a.id);
     const lastId = Q.activities.filter(a => a.kind !== 'LOE').reduce((b, a) => (!b || cq.EF[a.id] > cq.EF[b.id] ? a : b), null).id;
     const inpQ = { money: { indirectRateWeek: 7 }, indirectEndMilestone: lastId, crashLimitPct: 50, activities: Object.fromEntries(crit.map(id => [id, { slope: 1 }])) };

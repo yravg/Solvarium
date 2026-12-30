@@ -2,10 +2,10 @@
 // (message states the limit, offers Add seats), removal rules (owner only, never yourself, never the last owner),
 // the shared knowledge list per organisation, and the wiring of the tab (strings in both locales, App.jsx registration).
 import fs from 'node:fs';
-import { seatLimit, seatStatus, canInvite, canRemove, addShared, removeShared, sharedKey, loadShared, saveShared, SEATS_BY_TIER } from '../src/workspace/logic/team.js';
+import { seatLimit, seatStatus, canInvite, canRemove, addShared, removeShared, sharedKey, loadShared, saveShared, SEATS_BY_TIER } from '../src/workspace/logic/team.ts';
 import { PLANS } from '../src/billing/plans.js';
-import en from '../src/i18n/en.js';
-import id from '../src/i18n/id.js';
+import en from '../src/i18n/en.ts';
+import id from '../src/i18n/id.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (c) passes++; else fails++; };
@@ -93,7 +93,7 @@ console.log('wiring');
 {
   const root = new URL('../', import.meta.url);
   const read = (p) => fs.readFileSync(new URL(p, root), 'utf8');
-  const app = read('src/App.jsx');
+  const app = read('src/App.tsx');
   ok(/teamActions/.test(app) && /mixin\(this,[^\n]*teamActions/.test(app), 'state/team.js is in the App.jsx mixin list');
   ok(/<TeamTab v=\{v\} \/>/.test(app), 'TeamTab renders from App.jsx');
   ok(/'team'/.test(read('src/state/viewUrl.ts')), '#tab=team is a valid link target');

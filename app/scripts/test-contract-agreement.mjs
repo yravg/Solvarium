@@ -1,8 +1,8 @@
 // Contract tab Agreement + Milestones (CT-07): the sample agreement seed. Synthetic data, hand-checked against forms.js / scheduleReq.js.
 import { makeAgreement } from '../src/analysis/contract/seed.ts';
-import { validate } from '../src/analysis/contract/model.js';
-import { INDUSTRY_PACKS, CONTRACTS } from '../src/agent/industry/index.js';
-import { formFor } from '../src/analysis/contract/forms.js';
+import { validate } from '../src/analysis/contract/model.ts';
+import { INDUSTRY_PACKS, CONTRACTS } from '../src/agent/industry/index.ts';
+import { formFor } from '../src/analysis/contract/forms.ts';
 import { readFileSync } from 'fs';
 import { ldSheetRows } from '../src/analysis/contract/sheet.ts';
 import S from '../src/i18n/ws/contractAgreement.json' with { type: 'json' };
@@ -48,7 +48,7 @@ eq('strings both languages, same keys', [Object.keys(S.en).filter((k) => !k.star
 // every key the two section files ask for exists (literal k('x') and the known dynamic families)
 const used = [];
 for (const [file, ns] of [['Agreement', 'agreement'], ['Milestones', 'milestones']]) {
-  const src = readFileSync(new URL(`../src/workspace/windows/contract/${file}.jsx`, import.meta.url), 'utf8');
+  const src = readFileSync(new URL(`../src/workspace/windows/contract/${file}.tsx`, import.meta.url), 'utf8');
   for (const m of src.matchAll(/k\('([a-z_.\-]+)'/g)) if (!m[1].endsWith('_') && !m[1].endsWith('.')) used.push(`ws.ct.${ns}.${m[1]}`);
   for (const m of src.matchAll(/t\('ws\.ct\.(agreement|milestones)\.([a-z_]+)'/g)) used.push(`ws.ct.${m[1]}.${m[2]}`);
 }

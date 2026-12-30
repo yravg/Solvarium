@@ -3,7 +3,7 @@
 // "Place in dashboard" writes the same values as a board widget. Spider Modes (ext.SPMODES, io/spiderModes.js) load their panes here. Pure.
 import { normalizeDescription, GRID_COLS } from './describe.js';
 import { evaluateQuery } from './query.js';
-import { addWidget, boardsOf, firstFreeRow, newPage } from './board.js';
+import { addWidget, boardsOf, firstFreeRow, newPage } from './board.ts';
 import { ZOOM_PPD } from '../analysis/gantt/settings.js';
 
 export { paneKey } from '../analysis/gantt/diagrams.js';

@@ -8,15 +8,15 @@
 // Usage: node scripts/test-agent-templates.mjs
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import * as A from '../src/agent/agent.js';
-import * as T from '../src/agent/templates.js';
+import * as A from '../src/agent/agent.ts';
+import * as T from '../src/agent/templates.ts';
 import { PACK_TEMPLATES, PACK_CATEGORIES, fillTemplate, packStarters } from '../src/agent/templatePack.ts';
-import { createStore, isDemoGalleryProject } from '../src/projects/store.js';
+import { createStore, isDemoGalleryProject } from '../src/projects/store.ts';
 import { SAMPLE_BUILDERS, SPIDER_SAMPLES, buildSample } from '../src/projects/samples.ts';
 import { spiderToProject } from '../src/io/spider.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
-import { WANTS_GENERATIVE } from '../src/workspace/logic/generativeGate.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
+import { WANTS_GENERATIVE } from '../src/workspace/logic/generativeGate.ts';
 import { detectAnalysisIntent } from '../src/agent/analysisTools.ts';
 import { loadKit } from './agent-harness.mjs';
 
@@ -62,10 +62,10 @@ ok(new Set(KEYS.flatMap(k => Object.keys(sampleProjects[k].calendars))).size >= 
 
 console.log('demo pack: every demo shows every feature unless its description states a limit');
 {
-  const { CATALOG } = await import('../src/projects/store.js');
-  const { baselineOf } = await import('../src/workspace/logic/versions.js');
-  const { tagProject } = await import('../src/workspace/logic/schedulePage.js');
-  const { validateRisk } = await import('../src/analysis/risk/register.js');
+  const { CATALOG } = await import('../src/projects/store.ts');
+  const { baselineOf } = await import('../src/workspace/logic/versions.ts');
+  const { tagProject } = await import('../src/workspace/logic/schedulePage.ts');
+  const { validateRisk } = await import('../src/analysis/risk/register.ts');
   const { scenarioKeyOf } = await import('../src/projects/demoPack.ts');
   const kv = mem(), packApi = createStore({ E, storage: kv, fetchText: async (n) => fs.readFileSync('public/uploads/' + n, 'utf8') });
   for (const e of CATALOG.filter(c => c.shelf === 'demos')) {

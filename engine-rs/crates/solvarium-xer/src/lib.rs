@@ -3,16 +3,34 @@
 //! Preserves exact `ERMHDR` line, `%T` table order, `%F` column order, `%R` row order,
 //! empty trailing fields, and unknown tables/columns/elements verbatim on round-trip.
 
+pub mod archive;
+pub mod export_check;
 pub mod interchange;
 pub mod merge_policy;
 pub mod multi_baseline;
+pub mod p6_alias;
+pub mod p6_memo;
+pub mod p6_task_fields;
+pub mod parity_interchange_audit;
+pub mod sched_options;
 pub mod slv_bridge;
+pub mod udf;
+pub mod xer_export;
+pub mod xer_plan;
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+pub use archive::{
+    MAX_UPLOAD_MB as XER_ARCHIVE_MAX_UPLOAD_MB, MAX_XER_ARCHIVE_ENTRIES, XerArchiveEntry,
+    XerArchiveError, read_xer_archive,
+};
+pub use export_check::{
+    ExportCarries, ExportCheckActivity, ExportCheckPred, ExportCheckProject, ExportCheckResource,
+    ExportCheckResult, ExportFinding, check_export,
+};
 pub use interchange::{
     InterchangeError, MppProbe, XmlNode, XmlValidation, inspect_mpp_bytes, parse_xml,
     preserve_xml_roundtrip, validate_xml, write_xml_node,
@@ -24,10 +42,44 @@ pub use merge_policy::{
 pub use multi_baseline::{
     slv_to_multi_baseline_json, slv_to_multi_baseline_p6xml, slv_to_multi_baseline_xer,
 };
+pub use p6_alias::{
+    P6AliasActivity, P6AliasConstraint, P6AliasPredecessor, P6AliasProject, P6AliasSchedOptions,
+    apply_p6_aliases,
+};
+pub use p6_memo::{
+    P6BpExt, P6MemoItem, W4ApplyOutput, apply_w4_import, apply_w4_import_text, memo_text, p6bp_ext,
+    safe_memo,
+};
+pub use p6_task_fields::{
+    ACTIVITY_TYPES, AssignmentRow, DUR_TYPES, DerivedDemand, P6ActivityTaskFields,
+    P6TaskPatchValue, P6TaskRow, PCT_TYPES, derive_demand, dur_code, dur_xml, fields_from_row,
+    pct_code, pct_xml, task_patch,
+};
+pub use parity_interchange_audit::{
+    AUDIT_HORIZON, AUDIT_START_ISO, FixtureSummary, FormatParityRow, InterchangeAuditReport,
+    MalformedCaseResult, build_csv_from_project, build_rich_interchange_fixture, fixture_summary,
+    run_interchange_parity_audit,
+};
+pub use sched_options::{
+    ProjectSelection, ReadSchedOptionsResult, SchedOptionRow, SchedOpts, XER_MAX, XER_MIN,
+    XerRowMap, XerVersionInfo, pick_project, project_selection, read_sched_options,
+    xer_version_info,
+};
 pub use slv_bridge::{
     XlsxFieldDiff, XlsxSheet, XlsxWorkbook, diff_xlsx_workbooks, mpp_probe_to_slv, mspdi_to_slv,
     p6xml_to_slv, slv_from_json_value, slv_to_mspdi, slv_to_p6xml, slv_to_xer,
     slv_to_xlsx_workbook, xer_to_slv, xlsx_workbook_to_slv,
+};
+pub use udf::{UdfActivityInput, UdfCodeTypeInput, UdfF16Ext, UdfProjectInput, add_user_fields};
+pub use xer_export::{
+    BridgedLink, DurationChange, ExportActivity, ExportCalendar, ExportPred, ExportProject,
+    ProvenanceSummary, RoundTripResult, TASK0, XerExportError, XerToP6XmlResult, change_note,
+    export_filename, format_msp_warning, provenance, round_trip_check_plan,
+    round_trip_check_projects, slug, stable_ids, xer_to_p6xml,
+};
+pub use xer_plan::{
+    PlanDiffRow, XerPlan, XerPlanRow, apply_plan, day_plan, p6_stamp, parse_p6_ms, plan_diffs,
+    short_name,
 };
 
 /// Structured validation / repair diagnostic shared across XER, P6 XML, and MSPDI/MPP.

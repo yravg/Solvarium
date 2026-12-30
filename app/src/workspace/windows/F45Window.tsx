@@ -1,7 +1,7 @@
 // F45 Interchange fidelity: the format x entity matrix (Scheduled / Carried / Lost, both ways), live round trips on the open project and on the Riverside
 // demo, the Spider-only attributes carried with their counts, the suites behind the claims, the .sprj message and the decision record, and the gated IFC card.
 import React, { useMemo, useState } from 'react';
-import * as FD from '../logic/fidelity.js';
+import * as FD from '../logic/fidelity.ts';
 import { useT, useRev, Chip, Btn, Sec, DropZone } from './c07kit.tsx';
 import type { C07Api, ReadFile } from './c07kit.tsx';
 

@@ -1,11 +1,12 @@
 import { airl, makeOrder, solveCPM } from '../../engine/engine.js';
-import { findSolutions, solutionProject } from '../../agent/workflow/explore.js';
-import { LAB } from '../../agent/workflow/exploreDeep.js';
+import { findSolutions, solutionProject } from '../../agent/workflow/explore.ts';
+import { LAB } from '../../agent/workflow/exploreDeep.ts';
 import { costReport } from '../alice/costReport.ts';
 import type { CostReportProject, CostReportScheduleResult } from '../alice/costReport.ts';
 import { solutionType } from './solutionSet.ts';
 import { accelEdits } from '../timecost/accel.ts';
-import { evaluateValueDistribution, computeActivityValueImpact } from '../value/valueFunction.js';
+import { evaluateValueDistribution, computeActivityValueImpact } from '../value/valueFunction.ts';
+import { requireAnalysisWasm, wasmSolutionMetricsBatch } from '../../engine/analysisWasmBridge.ts';
 
 export interface SolutionCandidate {
   crews?: Record<string, unknown>;
@@ -120,12 +121,29 @@ const utcDay = (iso: string): number => Math.round(Date.parse(iso + 'T00:00:00Z'
 const baseRefCache = new WeakMap<object, BaseValueRef>();
 
 export function metricsOf(project: OptimizeProject, res: OptimizeScheduleRes, cpm: OptimizeCpmRes | null | undefined): SolutionMetrics {
-  const rows = costReport(project, res).resources.filter((r) => r.id !== LAB);
-  let busy = 0, held = 0, direct = 0, idle = 0;
-  for (const r of rows) { direct += r.direct; idle += r.idle; if (r.utilization > 0) { busy += r.busyUnitDays; held += r.busyUnitDays / r.utilization; } }
+  const allRows = costReport(project, res).resources;
   const acts = project.activities, S: Record<string, number> = {}, ms: Record<string, number> = {};
   for (const a of acts) { S[a.id] = res.S[a.id]; ms[a.id] = res.F[a.id]; }
-  return { direct, idle, utilization: held ? busy / held : 0, critical: acts.length && cpm && cpm.ok ? cpm.critical.size / acts.length : 0, ms, S };
+  if (allRows.length > 0) {
+    const n = allRows.length;
+    const isLab = new Uint8Array(n), dir = new Float64Array(n), idleA = new Float64Array(n), util = new Float64Array(n), busy = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const r = allRows[i];
+      isLab[i] = r.id === LAB ? 1 : 0;
+      dir[i] = r.direct; idleA[i] = r.idle; util[i] = r.utilization; busy[i] = r.busyUnitDays;
+    }
+    const raw = requireAnalysisWasm(
+      'metricsOf',
+      wasmSolutionMetricsBatch(
+        Uint32Array.of(0, n), isLab, dir, idleA, util, busy,
+        Uint32Array.of(acts.length), Uint32Array.of(cpm && cpm.ok ? cpm.critical.size : 0),
+        Uint8Array.of(cpm && cpm.ok ? 1 : 0),
+      ),
+      new Float64Array(4),
+    );
+    return { direct: raw[0], idle: raw[1], utilization: raw[2], critical: raw[3], ms, S };
+  }
+  return { direct: 0, idle: 0, utilization: 0, critical: acts.length && cpm && cpm.ok ? cpm.critical.size / acts.length : 0, ms, S };
 }
 
 function baseValueRef(project: OptimizeProject): BaseValueRef {

@@ -33,7 +33,7 @@
   padding: 5px 10px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-2);
 }
 
@@ -45,7 +45,7 @@
 }
 
 .lrp-lbl {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   white-space: nowrap;
 }
@@ -64,7 +64,7 @@
   background: transparent;
   color: var(--text-2);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1;
   padding: 5px 7px;
@@ -93,7 +93,7 @@
   background: var(--surface);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1;
   padding: 5px 8px;
@@ -133,7 +133,7 @@
   background: var(--surface);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   max-width: 132px;
   box-sizing: border-box;
 }
@@ -166,7 +166,7 @@
   padding: 4px 10px;
   border-bottom: 1px solid var(--line);
   background: var(--card);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -203,7 +203,7 @@
 .lrp-empty {
   padding: 24px 16px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--muted);
 }
 
@@ -212,6 +212,17 @@
   .lrp-toolbar-sub,
   .lrp-meta-strip {
     padding: 6px 8px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .lrp-seg {
+    flex-wrap: wrap;
+  }
+
+  .lrp-seg-btn {
+    position: relative;
+    z-index: 1;
   }
 
   .lrp-stage {

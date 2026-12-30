@@ -1,5 +1,5 @@
 import { strFromU8, strToU8, zipSync } from 'fflate';
-import { safeUnzip } from './safeZip.js';
+import { safeUnzip } from './safeZip.ts';
 import { idxToCol, colToIdx, xml, readGanttWorkbook, listSheets } from './xlsxGantt.js';
 import { parseDefinedNames, patchWorkbookXml, remapNames } from './xlsxNames.ts';
 

@@ -4,13 +4,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import * as W from '../src/workspace/logic/chatWire.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
-import * as O from '../src/workspace/logic/optRun.js';
+import * as W from '../src/workspace/logic/chatWire.ts';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
+import * as O from '../src/workspace/logic/optRun.ts';
 import { progressOf, sparkPoints } from '../src/workspace/logic/optOverlay.js';
-import { normalizeLevers } from '../src/workspace/logic/optSoft.js';
-import { libraryOf } from '../src/analysis/tlchart/derive.js';
-import { keyOutputs } from '../src/agent/keyOutputs.js';
+import { normalizeLevers } from '../src/workspace/logic/optSoft.ts';
+import { libraryOf } from '../src/analysis/tlchart/derive.ts';
+import { keyOutputs } from '../src/agent/keyOutputs.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -99,7 +99,7 @@ console.log('OPT-002 progress overlay numbers and Cancel');
 
 console.log('OPT-005 levers kept on the schedule, CMP-001 screen wiring');
 {
-  const f80 = src('workspace/windows/F80Window.jsx');
+  const f80 = src('workspace/windows/F80Window.tsx');
   ok(/api\.setExt\('OPT', \{ \.\.\.opt, levers: next,/.test(f80) && /normalizeLevers\(opt\.levers, live\)/.test(f80) && /optimiseAsync\(withCal\(live\), \{[^}]*levers, exclusion: excl, cfg: opt\.cfg/.test(f80), 'OPT-005: F80 saves the levers on the project and Optimize as scenario passes them to the run');
   const kept = normalizeLevers({ modeChange: ['A7', 'nope'], softLinks: ['A1>A2', 'A2>A1'], scaleResources: ['LAB', 'XX'] }, p0);
   eq(kept, { modeChange: ['A7'], softLinks: ['A1>A2'], scaleResources: ['LAB'] }, 'unknown activities, links and resources are dropped on save');
@@ -113,7 +113,7 @@ console.log('OPT-005 levers kept on the schedule, CMP-001 screen wiring');
 
 console.log('OPT-006 exclusion groups from the levers screen');
 {
-  const { normalizeExclusion, exclusionViolations } = await import('../src/workspace/logic/optSoft.js');
+  const { normalizeExclusion, exclusionViolations } = await import('../src/workspace/logic/optSoft.ts');
   const cpm = E.solveCPM(p0), w = p0.activities.filter(x => x.dur > 0);
   const [a, b] = w.flatMap((x, i) => w.slice(i + 1).map(y => [x.id, y.id])).find(([x, y]) => cpm.S[x] < cpm.F[y] && cpm.S[y] < cpm.F[x]);
   const groups = normalizeExclusion(`${a}, ${b}, ZZ; ${a}; `, p0);
@@ -121,13 +121,13 @@ console.log('OPT-006 exclusion groups from the levers screen');
   eq(normalizeExclusion(groups, p0), groups, 'a stored list reads back the same');
   const x = O.optimiseScenario(p0, { run: 'e1', seed: 12, maxEvals: 150, exclusion: groups });
   ok(exclusionViolations(groups, cpm).length === 1 && exclusionViolations(groups, x.res).length === 0, a + ' and ' + b + ' overlap before the run and never after');
-  ok(/exclusion: normalizeExclusion\(exText, live\)/.test(src('workspace/windows/F80Window.jsx')),'F80 keeps the groups on the schedule and Optimize as scenario passes them');
+  ok(/exclusion: normalizeExclusion\(exText, live\)/.test(src('workspace/windows/F80Window.tsx')),'F80 keeps the groups on the schedule and Optimize as scenario passes them');
 }
 
 console.log('BLK-006 a large Accept streams into the schedule');
 {
-  const { streamAccept } = await import('../src/workspace/logic/editStream.js');
-  const { applyEdits } = await import('../src/agent/agent.js');
+  const { streamAccept } = await import('../src/workspace/logic/editStream.ts');
+  const { applyEdits } = await import('../src/agent/agent.ts');
   const base = clone(p0), edits = [];
   for (let i = 0; i < 600; i++) edits.push({ activityId: base.activities[1 + (i % 10)].id, field: 'duration', after: 3 + (i % 7) });
   const app = fakeApp(base); app.baseline = E.solveCPM(base);
@@ -139,7 +139,7 @@ console.log('BLK-006 a large Accept streams into the schedule');
   ok(app.project === base && app.baseline === cpm0, 'the open schedule is handed back untouched, so Accept (undo, scenario) applies the set once');
   let k = 0; const stopped = await streamAccept(app, edits, { chunk: 100, yieldFn: async () => {}, shouldStop: () => k++ >= 2 });
   ok(stopped === false && app.project === base && app.baseline === cpm0, 'Cancel between chunks puts the schedule back, nothing is applied');
-  ok(/this\._stream === 1\) return;/.test(chatSrc) && /\(prop\.edits \|\| \[\]\)\.length >= 100[^\n]+\n\s+this\._stream = 1; import\('\.\.\/workspace\/logic\/editStream\.js'\)\.then\(m => m\.streamAccept\(this, prop\.edits\)\)/.test(chatSrc), 'agentDecide streams an Accept of 100 edits or more (lazy), then accepts as usual');
+  ok(/this\._stream === 1\) return;/.test(chatSrc) && /\(prop\.edits \|\| \[\]\)\.length >= 100[^\n]+\n\s+this\._stream = 1; import\('\.\.\/workspace\/logic\/editStream\.[jt]s'\)\.then\(m => m\.streamAccept\(this, prop\.edits\)\)/.test(chatSrc), 'agentDecide streams an Accept of 100 edits or more (lazy), then accepts as usual');
 }
 
 console.log('\n' + n + ' checks OK');

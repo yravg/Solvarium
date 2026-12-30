@@ -69,7 +69,7 @@ await pg.click('[data-testid="f70-addcol-go"]'); await pg.waitForTimeout(300);
 const after = await pg.evaluate(() => window.__wsApi.ext('F70').docs[0].fields.map(f => f.code));
 ok(after.join() === base.concat([c2 + '_2', c1 + '_2']).join(), 'columns added in the chosen order under new codes: ' + after.slice(base.length).join());
 
-await pg.evaluate(async () => { const NB = await import('/src/workspace/logic/normBooks.js'), api = window.__wsApi; api.prefs('F48').set('books', [NB.bookFromProject(api.project(), 'resources', { code: 'RES-BK' })]); });
+await pg.evaluate(async () => { const NB = await import('/src/workspace/logic/normBooks.ts'), api = window.__wsApi; api.prefs('F48').set('books', [NB.bookFromProject(api.project(), 'resources', { code: 'RES-BK' })]); });
 await pg.click('[data-testid="f70-tab-ref"]'); await pg.click('[data-testid="f70-tab-doc"]');
 await pg.selectOption('[data-testid="f70-selobj-book"]', 'RES-BK');
 await pg.click('[data-testid="f70-selobj-all"]'); await pg.click('[data-testid="f70-selobj-go"]'); await pg.waitForTimeout(300);
@@ -90,10 +90,10 @@ await pg.click('[data-testid="f74-demo"]'); await pg.waitForSelector('[data-test
 const uid = await pg.evaluate(() => window.__wsApi.ext('F74').org.users.find(u => u.role !== 'admin').id);
 await pg.uncheck('[data-testid="f74-openport-' + uid + '"]'); await pg.waitForTimeout(300);
 ok(await pg.evaluate((id) => window.__wsApi.ext('F74').org.users.find(u => u.id === id).openPortfolio === false, uid), 'the user table stores Open portfolio = No');
-const ph = await pg.evaluate(async () => { const PF = await import('/src/workspace/logic/portfolio.js'), GW = await import('/src/workspace/logic/groupWork.js'); window.__wsApi.setExt('F75', { prog: PF.newProgramme('G') }, 'test'); return GW.nodesOf(window.__wsApi.project())[0].node; });
+const ph = await pg.evaluate(async () => { const PF = await import('/src/workspace/logic/portfolio.ts'), GW = await import('/src/workspace/logic/groupWork.ts'); window.__wsApi.setExt('F75', { prog: PF.newProgramme('G') }, 'test'); return GW.nodesOf(window.__wsApi.project())[0].node; });
 await pg.selectOption('[data-testid="f74-up-user"]', uid);
 const other = await pg.evaluate((id) => window.__wsApi.ext('F74').org.users.find(u => u.id !== id).id, uid);
-await pg.evaluate(async ([p, o]) => { const GW = await import('/src/workspace/logic/groupWork.js'), api = window.__wsApi, ex = api.ext('F75'); api.setExt('F75', { ...ex, prog: GW.assignManagers(ex.prog, api.ext('F74').org, p, [o]).prog }, 'test'); }, [ph, other]);
+await pg.evaluate(async ([p, o]) => { const GW = await import('/src/workspace/logic/groupWork.ts'), api = window.__wsApi, ex = api.ext('F75'); api.setExt('F75', { ...ex, prog: GW.assignManagers(ex.prog, api.ext('F74').org, p, [o]).prog }, 'test'); }, [ph, other]);
 await pg.selectOption('[data-testid="f74-up-user"]', other); await pg.selectOption('[data-testid="f74-up-user"]', uid);
 await pg.click('[data-testid="f74-up-tick-' + ph + '"]'); await pg.waitForTimeout(300); 
 ok(await pg.evaluate(([p, id, o]) => JSON.stringify(window.__wsApi.ext('F75').prog.managers[p]) === JSON.stringify([o, id]), [ph, uid, other]), 'Phases page: ticking a phase adds the user after the existing manager');
@@ -109,7 +109,7 @@ console.log('F48 + F103: new books move into the project');
 const sel = (id) => '[data-testid="' + id + '"]';
 await pg.goto(BASE);
 await pg.waitForSelector('.gtop', { timeout: 60000 });
-await pg.evaluate(async () => { const m = await import('/src/projects/demo.js'); return !!(await m.openDemoProject(window.__wsApp)); });
+await pg.evaluate(async () => { const m = await import('/src/projects/demo.ts'); return !!(await m.openDemoProject(window.__wsApp)); });
 if (await pg.locator(sel('login-gate')).count()) await pg.locator(sel('login-cancel')).evaluate(el => el.click());
 await pg.waitForTimeout(5000);
 const newBook = async (code, kind) => {

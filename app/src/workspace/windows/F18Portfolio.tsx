@@ -1,10 +1,10 @@
 // F18 Portfolio page (board L-07): portfolio levelling next to the other levelling options. It edits the record of the Portfolio window (ext.F75.prog), so there is one source of
 // truth; the plan it produces is the one F75 shows. "Update baseline comparison after calculation" (L-07) is the F19 option `updateBaseline`: the stored calculation (logic/calcBaseline.js) is compared to the plan on screen below.
 import React, { useMemo } from 'react';
-import { readMember, setPriority } from '../logic/portfolio.js';
-import { portfolioPage, toggleMember, memberLoader, pageMembers } from '../logic/portfolioPage.js';
-import { baselineOf, compareBaseline, updateBaselineOn, BASE_KEY } from '../logic/calcBaseline.js';
-import { planOnScreen } from '../logic/calcCommands.js';
+import { readMember, setPriority } from '../logic/portfolio.ts';
+import { portfolioPage, toggleMember, memberLoader, pageMembers } from '../logic/portfolioPage.ts';
+import { baselineOf, compareBaseline, updateBaselineOn, BASE_KEY } from '../logic/calcBaseline.ts';
+import { planOnScreen } from '../logic/calcCommands.ts';
 import { Btn, Check, Chip, Radio, Sec } from './c04kit.tsx';
 
 interface PortfolioMember {

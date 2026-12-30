@@ -7,19 +7,19 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
-import { CATALOGUE } from '../src/dashboard/catalogue.js';
+import { CATALOGUE } from '../src/dashboard/catalogue.ts';
 import { evaluateQuery } from '../src/dashboard/query.js';
-import { evaluateWidget, DEFAULT_FILTERS } from '../src/dashboard/board.js';
+import { evaluateWidget, DEFAULT_FILTERS } from '../src/dashboard/board.ts';
 import { normalizeDescription } from '../src/dashboard/describe.js';
 import { materialSeries, normalizeMaterials } from '../src/workspace/logic/materials.js';
 import { makeCtx } from '../src/workspace/logic/ctx.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
-import { threeVersions, setDur } from '../src/workspace/logic/riskScenarios.js';
+import { threeVersions, setDur } from '../src/workspace/logic/riskScenarios.ts';
 import { elementData } from '../src/workspace/logic/dashboardCompose.js';
 import { DEMO } from '../src/analysis/timecost/demo.ts';
-import { sampleResult } from '../src/dashboard/forms/sample.js';
+import { sampleResult } from '../src/dashboard/forms/sample.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -192,7 +192,7 @@ console.log('the forms draw the project results (server-rendered, as test:dash-f
 {
   const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.dfs-data-')), entry = join(tmp, 'e.jsx'), out = join(tmp, 'o.mjs'); // inside node_modules: the bundle finds react
   try {
-    writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import { FORM_DRAW } from ${JSON.stringify(join(here, '../src/dashboard/forms/index.js').replace(/\\/g, '/'))};
+    writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import { FORM_DRAW } from ${JSON.stringify(join(here, '../src/dashboard/forms/index.ts').replace(/\\/g, '/'))};
 export default (form, p) => renderToStaticMarkup(React.createElement(FORM_DRAW[form], { onMark() {}, fmtT: (t) => 'd' + t, fmtD: (t) => 'd' + t, ...p }));`);
     await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', plugins: [{ name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }], external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent' });
     const { default: draw } = await import(pathToFileURL(out).href), size = { w: 460, h: 220, fs: { tick: 11, tx: 11, lg: 11, bar: 11 } };

@@ -3,8 +3,8 @@
 // The House A golden gate reads real table folders from AIRL_SPIDER_DIR (keys cf-s1 / cf-s2 in fixtures.local.json) and SKIPS without them.
 //
 // Usage: npm run test:ws-c11
-import '../src/i18n/ws/register.js';
-import { parseScript, parseMacroFile, parseMacroTable, expandStd, highlightLine, scriptText, stripComment } from '../src/workspace/logic/cmdScript.js';
+import '../src/i18n/ws/register.ts';
+import { parseScript, parseMacroFile, parseMacroTable, expandStd, highlightLine, scriptText, stripComment } from '../src/workspace/logic/cmdScript.ts';
 import { registry, entryOf, FAMILY_IDS, familyCounts, statusCounts, PRIORITY_21, complete, checkArgs, policyOf, argDigest, parseParams, BOUND, EXTENSIONS } from '../src/workspace/logic/cmdRegistry.js';
 
 let fails = 0, passes = 0;
@@ -103,9 +103,9 @@ await t('F35 policy: roles, archived, hidden nodes, tolerant keys, digest (SP-AB
 // resource R2 (1 unit) on B and C. CPM: A d1-2, B and C d3-4, D d5 -> 5 wd, finish Fri 2024-01-05 17:00. RSC: B and C cannot overlap -> 7 wd, Tue 2024-01-09 17:00.
 const E = await import('../src/engine/engine.js');
 const { build, act, link } = await import('./spider-synth.mjs');
-const { spiderJsonToTables } = await import('../src/workspace/logic/spiderTsv.js');
+const { spiderJsonToTables } = await import('../src/workspace/logic/spiderTsv.ts');
 const { createSession, memFs, normPath, logLine, reportJson } = await import('../src/workspace/logic/cmdSession.js');
-const { spiderAnalysis } = await import('../src/analysis/parity/api.js');
+const { spiderAnalysis } = await import('../src/analysis/parity/api.ts');
 const synthTables = () => {
   const sp = build({ acts: [act('A', 16), act('B', 16), act('C', 16), act('D', 8)], links: [link('A', 'B'), link('A', 'C'), link('B', 'D'), link('C', 'D')],
     over: { resources: [{ Code: 'R2', Name: 'Crew', Number: '1', Calen: 'CAL' }], assigns: [{ OperCode: 'B', ResCode: 'R2', Number: '1', Load: '100' }, { OperCode: 'C', ResCode: 'R2', Number: '1', Load: '100' }] } });
@@ -220,10 +220,10 @@ await t('F30 session: the registry lists the commands the session binds (honest 
 
 
 // ---------------------------------------------------------------- demo data, the command line and the library (F30 F71 F35)
-const { demoFs, SCRIPT_1, SCRIPT_2, NIGHTLY, MONTHLY, goldenReplay, GOLDEN } = await import('../src/workspace/logic/cmdDemo.js');
-const { tokenize, parseArgs, cliExecute, parityOf } = await import('../src/workspace/logic/cmdCli.js');
-const SL = await import('../src/workspace/logic/scriptLib.js');
-const AG = await import('../src/agent/agent.js');
+const { demoFs, SCRIPT_1, SCRIPT_2, NIGHTLY, MONTHLY, goldenReplay, GOLDEN } = await import('../src/workspace/logic/cmdDemo.ts');
+const { tokenize, parseArgs, cliExecute, parityOf } = await import('../src/workspace/logic/cmdCli.ts');
+const SL = await import('../src/workspace/logic/scriptLib.ts');
+const AG = await import('../src/agent/agent.ts');
 const runDemo = (text, o = {}) => createSession({ E, fs: o.fs || demoFs(), macros: { CODE: 'CF' }, now: () => Date.UTC(2024, 0, 3, 9, 0), user: 'ana', ...o }).run(text);
 
 await t('F30 demo scripts and the golden replay on the stand-in (SP-15-04, SP-15-05)', () => {
@@ -322,8 +322,8 @@ await t('F71 batch: per-step log and one failure notification (SP-AA-08)', () =>
 });
 
 // ---------------------------------------------------------------- F75 portfolio (SP-17-22, SP-16-05, SP-11-26, SP-16-06, SP-AB-17)
-const PF = await import('../src/workspace/logic/portfolio.js');
-const PD = await import('../src/workspace/logic/portfolioDemo.js');
+const PF = await import('../src/workspace/logic/portfolio.ts');
+const PD = await import('../src/workspace/logic/portfolioDemo.ts');
 // fig1: A3 B5 C2 D4 (B after A, C after B, D SS after B) on a continuous calendar: A 0-3, B 3-8, C 8-10, D 3-7 -> 10 days; four laborers on every activity
 const fig = (start = '2024-01-01') => { const p = E.buildDragFig1(); p.resources = [{ id: 'LAB', name: 'Laborers', cap: 8, rate: 100 }]; p.activities = p.activities.map(a => ({ ...a, req: { LAB: 4 } })); return { ...p, startDate: start }; };
 
@@ -488,7 +488,7 @@ await t('F75 portfolio commands in a script never change a member (SP-AB-17)', (
 });
 
 // ---------------------------------------------------------------- F74 access (SP-05-31, SP-16-01, SP-AA-21, SP-01-10, SP-19-10, SP-04-15, SP-AB-18, SP-16-03, SP-16-04, SP-04-16)
-const AC = await import('../src/workspace/logic/access.js');
+const AC = await import('../src/workspace/logic/access.ts');
 const depot = E.buildConstruction();
 await t('F74 rights: most specific grant wins, role is the default (SP-05-31, SP-16-01)', () => {
   const o = AC.demoOrg();
@@ -567,7 +567,7 @@ await t('F71 macro table: standard macros, own macros with their source, bad lin
 });
 
 await t('F35 registry JSON, coverage and `commands` in the command line, policy transcript (SP-AB-01, SP-15-06)', async () => {
-  const CV = await import('../src/workspace/logic/cmdCoverage.js'), { cliExecute, parseArgs } = await import('../src/workspace/logic/cmdCli.js'), { memFs: mfs } = await import('../src/workspace/logic/cmdSession.js');
+  const CV = await import('../src/workspace/logic/cmdCoverage.ts'), { cliExecute, parseArgs } = await import('../src/workspace/logic/cmdCli.ts'), { memFs: mfs } = await import('../src/workspace/logic/cmdSession.js');
   const Ex = await import('../src/engine/engine.js');
   const cov = CV.coverage(), sc = statusCounts(registry().filter(e => !e.ext));
   eq([cov.total, cov.implemented + cov.stub + cov.unsupported], [364, 364], 'the Appendix B rows: 364, every one has a status');
@@ -600,7 +600,7 @@ await t('F35 registry JSON, coverage and `commands` in the command line, policy 
 });
 
 await t('F71 macro sources, Copy CLI line, delete by typed code (SP-15-08, SP-15-09)', async () => {
-  const { macroSources, deleteConfirmed } = await import('../src/workspace/logic/cmdScript.js'), { cliLine } = await import('../src/workspace/logic/cmdCli.js');
+  const { macroSources, deleteConfirmed } = await import('../src/workspace/logic/cmdScript.ts'), { cliLine } = await import('../src/workspace/logic/cmdCli.ts');
   const ms = macroSources({ window: 'CODE = CF\nQ = 2', option: 'CODE = DEMO\nDIR = C:\\w', std: { DataDate: '15/07/2024' } });
   eq(ms.rows.filter(r => r.source !== 'standard').map(r => [r.name, r.value, r.source]), [['CODE', 'CF', 'window'], ['DIR', 'C:\\w', 'option'], ['Q', '2', 'window']], 'an own macro shows its value and where it comes from; the window overrides the option text (CODE = CF)');
   eq(ms.map, { CODE: 'CF', DIR: 'C:\\w', Q: '2' }, 'the map a run uses');
@@ -614,7 +614,7 @@ await t('F71 macro sources, Copy CLI line, delete by typed code (SP-15-08, SP-15
 });
 
 await t('F30 console toggles rewrite the command line (SP-15-03)', async () => {
-  const { toggleFlag, hasFlag } = await import('../src/workspace/logic/cmdCli.js');
+  const { toggleFlag, hasFlag } = await import('../src/workspace/logic/cmdCli.ts');
   const L = 'product-cli run nightly.pscript --macros site.pmac';
   eq(hasFlag(L, '--quiet'), false, 'no --quiet yet');
   eq(toggleFlag(L, '--quiet', true), L + ' --quiet', 'on: appended');
@@ -628,7 +628,7 @@ await t('F30 console toggles rewrite the command line (SP-15-03)', async () => {
 });
 
 await t('F30 token panel logic: masking, role choices, the suites from package.json (SP-15-14, SP-16-07)', async () => {
-  const TA = await import('../src/workspace/logic/tokenApi.js'), fsx = await import('node:fs');
+  const TA = await import('../src/workspace/logic/tokenApi.ts'), fsx = await import('node:fs');
   eq(TA.maskToken('smt_0123456789abcdef'), 'smt_\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022', 'a token is masked after its prefix, whatever its length');
   eq(TA.maskToken(''), '', 'nothing to mask');
   eq([TA.roleChoices('admin'), TA.roleChoices('planner'), TA.roleChoices('viewer'), TA.roleChoices('x')], [['viewer', 'planner', 'admin'], ['viewer', 'planner'], ['viewer'], ['viewer']], 'a token may carry a role up to the member\'s own');
@@ -781,7 +781,7 @@ await t('F74 areas and GRP-002 distribution / consolidation previews (stored dat
 });
 
 await t('F74 export encryption: AES-GCM with a PBKDF2 key, the passphrase is never stored (SP-04-16)', async () => {
-  const X = await import('../src/workspace/logic/exportCrypt.js');
+  const X = await import('../src/workspace/logic/exportCrypt.ts');
   eq(X.checkPassphrase('short').ok, false, 'a passphrase of 7 characters is refused');
   eq(X.checkPassphrase('long enough').ok, true, 'eight characters or more is accepted');
   const env = await X.encryptText('correct horse', 'At,User\r\n2024,marker-plaintext-u1\r\n');
@@ -804,7 +804,7 @@ await t('F74 export encryption: AES-GCM with a PBKDF2 key, the passphrase is nev
 });
 
 await t('F74 viewer mode app-wide (SP-05-31, SP-16-01)', async () => {
-  const V = await import('../src/workspace/logic/viewerMode.ts'), R = await import('../src/projects/role.js');
+  const V = await import('../src/workspace/logic/viewerMode.ts'), R = await import('../src/projects/role.ts');
   eq(V.VIEW_ONLY_CONTROLS.map(c => c.key), ['level', 'optimize', 'accept', 'save-version', 'export'], 'the five controls the board disables: Level, Optimize, Accept, Save version, Export');
   ok(V.VIEW_ONLY_CONTROLS.every(c => c.label && c.reason), 'each carries a label and the reason shown as its title');
   eq([V.isViewOnly('viewer'), V.isViewOnly('editor'), V.isViewOnly('owner')], [true, false, false], 'only the viewer role is read-only');
@@ -822,10 +822,10 @@ const { tmpdir } = await import('node:os');
 const { join, dirname } = await import('node:path');
 const { fileURLToPath } = await import('node:url');
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
-const HA = await import('../src/workspace/logic/hostedApi.js');
-const SA = await import('../src/workspace/logic/scriptApi.js');
-const CLIX = await import('../src/workspace/logic/cmdCli.js');
-const { demoFiles } = await import('../src/workspace/logic/cmdDemo.js');
+const HA = await import('../src/workspace/logic/hostedApi.ts');
+const SA = await import('../src/workspace/logic/scriptApi.ts');
+const CLIX = await import('../src/workspace/logic/cmdCli.ts');
+const { demoFiles } = await import('../src/workspace/logic/cmdDemo.ts');
 const { spiderFixture } = await import('./fixtures.mjs');
 const dirOf = (fsm) => { const d = mkdtempSync(join(tmpdir(), 'c11-')); for (const p of fsm.list()) { mkdirSync(dirname(join(d, p)), { recursive: true }); writeFileSync(join(d, p), fsm.text(p)); } return d; };
 const cli = (args) => spawnSync('node', ['--no-warnings', 'scripts/schedmate-cli.mjs', ...args], { cwd: APP, encoding: 'utf8' });
@@ -889,7 +889,7 @@ await t('F30 bindings: JS ES-module, Python wrapper, regression harness (SP-15-1
   eq(one.status, 'error', 'command(name, args) with no project open: one log entry that says so');
   const sc = SA.command('SETFILEEXPIMP', ['TEXT : cf_s1', 'DATEORDER : MDY'], { E, files: demoFiles('cf_s1') });
   eq(sc.status, 'ok', 'command(name, args) takes Spider "key : value" options');
-  ok(/import \{ run, command \} from '\.\/scriptApi\.js'/.test(HA.jsSample()), 'the JS sample imports the module that exists');
+  ok(/import \{ run, command \} from '\.\/scriptApi\.ts'/.test(HA.jsSample()), 'the JS sample imports the module that exists');
   eq(HA.REGRESSION.map(x => x.id), ['R1', 'R2', 'R3', 'R4', 'R5', 'R6'], 'six regression scripts');
   const py = spawnSync('python3', ['--version'], { encoding: 'utf8' });
   if (py.status !== 0) { console.log('  - SKIP: python3 not installed'); return; }

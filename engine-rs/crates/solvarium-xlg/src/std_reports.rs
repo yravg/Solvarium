@@ -501,7 +501,10 @@ pub fn sign_table(rev: &Value, roles: Option<&Value>) -> Value {
             o.insert("role".into(), role.clone());
             o.insert("signed".into(), json!(s.is_some()));
             if let Some(s) = s {
-                put(&mut o, "method", s.get("method"));
+                o.insert(
+                    "method".into(),
+                    s.get("method").cloned().unwrap_or(Value::Null),
+                );
                 o.insert("at".into(), or_null(s.get("at")));
             } else {
                 o.insert("method".into(), Value::Null);

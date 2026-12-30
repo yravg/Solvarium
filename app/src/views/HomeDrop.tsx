@@ -8,7 +8,7 @@ import type { DragEvent, ReactElement } from 'react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { tr, useLocale } from '../i18n/index.js';
 import * as D from '../workspace/logic/homeDrop.js';
-import { homeView } from '../workspace/logic/homeImport.js';
+import { homeView } from '../workspace/logic/homeImport.ts';
 import { MAX_UPLOAD_MB } from '../io/uploadGuard.js';
 import { Dropzone as RawDropzone } from '../../vendor/yravg-b1/components/dropzone.t1.jsx';
 

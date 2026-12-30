@@ -1,12 +1,12 @@
 // F25 footer calculation indicator in the status bar: idle (the last-run stamp), calculating (what, how many activities, seconds, Cancel) and edited (auto-recalc
 // off: click to run the CPM). The "auto-recalc" chip is the project flag of the project properties (ext.F23.autoRecalc). State: workspace/logic/calcState.js.
 import { useEffect, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
-import { calcState, indicatorModel, incrementalOf } from '../logic/calcState.js';
+import { tr } from '../../i18n/index.ts';
+import { calcState, indicatorModel, incrementalOf } from '../logic/calcState.ts';
 import { autoRecalcOf } from '../../state/workspace.ts';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
-import { openGuideById } from '../../help/plannerGuidesMap.js';
-import TermPopover from '../../help/TermPopover.jsx';
+import { openGuideById } from '../../help/plannerGuidesMap.ts';
+import TermPopover from '../../help/TermPopover.tsx';
 
 const hms = (at) => { const d = new Date(at); const p = (n) => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); };
 const hm = (at) => { const d = new Date(at); const p = (n) => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()); };
@@ -28,7 +28,7 @@ export default function CalcIndicator({ app }) {
     document.addEventListener('keydown', key); document.addEventListener('mousedown', down);
     return () => { document.removeEventListener('keydown', key); document.removeEventListener('mousedown', down); };
   }, [pop]);
-  const run = () => import('../windows/F10Window.jsx').then(x => x.calcCommand(app.wsApi(), 'cpm'));
+  const run = () => import('../windows/F10Window.tsx').then(x => x.calcCommand(app.wsApi(), 'cpm'));
   const toggle = () => edit(app, { autoRecalc: !auto });
   const L = m.last, kindText = (l) => (l.kind === 'cpm' ? tr(l.mode === 'incremental' ? 'ws.sb.calc_cpm_incr' : 'ws.sb.calc_cpm_full') : what(l.kind));
   return (

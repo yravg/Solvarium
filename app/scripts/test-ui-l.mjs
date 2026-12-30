@@ -2,34 +2,34 @@
 // Usage: node scripts/test-ui-l.mjs
 import { loadKit } from './agent-harness.mjs';
 import { loadFeatures } from './lib-workspace.mjs';
-import { restoreUnknown, restoreAffects, restoreEnabled } from '../src/workspace/logic/calcOptions.js';
-import { targetCheck, backwardSummary, dayGridPlan, negativeFloat, wdSpan } from '../src/workspace/logic/dayGridCalc.js';
-import { buildMenuBar, toolbarModel } from '../src/workspace/logic/menuBar.js';
+import { restoreUnknown, restoreAffects, restoreEnabled } from '../src/workspace/logic/calcOptions.ts';
+import { targetCheck, backwardSummary, dayGridPlan, negativeFloat, wdSpan } from '../src/workspace/logic/dayGridCalc.ts';
+import { buildMenuBar, toolbarModel } from '../src/workspace/logic/menuBar.ts';
 import w1 from '../src/i18n/ws/w1.json' with { type: 'json' };
-import { warnTarget, openMode } from '../src/workspace/logic/warnTarget.js';
+import { warnTarget, openMode } from '../src/workspace/logic/warnTarget.ts';
 import c04 from '../src/i18n/ws/c04.json' with { type: 'json' };
 import c01 from '../src/i18n/ws/c01.json' with { type: 'json' };
 import sb from '../src/i18n/ws/c04sb.json' with { type: 'json' };
-import { incrementalOf, createCalcState, indicatorModel } from '../src/workspace/logic/calcState.js';
-import { normalizeProps } from '../src/workspace/logic/projectProps.js';
+import { incrementalOf, createCalcState, indicatorModel } from '../src/workspace/logic/calcState.ts';
+import { normalizeProps } from '../src/workspace/logic/projectProps.ts';
 import { solveFrom } from '../src/state/commit.ts';
-import { dgResultModel } from '../src/workspace/logic/dgResult.js';
-import { versionsOfCode, findCutoff, matchStats, resolvePrevious } from '../src/workspace/logic/prevVersion.js';
-import { createStore } from '../src/projects/store.js';
-import { varLoadModel } from '../src/workspace/logic/varLoad.js';
-import { applyProps, propsOf } from '../src/workspace/logic/activityProps.js';
-import { teamsByMethod, teamAllocations } from '../src/workspace/logic/teamResults.js';
-import { teamsForEngine } from '../src/workspace/logic/crews.js';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { dgResultModel } from '../src/workspace/logic/dgResult.ts';
+import { versionsOfCode, findCutoff, matchStats, resolvePrevious } from '../src/workspace/logic/prevVersion.ts';
+import { createStore } from '../src/projects/store.ts';
+import { varLoadModel } from '../src/workspace/logic/varLoad.ts';
+import { applyProps, propsOf } from '../src/workspace/logic/activityProps.ts';
+import { teamsByMethod, teamAllocations } from '../src/workspace/logic/teamResults.ts';
+import { teamsForEngine } from '../src/workspace/logic/crews.ts';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import * as SPI from '../src/io/spider.js';
-import { demoProgramme, demoLoader } from '../src/workspace/logic/portfolioDemo.js';
-import { readMember, setPriority } from '../src/workspace/logic/portfolio.js';
-import { portfolioPage, inPortfolio, toggleOpen, toggleMember } from '../src/workspace/logic/portfolioPage.js';
-import { startPortfolioLevel } from '../src/workspace/logic/portfolioRun.js';
-import { spiderF19Options } from '../src/analysis/parity/api.js';
-import { dayAdjust, adjustEligible, adjustEngineOf, adjustChanged } from '../src/workspace/logic/dayAdjust.js';
+import { demoProgramme, demoLoader } from '../src/workspace/logic/portfolioDemo.ts';
+import { readMember, setPriority } from '../src/workspace/logic/portfolio.ts';
+import { portfolioPage, inPortfolio, toggleOpen, toggleMember } from '../src/workspace/logic/portfolioPage.ts';
+import { startPortfolioLevel } from '../src/workspace/logic/portfolioRun.ts';
+import { spiderF19Options } from '../src/analysis/parity/api.ts';
+import { dayAdjust, adjustEligible, adjustEngineOf, adjustChanged } from '../src/workspace/logic/dayAdjust.ts';
 import { build as sbuild, act as sact, link as slink } from './spider-synth.mjs';
-import { spiderAdjustInfo } from '../src/workspace/logic/adjustFloor.js';
+import { spiderAdjustInfo } from '../src/workspace/logic/adjustFloor.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -413,7 +413,7 @@ await t('L-04 day-grid Adjust durations: stretch between the start bound and the
 
 await t('L-05 section states (server-rendered): empty with its button, viewer greyed, aborted keeps an empty table', async () => {
   const { build } = await import('esbuild'), { mkdtempSync, rmSync, writeFileSync, readFileSync } = await import('node:fs'), { join, dirname } = await import('node:path'), { fileURLToPath, pathToFileURL } = await import('node:url');
-  const { makeApi } = await import('../src/workspace/api.js'); await import('../src/i18n/ws/register.js');
+  const { makeApi } = await import('../src/workspace/api.js'); await import('../src/i18n/ws/register.ts');
   const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-l05-'));
   try {
     const css = { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } };

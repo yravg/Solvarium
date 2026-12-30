@@ -1,13 +1,13 @@
 // F74 viewer mode, app-wide: the read-only banner under the header and the hook the header controls use to disable themselves (logic/viewerMode.js).
 import React from 'react';
-import { tr } from '../../i18n/index.js';
-import { useRole, trialExpired } from '../../projects/role.js';
+import { tr } from '../../i18n/index.ts';
+import { useRole, trialExpired } from '../../projects/role.ts';
 import { createPortal } from 'react-dom';
 import { readEffective, bannerText, refusalText, capState, lockedTools } from '../logic/editions.js';
 import { G } from './glyphs.jsx';
-import { viewerWho, getSession, subscribe as subSession } from '../logic/loginGate.js';
+import { viewerWho, getSession, subscribe as subSession } from '../logic/loginGate.ts';
 import { isViewOnly, viewerBanner, leaveViewer, subscribe } from '../logic/viewerMode.ts';
-import { nextTrialBannerSnooze, trialBannerSnoozed, readTrialBannerSnooze, writeTrialBannerSnooze } from '../logic/trial.js';
+import { nextTrialBannerSnooze, trialBannerSnoozed, readTrialBannerSnooze, writeTrialBannerSnooze } from '../logic/trial.ts';
 
 /** true while the app is read-only; re-renders on a role change and on View as / Back */
 export function useViewOnly() {
@@ -44,7 +44,7 @@ export default function ViewerBanner() {
 
 /** W-58: the edition's read-only note (Free Viewer, or a project over the Free cap); nothing under the default edition. E-03: over the cap it offers Delete to fit and Change edition,
  *  and lists the edit tools it locks: they stay focusable (aria-disabled) and the cap refusal is read on focus and hover */
-const CapFitDialog = React.lazy(() => import('./CapFitDialog.jsx'));
+const CapFitDialog = React.lazy(() => import('./CapFitDialog.tsx'));
 export function EditionBanner({ app }) { return <><EditionBar app={app} /><CapNote app={app} /></>; }
 
 /** E-03 state "exactly at the cap": adding one more is refused with this dialog (full bar, the refusal text, Change edition) */

@@ -7,12 +7,12 @@
 //         (prints file indexes only, never file names)
 import { appSource } from './appSource.mjs';
 import { existsSync, readdirSync, readFileSync } from 'fs';
-import { WorkCalendar, solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.js';
-import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.js';
+import { WorkCalendar, solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.ts';
+import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.ts';
 import { runParity, optionInPlay, compareParity } from '../src/analysis/parity/parity.ts';
 import { p6Certificates } from '../src/analysis/parity/certify.ts';
-import { analysisDates, parityFor } from '../src/analysis/parity/api.js';
-import { fmtWork, fmtDate } from '../src/analysis/parity/units.js';
+import { analysisDates, parityFor } from '../src/analysis/parity/api.ts';
+import { fmtWork, fmtDate } from '../src/analysis/parity/units.ts';
 import { decodeXERBytes, xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
 import { P6_DIR } from './fixtures.mjs';
 import { writeXER } from '../src/io/xer.js';
@@ -20,11 +20,11 @@ import { p6xmlToProject, p6xmlToTables } from '../src/io/p6xml.ts';
 import { writeP6XML } from '../src/io/p6xmlWrite.ts';
 import { mspxmlToProject, isMSPXML, writeMSPXML } from '../src/io/mspxml.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
-import { guardUpload } from '../src/io/uploadGuard.js';
+import { guardUpload } from '../src/io/uploadGuard.ts';
 import { mkXer, DAY24 as WP2_DAY24, DAY5 as WP2_DAY5 } from './wp2-fixtures.mjs';
 import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -839,7 +839,7 @@ console.log('screens');
   const { mkdtempSync, writeFileSync, rmSync } = await import('fs');
   const { join, dirname } = await import('path');
   const { fileURLToPath, pathToFileURL } = await import('url');
-  const { makeAnalysisContext } = await import('../src/analysis/context.js');
+  const { makeAnalysisContext } = await import('../src/analysis/context.ts');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.an-parity-'));
   const fwd = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
@@ -895,7 +895,7 @@ console.log('parity stamp on exports (F01/F02)');
   setExportStamp(meta, { state: 'rejected' });
   ok(/parity not checked$/.test(stampLine()), 'a rejected file reads as not checked');
   const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
-  ok(['../src/analysis/forensics/xlsx.js', '../src/analysis/quality/xlsx.js', '../src/views/analysis/risk/common.tsx'].every(f => /downloadFile\(name, \w+, \w+\)/.test(src(f))) && /stamp \? stamped\(name, data\)/.test(src('../src/util/download.js')), 'every analysis download helper stamps its text (through util/download.js)');
+  ok(['../src/analysis/forensics/xlsx.ts', '../src/analysis/quality/xlsx.ts', '../src/views/analysis/risk/common.tsx'].every(f => /downloadFile\(name, \w+, \w+\)/.test(src(f))) && /stamp \? stamped\((?:name|fileName), data(?:\s+as\s+string)?\)/.test(src('../src/util/download.ts')), 'every analysis download helper stamps its text (through util/download.ts)');
   ok(/setExportStamp\(ctx\.meta, ctx\.parity\)/.test(src('../src/views/analysis/Shell.tsx')), 'the analysis shell publishes the open revision to the stamp');
 }
 

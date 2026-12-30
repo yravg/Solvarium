@@ -15,7 +15,8 @@
 //     A file waiting in the import check is imported first (previewConfirm) and its filing awaited (app.projAfterFiling: the parent prompt too).
 // Refusals: an unreadable or empty file, or a save the store refuses, ends as { ok: false, reason } and the chip says why; nothing throws.
 import { readSchedule } from '../io/readSchedule.js';
-import { guardUpload } from '../io/uploadGuard.js';
+import { guardUpload } from '../io/uploadGuard.ts';
+import { requireAgentWasm, wasmAgentCompareDrop } from '../engine/agentWasmBridge.ts';
 
 export const DEFAULT_Q = 'What changed since last update?';
 
@@ -70,12 +71,28 @@ export type CompareDroppedResult =
   | { ok: false; reason: string };
 
 export function compareRoute({ active = null, match = null }: { active?: ActiveProjectInfo | null; match?: ProjectUpdateMatch | null } = {}): CompareRouteKind {
-  return active && match && !match.blocked && String(match.projectId) === String(active.project && active.project.id) ? 'update' : 'apart';
+  return requireAgentWasm(
+    'compareRoute',
+    wasmAgentCompareDrop<CompareRouteKind>({
+      fn: 'compare_route',
+      active: active ? { id: active.project?.id != null ? String(active.project.id) : null, code: active.project?.code ?? null } : null,
+      match: match ? { projectId: String(match.projectId), code: match.code ?? null, blocked: Boolean(match.blocked), shared: match.shared ?? 0, total: match.total ?? 0 } : null,
+    }),
+    () => 'apart',
+  );
 }
 
 export function byDataDate<T extends DatedRevision>(a: T, b: T): [T, T] {
-  const d = (x: T | null | undefined): string => String((x && x.dataDate) || '').slice(0, 10);
-  return d(a) && d(b) && d(b) < d(a) ? [b, a] : [a, b];
+  const swap = requireAgentWasm(
+    'byDataDate',
+    wasmAgentCompareDrop<boolean>({
+      fn: 'by_data_date',
+      a: { key: 'a', dataDate: a?.dataDate ?? null },
+      b: { key: 'b', dataDate: b?.dataDate ?? null },
+    }),
+    () => false,
+  );
+  return swap ? [b, a] : [a, b];
 }
 
 const iso = (s: unknown): string => (/^\d{4}-\d{2}-\d{2}/.test(String(s || '')) ? String(s).slice(0, 10) : '');

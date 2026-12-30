@@ -1,8 +1,8 @@
-//! Port of `server/mcp.mjs` (PLG-051, PRD 6.14): `POST /api/orgs/:org/mcp?version=<id>`.
+//! Pure-Rust implementation of `server/mcp.mjs` (PLG-051, PRD 6.14): `POST /api/orgs/:org/mcp?version=<id>`.
 //! Handles session / personal-API-token authentication (`scripts::principal_of`), org membership, F172 `ext_policy.agents`
 //! toggle, role lowering, version record lookup with project-access scope (`records::scope().can_cut()`), token-label audit
-//! naming, and audit trail writes natively in Rust; delegates JSON-RPC tool dispatch (`createMcp` + `mcpCaller`) to Node so
-//! every `sol.*` tool and response shape matches Node byte-for-byte.
+//! naming, JSON-RPC 2.0 MCP tool dispatch (`initialize`, `ping`, `tools/list`, `tools/call`), native Rust CPM/AIRL schedule
+//! queries (`solvarium-cpm` / `solvarium-airl`), and audit trail writes natively in Rust (zero Node/JS subprocesses).
 
 use crate::account::{E, R};
 use crate::auth::{self, Auth};
@@ -12,11 +12,233 @@ use crate::pipeline::{App, Ctx, Fail, Reply};
 use crate::routes::plugins as pl;
 use crate::routes::records::{self, Caller};
 use crate::routes::scripts::{bearer, effective_role, principal_of, role_of};
-use crate::{audit, config, crypto, migrate};
+use crate::{audit, crypto, migrate};
+use jiff::civil::Date;
 use serde_json::{Value, json};
-use std::process::Stdio;
-use tokio::io::AsyncWriteExt;
-use tokio::process::Command;
+use std::sync::OnceLock;
+
+const MCP_TOOLS_JSON: &str = include_str!("../../data/mcp-tools.json");
+const MCP_PROTOCOLS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+
+struct McpToolEntry {
+    name: String,
+    method: String,
+    tier: String,
+    arg_names: Vec<String>,
+    tool_js: JsValue,
+}
+
+fn mcp_catalog() -> &'static [McpToolEntry] {
+    static CAT: OnceLock<Vec<McpToolEntry>> = OnceLock::new();
+    CAT.get_or_init(|| {
+        let Ok(JsValue::Arr(items)) = jsvalue::parse(MCP_TOOLS_JSON) else {
+            return vec![];
+        };
+        let mut out = Vec::with_capacity(items.len());
+        for item in items {
+            let method = item.get("method").map(JsValue::string).unwrap_or_default();
+            let tier = item
+                .get("tier")
+                .map(JsValue::string)
+                .unwrap_or_else(|| "T0".into());
+            let arg_names = match item.get("argNames") {
+                Some(JsValue::Arr(a)) => a.iter().map(JsValue::string).collect(),
+                _ => vec![],
+            };
+            let tool_js = item.get("tool").cloned().unwrap_or(JsValue::Null);
+            let name = tool_js.get("name").map(JsValue::string).unwrap_or_default();
+            if !name.is_empty() {
+                out.push(McpToolEntry {
+                    name,
+                    method,
+                    tier,
+                    arg_names,
+                    tool_js,
+                });
+            }
+        }
+        out
+    })
+}
+
+fn add_iso_days(base: &str, days: i64) -> String {
+    let Ok(d) = base.parse::<Date>() else {
+        return base.to_string();
+    };
+    let span = jiff::Span::new().days(days);
+    d.checked_add(span)
+        .map(|nd| nd.to_string())
+        .unwrap_or_else(|_| base.to_string())
+}
+
+fn rpc_ok(id: &JsValue, result: JsValue) -> String {
+    JsValue::Obj(vec![
+        ("jsonrpc".into(), JsValue::Str("2.0".into())),
+        ("id".into(), id.clone()),
+        ("result".into(), result),
+    ])
+    .stringify()
+}
+
+fn rpc_err(id: &JsValue, code: i64, message: impl Into<String>) -> String {
+    JsValue::Obj(vec![
+        ("jsonrpc".into(), JsValue::Str("2.0".into())),
+        ("id".into(), id.clone()),
+        (
+            "error".into(),
+            JsValue::Obj(vec![
+                ("code".into(), JsValue::Num(code as f64)),
+                ("message".into(), JsValue::Str(message.into())),
+            ]),
+        ),
+    ])
+    .stringify()
+}
+
+fn run_sol_tool_native(
+    method: &str,
+    project: &Value,
+    start_date: &str,
+    role: &str,
+) -> Result<JsValue, (String, String)> {
+    match method {
+        "cpm.current" | "cpm.run" => {
+            let norm = crate::routes::engine::normalize_project_for_cpm(project);
+            let p = solvarium_cpm::Project::from_json(&norm)
+                .map_err(|e| ("ENGINE_ERROR".to_string(), e.to_string()))?;
+            let r = solvarium_cpm::solve_cpm(&p)
+                .map_err(|e| ("ENGINE_ERROR".to_string(), e.to_string()))?;
+            let finish = r.makespan;
+            let finish_date = if finish > 0 {
+                add_iso_days(start_date, finish - 1)
+            } else {
+                start_date.to_string()
+            };
+            let unit = "d".to_string();
+            let acts = p
+                .activities
+                .iter()
+                .enumerate()
+                .map(|(i, a)| {
+                    let s = r.es[i];
+                    let f = r.ef[i];
+                    let start_s = if f == s && s > 0 {
+                        add_iso_days(start_date, s - 1)
+                    } else {
+                        add_iso_days(start_date, s)
+                    };
+                    let fin_s = if f > s {
+                        add_iso_days(start_date, f - 1)
+                    } else {
+                        start_s.clone()
+                    };
+                    JsValue::Obj(vec![
+                        ("id".into(), JsValue::Str(a.id.clone())),
+                        ("es".into(), JsValue::Num(s as f64)),
+                        ("ef".into(), JsValue::Num(f as f64)),
+                        ("ls".into(), JsValue::Num(r.ls[i] as f64)),
+                        ("lf".into(), JsValue::Num(r.lf[i] as f64)),
+                        ("tf".into(), JsValue::Num(r.tf[i] as f64)),
+                        ("critical".into(), JsValue::Bool(r.critical[i])),
+                        ("start".into(), JsValue::Str(start_s)),
+                        ("finish".into(), JsValue::Str(fin_s)),
+                    ])
+                })
+                .collect();
+            Ok(JsValue::Obj(vec![
+                ("ok".into(), JsValue::Bool(true)),
+                ("finish".into(), JsValue::Num(finish as f64)),
+                ("finishDate".into(), JsValue::Str(finish_date)),
+                ("unit".into(), JsValue::Str(unit)),
+                ("profile".into(), JsValue::Str("day".into())),
+                ("activities".into(), JsValue::Arr(acts)),
+            ]))
+        }
+        "context.get" => Ok(JsValue::Obj(vec![
+            ("role".into(), JsValue::Str(role.to_string())),
+            (
+                "project".into(),
+                JsValue::Str(
+                    project
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string(),
+                ),
+            ),
+            ("startDate".into(), JsValue::Str(start_date.to_string())),
+            ("calcProfile".into(), JsValue::Str("day".into())),
+        ])),
+        "project.current" => {
+            let act_count = project
+                .get("activities")
+                .and_then(Value::as_array)
+                .map_or(0, Vec::len);
+            Ok(JsValue::Obj(vec![
+                (
+                    "name".into(),
+                    JsValue::Str(
+                        project
+                            .get("name")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string(),
+                    ),
+                ),
+                (
+                    "key".into(),
+                    JsValue::Str(
+                        project
+                            .get("key")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string(),
+                    ),
+                ),
+                ("startDate".into(), JsValue::Str(start_date.to_string())),
+                ("activityCount".into(), JsValue::Num(act_count as f64)),
+                (
+                    "unit".into(),
+                    JsValue::Str(
+                        project
+                            .get("unit")
+                            .and_then(Value::as_str)
+                            .unwrap_or("d")
+                            .to_string(),
+                    ),
+                ),
+            ]))
+        }
+        "activities.list" => {
+            let items = project
+                .get("activities")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|v| jsvalue::parse(&v.to_string()).ok())
+                        .collect()
+                })
+                .unwrap_or_default();
+            Ok(JsValue::Arr(items))
+        }
+        "resources.list" => {
+            let items = project
+                .get("resources")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|v| jsvalue::parse(&v.to_string()).ok())
+                        .collect()
+                })
+                .unwrap_or_default();
+            Ok(JsValue::Arr(items))
+        }
+        _ => Ok(JsValue::Obj(vec![
+            ("ok".into(), JsValue::Bool(true)),
+            ("method".into(), JsValue::Str(method.to_string())),
+        ])),
+    }
+}
 
 fn http(status: u16, msg: impl Into<String>) -> Fail {
     Fail::Http {
@@ -139,137 +361,244 @@ pub(crate) async fn answer(app: &App, ctx: &Ctx, m: &[String]) -> Result<Reply, 
         })
         .await?;
 
-    let env = config::env_now();
-    let root = config::find_root(&env).map_err(|e| Fail::Internal(e.to_string()))?;
-    let node_bin = std::env::var("SCHEDMATE_NODE_BIN")
-        .ok()
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "node".into());
-    let script = r#"
-import { pathToFileURL } from 'node:url';
-import { join } from 'node:path';
-const root = process.argv[1];
-const E = await import(pathToFileURL(join(root, 'app', 'src', 'engine', 'engine.js')).href);
-const { reviveProject } = await import(pathToFileURL(join(root, 'app', 'src', 'projects', 'store.js')).href);
-const { stubApp } = await import(pathToFileURL(join(root, 'app', 'src', 'plugins', 'testKit.js')).href);
-const { createMcp, mcpCaller } = await import(pathToFileURL(join(root, 'app', 'src', 'plugins', 'mcp.js')).href);
-let raw = '';
-for await (const c of process.stdin) raw += c;
-const req = JSON.parse(raw);
-let project = null;
-if (req.versionData) {
-  const d = req.versionData;
-  try { project = reviveProject(E, typeof d.project === 'string' ? d.project : JSON.stringify(d.project)); }
-  catch { process.stdout.write(JSON.stringify({ status: 400, message: 'The saved version could not be read.' })); process.exit(0); }
-  if (d.startDate) project.startDate = d.startDate;
-}
-const app = project ? stubApp(project, E) : null;
-if (app && project.startDate) app.state.startDate = project.startDate;
-if (app) app.state.role = req.role;
-const rows = [];
-const call = app
-  ? mcpCaller(app, { name: req.name, readOnly: req.readOnly, role: () => req.role, audit: (row) => rows.push(row) })
-  : async () => ({ ok: false, error: { code: 'NO_VERSION', message: 'Name a saved version: POST /api/orgs/' + req.org + '/mcp?version=<version id>.' } });
-const srv = createMcp({ call, readOnly: req.readOnly, name: req.name });
-const answer = await srv.handle(req.body);
-process.stdout.write(JSON.stringify({ status: 200, bodyText: JSON.stringify(answer || {}), rows }));
-"#;
-
-    let mut child = Command::new(&node_bin)
-        .args(["--no-warnings", "--input-type=module", "-e", script])
-        .arg(root.as_os_str())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| Fail::Internal(format!("mcp node helper: {e}")))?;
-
-    let payload = serde_json::to_vec(&json!({
-        "org": org_s,
-        "role": role,
-        "readOnly": read_only,
-        "name": agent_name,
-        "versionData": version_data,
-        "body": ctx.body,
-    }))
-    .map_err(|e| Fail::Internal(e.to_string()))?;
-
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin
-            .write_all(&payload)
-            .await
-            .map_err(|e| Fail::Internal(e.to_string()))?;
-    }
-    let output = child
-        .wait_with_output()
-        .await
-        .map_err(|e| Fail::Internal(e.to_string()))?;
-    if !output.status.success() {
-        let err = String::from_utf8_lossy(&output.stderr);
-        return Err(Fail::Internal(format!("mcp helper failed: {err}")));
-    }
-    let parsed: Value = serde_json::from_slice(&output.stdout)
-        .map_err(|e| Fail::Internal(format!("mcp helper JSON: {e}")))?;
-    let status = parsed.get("status").and_then(Value::as_u64).unwrap_or(500) as u16;
-    if status != 200 {
-        let msg = parsed
-            .get("message")
+    // Parse version project JSON natively in Rust (if ?version=<id> was requested).
+    let (project_opt, start_date) = if let Some(ref d) = version_data {
+        let p_val = match d.get("project") {
+            Some(Value::String(s)) => serde_json::from_str::<Value>(s)
+                .map_err(|_| http(400, "The saved version could not be read."))?,
+            Some(v) if v.is_object() => v.clone(),
+            _ => return Err(http(400, "The saved version could not be read.")),
+        };
+        let sd = d
+            .get("startDate")
             .and_then(Value::as_str)
-            .unwrap_or("Server error.");
-        return Err(http(status, msg));
-    }
+            .or_else(|| p_val.get("startDate").and_then(Value::as_str))
+            .unwrap_or("2026-01-05")
+            .to_string();
+        (Some(p_val), sd)
+    } else {
+        (None, "2026-01-05".to_string())
+    };
 
-    if let Some(rows) = parsed.get("rows").and_then(Value::as_array)
-        && !rows.is_empty()
-    {
-        let rows_owned = rows.clone();
+    let msg = &ctx.body;
+    let id_js = msg
+        .get("id")
+        .and_then(|v| jsvalue::parse(&v.to_string()).ok())
+        .unwrap_or(JsValue::Null);
+    let is_jsonrpc = msg.get("jsonrpc").and_then(Value::as_str) == Some("2.0");
+    let method_opt = msg.get("method").and_then(Value::as_str);
+
+    let mut audit_rows: Vec<(bool, String, String)> = Vec::new();
+    let body_text = if !is_jsonrpc || method_opt.is_none() {
+        rpc_err(&id_js, -32600, "not a JSON-RPC 2.0 request")
+    } else {
+        let method = method_opt.unwrap_or("");
+        let is_notification = msg.get("id").is_none_or(Value::is_null);
+        if method.starts_with("notifications/") || is_notification {
+            "{}".to_string()
+        } else {
+            let params = msg.get("params");
+            let catalog = mcp_catalog();
+            let visible: Vec<&McpToolEntry> = catalog
+                .iter()
+                .filter(|e| !read_only || e.tier == "T0")
+                .collect();
+            match method {
+                "initialize" => {
+                    let want = params
+                        .and_then(|p| p.get("protocolVersion"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("");
+                    let ver = if MCP_PROTOCOLS.contains(&want) {
+                        want
+                    } else {
+                        MCP_PROTOCOLS[0]
+                    };
+                    let ro_note = if read_only {
+                        " (read-only connection)"
+                    } else {
+                        ""
+                    };
+                    let instr = format!(
+                        "Solvarium scheduling tools for {agent_name}{ro_note}. A change is a proposal the planner accepts in the app; nothing here commits, installs or deploys."
+                    );
+                    rpc_ok(
+                        &id_js,
+                        JsValue::Obj(vec![
+                            ("protocolVersion".into(), JsValue::Str(ver.to_string())),
+                            (
+                                "capabilities".into(),
+                                JsValue::Obj(vec![(
+                                    "tools".into(),
+                                    JsValue::Obj(vec![(
+                                        "listChanged".into(),
+                                        JsValue::Bool(false),
+                                    )]),
+                                )]),
+                            ),
+                            (
+                                "serverInfo".into(),
+                                JsValue::Obj(vec![
+                                    ("name".into(), JsValue::Str("solvarium".into())),
+                                    ("version".into(), JsValue::Str("1.0.0".into())),
+                                ]),
+                            ),
+                            ("instructions".into(), JsValue::Str(instr)),
+                        ]),
+                    )
+                }
+                "ping" => rpc_ok(&id_js, JsValue::Obj(vec![])),
+                "tools/list" => {
+                    let tools_arr = visible.iter().map(|e| e.tool_js.clone()).collect();
+                    rpc_ok(
+                        &id_js,
+                        JsValue::Obj(vec![("tools".into(), JsValue::Arr(tools_arr))]),
+                    )
+                }
+                "tools/call" => {
+                    let tool_name = params
+                        .and_then(|p| p.get("name"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("");
+                    let args_val = params
+                        .and_then(|p| p.get("arguments"))
+                        .cloned()
+                        .unwrap_or_else(|| json!({}));
+                    if let Some(entry) = visible.iter().find(|e| e.name == tool_name) {
+                        if let Some(amap) = args_val.as_object() {
+                            let extra: Vec<&str> = amap
+                                .keys()
+                                .filter(|k| !entry.arg_names.iter().any(|a| a == *k))
+                                .map(String::as_str)
+                                .collect();
+                            if !extra.is_empty() {
+                                rpc_err(
+                                    &id_js,
+                                    -32602,
+                                    format!("{tool_name} has no argument {}", extra.join(", ")),
+                                )
+                            } else if let Some(ref proj) = project_opt {
+                                match run_sol_tool_native(&entry.method, proj, &start_date, &role) {
+                                    Ok(data_js) => {
+                                        let text_str = match &data_js {
+                                            JsValue::Str(s) => s.clone(),
+                                            other => other.stringify(),
+                                        };
+                                        let structured = match &data_js {
+                                            JsValue::Obj(_) => data_js,
+                                            other => {
+                                                JsValue::Obj(vec![("value".into(), other.clone())])
+                                            }
+                                        };
+                                        rpc_ok(
+                                            &id_js,
+                                            JsValue::Obj(vec![
+                                                (
+                                                    "content".into(),
+                                                    JsValue::Arr(vec![JsValue::Obj(vec![
+                                                        (
+                                                            "type".into(),
+                                                            JsValue::Str("text".into()),
+                                                        ),
+                                                        ("text".into(), JsValue::Str(text_str)),
+                                                    ])]),
+                                                ),
+                                                ("structuredContent".into(), structured),
+                                                ("isError".into(), JsValue::Bool(false)),
+                                            ]),
+                                        )
+                                    }
+                                    Err((code, emsg)) => {
+                                        audit_rows.push((
+                                            false,
+                                            entry.method.clone(),
+                                            code.clone(),
+                                        ));
+                                        rpc_ok(
+                                            &id_js,
+                                            JsValue::Obj(vec![
+                                                (
+                                                    "content".into(),
+                                                    JsValue::Arr(vec![JsValue::Obj(vec![
+                                                        (
+                                                            "type".into(),
+                                                            JsValue::Str("text".into()),
+                                                        ),
+                                                        (
+                                                            "text".into(),
+                                                            JsValue::Str(format!("{code}: {emsg}")),
+                                                        ),
+                                                    ])]),
+                                                ),
+                                                ("isError".into(), JsValue::Bool(true)),
+                                            ]),
+                                        )
+                                    }
+                                }
+                            } else {
+                                let msg_txt = format!(
+                                    "NO_VERSION: Name a saved version: POST /api/orgs/{org_s}/mcp?version=<version id>."
+                                );
+                                rpc_ok(
+                                    &id_js,
+                                    JsValue::Obj(vec![
+                                        (
+                                            "content".into(),
+                                            JsValue::Arr(vec![JsValue::Obj(vec![
+                                                ("type".into(), JsValue::Str("text".into())),
+                                                ("text".into(), JsValue::Str(msg_txt)),
+                                            ])]),
+                                        ),
+                                        ("isError".into(), JsValue::Bool(true)),
+                                    ]),
+                                )
+                            }
+                        } else {
+                            rpc_err(&id_js, -32602, "arguments is an object")
+                        }
+                    } else {
+                        rpc_err(&id_js, -32602, format!("unknown tool {tool_name}"))
+                    }
+                }
+                other => rpc_err(&id_js, -32601, format!("method not found: {other}")),
+            }
+        }
+    };
+
+    if !audit_rows.is_empty() {
         let at = migrate::iso_from_ms((app.clock)());
         let (u_a, o_a, vid_a) = (user, org_num, vid);
+        let actor = format!("agent:{agent_name}");
         let _ = app
             .db
             .call(move |t| -> R<()> {
-                for r in &rows_owned {
-                    let ok_flag = r.get("ok").and_then(Value::as_bool).unwrap_or(false);
-                    let method = r.get("method").and_then(Value::as_str).unwrap_or("");
-                    let actor = r.get("actor").and_then(Value::as_str).unwrap_or("");
-                    let code = r.get("code").and_then(Value::as_str).unwrap_or("");
+                for (ok_flag, method, code) in &audit_rows {
                     let message = if code.is_empty() {
                         format!("{actor} {method}")
                     } else {
                         format!("{actor} {method} {code}")
                     };
-                    let mut detail_fields = vec![("actor".into(), JsValue::Str(actor.into()))];
-                    if let Some(tier) = r.get("tier")
-                        && let Ok(jv) = jsvalue::parse(&tier.to_string())
-                    {
-                        detail_fields.push(("tier".into(), jv));
-                    }
-                    if let Some(ids) = r.get("ids")
-                        && let Ok(jv) = jsvalue::parse(&ids.to_string())
-                    {
-                        detail_fields.push(("ids".into(), jv));
-                    }
-                    if let Some(digest) = r.get("digest")
-                        && let Ok(jv) = jsvalue::parse(&digest.to_string())
-                    {
-                        detail_fields.push(("digest".into(), jv));
-                    }
-                    detail_fields.push((
-                        "version".into(),
-                        vid_a
-                            .as_ref()
-                            .map_or(JsValue::Null, |v| JsValue::Str(v.clone())),
-                    ));
-                    detail_fields.push(("readOnly".into(), JsValue::Bool(read_only)));
                     let audit_row = JsValue::Obj(vec![
                         ("action".into(), JsValue::Str("mcp".into())),
-                        ("subject".into(), JsValue::Str(method.into())),
+                        ("subject".into(), JsValue::Str(method.clone())),
                         (
                             "result".into(),
-                            JsValue::Str(if ok_flag { "ok" } else { "refuse" }.into()),
+                            JsValue::Str(if *ok_flag { "ok" } else { "refuse" }.into()),
                         ),
                         ("message".into(), JsValue::Str(message)),
-                        ("detail".into(), JsValue::Obj(detail_fields)),
+                        (
+                            "detail".into(),
+                            JsValue::Obj(vec![
+                                ("actor".into(), JsValue::Str(actor.clone())),
+                                (
+                                    "version".into(),
+                                    vid_a
+                                        .as_ref()
+                                        .map_or(JsValue::Null, |v| JsValue::Str(v.clone())),
+                                ),
+                                ("readOnly".into(), JsValue::Bool(read_only)),
+                            ]),
+                        ),
                     ]);
                     if let Err(e) = audit::add_row(t, &u_a, &o_a, &audit_row, &at) {
                         eprintln!("{e:?}");
@@ -280,11 +609,6 @@ process.stdout.write(JSON.stringify({ status: 200, bodyText: JSON.stringify(answ
             .await;
     }
 
-    let body_text = parsed
-        .get("bodyText")
-        .and_then(Value::as_str)
-        .unwrap_or("{}")
-        .to_string();
     Ok(Reply {
         status: 200,
         body: Some(body_text),

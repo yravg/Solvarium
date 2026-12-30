@@ -2,8 +2,12 @@
 // stamp, risk and LD under a standard, and the release gate of a client build. Pure: JSON in, JSON out, ISO dates, calendar days; the CDs come
 // in worked out (cdRegister.ts cdBook), the engines are named by a core manifest, nothing here reads the clock or a random source of its own.
 import { effectiveRules, effectiveBindings, findStd, runTests, ruleState, type StandardBinding, type StandardDef, type StandardRule, type TestVectorResult } from './rulesStd.ts';
-import { dotnetRandom, acumenPValue } from '../risk/acumen.ts';
-import { inverse } from '../risk/sample.js';
+import {
+  requireAnalysisWasm,
+  wasmRulesApplyEvalCdChecks,
+  wasmRulesApplyLdTotal,
+  wasmRulesApplyRiskRun,
+} from '../../engine/analysisWasmBridge.ts';
 
 export interface CoreManifest {
   version: string;
@@ -133,21 +137,50 @@ export function optionsOf(rows: CheckedBinding[], sources?: DriverSource[]): Rec
 const inWindow = (iso: string, from: string, to: string): boolean => { const md = iso.slice(5); return from <= to ? md >= from && md <= to : md >= from || md <= to; };
 export function evalChecks(rules: StandardRule[], { cds = [], facts = {}, dataDate }: { cds?: CheckCdItem[]; facts?: Record<string, number>; dataDate?: string }): StandardCheckResult[] {
   const out: StandardCheckResult[] = [];
+  const nCds = cds.length;
+  const reqDays = nCds > 0 ? Int32Array.from(cds, (c) => dayOf(c.required)) : null;
+  const ddNum = dataDate ? dayOf(dataDate) : 0;
   for (const r of rules.filter((x) => x.section === 'chk' && x.kind && x.kind !== 'param')) {
     let result: StandardCheckResult['result'] = 'n/a', detail: Record<string, unknown> = {};
     if (r.kind === 'seasonal') {
       const hit = cds.filter((c) => inWindow(c.required, r.from || '', r.to || '')).map((c) => ({ key: c.key, date: c.required }));
       detail = { hit }; result = !hit.length ? 'pass' : r.value === 'error' ? 'fail' : 'warn';
     } else if (r.kind === 'cd-stated') {
-      const differ = cds.filter((c) => c.stated && Math.abs(dayOf(c.required) - dayOf(c.stated)) > Number(r.value)).map((c) => ({ key: c.key, stated: c.stated, computed: c.required }));
+      let differ: Array<{ key: string; stated: string | undefined; computed: string }> = [];
+      if (reqDays) {
+        const other = new Int32Array(nCds);
+        const hasO = new Uint8Array(nCds);
+        for (let i = 0; i < nCds; i++) if (cds[i].stated) { hasO[i] = 1; other[i] = dayOf(cds[i].stated!); }
+        const w = requireAnalysisWasm('evalChecks', wasmRulesApplyEvalCdChecks(0, reqDays, other, hasO, Number(r.value), ddNum), new Int32Array(0));
+        differ = Array.from(w, (idx) => ({ key: cds[idx].key, stated: cds[idx].stated, computed: cds[idx].required }));
+      }
       detail = { differ }; result = differ.length ? 'fail' : 'pass';
     } else if (r.kind === 'cd-float') {
-      const open = cds.filter((c) => !c.actual && c.forecast);
-      const short = open.map((c) => ({ key: c.key, forecast: c.forecast, required: c.required, float: dayOf(c.required) - dayOf(c.forecast!) })).filter((c) => c.float < Number(r.value));
-      detail = { short }; result = !open.length ? 'n/a' : short.length ? 'fail' : 'pass';
+      let openCount = 0;
+      const short: Array<{ key: string; forecast: string | null | undefined; required: string; float: number }> = [];
+      if (reqDays) {
+        const other = new Int32Array(nCds);
+        const hasO = new Uint8Array(nCds);
+        for (let i = 0; i < nCds; i++) if (!cds[i].actual && cds[i].forecast) { hasO[i] = 1; other[i] = dayOf(cds[i].forecast!); openCount++; }
+        const w = requireAnalysisWasm('evalChecks', wasmRulesApplyEvalCdChecks(1, reqDays, other, hasO, Number(r.value), ddNum), new Int32Array(0));
+        for (let k = 0; k < w.length; k += 2) {
+          const idx = w[k];
+          short.push({ key: cds[idx].key, forecast: cds[idx].forecast, required: cds[idx].required, float: w[k + 1] });
+        }
+      }
+      detail = { short }; result = !openCount ? 'n/a' : short.length ? 'fail' : 'pass';
     } else if (r.kind === 'cd-met' && dataDate) {
-      const lo = dayOf(dataDate) - Number(r.value), done = cds.filter((c) => c.actual && dayOf(c.actual) > lo && dayOf(c.actual) <= dayOf(dataDate));
-      const met = done.map((c) => ({ key: c.key, actual: c.actual, required: c.required, early: dayOf(c.required) - dayOf(c.actual!) }));
+      const met: Array<{ key: string; actual: string | null | undefined; required: string; early: number }> = [];
+      if (reqDays) {
+        const other = new Int32Array(nCds);
+        const hasO = new Uint8Array(nCds);
+        for (let i = 0; i < nCds; i++) if (cds[i].actual) { hasO[i] = 1; other[i] = dayOf(cds[i].actual!); }
+        const w = requireAnalysisWasm('evalChecks', wasmRulesApplyEvalCdChecks(2, reqDays, other, hasO, Number(r.value), ddNum), new Int32Array(0));
+        for (let k = 0; k < w.length; k += 2) {
+          const idx = w[k];
+          met.push({ key: cds[idx].key, actual: cds[idx].actual, required: cds[idx].required, early: w[k + 1] });
+        }
+      }
       detail = { met }; result = !met.length ? 'n/a' : met.some((c) => c.early < 0) ? 'fail' : 'pass';
     } else if (r.kind === 'metric' && r.metric) {
       const v = facts[r.metric];
@@ -224,22 +257,41 @@ export function riskRun({ cds, dataDate, iterations, seed, spread, p = [50, 80, 
 }) {
   if (!Number.isInteger(iterations) || iterations < 1) throw new Error(`iterations must be a whole number above 0: ${iterations}`);
   if (!Number.isInteger(seed)) throw new Error(`seed must be a whole number: ${seed}`);
-  const rnd = dotnetRandom(seed), d0 = dayOf(dataDate), spec = { dist: 'tri', o: spread.min / 100, ml: 0, p: spread.max / 100 };
-  const rows = cds.map((c) => ({ c, rem: Math.max(0, dayOf(c.forecast) - d0), s: [] as number[] }));
-  for (let i = 0; i < iterations; i++) for (const r of rows) r.s.push(d0 + r.rem * (1 + (inverse(spec, rnd()) as number)));
-  return rows.map(({ c, s }) => {
-    s.sort((x, y) => x - y);
-    const req = dayOf(c.required) + 1; // finishing during the required day meets it
-    return { key: c.key, ...Object.fromEntries(p.map((q) => ['p' + q, isoOf(Math.round(acumenPValue(s, q)))])), meet: s.filter((x) => x < req).length / s.length };
+  const d0 = dayOf(dataDate);
+  if (!cds.length) return [];
+  const remDays = Float64Array.from(cds, (c) => Math.max(0, dayOf(c.forecast) - d0));
+  const reqDays = Float64Array.from(cds, (c) => dayOf(c.required));
+  const pArr = Float64Array.from(p);
+  const stride = p.length + 1;
+  const w = requireAnalysisWasm(
+    'riskRun',
+    wasmRulesApplyRiskRun(remDays, reqDays, d0, iterations, seed, spread.min, spread.max, pArr),
+    new Float64Array(cds.length * stride),
+  );
+  return cds.map((c, idx) => {
+    const base = idx * stride;
+    const entry: Record<string, unknown> = { key: c.key };
+    for (let j = 0; j < p.length; j++) entry['p' + p[j]] = isoOf(w[base + j]);
+    entry.meet = w[base + p.length];
+    return entry;
   });
 }
 
 export function ldTotal({ lines, rate, cap }: { lines: Array<{ key: string; days: number }>; rate: StandardRule; cap?: StandardRule | null }) {
   if (ruleState(rate).state !== 'confirmed') return { lines: lines.map((l) => ({ ...l, amount: null as number | null })), total: null as number | null, capApplied: false, flagged: true, reason: `${rate.id} is not confirmed: no LD amount` };
-  const ls = lines.map((l) => ({ ...l, amount: Math.max(0, l.days) * Number(rate.value) })), sum = ls.reduce((s, l) => s + l.amount, 0);
   const capOk = Boolean(cap && ruleState(cap).state === 'confirmed');
-  return { lines: ls, total: capOk && cap ? Math.min(sum, Number(cap.value)) : sum, capApplied: capOk && !!cap && sum > Number(cap.value), flagged: !!cap && !capOk,
-    reason: cap && !capOk ? `${cap.id} cap is ${ruleState(cap).state}: total printed uncapped` : '' };
+  const w = requireAnalysisWasm(
+    'ldTotal',
+    wasmRulesApplyLdTotal(Float64Array.from(lines, (l) => l.days), Number(rate.value), capOk, cap ? Number(cap.value) : 0),
+    new Float64Array(2 + lines.length),
+  );
+  return {
+    lines: lines.map((l, i) => ({ ...l, amount: w[2 + i] })),
+    total: w[0],
+    capApplied: w[1] !== 0,
+    flagged: !!cap && !capOk,
+    reason: cap && !capOk ? `${cap.id} cap is ${ruleState(cap).state}: total printed uncapped` : '',
+  };
 }
 
 export function runRows(lib: StandardDef[], std: StandardDef, sources: Array<{ id: string; label: string; field?: string; error?: string; cds?: number; fail?: number; note?: string }>) {

@@ -4,10 +4,10 @@
 //   vesselUse.js   vesselUtilisation (work / transit / standby / idle per period, %, cost) and simopsWindows (platform-days joined)
 //   tracks.js      transitLeg (sailing, weather allowance, ETA, input errors) and distanceTable
 // Synthetic only. Usage: node scripts/test-xlg-vessels.mjs
-import { weatherDowntime } from '../src/analysis/xlg/weather.js';
+import { weatherDowntime } from '../src/analysis/xlg/weather.ts';
 import { vesselUtilisation, simopsWindows } from '../src/analysis/xlg/vesselUse.ts';
-import { vesselTracks, transitLeg, distanceTable } from '../src/analysis/xlg/tracks.js';
-import { weatherInput, withWeather, parseSeries, demoSeries, compareScenarios, LIMITS, rates, shareDowntime, simopsBoard, vesselSource, SAMPLE, transitBar } from '../src/workspace/logic/xlgVessel.js';
+import { vesselTracks, transitLeg, distanceTable } from '../src/analysis/xlg/tracks.ts';
+import { weatherInput, withWeather, parseSeries, demoSeries, compareScenarios, LIMITS, rates, shareDowntime, simopsBoard, vesselSource, SAMPLE, transitBar } from '../src/workspace/logic/xlgVessel.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };

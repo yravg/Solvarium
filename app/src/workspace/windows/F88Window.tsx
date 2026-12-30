@@ -4,7 +4,7 @@ import React, { useEffect, useReducer } from 'react';
 import type { ChangeEvent } from 'react';
 import { addStrings } from '../../i18n/index.js';
 import S from '../../i18n/ws/pl9.json' with { type: 'json' };
-import * as R from '../logic/rightViews.js';
+import * as R from '../logic/rightViews.ts';
 addStrings(S);
 
 interface RightViewRow {

@@ -8,27 +8,27 @@ import { Worker as NodeWorker } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as PE from '../src/engine/engine.js'; // the plain engine (not counted): what the page would have given
-import { airlChecks, spiderChecks } from '../src/workspace/logic/levelResults.js';
-import { overlaySchedule } from '../src/alerts/overlay.js';
-import { parseDisruption } from '../src/alerts/disruption.js';
-import { candidatePlan, contextOf, computeCandidate } from '../src/alerts/recommend.js';
-import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.js';
-import { optimiseScenario } from '../src/workspace/logic/optRun.js';
+import { airlChecks, spiderChecks } from '../src/workspace/logic/levelResults.ts';
+import { overlaySchedule } from '../src/alerts/overlay.ts';
+import { parseDisruption } from '../src/alerts/disruption.ts';
+import { candidatePlan, contextOf, computeCandidate } from '../src/alerts/recommend.ts';
+import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.ts';
+import { optimiseScenario } from '../src/workspace/logic/optRun.ts';
 import { draftFragnet } from '../src/agent/analysisLive.ts';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { createSolver } from '../src/engine/arcl.ts';
 import { LAZY } from '../src/analysis/gantt/rowWindow.ts';
 import { loadKit } from './agent-harness.mjs';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
-import { startLevel } from '../src/workspace/logic/levelRun.js';
-import { runCommand, runCommandAsync } from '../src/workspace/logic/calcCommands.js';
+import { startLevel } from '../src/workspace/logic/levelRun.ts';
+import { runCommand, runCommandAsync } from '../src/workspace/logic/calcCommands.ts';
 import { projectToSpiderJSON, spiderToProject } from '../src/io/spider.js';
-import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
-import { levelAsync } from '../src/analysis/parity/spiderDragPool.js';
-import * as ST from '../src/alerts/store.js';
-import * as MST from '../src/workspace/logic/resMaster.js';
-import { determinism, runBench } from '../src/workspace/logic/perfMonitor.js';
+import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.ts';
+import { levelAsync } from '../src/analysis/parity/spiderDragPool.ts';
+import * as ST from '../src/alerts/store.ts';
+import * as MST from '../src/workspace/logic/resMaster.ts';
+import { determinism, runBench } from '../src/workspace/logic/perfMonitor.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { nodeWorkers, plainResult } from './mc-lib.mjs';
 
@@ -69,19 +69,19 @@ const counting = { name: 'count-page-levellings', setup(b) {
 } };
 // the analysis modules of the page come from the same counted bundle
 const at = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
-const kit = await loadKit({ plugins: [counting], extra: `export { levelResults } from ${at('workspace/logic/levelResults.js')};
+const kit = await loadKit({ plugins: [counting], extra: `export { levelResults } from ${at('workspace/logic/levelResults.ts')};
 export * as O from ${at('alerts/overlay.js')};
 export * as R from ${at('alerts/recommend.js')};
-export * as RV from ${at('analysis/forensics/recovery.js')};
-export * as OR from ${at('workspace/logic/optAsync.js')};
+export * as RV from ${at('analysis/forensics/recovery.ts')};
+export * as OR from ${at('workspace/logic/optAsync.ts')};
 export * as S from ${at('alerts/store.js')};
-export { offPageThen, offPage } from ${at('workspace/logic/offPage.js')};
+export { offPageThen, offPage } from ${at('workspace/logic/offPage.ts')};
 export * as MST from ${at('workspace/logic/resMaster.js')};
 export * as PM from ${at('workspace/logic/perfMonitor.js')};
-export { reviewModel } from ${at('workspace/logic/floatReview.js')};
-export { levelAsync as spiderLevelAsync } from ${at('analysis/parity/spiderDragPool.js')};
+export { reviewModel } from ${at('workspace/logic/floatReview.ts')};
+export { levelAsync as spiderLevelAsync } from ${at('analysis/parity/spiderDragPool.ts')};
 export { planFor, planForAsync } from ${at('workspace/logic/scenarioPlan.js')};
-export * as MC from ${at('analysis/risk/mcPool.js')};
+export * as MC from ${at('analysis/risk/mcPool.ts')};
 export { fragnetAnswer } from ${at('agent/analysisLive.ts')};
 ` }), E = kit.E;
 
@@ -303,11 +303,11 @@ console.log('NFR-003 the scoring of an alert leaves the page');
   eq(said, 0, 'an answer that is used does not say dropped');
   let now = null; s0 = none();
   eq([score(tiny, 'createAlert', [mk], () => true, (a) => { now = a; }), now, spawned.offpage - s0, page.airl], [undefined, ST.createAlert(PE, tiny, mk), 0, 2], 'under 2,000 activities: scored at once on the page, as before');
-  const f76 = win('F76Window.jsx');
+  const f76 = win('F76Window.tsx');
   ok(!/S\.(scoreAlert|createAlert|answerAlert|changeSpec)\(/.test(f76) && /offPageThen\(project\.activities\.length, 'alert', \[name, project, \.\.\.args\]/.test(f76) && /M\.fingerprint\(app\.project\) === fp/.test(f76),
     'F76 scores every alert through that call (new, answered, edited, recomputed); the schedule is the same while its fingerprint is');
   ok(/\(\) => \{ dropped = true; \}\)/.test(f76) && /dropped \? t\('ws\.alr\.score_dropped'\)/.test(f76), 'F76: a dropped score is said in the note (ws.alr.score_dropped), not swallowed');
-  const f80 = win('F80Window.jsx');
+  const f80 = win('F80Window.tsx');
   ok(/live\.activities\.length >= BIG \? t\('ws\.pls\.opt_wait'/.test(f80) && /if \(app\.project !== live\) \{ setMsg\(t\('ws\.pls\.opt_dropped'\)\); return; \}/.test(f80),
     'F80: a worker run shows a wait note (ws.pls.opt_wait) and a dropped result is said (ws.pls.opt_dropped)');
   const { default: pls } = await import('../src/i18n/ws/pls.json', { with: { type: 'json' } }), { default: alr } = await import('../src/i18n/ws/alerts.json', { with: { type: 'json' } });
@@ -357,7 +357,7 @@ console.log('NFR-003 the levellings of F17 and F25 outside the recorded Level ru
   const sm = spiderProject(50); s0 = none();
   const pvs = kit.MST.flagPreview(sm, 'CREW', 'use', { usage: {} }, { runLevel: (pr) => runSpiderLevel(pr, {}) });
   eq([pvs.levelled, ...used(s0)], [MST.flagPreview(sm, 'CREW', 'use', { usage: {} }, { runLevel: (pr) => runSpiderLevel(pr, {}) }).levelled, 0, 0, 0, 0], 'under 2,000 activities (runSpiderLevel) the line is there at once, as before');
-  const f17 = win('F17Window.jsx');
+  const f17 = win('F17Window.tsx');
   ok(['const big = !!src && p.activities.length >= BIG', 'big ? levelAsync(pr, {}) : runSpiderLevel(pr, {})', "t('ws.f17.fx_use_wait'", 'if (live) setUseFx'].every(x => f17.includes(x)),
     'F17 hands the preview to levelAsync from BIG activities, shows a wait line (ws.f17.fx_use_wait) and drops an answer for a panel that moved on');
 
@@ -378,7 +378,7 @@ console.log('NFR-003 the levellings of F17 and F25 outside the recorded Level ru
   eq([kit.PM.detRow('spider', hs), ...used(s0)], [determinism(PE, sp, { ...o, spiderRun: () => runSpiderLevel(sp, {}) }).find(r => r.id === 'spider'), 0, 2, 0, 0], 'the Spider row of the runs in one Spider worker each equals the row the page makes');
   const dt = chain(50); s0 = none();
   eq([kit.PM.determinism(kit.E, dt, o), page.airl >= 2, spawned.offpage - s0.o], [determinism(PE, dt, o), true, 0], 'under 2,000 activities determinism runs on the page, as before (the AIRL runs and the search levellings)');
-  const f25 = win('F25Window.jsx');
+  const f25 = win('F25Window.tsx');
   ok(["b && b.n >= BIG ? offPage('bench', [id], here)", "big ? offPage('determinism', [p, o]", 'spiderHash(await levelAsync(p, run.options))', 'if (app.project !== p) { setDet({ dropped: true }); return; }'].every(x => f25.includes(x)),
     'F25 times a large benchmark and the determinism rows off the page, levels the Spider row in Spider workers and drops rows for a schedule that changed');
   ok(f25.includes("det.big ? t('ws.perf.det_wait'") && f25.includes("t('ws.perf.det_dropped')"), 'F25 says it is waiting (ws.perf.det_wait) and when rows were dropped (ws.perf.det_dropped)');
@@ -412,7 +412,7 @@ console.log('NFR-003 the Drag Lab table leaves the page');
   const sm = headless(chain(50)); s0 = none();
   const ts = sm.dragTable('airl');
   eq([ts.pending, ts.rows, spawned.offpage - s0, page.airl > 0], [undefined, PE.computeDragTable(sm.project, { mode: 'airl', order: sm.order }).rows, 0, true], 'under 2,000 activities the table is made at once on the page');
-  const appSrc = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const appSrc = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   ok(appSrc.includes('dlTableSrc.pending ?') && appSrc.includes('rows in the background, the page stays free'), 'the Drag Lab caption says the rows are being computed in the background');
 }
 
@@ -426,14 +426,14 @@ console.log('FEAT-27 the F06 float review drag leaves the page');
   s0 = spawned.offpage; page.drag = 0;
   const q = chain(50), mq = await run(q);
   eq([spawned.offpage - s0, page.drag, mq.rows.length], [0, 1, 50], 'under 2,000 activities it is made at once on the page, as before');
-  ok(readFileSync(new URL('../src/workspace/windows/F06Window.jsx', import.meta.url), 'utf8').includes("offPageThen(project.activities.length, 'review'"), 'F06Window asks for the drag through offPageThen (job review)');
+  ok(readFileSync(new URL('../src/workspace/windows/F06Window.tsx', import.meta.url), 'utf8').includes("offPageThen(project.activities.length, 'review'"), 'F06Window asks for the drag through offPageThen (job review)');
 }
 
 console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and the levelled trial of the Spider parity card');
 {
   const none = () => { page.airl = 0; page.rsc = 0; return spawned.offpage; }, used = (s0) => [spawned.offpage - s0, page.airl, page.rsc];
-  const { levelAroundLOE } = await import('../src/workspace/logic/loeLoading.js');
-  const { spiderParityRsc } = await import('../src/analysis/parity/spiderParity.js');
+  const { levelAroundLOE } = await import('../src/workspace/logic/loeLoading.ts');
+  const { spiderParityRsc } = await import('../src/analysis/parity/spiderParity.ts');
   // F80 planOf: the AIRL plan of a scenario of 2,000 activities (job levelPlan = levelAroundLOE, the call of app.levelPlan)
   const big = chain(2000), ord = PE.makeOrder(big, 'LST');
   let s0 = none();
@@ -447,7 +447,7 @@ console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and t
   eq([typeof pp.then, ...used(s0)], ['function', 1, 0, 0], 'the parity card levelled trial of 2,000 activities: one offPage worker, no RSC run on the page');
   const pres = await pp, pref = spiderParityRsc(sp, { tolH: 0.5 });
   eq([pres && pres.state, pres && pres.pct, pres && pres.options], [pref && pref.state, pref && pref.pct, pref && pref.options], 'its verdict, score and options equal the page trial');
-  const win = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8'), f80 = win('F80Window.jsx'), spj = readFileSync(new URL('../src/state/spider.ts', import.meta.url), 'utf8');
+  const win = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8'), f80 = win('F80Window.tsx'), spj = readFileSync(new URL('../src/state/spider.ts', import.meta.url), 'utf8');
   const spl = readFileSync(new URL('../src/workspace/logic/scenarioPlan.js', import.meta.url), 'utf8');
   ok(spl.includes("offPage('levelPlan', [p, o]") && spl.includes('spiderLevelAsync(sp, lo)') && spl.includes('p.activities.length >= BIG') && f80.includes('later: laterPlan') && /memo\.later/.test(f80) && /t\('ws\.pls\.plan_wait'/.test(f80), 'F80 planOf goes through scenarioPlan.planFor: from BIG activities the AIRL and Spider scenario plans come from workers, held in memo.later, with a wait note (ws.pls.plan_wait)');
   // the one plan function (F80 and the chat what-if table): planFor with a later() cache starts one worker and levels nothing on the page
@@ -463,7 +463,7 @@ console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and t
   eq([sm.used, spawned.offpage - s0, page.airl > 0], ['airl', 0, true], 'under 2,000 activities planFor levels at once on the page, as before');
   ok(/p\.activities\.length >= BIG/.test(spj) && /offPage\('parityRsc'/.test(spj) && /this\._spRsc === mine/.test(spj) && /rscPending/.test(spj), 'spiderParityVals: the levelled trial goes through offPage from BIG activities, an answer for a schedule that changed is dropped');
   const { default: pls2 } = await import('../src/i18n/ws/pls.json', { with: { type: 'json' } });
-  const en = (await import('../src/i18n/en.js')).default, idl = (await import('../src/i18n/id.js')).default;
+  const en = (await import('../src/i18n/en.ts')).default, idl = (await import('../src/i18n/id.ts')).default;
   ok(pls2.en['ws.pls.plan_wait'] && pls2.id['ws.pls.plan_wait'] && en['spider.parity_rsc_wait'] && idl['spider.parity_rsc_wait'], 'the two wait notes exist in en and id');
 }
 

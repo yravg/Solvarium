@@ -58,7 +58,7 @@ console.log('round 2: Load message, Add assignment button, Assigned as');
   await pg.selectOption(q('f01-addres'), free[0]); await pg.waitForSelector(q('f01-asgrow-' + free[0]));
   ok(!(await pg.$(q('f01-addres'))), 'picking a resource adds its row and closes the picker');
   ok(await pg.isDisabled(q('f01-asg-kind-' + r1)) && /No crew or skill/.test(await pg.getAttribute(q('f01-asg-kind-' + r1), 'title')), 'Assigned as: no crew holds the resource, so it stays a resource, with the reason');
-  await app(async (r) => { const CR = await import('/src/workspace/logic/crews.js'); const p = window.__wsApp.project; window.__wsApp.wsCommit(CR.addCrew(p, { code: 'CRWT', name: 'Test crew', members: [{ kind: 'R', code: r, units: 1, load: 100 }] }).project, 'test crew'); }, r1);
+  await app(async (r) => { const CR = await import('/src/workspace/logic/crews.ts'); const p = window.__wsApp.project; window.__wsApp.wsCommit(CR.addCrew(p, { code: 'CRWT', name: 'Test crew', members: [{ kind: 'R', code: r, units: 1, load: 100 }] }).project, 'test crew'); }, r1);
   await pg.waitForTimeout(500);
   ok(!(await pg.isDisabled(q('f01-asg-kind-' + r1))), 'with a crew that holds it, Assigned as is a live select');
   await pg.selectOption(q('f01-asg-kind-' + r1), 'crew'); await pg.waitForTimeout(300);

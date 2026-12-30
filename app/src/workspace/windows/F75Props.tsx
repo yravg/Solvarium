@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import type { ChangeEvent, CSSProperties } from 'react';
 import { Btn, Sec, Row, Chip, Lab, download } from './c11kit.tsx';
 import type { C11Api } from './c11kit.tsx';
-import * as PP from '../logic/portfolioProps.js';
+import * as PP from '../logic/portfolioProps.ts';
 import { readSchedule } from '../../io/readSchedule.js';
 
 const inp: CSSProperties = { fontSize: 12, padding: '2px 4px' };

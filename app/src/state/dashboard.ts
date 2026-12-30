@@ -1,21 +1,21 @@
 // Dashboard values, the Time-Cost playback clock, crash scenario rows, Gantt drill-downs and the shared analysis context. Mixed into App (T-08-01).
-import { ANALYSIS_TABS, AREAS, makeAnalysisContext } from '../analysis/context.js';
+import { ANALYSIS_TABS, AREAS, makeAnalysisContext } from '../analysis/context.ts';
 import { buildHealthReportMd, dcmaCoreFindings, dcmaCounts, dcmaHealthScore, floatHistogram, nearCritical } from '../agent/dcma.js';
-import { listScenarios as listCrashScenarios } from '../analysis/timecost/model.js';
-import { thresholdCritical } from '../workspace/logic/critThreshold.js';
+import { listScenarios as listCrashScenarios } from '../analysis/timecost/model.ts';
+import { thresholdCritical } from '../workspace/logic/critThreshold.ts';
 import { pillText } from '../agent/mentions.js';
 import { tick as playTick } from '../analysis/timecost/playback.ts';
 import { activeProvider, providerReady, hasVision } from '../agent/models.js';
 import { tr } from '../i18n/index.js';
 import * as DC from '../workspace/logic/dashboardCompose.js';
-import { ssiTornado } from '../analysis/risk/sensitivity.js';
-import { dateIdx } from '../analysis/timecost/model.js';
-import { demoChoice, openDemoProject } from '../projects/demo.js';
-import * as BD from '../dashboard/board.js';
+import { ssiTornado } from '../analysis/risk/sensitivity.ts';
+import { dateIdx } from '../analysis/timecost/model.ts';
+import { demoChoice, openDemoProject } from '../projects/demo.ts';
+import * as BD from '../dashboard/board.ts';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { withPanes, paneKey } from '../analysis/gantt/diagrams.js';
-import { baselineOf as calcBaselineOf } from '../workspace/logic/calcBaseline.js';
-import { baselineOf as versionBaselineOf } from '../workspace/logic/versions.js';
+import { baselineOf as calcBaselineOf } from '../workspace/logic/calcBaseline.ts';
+import { baselineOf as versionBaselineOf } from '../workspace/logic/versions.ts';
 import { actStartDay } from '../util/finishDay.js';
 import type { MethodGroup } from './mixin.ts';
 
@@ -166,7 +166,7 @@ export const dashboardActions: MethodGroup = {
       save: (next: any, label: string, legacyPages?: any) => {
         const r = api.setExt('DASH', { ...raw, ...(legacyPages ? { pages: legacyPages } : {}), boards: { pages: next.pages } }, label);
         // AUTO-DASH A04: a form removed or switched away from is one lesson row; twice = autoDash avoids it (lazy: keeps the templates out of the first chunk)
-        if (r && r.ok !== false && this.lessons) import('../dashboard/autoDash.js').then(m => { for (const f of m.formsDropped(raw, { boards: { pages: next.pages } })) this.lessons.add({ kind: 'dash', project: p.code, record: { dropped: f } }); }).catch(() => { /* lessons are an aid, not data */ });
+        if (r && r.ok !== false && this.lessons) import('../dashboard/autoDash.ts').then(m => { for (const f of m.formsDropped(raw, { boards: { pages: next.pages } })) this.lessons.add({ kind: 'dash', project: p.code, record: { dropped: f } }); }).catch(() => { /* lessons are an aid, not data */ });
         return r;
       },
       title: p.name || 'Project', dataDate: this.fmtDate(p.dataDate | 0), dataDay: p.dataDate | 0, fmtD: (t: number) => this.fmtDate(t), fmtT: short,
@@ -227,7 +227,7 @@ export const dashboardActions: MethodGroup = {
     if (!prov || !providerReady(prov) || !this.modelStore) return null;
     return { name: prov.name + ' · ' + prov.model, vision: hasVision(prov), chat: (system: string, messages: unknown[]) => this.modelStore.chat(prov.id, prov.model, system, messages).finally(() => this.refreshAiUsage()) };
   },
-  // One context object for every analysis screen (shape documented in analysis/context.js).
+  // One context object for every analysis screen (shape documented in analysis/context.ts).
   analysisCtx(this: any, v: Record<string, any>): any {
     const st = this.state;
     const c = this._custom;
@@ -248,7 +248,7 @@ export const dashboardActions: MethodGroup = {
       selection: st.selection, select: (id: string | null) => this.setState({ selection: id || null }),
       proposeEdits: this.proposeFromAnalysis,
       modelChat: this.modelChatOf(),
-      // the analysis strip's Open demo button (chosen demo, 1km road #5 by default, projects/demo.js); null before the store is up
+      // the analysis strip's Open demo button (chosen demo, 1km road #5 by default, projects/demo.ts); null before the store is up
       openDemo: this.projApi && this.state.ready && demoChoice() === 'spider' ? () => openDemoProject(this) : null,
       refAgent: (ids: string[]) => this.setState((s: any) => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: [String(s.agent.draft || '').trim(), ...ids.map(pillText)].filter(Boolean).join(' ') + ' ', draftRev: s.agent.draftRev + 1 } })),
       store: this.projApi ? {

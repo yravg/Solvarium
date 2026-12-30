@@ -4,12 +4,12 @@ import type { ChangeEvent, CSSProperties, ReactElement, ReactNode } from 'react'
 import { solveCPM, wdBetween } from '../../../engine/engine.js';
 import { demoInputs } from '../../../analysis/timecost/demo.ts';
 import { emptyInputs, readTemplate, applyTemplate, priceProject, templateSheets, validateSetup, newCrashOption, patchCrashOption, optionSlope, crashOptionIssues, setupCompleteness, SETUP_SCHEMA, ldRows, setLd, ldRefMissing, ldMissingParts, ldCurves, ldStartOn } from '../../../analysis/timecost/costs.js';
-import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
-import { baseOf, inputsFor, saveSetup, markSetupReviewed, idxDate, dateIdx, isoDate, contractRowsFromRegister, contractImportPreview } from '../../../analysis/timecost/model.js';
-import { loadRegister, contractCalendar } from '../../../analysis/forensics/eot.js';
-import { projectKey } from '../forensics/useRevisions.js';
+import { writeXlsx, download } from '../../../analysis/forensics/xlsx.ts';
+import { baseOf, inputsFor, saveSetup, markSetupReviewed, idxDate, dateIdx, isoDate, contractRowsFromRegister, contractImportPreview } from '../../../analysis/timecost/model.ts';
+import { loadRegister, contractCalendar } from '../../../analysis/forensics/eot.ts';
+import { projectKey } from '../forensics/useRevisions.ts';
 import { tr } from '../../../i18n/index.js';
-import { validateCrashInputs } from '../../../crash/validate.js';
+import { validateCrashInputs } from '../../../crash/validate.ts';
 
 export interface SetInSetupProps {
   ctx: Record<string, any>;

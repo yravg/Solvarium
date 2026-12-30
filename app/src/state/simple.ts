@@ -1,7 +1,7 @@
 import { getPanels } from '../workspace/logic/panels.js'; // Simple mode actions (App mixin); the pure tab model is workspace/logic/simpleMode.js
 import { tr, addStrings } from '../i18n/index.js';
 import simpleStrings from '../i18n/ws/simple.json' with { type: 'json' };
-import * as SM from '../workspace/logic/simpleMode.js';
+import * as SM from '../workspace/logic/simpleMode.ts';
 import type { MethodGroup } from './mixin.ts';
 
 addStrings(simpleStrings);

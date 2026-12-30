@@ -1,6 +1,6 @@
 // The release list of the app: one file per release in app/release-notes, then the releases CHANGELOG.md still holds.
 import changelog from '../../../CHANGELOG.md?raw';
-import { allReleases } from './releases.js';
+import { allReleases } from './releases.ts';
 
 export interface ReleaseSection {
   title?: string;

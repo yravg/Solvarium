@@ -3,12 +3,12 @@
 // Usage: node scripts/test-xer-export.mjs   (built-in demo only, no client data)
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { exportVersionXER, roundTripCheck, xerToP6XML } from '../src/io/xerExport.ts';
 import { parseXER, writeXER, projectToXER } from '../src/io/xer.js';
 import { parseCalendarData } from '../src/io/xer.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import { saveSpiderCalc } from '../src/projects/spiderCalc.ts';
 import { shortName } from '../src/io/xerPlan.ts';
 
@@ -85,7 +85,7 @@ const m5 = mut(t => { t.TASKPRED.rows.splice(0, 1); });
 ok(m5.rows.some(r => r.field === 'link'), 'a missing link is reported');
 
 console.log('export dialog: no claim of an exact file, every rounded or dropped field named');
-const en = (await import('../src/i18n/en.js')).default, idl = (await import('../src/i18n/id.js')).default;
+const en = (await import('../src/i18n/en.ts')).default, idl = (await import('../src/i18n/id.ts')).default;
 ok(!/exactly|persis/.test(en['export.no_warnings'] + idl['export.no_warnings']), 'the clean text no longer says "written exactly"');
 const codes = rep.check.warnings.map(w => w.code);
 ok(codes.includes('volume-lag') && codes.includes('activity-costs') && rep.check.warnings.find(w => w.code === 'volume-lag').ids.includes('stb'), 'SP-ROAD-5 lists volume lags (stb ...) and activity-level costs as not written exactly: ' + codes.join(', '));
@@ -102,7 +102,7 @@ ok(lagOk, '32 links keep FS / SS / FF and the exact Spider lag hours ±0.01 h (s
 const m6 = mut(t => { const r = t.TASKPRED.rows.find(l => +l.lag_hr_cnt > 0); r.lag_hr_cnt = 8; });
 ok(m6.rows.some(r => /^lag /.test(r.field)), 'a lag rounded to 8 h is reported');
 {
-  const { networkFromXer, solveTimeCpm } = await import('../src/analysis/parity/api.js');
+  const { networkFromXer, solveTimeCpm } = await import('../src/analysis/parity/api.ts');
   const n = networkFromXer(rep.text), s = solveTimeCpm(n), off = n.tasks.map((t, i) => (t.status === 'Complete' ? 0 : Math.abs(s.EF[i] - rep.plan.rows.get(t.code).EF))).reduce((m, x) => Math.max(m, x), 0);
   ok(s.ok && Math.abs(s.finish - a.finish) <= 60000 && off <= 2 * 60000, 'P6 semantics re-schedule the written file to the app finish ' + iso(s.finish) + ' (largest early-finish gap ' + Math.round(off / 1000) + ' s)');
 }
@@ -176,7 +176,7 @@ console.log('G44 keep Solvarium dates (XER and P6 XML)');
   const tag = (block, name) => { const m = block.match(new RegExp('<' + name + '>([^<]*)</' + name + '>')); return m ? m[1] : ''; };
   ok(tag(lateX, 'PrimaryConstraintType') === 'Start On or After' && tag(lateX, 'PrimaryConstraintDate') === tag(lateX, 'EarlyStartDate'), 'P6 XML: LATE is Start On or After on the levelled early start');
   ok(!lateX.includes('Start On or Before') && !onX.includes('PrimaryConstraintType') && tag(heldX, 'PrimaryConstraintType') === 'Start On or Before' && !heldX.includes('Start On or After'), 'P6 XML: ON has no constraint and HELD keeps Start On or Before');
-  const { exportReport, buildExport, conversionPreview } = await import('../src/workspace/logic/exportFormats.js');
+  const { exportReport, buildExport, conversionPreview } = await import('../src/workspace/logic/exportFormats.ts');
   const ctx = { E, project, cpm, res, startISO: '2024-07-15', base: 'Levelled', stamp: 't', custom: null, hoursPerDay: 8, resourceLinks: [] };
   ok(buildExport(ctx, 'xer', {}).text === buildExport(ctx, 'xer', { keepDates: false }).text, 'dialog option off matches the dialog export without it');
   ok(buildExport(ctx, 'xer', { keepDates: true }).text === onText, 'dialog option on writes the same XER');
@@ -192,7 +192,7 @@ console.log('G44 keep Solvarium dates (XER and P6 XML)');
 
 console.log('I-13 legacy P6 ticks: off matches today');
 {
-  const { buildExport } = await import('../src/workspace/logic/exportFormats.js');
+  const { buildExport } = await import('../src/workspace/logic/exportFormats.ts');
   const longId = '9'.repeat(48);
   const mini = {
     name: 'Tiny', key: 'TINY', currency: 'USD', defaultCal: 'std',

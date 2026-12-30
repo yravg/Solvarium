@@ -12,8 +12,9 @@
 
 import { acumenPValue } from '../risk/acumen.ts';
 import { cdRegister } from './cdRegister.ts';
-import { daysBetween } from './cdRules.js';
-import { isoAddDays } from '../../util/dates.js';
+import { daysBetween } from './cdRules.ts';
+import { isoAddDays } from '../../util/dates.ts';
+import { requireAnalysisWasm, wasmCdRiskPdates, wasmCdRiskLdExposure, wasmCdRiskEotTracker } from '../../engine/analysisWasmBridge.ts';
 
 export type CdRiskDate = any;
 
@@ -61,24 +62,46 @@ const dayOf = (iso: string): number => Math.round(Date.parse(iso + 'T00:00:00Z')
 
 export function pDates(samples: number[], required: CdRiskDate, pValues: number[] = [50, 80, 90]): { n: number; p: Record<number, CdRiskDate>; meet: number } {
   if (!Array.isArray(samples) || !samples.length || !samples.every(Number.isInteger)) throw new Error('pDates: samples must be a non-empty list of whole days');
-  const sorted = [...samples].sort((a, b) => a - b), req = dayOf(String(required));
-  return {
-    n: sorted.length,
-    p: Object.fromEntries(pValues.map((v) => [v, isoOfDay(Math.round(acumenPValue(sorted, v) as number))])),
-    meet: sorted.filter((d) => d <= req).length / sorted.length,
-  };
+  const req = dayOf(String(required));
+  const wr = requireAnalysisWasm('pDates', wasmCdRiskPdates(Float64Array.from(samples), req, Float64Array.from(pValues)), new Float64Array(2 + pValues.length));
+  const p: Record<number, CdRiskDate> = {};
+  for (let i = 0; i < pValues.length; i++) p[pValues[i]] = isoOfDay(wr[2 + i]);
+  return { n: wr[0], p, meet: wr[1] };
 }
 
 const lateDays = (date: CdRiskDate, required: CdRiskDate): number | null => (date ? Math.max(0, daysBetween(required, date) as number) : null);
 
 export function ldExposure(rows: CdLdInputRow[], ld: CdLdTerms | unknown) {
   const terms = ld as CdLdTerms;
-  const rate = terms.rate, out = rows.map((r) => {
-    const days = lateDays(r.forecast, r.required), p80Days = lateDays(r.p80, r.required);
-    return { key: r.key, required: r.required, forecast: r.forecast || null, p80: r.p80 || null, days, usd: days == null ? null : days * rate, p80Days, p80Usd: p80Days == null ? null : p80Days * rate };
-  });
-  const total = out.reduce((s, r) => s + (r.usd || 0), 0), p80Total = out.reduce((s, r) => s + (r.p80Usd || 0), 0), cap = terms.cap ? Math.round((terms.cap.pct / 100) * terms.cap.of) : null;
-  return { rows: out, rate, total, p80Total, cap, capStatus: terms.cap ? terms.cap.status ?? null : null, rateStatus: terms.status, p80OfCap: cap ? p80Total / cap : null };
+  const rate = terms.rate;
+  if (rows.length) {
+    const reqDays = new Float64Array(rows.length);
+    const fcDays = new Float64Array(rows.length);
+    const p80Days = new Float64Array(rows.length);
+    for (let i = 0; i < rows.length; i++) {
+      reqDays[i] = dayOf(String(rows[i].required));
+      fcDays[i] = rows[i].forecast ? dayOf(String(rows[i].forecast)) : NaN;
+      p80Days[i] = rows[i].p80 ? dayOf(String(rows[i].p80)) : NaN;
+    }
+    const wr = requireAnalysisWasm('ldExposure', wasmCdRiskLdExposure(reqDays, fcDays, p80Days, rate, !!terms.cap, terms.cap ? terms.cap.pct : 0, terms.cap ? terms.cap.of : 0), new Float64Array(4 + rows.length * 4));
+    const out = rows.map((r, i) => {
+      const o = 4 + i * 4;
+      return {
+        key: r.key, required: r.required, forecast: r.forecast || null, p80: r.p80 || null,
+        days: Number.isNaN(wr[o]) ? null : wr[o], usd: Number.isNaN(wr[o + 1]) ? null : wr[o + 1],
+        p80Days: Number.isNaN(wr[o + 2]) ? null : wr[o + 2], p80Usd: Number.isNaN(wr[o + 3]) ? null : wr[o + 3],
+      };
+    });
+    return {
+      rows: out, rate, total: wr[0], p80Total: wr[1],
+      cap: Number.isNaN(wr[2]) ? null : wr[2],
+      capStatus: terms.cap ? terms.cap.status ?? null : null,
+      rateStatus: terms.status,
+      p80OfCap: Number.isNaN(wr[3]) ? null : wr[3],
+    };
+  }
+  const cap = terms.cap ? Math.round((terms.cap.pct / 100) * terms.cap.of) : null;
+  return { rows: [], rate, total: 0, p80Total: 0, cap, capStatus: terms.cap ? terms.cap.status ?? null : null, rateStatus: terms.status, p80OfCap: cap ? 0 : null };
 }
 
 export function disputeReadings(contract: CdRiskContract, id: string, { forecast = null, p80 = null }: { forecast?: CdRiskDate; p80?: CdRiskDate } = {}) {
@@ -100,17 +123,25 @@ export function disputeReadings(contract: CdRiskContract, id: string, { forecast
 }
 
 export function eotTracker(eot: EotTrackerInput, dataDate: CdRiskDate): Array<{ id: string; first: CdRiskDate; label: string; notifyDue: CdRiskDate; notified: CdRiskDate; noticeDue: CdRiskDate; noticed: CdRiskDate; status: 'in time' | 'late' | 'barred' | 'open'; lateDays: number }> {
-  return (eot.events || []).map((e) => {
-    const notifyDue = isoAddDays(e.first, eot.notifyDays ?? 0) as string, noticeDue = isoAddDays(e.first, eot.noticeDays ?? 0) as string;
-    let status: 'in time' | 'late' | 'barred' | 'open', late = 0;
-    if (e.noticed) {
-      if (e.noticed > noticeDue) { status = 'barred'; late = daysBetween(noticeDue, e.noticed) as number; }
-      else if (e.notified && e.notified > notifyDue) { status = 'late'; late = daysBetween(notifyDue, e.notified) as number; }
-      else status = 'in time';
-    } else if (dataDate > noticeDue) { status = 'barred'; late = daysBetween(noticeDue, dataDate) as number; }
-    else status = 'open';
-    return { id: e.id, first: e.first, label: e.label, notifyDue, notified: e.notified || null, noticeDue, noticed: e.noticed || null, status, lateDays: late };
-  });
+  const evs = eot.events || [];
+  if (evs.length) {
+    const NONE = -2147483648;
+    const firstD = new Int32Array(evs.length);
+    const notifD = new Int32Array(evs.length);
+    const noticD = new Int32Array(evs.length);
+    for (let i = 0; i < evs.length; i++) {
+      firstD[i] = dayOf(String(evs[i].first));
+      notifD[i] = evs[i].notified ? dayOf(String(evs[i].notified)) : NONE;
+      noticD[i] = evs[i].noticed ? dayOf(String(evs[i].noticed)) : NONE;
+    }
+    const wr = requireAnalysisWasm('eotTracker', wasmCdRiskEotTracker(firstD, notifD, noticD, eot.notifyDays ?? 0, eot.noticeDays ?? 0, dayOf(String(dataDate))), new Int32Array(evs.length * 4));
+    const ST: Array<'in time' | 'late' | 'barred' | 'open'> = ['in time', 'late', 'barred', 'open'];
+    return evs.map((e, i) => {
+      const o = i * 4;
+      return { id: e.id, first: e.first, label: e.label, notifyDue: isoOfDay(wr[o]), notified: e.notified || null, noticeDue: isoOfDay(wr[o + 1]), noticed: e.noticed || null, status: ST[wr[o + 2]], lateDays: wr[o + 3] };
+    });
+  }
+  return [];
 }
 
 export function paymentShifts(

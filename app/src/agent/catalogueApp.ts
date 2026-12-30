@@ -1,13 +1,13 @@
 // The browser side of Skedy's feature catalogue (HUB-020): gathers the inputs of agent/catalogue.js from the running app. Loaded on demand by
 // state/agentChat.ts, only for a "where / how do I / what is" wording, so the catalogue stays out of the initial bundle.
 import { buildCatalogue, catalogueAnswer, driveSplits } from './catalogue.ts';
-import { resolveEditIntent } from './agent.js';
-import { bestEffort } from '../util/safe.js';
+import { resolveEditIntent } from './agent.ts';
+import { bestEffort } from '../util/safe.ts';
 import { buildCommands } from '../workspace/logic/commands.js';
-import { MENU } from '../workspace/logic/homeMenu.js';
+import { MENU } from '../workspace/logic/homeMenu.ts';
 import { MAIN_TABS } from '../workspace/logic/headerNav.js';
 import { paneFeature } from '../workspace/logic/homePane.js';
-import { allEntries } from '../workspace/logic/whatsNew.js';
+import { allEntries } from '../workspace/logic/whatsNew.ts';
 import home from '../i18n/ws/home.json' with { type: 'json' };
 import S from '../i18n/ws/catalogue.json' with { type: 'json' };
 
@@ -22,7 +22,7 @@ export function appCatalogue(app: Record<string, any>, lang: string, strings: Re
 }
 
 // HUB-026: outside English the screens are named from the ws.* string tables; they load here (lazy chunks), only for that language
-const tables = (): Promise<{ en: Record<string, string>; id: Record<string, string> }> => Promise.all([import('../i18n/ws/first.ts'), import('../i18n/ws/late.js'), import('../i18n/ws/lazy.ts')])
+const tables = (): Promise<{ en: Record<string, string>; id: Record<string, string> }> => Promise.all([import('../i18n/ws/first.ts'), import('../i18n/ws/late.ts'), import('../i18n/ws/lazy.ts')])
   .then(ms => ({ en: Object.assign({}, ...ms.map(m => (m.default as Record<string, any>).en)), id: Object.assign({}, ...ms.map(m => (m.default as Record<string, any>).id)) }));
 
 // HUB-025: "open <feature> and <edit>": the first split whose edit the rules read (resolveEditIntent, as a typed request) becomes `go(app)`,

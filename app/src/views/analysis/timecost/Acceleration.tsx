@@ -2,19 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement, ReactNode } from 'react';
 import { accelPlan, planCuts, accelSummary, patchXER, ACCEL_PCT, ACCEL_STEPS, accelPlanRecord, saveAccelPlan, acceptAccelPlan, accelEdits, accelCandidates, candidateCaps, editorCuts, seedPicks, rulePicks, snapPicks, stepSizes, accelSequence, changeLog, withRowOptions, noteLine, leastCostCuts, priceCuts, accXerName, PLACEHOLDER_WD, targetedOptimize, goalRows, accelGroups } from '../../../analysis/timecost/accel.ts';
 import type { AccelCandidateRow, AccelExcludedRow, AccelPick, AccelSequenceStep, PatchXerLogRow, TargetedOptimizeResult } from '../../../analysis/timecost/accel.ts';
-import { crashModel } from '../../../analysis/timecost/crash.js';
-import { k, baseOf, saveSetup, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.js';
+import { crashModel } from '../../../analysis/timecost/crash.ts';
+import { k, baseOf, saveSetup, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.ts';
 import { appStore } from '../../../projects/appStore.ts';
-import { createLessons } from '../../../agent/brain.js';
+import { createLessons } from '../../../agent/brain.ts';
 import { decodeXERBytes, projectToXER } from '../../../io/xer.js';
 import { solveCPM, advanceWork } from '../../../engine/engine.js';
 import './toStrings.ts';
 import { SetInSetup } from './SetupMoney.tsx';
 import { tr } from '../../../i18n/index.js';
-import { downloadFile } from '../../../util/download.js';
+import { downloadFile } from '../../../util/download.ts';
 import { Select, Input, Table, Th, Tabs, StatusPill } from '../../../design/ui';
 import './timecost.css';
-import { keyActivate } from '../../../util/keyActivate.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
 
 interface RowOverride {
   measure?: string;
@@ -41,7 +41,7 @@ const sgn = (v: number): string => (v > 0 ? '+' : '') + v;
 const MEASURES = ['Add crew', 'Overtime', 'Shift work', 'Resequence', 'Other'];
 const NA: CSSProperties = { background: 'var(--card-2)', color: 'var(--muted)' };
 
-const download = (name: string, text: string): void => { downloadFile(name, text, 'text/plain', { stamp: false }); }; // util/download.js (CODE-17)
+const download = (name: string, text: string): void => { downloadFile(name, text, 'text/plain', { stamp: false }); }; // util/download.ts (CODE-17)
 
 // one-word verdict beside the days line: green recovered, amber still late, red no gain; no-contract shows the setup link instead
 function AccelState({ s }: { s: { state?: string; net?: number | null } }): ReactElement | null {

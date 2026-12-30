@@ -12,8 +12,8 @@ const blank = (x) => x === '' || x == null;
 
 export async function compareSpend(L, row, ctx, TOL) {
   const { createSession, memFs } = await import('../src/workspace/logic/cmdSession.js');
-  const { docTable } = await import('../src/workspace/logic/docSheets.js');
-  await import('../src/i18n/ws/register.js');
+  const { docTable } = await import('../src/workspace/logic/docSheets.ts');
+  await import('../src/i18n/ws/register.ts');
   const E = await import('../src/engine/engine.js');
   const raw = Object.fromEntries(readdirSync(ctx.dir).map(f => ['in/' + f, readFileSync(ctx.dir + f)]));
   const rsc = /rsc/.test(row.run_mode);

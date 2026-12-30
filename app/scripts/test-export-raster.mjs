@@ -5,8 +5,8 @@
 // Usage: npm run test:export-raster
 import { strict as assert } from 'node:assert';
 import * as E from '../src/engine/engine.js';
-import { FORMATS, DEFAULT_OPTIONS, exportReport, buildExport } from '../src/workspace/logic/exportFormats.js';
-import { jpegInfo, pngSize, pdfFromJpegs, finishRaster, rasterizeSvg } from '../src/workspace/logic/exportRaster.js';
+import { FORMATS, DEFAULT_OPTIONS, exportReport, buildExport } from '../src/workspace/logic/exportFormats.ts';
+import { jpegInfo, pngSize, pdfFromJpegs, finishRaster, rasterizeSvg } from '../src/workspace/logic/exportRaster.ts';
 import { unzipSync } from 'fflate';
 import { launchChromium } from '../../server/pdf.mjs'; // playwright's Chromium, or the one in SCHEDMATE_CHROMIUM / PLAYWRIGHT_BROWSERS_PATH
 

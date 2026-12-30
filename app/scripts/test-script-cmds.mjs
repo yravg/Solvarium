@@ -2,12 +2,12 @@
 // PROJRECREATETRENDVAR, phase distribute / consolidate / payments, portfolio distribute, success probabilities, scheduling options.
 // Hand-computed expectations on small synthetic projects. No client data. The optional real-export gate reads AIRL_SPIDER_DIR and SKIPS without it.
 // Usage: node scripts/test-script-cmds.mjs   (npm run test:script-cmds)
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
 import { entryOf } from '../src/workspace/logic/cmdRegistry.js';
-import { reviveProject } from '../src/projects/store.js';
-import { rcsLevelExtras } from '../src/workspace/logic/calcOptions.js';
+import { reviveProject } from '../src/projects/store.ts';
+import { rcsLevelExtras } from '../src/workspace/logic/calcOptions.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); c ? passes++ : fails++; };
@@ -266,8 +266,8 @@ await t('PROJCALCPROBMC: Monte Carlo probability of the target finish', () => {
 // FREE: no resource; 5 working days, finish Fri 2024-01-05 17:00. With a limit of 500 in 2024-01-01 .. 2024-01-05 and B, C drawing 500 each at their start
 // (Wed 2024-01-03), C jumps to the end of the period (Fri 2024-01-05): C Fri + Mon, D Tue 2024-01-09 17:00 = 7 working days.
 const { build, act, link } = await import('./spider-synth.mjs');
-const { spiderJsonToTables } = await import('../src/workspace/logic/spiderTsv.js');
-const { mainTree, MAIN } = await import('../src/workspace/logic/structures.js');
+const { spiderJsonToTables } = await import('../src/workspace/logic/spiderTsv.ts');
+const { mainTree, MAIN } = await import('../src/workspace/logic/structures.ts');
 const HEAD = 'SETFILEEXPIMP (TEXT : in, DATEORDER : MDY);\nCREATEPROJFILE ();\n';
 const onR2 = (...codes) => ({ resources: [{ Code: 'R2', Name: 'Crew', Number: '1', Calen: 'CAL' }], assigns: codes.map(c => ({ OperCode: c, ResCode: 'R2', Number: '1', Load: '100' })) });
 const synth = (res, net = { acts: [act('A', 16), act('B', 16), act('C', 16), act('D', 8)], links: [link('A', 'B'), link('A', 'C'), link('B', 'D'), link('C', 'D')] }) => { // res: true = B and C on R2, or { resources, assigns }

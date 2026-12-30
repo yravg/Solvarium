@@ -2,7 +2,7 @@
 // Usage: node scripts/test-projects.mjs
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { createStore, reviveProject, serializeProject, isDemoGalleryProject, latestCutoff } from '../src/projects/store.js';
+import { createStore, reviveProject, serializeProject, isDemoGalleryProject, latestCutoff } from '../src/projects/store.ts';
 import { categorize, resolveLibraryFile } from '../library.mjs';
 
 let fails = 0;
@@ -107,7 +107,7 @@ ok(resolveLibraryFile(0, '../outside.xer') === null && resolveLibraryFile(0, '..
 
 console.log('earned schedule and volatility self-tests (T-35-09, also on the Validation tab)');
 {
-  const { trendSelfTests } = await import('../src/analysis/forensics/selftest.js');
+  const { trendSelfTests } = await import('../src/analysis/forensics/selftest.ts');
   const T = trendSelfTests();
   ok(T.length === 4, 'four trend self-tests');
   for (const t of T) ok(t.pass && typeof t.ms === 'number', t.name + ': expected ' + t.expected + ', got ' + t.got);
@@ -115,7 +115,7 @@ console.log('earned schedule and volatility self-tests (T-35-09, also on the Val
 
 console.log('audit log (T-12-05): append-only, per project, CSV');
 {
-  const { createAuditLog, auditCsv, diffProjects } = await import('../src/projects/auditLog.js');
+  const { createAuditLog, auditCsv, diffProjects } = await import('../src/projects/auditLog.ts');
   const storage = mem();
   let t = Date.UTC(2026, 8, 30, 8, 0);
   const log = createAuditLog({ storage, clock: () => t++ });
@@ -154,7 +154,7 @@ console.log('folder picker fallback (T-07-04): a picked folder groups like the d
   const fileH = (name) => ({ kind: 'file', name, getFile: async () => ({ size: 10, lastModified: 2, name }) });
   const fromHandle = await entriesFromHandle(dirH('Picked', [fileH('plan.xlsx'), dirH('Jobs', [fileH('a.xer')])]));
   ok(fromHandle.map(e => e.rel).sort().join() === 'Jobs/a.xer,plan.xlsx' && fromHandle[0].file, 'showDirectoryPicker() handles walk to the same relative paths');
-  const src = fs.readFileSync('src/projects/FolderLibrary.jsx', 'utf8');
+  const src = fs.readFileSync('src/projects/FolderLibrary.tsx', 'utf8');
   ok(src.includes('showDirectoryPicker') && src.includes('webkitdirectory') && src.includes("'projects.pick_folder'"), 'the shelf offers Pick a folder with both browser paths');
 }
 
@@ -315,10 +315,10 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
 {
   console.log('WF-T04: the forensic screens offer Save / Import version instead of a dead sentence; no demo rev labels on a real project');
   const src = (f) => fs.readFileSync('src/views/analysis/forensics/' + f, 'utf8');
-  for (const f of ['Windows.jsx', 'HalfStep.jsx', 'Trend.jsx', 'Monthly.jsx', 'Tia.jsx']) ok(/<NeedVersions ctx=\{ctx\}/.test(src(f)), f + ' renders NeedVersions (Save current as version / Import a version file…)');
-  const nv = src('NeedVersions.jsx');
+  for (const f of ['Windows.tsx', 'HalfStep.tsx', 'Trend.tsx', 'Monthly.tsx', 'Tia.tsx']) ok(/<NeedVersions ctx=\{ctx\}/.test(src(f)), f + ' renders NeedVersions (Save current as version / Import a version file…)');
+  const nv = src('NeedVersions.tsx');
   ok(nv.includes('onClick={st.saveOpen}') && nv.includes('onClick={st.importNext}') && /if \(ctx\.isDemo\) return null/.test(nv), 'the buttons call ctx.store.saveOpen / importNext, and never show on the demo');
-  ok(/\{demo \|\| cur \? <span className="cap" data-testid="fx-path-caption">/.test(src('Windows.jsx')), 'Windows: the longest-path caption needs a real window, so the demo "rev 06 -> rev 07" never shows on a real project');
+  ok(/\{demo \|\| cur \? <span className="cap" data-testid="fx-path-caption">/.test(src('Windows.tsx')), 'Windows: the longest-path caption needs a real window, so the demo "rev 06 -> rev 07" never shows on a real project');
   const dash = fs.readFileSync('src/state/dashboard.ts', 'utf8');
   ok(dash.includes("saveOpen: () => this.projSaveOpen(), importNext: () => this.projImportNextClick()") && dash.includes("tr('ws.wfver.not_saved', { name: c.name })"), 'ctx.store carries saveOpen / importNext; an unsaved schedule is named "<file> (not saved)", never "—"');
   const ws = (await import('../src/i18n/ws/wfver.json', { with: { type: 'json' } })).default;
@@ -327,7 +327,7 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
 
 {
   const tab = fs.readFileSync('src/projects/ProjectsTab.tsx', 'utf8');
-  const en = (await import('../src/i18n/en.js')).default, id = (await import('../src/i18n/id.js')).default;
+  const en = (await import('../src/i18n/en.ts')).default, id = (await import('../src/i18n/id.ts')).default;
   const keys = ['parent_title', 'parent_text', 'parent_attach', 'parent_new', 'parent_cancel', 'parent_no_slot', 'parent_blocked_archived', 'parent_blocked_readonly', 'pending_slot', 'pending_slot_note'].map(k => 'projects.' + k);
   ok(tab.includes('data-testid="parent-prompt"') && tab.includes("pv.chooseParent('attach')") && tab.includes("pv.chooseParent('new')") && tab.includes('{pv.parentFor ? <ParentPrompt'), 'the Projects dialogs render the prompt with Attach / Create new / Keep open');
   ok(keys.every(k => en[k] && id[k] && id[k] !== en[k]) && /\{shared\}.*\{total\}.*\{next\}/.test(en['projects.parent_text']), 'its strings exist in English and Indonesian: "N of M activity IDs shared, attach as Update N"');
@@ -338,8 +338,8 @@ console.log('source XER kept with the version (parity survives a reload)');
   const { saveSourceXer, loadSourceXer, MAX_PACKED_CHARS } = await import('../src/projects/sourceXer.ts');
   const { synthProject } = await import('./synth-fixtures.mjs');
   const { projectToXER, xerToProject } = await import('../src/io/xer.js');
-  const { makeAnalysisContext } = await import('../src/analysis/context.js');
-  const { parityFor } = await import('../src/analysis/parity/api.js');
+  const { makeAnalysisContext } = await import('../src/analysis/context.ts');
+  const { parityFor } = await import('../src/analysis/parity/api.ts');
   const p = synthProject(11, 60), text = projectToXER(p, E.solveCPM(p), { cpm: E.solveCPM(p), start: '2027-01-04' });
   const shared = mem();
   const store = createStore({ E, storage: shared, fetchText: async () => '' });
@@ -412,6 +412,42 @@ console.log('WF-T21: a first version an import dated by the save date (before WF
   await ma.projApi.createProject({ project: proj, code: 'OLD', name: 'Old', industry: 'XER import', startDate: '2025-01-06' });
   await ma.projLoad(); await ma.projLoad();
   ok(ma.state.projRows[0].cutoffs[0].cutoff_date === '2025-01-16' && ma.notes.length === 1 && /OLD · Update 1/.test(ma.notes[0]), 'projLoad re-dates on the first load only and says so: ' + ma.notes.join(' | '));
+}
+
+console.log('F23 local store fallback');
+{
+  const { createFromProperties } = await import('../src/workspace/logic/createProject.ts');
+  const storage = mem(), calls = [];
+  const localDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+  try {
+    const host = {
+      E,
+      wsGuard: run => run(),
+      projLoad() { return this.projApi.projects(); },
+      async projOpen(row, cutoff) {
+        calls.push('project');
+        this.opened = await this.projApi.loadVersion(cutoff);
+        return row.cutoffs[0].label === 'Initial review';
+      },
+      setState: (_update, done) => done(),
+      wsProjectKey: () => 'p:1',
+      wsLoadFor: () => calls.push('layout'),
+      wsOpen: (id) => calls.push(id),
+    };
+    const created = await createFromProperties(host, {
+      code: 'LOCAL', name: 'Local review plan', label: 'Initial review',
+      dataDate: '2026-01-05', targetDate: '2026-01-30', dataTime: '08:00', targetTime: '18:00',
+      cal: 'wd5', fmt: 'yyyy-mm-dd', crit: 0, dur: 5, template: 'blank',
+    });
+    const reopened = createStore({ E, storage, fetchText: async () => '' });
+    ok(created?.code === 'LOCAL' && (await reopened.projects())[0].cutoffs[0].label === 'Initial review', 'creates and reopens a browser project without a supplied projApi');
+    ok(host.opened.startDate === '2026-01-05' && host.opened.project.ext.F23.targetTime === '18:00', 'dates and properties survive opening the local version');
+    ok(calls.join(',') === 'project,layout,F23', 'loads the project layout before opening its F23 window');
+  } finally {
+    if (localDescriptor) Object.defineProperty(globalThis, 'localStorage', localDescriptor);
+    else delete globalThis.localStorage;
+  }
 }
 
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');

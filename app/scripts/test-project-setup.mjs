@@ -38,8 +38,8 @@ console.log('T-37-05 completeness count');
 }
 
 // ------------------------------------------------------------------ T-37-12: round-trip, pinning, imports
-const Mo = await import('../src/analysis/timecost/model.js');
-const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
+const Mo = await import('../src/analysis/timecost/model.ts');
+const { writeXlsx } = await import('../src/analysis/forensics/xlsx.ts');
 const S = Mo.records();
 const pr = await S.createProject({ project: DEMO.project, cutoff_date: '2031-01-06' });
 const c1 = pr.cutoffs[0].id; S.setSession(pr.id, c1);
@@ -171,7 +171,7 @@ console.log('LD rates with contract reference');
 // ------------------------------------------------------------------ T-37-11: missing-input links land on their field
 {
   const rf = (await import('fs')).readFileSync, src = rf(new URL('../src/views/analysis/timecost/SetupMoney.tsx', import.meta.url), 'utf8');
-  const views = ['timecost/Crash.tsx', 'timecost/Acceleration.jsx', 'risk/Exposure.tsx', 'risk/CostRisk.jsx', 'risk/Weather.jsx']
+  const views = ['timecost/Crash.tsx', 'timecost/Acceleration.tsx', 'risk/Exposure.tsx', 'risk/CostRisk.tsx', 'risk/Weather.tsx']
     .map(f => rf(new URL('../src/views/analysis/' + f, import.meta.url), 'utf8')).join('\n');
   const money = [...src.matchAll(/\['([\w:]+)', '[^']+', '[^']+'\]/g)].map(m => m[1]).concat(['ldRate', 'ldCap', 'ld']); // the LD table owns ldRate, ldCap, sec:<id> and the panel id
   const targets = [...views.matchAll(/field="([\w:]+)"/g)].map(m => m[1]).concat(['costs', 'crashLimitPct']);
@@ -193,7 +193,7 @@ const tmp = mkdtempSync(join(here, '../node_modules/.an-setup-'));
 const entry = join(tmp, 'entry.jsx');
 const p = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as SetupMoney } from ${p('../src/views/analysis/timecost/SetupMoney.tsx')};
-export { makeAnalysisContext } from ${p('../src/analysis/context.js')};
+export { makeAnalysisContext } from ${p('../src/analysis/context.ts')};
 export * as costs from ${p('../src/analysis/timecost/costs.js')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);

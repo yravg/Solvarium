@@ -19,8 +19,8 @@ import {
   togglePinScenario,
 } from '../src/views/simple/scenarioStore.ts';
 import { buildMultiScenarioMatrix } from '../src/views/simple/scenarioMatrixModel.ts';
-import { readBaselines } from '../src/analysis/baselines/baselines.js';
-import { runRecoveryLab, runSimpleTia } from '../src/workspace/logic/simpleWhatIf.js';
+import { readBaselines } from '../src/analysis/baselines/baselines.ts';
+import { runRecoveryLab, runSimpleTia } from '../src/workspace/logic/simpleWhatIf.ts';
 
 let pass = 0;
 let fail = 0;

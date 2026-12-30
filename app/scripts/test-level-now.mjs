@@ -13,7 +13,7 @@ const K = await loadKit();
 const fresh = () => { const a = K.makeApp(K.E.buildConstruction()); a.snapUndo = function () { this._undo = { before: this.span(this.curSchedule()) }; }; a.startLoop = () => {}; a.unit = () => 'wd'; return a; };
 
 console.log('== header Level now = the ribbon fast path');
-const app = src('App.jsx');
+const app = src('App.tsx');
 ok(/onLevel: \(\) => this\.levelAsync\(st\.tab === 'sim'\)/.test(app), 'the header button levels without the replay outside Simulate (levelAsync(st.tab === \'sim\'))');
 ok(app.includes("action: act('level', tr('ws.kpi.level_now'), () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim')))"), 'the KPI next-step button keeps the same rule');
 {

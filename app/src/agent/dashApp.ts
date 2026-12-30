@@ -1,11 +1,11 @@
 // DSH-030..032: the dashboard tools in the App's chat. state/agentChat.ts loads this module for every turn and for a dashboard card's
 // Accept / Discard (kept out of agentChat.ts, which stays under the 800-line rule). The wording and the tools are agent/dashChat.js.
 import { WANTS_DASH, dashTurn, parseDashIntent } from './dashChat.ts';
-import { autoDash } from '../dashboard/autoDash.js';
-import { draftTemplate } from '../dashboard/draftGen.js';
+import { autoDash } from '../dashboard/autoDash.ts';
+import { draftTemplate } from '../dashboard/draftGen.ts';
 import { activeProvider, providerReady } from './models.js';
-import { dashHash, runDashTool } from '../dashboard/tools.js';
-import { boardsOf } from '../dashboard/board.js';
+import { dashHash, runDashTool } from '../dashboard/tools.ts';
+import { boardsOf } from '../dashboard/board.ts';
 
 export interface DashEnv {
   project: Record<string, any>;

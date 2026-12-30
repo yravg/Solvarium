@@ -1,10 +1,10 @@
 // F158 Transit calculator (XLG-234, board 20): the single-leg view of the F117 straight-line numbers. From / To with swap, the distance from
 // the field distance table (or typed over it), vessel speed, weather allowance, departure; sailing time, with weather, ETA, days on the Gantt
-// and the day-rate spread (analysis/xlg/tracks.js transitLeg / distanceTable); input errors block Apply. Apply adds the transit bar to the vessel
+// and the day-rate spread (analysis/xlg/tracks.ts transitLeg / distanceTable); input errors block Apply. Apply adds the transit bar to the vessel
 // row through api.commit (logic/xlgVessel.js transitBar). The synthetic sample field without a linked workbook (no Apply there).
 import React, { useMemo, useState } from 'react';
-import { transitLeg, distanceTable } from '../../analysis/xlg/tracks.js';
-import { vesselSource, rates, transitBar } from '../logic/xlgVessel.js';
+import { transitLeg, distanceTable } from '../../analysis/xlg/tracks.ts';
+import { vesselSource, rates, transitBar } from '../logic/xlgVessel.ts';
 import { useAppRev, Sec, Btn } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };

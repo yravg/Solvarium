@@ -5,11 +5,11 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import * as E from '../src/engine/engine.js';
-import { createHost } from '../src/plugins/host.js';
-import { guardHost } from '../src/plugins/guard.js';
-import { createBridge, withDownloadConsent, channelToken, FLUSH_MS } from '../src/plugins/bridge.js';
+import { createHost } from '../src/plugins/host.ts';
+import { guardHost } from '../src/plugins/guard.ts';
+import { createBridge, withDownloadConsent, channelToken, FLUSH_MS } from '../src/plugins/bridge.ts';
 import { makeSol, SolError } from '../src/plugins/sdk/sol.js';
-import { frameDoc } from '../src/plugins/runtime.js';
+import { frameDoc } from '../src/plugins/runtime.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };

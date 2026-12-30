@@ -1,5 +1,5 @@
 // OBS departments: same level / one level lower / delete (Spider help 220-223). Hand-computed.
-import { addObsNode, removeObsNode } from '../src/workspace/logic/obsNodes.js';
+import { addObsNode, removeObsNode } from '../src/workspace/logic/obsNodes.ts';
 let fails = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fails++; console.log((ok ? '  ok  ' : '  FAIL ') + m + (ok ? '' : '  got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b))); };
 const N = [{ id: 'R', name: 'Team', parent: null }, { id: 'A', name: 'A', parent: 'R' }, { id: 'B', name: 'B', parent: 'A' }];

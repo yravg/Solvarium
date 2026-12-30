@@ -7,10 +7,10 @@
 //
 // Usage: node scripts/test-probe-realexp.mjs   (npm run test:probe-realexp)
 import { existsSync, readFileSync } from 'node:fs';
-import * as NW from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import * as NW from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import * as SP from '../src/io/spider.js';
-import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.js';
+import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.ts';
 import { spiderFixture } from './fixtures.mjs';
 
 let fails = 0, passes = 0;

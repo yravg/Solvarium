@@ -315,10 +315,10 @@ try {
   ok(!(await pg.isDisabled(T('mm-import'))), 'a repeated UID does not stop an Activity ID import');
   if (!(await pg.isDisabled(T('mm-key-uid')))) { await pg.click(T('mm-key-uid')); ok(await pg.isDisabled(T('mm-import')), 'I-04 error state: key UID stops the import while a UID repeats'); }
   await pg.click(T('mm-key-id'));
-  await pg.evaluate(() => import('/src/projects/role.js').then(m => m.setRole('viewer')));
+  await pg.evaluate(() => import('/src/projects/role.ts').then(m => m.setRole('viewer')));
   await pg.waitForSelector(T('mm-viewer'), { timeout: 5000 });
   ok(await pg.isDisabled(T('mm-import')) && /Viewer role can preview the mapping, not import/.test(await text('mm-viewer')), 'I-04 role locked: Import is off and the card says a viewer can preview only');
-  await pg.evaluate(() => import('/src/projects/role.js').then(m => m.setRole('owner')));
+  await pg.evaluate(() => import('/src/projects/role.ts').then(m => m.setRole('owner')));
   ok(await pg.isVisible(T('mm-preview')), 'the preview still shows for a viewer');
   ok(await pg.locator(T('f16-reading')).count() === 0, 'the Reading line is gone once the file is read');
 

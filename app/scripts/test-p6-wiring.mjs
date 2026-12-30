@@ -9,17 +9,17 @@
 import { fileURLToPath } from 'node:url';
 import { existsSync, readFileSync } from 'node:fs';
 import { loadKit } from './agent-harness.mjs';
-import { networkFromXer } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { networkFromXer } from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { runParity } from '../src/analysis/parity/parity.ts';
-import { analysisDates } from '../src/analysis/parity/api.js';
-import { cpmForApp } from '../src/analysis/parity/spiderLevel.js';
+import { analysisDates } from '../src/analysis/parity/api.ts';
+import { cpmForApp } from '../src/analysis/parity/spiderLevel.ts';
 import { xerToProject, parseXER } from '../src/io/xer.js';
-import { scheduleOf } from '../src/analysis/quality/schedule.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { runHealth, buildHealthReportMd, nearCritical } from '../src/agent/dcma.js';
-import { minuteFloatText } from '../src/analysis/gantt/layers.js';
-import { tr } from '../src/i18n/index.js';
-import '../src/i18n/ws/index.js';
+import { minuteFloatText } from '../src/analysis/gantt/layers.ts';
+import { tr } from '../src/i18n/index.ts';
+import '../src/i18n/ws/index.ts';
 
 let fail = 0, pass = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -62,7 +62,7 @@ ok(runParity(xerFail).state === 'failed', 'fixture: one wrong late date fails th
 const src = (f) => JSON.stringify(fileURLToPath(new URL('../src/state/' + f, import.meta.url)).replace(/\\/g, '/'));
 const K = await loadKit({ extra: `export { settingsActions } from ${src('settings.ts')};
 export { dashboardActions } from ${src('dashboard.ts')};
-export { qualityModel } from ${src('../views/analysis/quality/Quality.jsx')};
+export { qualityModel } from ${src('../views/analysis/quality/Quality.tsx')};
 ` });
 
 function openApp(text, profile) {

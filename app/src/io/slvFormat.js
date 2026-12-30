@@ -1,5 +1,5 @@
 import { zipSync, strToU8, strFromU8 } from 'fflate';
-import { safeUnzip } from './safeZip.js';
+import { safeUnzip } from './safeZip.ts';
 import { engineApi } from '../engine/engineApi.js';
 
 export const SLV_MIME = 'application/vnd.solvarium.slv+zip';
@@ -95,13 +95,14 @@ export function buildSlvDocument(project, extra = {}) {
 
 export function encodeSlvDocument(project, extra = {}, { portable = false } = {}) {
   const doc = buildSlvDocument(project, extra);
-  const wasmOut = !portable && engineApi.slvEncode(doc, () => null);
-  if (wasmOut && wasmOut.ok && (wasmOut.bytes || wasmOut.bytesBase64)) {
+  const wasmOut = !portable && doc.manifest && engineApi.slvEncode(doc, () => null);
+  const rawB64 = wasmOut && (wasmOut.bytesBase64 || wasmOut.base64);
+  if (wasmOut && wasmOut.ok && (wasmOut.bytes || rawB64)) {
     const bytes = wasmOut.bytes instanceof Uint8Array
       ? wasmOut.bytes
       : Array.isArray(wasmOut.bytes)
         ? Uint8Array.from(wasmOut.bytes)
-        : base64ToBytes(wasmOut.bytesBase64);
+        : base64ToBytes(rawB64);
     if (bytes && bytes.length > 4) {
       return { ok: true, bytes, doc, engine: engineApi.lastEngine || 'wasm' };
     }
@@ -127,8 +128,20 @@ export function encodeSlvDocument(project, extra = {}, { portable = false } = {}
 export function decodeSlvDocument(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
   const wasmOut = engineApi.slvDecode(b, () => null);
-  if (wasmOut && wasmOut.ok && wasmOut.doc && wasmOut.doc.project && Array.isArray(wasmOut.doc.project.activities)) {
-    return hydrateSlvDoc(wasmOut.doc, engineApi.lastEngine || 'wasm');
+  const wasmDoc = wasmOut && (wasmOut.doc || wasmOut.document);
+  if (wasmOut && wasmOut.ok && wasmDoc && wasmDoc.project && Array.isArray(wasmDoc.project.activities)) {
+    // If Rust SLV1 decoded canonical snake_case SlvProject, project it back to JS day-grid shape
+    if (wasmDoc.manifest && wasmDoc.project.header && !wasmDoc.project.defaultCal) {
+      const envRaw = wasmDoc.envelope && wasmDoc.envelope.raw_json;
+      if (envRaw && Array.isArray(envRaw.activities)) {
+        return hydrateSlvDoc({ ...wasmDoc, project: envRaw }, engineApi.lastEngine || 'wasm');
+      }
+      const projOut = engineApi.slvToJsProject(wasmDoc, () => null);
+      if (projOut && projOut.ok && projOut.project) {
+        return hydrateSlvDoc({ ...wasmDoc, project: projOut.project }, engineApi.lastEngine || 'wasm');
+      }
+    }
+    return hydrateSlvDoc(wasmDoc, engineApi.lastEngine || 'wasm');
   }
   if (b.length >= 2 && b[0] === 0x50 && b[1] === 0x4B) {
     const files = safeUnzip(b);
@@ -137,13 +150,19 @@ export function decodeSlvDocument(bytes) {
     if (!manifest || (manifest.format !== 'SLV1' && manifest.schema !== 'SLV1')) {
       throw new Error('Unsupported .slv manifest format');
     }
-    const doc = { format: 'SLV1', version: manifest.version || 1 };
+    const doc = { format: 'SLV1', version: manifest.version || manifest.schema_version || 1 };
     for (const d of SLV_DOMAINS) {
-      const entry = files[`domains/${d}.json`] || files[`${d}.json`];
+      const entry = files[`domains/${d}.json`] || files[`ir/${d}.json`] || files[`${d}.json`];
       doc[d] = entry ? JSON.parse(strFromU8(entry)) : {};
     }
-    const env = files['envelope/source.json'];
-    doc.sourceEnvelope = env ? JSON.parse(strFromU8(env)) : { originFormat: manifest.originFormat || 'SLV', preserved: {} };
+    const env = files['envelope/source.json'] || files['envelope/meta.json'];
+    doc.sourceEnvelope = env ? JSON.parse(strFromU8(env)) : { originFormat: manifest.originFormat || manifest.origin_format || 'SLV', preserved: {} };
+    if (files['envelope/raw_json.json']) {
+      try {
+        const rawProj = JSON.parse(strFromU8(files['envelope/raw_json.json']));
+        if (rawProj && Array.isArray(rawProj.activities)) doc.project = rawProj;
+      } catch { /* fall back to ir/project.json */ }
+    }
     return hydrateSlvDoc(doc, 'js');
   }
   const text = strFromU8(b);

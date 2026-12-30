@@ -10,10 +10,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { createDocTabs, tabFromRow, compareTarget } from '../src/workspace/logic/docTabs.js';
 import { makeAgreement, normCurrency } from '../src/analysis/contract/seed.ts';
-import { validate } from '../src/analysis/contract/model.js';
+import { validate } from '../src/analysis/contract/model.ts';
 import { devAgreement, withDevAgreement } from '../src/analysis/contract/devAgreement.ts';
 import { seedOptsOf } from '../src/workspace/windows/contract/useCt01.ts';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -91,7 +91,7 @@ console.log('DP2: Rename Simulate screen to levelling wording');
 
 console.log('DP3: Delete/Duplicate on project cards + one tab per project with version switcher');
 {
-  const pjHomeSrc = readFileSync(join(root, 'src/projects/ProjectsHome.jsx'), 'utf8');
+  const pjHomeSrc = readFileSync(join(root, 'src/projects/ProjectsHome.tsx'), 'utf8');
   const pjCss = readFileSync(join(root, 'src/projects/projects-home.css'), 'utf8');
   check(/data-testid=\{'project-duplicate-' \+ p\.code\}/.test(pjHomeSrc) && /data-testid=\{'project-delete-' \+ p\.code\}/.test(pjHomeSrc), 'ProjectsHome renders explicit duplicate & delete buttons with testids');
   check(/\.pj-a1 \.links\s*\{[^}]*opacity:\s*1/.test(pjCss) && !/\.pj-a1 \.links\s*\{[^}]*opacity:\s*0/.test(pjCss), 'projects-home.css keeps card action buttons visible (opacity: 1)');

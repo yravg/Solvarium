@@ -12,8 +12,8 @@ import { delayCandidates, logProposal, toEvent, isLogged, eotPick, eotNeed, eotA
 import { contextTurn, contextChatTurn } from '../src/agent/contextAnswer.ts';
 import { actionDecide } from '../src/agent/answersApp.ts';
 import { routeAnswer } from '../src/agent/answers.ts';
-import { buildDraft } from '../src/agent/draftChat.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { buildDraft } from '../src/agent/draftChat.ts';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { historyActions } from '../src/state/history.ts';
 import * as H from '../src/workspace/logic/undoHistory.ts';
 
@@ -116,7 +116,7 @@ ok(/- Late access to Area B[^\n]*: duration: counted from/.test(t.reply.text), '
 ok(contextTurn({ ...ctx, msg: 'x', refs: [rL.ref], events: [e1] }).tool === 'read' && /already in the delay event log/.test(contextTurn({ ...ctx, msg: 'x', refs: [rL.ref], events: [e1] }).reply.text), 'already logged: a read, no proposal');
 const host = { E, project: P, state: { startDate: START }, attachProposalImpact: (x) => x };
 const app = { project: P, state: { startDate: START, datasetKey: 'construction' }, schedule: () => scheduleApi(host) };
-const g = await contextChatTurn(app, { msg: 'what EoT do we get?', refs: [rS.ref] }); // no analysisCtx here: the log is not readable, every event counts as new
+const g = await contextChatTurn(app, { msg: 'what EoT do we get?', refs: [rS.ref], events: [] });
 ok(g.tool === 'analysis' && /\*\*Entitlement\*\* 2 wd/.test(g.reply.text) && g.reply.proposal.action.kind === 'log_events' && g.reply.matches[0].ids.includes('A5'), 'chat: "what EoT do we get?" with the site instruction runs the fragnet, cites, proposes the log entry');
 ok(/Source: TIA fragnet engine \(analysis\/forensics\/tia\.js\) · open schedule · data date/.test(g.reply.text), 'the engine source line names the open version and its data date');
 const g2 = await contextChatTurn(app, { msg: 'extension of time for this', refs: [rM.ref], events: [] });
@@ -133,7 +133,7 @@ const fake = {
   analysisCtx: () => ({ E, isDemo: true, meta: { name: 'Demo', rev: 'Demo rev' }, project: P, startDate: START }), renderVals: () => ({}),
   histSide: (label, side) => sides.push({ label, side }),
 };
-const { tiaStoreFor } = await import('../src/analysis/forensics/stores.js'), store = tiaStoreFor(fake.analysisCtx());
+const { tiaStoreFor } = await import('../src/analysis/forensics/stores.ts'), store = tiaStoreFor(fake.analysisCtx());
 ok(store.events().length === 0, 'the demo log starts empty');
 await actionDecide(fake, 1, true, prop, 'planner');
 ok(store.events().map(e => e.id).join() === 'EV-01,EV-02,EV-03' && fake.state.agent.msgs[0].proposal.status === 'accepted', 'Accept: the three events are in the log, the card is accepted');
@@ -148,7 +148,7 @@ await actionDecide(fake, 1, true, prop, 'model');
 ok(pushed[2].warn && store.events().length === 3, 'only the planner\'s own Accept logs events');
 
 console.log('history: a side step on the real timeline');
-const h = { ...historyActions, project: { a: 1 }, _undo: null, _prefs: { undoSteps: 50 }, histPrefs() { return this._prefs; }, histInstallKeys() { this._histKeys = true; },
+const h = { ...historyActions, project: { a: 1 }, state: { startDate: START }, _undo: null, _prefs: { undoSteps: 50 }, histPrefs() { return this._prefs; }, histInstallKeys() { this._histKeys = true; },
   snapOnce(label) { this._undo = { label, project: this.project }; }, histFlush() {}, histRestore(snap) { this.project = snap.project; }, histCapture() { return { label: 'live', project: this.project }; } };
 let side = 0;
 h.histSide('Accept', { undo: () => { side--; }, redo: () => { side++; } }); side++;

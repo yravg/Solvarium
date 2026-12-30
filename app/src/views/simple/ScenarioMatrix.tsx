@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import { hydrateScenarios } from './scenarioStore.ts';
+import { createScenarioEntry, hydrateScenarios } from './scenarioStore.ts';
 import { buildMultiScenarioMatrix } from './scenarioMatrixModel.ts';
 import ScenarioPromoteModal from './ScenarioPromoteModal.tsx';
 import type { AppLike, ScenarioEntry, ScheduleProject } from './scenarioTypes.ts';
@@ -113,11 +113,29 @@ export default function ScenarioMatrix({
 
   const totalSpan = Math.max(1, matrix.maxDay - matrix.minDay);
 
+  const saveCurrentAsScenario = () => {
+    const entry = createScenarioEntry(app, { source: 'user', startISO });
+    if (!entry) return;
+    onToast(tr('ws.f219.scn_saved_toast', { name: entry.name }));
+    onChangeSelectedIds([entry.id]);
+    if (onChanged) onChanged();
+  };
+
   if (!allScenarios.length) {
     return (
       <div className="swb-root" data-testid="scn-matrix-empty">
         <div className="swb-card">
-          <div className="swb-empty">{tr('ws.f219.scn_matrix_empty')}</div>
+          <div className="swb-empty swb-empty-cta">
+            <div>{tr('ws.f219.scn_matrix_empty')}</div>
+            <button
+              type="button"
+              className="smw-btn pri"
+              data-testid="scn-matrix-save-current"
+              onClick={saveCurrentAsScenario}
+            >
+              {tr('ws.f219.scn_save_live_btn')}
+            </button>
+          </div>
         </div>
       </div>
     );

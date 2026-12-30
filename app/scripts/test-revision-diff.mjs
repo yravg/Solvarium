@@ -2,9 +2,9 @@
 // stored versions, one fixture pair per change group, identical revisions, exports and a 5,000-activity timing.
 import * as E from '../src/engine/engine.js';
 import { ok, done, riverside, rev, edit, mem } from './forensics-fixture.mjs';
-import { createStore, serializeProject } from '../src/projects/store.js';
-import { diffRevisions, CATS, CHIPS, FIELDS, chipOf, defaultFieldSettings, registerHtml, changeListMd, changeListCsv } from '../src/analysis/forensics/diff.js';
-import { optionLabel, optionChanges, revisionFromRead, prep } from '../src/analysis/forensics/rev.js';
+import { createStore, serializeProject } from '../src/projects/store.ts';
+import { diffRevisions, CATS, CHIPS, FIELDS, chipOf, defaultFieldSettings, registerHtml, changeListMd, changeListCsv } from '../src/analysis/forensics/diff.ts';
+import { optionLabel, optionChanges, revisionFromRead, prep } from '../src/analysis/forensics/rev.ts';
 import { projectToXER } from '../src/io/xer.js';
 import { readSchedule } from '../src/io/readSchedule.js';
 

@@ -1,10 +1,10 @@
 // Cluster c03 UI smoke: every window of F06 F07 F22 F39 F52 F53 F55 F72 in a real Chromium, through the dev harness
-// (src/workspace/dev/harness.jsx) with the real App underneath. Edit -> commit -> numbers change -> undo works.
+// (src/workspace/dev/harness.tsx) with the real App underneath. Edit -> commit -> numbers change -> undo works.
 // Usage: UI_URL=http://localhost:33113 PLAYWRIGHT_BROWSERS_PATH=... node scripts/test-ws-c03-ui.mjs [F06 F22 ...]
 import { chromium } from 'playwright';
 import * as E from '../src/engine/engine.js';
 import { linkFilter, beamOf } from '../src/workspace/logic/ganttPanes.js';
-import { planMove, planDuration, planLink, drivingPredOf } from '../src/workspace/logic/ganttEdit.js';
+import { planMove, planDuration, planLink, drivingPredOf } from '../src/workspace/logic/ganttEdit.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const only = process.argv.slice(2);
@@ -175,14 +175,14 @@ if (want('F07')) {
   await pg.waitForSelector('[data-testid="gantt-panel-trendscen"]');
   ok(/No scenarios/.test(await txt(pg, '[data-testid="gantt-panel-trendscen"]')) && /SP trend, 3 scenarios/i.test(await txt(pg, '[data-testid="gantt-panel-trendscen"]')), 'F07: the 3-scenarios trend pane says there are no scenarios yet');
   ok(/No Monte Carlo run on this version/.test(await txt(pg, '[data-testid="gantt-panel-trendmc"]')), 'F07: the Monte Carlo trend pane says there is no run on this version');
-  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/riskScenarios.js'); window.__wsApi.commit(m.setDur(m.setDur(window.__wsApp.project, 'pes', 'A9', 20), 'opt', 'A9', 4), 'scenario values'); });
+  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/riskScenarios.ts'); window.__wsApi.commit(m.setDur(m.setDur(window.__wsApp.project, 'pes', 'A9', 20), 'opt', 'A9', 4), 'scenario values'); });
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid="gantt-panel-legend-trendscen"] > *').length === 2);
   ok(/Duration/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendscen"]')) && /Expenses/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendscen"]')), 'F07: with optimistic and pessimistic values the pane plots Duration and Expenses');
   // the success-probability trend pane (RSK-007): the F63 points of each stored version
   await pg.evaluate(() => window.__wsApp.gtSet('panels', ['trendprob']));
   await pg.waitForSelector('[data-testid="gantt-panel-trendprob"]');
   ok(/No success-probability trend/.test(await txt(pg, '[data-testid="gantt-panel-trendprob"]')) && /SP trend, success probability/i.test(await txt(pg, '[data-testid="gantt-panel-trendprob"]')), 'F07: the success-probability pane says there is no trend yet');
-  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/riskTargets.js'), p = window.__wsApp.project, fixed = m.fixTargets(p, { prob: 75 }); window.__wsApi.commit({ ...p, ext: { ...(p.ext || {}), F63: { fixed, trends: m.recreateTrends([{ label: 'v1', project: p }, { label: 'v2', project: p }], fixed) } } }, 'trend points'); });
+  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/riskTargets.ts'), p = window.__wsApp.project, fixed = m.fixTargets(p, { prob: 75 }); window.__wsApi.commit({ ...p, ext: { ...(p.ext || {}), F63: { fixed, trends: m.recreateTrends([{ label: 'v1', project: p }, { label: 'v2', project: p }], fixed) } } }, 'trend points'); });
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid="gantt-panel-legend-trendprob"] > *').length === 2);
   ok(/Dates/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendprob"]')) && /Costs/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendprob"]')), 'F07: with stored points the pane plots Dates and Costs');
   await pg.evaluate(() => window.__wsApp.gtSet('panels', []));
@@ -596,7 +596,7 @@ if (want('F22')) {
   {
     const s = await open('F22', { w: 1900, h: 1000 }); const { pg } = s;
     await toGantt(pg);
-    await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
+    await pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
     await pg.waitForTimeout(400);
     const c = await center(pg, '[data-testid="gt-bar-A9"]');
     await pg.mouse.move(c.x, c.y); await pg.mouse.down(); await pg.mouse.move(c.x + 40, c.y, { steps: 5 }); await pg.mouse.up();
@@ -613,7 +613,7 @@ if (want('F22')) {
     await pg.mouse.dblclick(cell.x, cell.y);
     await pg.waitForTimeout(300);
     ok(await pg.evaluate((n) => window.__wsApp.project.activities.length === n, n0), 'F22: a viewer cannot create by double-click');
-    await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('owner'); });
+    await pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('owner'); });
     await done(s, 'F22 viewer');
   }
 }
@@ -922,7 +922,7 @@ if (want('F52')) {
   ok(other.filter(o => o[1] === '0').every(o => o[2] && /SP-/.test(o[3])), 'F52: the entries not built are disabled and name their story');
   ok(other.filter(o => o[1] === '1').every(o => !o[2]), 'F52: the built entries are enabled');
   // viewer: read only
-  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
   await pg.click('[data-testid="f52-tab-types"]');
   await pg.waitForSelector('[data-testid="f52-viewer"]');
   ok(await pg.locator('[data-testid="f52-tcolor-Duration"]').isDisabled(), 'F52: a viewer cannot edit the types');
@@ -1221,7 +1221,7 @@ if (want('F55')) {
   ok(true, 'F55: Dashboard opens the Dashboard');
   await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
   // viewer: the drag does not propose
-  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
   await pg.click('[data-testid="f55-view-network"]');
   await pg.waitForSelector('[data-testid="f55-viewer"]');
   await pg.click('[data-testid="f55-fit"]');
@@ -1237,7 +1237,7 @@ if (want('F55')) {
 if (want('F72')) {
   console.log('== F72 Time-location chart and 2D zones');
   const proj = E.buildConstruction(), cpm = E.solveCPM(proj);
-  const { lobModel, setupOf, autoPlaceByZone, zoneStatus } = await import('../src/workspace/logic/lob.js');
+  const { lobModel, setupOf, autoPlaceByZone, zoneStatus } = await import('../src/workspace/logic/lob.ts');
   const s = await open('F72', { w: 1900, h: 1000 }); const { pg } = s;
   const setRange = (testid, v) => pg.evaluate(({ testid, v }) => { const i = document.querySelector('[data-testid="' + testid + '"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, String(v)); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, { testid, v });
   // empty state, then a demo mapping from the activity names
@@ -1391,7 +1391,7 @@ if (want('F72')) {
   await pg.waitForSelector('[data-testid="f72-zone-imp1"]');
   ok((await txt(pg, '[data-testid="f72-zone-imp1"]')).includes('imported'), 'F72: zones can be imported from a JSON file');
   // viewer
-  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
   await pg.waitForSelector('[data-testid="f72-viewer"]');
   ok(await pg.locator('[data-testid="f72-draw"]').isDisabled() && await pg.locator('[data-testid="f72-import"]').isDisabled(), 'F72: a viewer cannot draw or import zones');
   await done(s, 'F72');

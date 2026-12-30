@@ -1,4 +1,4 @@
-// Generator for app/src/workspace/spidermode/menu.js (Spider Mode, PRD SM-002, decision S4).
+// Generator for app/src/workspace/spidermode/menu.ts (Spider Mode, PRD SM-002, decision S4).
 //
 // Two inputs, one output shape:
 //  - evidence: the REA pass of 2026-11-07 in AIRL_SPMENU_DIR (menu-live.json, Desktop + Demo runs). It lives outside the repo
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(appDir, 'src/workspace/spidermode/menu.js');
+const OUT = join(appDir, 'src/workspace/spidermode/menu.ts');
 const DIR = process.env.AIRL_SPMENU_DIR || 'E:\\dev\\Spider Project\\docs\\spider-menubar';
 
 // ---------- repo seed ----------

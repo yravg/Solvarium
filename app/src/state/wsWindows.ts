@@ -10,19 +10,19 @@ import * as D from '../workspace/logic/dock.js';
 import * as L from '../workspace/logic/layouts.js';
 import * as SH from '../workspace/logic/shell.js';
 import * as UN from '../workspace/logic/unsaved.ts';
-import { pushRecent, RECENT_MAX } from '../workspace/logic/projectWindow.js';
+import { pushRecent, RECENT_MAX } from '../workspace/logic/projectWindow.ts';
 import { spiderOpt } from '../util/userPrefs.ts';
 import { canOpen, runtimeFeatures } from '../workspace/registry.js';
 import { makeApi } from '../workspace/api.js';
 import { getPanels } from '../workspace/logic/panels.js';
 import { paneRoute } from '../workspace/logic/homePane.js';
 import { tr } from '../i18n/index.js';
-import { isDemoSandbox, savedOrg } from '../projects/account.js';
+import { isDemoSandbox, savedOrg } from '../projects/account.ts';
 import { toasts } from '../workspace/shell/toastStore.ts';
-import { readTenant, saveTenant, ALERTS_FEATURE } from '../workspace/logic/tenantConfig.js';
+import { readTenant, saveTenant, ALERTS_FEATURE } from '../workspace/logic/tenantConfig.ts';
 import { linkFilterText } from '../workspace/logic/ganttPanes.js';
-import { bindingsOf, comboOf, normCombo } from '../workspace/logic/bindingsCore.js';
-import { activeProjectId, isFeatureHidden } from '../workspace/logic/memberHidden.js';
+import { bindingsOf, comboOf, normCombo } from '../workspace/logic/bindingsCore.ts';
+import { activeProjectId, isFeatureHidden } from '../workspace/logic/memberHidden.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface WsOpenResult {
@@ -183,14 +183,14 @@ export const wsWindowActions: MethodGroup = {
   wsBind(this: any, ev: Record<string, any>): Promise<any[]> | null {
     if (ev.trigger === 'calc_after') this.wsHook('cpm.solved');
     if (!bindingsOf(this.project).some((b: Record<string, any>) => b.enabled && b.trigger === ev.trigger)) return null;
-    return import('../workspace/logic/bindingsRuntime.js').then(m => m.fireEvent(this.wsApi(), ev)).catch(() => []);
+    return import('../workspace/logic/bindingsRuntime.ts').then(m => m.fireEvent(this.wsApi(), ev)).catch(() => []);
   },
   // PLG-042: an extension hook point (cpm.solved, project.saved); plugins/hooks.js loads only when a started extension has a hook (boot.js sets _xHooks).
   // Never awaited by the caller: a hook only warns, it never holds back the save or the calculation.
   wsHook(this: any, point: string, ev?: Record<string, any>): Promise<any[]> | null {
-    if (this._xMods && this._xMods.size) import('../plugins/modHost.js').then(m => m.modEvent(point)).catch(() => null); // MOD-008: mod bands / status items refresh
+    if (this._xMods && this._xMods.size) import('../plugins/modHost.ts').then(m => m.modEvent(point)).catch(() => null); // MOD-008: mod bands / status items refresh
     if (!this._xHooks || !this._xHooks.size) return null;
-    return import('../plugins/hooks.js').then(m => m.fireHooks(this.wsApi(), point, ev)).catch(() => []);
+    return import('../plugins/hooks.ts').then(m => m.fireHooks(this.wsApi(), point, ev)).catch(() => []);
   },
   // a keydown that is a bound key combination: swallowed here, the binding runs (WindowHost calls this before the shell keys). Returns true when it took the key.
   wsBindKey(this: any, e: KeyboardEvent): boolean {

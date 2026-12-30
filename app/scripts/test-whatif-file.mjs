@@ -10,7 +10,7 @@ p.activities[4].preds.push({id:'B',type:'FS',lag:0});
 const decoded=decodeSlvDocument(encodeSlvDocument(p).bytes);
 assert.equal(decoded.meta.day0,day0,'a native file must carry its real scheduling origin into the importer');
 assert.equal(decodeSlvDocument(encodeSlvDocument({...p,startDate:'2027-02-29'}).bytes).meta.day0,undefined);
-const {studySource,forecast,trialSeries,scenarioBytes,reviewBook}=await import('../src/workspace/logic/whatIfFile.js');
+const {studySource,forecast,trialSeries,scenarioBytes,reviewBook}=await import('../src/workspace/logic/whatIfFile.ts');
 const original=JSON.stringify(p), src=studySource({project:p,meta:{day0}});
 assert.equal(src.base.finish,'2028-03-07');
 const advance={kind:'link',id:'C',from:'START',type:'FS',lag:5};
@@ -32,7 +32,7 @@ const split=forecast(grid,[{kind:'split',ids:[crane[1].id],name:'Diving crew',co
 assert.throws(()=>forecast(grid,[{kind:'split',ids:[crane[1].id],name:'Crane'}]));
 assert.throws(()=>forecast(src,[{kind:'split',ids:['B'],name:'New'}]));
 console.log('PASS: native dates, source replay, immutable edits, milestone response, resource conflict, split, sweep, validated native export.');
-const {readLiftCycle,solveLiftCycle}=await import('../src/workspace/logic/liftCycle.js');
+const {readLiftCycle,solveLiftCycle}=await import('../src/workspace/logic/liftCycle.ts');
 const bar=(wbs,name,d,n)=>({id:wbs+d,a:{wbs,name,dur:n},start:`2030-01-${String(d).padStart(2,'0')}`,end:`2030-01-${String(d+n-1).padStart(2,'0')}`});
 const lane=(unit,seq)=>seq.map(([n,d,len])=>bar(unit,n,d,len));
 const campaign=[...lane('HLV',[['Transit',1,3],['A JKT',4,2],['A TS',6,1],['Standby (hydro test)',7,2],['Standby (Cargo Barge #1)',9,2],['B JKT',11,2],['B TS',13,1],['Clearance',14,2]]),...lane('Cargo Barge #1',[['MO',1,1],['Loadout',2,2],['Infield',4,3],['Transit',7,2],['Loadout',9,2],['Infield',11,3]])];
@@ -45,7 +45,7 @@ assert.throws(()=>solveLiftCycle(cycle,{delay:-1}));assert.throws(()=>solveLiftC
 assert.equal(readLiftCycle([...campaign.slice(0,-1),bar('Cargo Barge #1','Infield',12,2)]).issues.length,1);
 assert.ok(readLiftCycle(campaign.slice(0,-1)).error);assert.equal(readLiftCycle([]),null);
 assert.equal(solveLiftCycle(cycle,{handover:{[cycle.trips[1].id]:'2030-01-13'}}).end,'2030-01-17');
-const {readDiveCycle,solveDiveCycle,surveyRegister}=await import('../src/workspace/logic/diveCycle.js');
+const {readDiveCycle,solveDiveCycle,surveyRegister}=await import('../src/workspace/logic/diveCycle.ts');
 const sub=[...lane('PLB',[['A to B',1,1],['Laydown head',2,1]]),...lane('DSV',[['A-B PL FCG',4,1],['A-B PL Hydro Test',5,1],['Transfer Spool',6,1],['Metrology AB-A-01',7,1],['As-Built Survey A-B',8,1],['Standby (spool fabrication)',9,1],['Tie-in AB-A-01 Spool',10,1],['Outward Clearance',11,1]]),bar('HLV','A TS',1,2),bar('Barge Tie-In Spool','Transfer Spool',6,1),bar('Spool Fabrication','Fabricate AB-A-01',7,3)];
 const diving=readDiveCycle(sub),lifts={results:[{site:'A',finish:'2030-01-02'}]},trial=solveDiveCycle(diving,lifts);
 assert.equal(diving.issues.length,1);assert.equal(trial.tie,'2030-01-10');assert.equal(trial.survey,'2030-01-11');assert.equal(trial.clearance,'2030-01-12');

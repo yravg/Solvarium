@@ -5,10 +5,10 @@ import type { ReactElement } from 'react';
 import { tr } from '../../i18n/index.js';
 import { printHtml } from '../../analysis/forensics/print.ts';
 import { hubPrintHtml, TAGS, SOURCES, sourceCounts, SCHEMA, RESERVED, SCHEMA_VERSION, schemaStats, schemaCheck, REQUIREMENTS, reqState, coverage, FORMULAS, workedExample, SCOPE, PHASES, scopeCounts, EXIT,
-  tagAudit, searchDocs, hubMarkdown, FORMAT_PAGES, ENGINE_PAGES, HUB } from '../logic/docsHub.js';
-import { EXPECT, fmtMs } from '../logic/acceptance.js';
+  tagAudit, searchDocs, hubMarkdown, FORMAT_PAGES, ENGINE_PAGES, HUB } from '../logic/docsHub.ts';
+import { EXPECT, fmtMs } from '../logic/acceptance.ts';
 import { Chip, Btn, Sec, STATUS_KIND, copyText, winTip, onCtx } from './c10kit.tsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 
 interface TagDef { id: string; strength: number; ex: string; }
 interface SourceDef { tag: string; name: string; loc: string; outside?: boolean; }

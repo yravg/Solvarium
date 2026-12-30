@@ -6,13 +6,13 @@ import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import { tr, setLocale, addStrings } from '../src/i18n/index.js';
+import { tr, setLocale, addStrings } from '../src/i18n/index.ts';
 import '../src/i18n/ws/first.ts';
 import plsStrings from '../src/i18n/ws/pls.json' with { type: 'json' };
 import boardsStrings from '../src/i18n/ws/boards.json' with { type: 'json' };
 addStrings(plsStrings);
 addStrings(boardsStrings);
-import { SOLAR_VBP_GOLDEN } from '../src/analysis/value/valueFunction.js';
+import { SOLAR_VBP_GOLDEN } from '../src/analysis/value/valueFunction.ts';
 import * as SolSet from '../src/analysis/optimize/solutionSet.ts';
 import { optimizeAcrossPlans, scoreTargeted } from '../src/analysis/optimize/solutionMetrics.ts';
 import { scan } from './test-jsx-literals.mjs';
@@ -20,8 +20,8 @@ import { workspace } from '../../server/bridge/core.mjs';
 import { solvBridge } from '../../server/bridge/index.mjs';
 import { createMcpHandler } from '../../server/bridge/mcp.mjs';
 import { main, parseFlags } from '../../server/bridge/solv.mjs';
-import { createMcp, mcpCaller } from '../src/plugins/mcp.js';
-import { stubApp as pluginStubApp } from '../src/plugins/testKit.js';
+import { createMcp, mcpCaller } from '../src/plugins/mcp.ts';
+import { stubApp as pluginStubApp } from '../src/plugins/testKit.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(tmpdir(), 'sm-whatif-ssr-'));
@@ -48,15 +48,17 @@ const entry = join(tmp, 'entry.jsx');
 writeFileSync(entry, `
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import F80Window from ${pSrc('../src/workspace/windows/F80Window.jsx')};
+import F80Window from ${pSrc('../src/workspace/windows/F80Window.tsx')};
 import F208Window from ${pSrc('../src/workspace/windows/F208Window.tsx')};
 import SimpleCompare from ${pSrc('../src/views/simple/SimpleCompare.tsx')};
-import F192Window from ${pSrc('../src/workspace/windows/F192Window.jsx')};
+import F192Window from ${pSrc('../src/workspace/windows/F192Window.tsx')};
 import { Scatter, Popover } from ${pSrc('../src/workspace/windows/F192Chart.tsx')};
-import ValuePDrag from ${pSrc('../src/workspace/p6bp/ValuePDrag.jsx')};
-import { DockProps } from ${pSrc('../src/workspace/shell/InspectorDock.jsx')};
+import ValuePDrag from ${pSrc('../src/workspace/p6bp/ValuePDrag.tsx')};
+import { DockProps } from ${pSrc('../src/workspace/shell/InspectorDock.tsx')};
 import U04Window from ${pSrc('../src/workspace/windows/U04Window.tsx')};
+import { engineApi } from ${pSrc('../src/engine/engineApi.js')};
 
+export const initWasm = (mod) => engineApi.load(mod);
 export const renderF80 = (props) => renderToStaticMarkup(React.createElement(F80Window, props));
 export const renderF208 = (props) => renderToStaticMarkup(React.createElement(F208Window, props));
 export const renderSimpleCompare = (props) => renderToStaticMarkup(React.createElement(SimpleCompare, props));
@@ -80,6 +82,10 @@ await build({
   logLevel: 'silent',
 });
 const SSR = await import(pathToFileURL(outSsr).href);
+const wasmPkgDir = join(here, '../src/engine/wasm/pkg');
+const wasmMod = await import(pathToFileURL(join(wasmPkgDir, 'solvarium_wasm.js')).href);
+wasmMod.initSync({ module: readFileSync(join(wasmPkgDir, 'solvarium_wasm_bg.wasm')) });
+await SSR.initWasm(wasmMod);
 
 const mem = {};
 globalThis.localStorage = {
@@ -331,7 +337,7 @@ console.log('3. SDV-19 & ValuePDrag: U04 Quick VBP card + non-mutating -1d previ
   eq(JSON.stringify(proj), snapBefore, 'Rendering U04 and ValuePDrag never mutates project');
   eq(app.commits.length, 0, 'Zero commits triggered on U04 / ValuePDrag inspection');
 
-  const pdragHits = scan(readFileSync(new URL('../src/workspace/p6bp/ValuePDrag.jsx', import.meta.url), 'utf8'));
+  const pdragHits = scan(readFileSync(new URL('../src/workspace/p6bp/ValuePDrag.tsx', import.meta.url), 'utf8'));
   eq(pdragHits.length, 0, 'ValuePDrag.jsx has 0 hard-coded JSX literals');
 }
 

@@ -2,9 +2,9 @@
 //   off = the assignment keeps the productivity, the duration stays; on = Duration[Rem] = Volume[Rem] / sum(Prod x Number x Load / 100), the F04 rule.
 import * as E from '../src/engine/engine.js';
 import * as RM from '../src/workspace/logic/resModel.js';
-import * as AT from '../src/workspace/logic/activityTypes.js';
-import { applyProps, propsOf, mirrorProduction, syncProduction } from '../src/workspace/logic/activityProps.js';
-import { useProduction } from '../src/workspace/logic/engineOptions.js';
+import * as AT from '../src/workspace/logic/activityTypes.ts';
+import { applyProps, propsOf, mirrorProduction, syncProduction } from '../src/workspace/logic/activityProps.ts';
+import { useProduction } from '../src/workspace/logic/engineOptions.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };

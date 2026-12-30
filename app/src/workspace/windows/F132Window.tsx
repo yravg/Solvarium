@@ -9,9 +9,9 @@ import { pDates, ldExposure, disputeReadings, eotTracker, paymentShifts } from '
 import { demoSamples } from '../../analysis/xlg/contractDemo.ts';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
-import { contractOf, withOpenSchedule, driverOf, dmy, usdM } from '../logic/xlgContract.js';
+import { contractOf, withOpenSchedule, driverOf, dmy, usdM } from '../logic/xlgContract.ts';
 import { useAppRev, Sec, Kpi, Chip, signed } from './c08kit.tsx';
-import { useHostScroll } from '../logic/hostView.js';
+import { useHostScroll } from '../logic/hostView.ts';
 
 addStrings(strings);
 const EOT: Record<string, string> = { 'in time': 'good', late: 'warn', barred: 'bad', open: 'na' };

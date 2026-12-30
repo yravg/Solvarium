@@ -28,10 +28,10 @@
 //   PROGRESS_ROUTES: [{ key, tool, test(msg) }]   the rows agent/answers.js ANSWER_ROUTES spreads in before 'review' (so "what should have
 //       finished but is not reported" is the missing list, not the finish answer); PROGRESS_KEYS: their keys (agent/progressApp.js answers them)
 // Refusals: nothing throws; a turn with nothing to propose says why in its text.
-import { statusUpdate } from '../analysis/progress/status.js';
-import { outOfSequence } from '../analysis/forensics/oos.js';
-import { cpmWithCalc, calcEngineOptions, setCalcEngineOptions } from '../workspace/logic/calcEngine.js';
-import { addDaysIso, daysBetweenIso, dmy } from '../analysis/forensics/rev.js';
+import { statusUpdate } from '../analysis/progress/status.ts';
+import { outOfSequence } from '../analysis/forensics/oos.ts';
+import { cpmWithCalc, calcEngineOptions, setCalcEngineOptions } from '../workspace/logic/calcEngine.ts';
+import { addDaysIso, daysBetweenIso, dmy } from '../analysis/forensics/rev.ts';
 import { dateOf } from './contextRead.js';
 import { solveCPM, wdBefore } from '../engine/engine.js';
 import { parseCreditRule, withCreditRule, rulesOf, qtyPct } from '../analysis/progress/credit.ts';
@@ -175,7 +175,7 @@ export function dataDateAsk(msg: any, project: any, startDate: string, earlier =
     const curIso = iso(startDate, cur), now = new Date(curIso + 'T00:00:00Z').getUTCDay();
     day = cur + (((wd - now + 7) % 7) || 7);
   }
-  if (day < 0) return { error: `${dmy(iso(startDate, day))} is before the project start ${dmy(startDate)}` };
+  if (day == null || day < 0) return { error: `${dmy(iso(startDate, day ?? 0))} is before the project start ${dmy(startDate)}` };
   return { day, iso: iso(startDate, day), logic };
 }
 export function dataDateTurn(project: any, { startDate = '', day = 0, logic, solve }: { startDate?: string; day?: number; logic?: string | null; solve?: ((p: any) => any) | null } = {}): { text: string; proposal?: any } {
@@ -192,7 +192,7 @@ export function dataDateTurn(project: any, { startDate = '', day = 0, logic, sol
     : '- No activity has work left before the new data date without an actual.');
   if (oos.length) lines.push(`- ${plural(oos.length, 'out-of-sequence link')}: ${to === 'Retained logic' ? 'retained logic holds the successors\' remaining work until the predecessors finish' : 'progress override lets the started successors run on, ignoring the open links'}. Say "clean up out-of-sequence progress" to fix the links instead.`);
   lines.push('', 'Accept moves the data date' + (logic && logic !== opt.progress ? ` and sets the progress logic to ${logic}` : '') + ' as one step and reschedules (Undo takes it back). Reject leaves the schedule as it is.',
-    '', 'Source: CPM of the open schedule with the calculation options (workspace/logic/calcEngine.js), the progress status check (analysis/progress/status.js) and the out-of-sequence check (analysis/forensics/oos.js).');
+    '', 'Source: CPM of the open schedule with the calculation options (workspace/logic/calcEngine.js), the progress status check (analysis/progress/status.ts) and the out-of-sequence check (analysis/forensics/oos.ts).');
   const edits = [edit('—', 'Data date', 'data date', dmy(iso(startDate, cur)), dmy(iso(startDate, day)))];
   if (logic && logic !== opt.progress) edits.push(edit('—', 'Progress logic', 'progress logic', opt.progress, logic));
   return { text: lines.join('\n'), proposal: progProposal(`Data date ${dmy(iso(startDate, day))}`, edits, { op: 'datadate', day, logic: logic && logic !== opt.progress ? logic : null }, next, due.map(r => r.id)) };
@@ -227,7 +227,7 @@ export function oosTurn(project: any, { startDate = '', msg }: { startDate?: str
     return { text: head + '\n\n' + turn.text, ...(turn.proposal ? { proposal: turn.proposal } : {}) };
   }
   const { fixes, check } = oosPlan(project), n = fixes.length + check.length, by = new Map<string, any>(project.activities.map((a: any) => [a.id, a]));
-  const src = `Source: out-of-sequence check (analysis/forensics/oos.js, the F111 window) on the open schedule at the data date ${dmy(iso(startDate, project.dataDate | 0))}.`;
+  const src = `Source: out-of-sequence check (analysis/forensics/oos.ts, the F111 window) on the open schedule at the data date ${dmy(iso(startDate, project.dataDate | 0))}.`;
   if (!n) return { text: `**No out-of-sequence progress:** every started or finished activity's links allow its actual dates at the data date.\n\n${src}` };
   const lines = [`**Out-of-sequence progress: ${plural(n, 'link')}.**`];
   if (fixes.length) lines.push(`\n**Proposed link changes** (${fixes.length}), so the logic matches what happened on site:`, ...fixes.map(f => `- ${f.from} → ${f.to}: ${linkTxt(f.type, f.lag)} → **${linkTxt(f.newType, f.newLag)}** (${f.why})`));

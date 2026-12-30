@@ -12,6 +12,8 @@
 // and the export trims the text, so an empty lag ends 'Lag:' (the probe JSON kept the blank after it; inside a double lag the blank stays).
 // The per-activity ALAP flag reads 'ALAP; N days' (CPM21 B). Not covered: the RSC delay (spiderRsc.js has its own driver).
 
+import { requireAnalysisWasm, wasmSpiderDelayFindDrivers } from '../../engine/analysisWasmBridge.ts';
+
 export interface RawSpiderDelayLink {
   LagUnit?: string;
   LagType?: string;
@@ -89,42 +91,67 @@ export function linkDelayText(raw: RawSpiderDelayLink | null | undefined, pred: 
 export function spiderDelayReasons(net: SpiderDelayNet, res: SpiderDelayCpmResult): Array<SpiderDelayReason | null> {
   const { tasks, cals, links } = net, o = net.options, n = tasks.length, ES = res.ES, EF = res.EF, dd = net.dataDate;
   const out: Array<SpiderDelayReason | null> = new Array(n).fill(null);
-  const byTo: SpiderDelayLink[][] = Array.from({ length: n }, () => []);
-  for (const l of links) byTo[l.to].push(l);
+  const byTo: Array<Array<{ l: SpiderDelayLink; idx: number }>> = Array.from({ length: n }, () => []);
+  for (let idx = 0; idx < links.length; idx++) byTo[links[idx].to].push({ l: links[idx], idx });
   const lagCal = (l: SpiderDelayLink): SpiderDelayCalendar => (l.cal && cals[l.cal]) || cals[o.projCal];
   const shift = (v: number, l: SpiderDelayLink): number => (l.lag ? lagCal(l).add(v, l.lag, false) : v);
   const isHam = (i: number): boolean => tasks[i].type === 'hammock';
   const reason = (l: SpiderDelayLink): SpiderDelayReason => { const p = tasks[l.from]; return { kind: 'link', pred: p.code, type: l.type, text: linkDelayText(l.raw, p, o.projCal) }; };
+  const tHam = new Uint8Array(n), tComp = new Uint8Array(n), tAct = new Uint8Array(n), tNS = new Uint8Array(n), tHasEs = new Uint8Array(n), tAlap = new Uint8Array(n);
+  const tDur = new Float64Array(n), tEsW = new Float64Array(n), tDdW = new Float64Array(n), tEsMs = new Float64Array(n), tEs0Ms = new Float64Array(n);
+  const toOff = new Uint32Array(n + 1);
+  let totalIn = 0;
   for (let i = 0; i < n; i++) {
-    const t = tasks[i];
-    const esI = ES[i];
-    if (esI == null || t.status === 'Complete') continue;
-    let best: SpiderDelayLink | null = null;
-    if (isHam(i)) { // the finish side fixes a hammock: the latest shifted early finish / start of its FF / SF predecessors
-      let f: number | null = null;
-      for (const l of byTo[i]) {
-        const esFrom = ES[l.from], efFrom = EF[l.from];
-        if ((l.type !== 'FF' && l.type !== 'SF') || isHam(l.from) || esFrom == null) continue;
-        const v = shift(l.type === 'FF' ? efFrom! : esFrom, l);
-        if (f == null || v >= f) { f = v; best = l; }
-      }
-    } else {
-      const c = cals[t.cal], w0 = c.idx(esI), d = Math.max(0, t.dur), started = t.status === 'Active' && t.actStart != null;
-      for (const l of byTo[i]) {
-        const esFrom = ES[l.from], efFrom = EF[l.from];
-        if (isHam(l.from) || esFrom == null) continue;
-        const startSide = l.type === 'FS' || l.type === 'SS';
-        if (started && startSide && o.restoreBroken !== 'inProgress') continue; // the remaining work of a started activity ignores FS / SS logic
-        const p = tasks[l.from], sAt = p.status === 'Active' && p.actStart != null && !l.fromRem ? p.actStart : esFrom; // the start a SS / SF link anchors on
-        const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? efFrom! : sAt, l));
-        if ((startSide ? x : x - d) === w0) best = l;
-      }
+    const t = tasks[i], esI = ES[i];
+    tHam[i] = isHam(i) ? 1 : 0;
+    tComp[i] = t.status === 'Complete' ? 1 : 0;
+    tAct[i] = t.status === 'Active' && t.actStart != null ? 1 : 0;
+    tNS[i] = t.status === 'NotStart' ? 1 : 0;
+    tHasEs[i] = esI != null ? 1 : 0;
+    tDur[i] = Math.max(0, t.dur);
+    tEsMs[i] = esI != null ? esI : NaN;
+    tEs0Ms[i] = res.es0 && res.es0[i] != null ? res.es0[i]! : NaN;
+    tAlap[i] = String(t.spider && t.spider.alap).toUpperCase() === 'ALAP' ? 1 : 0;
+    if (esI != null && t.status !== 'Complete' && !isHam(i)) {
+      const c = cals[t.cal];
+      tEsW[i] = c.idx(esI);
+      tDdW[i] = c.idx(dd);
     }
-    // ASSUMED (1km road in-progress export CPM_5, stb): an unstarted activity that sits at the data date with no link binding there (its started predecessors' links lie in the past) names the first link of the table from a started predecessor
-    if (!best && !isHam(i) && t.status === 'NotStart' && cals[t.cal].idx(esI) === cals[t.cal].idx(dd)) best = byTo[i].find((l) => tasks[l.from].status !== 'NotStart') || null;
-    if (best) out[i] = reason(best);
-    // ALAP flag (probe CPM21 B, "ALAP; 1 days"): an activity slid late from its ASAP start (res.es0) reads the slide. ASSUMED: calendar days like the resource delay (one sample, Mon to Tue = 1), no rounding
-    if (res.es0 && res.es0[i] != null && esI > res.es0[i]! && String(t.spider && t.spider.alap).toUpperCase() === 'ALAP') out[i] = { kind: 'alap', pred: null, type: null, text: `ALAP; ${+((esI - res.es0[i]!) / 86400000).toFixed(5)} days` };
+    toOff[i] = totalIn;
+    totalIn += byTo[i].length;
+  }
+  toOff[n] = totalIn;
+  const lOrig = new Int32Array(totalIn), lFrom = new Uint32Array(totalIn), lType = new Uint8Array(totalIn);
+  const lShW = new Float64Array(totalIn), lShMs = new Float64Array(totalIn);
+  const typeCode = (tp: string): number => (tp === 'FS' ? 0 : tp === 'SS' ? 1 : tp === 'FF' ? 2 : 3);
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    const t = tasks[i], hamI = isHam(i), c = !hamI && ES[i] != null && t.status !== 'Complete' ? cals[t.cal] : null;
+    for (const { l, idx } of byTo[i]) {
+      lOrig[k] = idx; lFrom[k] = l.from; lType[k] = typeCode(l.type);
+      const esFrom = ES[l.from], efFrom = EF[l.from];
+      if (!isHam(l.from) && esFrom != null) {
+        if (hamI && (l.type === 'FF' || l.type === 'SF')) {
+          lShMs[k] = shift(l.type === 'FF' ? efFrom! : esFrom, l);
+        } else if (c) {
+          const p = tasks[l.from], sAt = p.status === 'Active' && p.actStart != null && !l.fromRem ? p.actStart : esFrom;
+          const sh = shift(l.type === 'FS' || l.type === 'FF' ? efFrom! : sAt, l);
+          lShMs[k] = sh;
+          lShW[k] = c.idx(sh);
+        }
+      }
+      k++;
+    }
+  }
+  const wDrv = requireAnalysisWasm(
+    'spiderDelayReasons',
+    wasmSpiderDelayFindDrivers(tHam, tComp, tAct, tNS, tHasEs, tDur, tEsW, tDdW, tEsMs, tEs0Ms, tAlap, toOff, lOrig, lFrom, lType, lShW, lShMs, o.restoreBroken === 'inProgress' ? 1 : 0),
+    new Int32Array(n).fill(-1),
+  );
+  for (let i = 0; i < n; i++) {
+    const d = wDrv[i];
+    if (d === -2) out[i] = { kind: 'alap', pred: null, type: null, text: `ALAP; ${+((ES[i]! - res.es0![i]!) / 86400000).toFixed(5)} days` };
+    else if (d >= 0) out[i] = reason(links[d]);
   }
   return out;
 }

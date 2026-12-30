@@ -2,13 +2,13 @@
 // drawn from its catalogue fixture (forms/sample.js). ?style=<id>&mode=light|dark&group=F11|F12|F13|all (the canvas boards).
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import '../../src/i18n/ws/register.js';
+import '../../src/i18n/ws/register.ts';
 import '../../src/styles.css';
 import '../../src/dashboard/board.css';
-import Chart from '../../src/dashboard/Chart.jsx';
+import Chart from '../../src/dashboard/Chart.tsx';
 import { FORM_KEYS, normalizeDescription } from '../../src/dashboard/describe.js';
-import { tokensOf } from '../../src/dashboard/styles.js';
-import { sampleResult, SAMPLE_DATA_DAY } from '../../src/dashboard/forms/sample.js';
+import { tokensOf } from '../../src/dashboard/styles.ts';
+import { sampleResult, SAMPLE_DATA_DAY } from '../../src/dashboard/forms/sample.ts';
 
 const q = new URLSearchParams(location.search), look = { name: q.get('style') || 'classic', skin: 'sol', mode: q.get('mode') || 'light' };
 const GROUPS = { F11: ['scurve', 'flow', 'availability', 'probtrend', 'distribution', 'scatter'], F12: ['trigger', 'timeloc', 'network', 'ganttstrip', 'waterfall', 'tornado'],

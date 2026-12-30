@@ -4,7 +4,7 @@ import { tr as trWs } from '../i18n/index.js';
 import { writeBackXER, markSoftLinks, parseXER, xerWithDataDate } from '../io/xer.js';
 import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck, xerToP6XML } from '../io/xerExport.ts';
 import { planFor, applyPlan } from '../io/xerPlan.ts';
-import { preExportDcma } from '../analysis/quality/preExport.js';
+import { preExportDcma } from '../analysis/quality/preExport.ts';
 import { writeMSPXML } from '../io/mspxml.ts';
 import * as fflate from 'fflate';
 import { activeProvider, providerReady } from '../agent/models.js';
@@ -12,6 +12,7 @@ import { SHIPPED_TEMPLATES } from '../io/shippedTemplates.ts';
 import { aiMapWorkbook, loadLearned, saveLearned } from '../io/xlsxAiMap.js';
 import { getAskSheet } from '../io/importPrefs.ts';
 import { projectToGanttWorkbook, listWorkbookSheets } from '../io/xlsxGantt.js';
+import { isUniversalXlsxWorkbook } from '../io/xlsxUniversal.js';
 import { sizeProblem } from '../io/uploadGuard.js';
 import { planBatch, compareEntry } from '../workspace/logic/homeDrop.js';
 import { offlineIndexHtml } from '../io/offlineHtml.ts';
@@ -116,7 +117,7 @@ export const ioActions = {
       const role = opts && opts.asRef ? (await import('../agent/fileRole.js')).fileRole(name, { bytes }) : null;
       if (role === 'document' || role === 'progress' || role === 'photo') return this.chatRefAdd(file);
       // several sheets in a workbook: ask which to import (Settings toggle), same for the AI import
-      if (bytes[0] === 0x50 && bytes[1] === 0x4B && !(opts && (opts.sheet || opts.sheetAsked)) && role !== 'table-context' && getAskSheet()) {
+      if (bytes[0] === 0x50 && bytes[1] === 0x4B && !(opts && (opts.sheet || opts.sheetAsked)) && role !== 'table-context' && getAskSheet() && !isUniversalXlsxWorkbook(buf)) {
         let sheets = []; try { sheets = listWorkbookSheets(buf); } catch (e) { bestEffort('sheet list unreadable: the reader reports the broken workbook')(e); }
         if (sheets.length > 1) return void this.setState({ sheetPick: { file, opts: opts || {}, sheets, ai: !!(opts && opts.ai) } });
       }

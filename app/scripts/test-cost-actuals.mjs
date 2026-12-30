@@ -2,21 +2,21 @@
 // agent/costChat.js (the chat turn and its proposal), agent/fileRole.js (a cost report is context, not a schedule or a progress return) and the
 // chat's CPI answer (agent/answers.js evmText cites the report). Synthetic workbook only, built here. Hand counts on the construction demo:
 //   rates LAB 220, EXC 600, PIL 1400, CRP 260, STL 340, MEP 310 -> BAC A2 3,300 · A3 8,880 · A4 14,880 · A5 13,020 · A14 6,800 · project 222,870
-//   progress set here: A2 Complete, A3 Complete, A4 Active 4 of 8 wd left (50 %), A5 Active 5 of 7 left (round(2/7 x 100) = 29 %)
-//   BCWP = 3,300 + 8,880 + 14,880 x 0.50 + 13,020 x 0.29 = 3,300 + 8,880 + 7,440 + 3,775.80 = 23,395.80
+//   progress set here: A2 Complete, A3 Complete, A4 Active 4 of 8 wd left (50 %), A5 Active 5 of 7 left (28.57 %)
+//   BCWP = 3,300 + 8,880 + 14,880 x 0.50 + 13,020 x 0.2857 = 3,300 + 8,880 + 7,440 + 3,719.814 = 23,339.814
 //   A2 carries an imported actual of 3,000 before the report (ACWP before = 3,000)
 // Usage: npm run test:cost-actuals
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { refFromBook } from '../src/workspace/logic/chatRefs.js';
 import { amountOf, costSheet, mapCostReport, costChanges, applyCostFix } from '../src/agent/costActuals.ts';
 import { costChatTurn } from '../src/agent/costChat.ts';
 import { fileRole, sheetKind, refusal } from '../src/agent/fileRole.js';
-import { evaCompute } from '../src/workspace/logic/eva.js';
+import { evaCompute } from '../src/workspace/logic/eva.ts';
 import { evmText } from '../src/agent/answers.ts';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
 const near = (a, b, m) => ok(Math.abs(a - b) < 1e-6, `${m} (${a} = ${b})`);
@@ -28,7 +28,7 @@ const P = { ...base, activities: base.activities.map(a => ({ ...a, ...({ A2: { s
 const START = '2024-07-01';
 const ev0 = evaCompute({ project: P, startDate: START }).project;
 near(ev0.bac, 222870, 'fixture: BAC of the construction demo');
-near(ev0.bcwp, 23395.8, 'fixture: BCWP by hand');
+near(ev0.bcwp, 23339.814, 'fixture: BCWP by hand');
 near(ev0.acwp, 3000, 'fixture: ACWP before = the imported 3,000 on A2');
 
 console.log('amountOf');
@@ -63,13 +63,13 @@ ok(m.ok && m.rows.length === 6, 'six cost rows; the Total row and the title are 
 ok(row('A2').status === 'mapped' && row('A2').target.id === 'A2' && row('A2').target.by === 'activity id', 'A2 → activity A2 by its id');
 ok(row('CC-310').target.id === 'A3' && row('CC-310').target.by === 'activity name' && row('CC-310').amount === 9100, 'CC-310 "Site clearing" → A3 by name, "9,100.00" read as 9,100');
 ok(row('GRD').target.kind === 'wbs' && row('GRD').target.path === 'Groundworks & foundations' && row('GRD').target.by === 'WBS name', 'GRD "Groundworks & foundations" → that WBS by name');
-// spread by earned value: A4 7,440 and A5 3,775.80 earn in that WBS (the rest 0) -> A4 = 8,000 x 7,440 / 11,215.80 = 5,306.80, A5 = the rest 2,693.20
-ok(row('GRD').spread.basis.startsWith('earned value') && JSON.stringify(row('GRD').spread.acts) === JSON.stringify([['A4', 5306.8], ['A5', 2693.2]]), 'the WBS amount is shared by earned value: A4 5,306.80, A5 2,693.20 (by hand)');
+// spread by earned value: A4 7,440 and A5 3,719.814 earn in that WBS (the rest 0) -> A4 = 8,000 x 7,440 / 11,159.814 = 5,333.42, A5 = the rest 2,666.58
+ok(row('GRD').spread.basis.startsWith('earned value') && JSON.stringify(row('GRD').spread.acts) === JSON.stringify([['A4', 5333.42], ['A5', 2666.58]]), 'the WBS amount is shared by earned value: A4 5,333.42, A5 2,666.58 (by hand)');
 ok(row('SUP').status === 'subtotal' && /subtotal of the 1 row/.test(row('SUP').why), 'SUP (Superstructure) with A14 listed inside it is read as a subtotal, not added twice');
 ok(row('A14').target.id === 'A14' && row('ZZ-900').status === 'unmatched' && /no activity or WBS/.test(row('ZZ-900').why), 'A14 maps; ZZ-900 "Site insurance" is unmatched, with why');
 ok(m.total === 22600 && m.mappedTotal === 21000 && m.unmatchedTotal === 1200 && m.committedTotal === 3500, 'totals: file 22,600 = mapped 21,000 + unmatched 1,200 + subtotal 400; committed 3,500');
 const ch = costChanges(P, m.perAct);
-ok(JSON.stringify(ch.map(c => [c.id, c.before, c.after])) === JSON.stringify([['A2', 3000, 3500], ['A3', 0, 9100], ['A4', 0, 5306.8], ['A5', 0, 2693.2], ['A14', 0, 400]]), 'changes: A2 3,000 → 3,500, A3 → 9,100, A4 → 5,306.80, A5 → 2,693.20, A14 → 400');
+ok(JSON.stringify(ch.map(c => [c.id, c.before, c.after])) === JSON.stringify([['A2', 3000, 3500], ['A3', 0, 9100], ['A4', 0, 5333.42], ['A5', 0, 2666.58], ['A14', 0, 400]]), 'changes: A2 3,000 → 3,500, A3 → 9,100, A4 → 5,333.42, A5 → 2,666.58, A14 → 400');
 
 console.log('Accept writes a.actCost; Earned value reads it');
 const fix = { kind: 'cost', acts: ch.map(c => [c.id, c.after]), source: { file: 'cost-report-p07.xlsx', sheet: 'Period 07', rows: 5, total: 21000 } };
@@ -77,8 +77,8 @@ const Q = applyCostFix(P, fix), ev1 = evaCompute({ project: Q, startDate: START 
 ok(Q.activities.find(a => a.id === 'A3').actCost === 9100 && Q.activities.find(a => a.id === 'A6') === P.activities.find(a => a.id === 'A6') && Q.ext.costReport.file === 'cost-report-p07.xlsx', 'applyCostFix: the five activities get actCost, the others are the same objects, ext.costReport cites the file');
 ok(P.activities.find(a => a.id === 'A3').actCost === undefined, 'applyCostFix does not touch the project it is given');
 near(ev1.acwp, 21000, 'ACWP after = 21,000');
-near(ev1.cpi, 23395.8 / 21000, 'CPI after = 23,395.80 / 21,000 = 1.114');
-near(ev1.eac, 21000 + (222870 - 23395.8) * 21000 / 23395.8, 'EAC after = 21,000 + (222,870 - 23,395.80) / CPI');
+near(ev1.cpi, 23339.814 / 21000, 'CPI after = 23,339.814 / 21,000 = 1.111');
+near(ev1.eac, 21000 + (222870 - 23339.814) * 21000 / 23339.814, 'EAC after = 21,000 + (222,870 - 23,339.814) / CPI');
 
 console.log('WBS codes, names, ambiguity and Performance Input facts');
 const X = { ...P, wbsNames: { CIV: 'Civil works', 'CIV / FDN': 'Foundations', 'MEC / FDN': 'Machine foundations' },
@@ -109,16 +109,16 @@ ok(/baseline: the open schedule itself \(no second version saved\)/.test(txt), '
 { const two = await costChatTurn(app, { msg: 'bring in actual cost', refs: [R.ref] }, { revs: [{ key: 'r1', label: 'Update 1', project: P }, { key: 'r2', label: 'Update 2', project: P }] });
   ok(/baseline: Update 1 \(first saved version\)/.test(two.reply.text), 'two versions, none designated: baseline Update 1 (first saved version), the label the CPI answer uses'); }
 ok(/Mapped\*\* \(4 rows, £ 21,000\.00\)/.test(txt) && /Not matched\*\* \(1 row, £ 1,200\.00/.test(txt) && /ZZ-900/.test(txt), 'the reply shows the mapping and the unmatched row with its amount');
-ok(/CPI 7\.799 → \*\*1\.114\*\*/.test(txt) && /ACWP £ 3,000\.00 → \*\*£ 21,000\.00\*\*/.test(txt), 'CPI before → after 7.799 → 1.114 (23,395.80 / 3,000 and / 21,000), ACWP 3,000 → 21,000');
+ok(/CPI 7\.780 → \*\*1\.111\*\*/.test(txt) && /ACWP £ 3,000\.00 → \*\*£ 21,000\.00\*\*/.test(txt), 'CPI before → after 7.780 → 1.111 (23,339.814 / 3,000 and / 21,000), ACWP 3,000 → 21,000');
 ok(/Committed £ 3,500\.00 is read, not loaded/.test(txt) && /subtotal/.test(txt) && /one step/.test(txt), 'committed is read, not loaded; the subtotal row is said; Accept is one step');
 ok((await costChatTurn(app, { msg: 'Use this cost report to update actual cost per WBS and tell me the CPI and EAC', refs: [R.ref] }, { revs: [] })).reply.proposal.kind === 'cost', 'CONTROL-06 wording ("use this cost report to update actual cost per WBS and tell me the CPI and EAC") → the same proposal');
 ok(await costChatTurn(app, { msg: 'what is in the second sheet?', refs: [R.ref] }, { revs: [] }) === null, 'a question that does not ask to load the report is left to the file read-out');
 ok(await costChatTurn({ ...app, project: Q }, { msg: 'what is the CPI?', refs: [R.ref] }, { revs: [] }) === null, 'once applied, "what is the CPI?" goes to the answer route (nothing left to load)');
 const pre = await costChatTurn(app, { msg: 'what is the CPI?', refs: [R.ref] }, { revs: [] });
-ok(pre && pre.reply.proposal && /CPI 7\.799 → \*\*1\.114\*\*/.test(pre.reply.text), 'asked for the CPI with the report not loaded yet: the proposal shows CPI now and after');
+ok(pre && pre.reply.proposal && /CPI 7\.780 → \*\*1\.111\*\*/.test(pre.reply.text), 'asked for the CPI with the report not loaded yet: the proposal shows CPI now and after');
 const money = (v) => '£ ' + (+v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ans = evmText({ ok: true, ind: ev1, money, acts: [], explain: false, basis: 'the open schedule itself', rev: 'open schedule', dataDate: '01/07/2024', p: Q });
-ok(/CPI \*\*1\.114\*\*/.test(ans) && /ACWP source:\*\* cost report cost-report-p07\.xlsx \(sheet Period 07\), loaded in chat: 5 rows, £ 21,000\.00/.test(ans), 'the CPI answer reads the new actuals (1.114) and cites the cost report as the ACWP source');
+ok(/CPI \*\*1\.111\*\*/.test(ans) && /ACWP source:\*\* cost report cost-report-p07\.xlsx \(sheet Period 07\), loaded in chat: 5 rows, £ 21,000\.00/.test(ans), 'the CPI answer reads the new actuals (1.111) and cites the cost report as the ACWP source');
 ok(!/ACWP source/.test(evmText({ ok: true, ind: ev0, money, acts: [], basis: 'x', rev: 'r', dataDate: 'd', p: P })), 'without a loaded cost report the answer has no ACWP source line');
 
 console.log(`\n${n} checks passed`);

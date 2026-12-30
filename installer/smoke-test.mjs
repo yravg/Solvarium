@@ -167,12 +167,25 @@ async function main() {
     assert.equal(health.body.ok, true, `Unexpected /healthz payload: ${JSON.stringify(health.body)}`);
     console.log(`[smoke] /healthz HTTP 200 ok=true version=${health.body.version}`);
 
-    // 3. Verify /
+    // 3. Verify / and /demo (and /docs/ when offline docs are bundled)
     const rootRes = await fetch(`${baseUrl}/`);
     assert.equal(rootRes.status, 200, `GET / returned ${rootRes.status}`);
     const html = await rootRes.text();
     assert.ok(html.includes('root'), 'GET / did not return app HTML shell');
     console.log(`[smoke] / HTTP 200 (${html.length} bytes)`);
+
+    const demoRes = await fetch(`${baseUrl}/demo`);
+    assert.equal(demoRes.status, 200, `GET /demo returned ${demoRes.status}`);
+    console.log(`[smoke] /demo HTTP 200`);
+
+    const bundledDocs = distDir ? path.join(path.dirname(distDir), 'docs', 'index.html') : '';
+    if (bundledDocs && fs.existsSync(bundledDocs)) {
+      const docsRes = await fetch(`${baseUrl}/docs/`);
+      assert.equal(docsRes.status, 200, `GET /docs/ returned ${docsRes.status}`);
+      const docsHtml = await docsRes.text();
+      assert.ok(docsHtml.includes('Solvarium'), 'GET /docs/ missing docs content');
+      console.log(`[smoke] /docs/ HTTP 200 (${docsHtml.length} bytes)`);
+    }
 
     // 4. Verify .wasm asset
     const wasmFile = findWasmAsset(distDir);

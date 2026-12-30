@@ -111,7 +111,7 @@
   "learn.l2.s3.title": "添加完成-完成 (FF) 关系",
   "learn.l2.sub": "使用完成-开始、并行开始-开始 + 延时以及完成-完成逻辑连接作业。",
   "learn.l2.title": "建立逻辑关系（FS、SS、FF + 延时）",
-  "learn.l3.s1.body": "按 F9（或点击计算 / 打开 F10 计算报告）运行 Critical Path 正推与逆推计算。",
+  "learn.l3.s1.body": "按 F9 或选择“计算”。如果打开“计划选项”（F19），请在该窗口中运行 CPM 计算。",
   "learn.l3.s1.hint": "与 Classic Layout 的 F9 相同，它会计算早晚日期和 Total Float。",
   "learn.l3.s1.title": "运行进度计算 (F9)",
   "learn.l3.s2.body": "切换到甘特图，点击任意红色关键横道（Total Float = 0 天）。",

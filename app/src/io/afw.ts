@@ -12,6 +12,8 @@
 // The scan looks for member names, so a name that also occurs inside text is a false hit; only the members below are read, in their
 // expected order, which keeps such hits out.
 
+import { requireIoWasm, wasmAfwReadMetrics } from '../engine/ioWasmBridge.ts';
+
 export interface AfwFilterExpression {
   left: string | null;
   op: string | null;
@@ -117,66 +119,7 @@ function* members(b: Uint8Array): Generator<{ key: string; at: number }> {
 /** Reads the metric groups of a decompressed .afw workbook. */
 export function readAfwMetrics(b: Uint8Array): { groups: AfwMetricGroup[] } {
   if (!(b instanceof Uint8Array)) throw new Error('readAfwMetrics: bytes expected');
-  const st = strings(b);
-  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  const str = (p: number): string | null => {
-    const t = b[p];
-    if (t === 2) { const n = u24(b, p + 5); return utf16.decode(b.subarray(p + 8, p + 8 + n)); }
-    if (t === 4) return st.get(u32(b, p + 1)) ?? null;
-    if (t === 1) return '';
-    return null;
-  };
-  const groups: AfwMetricGroup[] = [];
-  let open: AfwMetric[] = [], m: AfwMetric | null = null, flt: AfwFilter | null = null, thr: AfwThreshold | null = null, closed = false, last: AfwMetricGroup | null = null;
-  for (const { key, at } of members(b)) {
-    if (key === 'AdvancedPrimaryFormula') {
-      m = { name: null, advancedPrimary: !!b[at], advancedSecondary: false, advancedTripwire: false, description: '', formula: '', percentFormula: '', highlightFormula: '', remarks: '', formulaFormat: '', percentFormulaFormat: '', basedOnPercent: false, filters: {}, thresholds: [], weight: 0, appliesToRibbons: true, appliesToPhases: true, type: 0, usePercentFormula: false, useHighlightFormula: false, relationshipBased: false };
-      open.push(m); flt = null; thr = null; closed = false; continue;
-    }
-    if (!m) continue;
-    if (closed) {
-      // after a metric's Weight: a Name here names the group of the metrics read since the last group
-      if (key === 'Name') { const name = str(at); if (open.length) groups.push({ name, remarks: '', metrics: open }); last = groups[groups.length - 1] || null; open = []; }
-      else if (key === 'Remarks' && last && !last.remarks) last.remarks = str(at) || '';
-      continue;
-    }
-    switch (key) {
-      case 'AdvancedSecondaryFormula': m.advancedSecondary = !!b[at]; break;
-      case 'AdvancedTripwireFormula': m.advancedTripwire = !!b[at]; break;
-      case 'AppliesToPhases': m.appliesToPhases = !!b[at]; break;
-      case 'AppliesToRibbons': m.appliesToRibbons = !!b[at]; break;
-      case 'BaseMetricsOnPercentFormula': m.basedOnPercent = !!b[at]; break;
-      case 'Description': if (thr) thr.description = str(at) || ''; else if (m.name == null) m.description = str(at) || ''; break;
-      case 'Formula': if (m.name == null) m.formula = str(at) || ''; break;
-      case 'FormulaFormat': if (m.name == null) m.formulaFormat = str(at) || ''; break;
-      case 'HighlightFormula': if (m.name == null) m.highlightFormula = str(at) || ''; break;
-      case 'IsRelationshipBased': m.relationshipBased = !!b[at]; break;
-      case 'Name': if (m.name == null) m.name = str(at); else if (thr) { thr.name = str(at); thr = null; } break;
-      case 'PercentFormula': m.percentFormula = str(at) || ''; break;
-      case 'PercentFormulaFormat': m.percentFormulaFormat = str(at) || ''; break;
-      case 'PrimaryFilter': case 'SecondaryFilter': case 'TripwireFilter':
-        flt = m.filters[key.replace('Filter', '').toLowerCase()] = { expressions: [], include: {}, timePhase: 0, basis: 0, prorate: true }; thr = null; break;
-      // a filter's Phase Analyzer settings (Acumen help, Metrics form inclusions; enums): Time Phase 0 All / 1 Start / 2 Finish,
-      // Date Basis 0 Scheduled / 1 Late / 2 Baseline, Prorating 1 On / 0 Off
-      case 'PhaseAnalysisBasis': if (flt) flt.basis = b[at + 2]; break;
-      case 'ProrateSwitch': if (flt) flt.prorate = b[at + 2] === 1; break;
-      case 'TimePhaseFilter': if (flt) flt.timePhase = b[at + 2]; break;
-      case 'LeftField': if (flt) flt.expressions.push({ left: str(at), op: null, right: null }); break;
-      case 'Operation': if (flt && flt.expressions.length) flt.expressions[flt.expressions.length - 1].op = AFW_OPS[b[at + 2]] || null; break;
-      case 'RightField': if (flt && flt.expressions.length) flt.expressions[flt.expressions.length - 1].right = str(at); break;
-      case 'Remarks': m.remarks = str(at) || ''; flt = null; break;
-      case 'Color': thr = { color: str(at) || '', description: '', fail: false, min: 0, name: '' }; m.thresholds.push(thr); flt = null; break;
-      case 'Fail': if (thr) thr.fail = !!b[at]; break;
-      case 'MinValue': if (thr) thr.min = dv.getFloat64(at, true); break;
-      case 'Type': if (!thr) m.type = b[at + 2]; break;
-      case 'UseHighlightFormula': m.useHighlightFormula = !!b[at]; break;
-      case 'UsePercentFormula': m.usePercentFormula = !!b[at]; break;
-      case 'Weight': m.weight = dv.getInt32(at, true); closed = true; break;
-      default:
-        if (INC_KEY[key] && flt) flt.include[INC_KEY[key]] = !!b[at];
-    }
-  }
-  return { groups };
+  return requireIoWasm('readAfwMetrics', wasmAfwReadMetrics<{ groups: AfwMetricGroup[] }>(b));
 }
 
 // ---- the whole object tree (ACC-RISK.5): Acumen Risk's stored results ----

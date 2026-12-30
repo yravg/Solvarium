@@ -4,10 +4,10 @@
 import type { ReactElement } from 'react';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../i18n/index.js';
-import { formatAgentTime } from '../agent/steps.js';
+import { formatAgentTime } from '../agent/steps.ts';
 import { pillLabels } from '../agent/mentions.js';
-import { InlineHashes as RawInlineHashes, PillLabels, AgentAvatar, MatchRows } from './AgentBits.jsx';
-import RawLazyBoundary from './LazyBoundary.jsx';
+import { InlineHashes as RawInlineHashes, PillLabels, AgentAvatar, MatchRows } from './AgentBits.tsx';
+import RawLazyBoundary from './LazyBoundary.tsx';
 import { ProposalCard as RawProposalCard, RefChips, MsgTools } from './AgentTab.tsx';
 import CompareColumns from './chat/CompareColumns.tsx';
 import { AgentRun, agentRunProps } from './chat/agent/index.ts';

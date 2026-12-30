@@ -2,9 +2,9 @@
 // The Spider and P6 profiles show their own results elsewhere, so this section is the day grid's only. An aborted run shows its reason here (empty table).
 import React, { useState } from 'react';
 import type { ReactNode } from 'react';
-import { dayGridPlan } from '../logic/dayGridCalc.js';
-import { dgResultModel } from '../logic/dgResult.js';
-import { effectiveReview } from '../logic/critThreshold.js';
+import { dayGridPlan } from '../logic/dayGridCalc.ts';
+import { dgResultModel } from '../logic/dgResult.ts';
+import { effectiveReview } from '../logic/critThreshold.ts';
 import { showInGantt, Chip, Btn, Sec, Tabs, signed } from './c04kit.tsx';
 import { formatDurationDays } from '../../util/durationFormat.ts';
 

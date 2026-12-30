@@ -10,7 +10,7 @@
 //   POST /api/challenge/:id/entries         { label, ruleRef?, order, makespan } -> { entry, rank, hash }
 import { randomUUID } from 'node:crypto';
 import { HttpError } from './auth.mjs';
-import { CHALLENGES, challengeInfo, replay, rankBoard, orderHash } from '../app/src/community/challenge.js';
+import { CHALLENGES, challengeInfo, replay, rankBoard, orderHash } from '../app/src/community/challenge.ts';
 
 const RATE = [30, 3600e3], BOARD_MAX = 500;
 const REF = /^x:[a-z0-9.-]{1,120}\/[\w.-]{1,60}@[\w.+-]{1,40}#[0-9a-f]{8}$/;

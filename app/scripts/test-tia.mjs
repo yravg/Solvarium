@@ -3,8 +3,8 @@
 // before every update is refused, and the same run twice gives the same dates. Engine source untouched.
 import { engineDiffOutsideFloatFix } from './engineGuard.mjs';
 import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
-import { prep, finishIso, wdDiff, dataDateIso, daysBetweenIso } from '../src/analysis/forensics/rev.js';
-import * as TIA from '../src/analysis/forensics/tia.js';
+import { prep, finishIso, wdDiff, dataDateIso, daysBetweenIso } from '../src/analysis/forensics/rev.ts';
+import * as TIA from '../src/analysis/forensics/tia.ts';
 
 const base = riverside();
 const c0 = prep(rev('rev 01', base)).cpm;

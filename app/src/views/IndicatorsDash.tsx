@@ -1,7 +1,7 @@
 // The Dashboard indicator tiles (F52): computes the six tiles from the schedule (workspace/logic/indicators.js) and draws them. Loaded lazily by DashboardTab.
 import React, { useMemo } from 'react';
-import IndicatorTiles from './IndicatorTiles.jsx';
-import { indicatorTiles } from '../workspace/logic/indicators.js';
+import IndicatorTiles from './IndicatorTiles.tsx';
+import { indicatorTiles } from '../workspace/logic/indicators.ts';
 import { signalsOf } from '../workspace/logic/signals.js';
 
 export interface IndicatorsDashInputs {

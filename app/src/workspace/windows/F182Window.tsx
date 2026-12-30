@@ -1,4 +1,4 @@
-import WhatIfButton from '../../views/whatif/WhatIfButton.jsx';
+import WhatIfButton from '../../views/whatif/WhatIfButton.tsx';
 // F182 GridCraft: upstream GridCraft in a same-origin frame (?host=parent), talking through the postMessage bridge (logic/gridcraftBridge.js).
 // A workbook arrives as props { name, bytes, token } (F115 "Edit in GridCraft", F127 "Open in GridCraft") or from the picker. GridCraft's save never
 // edits anything: it becomes a pending change with a cell diff, accepted or rejected here, with undo of the last accept. The accepted workbook
@@ -9,13 +9,13 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Btn, useAppRev, downloadBytes } from './c08kit.tsx';
 import { FilePick, muted, Err } from './fieldkit.tsx';
 import { sizeProblem } from '../../io/uploadGuard.js';
-import { writeXlsx } from '../../analysis/quality/xlsx.js';
+import { writeXlsx } from '../../analysis/quality/xlsx.ts';
 import { addStrings } from '../../i18n/index.js';
 import gridcraft from '../../i18n/ws/gridcraft.json' with { type: 'json' };
-import * as G from '../logic/gridcraftBridge.js';
-import * as M from '../logic/milestoneHandoff.js';
-import { orgRequest } from '../logic/collab.js';
-import { auditOrg } from '../../projects/auditLog.js';
+import * as G from '../logic/gridcraftBridge.ts';
+import * as M from '../logic/milestoneHandoff.ts';
+import { orgRequest } from '../logic/collab.ts';
+import { auditOrg } from '../../projects/auditLog.ts';
 addStrings(gridcraft);
 
 interface GridBook {

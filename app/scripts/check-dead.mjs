@@ -1,5 +1,5 @@
-// CODE-19: dead-code gate. Walks the import graph from the two HTML entries (index.html -> src/main.jsx,
-// ws-harness.html -> src/workspace/dev/harness.jsx): static imports / re-exports, dynamic import('...'),
+// CODE-19: dead-code gate. Walks the import graph from the two HTML entries (index.html -> src/main.tsx,
+// ws-harness.html -> src/workspace/dev/harness.tsx): static imports / re-exports, dynamic import('...'),
 // import.meta.glob patterns and new Worker(new URL('...', import.meta.url)). Fails when a src module is
 // unreachable and not on KEEP, or when an export is dead: named nowhere outside its own file (src, scripts,
 // autoresearch, server) and not used inside it either. Exports used only inside their own file are counted
@@ -16,24 +16,13 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
-  'src/i18n/ws/index.js': 'the union of ws/first.js (bundled) and ws/late.js (lazy): node tests import every shell string from it (bundle plan step 2)',
-  'src/plugins/shared/core.js': 'PLG-061 shared extension runtime for Hub and Milestone (README beside it); the app keeps its own host until a second app adopts it (test-plg-shared-runtime)',
-  'src/plugins/shared/adapters/solvarium.js': 'PLG-061 Solvarium adapter of the shared runtime (test-plg-shared-runtime)',
-  'src/plugins/shared/adapters/milestone.js': 'PLG-061 reference adapter of the shared runtime, the shape Milestone implements (test-plg-shared-runtime)',
-  'src/community/statusSync.js': 'COM-005 status from the board and the whatsNew registry; server/community.mjs runs it, test-community-status holds it',
-  'src/i18n/fontFaces.eager.js': 'eager twin of fontFaces.lazy.js: perf.config.mjs aliases it in (single-file build, a loader not in lazyModules)',
-  'src/views/tabs.eager.js': 'eager twin of tabs.lazy.js (perf.config.mjs alias)',
   'src/design/ui/segmented.eager.js': 'eager twin of segmented.lazy.js (perf.config.mjs alias)',
-  'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
-  'src/schedgen/eval/holdout.js': 'T-GEN-01 SchedGen holdout split and gate cases; Node-side training (scripts/schedgen-train.mjs, bridge solv.gen.train, test-schedgen)',
-  'src/schedgen/learn/ingest.js': 'T-GEN-01 SchedGen corpus reader (any format -> features input); Node-side training and the bridge (scripts/lib-schedgen.mjs)',
-  'src/demos/industry/index.js': 'Node-side industry demo .sprj builder; browser uses demos/industry/browser.js (clean-room JSON), Node scripts/test-industry-demos.mjs holds index.js',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([
   'src/io/slvFormat.js:detectUniversalFormat',
-  'src/io/slvUndoImport.js:getImportRollbackMeta',
-  'src/io/slvUndoImport.js:subscribeImportRollback',
+  'src/io/slvUndoImport.ts:getImportRollbackMeta',
+  'src/io/slvUndoImport.ts:subscribeImportRollback',
 ]);
 
 const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
@@ -71,7 +60,7 @@ function deps(file) {
 
 export function unreachable() {
   const seen = new Set();
-  const stack = [join(SRC, 'main.jsx'), join(SRC, 'workspace/dev/harness.jsx')];
+  const stack = [join(SRC, 'main.tsx'), join(SRC, 'workspace/dev/harness.tsx')];
   while (stack.length) {
     const f = stack.pop();
     if (seen.has(f)) continue;

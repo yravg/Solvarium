@@ -12,7 +12,7 @@ import { newPasscode, accessOf, roleOf, sharedAccessRoutes } from '../../server/
 import { passwordError } from '../../server/passwordRule.mjs';
 import * as A from '@yravg/extensions/access/rules';
 import * as F from '@yravg/extensions/feedback/rules';
-import { orgFetch, offlineCredentials, idMapped, feedbackApiFor, noteMarkdown, SOLV_ACCESS_LABELS } from '../src/workspace/logic/sharedAccessAdapter.js';
+import { orgFetch, offlineCredentials, idMapped, feedbackApiFor, noteMarkdown, SOLV_ACCESS_LABELS } from '../src/workspace/logic/sharedAccessAdapter.ts';
 
 let failed = 0;
 const ok = (c, label) => { console.log((c ? 'PASS  ' : 'FAIL  ') + label); if (!c) failed++; };

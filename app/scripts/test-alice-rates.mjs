@@ -4,7 +4,7 @@
 import { rateDurations } from '../src/analysis/alice/rateDur.ts';
 import { autoParametrize } from '../src/analysis/alice/autoParam.ts';
 import { roundUpDays } from '../src/analysis/alice/roundUp.ts';
-import { recipeProject } from '../src/analysis/alice/recipeMatrix.js';
+import { recipeProject } from '../src/analysis/alice/recipeMatrix.ts';
 import { rebuild } from '../src/analysis/alice/recipeEdit.ts';
 
 let n = 0, fails = 0;

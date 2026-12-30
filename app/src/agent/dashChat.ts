@@ -8,13 +8,13 @@
 //   dashTurn(env, msg)                               -> { tool, reply } | null; env = { project, schedule, shown?, ctx?, dash }
 // The agent writes widget descriptions only, never code (DSH-032).
 import { DASH_TOOLS, DASH_REFUSE } from './intents.ts';
-import { runDashTool, findPage, findWidget, dashHash } from '../dashboard/tools.js';
-import { boardsOf, filterOptions, evaluateWidget } from '../dashboard/board.js';
-import { CATALOGUE } from '../dashboard/catalogue.js';
-import { TEMPLATES } from '../dashboard/templates.js';
+import { runDashTool, findPage, findWidget, dashHash } from '../dashboard/tools.ts';
+import { boardsOf, filterOptions, evaluateWidget } from '../dashboard/board.ts';
+import { CATALOGUE } from '../dashboard/catalogue.ts';
+import { TEMPLATES } from '../dashboard/templates.ts';
 import { FORM_KEYS, PERIODS, GRID_COLS } from '../dashboard/describe.js';
-import { normalizeFormatPatch } from '../dashboard/format.js';
-import { STYLES, STYLE_IDS, SKINS } from '../dashboard/styles.js';
+import { normalizeFormatPatch } from '../dashboard/format.ts';
+import { STYLES, STYLE_IDS, SKINS } from '../dashboard/styles.ts';
 
 export interface ParsedDashIntent {
   tool: string;
@@ -253,7 +253,7 @@ export function resolveDash(env: Record<string, any>, parsed: ParsedDashIntent |
     const there = boardsOf(env.dash).pages.filter((p: any) => !args.page || p.id === args.page).flatMap((p: any) => p.widgets.filter((w: any) => w.catalogue === args.catalogue).map((w: any) => ({ p, w })));
     if (there.length === 1) { args = { ...args, widget: there[0].w.id, page: there[0].p.id }; delete args.catalogue; tool = 'set_query'; words = { widget: words.catalogue, ...keep(words, args) }; }
   }
-  if (args.widget) { const f = findWidget(env.dash, args.widget, args.page); if (f.ok) args = { ...args, widget: f.widget.id, page: f.page.id }; }
+  if (args.widget) { const f: any = findWidget(env.dash, args.widget, args.page); if (f.ok) args = { ...args, widget: f.widget.id, page: f.page.id }; }
   if (tool === 'format_widget') args = resolveFormat(env, args);
   return { tool, args, words };
 }

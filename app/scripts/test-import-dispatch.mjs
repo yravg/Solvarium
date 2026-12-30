@@ -3,11 +3,11 @@
 import { readFileSync } from 'node:fs';
 import { readSchedule, readWorkbook, detectFormat } from '../src/io/readSchedule.js';
 import { ImportError, IMPORT_CODES, isImportError } from '../src/io/importError.ts';
-import { buildImportTemplate } from '../src/io/importTemplates.js';
+import { buildImportTemplate } from '../src/io/importTemplates.ts';
 import { isYrmBytes, isYrmObject, projectToYrm, yrmToProject } from '../src/io/yrmFormat.ts';
 import { solveCPM } from '../src/engine/engine.js';
-import * as N from '../src/workspace/logic/dnd.js';
-import { sniff } from '../src/workspace/logic/importWizard.js';
+import * as N from '../src/workspace/logic/dnd.ts';
+import { sniff } from '../src/workspace/logic/importWizard.ts';
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) fails++; console.log((c ? '  ok   ' : '  FAIL ') + m); };
@@ -67,9 +67,9 @@ console.log('readSchedule: every format through the reader table');
 }
 console.log('no importer branches on message text');
 {
-  for (const f of ['io/readSchedule.js', 'state/io.js', 'workspace/logic/importWizard.js']) ok(!/No daily date header|No task table/.test(src(f)), f + ': no regex on a reader message');
-  ok(/readSchedule\(buf, name,/.test(src('state/io.js')) && /readWorkbook\(buf,/.test(src('workspace/logic/importWizard.js')), 'the header import and the wizard read through the dispatcher');
-  ok(!/startsWith\('ERMHDR'\)/.test(src('state/io.js') + src('workspace/logic/dnd.js') + src('workspace/logic/importWizard.js')), 'no second sniffer in the importers');
+  for (const f of ['io/readSchedule.js', 'state/io.js', 'workspace/logic/importWizard.ts']) ok(!/No daily date header|No task table/.test(src(f)), f + ': no regex on a reader message');
+  ok(/readSchedule\(buf, name,/.test(src('state/io.js')) && /readWorkbook\(buf,/.test(src('workspace/logic/importWizard.ts')), 'the header import and the wizard read through the dispatcher');
+  ok(!/startsWith\('ERMHDR'\)/.test(src('state/io.js') + src('workspace/logic/dnd.ts') + src('workspace/logic/importWizard.ts')), 'no second sniffer in the importers');
 }
 console.log(fails ? `\n${fails} of ${n} FAILED` : `\nall ${n} passed`);
 process.exit(fails ? 1 : 0);

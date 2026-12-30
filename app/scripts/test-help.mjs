@@ -3,11 +3,11 @@ import { build } from 'esbuild';
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { allReleases, latestRelease, whatsNewDue, SEEN_KEY } from '../src/help/releases.js';
+import { allReleases, latestRelease, whatsNewDue, SEEN_KEY } from '../src/help/releases.ts';
 import { readdirSync } from 'node:fs';
-import { GUIDE_IDS, loadGuides, searchGuides, guideForTab } from '../src/help/guides.js';
+import { GUIDE_IDS, loadGuides, searchGuides, guideForTab } from '../src/help/guides.ts';
 import { checkAliceExamples } from './test-alice-examples.mjs';
-import { glossaryGuard } from '../src/i18n/glossary.js';
+import { glossaryGuard } from '../src/i18n/glossary.ts';
 import { rawPlugin } from './lib-esbuild-raw.mjs';
 
 let fails = 0;
@@ -76,8 +76,8 @@ console.log('help links (T-16-02)');
   openHelp('help', 'dcma#score'); openHelp();
   ok(got.length === 2 && got[0].view === 'help' && got[0].section === 'dcma#score' && got[1].section === null, 'openHelp sends the view and guide#section to the overlay; no section = the current tab');
   delete globalThis.window;
-  const imp = await render('src/views/ImportPanel.jsx', { s: { kind: 'SPJ', name: 'road.json', rows: [], flags: [], warnings: [] }, onClose() {} });
-  const impX = await render('src/views/ImportPanel.jsx', { s: { kind: 'XER', name: 'a.xer', rows: [], flags: [], warnings: [] }, onClose() {} });
+  const imp = await render('src/views/ImportPanel.tsx', { s: { kind: 'SPJ', name: 'road.json', rows: [], flags: [], warnings: [] }, onClose() {} });
+  const impX = await render('src/views/ImportPanel.tsx', { s: { kind: 'XER', name: 'a.xer', rows: [], flags: [], warnings: [] }, onClose() {} });
   ok(imp.includes('data-testid="help-dot-import-spider"') && impX.includes('data-testid="help-dot-import-xer"'), 'the import panel ? opens the guide for the imported format');
   const hdr = await render('src/views/Header.tsx', { app: { state: { tab: 'gantt' }, setState() {} }, v: { stages: [], kpis: [], mainTabs: [], labTabs: [], twOpen: true, objChips: [], twEffortChips: [] } });
   ok(hdr.includes('data-testid="help-link"') && hdr.includes('data-testid="help-dot-airl-search"'), 'the header has a Help link, and the ⚙ Search popover a ? to the Search settings guide');
@@ -113,7 +113,7 @@ console.log('support request (T-16-03)');
 
 console.log('pricing and billing screens (T-13-02)');
 {
-  const { sandboxProvider } = await import('../src/billing/checkout.js');
+  const { sandboxProvider } = await import('../src/billing/checkout.ts');
   const lim = readFileSync(join(here, '../src/views/analysis/projects/Limits.tsx'), 'utf8');
   ok(/onClick=\{\(\) => openHelp\('pricing'\)\} data-testid="refusal-upgrade"/.test(lim), 'the refusal dialog Upgrade opens Pricing');
   const st = mem(), pay = sandboxProvider({ storage: st });
@@ -150,10 +150,10 @@ console.log('legal pages (T-13-05)');
   ok(acceptance(en) === 'terms@0.2-draft privacy@0.2-draft licence@0.2-draft', 'checkout records the accepted versions: ' + acceptance(en));
   const lv = await render('src/help/LegalView.tsx', { docs: en, doc: 'privacy' });
   ok(lv.includes('data-testid="legal-privacy"') && lv.includes('data-testid="legal-draft"') && lv.includes('0.2-draft') && lv.includes('2026-10-03'), 'the legal page shows the version, effective date and DRAFT tag');
-  const { sandboxProvider } = await import('../src/billing/checkout.js');
-  const pr = await render('src/billing/BillingViews.jsx', { provider: sandboxProvider({ storage: mem() }), legal: en }, 'Pricing');
+  const { sandboxProvider } = await import('../src/billing/checkout.ts');
+  const pr = await render('src/billing/BillingViews.tsx', { provider: sandboxProvider({ storage: mem() }), legal: en }, 'Pricing');
   ok(!pr.includes('checkout-accept'), 'Pricing hides the acceptance box until Upgrade is pressed');
-  const host = readFileSync(join(here, '../src/help/HelpHost.tsx'), 'utf8'), bv = readFileSync(join(here, '../src/billing/BillingViews.jsx'), 'utf8');
+  const host = readFileSync(join(here, '../src/help/HelpHost.tsx'), 'utf8'), bv = readFileSync(join(here, '../src/billing/BillingViews.tsx'), 'utf8');
   ok(/key === 'Escape'[^;]*setOpen\(null\)/.test(host), 'Esc closes the modal help overlay (QA w4: it had no keyboard exit and blocked the menus behind it)');
   ok(host.includes("['legal', 'legal.legal']") && /data-testid="checkout-pay" disabled=\{!agreed/.test(bv) && bv.includes("'checkout-legal-' + d.id"), 'legal pages open from the overlay and from checkout, and Pay waits for acceptance');
 }
@@ -161,7 +161,7 @@ console.log('legal pages (T-13-05)');
 console.log('landing page (T-15-01)');
 {
   const E = await import('../src/engine/engine.js');
-  const { createDemo, gapPct } = await import('../src/landing/demo.js');
+  const { createDemo, gapPct } = await import('../src/landing/demo.ts');
   const t0 = Date.now(), d = createDemo(E);
   const p = E.buildConstruction(), wd = (t) => E.wdBefore(p.calendars[p.defaultCal], t), cpmGrid = E.solveCPM(p).makespan, firstGrid = E.airl(p, E.makeOrder(p, 'LST')).makespan;
   ok(d.cpm === wd(cpmGrid) && d.first === wd(firstGrid) && d.cpm < cpmGrid && d.first > d.cpm && d.name.startsWith('Riverside Depot'), 'the demo levels Riverside Depot in working days of its calendar (C51): CPM bound ' + d.cpm + ' wd (' + cpmGrid + ' d elapsed), serial levelling ' + d.first + ' wd (' + firstGrid + ' d)');
@@ -172,9 +172,9 @@ console.log('landing page (T-15-01)');
   const ref = E.createOptimizer(p, { objective: 'time', seed: 7, iters: d.total });
   while (ref.iter < d.total) ref.step();
   ok(d.best === Math.min(d.first, wd(ref.best.res.makespan)), 'the AIRL finish is in working days too: ' + d.best + ' wd (' + ref.best.res.makespan + ' d elapsed), ' + (d.first - d.best) + ' wd saved');
-  const html = await render('src/landing/Landing.jsx', { autoRun: false });
+  const html = await render('src/landing/Landing.tsx', { autoRun: false });
   ok(['landing-cpm', 'landing-first', 'landing-best', 'landing-gap', 'landing-open'].every(id => html.includes('data-testid="' + id + '"')) && html.includes(d.cpm + ' wd') && !html.includes(cpmGrid + ' wd'), 'the landing page shows the CPM bound, the serial and AIRL finishes, the gap and an Open SchedMate link; no calendar-day count is labelled wd');
-  const main = readFileSync(join(here, '../src/main.jsx'), 'utf8'), src = readFileSync(join(here, '../src/landing/Landing.jsx'), 'utf8') + readFileSync(join(here, '../src/landing/demo.js'), 'utf8');
+  const main = readFileSync(join(here, '../src/main.tsx'), 'utf8'), src = readFileSync(join(here, '../src/landing/Landing.tsx'), 'utf8') + readFileSync(join(here, '../src/landing/demo.ts'), 'utf8');
   ok(/\/welcome/.test(main) && main.includes("has('landing')") && !/projects\/store|localStorage|sessionStorage|fetch\(/.test(src), 'a visitor opens /welcome without signing in; the demo reads no store and saves nothing');
 }
 

@@ -3,9 +3,9 @@
 // Usage: node scripts/test-dash-auto.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { galleryOf, fixAll, profileOf, autoDash, formsDropped, draftPasses, recordPass, canSave, NEED_PASSES } from '../src/dashboard/autoDash.js';
-import { gatePage } from '../src/dashboard/gate.js';
-import { boardsOf } from '../src/dashboard/board.js';
+import { galleryOf, fixAll, profileOf, autoDash, formsDropped, draftPasses, recordPass, canSave, NEED_PASSES } from '../src/dashboard/autoDash.ts';
+import { gatePage } from '../src/dashboard/gate.ts';
+import { boardsOf } from '../src/dashboard/board.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const P = { ...E.buildConstruction(), ext: {} }, S = E.solveCPM(P);

@@ -1,9 +1,9 @@
 // F06 "Select fields": the body of the Gantt column chooser (views/GanttTab.jsx). The fields are the Spider float / drag / criticality columns
-// (analysis/gantt/spiderCols.js); this adds the search box, the group filter, Spider's alternative names and Ins / Del, over the same items.
+// (analysis/gantt/spiderCols.ts); this adds the search box, the group filter, Spider's alternative names and Ins / Del, over the same items.
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { SPIDER_COLS } from '../analysis/gantt/spiderCols.js';
-import { COL_GROUPS, COL_ALT, GROUP_ORDER, filterChooser } from '../workspace/logic/colChooser.js';
+import { SPIDER_COLS } from '../analysis/gantt/spiderCols.ts';
+import { COL_GROUPS, COL_ALT, GROUP_ORDER, filterChooser } from '../workspace/logic/colChooser.ts';
 
 const mono = "var(--font-mono)";
 

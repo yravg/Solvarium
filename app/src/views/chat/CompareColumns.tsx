@@ -7,13 +7,13 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import { tr, getLocale, intlTag } from '../../i18n/index.js';
 import { G as RawG } from '../../workspace/shell/glyphs.jsx';
-import * as H from '../../chat/homeChat.js';
-import * as R from '../../chat/runs.js';
-import { streamTurn } from '../../chat/api.js';
+import * as H from '../../chat/homeChat.ts';
+import * as R from '../../chat/runs.ts';
+import { streamTurn } from '../../chat/api.ts';
 import { setPick } from './useChatShell.ts';
 import type { ChatBillingMode } from './useChatShell.ts';
 import { VendorMark } from './ModelPicker.tsx';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 const G = RawG as (p: { n: string; s?: number; cls?: string; style?: CSSProperties }) => ReactElement;
 

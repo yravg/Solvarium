@@ -20,17 +20,17 @@ import { spiderToProject } from '../src/io/spider.js';
 import { decodeSlvDocument, SLV_DOMAINS } from '../src/io/slvFormat.js';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { projectToYrm, yrmToProject } from '../src/io/yrmFormat.ts';
-import { createStore, catalogEntry } from '../src/projects/store.js';
-import { FPSO_SPEC, FPSO_UPDATES, buildFpsoSpiderRevision } from '../src/demos/fpsoLifecycle.js';
+import { createStore, catalogEntry } from '../src/projects/store.ts';
+import { FPSO_SPEC, FPSO_UPDATES, buildFpsoSpiderRevision } from '../src/demos/fpsoLifecycle.ts';
 import {
   runDailyPlannerWork,
   runWeeklyPlannerWork,
   runMonthlyPlannerWork,
   runFullCadenceSuite,
 } from '../src/agent/workflow/plannerCadence.ts';
-import { PACKS, facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
+import { PACKS, facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.ts';
 import { sourceBlock, buildPack } from '../src/analysis/reports/manifest.ts';
-import { STARTER_REPORTS, runBatchReports } from '../src/analysis/reports/p6StarterReports.js';
+import { STARTER_REPORTS, runBatchReports } from '../src/analysis/reports/p6StarterReports.ts';
 
 const UPLOADS = fileURLToPath(new URL('../public/uploads/', import.meta.url));
 const APP_DIR = fileURLToPath(new URL('..', import.meta.url));
@@ -127,7 +127,7 @@ console.log('3. Multi-version store clone (DEMO-FPSO) & persisted Solvarium anal
   ok(hs.length >= 1 && tiaEv.length >= 3 && tiaAn.length >= 1, `Forensic Half-Step (${hs.length}) & TIA (${tiaEv.length} events, ${tiaAn.length} run) seeded`);
   ok(eotMs.length >= 3 && risks.length >= 6 && wx.length === 1 && skRuns.length >= 1, `EoT milestones (${eotMs.length}), Risk register (${risks.length}), IBTrACS weather (${wx.length}), Skedy run (${skRuns.length}) seeded`);
 
-  // Build all 7 F37 formal reports + zip pack + all 13 P6 Starter Reports on Update 5 vs Update 4
+  // Build all F37 formal reports + zip pack + all 13 P6 Starter Reports on Update 5 vs Update 4
   const v4 = await store.loadVersion(row.cutoffs[3].id);
   const F = facts(E, v5.project, v5.startDate || '2024-01-08', { project: v4.project, label: row.cutoffs[3].label });
   const cadenceRes = await runMonthlyPlannerWork({
@@ -158,7 +158,7 @@ console.log('3. Multi-version store clone (DEMO-FPSO) & persisted Solvarium anal
     base: 'DEMO-FPSO-U5',
     block: (activityIds) => sourceBlock({ projectCode: 'DEMO-FPSO', meta, parity: { state: 'passed' }, activityIds, now: Date.UTC(2026, 3, 6, 17, 0) }),
   });
-  ok(zip.failed.length === 0 && zip.manifest.files.length === 7 && zip.data.byteLength > 15000, `All 7 F37 formal reports built cleanly into ${zip.name} (${zip.data.byteLength} bytes, 0 failures)`);
+  ok(zip.failed.length === 0 && zip.manifest.files.length === PACKS.length && zip.data.byteLength > 15000, `All ${PACKS.length} F37 formal reports built cleanly into ${zip.name} (${zip.data.byteLength} bytes, 0 failures)`);
 
   const starterBatch = runBatchReports(STARTER_REPORTS.map((r) => r.id), v5.project, F.cpm);
   ok(starterBatch.ok && starterBatch.count === 13, `All 13 P6 Starter Reports generated (${starterBatch.count}/13)`);

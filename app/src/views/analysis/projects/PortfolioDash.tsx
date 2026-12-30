@@ -1,7 +1,7 @@
 import React from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { tr } from '../../../i18n/index.js';
-import { keyActivate } from '../../../util/keyActivate.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
 
 export interface PortfolioDashRow {
   key: string;

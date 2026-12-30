@@ -1,5 +1,5 @@
-import Delivery from '../whatif/Delivery.jsx';
-import { simplePlan } from '../whatif/deliverySources.js';
+import Delivery from '../whatif/Delivery.tsx';
+import { simplePlan } from '../whatif/deliverySources.ts';
 // F219 What-If Recovery Lab & Simple Change Order / Delay Impact TIA (SMW51..SMW57, Screen S09).
 import type { ReactElement } from 'react';
 import { useMemo, useState, useCallback, useEffect } from 'react';
@@ -9,14 +9,14 @@ import { bestEffort } from '../../util/safe.js';
 import {
   solveSimpleCpm,
   copyTextWithFallback,
-} from '../../workspace/logic/simpleProgress.js';
+} from '../../workspace/logic/simpleProgress.ts';
 import {
   pickDefaultTargetActivity,
   runRecoveryLab,
   runSimpleTia,
   tiaToTsv,
   buildTiaSummaryHtml,
-} from '../../workspace/logic/simpleWhatIf.js';
+} from '../../workspace/logic/simpleWhatIf.ts';
 import { L } from './simpleLabels.ts';
 import ScenarioWorkbench from './ScenarioWorkbench.tsx';
 import ScenarioMatrix from './ScenarioMatrix.tsx';
@@ -747,7 +747,10 @@ export default function SimpleWhatIfTab({
                     data-feature="SMW56"
                     data-testid="smw-tia-discard"
                     onClick={() => {
+                      setEvId('VO-04');
+                      setEvName('Primary Steel Mill Delivery Slip');
                       setEvDur(12);
+                      setEvType('FS');
                       setEvLag(0);
                       setEvTargets(defaultTarget ? [defaultTarget] : []);
                       notify(tr('ws.f219.toast_discarded'));

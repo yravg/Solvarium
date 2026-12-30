@@ -1,9 +1,9 @@
 // Audit v2 F3: a canvas banner while the schedule on screen is not stored (the demo of the first visit, an unsaved import) or has unsaved edits.
 // Save version is the Save button of the top strip (saveSchedule); a schedule stored for the first time is then opened, so later saves make versions.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { G } from '../shell/glyphs.jsx';
-import { saveSchedule } from './SaveBar.jsx';
+import { saveSchedule } from './SaveBar.tsx';
 import { saveRefusal } from '../logic/editions.js';
 
 export default function UnsavedBanner({ app }) {

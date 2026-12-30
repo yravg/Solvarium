@@ -2,8 +2,8 @@ import { solveCPM, airl, makeCalendar, makeOrder, auditSchedule } from '../../en
 import { validateProject, issueText } from '../../engine/validate.ts';
 import { actStartDay, actFinishDay, finishDayOf } from '../../util/finishDay.js';
 import { addDays, daysBetween } from '../xlsxGantt.js';
-import { studySource, forecast, describeEdit } from '../../workspace/logic/whatIfFile.js';
-import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.js';
+import { studySource, forecast, describeEdit } from '../../workspace/logic/whatIfFile.ts';
+import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.ts';
 
 export interface ReplayRow {
   a: Record<string, any>;

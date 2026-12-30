@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { digestModel, baselineDays } from '../src/workspace/logic/digest.js';
-import * as PB from '../src/workspace/logic/publish.js';
-import en from '../src/i18n/en.js';
-import id from '../src/i18n/id.js';
+import { digestModel, baselineDays } from '../src/workspace/logic/digest.ts';
+import * as PB from '../src/workspace/logic/publish.ts';
+import en from '../src/i18n/en.ts';
+import id from '../src/i18n/id.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const src = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
@@ -47,7 +47,7 @@ ok(!g.includes('id="digest"') && /<section id="gantt">/.test(g), 'Gantt-only pag
 
 // in-app phone view
 ok(src('state/viewUrl.ts').includes("'mobile'"), '/#tab=mobile is an accepted tab');
-const app = src('App.jsx');
+const app = src('App.tsx');
 ok(app.includes("import('./views/MobileDigest.tsx')") && app.includes("this.state.tab === 'mobile'"), 'App renders the lazy phone view instead of the desktop shell');
 const mv = src('views/MobileDigest.tsx');
 ok(mv.includes('digestModel(') && mv.includes('data-testid="mobile-digest"') && !/commit\(|agentDecide|onAccept/.test(mv), 'the phone view renders the digest and edits nothing (no commit, no Accept)');

@@ -7,10 +7,10 @@
 //   export default defineFeature({
 //     id: 'F03', name: 'Calendars', category: 'plan', keywords: ['calendar', 'holiday', 'shift'],
 //     hotkey: 'Alt+C', stories: ['SP-03-01'], size: { w: 860, h: 560 },
-//     load: () => import('../windows/F03Window.jsx'),            // default export = React component ({ api, win, props, close })
+//     load: () => import('../windows/F03Window.tsx'),            // default export = React component ({ api, win, props, close })
 //   });
 
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export const CATEGORIES = [
   { id: 'plan', name: 'Plan', hint: 'Activities, links, calendars, structure, scheduling options' },

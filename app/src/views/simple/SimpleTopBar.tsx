@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { tr, useLocale } from '../../i18n/index.js';
-import { SIMPLE_DEMOS } from '../../data/demoEpciTi.js';
+import { SIMPLE_DEMOS } from '../../data/demoEpciTi.ts';
 import { SIMPLE_BLUEPRINTS, SIMPLE_WORKFLOWS } from '../../data/simpleBlueprints.js';
 import { L } from './simpleLabels.ts';
 import { openHelp } from '../../help/open.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
-import { GUIDED_TOURS, tourTitle, tourSubtitle } from '../../onboarding/guidedTours.js';
-import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../../onboarding/plannerOnboarding.js';
-import { useUnseen } from '../../onboarding/UpdatesTour.jsx';
-import OfficialUpdatesShowcase from '../OfficialUpdatesShowcase.jsx';
+import { GUIDED_TOURS, tourTitle, tourSubtitle } from '../../onboarding/guidedTours.ts';
+import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../../onboarding/plannerOnboarding.ts';
+import { useUnseen } from '../../onboarding/UpdatesTour.tsx';
+import OfficialUpdatesShowcase from '../OfficialUpdatesShowcase.tsx';
 import { ProjectHeaderActions } from '../ProjectSwitcher.jsx';
-import { activeProjectId, isPartHidden, useMemberHidden } from '../../workspace/logic/memberHidden.js';
+import { activeProjectId, isPartHidden, useMemberHidden } from '../../workspace/logic/memberHidden.ts';
 import CollabPresenceBar from './CollabPresenceBar.tsx';
 
 export interface SimpleTopBarProps {

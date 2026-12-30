@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { makeCtx } from '../src/workspace/logic/ctx.js';
 import * as C from '../src/workspace/logic/costModel.js';
-import * as K from '../src/workspace/logic/curves.js';
+import * as K from '../src/workspace/logic/curves.ts';
 import ws from '../src/i18n/ws/pl4g.json' with { type: 'json' };
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -54,10 +54,10 @@ near(sum(f.lines[0].daily.map(d => d[1])), sum(u.lines[0].daily.map(d => d[1])),
 const curved = K.setCurve(rated, a.id, 'bell').project;
 eq(E.airl(curved, E.makeOrder(curved, 'LST')).makespan, E.airl(rated, E.makeOrder(rated, 'LST')).makespan, 'levelling result unchanged by a curve');
 ok(!readFileSync(new URL('../src/engine/engine.js', import.meta.url), 'utf8').includes('.curve'), 'engine.js never reads a curve');
-{ const S = await import('../src/projects/store.js'); eq(S.reviveProject(E, S.serializeProject(curved)).activities.find(x => x.id === a.id).curve, 'bell', 'the curve is saved with the version'); }
+{ const S = await import('../src/projects/store.ts'); eq(S.reviveProject(E, S.serializeProject(curved)).activities.find(x => x.id === a.id).curve, 'bell', 'the curve is saved with the version'); }
 
 // UI + strings
-const insp = readFileSync(new URL('../src/workspace/shell/InspectorBody.jsx', import.meta.url), 'utf8');
+const insp = readFileSync(new URL('../src/workspace/shell/InspectorBody.tsx', import.meta.url), 'utf8');
 ok(insp.includes('data-testid="insp-curve"') && insp.includes('setCurve(p, id, e.target.value)'), 'the inspector Resources tab sets the curve through one commit');
 for (const k of ['curve', 'curve_uniform', 'curve_front', 'curve_back', 'curve_bell', 'curve_custom']) ok(ws.en['ws.insp.' + k] && ws.id['ws.insp.' + k], k + ' in EN and ID');
 console.log('curves: ' + n + ' checks passed');

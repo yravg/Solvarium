@@ -1,8 +1,8 @@
 // Two Gantt table columns from the organisation (Spider help 671-672 messages per activity, 616 managers of a phase). Pure; display only.
 //   messageCounts(project)  Map activityId -> number of chat messages in that activity's own thread (ext.F74.org.chat)
 //   managerTexts(project)   Map activityId -> 'Ann, Bo': the managers of the activity's top phase (ext.F75.prog.managers, names from ext.F74.org.users)
-import { phaseOf } from './measure.js';
-import { managersOf } from './groupWork.js';
+import { phaseOf } from './measure.ts';
+import { managersOf } from './groupWork.ts';
 
 export function messageCounts(project) {
   const out = new Map(), org = project.ext && project.ext.F74 && project.ext.F74.org;

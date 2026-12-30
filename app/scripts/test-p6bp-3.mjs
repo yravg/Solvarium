@@ -2,10 +2,10 @@
 import { xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
 import { mkXer } from './wp2-fixtures.mjs';
 import * as E from '../src/engine/engine.js';
-import { deriveDemand, ensureAsg, applyDemand, shadowAsg, assignResource, addRole, removeAssignment, replaceResource, assignByRole, setPrimary, setAssignment, assignmentRows, resourceChoices, resourcesForRole } from '../src/workspace/p6bp/resources.js';
-import { linkRows, editRelation, assignRelation, removeRelation, assignGroups, linkFlags, p6Status } from '../src/workspace/p6bp/links.js';
+import { deriveDemand, ensureAsg, applyDemand, shadowAsg, assignResource, addRole, removeAssignment, replaceResource, assignByRole, setPrimary, setAssignment, assignmentRows, resourceChoices, resourcesForRole } from '../src/workspace/p6bp/resources.ts';
+import { linkRows, editRelation, assignRelation, removeRelation, assignGroups, linkFlags, p6Status } from '../src/workspace/p6bp/links.ts';
 import fs from 'fs';
-import { GRIDS, GRID_IDS, chosenColumns, loadGridColumns, saveGridColumns, columnGroups, offeredColumns, unavailableColumns, columnById, chooserFor } from '../src/workspace/p6bp/catalogue.js';
+import { GRIDS, GRID_IDS, chosenColumns, loadGridColumns, saveGridColumns, columnGroups, offeredColumns, unavailableColumns, columnById, chooserFor } from '../src/workspace/p6bp/catalogue.ts';
 
 let fail = 0;
 const ok = (c, m) => { if (!c) fail++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
@@ -19,7 +19,7 @@ for (const id of GRID_IDS) {
   ok(offeredColumns(id).every(c => c.fill) && unavailableColumns(id).length === 0, id + ' offers only columns Solvarium can fill');
 }
 {
-  const src = fs.readFileSync(new URL('../src/workspace/p6bp/catalogue.js', import.meta.url), 'utf8');
+  const src = fs.readFileSync(new URL('../src/workspace/p6bp/catalogue.ts', import.meta.url), 'utf8');
   ok(src.includes('cost_per_qty') && src.includes('pred_proj_id') && src.includes('unavailable'), 'unfilled TASKRSRC and TASKPRED fields are named as unavailable');
 }
 eq(columnGroups('predecessors').map(g => g.group), PRED_GROUPS, 'predecessor groups follow the P6 catalogue');

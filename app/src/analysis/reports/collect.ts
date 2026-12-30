@@ -2,14 +2,14 @@
 // it into cited narrative lines. Modules with nothing saved are listed in `missing`; nothing is re-run here.
 // US-AI01: every line carries its module, the revision it reads and the module's status (run / stale / not run).
 // The wording is built here from saved numbers; rewrite.ts may only re-word it, never change a figure.
-import { RESULT_KIND, staleReason } from '../risk/sensitivity.js';
+import { RESULT_KIND, staleReason } from '../risk/sensitivity.ts';
 import { HALFSTEP_KIND } from '../forensics/halfStep.ts';
 import { SNAPSHOT_KIND } from '../forensics/trend.ts';
 import { milestoneGrid } from '../forensics/history.ts';
-import { CLEANSE_KINDS } from '../quality/cleanse.js';
-import { benchValues, positionAll, narrative as benchNarrative, MIN_SET } from '../quality/benchmark.js';
-import { registerTotals, ldDate, calOf, withNoticeDefault } from '../forensics/eot.js';
-import { isoAdd, dmy } from './portfolio.js';
+import { CLEANSE_KINDS } from '../quality/cleanse.ts';
+import { benchValues, positionAll, narrative as benchNarrative, MIN_SET } from '../quality/benchmark.ts';
+import { registerTotals, ldDate, calOf, withNoticeDefault } from '../forensics/eot.ts';
+import { isoAdd, dmy } from './portfolio.ts';
 
 export type FindingModule = 'Monte Carlo' | 'Half-step' | 'TIA' | 'Trend' | 'Milestones' | 'Cleanse' | 'EoT register' | 'Benchmark';
 export type FindingStatus = 'run' | 'stale' | 'not run';

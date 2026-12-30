@@ -2,7 +2,7 @@
 // 1,150 h), PLB Kestrel (441 h of 2,424 calendar h), DSV Petrel (710 h of 2,736). Hand-computed: Condor weather 870 h = 75.7 % of its
 // downtime, claimable 742 agreed weather + 64 Operator = 806 h, 100 not agreed + 28 open = 128 h to resolve.
 import { downtimeEvents, downtimeSummary, mapCause } from '../src/analysis/xlg/fieldDowntime.ts';
-import { isoOf, dayNo } from '../src/analysis/xlg/fieldUtil.js';
+import { isoOf, dayNo } from '../src/analysis/xlg/fieldUtil.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };

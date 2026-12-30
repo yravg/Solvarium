@@ -8,8 +8,8 @@ import { basename, dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
 import { ACUMEN_DIR, P6_DIR, SPIDER_DIR, SYNTHETIC } from './fixtures.mjs';
-import { readBook, readActivityUncertainty, readRiskRegister } from '../src/io/acumenRisk.js';
-import { safeUnzip } from '../src/io/safeZip.js';
+import { readBook, readActivityUncertainty, readRiskRegister } from '../src/io/acumenRisk.ts';
+import { safeUnzip } from '../src/io/safeZip.ts';
 
 const repo = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const LOCAL = new URL('./fixtures.local.json', import.meta.url);

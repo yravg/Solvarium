@@ -1,9 +1,9 @@
 // Plans, billing, legal and webhooks (Phase 3, M13-M14). Usage: node scripts/test-billing.mjs
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { PLANS, planFor, isUnlimited, BUYABLE, priceFor } from '../src/billing/plans.js';
-import { decide } from '../src/analysis/reports/plan.js';
-import { FREE_PLAN } from '../src/analysis/reports/plan.js';
+import { decide } from '../src/analysis/reports/plan.ts';
+import { FREE_PLAN } from '../src/analysis/reports/plan.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -36,9 +36,9 @@ console.log('plans (T-13-01)');
 console.log('offline single-file build shows no plan UI (T-14-05)');
 {
   globalThis.window = { __AIRL_EMBED__: {} }; // what build-singlefile.mjs sets before the bundle runs
-  const off = await import('../src/analysis/context.js?offline');
+  const off = await import('../src/analysis/context.ts?offline');
   delete globalThis.window;
-  const on = await import('../src/analysis/context.js');
+  const on = await import('../src/analysis/context.ts');
   ok(off.OFFLINE_BUILD && !off.AREAS.projects.subs.some(x => x.key === 'limits'), 'offline: no Plan & limits screen (slot counter, limit messages)');
   ok(!on.OFFLINE_BUILD && on.AREAS.projects.subs.some(x => x.key === 'limits'), 'web build keeps Plan & limits');
   const local = createStore({ E, storage: mem(), fetchText: async () => '' }); // App.jsx creates the store without a plan
@@ -50,7 +50,7 @@ console.log('sandbox checkout and billing (T-13-02)');
 {
   // the plan switch is shown with a small free cap (free 2, paid 20); the real 20 / 20 numbers are asserted above
   const REAL_FREE = PLANS.free.activeLimit; PLANS.free.activeLimit = 2;
-  const { sandboxProvider, currentPlan, tierOf, BILLING_KEY } = await import('../src/billing/checkout.js');
+  const { sandboxProvider, currentPlan, tierOf, BILLING_KEY } = await import('../src/billing/checkout.ts');
   let t = Date.UTC(2026, 8, 30, 9);
   const st = mem(), clock = () => t;
   const pay = sandboxProvider({ storage: st, now: clock });
@@ -80,7 +80,7 @@ console.log('sandbox checkout and billing (T-13-02)');
 
 console.log('multi-currency prices and checkout records (D3, D4 draft)');
 {
-  const { sandboxProvider } = await import('../src/billing/checkout.js');
+  const { sandboxProvider } = await import('../src/billing/checkout.ts');
   const { priceFor, currencyForCountry } = await import('../src/billing/plans.js');
   ok(priceFor('pro', 'USD').amount === 29 && priceFor('pro', 'IDR').amount === 399000 && !PLANS.pro.draft && !PLANS.pro.prices.USD.draft && !PLANS.pro.prices.IDR.draft, 'Pro is USD 29 and IDR 399000 a month, final');
   const terms = 'terms@0.2-draft';
@@ -100,7 +100,7 @@ console.log('multi-currency prices and checkout records (D3, D4 draft)');
 
 console.log('hosted billing client: server quote, status and checkout, local fallback');
 {
-  const { openHostedBilling } = await import('../src/billing/hosted.js');
+  const { openHostedBilling } = await import('../src/billing/hosted.ts');
   const calls = [];
   const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
   const api = (over = {}) => async (url, init = {}) => {

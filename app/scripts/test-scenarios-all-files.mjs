@@ -8,9 +8,9 @@ import { tmpdir } from 'node:os';
 import { unzipSync, strFromU8 } from 'fflate';
 import { loadKit } from './agent-harness.mjs';
 import { readSchedule } from '../src/io/readSchedule.js';
-import { scenarioBook, keyDates } from '../src/workspace/logic/scenarioOps.js';
+import { scenarioBook, keyDates } from '../src/workspace/logic/scenarioOps.ts';
 import { scenariosToGanttWorkbook, addDays, listSheets, parseSharedStrings, parseSheet } from '../src/io/xlsxGantt.js';
-import { generateStrategies } from '../src/workspace/logic/generate.js';
+import { generateStrategies } from '../src/workspace/logic/generate.ts';
 import { clientFixture, SYNTHETIC } from './fixtures.mjs';
 
 const { makeApp, E } = await loadKit();

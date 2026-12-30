@@ -6,9 +6,9 @@
 // ASSUMED: the machine ID is a random per-device value 'SV-XXXX-XXXX' kept in this browser's storage (the engine takes "whatever string the caller derives");
 // the request file is a small JSON the vendor reads; what an expired key does is the `onExpiry` option of the edition record (editions.js effectiveEdition; default 'keep' = the edition stays until a new key is activated);
 // Remove licence returns the edition to 'open' (the default; mock E-01 asks the owner: Open or Free).
-import { verifyLicence } from './licenceKey.js';
+import { verifyLicence } from './licenceKey.ts';
 import { writeEdition, LICENCE_KEY } from './editions.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 export const KEY = LICENCE_KEY, MACHINE_KEY = 'airl.machine.v1';
 export const FALLBACK_EDITION = 'open';

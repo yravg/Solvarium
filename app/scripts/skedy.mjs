@@ -41,7 +41,7 @@ const load = async (rel) => {
   return fs.existsSync(f) ? import(pathToFileURL(f).href) : null;
 };
 const needFile = (p) => { if (!p) die('missing path argument'); if (!fs.existsSync(p)) die(`file not found: ${p}`); return p; };
-const mustPack = async () => (await load('src/agent/industry/index.js')) || unavailable('src/agent/industry/index.js');
+const mustPack = async () => (await load('src/agent/industry/index.ts')) || unavailable('src/agent/industry/index.ts');
 
 const jsonSafe = (o) => JSON.parse(JSON.stringify(o, (k, v) => (v instanceof RegExp ? String(v) : v)));
 const standardsOf = (I, p) => (p.standards || []).map(s => (typeof s === 'string' ? (I.standardById && I.standardById(s)) || { id: s } : s));
@@ -50,7 +50,7 @@ const cal = (c) => (c ? `${c.workdays}d/wk ${c.hoursPerDay}h` : '');
 async function loadRevision(file, i) {
   const [{ readSchedule }, { revisionFromRead }] = await Promise.all([
     import(pathToFileURL(path.join(APP, 'src/io/readSchedule.js')).href),
-    import(pathToFileURL(path.join(APP, 'src/analysis/forensics/rev.js')).href),
+    import(pathToFileURL(path.join(APP, 'src/analysis/forensics/rev.ts')).href),
   ]);
   const buf = fs.readFileSync(needFile(file));
   const res = readSchedule(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), path.basename(file));

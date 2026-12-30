@@ -1,8 +1,14 @@
 // XLG-183..186 (board 65): Exhibit C compliance of the driver schedule. Pure: JSON in, JSON out, ISO dates, calendar days.
 // The checks, clauses and due-date rules are data of the applied standard (pack.auto / manual / submissions); another exhibit is another pack.
 
-import { daysBetween, edate } from './cdRules.js';
-import { isoAddDays } from '../../util/dates.js';
+import { daysBetween, edate } from './cdRules.ts';
+import { DAY_MS, isoAddDays, utcOfIso } from '../../util/dates.ts';
+import {
+  requireAnalysisWasm,
+  wasmExcCheckSummary,
+  wasmExcLookahead,
+  wasmExcSubmissionCalendar,
+} from '../../engine/analysisWasmBridge.ts';
 
 export type CheckOutcome = 'pass' | 'warn' | 'fail' | 'open';
 
@@ -156,28 +162,86 @@ export function markPass(c: any, who?: { by?: string; at?: string } | null): Exc
   return { ...c, ticked: { by: (who && who.by) || '', at: (who && who.at) || '' } };
 }
 
+const epochDay = (iso: string): number => Math.round((utcOfIso(iso) as number) / DAY_MS);
+const isoOfDay = (d: number): string => new Date(d * DAY_MS).toISOString().slice(0, 10);
+
 export function checkSummary(rows: Array<{ result: CheckOutcome | string }>) {
-  const n = (r: CheckOutcome): number => rows.filter((x) => x.result === r).length;
-  return { pass: n('pass'), warn: n('warn'), fail: n('fail'), open: n('open'), total: rows.length };
+  if (rows.length) {
+    const codes = new Uint8Array(rows.length);
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i].result;
+      codes[i] = r === 'pass' ? 0 : r === 'warn' ? 1 : r === 'fail' ? 2 : r === 'open' ? 3 : 255;
+    }
+    const wr = requireAnalysisWasm('checkSummary', wasmExcCheckSummary(codes), new Uint32Array([0, 0, 0, 0, 0]));
+    return { pass: wr[0], warn: wr[1], fail: wr[2], open: wr[3], total: wr[4] };
+  }
+  return { pass: 0, warn: 0, fail: 0, open: 0, total: 0 };
 }
 
 export function submissionCalendar(pack: ExcPack | Record<string, any>): Array<{ id: string; label: string; basis: string; due: any; status: 'approved' | 'submitted' | 'late' | 'due'; days: any; [k: string]: unknown }> {
   const dd = pack.dataDate || '';
   const anchors = pack.anchors || {};
-  return ((pack.submissions || []) as ExcSubmissionRule[]).map((s) => {
-    const basis = s.basis || '';
-    const a = anchors[basis];
+  const subs = (pack.submissions || []) as ExcSubmissionRule[];
+  if (!subs.length || !dd) return [];
+  const aDays = new Int32Array(subs.length);
+  const offsets = new Int32Array(subs.length);
+  const everys = new Int32Array(subs.length);
+  const hasSub = new Uint8Array(subs.length);
+  const hasAppr = new Uint8Array(subs.length);
+  for (let i = 0; i < subs.length; i++) {
+    const s = subs[i], basis = s.basis || '', a = anchors[basis];
     if (!a) throw new Error(`${s.id}: unknown basis ${basis}`);
-    const due = (s.every ? isoAddDays(a, s.every * Math.floor((daysBetween(a, dd) as number) / s.every)) : isoAddDays(a, s.offset || 0)) as string;
-    const status: 'approved' | 'submitted' | 'late' | 'due' = s.approved ? 'approved' : s.submitted ? 'submitted' : due < dd ? 'late' : 'due';
-    return { id: s.id || '', label: s.label || '', basis: s.every ? (s.every === 7 ? 'weekly' : `every ${s.every} d`) : `${basis} + ${s.offset}`, due, status, days: status === 'late' ? (daysBetween(due, dd) as number) : status === 'due' ? (daysBetween(dd, due) as number) : null };
-  });
+    aDays[i] = epochDay(a);
+    offsets[i] = s.offset || 0;
+    everys[i] = s.every || 0;
+    hasSub[i] = s.submitted ? 1 : 0;
+    hasAppr[i] = s.approved ? 1 : 0;
+  }
+  const wr = requireAnalysisWasm('submissionCalendar', wasmExcSubmissionCalendar(aDays, offsets, everys, hasSub, hasAppr, epochDay(dd)), new Int32Array(subs.length * 3));
+  const ST: Array<'approved' | 'submitted' | 'late' | 'due'> = ['approved', 'submitted', 'late', 'due'];
+  return subs.map((s, i) => ({
+    id: s.id || '', label: s.label || '',
+    basis: s.every ? (s.every === 7 ? 'weekly' : `every ${s.every} d`) : `${s.basis || ''} + ${s.offset}`,
+    due: isoOfDay(wr[i * 3]), status: ST[wr[i * 3 + 1]] ?? 'due',
+    days: wr[i * 3 + 2] === -2147483648 ? null : wr[i * 3 + 2],
+  }));
 }
 
 export const LOOKAHEAD_CATS = 'abcdefghijk'.split('');
 export function lookAhead(pack: ExcPack | Record<string, any>, days = 60): { from: string; to: string; rows: Array<{ cat: string; activity: string; start: any; finish: any; status: 'completed' | 'overdue' | 'open'; remarks: string; [k: string]: unknown }>; overdue: number; emptyCats: string[]; [k: string]: unknown } {
   const from = pack.dataDate || '', to = isoAddDays(from, days - 1) as string;
-  const rows = ((pack.lookAhead || []) as ExcLookAheadItem[]).filter((r) => r.start <= to && (r.finish >= from || !r.done || r.early))
+  const src = (pack.lookAhead || []) as ExcLookAheadItem[];
+  if (src.length && from) {
+    const starts = new Int32Array(src.length);
+    const finishes = new Int32Array(src.length);
+    const cats = new Uint8Array(src.length);
+    const doneFlags = new Uint8Array(src.length);
+    const earlyFlags = new Uint8Array(src.length);
+    let ok = true;
+    for (let i = 0; i < src.length; i++) {
+      const r = src[i];
+      const ci = LOOKAHEAD_CATS.indexOf(r.cat);
+      if (ci < 0) { ok = false; break; }
+      starts[i] = epochDay(r.start);
+      finishes[i] = epochDay(r.finish);
+      cats[i] = ci;
+      doneFlags[i] = r.done ? 1 : 0;
+      earlyFlags[i] = r.early ? 1 : 0;
+    }
+    if (ok) {
+      const wr = requireAnalysisWasm('lookAhead', wasmExcLookahead(starts, finishes, cats, doneFlags, earlyFlags, epochDay(from), days), new Int32Array([0, 0, 0]));
+      const cnt = wr[0], overdue = wr[1], emptyMask = wr[2];
+      const ST: Array<'completed' | 'overdue' | 'open'> = ['completed', 'overdue', 'open'];
+      const rows = new Array(cnt);
+      for (let k = 0; k < cnt; k++) {
+        const r = src[wr[3 + k * 2]];
+        rows[k] = { cat: r.cat, activity: r.activity, start: r.start, finish: r.finish, status: ST[wr[4 + k * 2]] ?? 'open', remarks: r.remarks || '' };
+      }
+      const emptyCats = LOOKAHEAD_CATS.filter((_, idx) => (emptyMask & (1 << idx)) !== 0);
+      return { from, to, rows, overdue, emptyCats };
+    }
+  }
+  const rows = src.filter((r) => r.start <= to && (r.finish >= from || !r.done || r.early))
     .map((r, i) => ({ ...r, i })).sort((a, b) => (a.cat < b.cat ? -1 : a.cat > b.cat ? 1 : a.i - b.i))
     .map((r) => ({ cat: r.cat, activity: r.activity, start: r.start, finish: r.finish, status: (r.done ? 'completed' : r.finish < from ? 'overdue' : 'open') as 'completed' | 'overdue' | 'open', remarks: r.remarks || '' }));
   return { from, to, rows, overdue: rows.filter((r) => r.status === 'overdue').length, emptyCats: LOOKAHEAD_CATS.filter((c) => !rows.some((r) => r.cat === c)) };

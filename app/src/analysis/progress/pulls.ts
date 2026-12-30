@@ -3,7 +3,7 @@
 // adapter interface and the CSV parser. P6, OPC and SharePoint are adapters the host supplies; a source naming one that is not registered is refused.
 //   source: { id, kind: 'csv' | 'api' | 'p6' | 'opc' | 'sharepoint', url?, cadence: { every, ... }, mode: 'full' | 'auto' | 'partial', lastAt? }
 //   adapter: async (source) => { rows: [{ id, pct?, actStart?, actFinish?, remain?, asOf? }], statusDay }   (day indices, as statusUpdate takes them)
-import { statusUpdate } from './status.js';
+import { statusUpdate } from './status.ts';
 import { nextDue } from '../reports/distribution.ts';
 
 export type ProgressPullKind = 'csv' | 'api' | 'p6' | 'opc' | 'sharepoint';

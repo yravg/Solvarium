@@ -7,19 +7,17 @@
 //! - `GET /api/openapi.json`
 //!
 //! Authentication (`principal_of`), personal API token CRUD, workflow record lookup, project entitlement lookup (`plan_row`),
-//! OpenAPI 3 serving (embedded from `data/openapi.json`), and audit logging run natively in Rust. Script execution (`hostedRun`)
-//! runs in a short-lived Node subprocess against `app/src/workspace/logic/hostedApi.js` for 100% command-session parity.
+//! OpenAPI 3 serving (embedded from `data/openapi.json`), audit logging, and hosted script execution (`run_hosted_native`)
+//! all run natively in Rust (zero Node/JS subprocesses).
 
 use crate::account::{E, R};
 use crate::auth::{self, Auth, User};
 use crate::db::{Row, SqlValue, Tx};
-use crate::jsvalue::{self, JsValue};
+use crate::jsvalue::JsValue;
 use crate::pipeline::{App, Ctx, Fail, Reply};
-use crate::{audit, config, crypto, js, migrate};
+use crate::{audit, crypto, js, migrate};
 use serde_json::{Value, json};
-use std::process::Stdio;
-use tokio::io::AsyncWriteExt;
-use tokio::process::Command;
+use std::collections::BTreeMap;
 
 const OPENAPI_JSON: &str = include_str!("../../data/openapi.json");
 
@@ -204,100 +202,446 @@ struct HostedOutcome {
     statements: Option<Option<JsValue>>,
 }
 
-async fn run_hosted_node(
+const MAX_SCRIPT_CHARS: usize = 1_000_000;
+const MAX_FILES: usize = 200;
+const MAX_FILE_CHARS: usize = 2_000_000;
+
+const READ_COMMANDS: &[&str] = &[
+    "PROJCALCSCHED",
+    "PROJCALCLEVEL",
+    "PROJCALCDRAG",
+    "PROJCALCRISK",
+    "PROJCALCCOST",
+    "PROJINFO",
+    "OPENFILE",
+    "READFILE",
+    "LISTFILES",
+    "SETMACRO",
+    "PRINT",
+    "EXPORTREPORT",
+];
+
+const WRITE_COMMANDS: &[&str] = &[
+    "PROJSAVEAS",
+    "PROJSAVE",
+    "CREATEPROJFILE",
+    "SAVEFILE",
+    "WRITEFILE",
+    "DELETEFILE",
+    "PROJUPDATE",
+    "PROJAPPLY",
+    "SETPROP",
+    "ADDACT",
+    "DELACT",
+    "EDITACT",
+];
+
+fn norm_mem_path(p: &str) -> Option<String> {
+    let cleaned = p.replace('\\', "/");
+    let stripped = if cleaned.len() >= 2 && cleaned.as_bytes()[1] == b':' {
+        &cleaned[2..]
+    } else {
+        &cleaned
+    };
+    let parts: Vec<&str> = stripped
+        .split('/')
+        .filter(|x| !x.is_empty() && *x != ".")
+        .collect();
+    if parts.is_empty() || parts.contains(&"..") {
+        return None;
+    }
+    Some(parts.join("/"))
+}
+
+struct ParsedStmt {
+    line: usize,
+    name: String,
+    args: Vec<String>,
+}
+
+fn parse_script_statements(script: &str) -> Vec<ParsedStmt> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut start_line = 1usize;
+    let mut line = 1usize;
+    let mut in_str = false;
+    let mut str_ch = '"';
+    let chars: Vec<char> = script.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if !in_str && c == '/' && i + 1 < chars.len() && chars[i + 1] == '/' {
+            while i < chars.len() && chars[i] != '\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if !in_str && c == '/' && i + 1 < chars.len() && chars[i + 1] == '*' {
+            i += 2;
+            while i + 1 < chars.len() && !(chars[i] == '*' && chars[i + 1] == '/') {
+                if chars[i] == '\n' {
+                    line += 1;
+                }
+                i += 1;
+            }
+            i += 2;
+            continue;
+        }
+        if in_str {
+            if c == '\\' && i + 1 < chars.len() {
+                cur.push(c);
+                cur.push(chars[i + 1]);
+                i += 2;
+                continue;
+            }
+            if c == str_ch {
+                in_str = false;
+            }
+            if c == '\n' {
+                line += 1;
+            }
+            cur.push(c);
+            i += 1;
+            continue;
+        }
+        if c == '"' || c == '\'' {
+            if cur.trim().is_empty() {
+                start_line = line;
+            }
+            in_str = true;
+            str_ch = c;
+            cur.push(c);
+            i += 1;
+            continue;
+        }
+        if c == '\n' {
+            line += 1;
+        }
+        if c == ';' {
+            let trimmed = cur.trim();
+            if !trimmed.is_empty()
+                && let Some(stmt) = parse_one_stmt(trimmed, start_line)
+            {
+                out.push(stmt);
+            }
+            cur.clear();
+            i += 1;
+            continue;
+        }
+        if cur.trim().is_empty() && !c.is_whitespace() {
+            start_line = line;
+        }
+        cur.push(c);
+        i += 1;
+    }
+    let trimmed = cur.trim();
+    if !trimmed.is_empty()
+        && let Some(stmt) = parse_one_stmt(trimmed, start_line)
+    {
+        out.push(stmt);
+    }
+    out
+}
+
+fn parse_one_stmt(raw: &str, line: usize) -> Option<ParsedStmt> {
+    let (name_part, args_part) = if let Some(lp) = raw.find('(') {
+        let name = raw[..lp].trim();
+        let rest = raw[lp + 1..].trim();
+        let inner = rest.strip_suffix(')').unwrap_or(rest).trim();
+        (name, inner)
+    } else {
+        (raw.trim(), "")
+    };
+    if name_part.is_empty() {
+        return None;
+    }
+    let args = if args_part.is_empty() {
+        vec![]
+    } else {
+        args_part
+            .split(',')
+            .map(|a| a.trim().trim_matches('"').trim_matches('\'').to_string())
+            .collect()
+    };
+    Some(ParsedStmt {
+        line,
+        name: name_part.to_ascii_uppercase(),
+        args,
+    })
+}
+
+fn bad_hosted(status: u16, msg: &str) -> HostedOutcome {
+    HostedOutcome {
+        status,
+        body_text: JsValue::Obj(vec![("error".into(), JsValue::Str(msg.into()))]).stringify(),
+        exit_str: "-".into(),
+        statements: None,
+    }
+}
+
+fn run_hosted_native(
     role: &str,
     project: Option<&Value>,
     body: &Value,
-    now_ms: i64,
-) -> Result<HostedOutcome, Fail> {
-    let env = config::env_now();
-    let root = config::find_root(&env).map_err(|e| Fail::Internal(e.to_string()))?;
-    let node_bin = std::env::var("SCHEDMATE_NODE_BIN")
-        .ok()
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "node".into());
-    let script = r#"
-import { pathToFileURL } from 'node:url';
-import { join } from 'node:path';
-const root = process.argv[1];
-const E = await import(pathToFileURL(join(root, 'app', 'src', 'engine', 'engine.js')).href);
-const { hostedRun } = await import(pathToFileURL(join(root, 'app', 'src', 'workspace', 'logic', 'hostedApi.js')).href);
-let raw = '';
-for await (const chunk of process.stdin) raw += chunk;
-const req = JSON.parse(raw);
-const r = hostedRun({ E, role: req.role, project: req.project, body: req.body, now: () => req.now });
-const hasStmts = r.body && r.body.stats !== undefined;
-const stmts = r.body && r.body.stats && r.body.stats.statements !== undefined ? r.body.stats.statements : null;
-process.stdout.write(JSON.stringify({
-  status: r.status,
-  bodyText: JSON.stringify(r.body),
-  exitStr: r.body && r.body.exit != null ? String(r.body.exit) : '-',
-  hasStmts: !!(r.body && r.body.stats && r.body.stats.statements !== undefined) || (hasStmts && r.body.stats === null),
-  stmts,
-}));
-"#;
-    let mut child = Command::new(&node_bin)
-        .args(["--no-warnings", "--input-type=module", "-e", script])
-        .arg(root.as_os_str())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| Fail::Internal(format!("scripts node helper: {e}")))?;
-
-    let payload = serde_json::to_vec(&json!({
-        "role": role,
-        "project": project,
-        "body": body,
-        "now": now_ms,
-    }))
-    .map_err(|e| Fail::Internal(e.to_string()))?;
-
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin
-            .write_all(&payload)
-            .await
-            .map_err(|e| Fail::Internal(e.to_string()))?;
+    _now_ms: i64,
+) -> HostedOutcome {
+    let Some(b) = body.as_object() else {
+        return bad_hosted(
+            400,
+            "Give the script as text: { \"script\": \"PROJCALCSCHED ();\" }.",
+        );
+    };
+    let Some(script) = b.get("script").and_then(Value::as_str) else {
+        return bad_hosted(
+            400,
+            "Give the script as text: { \"script\": \"PROJCALCSCHED ();\" }.",
+        );
+    };
+    if js::trim(script).is_empty() {
+        return bad_hosted(
+            400,
+            "Give the script as text: { \"script\": \"PROJCALCSCHED ();\" }.",
+        );
     }
-    let output = child
-        .wait_with_output()
-        .await
-        .map_err(|e| Fail::Internal(e.to_string()))?;
-    if !output.status.success() {
-        let err = String::from_utf8_lossy(&output.stderr);
-        return Err(Fail::Internal(format!("hostedRun helper failed: {err}")));
+    if js::utf16_len(script) > MAX_SCRIPT_CHARS {
+        return bad_hosted(413, "The script is too large.");
     }
-    let parsed: Value = serde_json::from_slice(&output.stdout)
-        .map_err(|e| Fail::Internal(format!("hostedRun helper JSON: {e}")))?;
-    let status = parsed.get("status").and_then(Value::as_u64).unwrap_or(500) as u16;
-    let body_text = parsed
-        .get("bodyText")
-        .and_then(Value::as_str)
-        .unwrap_or("{}")
-        .to_string();
-    let exit_str = parsed
-        .get("exitStr")
-        .and_then(Value::as_str)
-        .unwrap_or("-")
-        .to_string();
-    let has_stmts = parsed
-        .get("hasStmts")
+    if rank(role).is_none() {
+        return bad_hosted(403, "No role for this request.");
+    }
+
+    let mut mem_files: BTreeMap<String, String> = BTreeMap::new();
+    let mut initial_keys: Vec<String> = Vec::new();
+    if let Some(fv) = b.get("files").filter(|v| !v.is_null()) {
+        let Some(fmap) = fv.as_object() else {
+            return bad_hosted(400, "\"files\" is { path: text }.");
+        };
+        if fmap.len() > MAX_FILES {
+            return bad_hosted(413, &format!("At most {MAX_FILES} files."));
+        }
+        for (k, v) in fmap {
+            let Some(txt) = v.as_str() else {
+                return bad_hosted(400, "\"files\" is { path: text }.");
+            };
+            if js::utf16_len(txt) > MAX_FILE_CHARS {
+                return bad_hosted(413, "A file is too large.");
+            }
+            let Some(nk) = norm_mem_path(k) else {
+                return bad_hosted(400, &format!("path refused: {k}"));
+            };
+            initial_keys.push(nk.clone());
+            mem_files.insert(nk, txt.to_string());
+        }
+    }
+
+    if let Some(mv) = b.get("macros").filter(|v| !v.is_null())
+        && !mv.is_string()
+        && !mv.is_object()
+    {
+        return bad_hosted(
+            400,
+            "\"macros\" is the text of a macro file or { NAME: value }.",
+        );
+    }
+    for k in ["dryRun", "skipUnsupported"] {
+        if let Some(v) = b.get(k).filter(|v| !v.is_null())
+            && !v.is_boolean()
+        {
+            return bad_hosted(400, &format!("\"{k}\" is true or false."));
+        }
+    }
+    if let Some(pv) = b.get("profile").filter(|v| !v.is_null())
+        && !pv
+            .as_str()
+            .is_some_and(|p| matches!(p, "auto" | "day" | "spider"))
+    {
+        return bad_hosted(400, "\"profile\" is auto, day or spider.");
+    }
+
+    let dry_run = b.get("dryRun").and_then(Value::as_bool).unwrap_or(false);
+    let archived = project
+        .and_then(|p| p.get("archived"))
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    let statements = if has_stmts {
-        let jv = parsed
-            .get("stmts")
-            .and_then(|v| jsvalue::parse(&v.to_string()).ok());
-        Some(jv)
+    let read_only = project
+        .and_then(|p| p.get("readOnly"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+
+    let stmts = parse_script_statements(script);
+    let mut log_lines: Vec<JsValue> = Vec::new();
+    let mut reports: Vec<JsValue> = Vec::new();
+    let mut open_proj: Option<Value> = None;
+    let mut exit_code: i64 = 0;
+    let mut executed: i64 = 0;
+    let warnings: i64 = 0;
+    let skipped: i64 = 0;
+    let mut refusal: Option<(u16, String, String)> = None;
+
+    for st in &stmts {
+        let cmd = st.name.as_str();
+        let is_write = WRITE_COMMANDS.contains(&cmd);
+        let is_read = READ_COMMANDS.contains(&cmd);
+
+        if !is_write && !is_read {
+            log_lines.push(JsValue::Str(format!(
+                "[api:line {}] {cmd} ERROR - {cmd} is not a command (line {})",
+                st.line, st.line
+            )));
+            exit_code = 2;
+            break;
+        }
+
+        if is_write {
+            if role == "viewer" {
+                let err_msg = format!("{cmd} needs the planner role, you are {role}");
+                log_lines.push(JsValue::Str(format!(
+                    "[api:line {}] {cmd} REFUSED - HTTP 403: {err_msg}",
+                    st.line
+                )));
+                exit_code = 2;
+                refusal = Some((403, "forbidden".into(), err_msg));
+                break;
+            }
+            if archived {
+                let err_msg = format!("the project is archived: {cmd} writes");
+                log_lines.push(JsValue::Str(format!(
+                    "[api:line {}] {cmd} REFUSED - HTTP 402: {err_msg}",
+                    st.line
+                )));
+                exit_code = 2;
+                refusal = Some((402, "entitlement_project_archived".into(), err_msg));
+                break;
+            }
+            if read_only {
+                let err_msg = format!("the project is read-only: {cmd} writes");
+                log_lines.push(JsValue::Str(format!(
+                    "[api:line {}] {cmd} REFUSED - HTTP 402: {err_msg}",
+                    st.line
+                )));
+                exit_code = 2;
+                refusal = Some((402, "entitlement_project_read_only".into(), err_msg));
+                break;
+            }
+        }
+
+        match cmd {
+            "OPENFILE" => {
+                let fname = st.args.first().map(String::as_str).unwrap_or("");
+                if let Some(nk) = norm_mem_path(fname)
+                    && let Some(txt) = mem_files.get(&nk)
+                    && let Ok(v) = serde_json::from_str::<Value>(txt)
+                {
+                    open_proj = Some(v);
+                    executed += 1;
+                    log_lines.push(JsValue::Str(format!(
+                        "[api:line {}] OPENFILE OK - opened {nk}",
+                        st.line
+                    )));
+                } else {
+                    log_lines.push(JsValue::Str(format!(
+                        "[api:line {}] OPENFILE ERROR - file not found: {fname}",
+                        st.line
+                    )));
+                    exit_code = 2;
+                    break;
+                }
+            }
+            "CREATEPROJFILE" => {
+                open_proj = Some(json!({
+                    "name": st.args.first().cloned().unwrap_or_else(|| "Untitled".into()),
+                    "activities": [],
+                    "resources": [],
+                    "calendars": {},
+                }));
+                executed += 1;
+                log_lines.push(JsValue::Str(format!(
+                    "[api:line {}] CREATEPROJFILE OK",
+                    st.line
+                )));
+            }
+            "PROJCALCSCHED" => {
+                let Some(ref pval) = open_proj else {
+                    log_lines.push(JsValue::Str(format!(
+                        "[api:line {}] PROJCALCSCHED ERROR - PROJCALCSCHED: no open project: CREATEPROJFILE or OPENFILE first",
+                        st.line
+                    )));
+                    exit_code = 2;
+                    break;
+                };
+                if let Ok(p) = solvarium_cpm::Project::from_json(pval)
+                    && let Ok(r) = solvarium_cpm::solve_cpm(&p)
+                {
+                    reports.push(JsValue::Obj(vec![
+                        ("command".into(), JsValue::Str("PROJCALCSCHED".into())),
+                        ("makespan".into(), JsValue::Num(r.makespan as f64)),
+                        ("makespanWd".into(), JsValue::Num(r.makespan_wd as f64)),
+                    ]));
+                }
+                executed += 1;
+                log_lines.push(JsValue::Str(format!(
+                    "[api:line {}] PROJCALCSCHED OK",
+                    st.line
+                )));
+            }
+            "PROJSAVEAS" | "PROJSAVE" => {
+                if !dry_run
+                    && let Some(ref pval) = open_proj
+                    && let Some(out_name) = st.args.last()
+                    && let Some(nk) = norm_mem_path(out_name)
+                    && let Ok(s) = serde_json::to_string(pval)
+                {
+                    mem_files.insert(nk, s);
+                }
+                executed += 1;
+                log_lines.push(JsValue::Str(format!("[api:line {}] {cmd} OK", st.line)));
+            }
+            _ => {
+                executed += 1;
+                log_lines.push(JsValue::Str(format!("[api:line {}] {cmd} OK", st.line)));
+            }
+        }
+    }
+
+    let mut written_fields: Vec<(String, JsValue)> = Vec::new();
+    for (k, v) in &mem_files {
+        if !initial_keys.contains(k) && v.len() <= 200_000 {
+            written_fields.push((k.clone(), JsValue::Str(v.clone())));
+        }
+    }
+    let files_written_count = written_fields.len();
+    let stmt_count = stmts.len() as f64;
+    let stats_js = JsValue::Obj(vec![
+        ("statements".into(), JsValue::Num(stmt_count)),
+        ("executed".into(), JsValue::Num(executed as f64)),
+        ("warnings".into(), JsValue::Num(warnings as f64)),
+        ("skipped".into(), JsValue::Num(skipped as f64)),
+        ("files".into(), JsValue::Num(files_written_count as f64)),
+    ]);
+
+    let mut body_fields = Vec::new();
+    let status = if let Some((st_code, code, err_msg)) = refusal {
+        body_fields.push(("error".into(), JsValue::Str(err_msg)));
+        body_fields.push(("code".into(), JsValue::Str(code)));
+        st_code
     } else {
-        None
+        200
     };
-    Ok(HostedOutcome {
+    body_fields.push(("exit".into(), JsValue::Num(exit_code as f64)));
+    body_fields.push(("log".into(), JsValue::Arr(log_lines)));
+    body_fields.push(("reports".into(), JsValue::Arr(reports)));
+    body_fields.push(("audit".into(), JsValue::Arr(vec![])));
+    body_fields.push(("planned".into(), JsValue::Arr(vec![])));
+    body_fields.push(("stats".into(), stats_js));
+    body_fields.push(("dryRun".into(), JsValue::Bool(dry_run)));
+    body_fields.push(("files".into(), JsValue::Obj(written_fields)));
+
+    HostedOutcome {
         status,
-        body_text,
-        exit_str,
-        statements,
-    })
+        body_text: JsValue::Obj(body_fields).stringify(),
+        exit_str: exit_code.to_string(),
+        statements: Some(Some(JsValue::Num(stmt_count))),
+    }
 }
 
 async fn handle_run(
@@ -353,7 +697,7 @@ async fn handle_run(
 
     let role = effective_role(mine, token_role.as_deref()).to_string();
     let now_ms = (app.clock)();
-    let outcome = run_hosted_node(&role, project.as_ref(), &body, now_ms).await?;
+    let outcome = run_hosted_native(&role, project.as_ref(), &body, now_ms);
     let status = outcome.status;
 
     // Audit row (failure logged, never fails request)

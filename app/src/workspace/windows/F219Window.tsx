@@ -3,9 +3,11 @@ import React from 'react';
 import type { ReactElement } from 'react';
 import RawSimpleWhatIfTab from '../../views/simple/SimpleWhatIfTab.tsx';
 
+type WhatIfMode = 'tia' | 'recovery' | 'scenarios' | 'matrix';
+
 const SimpleWhatIfTab = RawSimpleWhatIfTab as unknown as (props: {
   app: unknown;
-  initialMode: 'tia' | 'recovery';
+  initialMode: WhatIfMode;
   initialTargetId: string | null;
   inFullWindow?: boolean;
 }) => ReactElement | null;
@@ -15,8 +17,13 @@ export interface F219WindowProps {
   props?: { mode?: string; targetId?: string | null };
 }
 
+function resolveMode(mode: string | undefined): WhatIfMode {
+  if (mode === 'tia' || mode === 'scenarios' || mode === 'matrix') return mode;
+  return 'recovery';
+}
+
 export default function F219Window({ api, props }: F219WindowProps) {
-  const initMode: 'tia' | 'recovery' = props && props.mode === 'tia' ? 'tia' : 'recovery';
+  const initMode = resolveMode(props && props.mode);
   const initTargetId = props && props.targetId ? props.targetId : null;
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }} data-testid="f219-window">

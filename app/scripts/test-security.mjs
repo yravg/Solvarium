@@ -8,7 +8,7 @@
 // Usage: npm run test:security  (no network: DNS answers and providers are injected)
 import { zipSync, strToU8 } from 'fflate';
 import { parseXER, xerToProject } from '../src/io/xer.js';
-import { safeUnzip } from '../src/io/safeZip.js';
+import { safeUnzip } from '../src/io/safeZip.ts';
 import { listWorkbookSheets } from '../src/io/xlsxGantt.js';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -16,11 +16,11 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import { facts, narrative } from '../src/analysis/reports/pack.js';
+import { facts, narrative } from '../src/analysis/reports/pack.ts';
 import * as A from '../src/analysis/reports/audience.ts';
 import { escapeHtml } from '../src/util/html.ts';
-import { viewerScript } from '../src/workspace/logic/publish.js';
-import { lobDemo } from '../src/workspace/logic/lob.js';
+import { viewerScript } from '../src/workspace/logic/publish.ts';
+import { lobDemo } from '../src/workspace/logic/lob.ts';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { createAuth, memoryMailer } from '../../server/auth.mjs';
@@ -34,7 +34,7 @@ import path from 'node:path';
 
 const APP = fileURLToPath(new URL('..', import.meta.url)), ROOT = path.join(APP, '..');
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name).split(path.sep).join('/')]);
-const srcFiles = () => walk(path.join(APP, 'src')).filter(f => /\.(m?js|jsx)$/.test(f));
+const srcFiles = () => walk(path.join(APP, 'src')).filter(f => /\.(m?js|[jt]sx|ts)$/.test(f));
 let fails = 0;
 const ok = (c, m, extra) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (c || extra === undefined ? '' : '  -> ' + extra)); if (!c) fails++; };
 const section = (t) => console.log('\n' + t);
@@ -86,7 +86,7 @@ section('QA-02 zip bomb: decompressed size checked before inflating');
 
 section('QA-02 every XLSX / ZIP reader goes through safeUnzip');
 {
-  const hits = srcFiles().filter(f => !f.endsWith('io/safeZip.js') && /\bunzipSync\(/.test(readFileSync(f, 'utf8')));
+  const hits = srcFiles().filter(f => !f.endsWith('io/safeZip.ts') && /\bunzipSync\(/.test(readFileSync(f, 'utf8')));
   ok(hits.length === 0, 'no reader calls fflate unzipSync directly', hits.join(' | '));
 }
 
@@ -219,7 +219,7 @@ section('QA-06 CSP on the page, HSTS at the front door');
 section('QA-08 one HTML escaper; hostile activity names stay text');
 {
   ok(escapeHtml(`<img src=x onerror=alert(1)>"'&`) === '&lt;img src=x onerror=alert(1)&gt;&quot;&#39;&amp;', 'escapeHtml escapes & < > " and \'');
-  const builders = ['analysis/reports/charts.js', 'analysis/reports/cover.js', 'analysis/reports/layout.ts', 'analysis/reports/manifest.js', 'analysis/reports/pack.js', 'workspace/logic/lob.js', 'workspace/logic/printModel.js'];
+  const builders = ['analysis/reports/charts.ts', 'analysis/reports/cover.ts', 'analysis/reports/layout.ts', 'analysis/reports/manifest.ts', 'analysis/reports/pack.ts', 'workspace/logic/lob.ts', 'workspace/logic/printModel.ts'];
   const own = builders.filter(f => !/import \{ escapeHtml as esc \} from '\.\.\/\.\.\/util\/html\.(?:js|ts)'/.test(readFileSync(path.join(APP, 'src', f), 'utf8')));
   ok(own.length === 0, 'the report / print builders use the shared escaper, not a copy of their own', own.join());
   const EVIL = `<img src=x onerror=alert(1)>"`;

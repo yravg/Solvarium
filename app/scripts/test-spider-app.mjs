@@ -5,24 +5,24 @@
 //
 // Usage: npm run test:spider-app
 import { existsSync, readFileSync } from 'node:fs';
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
-import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
+import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.ts';
 import * as SP from '../src/io/spider.js';
 import { syncSpiderSource, EDIT_KINDS } from '../src/io/spiderEdit.ts';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
-import { runSpiderLevel, runSpiderRscDrag, levelledForApp, normalizeLevelOptions, previousVersionOf, LEVEL_FIELDS } from '../src/analysis/parity/spiderLevel.js';
-import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.js';
-import { SPIDER_COLS, SPIDER_COL_KEYS, spiderCell, spiderSortValue, sortCodes, fmtFloatValue } from '../src/analysis/gantt/spiderCols.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
+import { runSpiderLevel, runSpiderRscDrag, levelledForApp, normalizeLevelOptions, previousVersionOf, LEVEL_FIELDS } from '../src/analysis/parity/spiderLevel.ts';
+import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.ts';
+import { SPIDER_COLS, SPIDER_COL_KEYS, spiderCell, spiderSortValue, sortCodes, fmtFloatValue } from '../src/analysis/gantt/spiderCols.ts';
 import { availableProfiles, defaultProfile, effectiveProfile, normalizeCalc, saveSpiderCalc, loadSpiderCalc, SPIDER_CALC_KIND } from '../src/projects/spiderCalc.ts';
-import { createStore, serializeProject, reviveProject } from '../src/projects/store.js';
+import { createStore, serializeProject, reviveProject } from '../src/projects/store.ts';
 import * as E from '../src/engine/engine.js';
 import { BASE, act, link, build, sd, iso } from './spider-synth.mjs';
 import { spiderFixture, SPIDER_RSC_KEYS, SPIDER_KEYS } from './fixtures.mjs';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
 import { nodeDragWorkers } from './spider-drag-lib.mjs';
-import { startRscDrag } from '../src/analysis/parity/spiderDragPool.js';
+import { startRscDrag } from '../src/analysis/parity/spiderDragPool.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };

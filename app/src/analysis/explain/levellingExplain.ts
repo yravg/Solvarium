@@ -1,4 +1,4 @@
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 
 export interface LevellingActivity {
   id: string;

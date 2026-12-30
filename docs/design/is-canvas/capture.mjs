@@ -10,7 +10,7 @@ const IMG = fileURLToPath(new URL('project/img/', HERE));
 const b = await chromium.launch(), errs = [];
 // two-recipe sample so the Recipes window (F185) leaves its empty state
 const sample = (pg) => pg.evaluate(async () => {
-  const M = await import('/src/analysis/alice/recipeMatrix.js');
+  const M = await import('/src/analysis/alice/recipeMatrix.ts');
   const H = ['Recipe Name', 'Number', 'Operation name', 'Precedence', 'Crew Type', 'Min. Crews Required', 'Max. Crews Required', 'ALICE duration (hours)'];
   window.__wsApi.commit(M.recipeProject(M.parseRecipeMatrix([H, ['Columns', 1, 'Erect', '^FS,$FS', 'Steel Crew', 1, 1, '8'], ['Slab', 1, 'Pour', '^FS,$FS', 'Concrete Crew', 1, 1, '16']], [['Crew', 'Qty. Available', '$/ hour'], ['Steel Crew', 1, 60], ['Concrete Crew', 1, 80]])).project, 'board sample');
 });

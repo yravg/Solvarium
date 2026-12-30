@@ -9,7 +9,7 @@
 //            'css:<selector>' (any element matching), or 'any'. items = [{ key, label, hint?, onClick(ctx), disabled?, reason? }] or a function
 //            (ctx) => items. Every menu ends with the common group: What is this? (the help card), plus the window actions on a window.
 import { formatCombo, canon } from './keys.js';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 
 export const TIP_DELAY = 500;
 

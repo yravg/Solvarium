@@ -3,12 +3,12 @@
 // Credits appear only after GET topup reports paid (polling); the browser return of the payment page is never trusted (CHS-057).
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import { getWallet, postTopup, getTopup, getUsage, getUsageRuns, usageCsvUrl } from '../../../chat/api.js';
+import { getWallet, postTopup, getTopup, getUsage, getUsageRuns, usageCsvUrl } from '../../../chat/api.ts';
 import { getLocale } from '../../../i18n/index.js';
 import { tr, useLocale, Sheet, useMe, refreshMe, useSignIn } from './base.tsx';
 import { PACKS, packOf, METHODS, methodsFor, fixMethod, formatRp, formatPackCredits, formatCredits, walletOf, split, PLAN_ORDER, PLAN_LINES, planPrice } from './logic.ts';
 import type { BillingMe, PaymentMethod, PlanTier, WalletScope } from './logic.ts';
-import { bestEffort } from '../../../util/safe.js';
+import { bestEffort } from '../../../util/safe.ts';
 
 const POLL_MS = 2000;
 const pad = (n: number): string => String(n).padStart(2, '0');

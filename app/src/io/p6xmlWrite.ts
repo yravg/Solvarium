@@ -103,8 +103,20 @@ export function writeP6XML(px: P6XmlInput): string {
   const ver = String((px.header && px.header.version) || '').replace(/^P6 XML\s*/, '') || '19.12';
   const out: string[] = ['<?xml version="1.0" encoding="UTF-8"?>', '<APIBusinessObjects xmlns="http://xmlns.oracle.com/Primavera/P6/V' + ver + '/API/BusinessObjects" version="' + ver + '">'];
   const rsrcTypes: Record<string, string> = { RT_Equip: 'Nonlabor', RT_Mat: 'Material' };
+  const rateByRsrc: Record<string, string> = {};
+  for (const rr of T('RSRCRATE')) {
+    if (rr.rsrc_id && rr.cost_per_qty && Number(rr.cost_per_qty) > 0 && !rateByRsrc[rr.rsrc_id]) rateByRsrc[rr.rsrc_id] = rr.cost_per_qty;
+  }
   for (const c of T('CALENDAR')) out.push(calendarXml(c));
-  for (const r of T('RSRC')) out.push('<Resource>' + tag('ObjectId', r.rsrc_id) + tag('Id', r.rsrc_short_name) + tag('Name', r.rsrc_name) + tag('ResourceType', (r.rsrc_type && rsrcTypes[r.rsrc_type]) || 'Labor') + tag('CalendarObjectId', r.clndr_id) + tag('DefaultUnitsPerTime', r.def_qty_per_hr) + '</Resource>');
+  for (const r of T('RSRC')) out.push('<Resource>' + tag('ObjectId', r.rsrc_id) + tag('Id', r.rsrc_short_name) + tag('Name', r.rsrc_name) + tag('ResourceType', (r.rsrc_type && rsrcTypes[r.rsrc_type]) || 'Labor') + tag('CalendarObjectId', r.clndr_id) + tag('DefaultUnitsPerTime', r.def_qty_per_hr) + tag('DefaultPricePerUnit', r.rsrc_id ? rateByRsrc[r.rsrc_id] : '') + '</Resource>');
+  for (const ct of T('ACTVTYPE')) out.push('<ActivityCodeType>' + tag('ObjectId', ct.actv_code_type_id) + tag('Name', ct.actv_code_type) + tag('Length', ct.actv_short_len || '20') + '</ActivityCodeType>');
+  for (const cv of T('ACTVCODE')) out.push('<ActivityCode>' + tag('ObjectId', cv.actv_code_id) + tag('CodeTypeObjectId', cv.actv_code_type_id) + tag('CodeValue', cv.short_name || cv.actv_code_name) + tag('Description', cv.actv_code_name || cv.short_name) + '</ActivityCode>');
+  for (const ut of T('UDFTYPE')) out.push('<UDFType>' + tag('ObjectId', ut.udf_type_id) + tag('SubjectArea', 'Activity') + tag('Title', ut.udf_type_label || ut.udf_type_name) + tag('DataType', ut.logical_data_type || 'Text') + '</UDFType>');
+  const topicById: Record<string, string> = {};
+  for (const mt of T('MEMOTYPE')) {
+    if (mt.memo_type_id) topicById[mt.memo_type_id] = mt.memo_type || 'Note';
+    out.push('<NotebookTopic>' + tag('ObjectId', mt.memo_type_id) + tag('Name', mt.memo_type || 'Note') + '</NotebookTopic>');
+  }
   for (const p of T('PROJECT')) {
     const pid = p.proj_id || '', wbs = T('PROJWBS').filter(w => w.proj_id === pid), root = wbs.find(w => yes(w.proj_node_flag));
     const tasks = T('TASK').filter(t => t.proj_id === pid), mine = new Set(tasks.map(t => t.task_id));
@@ -116,7 +128,10 @@ export function writeP6XML(px: P6XmlInput): string {
       + tasks.map(a => activityXml(a, root)).join('')
       + T('TASKPRED').filter(r => mine.has(r.task_id)).map(r => '<Relationship>' + tag('ObjectId', r.task_pred_id) + tag('PredecessorActivityObjectId', r.pred_task_id) + tag('SuccessorActivityObjectId', r.task_id)
         + tag('PredecessorProjectObjectId', r.pred_proj_id) + tag('SuccessorProjectObjectId', r.proj_id) + tag('Type', (r.pred_type && X_REL[r.pred_type]) || 'Finish to Start') + tag('Lag', r.lag_hr_cnt || '0') + '</Relationship>').join('')
-      + T('TASKRSRC').filter(r => mine.has(r.task_id)).map(x => '<ResourceAssignment>' + tag('ObjectId', x.taskrsrc_id) + tag('ActivityObjectId', x.task_id) + tag('ResourceObjectId', x.rsrc_id) + tag('PlannedUnits', x.target_qty) + tag('PlannedUnitsPerTime', x.target_qty_per_hr) + '</ResourceAssignment>').join('')
+      + T('TASKRSRC').filter(r => mine.has(r.task_id)).map(x => '<ResourceAssignment>' + tag('ObjectId', x.taskrsrc_id) + tag('ActivityObjectId', x.task_id) + tag('ResourceObjectId', x.rsrc_id) + tag('PlannedUnits', x.target_qty) + tag('PlannedUnitsPerTime', x.target_qty_per_hr) + tag('ActualUnits', x.act_reg_qty) + tag('RemainingUnits', x.remain_qty) + tag('PlannedCost', x.target_cost) + tag('ActualCost', x.act_reg_cost) + tag('RemainingCost', x.remain_cost) + '</ResourceAssignment>').join('')
+      + T('TASKACTV').filter(r => mine.has(r.task_id)).map(a => '<ActivityCodeAssignment>' + tag('ActivityObjectId', a.task_id) + tag('ActivityCodeTypeObjectId', a.actv_code_type_id) + tag('ActivityCodeObjectId', a.actv_code_id) + tag('ProjectObjectId', pid) + '</ActivityCodeAssignment>').join('')
+      + T('UDFVALUE').filter(r => mine.has(r.fk_id)).map(v => '<UDFValue>' + tag('UDFTypeObjectId', v.udf_type_id) + tag('ForeignObjectId', v.fk_id) + tag('Text', v.udf_text) + tag('Double', v.udf_number) + tag('StartDate', xmlDate(v.udf_date)) + '</UDFValue>').join('')
+      + T('TASKMEMO').filter(r => mine.has(r.task_id)).map(m => '<ActivityNote>' + tag('ObjectId', m.memo_id) + tag('ActivityObjectId', m.task_id) + tag('NotebookTopicObjectId', m.memo_type_id) + tag('NotebookTopicName', m.memo_type_id ? topicById[m.memo_type_id] : '') + tag('Note', m.task_memo) + '</ActivityNote>').join('')
       + '</Project>');
   }
   out.push('</APIBusinessObjects>');

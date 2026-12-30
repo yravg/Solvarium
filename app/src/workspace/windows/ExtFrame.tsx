@@ -5,10 +5,10 @@
 // with its time (the Dev Tools console); onCrash / onDead report a silent or throwing frame and a frame that navigated away.
 import React, { useEffect, useMemo, useRef } from 'react';
 import SDK_TEXT from '../../plugins/sdk/sol.js?raw';
-import { frameDoc, frameGuard, wrapDoc, FRAME_SANDBOX, FRAME_PAGE } from '../../plugins/runtime.js';
-import { createHost } from '../../plugins/host.js';
-import { guardHost } from '../../plugins/guard.js';
-import { createBridge, withDownloadConsent, channelToken } from '../../plugins/bridge.js';
+import { frameDoc, frameGuard, wrapDoc, FRAME_SANDBOX, FRAME_PAGE } from '../../plugins/runtime.ts';
+import { createHost } from '../../plugins/host.ts';
+import { guardHost } from '../../plugins/guard.ts';
+import { createBridge, withDownloadConsent, channelToken } from '../../plugins/bridge.ts';
 import { getLocale } from '../../i18n/index.js';
 import { confirmDialog } from '../../util/appDialog.ts';
 

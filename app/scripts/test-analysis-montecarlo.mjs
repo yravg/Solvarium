@@ -6,10 +6,10 @@ import os from 'node:os';
 import { datasets, solveCPM, makeCalendar } from '../src/engine/engine.js';
 import { simulate, simulateSteps, createRunner, prepare, BLOCK, hourEvery, streamFingerprint, HOUR_FULL_BUDGET, HOUR_KERNEL_BUDGET } from '../src/analysis/risk/mc.js';
 import { buildKernel } from '../src/analysis/risk/cpmKernel.ts';
-import { percentiles } from '../src/analysis/risk/sensitivity.js';
-import { blockSeed } from '../src/analysis/risk/sample.js';
-import { runFingerprint } from '../src/analysis/risk/fingerprint.js';
-import { startSimulation, DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, clampIterations, iterationAdvice, estimateSeconds } from '../src/analysis/risk/mcPool.js';
+import { percentiles } from '../src/analysis/risk/sensitivity.ts';
+import { blockSeed } from '../src/analysis/risk/sample.ts';
+import { runFingerprint } from '../src/analysis/risk/fingerprint.ts';
+import { startSimulation, DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, clampIterations, iterationAdvice, estimateSeconds } from '../src/analysis/risk/mcPool.ts';
 import { stressProject, triInputs } from '../src/analysis/risk/benchmark.ts';
 import { randomProject, randomCfg, plainResult, firstDiff, kernelEqualsEngine, nodeWorkers, rngf } from './mc-lib.mjs';
 
@@ -31,7 +31,7 @@ console.log('seed repeatability');
 
 console.log('hour-resolution CPM per iteration (T-45-07)');
 { const { simulateSteps, runBlock } = await import('../src/analysis/risk/mc.js');
-  const { analysisDates } = await import('../src/analysis/parity/api.js');
+  const { analysisDates } = await import('../src/analysis/parity/api.ts');
   const H = { hours: true, startDate: '2026-10-05' };
   const flat = Object.fromEntries(P.activities.map(a => [a.id, { o: a.dur, ml: a.dur, p: a.dur, dist: 'tri' }]));
   const z = simulate(P, { inputs: flat }, { iterations: 100, seed: 5, ...H });
@@ -147,7 +147,7 @@ console.log('what the kernel does not model falls back to solveCPM, and says so'
   ok(rc.ok && rc.rc && rc.engine === 'solveCPM' && /resource-constrained/.test(rc.engineWhy), 'resource-constrained iterations (opts.rc) → AIRL through the engine · ' + rc.engineWhy); }
 
 console.log('hour-resolution CPM: forward-only kernel = solveTimeCpm, and the cost rule');
-{ const { networkFromProject } = await import('../src/analysis/parity/network.js'), { solveTimeCpm } = await import('../src/analysis/parity/timeCpm.js'), { hourKernelFor } = await import('../src/analysis/risk/hourKernel.ts');
+{ const { networkFromProject } = await import('../src/analysis/parity/network.ts'), { solveTimeCpm } = await import('../src/analysis/parity/timeCpm.ts'), { hourKernelFor } = await import('../src/analysis/risk/hourKernel.ts');
   const H = 3600000, DAY = 86400000;
   let bad = 0, tot = 0;
   for (let sd = 1; sd <= 60; sd++) {
@@ -189,7 +189,7 @@ console.log('streaming results');
   const rn = createRunner(P, cfgS, { iterations: 6000, seed: 21 }), es = Array.from(rn.rcx.mrg, () => []);
   for (let b = 0; b < rn.rcx.nBlocks; b++) { const g = rn.job(b, 'main'); let r = g.next(); while (!r.done) r = g.next(); r.value.mergeEs.forEach((a, k) => es[k].push(...a)); }
   const exact = es.map(a => { const s = a.slice().sort((x, y) => x - y); return s[Math.ceil(0.8 * s.length) - 1]; });
-  const { pct } = await import('../src/analysis/risk/sample.js');
+  const { pct } = await import('../src/analysis/risk/sample.ts');
   ok(res.merges.length === rn.rcx.mrg.length && res.merges.length > 0 && res.merges.every((m, k) => m.p80 === exact[k] && pct(m.es, 0.8) === exact[k] && m.es.length === 5000 && m.n === 6000), `merge nodes (${res.merges.length}): the P80 start of 6,000 iterations is exact from 5,000 kept quantile points`);
   const small = simulate(P, { inputs }, { iterations: 800, seed: 21 });
   ok(small.merges.every(m => m.es.length === 800 && m.p80 === pct(m.es, 0.8)), 'at most 5,000 iterations every start date is kept');
@@ -282,7 +282,7 @@ console.log('iteration defaults and clamps (US-MC01)');
   ok(big.low && big.seconds10k > 20 && big.seconds10k < 30 && !big.slow && iterationAdvice(5000, 100000, 1).slow && !fast.slow, `slow-run note: 5,000 activities x 100,000 iterations on one core is flagged (${Math.round(estimateSeconds(5000, 100000, 1))} s), 10,000 on eight workers is not (${Math.round(fast.secondsNow)} s)`);
   // the run bar on screen
   const { build } = await import('esbuild'), { mkdtempSync, rmSync, writeFileSync } = await import('node:fs'), { join, dirname } = await import('node:path'), { fileURLToPath, pathToFileURL } = await import('node:url');
-  const { makeAnalysisContext } = await import('../src/analysis/context.js');
+  const { makeAnalysisContext } = await import('../src/analysis/context.ts');
   const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.an-mc-')), norm = f => JSON.stringify(f.split(String.fromCharCode(92)).join('/'));
   writeFileSync(join(tmp, 'entry.jsx'), `export { default as RISK } from ${norm(join(here, '../src/views/analysis/risk/index.ts'))};
 export { riskState } from ${norm(join(here, '../src/views/analysis/risk/common.tsx'))};
@@ -309,7 +309,7 @@ console.log('review F58: the levelled plan and Spider\'s scenario files');
   const { officialDemoDir } = await import('./fixtures.mjs');
   const { readSchedule } = await import('../src/io/readSchedule.js');
   const { siblingNames, loadSiblingInputs } = await import('../src/analysis/risk/scenarioSiblings.ts');
-  const { levelledShown } = await import('../src/analysis/risk/runState.js');
+  const { levelledShown } = await import('../src/analysis/risk/runState.ts');
   const dir = officialDemoDir('spider/sprj');
   ok(JSON.stringify(siblingNames('1km_road.005.sprj')) === JSON.stringify({ opt: '1km_road_opt.005.sprj', exp: '1km_road_exp.005.sprj', pes: '1km_road_pes.005.sprj' }) && siblingNames('1km_road_opt.005.sprj') === null && siblingNames('x.xer') === null, 'siblingNames: the plan names its three scenario files; a scenario file or another format has none');
   ok(levelledShown({ plan: { ok: true } }) && !levelledShown({ plan: null }) && !levelledShown({ plan: { ok: false } }), 'resource-constrained is the default when a levelled plan exists');
@@ -344,7 +344,7 @@ console.log('review F58: the levelled plan and Spider\'s scenario files');
   const d1 = firstDiff(plainResult(await pr(1)), plainResult(rB)), d3 = firstDiff(plainResult(await pr(3)), plainResult(rB));
   ok(d1 === '' && d3 === '', 'B: 1 and 3 workers give simulate()\'s result (' + (d1 || 'identical') + ' / ' + (d3 || 'identical') + ')');
   // the Risk menu window (F66): mode RCS on a Spider project takes the same sampler
-  const { payloadOf } = await import('../src/workspace/logic/mcSetup.js');
+  const { payloadOf } = await import('../src/workspace/logic/mcSetup.ts');
   const p66 = { ...p, ext: { F66: { mode: 'rcs', base: 'manual', inputs: got.inputs, iterations: 500, seed: 42 } } };
   const pl = payloadOf(p66, undefined, base.meta.day0), plCpm = payloadOf({ ...p66, ext: { F66: { ...p66.ext.F66, mode: 'sched' } } }, undefined, base.meta.day0);
   ok(pl.ok && pl.opts.spiderRsc && pl.project.spiderSource && !plCpm.opts.spiderRsc && payloadOf(p66).opts.spiderRsc === undefined, 'F66: mode RCS on a Spider project with a start date asks for the Spider sampler; Scheduling mode or no start date does not');
@@ -355,7 +355,7 @@ console.log('review F58: the levelled plan and Spider\'s scenario files');
 
 console.log('F151: the saved Level options (Spider) and adopted order (AIRL) drive the samples');
 { const { spiderToProject } = await import('../src/io/spider.js');
-  const { runSpiderLevel, levelledForApp } = await import('../src/analysis/parity/spiderLevel.js');
+  const { runSpiderLevel, levelledForApp } = await import('../src/analysis/parity/spiderLevel.ts');
   const { build, act, link } = await import('./spider-synth.mjs');
   // A(16h) and B(8h) share crew R2 (capacity 1); C(8h) follows A, M waits on B and C. field 'start' ties A and B, the shorter
   // duration B goes first (M at day 4); field 'alapStart' puts the critical A first (M at day 3). The saved option must change the sample.

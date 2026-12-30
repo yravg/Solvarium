@@ -1,4 +1,4 @@
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 // Import preferences (browser-local). askSheet: when a workbook has several sheets, ask which to import (default on).
 export interface ImportPrefs {
   askSheet?: boolean;

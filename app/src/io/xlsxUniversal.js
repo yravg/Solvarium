@@ -1,24 +1,39 @@
 import { strFromU8 } from 'fflate';
-import { safeUnzip } from './safeZip.js';
-import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.js';
+import { safeUnzip } from './safeZip.ts';
+import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.ts';
 import { engineApi } from '../engine/engineApi.js';
 import { unxml } from './xlsxGantt.js';
+import { makeCalendar } from '../engine/engine.js';
 
-const UNIVERSAL_SHEETS = ['TASK', 'TASKPRED', 'TASKRSRC', 'SLV'];
+const UNIVERSAL_SHEETS = ['TASK', 'TASKPRED', 'TASKRSRC', 'RSRC', 'CALENDAR', 'SLV'];
 const clone = (v) => JSON.parse(JSON.stringify(v == null ? null : v));
 
 export function projectToUniversalSheets(project) {
   const p = project || {};
   const acts = p.activities || [];
+  const f16Codes = (p.ext && p.ext.F16 && p.ext.F16.codes) || {};
+  const u04Notes = (p.ext && p.ext.U04 && (p.ext.U04.notes || p.ext.U04)) || {};
   const taskRows = acts.map((a) => ({
     task_code: String(a.id),
     task_name: String(a.name || a.id),
     target_drtn_hr_cnt: Number(a.dur || 0) * 8,
     dur_days: Number(a.dur || 0),
+    rem_days: a.remain != null ? Number(a.remain) : (a.status === 'Complete' ? 0 : Number(a.dur || 0)),
     wbs_code: String(a.wbs || ''),
     clndr_id: String(a.cal || p.defaultCal || ''),
-    status_code: String(a.status || 'Not Started'),
-    phys_complete_pct: Number(a.pct ?? a.percentComplete ?? 0),
+    task_type: String(a.p6Type || (Number(a.dur || 0) === 0 ? 'TT_Mile' : 'TT_Task')),
+    status_code: String(a.status || 'NotStart'),
+    phys_complete_pct: Number(a.phys ?? a.pct ?? a.percentComplete ?? 0),
+    cstr_type: a.cstr && a.cstr.type ? String(a.cstr.type) : '',
+    cstr_day: a.cstr && a.cstr.day != null ? Number(a.cstr.day) : '',
+    act_start: a.actStart != null ? Number(a.actStart) : '',
+    act_finish: a.actFinish != null ? Number(a.actFinish) : '',
+    bl_start: a.blStart != null ? Number(a.blStart) : '',
+    bl_finish: a.blFinish != null ? Number(a.blFinish) : '',
+    suspend_day: a.suspendDay != null ? Number(a.suspendDay) : '',
+    resume_day: a.resumeDay != null ? Number(a.resumeDay) : '',
+    codes_json: f16Codes[a.id] && Object.keys(f16Codes[a.id]).length ? JSON.stringify(f16Codes[a.id]) : '',
+    notes: Array.isArray(u04Notes[a.id]) ? u04Notes[a.id].map((n) => String((n && n.text) || '').trim()).filter(Boolean).join(' | ') : '',
   }));
   const predRows = [];
   for (const a of acts) {
@@ -44,14 +59,42 @@ export function projectToUniversalSheets(project) {
       });
     }
   }
+  const resDefRows = (p.resources || []).map((r) => ({
+    rsrc_id: String(r.id),
+    rsrc_name: String(r.name || r.id),
+    rsrc_type: String(r.type || 'RT_Labor'),
+    cap: Number(r.cap || 1),
+    rate: Number(r.rate || 0),
+  }));
+  const calDefRows = Object.entries(p.calendars || {}).map(([id, c]) => {
+    const week = Array.isArray(c && c.week) && c.week.length === 7 ? c.week.map((v) => (v ? 1 : 0)).join(',') : '1,1,1,1,1,0,0';
+    const nonWork = [];
+    if (c && c.isWork && c.isWork.length && Array.isArray(c.week) && c.week.length === 7) {
+      const day0 = Number(c.day0 || 0);
+      for (let d = 0; d < Math.min(c.isWork.length, 3660); d++) {
+        const expected = c.week[(day0 + d) % 7] ? 1 : 0;
+        if (!c.isWork[d] && expected) nonWork.push(d);
+      }
+    } else if (c && Array.isArray(c.nonWorkDays)) {
+      for (const d of c.nonWorkDays) nonWork.push(Number(d));
+    }
+    return {
+      clndr_id: String(id),
+      clndr_name: String((c && c.name) || id),
+      hours_per_day: Number((c && (c.hoursPerDay || c.hpd)) || 8),
+      week,
+      non_work_days: nonWork.join(','),
+    };
+  });
   const metaRows = [
     { key: 'format', value: 'SLV1' },
     { key: 'project_name', value: String(p.name || 'Schedule') },
+    { key: 'start_date', value: String(p.startDate || '') },
     { key: 'default_cal', value: String(p.defaultCal || '') },
     { key: 'data_date', value: String(p.dataDate ?? 0) },
     { key: 'currency', value: String(p.currency || 'USD') },
   ];
-  return { TASK: taskRows, TASKPRED: predRows, TASKRSRC: rsrcRows, SLV: metaRows };
+  return { TASK: taskRows, TASKPRED: predRows, TASKRSRC: rsrcRows, RSRC: resDefRows, CALENDAR: calDefRows, SLV: metaRows };
 }
 
 function objRowsToGrid(objs, headers) {
@@ -62,9 +105,11 @@ function objRowsToGrid(objs, headers) {
 export function buildUniversalXlsxWorkbook(project) {
   const sheets = projectToUniversalSheets(project);
   const rawSheets = [
-    { name: 'TASK', rows: objRowsToGrid(sheets.TASK, ['task_code', 'task_name', 'target_drtn_hr_cnt', 'dur_days', 'wbs_code', 'clndr_id', 'status_code', 'phys_complete_pct']) },
+    { name: 'TASK', rows: objRowsToGrid(sheets.TASK, ['task_code', 'task_name', 'target_drtn_hr_cnt', 'dur_days', 'rem_days', 'wbs_code', 'clndr_id', 'task_type', 'status_code', 'phys_complete_pct', 'cstr_type', 'cstr_day', 'act_start', 'act_finish', 'bl_start', 'bl_finish', 'suspend_day', 'resume_day', 'codes_json', 'notes']) },
     { name: 'TASKPRED', rows: objRowsToGrid(sheets.TASKPRED, ['task_code', 'pred_task_code', 'pred_type', 'lag_days']) },
     { name: 'TASKRSRC', rows: objRowsToGrid(sheets.TASKRSRC, ['task_code', 'rsrc_id', 'target_qty']) },
+    { name: 'RSRC', rows: objRowsToGrid(sheets.RSRC, ['rsrc_id', 'rsrc_name', 'rsrc_type', 'cap', 'rate']) },
+    { name: 'CALENDAR', rows: objRowsToGrid(sheets.CALENDAR, ['clndr_id', 'clndr_name', 'hours_per_day', 'week', 'non_work_days']) },
     { name: 'SLV', rows: objRowsToGrid(sheets.SLV, ['key', 'value']) },
   ];
   const bytes = writeXlsx(rawSheets);
@@ -162,7 +207,7 @@ export function parseUniversalXlsxWorkbook(buf) {
   let relM;
   while ((relM = relRe.exec(relsXml))) relMap.set(relM[1], relM[2]);
 
-  const sheets = { TASK: [], TASKPRED: [], TASKRSRC: [], SLV: [] };
+  const sheets = { TASK: [], TASKPRED: [], TASKRSRC: [], RSRC: [], CALENDAR: [], SLV: [] };
   const shRe = /<sheet\b[^>]*name="([^"]+)"[^>]*r:id="([^"]+)"/g;
   let shM;
   while ((shM = shRe.exec(wbXml))) {
@@ -196,36 +241,106 @@ export function parseUniversalXlsxWorkbook(buf) {
     if (!reqByTask.has(tid)) reqByTask.set(tid, {});
     reqByTask.get(tid)[rid] = qty;
   }
+  const startDate = String(metaMap.get('start_date') || '');
+  const startDow = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? (new Date(startDate + 'T00:00:00Z').getUTCDay() + 6) % 7 : 0;
+  const horizon = Math.max(365, sheets.TASK.reduce((s, t) => s + Math.max(1, Number(t.dur_days || 0)) + 10, 120));
+  const calendars = {};
+  for (const c of sheets.CALENDAR || []) {
+    const cid = String(c.clndr_id || '').trim();
+    if (!cid) continue;
+    const wk = String(c.week || '1,1,1,1,1,0,0').split(',').map((x) => Number(x) !== 0);
+    const week = wk.length === 7 ? wk : [true, true, true, true, true, false, false];
+    const nonWorkDays = String(c.non_work_days || '').split(',').map((x) => x.trim()).filter(Boolean).map(Number).filter(Number.isFinite);
+    const cal = makeCalendar(cid, String(c.clndr_name || cid), week, startDow, horizon, nonWorkDays.length ? { nonWorkDays } : undefined);
+    cal.hoursPerDay = Number(c.hours_per_day || 8) || 8;
+    calendars[cid] = cal;
+  }
+  const defaultCal = String(metaMap.get('default_cal') || Object.keys(calendars)[0] || 'wd5');
+  if (!calendars[defaultCal]) {
+    calendars[defaultCal] = makeCalendar(defaultCal, 'Standard 5-Day', [true, true, true, true, true, false, false], startDow, horizon);
+  }
+  const restoredCodes = {};
+  const restoredNotes = {};
+  const optNum = (v) => (v !== '' && v != null && Number.isFinite(Number(v)) ? Number(v) : null);
   const activities = sheets.TASK.map((t) => {
     const id = String(t.task_code || '');
     const dur = t.dur_days !== '' && t.dur_days != null ? Number(t.dur_days) : Math.round(Number(t.target_drtn_hr_cnt || 0) / 8);
+    const rem = optNum(t.rem_days);
+    const actStart = optNum(t.act_start);
+    const actFinish = optNum(t.act_finish);
+    const blStart = optNum(t.bl_start);
+    const blFinish = optNum(t.bl_finish);
+    const suspendDay = optNum(t.suspend_day);
+    const resumeDay = optNum(t.resume_day);
+    const cstrType = String(t.cstr_type || '').trim();
+    const cstrDay = optNum(t.cstr_day);
+    if (t.codes_json) {
+      try {
+        const parsed = JSON.parse(String(t.codes_json));
+        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length) restoredCodes[id] = parsed;
+      } catch { /* ignore malformed codes json */ }
+    }
+    if (t.notes && String(t.notes).trim()) {
+      restoredNotes[id] = [{ id: `xlsx_${id}`, text: String(t.notes).trim(), by: 'XLSX', src: 'XLSX' }];
+    }
     return {
       id,
       name: String(t.task_name || id),
       dur: Number.isFinite(dur) ? dur : 0,
       wbs: String(t.wbs_code || ''),
-      cal: String(t.clndr_id || metaMap.get('default_cal') || ''),
-      status: String(t.status_code || 'Not Started'),
+      cal: String(t.clndr_id || defaultCal),
+      ...(t.task_type ? { p6Type: String(t.task_type) } : {}),
+      status: String(t.status_code || 'NotStart'),
       pct: Number(t.phys_complete_pct || 0),
+      phys: Number(t.phys_complete_pct || 0),
+      ...(rem != null ? { remain: rem } : {}),
+      ...(actStart != null ? { actStart } : {}),
+      ...(actFinish != null ? { actFinish } : {}),
+      ...(blStart != null ? { blStart } : {}),
+      ...(blFinish != null ? { blFinish } : {}),
+      ...(suspendDay != null ? { suspendDay } : {}),
+      ...(resumeDay != null ? { resumeDay } : {}),
+      ...(cstrType ? { cstr: { type: cstrType, day: cstrDay ?? 0 } } : {}),
       preds: predByTask.get(id) || [],
       req: reqByTask.get(id) || {},
     };
   }).filter((a) => a.id);
 
+  const rsrcDefMap = new Map((sheets.RSRC || []).map((r) => [String(r.rsrc_id || ''), r]));
+  for (const rid of rsrcDefMap.keys()) if (rid) rsrcIds.add(rid);
+  const resources = [...rsrcIds].map((id) => {
+    const def = rsrcDefMap.get(id);
+    return {
+      id,
+      name: def ? String(def.rsrc_name || id) : id,
+      type: def ? String(def.rsrc_type || 'RT_Labor') : 'RT_Labor',
+      cap: def && Number(def.cap) > 0 ? Number(def.cap) : 8,
+      rate: def && Number(def.rate) > 0 ? Number(def.rate) : 0,
+    };
+  });
+
   const project = {
     name: String(metaMap.get('project_name') || 'Imported XLSX'),
-    defaultCal: String(metaMap.get('default_cal') || 'std'),
+    ...(startDate ? { startDate } : {}),
+    defaultCal,
     dataDate: Number(metaMap.get('data_date') || 0),
     currency: String(metaMap.get('currency') || 'USD'),
-    calendars: {},
-    resources: [...rsrcIds].map((id) => ({ id, name: id, cap: 8 })),
+    horizon,
+    calendars,
+    resources,
     activities,
+    ...(Object.keys(restoredCodes).length || Object.keys(restoredNotes).length ? {
+      ext: {
+        ...(Object.keys(restoredCodes).length ? { F16: { codes: restoredCodes } } : {}),
+        ...(Object.keys(restoredNotes).length ? { U04: { notes: restoredNotes } } : {}),
+      },
+    } : {}),
   };
   return {
     ok: activities.length > 0,
     sheets,
     project,
-    meta: { format: 'XLSX_UNIVERSAL', sheets: Object.keys(sheets), warnings: [] },
+    meta: { format: 'XLSX_UNIVERSAL', ...(startDate ? { day0: startDate } : {}), sheets: Object.keys(sheets), warnings: [] },
   };
 }
 

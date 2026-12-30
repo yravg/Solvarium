@@ -100,7 +100,7 @@ eq(ps.rows.map(r => r.code), ['P5', 'P1', 'P3', 'P2', 'P4'], 'red first, worst s
 eq(ps.counts, { red: 2, amber: 1, green: 1, error: 1 }, 'RAG counts');
 
 console.log('steering committee deck (Drafts, CONTROL-16)');
-{ const { draft, draftIntent, toModel } = await import('../src/analysis/drafts/drafts.js');
+{ const { draft, draftIntent, toModel } = await import('../src/analysis/drafts/drafts.ts');
   eq(['make the steering committee deck for this month', 'steerco slides', 'slides for the weekly meeting'].map(draftIntent), ['steering-deck', 'steering-deck', 'meeting-slides'], 'steering wording -> steering-deck; weekly meeting slides stay meeting-slides');
   const F3 = draftFacts({ revisions: V() }).value;
   const full = draft('steering-deck', { ...F3, src: { ...F3.src, trend: 'Trend over Base, Upd 1, Upd 2 (controlKpis.js trendOverUpdates)' } }, { trend: t.value }).value.text;
@@ -114,7 +114,7 @@ console.log('steering committee deck (Drafts, CONTROL-16)');
 
 console.log('chat routes');
 const { routeControl, CONTROL_ROUTES, controlFollow, parseWeights, progressByDiscipline } = await import('../src/agent/controlAnswers.ts');
-const ES = await import('../src/agent/evalset.js');
+const ES = await import('../src/agent/evalset.ts');
 const { routeAnswer } = await import('../src/agent/answers.ts');
 for (const c of ES.CONTROL_CASES) ok(c.route === 'draft' ? routeControl(c.q) === null && routeAnswer(c.q) === 'draft' : routeControl(c.q) === c.route, `"${c.q}" -> ${c.route} (got ${routeControl(c.q) || routeAnswer(c.q)})`);
 for (const c of [...ES.ANSWER_CASES, ...ES.CATALOGUE_CASES, ...ES.DASH_CASES, ...ES.EVAL_CASES]) ok(routeControl(c.q) === null, `not taken by the controls routes: "${c.q}" (got ${routeControl(c.q)})`);
@@ -169,7 +169,7 @@ const has = (r, re, m) => ok(re.test(r.text), m + ' :: ' + r.text);
   ok(/\*\*Milestone trend\*\* over 3 versions/.test(m.text) && /\| M Handover \|[^\n]*\| \+1 \| \+1 \|/.test(m.text) && m.opens[0].props.tab === 'trend', 'MTA answer: M moved +1 cd, opens the trend table :: ' + m.text);
   const s = await ask(appOf(net(6, S2, { bDur: 40, cost: true })), 'S-curve planned vs actual', { revs: V({ bDur: 40, cost: true }) });
   ok(s.text.includes('| 2024-07 | 150 | 33.3% |') && s.text.includes('| Upd 1 | 05/07/2024 | 150 | 100 | 33.3% | 22.2% |') && s.refs[0].to.join('/') === 'forensics/trend', 'S-curve answer: monthly plan, earned at each data date, opens the chart :: ' + s.text); }
-{ const stub = { portfolio: async () => ({ snapshots: [{ code: 'P1', name: 'North', rag: 'red', slipWd: 12, score: 61, version: { label: 'Rev 3', dataDate: '2024-09-30' }, next: { name: 'Roof', date: '2024-11-01' } }, { code: 'P2', name: 'South', rag: 'green', slipWd: 0, score: 90, version: { label: 'Rev 1', dataDate: '2024-09-30' }, next: null }] }) }; // projects/store.js portfolio() -> { snapshots, failures }
+{ const stub = { portfolio: async () => ({ snapshots: [{ code: 'P1', name: 'North', rag: 'red', slipWd: 12, score: 61, version: { label: 'Rev 3', dataDate: '2024-09-30' }, next: { name: 'Roof', date: '2024-11-01' } }, { code: 'P2', name: 'South', rag: 'green', slipWd: 0, score: 90, version: { label: 'Rev 1', dataDate: '2024-09-30' }, next: null }] }) }; // projects/store.ts portfolio() -> { snapshots, failures }
   const p = await ask(appOf(net(6, S2)), 'portfolio status', { store: stub });
   ok(/2 projects in your Projects store: 1 red, 0 amber, 1 green/.test(p.text) && p.text.includes('| P1 North | Rev 3 | 30/09/2024 | 61/100 | +12 | Roof 01/11/2024 | red |') && p.opens[0].feature === 'F75', 'portfolio answer from the store snapshots, opens F75 :: ' + p.text); }
 { const pr = net(6, S2); pr.resources = [{ id: 'R1', name: 'Carpenters', cap: 2 }]; pr.activities[1].req = { R1: 3 }; // B needs 3 carpenters, 6-9 -> peak 3 on 07 Jul

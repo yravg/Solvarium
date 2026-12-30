@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import * as X from '../src/io/xer.js';
-import { analyze, xerUserData } from '../src/workspace/logic/importWizard.js';
-import { p6Risks, acceptProposal, validateRisk } from '../src/analysis/risk/register.js';
+import { analyze, xerUserData } from '../src/workspace/logic/importWizard.ts';
+import { p6Risks, acceptProposal, validateRisk } from '../src/analysis/risk/register.ts';
 import { synthProject } from './synth-fixtures.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };

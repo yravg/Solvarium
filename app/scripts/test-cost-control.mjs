@@ -3,24 +3,24 @@
 // evmText. Synthetic workbooks only, built here. Hand counts on the construction demo (rates LAB 220, EXC 600, PIL 1400, CRP 260, STL 340, MEP 310):
 //   BAC per WBS  Set-up 12,180 (A2 3,300 · A3 8,880) · Groundworks 103,720 · Superstructure 26,200 (A14 6,800) · Envelope 23,180 · Internals 40,550
 //                · Externals 17,040 · project 222,870
-//   update P (data date day 20): A2 Complete AC 3,500 · A3 Complete AC 9,100 · A4 Active 4 of 8 wd left (50 %) AC 8,000 · A5 Active 5 of 7 left (29 %) AC 2,000
+//   update P (data date day 20): A2 Complete AC 3,500 · A3 Complete AC 9,100 · A4 Active 4 of 8 wd left (50 %) AC 8,000 · A5 Active 5 of 7 left (28.57 %) AC 2,000
 //   baseline = the demo itself: BCWS at day 20 = 3,300 + 8,880 + 14,880 x 4/8 + 13,020 x 4/7 + 6,240 x 1/6 = 28,100
-//   BCWP = 3,300 + 8,880 + 7,440 + 13,020 x 0.29 = 23,395.80 · ACWP = 22,600 · CPI = 1.035212 · SPI = 0.832591
+//   BCWP = 3,300 + 8,880 + 7,440 + 13,020 x 0.2857 = 23,339.814 · ACWP = 22,600 · CPI = 1.032735 · SPI = 0.830598
 // Usage: npm run test:cost-control
 import assert from 'node:assert/strict';
 import * as Eng from '../src/engine/engine.js';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { refFromBook } from '../src/workspace/logic/chatRefs.js';
 import { controlIntent, moneyIn, parseVariation, eacMethods, monthlySpend } from '../src/agent/costControl.ts';
 import { costControlTurn } from '../src/agent/costControlChat.ts';
 import { costChatTurn } from '../src/agent/costChat.ts';
 import { applyCostFix, mapCostReport, valueSheet } from '../src/agent/costActuals.ts';
-import { evaCompute } from '../src/workspace/logic/eva.js';
+import { evaCompute } from '../src/workspace/logic/eva.ts';
 import { finishDayOf } from '../src/util/finishDay.js';
-import { dmy } from '../src/analysis/forensics/rev.js';
+import { dmy } from '../src/analysis/forensics/rev.ts';
 import { evmText, routeAnswer } from '../src/agent/answers.ts';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
 const near = (a, b, m, eps = 1e-6) => ok(Math.abs(a - b) < eps, `${m} (${a} = ${b})`);
@@ -34,7 +34,7 @@ const appOf = (project) => { const host = { E: Eng, project, state: { startDate:
 const app = appOf(P), ask = (msg, refs = [], a = app) => costControlTurn(a, { msg, refs }, { revs: REVS });
 const money = (v) => (v < 0 ? '−' : '') + '£ ' + Math.abs(+v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ev = evaCompute({ project: P, baseline: base, startDate: START }), X = ev.project;
-near(X.bcws, 28100, 'fixture: BCWS at day 20 by hand'); near(X.bcwp, 23395.8, 'fixture: BCWP by hand'); near(X.acwp, 22600, 'fixture: ACWP = 3,500 + 9,100 + 8,000 + 2,000');
+near(X.bcws, 28100, 'fixture: BCWS at day 20 by hand'); near(X.bcwp, 23339.814, 'fixture: BCWP by hand'); near(X.acwp, 22600, 'fixture: ACWP = 3,500 + 9,100 + 8,000 + 2,000');
 
 console.log('which question a message asks');
 const I = (m) => controlIntent(m);
@@ -63,8 +63,8 @@ ok(P.activities.find(a => a.id === 'A6').dur === 6 && app.project === P, 'the op
 const after = applyCostFix(P, fx), c0 = Eng.solveCPM(P), c1 = Eng.solveCPM(after), wd = c1.makespanWd - c0.makespanWd, cd = finishDayOf(c1.makespan) - finishDayOf(c0.makespan);
 ok(new RegExp(`${wd > 0 ? '\\+' : ''}${wd} working days \\(${cd > 0 ? '\\+' : ''}${cd} calendar days\\)`).test(t5.reply.text), `finish moves ${wd} wd / ${cd} cd (the engine on both copies)`);
 ok(/£ 222,870\.00 → \*\*£ 272,870\.00\*\*/.test(t5.reply.text) && /A6 £ 6,240\.00 → £ 56,240\.00/.test(t5.reply.text), 'cost: BAC 222,870 -> 272,870, A6 6,240 -> 56,240');
-// EAC before = AC + (BAC - EV) / CPI = 22,600 + 199,474.20 x 22,600 / 23,395.80 = 215,289.15; after = + 50,000 (control.js crImpact)
-ok(/EAC £ 215,289\.15 → \*\*£ 265,289\.15\*\*/.test(t5.reply.text) && /baseline BL0 \(first saved version\)/.test(t5.reply.text), 'EAC 215,289.15 -> 265,289.15 on the first saved version as baseline');
+// EAC before = AC + (BAC - EV) / CPI = 22,600 + 199,530.186 x 22,600 / 23,339.814 = 215,805.58; after = + 50,000 (control.js crImpact)
+ok(/EAC £ 215,805\.58 → \*\*£ 265,805\.58\*\*/.test(t5.reply.text) && /baseline BL0 \(first saved version\)/.test(t5.reply.text), 'EAC 215,805.58 -> 265,805.58 on the first saved version as baseline');
 ok(after.activities.find(a => a.id === 'A6').dur === 16 && after.activities.find(a => a.id === 'A6').cost === 56240 && after.ext.variations.length === 1 && /\+10 d/.test(after.ext.variations[0].label) && !after.ext.costLoad, 'Accept (applyCostFix): A6 16 d and 56,240, one entry in ext.variations');
 const critId = P.activities.find(a => a.dur > 0 && a.status !== 'Complete' && a.status !== 'Active' && c0.critical.has(a.id)).id;
 const tcr = await ask(`price CO-3: add 5 days to ${critId} and £20,000`), a1 = applyCostFix(P, tcr.reply.proposal.fix), cc1 = Eng.solveCPM(a1), wd3 = cc1.makespanWd - c0.makespanWd;
@@ -73,24 +73,31 @@ ok(/I need what it adds/.test((await ask('price CO-7 against the current update'
 
 console.log('CONTROL-14 EAC by method and TCPI');
 const t14 = eacMethods(X, { remaining: 199530, time: 714000 }), row = (k) => t14.rows.find(r => r.key === k);
-near(row('cpi').eac, 22600 + 199474.2 * 22600 / 23395.8, 'CPI method: AC + (BAC - EV) / CPI = 215,289.15', 1e-4);
-near(row('cpispi').eac, 22600 + 199474.2 * 22600 * 28100 / (23395.8 * 23395.8), 'CPI x SPI method: AC + (BAC - EV) / (CPI x SPI)', 1e-4);
-near(row('budget').eac, 222074.2, 'remaining at budget rate: 22,600 + 199,474.20', 1e-6);
+near(row('cpi').eac, 22600 + 199530.186 * 22600 / 23339.814, 'CPI method: AC + (BAC - EV) / CPI = 215,805.58', 1e-4);
+near(row('cpispi').eac, 22600 + 199530.186 * 22600 * 28100 / (23339.814 * 23339.814), 'CPI x SPI method: AC + (BAC - EV) / (CPI x SPI)', 1e-4);
+near(row('budget').eac, 222130.186, 'remaining at budget rate: 22,600 + 199,530.186', 1e-6);
 near(row('bottomup').eac, 222130, 'bottom-up: 22,600 + the remaining work at plan rates 199,530 (day cost named apart)', 1e-6);
-near(t14.tcpiBac, 199474.2 / 200270, 'TCPI to BAC = (BAC - EV) / (BAC - AC) = 199,474.20 / 200,270 = 0.996');
+near(t14.tcpiBac, 199530.186 / 200270, 'TCPI to BAC = (BAC - EV) / (BAC - AC) = 199,530.186 / 200,270 = 0.996');
 ok(eacMethods({ ...X, acwp: null, noActual: true, cpi: null }) === null, 'no actual cost: no EAC by method');
 const te = await ask('EAC by method and the TCPI');
-ok(te.tool === 'q' && /CPI method:\*\* EAC \*\*£ 215,289\.15\*\*/.test(te.reply.text) && /Remaining at budget rate:\*\* EAC \*\*£ 222,074\.20\*\*/.test(te.reply.text) && /\*\*0\.996\*\* = \(BAC − EV\) \/ \(BAC − AC\)/.test(te.reply.text), 'the reply: each method with its formula and the TCPI 0.996 with (BAC − EV) / (BAC − AC)');
+ok(te.tool === 'q' && /CPI method:\*\* EAC \*\*£ 215,805\.58\*\*/.test(te.reply.text) && /Remaining at budget rate:\*\* EAC \*\*£ 222,130\.19\*\*/.test(te.reply.text) && /\*\*0\.996\*\* = \(BAC − EV\) \/ \(BAC − AC\)/.test(te.reply.text), 'the reply: each method with its formula and the TCPI 0.996 with (BAC − EV) / (BAC − AC)');
 ok(/day cost .* adds £ 714,000\.00/.test(te.reply.text) && /Bottom-up.*EAC \*\*£ 222,130\.00\*\*/.test(te.reply.text), 'bottom-up 222,130 with the 714,000 day cost (8,500 x 84 wd) named, not added');
 
 console.log('CONTROL-08 cash flow for finance (the cost-loaded schedule by month)');
 const sp = monthlySpend(P, c0, { startDate: START });
-near(sp.remaining, 199474.2, 'still to spend = BAC x (1 - % complete) summed = BAC - BCWP = 199,474.20');
-near(sp.rows[sp.rows.length - 1].cumEarly, 199474.2, 'the early months add up to it', 1e-6); near(sp.rows[sp.rows.length - 1].cumLate, 199474.2, 'the late months too', 1e-6);
+near(sp.remaining, 199530.186, 'still to spend = BAC x (1 - % complete) summed = BAC - BCWP = 199,530.186');
+near(sp.rows[sp.rows.length - 1].cumEarly, 199530.186, 'the early months add up to it', 1e-6); near(sp.rows[sp.rows.length - 1].cumLate, 199530.186, 'the late months too', 1e-6);
 const one = { ...base, activities: [{ ...base.activities[1], preds: [] }] }, s1 = monthlySpend(one, Eng.solveCPM(one), { startDate: START });
 ok(s1.rows.length === 1 && s1.rows[0].month === '2024-07' && Math.abs(s1.rows[0].early - 3300) < 1e-6, 'one activity (A2, 5 wd in July 2024, BAC 3,300) -> 3,300 in Jul 2024');
+const byCurve = ['front', 'uniform', 'back'].map(curve => {
+  const job = { ...one, activities: [{ ...one.activities[0], curve }] };
+  const series = monthlySpend(job, Eng.solveCPM(job), { startDate: '2024-07-30' });
+  near(series.rows.at(-1).cumEarly, 3300, curve + ' preserves A2 cost');
+  return series.rows[0].early;
+});
+ok(byCurve[0] > byCurve[1] && byCurve[1] > byCurve[2], 'July spend respects front, uniform and back curves across month end');
 const tc = await ask('cash flow for finance');
-ok(/£ 199,474\.20 still to spend/.test(tc.reply.text) && /after £ 22,600\.00 spent to date \(ACWP\)/.test(tc.reply.text) && /early \*\*/.test(tc.reply.text) && /Basis: the remaining budget/.test(tc.reply.text), 'the reply: remaining, spent to date, per month early / late, the basis');
+ok(/£ 199,530\.19 still to spend/.test(tc.reply.text) && /after £ 22,600\.00 spent to date \(ACWP\)/.test(tc.reply.text) && /early \*\*/.test(tc.reply.text) && /Basis: the remaining budget/.test(tc.reply.text), 'the reply: remaining, spent to date, per month early / late, the basis');
 
 console.log('CONTROL-17 payment milestones -> cash in');
 const PAYS = book('payment-schedule.xlsx', [{ name: 'Payments', rows: [['Milestone', 'Activity ID', 'Amount', 'Contract date'], ['Advance', '', 20000, '2024-07-01'], ['Foundations complete', 'A13', 60000, '2024-09-13'], ['Handover', 'A30', 100000, '29/11/2024']] }]);
@@ -138,7 +145,7 @@ console.log('CONTROL-13 why is CPI red: worst WBS and the cause fields');
 ok(routeAnswer('why is CPI red?') === 'evm' && routeAnswer('explain the cost variance for the report') === 'evm', '"why is CPI red?" stays on the earned value answer');
 const NP = { ...P, ext: { U04: { notes: { A4: [{ text: 'Old note' }, { text: 'Excavator breakdown;  hire of a second machine' }] } } } };
 const why = evmText({ ok: true, ind: X, money, acts: ev.activities, explain: true, basis: 'BL0', rev: 'UPD1', dataDate: '21/07/2024', p: NP });
-// CV: A4 7,440 - 8,000 = -560 · A3 8,880 - 9,100 = -220 · A2 3,300 - 3,500 = -200; Set-up EV 12,180 - AC 12,600 = -420 (CPI 0.967), Groundworks +1,215.80
+// CV: A4 7,440 - 8,000 = -560 · A3 8,880 - 9,100 = -220 · A2 3,300 - 3,500 = -200; Set-up EV 12,180 - AC 12,600 = -420 (CPI 0.967), Groundworks +1,159.814
 ok(/Largest cost overruns \(CV\):\*\* A4 .*−£ 560\.00.*A3 .*−£ 220\.00.*A2 .*−£ 200\.00/.test(why), 'activities by CV: A4 −560, A3 −220, A2 −200');
 ok(/Worst WBS by CV:\*\* Set-up & enabling −£ 420\.00 \(CPI 0\.967\)\./.test(why) && !/Worst WBS[^\n]*Groundworks/.test(why), 'worst WBS: Set-up & enabling −420 (CPI 0.967); Groundworks is under budget, not listed');
 ok(/Cause fields\*\* \(activity notes, P6 notebooks\): A4: "Excavator breakdown; hire of a second machine" · A3: none recorded · A2: none recorded/.test(why), 'the cause: the latest note of each (A4), or "none recorded"');
@@ -163,6 +170,6 @@ await must('What if it has no dates in it?', /date|XML|Save/i, 'PLAN-04 follow r
   ok(em && /mpp|XML|Project/i.test(em.reply.text) && em.reply.text.startsWith('**'), 'PLAN-04 on an empty schedule: the .mpp path', em && em.reply.text);
   ok(ed && /date|XML|Save/i.test(ed.reply.text) && ed.reply.text.startsWith('**'), 'PLAN-04 follow on an empty schedule: save as XML', ed && ed.reply.text); }
 ok(/£ 222,870\.00/.test((await ask('How big is the gap?')).reply.text) && /difference/i.test((await ask('How big is the gap?')).reply.text), 'CONTROL-07 follow: BAC 222,870, the word difference');
-ok(/£ 215,289\.15/.test((await ask('Which method is most likely?')).reply.text) && /CPI method/.test((await ask('Which method is most likely?')).reply.text), 'CONTROL-14 follow: the CPI method EAC 215,289.15');
+ok(/£ 215,805\.58/.test((await ask('Which method is most likely?')).reply.text) && /CPI method/.test((await ask('Which method is most likely?')).reply.text), 'CONTROL-14 follow: the CPI method EAC 215,805.58');
 
 console.log(`\n${n} checks passed`);

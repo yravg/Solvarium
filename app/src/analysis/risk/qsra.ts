@@ -3,7 +3,8 @@
 // and the grouping of the removal rows (QSR-008). Pure functions; no DOM.
 // A result `r` is what simulate() returns: r.finish[k] (day index, exclusive finish), r.wdIdx, r.det.EF, r.tracked, r.events, r.firedBits.
 import { simulate } from './mc.js';
-import { pct } from './sample.js';
+import { pct } from './sample.ts';
+import { requireAnalysisWasm, wasmDetectShape, wasmTailAnalysis } from '../../engine/analysisWasmBridge.ts';
 
 export interface BufferActivityInfo {
   id: string;
@@ -83,7 +84,6 @@ export type CdfZoomMode = 'full' | 'body' | 'tail';
 export type RemovalGrouping = 'none' | 'type';
 
 const wd = (r: any, t: number): number => r.wdIdx[Math.max(0, Math.min(t, r.wdIdx.length - 1))];
-const median = (xs: number[]): number => { const s = xs.slice().sort((a, b) => a - b); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : NaN; };
 
 // ------------------------------------------------------------------------------------------------ QSR-009 buffers
 export const BUFFER_RX = /\b(buffer|tra|time risk allowance|schedule reserve|contingency)\b/i;
@@ -178,48 +178,17 @@ export function overlayFor(base: any, rows: RemovalRow[], id: string, k = 0): { 
 /** Runs at or beyond the chosen percentile (default P90), grouped by which register events fired, with the share of the tail and the median
  *  working days later than the deterministic finish. baseShare is the group's share of ALL runs: share well above it names the combination that makes the tail. */
 export function tailAnalysis(r: any, { percentile = 90, k = 0, top = 10 }: { percentile?: number; k?: number; top?: number } = {}): TailAnalysisResult {
-  const f = Array.from(r.finish[k] as ArrayLike<number>), n = f.length, E = (r.events || []).length;
-  if (!n) return { percentile, threshold: null, tailRuns: 0, groups: [] };
-  const thr = pct(f.slice().sort((a, b) => a - b), percentile / 100), detWd = wd(r, r.det.EF[r.tracked[k]]);
-  const all = new Map<string, number>(), tail = new Map<string, { key: string; ids: string[]; late: number[] }>();
-  const keyOf = (i: number): string[] => { const ids: string[] = []; for (let e = 0; e < E; e++) if (r.firedBits[i * E + e]) ids.push(r.events[e].id); return ids; };
-  let tailRuns = 0;
-  for (let i = 0; i < n; i++) {
-    const ids = keyOf(i), key = ids.join('+') || '(none)', inTail = f[i] >= thr;
-    all.set(key, (all.get(key) || 0) + 1);
-    if (inTail) { tailRuns++; const g = tail.get(key) || { key, ids, late: [] }; g.late.push(wd(r, f[i]) - detWd); tail.set(key, g); }
-  }
-  const groups: TailGroupRow[] = [...tail.values()].map(g => ({ key: g.key, ids: g.ids, n: g.late.length, share: g.late.length / tailRuns, baseShare: (all.get(g.key) || 0) / n, medianLateWd: median(g.late) }))
-    .sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
-  return { percentile, threshold: wd(r, thr), tailRuns, groups: groups.slice(0, top), more: Math.max(0, groups.length - top) };
+  const rawFin = r.finish[k] as ArrayLike<number>;
+  if (!rawFin || !rawFin.length) return { percentile, threshold: null, tailRuns: 0, groups: [] };
+  const detWd = wd(r, r.det.EF[r.tracked[k]]);
+  const evIds = ((r.events || []) as Array<{ id: string }>).map(e => String(e.id));
+  return requireAnalysisWasm('tailAnalysis', wasmTailAnalysis<TailAnalysisResult>(rawFin, r.wdIdx, r.firedBits || [], evIds, detWd, percentile, top), { percentile, threshold: null, tailRuns: 0, groups: [] });
 }
 
 // ------------------------------------------------------------------------------------------------ QSR-011 shape
 /** tight / moderate / fat-tailed / bimodal for tracked k. Bimodal is reported as two outcomes with their chances and medians. */
 export function detectShape(r: any, k = 0): ShapeResult {
-  const x = Array.from(r.finish[k] as ArrayLike<number>, t => wd(r, t)).sort((a, b) => a - b), n = x.length;
-  if (n < 20) return { shape: 'unknown', n, why: 'fewer than 20 iterations' };
-  const q = (p: number): number => pct(x, p), p1 = q(0.01), p10 = q(0.1), p50 = q(0.5), p90 = q(0.9), p99 = q(0.99);
-  const mean = x.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(x.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
-  const base = { n, p10, p50, p90, p99, sd };
-  // histogram in working days, smoothed over 3 bins; two peaks with a valley under half the lower peak and 10 % or more of the runs on each side
-  const lo = x[0], hi = x[n - 1], nb = Math.max(8, Math.min(40, Math.round(Math.sqrt(n)))), w = Math.max(1, (hi - lo + 1) / nb), h: number[] = new Array(nb).fill(0);
-  for (const v of x) h[Math.min(nb - 1, Math.floor((v - lo) / w))]++;
-  const sm = h.map((_, i) => (h[Math.max(0, i - 1)] + h[i] + h[Math.min(nb - 1, i + 1)]) / 3);
-  const peaks: number[] = []; for (let i = 0; i < nb; i++) if (sm[i] > 0 && sm[i] >= (sm[i - 1] ?? 0) && sm[i] >= (sm[i + 1] ?? 0) && (peaks.length === 0 || i - peaks[peaks.length - 1] > 1)) peaks.push(i);
-  peaks.sort((a, b) => sm[b] - sm[a]);
-  for (let a = 0; a < peaks.length; a++) for (let b = a + 1; b < peaks.length; b++) {
-    const i = Math.min(peaks[a], peaks[b]), j = Math.max(peaks[a], peaks[b]);
-    let v = i + 1; for (let t = i + 1; t < j; t++) if (sm[t] < sm[v]) v = t;
-    const cut = lo + (v + 0.5) * w, left = x.filter(t => t < cut), right = x.filter(t => t >= cut);
-    if (sm[v] < 0.5 * Math.min(sm[i], sm[j]) && Math.min(left.length, right.length) >= 0.1 * n) {
-      return { ...base, shape: 'bimodal', outcomes: [{ chance: left.length / n, medianWd: median(left), fromWd: left[0], toWd: left[left.length - 1] }, { chance: right.length / n, medianWd: median(right), fromWd: right[0], toWd: right[right.length - 1] }] };
-    }
-  }
-  if (p90 - p10 <= Math.max(2, 0.03 * Math.max(1, p50))) return { ...base, shape: 'tight' };
-  const kurt = sd > 0 ? x.reduce((a, b) => a + (b - mean) ** 4, 0) / n / sd ** 4 - 3 : 0;
-  if (p99 - p50 > 1.5 * Math.max(1, p50 - p1) || kurt > 1) return { ...base, shape: 'fat-tailed', excessKurtosis: kurt };
-  return { ...base, shape: 'moderate', excessKurtosis: kurt };
+  return requireAnalysisWasm('detectShape', wasmDetectShape<ShapeResult>(r.finish[k] as ArrayLike<number>, r.wdIdx), { shape: 'unknown', n: 0 });
 }
 
 /** One line for the report and the agent. */

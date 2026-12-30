@@ -1,5 +1,5 @@
 import { addDays, daysBetween, readGanttWorkbook, idxToCol } from '../../io/xlsxGantt.js';
-import { forecast } from '../../workspace/logic/whatIfFile.js';
+import { forecast } from '../../workspace/logic/whatIfFile.ts';
 
 export interface TrialActivityPred {
   id: string;

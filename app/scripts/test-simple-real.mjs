@@ -2,11 +2,11 @@
 // Demo data (the built-in construction project) and synthetic projects only; no client file.
 import * as E from '../src/engine/engine.js';
 import { runHealth } from '../src/agent/dcma.js';
-import { tr, addStrings } from '../src/i18n/index.js';
+import { tr, addStrings } from '../src/i18n/index.ts';
 import simpleStrings from '../src/i18n/ws/simple.json' with { type: 'json' };
 import plStrings from '../src/i18n/ws/pipeline.json' with { type: 'json' };
-import { boardData, realGraph, realFacts, baselineOf, runChanges, fingerprint } from '../src/workspace/logic/simpleData.js';
-import { createRun } from '../src/workspace/logic/simpleRun.js';
+import { boardData, realGraph, realFacts, baselineOf, runChanges, fingerprint } from '../src/workspace/logic/simpleData.ts';
+import { createRun } from '../src/workspace/logic/simpleRun.ts';
 import { finishDayOf } from '../src/util/finishDay.js';
 
 addStrings(simpleStrings); addStrings(plStrings);

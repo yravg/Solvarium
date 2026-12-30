@@ -54,7 +54,7 @@ console.log('Fix all on a template that fails the gate');
 // template on Riverside, broken (order, shadow, side-by-side scales, a duplicate), gated and fixed by the modules the app runs, in this browser
 // (canvas measureText for fit), then saved through the board (one undo step)
 const fx = await page.evaluate(async () => {
-  const A = await import('/src/dashboard/autoDash.js'), G = await import('/src/dashboard/gate.js'), app = window.__wsApp;
+  const A = await import('/src/dashboard/autoDash.ts'), G = await import('/src/dashboard/gate.ts'), app = window.__wsApp;
   const b = app.dashBoard(app.displayData(), app.baseline, [], app.state.dcma), card = A.galleryOf(b.project, b.schedule, b.ctx, { question: 'Q07', audience: 'planner', kind: 'building' })[0];
   const ws = card.page.widgets, ch = ws.filter(w => !['kpi', 'kpispark', 'bullet', 'table', 'chips', 'notes'].includes(w.form)).pop();
   const broken = { ...card.page, widgets: ws.map((w, i) => (i === 0 ? { ...w, layout: { ...w.layout, y: 99 } } : w.id === ch.id ? { ...w, format: { tile: { shadow: 'lg' }, axes: { y: { min: 0, max: 1e6 } } } } : w))

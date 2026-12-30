@@ -1,15 +1,15 @@
 // Data Transfer (Spider help "Data transfer", "Data transfer window", the six "Linking fields settings" topics) and the typed reference books that feed it.
-// Pure logic of src/workspace/logic/dataTransfer.js + normBooks.js on the Riverside demo (E.buildConstruction), every expectation computed by hand.
+// Pure logic of src/workspace/logic/dataTransfer.ts + normBooks.js on the Riverside demo (E.buildConstruction), every expectation computed by hand.
 // Riverside: resources LAB cap 8 / EXC 2 / PIL 1 / CRP 4 / STL 3 / MEP 3; calendars wd5, all7; A1..: A3 has req LAB 4, EXC 1. Run from app/: node scripts/test-data-transfer.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as DS from '../src/workspace/logic/docSheets.js';
-import * as DT from '../src/workspace/logic/dataTransfer.js';
-import * as NB from '../src/workspace/logic/normBooks.js';
+import * as DS from '../src/workspace/logic/docSheets.ts';
+import * as DT from '../src/workspace/logic/dataTransfer.ts';
+import * as NB from '../src/workspace/logic/normBooks.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
 import * as MT from '../src/workspace/logic/materials.js';
-import * as CB from '../src/workspace/logic/calendarBook.js';
-import * as LK from '../src/workspace/logic/links.js';
+import * as CB from '../src/workspace/logic/calendarBook.ts';
+import * as LK from '../src/workspace/logic/links.ts';
 import * as UF from '../src/workspace/logic/userFields.js';
 
 let n = 0;

@@ -2,9 +2,9 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Icon } from '../../vendor/yravg-a1/screens/app-shell';
 import { runAct } from '../workspace/shell/barActions.ts';
-import { PRESETS } from '../agent/presets.js';
-import { startList } from '../workspace/logic/homeStarts.js';
-import { openDemoProject } from '../projects/demo.js';
+import { PRESETS } from '../agent/presets.ts';
+import { startList } from '../workspace/logic/homeStarts.ts';
+import { openDemoProject } from '../projects/demo.ts';
 
 export interface HomeStartsProps {
   app: any;

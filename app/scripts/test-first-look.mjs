@@ -1,13 +1,13 @@
-// Skedy's first look (agent/firstLook.js, agent/firstLookOn.js): on by default; once per project version; offline the shown answers ARE the rule
+// Skedy's first look (agent/firstLook.js, agent/firstLookOn.ts): on by default; once per project version; offline the shown answers ARE the rule
 // answers (buildInsights); online the model only rewrites them and falls back on failure, timeout, a tool call or an ungrounded number; the learning
 // rank on hand-made usage; read-only (no proposal, the schedule untouched, a model tool call never reaches the plan). No model, no browser.
 //
 // Usage: node scripts/test-first-look.mjs
-import * as Agent from '../src/agent/agent.js';
+import * as Agent from '../src/agent/agent.ts';
 import * as F from '../src/agent/firstLook.ts';
-import * as On from '../src/agent/firstLookOn.js';
-import { buildInsights, readInsightsOn } from '../src/agent/insights.js';
-import { createSessions } from '../src/agent/sessions.js';
+import * as On from '../src/agent/firstLookOn.ts';
+import { buildInsights, readInsightsOn } from '../src/agent/insights.ts';
+import { createSessions } from '../src/agent/sessions.ts';
 import { bus } from '../src/workspace/logic/viewBus.js';
 import { buildCommands } from '../src/workspace/logic/commands.js';
 import { loadKit } from './agent-harness.mjs';

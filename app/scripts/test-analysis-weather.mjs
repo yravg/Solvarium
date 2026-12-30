@@ -6,7 +6,7 @@ import { writeFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { datasets, solveCPM } from '../src/engine/engine.js';
-import { makeAnalysisContext, AREAS } from '../src/analysis/context.js';
+import { makeAnalysisContext, AREAS } from '../src/analysis/context.ts';
 import { parseHindcastSeries } from '../src/analysis/risk/exposure.ts';
 import { monthlyWorkability, waitingTime, weatherDelays, wxPerAct, weatherCfg, hindcastSource, checkHindcastSource } from '../src/analysis/risk/weather.ts';
 import { simulate } from '../src/analysis/risk/mc.js';

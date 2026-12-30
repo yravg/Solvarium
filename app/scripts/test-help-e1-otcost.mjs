@@ -7,7 +7,7 @@ import * as E from '../src/engine/engine.js';
 import { makeCtx } from '../src/workspace/logic/ctx.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as RM from '../src/workspace/logic/resModel.js';
-import * as OO from '../src/workspace/logic/overtimeObjects.js';
+import * as OO from '../src/workspace/logic/overtimeObjects.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const near = (a, b, m, tol = 1e-6) => { assert.ok(Math.abs(a - b) <= tol, m + ' expected ' + b + ' got ' + a); n++; };

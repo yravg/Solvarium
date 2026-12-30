@@ -1,9 +1,9 @@
 // Help wave E4 / print (Spider help: Print setup, Print Templates Table): Right table part, Last vertical column of pages, Diagrams on pages.
 // Hand-computed on A3 landscape (1587 x 1122 px), margins 10 mm (37 px), no header or footer text: the sheet inside the margins is 1511 x 1046 px.
 // Usage: node scripts/test-help-e4-print.mjs   (npm run test:help-e4-print)
-import * as PS from '../src/workspace/logic/printSetup.js';
-import * as PM from '../src/workspace/logic/printModel.js';
-import { printView } from '../src/workspace/logic/printView.js';
+import * as PS from '../src/workspace/logic/printSetup.ts';
+import * as PM from '../src/workspace/logic/printModel.ts';
+import { printView } from '../src/workspace/logic/printView.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { formatToolbarTip, p6EquivalentFor } from '../src/onboarding/p6Tooltips.js';
+import { formatToolbarTip, p6EquivalentFor } from '../src/onboarding/p6Tooltips.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
@@ -68,11 +68,11 @@ test('sub-toolbar and inspector P6 tooltips are defined and formatted', () => {
 });
 
 test('FilterSortMenu, SelectorBar, and InspectorPanel wire title + aria-label with P6 tooltips', () => {
-  const fsSrc = fs.readFileSync(path.join(SRC, 'workspace/components/FilterSortMenu.jsx'), 'utf8');
+  const fsSrc = fs.readFileSync(path.join(SRC, 'workspace/components/FilterSortMenu.tsx'), 'utf8');
   assert.ok(fsSrc.includes("formatToolbarTip(id === 's' ? 'fs:sort' : 'fs:filters'"), 'fs-s-open must use P6 tooltip');
   assert.ok(fsSrc.includes('title={tip} aria-label={tip}'), 'fs-s-open must set both title and aria-label');
 
-  const selSrc = fs.readFileSync(path.join(SRC, 'workspace/components/SelectorBar.jsx'), 'utf8');
+  const selSrc = fs.readFileSync(path.join(SRC, 'workspace/components/SelectorBar.tsx'), 'utf8');
   assert.ok(selSrc.includes("formatToolbarTip('f20:level'"), 'f20-level-n must use P6 tooltip');
   assert.ok(selSrc.includes('aria-label={lbl} title={lbl}'), 'f20-level-n must set both aria-label and title');
 

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import * as E from '../../engine/engine.js';
-import { SIMPLE_PLAYBOOKS, CADENCE_PLAYBOOKS, runSimplePlaybook, runCadencePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.js';
+import { SIMPLE_PLAYBOOKS, CADENCE_PLAYBOOKS, runSimplePlaybook, runCadencePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.ts';
 import MentionInput from '../MentionInput.tsx';
 import { L, scenarioLabels } from './simpleLabels.ts';
 import { forkProposalToF80Scenario } from './simpleProposalOps.ts';

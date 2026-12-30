@@ -3,6 +3,8 @@
 // conversions already use. Any other number is 1. A non-positive duration stays 0; a failed formula's
 // 1-day placeholder is applied by the caller, not here.
 
+import { requireAnalysisWasm, wasmAliceRoundUpDaysBatch } from '../../engine/analysisWasmBridge.ts';
+
 export type RoundInterval = 1 | 5 | 10;
 
 export function roundInterval(n: unknown): RoundInterval {
@@ -15,4 +17,10 @@ export function roundUpDays(days: number, interval: unknown = 1): number {
   const step = roundInterval(interval);
   if (!(days > 0)) return 0;
   return Math.max(step, Math.ceil(days / step - 1e-9) * step);
+}
+
+export function roundUpDaysBatch(days: Float64Array | number[], interval: unknown = 1): Float64Array {
+  const step = roundInterval(interval);
+  const arr = days instanceof Float64Array ? days : Float64Array.from(days);
+  return requireAnalysisWasm('roundUpDaysBatch', wasmAliceRoundUpDaysBatch(arr, step), new Float64Array(arr.length));
 }

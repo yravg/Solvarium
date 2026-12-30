@@ -7,11 +7,11 @@ import type { Ct01Context } from './useCt01.ts';
 import { EmptyState, Field, Input, KpiBand, KpiTile, Section, Select, StatusPill, Table, Th } from '../../../design/ui';
 import { addStrings } from '../../../i18n/index.js';
 import S from '../../../i18n/ws/contractExposure.json' with { type: 'json' };
-import { noticeRows, periodsFor } from '../../../analysis/contract/notices.js';
-import { formFor } from '../../../analysis/contract/forms.js';
-import { loadRegister, saveRegisterResult, registerTotals, ldDate, claimStatus, calOf, contractCalendar } from '../../../analysis/forensics/eot.js';
-import { tiaStoreFor, projectKey } from '../../../analysis/forensics/stores.js';
-import { dmy } from '../../../analysis/forensics/rev.js';
+import { noticeRows, periodsFor } from '../../../analysis/contract/notices.ts';
+import { formFor } from '../../../analysis/contract/forms.ts';
+import { loadRegister, saveRegisterResult, registerTotals, ldDate, claimStatus, calOf, contractCalendar } from '../../../analysis/forensics/eot.ts';
+import { tiaStoreFor, projectKey } from '../../../analysis/forensics/stores.ts';
+import { dmy } from '../../../analysis/forensics/rev.ts';
 addStrings(S);
 
 const TONE: Record<string, string> = { ok: 'ok', 'due soon': 'warn', barred: 'bad', unknown: 'none' };

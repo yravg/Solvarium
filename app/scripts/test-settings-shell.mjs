@@ -52,8 +52,8 @@ eq(M.startPage({ tab: 'settings', page: 'updates' }), 'updates', 'a remembered p
 eq(M.startPage({ tab: 'settings', page: '../x' }), 'general', 'an unknown page is refused');
 eq(M.startPage({ tab: 'settings', aicSection: 'orch' }), 'models', 'legacy orch handoff redirects to Models (where Fallback Order lives)');
 const vu = fs.readFileSync(new URL('../src/state/viewUrl.ts', import.meta.url), 'utf8');
-ok(/export const TABS = \[[^\]]*'models'[^\]]*'settings'/.test(vu) || /export const TABS = \[[^\]]*'settings'[^\]]*'models'/.test(vu), 'viewUrl: models and settings are both tabs');
-const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+ok(/export const TABS: readonly string\[\] = \[[^\]]*'models'[^\]]*'settings'/.test(vu) || /export const TABS: readonly string\[\] = \[[^\]]*'settings'[^\]]*'models'/.test(vu), 'viewUrl: models and settings are both tabs');
+const app = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 ok(/tab === 'settings'/.test(app) && /SettingsTab/.test(app), 'App renders SettingsTab for #tab=settings and #tab=models');
 
 console.log('search index across all 9 pages');

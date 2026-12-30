@@ -14,7 +14,7 @@ const tmp = mkdtempSync(join(here, '../.tmp-skilllab-ui-'));
 const p = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
 writeFileSync(join(tmp, 'entry.jsx'), `export * as Lab from ${p('../src/views/skilllab/index.ts')};
 export * as Q from ${p('../src/views/quality/index.ts')};
-export { tr, setLocale, TABLES } from ${p('../src/i18n/index.js')};
+export { tr, setLocale, TABLES } from ${p('../src/i18n/index.ts')};
 export * as SL from ${p('../src/agent/skillLab.js')};
 export { runSkillEval } from ${p('../src/agent/skillEval.js')};
 export { buildConstruction } from ${p('../src/engine/engine.js')};

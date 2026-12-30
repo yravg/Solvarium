@@ -1,20 +1,20 @@
 // G36 site canvas (docs/design/site-canvas, C-01 C-03 C-04 C-05 C-06 C-07 C-08): src/site/canvas.js, upload.js, paint.js. Hand-computed.
 // Node only (fast gate).
 import { GRID, snap, cleanCanvas, addBlock, moveBlock, resizeBlock, setShape, setText, renameBlock, removeBlock, blockAt, setPoints,
-  tieTasks, untieTasks, tasksOf, blocksOf, addSequence, removeSequence, sequenceChains, setImage, setLock, setSnap, blocksFromWbs, blocksFromProperty } from '../src/site/canvas.js';
-import { markupRects } from '../src/site/markup.js';
-import { checkUpload, MAX_BYTES, MAX_PAGES, kindOf } from '../src/site/upload.js';
-import { blockSpan, blockPaint, readable, blockStateAt, stepDay, frameDays, groupByBlock, filterByBlocks, staleTies, sequenceLinks, applySequence, STATUS_COLOURS } from '../src/site/paint.js';
+  tieTasks, untieTasks, tasksOf, blocksOf, addSequence, removeSequence, sequenceChains, setImage, setLock, setSnap, blocksFromWbs, blocksFromProperty } from '../src/site/canvas.ts';
+import { markupRects } from '../src/site/markup.ts';
+import { checkUpload, MAX_BYTES, MAX_PAGES, kindOf } from '../src/site/upload.ts';
+import { blockSpan, blockPaint, readable, blockStateAt, stepDay, frameDays, groupByBlock, filterByBlocks, staleTies, sequenceLinks, applySequence, STATUS_COLOURS } from '../src/site/paint.ts';
 import { makeCalendar } from '../src/engine/engine.js';
-import { EN, ID } from '../src/site/strings.js';
-import { solutionLapse } from '../src/site/lapse.js';
-import { groupKeyOf, structuresAvailable, blockKeys } from '../src/analysis/gantt/filters.js';
+import { EN, ID } from '../src/site/strings.ts';
+import { solutionLapse } from '../src/site/lapse.ts';
+import { groupKeyOf, structuresAvailable, blockKeys } from '../src/analysis/gantt/filters.ts';
 import { normalizeSettings, STRUCTURES } from '../src/analysis/gantt/settings.js';
-import { findSolutions } from '../src/agent/workflow/explore.js';
+import { findSolutions } from '../src/agent/workflow/explore.ts';
 import * as E from '../src/engine/engine.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
-import { packById } from '../src/agent/industry/index.js';
+import { packById } from '../src/agent/industry/index.ts';
 const { airl, solveCPM } = E;
 import { readFileSync } from 'node:fs';
 
@@ -275,7 +275,7 @@ ok(blocksFromProperty(mkb.canvas, { activities: [] }, { kind: 'markup', rects: m
 ok(EN['ws.sc.src_markup'] && EN['ws.sc.gen_empty_markup'] === 'This PDF has no markups', 'strings: markup source and the empty state');
 
 {
-  const { markupPdf } = await import('./make-markup-pdf.mjs'), { readMarkups } = await import('../src/site/pdfRender.js');
+  const { markupPdf } = await import('./make-markup-pdf.mjs'), { readMarkups } = await import('../src/site/pdfRender.ts');
   const got = await readMarkups(markupPdf(), 1);
   // Zone B [300,200,420,320]: x 300*1.6667 = 500, y (400-320)*1.6667+16.67 = 150, 200 x 200 (a Link on the same page is ignored)
   ok(eq(got, [{ name: 'Zone A', x: 100, y: 417, w: 200, h: 100 }, { name: 'Zone B', x: 500, y: 150, w: 200, h: 200 }]), 'a real PDF with a square, a polygon and a link: pdf.js reads two markups at the hand-computed places');
@@ -289,7 +289,7 @@ ok(eq(readable('nope'), { fill: '#A3A3A3', fg: '#1A1A1A' }), 'a damaged colour f
 console.log('strings (en + id)');
 ok(eq(Object.keys(EN).sort(), Object.keys(ID).sort()), 'en and id carry the same keys');
 ok(Object.values(ID).every(v => typeof v === 'string' && v.length), 'no empty Indonesian string');
-const src = readFileSync(new URL('../src/workspace/windows/F193Window.jsx', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../src/workspace/windows/F193Window.tsx', import.meta.url), 'utf8');
 const used = new Set([...src.matchAll(/\bt\('([a-z_-]+)'/g)].map(m => 'ws.sc.' + m[1]));
 const missing = [...used].filter(k => !k.endsWith('_') && !(k in EN)); // a key ending in _ is a family built at run time, checked below
 ok(!missing.length, 'every t(key) in the window exists' + (missing.length ? ': ' + missing.join() : ''));

@@ -47,7 +47,7 @@
     },
     "transport": {
       "type": "string",
-      "enum": ["stdio", "http", "browser"]
+      "enum": ["stdio", "http", "browser", "wasm"]
     },
     "entrypoint": {
       "type": "object",

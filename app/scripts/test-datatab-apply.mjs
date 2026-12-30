@@ -14,7 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.dt-apply-'));
 const norm = (f) => JSON.stringify(join(here, '../src/', f).split('\\').join('/'));
 writeFileSync(join(tmp, 'entry.jsx'), `export { dataTabActions } from ${norm('state/dataTab.ts')};\nexport { agentChatActions } from ${norm('state/agentChat.ts')};\nexport { spiderActions } from ${norm('state/spider.ts')};
-export { scheduleApi } from ${norm('agent/scheduleApi.js')};`);
+export { scheduleApi } from ${norm('agent/scheduleApi.ts')};`);
 await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'b.mjs'), jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
 const { dataTabActions, agentChatActions, spiderActions, scheduleApi } = await import(pathToFileURL(join(tmp, 'b.mjs')).href);
 rmSync(tmp, { recursive: true, force: true });
@@ -130,7 +130,7 @@ console.log('Data tab Apply: a calendar change picks one of the project calendar
 
 console.log('Agent Accept (agentDecide) keeps the same fields');
 {
-  const Agent = await import('../src/agent/agent.js');
+  const Agent = await import('../src/agent/agent.ts');
   const app = makeApp(src);
   for (const [k, f] of Object.entries(agentChatActions)) if (!app[k]) app[k] = f.bind(app);
   Object.assign(app, {

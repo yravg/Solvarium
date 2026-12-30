@@ -274,7 +274,7 @@ if (want('G-06')) {
     if (u.pathname.includes('/access-requests')) return json(200, { requests: [] });
     return json(404, { error: 'not here' });
   });
-  await app(pg, async () => { const m = await import('/src/projects/auditLog.js'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
+  await app(pg, async () => { const m = await import('/src/projects/auditLog.ts'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
   await pg.waitForSelector(tid('f74-com-kind'), { timeout: 20000 });
   const hasPhases = await pg.locator(tid('f74-com-kind') + ' option[value="phase"]').evaluate(o => !o.disabled);
   ok(hasPhases && await pg.locator(tid('f74-com-nophase')).count() === 0, 'the Comment on list offers "A phase" when the project has a WBS');
@@ -307,7 +307,7 @@ if (want('G-06')) {
   // push open: the chip says Live (push) and no polling note
   const lv = await page(1500, 'F74', () => { window.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 50); } addEventListener() {} close() {} }; });
   await lv.route('**/api/orgs/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ comments: [], present: [], requests: [] }) }));
-  await app(lv, async () => { const m = await import('/src/projects/auditLog.js'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
+  await app(lv, async () => { const m = await import('/src/projects/auditLog.ts'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
   await lv.waitForSelector(tid('f74-live'), { timeout: 20000 });
   await lv.waitForFunction(() => /Live \(push\)/.test(document.querySelector('[data-testid="f74-live"]').innerText), null, { timeout: 5000 });
   ok(await lv.locator(tid('f74-live-note')).count() === 0, 'push open: the chip reads "Live (push)" and the polling note is gone');
@@ -328,11 +328,11 @@ if (want('G-06')) {
   await gantt(g);
   await g.waitForSelector(tid('gantt-group-row'), { timeout: 20000 });
   const path = await g.locator(tid('gantt-group-row')).first().getAttribute('data-gkey');
-  codeOf = await app(g, async (path) => (await import('/src/workspace/logic/wbsCodes.js')).wbsCodes(window.__wsApp.project)[path], path);
+  codeOf = await app(g, async (path) => (await import('/src/workspace/logic/wbsCodes.ts')).wbsCodes(window.__wsApp.project)[path], path);
   const mk = (id, target, parentId = null) => ({ id, project: 'x', target, parentId, author: 'Enrico', userId: 'u1', body: 'note ' + id, mentions: [], at: '2026-01-10T08:30:00Z' });
   rows.push(mk(1, 'phase:' + codeOf), mk(2, 'phase:' + codeOf, 1), mk(3, 'activity:A1'));
   ok(await g.locator(tid('gantt-phase-comments')).count() === 0, 'signed out of an organisation the phase rows carry no count');
-  await app(g, async () => { const m = await import('/src/projects/auditLog.js'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
+  await app(g, async () => { const m = await import('/src/projects/auditLog.ts'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
   await g.waitForTimeout(1200);
   ok(await g.locator(tid('gantt-phase-comments')).count() === 0, 'signed in, the option is off by default: still no count on the phase rows');
   await app(g, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), panel: 'rows' } })));

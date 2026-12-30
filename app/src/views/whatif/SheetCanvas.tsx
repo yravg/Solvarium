@@ -1,7 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { strFromU8, zipSync } from 'fflate';
-import { safeUnzip } from '../../io/safeZip.js';
+import { safeUnzip } from '../../io/safeZip.ts';
 import { applyTint, idxToCol, listSheets, parseSharedStrings, parseSheet, readGanttWorkbook, unxml } from '../../io/xlsxGantt.js';
 import { getLocale } from '../../i18n/index.js';
 import './sheetcanvas.css';

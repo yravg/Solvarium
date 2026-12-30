@@ -6,9 +6,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgpub.json' with { type: 'json' };
-import { publicStore, solxToSubmission } from '../../plugins/storePublic.js';
-import { readSolx } from '../../plugins/solx.js';
-import { CATEGORIES } from '../../plugins/storeModel.js';
+import { publicStore, solxToSubmission } from '../../plugins/storePublic.ts';
+import { readSolx } from '../../plugins/solx.ts';
+import { CATEGORIES } from '../../plugins/storeModel.ts';
 import { Btn, Sec, Callout, Chip, Tabs, Row, Lab } from './c11kit.tsx';
 addStrings(strings);
 

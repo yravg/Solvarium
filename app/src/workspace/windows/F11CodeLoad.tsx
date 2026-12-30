@@ -2,7 +2,7 @@
 // Core: ../logic/codeLoad.js. Shown under the Add row of the Assignments window (F11); hidden when the schedule has no activity codes.
 import React, { useMemo, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
-import { codeTypes } from '../logic/codeLoad.js';
+import { codeTypes } from '../logic/codeLoad.ts';
 import { S as RawS, Btn as RawBtn, Sel as RawSel } from './c05ui.tsx';
 
 const S = RawS as Record<string, CSSProperties>;

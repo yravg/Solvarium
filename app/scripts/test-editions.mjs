@@ -1,10 +1,10 @@
 // W-58 editions (EDN-001/002/004/007): the pure model in workspace/logic/editions.js. Every expected value is worked out by hand.
 // Run from app/: node scripts/test-editions.mjs
 import assert from 'node:assert/strict';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as E from '../src/workspace/logic/editions.js';
-import { EDITION_MATRIX } from '../src/workspace/logic/plansView.js';
-import { tr } from '../src/i18n/index.js';
+import { EDITION_MATRIX } from '../src/workspace/logic/plansView.ts';
+import { tr } from '../src/i18n/index.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

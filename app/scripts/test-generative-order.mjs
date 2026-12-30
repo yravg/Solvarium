@@ -5,13 +5,13 @@
 // 2,000 activities. Pure node, no DOM, no client data. Usage: npm run test:generative-order
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { generateStrategies, enumerateStrategySpace, strategyTable, orderTable } from '../src/workspace/logic/generate.js';
-import { generateAsync } from '../src/workspace/logic/generateAsync.js';
-import { JOBS } from '../src/workspace/logic/offPageJobs.js';
-import { resolveGenerativeIntent, resolveEditIntent } from '../src/agent/agent.js';
-import * as W from '../src/workspace/logic/chatWire.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
-import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.js';
+import { generateStrategies, enumerateStrategySpace, strategyTable, orderTable } from '../src/workspace/logic/generate.ts';
+import { generateAsync } from '../src/workspace/logic/generateAsync.ts';
+import { JOBS } from '../src/workspace/logic/offPageJobs.ts';
+import { resolveGenerativeIntent, resolveEditIntent } from '../src/agent/agent.ts';
+import * as W from '../src/workspace/logic/chatWire.ts';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
+import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.ts';
 import { CLARIFY_KIND } from '../src/agent/intents.ts';
 import { buildOffshore } from './fixture-offshore.mjs';
 
@@ -128,7 +128,7 @@ console.log('GEN-016 parser: EN + ID wording -> generate with vary order');
   eq(pick(g('save all'), ['kind', 'all']), { kind: 'save_top', all: true }, 'EN: save all');
   eq(pick(g('simpan semua'), ['kind', 'all']), { kind: 'save_top', all: true }, 'ID: simpan semua');
   eq(pick(g('save the top 3'), ['kind', 'n']), { kind: 'save_top', n: 3 }, 'save the top N unchanged');
-  const { EVAL_CASES } = await import('../src/agent/evalset.js');
+  const { EVAL_CASES } = await import('../src/agent/evalset.ts');
   ok(EVAL_CASES.every(c => { const r = resolveEditIntent(p0, c.q); return r.kind === c.kind && Math.abs(r.value - c.value) < 1e-9; }) && EVAL_CASES.every(c => g(c.q, p0) == null), 'the 37 core cases are untouched and none is taken by the order wording');
   for (const q of ['generate 5 sequencing strategies', 'buat 5 strategi urutan', 'resequence into 5 scenarios', 'what are the best installation orders', 'try the platform order', 'ubah urutan saja, durasi tetap', 'save all', 'simpan semua'])
     ok(W.WANTS_GENERATIVE.test(q), 'chatWire WANTS_GENERATIVE routes: ' + q);
@@ -160,7 +160,7 @@ console.log('GEN-016 chat: order table, save the top N as scenarios with identic
   ok(all.scenarios.length === all._genStrategies.g.strategies.length && all.scenarios.length >= 2 && /scenario/.test(sa.text), 'save all lands every listed order as a scenario (' + all.scenarios.length + ')');
   ok(all.scenarios.every(sc => sc.note === 'buat 5 strategi urutan untuk PLTB, PLTD, PLTF'), 'notes carry the Indonesian sentence');
   // the scenario book takes them as any other entry (pure builder)
-  const { scenarioBook } = await import('../src/workspace/logic/scenarioOps.js');
+  const { scenarioBook } = await import('../src/workspace/logic/scenarioOps.ts');
   const addDays = (d, k) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + k); return x.toISOString().slice(0, 10); };
   const entries = [{ id: 'o', name: 'Open schedule', creator: 'user', project: off, base: off.activities, res: E.solveCPM(off) }, ...all.scenarios.map(sc => ({ ...sc, res: E.solveCPM(sc.project) }))];
   const book = scenarioBook(entries, { day0: '2024-07-15', addDays, unit: 'd', plan: 'CPM', title: off.name, solve: (p) => { const r = entries.find(e => e.project === p).res; return { makespan: r.makespan, finish: addDays('2024-07-15', r.makespan - 1), critical: r.critical.size, cost: null }; } });
@@ -176,7 +176,7 @@ console.log('docs');
 {
   const doc = readFileSync(new URL('../../docs/references/generative-scheduling.md', import.meta.url), 'utf8');
   ok(/Order-only strategies/.test(doc) && /vary/.test(doc) && /orderGroups/.test(doc), 'docs/references/generative-scheduling.md has the "Order-only strategies" section');
-  const broad = src('agent/evalset.broad.js');
+  const broad = src('agent/evalset.broad.ts');
   ok(/sequencing strategies/.test(broad) && /strategi urutan/.test(broad), 'evalset.broad.js carries the order-only phrasings');
 }
 

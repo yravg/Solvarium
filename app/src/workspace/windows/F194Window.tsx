@@ -1,5 +1,5 @@
 // F194 Schedule generator (Intelligent Scheduling S3, docs/roadmap/intelligent-scheduling.md; boards IS07 wizard and IS08 preview, the library tabs
-// in F194Parts.jsx). The library (methodologies, zone sets, scope sets, templates, options) is kept on the project (api.setExt('F194')); the scope is
+// in F194Parts.tsx). The library (methodologies, zone sets, scope sets, templates, options) is kept on the project (api.setExt('F194')); the scope is
 // the BoQ saved by BoQ to zones (F186). Generate writes the schedule with api.commit (one undo step, one full CPM); nothing is written while a cycle
 // stands. Deep link: openFeature('F194', { tab, token }). Logic: analysis/gen/.
 import React, { useState, useEffect, useMemo } from 'react';
@@ -10,7 +10,7 @@ import wstrings from '../../i18n/ws/genw.json' with { type: 'json' };
 import { Sec, Btn, Chip, Check, Kpi, Tabs, useAppRev } from './c04kit.tsx';
 import { generate } from '../../analysis/gen/generate.ts';
 import { libraryOf, buildInput, checkTemplate, moveRule, treeOf, previewRows, cycleReport, writeGenerated, settingsOf } from '../../analysis/gen/template.ts';
-import { MethodTab, ZonesTab, SetsTab, OptionsTab, RegenTab } from './F194Parts.jsx';
+import { MethodTab, ZonesTab, SetsTab, OptionsTab, RegenTab } from './F194Parts.tsx';
 import { explainLink } from '../../analysis/gen/skedy.ts';
 
 addStrings(strings); addStrings(wstrings);

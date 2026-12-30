@@ -14,10 +14,10 @@
 // entry: { name, overload, family, group, groupLabel, signature, description, params, style, status, statusNote, ui, minRole, effect, audit, priority, ext }
 //   status: 'implemented' (the script runs it) | 'stub' (runs a shortened version, the run says so) | 'unsupported' (stops the run: exit 2, or exit 1 with --skip-unsupported)
 //   effect: 'read' | 'write' | 'admin'  ->  minRole viewer | planner | admin  (the registry roles of workspace/registry.js)
-import { ROWS } from './cmdAll.js';
-import { commandByName as refByName } from './cmdRef.js';
-import { REGB_BOUND } from './cmdRegBStatus.js';
-import { WHY_A } from './cmdWhyA.js';
+import { ROWS } from './cmdAll.ts';
+import { commandByName as refByName } from './cmdRef.ts';
+import { REGB_BOUND } from './cmdRegBStatus.ts';
+import { WHY_A } from './cmdWhyA.ts';
 
 // one-line reasons of the commands that stay unsupported (regA: A..M); a command not listed keeps the generic note
 const WHY = { ...WHY_A };
@@ -234,4 +234,4 @@ export function policyOf(entry, ctx = {}, st = null) {
 }
 
 /** FNV-1a (two 32-bit lanes) of NAME(pos | KEY=value): short, stable, not reversible by eye; the audit row carries the digest, never the arguments */
-export { argDigest } from './argDigest.js'; // T-08-11: its own module so access.js does not pull the whole command table
+export { argDigest } from './argDigest.ts'; // T-08-11: its own module so access.js does not pull the whole command table

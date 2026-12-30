@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { RiskStyle, RunBar, RunStamp, riskState, currentResult, pctS, fmtFinish } from './common.tsx';
 import { PathsPanel, pathThresholds } from './Results.tsx';
-import { nearCritical, mergeBias, heuristic, wdAt, ciColor, CI_GRADIENT, NEAR_CRITICAL_TOP } from '../../../analysis/risk/sensitivity.js';
+import { nearCritical, mergeBias, heuristic, wdAt, ciColor, CI_GRADIENT, NEAR_CRITICAL_TOP } from '../../../analysis/risk/sensitivity.ts';
 import { tr } from '../../../i18n/index.js';
 
 interface RiskActivity {

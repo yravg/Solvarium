@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { exitKind, inkBox } from '../src/util/motion.ts';
 
 const css = readFileSync(new URL('../src/motion.css', import.meta.url), 'utf8');
-const main = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8');
+const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
 

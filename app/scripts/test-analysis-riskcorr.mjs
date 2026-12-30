@@ -3,7 +3,7 @@
 import { readFileSync } from 'fs';
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { makeRng, pct } from '../src/analysis/risk/sample.js';
+import { makeRng, pct } from '../src/analysis/risk/sample.ts';
 import { spearman, drawUniforms, groupIndex } from '../src/analysis/risk/correlate.ts';
 
 let fails = 0;
@@ -40,7 +40,7 @@ ok(E.solveCPM(E.buildJ30()).makespan === 38, 'j30 CPM 38');
   const res = E.airl(p, bo.order); ok(res.ok && E.auditSchedule(p, res).ok && res.makespan === 227, `j12051_2 stored order replays at ${res.makespan} d (227)`); }
 
 console.log('stored groups and branches (per project version)');
-{ const C = await import('../src/analysis/risk/correlate.ts'), { createStore } = await import('../src/projects/store.js');
+{ const C = await import('../src/analysis/risk/correlate.ts'), { createStore } = await import('../src/projects/store.ts');
   const m = {}, st = createStore({ E, storage: { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } } });
   const pj = await st.createProject({ project: E.datasets.construction(), name: 'Corr', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id, rm = C.riskModelStore(st, cid);
   const ids = new Set(P.activities.map(a => a.id));

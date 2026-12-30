@@ -5,7 +5,7 @@
 //     attach: { [projectKey]: setId } }          projectKey = Projects store id of the open project, else its name
 // Every function below is pure on the library object except load/save, which guard every storage access
 // (a blocked or corrupt store reads as an empty library). Weights are never forced to total 100 (owner decision).
-import { exportScheme, importScheme, DEFAULT_SCHEME } from './metrics.js';
+import { exportScheme, importScheme, DEFAULT_SCHEME } from './metrics.ts';
 
 export const STORE_KEY = 'schedmate.schemes';
 export const STORE_VERSION = 1;

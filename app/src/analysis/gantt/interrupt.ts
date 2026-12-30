@@ -3,8 +3,9 @@
 // 'detailed' = + the stages as focusable pieces with a label, the stage lags as hatched boxes, the levelling pauses labelled.
 // Sources: stages = a.intr.stages (F69, imported workInterruptions), their placement stagePiecesDays; pauses = res.pieces of a levelled day-grid run.
 // ASSUMED: the look is the owner-approved mock's proposal (Spider's own drawing is not documented); the control lives in the Gantt options bar.
-import { satelliteMain } from '../../workspace/logic/activityTypes.js';
+import { satelliteMain } from '../../workspace/logic/activityTypes.ts';
 import { stagePiecesDays, pieceGapsDays, optionsOf } from '../../workspace/logic/interruptions.js';
+import { requireAnalysisWasm, wasmGanttInterruptBatch } from '../../engine/analysisWasmBridge.ts';
 
 export interface InterruptStageDef {
   pct: number;
@@ -132,11 +133,29 @@ export function interruptGeometry(
   if (chk && chk.ok && a.intr && a.intr.stages) {
     const pc = (stagePiecesDays(project, a, start, E) || []) as Array<{ s: number; f: number }>, st = a.intr.stages;
     const work = a.intr.workDur != null ? a.intr.workDur : a.dur;
-    stages = pc.map((q, k) => ({ k: k + 1, n: pc.length, pct: st[k].pct, workD: work * st[k].pct / 100, s: q.s, f: q.f, lag: k < pc.length - 1 ? st[k].lag : 0 }));
+    const raw = requireAnalysisWasm(
+      'interruptGeometry',
+      wasmGanttInterruptBatch(
+        Uint32Array.of(0, st.length),
+        Float64Array.from(st.map(x => Number(x.pct) || 0)),
+        Float64Array.from(pc.map(q => q.s)),
+        Float64Array.from(pc.map(q => q.f)),
+        Uint32Array.of(0, pauses.length),
+        Float64Array.from(pauses.map(p => p.x0)),
+        Float64Array.from(pauses.map(p => p.x1)),
+        Float64Array.of(work),
+        ppd,
+        MERGE_PX,
+      ),
+      new Float64Array(5 + st.length),
+    );
+    stages = pc.map((q, k) => ({ k: k + 1, n: pc.length, pct: st[k].pct, workD: raw[5 + k], s: q.s, f: q.f, lag: k < pc.length - 1 ? st[k].lag : 0 }));
     lags = pc.slice(1).map((q, k) => ({ x0: pc[k].f, x1: q.s, days: st[k].lag, k: k + 1 })).filter(g => g.x1 > g.x0);
+    if (!stages.length && !pauses.length && !(chk && !chk.ok)) return null;
+    return { stages, lags, pauses, bad: chk && !chk.ok ? { n: chk.n, sum: chk.sum } : null, merged: raw[3] !== 0 };
   }
   if (!stages.length && !pauses.length && !(chk && !chk.ok)) return null;
-  const merged = [...lags, ...pauses].some(g => (g.x1 - g.x0) * ppd < MERGE_PX);
+  const merged = pauses.some(g => (g.x1 - g.x0) * ppd < MERGE_PX);
   return { stages, lags, pauses, bad: chk && !chk.ok ? { n: chk.n, sum: chk.sum } : null, merged };
 }
 

@@ -6,14 +6,14 @@ import { readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import * as S from '../src/alerts/store.js';
-import * as R from '../src/alerts/recommend.js';
+import * as S from '../src/alerts/store.ts';
+import * as R from '../src/alerts/recommend.ts';
 import alr from '../src/i18n/ws/alerts.json' with { type: 'json' };
 import pl2o from '../src/i18n/ws/pl2o.json' with { type: 'json' };
 import boards from '../src/i18n/ws/boards.json' with { type: 'json' };
 const alerts = { en: { ...alr.en, ...pl2o.en, ...boards.en }, id: { ...alr.id, ...pl2o.id, ...boards.id } }; // pl2o: the strings the window chunk adds itself
 import { makeApi } from '../src/workspace/api.js';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ok  ' : '  FAIL ') + m + (c || got === undefined ? '' : '  [' + String(got).slice(0, 200) + ']')); if (!c) fails++; };
@@ -23,7 +23,7 @@ process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const css = { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } };
 const glob = { name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const t = readFileSync(a.path, 'utf8'); return t.includes('import.meta.glob(') ? { contents: t.replace(/import\.meta\.glob\([^)]*\)/g, '({})'), loader: 'jsx' } : null; }); } };
 const entry = join(tmp, 'entry.jsx');
-writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(join(here, '../src/workspace/windows/F76Window.jsx').replace(/\\/g, '/'))};
+writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(join(here, '../src/workspace/windows/F76Window.tsx').replace(/\\/g, '/'))};
 import { OverlayChart } from ${JSON.stringify(join(here, '../src/workspace/windows/F76Timeline.tsx').replace(/\\/g, '/'))};
 export default (api, props) => renderToStaticMarkup(React.createElement(W, { api, props }));
 export const chart = (p) => renderToStaticMarkup(React.createElement(OverlayChart, p));`);
@@ -35,14 +35,14 @@ const stubApp = (project, role = 'planner') => ({ project, E, state: { role, sta
 const html = (project, role, props) => render(makeApi(stubApp(project, role)), props);
 
 // ---- strings: every key the window uses exists in English and Indonesian; the two tables carry the same keys
-const src = ['F76Window.jsx', 'F76Timeline.tsx'].map(f => readFileSync(join(here, '../src/workspace/windows/' + f), 'utf8')).join(' ');
+const src = ['F76Window.tsx', 'F76Timeline.tsx'].map(f => readFileSync(join(here, '../src/workspace/windows/' + f), 'utf8')).join(' ');
 const used = new Set([...src.matchAll(/ws\.alr\.[a-z_0-9]+/g)].map(m => m[0]));
 const dyn = [];
 for (const k of ['needs_input', 'open', 'acknowledged', 'resolved', 'dismissed', 'acknowledge', 'dismiss', 'resolve', 'reopen']) dyn.push('ws.alr.status_' + k);
 for (const k of ['acknowledge', 'dismiss', 'resolve', 'reopen']) dyn.push('ws.alr.' + k, 'ws.alr.' + k + '_tip');
 for (const k of ['disruption', 'recovery', 'sequence']) dyn.push('ws.alr.grp_' + k);
 for (const k of ['critical_path', 'resource_conflict', 'milestone_risk']) dyn.push('ws.alr.rule_' + k);
-const { KINDS } = await import('../src/alerts/disruption.js');
+const { KINDS } = await import('../src/alerts/disruption.ts');
 for (const k of KINDS) dyn.push('ws.alr.kind_' + k);
 const missing = [...used, ...dyn].filter(k => !k.endsWith('_') && !(k in alerts.en && k in alerts.id));
 ok(missing.length === 0, 'every ws.alr key used by the window exists in English and Indonesian', missing.join(' '));
@@ -78,7 +78,7 @@ ok(/data-testid="f76-menu-/.test(h) && /f76-open-/.test(h), 'REC-030 / REC-031 O
 const seg = (v) => (h.match(new RegExp('<button[^>]*data-testid="f76-ov-' + v + '"[^>]*>')) || [''])[0];
 ok(/data-testid="f76-timeline"/.test(h) && /aria-pressed="true"/.test(seg('baseline')) && !/disabled=""/.test(seg('alert')) && /disabled=""/.test(seg('recommendation')), 'TLC-030 Baseline · Alert · Recommendation on the timeline; Recommendation disabled with none selected', seg('recommendation'));
 ok((h.match(/data-tl-bar="/g) || []).length === live.activities.length && /data-testid="f76-tl" data-loading="0"/.test(h) && !/f76-tl-loading/.test(h), 'TLC-030 the baseline draws one block per activity, no veil when idle');
-{ const O = await import('../src/alerts/overlay.js'), al = O.overlaySchedule(E, live, a1, null, 'alert'), t = (k) => alerts.en[k];
+{ const O = await import('../src/alerts/overlay.ts'), al = O.overlaySchedule(E, live, a1, null, 'alert'), t = (k) => alerts.en[k];
   const veil = chart({ t, layout: O.overlayLayout(al, { ppd: 7, win: O.horizonOf(a1, recs), dayOf: (d) => new Date(Date.UTC(2024, 6, 15) + d * 86400000) }), loading: true, fmt: String });
   ok(/data-testid="f76-tl-loading"[^>]*>Loading schedule</.test(veil) && /role="status"/.test(veil) && (veil.match(/data-tl-bar="/g) || []).length === live.activities.length, 'TLC-032 "Loading schedule" over the chart while a scenario loads; the blocks stay underneath'); }
 const hn = html(withAlerts, 'planner', { alert: 'n1' });

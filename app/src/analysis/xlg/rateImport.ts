@@ -3,7 +3,7 @@
 //
 // detectTemplate, onePerDay, pdfPlan, ocrField, usableRates, closeOutRows, checkSummary, kmFromJoints, minutesOf, fmtMinutes, addRemark.
 
-import { span } from './fieldUtil.js';
+import { span } from './fieldUtil.ts';
 
 export interface RateTemplateDef {
   id: string;

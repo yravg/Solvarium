@@ -2,7 +2,7 @@
 // Part 2 (UI_URL=http://localhost:33033, Playwright): right dock tabs and side by side, the Activity tab, key tips, flat floating windows, Windows caption buttons.
 //   node scripts/test-craft-shell.mjs        UI_URL=http://localhost:33033 node scripts/test-craft-shell.mjs
 import fs from 'node:fs';
-import { keyCodes, tabLetters } from '../src/workspace/logic/keyTips.js';
+import { keyCodes, tabLetters } from '../src/workspace/logic/keyTips.ts';
 import { DEFAULTS, sanitize, agentDockOn } from '../src/workspace/logic/panels.js';
 import { GROUPS } from '../src/workspace/logic/headerNav.js';
 

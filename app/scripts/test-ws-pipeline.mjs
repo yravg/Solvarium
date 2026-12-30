@@ -1,6 +1,6 @@
-// F207 Pipeline (option E): the pure part behind the pipeline canvas (app/src/workspace/logic/pipeline.js), run on the
+// F207 Pipeline (option E): the pure part behind the pipeline canvas (app/src/workspace/logic/pipeline.ts), run on the
 // Riverside Depot demo sample from engine.js. Run: node scripts/test-ws-pipeline.mjs
-import * as P from '../src/workspace/logic/pipeline.js';
+import * as P from '../src/workspace/logic/pipeline.ts';
 import { buildConstruction, solveCPM } from '../src/engine/engine.js';
 import { runHealth } from '../src/agent/dcma.js';
 import * as E from '../src/engine/engine.js';
@@ -217,7 +217,7 @@ ok(en.length === idk.length && en.every((k) => k.startsWith('ws.pl.') && strings
 const missing = [...used].filter((k) => !(k in strings.en));
 ok(!missing.length, 'strings: every key the logic uses exists' + (missing.length ? ' (missing ' + missing.join(', ') + ')' : ''));
 // every ws.pl key the window and the logic name in code exists
-const src = ['../src/workspace/windows/F207Window.jsx', '../src/workspace/windows/F207Canvas.jsx', '../src/workspace/windows/F207Side.jsx', '../src/workspace/windows/F207Chart.tsx']
+const src = ['../src/workspace/windows/F207Window.tsx', '../src/workspace/windows/F207Canvas.tsx', '../src/workspace/windows/F207Side.tsx', '../src/workspace/windows/F207Chart.tsx']
   .map((f) => { try { return readFileSync(new URL(f, import.meta.url), 'utf8'); } catch { return ''; } }).join('\n');
 const named = [...src.matchAll(/['"`](ws\.pl\.[a-z0-9_]+)['"`]/g)].map((m) => m[1]);
 const lost = [...new Set(named)].filter((k) => !k.endsWith('_') && k !== 'ws.pl.fx' && !(k in strings.en));

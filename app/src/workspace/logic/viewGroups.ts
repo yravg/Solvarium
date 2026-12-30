@@ -2,7 +2,7 @@
 // A leaf opens a main view, a Gantt mode or a feature window; a leaf with no screen behind it stays in the menu greyed with "not available",
 // so the menu never lies about what exists. Registered as ordinary View-menu sections (order 50..), one per group. Pure data + registration.
 import { registerViewSection, unregisterViewSection } from './viewMenu.js';
-import { CATALOG } from '../catalog.js';
+import { CATALOG } from '../catalog.ts';
 import { canOpen } from '../registry.js';
 
 export interface ViewGroupLeaf {

@@ -6,7 +6,7 @@
 //   body {goal, id?, model?, snapshot:{screen?, title?, text?, elements:[{ref, role, name, value?, state?}], screens?:[{id, name}]},
 //         history?:[{action, result}], readOnly?}
 //   -> 200 {action, thought, needs_confirm, parsed, blocked}; 400 bad request; 403 viewer/approver (ai_role_denied); 429/502 as /api/ai/chat.
-import { readStep, buildPrompt, parseAction } from '../app/src/agent/pageAgent.js';
+import { readStep, buildPrompt, parseAction } from '../app/src/agent/pageAgent.ts';
 import { assertChatRole } from './ai.mjs';
 import { HttpError } from './auth.mjs';
 

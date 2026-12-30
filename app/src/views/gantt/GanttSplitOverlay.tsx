@@ -69,7 +69,10 @@ export default function GanttSplitOverlay({ activities, rev }: GanttSplitOverlay
     paint();
     const scrollHost = document.querySelector('[data-testid="gantt-scroll"]');
     if (!scrollHost || typeof MutationObserver === 'undefined') return undefined;
-    const observer = new MutationObserver(() => paint());
+    const observer = new MutationObserver((mutations) => {
+      const changed = mutations.flatMap((m) => [...Array.from(m.addedNodes), ...Array.from(m.removedNodes)]);
+      if (changed.some((node) => !(node instanceof HTMLElement && node.classList.contains('gt-split-gap-el')))) paint();
+    });
     observer.observe(scrollHost, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, [activities, rev, highlight]);

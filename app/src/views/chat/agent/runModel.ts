@@ -4,7 +4,7 @@
 // Accept (agentDecide); the model never edits (app/src/agent/CLAUDE.md).
 import { toolGate, tierOf } from '../../../agent/tiers.ts';
 import { AUTO_APPLY_MAX } from '../../../agent/autoApply.ts';
-import { buildProcessingSteps } from '../../../agent/steps.js';
+import { buildProcessingSteps } from '../../../agent/steps.ts';
 
 export type AgentRunPhase = 'plan' | 'running' | 'waiting' | 'done' | 'stopped' | 'failed';
 export type AgentHeaderKey = 'plan' | 'working' | 'waiting' | 'done' | 'stopped';

@@ -15,7 +15,7 @@ import {
   hasImportRollback,
   undoLastImport,
   clearImportRollback,
-} from '../src/io/slvUndoImport.js';
+} from '../src/io/slvUndoImport.ts';
 import {
   buildUniversalXlsxWorkbook,
   isUniversalXlsxWorkbook,
@@ -26,7 +26,7 @@ import {
 import {
   exportMultiBaseline,
   importMultiBaseline,
-} from '../src/io/slvMultiBaseline.js';
+} from '../src/io/slvMultiBaseline.ts';
 import {
   upsertStepTemplate,
   duplicateStepTemplate,
@@ -41,9 +41,9 @@ import {
   upsertProjectExpense,
   collectProjectExpenses,
 } from '../src/io/slvDictionaries.ts';
-import { addBaselineCopy, assignBaselineSlot } from '../src/analysis/baselines/baselines.js';
-import { P6_DOCK_MODES, normalizeDockMode } from '../src/workspace/p6bp/dockPanes.js';
-import { ACTIONS } from '../src/workspace/p6mode/actions.js';
+import { addBaselineCopy, assignBaselineSlot } from '../src/analysis/baselines/baselines.ts';
+import { P6_DOCK_MODES, normalizeDockMode } from '../src/workspace/p6bp/dockPanes.ts';
+import { ACTIONS } from '../src/workspace/p6mode/actions.ts';
 
 let passed = 0;
 const check = (cond, msg) => {

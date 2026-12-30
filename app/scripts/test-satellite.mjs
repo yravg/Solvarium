@@ -6,13 +6,13 @@
 // Monday 2024-01-01, CAL = Mon-Fri 08-12 + 13-17), every moment hand-computed.
 //
 // Usage: node scripts/test-satellite.mjs
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as SP from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';
-import { levelledForApp, runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { levelledForApp, runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import * as IN from '../src/workspace/logic/interruptions.js';
-import * as AT from '../src/workspace/logic/activityTypes.js';
+import * as AT from '../src/workspace/logic/activityTypes.ts';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 
 let fails = 0;

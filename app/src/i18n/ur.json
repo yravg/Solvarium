@@ -111,7 +111,7 @@
   "learn.l2.s3.title": "Finish-to-Finish (FF) لنک شامل کریں",
   "learn.l2.sub": "سرگرمیوں کو Finish-to-Start، متوازی Start-to-Start + لیگ اور Finish-to-Finish منطق سے جوڑیں۔",
   "learn.l2.title": "روابط جوڑیں (FS، SS، FF + لیگ)",
-  "learn.l3.s1.body": "Critical Path کا فارورڈ اور بیک ورڈ پاس چلانے کے لیے F9 دبائیں (یا F10 حسابی رپورٹ کھولیں)۔",
+  "learn.l3.s1.body": "F9 دبائیں یا حساب کا اختیار منتخب کریں۔ اگر شیڈولنگ کے اختیارات (F19) کھلیں تو وہیں CPM کا حساب چلائیں۔",
   "learn.l3.s1.hint": "Classic Layout F9 کی طرح یہ ابتدائی/آخری تاریخیں اور Total Float نکالتا ہے۔",
   "learn.l3.s1.title": "شیڈول حساب (F9) چلائیں",
   "learn.l3.s2.body": "Gantt چارٹ پر جائیں اور کسی بھی سرخ کریٹیکل بار (Total Float = 0 دن) پر کلک کریں۔",

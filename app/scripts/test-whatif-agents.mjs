@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
 import { projectToGanttWorkbook } from '../src/io/xlsxGantt.js';
 import { readSchedule } from '../src/io/readSchedule.js';
-import { studySource, forecast } from '../src/workspace/logic/whatIfFile.js';
+import { studySource, forecast } from '../src/workspace/logic/whatIfFile.ts';
 import { templateCopy } from '../src/io/whatIfTemplate.ts';
 import { planTrial, trialFields, sourceCells, readBack, trialResult } from '../src/views/whatif/agentTasks.ts';
 const day0='2028-02-25', horizon=180, cal='W';

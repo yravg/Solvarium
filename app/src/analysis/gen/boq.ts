@@ -7,11 +7,11 @@
 //   zoneSetsFrom(scope, mapping, header) -> zone sets, one per zone column, items in the order the BoQ lists them
 //   createRelations(zoneSet, order?) -> { ok, zoneSet } | { ok: false, error }   FS chain copied to children; validation as ALICE setSequences
 import { strFromU8 } from 'fflate';
-import { safeUnzip } from '../../io/safeZip.js';
+import { safeUnzip } from '../../io/safeZip.ts';
 import { toU8, listSheets, parseSharedStrings, parseSheet } from '../../io/xlsxGantt.js';
-import { MAX_UPLOAD_BYTES } from '../../io/uploadGuard.js';
-import { PERSONAL_SHEET } from '../../io/fieldXlsx.js';
-import { csvRows, slug } from '../alice/recipeMatrix.js';
+import { MAX_UPLOAD_BYTES } from '../../io/uploadGuard.ts';
+import { PERSONAL_SHEET } from '../../io/fieldXlsx.ts';
+import { csvRows, slug } from '../alice/recipeMatrix.ts';
 import { findCycle } from '../../engine/engine.js';
 
 export type BoqRowsResult =

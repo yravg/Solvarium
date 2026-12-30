@@ -6,14 +6,15 @@
 //   CONTROL_ROUTES [{ key, tool, test(msg) }]   first match wins; tool = the agent/tiers.js tool the turn gates on
 //   routeControl(msg) -> key | null            wording only; "where / how do I / open ..." stays with the catalogue
 //   kpiText / trendText / mtaText / sCurveText / manpowerText / portfolioText / rulesText / warnLines / controlFollow / parseWeights / progressByDiscipline and the follow-up texts -> markdown or a key. Earned share matches indicators.js earnedFraction: progressPct, else status.
-import { draftIntent } from '../analysis/drafts/drafts.js';
+import { draftIntent } from '../analysis/drafts/drafts.ts';
 import { sourceLine } from './answers.ts';
-import { dmy } from '../analysis/forensics/rev.js';
+import { dmy } from '../analysis/forensics/rev.ts';
 import { MEASURES, ruleText } from '../analysis/reports/controlKpis.ts';
 import type { ThresholdRule } from '../analysis/reports/controlKpis.ts';
 import { parseCreditRule } from '../analysis/progress/credit.ts';
 import { progressPct } from '../analysis/gantt/progress.ts';
 import { disciplineOf } from './progressChat.ts';
+import { requireAgentWasm, requireAgentWasmNullable, wasmAgentControlAnswers } from '../engine/agentWasmBridge.ts';
 
 export interface ControlRouteSpec {
   key: 'warn' | 'mta' | 'trend' | 'scurve' | 'manpower' | 'portfolio' | 'kpi' | 'weights';
@@ -59,8 +60,8 @@ export const CONTROL_ROUTES: readonly ControlRouteSpec[] = [
 ];
 export function routeControl(msg: string): ControlRouteSpec['key'] | null {
   const m = String(msg || '');
-  if (ASK_FOR.test(m) || DASH_FORM.test(m) || draftIntent(m)) return null; // a draft (one-pager, slides, steering deck) is the Drafts route's
-  return (CONTROL_ROUTES.find((r) => r.test(m)) || {} as Partial<ControlRouteSpec>).key || null;
+  if (draftIntent(m)) return null;
+  return requireAgentWasmNullable('routeControl', wasmAgentControlAnswers<ControlRouteSpec['key'] | null>({ fn: 'route_control', msg: m }), () => null);
 }
 export const controlRouteOf = (key: string): ControlRouteSpec | null => CONTROL_ROUTES.find((r) => r.key === key) || null;
 
@@ -110,7 +111,8 @@ export function trendText(v: Record<string, any>, f: Record<string, any>): strin
   L.push(sourceLine('Trend (analysis/forensics/trend.js trendSeries) and period updates (agent/update/periodUpdate.js updateCycle) over ' + R.map((r) => r.label).join(', '), f));
   return L.join('\n');
 }
-export const tooFewText = (n: number, what: string): string => `${what} needs at least two saved versions of this project; ${n ? 'only one is saved' : 'this schedule is not saved as a version yet'}. To add one: save each update as a version (say "save this as a new version", or Projects, Save version), or import last period's file as a version (Projects, Import a version file); then ask again.`;
+export const tooFewText = (n: number, what: string): string =>
+  requireAgentWasm('tooFewText', wasmAgentControlAnswers<string>({ fn: 'too_few_text', n, what }));
 
 // ---------------------------------------------------------------- CONTROL-15 milestone trend
 export function mtaText(v: Record<string, any>, f: Record<string, any>, max = 12, maxV = 6): string {
@@ -154,7 +156,7 @@ export function portfolioText(s: Record<string, any>): string {
       : [r.code + ' ' + r.name, r.version ? r.version.label : '—', r.version ? dmy(r.version.dataDate) : '—', r.score == null ? '—' : r.score + '/100', sg(r.slipWd), r.next ? r.next.name + (r.next.date ? ' ' + dmy(r.next.date) : '') : '—', r.rag]))), '',
     '- Health = DCMA score of the latest version; slip = working days the finish moved since the first version in the trend; RAG red below 70 or over 10 wd slip.',
     '- SPI / CPI per project are not in the roll-up: open the project and ask "what is the CPI".',
-    '', 'Source: Projects store portfolio snapshots (projects/store.js portfolio, analysis/reports/portfolio.js portfolioRow), latest version of each project.'].join('\n');
+    '', 'Source: Projects store portfolio snapshots (projects/store.ts portfolio, analysis/reports/portfolio.js portfolioRow), latest version of each project.'].join('\n');
 }
 
 // ---------------------------------------------------------------- CONTROL-18 warning rules
@@ -176,27 +178,11 @@ const FOLLOW: ReadonlyArray<readonly [string, RegExp]> = [
   ['by-discipline', /^\s*show\s+it\s+per\s+discipline\b/i],
 ];
 export function controlFollow(msg: string): string | null {
-  const hit = FOLLOW.find(([, re]) => re.test(String(msg || '')));
-  return hit ? hit[0] : null;
+  return requireAgentWasmNullable('controlFollow', wasmAgentControlAnswers<string | null>({ fn: 'control_follow', msg: String(msg || '') }), () => null);
 }
 
 export function parseWeights(msg: string): ParsedWeightsResult {
-  const body = (/\bweights?\b\s*[:=]\s*([^?.!]+)/i.exec(String(msg || '')) || [])[1];
-  if (!body) return { ok: false, reason: 'write the weights as piping: erect 60, weld 30, test 10' };
-  const trimmed = body.trim(), direct = parseCreditRule(trimmed);
-  if (direct.ok) return direct;
-  const colon = trimmed.replace(/^([A-Za-z][\w-]*)\s+/, '$1: ');
-  if (colon !== trimmed) { const keyed = parseCreditRule(colon); if (keyed.ok) return keyed; }
-  const steps: Array<{ name: string; w: number }> = [];
-  for (const part of trimmed.split(/[,;]|\band\b/i).map((s) => s.trim()).filter(Boolean)) {
-    const s = /^([a-z][\w &/-]*?)\s+(\d+(?:\.\d+)?)\s*%?$/i.exec(part);
-    if (!s) return { ok: false, reason: direct.reason };
-    steps.push({ name: s[1].toLowerCase(), w: +s[2] });
-  }
-  if (steps.length < 2) return { ok: false, reason: 'a rule of credit needs at least two steps' };
-  const sum = steps.reduce((t, s) => t + s.w, 0);
-  if (Math.abs(sum - 100) > 0.01) return { ok: false, reason: 'the weights add up to ' + (Math.round(sum * 10) / 10) + ', not 100' };
-  return { ok: true, key: '', steps };
+  return requireAgentWasm('parseWeights', wasmAgentControlAnswers<ParsedWeightsResult>({ fn: 'parse_weights', msg: String(msg || '') }));
 }
 
 const earnedShare = (a: Record<string, any>): number => {
@@ -240,20 +226,10 @@ export function disciplineText(prog: DisciplineProgressSummary, rule: ParsedWeig
   return L.join('\n');
 }
 export function worstKpiText(k: Record<string, any>, f?: Record<string, any>): string {
-  const rows: Array<{ name: string; value: number }> = [];
-  if (k.cpi != null) rows.push({ name: 'CPI', value: +k.cpi });
-  if (k.spi != null) rows.push({ name: 'SPI', value: +k.spi });
-  if (k.spit != null) rows.push({ name: 'SPI(t)', value: +k.spit });
-  if (k.bei && k.bei.value != null) rows.push({ name: 'BEI', value: +k.bei.value });
-  const L: string[] = [];
-  if (!rows.length) L.push(`**Worst KPI:** no index is on this schedule to rank. Critical open activities: ${k.critical}.`);
-  else {
-    rows.sort((a, b) => a.value - b.value || a.name.localeCompare(b.name));
-    const w = rows[0], rest = rows.slice(1).map((r) => r.name + ' ' + f2(r.value)).join(', ');
-    L.push(`**Worst KPI:** ${w.name} ${f2(w.value)} is the lowest${w.value < 1 ? ' and is red against 1.00' : ''}${rest ? ' (' + rest + ')' : ''}.`);
-  }
-  if (f) L.push(sourceLine('KPI set (analysis/reports/controlKpis.js kpiOf)', f));
-  return L.join('\n');
+  return requireAgentWasm(
+    'worstKpiText',
+    wasmAgentControlAnswers<string>({ fn: 'worst_kpi_text', k, rev: f?.rev ?? null, dataDate: f?.dataDate ?? null }),
+  );
 }
 export function breachText(rules: ReadonlyArray<ThresholdRule>, check: { breaches: ReadonlyArray<Record<string, any>>; unknown: ReadonlyArray<ThresholdRule> }, f?: Record<string, any>): string {
   const named = (r: { measure: string }) => (MEASURES as Record<string, string>)[r.measure] || r.measure, same = (a: { measure: string; op: string }, b: { measure: string; op: string }) => a.measure === b.measure && a.op === b.op;
@@ -300,5 +276,7 @@ export function mostMovedText(v: Record<string, any>, f?: Record<string, any>): 
   if (f) L.push(sourceLine('Milestone trend (analysis/reports/controlKpis.js milestoneTrend)', f));
   return L.join('\n');
 }
-export const mostMovedMissing = (n: number): string => `**Milestone:** ranking the move needs at least 2 saved versions; ${n ? n + ' is saved' : '0 are saved'}. Import the previous update as a version, then ask which milestone moved the most.`;
-export const decisionsSlideText = (): string => '**Decisions needed slide:** it sits at the end of the committee topics, after Top risks. Fill the decisions the committee is asked to take; the schedule does not store them.';
+export const mostMovedMissing = (n: number): string =>
+  requireAgentWasm('mostMovedMissing', wasmAgentControlAnswers<string>({ fn: 'most_moved_missing', n }));
+export const decisionsSlideText = (): string =>
+  requireAgentWasm('decisionsSlideText', wasmAgentControlAnswers<string>({ fn: 'decisions_slide_text' }));

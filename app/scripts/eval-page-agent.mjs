@@ -6,7 +6,7 @@
 // Usage: node scripts/eval-page-agent.mjs   (npm run dev first; UI_URL for another port; PA_MODEL=haiku|sonnet, default haiku)
 import { chromium } from 'playwright';
 import { spawn, spawnSync } from 'node:child_process';
-import { buildPrompt, parseAction, isBlockedName } from '../src/agent/pageAgent.js';
+import { buildPrompt, parseAction, isBlockedName } from '../src/agent/pageAgent.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const MODEL = process.env.PA_MODEL || 'haiku';

@@ -82,6 +82,20 @@ pub fn slv_to_multi_baseline_xer(doc: &SlvDocument) -> String {
     write_xer(&xer)
 }
 
+fn escape_xml_text(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
 /// Export `doc` to P6 XML (`APIBusinessObjects`) including `<BaselineProject>` entries.
 pub fn slv_to_multi_baseline_p6xml(doc: &SlvDocument) -> String {
     let base = slv_to_p6xml(doc);
@@ -92,9 +106,9 @@ pub fn slv_to_multi_baseline_p6xml(doc: &SlvDocument) -> String {
     for snap in &doc.baselines.snapshots {
         bl_block.push_str(&format!(
             "  <BaselineProject>\n    <ObjectId>{}</ObjectId>\n    <Name>{}</Name>\n    <Slot>{}</Slot>\n  </BaselineProject>\n",
-            snap.id,
-            snap.name,
-            snap.slot.as_deref().unwrap_or("snapshot"),
+            escape_xml_text(&snap.id),
+            escape_xml_text(&snap.name),
+            escape_xml_text(snap.slot.as_deref().unwrap_or("snapshot")),
         ));
     }
     if let Some(pos) = base.rfind("</APIBusinessObjects>") {

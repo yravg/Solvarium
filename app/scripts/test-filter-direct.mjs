@@ -1,5 +1,5 @@
 // Filter "Activities linked with selected only" (Spider help, activity pop-up): the beam with direct neighbours only. Hand-computed chain A -> B -> C -> D.
-import { beam, evalFilter } from '../src/workspace/logic/filterBuilder.js';
+import { beam, evalFilter } from '../src/workspace/logic/filterBuilder.ts';
 let fails = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fails++; console.log((ok ? '  ok  ' : '  FAIL ') + m + (ok ? '' : '  got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b))); };
 const act = (id, preds = []) => ({ id, name: id, dur: 2, wbs: 'P', preds: preds.map(p => ({ id: p, type: 'FS', lag: 0 })), req: {} });

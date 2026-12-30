@@ -10,16 +10,16 @@
 //   PALETTE_DEFAULT / paletteOf(ext)             the per-project bar colours (project.ext.F07.palette, or the Spider-like scheme), clamped
 //   isHammock(a)                                 a hammock / level-of-effort span (drawn in the hammock colour)
 //   dcmaCounts(project, cpm)                     -> { noPred, noSucc } the same open-end counts as the Validation tab
-import { drivingLinkSet } from '../../analysis/gantt/layers.js';
-import { openEndSets } from '../../analysis/gantt/filters.js';
+import { drivingLinkSet } from '../../analysis/gantt/layers.ts';
+import { openEndSets } from '../../analysis/gantt/filters.ts';
 import { userPref, evaColor } from '../../util/userPrefs.ts';
-import { threeVersions, scenOf } from './riskScenarios.js';
+import { threeVersions, scenOf } from './riskScenarios.ts';
 import { costPanel, evaPanel } from '../../analysis/gantt/resource.ts';
 import { spiderEvaPanel } from '../../analysis/gantt/spiderPanes.ts';
 import { progressPct } from '../../analysis/gantt/progress.ts';
 import { materialSeries, normalizeMaterials } from './materials.js';
-import { fundingSchedule } from './finance.js';
-import { dayOf } from './projectProps.js';
+import { fundingSchedule } from './finance.ts';
+import { dayOf } from './projectProps.ts';
 import { ratio as ratioOf } from './a11y.js';
 
 export const PALETTE_KEYS = ['normal', 'critical', 'group', 'root', 'hammock', 'baseline', 'actual', 'resource'];

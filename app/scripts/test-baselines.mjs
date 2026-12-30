@@ -3,8 +3,8 @@
 // Usage: npm run test:baselines
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as V from '../src/workspace/logic/versions.js';
-import * as C from '../src/workspace/logic/compare.js';
+import * as V from '../src/workspace/logic/versions.ts';
+import * as C from '../src/workspace/logic/compare.ts';
 import ws from '../src/i18n/ws/c08.json' with { type: 'json' };
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -41,7 +41,7 @@ eq(V.baselineChoices(p3).map(c => c.slot), ['project', 'contract', 'last'], 'the
 eq(V.baselineChoices(p1).map(c => c.slot), ['project'], 'only the set ones');
 
 // wiring: F36 has the slot picker, F05 sets a slot, strings in EN and ID
-const f36 = src('workspace/windows/F36Window.jsx'), f05 = src('workspace/windows/F05Window.jsx');
+const f36 = src('workspace/windows/F36Window.tsx'), f05 = src('workspace/windows/F05Window.tsx');
 ok(f36.includes('data-testid="f36-bl-slot"') && f36.includes('V.baselinesOf(project)'), 'F36 picks which named baseline it compares with');
 ok(f05.includes('data-testid="f05-bl-slot"') && f05.includes('withNamedBaseline'), 'F05 sets the chosen slot');
 for (const s of V.BASELINE_SLOTS) ok(ws.en['ws.ver.bl_' + s] && ws.id['ws.ver.bl_' + s], 'slot name ' + s + ' in EN and ID');

@@ -1,19 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent, ReactElement, RefObject } from 'react';
 import { wdBetween } from '../../../engine/engine.js';
-import { idxDate, dateIdx, k, replay, listScenarios, saveScenario, scenarioRecord, logRows, crashEdits } from '../../../analysis/timecost/model.js';
-import { crashModel } from '../../../analysis/timecost/crash.js';
+import { idxDate, dateIdx, k, replay, listScenarios, saveScenario, scenarioRecord, logRows, crashEdits } from '../../../analysis/timecost/model.ts';
+import { crashModel } from '../../../analysis/timecost/crash.ts';
 import { priceProject, ldAvoided, ldExposure, delayCost, ldRefOf } from '../../../analysis/timecost/costs.js';
 import { useCrash } from './useCrash.ts';
 import { SetInSetup } from './SetupMoney.tsx';
 import Acceleration from './Acceleration.tsx';
 import { NetworkPreview } from './Network.tsx';
 import Compare from './Compare.tsx';
-import Delivery from '../../whatif/Delivery.jsx';
+import Delivery from '../../whatif/Delivery.tsx';
 import { tr } from '../../../i18n/index.js';
-import { rowsCsv, download } from '../../../analysis/forensics/xlsx.js';
+import { rowsCsv, download } from '../../../analysis/forensics/xlsx.ts';
 import { KpiBand, KpiTile, StatusPill, Table, Th, Tabs, Input } from '../../../design/ui';
-import { keyActivate } from '../../../util/keyActivate.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
 import './toStrings.ts';
 import './timecost.css';
 

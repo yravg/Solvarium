@@ -16,8 +16,8 @@ try {
     pg.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
     await pg.goto(`http://127.0.0.1:${port}/scripts/dash-forms/harness.html?group=F11`);
     await pg.evaluate(async () => {
-      const { default: Board } = await import('/src/dashboard/Board.jsx');
-      const { sampleResult, SAMPLE_DATA_DAY } = await import('/src/dashboard/forms/sample.js');
+      const { default: Board } = await import('/src/dashboard/Board.tsx');
+      const { sampleResult, SAMPLE_DATA_DAY } = await import('/src/dashboard/forms/sample.ts');
       const { normalizeDescription } = await import('/src/dashboard/describe.js');
       const { default: React } = await import('/node_modules/.vite/deps/react.js');
       const { default: { createRoot } } = await import('/node_modules/.vite/deps/react-dom_client.js');

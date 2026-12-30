@@ -12,10 +12,10 @@ import { xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
 import { mkXer, DAY24 } from './wp2-fixtures.mjs';
 import { p6Of, p6DatesOn, hasP6Dates, fmtP6, p6Delta, p6Day, p6ProjectFinish, p6View } from '../src/analysis/p6dates/p6dates.ts';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
-import { tr, setLocale, loadTable } from '../src/i18n/index.js';
+import { tr, setLocale, loadTable } from '../src/i18n/index.ts';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import p6d from '../src/i18n/ws/p6d.json' with { type: 'json' };
-import '../src/i18n/ws/w3reg.js'; // the command labels are a lazy table: register them like the app does
+import '../src/i18n/ws/w3reg.ts'; // the command labels are a lazy table: register them like the app does
 
 let fail = 0, pass = 0;
 const ok = (c, m) => { if (c) pass++; else fail++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
@@ -244,9 +244,9 @@ console.log('— 12. the screens render it —');
 {
   const read = (f) => readFileSync(join(here, '../src', f), 'utf8');
   ok(read('views/GanttTab.jsx').includes('data-testid="gantt-p6-toggle"') && read('views/GanttTab.jsx').includes("'gt-cell-' + c.key"), 'GanttTab: toolbar toggle and P6 cells');
-  ok(read('workspace/shell/InspectorBody.jsx').includes('insp-p6-start') && read('workspace/shell/InspectorBody.jsx').includes('insp-p6-finish'), 'Inspector: P6 start / finish');
+  ok(read('workspace/shell/InspectorBody.tsx').includes('insp-p6-start') && read('workspace/shell/InspectorBody.tsx').includes('insp-p6-finish'), 'Inspector: P6 start / finish');
   ok(read('views/KpiStrip.tsx').includes("'-p6'") && read('workspace/shell/Ribbon.jsx').includes("'-p6'"), 'KPI strip and the header KPI chips: the P6 finish line');
-  ok(read('App.jsx').includes('p6DatesActions') && read('App.jsx').includes('p6KpiPatch'), 'App mixes the actions in and patches KPI Finish');
+  ok(read('App.tsx').includes('p6DatesActions') && read('App.tsx').includes('p6KpiPatch'), 'App mixes the actions in and patches KPI Finish');
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

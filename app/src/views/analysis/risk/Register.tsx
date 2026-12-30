@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import type { CSSProperties, ChangeEvent, KeyboardEvent, ReactNode } from 'react';
 import { RiskStyle, RunStamp, riskState, riskCaption, riskTags, download, startRun, fmtFinish, fmt1, saveRegister } from './common.tsx';
 import type { RiskContext, RiskStateData } from './common.tsx';
-import { PROB_BANDS, IMPACT_BANDS, CATEGORIES, cellOf, score, heat, scoreHeat, sortRegister, parseDue, isOverdue, proposeRisks, p6Risks, acceptProposal, validateRisk, registerToCsv, registerFromCsv, registerToXlsx, registerFromXlsx } from '../../../analysis/risk/register.js';
+import { PROB_BANDS, IMPACT_BANDS, CATEGORIES, cellOf, score, heat, scoreHeat, sortRegister, parseDue, isOverdue, proposeRisks, p6Risks, acceptProposal, validateRisk, registerToCsv, registerFromCsv, registerToXlsx, registerFromXlsx } from '../../../analysis/risk/register.ts';
 import { DEMO_PROPOSED, DEMO_ACT_MAP } from '../../../analysis/risk/demo.ts';
 import { docRisks, applyDocRisks, kbFacts } from '../../../agent/docRisks.ts';
-import { percentiles } from '../../../analysis/risk/sensitivity.js';
-import { XLSX_MIME } from '../../../analysis/quality/xlsx.js';
+import { percentiles } from '../../../analysis/risk/sensitivity.ts';
+import { XLSX_MIME } from '../../../analysis/quality/xlsx.ts';
 import { tr } from '../../../i18n/index.js';
 import { KpiBand, KpiTile, Section, Table, Th } from '../../../design/ui';
 

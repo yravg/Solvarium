@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { solveCPM } from '../src/engine/engine.js';
 import { DEMO, demoInputs } from '../src/analysis/timecost/demo.ts';
 import { priceProject } from '../src/analysis/timecost/costs.js';
-import { crashModel } from '../src/analysis/timecost/crash.js';
+import { crashModel } from '../src/analysis/timecost/crash.ts';
 import { accelCandidates, editorCuts, seedPicks, accelPlan, ACCEL_PCT } from '../src/analysis/timecost/accel.ts';
 
 let fails = 0;
@@ -43,7 +43,7 @@ const tmp = mkdtempSync(join(here, '../node_modules/.an-cut-'));
 const entry = join(tmp, 'entry.jsx');
 const p = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as TC } from ${p('../src/views/analysis/timecost/index.ts')};
-export { makeAnalysisContext } from ${p('../src/analysis/context.js')};
+export { makeAnalysisContext } from ${p('../src/analysis/context.ts')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';
 export { emptyReason } from ${p('../src/views/analysis/timecost/Crash.tsx')};`);

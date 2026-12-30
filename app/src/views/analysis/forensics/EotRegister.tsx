@@ -1,12 +1,17 @@
+import ForensicsNav from './ForensicsNav.tsx';
 import React, { useMemo, useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
 import './forensics.css';
 import { fxCaption } from './Compare.tsx';
-import { usePrepped, projectKey } from './useRevisions.js';
-import { ldDate, registerTotals, validateRegister, claimStatus, wdBetweenIso, calOf, withCalendar, loadRegister, saveRegisterResult, blankRegister, eotRows, MIP_EOT, withNoticeDefault, noticeDeadlines, contractSelector } from '../../../analysis/forensics/eot.js';
-import { writeXlsx, download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
-import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso, finishActivity } from '../../../analysis/forensics/rev.js';
-import { loadEvents } from '../../../analysis/forensics/tia.js';
+import { usePrepped, projectKey } from './useRevisions.ts';
+import { ldDate, registerTotals, validateRegister, claimStatus, wdBetweenIso, calOf, withCalendar, loadRegister, saveRegisterResult, blankRegister, eotRows, MIP_EOT, withNoticeDefault, noticeDeadlines, contractSelector } from '../../../analysis/forensics/eot.ts';
+import { writeXlsx, download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.ts';
+import { buildClaimsPackData, claimsPackHtml, claimsPackJson } from '../../../analysis/forensics/claimsPack.ts';
+import { printHtml } from '../../../analysis/forensics/print.ts';
+import { withBaselineRevision } from '../../../analysis/forensics/baselineRevision.ts';
+import { tiaRun } from '../../../analysis/forensics/tia.ts';
+import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso, finishActivity } from '../../../analysis/forensics/rev.ts';
+import { tiaStoreFor } from './useRevisions.ts';
 import { EOT_REGISTER, TIA_EVENT } from '../../../analysis/forensics/demo.ts';
 import { tr } from '../../../i18n/index.js';
 import { confirmDialog } from '../../../util/appDialog.ts';
@@ -53,6 +58,7 @@ export interface EotPanelProps {
   last: Record<string, any> | null;
   onEdit: () => void;
   onExport: (fmt: 'xlsx' | 'csv' | 'md') => void;
+  onExportClaimsPack?: (fmt: 'html' | 'pdf' | 'json') => void;
 }
 
 const G = 'minmax(0,1fr) 80px 54px 58px 52px 92px 44px';
@@ -66,7 +72,7 @@ function forecasts(reg: EotRegisterData, last: Record<string, any> | null): Reco
 }
 
 // Right column of the TIA artboard: the register, the excluded-claim note and the LD date cards. Read-only.
-export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }: EotPanelProps): ReactElement {
+export function EotPanel({ ctx, reg, fc, last, onEdit, onExport, onExportClaimsPack }: EotPanelProps): ReactElement {
   const ms = reg.milestones, cal = calOf(reg);
   const excluded = ms.flatMap(m => (m.claims || []).filter(c => claimStatus(c) !== 'in time').map(c => ({ m, c })));
   const withLd = ms.filter(m => m.claims && m.claims.length).sort((a, b) => Number((b.ld || '').includes('whole')) - Number((a.ld || '').includes('whole')));
@@ -81,6 +87,11 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }: EotPanelProps
     <div className="panel t-eot fx-side">
       <div className="ph"><span className="lbl">{tr('forensics.contract_eot_register')}</span><span className="tag sm ink" data-testid="fx-eot-mip">{MIP_EOT}</span><span className="cap">{tr('forensics.read_only_to_schedule_calculations')}</span><div style={{ flexGrow: 1 }} />
         <button className="btn sm" type="button" onClick={onEdit}>{tr('forensics.claim')}</button><button className="btn ghost sm" type="button" onClick={() => onExport('xlsx')}>{tr('forensics.export')}</button><button className="btn ghost sm" type="button" title={tr('forensics.export_csv_title')} onClick={() => onExport('csv')}>{tr('shell.ext_csv')}</button><button className="btn ghost sm" type="button" title={tr('forensics.export_md_title')} onClick={() => onExport('md')}>{tr('shell.ext_md')}</button>
+        {onExportClaimsPack ? <>
+          <button className="btn ghost sm" type="button" onClick={() => onExportClaimsPack('html')} data-testid="fx-claims-html">{tr('forensics.claims_pack_html')}</button>
+          <button className="btn ghost sm" type="button" onClick={() => onExportClaimsPack('pdf')} data-testid="fx-claims-pdf">{tr('forensics.claims_pack_pdf')}</button>
+          <button className="btn ghost sm" type="button" onClick={() => onExportClaimsPack('json')} data-testid="fx-claims-json">{tr('forensics.claims_pack_json')}</button>
+        </> : null}
       </div>
       <div className="fx-totals" data-testid="fx-eot-totals">
         <span>{tr('forensics.totals_milestones', { n: tot.milestones })}</span>
@@ -176,7 +187,7 @@ export default function EotRegister({ ctx }: { ctx: Record<string, any> }): Reac
   const setClaim = (i: number, j: number, patch: Partial<EotClaim>): void => setMs(i, { claims: reg.milestones[i].claims.map((c, k) => (k === j ? { ...c, ...patch } : c)) });
   const num = (v: string): number | null => (v === '' ? null : Number(v));
   // notice deadlines against the latest data date (event dates from the TIA event library)
-  const events = demo ? [TIA_EVENT] : loadEvents(projectKey(ctx as any)) || [];
+  const events = demo ? [TIA_EVENT] : tiaStoreFor(ctx as any).events();
   const due: Array<{ ms: string; ev: string; due: string; left: number }> = noticeDeadlines(reg, events, last ? dataDateIso(last) : new Date().toISOString().slice(0, 10));
   // form validation: red border on the field, messages under its milestone or claim row
   const issues: Array<{ m: number; c: number | null; field: string; code: string }> = demo ? [] : validateRegister(reg);
@@ -187,6 +198,7 @@ export default function EotRegister({ ctx }: { ctx: Record<string, any> }): Reac
   if (!demo && loading) return <div className="fx fx-b1"><div className="panel fx-pad"><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
   return (
     <div className="fx fx-b1" data-testid="fx-eot">
+      <ForensicsNav go={ctx.go} current="eot" />
       {due.length > 0 && <div className="fx-band" role="alert" data-testid="fx-eot-deadlines">
         {due.map(d => <div key={d.ms + d.ev} className={d.left < 0 ? 'up' : undefined}>{tr(d.left < 0 ? 'forensics.notice_overdue' : 'forensics.notice_due_in', { ev: d.ev, ms: d.ms, due: d.due, n: Math.abs(d.left) })}</div>)}
       </div>}
@@ -252,7 +264,30 @@ export default function EotRegister({ ctx }: { ctx: Record<string, any> }): Reac
           </Table>
           {!reg.milestones.length ? <div className="foot">{tr('forensics.add_the_contract_milestones_with_the')}</div> : null}
         </div>
-        <EotPanel ctx={ctx} reg={withNoticeDefault(reg)} fc={fc} last={demo ? null : last} onEdit={() => { if (!demo && reg.milestones.length) setMs(reg.milestones.length - 1, { claims: [...(reg.milestones[reg.milestones.length - 1].claims || []), { ev: 'EV-new', claimed: null, awarded: null, notice: '' }] }); }} onExport={(f) => exportRegister(reg, f)} />
+        <EotPanel
+          ctx={ctx}
+          reg={withNoticeDefault(reg)}
+          fc={fc}
+          last={demo ? null : last}
+          onEdit={() => { if (!demo && reg.milestones.length) setMs(reg.milestones.length - 1, { claims: [...(reg.milestones[reg.milestones.length - 1].claims || []), { ev: 'EV-new', claimed: null, awarded: null, notice: '' }] }); }}
+          onExport={(f) => exportRegister(reg, f)}
+          onExportClaimsPack={(fmt) => {
+            const packRevs = demo ? [] : withBaselineRevision(revs as any, ctx.project, ctx.startDate);
+            const runObj = !demo && packRevs.length && events.length ? (() => { try { return tiaRun(packRevs, events, tiaStoreFor(ctx as any).milestones() || milestoneIds(packRevs[packRevs.length - 1]), 'sequential'); } catch { return null; } })() : null;
+            const pack = buildClaimsPackData({
+              projectName: demo ? 'Riverside · 30 (Demo)' : (ctx.meta?.name || ctx.project?.name || 'Schedule'),
+              project: ctx.project,
+              revisions: packRevs,
+              events,
+              tiaRun: runObj,
+              register: reg,
+            });
+            if (fmt === 'json') { download('eot-claims-pack.json', claimsPackJson(pack), 'application/json'); return; }
+            const html = claimsPackHtml(pack);
+            if (fmt === 'pdf') { if (!printHtml(html)) download('eot-claims-pack.html', html, 'text/html'); return; }
+            download('eot-claims-pack.html', html, 'text/html');
+          }}
+        />
       </div>
     </div>
   );

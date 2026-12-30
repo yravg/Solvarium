@@ -5,10 +5,10 @@ import React, { useMemo, useState } from 'react';
 import { Card, Row, Pill, Btn, Toggle, Select, Table, Step, Empty, Banner, fmtTime, lsStore } from './kit.tsx';
 import type { LabApi, LabDoc, LabUpdater } from './state.ts';
 import { useT, demoProject } from './state.ts';
-import { allSkills, latestEval, recordEval, recordRun, setSetting, memoryRows, retentionCutoff } from '../../agent/skillLab.js';
-import { runSkillEval } from '../../agent/skillEval.js';
-import { createLessons } from '../../agent/brain.js';
-import { exportMemory, memoryStats, forgetMemory, forgetAllMemory, pruneMemory } from '../../agent/memory/index.js';
+import { allSkills, latestEval, recordEval, recordRun, setSetting, memoryRows, retentionCutoff } from '../../agent/skillLab.ts';
+import { runSkillEval } from '../../agent/skillEval.ts';
+import { createLessons } from '../../agent/brain.ts';
+import { exportMemory, memoryStats, forgetMemory, forgetAllMemory, pruneMemory } from '../../agent/memory/index.ts';
 
 interface LessonEntry {
   id: string;

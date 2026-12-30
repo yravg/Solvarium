@@ -15,7 +15,7 @@ import * as P from '../src/agent/planChat.ts';
 import * as G from '../src/io/pdfGantt.ts';
 import { readActivityList } from '../src/io/activityList.ts';
 import { csvToWorkbook } from '../src/io/xlsxGantt.js';
-import { grids } from '../src/io/importTemplates.js';
+import { grids } from '../src/io/importTemplates.ts';
 import { routeAnswer } from '../src/agent/answers.ts';
 
 const store = new Map();
@@ -97,7 +97,7 @@ const calNet = () => { const base = E.datasets.construction(); const H = 60; ret
   ok(plan.rows.map(r => r.id + ':' + r.dur).join() === 'A:3,B:3' && plan.noNorm.map(r => r.id).join() === 'C' && plan.unmatched.map(r => r.ref).join() === 'D', 'boqPlan: A 3 d, B 3 d (2.5 up), C no norm, D unmatched', JSON.stringify(plan)); }
 
 // --- PLAN-06 / 07 templates and crews from words
-{ const { TEMPLATES } = await import('../src/workspace/logic/templateLib.js');
+{ const { TEMPLATES } = await import('../src/workspace/logic/templateLib.ts');
   const t = P.templateAsk('New schedule for a 3 storey office building starting 5 January 2027', TEMPLATES);
   ok(t && /Multi-storey/.test(t.template.name) && t.params.floors === 3 && t.start === '2027-01-05', 'templateAsk: building, 3 floors, start 05/01/2027', JSON.stringify(t && { n: t.template.name, p: t.params, s: t.start }));
   const w3 = P.templateAsk('We need a level 2 programme for a three-storey office by tomorrow. Build it.', TEMPLATES);

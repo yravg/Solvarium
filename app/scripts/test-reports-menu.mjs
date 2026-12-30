@@ -11,13 +11,13 @@ const src = (p) => readFileSync(join(app, 'src', p), 'utf8');
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 
-const R = await import('../src/workspace/logic/reportsMenu.js');
+const R = await import('../src/workspace/logic/reportsMenu.ts');
 const { loadFeatures } = await import('./lib-workspace.mjs');
 const feats = (await loadFeatures()).map(x => x.d), features = new Map(feats.map(f => [f.id, f]));
-const { menusDropdown } = await import('../src/workspace/logic/ribbonMenus.js');
-const { default: wsEager } = await import('../src/i18n/ws/index.js');
+const { menusDropdown } = await import('../src/workspace/logic/ribbonMenus.ts');
+const { default: wsEager } = await import('../src/i18n/ws/index.ts');
 const { default: wsLazy } = await import('../src/i18n/ws/lazy.ts');
-await import('../src/i18n/ws/register.js');
+await import('../src/i18n/ws/register.ts');
 const S = { en: { ...wsEager.en, ...wsLazy.en }, id: { ...wsEager.id, ...wsLazy.id } };
 
 console.log('Part 1: the registry');

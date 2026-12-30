@@ -1,7 +1,8 @@
 // Rank correlation groups (F31). Uncertainties that share a cause (all marine work, one crew)
 // move together: a one-factor Gaussian copula per group, with the Pearson factor chosen so the
 // Spearman rank correlation between any two members equals the group's target ρs.
-import { normal, normCdf } from './sample.js';
+import { normal, normCdf } from './sample.ts';
+import { requireAnalysisWasm, wasmCheckMatrix, wasmSpearman } from '../../engine/analysisWasmBridge.ts';
 
 export interface CorrGroup {
   id?: string;
@@ -90,26 +91,9 @@ export function drawUniforms(rng: () => number, ids: string[], idx: Map<string, 
   return out;
 }
 
-function ranks(xs: number[]): number[] {
-  const idx = xs.map((v, i): [number, number] => [v, i]).sort((a, b) => a[0] - b[0]);
-  const r: number[] = new Array(xs.length);
-  for (let i = 0; i < idx.length;) {
-    let j = i;
-    while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
-    for (let k = i; k <= j; k++) r[idx[k][1]] = (i + j) / 2 + 1; // ties take the mean rank
-    i = j + 1;
-  }
-  return r;
-}
-
 // Spearman rank correlation of two equal-length arrays.
 export function spearman(a: ArrayLike<number>, b: ArrayLike<number>): number {
-  const ra = ranks(Array.from(a)), rb = ranks(Array.from(b)), n = ra.length;
-  if (n < 2) return 0;
-  const ma = ra.reduce((s, v) => s + v, 0) / n, mb = rb.reduce((s, v) => s + v, 0) / n;
-  let num = 0, da = 0, db = 0;
-  for (let i = 0; i < n; i++) { const x = ra[i] - ma, y = rb[i] - mb; num += x * y; da += x * x; db += y * y; }
-  return da && db ? num / Math.sqrt(da * db) : 0;
+  return requireAnalysisWasm('spearman', wasmSpearman(a, b), 0);
 }
 
 // Correlation groups and conditional branches per Projects-store version (F31), both carried into the next
@@ -195,18 +179,5 @@ export function groupMatrix(groups: CorrGroup[] | null | undefined): GroupMatrix
 // convert back to Spearman. ponytail: one clip-and-rescale pass, not Higham's alternating projections; enough
 // for a "nearest valid" hint on a handful of members, run Higham if planners need the true nearest matrix.
 export function checkMatrix(groups: CorrGroup[] | null | undefined): CheckMatrixResult {
-  const { ids, rho, conflicts } = groupMatrix(groups);
-  const R = rho.map(r => r.map(pearsonFor)), n = ids.length;
-  const { values, vectors } = n ? eigSym(R) : { values: [], vectors: [] };
-  const minEig = n ? Math.min(...values) : 1;
-  let suggestion: MatrixSuggestion | null = null;
-  if (minEig < -1e-9) {
-    const lam = values.map(v => Math.max(v, 0.01));
-    const B = ids.map((_, i) => ids.map((__, j) => { let s = 0; for (let k = 0; k < n; k++) s += vectors[i][k] * lam[k] * vectors[j][k]; return s; }));
-    const S = B.map((r, i) => r.map((v, j) => (i === j ? 1 : Math.trunc(spearmanFor(v / Math.sqrt(B[i][i] * B[j][j])) * 100) / 100)));
-    const changes: Array<{ a: string; b: string; from: number; to: number }> = [];
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (Math.abs(S[i][j] - rho[i][j]) >= 0.005) changes.push({ a: ids[i], b: ids[j], from: rho[i][j], to: S[i][j] });
-    suggestion = { rho: S, changes };
-  }
-  return { ok: !conflicts.length && minEig >= -1e-9, conflicts, minEig, ids, rho, suggestion };
+  return requireAnalysisWasm('checkMatrix', wasmCheckMatrix<CheckMatrixResult>(groups), { ok: true, conflicts: [], minEig: 1, ids: [], rho: [], suggestion: null });
 }

@@ -3,12 +3,12 @@
 // Every schedule change goes through wsCommit (undo snapshot, Spider source follows, CPM re-solved): one drag = one undo step named "Drag A9".
 import { actFinishDay } from '../util/finishDay.js';
 import { tr } from '../i18n/index.js';
-import { getRole } from '../projects/role.js';
-import { FIELD_LABEL } from '../analysis/gantt/colors.js';
+import { getRole } from '../projects/role.ts';
+import { FIELD_LABEL } from '../analysis/gantt/colors.ts';
 import { runtimeFeatures } from '../workspace/registry.js';
-import { placedAt, placementLabel } from '../plugins/commands.js';
-import { textsOfCol, rowText, fitWidth } from '../workspace/logic/ganttColFit.js'; // pure, small: the content measurements behind the column-width commands
-import { planMove, planDuration, planLink, planCreate, planNewAfter, planDelete, planUnlink, planSetNet, impact, drivingPredOf, menuModel, canEditBar, linkTypeFor, cellKeyOf } from '../workspace/logic/ganttEdit.js';
+import { placedAt, placementLabel } from '../plugins/commands.ts';
+import { textsOfCol, rowText, fitWidth } from '../workspace/logic/ganttColFit.ts'; // pure, small: the content measurements behind the column-width commands
+import { planMove, planDuration, planLink, planCreate, planNewAfter, planDelete, planUnlink, planSetNet, impact, drivingPredOf, menuModel, canEditBar, linkTypeFor, cellKeyOf } from '../workspace/logic/ganttEdit.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface GanttEditContext {
@@ -27,7 +27,7 @@ export interface GanttEditContext {
 }
 
 // the row, column and area commands (paste, fill, clear, filter, phases ...) sit on the bulk-editing, table and structure logic: loaded the first time a menu command runs
-const cmds = () => import('../workspace/logic/ganttCmds.js');
+const cmds = () => import('../workspace/logic/ganttCmds.ts');
 
 const T = (k: string, v?: Record<string, unknown>): string => tr('ws.f22.' + k, v);
 const sgn = (n: number): string => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);

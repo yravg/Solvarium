@@ -3,11 +3,11 @@ import { tr } from '../i18n/index.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { revealActivity } from '../workspace/logic/appOps.js';
 import { priceProject, pricedOrRated } from '../analysis/timecost/costs.js';
-import { inputsFor } from '../analysis/timecost/model.js';
+import { inputsFor } from '../analysis/timecost/model.ts';
 import { fitNameWidth } from '../workspace/logic/ganttPanes.js';
-import { readTeams } from '../workspace/logic/crews.js';
+import { readTeams } from '../workspace/logic/crews.ts';
 import { daygridDrag } from '../workspace/logic/reserveView.js';
-import { asgTarget, deleteAsg, colorAsg, replaceAsg, removeFromSkill, cutAsg, pasteAsg, targetResources, ASG_COLORS } from '../workspace/logic/ganttAsgMenu.js';
+import { asgTarget, deleteAsg, colorAsg, replaceAsg, removeFromSkill, cutAsg, pasteAsg, targetResources, ASG_COLORS } from '../workspace/logic/ganttAsgMenu.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface ResXModelInput {

@@ -14,11 +14,11 @@
 // units (currency), structure (ids renumbered prefix + step, only when answered), resources (caps + rates, only when answered),
 // materials (project.ext.ns.materials), contract (milestones -> FNLT constraints, form -> ext.ns.contractForm), quality (ext.ns.quality).
 // shortcut: progress (% complete) and per-row calendars of a file are reported, not applied; the contract record (ext.F189) is made on Accept by the Contract tab, upgrade when Q10 owns it.
-import { packById } from '../../agent/industry/index.js';
+import { packById } from '../../agent/industry/index.ts';
 import { checkSpec } from '../../agent/scheduleBuilder.js';
 import { mergePlan, applyMerge, normKey, type MergePlanOptions, type MergePlanResult, type MergeProjectInput, type MergeActivityInput } from './merge.ts';
 import type { WizardState, WizardQuestionKey } from './questions.ts';
-import { isoAddDays as addDays } from '../../util/dates.js';
+import { isoAddDays as addDays } from '../../util/dates.ts';
 import { actFinishDay, actStartDay } from '../../util/finishDay.js';
 
 export interface BuildProblem {

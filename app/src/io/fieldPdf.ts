@@ -15,7 +15,15 @@
 //   (zones: [{ field, page, box, kind?, text?, confidence?, ink? }]; every value goes to Review, needsConfirmation, for a person to confirm).
 // ocrScan(bytes, { name, zones }) -> the plan with OCR values (tesseract.js, browser only, loaded on the first image-only page); OcrUnavailable
 //   when the engine, its worker or its language data cannot load (offline, desktop): the caller shows it and goes on without OCR.
-import { MAX_UPLOAD_BYTES } from './uploadGuard.js';
+import { MAX_UPLOAD_BYTES } from './uploadGuard.ts';
+
+import {
+  requireIoWasm,
+  wasmFieldPdfAnchorMap,
+  wasmFieldPdfCrossCheck,
+  wasmFieldPdfDespeckle,
+  wasmFieldPdfProbe,
+} from '../engine/ioWasmBridge.ts';
 
 export type PdfLayerKind = 'text' | 'image' | 'mixed' | 'none';
 
@@ -54,8 +62,10 @@ function guard(bytes: Uint8Array | ArrayBuffer | ArrayLike<number>): Uint8Array 
 const latin1 = (u8: Uint8Array): string => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000) as unknown as number[]); return s; };
 
 export function probeLayer(bytes: Uint8Array | ArrayBuffer | ArrayLike<number>): PdfLayerKind {
-  const raw = latin1(guard(bytes)), font = /\/Font\b/.test(raw), img = /\/Subtype\s*\/Image\b/.test(raw);
-  return font && img ? 'mixed' : font ? 'text' : img ? 'image' : 'none';
+  const u8 = guard(bytes);
+  const w = requireIoWasm('probeLayer', wasmFieldPdfProbe<{ ok: boolean; layer?: PdfLayerKind | null }>(u8));
+  if (w.ok && w.layer) return w.layer;
+  return 'none';
 }
 
 const MD_OID = [0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x09, 0x04];
@@ -98,51 +108,12 @@ export async function readPdf(bytes: Uint8Array | ArrayBuffer | ArrayLike<number
   return { pages, comments, numPages: doc.numPages };
 }
 
-const norm = (s: unknown): string => String(s).trim().toUpperCase().replace(/\s+/g, ' ');
-const sameLine = (a: PdfWord, b: PdfWord): boolean => Math.abs(a.y - b.y) <= 3;
 export function anchorMap(words: PdfWord[], profile: Record<string, any>): { anchors: { label: string; x: number; y: number }[]; missing: string[]; columns: Record<string, number>; values: Record<string, any> } {
-  const find = (label: string) => words.find(w => norm(w.str) === norm(label)) || null;
-  const anchors: { label: string; x: number; y: number }[] = [], missing: string[] = [];
-  for (const l of profile.anchors || []) { const w = find(l); if (w) anchors.push({ label: l, x: w.x, y: w.y }); else missing.push(l); }
-  const values: Record<string, any> = {};
-  for (const [field, label] of Object.entries(profile.right || {}) as [string, string][]) {
-    const w = find(label);
-    const v = w && words.filter(o => o !== w && sameLine(o, w) && o.x > w.x).sort((p, q) => p.x - q.x)[0];
-    values[field] = v ? v.str : null;
-  }
-  const columns: Record<string, number> = {};
-  if (profile.table) {
-    const heads = (profile.table.headers as string[]).map(h => ({ h, w: find(h) })).filter((c): c is { h: string; w: PdfWord } => !!c.w);
-    for (const c of heads) columns[c.h] = c.w.x;
-    for (const r of profile.table.rows as string[]) {
-      const lab = find(r); if (!lab) continue;
-      const cells = words.filter(o => o !== lab && sameLine(o, lab) && o.x > lab.x);
-      values[r] = heads.map(c => { const hit = cells.filter(o => Math.abs(o.x - c.w.x) < 40).sort((p, q) => Math.abs(p.x - c.w.x) - Math.abs(q.x - c.w.x))[0]; return hit ? hit.str : null; });
-    }
-  }
-  if (profile.timelog) {
-    const t = find(profile.timelog), rows: { from: string; to: string; text: string }[] = [];
-    if (t) {
-      const below = words.filter(o => o.y < t.y && /^\d{2}:\d{2}$/.test(o.str)).sort((p, q) => q.y - p.y || p.x - q.x);
-      const lines: PdfWord[][] = []; for (const w of below) { const l = lines.find(L => sameLine(L[0], w)); if (l) l.push(w); else lines.push([w]); }
-      for (const l of lines) if (l.length >= 2) rows.push({ from: l[0].str, to: l[1].str, text: words.filter(o => sameLine(o, l[0]) && o.x > l[1].x && !/^\d+(\.\d+)?$/.test(o.str)).map(o => o.str).join(' ') });
-    }
-    values.timelog = rows;
-  }
-  return { anchors, missing, columns, values };
+  return requireIoWasm('anchorMap', wasmFieldPdfAnchorMap<{ anchors: { label: string; x: number; y: number }[]; missing: string[]; columns: Record<string, number>; values: Record<string, any> }>(words, profile));
 }
 
-const num = (v: unknown): number | null => { const s = String(v == null ? '' : v).replace(/,/g, '').trim(); return s !== '' && isFinite(+s) ? +s : null; };
 export function crossCheck(pdfVals: Record<string, any>, twinVals: Record<string, any>): { equal: number; rounding: number; differ: number; total: number } {
-  let equal = 0, rounding = 0, differ = 0;
-  for (const k of Object.keys(twinVals)) {
-    const a = pdfVals[k], b = twinVals[k], na = num(a), nb = num(b);
-    if (na != null && nb != null) {
-      if (na === nb) equal++;
-      else { const dp = (String(a).split('.')[1] || '').length; if (Math.round(nb * 10 ** dp) / 10 ** dp === na) rounding++; else differ++; }
-    } else if (norm(a ?? '') === norm(b ?? '')) equal++; else differ++;
-  }
-  return { equal, rounding, differ, total: Object.keys(twinVals).length };
+  return requireIoWasm('crossCheck', wasmFieldPdfCrossCheck<{ equal: number; rounding: number; differ: number; total: number }>(pdfVals, twinVals));
 }
 /** A automatic; B automatic and a person confirms (format drift, rounding against the twin, read from text only); C OCR or manual */
 export function grade({ source, drift, rounding }: { source?: string; drift?: boolean; rounding?: boolean }): 'A' | 'B' | 'C' {
@@ -241,15 +212,8 @@ export async function ocrScan(bytes: Uint8Array | ArrayBuffer | ArrayLike<number
 /** a copy of the page with speckle removed: a dark pixel (luminance < 160) with at most 4 dark pixels in its 3 x 3 block, itself included,
  *  becomes white. Dots and 2 x 2 specks go; a printed stroke keeps its body (it can thin hairlines, so it is only a second reading). */
 export function despeckle(rgba: ArrayLike<number>, w: number, h: number): Uint8ClampedArray {
-  const dark = new Uint8Array(w * h), out = new Uint8ClampedArray(rgba);
-  for (let p = 0, i = 0; p < w * h; p++, i += 4) dark[p] = 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2] < 160 ? 1 : 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (!dark[y * w + x]) continue;
-    let n = 0;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < h && xx >= 0 && xx < w) n += dark[yy * w + xx]; }
-    if (n <= 4) { const i = (y * w + x) * 4; out[i] = out[i + 1] = out[i + 2] = 255; }
-  }
-  return out;
+  const u8 = rgba instanceof Uint8Array ? rgba : new Uint8Array(rgba);
+  return new Uint8ClampedArray(requireIoWasm('despeckle', wasmFieldPdfDespeckle(u8, w, h)));
 }
 // the cleaned page as something the engine reads: a canvas in the browser; the plain pixels elsewhere (the tests' stand-in reader)
 function imageOf(rgba: Uint8ClampedArray, w: number, h: number): HTMLCanvasElement | { rgba: Uint8ClampedArray; width: number; height: number } {

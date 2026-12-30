@@ -7,7 +7,7 @@
 // a cell above the first row or below the last is empty; no matching row gives empty.
 // Usage: node scripts/test-formula-spider.mjs
 import assert from 'node:assert/strict';
-import * as F from '../src/workspace/logic/formula.js';
+import * as F from '../src/workspace/logic/formula.ts';
 import * as U from '../src/workspace/logic/userFields.js';
 
 let n = 0;

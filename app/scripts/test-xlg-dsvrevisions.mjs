@@ -6,7 +6,7 @@ import { parseSheetName, fileStamp, sheetStats, readCutoffs, exportSheetName, fi
 import { fmtMin } from '../src/analysis/xlg/dsvTime.ts';
 import { dsvChain, chainSheet, dsvFolder, CUTOFFS, RENAMES, CAMPAIGN_START } from './xlg-dsv-synth.mjs';
 import { writeFolderXlsx } from './xlg-dsv-xlsx.mjs';
-import { holdFolder, revModel, dropBook } from '../src/workspace/logic/dsvStore.js';
+import { holdFolder, revModel, dropBook } from '../src/workspace/logic/dsvStore.ts';
 import { bookToXlsx } from '../src/io/xlsxPatch.ts';
 
 let pass = 0, fail = 0;

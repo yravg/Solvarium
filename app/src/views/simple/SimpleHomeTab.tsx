@@ -8,7 +8,7 @@ import {
   createPlanFromWizard,
 } from '../../data/simpleBlueprints.js';
 import { L } from './simpleLabels.ts';
-import OfficialUpdatesShowcase from '../OfficialUpdatesShowcase.jsx';
+import OfficialUpdatesShowcase from '../OfficialUpdatesShowcase.tsx';
 
 export interface SimpleHomeTabProps {
   app: any;

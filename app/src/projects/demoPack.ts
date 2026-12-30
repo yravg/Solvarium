@@ -3,14 +3,14 @@
 // live in a Baseline tag of version 1, two scenarios, a few alerts (ext.F76) and a risk register with O/ML/P ranges.
 //   demoPack(E, project, { now, startDate })  -> { project, tag, scenarios, risks, inputs }   project = the payload with ext.F76 and the F23 baseline reference
 //   storePack(store, kv, row, cutoff, pack)   -> writes the tag, the register and the ranges as version records, the scenarios under the app's scenario key
-// A demo that states a limit in the catalog (`scope`) gets no pack: projects/store.js decides.
-import * as Alerts from '../alerts/store.js';
-import { snapshotOf } from '../alerts/rules.js';
-import { expandTemplate } from '../analysis/risk/uncertainty.js';
-import { registerStore } from '../analysis/risk/register.js';
-import { saveTag } from '../workspace/logic/schedulePage.js';
-import { withBaseline } from '../workspace/logic/versions.js';
-import { STORAGE_KEYS } from '../ids.js';
+// A demo that states a limit in the catalog (`scope`) gets no pack: projects/store.ts decides.
+import * as Alerts from '../alerts/store.ts';
+import { snapshotOf } from '../alerts/rules.ts';
+import { expandTemplate } from '../analysis/risk/uncertainty.ts';
+import { registerStore } from '../analysis/risk/register.ts';
+import { saveTag } from '../workspace/logic/schedulePage.ts';
+import { withBaseline } from '../workspace/logic/versions.ts';
+import { STORAGE_KEYS } from '../ids.ts';
 
 export const BASELINE_TAG = 'Baseline';
 const BY = 'Demo data';

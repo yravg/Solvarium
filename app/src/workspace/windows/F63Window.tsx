@@ -1,9 +1,9 @@
 // F63 Targets, buffers and trends: the critical schedule that ends at the target (apply the target finish dates, or copy it as a new project),
 // the buffers against fixed targets with a consumption indicator, and the success-probability trend per data date. The targets are fixed in F43.
 import React, { useState, useEffect, useMemo } from 'react';
-import { bufferTable, bufferState, criticalSchedule, fixTargets, trendPoint, recreateTrends, DEFAULT_PROB, clampProb } from '../logic/riskTargets.js';
-import { finishTriples } from '../logic/riskScenarios.js';
-import { MODEL_LABELS } from '../logic/riskCurves.js';
+import { bufferTable, bufferState, criticalSchedule, fixTargets, trendPoint, recreateTrends, DEFAULT_PROB, clampProb } from '../logic/riskTargets.ts';
+import { finishTriples } from '../logic/riskScenarios.ts';
+import { MODEL_LABELS } from '../logic/riskCurves.ts';
 import { useAppRev, Chip, Btn, Sec, Tabs, Radio, Bar, money } from './c09kit.tsx';
 import { Num, Lines, saveText, saveXlsx } from './c09kit.tsx';
 

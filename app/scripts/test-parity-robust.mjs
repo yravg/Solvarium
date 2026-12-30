@@ -15,14 +15,14 @@ const PROBE_SPRJ = process.env.AIRL_PROBE_SPRJ || 'E:/devReference/Spider Import
 // ================================================================== worker side: the case list
 async function cases() {
   const { build, act, link } = await import('./spider-synth.mjs');
-  const NW = await import('../src/analysis/parity/network.js');
+  const NW = await import('../src/analysis/parity/network.ts');
   const RSC = await import('../src/analysis/parity/spiderRsc.ts');
-  const { solveTimeCpm } = await import('../src/analysis/parity/timeCpm.js');
+  const { solveTimeCpm } = await import('../src/analysis/parity/timeCpm.ts');
   const SP = await import('../src/io/spider.js');
   const { sprjToSpiderJSON } = await import('../src/io/sprj.js');
-  const TSV = await import('../src/workspace/logic/spiderTsv.js');
-  const ST = await import('../src/workspace/logic/structures.js');
-  const PFmod = await import('../src/workspace/logic/portfolio.js');
+  const TSV = await import('../src/workspace/logic/spiderTsv.ts');
+  const ST = await import('../src/workspace/logic/structures.ts');
+  const PFmod = await import('../src/workspace/logic/portfolio.ts');
 
   let seed = 20261013;
   const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };

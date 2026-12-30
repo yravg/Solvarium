@@ -7,7 +7,7 @@
 import { chromium } from 'playwright';
 import { ftpUpload, sftpUpload } from '../../server/transport.mjs';
 import { PW, FP, FP2, fakeFtp, fakeSsh2 } from './lib-fake-transport.mjs';
-import { fpLabel } from '../src/io/transportClient.js';
+import { fpLabel } from '../src/io/transportClient.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33147';
 let fails = 0;

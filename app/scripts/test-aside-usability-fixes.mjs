@@ -4,7 +4,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrateSchedmateStorage, readSolvKey, writeSolvKey, MIGRATED_FLAG } from '../src/util/storageMigrate.ts';
 import { expandDurationUnit, formatFinishDate, formatCpmToast } from '../src/workspace/logic/commands.js';
-import { addStrings } from '../src/i18n/index.js';
+import { addStrings } from '../src/i18n/index.ts';
 import w3ui from '../src/i18n/ws/w3ui.json' with { type: 'json' };
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -50,14 +50,14 @@ check('S1: Header exposes always-visible HelpMenu with F220, Glossary, and /docs
   assert.match(hdr, /data-testid="hdr-help-f220"/);
   assert.match(hdr, /data-testid="hdr-help-glossary"/);
   assert.match(hdr, /data-testid="hdr-help-docs"/);
-  const login = readFileSync(resolve(root, 'app/src/landing/LoginPage.jsx'), 'utf8');
+  const login = readFileSync(resolve(root, 'app/src/landing/LoginPage.tsx'), 'utf8');
   assert.match(login, /data-testid="login-help-docs"/);
   const styles = readFileSync(resolve(root, 'app/src/styles.css'), 'utf8');
   assert.ok(!/\[data-testid="help-link"\]\s*\{\s*display:\s*none/.test(styles), 'styles.css must never display:none help-link');
 });
 
 check('S1/S4: Onboarding Welcome uses centered modal instead of right chat dock', () => {
-  const host = readFileSync(resolve(root, 'app/src/onboarding/PlannerOnboardingHost.jsx'), 'utf8');
+  const host = readFileSync(resolve(root, 'app/src/onboarding/PlannerOnboardingHost.tsx'), 'utf8');
   assert.match(host, /className="po-welcome-backdrop"/);
   assert.match(host, /className="po-welcome-modal"/);
   const css = readFileSync(resolve(root, 'app/src/onboarding/planner-onboarding.css'), 'utf8');
@@ -82,7 +82,7 @@ check('S3: Status chips have plain-English tooltips and % complete type has hint
   assert.ok(undo.en['ws.sv.st_never_tip'].includes('Save'));
   const a11y = JSON.parse(readFileSync(resolve(root, 'app/src/i18n/ws/a11y.json'), 'utf8'));
   assert.ok(a11y.en['ws.kpi.stages_tip'].includes('Leveled'));
-  const gen = readFileSync(resolve(root, 'app/src/workspace/p6bp/General.jsx'), 'utf8');
+  const gen = readFileSync(resolve(root, 'app/src/workspace/p6bp/General.tsx'), 'utf8');
   assert.match(gen, /data-testid="p6bp-pct-hint"/);
   assert.match(gen, /data-testid="p6bp-pct-guide"/);
   assert.match(gen, /data-testid="p6bp-pct-glossary"/);
@@ -113,7 +113,7 @@ check('S4: Landing page has Try the demo, Getting started, and How-to guides; Pr
   assert.match(html, /Try the demo/);
   assert.match(html, /Getting started/);
   assert.match(html, /How-to guides/);
-  const pj = readFileSync(resolve(root, 'app/src/projects/ProjectsHome.jsx'), 'utf8');
+  const pj = readFileSync(resolve(root, 'app/src/projects/ProjectsHome.tsx'), 'utf8');
   assert.match(pj, /data-testid="projects-demos-btn"/);
 });
 

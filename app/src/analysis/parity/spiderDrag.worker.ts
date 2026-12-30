@@ -1,8 +1,8 @@
-// RSC drag in a Web Worker (analysis/parity/spiderDragPool.js sends init / job; the handler is rscDragCore.ts), and one RSC levelling
+// RSC drag in a Web Worker (analysis/parity/spiderDragPool.ts sends init / job; the handler is rscDragCore.ts), and one RSC levelling
 // off the page (NFR-003: spiderDragPool.js levelAsync sends { type: 'level' }; spiderLevel.js levelJob answers).
 import { makeDragHandler } from './rscDragCore.ts';
 import type { DragWorkerInMessage } from './rscDragCore.ts';
-import { levelJob } from './spiderLevel.js';
+import { levelJob } from './spiderLevel.ts';
 
 type SpiderDragWorkerMsg = DragWorkerInMessage | { type: 'level'; [key: string]: unknown };
 

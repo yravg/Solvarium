@@ -197,8 +197,8 @@ export const FEATURES = [
   {
     id: 'platform-plans', name: 'Plan limits and entitlements', kind: 'engine',
     summary: 'Free-slot rules enforced inside a locked transaction.',
-    detail: `plans.mjs applies the F46 plan rules on the server (T-14-07, T-14-09): the limit check at import and un-archive, archives per week, and downgrade. Each action is one write transaction that first takes the account lock, so two imports racing for one free slot create exactly one project. The rules are the app's own decide() (analysis/reports/plan.js), never a second copy. The Monday 00:00 archive reset follows accounts.time_zone (UTC when unknown, decision D8); a third archive in a week is allowed but its slot stays held until the reset. A refusal answers HTTP 402 with an entitlement code, and every allow or refuse is written to plan_audit with user and time. Test: npm run test:plan-api.`,
-    source: 'server/plans.mjs, app/src/analysis/reports/plan.js, app/scripts/test-plan-api.mjs',
+    detail: `plans.mjs applies the F46 plan rules on the server (T-14-07, T-14-09): the limit check at import and un-archive, archives per week, and downgrade. Each action is one write transaction that first takes the account lock, so two imports racing for one free slot create exactly one project. The rules are the app's own decide() (analysis/reports/plan.ts), never a second copy. The Monday 00:00 archive reset follows accounts.time_zone (UTC when unknown, decision D8); a third archive in a week is allowed but its slot stays held until the reset. A refusal answers HTTP 402 with an entitlement code, and every allow or refuse is written to plan_audit with user and time. Test: npm run test:plan-api.`,
+    source: 'server/plans.mjs, app/src/analysis/reports/plan.ts, app/scripts/test-plan-api.mjs',
     pic: (A) => chain(A, [['import project', 'second at once', 'box'], ['lock + decide()', 'one slot left', 'hot'], ['one wins', 'other gets 402', 'solid']], 'every decision lands in plan_audit', 'Two imports race for one free slot, one is refused with 402'),
   },
   {

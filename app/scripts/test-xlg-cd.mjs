@@ -1,12 +1,12 @@
-// XLG-171 / 172 / 173 CD rule engine (src/analysis/xlg/cdRules.js): EDATE with the month-end clamp, calendar-day adjustments as terms,
+// XLG-171 / 172 / 173 CD rule engine (src/analysis/xlg/cdRules.ts): EDATE with the month-end clamp, calendar-day adjustments as terms,
 // struck items, extension lines (approved only), the continuous-campaign NTP chain, a disputed reading as a second catalogue.
 // Hand-computed synthetic vectors (the PRD worked example: NTP 08 Mar 2024, platforms PC-01..PC-06), EDATE in the workbook evaluator, the
 // CD book import; optional gate on the owner's book (key xlsx-client-cd) prints counts only and SKIPS without it.
-import { edate, daysBetween, cdFromNtp, ntpChain, timeToCd, DEFAULT_ADJ } from '../src/analysis/xlg/cdRules.js';
+import { edate, daysBetween, cdFromNtp, ntpChain, timeToCd, DEFAULT_ADJ } from '../src/analysis/xlg/cdRules.ts';
 import { existsSync } from 'node:fs';
 import { strFromU8 } from 'fflate';
 import { evalNtp, ntpSheetCells } from '../src/io/xlsxNtp.ts';
-import { safeUnzip } from '../src/io/safeZip.js';
+import { safeUnzip } from '../src/io/safeZip.ts';
 import { toU8, listSheets, parseSharedStrings } from '../src/io/xlsxGantt.js';
 import { clientFixture } from './fixtures.mjs';
 import { readCdBook } from '../src/io/xlsxCdBook.ts';

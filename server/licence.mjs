@@ -4,7 +4,7 @@
 //   GET  /api/licence/status                 -> { configured }
 //   POST /api/licence/check { token, machine } -> verifyLicence's verdict: { ok: true, edition, holder, issued, expires, machine } | { ok: false, code, text }
 // An unreadable or missing vendor key answers code 'bad-key' (the same refusal the page shows), never a pass.
-import { verifyLicence } from '../app/src/workspace/logic/licenceKey.js';
+import { verifyLicence } from '../app/src/workspace/logic/licenceKey.ts';
 import { HttpError } from './auth.mjs';
 
 const MAX_TOKEN = 4096, MAX_MACHINE = 64;

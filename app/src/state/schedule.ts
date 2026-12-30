@@ -1,21 +1,21 @@
 // Dataset and schedule state: load a dataset or import, level, optimize, reset, one-step undo, the animation loop and the display helpers. Mixed into App (T-08-01).
 import * as ARCL from '../engine/arcl.ts';
-import { breakLoops, loopBlock } from '../analysis/quality/integrity.js';
+import { breakLoops, loopBlock } from '../analysis/quality/integrity.ts';
 import { fmtNum } from '../i18n/format.js';
 import { moneyShort, dayText } from '../util/projFmt.ts';
 import { tickOnboarding } from '../onboarding/checklist.js';
-import { trendSelfTests } from '../analysis/forensics/selftest.js';
-import { shiftDay } from '../analysis/timecost/model.js';
+import { trendSelfTests } from '../analysis/forensics/selftest.ts';
+import { shiftDay } from '../analysis/timecost/model.ts';
 import { shiftRes } from '../analysis/timecost/playback.ts';
-import { thresholdCritical } from '../workspace/logic/critThreshold.js';
-import { levelWithOptions, engineOptionsOn } from '../workspace/logic/engineOptions.js';
-import { loeHold, reserveLOE, cpmWithLOE } from '../workspace/logic/loeLoading.js';
-import { dayGridPlan } from '../workspace/logic/dayGridCalc.js';
+import { thresholdCritical } from '../workspace/logic/critThreshold.ts';
+import { levelWithOptions, engineOptionsOn } from '../workspace/logic/engineOptions.ts';
+import { loeHold, reserveLOE, cpmWithLOE } from '../workspace/logic/loeLoading.ts';
+import { dayGridPlan } from '../workspace/logic/dayGridCalc.ts';
 import { engineApi } from '../engine/engineApi.js';
 import { hasResourceDemand, shortCircuitZeroDemand } from '../engine/resourceDemand.ts';
-import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.js';
-import { p6LevelProject } from '../workspace/logic/p6LiveEngine.js';
-import { calcState } from '../workspace/logic/calcState.js';
+import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.ts';
+import { p6LevelProject } from '../workspace/logic/p6LiveEngine.ts';
+import { calcState } from '../workspace/logic/calcState.ts';
 import { runWhenSettled } from './selfTestTiming.ts';
 import { buildRecordedDisplayData, getProjectCalcProfile, hasRecordedDates } from '../views/calcProfileTypes.ts';
 import type { MethodGroup } from './mixin.ts';
@@ -85,7 +85,7 @@ export const scheduleActions: MethodGroup = {
     this.calcRestore(); // the calculation profile and the Spider levelling saved with this version (state/spider.js)
     this.pushUpdate(firstLoad ? 'loaded' : 'reset', (firstLoad ? 'Loaded ' : 'Reset to ') + this.project.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
     // after the first screen (perf-open) and in the analysis worker: on the page they froze whatever the user opened for about 1 s
-    if (firstLoad) runWhenSettled(() => import('../workspace/logic/offPage.js')
+    if (firstLoad) runWhenSettled(() => import('../workspace/logic/offPage.ts')
       .then((m) => m.offPage('selfTests', [], () => [...this.E.runSelfTests(), ...trendSelfTests()]))
       .then((tests: unknown) => this.setState({ tests }), (e: Error) => this.setState({ tests: [{ id: 'selftests', name: 'Engine self-tests', pass: false, expected: 'run', got: 'could not run: ' + e.message, ms: 0 }] })));
   },
@@ -98,7 +98,7 @@ export const scheduleActions: MethodGroup = {
     try { return this.levelPlan(order, project) || { ok: false, error: 'no plan' }; } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
   },
   // The same plan made in the engine worker (on the page when no worker can start): the chat's Level and the re-level of an Accept ask here.
-  levelPlanAsync(this: any, order = this.order, project = this.project): Promise<any> { return import('../workspace/logic/engineJob.js').then((m) => m.engineAsync({ op: 'level', project, order })); },
+  levelPlanAsync(this: any, order = this.order, project = this.project): Promise<any> { return import('../workspace/logic/engineJob.ts').then((m) => m.engineAsync({ op: 'level', project, order })); },
   // ENG-012 / NFR-003: Level on a large schedule runs in the engine worker (workspace/logic/engineJob.js, the same plan), so the page
   // stays live; a schedule that changed meanwhile drops the answer. Returns a promise that settles once the plan is on screen.
   levelAsync(this: any, animate?: boolean): Promise<any> | any {
@@ -207,7 +207,7 @@ export const scheduleActions: MethodGroup = {
       this.completeSearch();
       return;
     }
-    if (big) { const opt = this._opt = { remote: true, iter: 0, cur: { res: this.curSchedule() } }; import('../workspace/logic/engineJob.js').then((m) => m.searchAsync(this, opt, optOpts)); }
+    if (big) { const opt = this._opt = { remote: true, iter: 0, cur: { res: this.curSchedule() } }; import('../workspace/logic/engineJob.ts').then((m) => m.searchAsync(this, opt, optOpts)); }
     else {
       try { this._opt = this.project.domain ? ARCL.createSolver(room, optOpts) : engineApi.createOptimizer(room, optOpts, this.E.createOptimizer); } // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer (Rust by default, ?engine=js opts out; RS-WASM.2 / .3)
       catch (e) { this._opt = null; return this.toastUndo('Cannot optimize: ' + (e instanceof Error ? e.message : String(e)), 15000); }
@@ -477,7 +477,7 @@ export const scheduleActions: MethodGroup = {
       catch (e) { return (cache[key] = { rows: [], mode, error: e instanceof Error ? e.message : String(e) }); } // a loop or a plan that does not fit: an empty table with the reason, not a crashed page
     }
     cache[key] = { pending: true, rows: [], mode };
-    import('../workspace/logic/offPage.js').then((m) => m.offPage('dragTable', [project, o], () => this.E.computeDragTable(project, o)))
+    import('../workspace/logic/offPage.ts').then((m) => m.offPage('dragTable', [project, o], () => this.E.computeDragTable(project, o)))
       .then((t: unknown) => { if (this._dragCache === cache) { cache[key] = t; this.forceUpdate(); } }, () => { if (this._dragCache === cache) delete cache[key]; });
     return cache[key];
   },

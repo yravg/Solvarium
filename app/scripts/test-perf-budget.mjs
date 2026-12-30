@@ -50,9 +50,9 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 {
   // The self-tests run in the analysis worker (offPage job 'selfTests'), not on the page. On the page they froze it for about 1 s when they
   // fired, about 6 s after load, whatever the user had just opened (measured on the built app: F11 opened in 527 ms with 1,095 ms of long tasks).
-  const { JOBS, serve } = await import('../src/workspace/logic/offPageJobs.js');
+  const { JOBS, serve } = await import('../src/workspace/logic/offPageJobs.ts');
   const E = await import('../src/engine/engine.js');
-  const { trendSelfTests } = await import('../src/analysis/forensics/selftest.js');
+  const { trendSelfTests } = await import('../src/analysis/forensics/selftest.ts');
   ok(typeof JOBS.selfTests === 'function', 'offPage has a selfTests job');
   let msg = null; if (JOBS.selfTests) serve((m) => { msg = m; })({ name: 'selfTests', args: [] });
   const here = [...E.runSelfTests(), ...trendSelfTests()], key = (t) => t.map(x => x.id + ':' + x.pass).join(' ');

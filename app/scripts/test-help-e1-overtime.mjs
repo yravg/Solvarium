@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as RM from '../src/workspace/logic/resModel.js';
-import * as PR from '../src/workspace/logic/periods.js';
-import * as OO from '../src/workspace/logic/overtimeObjects.js';
+import * as PR from '../src/workspace/logic/periods.ts';
+import * as OO from '../src/workspace/logic/overtimeObjects.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const near = (a, b, m, tol = 1e-9) => { assert.ok(Math.abs(a - b) <= tol, m + ' expected ' + b + ' got ' + a); n++; };

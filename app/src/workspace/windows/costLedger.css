@@ -1,0 +1,91 @@
+.cost-ledger {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.cost-ledger form,
+.cost-ledger .cl-row,
+.cost-ledger .cl-totals {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cost-ledger label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--muted);
+}
+.cost-ledger :is(button, input, select) {
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.cost-ledger :is(input, select) {
+  width: 145px;
+}
+.cost-ledger select[name='activity'] {
+  width: 240px;
+}
+.cost-ledger button {
+  cursor: pointer;
+  background: var(--card);
+}
+.cost-ledger form button {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.cost-ledger button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.cost-ledger .cl-totals > * {
+  flex: 1 1 120px;
+}
+.cost-ledger summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.cost-ledger table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.cost-ledger :is(td, th) {
+  padding: 6px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.cost-ledger tr[data-over='true'] {
+  background: var(--bad-soft);
+  color: var(--bad-ink);
+  font-weight: bold;
+}
+.cost-ledger polyline:first-child {
+  stroke: var(--accent);
+}
+@container (max-width:620px) {
+  .cost-ledger thead {
+    display: none;
+  }
+  .cost-ledger tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 6px 0;
+  }
+  .cost-ledger td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--fs-xs);
+  }
+}

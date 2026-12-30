@@ -7,9 +7,9 @@ import React, { useMemo, useState } from 'react';
 import { Btn, Kpi, downloadBytes } from './c08kit.tsx';
 import { useLinked, useFacts, gate, val, signed } from './xlgbookkit.tsx';
 import type { XlgApi } from './xlgbookkit.tsx';
-import { stepKind } from '../logic/xlgBook.js';
+import { stepKind } from '../logic/xlgBook.ts';
 import { evalNtp, traceNtp } from '../../io/xlsxNtp.ts';
-import { csvText } from '../../util/csv.js';
+import { csvText } from '../../util/csv.ts';
 
 interface NtpInput {
   sheet: string;

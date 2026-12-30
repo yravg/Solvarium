@@ -13,10 +13,10 @@ import {
   markTourDone,
   plannerProgress,
   shouldShowWelcome,
-} from '../src/onboarding/plannerOnboarding.js';
-import { GUIDED_TOURS, getGuidedTour, getTourStep, roleNoteForStep } from '../src/onboarding/guidedTours.js';
-import { getScreenHelp } from '../src/onboarding/screenHelp.js';
-import { formatToolbarTip, p6EquivalentFor } from '../src/onboarding/p6Tooltips.js';
+} from '../src/onboarding/plannerOnboarding.ts';
+import { GUIDED_TOURS, getGuidedTour, getTourStep, roleNoteForStep } from '../src/onboarding/guidedTours.ts';
+import { getScreenHelp } from '../src/onboarding/screenHelp.ts';
+import { formatToolbarTip, p6EquivalentFor } from '../src/onboarding/p6Tooltips.ts';
 
 function makeMemStore() {
   const m = new Map();

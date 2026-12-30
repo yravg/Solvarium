@@ -1,4 +1,4 @@
-import { CATALOG } from '../src/projects/store.js';
+import { CATALOG } from '../src/projects/store.ts';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const base=new URL(process.env.UI_URL);

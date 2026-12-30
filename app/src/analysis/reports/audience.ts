@@ -7,13 +7,13 @@
 //               drivers    rows of the "activities driving quality, delay and exposure" table (0 = no table)
 //   statement   { text, cite, status, ids }: cite = "<module> · <revision>" exactly as the cited narrative of pack.js writes it; ids = the activities it rests on
 // Every statement carries its basis: `uncited(report)` lists the ones that do not (none, by test), `basisTarget(line)` says where the basis opens.
-import { dmy, isoAdd } from './portfolio.js';
+import { dmy, isoAdd } from './portfolio.ts';
 import { distributionSvg } from './charts.ts';
 import { trackDecisions, type DecisionInput } from './distribution.ts';
 import { printPage, printTable, escHtml } from '../forensics/print.ts';
-import { ganttModel, plan as pagePlan, renderPage } from '../../workspace/logic/printModel.js';
-import { DEFAULT_SETUP, normalizeSetup } from '../../workspace/logic/printSetup.js';
-import { setupOf, lobModel, lobScene, lobSvg } from '../../workspace/logic/lob.js';
+import { ganttModel, plan as pagePlan, renderPage } from '../../workspace/logic/printModel.ts';
+import { DEFAULT_SETUP, normalizeSetup } from '../../workspace/logic/printSetup.ts';
+import { setupOf, lobModel, lobScene, lobSvg } from '../../workspace/logic/lob.ts';
 
 export type AudienceKind = 'pmo' | 'client' | 'board' | 'custom';
 export type AudienceSectionKey = 'decision' | 'moved' | 'caused' | 'quality' | 'risk' | 'benchmark' | 'kpi' | 'gantt' | 'qsra' | 'tl' | 'health';

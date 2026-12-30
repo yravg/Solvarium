@@ -1,8 +1,8 @@
 // Forensics area (F12–F18, F43): logic checks on revisions built from the Riverside demo network.
 import * as E from '../src/engine/engine.js';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.ts';
-import { prep, cloneProject, finishIso, tfWd, wdDiff } from '../src/analysis/forensics/rev.js';
-import { diffRevisions } from '../src/analysis/forensics/diff.js';
+import { prep, cloneProject, finishIso, tfWd, wdDiff } from '../src/analysis/forensics/rev.ts';
+import { diffRevisions } from '../src/analysis/forensics/diff.ts';
 import { milestoneGrid, finishMovements, snapshotMatrix } from '../src/analysis/forensics/history.ts';
 
 let fails = 0;
@@ -70,10 +70,10 @@ const sm5 = snapshotMatrix(revs, 'critical', 5);
 ok(sm5.rows.length >= sm.rows.length, 'a higher threshold never marks fewer activities');
 
 console.log('F14 update windows');
-const W = await import('../src/analysis/forensics/windows.js');
+const W = await import('../src/analysis/forensics/windows.ts');
 const HS = await import('../src/analysis/forensics/halfStep.ts');
-const EOT = await import('../src/analysis/forensics/eot.js');
-const TIA = await import('../src/analysis/forensics/tia.js');
+const EOT = await import('../src/analysis/forensics/eot.ts');
+const TIA = await import('../src/analysis/forensics/tia.ts');
 const pb = prep(r1);
 const lp = W.longestPath(pb);
 ok(lp[lp.length - 1] === 'A1300' && lp[0] === 'A1010', 'longest path runs from the start to the finish activity');
@@ -146,7 +146,7 @@ ok(/<table>/.test(pack) && !/[$€£]|\bIDR\b|\bUSD\b|\brate\b/i.test(pack.repla
 
 console.log('T-34-06 TIA store');
 {
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const S = createStore({ E, fetchText: async () => '' });
   const pr = await S.createProject({ project: riverside(), cutoff_date: '2024-07-15' });
   const c1 = pr.cutoffs[0].id;
@@ -215,7 +215,7 @@ ok(!ts.contractFromRegister && TR.trendSeries([r1], '2024-12-31').contractFromRe
 
 console.log('T-35-07 trend snapshot per version');
 {
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const S = createStore({ E, fetchText: async () => '' });
   const pr = await S.createProject({ project: riverside(), cutoff_date: '2024-07-15' });
   const c1 = pr.cutoffs[0].id;
@@ -270,7 +270,7 @@ console.log('US-MS01 spread days per revision');
 {
   const { ganttToProject } = await import('../src/io/xlsxGantt.js');
   const SP = await import('../src/analysis/forensics/spread.ts');
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const gantt = (rows) => ({ sheetName: 'REV00', rows, warnings: [], meta: {} });
   const sp = (label, start, end, c0) => ({ label, start, end, days: Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1, col: c0, colEnd: c0 + 1, colorRgb: 'FF0000' });
   const v = (label, spans, totalDays) => ({ kind: 'vessel', row: 8, label, spans, markers: [], totalDays });
@@ -296,8 +296,8 @@ console.log('US-MS01 spread days per revision');
 }
 
 console.log('F43 monthly metrics');
-const MO = await import('../src/analysis/forensics/monthly.js');
-const { startIso: sIso, addDaysIso } = await import('../src/analysis/forensics/rev.js');
+const MO = await import('../src/analysis/forensics/monthly.ts');
+const { startIso: sIso, addDaysIso } = await import('../src/analysis/forensics/rev.ts');
 // updates that progress exactly as the plan says, at day D
 const asPlanned = (D, label, options) => rev(label, edit(base, (q, A) => {
   q.dataDate = D;
@@ -343,7 +343,7 @@ ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input
   ok(MO.workbookSheets(many)[3].rows.length === 13 && MO.workbookSheets(many)[3].rows[1][0] === 'P3', 'only the most recent 12 periods');
 }
 { // T-38-07 / T-38-10: SchedMate's default monthly template fills four sheets and nine native Dashboard charts
-  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
+  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.ts');
   const { unzipSync, strFromU8 } = await import('fflate');
   const sheets = MO.fillMonthlyTemplate(MO.MONTHLY_TEMPLATE, mrun), n = sheets[3].rows.length;
   ok(sheets.map(s => s.name).join() === 'Control_Log,Ribbon_Input,Fuse_Tables,Dashboard' && sheets[1].rows.length === 1 + mrun.this.metrics.length && sheets[1].rows.filter(r => r[4] === 'primary').length === 18, 'template filler: Control log, Ribbon input (18 primary + secondary + context rows), Fuse_Tables, Dashboard');
@@ -436,7 +436,7 @@ const { build } = await import('esbuild');
 const { mkdtempSync, writeFileSync, rmSync } = await import('fs');
 const { join, dirname } = await import('path');
 const { fileURLToPath, pathToFileURL } = await import('url');
-const { makeAnalysisContext } = await import('../src/analysis/context.js');
+const { makeAnalysisContext } = await import('../src/analysis/context.ts');
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.an-fx-'));
 const src = (f) => JSON.stringify(join(here, '../src/views/analysis/forensics/', f).split(String.fromCharCode(92)).join('/'));

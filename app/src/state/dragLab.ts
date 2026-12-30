@@ -1,7 +1,8 @@
 // Gantt/histogram geometry, the Drag Lab and the best-known plan cache. Mixed into App (T-08-01).
 import { LAZY } from '../analysis/gantt/rowWindow.ts';
-import { bestEffort } from '../util/safe.js';
-import { calcEngineOptions } from '../workspace/logic/calcEngine.js';
+import { bestEffort } from '../util/safe.ts';
+import { calcEngineOptions } from '../workspace/logic/calcEngine.ts';
+import { hasNonWorkingCalendar } from '../analysis/forensics/dragAnalysis.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface GanttGeomResult {
@@ -190,7 +191,7 @@ export const dragLabActions: MethodGroup = {
     const solve = (ov: Record<string, number>) => mode === 'airl' ? E.airl(p, this.order, { ...cpm, durOverride: ov }) : E.solveCPM(p, { ...cpm, durOverride: ov });
     const base = solve({});
     const z = solve({ [id]: 0 });
-    const isCon = p.defaultCal === 'wd5';
+    const isCon = hasNonWorkingCalendar(p);
     const drag = isCon ? base.makespanWd - z.makespanWd : base.makespan - z.makespan;
     const results = { ...st.results, [id]: { withD: isCon ? base.makespanWd : base.makespan, withoutD: isCon ? z.makespanWd : z.makespan, drag } };
     this.setState({ dragLab: { ...st, zeroed: st.zeroed === id ? null : id, results } });
@@ -200,7 +201,7 @@ export const dragLabActions: MethodGroup = {
     const p = this.dlProject();
     const mode = st.sample === 'dataset' ? st.mode : 'cpm';
     const table = this.E.computeDragTable(p, { mode, order: this.order, cpm: calcEngineOptions(p).opts });
-    const isCon = p.defaultCal === 'wd5';
+    const isCon = hasNonWorkingCalendar(p);
     const results: Record<string, any> = {};
     for (const r of table.rows) results[r.id] = { withD: isCon ? r.withWd : r.withDur, withoutD: isCon ? r.withoutWd : r.withoutDur, drag: isCon ? r.dragWd : r.drag };
     this.setState({ dragLab: { ...st, results, zeroed: null } });

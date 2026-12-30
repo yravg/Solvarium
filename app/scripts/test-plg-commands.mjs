@@ -5,14 +5,14 @@
 //   node scripts/test-plg-commands.mjs
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { validateManifest } from '../src/plugins/manifest.js';
-import { commandDescriptors, placedAt, placementLabel, activateCommands, deactivateCommands, bootCommands, cmdRecordOf } from '../src/plugins/commands.js';
-import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
-import { dryRun, accept, diffProject } from '../src/plugins/cmdRun.js';
+import { validateManifest } from '../src/plugins/manifest.ts';
+import { commandDescriptors, placedAt, placementLabel, activateCommands, deactivateCommands, bootCommands, cmdRecordOf } from '../src/plugins/commands.ts';
+import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
+import { dryRun, accept, diffProject } from '../src/plugins/cmdRun.ts';
 import { runtimeFeatures } from '../src/workspace/registry.js';
-import { descriptorsOf } from '../src/plugins/runtime.js';
+import { descriptorsOf } from '../src/plugins/runtime.ts';
 import { makeApi } from '../src/workspace/api.js';
-import { setRole } from '../src/projects/role.js';
+import { setRole } from '../src/projects/role.ts';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { historyActions } from '../src/state/history.ts';
 import { scheduleActions } from '../src/state/schedule.ts';

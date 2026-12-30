@@ -3,7 +3,7 @@
 // Usage: node scripts/test-home-composer.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as C from '../src/workspace/logic/homeComposer.js';
+import * as C from '../src/workspace/logic/homeComposer.ts';
 import home from '../src/i18n/ws/home.json' with { type: 'json' };
 import a11y from '../src/i18n/ws/a11y.json' with { type: 'json' };
 

@@ -16,6 +16,8 @@
 //     as a question, never entered.
 //   WEEK_WD = 5
 
+import { requireAnalysisWasm, wasmRegisterMapEvalRows } from '../../engine/analysisWasmBridge.ts';
+
 export type RegisterMapField = 'id' | 'prob' | 'o' | 'p' | 'ml' | 'impact' | 'acts' | 'owner' | 'category' | 'mitigation' | 'description' | 'title';
 
 export interface RegisterMapSheet {
@@ -149,29 +151,79 @@ export function mapRegister(sheets: RegisterMapSheet[] | null | undefined, proje
       const body = grid.slice(i + 1).map((r, k) => ({ r, line: i + k + 2 })).filter(x => (x.r || []).some(c => String(c == null ? '' : c).trim()));
       if (!body.length) return { ok: false, reason: 'no-rows', sheet: s.name };
       const cell = (r: unknown[], f: RegisterMapField): string => (m[f] == null ? '' : String(r[m[f]!] == null ? '' : r[m[f]!]).trim());
-      const probs = body.map(x => num(cell(x.r, 'prob'))).filter((x): x is { n: number; u: string } => Boolean(x));
-      const fraction = probs.length > 0 && probs.every(x => x.u !== '%' && x.n >= 0 && x.n <= 1) && probs.some(x => x.n < 1);
       const ranged = m.o != null || m.p != null || m.ml != null;
-      const rows: MappedRegisterRow[] = body.map(({ r, line }) => {
-        const problems: string[] = [], id = cell(r, 'id') || 'row ' + line, title = cell(r, 'title');
-        const pv = num(cell(r, 'prob')), prob = pv ? Math.round((fraction ? pv.n * 100 : pv.n) * 100) / 100 : null;
-        if (!title) problems.push('no title');
-        if (prob == null) problems.push(cell(r, 'prob') ? `probability "${cell(r, 'prob')}" is not a number` : 'no probability');
-        else if (prob < 0 || prob > 100) problems.push(`probability ${prob}% is outside 0-100%`);
-        let o: number | null, ml: number | null, p: number | null, fixedImpact = false;
-        if (ranged) { o = days(cell(r, 'o')); ml = days(cell(r, 'ml')); p = days(cell(r, 'p')); if (ml == null && o != null && p != null) problems.push('no most likely impact'); }
-        else { o = ml = p = days(cell(r, 'impact')); fixedImpact = ml != null; }
-        if (ml == null && !problems.includes('no most likely impact')) problems.push(cell(r, ranged ? 'ml' : 'impact') ? 'the impact is not a number of days' : 'no impact in days');
-        else if (ml != null && !(o != null && p != null && o <= ml && ml <= p)) problems.push('impact needs min <= most likely <= max');
-        const a = matchActs(cell(r, 'acts'), project), acts = [...new Set(a.matched.map(x => x.id))];
-        if (!acts.length) problems.push(a.unmatched.length ? 'no activity of the open schedule matches ' + a.unmatched.map(x => '"' + x + '"').join(', ') : 'no affected activity');
-        const out: MappedRegisterRow = { line, id, title, prob, o, ml, p, acts, matched: a.matched, unmatched: a.unmatched, problems };
+      const nRows = body.length;
+      const probVal = new Float64Array(nRows);
+      const probIsPct = new Uint8Array(nRows);
+      const hasTitle = new Uint8Array(nRows);
+      const hasProbText = new Uint8Array(nRows);
+      const oVal = new Float64Array(nRows);
+      const mlVal = new Float64Array(nRows);
+      const pVal = new Float64Array(nRows);
+      const hasMlText = new Uint8Array(nRows);
+      const hasActs = new Uint8Array(nRows);
+      const actResults: MatchActsResult[] = new Array(nRows);
+      const actLists: string[][] = new Array(nRows);
+      for (let idx = 0; idx < nRows; idx++) {
+        const { r } = body[idx];
+        hasTitle[idx] = cell(r, 'title') ? 1 : 0;
+        const pTxt = cell(r, 'prob');
+        hasProbText[idx] = pTxt ? 1 : 0;
+        const pv = num(pTxt);
+        probVal[idx] = pv ? pv.n : NaN;
+        probIsPct[idx] = pv && pv.u === '%' ? 1 : 0;
+        if (ranged) {
+          const ov = days(cell(r, 'o')), mv = days(cell(r, 'ml')), pv2 = days(cell(r, 'p'));
+          oVal[idx] = ov ?? NaN; mlVal[idx] = mv ?? NaN; pVal[idx] = pv2 ?? NaN;
+          hasMlText[idx] = cell(r, 'ml') ? 1 : 0;
+        } else {
+          const imp = days(cell(r, 'impact'));
+          oVal[idx] = NaN; mlVal[idx] = imp ?? NaN; pVal[idx] = NaN;
+          hasMlText[idx] = cell(r, 'impact') ? 1 : 0;
+        }
+        const a = matchActs(cell(r, 'acts'), project);
+        actResults[idx] = a;
+        const ids = [...new Set(a.matched.map(x => x.id))];
+        actLists[idx] = ids;
+        hasActs[idx] = ids.length ? 1 : 0;
+      }
+      const w = requireAnalysisWasm(
+        'mapRegister',
+        wasmRegisterMapEvalRows(probVal, probIsPct, hasTitle, hasProbText, oVal, mlVal, pVal, hasMlText, hasActs, ranged),
+        new Float64Array(1 + nRows * 6).fill(NaN),
+      );
+      const head = grid[i], mapping = Object.entries(m).filter(([f]) => f !== 'impact' || !ranged).map(([field, j]) => ({ field: field === 'impact' ? 'ml' : field, header: String(head[j as number]) }));
+      const scale: 'percent' | 'fraction' | null = w[0] === 2 ? 'fraction' : w[0] === 1 ? 'percent' : null;
+      const rows: MappedRegisterRow[] = body.map(({ r, line }, idx) => {
+        const base = 1 + idx * 6;
+        const prob = Number.isNaN(w[base]) ? null : w[base];
+        const o = Number.isNaN(w[base + 1]) ? null : w[base + 1];
+        const ml = Number.isNaN(w[base + 2]) ? null : w[base + 2];
+        const p = Number.isNaN(w[base + 3]) ? null : w[base + 3];
+        const fixedImpact = w[base + 4] !== 0;
+        const bits = w[base + 5] | 0;
+        const problems: string[] = [];
+        if (bits & 1) problems.push('no title');
+        if (bits & 2) problems.push(`probability "${cell(r, 'prob')}" is not a number`);
+        if (bits & 4) problems.push('no probability');
+        if (bits & 8) problems.push(`probability ${prob}% is outside 0-100%`);
+        if (bits & 16) problems.push('no most likely impact');
+        if (bits & 32) problems.push('the impact is not a number of days');
+        if (bits & 64) problems.push('no impact in days');
+        if (bits & 128) problems.push('impact needs min <= most likely <= max');
+        if (bits & 256) {
+          const a = actResults[idx];
+          problems.push(a.unmatched.length ? 'no activity of the open schedule matches ' + a.unmatched.map(x => '"' + x + '"').join(', ') : 'no affected activity');
+        }
+        const out: MappedRegisterRow = {
+          line, id: cell(r, 'id') || 'row ' + line, title: cell(r, 'title'),
+          prob, o, ml, p, acts: actLists[idx], matched: actResults[idx].matched, unmatched: actResults[idx].unmatched, problems,
+        };
         for (const f of ['description', 'owner', 'category', 'mitigation'] as const) if (cell(r, f)) out[f] = cell(r, f);
         if (fixedImpact) out.fixedImpact = true;
         return out;
       });
-      const head = grid[i], mapping = Object.entries(m).filter(([f]) => f !== 'impact' || !ranged).map(([field, j]) => ({ field: field === 'impact' ? 'ml' : field, header: String(head[j as number]) }));
-      return { ok: true, sheet: s.name, headerRow: i + 1, mapping, rows, scale: probs.length ? (fraction ? 'fraction' : 'percent') : null, weekWd: WEEK_WD };
+      return { ok: true, sheet: s.name, headerRow: i + 1, mapping, rows, scale, weekWd: WEEK_WD };
     }
   }
   return { ok: false, reason: 'no-header' };

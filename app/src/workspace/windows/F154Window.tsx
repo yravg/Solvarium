@@ -1,5 +1,5 @@
-import RawDelivery from '../../views/whatif/Delivery.jsx';
-import { fromEntries } from '../../views/whatif/deliverySources.js';
+import RawDelivery from '../../views/whatif/Delivery.tsx';
+import { fromEntries } from '../../views/whatif/deliverySources.ts';
 // F154 Scenario book export (XLG-234, board 14, a dialog in the add-in): the workbook with one sheet per scenario that the chat exports
 // (logic/chatWire.js chatBook: with a linked vessel workbook each scenario is a Gantt copy in its format plus its own milestone sheet, the table
 // sheets after them). Shows the sheet structure in tab order, per scenario its finish against the open schedule and the milestone formulas
@@ -64,7 +64,7 @@ export default function F154Window({ api }: F154WindowProps) {
     let live = true;
     setBook(null);
     const report: { scenarios?: BookReportScenario[] } = {};
-    import('../logic/chatWire.js').then((m) => m.chatBook(app, report)).then((raw: unknown) => {
+    import('../logic/chatWire.ts').then((m) => m.chatBook(app, report)).then((raw: unknown) => {
       if (!live) return;
       const b = raw as { error?: string; out?: { buf: ArrayBuffer | Uint8Array; template?: boolean }; entries?: BookEntry[]; plan?: string };
       if (b.error || !b.out || !b.entries) { setBook({ error: t(b.error || 'ws.xlgvessel.book_none') }); return; }

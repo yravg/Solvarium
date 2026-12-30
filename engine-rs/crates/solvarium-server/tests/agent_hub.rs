@@ -85,14 +85,10 @@ async fn send(app: &App, method: &str, path: &str, cookie: &str, body: Option<Va
 }
 
 async fn setup() -> (App, String) {
-    solvarium_server::routes::ai::set_test_ai_secret(Some(
-        "test-wave-a-secret-key-32-bytes!!".into(),
-    ));
-    let db = Db::open(":memory:").unwrap();
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    migrate::migrate(&db, &config::migrations_dir(&root))
-        .await
-        .unwrap();
+    setup_at(":memory:").await
+}
+
+fn test_app(db: Db) -> App {
     let cfg = Config {
         app_url: "http://localhost:33033".into(),
         brand: "Solvarium".into(),
@@ -109,6 +105,19 @@ async fn setup() -> (App, String) {
     )
     .unwrap();
     app.clock = || 1_767_225_600_000;
+    app
+}
+
+async fn setup_at(path: &str) -> (App, String) {
+    solvarium_server::routes::ai::set_test_ai_secret(Some(
+        "test-wave-a-secret-key-32-bytes!!".into(),
+    ));
+    let db = Db::open(path).unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    migrate::migrate(&db, &config::migrations_dir(&root))
+        .await
+        .unwrap();
+    let app = test_app(db);
 
     let su = send(
         &app,
@@ -633,6 +642,25 @@ async fn chat_ask_only_enforcement_sse_timeline_and_rust_cpm_dry_run_diff() {
 
     // 3. Apply diff returns updated project + undoSnapshot; second apply returns 404
     let diff_id = dj["diff"]["diffId"].as_str().unwrap().to_string();
+    for role in ["viewer", "approver"] {
+        app.db
+            .exec(&format!("UPDATE members SET role = '{role}'"))
+            .await
+            .unwrap();
+        let denied = send(
+            &app,
+            "POST",
+            "/api/chat/apply-diff",
+            &cookie,
+            Some(json!({"diffId":diff_id})),
+        )
+        .await;
+        assert_eq!(denied.status, 403);
+    }
+    app.db
+        .exec("UPDATE members SET role = 'editor'")
+        .await
+        .unwrap();
     let applied = send(
         &app,
         "POST",
@@ -677,4 +705,93 @@ async fn chat_ask_only_enforcement_sse_timeline_and_rust_cpm_dry_run_diff() {
     assert!(sse.body.contains("event: tool_start"));
     assert!(sse.body.contains("event: dry_run_diff"));
     assert!(sse.body.contains("event: done"));
+}
+
+#[tokio::test]
+async fn guest_link_survives_reload_with_comments_expiry_and_revocation() {
+    let _guard = ENV_LOCK.lock().await;
+    let dir = std::env::temp_dir().join(format!("solv-review-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("reviews.sqlite");
+    let file = file.to_str().unwrap();
+    let (mut app, cookie) = setup_at(file).await;
+    let org = send(&app, "GET", "/api/auth/me", &cookie, None)
+        .await
+        .json()["orgs"][0]["id"]
+        .clone();
+    let url = format!("/api/orgs/{org}/client-link");
+    let payload = json!({"html":"<main>Published</main>"});
+    for expire in [false, true] {
+        let makelink = send(&app, "POST", &url, &cookie, Some(payload.clone())).await;
+        assert_eq!(makelink.status, 200);
+        let token = makelink.json()["token"].as_str().unwrap().to_owned();
+        let page = format!("/r/{token}");
+        let comments = format!("/api/client-link/{token}/comments");
+        drop(app);
+        app = test_app(Db::open(file).unwrap());
+        let stored = app
+            .db
+            .get(
+                "SELECT html, comments FROM client_links WHERE token = ?",
+                vec![solvarium_server::db::SqlValue::Text(token.clone())],
+            )
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(stored.text("html"), "<main>Published</main>");
+        assert_eq!(stored.text("comments"), "[]");
+        assert_eq!(send(&app, "GET", &page, "", None).await.status, 200);
+        assert_eq!(
+            send(&app, "POST", &comments, "", Some(json!({"text":"Ready"})))
+                .await
+                .status,
+            200
+        );
+        drop(app);
+        app = test_app(Db::open(file).unwrap());
+        assert_eq!(
+            send(&app, "GET", &comments, "", None).await.json()["comments"][0]["text"],
+            "Ready"
+        );
+        if expire {
+            app.clock = || 1_767_225_600_000 + 604_800_000;
+        } else {
+            let revoke = format!("{url}/{token}");
+            app.db
+                .exec("UPDATE members SET role='viewer'")
+                .await
+                .unwrap();
+            assert_eq!(
+                send(&app, "DELETE", &revoke, &cookie, None).await.status,
+                403
+            );
+            assert_eq!(
+                send(&app, "POST", &url, &cookie, Some(payload.clone()))
+                    .await
+                    .status,
+                403
+            );
+            app.db
+                .exec("UPDATE members SET role='owner'")
+                .await
+                .unwrap();
+            assert_eq!(
+                send(&app, "DELETE", &revoke, &cookie, None).await.status,
+                200
+            );
+            drop(app);
+            app = test_app(Db::open(file).unwrap());
+        }
+        for path in [&page, &comments] {
+            assert_eq!(send(&app, "GET", path, "", None).await.status, 404);
+        }
+        assert_eq!(
+            send(&app, "POST", &comments, "", Some(json!({"text":"Late"})))
+                .await
+                .status,
+            404
+        );
+    }
+    drop(app);
+    std::fs::remove_dir_all(dir).unwrap();
 }

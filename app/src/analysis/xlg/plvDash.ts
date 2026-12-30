@@ -1,5 +1,6 @@
 // PLV book, Dashboard (canvas row 9, board 45, cards XLG-96..99). Pure; moments in minutes, hours decimal.
 import { round } from './fieldTime.ts';
+import { requireAnalysisWasm, wasmPlvScurve, wasmPlvVesselTime } from '../../engine/analysisWasmBridge.ts';
 
 export interface PlvLineSpec {
   line: string;
@@ -54,8 +55,64 @@ export function progressAt({ lines, events }: { lines: PlvLineSpec[]; events: Pl
   return round(p, 1);
 }
 
-export const sCurve = ({ lines, actual, baseline, points }: { lines: PlvLineSpec[]; actual: PlvProgressEvent[]; baseline: PlvProgressEvent[]; points: number[] }) =>
-  points.map((t) => ({ t, actual: progressAt({ lines, events: actual }, t), planned: progressAt({ lines, events: baseline }, t) }));
+const PLV_KIND_CODE: Record<string, number> = { lay: 0, startup: 1, crossing: 2, laydown: 3, survey: 4 };
+
+function packPlvEvents(lines: PlvLineSpec[], events: PlvProgressEvent[]) {
+  const nL = lines.length;
+  const lineIdx = new Map<string, number>();
+  const lineWeights = new Float64Array(nL);
+  const lineJoints = new Float64Array(nL);
+  let km = 0;
+  for (let i = 0; i < nL; i++) km += lines[i].kpTo - lines[i].kpFrom;
+  for (let i = 0; i < nL; i++) {
+    lineIdx.set(lines[i].line, i);
+    lineWeights[i] = (lines[i].kpTo - lines[i].kpFrom) / km;
+    lineJoints[i] = lines[i].joints;
+  }
+  const nE = events.length;
+  const evLine = new Uint32Array(nE);
+  const evKind = new Uint8Array(nE);
+  const evT0 = new Float64Array(nE);
+  const evT1 = new Float64Array(nE);
+  const evJoints = new Float64Array(nE);
+  let k = 0;
+  for (let i = 0; i < nE; i++) {
+    const e = events[i];
+    const li = lineIdx.get(e.line);
+    if (li === undefined) continue;
+    evLine[k] = li;
+    evKind[k] = PLV_KIND_CODE[e.kind] ?? 255;
+    if (e.kind === 'lay') {
+      evT0[k] = e.t0;
+      evT1[k] = e.t1;
+      evJoints[k] = e.joints;
+    } else {
+      evT0[k] = e.at;
+      evT1[k] = e.at;
+      evJoints[k] = 0;
+    }
+    k++;
+  }
+  return {
+    lineWeights,
+    lineJoints,
+    evLine: k === nE ? evLine : evLine.subarray(0, k),
+    evKind: k === nE ? evKind : evKind.subarray(0, k),
+    evT0: k === nE ? evT0 : evT0.subarray(0, k),
+    evT1: k === nE ? evT1 : evT1.subarray(0, k),
+    evJoints: k === nE ? evJoints : evJoints.subarray(0, k),
+  };
+}
+
+export const sCurve = ({ lines, actual, baseline, points }: { lines: PlvLineSpec[]; actual: PlvProgressEvent[]; baseline: PlvProgressEvent[]; points: number[] }) => {
+  if (!points.length || !lines.length) return points.map((t) => ({ t, actual: 0, planned: 0 }));
+  const pts = Float64Array.from(points);
+  const pa = packPlvEvents(lines, actual);
+  const actRes = requireAnalysisWasm('plvDash.sCurve.actual', wasmPlvScurve(pa.lineWeights, pa.lineJoints, pa.evLine, pa.evKind, pa.evT0, pa.evT1, pa.evJoints, pts), new Float64Array(points.length));
+  const pb = packPlvEvents(lines, baseline);
+  const plnRes = requireAnalysisWasm('plvDash.sCurve.planned', wasmPlvScurve(pb.lineWeights, pb.lineJoints, pb.evLine, pb.evKind, pb.evT0, pb.evT1, pb.evJoints, pts), new Float64Array(points.length));
+  return points.map((t, i) => ({ t, actual: actRes[i], planned: plnRes[i] }));
+};
 
 export function forecastHistory({ kept, current, baselineEnd, actualEnd }: {
   kept: PlvForecastEntry[];
@@ -67,26 +124,43 @@ export function forecastHistory({ kept, current, baselineEnd, actualEnd }: {
   return { rows, baselineEnd, actualEnd, actualVs: actualEnd == null ? null : actualEnd - baselineEnd };
 }
 
-const CLS = (code: string): string => (code === 'O>PL>PL' ? 'Lay' : code === 'MOB' ? 'Mob' : code === 'DEMOB' ? 'Demob' : code.startsWith('S>') ? 'Downtime' : 'Other ops');
 export const VESSEL_CLASSES = ['Lay', 'Other ops', 'Mob', 'Demob', 'Downtime'] as const;
+
+const CLS_IDX = (code: string): number => (code === 'O>PL>PL' ? 0 : code === 'MOB' ? 2 : code === 'DEMOB' ? 3 : code.startsWith('S>') ? 4 : 1);
 
 export function vesselTimePlv(log: PlvLogRow[]) {
   const t = (h: number): number => Math.round(h * 10);
-  const sum = new Map<string, number>(VESSEL_CLASSES.map((c) => [c, 0]));
   const cause = new Map<string, number>(), party = new Map<string, number>();
-  for (const r of log) {
-    const c = CLS(r.code); sum.set(c, sum.get(c)! + t(r.h));
-    if (c === 'Downtime') {
+  const n = log.length;
+  if (!n) {
+    return {
+      total: 0,
+      rows: VESSEL_CLASSES.map((c) => ({ cls: c, h: 0, pct: 0 })),
+      causes: [],
+      parties: [],
+      downtime: 0,
+    };
+  }
+  const clsCodes = new Uint8Array(n);
+  const hours = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = log[i];
+    const ci = CLS_IDX(r.code);
+    clsCodes[i] = ci;
+    hours[i] = r.h;
+    if (ci === 4) {
       cause.set(r.cause || '', (cause.get(r.cause || '') || 0) + t(r.h));
       party.set(r.party || '', (party.get(r.party || '') || 0) + t(r.h));
     }
   }
-  const total = [...sum.values()].reduce((a, b) => a + b, 0);
+  const raw = requireAnalysisWasm('vesselTimePlv', wasmPlvVesselTime(clsCodes, hours), new Float64Array(11));
   const list = (m: Map<string, number>) => [...m].map(([k, v]) => ({ k, h: v / 10 })).sort((a, b) => b.h - a.h || (a.k < b.k ? -1 : 1));
   return {
-    total: total / 10,
-    rows: VESSEL_CLASSES.map((c) => ({ cls: c, h: sum.get(c)! / 10, pct: total ? round(100 * sum.get(c)! / total, 1) : 0 })),
-    causes: list(cause), parties: list(party), downtime: sum.get('Downtime')! / 10,
+    total: raw[0],
+    rows: VESSEL_CLASSES.map((c, i) => ({ cls: c, h: raw[1 + i * 2], pct: raw[2 + i * 2] })),
+    causes: list(cause),
+    parties: list(party),
+    downtime: raw[9],
   };
 }
 

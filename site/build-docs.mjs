@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync, copyFileSync, readdirSync, exis
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkDocs } from './check-docs.mjs';
-import { SECONDARY_SCREEN_GUIDES } from '../app/src/help/plannerGuidesMap.js';
+import { SECONDARY_SCREEN_GUIDES } from '../app/src/help/plannerGuidesMap.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -40,7 +40,7 @@ const CHAPTERS = [
   { md: '13-build-schedule-from-scratch.md', slug: '13-build-schedule-from-scratch.html', navTitle: 'Build from Scratch', short: 'F21 WBS, F01, F03 Calendars, F17', group: 'tasks' },
   { md: '14-schedule-f9-critical-path.md', slug: '14-schedule-f9-critical-path.html', navTitle: 'Schedule (F9) & Float', short: 'Critical path, F06 Drag, F53 Why?', group: 'tasks' },
   { md: '15-baselines-and-compare.md', slug: '15-baselines-and-compare.html', navTitle: 'Baselines & Compare', short: 'F209 Baselines Manager, F36 Diff', group: 'tasks' },
-  { md: '16-weekly-progress-lookahead.md', slug: '16-weekly-progress-lookahead.html', navTitle: 'Progress & Look-Ahead', short: 'F218 Data Date, 2W/3W/6W Excel', group: 'tasks' },
+  { md: '16-weekly-progress-lookahead.md', slug: '16-weekly-progress-lookahead.html', navTitle: 'Weekly Progress & Look-Ahead', short: 'F218 Data Date, 2W/3W/6W Excel', group: 'tasks' },
   { md: '17-recovery-and-delay-tia.md', slug: '17-recovery-and-delay-tia.html', navTitle: 'Recovery & Delay (TIA)', short: 'F219 Recovery Lab, F113 TIA Wizard', group: 'tasks' },
   { md: '18-reports-and-export.md', slug: '18-reports-and-export.html', navTitle: 'Reports & Export', short: 'F12 exports and F47 reports', group: 'tasks' },
   { md: '19-planner-glossary.md', slug: '19-planner-glossary.html', navTitle: 'Planner Glossary', short: 'P6 / MSP / Spider → F-Numbers', group: 'tasks' },
@@ -726,22 +726,17 @@ const DOCS_JS = `(() => {
   const input = document.getElementById('doc-search');
   const box = document.getElementById('doc-search-results');
   if (!input || !box) return;
-  let index = null;
-  async function loadIndex() {
-    if (index) return index;
-    try {
-      const r = await fetch('/docs/search-index.json');
-      index = r.ok ? await r.json() : [];
-    } catch { index = []; }
-    return index;
-  }
+  let index;
   input.addEventListener('input', async () => {
+    if (!input.value.trim()) { box.hidden = true; box.replaceChildren(); return; }
+    index ||= fetch('/docs/search-index.json').then(r => r.ok ? r.json() : []).catch(() => []);
+    const items = await index;
     const q = input.value.trim().toLowerCase();
-    if (!q) { box.hidden = true; box.innerHTML = ''; return; }
-    const items = await loadIndex();
-    const hits = items.filter((it) => it.title.toLowerCase().includes(q) || it.text.toLowerCase().includes(q)).slice(0, 8);
+    if (!q) return;
+    const titleHits = items.filter(it => it.title.toLowerCase().includes(q));
+    const hits = [...titleHits, ...items.filter(it => !titleHits.includes(it) && it.text.toLowerCase().includes(q))].slice(0, 8);
     if (!hits.length) {
-      box.innerHTML = '<a href="/docs/">No matching chapters<small>Try "Windows", "XER", "F9", "DCMA", or "demo"</small></a>';
+      box.textContent = 'No matching chapters';
       box.hidden = false;
       return;
     }
@@ -817,7 +812,7 @@ function buildPage(chapter, idx, rendered, headings) {
   <aside class="doc-side" id="doc-side" aria-label="Documentation chapters">
     <div class="doc-search-wrap">
       <input class="doc-search" id="doc-search" type="search" placeholder="Search docs…" aria-label="Search documentation">
-      <div class="doc-search-results" id="doc-search-results" hidden></div>
+      <div class="doc-search-results" id="doc-search-results" aria-live="polite" hidden></div>
     </div>
     <p class="doc-nav-label">User Guide</p>
     <ul class="doc-nav">${navItems}</ul>

@@ -1,10 +1,10 @@
-import { getLocale, tr } from '../../i18n/index.js';
+import { getLocale, tr } from '../../i18n/index.ts';
 import { progressPct } from '../../analysis/gantt/progress.ts';
-import { floatOf, minuteFloatText } from '../../analysis/gantt/layers.js';
+import { floatOf, minuteFloatText } from '../../analysis/gantt/layers.ts';
 import { interruptionsAvailable } from '../../analysis/gantt/interrupt.ts';
-import { legendOf } from '../../analysis/gantt/colors.js';
+import { legendOf } from '../../analysis/gantt/colors.ts';
 import { MAT_GREEN } from '../../analysis/gantt/actSubRows.ts';
-import { ASG_COL_DEFS, spiderCell, fmtFloatValue } from '../../analysis/gantt/spiderCols.js';
+import { ASG_COL_DEFS, spiderCell, fmtFloatValue } from '../../analysis/gantt/spiderCols.ts';
 import { actFinishDay, actStartDay } from '../../util/finishDay.js';
 import { asgExpenses, asgVolume, fmtAmount } from '../../analysis/gantt/asgTree.ts';
 import { reasonText } from './whyReason.js';

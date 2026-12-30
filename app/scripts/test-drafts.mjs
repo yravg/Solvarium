@@ -6,14 +6,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
 import * as E from '../src/engine/engine.js';
 import { draftFacts, MISSING } from '../src/analysis/drafts/facts.ts';
-import { KINDS, draft, blocks, toModel, draftIntent, fmtDate } from '../src/analysis/drafts/drafts.js';
+import { KINDS, draft, blocks, toModel, draftIntent, fmtDate } from '../src/analysis/drafts/drafts.ts';
 import { runUpdate } from '../src/agent/update/periodUpdate.ts';
-import { tiaRun } from '../src/analysis/forensics/tia.js';
-import { build } from '../src/workspace/logic/reportFormats.js';
+import { tiaRun } from '../src/analysis/forensics/tia.ts';
+import { build } from '../src/workspace/logic/reportFormats.ts';
 import { toPptx } from '../src/io/pptxWrite.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { xerToProject } from '../src/io/xer.js';
-import { draftReply, pickEvent, buildDraft } from '../src/agent/draftChat.js';
+import { draftReply, pickEvent, buildDraft } from '../src/agent/draftChat.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -216,13 +216,13 @@ for (const [label, revs] of sampled) {
 }
 
 console.log('window strings and descriptor');
-const S = (await import('../src/i18n/ws/drafts.json', { with: { type: 'json' } })).default, F198 = (await import('../src/workspace/features/F198.js')).default;
+const S = (await import('../src/i18n/ws/drafts.json', { with: { type: 'json' } })).default, F198 = (await import('../src/workspace/features/F198.ts')).default;
 eq(Object.keys(S.id).sort(), Object.keys(S.en).sort(), 'every string in English and Indonesian');
 const win = readFileSync(new URL('../src/workspace/windows/F198Window.tsx', import.meta.url), 'utf8');
 const used = [...new Set([...win.matchAll(/'(ws\.drafts\.[\w-]*[a-z0-9])'/g)].map(m => m[1]))];
 const dyn = [...KINDS.flatMap(k => ['ws.drafts.t_' + k.id, 'ws.drafts.d_' + k.id]), ...[...new Set(KINDS.flatMap(k => k.formats))].map(f => 'ws.drafts.f_' + f), 'ws.drafts.edit', 'ws.drafts.preview'];
 for (const k of [...used, ...dyn]) ok(S.en[k], 'string exists: ' + k);
 eq([F198.id, F198.stories.length], ['F198', 15], 'F198 names the nine WF-T06 workflows and the six WF-T12 ones');
-ok(!/fetch\(|sendMail|mailto:/.test(win + readFileSync(new URL('../src/agent/draftChat.js', import.meta.url), 'utf8')), 'nothing is sent: no fetch, no mail route');
+ok(!/fetch\(|sendMail|mailto:/.test(win + readFileSync(new URL('../src/agent/draftChat.ts', import.meta.url), 'utf8')), 'nothing is sent: no fetch, no mail route');
 
 console.log(`\ndrafts: ${n} checks passed`);

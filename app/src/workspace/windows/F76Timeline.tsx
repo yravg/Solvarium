@@ -2,8 +2,8 @@
 // the selected Recommendation of one alert. The schedules and the rules are in alerts/overlay.js; this file only holds the control, the scroll box
 // (never remounted, so zoom and scroll survive a switch) and the "Loading schedule" veil shown while the next overlay is placed.
 import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import TimelineView from '../../views/TimelineView.jsx';
-import * as O from '../../alerts/overlay.js';
+import TimelineView from '../../views/TimelineView.tsx';
+import * as O from '../../alerts/overlay.ts';
 import { Btn } from './c09kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl2o.json' with { type: 'json' };

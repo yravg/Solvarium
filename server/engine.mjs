@@ -5,8 +5,8 @@
 //   - order (level): every activity id once; without it the rule (default LST) makes the order
 // ponytail: the job runs on the server's event loop (about 0.8 s for 10,000 activities levelled); a worker thread when schedules of that size are routine.
 import * as E from '../app/src/engine/engine.js';
-import { reviveProject } from '../app/src/projects/store.js';
-import { runEngineJob, wire } from '../app/src/workspace/logic/engineJob.js';
+import { reviveProject } from '../app/src/projects/store.ts';
+import { runEngineJob, wire } from '../app/src/workspace/logic/engineJob.ts';
 import { validateProject, issueText } from '../app/src/engine/validate.ts';
 import { HttpError } from './auth.mjs';
 

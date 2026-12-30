@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
-import Delivery from '../../whatif/Delivery.jsx';
+import Delivery from '../../whatif/Delivery.tsx';
 import { deliveryLabels } from '../../whatif/deliveryLabels.ts';
 import { RiskStyle, savedRiskInputs, sameRiskVersion, RunBar, riskState, currentResult, fmtFinish, loadScenarios, saveScenario, scenarioKey, download } from './common.tsx';
 import type { RiskScenarioRecord } from './common.tsx';
 import { renameScenario, deleteScenario, SCENARIO_CAP, scenariosCsv, scenariosMd, compareRows, compareTsv, revisionRemoved, costOverlay } from '../../../analysis/risk/scenarios.ts';
 import { wdBefore } from '../../../engine/engine.js';
-import { records } from '../../../analysis/timecost/model.js';
+import { records } from '../../../analysis/timecost/model.ts';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
 

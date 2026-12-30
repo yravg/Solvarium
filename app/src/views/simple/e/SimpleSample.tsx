@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useSimpleKey } from '../../../workspace/shell/SimpleSwitch.jsx';
-import { createEngine } from './gen/engine.js';
+import { useSimpleKey } from '../../../workspace/shell/SimpleSwitch.tsx';
+import { createEngine } from './gen/engine.ts';
 import './gen/simple-e.css';
 import '../../../workspace/ws.css';
 import './simple-e-app.css';
 import { StatusBar } from '../../../workspace/ShellChrome.jsx';
-import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
-import * as SM from '../../../workspace/logic/simpleMode.js';
+import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.ts';
+import * as SM from '../../../workspace/logic/simpleMode.ts';
 import { tr, addStrings } from '../../../i18n/index.js';
 import homeStrings from '../../../i18n/ws/home.json' with { type: 'json' };
 

@@ -6,8 +6,8 @@ import { join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { workspace } from '../../server/bridge/core.mjs';
 import { solvBridge, TOOLS } from '../../server/bridge/index.mjs';
-import { createMcp, PROTOCOLS, PROTOCOL } from '../src/plugins/mcp.js';
-import { mcpTools } from '../src/plugins/schema.js';
+import { createMcp, PROTOCOLS, PROTOCOL } from '../src/plugins/mcp.ts';
+import { mcpTools } from '../src/plugins/schema.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };

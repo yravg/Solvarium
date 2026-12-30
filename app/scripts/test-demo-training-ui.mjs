@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { CATALOG } from '../src/projects/store.js';
+import { CATALOG } from '../src/projects/store.ts';
 import layouts from '../src/projects/demoLayouts.json' with { type: 'json' };
 const base = new URL(process.env.UI_URL);
 assert.ok(['localhost', '127.0.0.1'].includes(base.hostname));

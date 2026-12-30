@@ -1,7 +1,7 @@
 // U08 version bring-across: sideDiff, bringActivities, bringResource, missingResources (pure logic). Usage: node scripts/test-ws-u08-bring.mjs
 import assert from 'node:assert/strict';
 import { riverside, edit } from './forensics-fixture.mjs';
-import { sideDiff, bringActivities, bringResource, missingResources } from '../src/workspace/logic/versionBring.js';
+import { sideDiff, bringActivities, bringResource, missingResources } from '../src/workspace/logic/versionBring.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

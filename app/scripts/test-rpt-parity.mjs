@@ -14,12 +14,12 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : '  got ' + JSON.stringify(a) + '  want ' + JSON.stringify(b)));
 
-const RG = await import('../src/workspace/logic/reportGrid.js');
-const RS = await import('../src/workspace/logic/reportStats.js');
-const RT = await import('../src/workspace/logic/reportTemplates.js');
-const TT = await import('../src/workspace/logic/trendTable.js');
-const RF = await import('../src/workspace/logic/reportFormats.js');
-const R = await import('../src/workspace/logic/reportsMenu.js');
+const RG = await import('../src/workspace/logic/reportGrid.ts');
+const RS = await import('../src/workspace/logic/reportStats.ts');
+const RT = await import('../src/workspace/logic/reportTemplates.ts');
+const TT = await import('../src/workspace/logic/trendTable.ts');
+const RF = await import('../src/workspace/logic/reportFormats.ts');
+const R = await import('../src/workspace/logic/reportsMenu.ts');
 
 // ---- the plan: 14 days from Monday 2024-07-15 (project day 0), two Monday weeks
 const day0 = RG.epochDay('2024-07-15');
@@ -106,8 +106,8 @@ eq(R.actOf(byId.s3_report), { do: 'open', id: 'F63', props: { tab: 'export' } },
 eq(all.filter(i => i.status === 'soon').map(i => i.id), ['d_dur', 'd_res'], 'still soon: duration and resource-peak distributions (per-iteration values are not kept); Transfer and the finish / cost distributions are open (test:imex)');
 
 console.log('Part 7: F47 window wiring');
-const w = src('workspace/windows/F47Window.jsx');
-ok(/const TABS = \[[^\]]*'avail'[^\]]*'aggregate'/.test(w), 'F47 has the avail and aggregate tabs');
+const w = src('workspace/windows/F47Window.tsx');
+ok(/const TABS(?:: any)? = \[[^\]]*'avail'[^\]]*'aggregate'/.test(w), 'F47 has the avail and aggregate tabs');
 ok(w.includes('RS.availabilityReport') && w.includes('RS.aggregateReport') && w.includes('RS.unitsRows'), 'the tabs are built on the pure functions');
 for (const id of ['f47-print-report', 'f47-print-pivot', 'f47-print-vrun', 'f47-print-units']) ok(w.includes(id), 'a Print button: ' + id);
 ok(w.includes("RF.build(RF.reportFromRows(") || w.includes('RF.build('), 'printing goes through the shared report writer (reportFormats.js)');

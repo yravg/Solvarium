@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'fs';
 import { dirname, join, relative } from 'path';
 import { fileURLToPath } from 'url';
 import * as E from '../src/engine/engine.js';
-import * as EOT from '../src/analysis/forensics/eot.js';
+import * as EOT from '../src/analysis/forensics/eot.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -111,15 +111,15 @@ console.log('read-only guarantee');
   const files = [];
   const walk = (d) => { for (const f of readdirSync(d)) { const q = join(d, f); if (statSync(q).isDirectory()) walk(q); else if (/\.([jt]sx?|mjs)$/.test(f)) files.push(q); } };
   walk(src);
-  const writers = files.filter(f => /saveRegister(Result)?\(|schedmate\.forensics\.eot/.test(readFileSync(f, 'utf8'))).map(f => relative(src, f).replace(/\\/g, '/')).sort();
-  ok(writers.join() === 'analysis/forensics/eot.js,views/analysis/forensics/EotRegister.tsx,workspace/windows/contract/Notices.tsx', 'only the EoT register screen and the Contract tab Notices (CT-07 EoT add) write the register (writers: ' + writers.join(', ') + ')');
+  const writers = files.filter(f => /schedmate\.forensics\.eot|(?:saveRegister(?:Result)?[^}]*\}\s*from\s*['\"][^'\"]*\/forensics\/eot\.ts)/.test(readFileSync(f, 'utf8'))).map(f => relative(src, f).replace(/\\/g, '/')).sort();
+  ok(writers.join() === 'analysis/forensics/eot.ts,views/analysis/forensics/EotRegister.tsx,workspace/windows/contract/Notices.tsx', 'only the EoT register screen and the Contract tab Notices (CT-07 EoT add) write the register (writers: ' + writers.join(', ') + ')');
   const engine = readFileSync(join(src, 'engine', 'engine.js'), 'utf8');
   ok(!/forensics|register/i.test(engine.replace(/\/\/.*$/gm, '')), 'the scheduling engine does not reference the register');
 }
 
 console.log('T-36-05/06 register per project version in the Projects store');
 {
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const S = createStore({ E, fetchText: async () => '' }); // same (shimmed) localStorage as eot.js
   const cal = E.makeCalendar('D5', 'D5', [1, 1, 1, 1, 1, 0, 0], 0, 100);
   const proj = { key: 'k', name: 'k', horizon: 100, defaultCal: 'D5', calendars: { D5: cal }, dataDate: 0, resources: [], activities: [{ id: 'A', name: 'A', dur: 3, cal: 'D5', preds: [], req: {} }] };
@@ -155,7 +155,7 @@ console.log('T-36-05/06 register per project version in the Projects store');
 
 {
   console.log('setup import preview (T-37-09)');
-  const { contractRowsFromRegister, contractImportPreview } = await import('../src/analysis/timecost/model.js');
+  const { contractRowsFromRegister, contractImportPreview } = await import('../src/analysis/timecost/model.ts');
   const rows = contractRowsFromRegister(register(), 'E');
   const m60 = rows.find(r => r.id === 'M060');
   ok(rows.length === 2 && m60.main === true && m60.contractDate === '2024-11-29' && m60.eotWd === 3 && m60.ldDate === '2024-12-04' && !rows.find(r => r.id === 'M040').main,

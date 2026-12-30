@@ -13,14 +13,14 @@
 //
 // Usage: npm run test:spider-varload
 import { existsSync, readFileSync } from 'node:fs';
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import { verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.ts';
 import * as SP from '../src/io/spider.js';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
-import { levelResults } from '../src/workspace/logic/levelResults.js';
+import { levelResults } from '../src/workspace/logic/levelResults.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };

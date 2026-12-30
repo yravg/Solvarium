@@ -3,11 +3,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROSTER, LEAD, FORBIDDEN_PERSONAL_BOT_IDS, rosterById, packInfo, workerFor, tierRange } from '../src/agent/roster.js';
-import { classifyQuery, QUERY_TEMPLATES } from '../src/agent/templates.js';
-import { buildProcessingSteps } from '../src/agent/steps.js';
+import { ROSTER, LEAD, FORBIDDEN_PERSONAL_BOT_IDS, rosterById, packInfo, workerFor, tierRange } from '../src/agent/roster.ts';
+import { classifyQuery, QUERY_TEMPLATES } from '../src/agent/templates.ts';
+import { buildProcessingSteps } from '../src/agent/steps.ts';
 import { TOOL_TIER } from '../src/agent/tiers.ts';
-import * as M from '../src/agent/mentions.js';
+import * as M from '../src/agent/mentions.ts';
 import * as R from '../src/agent/rosterChat.ts';
 import { findViolations } from '../src/agent/knowledge/sanitize.ts';
 import { PACKS } from '../src/agent/knowledge/packs.ts';
@@ -47,8 +47,8 @@ for (const banned of BANNED_BOTS) {
 ok(ROSTER.every(a => a.kind !== 'hermes'), 'zero hermes-only dead rows in ROSTER');
 const rosterText = JSON.stringify(ROSTER);
 ok(findViolations(rosterText).length === 0, 'roster.js: no token, email, path or username', JSON.stringify(findViolations(rosterText)));
-ok(!/Enrico|Marlon|AppData|C:\\|@[a-z0-9-]+\.[a-z]{2,}/i.test(read('src/agent/roster.js')), 'roster.js source has no username, absolute path or email');
-ok(!/HermesSharedMemory|Zedd Hermes|Grabber Bot|2nd Brain|Suhu PMT/i.test(read('src/agent/roster.js')), 'roster.js source has no personal Hermes profile names or paths');
+ok(!/Enrico|Marlon|AppData|C:\\|@[a-z0-9-]+\.[a-z]{2,}/i.test(read('src/agent/roster.ts')), 'roster.js source has no username, absolute path or email');
+ok(!/HermesSharedMemory|Zedd Hermes|Grabber Bot|2nd Brain|Suhu PMT/i.test(read('src/agent/roster.ts')), 'roster.js source has no personal Hermes profile names or paths');
 
 // ---- the answering assistant is Skedy in every language; keys, test ids and internals stay
 for (const f of ['src/i18n/en.json', 'src/i18n/id.json']) {

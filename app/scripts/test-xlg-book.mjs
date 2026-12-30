@@ -6,9 +6,9 @@
 import * as E from '../src/engine/engine.js';
 import { ripplePreview, writebackDiff, revisionCompare } from '../src/analysis/xlg/xlgBook.ts';
 import { traceNtp, ntpDependents, evalNtp } from '../src/io/xlsxNtp.ts';
-import { writeBook, bookFacts, writebackOf, rowsOf, rippleOf, detectBook, readersOf, numberKinds, shownValue, stepKind, compareSections } from '../src/workspace/logic/xlgBook.js';
-import { pushBar, linkAfter, setLink, setCrossRule, crossPairs } from '../src/workspace/logic/xlgSync.js';
-import { addSections, withAdded } from '../src/workspace/logic/xlgReport.js';
+import { writeBook, bookFacts, writebackOf, rowsOf, rippleOf, detectBook, readersOf, numberKinds, shownValue, stepKind, compareSections } from '../src/workspace/logic/xlgBook.ts';
+import { pushBar, linkAfter, setLink, setCrossRule, crossPairs } from '../src/workspace/logic/xlgSync.ts';
+import { addSections, withAdded } from '../src/workspace/logic/xlgReport.ts';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { readGanttWorkbook, ganttToProject } from '../src/io/xlsxGantt.js';
 import { synthBook } from './xlg-synth.mjs';

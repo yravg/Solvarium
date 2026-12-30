@@ -3,8 +3,8 @@
 // default set is the strict DCMA 14 (AUD2-C1) plus the Solvarium extras, and a band or weight the planner changes in a
 // custom set reaches every consumer (Validation tab, Dashboard, agent, pack, portfolio, submittal gate). Findings keep the
 // old shape { id, status, title, message, ids, metric, threshold, items } plus { code, no, group, cat, weight, text }.
-import { runScheme, PRESETS, DEFAULT_SCHEME, defOf, cptText, editableScheme } from '../analysis/quality/metrics.js';
-import { scheduleOf } from '../analysis/quality/schedule.js';
+import { runScheme, PRESETS, DEFAULT_SCHEME, defOf, cptText, editableScheme } from '../analysis/quality/metrics.ts';
+import { scheduleOf } from '../analysis/quality/schedule.ts';
 
 // Validation tab codes keep the check ids the gate, portfolio and agent already read.
 export const CHECK_ID = { VT1: 'dcma-missing-logic', VT2: 'dcma-missing-successors', VT3: 'dcma-leads', VT4: 'dcma-lag-presence', VT5: 'dcma-fs-only',
@@ -44,7 +44,7 @@ export function runHealth(project, cpm, scheme, opts = {}) {
     if (spider && SPIDER_LINKS[d.code]) message += ` · Spider / RCS profile: ${volN} volume-based SS / FF link${volN === 1 ? '' : 's'} informational, not counted`;
     if (spider && d.special === 'cpt' && !(opts.rcpt && opts.rcpt.id)) message += opts.rcpt ? ' · resource-critical test: no not-started resource-critical activity' : ' · resource-critical test: no Spider RSC run (Level › Spider RSC)';
     const f = { id, code: d.code, no: d.no ?? null, group: d.group || null, cat: CHECK_ID[d.code] ? null : CAT_KEY[d.cat] || null, weight: r.weight, title: d.name, status: r.result,
-      text: r.text, message, ids: r.result === 'pass' ? [] : r.ids || [],
+      text: r.text, message, ids: r.result === 'pass' ? [] : [...new Set(r.ids || [])],
       metric: d.special === 'crit_share' ? r.value : r.num ?? r.value, threshold: d.bands ? d.bands.pass : null };
     f.items = failingItems(f, byId, cpm, r.cpt);
     return f;

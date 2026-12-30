@@ -4,9 +4,9 @@ import type { ReactElement, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { tr, addStrings, useLocale } from '../../../i18n/index.js';
 import strings from '../../../i18n/ws/chatbill.json' with { type: 'json' };
-import { getMe } from '../../../chat/api.js';
-import { readAccount } from '../../../projects/account.js';
-import { bestEffort } from '../../../util/safe.js';
+import { getMe } from '../../../chat/api.ts';
+import { readAccount } from '../../../projects/account.ts';
+import { bestEffort } from '../../../util/safe.ts';
 import type { BillingMe } from './logic.ts';
 import './billing.css';
 

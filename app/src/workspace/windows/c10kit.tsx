@@ -5,7 +5,7 @@ import './c10.css';
 
 import { Btn as RawC4Btn } from './c04kit.tsx';
 import { tr } from '../../i18n/index.js';
-import { helpFor, scopeOf } from '../logic/helpFor.js';
+import { helpFor, scopeOf } from '../logic/helpFor.ts';
 import { openHelp } from '../../help/open.js';
 export { Chip, Sec, Kpi, Tabs, Bar, Radio, Check, useAppRev } from './c04kit.tsx';
 
@@ -58,8 +58,8 @@ export const winTip = (id: string, hot?: string | null): C10TipProps => tipProps
 /** "What is this?": the help-centre page or workspace window helpFor(scope) names */
 export function whatIsThis(api: Pick<C10ContextApi, 'open'>, scope: string) {
   const h = helpFor(scope);
-  if (h.help) openHelp('help', h.help);
-  else api.open(h.open, h.props);
+  if (h.help) openHelp('help', h.help as never);
+  else if (h.open) api.open(h.open, h.props);
   return h;
 }
 /** context-menu entries for a scope; the first is always "What is this?" */

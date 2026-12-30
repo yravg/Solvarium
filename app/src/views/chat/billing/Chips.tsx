@@ -1,7 +1,7 @@
 // Composer billing row pieces (CH04, CH05): balance chip, key chip and the "Use Solvarium credits | Use my API key" switch.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { putMe } from '../../../chat/api.js';
+import { putMe } from '../../../chat/api.ts';
 import { tr, useLocale, Ic, useMe, refreshMe } from './base.tsx';
 import { walletOf, balanceTone, formatCredits, keyChipText, keyChipTone, switchMode } from './logic.ts';
 import type { BillingMe, BillingMode, ByokInfo } from './logic.ts';

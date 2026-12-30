@@ -8,6 +8,8 @@
 //   applyActivities(project, ids, mode) -> { project, changed: [{ id, from, to }] }   rows kept on the activity as a.genActs
 //   rowsBehind(project, boq, id) -> { rows, qty, cost }  the BoQ rows a generated task was made from (gen.rows), with unit rates
 
+import { requireAnalysisWasm, wasmGenTaskActsBatch } from '../../engine/analysisWasmBridge.ts';
+
 export type TaskActMode = 'max' | 'sum' | 'off';
 
 export interface TaskActRow {
@@ -51,19 +53,46 @@ export interface RowsBehindBoq {
 
 export const actDays = (r: TaskActRow): number | null =>
   (r.timeBased || !(+(r.dailyOutput ?? 0) > 0) || !(+(r.qty ?? 0) > 0) ? null : +(r.qty ?? 0) / +(r.dailyOutput ?? 0) / Math.max(1, +(r.crew ?? 0) || 1));
-const up = (x: number): number => Math.max(1, Math.ceil(x - 1e-9));
-
 export function taskDuration(rows: TaskActRow[] | null | undefined, mode: TaskActMode = 'max'): TaskDurationResult | null {
-  const d = (rows || []).map(actDays).filter((v): v is number => v != null);
-  if (mode === 'off' || !d.length) return null;
-  const raw = mode === 'sum' ? d.reduce((t, v) => t + v, 0) : Math.max(...d);
-  return { raw, days: up(raw) };
+  const list = rows || [];
+  if (mode === 'off' || !list.length) return null;
+  const w = requireAnalysisWasm(
+    'taskDuration',
+    wasmGenTaskActsBatch(
+      new Uint32Array([0, list.length]),
+      new Uint8Array(list.map((r) => (r.timeBased ? 1 : 0))),
+      new Float64Array(list.map((r) => +(r.qty ?? 0) || 0)),
+      new Float64Array(list.map((r) => +(r.dailyOutput ?? 0) || 0)),
+      new Float64Array(list.map((r) => +(r.crew ?? 0) || 0)),
+      new Float64Array(list.map((r) => +(r.unitCost ?? 0) || 0)),
+      new Uint8Array([mode === 'sum' ? 1 : 0]),
+      new Float64Array([0]),
+      0,
+    ),
+    new Float64Array(5).fill(NaN),
+  );
+  return Number.isFinite(w[0]) ? { raw: w[0], days: w[1] } : null;
 }
 
 export function taskCost(rows: TaskActRow[] | null | undefined, days: number): TaskCostResult {
-  let qtyCost = 0, timeCost = 0;
-  for (const r of rows || []) { if (r.timeBased) timeCost += (+(r.unitCost ?? 0) || 0) * days; else qtyCost += (+(r.qty ?? 0) || 0) * (+(r.unitCost ?? 0) || 0); }
-  return { qtyCost, timeCost, total: qtyCost + timeCost };
+  const list = rows || [];
+  if (!list.length) return { qtyCost: 0, timeCost: 0, total: 0 };
+  const w = requireAnalysisWasm(
+    'taskCost',
+    wasmGenTaskActsBatch(
+      new Uint32Array([0, list.length]),
+      new Uint8Array(list.map((r) => (r.timeBased ? 1 : 0))),
+      new Float64Array(list.map((r) => +(r.qty ?? 0) || 0)),
+      new Float64Array(list.map((r) => +(r.dailyOutput ?? 0) || 0)),
+      new Float64Array(list.map((r) => +(r.crew ?? 0) || 0)),
+      new Float64Array(list.map((r) => +(r.unitCost ?? 0) || 0)),
+      new Uint8Array([2]),
+      new Float64Array([days]),
+      0,
+    ),
+    new Float64Array(5),
+  );
+  return { qtyCost: w[2], timeCost: w[3], total: w[4] };
 }
 
 export function applyActivities(

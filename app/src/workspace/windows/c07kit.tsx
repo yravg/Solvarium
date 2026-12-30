@@ -5,11 +5,11 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
 import css from './c07.css?inline';
 import { injectCss } from './injectCss.ts';
-import { levelResults } from '../logic/levelResults.js';
+import { levelResults } from '../logic/levelResults.ts';
 import * as CM from '../logic/costModel.js';
-import * as CC from '../logic/costCentres.js';
+import * as CC from '../logic/costCentres.ts';
 import * as MT from '../logic/materials.js';
-import { costBasis } from '../logic/eva.js';
+import { costBasis } from '../logic/eva.ts';
 import { makeCtx } from '../logic/ctx.js';
 import c07 from '../../i18n/ws/c07.json' with { type: 'json' };
 

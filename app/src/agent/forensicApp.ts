@@ -11,15 +11,15 @@
 //     from, or the question is the chat's other path (a P80 with ranges set runs the existing Monte Carlo answer). deps (tests): { revs, events,
 //     ctx, crash } stand in for the saved versions, the delay event log, the analysis context and the Time-Cost slopes
 //   forensicDecide(app, msgT, accept, prop, by) -> Promise<void>   the planner's own Accept only (an agent or auto-apply is refused)
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
 import * as E from '../engine/engine.js';
 import { riskRoute, importText, templateText, weatherNeeds, weatherText, limitsIn } from './riskChat.ts';
 import { forensicRoute, whatIfEvents, subjectActs, targetIn, capIn, windowsText, asBuiltText, collapsedText, mileText, mileNeeds, recoveryText, whatIfText } from './forensicChat.ts';
 import { factsOf, baselineRev } from './answersApp.ts';
-import { reviewIntent } from '../analysis/drafts/reviewDrafts.js';
+import { reviewIntent } from '../analysis/drafts/reviewDrafts.ts';
 import { tooFewVersions } from './answers.ts';
-import { dmy, prep, prepChain, finishActivity, finishIso, wdDiff, addDaysIso, daysBetweenIso } from '../analysis/forensics/rev.js';
-import { bestEffort } from '../util/safe.js';
+import { dmy, prep, prepChain, finishActivity, finishIso, wdDiff, addDaysIso, daysBetweenIso } from '../analysis/forensics/rev.ts';
+import { bestEffort } from '../util/safe.ts';
 
 export interface ForensicDeps {
   revs?: any[];
@@ -59,7 +59,7 @@ function tooFew(app: any, revs: any[], f: any) {
 }
 async function eventsOf(app: any, f: any, deps: ForensicDeps): Promise<any[]> {
   if (deps.events) return deps.events;
-  try { return (await import('../analysis/forensics/stores.js')).tiaStoreFor({ E: app.E, meta: { name: f.name } }).events() || []; } catch (e) { bestEffort('chat forensics: delay event log')(e); return []; }
+  try { return (await import('../analysis/forensics/stores.ts')).tiaStoreFor({ E: app.E, meta: { name: f.name } }).events() || []; } catch (e) { bestEffort('chat forensics: delay event log')(e); return []; }
 }
 const ctxOf = (app: any, deps: ForensicDeps) => deps.ctx || app.analysisCtx(app.renderVals());
 const finishOfRev = (r: any): string => finishIso(r, finishActivity(r)) || '';
@@ -74,7 +74,7 @@ const H: Record<string, (app: any, msg: string, f: any, deps: ForensicDeps, refs
       const s = first && (first.ref.sheets || [])[0], head = s ? ((s.rows || [])[0] || []).filter(Boolean).slice(0, 10).join(', ') : '';
       return reply(`**${first ? first.ref.name : 'The attached file'}** has no sheet whose header row names a risk title (or id) and a probability, so no risk can be read from it${head ? ` (first row: ${head})` : ''}. A register needs one row per risk with its probability, the impact in days (min / most likely / max, or one figure) and the affected activities.`);
     }
-    const { m, ref } = hit, ctx = ctxOf(app, deps), C = await import('../analysis/risk/runState.js'), st = C.riskState(ctx), have = new Set<string>(st.register.map((r: any) => r.id));
+    const { m, ref } = hit, ctx = ctxOf(app, deps), C = await import('../analysis/risk/runState.ts'), st = C.riskState(ctx), have = new Set<string>(st.register.map((r: any) => r.id));
     const good = m.rows.filter((r: any) => !r.problems.length);
     const text = importText(m, ref.name, have), ids: string[] = [...new Set<string>(good.flatMap((r: any) => r.acts))];
     return reply(text, { matches: group('Activities the risks hit', ids), refs: [screen('Risk · Register', ['risk', 'register']), srcRef('Risk register ' + ref.name, f)],
@@ -84,9 +84,9 @@ const H: Record<string, (app: any, msg: string, f: any, deps: ForensicDeps, refs
   async qsra(app, msg, f, deps, refs) {
     const ctx = ctxOf(app, deps);
     if (ctx.isDemo) return null; // the demo carries its own ranges and register
-    const C = await import('../analysis/risk/runState.js'), st = C.riskState(ctx), cfg = C.buildCfg(st, st.mode, f.p, ctx.cpm);
+    const C = await import('../analysis/risk/runState.ts'), st = C.riskState(ctx), cfg = C.buildCfg(st, st.mode, f.p, ctx.cpm);
     if (Object.keys(cfg.inputs || {}).length || (cfg.events || []).length) return refs.length && app.agentAnalysis ? app.agentAnalysis(msg, null) : null; // something to simulate: the chat's Monte Carlo answer (analysisLive.js qsra); with files still attached it runs here, not the file read-out
-    const U = await import('../analysis/risk/uncertainty.js'), lo = 0.9, hi = 1.4, minDur = 3, ranges: Record<string, any> = U.expandTemplate(f.p, { lo, hi, minDur });
+    const U = await import('../analysis/risk/uncertainty.ts'), lo = 0.9, hi = 1.4, minDur = 3, ranges: Record<string, any> = U.expandTemplate(f.p, { lo, hi, minDur });
     const ids = Object.keys(ranges);
     if (!ids.length) return null; // no activity long enough: the existing answer says what to set
     const sched = app.schedule().cpm(f.p), { finishDayOf } = await import('../util/finishDay.js');
@@ -97,7 +97,7 @@ const H: Record<string, (app: any, msg: string, f: any, deps: ForensicDeps, refs
         ids.slice(0, 40).map(id => ({ id, name: byId.get(id).name, field: 'range (wd)', before: String(ranges[id].ml), after: `O ${ranges[id].o} · ML ${ranges[id].ml} · P ${ranges[id].p}` }))) });
   },
   async riskworkshop(app, _msg, _f) {
-    const [{ draftInputs }, { draftFacts }, { reviewDraft, anyKindOf }, R] = await Promise.all([import('./draftChat.js'), import('../analysis/drafts/facts.ts'), import('../analysis/drafts/reviewDrafts.js'), import('../analysis/risk/register.js')]);
+    const [{ draftInputs }, { draftFacts }, { reviewDraft, anyKindOf }, R] = await Promise.all([import('./draftChat.ts'), import('../analysis/drafts/facts.ts'), import('../analysis/drafts/reviewDrafts.ts'), import('../analysis/risk/register.ts')]);
     const inputs = await draftInputs(app), fx = draftFacts({ revisions: inputs.revisions, contract: inputs.contract });
     if (!fx.ok) return reply(fx.error);
     const cur = prep(inputs.revisions[inputs.revisions.length - 1]), candidates = R.proposeRisks(cur.project, cur.cpm, null);
@@ -110,7 +110,7 @@ const H: Record<string, (app: any, msg: string, f: any, deps: ForensicDeps, refs
   async weather(app, msg, f, _deps, refs) {
     const lim = limitsIn(msg), sheet = refs.flatMap(r => (r.sheets || []).map((s: any) => ({ ref: r, s }))).map(x => ({ ...x, series: seriesOf(x.s.rows || [], f.startDate) })).find(x => x.series);
     if (sheet && lim) {
-      const { weatherDowntime } = await import('../analysis/xlg/weather.js'), sched = app.schedule().cpm(f.p);
+      const { weatherDowntime } = await import('../analysis/xlg/weather.ts'), sched = app.schedule().cpm(f.p);
       const words = scopeWords(msg), named = words.length ? namedAll(f.p, words) : [];
       const pool = named.length ? named : f.p.activities.filter((a: any) => a.status !== 'Complete' && a.dur > 0 && a.kind !== 'LOE' && a.kind !== 'WBS');
       const lo = sheet.series!.rows[0].day, hi = sheet.series!.rows[sheet.series!.rows.length - 1].day, inData = (a: any) => sched.EF[a.id] > lo && sched.ES[a.id] <= hi;
@@ -123,7 +123,7 @@ const H: Record<string, (app: any, msg: string, f: any, deps: ForensicDeps, refs
         { matches: group('Lose days to weather', rows.filter((r: any) => r.lost > 0).map((r: any) => r.id).slice(0, 40)), refs: [screen('Risk · Weather windows', ['risk', 'weather']), srcRef('Weather walk ' + sheet.ref.name, f)] });
     }
     let configured: { n: number; source: any } | null = null;
-    try { const wx = (await import('../workspace/logic/chatWire.js')).weatherOf(app); if (wx) configured = { n: Object.keys(wx.perAct).length, source: wx.source && wx.source.dataset }; } catch (e) { bestEffort('chat weather: weather records')(e); }
+    try { const wx = (await import('../workspace/logic/chatWire.ts')).weatherOf(app); if (wx) configured = { n: Object.keys(wx.perAct).length, source: wx.source && wx.source.dataset }; } catch (e) { bestEffort('chat weather: weather records')(e); }
     return reply(weatherNeeds(f, { series: !!refs.length, configured }), { refs: [screen('Risk · Weather windows', ['risk', 'weather'])] });
   },
 };
@@ -157,7 +157,7 @@ Object.assign(H, {
   async windows(app: any, _msg: string, f: any, deps: ForensicDeps) {
     const revs = await revisionsOf(app, f, deps);
     if (revs.length < 2) { const base = tooFew(app, revs, f); return { ...base, text: '**Windows analysis:** no window can be read yet, so there is no finish slip to place between updates. ' + base.text }; }
-    const W = await import('../analysis/forensics/windows.js'), { revs: ok, skipped } = prepChain(revs);
+    const W = await import('../analysis/forensics/windows.ts'), { revs: ok, skipped } = prepChain(revs);
     if (ok.length < 2) return reply(`**Windows analysis:** fewer than two saved versions can be scheduled (left out: ${skipped.join(', ')}), so there is no window and no finish slip to read.`, { warn: true });
     const events = await eventsOf(app, f, deps), list = W.windowList(ok);
     const rows = list.map((x: any) => { const p = W.windowPaths(x.A, x.B), ev = W.windowEvents(x.A, x.B, events, p);
@@ -170,14 +170,14 @@ Object.assign(H, {
     if (!b && /\bplanned\b/i.test(msg) && /\bactual\b/i.test(msg)) {
       const planned = { label: 'Planned (progress removed)', project: stripProgress(f.p), startDate: f.startDate };
       const cur = { label: f.rev, project: f.p, startDate: f.startDate };
-      let v: any; try { v = (await import('../analysis/forensics/asBuilt.js')).asPlannedAsBuilt(planned, cur); }
+      let v: any; try { v = (await import('../analysis/forensics/asBuilt.ts')).asPlannedAsBuilt(planned, cur); }
       catch (e: any) { return reply(`**Planned vs actual variance:** the variance table could not be computed (${(e && e.message) || e}).`, { warn: true }); }
       return reply(asBuiltText(v, 'planned dates with progress removed (no baseline version is saved)', [], f, dmy), { matches: group('Slipped', v.slipped.slice(0, 12).map((r: any) => r.id)), opens: [{ feature: 'F112' }], refs: [srcRef('Planned vs actual variance', f)] });
     }
     if (!b) return tooFew(app, revs, f);
     const cur = revs[revs.length - 1];
     if (b.rev === cur) return reply(`The open version ${cur.label} is the baseline itself, so there is no as-built to compare. Open the latest update, or set an earlier version as the baseline.`);
-    const { asPlannedAsBuilt } = await import('../analysis/forensics/asBuilt.js'), v = asPlannedAsBuilt(b.rev, cur), slipped = new Set(v.slipped.map((r: any) => r.id));
+    const { asPlannedAsBuilt } = await import('../analysis/forensics/asBuilt.ts'), v = asPlannedAsBuilt(b.rev, cur), slipped = new Set(v.slipped.map((r: any) => r.id));
     const events = (await eventsOf(app, f, deps)).map(e => { const named = [e.via, ...((e.fragnet && e.fragnet.ties) || []).flatMap((t: any) => [t.from, t.to])].filter(Boolean); return { id: e.id, title: e.title || '', ids: [...new Set<string>(named.filter(id => slipped.has(id)))] }; }).filter(e => e.ids.length);
     return reply(asBuiltText(v, `${b.rev.label} (${b.why})`, events, f, dmy), { matches: group('Slipped', v.slipped.slice(0, 12).map((r: any) => r.id)), opens: [{ feature: 'F112' }], refs: [srcRef('As-planned vs as-built', f)] });
   },
@@ -246,7 +246,7 @@ Object.assign(H, {
     if (!cases.length) return reply(notes.join('\n') || 'No event of the question names an activity of the open schedule.', { warn: true });
     const single = cases.length;
     if (evs.both && cases.length > 1) cases.push({ name: 'All together', edits: cases.flatMap(c => c.edits), said: cases.flatMap(c => c.said) });
-    const W = await import('../analysis/forensics/windows.js'), r0 = prep({ project: p, startDate: f.startDate, label: 'Open schedule' }), f0 = finishOfRev(r0);
+    const W = await import('../analysis/forensics/windows.ts'), r0 = prep({ project: p, startDate: f.startDate, label: 'Open schedule' }), f0 = finishOfRev(r0);
     const rows: any[] = [{ name: 'Open schedule (now)', finish: f0, deltaWd: 0, path: W.longestPath(r0), edits: [] }];
     for (const c of cases) {
       let r: any; try { r = prep({ project: Agent.applyEdits(p, c.edits), startDate: f.startDate, label: c.name }); } catch (e: any) { notes.push(`${c.name}: the copy does not schedule (${(e && e.message) || e}).`); continue; }
@@ -262,13 +262,13 @@ const RATE = /\b(?:at|rate\s+(?:of\s+)?|@)\s*([A-Z]{3}\s*|[$£€]\s*)?(\d+(?:\.
 const rateIn = (msg: string) => { const m = RATE.exec(String(msg || '')); return m ? { n: +m[2], text: `${(m[1] || '').trim()}${m[1] ? ' ' : ''}${m[2]} per hour` } : null; };
 const workingDaysIn = (cal: any, from: number, to: number): number => Math.max(1, E.wdBetween(cal, from, to)); // the working days of a calendar span (engine days)
 const addWd = (r: any, iso: string, n: number): string => { let d = iso, k = 0; const step = n < 0 ? -1 : 1; while (k < Math.abs(n)) { d = addDaysIso(d, step); if ((wdDiff(r, iso, d) ?? 0) * step > k) k++; } return d; };
-async function crashOf(app: any): Promise<any[]> { const ctx = app.analysisCtx(app.renderVals()); if (ctx.isDemo) return []; return (await import('../analysis/timecost/model.js')).crashSlopes(ctx); }
+async function crashOf(app: any): Promise<any[]> { const ctx = app.analysisCtx(app.renderVals()); if (ctx.isDemo) return []; return (await import('../analysis/timecost/model.ts')).crashSlopes(ctx); }
 // the cuts: crash to least cost when Time-Cost has slopes, else shortest-first cuts of open critical work capped at `cap` of each duration
 async function cuts(p: any, r0: any, needWd: number, crash0: any[], cap: number): Promise<any> {
   const crash = (crash0 || []).filter(c => c.slope != null && c.maxCutWd > 0), byId = new Map<string, any>(p.activities.map((a: any) => [a.id, a]));
   const finWd = (q: any): number | null => { try { return wdDiff(r0, finishOfRev(r0), finishOfRev(prep({ ...r0, project: q, cpm: undefined, byId: undefined }))); } catch { return null; } };
   if (crash.length) {
-    const { crashLeastCost } = await import('../analysis/reports/pack.js'), r: any = crashLeastCost({ solveCPM: E.solveCPM }, p, crash, needWd);
+    const { crashLeastCost } = await import('../analysis/reports/pack.ts'), r: any = crashLeastCost({ solveCPM: E.solveCPM }, p, crash, needWd);
     if (r.ok && r.cuts.length) {
       const slope = new Map<string, number>(crash.map(c => [c.id, c.slope])), gained = -(finWd(r.project) ?? 0);
       return { by: 'crash', cap, cost: Math.round(r.cost * 100) / 100, gainedWd: gained, residualWd: Math.max(0, needWd - gained),
@@ -312,7 +312,7 @@ function packed(key: string, m: string, f: any, r: any): ForensicTurnResult {
 }
 async function candidateRisks(f: any): Promise<any[]> {
   const cur = prep({ project: f.p, startDate: f.startDate, label: f.rev });
-  const { proposeRisks } = await import('../analysis/risk/register.js');
+  const { proposeRisks } = await import('../analysis/risk/register.ts');
   return proposeRisks(cur.project, cur.cpm, null);
 }
 
@@ -322,7 +322,7 @@ export async function forensicTurn(app: any, msg: any, refs: any[] = [], deps: F
   let key = riskRoute(m, refs) || forensicRoute(m, refs);
   const prev = lastRecord(app), f0 = () => factsOf(app);
   if (!key && reviewIntent(m) === 'baseline-package') {
-    const d = await import('./draftChat.js').then(mod => mod.draftReply(app, m));
+    const d = await import('./draftChat.ts').then(mod => mod.draftReply(app, m));
     if (d) { const f = f0(); return { key: 'draft', tool: 'q', reply: { ...d, record: { v: 1, key: 'draft', module: 'Drafts', q: m, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } }; }
   }
   if (!key && /\bcontingency\b/i.test(m) && /\bhold\b/i.test(m)) {
@@ -363,16 +363,16 @@ export async function forensicDecide(app: any, msgT: any, accept: boolean, prop:
   if (!accept) { set('rejected'); say('Proposal rejected. Nothing changed.'); return; }
   const a = prop.action;
   if (a.kind === 'fx_scenario') {
-    const { addScenario } = await import('../workspace/logic/chatWire.js'), names: string[] = [];
+    const { addScenario } = await import('../workspace/logic/chatWire.ts'), names: string[] = [];
     for (const it of a.items) { const e = addScenario(app, { name: it.name, project: Agent.applyEdits(app.project, it.edits), note: it.note }); names.push(e.name); }
     set('accepted'); say(`Saved as ${names.length === 1 ? 'a scenario' : names.length + ' scenarios'}: ${names.join(', ')}. The open schedule is not changed; compare them in Scenarios (F153) or export the comparison to Excel.`); return;
   }
-  const ctx = app.analysisCtx(app.renderVals()), C = await import('../analysis/risk/runState.js');
+  const ctx = app.analysisCtx(app.renderVals()), C = await import('../analysis/risk/runState.ts');
   if (a.kind === 'fx_risks') {
     const rs = C.regStore(ctx), before = C.riskState(ctx).register, ids = new Set(app.project.activities.map((x: any) => x.id));
     const write = (list: any[]) => { if (rs) rs.replace(list); else ctx.setAn('risk', { register: list }); };
     const next = [...before.filter((r: any) => !a.rows.some((x: any) => x.id === r.id)), ...a.rows];
-    const { validateRisk } = await import('../analysis/risk/register.js'), bad = a.rows.map((r: any) => validateRisk(r, ids)).filter(Boolean);
+    const { validateRisk } = await import('../analysis/risk/register.ts'), bad = a.rows.map((r: any) => validateRisk(r, ids)).filter(Boolean);
     if (bad.length) { say(`Not entered: ${bad.join('; ')}. Nothing changed.`, true); return; }
     try { write(next); } catch (e: any) { say(`Not entered: the register could not be saved (${(e && e.message) || e}). Nothing changed.`, true); return; }
     if (app.histSide) app.histSide('Accept', { undo: () => write(before), redo: () => write(next) });

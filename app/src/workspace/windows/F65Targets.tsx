@@ -4,8 +4,8 @@ import React, { useState, useEffect } from 'react';
 import type { ReactElement } from 'react';
 import { Btn as RawBtn, Sec as RawSec } from './c07kit.tsx';
 import { bestEffort } from '../../util/safe.js';
-import * as X from '../../io/transportClient.js';
-import { call } from './F67Targets.jsx';
+import * as X from '../../io/transportClient.ts';
+import { call } from './F67Targets.tsx';
 import { useXfer, whyOff, xferError, SecretField, hasSecret, asciiName } from './xfer.tsx';
 import type { XferSecret } from './xfer.tsx';
 

@@ -3,9 +3,9 @@ import React, { useRef, useState } from 'react'; // Home composer @mentions (loc
 import { tr, addStrings } from '../i18n/index.js';
 import strings from '../i18n/ws/mentions.json' with { type: 'json' };
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
-import * as M from '../workspace/logic/chatMentions.js';
-import { deskJson } from './homeDesk.js';
-import { bestEffort } from '../util/safe.js';
+import * as M from '../workspace/logic/chatMentions.ts';
+import { deskJson } from './homeDesk.ts';
+import { bestEffort } from '../util/safe.ts';
 import './home-mentions.css';
 
 addStrings(strings);

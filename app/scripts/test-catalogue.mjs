@@ -5,14 +5,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as K from '../src/agent/catalogue.ts';
 import * as C from '../src/workspace/logic/commands.js';
-import { MENU } from '../src/workspace/logic/homeMenu.js';
+import { MENU } from '../src/workspace/logic/homeMenu.ts';
 import { MAIN_TABS } from '../src/workspace/logic/headerNav.js';
-import { allEntries } from '../src/workspace/logic/whatsNew.js';
+import { allEntries } from '../src/workspace/logic/whatsNew.ts';
 import home from '../src/i18n/ws/home.json' with { type: 'json' };
 import S from '../src/i18n/ws/catalogue.json' with { type: 'json' };
 import { loadFeatures } from './lib-workspace.mjs';
 import * as P from '../src/workspace/logic/homePane.js';
-import ws from '../src/i18n/ws/index.js';
+import ws from '../src/i18n/ws/index.ts';
 import lazy from '../src/i18n/ws/lazy.ts';
 const WS = { en: { ...ws.en, ...lazy.en }, id: { ...ws.id, ...lazy.id } }; // every ws.* string table, as catalogueApp gathers them for ID
 const paneWs = (id) => (id ? { wins: { k1: { key: 'k1', id: 'F09' }, k2: { key: 'k2', id } }, groups: [{ gid: 'g1', mode: 'dock', zone: 'home', keys: ['k1', 'k2'], active: 'k2' }] } : { wins: {}, groups: [] });

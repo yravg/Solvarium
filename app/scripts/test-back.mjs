@@ -2,8 +2,8 @@
 // The visible buttons and the restore on a real project are in scripts/test-back-ui.mjs. Usage: node scripts/test-back.mjs
 import assert from 'node:assert/strict';
 import { takeSnap, sameSnap, changeKinds, viewPatch, summary, SCROLL_TOL } from '../src/workspace/logic/viewSnap.js';
-import { createHistory } from '../src/workspace/logic/history.js';
-import * as P from '../src/workspace/logic/savePrefs.js';
+import { createHistory } from '../src/workspace/logic/history.ts';
+import * as P from '../src/workspace/logic/savePrefs.ts';
 import { matchNavInput } from '../src/workspace/shell/keys.ts';
 import * as SH from '../src/workspace/logic/shell.js';
 

@@ -10,9 +10,9 @@
 //   noteEdit(project, id, text, startDate) -> resolveEditIntent result | null   the edit a note or comment states, only when it touches exactly
 //     the activity it is filed on (tried as written, then with "#<id>" in front)
 // Refusals: a server that does not answer gives its reason in the reply (never a silent empty list).
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
 import { routePeople, routeOf, pendingProposals, queueText, p6Lookup, termLookup, vocabText, commentsText, notesText, spiderText, SHARE_TEXT } from './peopleChat.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export interface PeopleTurnDeps {
   comments?: (scheduleKey: string) => Promise<{ ok: boolean; rows?: Record<string, any>[]; error?: string }>;
@@ -58,7 +58,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
     const pending: Array<{ ids: string[] }> = pendingProposals(app.state.agent.msgs);
     let decided: Record<string, any>[] = [];
     try {
-      const [{ createAuditLog, normalizeRow }] = await Promise.all([import('../projects/auditLog.js')]);
+      const [{ createAuditLog, normalizeRow }] = await Promise.all([import('../projects/auditLog.ts')]);
       const tag = app.agentProjectTag ? app.agentProjectTag() : {};
       decided = (app.auditLog || createAuditLog()).list(tag.project).map(normalizeRow).filter((r: Record<string, any> | null) => r && r.action === 'accept');
     } catch (e) { bestEffort('approval queue: the activity log is unreadable, the cards alone are listed')(e); }
@@ -66,7 +66,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
     return { role: 'agent', mode: 'rules', chips: [], text: queueText(pending, decided), matches: ids.length ? [{ label: 'Activities in pending proposals', count: ids.length, ids: ids.slice(0, 40) }] : [], opens: [{ feature: 'F160' }] };
   },
   async vocab(_app, msg) {
-    const [menu, glo] = await Promise.all([import('../workspace/p6mode/menu.js'), import('../workspace/logic/glossary.js')]);
+    const [menu, glo] = await Promise.all([import('../workspace/p6mode/menu.js'), import('../workspace/logic/glossary.ts')]);
     const p6ish = /\b(?:p6|primavera)\b|>|\b(?:shift|ctrl|alt)\+f\d|\b[a-z]{3,}\s+f[1-9]\b/i.test(msg) && !/\bspider\b/i.test(msg);
     const rows = p6ish ? p6Lookup(msg, menu.MENUS) : [], terms = termLookup(msg, glo.TERMS);
     const v = (vocabText as (m: string, o: Record<string, any>) => any)(msg, { rows: rows.slice(0, terms.length ? 1 : 2), terms, clash: menu.CLASH });
@@ -74,11 +74,11 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
   },
   async comments(app, msg, deps) {
     const p = app.project; if (!p) return null;
-    const { collabClient, orgRequest, scheduleKey } = await import('../workspace/logic/collab.js');
+    const { collabClient, orgRequest, scheduleKey } = await import('../workspace/logic/collab.ts');
     const key = scheduleKey(app);
     let r: { ok: boolean; rows?: Record<string, any>[]; error?: string };
     if (deps.comments) r = await deps.comments(key);
-    else { const { auditOrg } = await import('../projects/auditLog.js'); r = await collabClient(orgRequest(), auditOrg()).comments(key); }
+    else { const { auditOrg } = await import('../projects/auditLog.ts'); r = await collabClient(orgRequest(), auditOrg()).comments(key); }
     if (!r || !r.ok) return { role: 'agent', mode: 'rules', chips: [], opens: [{ feature: 'F74' }], text: 'The team comments live on the team server (Team, F74), and it did not answer' + (r && r.error ? ': ' + r.error : '') + '. Nothing is listed, so nothing is claimed to be open.\nA comment register as a file (Excel or CSV with an activity column) works offline: attach it and ask "answer these comments".' };
     const scope = (/\bon\s+(?:the\s+)?([A-Za-z][\w&-]*(?:\s+[A-Za-z][\w&-]*){0,3}?)(?:\s+(?:activities|works?|package))?\s*\??\s*$/i.exec(msg) || [])[1] || '';
     const c = (commentsText as (o: Record<string, any>) => any)({ rows: r.rows || [], project: p, scope: /^(?:it|this|that|my|our|schedule|activities)$/i.test(scope) ? '' : scope });
@@ -108,7 +108,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
   },
   async spider(app, msg) {
     const p = app.project; if (!p) return null;
-    const [{ spiderParity, spiderParityRsc }, { spiderOnly }] = await Promise.all([import('../analysis/parity/spiderParity.js'), import('../workspace/logic/fidelity.js')]);
+    const [{ spiderParity, spiderParityRsc }, { spiderOnly }] = await Promise.all([import('../analysis/parity/spiderParity.ts'), import('../workspace/logic/fidelity.ts')]);
     const cpm = p.spiderSource ? spiderParity(p) : null;
     const rsc = cpm && cpm.state !== 'passed' || /\b(?:level\w*|rcs|rsc|resource)/i.test(msg) ? (p.spiderSource ? spiderParityRsc(p) : null) : null;
     return { role: 'agent', mode: 'rules', chips: [], text: (spiderText as (o: Record<string, any>) => string)({ name: p.name || 'The schedule', cpm, rsc, only: cpm ? spiderOnly(p) : null, warnings: cpm ? cpm.warnings : [] }), opens: [{ feature: 'F45' }],

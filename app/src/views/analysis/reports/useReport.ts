@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { facts, simFacts, narrative, traced, stamp } from '../../../analysis/reports/pack.js';
+import { facts, simFacts, narrative, traced, stamp } from '../../../analysis/reports/pack.ts';
 import { collectFindings } from '../../../analysis/reports/collect.ts';
 import { ldContext } from '../../../analysis/reports/ldShare.ts';
 import { detCost } from '../../../analysis/risk/jcl.ts';
-import { registerStore } from '../../../analysis/risk/register.js';
+import { registerStore } from '../../../analysis/risk/register.ts';
 import { ratesStore } from '../../../analysis/risk/exposure.ts';
-import { scheduleOf } from '../../../analysis/quality/schedule.js';
-import { loadLibrary } from '../../../analysis/quality/benchmark.js';
+import { scheduleOf } from '../../../analysis/quality/schedule.ts';
+import { loadLibrary } from '../../../analysis/quality/benchmark.ts';
 import { loadAssurance } from '../../../analysis/quality/dcma14.ts';
-import { baseOf, inputsFor } from '../../../analysis/timecost/model.js';
-import { readRegister } from '../../../analysis/forensics/eot.js';
-import { readAccount, pickOrg, savedOrg } from '../../../projects/account.js';
-import { loadRevisions } from '../forensics/useRevisions.js';
+import { baseOf, inputsFor } from '../../../analysis/timecost/model.ts';
+import { readRegister } from '../../../analysis/forensics/eot.ts';
+import { readAccount, pickOrg, savedOrg } from '../../../projects/account.ts';
+import { loadRevisions } from '../forensics/useRevisions.ts';
 import { scheduleSig } from '../risk/common.tsx';
 
 export interface AccountView {

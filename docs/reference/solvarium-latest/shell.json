@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-21",
+  "generated": "2026-12-29",
   "source": {
     "note": "Built from app/src/workspace/logic/{headerNav,menuBar,ribbon,panels,rail,dock,themes}.js, registry, features.json, surface.json, and feature descriptor hotkeys. Live screenshots belong in docs/reference/solvarium-latest/.",
     "modules": [
@@ -39958,7 +39958,7 @@
       "sources": [
         "app/src/workspace/WindowHost.jsx (HomePaneDock)",
         "app/src/workspace/logic/homePane.js",
-        "app/src/views/SessionRail.jsx",
+        "app/src/views/SessionRail.tsx",
         "docs/requirements/home-hub.prd.md"
       ],
       "workPane": {

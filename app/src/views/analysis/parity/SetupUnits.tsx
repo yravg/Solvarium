@@ -1,7 +1,7 @@
 import React from 'react';
 import type { ReactElement } from 'react';
-import { parityFor } from '../../../analysis/parity/api.js';
-import { RESOLUTIONS, DISPLAYS, DEFAULT_UNITS, fmtDate, fmtWork } from '../../../analysis/parity/units.js';
+import { parityFor } from '../../../analysis/parity/api.ts';
+import { RESOLUTIONS, DISPLAYS, DEFAULT_UNITS, fmtDate, fmtWork } from '../../../analysis/parity/units.ts';
 import { UNITS_DEMO } from './demo.ts';
 import type { UnitsCalendarRow } from './demo.ts';
 import { tr } from '../../../i18n/index.js';

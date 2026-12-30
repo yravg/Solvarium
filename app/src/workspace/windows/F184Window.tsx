@@ -7,10 +7,10 @@ import type { ChangeEvent, ReactElement } from 'react';
 import { tr, addStrings, useLocale, getLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/mods.json' with { type: 'json' };
 import { sharedRegistry } from '../../plugins/extBoot.js';
-import { isMod, pointsOf, modTier, readSafe, writeSafe } from '../../plugins/modsCore.js';
-import { modErrors, onMods, clearModError } from '../../plugins/modHost.js';
-import { scopeText } from '../../plugins/schema.js';
-import RawModDraft from '../../views/mods/ModDraft.jsx';
+import { isMod, pointsOf, modTier, readSafe, writeSafe } from '../../plugins/modsCore.ts';
+import { modErrors, onMods, clearModError } from '../../plugins/modHost.ts';
+import { scopeText } from '../../plugins/schema.ts';
+import RawModDraft from '../../views/mods/ModDraft.tsx';
 import '../../views/mods/mods.css';
 
 addStrings(strings);

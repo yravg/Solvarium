@@ -3,7 +3,7 @@
 // dir: the support routes, the 404 / 401 of a non-operator and the unconfigured licence and feed answers run there. The `operators`
 // pair sets SCHEDMATE_OPERATORS, a licence key made for this run and a data dir; its `cross` steps read, on the swapped pair, the
 // support flag and the audit rows the other server wrote.
-import { generateLicenceKeys, signLicence } from '../../src/workspace/logic/licenceKey.js';
+import { generateLicenceKeys, signLicence } from '../../src/workspace/logic/licenceKey.ts';
 
 const J = { 'content-type': 'application/json' };
 const PW = 'Correct-Horse-9';

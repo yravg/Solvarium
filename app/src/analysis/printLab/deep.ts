@@ -1,12 +1,12 @@
 import { actFinishDay, isFinishMilestone } from '../../util/finishDay.js';
 import { solveCPM, wdBetween } from '../../engine/engine.js';
-import { calcEngineOptions } from '../../workspace/logic/calcEngine.js';
-import { drivingSet } from '../timecost/crash.js';
-import { findLoops } from '../quality/integrity.js';
-import { scheduleOf, HARD } from '../quality/schedule.js';
+import { calcEngineOptions } from '../../workspace/logic/calcEngine.ts';
+import { drivingSet } from '../timecost/crash.ts';
+import { findLoops } from '../quality/integrity.ts';
+import { scheduleOf, HARD } from '../quality/schedule.ts';
 import { runDcma14 } from '../quality/dcma14.ts';
-import { outOfSequence } from '../forensics/oos.js';
-import { mostLikely, checkRange } from '../risk/uncertainty.js';
+import { outOfSequence } from '../forensics/oos.ts';
+import { mostLikely, checkRange } from '../risk/uncertainty.ts';
 import type { PrintContext, PrintContextRow, PrintReportData, PrintReportSection, PrintReportTemplate } from './context.ts';
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);

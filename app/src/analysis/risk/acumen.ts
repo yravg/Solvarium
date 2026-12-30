@@ -13,10 +13,11 @@
 //    worst case, the Range in days.
 // The network is the same hour CPM the P6 parity view solves (analysis/parity network + timeCpm); per iteration only the
 // forward pass runs (hourKernel.ts, identical to solveTimeCpm's early dates).
-import { solveTimeCpm } from '../parity/timeCpm.js';
+import { solveTimeCpm } from '../parity/timeCpm.ts';
 import { hourKernelFor } from './hourKernel.ts';
-import { inverse, normInv } from './sample.js';
-import { impactRange, probRange } from '../../io/acumenRisk.js';
+import { inverse, normInv } from './sample.ts';
+import { impactRange, probRange } from '../../io/acumenRisk.ts';
+import { requireAnalysisWasm, wasmAcumenSummary, wasmAcumenHistogram } from '../../engine/analysisWasmBridge.ts';
 
 export type AcumenDistSpec =
   | { dist: 'normal'; mean: number; sd: number }
@@ -408,24 +409,9 @@ export function acumenDrivers(run: AcumenSimResult, k: number, p = 80): AcumenDr
   return { acts, events: events.filter((e) => e.total || e.acts).sort((x, y) => y.total - x.total), crit };
 }
 
-const dayOf = (ms: number): number => Math.floor(ms / DAY);
-/**
- * Acumen's per-activity summary of a sample (ms): { det, detP, mean, sd, meanP, p: { [P]: ms }, p0, p100, rangeDays, rrf }.
- */
 export function acumenSummary(sample: ArrayLike<number> | unknown, det: number | unknown, pValues: number[] = [50, 75], detStart: number | unknown = det): AcumenSummaryResult {
   const detN = Number(det), detStartN = Number(detStart);
-  const s = Float64Array.from(sample as ArrayLike<number>).sort(), N = s.length;
-  let sum = 0, sq = 0;
-  for (const v of s) sum += v;
-  const mean = sum / N;
-  for (const v of s) sq += (v - mean) ** 2;
-  let le = 0, ld = 0;
-  while (le < N && s[le] <= mean) le++;
-  while (ld < N && s[ld] <= detN) ld++;
-  const p: Record<number, number> = {};
-  for (const q of [0, ...pValues, 100]) p[q] = acumenPValue(s, q);
-  return { det: detN, detP: Math.round(100 * ld / N), mean, sd: Math.sqrt(sq / Math.max(1, N - 1)), meanP: Math.round(100 * le / N), p, p0: p[0], p100: p[100],
-    rangeDays: dayOf(p[100]) - dayOf(p[0]), rrf: riskRangeFactor(p[100] - p[0], detStartN, detN) };
+  return requireAnalysisWasm('acumenSummary', wasmAcumenSummary(sample as ArrayLike<number>, detN, pValues, detStartN), { det: detN, detP: 0, mean: detN, sd: 0, meanP: 0, p: {}, p0: detN, p100: detN, rangeDays: 0, rrf: 0 });
 }
 
 /**
@@ -534,11 +520,7 @@ export function acumenMitigation(
  * sample's first bar, and the cumulative frequency at each bar's end. -> { x0, width, hits: [n], cum: [0..1] }.
  */
 export function acumenHistogram(sample: ArrayLike<number> | unknown, width: number = DAY): { x0: number; width: number; hits: number[]; cum: number[] } {
-  const s = Float64Array.from(sample as ArrayLike<number>).sort(), N = s.length;
-  if (!N) return { x0: 0, width, hits: [], cum: [] };
-  const x0 = Math.floor(s[0] / width) * width, n = Math.floor((s[N - 1] - x0) / width) + 1, hits: number[] = new Array(n).fill(0), cum: number[] = [];
-  for (const v of s) hits[Math.min(n - 1, Math.floor((v - x0) / width))]++;
-  let c = 0;
-  for (const h of hits) cum.push((c += h) / N);
-  return { x0, width, hits, cum };
+  const s = sample as ArrayLike<number>;
+  if (!s || !s.length) return { x0: 0, width, hits: [], cum: [] };
+  return requireAnalysisWasm('acumenHistogram', wasmAcumenHistogram(s, width), { x0: 0, width, hits: [], cum: [] });
 }

@@ -1,4 +1,4 @@
-// F40 codemod: move user-visible strings of JSX files into src/i18n/en.js as tr('key') calls.
+// F40 codemod: move user-visible strings of JSX files into src/i18n/en.ts as tr('key') calls.
 // Usage: node scripts/i18n-extract.mjs <file.jsx> ...   (rewrites files in place, merges keys into en.js)
 // Handles: JSX text runs (text + {expr} slots become one template), text attributes, string and
 // template literals inside JSX, UI-named object properties (getter at module scope), ctx.toast('...').
@@ -8,7 +8,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { parse } from '@babel/parser';
 import _traverse from '@babel/traverse';
-import { GLOSSARY } from '../src/i18n/glossary.js';
+import { GLOSSARY } from '../src/i18n/glossary.ts';
 const traverse = _traverse.default;
 
 const here = path.dirname(fileURLToPath(import.meta.url));

@@ -9,7 +9,7 @@
 // d working days at-or-after s; finish = day after the last occupied day
 // (exclusive). Milestones (d=0) have finish == start.
 // ============================================================================
-import { posHeap } from './posHeap.js';
+import { posHeap } from './posHeap.ts';
 
 // ----------------------------------------------------------- RNG (seeded)
 export function mulberry32(seed) {

@@ -1,5 +1,5 @@
-// GDS (Google Drive and Sheets, io/google/drive.js): config gate, request shapes against a fake fetch, Sheet diff and apply. No Google.
-import * as G from '../src/io/google/drive.js';
+// GDS (Google Drive and Sheets, io/google/drive.ts): config gate, request shapes against a fake fetch, Sheet diff and apply. No Google.
+import * as G from '../src/io/google/drive.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };

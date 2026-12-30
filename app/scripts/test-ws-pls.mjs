@@ -12,7 +12,7 @@ const solve = (p) => E.solveCPM({ ...p, calendars: p0.calendars });
 
 console.log('SCN scenario ops');
 {
-  const S = await import('../src/workspace/logic/scenarioOps.js');
+  const S = await import('../src/workspace/logic/scenarioOps.ts');
   const base = cl(p0);
   const m1 = S.scenarioMeta([], { name: 'Fast', creator: 'agent', dataDate: '2024-07-15', parent: null });
   const m2 = S.scenarioMeta([m1], { name: 'Fast' });
@@ -68,7 +68,7 @@ console.log('UI-002 view state, WS-009 bookmarks');
 }
 console.log('WS-008 derived schedules');
 {
-  const D = await import('../src/workspace/logic/derived.js');
+  const D = await import('../src/workspace/logic/derived.ts');
   const src = cl(p0), rec = D.derivedRecord('v1', src, { id: 'd1', kind: 'optimised' });
   ok(D.derivedOf([rec, { ...rec, id: 'd2', sourceId: 'other' }], 'v1', src).length === 1 && !D.derivedOf([rec], 'v1', src)[0].outdated, 'lists only its own derived schedules, current at production');
   const moved = cl(p0); moved.activities[3].dur += 1;
@@ -78,7 +78,7 @@ console.log('WS-008 derived schedules');
 }
 console.log('OPT-005/006/008 levers, exclusion, soft logic');
 {
-  const O = await import('../src/workspace/logic/optSoft.js');
+  const O = await import('../src/workspace/logic/optSoft.ts');
   const base = cl(p0), a = base.activities;
   const lk = a[3].preds[0].id + '>' + a[3].id;
   const lv = O.normalizeLevers({ modeChange: [a[2].id, 'NOPE', a[2].id], softLinks: [lk, 'x>y'], scaleResources: ['LAB', 'ZZ'] }, base);
@@ -102,8 +102,8 @@ console.log('OPT-005/006/008 levers, exclusion, soft logic');
 }
 console.log('BLK-006 edit streaming');
 {
-  const { streamEdits } = await import('../src/workspace/logic/editStream.js');
-  const { applyEdits } = await import('../src/agent/agent.js');
+  const { streamEdits } = await import('../src/workspace/logic/editStream.ts');
+  const { applyEdits } = await import('../src/agent/agent.ts');
   const base = cl(p0), edits = [];
   for (let i = 0; i < 600; i++) edits.push({ activityId: base.activities[1 + (i % 10)].id, field: 'duration', after: 3 + (i % 7) });
   const seen = []; let yields = 0;
@@ -116,7 +116,7 @@ console.log('BLK-006 edit streaming');
 }
 console.log('GEN-004/006/007 generated schedules and their source');
 {
-  const G = await import('../src/workspace/logic/genSource.js');
+  const G = await import('../src/workspace/logic/genSource.ts');
   const d = G.compareSourceDates([{ id: 'A', name: 'Pour', start: '2025-03-10', finish: '2025-03-20' }, { id: 'B', name: 'Cure', start: '2025-03-20', finish: '2025-03-27' }, { id: 'C', name: 'x', start: '2025-01-01', finish: '2025-01-02' }],
     { A: { start: '2025-03-10', finish: '2025-03-14' }, B: { start: '2025-03-18', finish: 'bad' } });
   eq(d.map(x => x.id + x.field + x.days), ['Afinish6', 'Bstart2'], 'GEN-004: only differing dates, largest first; bad dates and ids without a source date skipped');
@@ -136,7 +136,7 @@ console.log('GEN-004/006/007 generated schedules and their source');
 }
 console.log('GNT-022 finish shift');
 {
-  const F = await import('../src/workspace/logic/finishShift.js');
+  const F = await import('../src/workspace/logic/finishShift.ts');
   const base = cl(p0), cur = cl(p0); cur.activities.forEach(a => { if (a.dur > 3) a.dur += 1; });
   const r0 = solve(base), r1 = solve(cur), s = F.finishShift(r0, r1);
   ok(s.days === r1.makespan - r0.makespan && s.days > 0 && s.label === '+' + s.days + ' d' && s.tone === 'late', 'GNT-022: "+N d" and a late tone');
@@ -147,7 +147,7 @@ console.log('GNT-022 finish shift');
 }
 console.log('IMP-005 OPC contract and stub');
 {
-  const C = await import('../src/workspace/logic/opc.js');
+  const C = await import('../src/workspace/logic/opc.ts');
   const stub = C.createOpcStub({ schedule: { activities: [{ id: 'A' }] }, risks: [{ id: 'R1' }], permissions: ['view'] });
   eq(C.validateConnector(stub), [], 'the stub implements the contract'); eq(C.validateConnector({ pullSchedule() {} }), ['pullRisk', 'pushChanges', 'permissions'], 'missing methods named');
   eq([C.mapPermissions(['view']), C.mapPermissions(['Edit']), C.mapPermissions(['view', 'project.admin']), C.mapPermissions(null)], ['viewer', 'planner', 'admin', 'viewer'], 'OPC privileges map to the app roles');
@@ -186,7 +186,7 @@ console.log('UI-002 App mixin');
 }
 console.log('S13 result: guards, critical path, measures');
 {
-  const O = await import('../src/workspace/logic/boardsOpt.js');
+  const O = await import('../src/workspace/logic/boardsOpt.ts');
   const E2 = await import('../src/engine/engine.js');
   const a = E2.buildConstruction(), b = E2.buildConstruction(), ra = E2.solveCPM(a);
   const c = [...ra.critical].map(id => b.activities.find(x => x.id === id)).find(x => x.dur > 4); c.dur -= 3;
@@ -199,7 +199,7 @@ console.log('S13 result: guards, critical path, measures');
   check(cr.every(r => (r.a === 'critical') !== (r.b === 'critical')), 'critical rows: only activities that joined or left');
   const m = O.measures(a, ra, b, rb, () => 80);
   check(m.find(x => x.key === 'links').delta === 0 && m.find(x => x.key === 'health').a === 80 && m.find(x => x.key === 'starts').a === 0, 'measures: critical, starts, links, health');
-  const B = (await import('../src/i18n/ws/boards.json', { with: { type: 'json' } })).default, f80 = (await import('node:fs')).readFileSync(new URL('../src/workspace/windows/F80Window.jsx', import.meta.url), 'utf8');
+  const B = (await import('../src/i18n/ws/boards.json', { with: { type: 'json' } })).default, f80 = (await import('node:fs')).readFileSync(new URL('../src/workspace/windows/F80Window.tsx', import.meta.url), 'utf8');
   const tip = { en: B.en['ws.opt.runtime_tip'], id: B.id['ws.opt.runtime_tip'] }, wallClock = /budgetMs:/.test(f80) && !/maxEvals/.test(f80);
   check(!wallClock || (!/same (seed and )?runtime give the same result/i.test(tip.en) && /differ/i.test(tip.en) && /berbeda/i.test(tip.id) && !/waktu yang sama memberi hasil yang sama/i.test(tip.id)), 'the runtime is wall-clock seconds (budgetMs, no maxEvals), so its tooltip says results can differ between machines (EN, ID)');
 }

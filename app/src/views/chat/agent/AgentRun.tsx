@@ -3,12 +3,12 @@
 // the host maps it to a handler the app already has (steering.ts agentRunProps). Nothing here writes the schedule.
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import type { ButtonHTMLAttributes, CSSProperties, Dispatch, KeyboardEvent, ReactElement, SetStateAction } from 'react';
-import { bestEffort } from '../../../util/safe.js';
+import { bestEffort } from '../../../util/safe.ts';
 import { tr, addStrings, useLocale } from '../../../i18n/index.js';
 import strings from '../../../i18n/ws/agentrun.json' with { type: 'json' };
-import { AgentAvatar, Markdown } from '../../AgentBits.jsx';
+import { AgentAvatar, Markdown } from '../../AgentBits.tsx';
 import { AUTO_APPLY_MAX } from '../../../agent/autoApply.ts';
-import { formatAgentTime } from '../../../agent/steps.js';
+import { formatAgentTime } from '../../../agent/steps.ts';
 import { headerOf, traceOf, approvalRows, impactLevel, changeSummary, dialRows, DIAL_STOPS, fmtSec } from './runModel.ts';
 import type { AgentProposal, AgentRunModel, AgentStepState, AgentToolTier, ChangeSummaryRow } from './runModel.ts';
 import { queueNote, removeNote, markNow, markSent, nextNote, pending, decide, keyCommand } from './steering.ts';

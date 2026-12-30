@@ -1,0 +1,39 @@
+.help-centre {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 14px;
+  min-height: 100%;
+}
+
+.help-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.help-guide-article {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .help-dialog .help-dialog-header,
+  .help-dialog-header .seg {
+    flex-wrap: wrap;
+    height: auto;
+  }
+
+  .help-dialog-header .seg {
+    order: 1;
+    width: 100%;
+  }
+
+  .help-centre {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .help-guide-list {
+    max-height: 29dvh;
+    overflow: auto;
+  }
+}

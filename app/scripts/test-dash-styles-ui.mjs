@@ -9,8 +9,8 @@ import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openTab } from './nav-lib.mjs';
-import { TEMPLATES } from '../src/dashboard/templates.js';
-import { TEMPLATES_KEY } from '../src/dashboard/addins.js';
+import { TEMPLATES } from '../src/dashboard/templates.ts';
+import { TEMPLATES_KEY } from '../src/dashboard/addins.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033', SHOT = process.env.SHOT_DIR;
 let fails = 0;

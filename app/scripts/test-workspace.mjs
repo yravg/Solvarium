@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { defineFeature, validateFeature, canOpen, CATEGORIES, collectFeatures, byCategory } from '../src/workspace/registry.js';
 import { makeApi } from '../src/workspace/api.js';
 import { workspaceActions } from '../src/state/workspace.ts';
-import wsEager from '../src/i18n/ws/index.js';
+import wsEager from '../src/i18n/ws/index.ts';
 import wsLazy from '../src/i18n/ws/lazy.ts';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 const ws = { en: { ...wsEager.en, ...wsLazy.en }, id: { ...wsEager.id, ...wsLazy.id } };
 import { loadFeatures, FEATURES_DIR, exists } from './lib-workspace.mjs';
 import { join } from 'node:path';
@@ -30,7 +30,7 @@ ok(collectFeatures({ './a.js': { default: f }, './b.js': { default: f } }).lengt
 // every descriptor on disk
 const all = await loadFeatures(), seen = new Set(), hot = new Map();
 for (const { file, d } of all) {
-  ok(d && d.id === file.replace('.js', ''), file + ': file name equals id');
+  ok(d && d.id === file.replace(/\.(js|ts)$/, ''), file + ': file name equals id');
   ok(!seen.has(d.id), d.id + ' unique'); seen.add(d.id);
   ok(validateFeature(d).length === 0, d.id + ' valid: ' + validateFeature(d).join(';'));
   if (d.hotkey) { ok(!hot.has(d.hotkey), d.id + ' hotkey ' + d.hotkey + ' already used by ' + hot.get(d.hotkey)); hot.set(d.hotkey, d.id); }
@@ -41,7 +41,7 @@ for (const { file, d } of all) {
 }
 
 // catalog: the 75 feature screens and 13 workspace screens, each in one category; every descriptor belongs to the catalog
-import { CATALOG } from '../src/workspace/catalog.js';
+import { CATALOG } from '../src/workspace/catalog.ts';
 ok(CATALOG.filter(c => c.id[0] === 'F').length >= 75 && CATALOG.filter(c => c.id[0] === 'U').length === 13, 'catalog: 75 F + 13 U');
 ok(new Set(CATALOG.map(c => c.id)).size === CATALOG.length, 'catalog ids unique');
 ok(CATALOG.every(c => CATEGORIES.some(g => g.id === c.category)), 'catalog categories valid');

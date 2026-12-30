@@ -3,17 +3,17 @@ import { readFileSync } from 'node:fs';
 // its own colour icon, every enabled button runs a real action, a disabled one says why, a shown shortcut is really bound, the old test ids stay.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { styleBars, styleOf, tbOn, allToolbars } from '../src/workspace/logic/styleBars.js';
-import { P6_BARS } from '../src/workspace/logic/p6Toolbars.js';
-import { P6_ICONS, p6IconOf } from '../src/workspace/logic/p6Icons.js';
-import { AREAS } from '../src/analysis/context.js';
-import { CALC } from '../src/workspace/logic/menuBar.js';
+import { styleBars, styleOf, tbOn, allToolbars } from '../src/workspace/logic/styleBars.ts';
+import { P6_BARS } from '../src/workspace/logic/p6Toolbars.ts';
+import { P6_ICONS, p6IconOf } from '../src/workspace/logic/p6Icons.ts';
+import { AREAS } from '../src/analysis/context.ts';
+import { CALC } from '../src/workspace/logic/menuBar.ts';
 import { buildCommands } from '../src/workspace/logic/commands.js';
 import { readRibbon, setRibbon } from '../src/workspace/logic/ribbonPref.js';
 import { loadFeatures } from './lib-workspace.mjs';
-import { TABLES, tr, loadTable } from '../src/i18n/index.js';
+import { TABLES, tr, loadTable } from '../src/i18n/index.ts';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 
 const fix = JSON.parse(fs.readFileSync(new URL('./fixtures/p6-toolbars.json', import.meta.url), 'utf8'));
 const features = new Map((await loadFeatures()).map(f => [f.d.id, f.d]));

@@ -1,15 +1,15 @@
 // Headless checks for the scheduling-agent pipeline against the construction
 // dataset: intent parsing, scoping, proposal edits, apply + replan.
 import { appSource } from './appSource.mjs';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import * as E from '../src/engine/engine.js';
-import * as A from '../src/agent/agent.js';
-import * as T from '../src/agent/templates.js';
-import * as S from '../src/agent/steps.js';
+import * as A from '../src/agent/agent.ts';
+import * as T from '../src/agent/templates.ts';
+import * as S from '../src/agent/steps.ts';
 const chatToMd = S.chatToMarkdown;
 import * as M from '../src/agent/mentions.js';
 import * as ML from '../src/agent/models.js';
-import * as EV from '../src/agent/evalset.js';
+import * as EV from '../src/agent/evalset.ts';
 import * as MS from '../modelsetup.mjs';
 
 let fail = 0;
@@ -98,7 +98,7 @@ const p = E.buildConstruction();
 // 9. schedule health = the active metric set (default: the strict DCMA 14 + 4 Solvarium extras, AUD2-C1/C10; was the Validation tab preset VT1-VT13)
 {
   const { runHealth, dcmaSummary, dcmaHealthScore, buildHealthReportMd } = await import('../src/agent/dcma.js');
-  const { presetScheme } = await import('../src/analysis/quality/metrics.js');
+  const { presetScheme } = await import('../src/analysis/quality/metrics.ts');
   const cpmP = E.solveCPM(p);
   const f = runHealth(p, cpmP);
   const c = dcmaSummary(f);
@@ -227,7 +227,7 @@ const p = E.buildConstruction();
 
 // 12. PlanLab gaps pack: building scope, codes[], scenarioName, housekeeping, impact
 {
-  const { scenarioNameFrom } = await import('../src/agent/wording.js');
+  const { scenarioNameFrom } = await import('../src/agent/wording.ts');
   const scen = scenarioNameFrom("I need a new scenario: Add an activity called 'Ground cores' to each zone in Groundworks. It takes 2 days, and goes between 'Bulk excavation' and 'Piling'.");
   check('scenarioNameFrom strips body to short title', /ground cores/i.test(scen) && scen.length < 40, scen);
 
@@ -363,14 +363,14 @@ const p = E.buildConstruction();
   const ganttSrc = fs.readFileSync(path.join(root, 'src/views/GanttTab.jsx'), 'utf8');
   check('Gantt embeds AgentTab sidebar', /ganttVisible[\s\S]*AgentTab[\s\S]*compact/s.test(appSrc) || /AgentTab v=\{v\} compact/.test(appSrc), 'App.jsx split wiring');
   check('AgentTab examples use InlineHashes', /InlineHashes text=\{ex\}/.test(agentTabSrc));
-  check('AgentTab uses splitHashPills', /splitHashPills/.test(agentTabSrc));
+  check('AgentTab uses the shared InlineHashes parser', /InlineHashes as RawInlineHashes.*from '\.\/AgentBits\.(?:jsx|tsx)'/.test(agentTabSrc) && /const parts = splitHashPills\(text\)/.test(fs.readFileSync(path.join(root, 'src/views/AgentBits.tsx'), 'utf8')));
   {
     // 'down' / 'productivity' are the wording of the request, never a name filter (schedules with 'Shutdown ...' activities)
     const pd = { ...p, activities: p.activities.map((x, i) => (i < 2 ? { ...x, name: 'Shutdown ' + x.name } : x)) }, w0 = pd.activities[5].wbs;
     const rd = A.resolveEditIntent(pd, 'Productivity of all #"' + w0 + '" is down 20%');
     check('productivity down: the word down is not a name filter', !!rd.proposal && rd.proposal.edits.length === pd.activities.filter(x => x.wbs === w0 && x.dur > 0).length, rd.summary);
   }
-  check('chat messages (sent bubble, reply, steps, proposal) show a P6 WBS by its name', agentTabSrc.includes('<PillLabels.Provider value={labelsOf}>') && fs.readFileSync(path.join(root, 'src/views/AgentBits.jsx'), 'utf8').includes('pillLabel(p.value.slice(1), labels)'));
+  check('chat messages (sent bubble, reply, steps, proposal) show a P6 WBS by its name', agentTabSrc.includes('<PillLabels.Provider value={labelsOf}>') && fs.readFileSync(path.join(root, 'src/views/AgentBits.tsx'), 'utf8').includes('pillLabel(p.value.slice(1), labels)'));
   check('Gantt shows CODE column', /gtCodeW|CODE/.test(ganttSrc) && /r\.code/.test(ganttSrc));
   check('App handles modes_sample query', /modes_sample/.test(appSrc) && /buildModesSampleProposal/.test(appSrc));
   check('App handles compare_critical query', /compare_critical/.test(appSrc));
@@ -818,7 +818,7 @@ const p = E.buildConstruction();
 {
   const AT = await import('../src/agent/analysisTools.ts');
   const { RIVERSIDE } = await import('../src/analysis/demo/riverside.ts');
-  const PK = await import('../src/analysis/reports/pack.js');
+  const PK = await import('../src/analysis/reports/pack.ts');
   check('analysis: eval intents', AT.ANALYSIS_EVAL.every(c => AT.detectAnalysisIntent(c.q) === c.key));
   const demo = AT.answerAnalysis('What is the P80 finish?', { isDemo: true, demo: RIVERSIDE });
   check('analysis: demo P80 answer cites run and links Risk', demo.text[1].b === RIVERSIDE.risk.p80 && /seed 42/.test(demo.meta) && demo.ref.to.join('/') === 'risk/results');
@@ -831,7 +831,7 @@ const p = E.buildConstruction();
   const r = AT.answerAnalysis('Crash to least cost', { ...env, crash });
   check('analysis: crash returns a proposal, project unchanged', r.proposal && r.proposal.cuts.length > 0 && E.solveCPM(p).makespan === before && E.solveCPM(r.proposal.project).makespan < before);
   {
-    const TM = await import('../src/analysis/timecost/model.js'), TC = await import('../src/analysis/timecost/costs.js');
+    const TM = await import('../src/analysis/timecost/model.ts'), TC = await import('../src/analysis/timecost/costs.js');
     const inp = TC.emptyInputs(); for (const a of p.activities.filter(a => a.dur >= 5)) inp.activities[a.id] = { slope: 3 };
     TC.saveInputs('P', 'rev 01', inp);
     const slopes = TM.crashSlopes({ isDemo: false, project: p, meta, startDate: '2024-07-01' });
@@ -862,7 +862,7 @@ const p = E.buildConstruction();
   // T-28-11: 'health score' answers from the scorecard composite, cited with version and data date; the Markdown report carries both
   {
     const SC = await import('../src/analysis/quality/scorecard.ts');
-    const { scheduleOf } = await import('../src/analysis/quality/schedule.js');
+    const { scheduleOf } = await import('../src/analysis/quality/schedule.ts');
     const sc = SC.buildScorecard(scheduleOf(p, E.solveCPM(p)), { meta, startDate: meta.startDate });
     const h = AT.answerAnalysis('What is the health score?', { ...env, sc });
     check('analysis: health score answers the scorecard composite with version and data date', h.key === 'health' && h.text[1].b.startsWith(sc.score.toFixed(1) + ' · ' + sc.maturity.code) && h.meta.startsWith('Scorecard · rev 01 · DD 01/07/2024') && h.ref.to.join('/') === 'assurance/scorecard', h.meta);
@@ -929,7 +929,7 @@ const p = E.buildConstruction();
     && chatToMd([{ role: 'agent', text: 'P80', refs: [{ label: 'Risk · Simulation results · rev 07' }, { label: 'demo value' }] }]).includes('**References:** Risk · Simulation results · rev 07 · demo value'));
   // T-61-05 / T-61-10: answers saved as lessons and in sessions; the next run compares with the earlier one
   const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
-  const { createLessons, buildBrain } = await import('../src/agent/brain.js');
+  const { createLessons, buildBrain } = await import('../src/agent/brain.ts');
   let t = 1_790_000_000_000; const L = createLessons(mem(), () => t);
   const tag = { project: 'construction', version: 'rev 01' };
   L.add(AT.analysisLesson(tag, qu.record, 's1'));
@@ -940,7 +940,7 @@ const p = E.buildConstruction();
   check('earlier run: none for another project or module', !AT.compareEarlier(again, AT.earlierRuns(L.list(), 'other', 'quality')) && !AT.compareEarlier(again, AT.earlierRuns(L.list(), 'construction', 'pdate')));
   const brain = buildBrain([], L.list());
   check('knowledge network: the analysis lesson links its module node', brain.edges.some(e => e.t === 'n:assurance · dcma'));
-  const SS = await import('../src/agent/sessions.js');
+  const SS = await import('../src/agent/sessions.ts');
   const S = SS.createSessions(mem()); const s1 = S.create({ project: 'construction' });
   S.save(s1.id, [{ role: 'user', text: 'quality score' }, { role: 'agent', text: 'x', record: qu.record, refs: [{ kind: 'parity', label: 'P6 parity: not checked' }] }]);
   const saved = SS.analysisAnswers(S.get(s1.id));
@@ -953,7 +953,7 @@ const p = E.buildConstruction();
   check('wiring: cleanse Accept re-applies the fixes and refuses a loop', /prop\.fix \? cleanseApply\(this\.project, prop\.fix\.props\)\.project/.test(app) && /loopBlock\(edited\)/.test(app));
   // US-RR01 'Identify risks': rules first, history second, a model only suggests; nothing is written without Accept
   {
-    const REG = await import('../src/analysis/risk/register.js');
+    const REG = await import('../src/analysis/risk/register.ts');
     const rk = runs.find(r => r.pr.key === 'risks').a;
     check('risks: intent and preset route to Risk · Register; "risk drivers" stays the Exposure read-out', AT.detectAnalysisIntent('Identify risks') === 'risks' && AT.detectAnalysisIntent('What could go wrong with this schedule?') === 'risks' && AT.detectAnalysisIntent('Identify the risk drivers') === 'riskdrivers' && AT.detectAnalysisIntent('What are the top risk drivers?') === 'riskdrivers');
     check('risks: the rule parser leaves it alone (no query, no edit)', !A.matchQuery(p, 'Identify risks', {}) && A.resolveEditIntent(p, 'Identify risks').kind === 'unknown');
@@ -965,7 +965,7 @@ const p = E.buildConstruction();
     check('risks: deterministic — the same schedule gives identical rows, text and record', JSON.stringify([rk.risks.rows, rk.text, rk.meta, rk.record]) === JSON.stringify([again.risks.rows, again.text, again.meta, again.record]));
     check('risks: the answer does not touch the schedule', E.solveCPM(p).makespan === mk0 && JSON.stringify(p.activities) === snap);
     // history: lessons on the scope, earlier register decisions, DCMA / drag cross-findings
-    const { createLessons, scopeLessons } = await import('../src/agent/brain.js');
+    const { createLessons, scopeLessons } = await import('../src/agent/brain.ts');
     const first = rk.risks.rows[0], act0 = p.activities.find(x => x.id === first.acts[0]);
     const store = (() => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; })();
     const LS = createLessons(store, () => 1_790_000_000_000);
@@ -1032,7 +1032,7 @@ const p = E.buildConstruction();
 }
 // 9b. DCMA 14-point to specification (Assurance > Quality): the construction dataset as the fixture
 {
-  const { scheduleOf } = await import('../src/analysis/quality/schedule.js');
+  const { scheduleOf } = await import('../src/analysis/quality/schedule.ts');
   const { runDcma14, dcmaMarkdown, DEFAULT_THRESHOLDS } = await import('../src/analysis/quality/dcma14.ts');
   const s = scheduleOf(p, E.solveCPM(p));
   const res = runDcma14(s);
@@ -1074,7 +1074,7 @@ const p = E.buildConstruction();
 }
 // ---- AGT-003: chat modes Ask / Plan / Agent
 {
-  const { modeReply, CHAT_MODES } = await import('../src/agent/steps.js');
+  const { modeReply, CHAT_MODES } = await import('../src/agent/steps.ts');
   const fs = await import('node:fs');
   const msg = { role: 'agent', text: 'Stretch 3 activities by 20%.', mode: 'rules', proposal: { id: 'p1', status: 'pending', summary: 's', edits: [{ activityId: 'A' }], matches: ['A'] } };
   check('modes: the three modes are ask, plan, agent', CHAT_MODES.join() === 'ask,plan,agent');
@@ -1200,7 +1200,7 @@ const p = E.buildConstruction();
 {
   const AN = await import('../src/agent/answers.ts');
   const { ANALYSIS_PRESETS, detectAnalysisIntent } = await import('../src/agent/analysisTools.ts');
-  const { BROAD_CASES } = await import('../src/agent/evalset.broad.js');
+  const { BROAD_CASES } = await import('../src/agent/evalset.broad.ts');
   const { TOOL_TIER } = await import('../src/agent/tiers.ts');
   const miss = EV.ANSWER_CASES.filter(c => AN.routeAnswer(c.q) !== c.route).map(c => c.q + ' -> ' + AN.routeAnswer(c.q));
   check(`eval: answer cases ${EV.ANSWER_CASES.length - miss.length}/${EV.ANSWER_CASES.length} route to their answer`, !miss.length, miss.join(' | '));

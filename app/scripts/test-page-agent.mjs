@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path';
 import {
   roleOf, cleanName, stateOf, describeAction, isBlockedName, isRiskyName, parseAction, readStep, buildPrompt, firstObject,
   SNAP_LIMIT, MAX_STEPS,
-} from '../src/agent/pageAgent.js';
+} from '../src/agent/pageAgent.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const C = JSON.parse(readFileSync(join(here, 'page-agent-cases.json'), 'utf8'));

@@ -1,18 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import './forensics.css';
-import { usePrepped, projectKey } from './useRevisions.js';
+import { usePrepped, projectKey } from './useRevisions.ts';
 import { fxCaption, showInGantt } from './Compare.tsx';
 import { trendSeries, trendMd, FLOAT_BANDS, sCurveLegend, usdM, SPIT_TREND, SPIT_PMR } from '../../../analysis/forensics/trend.ts';
-import { MIP_WINDOW } from '../../../analysis/forensics/windows.js';
-import { loadRegister, contractSelector } from '../../../analysis/forensics/eot.js';
-import { finishActivity, dm, dmy, sgn } from '../../../analysis/forensics/rev.js';
+import { MIP_WINDOW } from '../../../analysis/forensics/windows.ts';
+import { loadRegister, contractSelector } from '../../../analysis/forensics/eot.ts';
+import { finishActivity, dm, dmy, sgn } from '../../../analysis/forensics/rev.ts';
 import { TREND } from '../../../analysis/forensics/demo.ts';
-import { download } from '../../../analysis/forensics/xlsx.js';
+import { download } from '../../../analysis/forensics/xlsx.ts';
 import { tr } from '../../../i18n/index.js';
 import NeedVersions from './NeedVersions.tsx';
 import { KpiBand, KpiTile } from '../../../design/ui';
-import { keyActivate } from '../../../util/keyActivate.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
 
 // F17 · trend and forecasting across revisions. No artboard of its own: built from the Windows/Compare panel language.
 const INK = 'var(--text)', MUT = 'var(--muted)', UP = 'var(--bad)', GRID = 'var(--line)', AMB = 'var(--warn-ink)';

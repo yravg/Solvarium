@@ -1,5 +1,6 @@
 // HLV book, Dashboard (canvas row 8, board 40, cards XLG-76, XLG-77). Pure; moments in minutes (fieldTime.js), hours decimal.
 import { DAY, round } from './fieldTime.ts';
+import { requireAnalysisWasm, wasmHlvVesselTime } from '../../engine/analysisWasmBridge.ts';
 
 export type HlvTimeClass = 'Productive' | 'Transit' | 'Standby Operator' | 'Standby Contractor' | 'WOW' | 'Equipment' | 'Mob / Demob';
 
@@ -27,17 +28,38 @@ export interface HlvTile {
 
 export const TIME_CLASSES: HlvTimeClass[] = ['Productive', 'Transit', 'Standby Operator', 'Standby Contractor', 'WOW', 'Equipment', 'Mob / Demob'];
 
+const TIME_CLASS_IDX = new Map<string, number>(TIME_CLASSES.map((c, i) => [c, i]));
+
 export function vesselTime({ rows, cutoff }: { rows: HlvVesselTimeRow[]; cutoff: number }) {
-  const clip = (r: HlvVesselTimeRow, a: number, b: number): number => Math.max(0, Math.min(r.end, b) - Math.max(r.start, a));
-  const by = new Map<string, { toDate: number; last24: number }>(TIME_CLASSES.map((c) => [c, { toDate: 0, last24: 0 }]));
-  for (const r of rows) {
-    if (!by.has(r.cls)) throw new Error(`hlvDash: unknown time class ${r.cls}`);
-    const b = by.get(r.cls)!; b.toDate += clip(r, -Infinity, cutoff); b.last24 += clip(r, cutoff - DAY, cutoff);
+  const n = rows.length;
+  if (n > 0) {
+    const clsIds = new Uint8Array(n);
+    const starts = new Float64Array(n);
+    const ends = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const r = rows[i];
+      const idx = TIME_CLASS_IDX.get(r.cls);
+      if (idx === undefined) throw new Error(`hlvDash: unknown time class ${r.cls}`);
+      clsIds[i] = idx;
+      starts[i] = r.start;
+      ends[i] = r.end;
+    }
+    const raw = requireAnalysisWasm('hlvDash.vesselTime', wasmHlvVesselTime(clsIds, starts, ends, cutoff), new Float64Array(24));
+    return {
+      rows: TIME_CLASSES.map((c, i) => ({
+        cls: c,
+        toDate: raw[i * 3],
+        pct: raw[i * 3 + 1],
+        last24: raw[i * 3 + 2],
+      })),
+      total: raw[21],
+      last24: raw[22],
+      utilisation: raw[23],
+    };
   }
-  const total = [...by.values()].reduce((s, b) => s + b.toDate, 0), t24 = [...by.values()].reduce((s, b) => s + b.last24, 0);
   return {
-    rows: TIME_CLASSES.map((c) => ({ cls: c, toDate: round(by.get(c)!.toDate / 60, 1), pct: total ? round(100 * by.get(c)!.toDate / total, 1) : 0, last24: round(by.get(c)!.last24 / 60, 1) })),
-    total: round(total / 60, 1), last24: round(t24 / 60, 1), utilisation: total ? round(100 * by.get('Productive')!.toDate / total, 1) : 0,
+    rows: TIME_CLASSES.map((c) => ({ cls: c, toDate: 0, pct: 0, last24: 0 })),
+    total: 0, last24: 0, utilisation: 0,
   };
 }
 

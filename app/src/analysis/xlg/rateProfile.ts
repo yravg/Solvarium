@@ -5,6 +5,8 @@
 // Two bases are never mixed without a factor: production h <-> calendar day through u = production h / 24 (convertRate); direct h <->
 // window only through a stored factor. Anything else throws ('basis mix refused').
 
+import { requireAnalysisWasm, wasmXlgCurveStats, wasmXlgLearningCurve } from '../../engine/analysisWasmBridge.ts';
+
 export type RateBasis = 'direct h' | 'window' | 'production h' | 'calendar day';
 export type SeriesDayFlag = 'full' | 'start-up' | 'laydown' | 'partial' | 'wow' | 'transit';
 
@@ -111,17 +113,23 @@ export function quantile(sorted: number[], p: number): number | null {
   return sorted[lo - 1] + (h - lo) * (sorted[lo] - sorted[lo - 1]);
 }
 
-export function curveStats(values: number[]): CurveStats {
-  for (const v of values) if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error('rate value is not a number: ' + v);
-  const s = [...values].sort((a, b) => a - b), n = s.length;
+export function curveStats(values: ArrayLike<number>): CurveStats {
+  const n = values.length;
+  const f64 = values instanceof Float64Array ? values : new Float64Array(n);
+  if (!(values instanceof Float64Array)) {
+    for (let i = 0; i < n; i++) {
+      const v = values[i];
+      if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error('rate value is not a number: ' + v);
+      f64[i] = v;
+    }
+  } else {
+    for (let i = 0; i < n; i++) {
+      if (!Number.isFinite(f64[i])) throw new Error('rate value is not a number: ' + f64[i]);
+    }
+  }
   if (!n) return { n: 0, p10: null, p50: null, p90: null, mean: null, cv: null };
-  let sum = 0;
-  for (const v of s) sum += v;
-  const mean = sum / n;
-  let ss = 0;
-  for (const v of s) ss += (v - mean) * (v - mean);
-  const cv = mean ? Math.sqrt(ss / n) / mean : null;
-  return { n, p10: r1(quantile(s, 0.1)!), p50: r1(quantile(s, 0.5)!), p90: r1(quantile(s, 0.9)!), mean: r1(mean), cv: cv == null ? null : r2(cv) };
+  const raw = requireAnalysisWasm('curveStats', wasmXlgCurveStats(f64), new Float64Array([n, 0, 0, 0, 0, 0, 0]));
+  return { n, p10: raw[1], p50: raw[2], p90: raw[3], mean: raw[4], cv: raw[5] === 1 ? raw[6] : null };
 }
 
 function checkSeries(series: Array<{ qty: number; flag?: string; dpr?: string; date?: string }>): void {
@@ -139,23 +147,26 @@ export function seriesCurve(series: Array<{ qty: number; flag?: string; dpr?: st
 
 export function learning(series: Array<{ qty: number; flag?: string; dpr?: string; date?: string; line?: string | null }>, { firstN = 3, steadyTo = 8 }: { firstN?: number; steadyTo?: number } = {}) {
   checkSeries(series);
-  const lines: Array<{ id: string | null; q: number[] }> = [];
-  for (const d of series) {
-    if (d.qty <= 0) continue;
-    const lid = d.line ?? null;
-    let l = lines.find((x) => x.id === lid);
-    if (!l) { l = { id: lid, q: [] }; lines.push(l); }
-    l.q.push(d.qty);
+  const n = series.length;
+  if (n > 0) {
+    const lineIdx = new Map<string | null, number>();
+    const qtyArr = new Int32Array(n);
+    const lidArr = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      const d = series[i];
+      qtyArr[i] = d.qty | 0;
+      const lid = d.line ?? null;
+      let gi = lineIdx.get(lid);
+      if (gi === undefined) { gi = lineIdx.size; lineIdx.set(lid, gi); }
+      lidArr[i] = gi;
+    }
+    const raw = requireAnalysisWasm('learning', wasmXlgLearningCurve(qtyArr, lidArr, lineIdx.size, firstN, steadyTo), new Float64Array(5 + steadyTo * 2));
+    const byDay: Array<number | null> = new Array(steadyTo);
+    for (let i = 0; i < steadyTo; i++) byDay[i] = raw[5 + i * 2] === 1 ? raw[5 + i * 2 + 1] : null;
+    if (raw[0] !== 1) return { first: null, steady: null, factor: null, byDay };
+    return { first: raw[1], steady: raw[2], factor: raw[3], byDay };
   }
-  const byDay: Array<number | null> = [];
-  for (let i = 0; i < steadyTo; i++) {
-    const c = lines.filter((l) => l.q.length > i).map((l) => l.q[i]);
-    byDay.push(c.length ? c.reduce((a, b) => a + b, 0) / c.length : null);
-  }
-  const first = lines.flatMap((l) => l.q.slice(0, firstN)), plateau = byDay.slice(firstN).filter((v): v is number => v != null);
-  if (!first.length || !plateau.length) return { first: null, steady: null, factor: null, byDay: byDay.map((v) => (v == null ? null : r1(v))) };
-  const f = first.reduce((a, b) => a + b, 0) / first.length, s = plateau.reduce((a, b) => a + b, 0) / plateau.length;
-  return { first: r1(f), steady: r1(s), factor: r1(s / f), byDay: byDay.map((v) => (v == null ? null : r1(v))) };
+  return { first: null, steady: null, factor: null, byDay: new Array<number | null>(steadyTo).fill(null) };
 }
 
 export function powerFit(xs: number[], ys: number[]): { a: number; b: number } {

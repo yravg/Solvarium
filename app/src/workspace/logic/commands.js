@@ -3,29 +3,30 @@
 // mirror all read this list. Commands come from three places: the built-ins below (Spider's menus and hot keys, SP-17-01), the
 // feature registry (workspace/features/*.js: one "open" command per screen, keyed by its hotkey) and the View menu sections
 // (logic/viewMenu.js) plus the main tabs. Pure JS (the App instance is duck-typed): node tests build it on a stub app.
-import { tr, LOCALES } from '../../i18n/index.js';
-import { setLocale } from '../../i18n/index.js';
-import { normCombo } from './locale.js';
+import { mspFinishDay } from '../../analysis/parity/mspProgress.ts';
+import { tr, LOCALES } from '../../i18n/index.ts';
+import { setLocale } from '../../i18n/index.ts';
+import { normCombo } from './locale.ts';
 import { openHelp } from '../../help/open.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import { buildViewMenu } from './viewMenu.js';
 import { canon, formatCombo, conflictsFor, effectiveKeys } from './keys.js';
 import { getQuick } from './quick.js';
 import * as O from './appOps.js';
-import { GROUPS, CMD_LABELS } from './commandLabels.js';
+import { GROUPS, CMD_LABELS } from './commandLabels.ts';
 import { PRESETS } from './presets.js';
 import { canOpen } from '../registry.js';
 import { lockOf } from './editions.js';
 import { getDocTabs, compareTarget, openBeside } from './docTabs.js';
 import { compareTargetForProject } from './compareVersion.ts';
 import { applyBuiltin } from './presetOps.js';
-import { withAliases } from './paletteAliases.js';
-import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';
+import { withAliases } from './paletteAliases.ts';
+import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.ts';
 import { readRibbon, setRibbon } from './ribbonPref.js';
 import { capLockReason } from './editions.js';
-import { firstLookOn, setFirstLookOn } from '../../agent/firstLookOn.js';
-import { calcState } from './calcState.js';
+import { firstLookOn, setFirstLookOn } from '../../agent/firstLookOn.ts';
+import { calcState } from './calcState.ts';
 
 const label = (id, vals) => tr('ws.cmd.' + kid(id), vals);
 const mk = (o) => ({ keys: [], status: 'built', ...o });
@@ -110,7 +111,7 @@ function cpm(app) {
   const longUnit = expandDurationUnit(unit, span);
   const baseIso = app.project && (app.project.startDate || app.project.dataDate);
   const calDays = c && c.makespan != null ? c.makespan : null;
-  const finishIso = baseIso && calDays != null ? isoAddDays(baseIso, calDays) : '';
+  const finishIso = baseIso && calDays != null ? isoAddDays(baseIso, mspFinishDay(app.project, c)) : '';
   const finishDate = formatFinishDate(finishIso);
   const finish = finishDate ? `${finishDate} (${span} ${longUnit})` : (span !== '' ? `${span} ${longUnit}`.trim() : null);
   const warnings = (c && Array.isArray(c.warnings) ? c.warnings.length : 0);

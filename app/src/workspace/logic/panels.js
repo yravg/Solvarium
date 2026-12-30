@@ -4,12 +4,12 @@
 //
 //   const P = getPanels();  P.get('nav') -> { open, tab, w }   P.patch('nav', { open: true })   P.view('insp', 'gantt') -> { tab }
 //   P.patchView('insp', 'gantt', { tab: 'why' })   (a panel remembers its tab per main view: SP-UX-04-06 / SP-UX-05-06)
-import { migrateV3Frame } from './v3frame.js';
+import { migrateV3Frame } from './v3frame.ts';
 import { DEFAULT_MODE, MODE_IDS, bindModeStore } from './modes.js';
-import { DEFAULT_DISPLAY, displayOf, isP6Tab } from '../p6bp/tabs.js';
-import { normalizeDockMode } from '../p6bp/dockPanes.js';
-import { SPLIT_DEF, SPLIT_IDS, clampSplit } from '../p6bp/split.js';
-import { bestEffort } from '../../util/safe.js';
+import { DEFAULT_DISPLAY, displayOf, isP6Tab } from '../p6bp/tabs.ts';
+import { normalizeDockMode } from '../p6bp/dockPanes.ts';
+import { SPLIT_DEF, SPLIT_IDS, clampSplit } from '../p6bp/split.ts';
+import { bestEffort } from '../../util/safe.ts';
 import { PAGE_TABS } from './focusTabs.js';
 
 export const NAV_TABS = ['wbs', 'obs', 'views', 'recent'];
@@ -108,7 +108,7 @@ const bottomOf = (b, d) => {
 const maxOf = (m) => (m && typeof m === 'object' ? { nav: !!m.nav, insp: !!m.insp, bottom: !!m.bottom, kpi: oneOf(m.kpi, ['open', 'line'], 'open') } : null);
 
 // U10: the screen last used in each header group (Alt+Shift+n opens it); only known groups and screens survive. A literal copy of headerNav.js GROUPS
-// (importing it would pull analysis/context.js into the panel store); scripts/test-nav-ia.mjs checks the two agree.
+// (importing it would pull analysis/context.ts into the panel store); scripts/test-nav-ia.mjs checks the two agree.
 const GROUP_TABS = { home: ['home'], plan: ['projects', 'dash', 'data', 'contract'], schedule: ['gantt', 'timecost', 'sim'], analyse: ['assurance', 'forensics', 'drag', 'valid', 'risk', 'planlab', 'benchmark'],
   report: ['reports'], assist: ['agent', 'models'], addins: ['addins'], community: ['community'], teams: ['teamchat'], learn: ['how', 'tutorials'] };
 const lastOf = (m) => { const o = {}; if (m && typeof m === 'object') for (const [g, t] of Object.entries(m)) if (GROUP_TABS[g] && GROUP_TABS[g].includes(t)) o[g] = t; return o; };

@@ -14,7 +14,7 @@
   background: transparent;
   color: inherit;
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: var(--fs-s);
   line-height: 16px;
   cursor: cell;
   caret-color: transparent;
@@ -50,7 +50,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   white-space: nowrap;
 }
@@ -63,6 +63,6 @@
   border-radius: var(--radius-s);
   background: var(--card);
   color: var(--text-2);
-  font-size: 10px;
+  font-size: var(--fs-xxs);
   font-weight: 600;
 }

@@ -19,9 +19,9 @@ import { readContextFile, docFacts } from '../src/agent/contextRead.js';
 import * as C from '../src/agent/claims.ts';
 import { claimsReply, ctPatch, claimPackInputs } from '../src/agent/claimsApp.ts';
 import { toEvent } from '../src/agent/delayEvents.ts';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
-import { buildDraft } from '../src/agent/draftChat.js';
-import { periodsFor } from '../src/analysis/contract/notices.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
+import { buildDraft } from '../src/agent/draftChat.ts';
+import { periodsFor } from '../src/analysis/contract/notices.ts';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: (k) => { mem.delete(k); }, key: (i) => [...mem.keys()][i] ?? null, get length() { return mem.size; }, clear: () => mem.clear() };
@@ -82,7 +82,7 @@ const app = { E, project: P, state: { startDate: START, datasetKey: 'constructio
   analysisCtx: () => ({ E, isDemo: true, meta: { name: 'Demo', rev: 'Demo rev' }, project: app.project, startDate: START }), renderVals: () => ({}),
   wsSetExt(id, data, label) { this.project = { ...this.project, ext: { ...this.project.ext, [id]: data } }; this.commits = [...(this.commits || []), label]; return { ok: true }; },
   setState(fn) { Object.assign(this.state, fn(this.state)); }, agentPush: (m) => said2.push(m) };
-const { tiaStoreFor } = await import('../src/analysis/forensics/stores.js');
+const { tiaStoreFor } = await import('../src/analysis/forensics/stores.ts');
 ok(tiaStoreFor(app.analysisCtx()).saveEvents(events), 'three events in the demo log');
 const today = '2024-08-05';
 
@@ -179,7 +179,7 @@ const r1 = await claimsReply(app, 'claimreview', "Review the other side's EoT cl
 ok(/Added activities \(the claimed fragnet, expected in a claim\): F1/.test(r1.text), 'the fragnet F1 is listed as expected');
 ok(!/A2 → A3/.test(r1.text.split('**Questionable')[1] || ''), 'the A2 → A3 link the fragnet replaces is not questioned');
 ok(/Link A15 → A16 \([^)]*\) is deleted/.test(r1.text) && /A24 Plastering & linings: original duration 7 d → 5 d/.test(r1.text) && /Link A27 → A28 [^\n]*new between existing activities/.test(r1.text), 'questioned: A15 → A16 deleted, A24 7 → 5 d, A27 → A28 added');
-ok(/\*\*duration shortened\*\*/.test(r1.text) && /\*\*logic removed\*\*/.test(r1.text) && /Forensics · Compare \(analysis\/forensics\/diff\.js diffRevisions, MIP 3\.3\)/.test(r1.text), 'grouped by kind; Compare and DCMA cited');
+ok(/\*\*duration shortened\*\*/.test(r1.text) && /\*\*logic removed\*\*/.test(r1.text) && /Forensics · Compare \(analysis\/forensics\/diff\.ts diffRevisions, MIP 3\.3\) and the default DCMA checks/.test(r1.text), 'grouped by kind; Compare and DCMA cited');
 const r0 = await claimsReply(app, 'claimreview', 'review their claim schedule', { revs: revs.slice(0, 1) });
 ok(/needs two versions/.test(r0.text) && /Import their \.xer as a version/.test(r0.text), 'one version: says how to bring in their schedule');
 

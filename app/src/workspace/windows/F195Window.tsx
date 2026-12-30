@@ -10,7 +10,7 @@ import { Sec, Btn, Chip, Kpi, Tabs, Radio, useAppRev } from './c04kit.tsx';
 import { downloadBytes } from './c08kit.tsx';
 import { libraryOf } from '../../analysis/gen/template.ts';
 import { genNames, lobByZone, lookahead, lookaheadRows, bulkSet, withGenCodes, biTables } from '../../analysis/gen/views.ts';
-import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { extOf } from '../logic/userFields.js';
 
 addStrings(strings);

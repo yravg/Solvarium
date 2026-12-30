@@ -6,11 +6,11 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodeScnf, readScnf, writeScnf, ganttOfSettings, MAX_BYTES } from '../src/io/scnf.ts';
 import { modeSettings } from '../src/dashboard/panes.js';
-import * as L from '../src/workspace/spidermode/layout.js';
-import { composeBar } from '../src/workspace/spidermode/bar.js';
-import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
+import * as L from '../src/workspace/spidermode/layout.ts';
+import { composeBar } from '../src/workspace/spidermode/bar.ts';
+import { buildMenuBar } from '../src/workspace/logic/menuBar.ts';
 import { loadFeatures } from './lib-workspace.mjs';
-import WS from '../src/i18n/ws/index.js';
+import WS from '../src/i18n/ws/index.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -101,8 +101,8 @@ for (const w of ['gantt-act', 'gantt-res', 'gantt-mat']) {
   ok(lay.key === 'sp:layout' && lay.sub.map(s => s.act.what).join() === 'load,save-file,save-current,save-new,save-existing' && lay.sub.every(s => !s.disabled), w + ': Gantt ends with Layout, nothing greyed (S5)');
 }
 ok(!composeBar(groups, 'table', ctx).some(g => g.items.some(i => i.key === 'sp:layout')), 'the Table bar has no Gantt Layout submenu');
-const bar = readFileSync(new URL('../src/workspace/spidermode/Bar.jsx', import.meta.url), 'utf8'), run = readFileSync(new URL('../src/workspace/spidermode/layoutRun.js', import.meta.url), 'utf8');
-ok(/import\('\.\/layoutRun\.js'\)\.then\(x => x\.runLayout\(app, it\.act\.what\)\)/.test(bar), 'the bar runs a Layout item through layoutRun.js (lazy)');
+const bar = readFileSync(new URL('../src/workspace/spidermode/Bar.tsx', import.meta.url), 'utf8'), run = readFileSync(new URL('../src/workspace/spidermode/layoutRun.ts', import.meta.url), 'utf8');
+ok(/import\('\.\/layoutRun\.ts'\)\.then\(x => x\.runLayout\(app, it\.act\.what\)\)/.test(bar), 'the bar runs a Layout item through layoutRun.ts (lazy)');
 ok(/setExt\('SPMODES'/.test(run) && !/project\.ext\s*=/.test(run), 'every table write goes through api.setExt (undo, viewer refused)');
 ok(/stamp: false/.test(run), 'Save to file writes the bare grammar (no source stamp)');
 for (const k of [...new Set(run.match(/'(no_project|scnf_bad|loaded|saved|refused|no_current|no_layouts|not_found|name_prompt|pick_prompt)'/g).map(x => 'ws.spmode.' + x.slice(1, -1)))]) ok(WS.en[k] && WS.id[k], 'string ' + k + ' in en and id');

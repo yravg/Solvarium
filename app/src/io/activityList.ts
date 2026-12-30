@@ -23,10 +23,10 @@
 // Rows are numbered as the sheet numbers them (the header row of a .csv is row 1). A link to a refused or unknown row is left out and listed.
 // Pure: no DOM, no storage, no clock (today comes in), no model. The engine is only asked for the finish (solveCPM, findCycle).
 import { makeCalendar, solveCPM, findCycle } from '../engine/engine.js';
-import { parsePreds, parseDate } from '../workspace/logic/importText.js';
-import { grids } from './importTemplates.js';
+import { parsePreds, parseDate } from '../workspace/logic/importText.ts';
+import { grids } from './importTemplates.ts';
 import { serialToIso, parseTextDate, addDays, daysBetween } from './xlsxGantt.js';
-import { dmy } from '../analysis/forensics/rev.js';
+import { dmy } from '../analysis/forensics/rev.ts';
 
 export type ListField = 'id' | 'name' | 'dur' | 'preds' | 'wbs' | 'start' | 'cal';
 export type DurationUnit = 'd' | 'w' | 'h';

@@ -59,6 +59,7 @@ export const OVERRIDE = {
   'signin-ticket': 'server',
   'server-pg': 'server',       // prints a notice and passes without DATABASE_URL
   'bridge-rs': 'server',       // Rust solvarium-bridge HTTP/stdio/catalog parity against server/bridge/ (SKIP without cargo)
+  'parity-interchange': 'io',  // Track 3 real-world interchange round-trip (.slv/.xer/P6 XML/MSPDI/IFC/xlsx/csv)
   'parity-risk-montecarlo': 'analysis',
 };
 // Suites that must not overlap another suite: run one at a time after the parallel phase.
@@ -66,7 +67,7 @@ export const OVERRIDE = {
 //   the rest         assert tight wall-clock bounds (ms < 1 .. 250) that a loaded machine can miss
 // (pl6-worker stays parallel: its spawn counters are per process and its one clock check is best-of-3 under 1 s;
 //  it is the longest suite, ~3 min, so it starts first.)
-export const SERIAL = ['autoresearch', 'pl3-gantt', 'pl2-schedule', 'timeline', 'analysis-benchmark', 'cpm-incremental', 'nfr-gates', 'ws-c01', 'grid-undo-modal', 'rust-io-schedgen-parity', 'rust-analysis-parity', 'simple-schedule-theme'];
+export const SERIAL = ['autoresearch', 'pl3-gantt', 'pl2-schedule', 'timeline', 'analysis-benchmark', 'benchmark', 'cpm-incremental', 'nfr-gates', 'ws-c01', 'grid-undo-modal', 'rust-io-schedgen-parity', 'rust-analysis-parity', 'simple-schedule-theme'];
 
 // --changed: suites that scan the whole src tree (no import edge to a new file), run whenever anything under src/ changed
 export const TREE = ['dead', 'safe', 'ids', 'contract', 'security', 'finish-date', 'locale-parity', 'layering'];

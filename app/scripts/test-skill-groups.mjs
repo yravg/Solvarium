@@ -1,7 +1,7 @@
 // F206 Skills (port of Clausarium F306): the pure part behind the Home skills list and the Skills health screen
 // (app/src/workspace/logic/skillGroups.js). Run: node scripts/test-skill-groups.mjs
-import * as S from '../src/workspace/logic/skillGroups.js';
-import { PRESETS } from '../src/agent/presets.js';
+import * as S from '../src/workspace/logic/skillGroups.ts';
+import { PRESETS } from '../src/agent/presets.ts';
 
 let failed = 0;
 const ok = (c, label) => { console.log((c ? 'PASS  ' : 'FAIL  ') + label); if (!c) failed++; };
@@ -74,7 +74,7 @@ ok(md.includes('name: crane-check') && md.includes('description: Check crane lif
 ok(!S.exportMarkdown([{ id: 'a', name: 'A', description: 'line1\nline2', body: '' }], 'd').includes('line1\nline2'), 'exportMarkdown keeps the description on one line');
 
 // prepareAuto: own skills' instructions travel as hidden context, never in the user's text
-const store = await import('../src/views/chat/skillStore.js');
+const store = await import('../src/views/chat/skillStore.ts');
 await store.createSkill({ name: 'Crane check', description: 'Check crane lifts against the lift plan and the weather window', body: 'List every crane lift with its wind limit.' });
 const auto = store.prepareAuto('check crane lifts for the weather window');
 ok(auto.text === 'check crane lifts for the weather window', 'prepareAuto leaves the user text unchanged');

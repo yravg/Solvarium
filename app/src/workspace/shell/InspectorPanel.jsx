@@ -3,20 +3,20 @@
 // toggles them. The dock never takes more than 40 % of the window beside the 96 px the Gantt keeps: opening another pane folds the oldest to a strip.
 // The content of a pane, InspectorBody, is a lazy chunk loaded when the first pane is opened. Open with Alt+I.
 import React, { lazy, useEffect, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { openHelp } from '../../help/open.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds } from './adapter.js';
-import { LazyBody } from './LazyBody.jsx';
+import { LazyBody } from './LazyBody.tsx';
 import DockAgentHead from '../../views/DockAgentHead.tsx';
-import RailActions from '../quick/RailActions.jsx';
+import RailActions from '../quick/RailActions.tsx';
 import { useBus } from '../components/useBus.js';
 import { INSP_PANES, INSP_W, INSP_KEYS, PANE_FOLD, togglePane, fitPanes, paneW } from '../logic/panels.js';
-import { dockCount } from '../logic/dockFilter.js';
-import * as I from '../logic/inspector.js';
-import { formatToolbarTip } from '../../onboarding/p6Tooltips.js';
+import { dockCount } from '../logic/dockFilter.ts';
+import * as I from '../logic/inspector.ts';
+import { formatToolbarTip } from '../../onboarding/p6Tooltips.ts';
 
-const InspectorBody = lazy(() => import('./InspectorBody.jsx'));
+const InspectorBody = lazy(() => import('./InspectorBody.tsx'));
 const SessionRail = lazy(() => import('../../views/SessionRail.tsx')); // home-hub SES-001: the Session rail, a chunk of its own (X-003); on Home it heads the right panel (owner 2026-11-03)
 const PANE_ICON = { filters: 'filter', display: 'display', props: 'sliders', why: 'route', notes: 'note', agent: 'spark', loading: 'bars', tags: 'tag', expect: 'check' };
 export const PANE_KEY = { filters: 'ws.insp.filters', display: 'ws.insp.display', props: 'ws.insp.tab_props', why: 'ws.insp.tab_why', notes: 'ws.insp.tab_notes', agent: 'ws.insp.tab_agent', loading: 'ws.insp.tab_loading', tags: 'ws.insp.tab_tags', expect: 'ws.insp.tab_expect' };

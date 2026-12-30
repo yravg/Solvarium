@@ -1,10 +1,10 @@
 // P6BP-230 / 231 / 305: Open Layout dialog rules and the 31 generated P6 Global layouts. Node only, no browser, no corpus.
 import { readFileSync } from 'node:fs';
-import { P6_GLOBAL } from '../src/workspace/p6bp/p6Layouts.generated.js';
+import { P6_GLOBAL } from '../src/workspace/p6bp/p6Layouts.generated.ts';
 import { PRESETS, p6LayoutPatch } from '../src/workspace/p6bp/layouts.js';
-import { layoutGroups, canDelete, openStep, visibleIds, moveSel, groupOf } from '../src/workspace/p6bp/openLayout.js';
-import { layoutPatch, LAYOUTS } from '../src/workspace/logic/layoutPresets.js';
-import { PROMPTS } from '../src/workspace/p6bp/prompts.js';
+import { layoutGroups, canDelete, openStep, visibleIds, moveSel, groupOf } from '../src/workspace/p6bp/openLayout.ts';
+import { layoutPatch, LAYOUTS } from '../src/workspace/logic/layoutPresets.ts';
+import { PROMPTS } from '../src/workspace/p6bp/prompts.ts';
 import pack from '../src/i18n/ws/p6bp230.json' with { type: 'json' };
 
 let n = 0, bad = 0;
@@ -19,7 +19,7 @@ const GK = new Set(['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir',
 const BK = new Set(['open', 'panel', 'tab', 'max', 'display']);
 ok(P6_GLOBAL.every(e => Object.keys(e).every(k => KEYS.has(k)) && Object.keys(e.gantt).every(k => GK.has(k)) && Object.keys(e.bottom).every(k => BK.has(k))), 'only layout settings, no raw payload');
 ok(P6_GLOBAL.every(e => e.gantt.layCols.length && e.gantt.layCols.every(k => e.gantt.colW[k] > 0) && e.gantt.layoutId === e.id), 'every entry has columns with widths');
-ok(!/view_name|ORIONVDBENGINE|\(\(|\bpairs\b/.test(readFileSync(new URL('../src/workspace/p6bp/p6Layouts.generated.js', import.meta.url), 'utf8')), 'no .plf text in the generated file');
+ok(!/view_name|ORIONVDBENGINE|\(\(|\bpairs\b/.test(readFileSync(new URL('../src/workspace/p6bp/p6Layouts.generated.ts', import.meta.url), 'utf8')), 'no .plf text in the generated file');
 
 const face = (p) => {
   const g = p.gantt, b = p.bottom || {};
@@ -74,8 +74,8 @@ eq([moveSel(ids, 'c1', 'ArrowDown'), moveSel(ids, 'pr1', 'ArrowDown'), moveSel(i
   ['c2', 'pr1', 'c1', 'c1', 'pr1', 'c1', 'x'], 'arrows, Home, End stay inside the list');
 
 console.log('— UI source —');
-const src = readFileSync(new URL('../src/workspace/p6bp/OpenLayout.jsx', import.meta.url), 'utf8');
-const menu = readFileSync(new URL('../src/workspace/shell/LayoutPresets.jsx', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../src/workspace/p6bp/OpenLayout.tsx', import.meta.url), 'utf8');
+const menu = readFileSync(new URL('../src/workspace/shell/LayoutPresets.tsx', import.meta.url), 'utf8');
 ok(['ol-open', 'ol-cancel', 'ol-apply', 'ol-delete', 'ol-import', 'ol-export', 'ol-help'].every(t => src.includes("'" + t + "'") || src.includes('"' + t + '"')), 'the seven buttons are there');
 ok(src.includes('onDoubleClick') && src.includes("'Enter'") && src.includes('useDialog') && src.includes('role="listbox"') && src.includes('<Confirm'), 'double-click, Enter, focus trap, listbox, P6BP-200 confirm');
 ok(menu.includes('hdr-layout-open-dlg') && menu.includes('<OpenLayout'), 'the layout menu opens the dialog');

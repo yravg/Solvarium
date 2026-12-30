@@ -3,18 +3,18 @@ import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import './quality.css';
 import RailRow from '../../RailRow.tsx';
 import { BENCHMARK } from '../../../analysis/quality/demo.ts';
-import { scheduleOf } from '../../../analysis/quality/schedule.js';
-import { runGuards } from '../../../analysis/quality/integrity.js';
+import { scheduleOf } from '../../../analysis/quality/schedule.ts';
+import { runGuards } from '../../../analysis/quality/integrity.ts';
 import { maturity } from '../../../analysis/quality/scorecard.ts';
 import { schemeOf } from './Metrics.tsx';
-import { BENCH, SECTORS, CONTRACTORS, THIN, QLABEL, benchValues, entryOf, positionAll, MIN_SET, inSet, fmtV, fmtQ, narrative, scoreBands, loadLibrary, saveLibrary, benchMarkdown, demoLibrary, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../../../analysis/quality/benchmark.js';
-import { OFFLINE_BUILD } from '../../../analysis/context.js';
+import { BENCH, SECTORS, CONTRACTORS, THIN, QLABEL, benchValues, entryOf, positionAll, MIN_SET, inSet, fmtV, fmtQ, narrative, scoreBands, loadLibrary, saveLibrary, benchMarkdown, demoLibrary, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../../../analysis/quality/benchmark.ts';
+import { OFFLINE_BUILD } from '../../../analysis/context.ts';
 import { openOrgLibrary } from '../../../analysis/quality/benchmarkSync.ts';
-import { download } from '../../../analysis/quality/xlsx.js';
+import { download } from '../../../analysis/quality/xlsx.ts';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
-import { keyActivate } from '../../../util/keyActivate.js';
-import { fileStem } from '../../../util/fileStem.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
+import { fileStem } from '../../../util/fileStem.ts';
 
 interface BenchFilter {
   sector: string | null;

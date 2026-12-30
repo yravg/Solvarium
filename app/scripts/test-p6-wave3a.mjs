@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { resolveDateToken, evalTree, evalFilter, describe } from '../src/workspace/logic/filterBuilder.js';
+import { resolveDateToken, evalTree, evalFilter, describe } from '../src/workspace/logic/filterBuilder.ts';
 import { runHealth } from '../src/agent/dcma.js';
-import { buildSCurveSeries, exportSCurveXlsx, exportEarnedHoursXlsx } from '../src/io/scurveXlsx.js';
+import { buildSCurveSeries, exportSCurveXlsx, exportEarnedHoursXlsx } from '../src/io/scurveXlsx.ts';
 import { parseRptText } from '../src/io/rptImport.ts';
-import { STARTER_REPORTS, runStarterReport, runBatchReports } from '../src/analysis/reports/p6StarterReports.js';
+import { STARTER_REPORTS, runStarterReport, runBatchReports } from '../src/analysis/reports/p6StarterReports.ts';
 
 const day0 = Date.UTC(2026, 4, 1);
 const proj = {

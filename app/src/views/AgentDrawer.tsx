@@ -1,10 +1,10 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ScheduleChatPanel } from '../workspace/windows/F217Window.jsx';
-import { AgentAvatar } from './AgentBits.jsx';
+import { ScheduleChatPanel } from '../workspace/windows/F217Window.tsx';
+import { AgentAvatar } from './AgentBits.tsx';
 import { tr } from '../i18n/index.js';
 import PageAgentPanel, { PageAgentMode } from './PageAgentCursor.tsx';
-import { pageAgentOn } from '../agent/pageAgent.js';
+import { pageAgentOn } from '../agent/pageAgent.ts';
 
 export interface AgentDrawerProps {
   v: any;

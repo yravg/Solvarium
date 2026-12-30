@@ -1,4 +1,4 @@
-import { riskState } from '../risk/runState.js';
+import { riskState } from '../risk/runState.ts';
 import { projectRevisions } from '../forensics/revisions.ts';
 import type { PrintProject, PrintRiskOverride, PrintScenarioCard } from './context.ts';
 

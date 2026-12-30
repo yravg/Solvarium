@@ -4,9 +4,9 @@
 // the Schedule tab carries no Model entry; F185 / F90 / F12 read the deep-link props. Usage: node scripts/test-ribbon-model.mjs (pure, no browser)
 import { readFileSync } from 'fs';
 import { loadFeatures } from './lib-workspace.mjs';
-import { ribbonModel, MODEL, MODEL_TOOLS, MODEL_BARS } from '../src/workspace/logic/ribbon.js';
+import { ribbonModel, MODEL, MODEL_TOOLS, MODEL_BARS } from '../src/workspace/logic/ribbon.ts';
 import { GROUPS, BAR_GROUPS } from '../src/workspace/logic/headerNav.js';
-import { P6_ICONS } from '../src/workspace/logic/p6Icons.js';
+import { P6_ICONS } from '../src/workspace/logic/p6Icons.ts';
 import w2 from '../src/i18n/ws/w2.json' with { type: 'json' };
 
 let fails = 0;
@@ -29,7 +29,7 @@ for (const v of all) {
   const [id, arg] = opens.split(':'), p = v.act && v.act.props;
   const lands = !arg ? !p : (id === 'F90' ? p.row === arg : p.tab === arg) && v.act.fresh === true;
   ok(!v.disabled && v.act.do === 'open' && v.act.id === id && features.has(id) && lands, v.testid + ' opens ' + opens);
-  if (id === 'F90') ok(feats.length && readFileSync(new URL('../src/workspace/logic/planlabFeatures.js', import.meta.url), 'utf8').includes("ad('" + arg + "'"), k + ': F90 has the row ' + arg);
+  if (id === 'F90') ok(feats.length && readFileSync(new URL('../src/workspace/logic/planlabFeatures.ts', import.meta.url), 'utf8').includes("ad('" + arg + "'"), k + ': F90 has the row ' + arg);
 }
 ok(new Set(all.map(v => v.testid)).size === all.length, 'every view has its own id (' + all.length + ')');
 ok(all.concat(bars.flatMap(c => c.items)).every(v => v.icon.startsWith('p6:') && P6_ICONS[v.icon.slice(3)]), 'every view and toolbar entry has a coloured p6 icon');
@@ -42,6 +42,6 @@ const keys = Object.keys(w2.en).filter(k => k.startsWith('ws.model.'));
 ok(keys.length > 60 && keys.every(k => w2.id[k]) && all.every(v => !v.label.startsWith('ws.')), 'every Model label has English and Indonesian (' + keys.length + ')');
 ok(ribbonModel('schedule', ctx, {}).every(c => c.items.every(i => !String(i.key).startsWith('model:') && !String(i.key).startsWith('is:'))), 'the Schedule tab has no Model or Intelligent entry');
 const src = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8');
-ok(/props && props\.tab/.test(src('F185Window.jsx')) && /props\.tab\) === 'ifc'/.test(src('F12Window.jsx')) && /props && props\.row/.test(src('F90Window.jsx')), 'F185 (tab), F12 (tab) and F90 (row) read the deep-link props');
+ok(/props && props\.tab/.test(src('F185Window.tsx')) && /props\.tab\) === 'ifc'/.test(src('F12Window.tsx')) && /props && props\.row/.test(src('F90Window.tsx')), 'F185 (tab), F12 (tab) and F90 (row) read the deep-link props');
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);

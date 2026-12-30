@@ -1,17 +1,17 @@
 // Reports area: F46 plan limits in the projects store, F41 demo inputs, F34–F36 portfolio,
 // F37 report pack, F38 narrative + trace. Usage: node scripts/test-analysis-reports.mjs
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
-import { weekStart, nextReset, planStatus, fmtDmy } from '../src/analysis/reports/plan.js';
+import { createStore } from '../src/projects/store.ts';
+import { weekStart, nextReset, planStatus, fmtDmy } from '../src/analysis/reports/plan.ts';
 import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG } from '../src/analysis/reports/demoInputs.ts';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.ts';
-import { portfolioRow, scoreSubmission, deficiencyCsv, proposalsFromCsv, applyProposals, returnTemplateCsv, pctOf, sortRows } from '../src/analysis/reports/portfolio.js';
+import { portfolioRow, scoreSubmission, deficiencyCsv, proposalsFromCsv, applyProposals, returnTemplateCsv, pctOf, sortRows } from '../src/analysis/reports/portfolio.ts';
 import { runHealth } from '../src/agent/dcma.js';
 import { readFileSync } from 'node:fs';
-import { VERSION, stamp, facts, traced, narrative, trace, execHtml, dcmaMd, workbook, simFacts, riskHtml, crashLeastCost } from '../src/analysis/reports/pack.js';
+import { VERSION, stamp, facts, traced, narrative, trace, execHtml, dcmaMd, workbook, simFacts, riskHtml, crashLeastCost } from '../src/analysis/reports/pack.ts';
 import { unzipSync, strFromU8 } from 'fflate';
 import { policyOf, setPolicy, expiresAt, isPast, retentionSummary, policyText, DEFAULT_YEARS } from '../src/analysis/retention.ts';
-import { createAuditLog, WARN_BYTES } from '../src/projects/auditLog.js';
+import { createAuditLog, WARN_BYTES } from '../src/projects/auditLog.ts';
 import * as retention from '../src/analysis/retention.ts';
 
 let fails = 0;
@@ -240,11 +240,11 @@ console.log('screens render (real project)');
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { join, dirname } = await import('node:path');
   const { fileURLToPath, pathToFileURL } = await import('node:url');
-  const { makeAnalysisContext } = await import('../src/analysis/context.js');
+  const { makeAnalysisContext } = await import('../src/analysis/context.ts');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.an-reports-'));
   const src = (f) => JSON.stringify(join(here, '../src/views/analysis/', f).split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Reports } from ${src('reports/Reports.jsx')};\nexport { default as Trace } from ${src('reports/Trace.jsx')};\nexport { default as Agent } from ${src('reports/Agent.jsx')};\nexport { default as Portfolio } from ${src('projects/Portfolio.tsx')};\nexport { default as Limits } from ${src('projects/Limits.tsx')};\nexport { default as AuditLogView } from ${JSON.stringify(join(here, '../src/views/AuditLogView.jsx').split(String.fromCharCode(92)).join('/'))};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Reports } from ${src('reports/Reports.jsx')};\nexport { default as Trace } from ${src('reports/Trace.jsx')};\nexport { default as Agent } from ${src('reports/Agent.jsx')};\nexport { default as Portfolio } from ${src('projects/Portfolio.tsx')};\nexport { default as Limits } from ${src('projects/Limits.tsx')};\nexport { default as AuditLogView } from ${JSON.stringify(join(here, '../src/views/AuditLogView.tsx').split(String.fromCharCode(92)).join('/'))};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
   await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'b.mjs'), jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*', 'fflate'], logLevel: 'error' });
   const M = await import(pathToFileURL(join(tmp, 'b.mjs')).href);
   rmSync(tmp, { recursive: true, force: true });

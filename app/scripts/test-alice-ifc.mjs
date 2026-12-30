@@ -1,8 +1,8 @@
 // ALICE baseline from a BIM model (G15, docs/roadmap/alice-parity.md; ETH talk: the mesh analyzer derives L / W / H per element): IFC elements
-// read by the existing IFC reader (workspace/logic/ifcBind.js) become recipe elements, a recipe per IFC class, size props from the element box,
+// read by the existing IFC reader (workspace/logic/ifcBind.ts) become recipe elements, a recipe per IFC class, size props from the element box,
 // a level per base height, supports from what each element stands on. Usage: npm run test:alice
-import { readIfc } from '../src/workspace/logic/ifcBind.js';
-import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.js';
+import { readIfc } from '../src/workspace/logic/ifcBind.ts';
+import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.ts';
 import { ifcElements } from '../src/analysis/alice/ifcModel.ts';
 
 let n = 0, fails = 0;

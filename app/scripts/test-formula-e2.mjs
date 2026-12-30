@@ -4,7 +4,7 @@
 // (help example: Diff_Days(Fin; Start)); trig functions take radians.
 // Usage: node scripts/test-formula-e2.mjs
 import assert from 'node:assert/strict';
-import * as F from '../src/workspace/logic/formula.js';
+import * as F from '../src/workspace/logic/formula.ts';
 import * as U from '../src/workspace/logic/userFields.js';
 let n = 0;
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; console.log('  ok ' + m); };

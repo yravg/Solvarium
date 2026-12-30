@@ -12,8 +12,8 @@
 // row  = { status, type, cal, actStart, actEnd, ES, EF, LS, LF, TFh, FFh, origH, remH, pct, critical, cost }
 import { parseXER, writeXER } from './xer.js';
 import { milestoneKind } from '../engine/engine.js';
-import { spiderAnalysis } from '../analysis/parity/api.js';
-import { runSpiderLevel } from '../analysis/parity/spiderLevel.js';
+import { spiderAnalysis } from '../analysis/parity/api.ts';
+import { runSpiderLevel } from '../analysis/parity/spiderLevel.ts';
 import { p6Stamp } from '../analysis/p6dates/p6dates.ts';
 import type { ExportFinding } from './xerCheck.ts';
 

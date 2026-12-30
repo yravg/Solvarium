@@ -1,15 +1,19 @@
+import ForensicsNav from './ForensicsNav.tsx';
 import React, { useMemo, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import './forensics.css';
-import { usePrepped, projectKey, tiaStoreFor } from './useRevisions.js';
+import { usePrepped, projectKey, tiaStoreFor } from './useRevisions.ts';
 import { fxCaption, showInGantt } from './Compare.tsx';
-import { MIP_WINDOW, CONCURRENCY_WORDING, CONCURRENCY_NOTE, windowList, windowPaths, floatErosion, floatTrend, concurrency, windowEvents } from '../../../analysis/forensics/windows.js';
+import { MIP_WINDOW, CONCURRENCY_WORDING, CONCURRENCY_NOTE, windowList, windowPaths, floatErosion, floatTrend, concurrency, windowEvents } from '../../../analysis/forensics/windows.ts';
+import { computeWindowAttribution } from '../../../analysis/forensics/windowAttribution.ts';
+import { withBaselineRevision } from '../../../analysis/forensics/baselineRevision.ts';
 import { MIP_HALFSTEP, RESPONSIBILITY_NOTE, halfStep } from '../../../analysis/forensics/halfStep.ts';
-import { loadRegister } from '../../../analysis/forensics/eot.js';
-import { PARTIES } from '../../../analysis/forensics/tia.js';
-import { dmy, dm, fin, sgn, wdDiff, finishIso, finishActivity } from '../../../analysis/forensics/rev.js';
+import ForensicsDragPanel from './ForensicsDragPanel.tsx';
+import { loadRegister } from '../../../analysis/forensics/eot.ts';
+import { PARTIES } from '../../../analysis/forensics/tia.ts';
+import { dmy, dm, fin, sgn, wdDiff, finishIso, finishActivity } from '../../../analysis/forensics/rev.ts';
 import { WINDOWS, PATHS, EROSION, CONCURRENCY, HALFSTEP } from '../../../analysis/forensics/demo.ts';
-import { download } from '../../../analysis/forensics/xlsx.js';
+import { download } from '../../../analysis/forensics/xlsx.ts';
 import { tr } from '../../../i18n/index.js';
 import { Select, StatusPill } from '../../../design/ui';
 import NeedVersions from './NeedVersions.tsx';
@@ -24,7 +28,7 @@ export interface WindowsHookResult {
   data: {
     wins: Array<Record<string, any>>;
     register: Record<string, any> | null;
-    events: Array<Record<string, any>>;
+    events: Array<Record<string, any> & { id: string }>;
     trend: Array<{ id: string; points: Array<{ label: string; tf: number | null }> }>;
   } | null;
   i: number;
@@ -35,7 +39,11 @@ export interface WindowsHookResult {
 
 // real-project analysis shared by Windows and Half-step: every window, and the selected one in full
 export function useWindows(ctx: Record<string, any>, sel: number | null): WindowsHookResult {
-  const { revs, loading, skipped } = usePrepped(ctx as any);
+  const { revs: rawRevs, loading, skipped } = usePrepped(ctx as any);
+  const revs = useMemo(
+    () => (ctx.isDemo ? rawRevs : withBaselineRevision(rawRevs as any, ctx.project, ctx.startDate)),
+    [ctx.isDemo, rawRevs, ctx.project, ctx.startDate],
+  );
   const key = projectKey(ctx as any);
   const [ver, setVer] = useState(0); // bumps after a party tag is changed in the delay list
   const data = useMemo(() => {
@@ -182,23 +190,23 @@ function ErosionPanel({ ctx, cur, trend }: { ctx: Record<string, any>; cur: Reco
 // T-32-04 · the window's delay events with a party picker each; employer + contractor both on the path = the flag
 function DelayList({ ctx, cur, retag }: { ctx: Record<string, any>; cur: Record<string, any> | null; retag: (ev: Record<string, any>, tag: string) => void }): ReactElement | null {
   if (ctx.isDemo || !cur) return null;
-  const L: Array<Record<string, any>> = cur.delays, DG = '58px minmax(0,1fr) 104px 64px 118px';
+  const L: Array<Record<string, any>> = cur.delays, DG = '58px minmax(100px,1fr) 104px 64px 118px';
   return (
     <div className="panel" data-testid="fx-delay-list">
       <div className="ph"><span className="lbl">{tr('forensics.delay_list')}</span><span className="cap">{tr('forensics.delay_list_cap', { label: cur.w.label })}</span><div style={{ flexGrow: 1 }} />
         {cur.conc.flag ? <span className="tag sm warn" data-testid="fx-delay-concurrent">{tr('forensics.concurrent_delay')}</span> : null}
         <button className="btn ghost sm" type="button" onClick={() => ctx.go('forensics', 'tia')}>{tr('forensics.open_event_log')}</button></div>
-      {!L.length ? <div className="r"><span className="cap">{tr('forensics.delay_list_empty')}</span></div> : <>
-        <div className="r h" style={{ gridTemplateColumns: DG }}><span>ID</span><span>{tr('forensics.event')}</span><span>{tr('forensics.dates')}</span><span>{tr('forensics.delay_via')}</span><span>{tr('forensics.party')}</span></div>
+      {!L.length ? <div className="r"><span className="cap">{tr('forensics.delay_list_empty')}</span></div> : <div className="fx-attr-wrap">
+        <div className="r h" style={{ gridTemplateColumns: DG, minWidth: 520 }}><span>ID</span><span>{tr('forensics.event')}</span><span>{tr('forensics.dates')}</span><span>{tr('forensics.delay_via')}</span><span>{tr('forensics.party')}</span></div>
         {L.map(e => (
-          <div key={e.id} className="r" style={{ gridTemplateColumns: DG }} data-testid="fx-delay-row">
+          <div key={e.id} className="r" style={{ gridTemplateColumns: DG, minWidth: 520 }} data-testid="fx-delay-row">
             <span className="mono">{e.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.title}</span>
             <span className="mono">{dm(e.from || e.date)} – {dm(e.to || e.from || e.date)}</span>
             <span className={e.onPath ? '' : 'mut'} title={e.onPath ? tr('forensics.via_on_path') : tr('forensics.via_off_path')}>{e.via || '—'}{e.onPath ? ' ●' : ''}</span>
             <Select aria-label={tr('forensics.party')} value={e.tag || 'neutral'} onChange={(ev: ChangeEvent<HTMLSelectElement>) => retag(e, ev.target.value)} data-testid="fx-delay-party">
               {(PARTIES as string[]).map(p => <option key={p} value={p}>{tr('forensics.party_' + p)}</option>)}</Select>
           </div>))}
-      </>}
+      </div>}
     </div>
   );
 }
@@ -289,23 +297,120 @@ export function HalfStepPanel({ ctx, cur, revs }: { ctx: Record<string, any>; cu
   );
 }
 
+function AttributionPanel({ ctx, revs, events }: { ctx: Record<string, any>; revs: Array<Record<string, any>>; events: Array<Record<string, any> & { id: string }> }): ReactElement {
+  const summary = useMemo(() => {
+    if (ctx.isDemo) {
+      const demoWins = (WINDOWS as unknown as Array<Record<string, any>>).map((w, idx) => ({
+        n: idx + 1,
+        label: w.label,
+        totalDelayWd: Number(w.dF) || 0,
+        employerWd: Math.max(0, Number(w.P) || 0),
+        contractorWd: Math.max(0, Number(w.R) || 0),
+        neutralWd: 0,
+        concurrentWd: idx === WINDOWS.length - 1 ? Math.min(Math.max(0, Number(w.P) || 0), Math.max(0, Number(w.R) || 0)) : 0,
+        compensableWd: Math.max(0, (Number(w.P) || 0) - (idx === WINDOWS.length - 1 ? Math.min(Math.max(0, Number(w.P) || 0), Math.max(0, Number(w.R) || 0)) : 0)),
+        netEotWd: Math.max(0, Number(w.P) || 0),
+        unattributedWd: 0,
+        concurrencyFlag: idx === WINDOWS.length - 1,
+        overlapFrom: null,
+        overlapTo: null,
+      }));
+      const totals = demoWins.reduce((a, w) => ({
+        totalDelayWd: a.totalDelayWd + w.totalDelayWd,
+        employerWd: a.employerWd + w.employerWd,
+        contractorWd: a.contractorWd + w.contractorWd,
+        neutralWd: a.neutralWd + w.neutralWd,
+        concurrentWd: a.concurrentWd + w.concurrentWd,
+        compensableWd: a.compensableWd + w.compensableWd,
+        netEotWd: a.netEotWd + w.netEotWd,
+        unattributedWd: a.unattributedWd + w.unattributedWd,
+      }), { totalDelayWd: 0, employerWd: 0, contractorWd: 0, neutralWd: 0, concurrentWd: 0, compensableWd: 0, netEotWd: 0, unattributedWd: 0 });
+      return { windows: demoWins, totals };
+    }
+    if (revs.length < 2) return null;
+    try {
+      return computeWindowAttribution(revs, events);
+    } catch {
+      return null;
+    }
+  }, [ctx.isDemo, revs, events]);
+
+  const AT = '54px 66px 86px 72px 58px 72px 80px 64px 76px minmax(0,1fr)';
+  return (
+    <div className="panel fx-wide" data-testid="fx-window-attribution">
+      <div className="ph">
+        <span className="lbl">{tr('forensics.attr_title')}</span>
+        <Mip m={MIP_WINDOW} />
+        <span className="cap">{tr('forensics.attr_caption')}</span>
+      </div>
+      {!summary || !summary.windows.length ? (
+        <div className="foot">{tr('forensics.attr_empty')}</div>
+      ) : (
+        <div className="fx-attr-wrap">
+          <div className="r h" style={{ gridTemplateColumns: AT, minWidth: 740 }}>
+            <span>{tr('forensics.window')}</span>
+            <span style={{ textAlign: 'right' }}>{tr('forensics.total')}</span>
+            <span style={{ textAlign: 'right' }}>{tr('forensics.attr_employer')}</span>
+            <span style={{ textAlign: 'right' }}>{tr('forensics.attr_contractor')}</span>
+            <span style={{ textAlign: 'right' }}>{tr('forensics.attr_neutral')}</span>
+            <span style={{ textAlign: 'right' }}>{tr('forensics.attr_concurrent')}</span>
+            <span style={{ textAlign: 'right' }}>{tr('forensics.attr_compensable')}</span>
+            <span style={{ textAlign: 'right' }}>{tr('forensics.attr_net_eot')}</span>
+            <span style={{ textAlign: 'right' }}>{tr('forensics.attr_unattributed')}</span>
+            <span>{tr('forensics.attr_flag')}</span>
+          </div>
+          {summary.windows.map((w: Record<string, any>) => (
+            <div key={w.label} className="r" style={{ gridTemplateColumns: AT, minWidth: 740 }} data-testid={'fx-attr-row-' + w.label}>
+              <span className="num"><b>{w.label}</b></span>
+              <span className={'num ' + (w.totalDelayWd > 0 ? 'up' : 'mut')} style={{ textAlign: 'right' }}>{sgn(w.totalDelayWd)} wd</span>
+              <span className="num" style={{ textAlign: 'right' }}>{w.employerWd} wd</span>
+              <span className="num" style={{ textAlign: 'right' }}>{w.contractorWd} wd</span>
+              <span className="num mut" style={{ textAlign: 'right' }}>{w.neutralWd} wd</span>
+              <span className={'num ' + (w.concurrentWd > 0 ? 'warn' : 'mut')} style={{ textAlign: 'right' }}>{w.concurrentWd} wd</span>
+              <span className="num dn" style={{ textAlign: 'right' }}>{w.compensableWd} wd</span>
+              <span className="num" style={{ textAlign: 'right', fontWeight: 600 }}>{w.netEotWd} wd</span>
+              <span className="num mut" style={{ textAlign: 'right' }}>{w.unattributedWd} wd</span>
+              <span>{w.concurrencyFlag ? <span className="tag sm warn">{w.overlapFrom && w.overlapTo ? `${dm(w.overlapFrom)}–${dm(w.overlapTo)}` : tr('forensics.concurrent_delay')}</span> : <span className="mut">—</span>}</span>
+            </div>
+          ))}
+          <div className="r" style={{ gridTemplateColumns: AT, minWidth: 740, background: 'var(--card)', fontWeight: 600 }} data-testid="fx-attr-totals">
+            <span>{tr('forensics.attr_totals')}</span>
+            <span className="num" style={{ textAlign: 'right' }}>{sgn(summary.totals.totalDelayWd)} wd</span>
+            <span className="num" style={{ textAlign: 'right' }}>{summary.totals.employerWd} wd</span>
+            <span className="num" style={{ textAlign: 'right' }}>{summary.totals.contractorWd} wd</span>
+            <span className="num" style={{ textAlign: 'right' }}>{summary.totals.neutralWd} wd</span>
+            <span className="num warn" style={{ textAlign: 'right' }}>{summary.totals.concurrentWd} wd</span>
+            <span className="num dn" style={{ textAlign: 'right' }}>{summary.totals.compensableWd} wd</span>
+            <span className="num" style={{ textAlign: 'right' }}>{summary.totals.netEotWd} wd</span>
+            <span className="num mut" style={{ textAlign: 'right' }}>{summary.totals.unattributedWd} wd</span>
+            <span />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Windows({ ctx }: { ctx: Record<string, any> }): ReactElement {
   const [sel, setSel] = useState<number | null>(null);
   const { revs, loading, data, i, cur, skipped, retag } = useWindows(ctx, sel);
   if (!ctx.isDemo && loading) return <div className="fx fx-b1"><div className="panel fx-pad"><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
   return (
     <div className="fx fx-b1" data-testid="fx-windows">
+      <ForensicsNav go={ctx.go} current="windows" />
       {!ctx.isDemo && skipped.length ? <div className="fx-band" data-testid="fx-unschedulable">{tr('forensics.unschedulable_versions', { n: skipped.length, labels: skipped.join(', ') })}</div> : null}
       <WindowCards ctx={ctx} data={data} i={i} setSel={setSel} revs={revs} />
       <PathPanel ctx={ctx} cur={cur} />
       <div className="fx-2col">
         <div className="fx-col">
+          <AttributionPanel ctx={ctx} revs={revs} events={data ? data.events : []} />
           <ErosionPanel ctx={ctx} cur={cur} trend={data && data.trend} />
           <DelayList ctx={ctx} cur={cur} retag={retag} />
           <ConcurrencyPanel ctx={ctx} cur={cur} />
         </div>
         <HalfStepPanel ctx={ctx} cur={cur} revs={revs} />
       </div>
+      <ForensicsDragPanel ctx={ctx} />
     </div>
   );
 }

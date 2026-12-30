@@ -39,7 +39,7 @@ for (const ed of ['pro', null]) {
 // E-01 + E-02: a locked entry opens the locked screen; a signed key (made here, public key handed to the page) lifts the lock without a reload
 console.log('Locked screen and licence key');
 {
-  const { generateLicenceKeys, signLicence } = await import('../src/workspace/logic/licenceKey.js');
+  const { generateLicenceKeys, signLicence } = await import('../src/workspace/logic/licenceKey.ts');
   const { publicKey, privateKey } = await generateLicenceKeys();
   const token = await signLicence({ holder: 'Synthetic Civil Pty', edition: 'standard', issued: '2026-01-01', expires: '2099-12-31' }, privateKey);
   const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });

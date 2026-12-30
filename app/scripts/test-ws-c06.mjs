@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { makeCtx, dayToIso, isoToDay, fmtMoney, bucketOf } from '../src/workspace/logic/ctx.js';
-import * as F from '../src/workspace/logic/costFormula.js';
+import * as F from '../src/workspace/logic/costFormula.ts';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
 
@@ -308,7 +308,7 @@ function miniProject() {
 
 // strings: English and Indonesian carry the same keys, and every key a c06 window uses exists (dynamic keys by prefix)
 // ============================================================ canvas alignment c06: material series, CSV round trip, Gantt rows, EVA actual cost
-import * as X from '../src/workspace/logic/eva.js';
+import * as X from '../src/workspace/logic/eva.ts';
 {
   const p = miniProject(), cpm = E.solveCPM(p), ctx = makeCtx(p, cpm, START);
   let m = M.emptyMaterials(), r = M.addMaterial(m, { code: 'W01', name: 'Water', unit: 'L', price: 2 }); m = r.model; const w = r.id;
@@ -375,7 +375,7 @@ import * as X from '../src/workspace/logic/eva.js';
   ok(Object.entries(c06.en).every(([k, v]) => typeof v === 'string' && v.trim() && c06.id[k] && c06.id[k].trim()), 'no empty string in either language');
   const ph = (x) => (x.match(/\{[a-z]+\}/g) || []).sort().join(); ok(Object.keys(c06.en).every(k => ph(c06.en[k]) === ph(c06.id[k])), 'the {placeholders} are the same in both languages');
   ok(!Object.values(c06.en).concat(Object.values(c06.id)).some(v => /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(v.replace(/[×±≠→▲]/g, ''))), 'no emoji in the strings');
-  const { default: shared } = await import('../src/i18n/ws/index.js');   // the other ws string files (ws.au.col_actions of the a11y audit)
+  const { default: shared } = await import('../src/i18n/ws/index.ts');   // the other ws string files (ws.au.col_actions of the a11y audit)
   const dir = new URL('../src/workspace/windows/', import.meta.url);
   for (const f of readdirSync(dir).filter(x => /^(F32|F58|F59|F64|F68|F73)Window\.jsx$/.test(x))) {
     const src = readFileSync(new URL(f, dir), 'utf8'), lits = new Set([...src.matchAll(/['"](ws\.[a-z0-9_]+\.[a-z0-9_]+)['"]/g)].map(m => m[1]));

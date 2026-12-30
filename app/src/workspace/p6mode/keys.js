@@ -2,7 +2,7 @@
 // the Solvarium dispatcher only asks p6OwnsEvent so it does not also run the key.
 import { fromEvent, isTypingTarget, worksWhileTyping } from '../logic/keys.js';
 import { currentMode } from '../logic/modes.js';
-import { ACTIONS } from './actions.js';
+import { ACTIONS } from './actions.ts';
 
 const ACCEL = new Set(['F', 'E', 'V', 'P', 'N', 'T', 'I', 'A', 'H']);
 // F5 (Refresh Data) is not here: the row has no Solvarium action and the browser keeps F5.

@@ -1,8 +1,9 @@
 // ARCL — Adaptive Resource Constraint Leveling
 import {
-  mulberry32, makeCalendar, solveCPM, airl, makeOrder, wdBefore, isFastProject, advanceWork, findCycle, cycleMessage,
+  mulberry32, makeCalendar, solveCPM, airl, makeOrder, isFastProject,
   createOptimizer, buildJ30, runSelfTests as airlSelfTests,
 } from './engine.js';
+import { requireAgentWasm, wasmEngineArcl } from './agentWasmBridge.ts';
 
 const wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
 
@@ -243,25 +244,31 @@ export interface ArclSelfTestRow {
   ms: number;
 }
 
+function arclPayload(project: ArclProject): Record<string, unknown> {
+  const cals: Record<string, { isWork: number[]; week: number[] }> = {};
+  for (const [k, c] of Object.entries(project.calendars || {})) {
+    cals[k] = { isWork: Array.from(c.isWork || [], (v) => (v ? 1 : 0)), week: Array.from(c.week || [], (v) => (v ? 1 : 0)) };
+  }
+  return {
+    horizon: project.horizon,
+    defaultCal: project.defaultCal,
+    calendars: cals,
+    resources: project.resources,
+    activities: project.activities,
+    domain: project.domain ?? null,
+  };
+}
+
 export function domainOf(project: Pick<ArclProject, 'domain'>): ArclDomain {
   return project.domain || {};
 }
 
 export function skillCheck(project: ArclProject): { ok: boolean; problems: string[] } {
-  const dom = domainOf(project);
-  if (!dom.skills) return { ok: true, problems: [] };
-  const problems: string[] = [];
-  for (const [aid, needs] of Object.entries(dom.skills.needs || {})) {
-    const a = project.activities.find((x) => x.id === aid);
-    if (!a) continue;
-    const rids = Object.keys(a.req || {});
-    for (const s of needs) {
-      if (!rids.some((rid) => ((dom.skills?.resources || {})[rid] || []).includes(s))) {
-        problems.push(`${aid}: no assigned resource advertises skill "${s}"`);
-      }
-    }
-  }
-  return { ok: problems.length === 0, problems };
+  return requireAgentWasm(
+    'skillCheck',
+    wasmEngineArcl<{ ok: boolean; problems: string[] }>({ fn: 'skill_check', project: arclPayload(project) }),
+    () => ({ ok: true, problems: [] }),
+  );
 }
 
 export function arclPlace(project: ArclProject, priority: ReadonlyArray<string>, opts: Record<string, unknown> = {}): ArclPlacementResult {
@@ -273,90 +280,36 @@ export function arclPlace(project: ArclProject, priority: ReadonlyArray<string>,
     if (r.ok) r.violations = [];
     return r;
   }
-  const map = new Map<string, ArclActivity>(project.activities.map((a) => [a.id, a]));
-  const cal = (id: string): ArclCalendar => project.calendars[map.get(id)!.cal || project.defaultCal];
-  const H = project.horizon;
-  const cap: Record<string, number> = {};
-  for (const r of project.resources) cap[r.id] = r.cap;
-  const usage: Record<string, Int16Array> = {};
-  for (const r of project.resources) usage[r.id] = new Int16Array(H + 2);
-  const lastOnRes: Record<string, { id: string; finish: number }> = {};
+  const w = requireAgentWasm(
+    'arclPlace',
+    wasmEngineArcl<Record<string, any>>({ fn: 'arcl_place', project: arclPayload(project), priority: Array.from(priority) }),
+    () => ({ ok: false, error: 'WASM loading' }),
+  );
+  if (!w.ok) return { ok: false, error: w.error || 'Deadlock: unsatisfiable precedence', cycle: w.cycle ?? null };
+  const events: ArclPlacementEvent[] = w.events || [];
   const S: Record<string, number> = {}, F: Record<string, number> = {};
-  const placed = new Set<string>();
-  const events: ArclPlacementEvent[] = [];
-  const setupFor = (rid: string, toId: string, t: number): number => {
-    const prev = lastOnRes[rid];
-    if (!prev) return 0;
-    let d = -1;
-    for (const st of setups) if (st.res === rid && st.to === toId && (st.from === '*' || st.from === prev.id)) d = Math.max(d, st.dur);
-    if (d < 0) return 0;
-    return prev.finish + d > t ? prev.finish + d - t : 0;
-  };
-  const list = priority.slice();
-  let guard = 0;
-  while (placed.size < project.activities.length && guard++ < project.activities.length + 5) {
-    let progressed = false;
-    for (let li = 0; li < list.length; li++) {
-      const id = list[li];
-      if (placed.has(id)) continue;
-      const a = map.get(id)!;
-      if (!a.preds.every((p) => placed.has(p.id) || !map.has(p.id))) continue;
-      const d = a.dur, c = cal(id);
-      let es = tw[id]?.release ?? 0;
-      for (const p of a.preds) if (map.has(p.id)) es = Math.max(es, advanceWork(cal(p.id), F[p.id], p.lag));
-      let s = es, fits = false, days: number[] = [];
-      while (!fits && s <= H) {
-        while (d > 0 && s <= H && !c.isWork[s]) s++;
-        days = [];
-        for (let t = s; days.length < d && t <= H; t++) if (c.isWork[t]) days.push(t);
-        fits = true;
-        if (d > 0 && a.req) {
-          for (const [rid, u] of Object.entries(a.req)) {
-            if (!u || !usage[rid]) continue;
-            const push = setupFor(rid, id, s);
-            if (push > 0) { fits = false; s += push; break; }
-            for (const t of days) if (usage[rid][t] + u > cap[rid]) { fits = false; s = t + 1; break; }
-            if (!fits) break;
-          }
-        }
-      }
-      const start = d > 0 ? (days[0] ?? H + 1) : s;
-      const fin = d > 0 ? (days.length === d ? days[days.length - 1] + 1 : H + 1) : s;
-      S[id] = start; F[id] = fin;
-      if (d > 0 && a.req) {
-        for (const [rid, u] of Object.entries(a.req)) {
-          if (!u || !usage[rid]) continue;
-          for (const t of days) usage[rid][t] += u;
-          lastOnRes[rid] = { id, finish: fin };
-        }
-      }
-      placed.add(id);
-      events.push({ id, orderIdx: li, precStart: es, start: S[id], finish: F[id], delayed: S[id] - es });
-      progressed = true;
-      break;
-    }
-    if (!progressed) {
-      const cycle: string[] | null = findCycle(project.activities);
-      return { ok: false, error: cycle ? cycleMessage(cycle) : 'Deadlock: unsatisfiable precedence', cycle };
-    }
-    guard = 0;
-  }
-  const makespan = Math.max(0, ...project.activities.map((a) => F[a.id]));
-  const violations: ArclViolation[] = [];
-  for (const [aid, w] of Object.entries(tw)) {
-    if (w.due != null && F[aid] > w.due) violations.push({ id: aid, kind: 'due', by: F[aid] - w.due });
-  }
-  const overloads: ArclOverload[] = [];
-  for (const r of project.resources) {
-    const u = usage[r.id];
-    for (let t = 0; t <= makespan; t++) {
-      if (u[t] > r.cap) { overloads.push({ res: r.id, from: t, to: t + 1, peak: u[t] }); break; }
+  for (const ev of events) { S[ev.id] = w.S[ev.id]; F[ev.id] = w.F[ev.id]; }
+  const usage: Record<string, Int16Array> = {};
+  for (const r of project.resources) usage[r.id] = new Int16Array(project.horizon + 2);
+  for (const a of project.activities) {
+    if (a.dur <= 0 || !a.req) continue;
+    const c = project.calendars[a.cal || project.defaultCal];
+    for (let t = S[a.id]; t < F[a.id] && t <= project.horizon; t++) {
+      if (c?.isWork[t]) for (const [rid, u] of Object.entries(a.req)) if (u && usage[rid]) usage[rid][t] += u;
     }
   }
   return {
-    ok: true, mode: 'arcl', S, F, makespan,
-    makespanWd: wdBefore(project.calendars[project.defaultCal], makespan),
-    usage, overloads, events, order: priority.slice(), violations,
+    ok: true,
+    mode: 'arcl',
+    S,
+    F,
+    makespan: w.makespan,
+    makespanWd: w.makespanWd,
+    usage,
+    overloads: w.overloads || [],
+    events,
+    order: w.order || priority.slice(),
+    violations: w.violations || [],
   };
 }
 
@@ -372,29 +325,15 @@ export const FEATURES: ReadonlyArray<FeatureDef> = [
 export function extractFeatures(project: ArclProject): ExtractedFeatures {
   const cpm = solveCPM(project) as ({ ok: false; error?: string } | ExtractedFeatures['cpm']);
   if (!cpm.ok) throw new Error(cpm.error);
-  const dom = domainOf(project);
-  const tw = dom.timeWindows || {}, urg = dom.urgency || {};
-  const caps: Record<string, number> = Object.fromEntries(project.resources.map((r) => [r.id, r.cap]));
-  const succN: Record<string, number> = {};
-  for (const a of project.activities) succN[a.id] = 0;
-  for (const a of project.activities) for (const p of a.preds) if (succN[p.id] != null) succN[p.id]++;
-  const F: Record<string, FeatureVector> = {};
-  const mk = Math.max(1, cpm.makespan);
-  const maxDur = Math.max(1, ...project.activities.map((x) => x.dur));
-  const maxSucc = Math.max(1, ...Object.values(succN));
-  for (const a of project.activities) {
-    let rl = 0;
-    for (const [rid, u] of Object.entries(a.req || {})) if (caps[rid]) rl += (u / caps[rid]);
-    const due = tw[a.id]?.due;
-    F[a.id] = {
-      lst: 1 - cpm.LS[a.id] / mk,
-      slk: 1 - Math.min(1, cpm.TF[a.id] / mk),
-      dur: a.dur / maxDur,
-      rload: Math.min(1, rl * (a.dur / mk) * 4),
-      succ: succN[a.id] / maxSucc,
-      urg: Math.max((urg[a.id] || 1) / 3, due != null ? Math.min(1, 1 - (due - cpm.EF[a.id]) / mk) : 0),
-    };
-  }
+  const F = requireAgentWasm(
+    'extractFeatures',
+    wasmEngineArcl<Record<string, FeatureVector>>({
+      fn: 'extract_features',
+      project: arclPayload(project),
+      cpm: { makespan: cpm.makespan, LS: cpm.LS, TF: cpm.TF, EF: cpm.EF },
+    }),
+    () => ({}),
+  );
   return { cpm, F };
 }
 
@@ -404,12 +343,24 @@ export function weightedOrder(
   w: Partial<FeatureVector>,
   rnd?: () => number,
 ): string[] {
+  if (!rnd) {
+    return requireAgentWasm(
+      'weightedOrder',
+      wasmEngineArcl<string[]>({
+        fn: 'weighted_order',
+        project: arclPayload(project),
+        features: feats.F,
+        weights: { lst: w.lst ?? 0, slk: w.slk ?? 0, dur: w.dur ?? 0, rload: w.rload ?? 0, succ: w.succ ?? 0, urg: w.urg ?? 0 },
+      }),
+      () => project.activities.map((a) => a.id),
+    );
+  }
   const score: Record<string, number> = {};
   for (const a of project.activities) {
     let s = 0;
     const f = feats.F[a.id];
     for (const k of FEATURES) s += (w[k.key] || 0) * f[k.key];
-    score[a.id] = s + (rnd ? rnd() * 0.01 : 0);
+    score[a.id] = s + rnd() * 0.01;
   }
   const npred: Record<string, number> = {};
   const succs: Record<string, string[]> = {};
@@ -418,16 +369,11 @@ export function weightedOrder(
   const elig = project.activities.filter((a) => !npred[a.id]).map((a) => a.id);
   const order: string[] = [];
   while (elig.length) {
-    let best = 0;
-    if (rnd) {
-      let tot = 0;
-      const ws = elig.map((id) => { const v = Math.pow(score[id] + 0.05, 3); tot += v; return v; });
-      let r = rnd() * tot;
-      best = elig.length - 1;
-      for (let q = 0; q < elig.length; q++) { r -= ws[q]; if (r <= 0) { best = q; break; } }
-    } else {
-      for (let q = 1; q < elig.length; q++) if (score[elig[q]] > score[elig[best]]) best = q;
-    }
+    let tot = 0;
+    const ws = elig.map((id) => { const v = Math.pow(score[id] + 0.05, 3); tot += v; return v; });
+    let r = rnd() * tot;
+    let best = elig.length - 1;
+    for (let q = 0; q < elig.length; q++) { r -= ws[q]; if (r <= 0) { best = q; break; } }
     const id = elig.splice(best, 1)[0];
     order.push(id);
     for (const s2 of succs[id]) if (--npred[s2] === 0) elig.push(s2);
@@ -437,27 +383,12 @@ export function weightedOrder(
 
 export function detectClass(project: ArclProject): DetectedClass {
   const dom = domainOf(project);
-  const n = project.activities.length;
-  const fast = Boolean(isFastProject(project)) && !dom.timeWindows && !dom.setupTimes;
-  const traits: string[] = [];
-  const linkKinds = new Set<string>();
-  let lags = 0;
-  for (const a of project.activities) for (const p of a.preds) { linkKinds.add(p.type || 'FS'); if (p.lag) lags++; }
-  const cals = new Set(project.activities.map((a) => a.cal || project.defaultCal));
-  traits.push(`${n} activities, ${project.resources.length} renewable resources`);
-  traits.push(`links: ${[...linkKinds].join(', ')}${lags ? ` (+${lags} lags)` : ''}`);
-  traits.push(cals.size > 1 || !project.calendars[project.defaultCal].week.every(Boolean) ? 'calendar-constrained (shifts / weekends)' : 'continuous time grid');
-  if (dom.timeWindows) traits.push(`${Object.keys(dom.timeWindows).length} time windows (release/due)`);
-  if (dom.urgency) traits.push('urgency levels present (triage)');
-  if (dom.skills) traits.push('skill-matched resources');
-  if (dom.setupTimes) traits.push(`${dom.setupTimes.length} sequence-dependent setups`);
-  let cls: string, strategy: string;
-  if (fast && n >= 60) { cls = 'PSPLIB-class RCPSP (large)'; strategy = 'fast memetic GA + double justification (unit grid)'; }
-  else if (fast) { cls = 'PSPLIB-class RCPSP (small)'; strategy = 'fast memetic GA + double justification (unit grid)'; }
-  else if (dom.kind === 'surgery') { cls = 'Surgical case scheduling'; strategy = 'urgency-seeded ARCL placement + annealed ordering search'; }
-  else if (dom.kind === 'manufacturing') { cls = 'Job-shop with changeovers'; strategy = 'setup-aware ARCL placement + annealed ordering search'; }
-  else { cls = 'Generalized RCPSP (calendars/lags)'; strategy = 'ARCL placement + simulated annealing over orderings'; }
-  return { cls, strategy, fast, traits, domainKind: dom.kind || 'project' };
+  const isFast = Boolean(isFastProject(project)) && !dom.timeWindows && !dom.setupTimes;
+  return requireAgentWasm(
+    'detectClass',
+    wasmEngineArcl<DetectedClass>({ fn: 'detect_class', project: arclPayload(project), isFast }),
+    () => ({ cls: 'RCPSP', strategy: 'default', fast: isFast, traits: [], domainKind: dom.kind || 'construction' }),
+  );
 }
 
 type ArclOpKey = 'wsample' | 'shift' | 'swap' | 'block';

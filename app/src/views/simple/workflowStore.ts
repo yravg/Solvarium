@@ -1,5 +1,5 @@
-import { collabClient, orgRequest, workflowId } from '../../workspace/logic/collab.js';
-import { auditOrg } from '../../projects/auditLog.js';
+import { collabClient, orgRequest, workflowId } from '../../workspace/logic/collab.ts';
+import { auditOrg } from '../../projects/auditLog.ts';
 import { bestEffort } from '../../util/safe.js';
 import type {
   BlueprintOverrides,

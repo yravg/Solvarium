@@ -8,8 +8,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { corpus, RULES, resultHash, MANIFEST } from './engine-options-corpus.mjs';
-import { levelWithOptions, withEngineOptions, engineOptionsOn, priorityTable, snapshotVersion, dayCapacity } from '../src/workspace/logic/engineOptions.js';
-import { mainTree, MAIN } from '../src/workspace/logic/structures.js';
+import { levelWithOptions, withEngineOptions, engineOptionsOn, priorityTable, snapshotVersion, dayCapacity } from '../src/workspace/logic/engineOptions.ts';
+import { mainTree, MAIN } from '../src/workspace/logic/structures.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
@@ -151,7 +151,7 @@ const starts = (r, ...ids) => ids.map(i => r.S[i]);
   const d = { E, project: pq, order: ['A', 'B', 'C'], leveled: lv, _dragCache: {}, state: { editRev: 0 }, span: (r) => r.makespan, dragTable: scheduleActions.dragTable };
   eq(d.dragTable('airl').base.S, lv.S, 'AIRL drag with F18a on: the base plan is the levelled plan on screen');
   // the engine worker's search (from 2,000 activities) ends on the same plan as the page's
-  const { runSearch } = await import('../src/workspace/logic/engineJob.js');
+  const { runSearch } = await import('../src/workspace/logic/engineJob.ts');
   let done = null;
   await runSearch({ project: p, opts: { objective: 'time', seed: 12, iters: 20 } }, (m) => { if (m.done) done = m.done; });
   eq(starts(done.res, 'A', 'B'), starts(lvl(p, done.order), 'A', 'B'), 'worker Optimize with F57 on: the best order levelled on the per-day quantity');

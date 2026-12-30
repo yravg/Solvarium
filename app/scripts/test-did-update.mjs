@@ -23,7 +23,7 @@ console.log('the list');
 ok(DID_UPDATE.map(e => e.id).join() === 'lastTab,newTab,liveSync,urlWrite,ribbonReset,importPanelClose,riskMcClose,tuckFloats,dcmaUnblock,dcmaOnValid,dcmaRescore,playClock,playPauseOnTab,updatesPersist,calcPersist,agentBrain,agentSessionSave,firstLook',
   'eighteen named effects, in the order of the old inline body plus importPanelClose, UX-13 tuckFloats, UX-07 dcmaOnValid, AUD2-A6 riskMcClose, the New tab and Skedy\'s first look');
 ok(DID_UPDATE.filter(e => e.sets).map(e => e.id).join() === 'newTab,ribbonReset,importPanelClose,riskMcClose,playPauseOnTab,agentSessionSave', 'the six that set state are marked');
-ok(/componentDidUpdate\(prevProps, prevState\) \{\s*updateEffects\.runDidUpdate\(this, prevState\);[^\n]*\n\s*\}/.test(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')), 'App.componentDidUpdate is one call');
+ok(/componentDidUpdate\(_?prevProps(?::\s*\w+)?,\s*prevState(?::\s*\w+)?\) \{\s*if \(this\.state\.editRev !== prevState\.editRev \|\| this\.state\.draft !== prevState\.draft \|\| this\.state\.startDate !== prevState\.startDate\) this\.histCheckpoint\(\);\s*updateEffects\.runDidUpdate\(this, prevState\);[^\n]*\n\s*\}/.test(readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')), 'App checkpoints draft changes before running the ordered effects');
 
 console.log('an update with nothing changed');
 {

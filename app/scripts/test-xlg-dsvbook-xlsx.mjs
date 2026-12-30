@@ -4,14 +4,14 @@
 // checks refuse what is not a workbook and never read a personal-data sheet; dsvBookInputs.js turns the file into the core inputs by header.
 import { readDsvBook, shiftFormula } from '../src/io/xlsxDsvBook.ts';
 import { readTemplate, bookHealth } from '../src/analysis/xlg/bookHealth.ts';
-import { MAX_UPLOAD_BYTES } from '../src/io/uploadGuard.js';
+import { MAX_UPLOAD_BYTES } from '../src/io/uploadGuard.ts';
 import { tmin } from '../src/analysis/xlg/dsvTime.ts';
 import { bookInputs } from '../src/analysis/xlg/dsvBookInputs.ts';
 import { decodeRows } from '../src/analysis/xlg/dsvGantt.ts';
 import { deriveLog } from '../src/analysis/xlg/dsvLog.ts';
 import { dsvBook, dsvSteps, dsvSpools, dsvLog, dsvChain, chainSheet, DATA_DATE, PUNCH, SPOOL_MENTIONS } from './xlg-dsv-synth.mjs';
 import { writeBookXlsx } from './xlg-dsv-xlsx.mjs';
-import { holdBook, dropBook, heldBook, sheetDataDate, ganttModel, logModel, regModel, healthModel, revModel } from '../src/workspace/logic/dsvStore.js';
+import { holdBook, dropBook, heldBook, sheetDataDate, ganttModel, logModel, regModel, healthModel, revModel } from '../src/workspace/logic/dsvStore.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };
@@ -61,10 +61,10 @@ ok(JSON.stringify(I.punch) === JSON.stringify(PUNCH.map(({ ganttRow, ...p }) => 
 const noSp = { ...model, sheets: model.sheets.filter((s) => s.name !== 'Spools') }, IN = bookInputs(noSp);
 ok(IN.spools === null && IN.missing.some((m) => m.startsWith('spools')) && IN.gantt, 'a missing Spools sheet stays null and is named; the rest is read');
 
-// ---- the window store (workspace/logic/dsvStore.js): the sample until a book is imported, then the book where it has the table
+// ---- the window store (workspace/logic/dsvStore.ts): the sample until a book is imported, then the book where it has the table
 const gs = ganttModel(), hs = healthModel();
 ok(gs.src === 'sample' && gs.links.counts.links === 211 && hs.src === 'sample' && hs.F.length === 12, 'no book held: the sample Gantt (211 formula links) and its 12 findings');
-let heard = 0; const off = (await import('../src/workspace/logic/dsvStore.js')).onBook(() => heard++);
+let heard = 0; const off = (await import('../src/workspace/logic/dsvStore.ts')).onBook(() => heard++);
 holdBook('DSV book.xlsx', bytes);
 const gb = ganttModel(), lb = logModel(), rb = regModel({ punch: { 'P-01': { evidence: 'survey.pdf', by: 'R-1', at: tmin('2026-02-15') } } }), hb = healthModel();
 ok(heard === 1 && gb.src === 'book' && gb.dec.rows.length === 205 && lb.src === 'book' && lb.D.length === dsvLog().rows.length, 'a held book feeds the Gantt and the Logbook; the windows hear it');
@@ -84,4 +84,4 @@ ok(throws(() => readDsvBook(new Uint8Array(MAX_UPLOAD_BYTES + 1)), /larger than/
 ok(throws(() => readDsvBook(writeBookXlsx({ sheets: [] }).slice(0, 30)), /./), 'a cut package fails with an error, not a hang');
 
 console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+process.exitCode = fail ? 1 : 0;

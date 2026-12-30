@@ -1,11 +1,11 @@
-// FEAT-25 look-ahead: the 2-4 week window from the data date (analysis/lookahead/lookahead.js), the F24 saved filter, the Excel sheet, the chat
+// FEAT-25 look-ahead: the 2-4 week window from the data date (analysis/lookahead/lookahead.ts), the F24 saved filter, the Excel sheet, the chat
 // wording (EN + ID) and the agent handler (agent/lookaheadChat.js). Usage: npm run test:lookahead
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
-import * as L from '../src/analysis/lookahead/lookahead.js';
-import { evalFilter, describe } from '../src/workspace/logic/filterBuilder.js';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import * as L from '../src/analysis/lookahead/lookahead.ts';
+import { evalFilter, describe } from '../src/workspace/logic/filterBuilder.ts';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { lookaheadReply } from '../src/agent/lookaheadChat.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -63,6 +63,6 @@ ok(r && r.role === 'agent' && r.text.includes('3-week look-ahead') && r.text.inc
 ok(r.matches.includes('B'), 'and selects them for the Gantt');
 
 // wiring
-const f24 = src('workspace/windows/F24Window.jsx');
+const f24 = src('workspace/windows/F24Window.tsx');
 ok(f24.includes('data-testid="f24-lookahead"') && f24.includes('data-testid="f24-lookahead-xlsx"'), 'F24 has the look-ahead select and the Excel export');
 console.log('lookahead: ' + n + ' checks passed');

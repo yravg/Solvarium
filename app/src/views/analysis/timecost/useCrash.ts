@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { crashModel, endIdFor } from '../../../analysis/timecost/crash.js';
-import { modelOf, mainMilestone, p6DrivingOf, parityGate, contractDeadlineEnd } from '../../../analysis/timecost/model.js';
-import { loadRegister } from '../../../analysis/forensics/eot.js';
-import { projectKey } from '../forensics/useRevisions.js';
-import { loopBlock, breakLoops } from '../../../analysis/quality/integrity.js';
+import { crashModel, endIdFor } from '../../../analysis/timecost/crash.ts';
+import { modelOf, mainMilestone, p6DrivingOf, parityGate, contractDeadlineEnd } from '../../../analysis/timecost/model.ts';
+import { loadRegister } from '../../../analysis/forensics/eot.ts';
+import { projectKey } from '../forensics/useRevisions.ts';
+import { loopBlock, breakLoops } from '../../../analysis/quality/integrity.ts';
 
 export interface CrashHookResult {
   mo: Record<string, any>;

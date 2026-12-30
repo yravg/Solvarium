@@ -2,10 +2,10 @@
 // and the portfolio capacity (500 projects). A small fake IndexedDB stands in for the browser's. Usage: npm run test:nfr-journal
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { historyActions } from '../src/state/history.ts';
 import { LAZY } from '../src/analysis/gantt/rowWindow.ts';
-import * as V from '../src/workspace/logic/versions.js';
+import * as V from '../src/workspace/logic/versions.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, _m: m }; };
@@ -100,6 +100,19 @@ console.log('history: the 30 s autosave and the recovery offer');
   delete globalThis.indexedDB;
   const none = mk(big);
   ok(await none.histAutosave() === false, 'without IndexedDB a large project is skipped as before');
+}
+
+{
+  const id = 'account.synthetic.planner.5.6';
+  const draft = { activities: [{ id: 'A1', dur: '17' }] };
+  const app = {
+    ...historyActions, histAutoId: () => id, project: net(10), state: { draft }, _V: V, setState() {},
+  };
+  app.histCheckpoint();
+  ok(V.readAutoSave(localStorage, id)?.draft.activities[0].dur === '17', 'unapplied input is available before the timer or unload');
+  app.state.draft = null;
+  app.histCheckpoint();
+  ok(V.readAutoSave(localStorage, id) === null, 'reverting unapplied input removes its recovery offer');
 }
 
 console.log('journal: backups on save');

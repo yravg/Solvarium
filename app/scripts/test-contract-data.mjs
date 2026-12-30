@@ -1,8 +1,8 @@
 // CT-04 Contract tab data: forms.js (LD / notice / EoT numbers per library contract), scheduleReq.js (Exhibit C defaults
 // as an excChecks pack), exhibitA.js (Exhibit A scope per industry pack). Run: node scripts/test-contract-data.mjs
-import { CONTRACTS } from '../src/agent/industry/contracts.js';
-import { INDUSTRY_PACKS } from '../src/agent/industry/index.js';
-import { FORMS, FORM_FIELDS, formFor, missingForms } from '../src/analysis/contract/forms.js';
+import { CONTRACTS } from '../src/agent/industry/contracts.ts';
+import { INDUSTRY_PACKS } from '../src/agent/industry/index.ts';
+import { FORMS, FORM_FIELDS, formFor, missingForms } from '../src/analysis/contract/forms.ts';
 import { exhibitCFor, scheduleReqFor } from '../src/analysis/contract/scheduleReq.ts';
 import { exhibitAFor, defaultFormFor } from '../src/analysis/contract/exhibitA.ts';
 import { autoChecks, manualChecks, submissionCalendar } from '../src/analysis/xlg/excChecks.ts';

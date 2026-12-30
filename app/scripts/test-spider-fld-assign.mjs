@@ -7,8 +7,8 @@ import * as SP from '../src/io/spider.js';
 import { asgTree } from '../src/analysis/gantt/asgTree.ts';
 import { readAssignments } from '../src/workspace/logic/resModel.js';
 import { fieldColumns, selectFieldRows } from '../src/workspace/logic/spiderFieldList.js';
-import { catalog } from '../src/workspace/logic/tableEngine.js';
-import { asgValue, teamValue } from '../src/workspace/logic/spiderFields/assign.js';
+import { catalog } from '../src/workspace/logic/tableEngine.ts';
+import { asgValue, teamValue } from '../src/workspace/logic/spiderFields/assign.ts';
 import { build, act, link } from './spider-synth.mjs';
 import { openExport, scoreExport, compareField } from './spider-fields-golden-lib.mjs';
 

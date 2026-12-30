@@ -6,10 +6,10 @@
 import * as E from '../src/engine/engine.js';
 import { build, act, link } from './spider-synth.mjs';
 import { spiderToProject } from '../src/io/spider.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
-import { SPIDER_TABLES, TABLE_JSON, MAPPED, MINIMAL_SET, IGNORED, tableStatus } from '../src/workspace/logic/spiderSchema.js';
-import { decodeTsvBytes, encodeTsvText, parseDelimited, splitTableFiles, scanDateOrder, spiderJsonToTables, readTsvSet, projectToTsv, diffTables, tsvZip, tsvBytesOf } from '../src/workspace/logic/spiderTsv.js';
+import { SPIDER_TABLES, TABLE_JSON, MAPPED, MINIMAL_SET, IGNORED, tableStatus } from '../src/workspace/logic/spiderSchema.ts';
+import { decodeTsvBytes, encodeTsvText, parseDelimited, splitTableFiles, scanDateOrder, spiderJsonToTables, readTsvSet, projectToTsv, diffTables, tsvZip, tsvBytesOf } from '../src/workspace/logic/spiderTsv.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -155,9 +155,9 @@ await t('F13 a project that never saw a table set (day grid -> tables, SP-18-34)
 });
 
 // ================================================================ F12 export
-const { FORMATS, DEFAULT_OPTIONS, cutCodes, exportReport, buildExport, spiderFacts, exportRoundTrip, exportPreCheck, conversionPreview, customName } = await import('../src/workspace/logic/exportFormats.js');
-const { resourceIcs, resourceIntervals, icsResources, icsPreview, icsSched } = await import('../src/workspace/logic/ics.js');
-const { tableToCsv, tableToJson, tableToHtml, tableToXlsx, columnKeys, projectTables } = await import('../src/workspace/logic/tableExport.js');
+const { FORMATS, DEFAULT_OPTIONS, cutCodes, exportReport, buildExport, spiderFacts, exportRoundTrip, exportPreCheck, conversionPreview, customName } = await import('../src/workspace/logic/exportFormats.ts');
+const { resourceIcs, resourceIntervals, icsResources, icsPreview, icsSched } = await import('../src/workspace/logic/ics.ts');
+const { tableToCsv, tableToJson, tableToHtml, tableToXlsx, columnKeys, projectTables } = await import('../src/workspace/logic/tableExport.ts');
 const { mspxmlToProject } = await import('../src/io/mspxml.ts');
 const { xerToProject, parseXER } = await import('../src/io/xer.js');
 const { p6xmlToProject } = await import('../src/io/p6xml.ts');
@@ -312,10 +312,10 @@ await t('F12 Gantt SVG / HTML and Spider tables from the dialog (SP-14-10, SP-14
 });
 
 // ================================================================ F16 import wizard
-const IW = await import('../src/workspace/logic/importWizard.js');
+const IW = await import('../src/workspace/logic/importWizard.ts');
 const { writeXER, projectToXER } = await import('../src/io/xer.js');
-const { writeXlsx } = await import('../src/analysis/quality/xlsx.js');
-const { saveLearned, loadLearned } = await import('../src/io/xlsxAiMap.js');
+const { writeXlsx } = await import('../src/analysis/quality/xlsx.ts');
+const { saveLearned, loadLearned } = await import('../src/io/xlsxAiMap.ts');
 const { loadKit } = await import('./agent-harness.mjs');
 const f8 = (name, text) => ({ name, bytes: enc(text) });
 const riversideXer = () => { const p = riverside(), cpm = E.solveCPM(p); return projectToXER(p, cpm, { cpm, start: new Date('2024-07-15T00:00:00Z') }); };
@@ -478,7 +478,7 @@ await t('F16 Excel: sheets, column mapping, learned template (SP-17-23, SP-14-05
 
 // ---- canvas alignment: F16 source-to-target mapping grid
 await t('F16 mapping grid: XER, Excel, Spider tables with auto / learned / manual tags (SP-14-03, SP-14-05)', async () => {
-  const { readerGrid, excelGrid, learnedMapping, setHeaderTarget } = await import('../src/workspace/logic/importMapping.js');
+  const { readerGrid, excelGrid, learnedMapping, setHeaderTarget } = await import('../src/workspace/logic/importMapping.ts');
   const A = IW.analyze({ files: [f8('riverside.xer', riversideXer())] });
   const g = A.grid, by = (src) => g.rows.find(r => r.source === src);
   ok(g && by('TASK.task_code').target === 'id' && by('TASK.task_code').tag === 'auto' && by('TASK.task_code').sample === 'A1', 'XER: TASK.task_code -> Activity ID, auto, sample A1');
@@ -510,7 +510,7 @@ await t('F16 mapping grid: XER, Excel, Spider tables with auto / learned / manua
 });
 
 await t('F16 inline logic repair: open ends tied to the milestones (SP-14-05, SP-17-23)', async () => {
-  const { tieOpenEnds, repairProject } = await import('../src/workspace/logic/importRepair.js');
+  const { tieOpenEnds, repairProject } = await import('../src/workspace/logic/importRepair.ts');
   const { openCounts } = await import('../src/analysis/logic/generate.ts');
   const p = riverside(), clean = tieOpenEnds(p);
   eq([clean.links.length, clean.openStarts, clean.openEnds], [0, 0, 0], 'a project with its logic needs no repair');
@@ -538,9 +538,9 @@ await t('F16 Undo import restores the previous state (SP-14-05)', async () => {
 });
 
 // ================================================================ F45 fidelity, Spider-only carry
-const FD = await import('../src/workspace/logic/fidelity.js');
+const FD = await import('../src/workspace/logic/fidelity.ts');
 const { buildSpiderCarry, spiderFromSource, carriedAttributes, CARRY_MAX_CHARS } = await import('../src/io/spiderCarry.ts');
-const { stripCarry, pickCarry } = await import('../src/workspace/logic/carry.js');
+const { stripCarry, pickCarry } = await import('../src/workspace/logic/carry.ts');
 const { readFileSync } = await import('node:fs');
 // canonical form for comparing two exports: sorted keys, empty arrays and empty strings dropped (the export omits them)
 const canonJ = (v) => (Array.isArray(v) ? v.map(canonJ) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter(k => !(Array.isArray(v[k]) && !v[k].length) && v[k] !== '').map(k => [k, canonJ(v[k])])) : v);
@@ -609,7 +609,7 @@ await t('F45 matrix and live round trips (SP-01-03, SP-02-13, SP-19-11)', () => 
 });
 
 // ================================================================ F65 publish
-const PB = await import('../src/workspace/logic/publish.js');
+const PB = await import('../src/workspace/logic/publish.ts');
 const http = await import('node:http');
 
 await t('F65 viewer page and offline package (SP-16-09, SP-16-08)', () => {
@@ -692,11 +692,11 @@ await t('F65 hosting target: upload, notes, delete, 404 (SP-AA-04)', async () =>
 });
 
 // ================================================================ F70 command reference
-const CR = await import('../src/workspace/logic/cmdRef.js');
-const PH = await import('../src/workspace/logic/phaseOps.js');
-const DSH = await import('../src/workspace/logic/docSheets.js');
-const RB = await import('../src/workspace/logic/refBooks.js');
-const { CATALOG } = await import('../src/workspace/catalog.js');
+const CR = await import('../src/workspace/logic/cmdRef.ts');
+const PH = await import('../src/workspace/logic/phaseOps.ts');
+const DSH = await import('../src/workspace/logic/docSheets.ts');
+const RB = await import('../src/workspace/logic/refBooks.ts');
+const { CATALOG } = await import('../src/workspace/catalog.ts');
 const rsCtx = (extra = {}) => ctxOf(riverside(), { state: null, ...extra });
 const GW = 'Groundworks & foundations';
 
@@ -796,7 +796,7 @@ await t('F70 document sheet: fields, filter, formula, apply (SP-AB-15)', () => {
 function throwsC(f) { try { f(); return false; } catch { return true; } }
 
 await t('F70 update a reference book version, insert a command into a script (SP-AB-16, SP-AB-10)', async () => {
-  const RB = await import('../src/workspace/logic/refBooks.js');
+  const RB = await import('../src/workspace/logic/refBooks.ts');
   const v3 = { code: 'RIV-NORMS', version: '3', name: 'Norms', rules: [{ wbs: 'Groundworks', field: 'dur', op: 'mul', value: 1.1, label: 'excavator norm' }] };
   const first = RB.updateBookVersion([], v3);
   ok(first.ok && first.from === null && first.to === '3' && first.books.length === 1, 'the first version of a code is stored as given');
@@ -852,7 +852,7 @@ await t('Strings: every key the windows use exists in English and Indonesian wit
   for (const k of ['size', 'ext', 'sig']) used.add('f16_chk_' + k);
   for (const k of ['owner', 'editor', 'viewer']) used.add('f65_role_' + k);
   for (const k of ['upload', 'notes', 'delete', 'open']) used.add('f65_act_' + k);
-  { const { XER_MAP, SPIDER_MAP } = await import('../src/workspace/logic/importMapping.js'); for (const [, , tg] of [...XER_MAP, ...SPIDER_MAP]) used.add('f16_tg_' + tg); used.add('f16_tg_user_field'); used.add('f16_tg_activity_code'); }
+  { const { XER_MAP, SPIDER_MAP } = await import('../src/workspace/logic/importMapping.ts'); for (const [, , tg] of [...XER_MAP, ...SPIDER_MAP]) used.add('f16_tg_' + tg); used.add('f16_tg_user_field'); used.add('f16_tg_activity_code'); }
   for (const k of ['activities', 'links', 'durations', 'lags']) used.add('f12_pre_' + k);
   used.add('f70_sa_exists'); // t('f70_sa_' + r.error) in F70Window saveAsNow
   const bare = [...used].filter(k => /_$/.test(k)); // 'f13_source_' + x style prefixes are covered above

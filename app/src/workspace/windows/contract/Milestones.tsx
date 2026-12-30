@@ -7,15 +7,15 @@ import { EmptyState, Field, Input, Select, StatusPill, Table } from '../../../de
 import { addStrings } from '../../../i18n/index.js';
 import S from '../../../i18n/ws/contractAgreement.json' with { type: 'json' };
 import { milestoneView } from '../../../analysis/contract/view.ts';
-import { MILESTONE_TYPES, RATE_UNITS, blankCT01, validate } from '../../../analysis/contract/model.js';
-import { formFor } from '../../../analysis/contract/forms.js';
-import { inputsFor, saveSetup } from '../../../analysis/timecost/model.js';
+import { MILESTONE_TYPES, RATE_UNITS, blankCT01, validate } from '../../../analysis/contract/model.ts';
+import { formFor } from '../../../analysis/contract/forms.ts';
+import { inputsFor, saveSetup } from '../../../analysis/timecost/model.ts';
 import { ldCapFrom, setLd, wholeKey } from '../../../analysis/timecost/costs.js';
-import { loadRegister } from '../../../analysis/forensics/eot.js';
-import { projectKey } from '../../../analysis/forensics/stores.js';
+import { loadRegister } from '../../../analysis/forensics/eot.ts';
+import { projectKey } from '../../../analysis/forensics/stores.ts';
 import { ldSheetRows } from '../../../analysis/contract/sheet.ts';
-import { csvText } from '../../../util/csv.js';
-import { downloadFile } from '../../../util/download.js';
+import { csvText } from '../../../util/csv.ts';
+import { downloadFile } from '../../../util/download.ts';
 import { confirmDialog } from '../../../util/appDialog.ts';
 addStrings(S);
 

@@ -1,8 +1,8 @@
 // F111 Out-of-sequence progress (AUD2-D2): every link whose successor progressed before the relationship allows (FS / SS / FF / SF + lag) as of
-// the data date, with the count, and a click that shows the pair in the Gantt. Logic: analysis/forensics/oos.js.
+// the data date, with the count, and a click that shows the pair in the Gantt. Logic: analysis/forensics/oos.ts.
 import React, { useMemo } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
-import { outOfSequence, oosSummary } from '../../analysis/forensics/oos.js';
+import { outOfSequence, oosSummary } from '../../analysis/forensics/oos.ts';
 import { useAppRev, Btn as RawBtn, Sec as RawSec, Kpi as RawKpi, showInGantt } from './c04kit.tsx';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;

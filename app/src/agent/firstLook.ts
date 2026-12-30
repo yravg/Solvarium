@@ -19,10 +19,11 @@
 //   syncFirstLook({ offline, chat, model, timeoutMs })  -> { source: 'model', model, summary, text } | { source: 'rules', text, reason }
 //   firstLookOnOpen(app, { force })  -> { ran, posted?, source?, skipped? }   builds, publishes to the bus (LOOK_BUS), posts to Assist, then syncs
 // Refusals: nothing throws past firstLookOnOpen; a build that fails publishes { status: 'error', err }.
-import * as Agent from './agent.js';
-import { buildInsights, hasAgentHistory, DEFAULT_PICK } from './insights.js';
+import * as Agent from './agent.ts';
+import { buildInsights, hasAgentHistory, DEFAULT_PICK } from './insights.ts';
 import { bus } from '../workspace/logic/viewBus.js';
-import { LOOK_BUS, openKey, firstLookOn } from './firstLookOn.js';
+import { LOOK_BUS, openKey, firstLookOn } from './firstLookOn.ts';
+import { requireAgentWasm, wasmAgentFirstLook } from '../engine/agentWasmBridge.ts';
 
 export type FirstLookQuestionId = 'critical' | 'health' | 'drag' | 'resources' | 'float' | 'crash';
 
@@ -42,8 +43,8 @@ export interface FirstLookOpenResult {
   reason?: string;
 }
 
-// one panel line per answer: a first line that only announces a list (ends with ':') takes the next line too, so the fact is never cut off
-export const firstLine = (lines: ReadonlyArray<string> | null | undefined): string => { const a = plain((lines || [])[0] || ''), b = plain((lines || [])[1] || ''); return /:\s*$/.test(a) && b ? a + ' ' + b : a; };
+export const firstLine = (lines: ReadonlyArray<string> | null | undefined): string =>
+  requireAgentWasm('firstLine', wasmAgentFirstLook<string>({ fn: 'first_line', lines: lines || [] }), () => '');
 
 export const CATALOGUE: readonly string[] = Object.freeze([...DEFAULT_PICK, 'float', 'crash']);
 const TYPE_TO_ID: Record<string, string> = { critical: 'critical', dcma: 'health', drag: 'drag', overload_days: 'resources', zerofloat: 'float', crash_advice: 'crash' };
@@ -66,15 +67,12 @@ export function countUsage(sessions: ReadonlyArray<Record<string, any>> | null |
   return out;
 }
 
-const int = (v: unknown): number => (Number.isFinite(Number(v)) ? Math.max(0, Math.min(MAX_COUNT, Math.floor(Number(v)))) : 0);
 export function mergeUsage(stored: Record<string, unknown> | null | undefined, fresh: Record<string, unknown> | null | undefined): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const id of CATALOGUE) { const n = Math.max(int((stored || {})[id]), int((fresh || {})[id])); if (n) out[id] = n; }
-  return out;
+  return requireAgentWasm('mergeUsage', wasmAgentFirstLook<Record<string, number>>({ fn: 'merge_usage', stored: stored || {}, fresh: fresh || {} }), () => ({}));
 }
 
 export function rankQuestions(usage: Record<string, unknown> | null | undefined, n = 4): string[] {
-  return CATALOGUE.map((id, i) => ({ id, i, c: int((usage || {})[id]) })).sort((a, b) => b.c - a.c || a.i - b.i).slice(0, n).map((x) => x.id);
+  return requireAgentWasm('rankQuestions', wasmAgentFirstLook<string[]>({ fn: 'rank_questions', usage: usage || {}, n }), () => [...DEFAULT_PICK].slice(0, n));
 }
 
 export function readUsage(storage: Storage): Record<string, number> { try { const j = JSON.parse(storage.getItem(USAGE_KEY) || '{}'); return mergeUsage(j, {}); } catch { return {}; } }
@@ -84,8 +82,8 @@ const SYNC_SYSTEM = [
   'You are Skedy, a scheduling assistant. Rewrite the rule answers below as a short summary for a planner: at most 5 short lines, plain text.',
   'Use ONLY the facts given. Do not add numbers, dates, activities or advice that are not in them. Do not propose or make any edit and do not call any tool.',
 ].join('\n');
-const nums = (s: unknown): string[] => String(s || '').match(/\d+(?:[.,]\d+)?/g) || [];
-const grounded = (text: string, facts: string): boolean => { const have = new Set(nums(facts)); return nums(text).every((x) => have.has(x)); };
+const grounded = (text: string, facts: string): boolean =>
+  requireAgentWasm('isGrounded', wasmAgentFirstLook<boolean>({ fn: 'is_grounded', text, facts }), () => false);
 
 export async function syncFirstLook({ offline, chat, model = '', timeoutMs = 20000, name = '' }: {
   offline: { markdown: string };

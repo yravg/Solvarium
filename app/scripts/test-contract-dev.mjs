@@ -1,8 +1,8 @@
 // CT-08: every Development folder item gets a valid synthetic agreement on its own form, dates follow the start.
 import { devItems } from '../src/projects/devFolder.ts';
 import { devAgreement, withDevAgreement } from '../src/analysis/contract/devAgreement.ts';
-import { validate } from '../src/analysis/contract/model.js';
-import { packById } from '../src/agent/industry/index.js';
+import { validate } from '../src/analysis/contract/model.ts';
+import { packById } from '../src/agent/industry/index.ts';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fails++; };
 const items = devItems();
 ok(items.length === 16, '16 development items (3 offshore + 12 packs + road): ' + items.length);

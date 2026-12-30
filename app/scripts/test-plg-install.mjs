@@ -1,4 +1,4 @@
-// PLG-012: install and uninstall for the Installed list (workspace/logic/extInstall.js). The consent model (scopes by tier, "will not", the Adds list,
+// PLG-012: install and uninstall for the Installed list (workspace/logic/extInstall.ts). The consent model (scopes by tier, "will not", the Adds list,
 // an update asks only for the new scopes), a bad file is refused with the reason, an install writes the registry record, the browser assets
 // and the open project's assets as ONE commit, and an uninstall gives the stores and the project back byte for byte. Uses the first-party
 // packs of app/public/extensions/ on the 1km road #5 demo.
@@ -6,10 +6,10 @@
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { spiderToProject } from '../src/io/spider.js';
-import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
-import { inspectPackage, consentModel, installPackage, uninstallPackage, installFromPost } from '../src/workspace/logic/extInstall.js';
+import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
+import { inspectPackage, consentModel, installPackage, uninstallPackage, installFromPost } from '../src/workspace/logic/extInstall.ts';
 import { makeApi } from '../src/workspace/api.js';
-import { setRole } from '../src/projects/role.js';
+import { setRole } from '../src/projects/role.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };

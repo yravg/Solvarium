@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const FILE = fileURLToPath(new URL('./mcp.local.json', import.meta.url));
 const hash = (t) => createHash('sha256').update(String(t)).digest('hex');
 const POLL_MS = 20000;
-const MCP_JS = new URL('./src/plugins/mcp.js', import.meta.url).href;
+const MCP_JS = new URL('./src/plugins/mcp.ts', import.meta.url).href;
 
 function readBody(req) {
   return new Promise((resolve, reject) => {

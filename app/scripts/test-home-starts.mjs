@@ -1,11 +1,11 @@
 // Home tab step 4 (docs/roadmap/home-tab.md; PRD HOM-030, 031, 041, 043, 080; canvas boards HM01, HM06): the pure core
 // workspace/logic/homeStarts.js and its strings in every language. Numbers below are hand-computed in the comments.
 // Usage: node scripts/test-home-starts.mjs
-import * as S from '../src/workspace/logic/homeStarts.js';
-import { PRESETS } from '../src/agent/presets.js';
+import * as S from '../src/workspace/logic/homeStarts.ts';
+import { PRESETS } from '../src/agent/presets.ts';
 import home from '../src/i18n/ws/home.json' with { type: 'json' };
-import { CATALOG } from '../src/projects/store.js';
-import { demoFirst } from '../src/projects/demo.js';
+import { CATALOG } from '../src/projects/store.ts';
+import { demoFirst } from '../src/projects/demo.ts';
 
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
@@ -21,7 +21,7 @@ eq(S.startList(false).filter(s => s.disabled).map(s => s.fix), ['ws.home.open_de
 eq(S.startList(true).map(s => s.fix).join(''), '', 'a live start offers no fix');
 ok(Object.values(home).every(t => t['ws.home.open_demo']), 'Open a demo has a string in every language');
 eq(S.STARTS.filter(s => s.preset).map(s => s.preset), ['dcma', 'critical', 'summary'], 'health, critical path and summary send the dcma, critical and summary presets');
-ok(S.STARTS.filter(s => s.preset).every(s => PRESETS.some(p => p.id === s.preset)), 'every preset a start names exists in agent/presets.js');
+ok(S.STARTS.filter(s => s.preset).every(s => PRESETS.some(p => p.id === s.preset)), 'every preset a start names exists in agent/presets.ts');
 
 // ---- recent rows (HOM-031): most recently edited first; ties by name then id; bad rows dropped
 const rows = [

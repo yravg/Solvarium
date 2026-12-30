@@ -8,9 +8,9 @@ import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.tsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl as RawTbl, WriteBtn, fm, hh, n0 } from './dsvkit.tsx';
 import type { DsvMsg } from './dsvkit.tsx';
 import type { BookApi } from './F122kit.tsx';
-import { logModel, logFixOp } from '../logic/dsvStore.js';
-import { writeXlsx, download } from '../../analysis/quality/xlsx.js';
-import { useHostView } from '../logic/hostView.js';
+import { logModel, logFixOp } from '../logic/dsvStore.ts';
+import { writeXlsx, download } from '../../analysis/quality/xlsx.ts';
+import { useHostView } from '../logic/hostView.ts';
 
 const VIEWS = ['log', 'charter'] as const;
 type ViewKey = (typeof VIEWS)[number];

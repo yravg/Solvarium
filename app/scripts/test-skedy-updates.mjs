@@ -4,7 +4,7 @@
 import fs from 'fs';
 import { spiderToProject } from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';
-import { cloneProject } from '../src/analysis/forensics/rev.js';
+import { cloneProject } from '../src/analysis/forensics/rev.ts';
 import { cadenceDates, updateCycle, runUpdate } from '../src/agent/update/periodUpdate.ts';
 
 let fails = 0;

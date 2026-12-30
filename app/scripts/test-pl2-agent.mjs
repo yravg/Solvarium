@@ -1,13 +1,13 @@
 // PlanLab PRD wave 2, agent cluster (docs/prds/planlabai.prd.md): the chat agent's QSRA, TIA and progress answers come from the OPEN project
 // through the analysis modules (agent/analysisLive.js), never from the demo tables. Pure logic, no DOM, no client data.
 import fs from 'fs';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import * as E from '../src/engine/engine.js';
 import * as AT from '../src/agent/analysisTools.ts';
 import * as L from '../src/agent/analysisLive.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { expandTemplate } from '../src/analysis/risk/uncertainty.js';
-import { statusUpdate } from '../src/analysis/progress/status.js';
+import { expandTemplate } from '../src/analysis/risk/uncertainty.ts';
+import { statusUpdate } from '../src/analysis/progress/status.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + got : '')); if (!c) fails++; };
@@ -123,7 +123,7 @@ ok(/if \(env\.live\) return \{ key, \.\.\.env\.live \}/.test(tools) && tools.ind
 ok(/R\.demo \? '[^']*[Dd]emo data[^']*'/.test(chat), 'a demo answer says in its text that it is demo data');
 const demoA = AT.answerAnalysis('What is the P80 finish?', { ...env, isDemo: true, demo: { rev: 'rev 07', dataDate: '15/10/2024', risk: { p80: '12/12/2024' } }, live: { text: ['x'] } });
 ok(demoA.record.demo === true && !/^x$/.test(flat(demoA)), 'on the demo the demo table answers and the record is flagged demo');
-ok(!/analysisLive/.test(read('../src/main.jsx')) && !/from '\.\.\/agent\/analysisLive\.js'/.test(chat), 'analysisLive.js is never imported statically (single-file budget)');
+ok(!/analysisLive/.test(read('../src/main.tsx')) && !/from '\.\.\/agent\/analysisLive\.js'/.test(chat), 'analysisLive.js is never imported statically (single-file budget)');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall pl2-agent checks passed');
 process.exit(fails ? 1 : 0);

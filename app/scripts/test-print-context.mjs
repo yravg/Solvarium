@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { datasets, solveCPM } from '../src/engine/engine.js';
-import { freeFloats } from '../src/analysis/gantt/layers.js';
+import { freeFloats } from '../src/analysis/gantt/layers.ts';
 import { printContext } from '../src/analysis/printLab/context.ts';
 
 const project = datasets.construction();

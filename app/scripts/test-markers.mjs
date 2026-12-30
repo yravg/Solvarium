@@ -2,7 +2,7 @@
 // date-time is set, optionally recurring, with line type, hatching, thickness, density, colour and a display switch. Pure logic, hand-computed.
 // Usage: node scripts/test-markers.mjs
 import assert from 'node:assert/strict';
-import * as M from '../src/analysis/gantt/markers.js';
+import * as M from '../src/analysis/gantt/markers.ts';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
 import wc from '../src/i18n/ws/wc.json' with { type: 'json' };
 

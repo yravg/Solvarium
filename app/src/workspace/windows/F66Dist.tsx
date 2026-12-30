@@ -1,12 +1,12 @@
 // I-02 (MC-003) Data distribution: a section of the F66 Results tab. Quantity (finish / cost), bins, the cumulative line, percentile markers, a percentile table, Copy as table
 // and Export PNG. It re-bins the samples of the run on screen (logic/distribution.js); no new run.
 import React, { useEffect, useMemo, useState } from 'react';
-import * as D from '../logic/distribution.js';
-import { summary } from '../logic/mcSetup.js';
-import { pct } from '../../analysis/risk/sample.js';
-import { wdAt } from '../../analysis/risk/sensitivity.js';
-import { rasterizeSvg } from '../logic/exportRaster.js';
-import { download } from '../../analysis/forensics/xlsx.js';
+import * as D from '../logic/distribution.ts';
+import { summary } from '../logic/mcSetup.ts';
+import { pct } from '../../analysis/risk/sample.ts';
+import { wdAt } from '../../analysis/risk/sensitivity.ts';
+import { rasterizeSvg } from '../logic/exportRaster.ts';
+import { download } from '../../analysis/forensics/xlsx.ts';
 import { Chip, Btn, Sec, Check } from './c10kit.tsx';
 import { Select } from './imexKit.tsx';
 

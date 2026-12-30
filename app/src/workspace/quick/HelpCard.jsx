@@ -1,10 +1,10 @@
 // F1 contextual help (U12 SP-UX-12-04): a small card about the control the user pointed at: its name, the Help-centre section that
 // mentions it (or the guide of the current view), a link to the feature screen when the control sits in one, and the full Help centre.
 import React, { useEffect, useMemo, useRef } from 'react';
-import { tr, getLocale } from '../../i18n/index.js';
+import { tr, getLocale } from '../../i18n/index.ts';
 import { openHelp } from '../../help/open.js';
-import { loadGuides, guideForTab } from '../../help/guides.js';
-import guideSources from '../../help/guideSources.js';
+import { loadGuides, guideForTab } from '../../help/guides.ts';
+import guideSources from '../../help/guideSources.ts';
 import { helpTarget } from '../logic/discover.js';
 import { getQuick } from '../logic/quick.js';
 

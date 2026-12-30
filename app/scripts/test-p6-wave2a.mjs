@@ -11,7 +11,7 @@ import {
   computeBaselineEvm,
   baselineBarMetrics,
   readBaselines,
-} from '../src/analysis/baselines/baselines.js';
+} from '../src/analysis/baselines/baselines.ts';
 import {
   previewUpdateProgress,
   applyUpdateProgress,
@@ -33,12 +33,12 @@ import {
   readCurveDictionary,
   upsertCustomCurve,
   deleteCustomCurve,
-} from '../src/workspace/logic/curves.js';
-import { setAssignment, assignmentRows } from '../src/workspace/p6bp/resources.js';
-import actionsProject from '../src/workspace/p6mode/actionsProject.js';
-import actionsEnterprise from '../src/workspace/p6mode/actionsEnterprise.js';
-import actionsTools from '../src/workspace/p6mode/actionsTools.js';
-import actionsAdmin from '../src/workspace/p6mode/actionsAdmin.js';
+} from '../src/workspace/logic/curves.ts';
+import { setAssignment, assignmentRows } from '../src/workspace/p6bp/resources.ts';
+import actionsProject from '../src/workspace/p6mode/actionsProject.ts';
+import actionsEnterprise from '../src/workspace/p6mode/actionsEnterprise.ts';
+import actionsTools from '../src/workspace/p6mode/actionsTools.ts';
+import actionsAdmin from '../src/workspace/p6mode/actionsAdmin.ts';
 
 const baseProject = {
   code: 'MRTI-U14',

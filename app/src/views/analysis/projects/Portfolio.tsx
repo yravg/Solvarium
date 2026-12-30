@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement, ReactNode } from 'react';
 import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.tsx';
-import { compareSubmittals, filterSubmittals, sortRows, sortBy, scoreScheme, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecords, submittalRecord, registerRow, setRouteStep, submittalCsv, APPROVAL_ROLES, ROUTE_DECISIONS, topRiskCount, daysToNext, TOP_RISK_SCORE, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy, filterProposals, flagged, finishPreview } from '../../../analysis/reports/portfolio.js';
-import { runScheme, presetScheme, PRESETS } from '../../../analysis/quality/metrics.js';
-import { scheduleOf } from '../../../analysis/quality/schedule.js';
+import { compareSubmittals, filterSubmittals, sortRows, sortBy, scoreScheme, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecords, submittalRecord, registerRow, setRouteStep, submittalCsv, APPROVAL_ROLES, ROUTE_DECISIONS, topRiskCount, daysToNext, TOP_RISK_SCORE, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy, filterProposals, flagged, finishPreview } from '../../../analysis/reports/portfolio.ts';
+import { runScheme, presetScheme, PRESETS } from '../../../analysis/quality/metrics.ts';
+import { scheduleOf } from '../../../analysis/quality/schedule.ts';
 import { loadSchemes, schemeOfSet } from '../../../analysis/quality/schemeStore.ts';
 import { readSchedule } from '../../../io/readSchedule.js';
-import { latestCutoff } from '../../../projects/store.js';
+import { latestCutoff } from '../../../projects/store.ts';
 import { tr } from '../../../i18n/index.js';
 import GateEditor from './GateEditor.tsx';
 import type { GateRules } from './GateEditor.tsx';
@@ -14,9 +14,9 @@ import Deficiencies from './Deficiencies.tsx';
 import PortfolioDash from './PortfolioDash.tsx';
 import ProgressRounds from './ProgressRounds.tsx';
 import { listRounds, stageReturn, proposalsOf, rejectProposals, acceptProposals } from '../../../analysis/reports/progressStore.ts';
-import { demoEntry } from '../../../projects/demo.js';
-import { keyActivate } from '../../../util/keyActivate.js';
-import { fileStem } from '../../../util/fileStem.js';
+import { demoEntry } from '../../../projects/demo.ts';
+import { keyActivate } from '../../../util/keyActivate.ts';
+import { fileStem } from '../../../util/fileStem.ts';
 
 type PortfolioViewMode = 'dashboard' | 'full';
 

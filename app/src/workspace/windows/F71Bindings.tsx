@@ -2,8 +2,8 @@
 // mode, and the proposals that bindings raised and that wait for Accept. The model and the checks are logic/scriptBindings.js; the runs are logic/bindingsRuntime.js.
 import React, { useState, useEffect, useMemo, Fragment } from 'react';
 import type { ReactNode } from 'react';
-import { TRIGGERS, MODES, MENU_GROUPS, newBinding, validate, rowState, whereKind, scriptFacts, normCombo, canEdit, canBindTo, bindingsOf } from '../logic/scriptBindings.js';
-import { dryRun, pendingList, subscribe, applyProposal, dropPending } from '../logic/bindingsRuntime.js';
+import { TRIGGERS, MODES, MENU_GROUPS, newBinding, validate, rowState, whereKind, scriptFacts, normCombo, canEdit, canBindTo, bindingsOf } from '../logic/scriptBindings.ts';
+import { dryRun, pendingList, subscribe, applyProposal, dropPending } from '../logic/bindingsRuntime.ts';
 import { readEffective, capOf } from '../logic/editions.js';
 import { Chip, Btn, Sec, Callout, Row, Check } from './c11kit.tsx';
 

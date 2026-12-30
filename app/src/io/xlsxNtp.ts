@@ -13,7 +13,7 @@
 // functions GetFirstColumnOfMerge(ref) / GetLastColumnOfMerge(ref) (first / last column of the Gantt-sheet merge holding the cell,
 // the cell's own column when not merged). Sheet names compare without case (ASCII). Text from a fractional number is not covered.
 
-import { edate } from '../analysis/xlg/cdRules.js';
+import { edate } from '../analysis/xlg/cdRules.ts';
 
 export interface ExcelErrorValue {
   err: string;

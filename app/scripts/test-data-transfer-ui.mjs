@@ -22,7 +22,7 @@ const res = () => pg.evaluate(() => (window.__wsApp.project.resources || []).map
 await pg.goto(BASE);
 await pg.waitForSelector('.gtop', { timeout: 60000 });
 console.log('open the 1km road #5 demo');
-const opened = await pg.evaluate(async () => { const m = await import('/src/projects/demo.js'); return !!(await m.openDemoProject(window.__wsApp)); });
+const opened = await pg.evaluate(async () => { const m = await import('/src/projects/demo.ts'); return !!(await m.openDemoProject(window.__wsApp)); });
 ok(opened, 'the demo project opened');
 if (await has('login-gate')) await pg.locator(sel('login-cancel')).evaluate(el => el.click());
 await pg.waitForTimeout(5000); // the demo load settles the workspace; a window opened before it is closed again

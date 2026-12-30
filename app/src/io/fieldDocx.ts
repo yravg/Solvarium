@@ -7,11 +7,9 @@
 //   Attendees keep company and role only; a name column is never read (fieldPob isIdentity). Headings map to the 9 standard items by
 //   their variant wording; an item no heading maps to is 'missing'. Tables are read by their header row.
 // diffItems(a, b) -> [{ item, before, after }] the R0 to Rn compare when a revision carries no tracked changes.
-import { strFromU8 } from 'fflate';
-import { safeUnzip } from './safeZip.js';
-import { MAX_UPLOAD_BYTES } from './uploadGuard.js';
-import { isIdentity } from '../analysis/xlg/fieldPob.js';
-import { textDate, clock } from '../analysis/xlg/fieldUtil.js';
+import { isIdentity } from '../analysis/xlg/fieldPob.ts';
+import { textDate, clock } from '../analysis/xlg/fieldUtil.ts';
+import { requireIoWasm, wasmFieldDocxRead } from '../engine/ioWasmBridge.ts';
 
 export interface DocxChange {
   from: string;
@@ -87,41 +85,11 @@ export interface MomItemDiff {
   after: string | null;
 }
 
-const unx = (s: unknown): string => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
-const runs = (x: string, tag: string): string => [...x.matchAll(new RegExp(`<w:${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</w:${tag}>`, 'g'))].map(m => unx(m[1])).join('');
-
-function paragraph(px: string): DocxParagraphBlock {
-  let text = '', before = '';
-  const changes: DocxChange[] = [];
-  const comments = [...px.matchAll(/<w:commentRangeStart w:id="(\d+)"/g)].map(m => m[1]);
-  let pendingDel: { from: string; at: number } | null = null;
-  for (const m of px.matchAll(/<w:(del|ins)\b([^>]*)>([\s\S]*?)<\/w:\1>|<w:r\b[^>]*>([\s\S]*?)<\/w:r>/g)) {
-    if (m[1] === 'del') { const t = runs(m[3], 'delText'); before += t; pendingDel = { from: t, at: text.length }; continue; }
-    if (m[1] === 'ins') {
-      const t = runs(m[3], 't');
-      if (pendingDel) { const seg = (text.slice(0, pendingDel.at).split(/[;(,]/).pop() ?? '').trim(); changes.push({ from: pendingDel.from, to: t, label: seg.split(/\s+/)[0] || '' }); pendingDel = null; }
-      text += t; continue;
-    }
-    const t = runs(m[4], 't'); text += t; before += t; pendingDel = null;
-  }
-  return { kind: 'p', text, before, changes, comments };
-}
-
 export function readDocx(bytes: Uint8Array | ArrayBuffer | ArrayLike<number>): DocxDocument {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes as ArrayBuffer);
-  if (u8.length > MAX_UPLOAD_BYTES) throw new Error('the document is larger than ' + Math.round(MAX_UPLOAD_BYTES / 1048576) + ' MB');
-  if (!(u8[0] === 0x50 && u8[1] === 0x4B)) throw new Error('not a Word document (.docx)');
-  const parts = safeUnzip(u8, { filter: (f: { name: string }) => f.name === 'word/document.xml' || f.name === 'word/comments.xml' });
-  if (!parts['word/document.xml']) throw new Error('not a Word document (no word/document.xml)');
-  const x = strFromU8(parts['word/document.xml']), body = (/<w:body>([\s\S]*)<\/w:body>/.exec(x) || ['', x])[1];
-  const blocks: DocxBlock[] = [];
-  for (const m of body.matchAll(/<w:tbl>([\s\S]*?)<\/w:tbl>|<w:p\b[^>]*?(?:\/>|>([\s\S]*?)<\/w:p>)/g)) {
-    if (m[1] != null) blocks.push({ kind: 'table', rows: [...m[1].matchAll(/<w:tr\b[^>]*>([\s\S]*?)<\/w:tr>/g)].map(r => [...r[1].matchAll(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc>/g)].map(c => paragraph(c[1]).text.trim())) });
-    else blocks.push(paragraph(m[2] || ''));
-  }
-  const cx = parts['word/comments.xml'] ? strFromU8(parts['word/comments.xml']) : '';
-  const comments: Record<string, string> = Object.fromEntries([...cx.matchAll(/<w:comment\b[^>]*w:id="(\d+)"[^>]*>([\s\S]*?)<\/w:comment>/g)].map(m => [m[1], runs(m[2], 't').trim()]));
-  return { blocks, comments };
+  const w = requireIoWasm('readDocx', wasmFieldDocxRead<DocxDocument>(u8));
+  if (w.ok && w.doc) return w.doc;
+  throw new Error(w.error || 'not a Word document (.docx)');
 }
 
 export const STANDARD_ITEMS: ReadonlyArray<readonly [string, RegExp]> = [

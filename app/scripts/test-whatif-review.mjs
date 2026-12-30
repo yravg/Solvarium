@@ -4,14 +4,14 @@
 // Pure node, synthetic data only. Usage: npm run test:whatif-review
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { applyIntent, whatIfRows, whatIfTable, enforceSpace } from '../src/workspace/logic/generative.js';
-import { resolveEditIntent, productivityFactor, parseDurationIntent, parseConstraintIntent, parseCalendarDate } from '../src/agent/agent.js';
-import { BROAD_CASES } from '../src/agent/evalset.broad.js';
-import * as W from '../src/workspace/logic/chatWire.js';
-import { planFor, PLAN_NAME } from '../src/workspace/logic/scenarioPlan.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
-import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.js';
-import { setLocale, loadTable } from '../src/i18n/index.js';
+import { applyIntent, whatIfRows, whatIfTable, enforceSpace } from '../src/workspace/logic/generative.ts';
+import { resolveEditIntent, productivityFactor, parseDurationIntent, parseConstraintIntent, parseCalendarDate } from '../src/agent/agent.ts';
+import { BROAD_CASES } from '../src/agent/evalset.broad.ts';
+import * as W from '../src/workspace/logic/chatWire.ts';
+import { planFor, PLAN_NAME } from '../src/workspace/logic/scenarioPlan.ts';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
+import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.ts';
+import { setLocale, loadTable } from '../src/i18n/index.ts';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import { buildOffshore } from './fixture-offshore.mjs';
 import { loadKit } from './agent-harness.mjs';
@@ -34,7 +34,7 @@ console.log('FEAT-01 the chat what-if table scores on the levelled plan (AIRL by
   const fi = head.indexOf('Finish'), ci = head.indexOf('Change (days)');
   ok(Number(base[fi]) === app.span(levelled(off)), 'the open schedule row is its AIRL levelled finish (' + base[fi] + '), not CPM (' + E.solveCPM(off).makespanWd + ')');
   ok(Number(sc[ci]) < 0, 'a second HLV gives a negative change in the chat table (' + sc[ci] + ')');
-  ok(src('workspace/logic/chatWire.js').includes('planFor(') && src('workspace/windows/F80Window.jsx').includes('planFor('), 'chat and F80 share one plan function (scenarioPlan.planFor)');
+  ok(src('workspace/logic/chatWire.ts').includes('planFor(') && src('workspace/windows/F80Window.tsx').includes('planFor('), 'chat and F80 share one plan function (scenarioPlan.planFor)');
   const cpmApp = fakeApp(off), x = planFor(cpmApp, off, { engine: 'cpm' });
   ok(x.used === 'cpm' && x.res.makespanWd === E.solveCPM(off).makespanWd, 'the CPM engine choice of F80 still scores on CPM');
   ok(PLAN_NAME.airl === 'SolvaLevel (AIRL)' && PLAN_NAME.spider === 'SolvaSpider · RSC', 'plan names for the header');
@@ -129,7 +129,7 @@ console.log('FEAT-13 calendar dates in constraint prompts (EN + ID)');
 
 console.log('FEAT-18 export the comparison to Excel from chat');
 {
-  const { WANTS_GENERATIVE } = await import('../src/workspace/logic/generativeGate.js');
+  const { WANTS_GENERATIVE } = await import('../src/workspace/logic/generativeGate.ts');
   for (const q of ['export the comparison to Excel', 'ekspor perbandingan ke Excel', 'download the scenarios as an xlsx workbook'])
     ok(W.WANTS_BOOK.test(q) && WANTS_GENERATIVE.test(q), 'the book wording reaches chatWire: ' + q);
   ok(!W.WANTS_BOOK.test('export the schedule to XER') && !W.WANTS_BOOK.test('Compare: gandakan HLV vs tambah PLB'), 'other wording does not');
@@ -174,8 +174,8 @@ console.log('FEAT-28 the scenario cap keeps pinned, active and parent scenarios 
   ok(['s0', 's1', 's2', 's3'].every(x => ids.includes(x)) && ids.includes('s13') && ids.includes('s12'), 'pinned, active, parent and weather twin survive: ' + ids.join(','));
   ok(dropped.length + keep.length === 14 && dropped.every(s => !s.pinned) && ids.join() === L.filter(s => ids.includes(s.id)).map(s => s.id).join(), 'the rest is dropped, list order kept');
   ok(pruneScenarios(L.slice(0, 5), 10).dropped.length === 0, 'under the cap nothing is dropped');
-  ok(src('workspace/windows/F80Window.jsx').includes("'f80-pin-' + s.id") && src('i18n/en.json').includes('"scenarios.pruned"') && src('i18n/id.json').includes('"scenarios.pruned"'), 'F80 has a Pin box; the prune line is EN + ID');
-  ok(src('workspace/windows/F80Window.jsx').includes('data-testid="f80-base"'), 'F80 offers a way back to the base schedule');
+  ok(src('workspace/windows/F80Window.tsx').includes("'f80-pin-' + s.id") && src('i18n/en.json').includes('"scenarios.pruned"') && src('i18n/id.json').includes('"scenarios.pruned"'), 'F80 has a Pin box; the prune line is EN + ID');
+  ok(src('workspace/windows/F80Window.tsx').includes('data-testid="f80-base"'), 'F80 offers a way back to the base schedule');
   const K = await loadKit(), app = K.makeApp(E.buildConstruction()), base = app.project;
   app.scenarios = [];
   await app.agentSend('What if we run two steel crews in parallel?');

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { E, obj, out, str, int, num, bool, arr, date, PROJECT, ENGINE, ann, load, stage, dateOf, finishOf, plan } from './tools.mjs';
 import { daysBetween, addDays, projectToGanttWorkbook } from '../../app/src/io/xlsxGantt.js';
 import { readSchedule } from '../../app/src/io/readSchedule.js';
-import { exportSCurveXlsx, exportEarnedHoursXlsx } from '../../app/src/io/scurveXlsx.js';
+import { exportSCurveXlsx, exportEarnedHoursXlsx } from '../../app/src/io/scurveXlsx.ts';
 import { fail } from './core.mjs';
 import { encodeSlvContainer, SLV_DOMAIN_MODULES } from './slvEnvelope.mjs';
 

@@ -1,5 +1,5 @@
 // Help wave E4, round 2 / report and print templates between projects (Spider help: Report templates reference book, Print template reference book). Usage: node scripts/test-help-e4-tplfile.mjs
-import * as RT from '../src/workspace/logic/reportTemplates.js';
+import * as RT from '../src/workspace/logic/reportTemplates.ts';
 let fails = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log((ok ? '  ok   ' : '  FAIL ') + m + (ok ? '' : `  [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`)); if (!ok) fails++; };
 let a = RT.emptyStore();

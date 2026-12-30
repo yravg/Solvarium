@@ -1,0 +1,1 @@
+export const fileStem = (name: string | null | undefined, fallback = 'project'): string => String(name || '').replace(/\W+/g, '-').replace(/^-+|-+$/g, '') || fallback; // download name stem, no leading '-' ("\u25a4 CODE" gave "-CODE-...")

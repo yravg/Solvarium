@@ -9,7 +9,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { parse } from '@babel/parser';
 import _traverse from '@babel/traverse';
-import { GLOSSARY } from '../src/i18n/glossary.js';
+import { GLOSSARY } from '../src/i18n/glossary.ts';
 const traverse = _traverse.default;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -53,7 +53,7 @@ function textAttrOk(attrPath) {
 export function scan(src) {
   const hits = [];
   const add = (node, text) => hits.push({ line: node.loc.start.line, text: text.replace(/\s+/g, ' ').trim() });
-  const ast = parse(src, { sourceType: 'module', plugins: ['jsx'] });
+  const ast = parse(src, { sourceType: 'module', plugins: ['jsx', 'typescript'] });
   traverse(ast, {
     JSXText(p) { const t = cleanJsx(p.node.value); if (t && wordy(t)) add(p.node, t); },
     JSXAttribute(p) {

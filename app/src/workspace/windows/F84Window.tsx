@@ -6,11 +6,11 @@ import React, { useState, useRef } from 'react';
 import type { KeyboardEvent, ReactNode, SyntheticEvent } from 'react';
 import { tr } from '../../i18n/index.js';
 import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, signed } from './c04kit.tsx';
-import { changeRows, critCompare, fragnetView, searchSchedule, leftView, LEFT_VIEWS, kpiCards, rowWindow, gridKey } from '../logic/scheduleView.js';
-import { editActivity } from '../logic/inspector.js';
+import { changeRows, critCompare, fragnetView, searchSchedule, leftView, LEFT_VIEWS, kpiCards, rowWindow, gridKey } from '../logic/scheduleView.ts';
+import { editActivity } from '../logic/inspector.ts';
 import { fromEvent } from '../logic/keys.js';
 import F84Review from './F84Review.tsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 
 interface ScheduleProject {
   calendars?: unknown;

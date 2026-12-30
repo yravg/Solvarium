@@ -97,7 +97,7 @@ export const SECTIONS = {
     await demoVersions(pg, 3);
     // two tagged delay events on the longest path (J3), dated on the data date: employer and contractor
     await pg.evaluate(async () => {
-      const { createStore } = await import('/src/projects/store.js');
+      const { createStore } = await import('/src/projects/store.ts');
       const E = await import('/src/engine/engine.js');
       const s = createStore({ E, fetchText: async () => '' }), cid = s.session().cutoff_id;
       for (const [id, tag] of [['EV-E', 'employer'], ['EV-C', 'contractor']])
@@ -374,7 +374,7 @@ SECTIONS.tia = async function (pg, ok) {
   await demoVersions(pg, 2);
   // Update 2 gets a data date 10 days later; two events with fragnets ahead of the finish J32, one per window
   await pg.evaluate(async () => {
-    const { createStore } = await import('/src/projects/store.js');
+    const { createStore } = await import('/src/projects/store.ts');
     const E = await import('/src/engine/engine.js');
     const s = createStore({ E, fetchText: async () => '' }), cid = s.session().cutoff_id;
     const k = 'airl.projects.v1.p.' + cid, pl = JSON.parse(localStorage[k]), p = JSON.parse(pl.project);
@@ -451,9 +451,9 @@ SECTIONS.scenarios = async function (pg, ok) {
 // T-36-12: the contract / EoT register (Forensics > EoT register): empty state, an award moves the current contract
 // date, Level and DCMA leave the register alone, and it survives a reload and a Save version per version
 const regOf = (pg) => pg.evaluate(async () => {
-  const { createStore } = await import('/src/projects/store.js');
+  const { createStore } = await import('/src/projects/store.ts');
   const E = await import('/src/engine/engine.js');
-  const { readRegister } = await import('/src/analysis/forensics/eot.js');
+  const { readRegister } = await import('/src/analysis/forensics/eot.ts');
   const s = createStore({ E, fetchText: async () => '' });
   return JSON.stringify(readRegister(s, s.session().cutoff_id));
 });
@@ -465,9 +465,9 @@ SECTIONS.contract = async function (pg, ok) {
   ok(/No contract milestones yet/.test(await fx.innerText()), 'a project with no register says "No contract milestones yet"');
   // one milestone on the finish J32 with an in-time claim, awarded through the register form
   await pg.evaluate(async () => {
-    const { createStore } = await import('/src/projects/store.js');
+    const { createStore } = await import('/src/projects/store.ts');
     const E = await import('/src/engine/engine.js');
-    const { writeRegister } = await import('/src/analysis/forensics/eot.js');
+    const { writeRegister } = await import('/src/analysis/forensics/eot.ts');
     const s = createStore({ E, fetchText: async () => '' });
     writeRegister(s, s.session().cutoff_id, { calendar: { week: [true, true, true, true, true, false, false], off: [], on: [] }, milestones: [{ id: 'M010', name: 'Handover', act: 'J32', contract: '2024-09-02', ld: 'whole works', claims: [{ ev: 'EV-01', claimed: 12, awarded: null, notice: 'N-001', noticeDays: 5, limitDays: 28, status: '' }] }] });
   });
@@ -1409,7 +1409,7 @@ SECTIONS.ganttcurve = async function (pg, ok) {
 // message and add no submittal record
 SECTIONS.receive = async function (pg, ok) {
   const fs = await import('node:fs');
-  const { writeXlsx } = await import(new URL('../src/analysis/quality/xlsx.js', import.meta.url));
+  const { writeXlsx } = await import(new URL('../src/analysis/quality/xlsx.ts', import.meta.url));
   await openDemo(pg, 'DEMO-RIV');
   await sub(pg, 'Projects', 'portfolio');
   await pfFull(pg);

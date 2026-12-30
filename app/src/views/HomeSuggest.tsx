@@ -4,10 +4,10 @@
 // Folds to its header (remembered per browser); it stays in view while the thread scrolls (sticky, CSS home-page.css .home-sug*).
 import type { CSSProperties, ReactElement } from 'react';
 import React, { useState } from 'react';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { tr } from '../i18n/index.js';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
-import * as S from '../workspace/logic/homeSuggest.js';
+import * as S from '../workspace/logic/homeSuggest.ts';
 
 const G = RawG as (props: { n: string; s?: number; style?: CSSProperties; cls?: string }) => ReactElement | null;
 

@@ -21,13 +21,14 @@
 //
 // Floors are the test's business (scripts/test-skedy-offshore.mjs): a stage's `passes` may only go up.
 import * as E from '../../engine/engine.js';
-import { scheduleApi } from '../scheduleApi.js';
+import { scheduleApi } from '../scheduleApi.ts';
 import { checkSpec, generate, packOf } from '../scheduleBuilder.js';
 import { plannerReview } from '../plannerChecks.ts';
-import { resolveEditIntent, applyEdits, crashAdvice, compressionCandidates } from '../agent.js';
+import { resolveEditIntent, applyEdits, crashAdvice, compressionCandidates } from '../agent.ts';
 import { runHealth } from '../dcma.js';
 import { industryScheme } from '../industryScheme.ts';
-import { planWhatIfs, exploreScenarios } from './explore.js';
+import { planWhatIfs, exploreScenarios } from './explore.ts';
+import { requireAgentWasm, wasmAgentScenarioRun } from '../../engine/agentWasmBridge.ts';
 
 export interface ScenarioTurnAnswer {
   kind: string;
@@ -65,28 +66,20 @@ export interface ScenarioRunResult {
 }
 
 const schedule = scheduleApi({ E });
-const near = (a: unknown, b: unknown): boolean => Math.abs(Number(a) - Number(b)) < 1e-6;
 const cpmOf = (project: Record<string, any>): Record<string, any> | null => { try { const c = E.solveCPM(project); return c && c.ok ? c : null; } catch { return null; } };
 
-/** The rule parser's answer, in the turn's own shape: { kind, value, ids, edits }. */
 function answerOf(project: Record<string, any>, q: string): ScenarioTurnAnswer {
   const it = resolveEditIntent(project, q);
   const edits: Record<string, any>[] = it.proposal ? it.proposal.edits : [];
   return { kind: it.kind, value: it.value, ids: [...new Set(edits.map(e => e.activityId as string))], edits };
 }
 
-/** The turn's expectation against the answer (same rule as evalset.scoreCase). */
 function scoreTurn(turn: Record<string, any>, got: ScenarioTurnAnswer): { pass: boolean; why: string } {
-  if (!got || !got.kind || got.kind === 'unknown') return { pass: false, why: 'no edit proposed' };
-  if (got.kind !== turn.kind) return { pass: false, why: `operation ${got.kind}, want ${turn.kind}` };
-  if (!near(got.value, turn.value)) return { pass: false, why: `value ${got.value}, want ${turn.value}` };
-  const a = got.ids.slice().sort().join(','), b = [...(turn.ids || [])].sort().join(',');
-  if (a !== b) return { pass: false, why: `scope ${a || '∅'}, want ${b}` };
-  return { pass: true, why: '' };
+  return requireAgentWasm('scoreTurn', wasmAgentScenarioRun<{ pass: boolean; why: string }>({ fn: 'score_turn', turn: { q: turn.q || '', kind: turn.kind || '', value: turn.value ?? null, ids: turn.ids || [] }, got }), () => ({ pass: false, why: 'no edit proposed' }));
 }
 
-/** Working days one edit adds to its activity (duration change, or a lag on an incoming / outgoing link). */
-const editDelay = (e: Record<string, any>): number => e.after - e.before;
+const editDelay = (e: Record<string, any>): number =>
+  requireAgentWasm('editDelay', wasmAgentScenarioRun<number>({ fn: 'edit_delay', edit: e }), () => 0);
 
 function turnRows(turns: Record<string, any>[], project: Record<string, any>): ScenarioTurnRow[] {
   const rows: ScenarioTurnRow[] = [];
@@ -116,7 +109,7 @@ export async function runScenario(scenario: Record<string, any> = {}, opts: { to
 
   // ---- build: the sample builder (no model) is recorded; the reference must be a principal planner's schedule
   const got = await generate({ schedule, answers: scenario.answers, lang: 'en', today });
-  const sample = plannerReview(scenario.planner, { spec: got.spec, project: got.project ?? undefined, problems: got.problems, dates: (got as any).dates ?? undefined });
+  const sample = plannerReview(scenario.planner, { spec: got.spec ?? undefined, project: got.project ?? undefined, problems: got.problems, dates: (got as any).dates ?? undefined });
   const ref = plannerReview(scenario.planner, reference);
   addStage('build', ref.score === 100 ? 1 : 0, 1,
     `reference ${ref.score}/100${ref.score === 100 ? '' : ': ' + ref.checks.filter((c: { pass: boolean }) => !c.pass).map((c: { id: string }) => c.id).join(', ')}; ` +
@@ -124,7 +117,7 @@ export async function runScenario(scenario: Record<string, any> = {}, opts: { to
 
   // ---- review: DCMA on the reference, each failing check with its detail
   const pack = packOf(scenario.answers || {}); // G5: the thresholds of the scenario's industry
-  const findings: Record<string, any>[] = cpm ? runHealth(project, cpm, industryScheme(pack && pack.id)) : [];
+  const findings: Record<string, any>[] = cpm ? runHealth(project, cpm, (industryScheme(pack && pack.id) ?? undefined) as any) : [];
   const fails = findings.filter(f => f.status === 'fail');
   const warns = findings.filter(f => f.status === 'warn');
   addStage('review', findings.length - fails.length, findings.length,

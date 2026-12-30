@@ -16,11 +16,11 @@
 // --baseline file.json: exit 1 when a probe that file lists as exact is not exact any more (the regression guard group agents run).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
-import { networkFromSpider } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { networkFromSpider } from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { spiderExportFields, spiderSummary } from '../src/analysis/parity/spiderFloats.ts';
-import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
-import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.js';
+import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.ts';
+import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.ts';
 import { stepsWork } from '../src/analysis/parity/spiderRsc.ts';
 import { spiderLoad } from '../src/io/spider.js';
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { addStrings, tr, setLocale } from '../src/i18n/index.js';
+import { addStrings, tr, setLocale } from '../src/i18n/index.ts';
 import benchStrings from '../src/i18n/ws/benchmark.json' with { type: 'json' };
 import w1Strings from '../src/i18n/ws/w1.json' with { type: 'json' };
 
@@ -9,7 +9,7 @@ assert.ok(benchStrings.id && typeof benchStrings.id === 'object', 'benchmark.jso
 addStrings(benchStrings);
 addStrings(w1Strings);
 
-const f212Src = fs.readFileSync(new URL('../src/workspace/windows/F212Window.jsx', import.meta.url), 'utf8');
+const f212Src = fs.readFileSync(new URL('../src/workspace/windows/F212Window.tsx', import.meta.url), 'utf8');
 const benchKeys = [...new Set([...f212Src.matchAll(/tr\(\s*'(ws\.bench\.[a-z0-9_]+)'/g)].map(m => m[1]))];
 assert.ok(benchKeys.length >= 30, `expected >= 30 ws.bench keys, got ${benchKeys.length}`);
 

@@ -129,6 +129,29 @@ export interface BenchComparison {
   rows: BenchCompareRow[];
 }
 
+export function formatParityKpi(
+  report: BenchReport | null | undefined,
+  idle = 'Ready',
+  skip = 'SKIP (WASM unavailable)',
+): string {
+  if (!report) return idle;
+  const skipped = (report.cases || []).filter((c) => c.wasmUnavailable).length;
+  const checked = (report.cases || []).filter((c) => c.parityOk !== undefined && c.parityOk !== null);
+  if (!checked.length) return skipped ? skip : idle;
+  const okCount = checked.filter((c) => c.parityOk === true).length;
+  return okCount === checked.length ? `PASS (${okCount}/${checked.length})` : `FAIL (${okCount}/${checked.length})`;
+}
+
+export function formatCaseParityStatus(
+  res: { parityOk?: boolean | null; wasmUnavailable?: boolean } | undefined,
+  idle = 'Ready',
+  skip = 'SKIP',
+): string {
+  if (!res) return idle;
+  if (res.wasmUnavailable) return skip;
+  return res.parityOk === true ? 'PASS' : 'FAIL';
+}
+
 export const BENCH_SCHEMA_VERSION = 1;
 export const SUITE_IDS: readonly CoreBenchSuiteId[] = Object.freeze(['cpm', 'levelling', 'xer']);
 export const ALL_SUITE_IDS: readonly string[] = Object.freeze([...SUITE_IDS, ...SLV_SUITE_IDS]);

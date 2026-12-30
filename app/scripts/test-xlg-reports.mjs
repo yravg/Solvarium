@@ -6,8 +6,8 @@ import * as E from '../src/engine/engine.js';
 import * as M from '../src/analysis/xlg/reportModel.ts';
 import { runHealth, dcmaHealthScore, floatHistogram } from '../src/agent/dcma.js';
 import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
-import { scheduleOf } from '../src/analysis/quality/schedule.js';
-import { bookTables } from '../src/workspace/logic/scenarioOps.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.ts';
+import { bookTables } from '../src/workspace/logic/scenarioOps.ts';
 import { ganttToProject } from '../src/io/xlsxGantt.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ok  ' + m); };
@@ -85,7 +85,7 @@ function xmlError(s) {
 ok(xmlError('<a:b xmlns:a="u"><a:c x="1"/>t &amp; u</a:b>') === null && xmlError('<a><b></a></b>') && xmlError('<p:x/>') && xmlError('<a>&nbsp;</a>'), 'the XML checker accepts good XML and refuses bad');
 
 const { unzipSync, strFromU8 } = await import('fflate');
-const RF = await import('../src/workspace/logic/reportFormats.js');
+const RF = await import('../src/workspace/logic/reportFormats.ts');
 const { toPptx } = await import('../src/io/pptxWrite.ts');
 const models = [M.healthModel({ project: p, cpm }), M.dcma14Model({ project: p, cpm }), M.vesselModel({ project: vx.project, cpm: E.solveCPM(vx.project), meta: vx.meta })];
 const listed = (ct, path) => path.endsWith('.rels') || path.endsWith('.xml') && (ct.includes('PartName="/' + path + '"') || ct.includes('Extension="xml"'));
@@ -126,7 +126,7 @@ for (const m of models) {
 console.log('F116 Reports window wiring');
 {
   const { readFileSync } = await import('node:fs');
-  const S = (await import('../src/i18n/ws/xlgrep.json', { with: { type: 'json' } })).default, F = (await import('../src/workspace/features/F116.js')).default;
+  const S = (await import('../src/i18n/ws/xlgrep.json', { with: { type: 'json' } })).default, F = (await import('../src/workspace/features/F116.ts')).default;
   const src = readFileSync(new URL('../src/workspace/windows/F116Window.tsx', import.meta.url), 'utf8');
   eq(Object.keys(S.id), Object.keys(S.en), 'en and id carry the same keys');
   const used = [...new Set([...src.matchAll(/'ws\.xlgrep\.(\w*[a-z0-9])'/g)].map(m => 'ws.xlgrep.' + m[1]))], dyn = ['t_', 'd_'].flatMap(p => ['health', 'dcma14', 'vessel', 'scenario'].map(k => 'ws.xlgrep.' + p + k));

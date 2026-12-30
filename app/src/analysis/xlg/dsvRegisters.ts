@@ -2,6 +2,13 @@
 // computed tie-in counts, removal spools and their events, the spool name-variant merge, the chain per sealine and the lift check, the Punch
 // List, the Mech. Connector repair as a fragnet, and the leftover deliverables sheet. Pure; moments are integer minutes (dsvTime.js).
 import { placeHours } from './dsvGantt.ts';
+import {
+  requireAnalysisWasm,
+  wasmDsvLiftCheck,
+  wasmDsvPunchSummary,
+  wasmDsvSpoolStatus,
+  wasmDsvTieinCounts,
+} from '../../engine/analysisWasmBridge.ts';
 
 export interface DsvSpoolRecord {
   id: string;
@@ -69,16 +76,41 @@ export interface DsvMention {
 export const GASKET_RULES: Array<[string, string]> = [['900#', 'R70'], ['1500#', 'R71']];
 
 export function spoolStatus(spools: DsvSpoolRecord[], steps: DsvSpoolStep[]): Map<string, DsvSpoolStatus> {
-  const out = new Map<string, DsvSpoolStatus>();
-  for (const sp of spools) {
-    const st = steps.filter((s) => s.spool === sp.id);
-    if (!st.length) { out.set(sp.id, { status: 'no step', pct: null, date: null, steps: [] }); continue; }
-    const w = st.reduce((a, s) => a + s.weight, 0), pct = Math.round((st.reduce((a, s) => a + s.weight * s.prog14, 0) / w) * 10) / 10;
-    const done = pct >= 100, date = done ? Math.max(...st.map((s) => s.aFinish ?? -Infinity)) : Math.max(...st.map((s) => s.fFinish ?? -Infinity));
-    const status: DsvSpoolStatus['status'] = sp.kind === 'removal' ? (done ? 'recovered' : pct > 0 ? 'wet stored' : 'planned') : done ? 'installed' : pct > 0 ? 'in progress' : 'planned';
-    out.set(sp.id, { status, pct, date: Number.isFinite(date) ? date : null, steps: st.map((s) => `${s.sealine}/${s.code}`) });
+  if (spools.length) {
+    const idMap = new Map<string, number>();
+    const kinds = new Uint8Array(spools.length);
+    const stepLists: string[][] = Array.from({ length: spools.length }, () => []);
+    for (let i = 0; i < spools.length; i++) {
+      idMap.set(spools[i].id, i);
+      kinds[i] = spools[i].kind === 'removal' ? 1 : 0;
+    }
+    const sIds = new Int32Array(steps.length);
+    const sW = new Float64Array(steps.length);
+    const sP = new Float64Array(steps.length);
+    const sA = new Float64Array(steps.length);
+    const sF = new Float64Array(steps.length);
+    for (let k = 0; k < steps.length; k++) {
+      const s = steps[k];
+      const idx = s.spool != null ? idMap.get(s.spool) : undefined;
+      sIds[k] = idx === undefined ? -1 : idx;
+      if (idx !== undefined) stepLists[idx].push(`${s.sealine}/${s.code}`);
+      sW[k] = s.weight;
+      sP[k] = s.prog14;
+      sA[k] = s.aFinish == null ? NaN : s.aFinish;
+      sF[k] = s.fFinish == null ? NaN : s.fFinish;
+    }
+    const wr = requireAnalysisWasm('spoolStatus', wasmDsvSpoolStatus(kinds, sIds, sW, sP, sA, sF, spools.length), new Float64Array(spools.length * 3));
+    const ST: DsvSpoolStatus['status'][] = ['no step', 'installed', 'in progress', 'planned', 'recovered', 'wet stored'];
+    const out = new Map<string, DsvSpoolStatus>();
+    for (let i = 0; i < spools.length; i++) {
+      const o = i * 3;
+      const pct = Number.isNaN(wr[o + 1]) ? null : wr[o + 1];
+      const date = Number.isNaN(wr[o + 2]) ? null : wr[o + 2];
+      out.set(spools[i].id, { status: ST[wr[o]] ?? 'no step', pct, date, steps: stepLists[i] });
+    }
+    return out;
   }
-  return out;
+  return new Map<string, DsvSpoolStatus>();
 }
 
 export function gasketOf(flange: unknown, rules: Array<[string, string]> = GASKET_RULES): string | null {
@@ -110,6 +142,34 @@ export function register(spools: DsvSpoolRecord[], steps: DsvSpoolStep[], rules:
 
 const kindOf = (to: string): string => (/^PB-\d+/.test(to) ? 'riser' : /^PLEM/.test(to) ? 'plem' : /^existing|^old/.test(to) ? 'existing' : 'spool');
 export function tieInCounts(spools: DsvSpoolRecord[], rules: Array<[string, string]> = GASKET_RULES) {
+  if (spools.length && rules === GASKET_RULES) {
+    const kinds = new Uint8Array(spools.length);
+    const lineIds = new Uint32Array(spools.length);
+    const upGsk = new Uint8Array(spools.length);
+    const upKind = new Uint8Array(spools.length);
+    const downGsk = new Uint8Array(spools.length);
+    const downKind = new Uint8Array(spools.length);
+    const lines: string[] = [];
+    const lineMap = new Map<string, number>();
+    const gCode = (g: string | null): number => (g == null ? 0 : g === 'R70' ? 1 : g === 'R71' ? 2 : 3);
+    const kCode = (to: string): number => { const k = kindOf(to); return k === 'riser' ? 1 : k === 'plem' ? 2 : k === 'existing' ? 3 : 0; };
+    for (let i = 0; i < spools.length; i++) {
+      const sp = spools[i];
+      kinds[i] = sp.kind === 'new' ? 0 : 1;
+      if (sp.kind !== 'new') continue;
+      let li = lineMap.get(sp.sealine);
+      if (li === undefined) { li = lines.length; lines.push(sp.sealine); lineMap.set(sp.sealine, li); }
+      lineIds[i] = li;
+      upGsk[i] = gCode(gasketOf(sp.up, rules));
+      upKind[i] = kCode(sp.from);
+      downGsk[i] = gCode(gasketOf(sp.down, rules));
+      downKind[i] = kCode(sp.to);
+    }
+    const wr = requireAnalysisWasm('tieInCounts', wasmDsvTieinCounts(kinds, lineIds, upGsk, upKind, downGsk, downKind, lines.length), new Uint32Array(8 + lines.length));
+    const bySealine: Record<string, number> = {};
+    for (let i = 0; i < lines.length; i++) if (wr[8 + i] > 0) bySealine[lines[i]] = wr[8 + i];
+    return { total: wr[0], newFlanges: wr[1], existing: wr[2], R70: wr[3], R71: wr[4], CHECK: wr[5], risers: wr[6], plems: wr[7], bySealine } as { total: number; newFlanges: number; existing: number; R70: number; R71: number; CHECK: number; risers: number; plems: number; bySealine: Record<string, number>; [key: string]: any };
+  }
   const c: { total: number; newFlanges: number; existing: number; R70: number; R71: number; CHECK: number; risers: number; plems: number; bySealine: Record<string, number>; [key: string]: any } = {
     total: 0, newFlanges: 0, existing: 0, R70: 0, R71: 0, CHECK: 0, risers: 0, plems: 0, bySealine: {},
   };
@@ -166,14 +226,34 @@ export function spoolChain(spools: DsvSpoolRecord[], sealine: string): Array<{ i
 }
 
 export function liftCheck(spools: DsvSpoolRecord[], { swl }: { swl: number }): { heaviest: string | null; dry: number | null; pct: number | null; tbc: string[] } {
-  const neu = spools.filter((s) => s.kind === 'new' && s.dry != null);
-  const h = neu.reduce<DsvSpoolRecord | null>((a, s) => (!a || (s.dry as number) > (a.dry as number) ? s : a), null);
-  return { heaviest: h && h.id, dry: h && h.dry, pct: h ? Math.round(((h.dry as number) / swl) * 100) : null, tbc: spools.filter((s) => s.dry == null).map((s) => s.id) };
+  if (spools.length) {
+    const kinds = new Uint8Array(spools.length);
+    const drys = new Float64Array(spools.length);
+    const tbc: string[] = [];
+    for (let i = 0; i < spools.length; i++) {
+      kinds[i] = spools[i].kind === 'new' ? 0 : 1;
+      drys[i] = spools[i].dry == null ? NaN : (spools[i].dry as number);
+      if (spools[i].dry == null) tbc.push(spools[i].id);
+    }
+    const wr = requireAnalysisWasm('liftCheck', wasmDsvLiftCheck(kinds, drys, swl), new Float64Array([-1, 0, 0]));
+    const idx = wr[0];
+    return { heaviest: idx < 0 ? null : spools[idx].id, dry: idx < 0 ? null : wr[1], pct: idx < 0 ? null : wr[2], tbc };
+  }
+  return { heaviest: null, dry: null, pct: null, tbc: [] };
 }
 
 export function punchSummary(items: DsvPunchItem[], { dueBy }: { dueBy: number }): { open: number; closed: number; dueBy: Array<string | number> } {
-  const open = items.filter((p) => p.status !== 'CLOSED');
-  return { open: open.length, closed: items.length - open.length, dueBy: open.filter((p) => p.due != null && p.due <= dueBy).map((p) => p.no) };
+  if (!items.length) return { open: 0, closed: 0, dueBy: [] };
+  const closedFlags = new Uint8Array(items.length);
+  const dueDates = new Float64Array(items.length);
+  for (let i = 0; i < items.length; i++) {
+    closedFlags[i] = items[i].status === 'CLOSED' ? 1 : 0;
+    dueDates[i] = items[i].due == null ? NaN : (items[i].due as number);
+  }
+  const wr = requireAnalysisWasm('punchSummary', wasmDsvPunchSummary(closedFlags, dueDates, dueBy), new Uint32Array([0, 0, 0]));
+  const dueList: Array<string | number> = [];
+  for (let k = 0; k < wr[2]; k++) dueList.push(items[wr[3 + k]].no);
+  return { open: wr[0], closed: wr[1], dueBy: dueList };
 }
 
 export function closePunch<T extends DsvPunchItem>(item: T, { evidence, by, at }: { evidence?: string; by?: string; at: number }): T & { status: 'CLOSED'; evidence: string; closedBy: string; closedAt: number } {

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { tr, useLocale } from '../i18n/index.js';
-import { useUnseen } from './UpdatesTour.jsx';
-import { GUIDED_TOURS, tourTitle } from './guidedTours.js';
-import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from './plannerOnboarding.js';
+import { tr, useLocale } from '../i18n/index.ts';
+import { useUnseen } from './UpdatesTour.tsx';
+import { GUIDED_TOURS, tourTitle } from './guidedTours.ts';
+import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from './plannerOnboarding.ts';
 
 const TOURS = [
   ['general-watch', 'tour.general_watch', 'sim', 0],

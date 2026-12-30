@@ -1,10 +1,11 @@
 // F10 schedule health scorecard: file facts, 12 headline checks, WBS L1 roll-up, float and link profiles,
 // weighted composite with a maturity level, and an auto-written reading of the file with metric citations.
-import { runGuards } from './integrity.js';
+import { runGuards } from './integrity.ts';
 import { runDcma14, constraintMap, gaoRef, gaoTip } from './dcma14.ts';
 import type { DcmaRow, DcmaRunResult, DcmaThresholds } from './dcma14.ts';
-import { dayFmt, scheduleOf } from './schedule.js';
-import { runScheme, PRESETS, CATEGORIES, DCMA_MAP, libraryByCode } from './metrics.js';
+import { dayFmt, scheduleOf } from './schedule.ts';
+import { runScheme, PRESETS, CATEGORIES, DCMA_MAP, libraryByCode } from './metrics.ts';
+import { requireAnalysisWasm, wasmScorecardComposite, wasmScorecardGroupCards, wasmScorecardMaturity } from '../../engine/analysisWasmBridge.ts';
 
 export interface PrdGroup {
   name: string;
@@ -94,13 +95,45 @@ const SCORE_OF: Record<string, number> = { pass: 1, warn: 0.5, fail: 0 };
 /** Cards grouped by the nine shipped categories, each with a sub-score (weighted pass 1 / warn ½ / fail 0, n/c and
  * report-only left out, the same rule as the composite). Cards carry { cat, result, weight }. Empty categories are not listed. */
 export function groupCards(cards: ScorecardCard[]): CardCategoryGroup[] {
-  return (CATEGORIES as string[]).map(cat => {
-    const xs = cards.filter(c => c.cat === cat);
-    let w = 0, got = 0;
-    for (const c of xs) if (c.result in SCORE_OF) { const wt = c.weight == null ? 1 : c.weight; w += wt; got += wt * SCORE_OF[c.result]; }
-    const n = (k: string): number => xs.filter(c => c.result === k).length;
-    return { cat, prd: prdGroupOf(cat), cards: xs, score: w ? (100 * got) / w : null, pass: n('pass'), warn: n('warn'), fail: n('fail'), nc: n('n/c') };
-  }).filter(g => g.cards.length);
+  const cats = CATEGORIES as string[];
+  if (cards.length) {
+    const catIdx = new Map<string, number>(cats.map((c, i) => [c, i]));
+    const catIds = new Uint32Array(cards.length);
+    const results = new Uint8Array(cards.length);
+    const weights = new Float64Array(cards.length);
+    const byCat: ScorecardCard[][] = cats.map(() => []);
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i];
+      const ci = c.cat != null ? catIdx.get(c.cat) : undefined;
+      if (ci === undefined) {
+        catIds[i] = cats.length;
+      } else {
+        catIds[i] = ci;
+        byCat[ci].push(c);
+      }
+      results[i] = c.result === 'pass' ? 0 : c.result === 'warn' ? 1 : c.result === 'fail' ? 2 : c.result === 'n/c' ? 3 : 4;
+      weights[i] = c.weight == null ? NaN : c.weight;
+    }
+    const wr = requireAnalysisWasm('groupCards', wasmScorecardGroupCards(catIds, results, weights, cats.length), new Float64Array(cats.length * 6));
+    const out: CardCategoryGroup[] = [];
+    for (let ci = 0; ci < cats.length; ci++) {
+      const xs = byCat[ci];
+      if (!xs.length) continue;
+      const b = ci * 6;
+      out.push({
+        cat: cats[ci],
+        prd: prdGroupOf(cats[ci]),
+        cards: xs,
+        score: Number.isNaN(wr[b]) ? null : wr[b],
+        pass: wr[b + 1],
+        warn: wr[b + 2],
+        fail: wr[b + 3],
+        nc: wr[b + 4],
+      });
+    }
+    return out;
+  }
+  return [];
 }
 /** P6 export version from the parsed header (project.meta.xerVersion / project.xerVersion) or the ERMHDR line of the XER text; 'n/a' when none. */
 export function xerVersionOf(project: any, xerText?: string | null): string {
@@ -121,18 +154,26 @@ export const HEADLINE: HeadlineSpec[] = [
 ];
 export const DEFAULT_WEIGHTS: Record<number, number> = Object.fromEntries(HEADLINE.map(h => [h.no, h.w]));
 export const LEVELS: Array<[number, string, string]> = [[90, 'L5', 'Optimizing'], [80, 'L4', 'Measured'], [65, 'L3', 'Defined'], [40, 'L2', 'Managed'], [-Infinity, 'L1', 'Initial']];
-export const maturity = (score: number | null | undefined): MaturityInfo | null => { if (score == null) return null; const i = LEVELS.findIndex(l => score >= l[0]); return { level: 5 - i, code: LEVELS[i][1], name: LEVELS[i][2] }; };
+export const maturity = (score: number | null | undefined): MaturityInfo | null => {
+  if (score == null) return null;
+  const wl = requireAnalysisWasm('maturity', wasmScorecardMaturity(score), 1);
+  const i = 5 - wl;
+  return { level: wl, code: LEVELS[i][1], name: LEVELS[i][2] };
+};
 
-const SCORE: Record<string, number> = { pass: 1, warn: 0.5, fail: 0 };
 export function compositeOf(rows: DcmaRow[], weights: Record<number, number>): number | null {
-  let w = 0, got = 0;
-  for (const h of HEADLINE) {
-    const r = rows.find(x => x.no === h.no);
-    if (!r || !(r.result in SCORE)) continue;
-    const wt = weights[h.no] ?? h.w;
-    w += wt; got += wt * SCORE[r.result];
+  if (!rows.length) return null;
+  const nos = new Uint32Array(rows.length);
+  const results = new Uint8Array(rows.length);
+  const wts = new Float64Array(rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    nos[i] = r.no >>> 0;
+    results[i] = r.result === 'pass' ? 0 : r.result === 'warn' ? 1 : r.result === 'fail' ? 2 : 3;
+    wts[i] = weights[r.no] == null ? NaN : weights[r.no];
   }
-  return w ? (100 * got) / w : null;
+  const wr = requireAnalysisWasm('compositeOf', wasmScorecardComposite(nos, results, wts), Number.NaN);
+  return Number.isNaN(wr) ? null : wr;
 }
 
 const plural = (n: number | string | null, w: string): string => n + ' ' + w + (n === 1 ? '' : 's');

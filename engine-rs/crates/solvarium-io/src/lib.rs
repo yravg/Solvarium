@@ -4,13 +4,75 @@
 //! - CSV / tabular activity list & universal XLSX sheet normalizer (`tabular`)
 //! - Format detection & import precheck/XML validation (`import_check`)
 
+pub mod acumen_import;
+pub mod acumen_metrics;
+pub mod acumen_risk;
+pub mod afw;
 pub mod date;
+pub mod exif;
+pub mod field_docx;
+pub mod field_pdf;
+pub mod field_xlsx;
 pub mod ifc43;
 pub mod import_check;
+pub mod import_summary;
+pub mod import_templates;
+pub mod mpp;
 pub mod mspxml;
+pub mod pdf_gantt;
+pub mod plf;
+pub mod plf_layout;
+pub mod pptx_write;
+pub mod progress_sheet_xlsx;
+pub mod rpt;
+pub mod scenario_delivery;
+pub mod scnf;
+pub mod scurve_xlsx;
 pub mod tabular;
+pub mod what_if_template;
+pub mod xlsx_cd_book;
+pub mod xlsx_dsv_book;
+pub mod xlsx_gantt;
+pub mod xlsx_names;
+pub mod xlsx_ntp;
+pub mod xlsx_patch;
+pub mod xlsx_templates;
+pub mod xlsx_xml;
 pub mod yrm;
 
+pub use solvarium_core::safe_zip;
+
+pub use acumen_import::{ACUMEN_MAX_BYTES, AcumenImportError, import_acumen, quantile};
+pub use acumen_metrics::{
+    MetricDefinition, MetricExpression, MetricFilter, MetricFilters, MetricGroup, MetricLibrary,
+    MetricThreshold, MetricXmlError, read_metric_xml,
+};
+pub use acumen_risk::{
+    AcumenRiskError, DurTextResult, EventTemplate, ImpactCell, ImpactRangeResult, ProbRangeResult,
+    RiskImpact, RiskProbRow, RiskThresholdBand, UncertaintyItem, UncertaintyTemplate,
+    default_thresholds, dur_text, impact_range, parse_event_template, parse_uncertainty_template,
+    prob_range, risk_score, score_color, shape_of, sniff_acumen,
+};
+pub use afw::{
+    AfwError, AfwFilter, AfwFilterExpression, AfwMetric, AfwMetricGroup, AfwMetricsResult,
+    AfwThreshold, RiskOutputsResult, afw_op, read_afw_metrics, read_risk_outputs,
+};
+pub use exif::exif_date;
+pub use field_docx::{
+    DocxBlock, DocxChange, DocxDocument, FieldDocxError, MomAction, MomAttendee, MomChange,
+    MomDocument, MomItemDiff, MomItemSection, MomItemValue, STANDARD_ITEM_NAMES, diff_items,
+    is_identity_header, mom_from_docx, parse_clock, parse_text_date_field, read_docx,
+};
+pub use field_pdf::{
+    BLANK_INK, CrossCheckResult, FieldPdfError, OCR_LOW, PdfSignatureInfo, PdfSignaturesResult,
+    PdfWord, PixelRect, SIG_INK, anchor_map, cross_check, despeckle, grade, ink_of, ocr_plan,
+    probe_layer, read_signatures, rect_of,
+};
+pub use field_xlsx::{
+    FieldSheetMeta, FieldWorkbook, FieldXlsxError, ParsedFieldSheet, ROSTER_COLS, cell_ref,
+    is_personal_sheet, map_template, norm_units, open_workbook, profile_for, read_pob_sheets,
+    running_totals, write_roster_xlsx,
+};
 pub use ifc43::{
     IfcCalendarDef, IfcPred, IfcReadResult, IfcScheduleInput, IfcTaskRecord, IfcWriteResult,
     parse_ifc43_schedule, write_ifc43_schedule,
@@ -18,9 +80,59 @@ pub use ifc43::{
 pub use import_check::{
     FormatDetection, ImportCheckDiagnostic, detect_format, no_activities, precheck, xml_problem,
 };
+pub use import_summary::{
+    ImportDiagnosticLike, ImportErrorSummary, NormalizedImportWarning, SkippedOrChangedItem,
+    build_import_error_summary, build_import_log_text, build_skipped_and_changed,
+    normalize_warnings, suggest_fix_for_warning,
+};
+pub use import_templates::{
+    BENCH_METRICS, BenchMetricSpec, BenchmarkParseResult, CONTRACTORS, EOT_HEAD, EotParseResult,
+    ImportTemplateError, SECTORS, SheetGrid, benchmark_from_workbook, benchmark_to_workbook,
+    build_import_template, eot_from_workbook, eot_to_workbook, grids,
+};
 pub use mspxml::{
     MspHeader, MspPx, MspTable, MspTablesResult, MspWriteOpts, MspWriteResult, MspWriteWarning,
     is_mspxml, parse_mspxml_tables, write_mspxml,
+};
+pub use pdf_gantt::{PdfGanttRow, PdfGanttRowsResult, date_check, gantt_csv, gantt_rows};
+pub use plf::{
+    PlfDoc, PlfError, PlfNode, find_node, get_pair, parse_plf, parse_plf_bytes, set_pair,
+    write_plf, write_plf_bytes,
+};
+pub use plf_layout::{
+    PlfBar, PlfBarFilter, PlfBarLabel, PlfBarSettings, PlfColumn, PlfDetailTab, PlfDetails,
+    PlfFilter, PlfFilterCriterion, PlfGridColumn, PlfGroup, PlfGroupField, PlfLayout, PlfPosition,
+    PlfSortField, PlfSummaryDetails, PlfTableStyle, PlfTimescale, PlfTimescaleSettings,
+    PlfUdfDetails, PlfUnmappedPair, apply_activity_details, bar_settings_from_plf, layout_from_plf,
+    layout_patch_from_plf, plf_from_layout, timescale_settings_from_plf,
+};
+pub use pptx_write::{
+    PPTX_MIME, PptxImagePlaceholder, PptxKpiItem, PptxReportModel, PptxSectionModel, pptx_parts,
+    to_pptx,
+};
+pub use progress_sheet_xlsx::{
+    PROGRESS_SHEET_HEADERS, PROGRESS_XLSX_MIME, ProgressActivityDiff, ProgressActivityPatch,
+    ProgressFieldChange, SiteProgressExportResult, SiteProgressParseResult,
+    apply_site_progress_diff, export_site_progress_sheet_xlsx, parse_site_progress_sheet_xlsx,
+};
+pub use rpt::{ParsedRptError, ParsedRptResult, ParsedRptSuccess, parse_rpt_text};
+pub use scenario_delivery::{
+    BriefPageSummary, BriefPlanSummary, FileHashEntry, MAX_PACK_BYTES, SCENARIO_VERSION,
+    ScenarioDeliveryError, VerifiedRiskSummary, brief_for, build_register_xlsx, clean_text,
+    compare_grid, digest_sha256_hex, fit_text, format_review_day, format_shift, format_signed,
+    hash_pack_files, is_valid_iso_date, measure_text, stable_json, validate_crash_ops,
+    validate_project_limits, verify_crash_replay, verify_risk_curves, verify_saved_case_bytes,
+};
+pub use scnf::{
+    ImportedSpiderModes, MAX_SCNF_BYTES, ScnfMode, ScnfReadResult, SpiderGanttColumn,
+    SpiderGanttConfig, SpiderGanttScale, SpiderLayoutRow, SpiderMode, SpiderModeReport,
+    SpiderPaneDescription, SpiderPaneOptions, SpiderPaneOwner, SpiderPaneQuery, SpiderPaneRaw,
+    SpiderRawSeries, SpiderUnknownBit, WriteScnfInput, decode_scnf, import_spider_modes, read_scnf,
+    write_scnf,
+};
+pub use scurve_xlsx::{
+    EarnedHoursExportResult, SCurveExportResult, SCurvePeriodRow, SCurveSeries, SCurveTotals,
+    SCurveWbsRow, build_scurve_series, export_earned_hours_xlsx, export_scurve_xlsx,
 };
 pub use tabular::{
     ActivityListOpts, ActivityListResult, DroppedLink, HeaderCols, HeaderMapping, ListSummary,
@@ -29,6 +141,45 @@ pub use tabular::{
     UniversalProject, UniversalResult, UniversalSheets, analyze_tabular_grid,
     auto_map_tabular_header, map_list_header, normalize_universal_sheets, parse_csv_rows,
     read_activity_list, read_csv_activity_list,
+};
+pub use what_if_template::{
+    WhatIfBarFrom, WhatIfBarSpec, WhatIfRewriteResult, WhatIfRowPlan, WhatIfTemplateError,
+    rewrite_whatif_template,
+};
+pub use xlsx_cd_book::{
+    CdAdjRule, CdBookGroupResult, CdConstant, CdEngineOutput, CdPair, CdSheetCell,
+    default_cd_catalogue, read_cd_book,
+};
+pub use xlsx_dsv_book::{
+    DsvBook, DsvBookError, DsvChart, DsvConditionalFormat, DsvExternalLink, DsvPivot, DsvSheet,
+    DsvValidation, read_dsv_book, shift_formula,
+};
+pub use xlsx_gantt::{
+    GanttDateHeader, MergeRect, ParsedCell, ParsedSheet, SheetInfo, SimpleXlsxSheet,
+    UncertaintyRow, XlsxGanttError, add_days, apply_tint, col_to_idx, csv_to_workbook,
+    days_between, find_date_header, idx_to_col, is_date_1904, iso_to_serial, list_sheets,
+    list_workbook_sheets, parse_shared_strings, parse_sheet,
+    parse_text_date as gantt_parse_text_date, parse_theme, pick_sheet, serial_to_iso,
+    sheet_candidates, slug as gantt_slug, uncertainty_to_workbook, unxml, write_simple_xlsx,
+    xml_escape,
+};
+pub use xlsx_names::{
+    BarSpan, DefinedNameEntry, NamedRef, OrphanNamedRef, RemapNamesInput, RemapNamesResult,
+    parse_defined_names, patch_workbook_xml, remap_names,
+};
+pub use xlsx_ntp::{
+    EvalNtpCellResult, EvalNtpInput, EvalNtpResult, NtpCellInputWire, NtpCellValue, NtpDefinedName,
+    NtpDependentRow, NtpDependentsResult, NtpGanttCell, NtpGanttInput, NtpMergeRect,
+    TraceNtpResult, TraceNtpStep, eval_ntp, eval_ntp_json, ntp_dependents, ntp_sheet_cells,
+    shift_ntp_formula, trace_ntp, write_cached_values,
+};
+pub use xlsx_patch::{
+    XlsxPatchError, XlsxPatchReport, XlsxPatchResult, book_to_xlsx, log_rows_op, patch_xlsx,
+    serial_of,
+};
+pub use xlsx_templates::{
+    HeaderFingerprint, ImportTemplateSpec, builtin_templates, cell_serial, header_fingerprint,
+    norm_header, parse_text_date,
 };
 pub use yrm::{
     SolvActivity, SolvCalSpec, SolvCstr, SolvPred, SolvProject, SolvResource, YrmDoc, YrmMeta,

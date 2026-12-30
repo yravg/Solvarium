@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, ReactElement, ReactNode, RefObject } from 'react';
 import { tr } from '../../i18n/index.js';
 import { G as RawG } from '../../workspace/shell/glyphs.jsx';
-import * as H from '../../chat/homeChat.js';
+import * as H from '../../chat/homeChat.ts';
 import { setPick } from './useChatShell.ts';
 import type { ChatBillingMode, ChatByokState, ChatModelInfo, ChatPickState } from './useChatShell.ts';
 import { markOf } from './marks.ts';

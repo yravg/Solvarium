@@ -12,7 +12,7 @@ const ALIAS = { agent: 'ask' }; // an old step that also fills a new item
 import { readSolvKey } from '../util/storageMigrate.ts';
 export const ONBOARDING_EVENT = 'schedmate:onboarding';
 const KEY = (user) => 'solv.onboarding.' + (user || 'local');
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 const OLD_KEY = (user) => 'schedmate.onboarding.' + (user || 'local');
 

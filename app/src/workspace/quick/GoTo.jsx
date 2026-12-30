@@ -2,7 +2,7 @@
 // dates, float and criticality from the CPM the screens show; Enter jumps (selects, shows the Gantt, scrolls the row), Alt+Enter only
 // selects. Recent activities from the navigation history are listed under an empty box.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { gotoSearch } from '../logic/selectionOps.js';
 import { revealActivity, setSel } from '../logic/appOps.js';
 

@@ -2,17 +2,17 @@ import React, { useMemo, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import './quality.css';
 import { SCORECARD } from '../../../analysis/quality/demo.ts';
-import { scheduleOf } from '../../../analysis/quality/schedule.js';
-import { runGuards } from '../../../analysis/quality/integrity.js';
+import { scheduleOf } from '../../../analysis/quality/schedule.ts';
+import { runGuards } from '../../../analysis/quality/integrity.ts';
 import { buildScorecard, HEADLINE, DEFAULT_WEIGHTS, narrativeText, scorecardMarkdown, PRD_GROUPS, xerVersionOf } from '../../../analysis/quality/scorecard.ts';
 import { scoreTrend, sparkline } from '../../../analysis/quality/trend.ts';
-import { useRevisions } from '../forensics/useRevisions.js';
-import { download } from '../../../analysis/quality/xlsx.js';
-import { thresholdsOf, assureReadError } from './Quality.jsx';
+import { useRevisions } from '../forensics/useRevisions.ts';
+import { download } from '../../../analysis/quality/xlsx.ts';
+import { thresholdsOf, assureReadError } from './Quality.tsx';
 import { schemeOf } from './Metrics.tsx';
 import { healthInput } from '../../../agent/dcma.js';
 import { tr } from '../../../i18n/index.js';
-import { keyActivate } from '../../../util/keyActivate.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
 
 interface ScorecardOffending {
   title: string;

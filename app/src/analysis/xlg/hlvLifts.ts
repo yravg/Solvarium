@@ -4,6 +4,7 @@
 //   closePile / pileSteps XLG-66 a refusal needs a sign-off reference before the pile closes; pile steps from a template
 //   liftKpis      XLG-68 lifts and dry tonnes in a DPR period, piles driven and hours per pile, plan against actual per operation
 import { round } from './fieldTime.ts';
+import { requireAnalysisWasm, wasmHlvLiftRegister, wasmHlvLiftKpis } from '../../engine/analysisWasmBridge.ts';
 
 export interface LiftInput {
   id: string;
@@ -70,12 +71,30 @@ export function liftRow(l: Pick<LiftInput, 'dry' | 'rig' | 'daf' | 'cont' | 'cap
 
 /** lifts [{ id, item, dry, rig, daf, cont, hook, radius, cap, coa, status, bar, signOff }], bars { id: { actualFinish } } */
 export function liftRegister({ lifts, bars = {} }: { lifts: LiftInput[]; bars?: Record<string, { actualFinish?: number | null }> }): LiftRegisterResult {
-  const rows: LiftRegisterRow[] = lifts.map((l) => {
-    const c = liftRow(l), b = l.bar ? bars[l.bar] : undefined, done = b && b.actualFinish != null ? b.actualFinish : null;
-    const hasCoa = !!(l.coa && l.coa !== 'none');
-    return { ...l, ...c, done, status: done != null ? (l.status === 'Closed' ? 'Closed' : 'Set') : !hasCoa && l.status === 'Ready' ? 'Planned' : l.status, barReady: hasCoa, gate: hasCoa ? null : { bar: l.bar || '', reason: 'no MWS CoA' } };
-  });
-  return { rows, flagged: rows.filter((r) => r.flag).map((r) => r.id), unsigned: rows.filter((r) => r.signOffNeeded).map((r) => r.id), noCoa: rows.filter((r) => !r.barReady).map((r) => r.id) };
+  if (lifts.length) {
+    const dry = new Float64Array(lifts.length);
+    const rig = new Float64Array(lifts.length);
+    const daf = new Float64Array(lifts.length);
+    const cont = new Float64Array(lifts.length);
+    const cap = new Float64Array(lifts.length);
+    const hasSign = new Uint8Array(lifts.length);
+    for (let i = 0; i < lifts.length; i++) {
+      const l = lifts[i];
+      dry[i] = num(l.dry, 'dry'); rig[i] = num(l.rig, 'rig'); daf[i] = num(l.daf, 'daf', 1); cont[i] = num(l.cont, 'cont'); cap[i] = num(l.cap, 'cap');
+      if (cap[i] <= 0) throw new Error('hlvLifts: cap must be above 0');
+      hasSign[i] = l.signOff ? 1 : 0;
+    }
+    const wr = requireAnalysisWasm('liftRegister', wasmHlvLiftRegister(dry, rig, daf, cont, cap, hasSign), new Float64Array(lifts.length * 4));
+    const rows: LiftRegisterRow[] = lifts.map((l, i) => {
+      const o = i * 4;
+      const b = l.bar ? bars[l.bar] : undefined;
+      const done = b && b.actualFinish != null ? b.actualFinish : null;
+      const hasCoa = !!(l.coa && l.coa !== 'none');
+      return { ...l, hook: wr[o], util: wr[o + 1], flag: wr[o + 2] !== 0, signOffNeeded: wr[o + 3] !== 0, done, status: done != null ? (l.status === 'Closed' ? 'Closed' : 'Set') : !hasCoa && l.status === 'Ready' ? 'Planned' : l.status, barReady: hasCoa, gate: hasCoa ? null : { bar: l.bar || '', reason: 'no MWS CoA' } };
+    });
+    return { rows, flagged: rows.filter((r) => r.flag).map((r) => r.id), unsigned: rows.filter((r) => r.signOffNeeded).map((r) => r.id), noCoa: rows.filter((r) => !r.barReady).map((r) => r.id) };
+  }
+  return { rows: [], flagged: [], unsigned: [], noCoa: [] };
 }
 
 /** A pile closes only when its refusal (if any) carries a sign-off reference; returns the closed pile or { error } */
@@ -94,11 +113,23 @@ export function pileSteps(piles: PileInput[], template: string[] = PILE_TEMPLATE
 /** KPIs of a DPR period [from, to): lifts with a done time inside it and their dry tonnes, piles driven to date and hours per pile,
  *  plan against actual hours per operation */
 export function liftKpis({ lifts, bars = {}, piles = [], from, to, ops = [] }: { lifts: LiftInput[]; bars?: Record<string, { actualFinish?: number | null }>; piles?: PileInput[]; from: number; to: number; ops?: LiftOpInput[] }) {
-  const reg = liftRegister({ lifts, bars }).rows, day = reg.filter((r) => r.done != null && r.done >= from && r.done < to);
-  const driven = piles.filter((p) => (p.pen || 0) > 0), hours = driven.reduce((s, p) => s + (p.hours || 0), 0);
+  const reg = liftRegister({ lifts, bars }).rows;
+  if (reg.length || piles.length) {
+    const dry = new Float64Array(reg.length);
+    const doneTimes = new Float64Array(reg.length);
+    for (let i = 0; i < reg.length; i++) { dry[i] = reg[i].dry; doneTimes[i] = reg[i].done == null ? NaN : reg[i].done!; }
+    const pPen = new Float64Array(piles.length);
+    const pHours = new Float64Array(piles.length);
+    for (let i = 0; i < piles.length; i++) { pPen[i] = piles[i].pen || 0; pHours[i] = piles[i].hours || 0; }
+    const wr = requireAnalysisWasm('liftKpis', wasmHlvLiftKpis(dry, doneTimes, pPen, pHours, from, to), new Float64Array([0, 0, 0, 0, 0, 0, Number.NaN]));
+    return {
+      lifts: wr[0], dryT: wr[1], lifted: wr[2], total: wr[3],
+      piles: wr[4], pilesTotal: wr[5], hPerPile: Number.isNaN(wr[6]) ? null : wr[6],
+      ops: ops.map((o) => ({ op: o.op, plan: o.plan, actual: o.actual, var: round(o.actual - o.plan, 1) })),
+    };
+  }
   return {
-    lifts: day.length, dryT: round(day.reduce((s, r) => s + r.dry, 0), 1), lifted: reg.filter((r) => r.done != null).length, total: reg.length,
-    piles: driven.length, pilesTotal: piles.length, hPerPile: driven.length ? round(hours / driven.length, 1) : null,
+    lifts: 0, dryT: 0, lifted: 0, total: 0, piles: 0, pilesTotal: 0, hPerPile: null,
     ops: ops.map((o) => ({ op: o.op, plan: o.plan, actual: o.actual, var: round(o.actual - o.plan, 1) })),
   };
 }

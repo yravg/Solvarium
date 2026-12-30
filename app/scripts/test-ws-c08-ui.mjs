@@ -158,7 +158,7 @@ console.log('F05 storage, Save as and versions');
   // the baseline target is gone: relink from the backup of that version, or clear it
   await pg.click('[data-testid="tab-versions"]');
   await app(pg, async () => {
-    const V = await import('/src/workspace/logic/versions.js'), a = window.__wsApp, row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV'), api = window.__wsApi;
+    const V = await import('/src/workspace/logic/versions.ts'), a = window.__wsApp, row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV'), api = window.__wsApi;
     V.makeBackup(localStorage, { pid: row.id, code: 'DEMO-RIV', cid: row.cutoffs[0].id, ver: 7, label: 'Update 7', project: a.project, startDate: a.state.startDate, at: Date.now() });
     api.commit(V.withBaseline(api.project(), { code: 'DEMO-RIV', version: '7', storage: 'local' }), 'baseline to a missing version');
   });
@@ -168,7 +168,7 @@ console.log('F05 storage, Save as and versions');
   await pg.waitForSelector('[data-testid="f05-ok"]:has-text("relinked")');
   const rl = await app(pg, async () => { const a = window.__wsApp, row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV'); return { b: a.project.ext.F23.baseline.version, vers: row.cutoffs.map(c => c.ver) }; });
   ok(rl.vers.includes(+rl.b) && rl.b !== '7', 'relinked from the backup: restored as the next version (' + rl.b + ') and the baseline points at it');
-  await app(pg, async () => { const V = await import('/src/workspace/logic/versions.js'), api = window.__wsApi; api.commit(V.withBaseline(api.project(), { code: 'DEMO-RIV', version: '8', storage: 'local' }), 'baseline to another missing version'); });
+  await app(pg, async () => { const V = await import('/src/workspace/logic/versions.ts'), api = window.__wsApi; api.commit(V.withBaseline(api.project(), { code: 'DEMO-RIV', version: '8', storage: 'local' }), 'baseline to another missing version'); });
   await pg.waitForSelector('[data-testid="f05-relink"]');
   ok(await pg.isDisabled('[data-testid="f05-rl-backup"]'), 'no backup of that version: only choose another or clear');
   await pg.check('[data-testid="f05-rl-clear"]'); await pg.click('[data-testid="f05-rl-apply"]');
@@ -401,7 +401,7 @@ console.log('F46 Earned value');
   ok((await text(pg, '[data-testid="f46-cpi"]')).includes('—'), 'CPI is not available without actual cost');
   // progress: A2 complete (120 res-hours), A3 50 % (40 res-hours), applied as Update 2 at 22-Jul-24
   const exp = await app(pg, async () => {
-    const a = window.__wsApp, P = await import('/src/workspace/logic/perfInput.js'), AP = await import('/src/workspace/logic/perfApply.js');
+    const a = window.__wsApp, P = await import('/src/workspace/logic/perfInput.ts'), AP = await import('/src/workspace/logic/perfApply.js');
     const pr = a.project, act = a.projActive(), S = a.state.startDate;
     const rec = { plan: {}, input: { ...P.emptyInput('2024-07-22'), rows: { A2: { pct: 100, resHours: 120 }, A3: { pct: 50, resHours: 40 } } }, archive: [] };
     const res = await AP.applyPeriod(a.projApi, a.E, { cid: act.cutoff.id, project: P.withRecord(pr, rec), startDate: S, endIso: '2024-07-22', ids: ['A2', 'A3'] });
@@ -452,7 +452,7 @@ console.log('F46 Earned value');
   ok((await app(pg, () => window.__printed)) === 1 && (await app(pg, () => !!window.__printFrame && window.__printFrame.contentDocument.querySelectorAll('table').length === 1)), 'PDF: the print-ready page (one table) goes to the print dialog');
   // the cost centre basis: a cost model and a centre kept on the project (F32 / F58)
   await app(pg, async () => {
-    const C = await import('/src/workspace/logic/costModel.js'), G = await import('/src/workspace/logic/costCentres.js'), a = window.__wsApi;
+    const C = await import('/src/workspace/logic/costModel.js'), G = await import('/src/workspace/logic/costCentres.ts'), a = window.__wsApi;
     let m = C.emptyModel(); let r = C.addComponent(m, { code: 'FX', name: 'Fixed', basis: 'fixed' }); m = r.model; const fx = r.id;
     r = C.addEntry(m, { comp: fx, kind: 'activity', obj: 'A4', fix: 20000 }); m = r.model; a.setExt('F32', m, 'test cost model');
     let cm = G.emptyCentres(); const g = G.addCentre(cm, { code: 'FXC', name: 'Fixed centre' }); cm = G.setMember(g.model, g.id, 'component', fx); a.setExt('F58', cm, 'test centres');
@@ -544,7 +544,7 @@ console.log('F54 control cycle');
     const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
     await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
     await new Promise(r => setTimeout(r, 400));
-    const P = await import('/src/workspace/logic/perfInput.js'), AP = await import('/src/workspace/logic/perfApply.js');
+    const P = await import('/src/workspace/logic/perfInput.ts'), AP = await import('/src/workspace/logic/perfApply.js');
     const ends = ['2024-07-22', '2024-07-29', '2024-08-05', '2024-08-12'], pct = [{ A2: 40 }, { A2: 100, A3: 30 }, { A3: 70 }, { A3: 100, A4: 20 }];
     for (let k = 0; k < 4; k++) {
       const pr = a.project, act = a.projActive(), rows = Object.fromEntries(Object.entries(pct[k]).map(([id, v]) => [id, { pct: v, resHours: 10 }]));

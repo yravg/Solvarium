@@ -2,9 +2,9 @@
 import { spiderToProject } from '../src/io/spider.js';
 import { asgFile } from './gantt-asg-synth.mjs';
 import { asgTree } from '../src/analysis/gantt/asgTree.ts';
-import { asgTarget, targetResources, deleteAsg, colorAsg, replaceAsg, removeFromSkill, cutAsg, pasteAsg } from '../src/workspace/logic/ganttAsgMenu.js';
+import { asgTarget, targetResources, deleteAsg, colorAsg, replaceAsg, removeFromSkill, cutAsg, pasteAsg } from '../src/workspace/logic/ganttAsgMenu.ts';
 import { readAssignments, setAssignment } from '../src/workspace/logic/resModel.js';
-import { readSkills, readTeams } from '../src/workspace/logic/crews.js';
+import { readSkills, readTeams } from '../src/workspace/logic/crews.ts';
 let fails = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fails++; console.log((ok ? '  ok  ' : '  FAIL ') + m + (ok ? '' : '  got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b))); };
 // Spider file: A = crew CRW (G, 2 W, pool BUL) + pool member B2 + X

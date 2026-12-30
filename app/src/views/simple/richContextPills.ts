@@ -1,4 +1,4 @@
-import { ROSTER } from '../../agent/roster.js';
+import { ROSTER } from '../../agent/roster.ts';
 import { parseSegments, pillText } from '../../agent/mentions.js';
 import type {
   ChatActionBlock,

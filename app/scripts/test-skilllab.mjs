@@ -4,10 +4,10 @@
 // Hand-computed expectations on the Riverside Depot demo (E.buildConstruction). Run: node scripts/test-skilllab.mjs
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { PRESETS } from '../src/agent/presets.js';
-import * as L from '../src/agent/skillLab.js';
+import { PRESETS } from '../src/agent/presets.ts';
+import * as L from '../src/agent/skillLab.ts';
 import { createMemory } from '../src/agent/memory/store.ts';
-import { fillSkill, rulesRoute, checkCase, runSkillEval, compareRuns, suggestEdit, movedCases, parses } from '../src/agent/skillEval.js';
+import { fillSkill, rulesRoute, checkCase, runSkillEval, compareRuns, suggestEdit, movedCases, parses } from '../src/agent/skillEval.ts';
 
 let fail = 0, pass = 0;
 const ok = (c, m, got) => { if (c) pass++; else fail++; console.log(`${c ? 'PASS' : 'FAIL'}  ${m}${!c && got !== undefined ? '  → ' + JSON.stringify(got) : ''}`); };

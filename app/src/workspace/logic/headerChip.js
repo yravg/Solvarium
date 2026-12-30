@@ -1,5 +1,5 @@
-import { resolveCurrentEngine } from './homeCli.js'; // Header chip and status bar share one reading of the active AI engine. Pure: no React, no DOM, no storage.
-import { isDarkTheme } from './themes.js';
+import { resolveCurrentEngine } from './homeCli.ts'; // Header chip and status bar share one reading of the active AI engine. Pure: no React, no DOM, no storage.
+import { isDarkTheme } from './themes.ts';
 
 const NONE = 'Provider · model';
 

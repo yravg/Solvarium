@@ -1095,8 +1095,8 @@ pub fn run_rows(lib: &Value, std: &Value, sources: &Value) -> Result<Value, Stri
             continue;
         }
         let mut o = spread(Some(&row));
-        put(&mut o, "cds", g(s, "cds"));
-        put(&mut o, "fail", g(s, "fail"));
+        o.insert("cds".into(), g(s, "cds").cloned().unwrap_or(Value::Null));
+        o.insert("fail".into(), g(s, "fail").cloned().unwrap_or(Value::Null));
         o.insert("result".into(), json!("ok"));
         o.insert(
             "note".into(),

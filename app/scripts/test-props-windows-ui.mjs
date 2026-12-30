@@ -52,7 +52,7 @@ ok(await pg.locator('[data-testid^="f104-page-"]').count() === 1, 'second page r
 
 console.log('Phase and cost component properties with path conversion (673-674)');
 await load('F14');
-const ph = await app(async () => { const ST = await import('/src/workspace/logic/structures.js'); return ST.mainTree(window.__wsApp.project).nodes[0].code; });
+const ph = await app(async () => { const ST = await import('/src/workspace/logic/structures.ts'); return ST.mainTree(window.__wsApp.project).nodes[0].code; });
 await load('F104', { kind: 'phase', ids: [ph] });
 ok(await pg.locator(q('f104-title')).count() === 1 && /^Phase properties/.test((await pg.innerText(q('f104-title'))).trim()), 'the phase opens its own properties window');
 await pg.locator('[data-testid^="f104-tab-"]').last().click();

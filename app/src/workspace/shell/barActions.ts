@@ -2,12 +2,12 @@ import { getPanels, toggleMaximise } from '../logic/panels.js';
 import { toggleNav, toggleInspector, toggleBottom } from './keys.ts';
 import type { PanelsStoreLike } from './keys.ts';
 import { cycleTab } from '../logic/shell.js';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { openHelp } from '../../help/open.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { bus } from '../logic/viewBus.js';
 import { ZOOMS } from '../../analysis/gantt/settings.js';
-import { runAiAgentAction } from '../p6mode/actionsAiAgents.js';
+import { runAiAgentAction } from '../p6mode/actionsAiAgents.ts';
 
 export interface BarAction {
   do: string;
@@ -139,11 +139,11 @@ export function runAct(app: BarActionsAppLike | null | undefined, act: BarAction
     }
     case 'gantt-dd': return app.setState?.((s) => ({ tab: 'gantt', menu: null, gtScrollDd: (s.gtScrollDd || 0) + 1 }));
     case 'calc': if (!hasWsApi(app) || (app.wsRole && app.wsRole() === 'viewer')) return null;
-      return import('../windows/F10Window.jsx').then((m) => m.shellCalc(app.wsApi(), act.cmd, null, null));
+      return import('../windows/F10Window.tsx').then((m) => m.shellCalc(app.wsApi(), act.cmd, null, null));
     case 'gantt-opts': return app.setState?.((s) => ({ tab: 'gantt', menu: null, gtOptsOpen: !s.gtOptsOpen }));
     case 'gantt-columns': return app.setState?.({ tab: 'gantt', menu: null, gtColsOpen: true });
     case 'fill-down': return app.gtFillDown && app.gtFillDown();
-    case 'collapse-to': return import('../p6mode/collapseTo.js').then((m) => m.askCollapseTo(app));
+    case 'collapse-to': return import('../p6mode/collapseTo.ts').then((m) => m.askCollapseTo(app));
     case 'group-dialog': return app.setState?.({ tab: 'gantt', menu: null, gtGroupDlg: true });
     case 'gantt-panel':
       app.setState?.({ tab: 'gantt', menu: null });
@@ -161,7 +161,7 @@ export function runAct(app: BarActionsAppLike | null | undefined, act: BarAction
       });
     case 'export': return app.setState?.((s) => ({ exportOpen: !s.exportOpen }));
     case 'script': return app.wsOpen?.('F71', act.what === 'fav' ? { run: { fav: true }, nonce: Date.now() } : { blank: true, nonce: Date.now() });
-    case 'risk-set': return import('../logic/riskResults.js').then((m) => m.runSetToVersion(app.wsApi?.(), act.which));
+    case 'risk-set': return import('../logic/riskResults.ts').then((m) => m.runSetToVersion(app.wsApi?.(), act.which));
     case 'binding': return app.wsBind?.({ trigger: 'menu', menu: act.menu, label: act.label });
     case 'undo': return app.undo && app.undo();
     case 'redo': return app.redo && app.redo();

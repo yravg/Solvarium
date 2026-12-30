@@ -28,11 +28,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { strFromU8 } from 'fflate';
 import { ACUMEN_RISK_KEYS, acumenRiskFixture } from './fixtures.mjs';
-import { networkFromXer } from '../src/analysis/parity/network.js';
-import { readBook, readActivityUncertainty, readRiskRegister, parseEventTemplate } from '../src/io/acumenRisk.js';
+import { networkFromXer } from '../src/analysis/parity/network.ts';
+import { readBook, readActivityUncertainty, readRiskRegister, parseEventTemplate } from '../src/io/acumenRisk.ts';
 import { acumenModel, simulateAcumen, acumenSummary, acumenDrivers, acumenPValue } from '../src/analysis/risk/acumen.ts';
 import { readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.ts';
-import { safeUnzip } from '../src/io/safeZip.js';
+import { safeUnzip } from '../src/io/safeZip.ts';
 
 const DAY = 86400000;
 const fixtures = ACUMEN_RISK_KEYS.map(k => [k, acumenRiskFixture(k)]).filter(([, f]) => f && ['xer', 'uncertainty', 'briefing'].every(x => f[x] && existsSync(f[x])));

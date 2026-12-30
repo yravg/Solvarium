@@ -465,7 +465,7 @@ if (want('F68')) {
   ok(/negative/.test(await text(pg, tid('f68-label-CEM'))), 'balance on the Spider dates: cement goes negative');
   ok(/C waits for supply/.test(await text(pg, tid('f68-constrained'))), 'preview: C waits for the second delivery');
   await pg.click(tid('f68-switch-on')); await pg.waitForTimeout(900);
-  const st = await app(pg, async () => { const api = await import('/src/analysis/parity/api.js'); const a = window.__wsApp; const an = api.spiderAnalysis(a.project); return { stale: an.stale, snet: a.project.activities.find(x => x.id === 'C').cstr, flag: a.project.ext.F59.constrained, profile: a.calcProfile() }; });
+  const st = await app(pg, async () => { const api = await import('/src/analysis/parity/api.ts'); const a = window.__wsApp; const an = api.spiderAnalysis(a.project); return { stale: an.stale, snet: a.project.activities.find(x => x.id === 'C').cstr, flag: a.project.ext.F59.constrained, profile: a.calcProfile() }; });
   ok(st.snet && st.snet.type === 'SNET' && st.flag === true, 'C carries an SNET constraint');
   ok(st.stale === false && st.profile === 'spider', 'the Spider source followed the edit (not stale), profile still Spider');
   ok(!(await pg.isVisible(tid('f68-warn-negative-CEM'))), 'no negative warning on the Spider dates after switching on');
@@ -547,7 +547,7 @@ if (want('F64')) {
   await shot(pg, 'F64-constrained');
   await pg.click(tid('f64-switch-on')); await pg.waitForTimeout(800);
   const chk = await app(pg, async () => {
-    const C = await import('/src/workspace/logic/costModel.js'), FN = await import('/src/workspace/logic/finance.js'), K = await import('/src/workspace/logic/ctx.js');
+    const C = await import('/src/workspace/logic/costModel.js'), FN = await import('/src/workspace/logic/finance.ts'), K = await import('/src/workspace/logic/ctx.js');
     const a = window.__wsApp, p = a.project, cost = C.normalizeModel(p.ext.F32, p), fund = FN.normalizeFunding(p.ext.F64);
     const ctx = K.makeCtx(p, a.baseline, a.state.startDate), calc = C.calcModel(cost, ctx), fd = FN.fundingSchedule(fund, a.state.startDate, 300);
     const use = new Set(cost.components.filter(c => c.sched && !c.funding).map(c => c.id)), day = new Map();
@@ -711,7 +711,7 @@ if (want('F73')) {
   await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
   await set(pg, tid('f73-contract'), '1000000'); await set(pg, tid('f73-delay'), '8');
   await pg.click(tid('f73-generate')); await pg.waitForTimeout(900);
-  const st = await app(pg, async () => { const api = await import('/src/analysis/parity/api.js'); const a = window.__wsApp; return { stale: api.spiderAnalysis(a.project).stale, n: a.project.activities.filter(x => x.wbs === 'Payment').length, profile: a.calcProfile(), rows: a.project.ext.F73.generated.length }; });
+  const st = await app(pg, async () => { const api = await import('/src/analysis/parity/api.ts'); const a = window.__wsApp; return { stale: api.spiderAnalysis(a.project).stale, n: a.project.activities.filter(x => x.wbs === 'Payment').length, profile: a.calcProfile(), rows: a.project.ext.F73.generated.length }; });
   ok(st.n >= 2 && st.n === st.rows && st.stale === false && st.profile === 'spider', 'Spider project: ' + st.n + ' payment milestones, the Spider source followed the edit (not stale)');
   await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
   await open(pg, 'F73');

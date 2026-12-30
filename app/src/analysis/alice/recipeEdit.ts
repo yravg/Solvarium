@@ -3,7 +3,7 @@
 // duration or a precedence that does not read, "Warning" for exact-tie links (FaS / SaS / FaF / SaF, ALICE flags them) and other soft issues.
 // Selective import: the selected recipes of another book; an existing name is updated in place (identifier kept), a new one appended; pool
 // entries with the same name are overridden ("the new data will override the existing"). Library: recipes kept by name across projects.
-import { parsePrecedence, recipeProject } from './recipeMatrix.js';
+import { parsePrecedence, recipeProject } from './recipeMatrix.ts';
 import { findCycle } from '../../engine/engine.js';
 import { parseFormula } from './formula.ts';
 import { roundInterval } from './roundUp.ts';

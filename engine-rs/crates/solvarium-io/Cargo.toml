@@ -11,8 +11,13 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+cfb = "0.17"
 crc32fast = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 solvarium-core = { path = "../solvarium-core" }
 solvarium-cpm = { path = "../solvarium-cpm" }
+
+[dev-dependencies]
+solvarium-sprj = { path = "../solvarium-sprj" }
+solvarium-xer = { path = "../solvarium-xer" }

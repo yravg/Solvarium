@@ -1,8 +1,8 @@
 // test:compare-objects — F36 comparison across resource periods, overtime, cost components / periods / centres / assignments and
 // materials / sets / centres / price periods / assignments (W-42, PRD CMP-003 / Spider "Comparison setup" pages). Expected rows are hand-written.
 import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
-import { diffRevisions, CATS, CAT_LABEL, FIELDS, defaultFieldSettings, changeListMd, registerRows } from '../src/analysis/forensics/diff.js';
-import { runCompare, sideOf, catRail, setCat, pickCompared } from '../src/workspace/logic/compare.js';
+import { diffRevisions, CATS, CAT_LABEL, FIELDS, defaultFieldSettings, changeListMd, registerRows } from '../src/analysis/forensics/diff.ts';
+import { runCompare, sideOf, catRail, setCat, pickCompared } from '../src/workspace/logic/compare.ts';
 import { seedModel } from '../src/workspace/logic/costModel.js';
 import { readFileSync } from 'node:fs';
 
@@ -88,7 +88,7 @@ ok(CATS.map(c => c[0]).join() === 'rollup,activities,resources,relationships,cal
 }
 ok(changeListMd(d).includes('## Overtime (2)') && changeListMd(d).includes('## Materials (5)') && registerRows(d).some(r => r[2] === 'Overtime' && r[5] === 'Surcharge %'), 'change list and register export carry the groups');
 {
-  const src = readFileSync(new URL('../src/workspace/windows/F36Window.jsx', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/workspace/windows/F36Window.tsx', import.meta.url), 'utf8');
   ok(/\.\.\.C\.defaultFieldSettings\(\), \.\.\.rec\.fields/.test(src), 'F36 window fills settings saved earlier with the new switches');
 }
 

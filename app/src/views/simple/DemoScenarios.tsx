@@ -1,10 +1,10 @@
-import Delivery from '../whatif/Delivery.jsx';
-import { boardSpec } from '../whatif/deliverySources.js';
-import WhatIfButton from '../whatif/WhatIfButton.jsx';
+import Delivery from '../whatif/Delivery.tsx';
+import { boardSpec } from '../whatif/deliverySources.ts';
+import WhatIfButton from '../whatif/WhatIfButton.tsx';
 import { getPanels } from '../../workspace/logic/panels.js';
 import ScenarioPrintPreview from './ScenarioPrintPreview.tsx';
 import { scenarioLabels as L } from './simpleLabels.ts';
-import { appStateFor } from '../../workspace/logic/simpleMode.js';
+import { appStateFor } from '../../workspace/logic/simpleMode.ts';
 import React, { useEffect, useState } from 'react';
 import ScenarioCanvas from './ScenarioCanvas.tsx';
 import { assess, compareSteps } from '../../projects/demoRisk.ts';

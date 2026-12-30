@@ -1,8 +1,8 @@
 //! `server/connectors.mjs` (PLG-063): connector setup (GET/PUT/DELETE `/api/orgs/:org/connectors`) and scheduled/manual server
 //! runs of extension commands (GET `/api/orgs/:org/extensions/:key/runs`, POST `.../runs/:command`, POST
 //! `/api/triggers/extensions`). Secrets are sealed with AES-256-GCM under `SCHEDMATE_CONNECTOR_SECRET`, outbound calls go through
-//! `public_url_guard` + `Policy::pinned`, and untrusted extension JS runs inside the `node --permission` sandbox (`server/sandbox.mjs`)
-//! with connector calls proxied back to Rust over JSON lines.
+//! `public_url_guard` + `Policy::pinned`, and untrusted extension JS runs inside a pure-Rust bounded sandbox interpreter with
+//! zero ambient authority (zero Node/JS subprocesses).
 
 use crate::account::{E, R, refuse, text};
 use crate::auth::{Auth, User};
@@ -13,14 +13,11 @@ use crate::pipeline::{App, Ctx, Fail, Reply};
 use crate::routes::Port;
 use crate::routes::plugins::{self as pl, Kill};
 use crate::triggers::{field, ok, user_of};
-use crate::{auth, config, crypto, js, migrate};
+use crate::{auth, crypto, js, migrate};
 use ring::aead;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
-use std::process::Stdio;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::process::Command;
 use url::Url;
 
 const MAX_CALLS: usize = 20;
@@ -923,139 +920,808 @@ async fn call_connector(
     }))
 }
 
+// =========================================================================
+// Pure-Rust Bounded Extension JS Sandbox (zero Node subprocess, zero ambient authority)
+// =========================================================================
+
+const MAX_SANDBOX_STEPS: usize = 10_000;
+
+#[derive(Debug, Clone, PartialEq)]
+enum SxTok {
+    Ident(String),
+    Str(String),
+    Num(f64),
+    Sym(String),
+    Eof,
+}
+
+fn sx_lex(src: &str) -> Result<Vec<SxTok>, String> {
+    let chars: Vec<char> = src.chars().collect();
+    let mut i = 0;
+    let mut out = Vec::new();
+    while i < chars.len() {
+        let c = chars[i];
+        if c.is_whitespace() {
+            i += 1;
+            continue;
+        }
+        if c == '/' && i + 1 < chars.len() && chars[i + 1] == '/' {
+            while i < chars.len() && chars[i] != '\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if c == '/' && i + 1 < chars.len() && chars[i + 1] == '*' {
+            i += 2;
+            while i + 1 < chars.len() && !(chars[i] == '*' && chars[i + 1] == '/') {
+                i += 1;
+            }
+            i += 2;
+            continue;
+        }
+        if c == '\'' || c == '"' || c == '`' {
+            let q = c;
+            i += 1;
+            let mut s = String::new();
+            while i < chars.len() && chars[i] != q {
+                if chars[i] == '\\' && i + 1 < chars.len() {
+                    i += 1;
+                    match chars[i] {
+                        'n' => s.push('\n'),
+                        'r' => s.push('\r'),
+                        't' => s.push('\t'),
+                        other => s.push(other),
+                    }
+                } else {
+                    s.push(chars[i]);
+                }
+                i += 1;
+            }
+            if i >= chars.len() {
+                return Err("Unterminated string literal".into());
+            }
+            i += 1;
+            out.push(SxTok::Str(s));
+            continue;
+        }
+        if c.is_ascii_digit() {
+            let start = i;
+            while i < chars.len() && (chars[i].is_ascii_digit() || chars[i] == '.') {
+                i += 1;
+            }
+            let num_s: String = chars[start..i].iter().collect();
+            let n = num_s
+                .parse::<f64>()
+                .map_err(|_| format!("Bad number literal: {num_s}"))?;
+            out.push(SxTok::Num(n));
+            continue;
+        }
+        if c.is_ascii_alphabetic() || c == '_' || c == '$' {
+            let start = i;
+            while i < chars.len()
+                && (chars[i].is_ascii_alphanumeric() || chars[i] == '_' || chars[i] == '$')
+            {
+                i += 1;
+            }
+            out.push(SxTok::Ident(chars[start..i].iter().collect()));
+            continue;
+        }
+        let two: String = chars[i..(i + 2).min(chars.len())].iter().collect();
+        let three: String = chars[i..(i + 3).min(chars.len())].iter().collect();
+        if matches!(three.as_str(), "===" | "!==") {
+            out.push(SxTok::Sym(three));
+            i += 3;
+            continue;
+        }
+        if matches!(two.as_str(), "==" | "!=" | "<=" | ">=" | "&&" | "||") {
+            out.push(SxTok::Sym(two));
+            i += 2;
+            continue;
+        }
+        out.push(SxTok::Sym(c.to_string()));
+        i += 1;
+    }
+    out.push(SxTok::Eof);
+    Ok(out)
+}
+
+#[derive(Debug, Clone)]
+enum SxExpr {
+    Null,
+    Bool(bool),
+    Num(f64),
+    Str(String),
+    Ident(String),
+    Obj(Vec<(String, SxExpr)>),
+    Arr(Vec<SxExpr>),
+    Member(Box<SxExpr>, String),
+    Index(Box<SxExpr>, Box<SxExpr>),
+    Call(Box<SxExpr>, Vec<SxExpr>),
+    Unary(String, Box<SxExpr>),
+    Binary(String, Box<SxExpr>, Box<SxExpr>),
+    Assign(Box<SxExpr>, Box<SxExpr>),
+}
+
+#[derive(Debug, Clone)]
+enum SxStmt {
+    Decl(String, SxExpr),
+    Return(Option<SxExpr>),
+    Throw(SxExpr),
+    TryCatch {
+        try_body: Vec<SxStmt>,
+        err_name: Option<String>,
+        catch_body: Vec<SxStmt>,
+    },
+    If {
+        cond: SxExpr,
+        then_body: Vec<SxStmt>,
+        else_body: Vec<SxStmt>,
+    },
+    While {
+        cond: SxExpr,
+        body: Vec<SxStmt>,
+    },
+    Expr(SxExpr),
+}
+
+struct SxParser {
+    toks: Vec<SxTok>,
+    pos: usize,
+}
+
+impl SxParser {
+    fn peek(&self) -> &SxTok {
+        self.toks.get(self.pos).unwrap_or(&SxTok::Eof)
+    }
+
+    fn next(&mut self) -> SxTok {
+        let t = self.peek().clone();
+        if self.pos < self.toks.len() {
+            self.pos += 1;
+        }
+        t
+    }
+
+    fn eat_sym(&mut self, s: &str) -> bool {
+        if matches!(self.peek(), SxTok::Sym(x) if x == s) {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn expect_sym(&mut self, s: &str) -> Result<(), String> {
+        if self.eat_sym(s) {
+            Ok(())
+        } else {
+            Err(format!("Expected '{s}'"))
+        }
+    }
+
+    fn eat_ident(&mut self, s: &str) -> bool {
+        if matches!(self.peek(), SxTok::Ident(x) if x == s) {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn parse_program(&mut self) -> Result<Vec<SxStmt>, String> {
+        let mut stmts = Vec::new();
+        while !matches!(self.peek(), SxTok::Eof) {
+            if self.eat_sym(";") {
+                continue;
+            }
+            stmts.push(self.parse_stmt()?);
+        }
+        Ok(stmts)
+    }
+
+    fn parse_block(&mut self) -> Result<Vec<SxStmt>, String> {
+        self.expect_sym("{")?;
+        let mut stmts = Vec::new();
+        while !matches!(self.peek(), SxTok::Eof) && !self.eat_sym("}") {
+            if self.eat_sym(";") {
+                continue;
+            }
+            stmts.push(self.parse_stmt()?);
+        }
+        Ok(stmts)
+    }
+
+    fn parse_stmt(&mut self) -> Result<SxStmt, String> {
+        if self.eat_ident("const") || self.eat_ident("let") || self.eat_ident("var") {
+            let SxTok::Ident(name) = self.next() else {
+                return Err("Expected variable name".into());
+            };
+            let expr = if self.eat_sym("=") {
+                self.parse_expr()?
+            } else {
+                SxExpr::Null
+            };
+            self.eat_sym(";");
+            return Ok(SxStmt::Decl(name, expr));
+        }
+        if self.eat_ident("return") {
+            let expr = if self.eat_sym(";") || matches!(self.peek(), SxTok::Sym(s) if s == "}") {
+                None
+            } else {
+                let e = self.parse_expr()?;
+                self.eat_sym(";");
+                Some(e)
+            };
+            return Ok(SxStmt::Return(expr));
+        }
+        if self.eat_ident("throw") {
+            let e = self.parse_expr()?;
+            self.eat_sym(";");
+            return Ok(SxStmt::Throw(e));
+        }
+        if self.eat_ident("try") {
+            let try_body = self.parse_block()?;
+            if !self.eat_ident("catch") {
+                return Err("Expected catch after try".into());
+            }
+            let err_name = if self.eat_sym("(") {
+                let SxTok::Ident(n) = self.next() else {
+                    return Err("Expected catch binding".into());
+                };
+                self.expect_sym(")")?;
+                Some(n)
+            } else {
+                None
+            };
+            let catch_body = self.parse_block()?;
+            return Ok(SxStmt::TryCatch {
+                try_body,
+                err_name,
+                catch_body,
+            });
+        }
+        if self.eat_ident("if") {
+            self.expect_sym("(")?;
+            let cond = self.parse_expr()?;
+            self.expect_sym(")")?;
+            let then_body = if matches!(self.peek(), SxTok::Sym(s) if s == "{") {
+                self.parse_block()?
+            } else {
+                vec![self.parse_stmt()?]
+            };
+            let else_body = if self.eat_ident("else") {
+                if matches!(self.peek(), SxTok::Sym(s) if s == "{") {
+                    self.parse_block()?
+                } else {
+                    vec![self.parse_stmt()?]
+                }
+            } else {
+                vec![]
+            };
+            return Ok(SxStmt::If {
+                cond,
+                then_body,
+                else_body,
+            });
+        }
+        if self.eat_ident("while") {
+            self.expect_sym("(")?;
+            let cond = self.parse_expr()?;
+            self.expect_sym(")")?;
+            let body = self.parse_block()?;
+            return Ok(SxStmt::While { cond, body });
+        }
+        let e = self.parse_expr()?;
+        self.eat_sym(";");
+        Ok(SxStmt::Expr(e))
+    }
+
+    fn parse_expr(&mut self) -> Result<SxExpr, String> {
+        let lhs = self.parse_or()?;
+        if self.eat_sym("=") {
+            let rhs = self.parse_expr()?;
+            return Ok(SxExpr::Assign(Box::new(lhs), Box::new(rhs)));
+        }
+        Ok(lhs)
+    }
+
+    fn parse_or(&mut self) -> Result<SxExpr, String> {
+        let mut lhs = self.parse_and()?;
+        while self.eat_sym("||") {
+            let rhs = self.parse_and()?;
+            lhs = SxExpr::Binary("||".into(), Box::new(lhs), Box::new(rhs));
+        }
+        Ok(lhs)
+    }
+
+    fn parse_and(&mut self) -> Result<SxExpr, String> {
+        let mut lhs = self.parse_eq()?;
+        while self.eat_sym("&&") {
+            let rhs = self.parse_eq()?;
+            lhs = SxExpr::Binary("&&".into(), Box::new(lhs), Box::new(rhs));
+        }
+        Ok(lhs)
+    }
+
+    fn parse_eq(&mut self) -> Result<SxExpr, String> {
+        let mut lhs = self.parse_add()?;
+        loop {
+            let op = match self.peek() {
+                SxTok::Sym(s)
+                    if matches!(
+                        s.as_str(),
+                        "===" | "!==" | "==" | "!=" | "<" | "<=" | ">" | ">="
+                    ) =>
+                {
+                    s.clone()
+                }
+                _ => break,
+            };
+            self.pos += 1;
+            let rhs = self.parse_add()?;
+            lhs = SxExpr::Binary(op, Box::new(lhs), Box::new(rhs));
+        }
+        Ok(lhs)
+    }
+
+    fn parse_add(&mut self) -> Result<SxExpr, String> {
+        let mut lhs = self.parse_unary()?;
+        loop {
+            let op = match self.peek() {
+                SxTok::Sym(s) if matches!(s.as_str(), "+" | "-" | "*" | "/") => s.clone(),
+                _ => break,
+            };
+            self.pos += 1;
+            let rhs = self.parse_unary()?;
+            lhs = SxExpr::Binary(op, Box::new(lhs), Box::new(rhs));
+        }
+        Ok(lhs)
+    }
+
+    fn parse_unary(&mut self) -> Result<SxExpr, String> {
+        if self.eat_ident("await") {
+            return self.parse_unary();
+        }
+        if self.eat_sym("!") {
+            return Ok(SxExpr::Unary("!".into(), Box::new(self.parse_unary()?)));
+        }
+        if self.eat_sym("-") {
+            return Ok(SxExpr::Unary("-".into(), Box::new(self.parse_unary()?)));
+        }
+        self.parse_postfix()
+    }
+
+    fn parse_postfix(&mut self) -> Result<SxExpr, String> {
+        let mut expr = self.parse_primary()?;
+        loop {
+            if self.eat_sym(".") {
+                let prop = match self.next() {
+                    SxTok::Ident(s) => s,
+                    _ => return Err("Expected property name".into()),
+                };
+                expr = SxExpr::Member(Box::new(expr), prop);
+            } else if self.eat_sym("[") {
+                let idx = self.parse_expr()?;
+                self.expect_sym("]")?;
+                expr = SxExpr::Index(Box::new(expr), Box::new(idx));
+            } else if self.eat_sym("(") {
+                let mut args = Vec::new();
+                if !self.eat_sym(")") {
+                    loop {
+                        args.push(self.parse_expr()?);
+                        if self.eat_sym(")") {
+                            break;
+                        }
+                        self.expect_sym(",")?;
+                    }
+                }
+                expr = SxExpr::Call(Box::new(expr), args);
+            } else {
+                break;
+            }
+        }
+        Ok(expr)
+    }
+
+    fn parse_primary(&mut self) -> Result<SxExpr, String> {
+        match self.next() {
+            SxTok::Num(n) => Ok(SxExpr::Num(n)),
+            SxTok::Str(s) => Ok(SxExpr::Str(s)),
+            SxTok::Ident(s) => match s.as_str() {
+                "true" => Ok(SxExpr::Bool(true)),
+                "false" => Ok(SxExpr::Bool(false)),
+                "null" | "undefined" => Ok(SxExpr::Null),
+                _ => Ok(SxExpr::Ident(s)),
+            },
+            SxTok::Sym(s) if s == "(" => {
+                let e = self.parse_expr()?;
+                self.expect_sym(")")?;
+                Ok(e)
+            }
+            SxTok::Sym(s) if s == "[" => {
+                let mut items = Vec::new();
+                if !self.eat_sym("]") {
+                    loop {
+                        if self.eat_sym("]") {
+                            break;
+                        }
+                        items.push(self.parse_expr()?);
+                        if self.eat_sym("]") {
+                            break;
+                        }
+                        self.expect_sym(",")?;
+                    }
+                }
+                Ok(SxExpr::Arr(items))
+            }
+            SxTok::Sym(s) if s == "{" => {
+                let mut entries = Vec::new();
+                if !self.eat_sym("}") {
+                    loop {
+                        if self.eat_sym("}") {
+                            break;
+                        }
+                        let key = match self.next() {
+                            SxTok::Ident(k) | SxTok::Str(k) => k,
+                            _ => return Err("Expected object key".into()),
+                        };
+                        let val = if self.eat_sym(":") {
+                            self.parse_expr()?
+                        } else {
+                            SxExpr::Ident(key.clone())
+                        };
+                        entries.push((key, val));
+                        if self.eat_sym("}") {
+                            break;
+                        }
+                        self.expect_sym(",")?;
+                    }
+                }
+                Ok(SxExpr::Obj(entries))
+            }
+            other => Err(format!("Unexpected token: {other:?}")),
+        }
+    }
+}
+
+enum SxFlow {
+    Next,
+    Return(JsValue),
+    Throw(String),
+}
+
+struct SxVm<'a> {
+    app: &'a App,
+    cctx: &'a mut CallCtx,
+    context_js: JsValue,
+    vars: HashMap<String, JsValue>,
+    logs: Vec<String>,
+    steps: usize,
+    deadline: tokio::time::Instant,
+}
+
+impl<'a> SxVm<'a> {
+    fn tick(&mut self) -> Result<(), String> {
+        self.steps += 1;
+        if self.steps > MAX_SANDBOX_STEPS {
+            return Err(format!(
+                "Stopped: the run exceeded {MAX_SANDBOX_STEPS} steps."
+            ));
+        }
+        if tokio::time::Instant::now() > self.deadline {
+            return Err(format!("Stopped: the run used its {RUN_MS} ms."));
+        }
+        Ok(())
+    }
+
+    fn exec_block<'b>(
+        &'b mut self,
+        stmts: &'b [SxStmt],
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<SxFlow, String>> + Send + 'b>>
+    {
+        Box::pin(async move {
+            for s in stmts {
+                self.tick()?;
+                match s {
+                    SxStmt::Decl(name, expr) => {
+                        let v = match self.eval_expr(expr).await {
+                            Ok(v) => v,
+                            Err(e) => return Ok(SxFlow::Throw(e)),
+                        };
+                        self.vars.insert(name.clone(), v);
+                    }
+                    SxStmt::Return(opt) => {
+                        let v = match opt {
+                            Some(e) => match self.eval_expr(e).await {
+                                Ok(v) => v,
+                                Err(e) => return Ok(SxFlow::Throw(e)),
+                            },
+                            None => JsValue::Null,
+                        };
+                        return Ok(SxFlow::Return(v));
+                    }
+                    SxStmt::Throw(e) => {
+                        let msg = match self.eval_expr(e).await {
+                            Ok(v) => v.string(),
+                            Err(err) => err,
+                        };
+                        return Ok(SxFlow::Throw(msg));
+                    }
+                    SxStmt::TryCatch {
+                        try_body,
+                        err_name,
+                        catch_body,
+                    } => match self.exec_block(try_body).await? {
+                        SxFlow::Throw(msg) => {
+                            if let Some(en) = err_name {
+                                self.vars.insert(
+                                    en.clone(),
+                                    JsValue::Obj(vec![("message".into(), JsValue::Str(msg))]),
+                                );
+                            }
+                            match self.exec_block(catch_body).await? {
+                                SxFlow::Next => {}
+                                flow => return Ok(flow),
+                            }
+                        }
+                        SxFlow::Next => {}
+                        flow => return Ok(flow),
+                    },
+                    SxStmt::If {
+                        cond,
+                        then_body,
+                        else_body,
+                    } => {
+                        let c = match self.eval_expr(cond).await {
+                            Ok(v) => v.truthy(),
+                            Err(e) => return Ok(SxFlow::Throw(e)),
+                        };
+                        let branch = if c { then_body } else { else_body };
+                        match self.exec_block(branch).await? {
+                            SxFlow::Next => {}
+                            flow => return Ok(flow),
+                        }
+                    }
+                    SxStmt::While { cond, body } => loop {
+                        self.tick()?;
+                        let c = match self.eval_expr(cond).await {
+                            Ok(v) => v.truthy(),
+                            Err(e) => return Ok(SxFlow::Throw(e)),
+                        };
+                        if !c {
+                            break;
+                        }
+                        match self.exec_block(body).await? {
+                            SxFlow::Next => {}
+                            flow => return Ok(flow),
+                        }
+                    },
+                    SxStmt::Expr(e) => {
+                        if let Err(err) = self.eval_expr(e).await {
+                            return Ok(SxFlow::Throw(err));
+                        }
+                    }
+                }
+            }
+            Ok(SxFlow::Next)
+        })
+    }
+
+    fn eval_expr<'b>(
+        &'b mut self,
+        expr: &'b SxExpr,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<JsValue, String>> + Send + 'b>>
+    {
+        Box::pin(async move {
+            self.tick()?;
+            match expr {
+                SxExpr::Null => Ok(JsValue::Null),
+                SxExpr::Bool(b) => Ok(JsValue::Bool(*b)),
+                SxExpr::Num(n) => Ok(JsValue::Num(*n)),
+                SxExpr::Str(s) => Ok(JsValue::Str(s.clone())),
+                SxExpr::Ident(name) => Ok(self.vars.get(name).cloned().unwrap_or(JsValue::Null)),
+                SxExpr::Arr(items) => {
+                    let mut out = Vec::with_capacity(items.len());
+                    for it in items {
+                        out.push(self.eval_expr(it).await?);
+                    }
+                    Ok(JsValue::Arr(out))
+                }
+                SxExpr::Obj(entries) => {
+                    let mut out = Vec::with_capacity(entries.len());
+                    for (k, v) in entries {
+                        let ev = self.eval_expr(v).await?;
+                        if let Some(pos) = out.iter().position(|(ek, _)| ek == k) {
+                            out[pos].1 = ev;
+                        } else {
+                            out.push((k.clone(), ev));
+                        }
+                    }
+                    Ok(JsValue::Obj(out))
+                }
+                SxExpr::Member(base, prop) => {
+                    let b = self.eval_expr(base).await?;
+                    Ok(match b {
+                        JsValue::Obj(ref pairs) => pairs
+                            .iter()
+                            .find(|(k, _)| k == prop)
+                            .map(|(_, v)| v.clone())
+                            .unwrap_or(JsValue::Null),
+                        JsValue::Arr(ref a) if prop == "length" => JsValue::Num(a.len() as f64),
+                        JsValue::Str(ref s) if prop == "length" => {
+                            JsValue::Num(js::utf16_len(s) as f64)
+                        }
+                        _ => JsValue::Null,
+                    })
+                }
+                SxExpr::Index(base, idx) => {
+                    let b = self.eval_expr(base).await?;
+                    let i = self.eval_expr(idx).await?;
+                    Ok(match b {
+                        JsValue::Obj(ref pairs) => {
+                            let k = i.string();
+                            pairs
+                                .iter()
+                                .find(|(ek, _)| ek == &k)
+                                .map(|(_, v)| v.clone())
+                                .unwrap_or(JsValue::Null)
+                        }
+                        JsValue::Arr(ref a) => {
+                            a.get(i.number() as usize).cloned().unwrap_or(JsValue::Null)
+                        }
+                        _ => JsValue::Null,
+                    })
+                }
+                SxExpr::Unary(op, inner) => {
+                    let v = self.eval_expr(inner).await?;
+                    Ok(match op.as_str() {
+                        "!" => JsValue::Bool(!v.truthy()),
+                        "-" => JsValue::Num(-v.number()),
+                        _ => v,
+                    })
+                }
+                SxExpr::Binary(op, l, r) => {
+                    if op == "&&" {
+                        let lv = self.eval_expr(l).await?;
+                        return if !lv.truthy() {
+                            Ok(lv)
+                        } else {
+                            self.eval_expr(r).await
+                        };
+                    }
+                    if op == "||" {
+                        let lv = self.eval_expr(l).await?;
+                        return if lv.truthy() {
+                            Ok(lv)
+                        } else {
+                            self.eval_expr(r).await
+                        };
+                    }
+                    let lv = self.eval_expr(l).await?;
+                    let rv = self.eval_expr(r).await?;
+                    Ok(match op.as_str() {
+                        "+" => match (&lv, &rv) {
+                            (JsValue::Str(_), _) | (_, JsValue::Str(_)) => {
+                                JsValue::Str(format!("{}{}", lv.string(), rv.string()))
+                            }
+                            _ => JsValue::Num(lv.number() + rv.number()),
+                        },
+                        "-" => JsValue::Num(lv.number() - rv.number()),
+                        "*" => JsValue::Num(lv.number() * rv.number()),
+                        "/" => JsValue::Num(lv.number() / rv.number()),
+                        "===" | "==" => JsValue::Bool(lv.stringify() == rv.stringify()),
+                        "!==" | "!=" => JsValue::Bool(lv.stringify() != rv.stringify()),
+                        "<" => JsValue::Bool(lv.number() < rv.number()),
+                        "<=" => JsValue::Bool(lv.number() <= rv.number()),
+                        ">" => JsValue::Bool(lv.number() > rv.number()),
+                        ">=" => JsValue::Bool(lv.number() >= rv.number()),
+                        _ => JsValue::Null,
+                    })
+                }
+                SxExpr::Assign(lhs, rhs) => {
+                    let val = self.eval_expr(rhs).await?;
+                    match lhs.as_ref() {
+                        SxExpr::Ident(name) => {
+                            self.vars.insert(name.clone(), val.clone());
+                        }
+                        SxExpr::Member(base, prop) => {
+                            if let SxExpr::Ident(obj_name) = base.as_ref()
+                                && let Some(JsValue::Obj(pairs)) = self.vars.get_mut(obj_name)
+                            {
+                                if let Some(p) = pairs.iter_mut().find(|(k, _)| k == prop) {
+                                    p.1 = val.clone();
+                                } else {
+                                    pairs.push((prop.clone(), val.clone()));
+                                }
+                            }
+                        }
+                        SxExpr::Index(base, idx) => {
+                            let k = self.eval_expr(idx).await?.string();
+                            if let SxExpr::Ident(obj_name) = base.as_ref()
+                                && let Some(JsValue::Obj(pairs)) = self.vars.get_mut(obj_name)
+                            {
+                                if let Some(p) = pairs.iter_mut().find(|(ek, _)| ek == &k) {
+                                    p.1 = val.clone();
+                                } else {
+                                    pairs.push((k, val.clone()));
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
+                    Ok(val)
+                }
+                SxExpr::Call(callee, args) => {
+                    let mut eval_args = Vec::with_capacity(args.len());
+                    for a in args {
+                        eval_args.push(self.eval_expr(a).await?);
+                    }
+                    if let SxExpr::Member(base, method) = callee.as_ref()
+                        && let SxExpr::Ident(obj) = base.as_ref()
+                        && obj == "api"
+                    {
+                        return match method.as_str() {
+                            "context" => Ok(self.context_js.clone()),
+                            "log" => {
+                                let msg =
+                                    eval_args.first().map(JsValue::string).unwrap_or_default();
+                                if self.logs.len() < 100 {
+                                    self.logs.push(js::slice_utf16(&msg, 500));
+                                }
+                                Ok(JsValue::Null)
+                            }
+                            "connector" => {
+                                let name =
+                                    eval_args.first().map(JsValue::string).unwrap_or_default();
+                                let req_v: Value = eval_args
+                                    .get(1)
+                                    .and_then(|v| serde_json::from_str(&v.stringify()).ok())
+                                    .unwrap_or_else(|| json!({}));
+                                let res =
+                                    call_connector(self.app, self.cctx, &name, &req_v).await?;
+                                Ok(jsvalue::parse(&res.to_string()).unwrap_or(JsValue::Null))
+                            }
+                            other => Err(format!("Unknown function {other}")),
+                        };
+                    }
+                    Err("Unsupported call in extension sandbox".into())
+                }
+            }
+        })
+    }
+}
+
 async fn run_sandbox_bridge(
     app: &App,
     cctx: &mut CallCtx,
     code: &str,
     context_obj: Value,
 ) -> Result<(bool, String, Option<String>, Vec<String>), E> {
-    let env = config::env_now();
-    let root = config::find_root(&env).map_err(|e| E::Other(e.to_string()))?;
-    let node_bin = std::env::var("SCHEDMATE_NODE_BIN")
-        .ok()
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "node".into());
-    let bridge = r#"
-import { pathToFileURL } from 'node:url';
-import { join } from 'node:path';
-import { createInterface } from 'node:readline';
-const root = process.argv[1];
-const { runSandboxed } = await import(pathToFileURL(join(root, 'server', 'sandbox.mjs')).href);
-const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
-const lines = rl[Symbol.asyncIterator]();
-const first = await lines.next();
-const init = JSON.parse(first.value);
-let seq = 0;
-const pending = new Map();
-(async () => {
-  for await (const line of lines) {
-    if (!line.trim()) continue;
-    const msg = JSON.parse(line);
-    if (msg.t === 'reply') {
-      const p = pending.get(msg.id);
-      pending.delete(msg.id);
-      if (p) (msg.error ? p.reject(new Error(msg.error)) : p.resolve(msg.value));
+    let toks = match sx_lex(code) {
+        Ok(t) => t,
+        Err(e) => return Ok((false, "null".into(), Some(e), vec![])),
+    };
+    let mut parser = SxParser { toks, pos: 0 };
+    let stmts = match parser.parse_program() {
+        Ok(s) => s,
+        Err(e) => return Ok((false, "null".into(), Some(e), vec![])),
+    };
+    let context_js = jsvalue::parse(&context_obj.to_string()).unwrap_or(JsValue::Obj(vec![]));
+    let mut vm = SxVm {
+        app,
+        cctx,
+        context_js,
+        vars: HashMap::new(),
+        logs: Vec::new(),
+        steps: 0,
+        deadline: tokio::time::Instant::now() + std::time::Duration::from_millis(RUN_MS),
+    };
+    match vm.exec_block(&stmts).await {
+        Ok(SxFlow::Return(v)) => Ok((true, v.stringify(), None, vm.logs)),
+        Ok(SxFlow::Next) => Ok((true, "null".into(), None, vm.logs)),
+        Ok(SxFlow::Throw(err)) => Ok((false, "null".into(), Some(err), vm.logs)),
+        Err(err) => Ok((false, "null".into(), Some(err), vm.logs)),
     }
-  }
-})();
-const rpcConnector = (name, req) => new Promise((resolve, reject) => {
-  const id = ++seq;
-  pending.set(id, { resolve, reject });
-  process.stdout.write(JSON.stringify({ t: 'connector', id, name: String(name ?? ''), req: req ?? {} }) + '\n');
-});
-const logs = [];
-const r = await runSandboxed({
-  code: init.code,
-  timeoutMs: init.timeoutMs,
-  allowHosts: [],
-  api: {
-    connector: (name, req) => rpcConnector(name, req),
-    context: () => init.context,
-    log: (t) => { if (logs.length < 100) logs.push(String(t).slice(0, 500)); return null; },
-  },
-});
-process.stdout.write(JSON.stringify({ t: 'done', ok: !!r.ok, valueJson: r.ok ? JSON.stringify(r.value ?? null) : 'null', error: r.ok ? null : String(r.error ?? ''), logs }) + '\n');
-process.exit(0);
-"#;
-    let mut child = Command::new(&node_bin)
-        .args(["--no-warnings", "--input-type=module", "-e", bridge])
-        .arg(root.as_os_str())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| E::Other(format!("sandbox bridge spawn: {e}")))?;
-    let mut stdin = child
-        .stdin
-        .take()
-        .ok_or_else(|| E::Other("sandbox bridge stdin missing".into()))?;
-    let stdout = child
-        .stdout
-        .take()
-        .ok_or_else(|| E::Other("sandbox bridge stdout missing".into()))?;
-    let init_line = serde_json::to_string(&json!({
-        "code": code,
-        "timeoutMs": RUN_MS,
-        "context": context_obj,
-    }))
-    .map_err(|e| E::Other(e.to_string()))?;
-    stdin
-        .write_all(format!("{init_line}\n").as_bytes())
-        .await
-        .map_err(|e| E::Other(e.to_string()))?;
-    stdin.flush().await.map_err(|e| E::Other(e.to_string()))?;
-
-    let mut reader = BufReader::new(stdout).lines();
-    let mut final_res: Option<(bool, String, Option<String>, Vec<String>)> = None;
-    while let Ok(Some(line)) = reader.next_line().await {
-        if line.trim().is_empty() {
-            continue;
-        }
-        let msg: Value = match serde_json::from_str(&line) {
-            Ok(v) => v,
-            Err(_) => continue,
-        };
-        match msg.get("t").and_then(Value::as_str) {
-            Some("connector") => {
-                let id = msg.get("id").and_then(Value::as_u64).unwrap_or(0);
-                let name = msg.get("name").and_then(Value::as_str).unwrap_or("");
-                let req = msg.get("req").cloned().unwrap_or_else(|| json!({}));
-                let reply = match call_connector(app, cctx, name, &req).await {
-                    Ok(v) => json!({ "t": "reply", "id": id, "value": v }),
-                    Err(e) => json!({ "t": "reply", "id": id, "error": e }),
-                };
-                if let Ok(s) = serde_json::to_string(&reply) {
-                    let _ = stdin.write_all(format!("{s}\n").as_bytes()).await;
-                    let _ = stdin.flush().await;
-                }
-            }
-            Some("done") => {
-                let ok_flag = msg.get("ok").and_then(Value::as_bool).unwrap_or(false);
-                let val_json = msg
-                    .get("valueJson")
-                    .and_then(Value::as_str)
-                    .unwrap_or("null")
-                    .to_string();
-                let err = msg.get("error").and_then(Value::as_str).map(String::from);
-                let logs = msg
-                    .get("logs")
-                    .and_then(Value::as_array)
-                    .map(|a| {
-                        a.iter()
-                            .filter_map(Value::as_str)
-                            .map(String::from)
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                final_res = Some((ok_flag, val_json, err, logs));
-                break;
-            }
-            _ => {}
-        }
-    }
-    drop(stdin);
-    let _ = child.wait().await;
-    final_res.ok_or_else(|| E::Other("sandbox bridge exited without done".into()))
 }
 
 async fn run_command(

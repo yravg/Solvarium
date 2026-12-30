@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { AREAS, ANALYSIS_TABS, makeAnalysisContext } from '../src/analysis/context.js';
+import { AREAS, ANALYSIS_TABS, makeAnalysisContext } from '../src/analysis/context.ts';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.ts';
 
 let fails = 0;
@@ -53,7 +53,7 @@ for (const tab of tabs) {
   // the sub-tabs sit in their own row under the ribbon (Ribbon.jsx AreaSubs), as the Model tab draws its views; the screen strip keeps caption and tags
   const s = M.renderToString(M.createElement(M.Shell, { ctx }));
   ok(s.includes('data-testid="analysis-strip"') && !s.includes('data-testid="sub-compare"'), 'the screen strip no longer draws the sub-tab pills');
-  const { areaSubs } = await import('../src/workspace/logic/ribbon.js');
+  const { areaSubs } = await import('../src/workspace/logic/ribbon.ts');
   const tabs = Object.fromEntries([...ANALYSIS_TABS, 'projects'].map(k => [k, { label: k }]));
   const items = areaSubs({ tab: 'forensics', sub: { forensics: 'tia' } }, tabs, k => k) || [];
   ok(items.map(x => x.key).join() === AREAS.forensics.subs.map(x => 'sub:forensics:' + x.key).join() && items.every(x => x.icon && x.act.do === 'sub') && items.filter(x => x.on).map(x => x.act.sub).join() === 'tia', 'areaSubs: one pill per Forensics sub-tab, each with an icon, TIA on');
@@ -120,9 +120,9 @@ console.log('show in Gantt');
   ok(/showInGantt: this\.showInGantt/.test(app) && /focusIds \? p\.activities\.filter/.test(app) && /rowsInView\(\)/.test(app), 'App wires showInGantt and filters the activity rows');
   ok(/gantt-focus-chip/.test(gt) && /gtFocus\.onClear/.test(gt), 'Gantt shows a clear-filter chip');
   ok(/from: ANALYSIS_TABS\.includes\(s\.tab\)/.test(app) && /gantt-back-chip/.test(gt) && /from\.sub === 'quality' \? 'DCMA'/.test(app), "Gantt drill-down from an analysis screen shows a 'Back to DCMA' return chip");
-  ok(/ctx\.setAn\('quality', \{ openRow:/.test(readFileSync(join(here, '../src/views/analysis/quality/Quality.jsx'), 'utf8')), 'the expanded DCMA row survives the trip to the Gantt');
+  ok(/ctx\.setAn\('quality', \{ openRow:/.test(readFileSync(join(here, '../src/views/analysis/quality/Quality.tsx'), 'utf8')), 'the expanded DCMA row survives the trip to the Gantt');
   const src = f => readFileSync(join(here, '../src/views/analysis/' + f), 'utf8');
-  for (const f of ['forensics/Compare.tsx', 'forensics/Windows.tsx', 'forensics/Monthly.tsx', 'quality/Quality.jsx', 'quality/Ribbon.tsx', 'risk/Results.tsx'])
+  for (const f of ['forensics/Compare.tsx', 'forensics/Windows.tsx', 'forensics/Monthly.tsx', 'quality/Quality.tsx', 'quality/Ribbon.tsx', 'risk/Results.tsx'])
     ok(/showInGantt/.test(src(f)) && !/onAgMatchFocus/.test(src(f)), f + ' drills into the filtered Gantt');
   console.log('revision store');
   ok(/useRevisions\(ctx\)/.test(src('quality/Ribbon.tsx')) && /revs: revCols/.test(src('quality/Ribbon.tsx')), 'Ribbon revision axis reads the saved versions');

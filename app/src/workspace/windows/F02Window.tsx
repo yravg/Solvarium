@@ -2,7 +2,7 @@
 // window), the View menu sections (same registry as the header menu) and the window navigation keys.
 import React from 'react';
 import type { ReactElement } from 'react';
-import { CATALOG } from '../catalog.js';
+import { CATALOG } from '../catalog.ts';
 import * as SH from '../logic/shell.js';
 import { buildViewMenu } from '../logic/viewMenu.js';
 import { Icon as RawIcon } from '../icons.jsx';

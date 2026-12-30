@@ -2,7 +2,7 @@
 // One row per parameter: name, measure, version (Current / Baseline / Compared), type, cumulative, summarize at the beginning, column width; a formula
 // parameter has a name and a formula over the rows above it. The numbers come from logic/reportParams.js; this file only draws and edits the list.
 import React, { useState } from 'react';
-import * as RP from '../logic/reportParams.js';
+import * as RP from '../logic/reportParams.ts';
 import { Btn, Chip, Sec } from './c10kit.tsx';
 
 interface SelProps {

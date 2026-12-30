@@ -1,9 +1,9 @@
 // Forensics / time-cost exports and small calculators (Hub cards T-3x, T-4x). Runs under npm run test:analysis.
-import { rowsCsv, rowsMd } from '../src/analysis/forensics/xlsx.js';
-import { eotRows, noticeDeadlines, withNoticeDefault } from '../src/analysis/forensics/eot.js';
-import { tiaRows } from '../src/analysis/forensics/tia.js';
-import { validateCrashInputs } from '../src/crash/validate.js';
-import { logRows } from '../src/analysis/timecost/model.js';
+import { rowsCsv, rowsMd } from '../src/analysis/forensics/xlsx.ts';
+import { eotRows, noticeDeadlines, withNoticeDefault } from '../src/analysis/forensics/eot.ts';
+import { tiaRows } from '../src/analysis/forensics/tia.ts';
+import { validateCrashInputs } from '../src/crash/validate.ts';
+import { logRows } from '../src/analysis/timecost/model.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -57,7 +57,7 @@ ok(eotRows({ noticeLimitDays: 5, milestones: [{ id: 'M', name: 'x', contract: '2
 // Riverside revisions (same fixture as test-analysis-forensics.mjs)
 const E = await import('../src/engine/engine.js');
 const { RIVERSIDE } = await import('../src/analysis/demo/riverside.ts');
-const RV = await import('../src/analysis/forensics/rev.js');
+const RV = await import('../src/analysis/forensics/rev.ts');
 const cal = (id, week) => E.makeCalendar(id, id, week, 0, 320);
 const riv = () => ({ key: 'riverside', name: 'Riverside', unit: 'd', horizon: 320, defaultCal: 'Std',
   calendars: { Std: cal('Std', [1, 1, 1, 1, 1, 0, 0]), Site: cal('Site', [1, 1, 1, 1, 1, 1, 0]), Curing: cal('Curing', [1, 1, 1, 1, 1, 1, 1]) },
@@ -107,7 +107,7 @@ console.log('T-35-10 trend report .md');
 
 console.log('T-30-10 change list Markdown / CSV');
 {
-  const DF = await import('../src/analysis/forensics/diff.js');
+  const DF = await import('../src/analysis/forensics/diff.ts');
   const R3 = rv('rev 03', edit(b0, (q, A) => { q.dataDate = 10; A('A1200').dur += 4; A('A1220').preds[0].lag = 3; }));
   const d = DF.diffRevisions(R1, R3), md = DF.changeListMd(d), csv = DF.changeListCsv(d);
   const groups = DF.CATS.filter(([k]) => d.counts[k]);
@@ -175,7 +175,7 @@ console.log('T-33-09 half-step Markdown report');
 console.log('T-33-03 half-step records, 200 cap');
 {
   const HS = await import('../src/analysis/forensics/halfStep.ts');
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const St = createStore({ E, fetchText: async () => '' });
   const pr = await St.createProject({ project: riv(), cutoff_date: '2024-07-15' }), c1 = pr.cutoffs[0].id;
   const A = rv('Update 1', edit(b0, (q) => { q.dataDate = 10; })), B = rv('Update 2', edit(b0, (q, X) => { q.dataDate = 25; X('A1200').dur += 3; }));
@@ -196,7 +196,7 @@ console.log('T-33-02 past analyses reopen and export');
 {
   const HS = await import('../src/analysis/forensics/halfStep.ts');
   const { HALFSTEP_PAST } = await import('../src/analysis/forensics/demo.ts');
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const St = createStore({ E, fetchText: async () => '' });
   const pr = await St.createProject({ project: riv(), cutoff_date: '2024-07-15' }), c1 = pr.cutoffs[0].id;
   const A = rv('Update 1', edit(b0, (q) => { q.dataDate = 10; })), B = rv('Update 2', edit(b0, (q, X) => { q.dataDate = 25; X('A1200').dur += 3; }));
@@ -209,7 +209,7 @@ console.log('T-33-02 past analyses reopen and export');
 
 console.log('T-34-05 fragnet validation');
 {
-  const TIA = await import('../src/analysis/forensics/tia.js');
+  const TIA = await import('../src/analysis/forensics/tia.ts');
   const U = rv('Update 1', edit(b0, (q, X) => { q.dataDate = 20; Object.assign(X(q.activities[0].id), { status: 'Complete', actStart: 0, actFinish: 5 }); }));
   const done = U.project.activities[0].id;
   const ev = (fr) => ({ id: 'EV-1', title: 'Late drawings', date: '2024-08-01', fragnet: fr });

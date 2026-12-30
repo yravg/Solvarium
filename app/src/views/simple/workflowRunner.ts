@@ -1,12 +1,12 @@
 import * as E from '../../engine/engine.js';
 import { runHealth, dcmaCounts, dcmaHealthScore, openEndInfo } from '../../agent/dcma.js';
-import { runSimplePlaybook, runCadencePlaybook } from '../../agent/simplePlaybooks.js';
+import { runSimplePlaybook, runCadencePlaybook } from '../../agent/simplePlaybooks.ts';
 import { activeProvider, callModel, isDecisionProvider, providerReady, readModelConfig } from '../../agent/models.js';
-import { runRecoveryLab } from '../../workspace/logic/simpleWhatIf.js';
-import { buildPeriodUpdateQueue, detectOutOfSequence } from '../../workspace/logic/simpleProgress.js';
+import { runRecoveryLab } from '../../workspace/logic/simpleWhatIf.ts';
+import { buildPeriodUpdateQueue, detectOutOfSequence } from '../../workspace/logic/simpleProgress.ts';
 import { conflicts, coordinate, locations } from '../../projects/coordination.ts';
 import { finishDayOf } from '../../util/finishDay.js';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import { bestEffort } from '../../util/safe.js';
 import { blueprintBase } from './plannerWorkflows.ts';
 import type {
@@ -833,10 +833,9 @@ async function advanceDag(
     stepsExecuted += 1;
     run.status = 'running';
     run.currentStage = stage.id;
-    const isPureHuman = isHumanWorker(stage.worker);
     const shouldGate = Boolean(stage.humanGate) && !(skipInitialGateCheck && stepsExecuted === 1);
 
-    if (isPureHuman && shouldGate) {
+    if (shouldGate) {
       const prevStep = [...run.timeline].reverse().find((t) => t.status === 'done');
       const gateStep: TimelineStep = {
         id: `${stage.id}-gate-${Date.now()}-${run.timeline.length}`,

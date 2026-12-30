@@ -1,8 +1,8 @@
-// F74 tabs for the areas (F74 area: areas, areasParams, per-node grants) (the Distribution tab moved to F74Distribute.jsx, E-06). Logic: logic/access.js. Strings: i18n/ws/grp002.js.
+// F74 tabs for the areas (F74 area: areas, areasParams, per-node grants) (the Distribution tab moved to F74Distribute.tsx, E-06). Logic: logic/access.js. Strings: i18n/ws/grp002.js.
 import React, { useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
 import { tr } from '../../i18n/index.js';
-import * as AC from '../logic/access.js';
+import * as AC from '../logic/access.ts';
 import { Chip as RawChip, Btn as RawBtn, Sec as RawSec, Row as RawRow, Lab as RawLab } from './c11kit.tsx';
 
 type JsxComp = (props: Record<string, unknown>) => ReactElement | null;

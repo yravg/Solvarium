@@ -1160,6 +1160,7 @@ pub(crate) fn normalize_policy(p: Option<&JsValue>) -> JsValue {
             }
         }
     }
+    pins.sort_by(|a, b| a.0.cmp(&b.0));
     out.push(("pins".into(), JsValue::Obj(pins)));
     let mut disabled: Vec<JsValue> = vec![];
     if let Some(JsValue::Arr(d)) = g("disabled") {
@@ -1171,6 +1172,7 @@ pub(crate) fn normalize_policy(p: Option<&JsValue>) -> JsValue {
         disabled.sort_by(|a, b| utf16_cmp(&a.string(), &b.string()));
     }
     out.push(("disabled".into(), JsValue::Arr(disabled)));
+    out.sort_by(|a, b| a.0.cmp(&b.0));
     JsValue::Obj(out)
 }
 
@@ -1804,7 +1806,7 @@ mod tests {
         let p = normalize_policy(Some(&parse(r#"{"allow":"company","pins":{"acme.look":"1.0.0","bad":"1"},"disabled":["b.b","a.a","a.a",3],"x":1}"#).unwrap()));
         assert_eq!(
             p.stringify(),
-            r#"{"devTools":true,"agents":true,"versionsOnly":false,"approval":false,"publicStore":true,"engineRules":true,"allow":"company","blockT3":false,"scopeCeiling":"T3","pins":{"acme.look":"1.0.0"},"disabled":["a.a","b.b"]}"#
+            r#"{"agents":true,"allow":"company","approval":false,"blockT3":false,"devTools":true,"disabled":["a.a","b.b"],"engineRules":true,"pins":{"acme.look":"1.0.0"},"publicStore":true,"scopeCeiling":"T3","versionsOnly":false}"#
         );
         let r = refusal(&ok_manifest(), &p, false, false, &[]).unwrap();
         assert_eq!(

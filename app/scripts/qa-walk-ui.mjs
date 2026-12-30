@@ -11,7 +11,7 @@ const BASE = process.env.UI_URL || 'http://localhost:33033';
 const MODE = process.argv[2] || 'demo';
 const ONLY = (process.argv[3] || '').split(',').filter(Boolean);
 const LOAD_MS = +(process.env.LOAD_MS || 15000);
-const ids = readdirSync(new URL('../src/workspace/features/', import.meta.url)).map(f => f.replace(/\.js$/, '')).filter(f => /^[FU]\d\d$/.test(f)).filter(f => !ONLY.length || ONLY.includes(f));
+const ids = readdirSync(new URL('../src/workspace/features/', import.meta.url)).map(f => f.replace(/\.(js|ts)$/, '')).filter(f => /^[FU]\d\d$/.test(f)).filter(f => !ONLY.length || ONLY.includes(f));
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 920 } });

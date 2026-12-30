@@ -14,7 +14,7 @@ const norm = p => JSON.stringify(p.split(String.fromCharCode(92)).join('/'));
 const tmp = mkdtempSync(join(here, '../node_modules/.rtl-'));
 const entry = join(tmp, 'entry.jsx');
 writeFileSync(entry, `export { default as GanttTab } from ${norm(join(here, '../src/views/GanttTab.jsx'))};
-export * as I from ${norm(join(here, '../src/i18n/index.js'))};
+export * as I from ${norm(join(here, '../src/i18n/index.ts'))};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');

@@ -2,7 +2,7 @@
 // the session only (never stored); a schedule change from the Sheet goes through api.commit after the reader ticks the rows.
 import React, { useState } from 'react';
 import { useAppRev, Chip, Btn, Sec } from './c04kit.tsx';
-import * as G from '../../io/google/drive.js';
+import * as G from '../../io/google/drive.ts';
 
 interface GdsSession {
   token: string;

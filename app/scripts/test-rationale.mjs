@@ -1,7 +1,7 @@
 // G7.1: optional rationale on each accepted change lands in the audit log and CSV.
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { createAuditLog, auditCsv, diffProjects, normalizeRow } from '../src/projects/auditLog.js';
+import { createAuditLog, auditCsv, diffProjects, normalizeRow } from '../src/projects/auditLog.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

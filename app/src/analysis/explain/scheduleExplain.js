@@ -1,5 +1,5 @@
-import { outOfSequence } from '../forensics/oos.js';
-import { tr } from '../../i18n/index.js';
+import { outOfSequence } from '../forensics/oos.ts';
+import { tr } from '../../i18n/index.ts';
 
 const LINK_NAMES = {
   FS: 'Finish-to-Start',

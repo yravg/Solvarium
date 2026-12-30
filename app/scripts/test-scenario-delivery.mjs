@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { strFromU8, strToU8, zipSync } from 'fflate';
 import { buildConstruction, airl, solveCPM, makeOrder } from '../src/engine/engine.js';
-import { studySource, forecast } from '../src/workspace/logic/whatIfFile.js';
+import { studySource, forecast } from '../src/workspace/logic/whatIfFile.ts';
 import { decodeSlvDocument } from '../src/io/slvFormat.js';
-import { safeUnzip } from '../src/io/safeZip.js';
+import { safeUnzip } from '../src/io/safeZip.ts';
 import { readXerArchive } from '../src/io/xerArchive.ts';
-import { buildPack, rebuildPack } from '../src/io/scenarioDelivery/pack.js';
+import { buildPack, rebuildPack } from '../src/io/scenarioDelivery/pack.ts';
 const day0='2027-01-04', project=buildConstruction(), a=project.activities.find(x=>x.dur>1);
 const src=studySource({project,meta:{day0}});
 const edits=[{kind:'duration',id:a.id,days:a.dur-1}], run=forecast(src,edits);
@@ -30,10 +30,10 @@ console.log('PASS: paired CPM, AIRL, case and ZIP replay, changed dates, tamperi
 const {makeCalendar}=await import('../src/engine/engine.js');
 const {readSchedule}=await import('../src/io/readSchedule.js');
 const {projectToGanttWorkbook,readGanttWorkbook}=await import('../src/io/xlsxGantt.js');
-const {boardSpec,threeSpec,simplePlan,solutionSpec,fromEntries}=await import('../src/views/whatif/deliverySources.js');
-const {runRecoveryLab,runSimpleTia}=await import('../src/workspace/logic/simpleWhatIf.js');
+const {boardSpec,threeSpec,simplePlan,solutionSpec,fromEntries}=await import('../src/views/whatif/deliverySources.ts');
+const {runRecoveryLab,runSimpleTia}=await import('../src/workspace/logic/simpleWhatIf.ts');
 const {compare}=await import('../src/projects/demoRisk.ts');
-const {findSolutions}=await import('../src/agent/workflow/explore.js');
+const {findSolutions}=await import('../src/agent/workflow/explore.ts');
 const {simulate}=await import('../src/analysis/risk/mc.js');
 const zones=['Asia/Jakarta','America/Los_Angeles','Pacific/Kiritimati'],env=process.env.TZ;
 try{for(const zone of zones){process.env.TZ=zone;eq(out.bytes,(await buildPack(spec)).bytes);}}finally{if(env==null)delete process.env.TZ;else process.env.TZ=env;}
@@ -73,8 +73,8 @@ console.log('PASS: three zones, original layout, per-case privacy, invalid input
 
 const {crashSpec}=await import('../src/io/scenarioDelivery/cost.ts');
 const {emptyInputs,priceProject}=await import('../src/analysis/timecost/costs.js');
-const {crashModel}=await import('../src/analysis/timecost/crash.js');
-const {scenarioRecord}=await import('../src/analysis/timecost/model.js');
+const {crashModel}=await import('../src/analysis/timecost/crash.ts');
+const {scenarioRecord}=await import('../src/analysis/timecost/model.ts');
 const priced={...p,dataDate:0,activities:[...p.activities,{id:'E',name:'Complete',cal,req:{},dur:0,preds:[{id:'C',type:'FS',lag:0}]}]};
 const costs=emptyInputs();costs.indirectEndMilestone='E';costs.money.indirectRateWeek=210;
 costs.crashOptions=[{optionId:'A',act:'A',mode:'LINEAR',daysSaved:2,totalCost:4}];costs.crashLimitPct=40;
@@ -90,7 +90,7 @@ assert.ok(strFromU8(pack.files['02/brief.txt']).includes('02/  Alternative B'));
 assert.ok(pack.pages.some(p=>p.title.includes('watched activity finish')));
 const three=await buildPack(examples[2]);assert.ok(three.files['03/review.pdf'] && three.files['02/review.html']);
 console.log('PASS: time-cost cuts and prices, changed cost refusal, watched date summary and all three risk cases');
-const {restylePack}=await import('../src/io/scenarioDelivery/pack.js');
+const {restylePack}=await import('../src/io/scenarioDelivery/pack.ts');
 const themes=['classic','modern','minimal','midnight'];
 const content=deck=>deck.pages.map(p=>p.items.filter(v=>v.k==='text').map(v=>v.v));
 const seen=new Set();

@@ -4,11 +4,11 @@
 // Usage: node scripts/test-p6mode-m6.mjs
 import assert from 'node:assert/strict';
 import { MENUS, enabledIn } from '../src/workspace/p6mode/menu.js';
-import { ACTIONS } from '../src/workspace/p6mode/actions.js';
-import { keyOf } from '../src/workspace/p6mode/mechanics.js';
-import { toContextMenuItems } from '../src/workspace/p6mode/menuItems.js';
-import { bindAsk } from '../src/workspace/p6mode/ask.js';
-import { P6_BARS } from '../src/workspace/logic/p6Toolbars.js';
+import { ACTIONS } from '../src/workspace/p6mode/actions.ts';
+import { keyOf } from '../src/workspace/p6mode/mechanics.ts';
+import { toContextMenuItems } from '../src/workspace/p6mode/menuItems.ts';
+import { bindAsk } from '../src/workspace/p6mode/ask.ts';
+import { P6_BARS } from '../src/workspace/logic/p6Toolbars.ts';
 import { getPanels } from '../src/workspace/logic/panels.js';
 import { bus } from '../src/workspace/logic/viewBus.js';
 import { readFileSync } from 'node:fs';
@@ -34,7 +34,7 @@ async function effect(r) {
     wsApi: () => ({ prefs: () => ({ get: (k, d) => d, set() {} }) }),
   };
   bindAsk((a) => out.push('ask:' + a));
-  (await import('../src/workspace/p6mode/collapseTo.js')).bindAskLevel(() => out.push('ask:level'));
+  (await import('../src/workspace/p6mode/collapseTo.ts')).bindAskLevel(() => out.push('ask:level'));
   const before = bus.get('p6bp.customize', null);
   const beforeEdit = bus.get('p6.editDialog', null);
   const beforeAcp = bus.get('p6.acp', null);
@@ -104,10 +104,10 @@ ACTIONS.mnuProjectThresholds({ wsOpen: (id) => { thr = id; } });
 eq(thr, 'F52', 'Project > Thresholds opens Signals & indicators (F52), as the toolbar');
 
 console.log('--- Owner alignment 2026-11-09: menu and toolbar run the same command (P6 opens the same dialog from both) ---');
-const { styleBars } = await import('../src/workspace/logic/styleBars.js');
-const { tr } = await import('../src/i18n/index.js');
+const { styleBars } = await import('../src/workspace/logic/styleBars.ts');
+const { tr } = await import('../src/i18n/index.ts');
 const { runAct } = await import('../src/workspace/shell/barActions.ts');
-const { bindAskLevel, levelsOf } = await import('../src/workspace/p6mode/collapseTo.js');
+const { bindAskLevel, levelsOf } = await import('../src/workspace/p6mode/collapseTo.ts');
 const feats = new Map(['F21', 'F74', 'F57', 'F17', 'F210'].map(id => [id, { id, name: id }]));
 const tbItems = styleBars('plan', { t: tr, features: feats, nameOf: (id) => id, role: 'admin', tab: 'gantt', sub: {}, focusKey: 'x', fillCell: true }, {}, true).filter(b => b.style === 'p6').flatMap(b => b.c.items);
 const tbOf = (label) => tbItems.find(i => i.label === tr('ws.p6.' + label));
@@ -119,7 +119,7 @@ eq(await effect(at('Enterprise>OBS...')), ['open:F21'], 'menu OBS... opens F21')
 let obsProps = null;
 ACTIONS.mnuProjectOBS({ wsOpen: (id, p) => { obsProps = p; } });
 eq(obsProps, { type: 'OBS' }, 'menu OBS... passes the same props as the toolbar');
-const f21 = readFileSync(new URL('../src/workspace/windows/F21Window.jsx', import.meta.url), 'utf8');
+const f21 = readFileSync(new URL('../src/workspace/windows/F21Window.tsx', import.meta.url), 'utf8');
 ok(f21.includes("open.type !== 'OBS'") && f21.includes("api.open('F74')") && f21.includes('f21-obs-access'), 'F21 opens on the first OBS and links its user access to F74');
 // 2. Resource Curves: no curve dictionary in Solvarium; both grey with the same reason
 const rcTb = tbItems.find(i => i.testid === 'rb-p6-dictionaries-resource-curves');
@@ -137,7 +137,7 @@ const ctTb = tbItems.find(i => i.label === tr('ws.p6.collapse_to_dlg'));
 eq(ctTb.act, { do: 'collapse-to' }, 'toolbar Collapse To... asks (barActions collapse-to)');
 ok(readFileSync(new URL('../src/workspace/shell/barActions.ts', import.meta.url), 'utf8').includes("case 'collapse-to'"), 'barActions knows collapse-to');
 const keys = ['Site', 'Site / Civil', 'Site / Civil / Piles', 'Plant', 'Plant / Pumps']; // group keys = WBS paths
-const { levelOf } = await import('../src/analysis/gantt/filters.js');
+const { levelOf } = await import('../src/analysis/gantt/filters.ts');
 const depth = Math.max(...keys.map(levelOf));
 const ctApp = (gantt) => { const log = []; return { log, project: { activities: [] }, _gtKeys: keys, state: { tab: 'gantt', gantt }, setState: (s) => log.push(typeof s === 'function' ? s({ gantt }) : s), wsRole: () => 'planner', wsToast() {} }; };
 eq(levelsOf(ctApp({})).levels.length, depth, 'the levels are those of the open structure');
@@ -158,7 +158,7 @@ for (const [how, run] of [['menu', (a) => ACTIONS.dxBarButtonCollapseTo(a)], ['t
 }
 { const a = ctApp({}); askedLv = null; ACTIONS.dxBarButtonCollapseTo(a); await new Promise(done => setTimeout(done, 5)); askedLv.then(99); await new Promise(done => setTimeout(done, 20)); eq(a.log.filter(x => x.gantt && x.gantt.expandLevel != null).length, 0, 'a level outside the structure is ignored'); }
 bindAskLevel(null);
-const ctx = readFileSync(new URL('../src/workspace/p6mode/CollapseToDialog.jsx', import.meta.url), 'utf8');
+const ctx = readFileSync(new URL('../src/workspace/p6mode/CollapseToDialog.tsx', import.meta.url), 'utf8');
 ok(ctx.includes('useDialog(') && ctx.includes('data-default="true"') && ctx.includes('role="dialog"') && ctx.includes('aria-modal="true"'), 'the dialog: P6 Confirm look, OK focused, Esc = Cancel, dialog role');
 
 console.log(`\ntest-p6mode-m6: ${checks} checks passed`);

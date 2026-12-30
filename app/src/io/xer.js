@@ -18,15 +18,15 @@
 // dates and the raw values stay in `meta` for comparison.
 import { makeCalendar, toXER, wdBetween, solveCPM } from '../engine/engine.js';
 import { engineApi } from '../engine/engineApi.js';
-import { drivingSet } from '../analysis/timecost/crash.js';
+import { drivingSet } from '../analysis/timecost/crash.ts';
 import { buildP6Exact, p6Of, p6Day, p6Stamp as p6ExactStamp } from '../analysis/p6dates/p6dates.ts';
-import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.js';
+import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.ts';
 import { fieldsFromRow, taskPatch } from './p6TaskFields.ts';
 import { applyP6Aliases } from './p6Alias.ts';
-import { longestPath } from '../analysis/parity/timeCpm.js';
+import { longestPath } from '../analysis/parity/timeCpm.ts';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.ts';
 import { deriveDemand } from './assignments.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 // ------------------------------------------------------------ encoding
 export function decodeXERBytesWithInfo(bytes, encoding) {
@@ -661,6 +661,34 @@ export function xerToProject(textOrParsed, opts = {}) {
   };
   const ext = {};
   if (nMemo) ext.U04 = { notes };
+  {
+    const ctypeById = {}, codeTypes = [], typeMap = {};
+    for (const ct of T('ACTVTYPE')) {
+      const id = String(ct.actv_code_type_id || ''), name = String(ct.actv_code_type || id).trim();
+      if (!id || !name) continue;
+      ctypeById[id] = name;
+      typeMap[id] = { id, name, values: [] };
+      codeTypes.push(typeMap[id]);
+    }
+    const codeById = {};
+    for (const c of T('ACTVCODE')) {
+      const cid = String(c.actv_code_id || ''), tid = String(c.actv_code_type_id || '');
+      const short = String(c.short_name || c.actv_code_name || '').trim();
+      if (!cid || !short) continue;
+      codeById[cid] = { tid, short };
+      if (typeMap[tid] && !typeMap[tid].values.includes(short)) typeMap[tid].values.push(short);
+    }
+    const actCodes = {};
+    for (const ta of T('TASKACTV')) {
+      const aid = taskIdSet.has(ta.task_id) ? idOf[ta.task_id] : null;
+      const cv = codeById[String(ta.actv_code_id || '')];
+      if (!aid || !cv) continue;
+      const tname = ctypeById[String(ta.actv_code_type_id || cv.tid || '')];
+      if (!tname) continue;
+      (actCodes[aid] || (actCodes[aid] = {}))[tname] = cv.short;
+    }
+    if (Object.keys(actCodes).length || codeTypes.length) ext.F16 = { codeTypes, codes: actCodes };
+  }
   const p6bp = {};
   for (const t of myTasks) {
     const id = idOf[t.task_id];
@@ -913,9 +941,14 @@ export function writeBackXER(xer, project, opts = {}) {
     const fb = project.ext && project.ext.P6BP && project.ext.P6BP[a.id];
     if (fb && Object.prototype.hasOwnProperty.call(fb, 'feedbackNew')) { field(task, 'rev_fdbk_flag'); row.rev_fdbk_flag = fb.feedbackNew ? 'Y' : 'N'; }
     if (s && s.phys_complete_pct != null) row.phys_complete_pct = s.phys_complete_pct;
+    else if (a.pct != null && a.pct !== '') row.phys_complete_pct = Number(a.pct);
     else row.phys_complete_pct = st === 'TK_Complete' ? 100 : 0;
+    // Derive suspend/resume from split segments when explicit suspendDay/resumeDay are unset
+    const splitPatch = a.suspendDay === undefined && a.resumeDay === undefined && Array.isArray(a.segments) && a.segments.length >= 2
+      ? { suspendDay: a.segments[0].finish, resumeDay: a.segments[1].start }
+      : null;
     // Stored activity fields override that copy. An equal code, number or day keeps the source text.
-    const patch = taskPatch(a, s);
+    const patch = taskPatch(splitPatch ? { ...a, ...splitPatch } : a, s);
     for (const [f, v] of Object.entries(patch)) {
       field(task, f);
       if (v && typeof v === 'object' && v.day != null) {
@@ -966,6 +999,30 @@ export function writeBackXER(xer, project, opts = {}) {
       const o = srcOf[row.rsrc_short_name];
       row.def_qty_per_hr = o && num(o.def_qty_per_hr, 0) && rsrcCap(o, rateMax[o.rsrc_id]) === r.cap ? o.def_qty_per_hr : r.cap;
       if (r.role || (o && o.role_id)) { field(RSt, 'role_id'); row.role_id = r.role || o.role_id; }
+    }
+    // Emit RSRCRATE for resources carrying a daily rate when no source rate row exists
+    const ratedResources = RSt.rows.filter(row => {
+      const r = resOf[row.rsrc_short_name];
+      return r && num(r.rate, 0) > 0;
+    });
+    if (ratedResources.length && !src) {
+      const RR = T('RSRCRATE');
+      for (const f of ['rsrc_rate_id', 'rsrc_id', 'max_qty_per_hr', 'cost_per_qty', 'start_date']) field(RR, f);
+      const haveRate = new Set(RR.rows.map(r => String(r.rsrc_id)));
+      let nrr = RR.rows.reduce((m, r) => Math.max(m, num(r.rsrc_rate_id, 0)), 0);
+      for (const row of ratedResources) {
+        if (haveRate.has(String(row.rsrc_id))) continue;
+        const r = resOf[row.rsrc_short_name];
+        const ch = hpd(defCal) || 8;
+        RR.rows.push({
+          rsrc_rate_id: String(++nrr),
+          rsrc_id: String(row.rsrc_id),
+          max_qty_per_hr: String(row.def_qty_per_hr || r.cap || 1),
+          cost_per_qty: String(+(num(r.rate, 0) / ch).toFixed(4)),
+          start_date: projRow.plan_start_date || '',
+        });
+        haveRate.add(String(row.rsrc_id));
+      }
     }
   }
   if (TRt) {
@@ -1144,6 +1201,33 @@ export function writeBackXER(xer, project, opts = {}) {
         if (v !== read[a.id + '\t' + type] && row.actv_code_id != null && row.task_id != null) TA.rows.push(Object.fromEntries(TA.fields.map(f => [f, row[f] ?? ''])));
       }
       if (TA.rows.length) px.tables.TASKACTV = TA;
+    }
+  }
+
+  // Emit MEMOTYPE / TASKMEMO for activity notes (project.ext.U04.notes or legacy project.ext.U04[id]) when not already carried from source
+  const u04Raw = project.ext && project.ext.U04 && typeof project.ext.U04 === 'object' ? (project.ext.U04.notes && typeof project.ext.U04.notes === 'object' ? project.ext.U04.notes : project.ext.U04) : null;
+  if (u04Raw && (!px.tables.TASKMEMO || !px.tables.TASKMEMO.rows.length)) {
+    const taskIdOfCode = {};
+    for (const r of task.rows) taskIdOfCode[r.task_code] = r.task_id;
+    const noteEntries = [];
+    for (const a of project.activities || []) {
+      const tid = taskIdOfCode[a.id], list = u04Raw[a.id];
+      if (!tid || !Array.isArray(list)) continue;
+      for (const item of list) {
+        const txt = String((item && item.text) || '').trim();
+        if (txt) noteEntries.push({ tid, txt });
+      }
+    }
+    if (noteEntries.length) {
+      const MT = T('MEMOTYPE'), TM = T('TASKMEMO');
+      for (const f of ['memo_type_id', 'seq_num', 'eps_flag', 'proj_flag', 'wbs_flag', 'task_flag', 'memo_type']) field(MT, f);
+      for (const f of ['memo_id', 'memo_type_id', 'proj_id', 'task_id', 'task_memo']) field(TM, f);
+      if (!MT.rows.length) MT.rows.push({ memo_type_id: '1', seq_num: '1', eps_flag: 'N', proj_flag: 'N', wbs_flag: 'N', task_flag: 'Y', memo_type: 'Notes' });
+      const mtId = MT.rows[0].memo_type_id || '1';
+      let nMemo = 1;
+      for (const { tid, txt } of noteEntries) {
+        TM.rows.push({ memo_id: String(nMemo++), memo_type_id: mtId, proj_id: projRow.proj_id, task_id: tid, task_memo: txt.replace(/[\r\n\t]+/g, ' ') });
+      }
     }
   }
 

@@ -12,14 +12,14 @@ import { PANELS, normalizeSettings, ZOOMS } from '../src/analysis/gantt/settings
 import { buildTiers, nonWorkBands } from '../src/analysis/gantt/timescale.ts';
 import { materialPanel, userFieldPanel, cashFlowPanel, statusLine, linkFilterText, paneAxis } from '../src/workspace/logic/ganttPanes.js';
 import { makeCtx } from '../src/workspace/logic/ctx.js';
-import { linkTranches } from '../src/workspace/logic/fundingActs.js';
+import { linkTranches } from '../src/workspace/logic/fundingActs.ts';
 import { seedModel } from '../src/workspace/logic/costModel.js';
-import { emptyFunding, addTranche } from '../src/workspace/logic/finance.js';
+import { emptyFunding, addTranche } from '../src/workspace/logic/finance.ts';
 import { priceProject } from '../src/analysis/timecost/costs.js';
 import { computeTable } from '../src/workspace/logic/userFields.js';
 import { wsWindowActions } from '../src/state/wsWindows.ts';
 import { seriesPath } from '../src/analysis/gantt/resource.ts';
-import { indicatorModel, createCalcState } from '../src/workspace/logic/calcState.js';
+import { indicatorModel, createCalcState } from '../src/workspace/logic/calcState.ts';
 import { SPIDER_SET, MAX_PANES, effectivePanes, withPanes, paneEdit, paneRange, niceAxis, NOTE_ACTION } from '../src/analysis/gantt/diagrams.js';
 import { spiderTrendPanel, spiderEvaPanel } from '../src/analysis/gantt/spiderPanes.ts';
 
@@ -239,7 +239,7 @@ console.log('ganttVals: time scale and status');
 
 console.log('wiring');
 {
-  const tab = read('views/GanttTab.jsx') + read('views/GanttDiagrams.jsx'), lay = read('state/ganttLayouts.ts'), f07 = read('workspace/windows/F07Window.jsx');
+  const tab = read('views/GanttTab.jsx') + read('views/GanttDiagrams.jsx'), lay = read('state/ganttLayouts.ts'), f07 = read('workspace/windows/F07Window.tsx');
   ok(/pn\.overBands/.test(tab), 'the pane draws its overload bands');
   ok(/panelMat/.test(lay) && /panelField/.test(lay), 'the diagrams tab chooses the material and the user field');
   ok(/PANELS\.map/.test(f07), 'F07 lists every pane from PANELS');

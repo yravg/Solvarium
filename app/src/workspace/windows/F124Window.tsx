@@ -7,10 +7,10 @@ import type { ReactElement, ReactNode } from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs } from './c04kit.tsx';
 import { useBook, Empty, Tbl as RawTbl, Layers, fmt, fmtDay, n0, n1 } from './F122kit.tsx';
 import type { BookApi, LayerSpan } from './F122kit.tsx';
-import { plvModel, shiftKey } from '../logic/fieldBooks.js';
+import { plvModel, shiftKey } from '../logic/fieldBooks.ts';
 import { postShift, STANDBY } from '../../analysis/xlg/plvLayLog.ts';
 import { DAY } from '../../analysis/xlg/fieldTime.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 const Tbl = RawTbl as unknown as <R = Record<string, unknown>>(props: {
   cols: { k: string; label: ReactNode; f?: (row: R) => ReactNode; num?: boolean }[];

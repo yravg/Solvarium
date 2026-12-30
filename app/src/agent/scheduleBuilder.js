@@ -3,12 +3,13 @@
 // spec from the configured model (or sample data). The spec is turned into an engine project and
 // checked with the engine before anything can be opened.
 // Pure JS: no React, no fetch. The screen (views/ScheduleBuilder.jsx) and node tests share it.
-import en from '../i18n/en.js';
-import id from '../i18n/id.js';
-import { fmt } from '../i18n/index.js';
-import { isoAddDays as addDays } from '../util/dates.js'; // CODE-17
+import en from '../i18n/en.ts';
+import id from '../i18n/id.ts';
+import { fmt } from '../i18n/index.ts';
+import { isoAddDays as addDays } from '../util/dates.ts'; // CODE-17
 import { actFinishDay, actStartDay } from '../util/finishDay.js';
-import { packById, detectIndustry } from './industry/index.js';
+import { packById, detectIndustry } from './industry/index.ts';
+import { requireAgentWasm, wasmAgentScheduleBuilder } from '../engine/agentWasmBridge.ts';
 
 const TABLES = { en, id };
 /** String in the builder's own language (the language the planner writes in), English per missing key. */
@@ -19,38 +20,29 @@ export const STEPS = ['describe', ...SCOPE, 'detail'];
 export const DETAILS = ['activities', 'resources', 'materials', 'cost'];
 const SUMMARY = STEPS.length; // step index of the summary screen
 
-// ---------- language ----------
-const ID_WORDS = /\b(yang|dan|di|untuk|dengan|akan|ini|itu|rumah|gedung|jalan|proyek|membangun|bangun|pembangunan|lantai|saya|kami|ingin|mau|buat|jembatan|sekolah|kantor|tingkat|bulan|minggu|hari)\b/gi;
-/** 'id' when the text reads as Indonesian, else 'en'. */
 export function detectLang(text) {
-  const n = (String(text || '').match(ID_WORDS) || []).length;
-  return n >= 2 || (n === 1 && String(text).trim().split(/\s+/).length <= 4) ? 'id' : 'en';
+  return requireAgentWasm('detectLang', wasmAgentScheduleBuilder({ fn: 'detect_lang', text: String(text || '') }), () => 'en');
 }
 
-// ---------- question flow ----------
-export const startBuilder = (lang = 'en') => ({ step: 0, answers: {}, lang, editing: false });
-export const stepKey = (st) => STEPS[st.step] || 'summary';
-export const atSummary = (st) => st.step >= SUMMARY;
-const next = (st, answers, lang = st.lang) => ({ ...st, answers, lang, step: st.editing ? SUMMARY : st.step + 1, editing: false });
+export const startBuilder = (lang = 'en') =>
+  requireAgentWasm('startBuilder', wasmAgentScheduleBuilder({ fn: 'start_builder', lang }), () => ({ step: 0, answers: {}, lang, editing: false }));
+export const stepKey = (st) =>
+  requireAgentWasm('stepKey', wasmAgentScheduleBuilder({ fn: 'step_key', st }), () => STEPS[st.step] || 'summary');
+export const atSummary = (st) =>
+  requireAgentWasm('atSummary', wasmAgentScheduleBuilder({ fn: 'at_summary', st }), () => st.step >= SUMMARY);
 
-/** Answer the current step. The description is required and sets the language; detail must be one of DETAILS. */
 export function answerStep(st, value) {
   const key = stepKey(st), v = String(value ?? '').trim();
-  if (key === 'summary') return st;
-  if (key === 'describe') return v ? next(st, { ...st.answers, describe: v }, detectLang(v)) : st;
-  if (key === 'detail') return DETAILS.includes(v) ? next(st, { ...st.answers, detail: v }) : st;
-  return v ? next(st, { ...st.answers, [key]: v }) : skipStep(st);
+  if (key === 'summary' || (key === 'describe' && !v) || (key === 'detail' && !DETAILS.includes(v))) return st;
+  return requireAgentWasm('answerStep', wasmAgentScheduleBuilder({ fn: 'answer_step', st, value: String(value ?? '') }));
 }
-/** Skip a scope question: its answer shows as "not given". The description and detail level cannot be skipped. */
 export function skipStep(st) {
-  const key = stepKey(st);
-  if (!SCOPE.includes(key)) return st;
-  return next(st, { ...st.answers, [key]: null });
+  if (!SCOPE.includes(stepKey(st))) return st;
+  return requireAgentWasm('skipStep', wasmAgentScheduleBuilder({ fn: 'skip_step', st }));
 }
-/** Edit link on the summary: back to that question, then straight back to the summary. */
-export const editStep = (st, key) => (STEPS.includes(key) ? { ...st, step: STEPS.indexOf(key), editing: true } : st);
+export const editStep = (st, key) =>
+  requireAgentWasm('editStep', wasmAgentScheduleBuilder({ fn: 'edit_step', st, key: String(key || '') }));
 
-/** Summary rows: every answer, "not given" for a skipped one, each with the key its Edit link jumps to. */
 export function summaryRows(st) {
   return STEPS.map(key => {
     const v = st.answers[key];
@@ -59,22 +51,15 @@ export function summaryRows(st) {
   });
 }
 
-/** Table columns for a detail level: each level adds its own column to the ones before it. */
 export function columnsFor(detail) {
-  const n = Math.max(0, DETAILS.indexOf(detail));
-  return ['id', 'name', 'dur', 'preds', ...['resources', 'materials', 'cost'].slice(0, n)];
+  return requireAgentWasm('columnsFor', wasmAgentScheduleBuilder({ fn: 'columns_for', detail: String(detail || 'activities') }), () => ['id', 'name', 'dur', 'preds']);
 }
 
-// ---------- answers → dates and calendar ----------
 const isIso = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !Number.isNaN(Date.parse(s + 'T00:00:00Z'));
-/** Start date from the answer (yyyy-mm-dd), else `today`. */
-export const startOf = (answers, today) => (isIso(String(answers.start || '').trim()) ? String(answers.start).trim() : today);
-/** Working days per week from the calendar answer: 5 (default), 6 or 7. */
+export const startOf = (answers, today) =>
+  requireAgentWasm('startOf', wasmAgentScheduleBuilder({ fn: 'start_of', start: answers?.start ?? null, today: String(today || '') }), () => today);
 export function workdaysOf(answers) {
-  const s = String(answers.calendar || '').toLowerCase();
-  if (/\b7\b|seven|tujuh|24\s*\/\s*7|every day|setiap hari/.test(s)) return 7;
-  if (/\b6\b|six|enam/.test(s)) return 6;
-  return 5;
+  return requireAgentWasm('workdaysOf', wasmAgentScheduleBuilder({ fn: 'workdays_of', calendar: answers?.calendar ?? null }), () => 5);
 }
 
 // ---------- sample (mock) schedule ----------
@@ -118,11 +103,8 @@ function projectName(answers, lang) {
   const d = String(answers.describe || '').replace(/\s+/g, ' ').trim();
   return (d.length > 48 ? d.slice(0, 47) + '…' : d) || trIn(lang, 'builder.default_name');
 }
-/** Drop the columns the detail level did not ask for. */
 export function trimToDetail(spec, detail) {
-  const cols = new Set(columnsFor(detail));
-  for (const a of spec.activities || []) for (const k of ['resources', 'materials', 'cost']) if (!cols.has(k)) delete a[k];
-  return spec;
+  return requireAgentWasm('trimToDetail', wasmAgentScheduleBuilder({ fn: 'trim_to_detail', spec, detail: String(detail || 'activities') }));
 }
 
 // ---------- model prompt and reply ----------
@@ -149,15 +131,10 @@ export function builderPrompt(answers, lang, seed = 1) {
   return { system, messages: [{ role: 'user', content: JSON.stringify({ ...facts, seed }) }] };
 }
 
-/** Model reply ({ text } or { toolArgs }) → spec, or throws with problem 'invalid_json'. */
 export function parseReply(out) {
-  if (out && out.toolArgs && Array.isArray(out.toolArgs.activities)) return out.toolArgs;
-  const t = String((out && out.text) || '');
-  const a = t.indexOf('{'), b = t.lastIndexOf('}');
-  let spec = null;
-  try { spec = a >= 0 && b > a ? JSON.parse(t.slice(a, b + 1)) : null; } catch { spec = null; }
-  if (!spec || !Array.isArray(spec.activities) || !spec.activities.length) { const e = new Error('invalid_json'); e.problem = 'invalid_json'; throw e; }
-  return spec;
+  const w = requireAgentWasm('parseReply', wasmAgentScheduleBuilder({ fn: 'parse_reply', out: out ?? null }));
+  if (!w.ok) { const e = new Error(w.error || 'invalid_json'); e.problem = w.error || 'invalid_json'; throw e; }
+  return w.spec;
 }
 
 // ---------- spec → engine project, checked by the engine ----------
@@ -225,20 +202,11 @@ export function checkSpec(schedule, spec, answers, today) {
   return { project, problems, startDate: start, finish, dates };
 }
 
-/** GEN-003: the size of the proposal, "Edits — N changes": activities, links and resources. */
-export const changeCount = (project) => project.activities.reduce((s, a) => s + 1 + a.preds.length, project.resources.length);
+export const changeCount = (project) =>
+  requireAgentWasm('changeCount', wasmAgentScheduleBuilder({ fn: 'change_count', project: { activities: project.activities, resources: project.resources } }));
 
-// Kahn's algorithm from both ends: what neither pass can peel off sits on a loop
-function loopMembers(acts, ids) {
-  const fwd = new Map(acts.map(a => [a.id, []])), back = new Map(acts.map(a => [a.id, []]));
-  for (const a of acts) for (const p of a.preds) if (ids.has(p)) { fwd.get(p).push(a.id); back.get(a.id).push(p); }
-  const peel = (out, inn) => {
-    const deg = new Map([...inn].map(([k, v]) => [k, v.length])), q = [...deg].filter(([, d]) => !d).map(([k]) => k), gone = new Set(q);
-    while (q.length) for (const s of out.get(q.shift())) { deg.set(s, deg.get(s) - 1); if (!deg.get(s)) { gone.add(s); q.push(s); } }
-    return gone;
-  };
-  const a1 = peel(fwd, back), a2 = peel(back, fwd);
-  return acts.map(a => a.id).filter(x => !a1.has(x) && !a2.has(x));
+function loopMembers(acts) {
+  return requireAgentWasm('loopMembers', wasmAgentScheduleBuilder({ fn: 'loop_members', acts: acts.map((a) => ({ id: a.id, preds: a.preds })) }), () => []);
 }
 
 /** Plain message for one problem, in the builder's language. */
@@ -271,7 +239,7 @@ export async function generate({ schedule, answers, lang, chat = null, modelId =
   }
   const res = { spec, ...checkSpec(schedule, spec, a, today), source }, acts = spec.activities || [], sid = (x) => String(x.id || '').trim();
   if (res.dates && acts.some(x => x.start || x.finish || x.source)) {
-    const G = await import('../workspace/logic/genSource.js');
+    const G = await import('../workspace/logic/genSource.ts');
     if (acts.some(x => x.start || x.finish)) {
       res.diffs = G.compareSourceDates(res.project.activities.map(p => ({ id: p.id, name: p.name, ...res.dates[p.id] })), Object.fromEntries(acts.map(x => [sid(x), x])));
       res.diffText = G.differenceReply(res.diffs, lang);

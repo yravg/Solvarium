@@ -5,9 +5,9 @@
 //            agent's edit shape. The whole change set is applied to a copy and re-run: a fix that does not clear its flag is not offered as one.
 //   HCK-008  run one scheme on many projects, one row each; a project that cannot be solved is a row with its error, never a silent gap.
 import { solveCPM } from '../../engine/engine.js';
-import { DEFAULT_SCHEME, validateFields, libraryByCode } from './metrics.js';
+import { DEFAULT_SCHEME, validateFields, libraryByCode } from './metrics.ts';
 import { runHealth } from '../../agent/dcma.js';
-import { applyEdits } from '../../agent/agent.js';
+import { applyEdits } from '../../agent/agent.ts';
 
 export interface TenantCheckDef {
   code: string;

@@ -1,10 +1,10 @@
 // FEAT-10 phone view (/#tab=mobile): a read-only, one-column digest of the open schedule for the owner on a phone.
 import React from 'react';
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
-import { digestModel, baselineDays } from '../workspace/logic/digest.js';
-import { baselineOf } from '../workspace/logic/versions.js';
+import { digestModel, baselineDays } from '../workspace/logic/digest.ts';
+import { baselineOf } from '../workspace/logic/versions.ts';
 import { tr } from '../i18n/index.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export interface MobileDigestProps {
   app: any;

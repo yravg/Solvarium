@@ -1,5 +1,5 @@
 import { tr } from '../i18n/index.js';
-import { previewProjects } from '../workspace/logic/homeImport.js';
+import { previewProjects } from '../workspace/logic/homeImport.ts';
 import { TABULAR_FIELDS } from '../io/tabularImport.ts';
 import { normalizeWarnings } from '../io/importSummary.ts';
 

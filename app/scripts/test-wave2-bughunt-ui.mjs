@@ -17,7 +17,7 @@ import * as E from '../src/engine/engine.js';
 import { parseXER, projectToXER } from '../src/io/xer.js';
 import { encodeSlvDocument } from '../src/io/slvFormat.js';
 import { writeMSPXML } from '../src/io/mspxml.ts';
-import { buildImportTemplate } from '../src/io/importTemplates.js';
+import { buildImportTemplate } from '../src/io/importTemplates.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));

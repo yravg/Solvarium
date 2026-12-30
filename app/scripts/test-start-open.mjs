@@ -1,5 +1,5 @@
 // What the page opens with (workspace/logic/startOpen.js): blank by default, a fresh session back silently, an old one asked about.
-import { startMode, resumeChoice, RESUME_GAP_MS } from '../src/workspace/logic/startOpen.js';
+import { startMode, resumeChoice, RESUME_GAP_MS } from '../src/workspace/logic/startOpen.ts';
 let fails = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fails++; console.log((ok ? 'PASS  ' : 'FAIL  ') + m + (ok ? '' : '  got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b))); };
 

@@ -5,8 +5,8 @@
 //   gate passes and apply is true (autoApply stays off).
 import { obj, out, str, int, num, bool, arr, date, PROJECT, ann, load, stage, summary, plan, planOut } from './tools.mjs';
 import { fail } from './core.mjs';
-import { generate, enrich, applyEnrichment, evaluate, industries, spiderOf } from '../../app/src/schedgen/index.js';
-import { REGIONS } from '../../app/src/schedgen/generate/calendar.js';
+import { generate, enrich, applyEnrichment, evaluate, industries, spiderOf } from '../../app/src/schedgen/index.ts';
+import { REGIONS } from '../../app/src/schedgen/generate/calendar.ts';
 import { runtimeLibrary, ingestStaged, runTraining, localLibrary } from '../../app/scripts/lib-schedgen.mjs';
 
 let cached = null;

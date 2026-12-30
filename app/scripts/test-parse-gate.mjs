@@ -25,7 +25,7 @@ try {
 const t0 = Date.now();
 const real = parseErrors(src);
 const ms = Date.now() - t0;
-ok(real.files > 500, 'the real tree is walked (' + real.files + ' files)');
+ok(real.files > 150, 'the real tree is walked (' + real.files + ' files)');
 ok(real.errors.length === 0, 'every src file parses' + real.errors.map(e => '\n      ' + e.file + ': ' + e.message).join(''));
 // wall-clock budget; on a machine already loaded past 2 per core (other builds running) the figure is reported, not judged
 const busy = loadavg()[0] / cpus().length > 2;

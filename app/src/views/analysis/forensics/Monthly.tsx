@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import './forensics.css';
-import { usePrepped, recordsFor } from './useRevisions.js';
+import { usePrepped, recordsFor } from './useRevisions.ts';
 import { UnitSeg, showInGantt, fxCaption } from './Compare.tsx';
-import { runPeriod, drillRows, fillMonthlyTemplate, MONTHLY_TEMPLATE, storeRun, DASHBOARD_CHARTS, MIP_MONTHLY } from '../../../analysis/forensics/monthly.js';
-import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
-import { dmy, dm, sta, fin } from '../../../analysis/forensics/rev.js';
+import { runPeriod, drillRows, fillMonthlyTemplate, MONTHLY_TEMPLATE, storeRun, DASHBOARD_CHARTS, MIP_MONTHLY } from '../../../analysis/forensics/monthly.ts';
+import { writeXlsx, download } from '../../../analysis/forensics/xlsx.ts';
+import { dmy, dm, sta, fin } from '../../../analysis/forensics/rev.ts';
 import { MONTHLY } from '../../../analysis/forensics/demo.ts';
 import { tr } from '../../../i18n/index.js';
 import NeedVersions from './NeedVersions.tsx';

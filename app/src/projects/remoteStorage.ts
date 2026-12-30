@@ -3,10 +3,10 @@
 // records (/api/orgs/:org/records/:kind/:id, T-10-04). Everything is read once when it opens, so the
 // store stays synchronous; writes go to the server in order in the background (flush() waits for them).
 // Keys that are not project, session or lesson data (view settings, drafts) stay in `local`.
-import { pickOrg, readAccount, savedOrg } from './account.js';
-import { setAuditContext, syncLocalAudit } from './auditLog.js';
-import { STORAGE_KEYS } from '../ids.js';
-import { mergeSessionText } from '../agent/sessions.js';
+import { pickOrg, readAccount, savedOrg } from './account.ts';
+import { setAuditContext, syncLocalAudit } from './auditLog.ts';
+import { STORAGE_KEYS } from '../ids.ts';
+import { mergeSessionText } from '../agent/sessions.ts';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -59,6 +59,7 @@ export interface OpenRemoteStorageOptions {
   base?: string;
   local?: StorageLike;
   user?: string | null;
+  readOnly?: boolean;
 }
 
 export interface ChooseStorageOptions {
@@ -106,7 +107,7 @@ function keyFor(kind: string, id: string): string | null {
 const memory = (): StorageLike => { const m = new Map<string, string>(); return { getItem: (k) => (m.has(k) ? m.get(k)! : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
 
 /** Opens the organisation's records; throws when the user cannot read them (signed out, not a member). */
-export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, base = '', local = memory(), user = null }: OpenRemoteStorageOptions): Promise<RemoteStorage> {
+export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, base = '', local = memory(), user = null, readOnly = false }: OpenRemoteStorageOptions): Promise<RemoteStorage> {
   const url = (kind: string, id?: string): string => `${base}/api/orgs/${encodeURIComponent(org)}/records/${kind}${id ? '/' + encodeURIComponent(id) : ''}`;
   const call = (u: string, init: RequestInit = {}): Promise<Response> => fetchImpl(u, { credentials: 'include', ...init, headers: { 'content-type': 'application/json', ...(init.headers as Record<string, string> || {}) } });
   const recordOf = (k: string): RecordTuple | null => recordFor(k, user);
@@ -141,6 +142,7 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
     const recTuple = recordOf(key);
     if (!recTuple) return;
     const [kind, id] = recTuple, guarded = kind === 'version' || kind === 'scenario' || kind === 'session' || id === 'index', name = method + ' ' + kind + '/' + id;
+    if (readOnly && (kind === 'session' || (kind === 'project' && id === 'session'))) return;
     const lost = (theirs: string, refusal?: { message: string; conflicts?: MergeConflictItem[] }) => { if (cache.get(key) === data) cache.set(key, theirs); if (refusal && !quiet) refused.push({ key, code: 'conflict', ...refusal }); };
     const put = async (): Promise<Response | undefined> => { // → the response when it is not a merge matter, else nothing
       for (let n = 0, text = data ?? '', note: StorageNotice | null = null; n < 4; n++) { // ponytail: 4 tries; a colleague saving faster than that leaves an error and the write unsaved
@@ -175,7 +177,15 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
       errors.push(name + ': HTTP 409');
       return undefined;
     };
-    chain = chain.then(() => (guarded && method === 'PUT' ? put() : call(url(kind, id), { method, ...(method === 'PUT' ? { body: JSON.stringify({ data }) } : {}) })))
+    chain = chain.then(async () => {
+      if (guarded && method === 'PUT') return put();
+      if (kind === 'scenario' && method === 'DELETE' && !synced.has(key)) {
+        const check = await call(url(kind, id) + '?optional=1');
+        if (!check.ok) return check;
+        if ((await check.json()).missing) return undefined;
+      }
+      return call(url(kind, id), { method, ...(method === 'PUT' ? { body: JSON.stringify({ data }) } : {}) });
+    })
       .then(async (r) => {
         if (!r) return;
         if (r.ok) { if (method !== 'PUT') { stamps.delete(key); synced.delete(key); } return; }
@@ -229,6 +239,6 @@ export async function chooseStorage({ embed = false, local = typeof localStorage
   if (!org) { setAuditContext({ user: null, org: null }); return { mode: 'local', storage: local, reason: 'signed out' }; }
   setAuditContext({ user: me!.user, org: org.id, fetchImpl });
   syncLocalAudit({ storage: local }).catch(() => {}); // rows written while signed out or offline go up once
-  try { return { mode: 'remote', storage: await open({ org: org.id, fetchImpl, local, user: me!.user.id || null }), user: me!.user, reason: 'signed in' }; }
+  try { return { mode: 'remote', storage: await open({ org: org.id, fetchImpl, local, user: me!.user.id || null, readOnly: org.role === 'viewer' || org.role === 'approver' }), user: me!.user, reason: 'signed in' }; }
   catch (e) { return { mode: 'local', storage: local, reason: (e as Error).message, failed: true }; } // failed: signed in but the server's projects did not open, so the page shows this browser's copy only
 }

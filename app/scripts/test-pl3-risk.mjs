@@ -2,12 +2,12 @@
 // "% after mitigation" on a stored risk, removal influence per risk / per group / All Threats, pre and post (QSR-006). Pure logic against the real
 // modules plus static wiring checks of the screens. No DOM, no client data.
 import fs from 'fs';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { pct } from '../src/analysis/risk/sample.js';
+import { pct } from '../src/analysis/risk/sample.ts';
 import * as Q from '../src/analysis/risk/qsra.ts';
-import * as MS from '../src/workspace/logic/mcSetup.js';
+import * as MS from '../src/workspace/logic/mcSetup.ts';
 import { nodeWorkers } from './mc-lib.mjs';
 
 let fails = 0;
@@ -27,7 +27,7 @@ const evs = [
 ];
 const withSetup = (patch) => ({ ...p, ext: { F66: { base: 'template', iterations: 1000, seed: 42, events: evs, ...patch } } });
 const pl = MS.payloadOf(withSetup({}));
-const scr = read('../src/workspace/windows/F66Qsra.tsx'), win = read('../src/workspace/windows/F66Window.jsx');
+const scr = read('../src/workspace/windows/F66Qsra.tsx'), win = read('../src/workspace/windows/F66Window.tsx');
 const p90 = (r, k = 0) => { const s = Array.from(r.finish[k]).sort((a, b) => a - b); return r.wdIdx[s[Math.max(0, Math.ceil(0.9 * s.length) - 1)]]; };
 
 section('Wave 2 finding: the F66 post-mitigation pass runs in the worker pool, not on the page');
@@ -148,7 +148,7 @@ section('QSR-014 every run is stored with its inputs snapshot and outputs, and c
 
 section('RSK-002: risks created and updated from documents, every estimate with its source, unknown estimates as questions');
 {
-  const W = await import('../src/workspace/logic/wiki.js'), D = await import('../src/agent/docRisks.ts'), AT = await import('../src/agent/analysisTools.ts');
+  const W = await import('../src/workspace/logic/wiki.ts'), D = await import('../src/agent/docRisks.ts'), AT = await import('../src/agent/analysisTools.ts');
   const w = W.newWiki('2024-07-01T00:00:00Z'), ids = new Set(p.activities.map(a => a.id));
   const text = (prob) => ['Risk review of the superstructure', `Risk: Late delivery of facade panels`, `Activities: ${crit[0].id}, ZZ9`, `Probability: ${prob}`, 'Impact: 3 / 6 / 12 wd', 'Owner: Procurement', 'Mitigation: Second supplier on standby',
     '', 'Risk: Crane breakdown', `Activities: ${crit[1].id}`, 'Probability: to be confirmed', '', 'Risk: R-01 Ground water higher than surveyed', 'Probability: 55%', 'Impact: about two weeks',

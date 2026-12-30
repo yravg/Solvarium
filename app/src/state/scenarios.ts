@@ -1,15 +1,15 @@
 // Updates feed, scenarios and change baseline persistence (per project + version), and schedule health from the active metric set. Mixed into App (T-08-01).
-import * as Agent from '../agent/agent.js';
-import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
+import * as Agent from '../agent/agent.ts';
+import { cpmWithCalc } from '../workspace/logic/calcEngine.ts';
 import { DS_LABEL, lsRead } from './shared.ts';
 import { activeScheme } from '../analysis/quality/schemeStore.ts';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
-import { loopBlock } from '../analysis/quality/integrity.js';
-import { logAudit } from '../projects/auditLog.js';
+import { loopBlock } from '../analysis/quality/integrity.ts';
+import { logAudit } from '../projects/auditLog.ts';
 import { scenarioLimit } from '../util/userPrefs.ts';
-import { keepList, persistList } from '../workspace/logic/scenarioStore.js';
-import { scenarioMeta } from '../workspace/logic/scenarioOps.js';
-import { stripCarry, pickCarry } from '../workspace/logic/carry.js';
+import { keepList, persistList } from '../workspace/logic/scenarioStore.ts';
+import { scenarioMeta } from '../workspace/logic/scenarioOps.ts';
+import { stripCarry, pickCarry } from '../workspace/logic/carry.ts';
 import { finishDayOf } from '../util/finishDay.js';
 import { commitEdit } from './commit.ts';
 import { tr } from '../i18n/index.js';
@@ -18,7 +18,7 @@ import {
   evaluateProjectValue,
   evaluateValueDistribution,
   resolvePlan,
-} from '../analysis/value/valueFunction.js';
+} from '../analysis/value/valueFunction.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface ChangeBaselineRow {
@@ -49,7 +49,7 @@ function buildEditedProposalProject(baseProj: Record<string, any> | null | undef
   return null;
 }
 
-export { pruneScenarios } from '../workspace/logic/scenarioStore.js'; // FEAT-28: one rule for the cap and the storage quota
+export { pruneScenarios } from '../workspace/logic/scenarioStore.ts'; // FEAT-28: one rule for the cap and the storage quota
 
 export const scenarioActions: MethodGroup = {
   // ---------- updates feed (append-only, newest first) ----------
@@ -319,7 +319,7 @@ export const scenarioActions: MethodGroup = {
       store: c && c.proj ? { openId: c.proj.id } : null, meta: { name: c && c.proj ? '' : st.datasetKey === 'custom' && c ? '⬆ ' + String(st.customName || 'imported').replace(/.[^.]*$/, '').slice(0, 12) + ' · ' + (st.customKind || 'SM') : DS_LABEL[st.datasetKey] || st.datasetKey },
     }); // = switchLabel, the Metrics view's attach key
   },
-  // Audit trail row for a DCMA run (projects/auditLog.js). Project / version are the open saved version when there is one. Never throws.
+  // Audit trail row for a DCMA run (projects/auditLog.ts). Project / version are the open saved version when there is one. Never throws.
   auditDcma(this: any, label: string, findings: unknown[], c: { pass: number; warn: number; fail: number }): void {
     try {
       const pr = this._custom && this._custom.proj;

@@ -7,6 +7,13 @@
 // Kept on the project (not in the import meta) so a saved version keeps them; compact so a 3,000-activity file stays small.
 // Pure and import-free (io/xer.js uses it on import; the month name of the display is passed in by the caller).
 
+import {
+  requireAnalysisWasm,
+  wasmP6DatesDayBatch,
+  wasmP6DatesDeltaBatch,
+  wasmP6DatesProjectFinish,
+} from '../../engine/analysisWasmBridge.ts';
+
 export type P6Field = 'ES' | 'EF' | 'LS' | 'LF' | 'AS' | 'AF' | 'RS' | 'RF' | 'TS' | 'TE';
 export type P6DispUnit = 'd' | 'h:mm' | 'h:mm:ss' | string;
 
@@ -109,6 +116,36 @@ export function p6Day(ms: number | null | undefined, finish?: boolean): number |
   return finish && ms === d ? d - DAY : d;
 }
 
+/** Batch p6Day (Rust/WASM accelerated). */
+export function p6DayBatch(msList: Array<number | null | undefined>, finishFlags: boolean[]): Array<number | null> {
+  const n = msList.length;
+  if (!n) return [];
+  const msArr = Float64Array.from(msList, (v) => (v == null ? NaN : v));
+  const finArr = Uint8Array.from(finishFlags, (f) => (f ? 1 : 0));
+  const w = requireAnalysisWasm('p6DayBatch', wasmP6DatesDayBatch(msArr, finArr), new Float64Array(n).fill(NaN));
+  return Array.from(w, (v) => (Number.isNaN(v) ? null : v));
+}
+
+/** Batch p6Delta numeric values & differs flags (Rust/WASM accelerated). */
+export function p6DeltaBatch(
+  p6List: Array<number | null | undefined>,
+  engList: Array<P6EngineDateLike | null | undefined>,
+  finishFlags: boolean[],
+): Array<{ v: number | null; differs: boolean }> {
+  const n = p6List.length;
+  if (!n) return [];
+  const p6Arr = Float64Array.from(p6List, (v) => (v == null ? NaN : v));
+  const engArr = Float64Array.from(engList, (e) => (e && e.ms != null ? e.ms : NaN));
+  const minArr = Uint8Array.from(engList, (e) => (e && e.minute ? 1 : 0));
+  const finArr = Uint8Array.from(finishFlags, (f) => (f ? 1 : 0));
+  const w = requireAnalysisWasm('p6DeltaBatch', wasmP6DatesDeltaBatch(p6Arr, engArr, minArr, finArr), new Float64Array(n * 2).fill(NaN));
+  const out: Array<{ v: number | null; differs: boolean }> = new Array(n);
+  for (let i = 0; i < n; i++) {
+    out[i] = { v: Number.isNaN(w[i * 2]) ? null : w[i * 2], differs: w[i * 2 + 1] !== 0 };
+  }
+  return out;
+}
+
 /**
  * P6 date minus the engine date. eng: { ms, minute } — minute: the engine date is a moment (P6-parity minute CPM),
  * else a day of the day grid (UTC midnight; for a finish the last working day). -> { v, text, differs } (v in days or ms).
@@ -132,9 +169,20 @@ export function p6Delta(p6ms: number | null | undefined, eng: P6EngineDateLike |
 export function p6ProjectFinish(project: P6DatesProject | null | undefined): number | null {
   const x = project && project.p6Exact; if (!x || !x.rows) return null;
   const base = day0Ms(x.day0); if (base == null) return null;
-  let max: number | null = null;
-  for (const row of Object.values(x.rows)) { const v = row[5] ?? row[1] ?? row[7]; if (v != null && (max == null || v > max)) max = v; }
-  return max == null ? null : base + max * MIN;
+  const vals = Object.values(x.rows);
+  if (!vals.length) return null;
+  const n = vals.length;
+  const af = new Float64Array(n);
+  const ef = new Float64Array(n);
+  const rf = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = vals[i];
+    af[i] = r[5] == null ? NaN : r[5];
+    ef[i] = r[1] == null ? NaN : r[1];
+    rf[i] = r[7] == null ? NaN : r[7];
+  }
+  const w = requireAnalysisWasm('p6ProjectFinish', wasmP6DatesProjectFinish(af, ef, rf, base), NaN);
+  return Number.isNaN(w) ? null : w;
 }
 
 /** The P6 stamp ('YYYY-MM-DD HH:MM') of a ms value, the format the XER writer uses. */

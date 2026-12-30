@@ -2,7 +2,7 @@
 // Rules and parsing: logic/importLines.js (the cell rules of F09). A viewer can open the dialog; Import is off with the reason as text.
 import React, { useCallback, useEffect, useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
-import { parseImport, splitLines, MAX_LINES } from '../logic/importLines.js';
+import { parseImport, splitLines, MAX_LINES } from '../logic/importLines.ts';
 import { Btn as RawBtn, Chip as RawChip, Sec as RawSec } from './c07kit.tsx';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;

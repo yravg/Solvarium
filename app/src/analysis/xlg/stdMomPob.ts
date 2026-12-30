@@ -1,6 +1,6 @@
 // XLG-157..159 MOM and POB standard and the template builder (board 60; vessel-report-standard.md sections 10-12). Pure.
-import { clock, dayNo } from './fieldUtil.js';
-import { isIdentity, pobRoster } from './fieldPob.js';
+import { clock, dayNo } from './fieldUtil.ts';
+import { isIdentity, pobRoster } from './fieldPob.ts';
 import { classRollup, fileName, parseFileName, type DprLogRow } from './stdCore.ts';
 
 export interface MomItemDef {

@@ -3,15 +3,15 @@
 // the install created). A row the user already has is kept, an update re-installs cleanly, a calendar an activity uses is kept and reported.
 //   node scripts/test-plg-assets.mjs
 import * as E from '../src/engine/engine.js';
-import { readAssets, assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, projectReceipt, receiptKey, LOCAL_KINDS, PROJECT_KINDS } from '../src/plugins/assets.js';
-import { ASSET_KINDS, validateManifest } from '../src/plugins/manifest.js';
-import { serializeProject } from '../src/projects/store.js';
+import { readAssets, assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, projectReceipt, receiptKey, LOCAL_KINDS, PROJECT_KINDS } from '../src/plugins/assets.ts';
+import { ASSET_KINDS, validateManifest } from '../src/plugins/manifest.ts';
+import { serializeProject } from '../src/projects/store.ts';
 import { listLayouts } from '../src/analysis/gantt/layouts.ts';
 import { loadSchemes, activeScheme } from '../src/analysis/quality/schemeStore.ts';
-import { listTemplates } from '../src/workspace/logic/templateLib.js';
-import { loadWiki } from '../src/workspace/logic/wiki.js';
-import { wbsPaths } from '../src/workspace/logic/wbsCodes.js';
-import { presetScheme } from '../src/analysis/quality/metrics.js';
+import { listTemplates } from '../src/workspace/logic/templateLib.ts';
+import { loadWiki } from '../src/workspace/logic/wiki.ts';
+import { wbsPaths } from '../src/workspace/logic/wbsCodes.ts';
+import { presetScheme } from '../src/analysis/quality/metrics.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };

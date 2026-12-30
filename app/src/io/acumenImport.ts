@@ -1,7 +1,7 @@
 import { readMetricXml } from './acumenMetricsXml.ts';
 import { readAfwTree, readAfwMetrics, readRiskOutputs, storedRisk } from './afw.ts';
-import { readActivityUncertainty, readBook, readRiskRegister, parseUncertaintyTemplate, parseEventTemplate, sniffAcumen } from './acumenRisk.js';
-import { safeUnzip } from './safeZip.js';
+import { readActivityUncertainty, readBook, readRiskRegister, parseUncertaintyTemplate, parseEventTemplate, sniffAcumen } from './acumenRisk.ts';
+import { safeUnzip } from './safeZip.ts';
 
 export type HistogramEntry = readonly [number, number];
 

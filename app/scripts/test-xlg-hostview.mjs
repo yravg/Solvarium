@@ -3,7 +3,7 @@
 // handled by its window: a tab list or section map that holds the slug, or a window with one view only.
 // Usage: node scripts/test-xlg-hostview.mjs
 import { readFileSync } from 'node:fs';
-import { hostView, hostPick } from '../src/workspace/logic/hostView.js';
+import { hostView, hostPick } from '../src/workspace/logic/hostView.ts';
 import { COMMANDS, menuItem } from '../src/workspace/xlhost/ribbon.ts';
 
 let fails = 0;
@@ -27,9 +27,9 @@ for (const c of all) {
   const key = c.feature + ':' + c.cmd; if (seen.has(key)) continue; seen.add(key);
   if ((WHOLE[c.feature] || []).includes(c.cmd)) { ok(true, key + ': the window is this one view'); continue; }
   if ((ELSEWHERE[c.feature] || []).includes(c.cmd)) { ok(true, key + ': shown by another window (checked above)'); continue; }
-  const src = readFileSync(new URL('../src/workspace/windows/' + c.feature + 'Window.jsx', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/workspace/windows/' + c.feature + 'Window.tsx', import.meta.url), 'utf8');
   const uses = /useHostView\(props|useHostScroll\(props|hostPick\(props/.test(src);
-  const lists = new RegExp("(VIEWS|TABS|SECTIONS|ACCEPT) = [\\[{][^\\n]*\\b" + c.cmd + "\\b").test(src);
+  const lists = new RegExp("(VIEWS|TABS|SECTIONS|ACCEPT)(?:: Record<string, string>)? = [\\[{][^\\n]*\\b" + c.cmd + "\\b").test(src);
   ok(uses && lists, key + ': the window reads props.cmd and lists the slug', { uses, lists });
 }
 ok(seen.size >= 50, 'every field / contract command checked', seen.size);

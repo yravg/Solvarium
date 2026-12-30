@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { TABS, ADDIN_TABS, MODES, COMMANDS, commandById, menuItem, boardsOf, keyOf } from '../src/workspace/xlhost/ribbon.ts';
 import { searchCommands, clickOf, statusOf, cardOf } from '../src/workspace/xlhost/host.ts';
-import xlhost from '../src/i18n/ws/xlhost.js';
+import xlhost from '../src/i18n/ws/xlhost.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'workspace');
-const has = (f) => existsSync(join(src, 'features', f + '.js'));
+const has = (f) => existsSync(join(src, 'features', f + '.js')) || existsSync(join(src, 'features', f + '.ts'));
 const live = COMMANDS.filter(c => c.feature);
 const all = live.flatMap(c => [c, ...(c.menu || []).map(m => menuItem(c, m))]);
 
@@ -38,7 +38,7 @@ ok(has('F144'), 'F144 descriptor exists');
 const need = [...keys, ...TABS.map(x => 'ws.xlh.t_' + x.id), ...TABS.flatMap(x => x.groups.map(g => 'ws.xlh.g_' + x.id + '_' + g.id))];
 ok(need.every(k => xlhost.en[k] && xlhost.id[k]), 'every tab, group and command label has en and id strings');
 ok(Object.keys(xlhost.en).every(k => xlhost.id[k] != null), 'en and id tables have the same keys');
-const win = readFileSync(join(src, 'windows', 'F144Window.jsx'), 'utf8');
+const win = readFileSync(join(src, 'windows', 'F144Window.tsx'), 'utf8');
 const used = [...win.matchAll(/'(ws\.xlh\.[a-z_0-9]*[a-z0-9])'/g)].map(m => m[1]);
 const gone = used.filter(k => !xlhost.en[k]);
 ok(!gone.length, 'every ws.xlh key the window uses is defined' + (gone.length ? ' (missing ' + gone.join(', ') + ')' : ''));

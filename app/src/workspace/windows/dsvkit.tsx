@@ -7,7 +7,7 @@ import { Btn as RawBtn, Chip as RawChip } from './c04kit.tsx';
 import { downloadBytes } from './c08kit.tsx';
 import { useBook, Empty } from './F122kit.tsx';
 import type { BookApi } from './F122kit.tsx';
-import { DSV_EXT, heldBook, holdBook, dropBook, onBook, writeIntoBook } from '../logic/dsvStore.js';
+import { DSV_EXT, heldBook, holdBook, dropBook, onBook, writeIntoBook } from '../logic/dsvStore.ts';
 import { fmtMin } from '../../analysis/xlg/dsvTime.ts';
 export { Tbl, n1, n0 } from './F122kit.tsx';
 

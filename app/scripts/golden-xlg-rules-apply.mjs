@@ -7,7 +7,7 @@ import * as A from '../src/analysis/xlg/rulesApply.ts';
 import { effectiveRules, effectiveBindings } from '../src/analysis/xlg/rulesStd.ts';
 import { LIBRARY, PFCC_STD, PFCC_STD_13, PFDD_STD, SCHEMES, SOURCES, FACTS, TARGETS, RUN_SOURCES, SCOPE_KM } from '../src/analysis/xlg/rulesDemo.ts';
 import { PFCC } from '../src/analysis/xlg/contractDemo.ts';
-import { buildCore, previewApply, stateUnder } from '../src/workspace/logic/xlgRules.js';
+import { buildCore, previewApply, stateUnder } from '../src/workspace/logic/xlgRules.ts';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);

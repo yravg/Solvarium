@@ -3,8 +3,8 @@
 // output: a CT01 record (model.js) plus { sample: true, exhibitA: { items, deliverables, interfaces, exclusions } }; fresh copy on every call, valid under model.validate.
 //   notice periods come from forms.js (weeks stored as days); schedule requirements from scheduleReq.ts; LD rate and cap are NOT seeded (they live in the setup LD rows).
 // units : dates 'YYYY-MM-DD'; synthetic parties and figures only.
-import { blankCT01, FLOAT_OWNERS } from './model.js';
-import { formFor } from './forms.js';
+import { blankCT01, FLOAT_OWNERS } from './model.ts';
+import { formFor } from './forms.ts';
 import { scheduleReqFor } from './scheduleReq.ts';
 import { exhibitAFor, defaultFormFor } from './exhibitA.ts';
 

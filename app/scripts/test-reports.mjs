@@ -2,12 +2,12 @@
 // missing-analysis sections and the .zip manifest. Usage: node scripts/test-reports.mjs
 import * as E from '../src/engine/engine.js';
 import { unzipSync, strFromU8 } from 'fflate';
-import { facts, traced, narrative, stamp, buildReport, metricWorkbook, PACKS, simFacts } from '../src/analysis/reports/pack.js';
-import { CATEGORIES as METRIC_CATEGORIES } from '../src/analysis/quality/metrics.js';
+import { facts, traced, narrative, stamp, buildReport, metricWorkbook, PACKS, simFacts } from '../src/analysis/reports/pack.ts';
+import { CATEGORIES as METRIC_CATEGORIES } from '../src/analysis/quality/metrics.ts';
 import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
-import { scheduleOf } from '../src/analysis/quality/schedule.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { GENERIC_TEMPLATE, resolveTemplate, templateStore, templateOf, checkTemplate, withCover } from '../src/analysis/reports/cover.ts';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { createServer } from 'node:http';
 import { openDb } from '../../server/db/migrate.mjs';
 import { createApp } from '../../server/index.mjs';

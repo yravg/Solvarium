@@ -4,8 +4,8 @@
 // without modifying engine.js or altering CPM durations / logic / benchmark makespans.
 import { seedModel } from '../workspace/logic/costModel.js';
 import { emptyMaterials } from '../workspace/logic/materials.js';
-import { emptyFunding } from '../workspace/logic/finance.js';
-import { deriveChart, toF72, addChart } from '../analysis/tlchart/derive.js';
+import { emptyFunding } from '../workspace/logic/finance.ts';
+import { deriveChart, toF72, addChart } from '../analysis/tlchart/derive.ts';
 import { makeCalendar } from '../engine/engine.js';
 
 export interface DomainMaterialSpec {

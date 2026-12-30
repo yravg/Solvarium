@@ -5,37 +5,37 @@
 // Usage: npm run test:ws-c04
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
-import { networkFromSpider } from '../src/analysis/parity/network.js';
+import { networkFromSpider } from '../src/analysis/parity/network.ts';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
-import { checkAborts, checkWarnings, overloadRows, snapshotRun, runDelta, resolvedKeys, createRunLog, ABORT_RULES, WARNING_RULES } from '../src/workspace/logic/calcReport.js';
-import { runCommand, runCommandAsync, evaluate, peaksOf, costsOf, planOnScreen } from '../src/workspace/logic/calcCommands.js';
+import { checkAborts, checkWarnings, overloadRows, snapshotRun, runDelta, resolvedKeys, createRunLog, ABORT_RULES, WARNING_RULES } from '../src/workspace/logic/calcReport.ts';
+import { runCommand, runCommandAsync, evaluate, peaksOf, costsOf, planOnScreen } from '../src/workspace/logic/calcCommands.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { loadKit } from './agent-harness.mjs';
-import { startVariantSearch, searchOptions } from '../src/workspace/logic/rscSearch.js';
+import { startVariantSearch, searchOptions } from '../src/workspace/logic/rscSearch.ts';
 import { bestOfDispatchVariants, readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.ts';
-import { runSpiderLevel, cpmForApp } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, cpmForApp } from '../src/analysis/parity/spiderLevel.ts';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
-import { effectivePriorities, phasePriorities, phaseValues, mapUrgencyToPrior } from '../src/workspace/logic/priorityModel.js';
-import { normalizeLimits, normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT, RCS_SUPPORT, PROFILE_DIFFS } from '../src/workspace/logic/calcOptions.js';
+import { effectivePriorities, phasePriorities, phaseValues, mapUrgencyToPrior } from '../src/workspace/logic/priorityModel.ts';
+import { normalizeLimits, normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT, RCS_SUPPORT, PROFILE_DIFFS } from '../src/workspace/logic/calcOptions.ts';
 import { projectToXER } from '../src/io/xer.js';
-import { startLevel } from '../src/workspace/logic/levelRun.js';
-import { setTeam, setTeamRule, teamsForEngine } from '../src/workspace/logic/crews.js';
-import { mainTree, MAIN } from '../src/workspace/logic/structures.js';
-import { limitsForEngine, limitPeriodsText } from '../src/workspace/logic/limitUse.js';
+import { startLevel } from '../src/workspace/logic/levelRun.ts';
+import { setTeam, setTeamRule, teamsForEngine } from '../src/workspace/logic/crews.ts';
+import { mainTree, MAIN } from '../src/workspace/logic/structures.ts';
+import { limitsForEngine, limitPeriodsText } from '../src/workspace/logic/limitUse.ts';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
-import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
-import { limitStrip, LIMIT_STEPS, dcmaBands, timeUnits, rebandTable, portfolioView, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
-import { synthDayProject, runBench, BENCHES, hashRun, determinism, capacityRows, storageUsage, moneyCheck } from '../src/workspace/logic/perfMonitor.js';
-import { runBenchSearch, suiteChips } from '../src/workspace/logic/levelBench.js';
-import { levelFollowUps } from '../src/workspace/logic/levelRun.js';
-import { checkpointG1, referenceRows, SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
-import { thresholdCritical, reviewSettings, criticalSettings, applyReview, effectiveReview } from '../src/workspace/logic/critThreshold.js';
-import { scheduleOf } from '../src/analysis/quality/schedule.js';
-import { createCalcState, indicatorModel, staleNote } from '../src/workspace/logic/calcState.js';
-import { tr } from '../src/i18n/index.js';
+import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.ts';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
+import { limitStrip, LIMIT_STEPS, dcmaBands, timeUnits, rebandTable, portfolioView, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.ts';
+import { synthDayProject, runBench, BENCHES, hashRun, determinism, capacityRows, storageUsage, moneyCheck } from '../src/workspace/logic/perfMonitor.ts';
+import { runBenchSearch, suiteChips } from '../src/workspace/logic/levelBench.ts';
+import { levelFollowUps } from '../src/workspace/logic/levelRun.ts';
+import { checkpointG1, referenceRows, SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.ts';
+import { thresholdCritical, reviewSettings, criticalSettings, applyReview, effectiveReview } from '../src/workspace/logic/critThreshold.ts';
+import { scheduleOf } from '../src/analysis/quality/schedule.ts';
+import { createCalcState, indicatorModel, staleNote } from '../src/workspace/logic/calcState.ts';
+import { tr } from '../src/i18n/index.ts';
 import { readFileSync, readdirSync } from 'node:fs';
 import c04strings from '../src/i18n/ws/c04.json' with { type: 'json' };
 
@@ -890,7 +890,7 @@ eq(RCS_SUPPORT.relativePriority, 'yes', 'relative priority is proven in test-rcs
 // ================================================================ strings
 await t('i18n: every static ws key the c04 windows use exists in English and Indonesian, and the dynamic families are complete', () => {
   const dir = new URL('../src/workspace/windows/', import.meta.url);
-  const files = readdirSync(dir).filter(f => /^(F10|F18|F19|F23|F25|F41|F44)Window\.jsx$|^c04kit\.tsx$/.test(f));
+  const files = readdirSync(dir).filter(f => /^(F10|F18|F19|F23|F25|F41|F44)Window\.[jt]sx$|^c04kit\.tsx$/.test(f));
   eq(files.length, 8, 'eight c04 window files');
   const missing = [];
   for (const f of files) for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/t\('(ws\.[a-z0-9_]+\.[a-z0-9_]+)'/g)) if (!m[1].endsWith('_') && (!(m[1] in c04strings.en) || !(m[1] in c04strings.id))) missing.push(f + ': ' + m[1]);
