@@ -16,6 +16,8 @@ try {
     pg.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
     await pg.goto(`http://127.0.0.1:${port}/scripts/dash-forms/harness.html?group=F11`);
     await pg.evaluate(async () => {
+      const { engineApi } = await import('/src/engine/engineApi.js');
+      if (!await engineApi.load()) throw new Error('Dashboard print fixtures need the WASM engine');
       const { default: Board } = await import('/src/dashboard/Board.tsx');
       const { sampleResult, SAMPLE_DATA_DAY } = await import('/src/dashboard/forms/sample.ts');
       const { normalizeDescription } = await import('/src/dashboard/describe.js');
@@ -56,6 +58,8 @@ try {
     if (scope === 'all') assert.equal(await pg.locator('.dshb-print .dfs-spt tbody th').count(), 6);
     const expected = scope === 'all' ? 12 : 4;
     assert.equal(await pg.locator('.dshb-print .dshb-plot:has(svg):not(:has(.dfs-spt))').count(), expected);
+    assert.ok(await pg.locator('.dshb-print [aria-label="A1 histogram"] .dshb-plot svg rect.col').count() > 0);
+    assert.ok(await pg.locator('.dshb-print [aria-label="A3 line"] .dshb-plot svg path.ln[d^="M"]').count() > 1);
     const checks = await pg.locator('.dshb-print').evaluate(root => {
       const tiles = [...root.querySelectorAll('.dshb-tile')];
       const bad = tiles.filter(tile => {
