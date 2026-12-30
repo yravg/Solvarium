@@ -126,6 +126,76 @@ async function exercise(viewport) {
     const editorId = (await planner.call('GET', '/api/auth/me')).user.id;
 
     const selected = process.env.SOLV_RECOVERY_CASE;
+    if (selected === 'storage-ready') {
+      for (const storeMode of ['remote', 'local']) {
+        const code = storeMode === 'remote' ? 'READY-REMOTE' : 'READY-FALLBACK';
+        const name = 'Storage selection ' + storeMode;
+        const label = 'First edition';
+        const record = url + '/records/project';
+        const matches = requestUrl => requestUrl.pathname === record;
+        const localRows = () => p.evaluate(code => (JSON.parse(localStorage.getItem('airl.projects.v1') || '{}').projects || []).filter(row => row.code === code), code);
+        const remoteRows = async () => {
+          const index = await director.call('GET', record + '/index?optional=1');
+          return index.missing ? [] : JSON.parse(index.data).projects.filter(row => row.code === code);
+        };
+        let unblock;
+        const pending = new Promise(resolve => { unblock = resolve; });
+        const hold = async route => {
+          await pending;
+          if (storeMode === 'local') await route.fulfill({ json: {} });
+          else await route.continue();
+        };
+        await p.route(matches, hold);
+        try {
+          await Promise.all([
+            p.waitForRequest(request => matches(new URL(request.url()))),
+            p.goto('/?early=' + storeMode, { waitUntil: 'commit' }),
+          ]);
+          await p.getByTestId('home-menubar').or(p.getByTestId('smw-cmd-palette-btn')).first().waitFor({ state: 'attached' });
+          await dismissOnboarding(p);
+          await p.keyboard.press('Control+k');
+          await p.getByTestId('wq-palette-input').fill('F23');
+          await p.getByTestId('wq-pal-row-open:F23').click();
+          await p.getByTestId('f23').getByTestId('tab-new').click();
+          await p.getByTestId('f23-new-code').fill(code);
+          await p.getByTestId('f23-new-name').fill(name);
+          await p.getByTestId('f23-new-label').fill(label);
+          await p.getByTestId('f23-new-next').click();
+          await p.getByTestId('f23-create').click();
+          await p.waitForFunction(code => {
+            const projects = JSON.parse(localStorage.getItem('airl.projects.v1') || '{}').projects || [];
+            return projects.some(row => row.code === code) || document.querySelector('[data-testid="f23-create"]')?.disabled === true;
+          }, code);
+          assert.equal((await localRows()).length, 0, 'F23 wrote to the bootstrap store before storage was selected');
+          assert.deepEqual(await remoteRows(), []);
+          assert.equal(await p.evaluate(() => document.documentElement.dataset.store ?? null), null);
+          const warning = storeMode === 'local' ? p.waitForEvent('console', message => message.type() === 'warning' &&
+            message.text().startsWith("[failure] Your projects on the server did not open.")) : Promise.resolve();
+          unblock();
+          await Promise.all([warning, p.waitForFunction(code => document.querySelector('[data-testid="f23-code"]')?.value === code, code)]);
+          assert.equal(await p.evaluate(() => document.documentElement.dataset.store), storeMode);
+          await p.reload();
+          await p.waitForFunction(code => document.querySelector('[data-testid="f23-code"]')?.value === code, code);
+          const readout = await p.getByTestId('f23-code').evaluateAll((inputs, code) => inputs
+            .filter(input => input.value === code && input.getClientRects().length)
+            .map(input => {
+              const pane = input.closest('[data-testid="f23"]');
+              return [pane.querySelector('[data-testid="f23-name"]').value, pane.querySelector('[data-testid="f23-version"]').value];
+            }), code);
+          assert.ok(readout.length);
+          for (const values of readout) assert.deepEqual(values, [name, label]);
+          const rows = storeMode === 'remote' ? await remoteRows() : await localRows();
+          assert.equal(rows.length, 1);
+          assert.deepEqual(rows[0].cutoffs.map(cutoff => cutoff.label), [label]);
+          assert.deepEqual(storeMode === 'remote' ? await localRows() : await remoteRows(), []);
+          await pageFits(p);
+          console.log(viewport.width, 'early F23 creation waited for', storeMode, 'storage and reloaded exactly one version');
+        } finally {
+          unblock();
+          await p.unrouteAll({ behavior: 'wait' });
+        }
+      }
+    }
     if (!selected || selected === 'settings') {
       await p.goto('/?settings=first#tab=settings');
       await p.getByTestId('settings-g-lang-id').click();
