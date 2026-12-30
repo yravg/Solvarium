@@ -13,6 +13,7 @@ const loaded=async()=>{
 try{
   await pg.route('**/api/**',r=>r.abort());await pg.addInitScript(()=>localStorage.setItem('solv.plannerOnboarding.v1',JSON.stringify({welcomeDismissed:true,checklistOpen:false,checklistMinimized:true})));
   await pg.goto(new URL('/demo',url).href);await pg.waitForFunction(()=>window.__wsApp?.projApi);
+  assert.ok(await pg.evaluate(async () => (await import('/src/engine/ioWasmBridge.ts')).preloadIoWasm()));
   const before=await pg.evaluate(async()=>{const a=window.__wsApp,row=await a.projApi.createProject({from_template:'demo-fpso'});await a.projLoad();await a.projOpen(row,row.cutoffs[2].id);a.simpleSet(true);return JSON.stringify(a.project.activities);});
   await pg.evaluate(()=>window.__wsApp.setState(s=>({gantt:{...s.gantt,ganttTheme:'sand',p6Skin:'modern'}})));
   await t('desk-tab-gantt').click();await t('studio-gantt').click();await loaded();
