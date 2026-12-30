@@ -28,6 +28,7 @@ import { isSprj, sprjAccess } from '../io/sprj.js';
 import { IMPORT_CODES, isImportError } from '../io/importError.ts';
 import { bestEffort } from '../util/safe.js';
 import { validateProject, issueLines } from '../engine/validate.ts';
+import { engineApi } from '../engine/engineApi.js';
 import { downloadFile } from '../util/download.ts';
 import { normalizeWarnings, buildSkippedAndChanged, buildImportLogText, buildImportErrorSummary } from '../io/importSummary.ts';
 import { attachRecordedDates } from '../views/calcProfileTypes.ts';
@@ -99,10 +100,15 @@ export const ioActions = {
     if (home) this.setState({ homeImport: { phase: 'reading', name, size } });
     wsJobs.start({ id: jid, kind: 'import', label: name });
     let err;
-    try { err = await this.importFileCore(file, opts); } finally { wsJobs.done(jid); }
+    try {
+      if (engineApi.enabled() && !engineApi.isIoLoaded()) await engineApi.load();
+      err = await this.importFileCore(file, opts);
+    } finally { wsJobs.done(jid); }
     if (home) { if (err && typeof err === 'string') homeFail(err); else this.setState({ homeImport: null }); }
     else if (err && typeof err === 'string' && this.toastError) this.toastError(trWs('ws.act.failed_import', { name }), { details: err, retry: () => this.importFile(file, opts) });
-    if (!home && err && typeof err === 'string') this.setState({ importSummary: buildImportErrorSummary(name, err, { size }), importPanel: true });
+    if (!home && err && typeof err === 'string' && engineApi.enabled() && engineApi.isIoLoaded()) {
+      this.setState({ importSummary: buildImportErrorSummary(name, err, { size }), importPanel: true });
+    }
     return err;
   },
   async importFileCore(file, opts) {

@@ -18,6 +18,7 @@ pub enum SlvFormat {
     Mspdi,
     Mpp,
     Ifc,
+    Ifcx,
     Json,
     Xlsx,
     Unknown,
@@ -98,6 +99,16 @@ pub fn detect_format_and_encoding(bytes: &[u8]) -> DetectedFormat {
         };
     }
     if trimmed.starts_with('{') || trimmed.starts_with('[') {
+        if trimmed.contains("\"ifcxVersion\"")
+            || trimmed.contains("ifcx.dev/")
+            || trimmed.contains("\"bsi::ifc::class\"")
+        {
+            return DetectedFormat {
+                format: SlvFormat::Ifcx,
+                encoding,
+                confidence: "exact".into(),
+            };
+        }
         return DetectedFormat {
             format: SlvFormat::Json,
             encoding,

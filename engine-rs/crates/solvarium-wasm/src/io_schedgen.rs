@@ -3,10 +3,12 @@
 use serde::Deserialize;
 use serde_json::json;
 use solvarium_io::{
-    ActivityListOpts, IfcScheduleInput, MspPx, MspWriteOpts, TabularAnalyzeOpts, UniversalSheets,
-    YrmReadOpts, YrmWriteInput, analyze_tabular_grid, detect_format, normalize_universal_sheets,
-    parse_ifc43_schedule, parse_mspxml_tables, precheck, project_to_yrm, read_csv_activity_list,
-    write_ifc43_schedule, write_mspxml, xml_problem, yrm_to_project,
+    ActivityListOpts, IfcModelWriteInput, IfcScheduleInput, MspPx, MspWriteOpts,
+    TabularAnalyzeOpts, UniversalSheets, YrmReadOpts, YrmWriteInput, analyze_tabular_grid,
+    detect_format, normalize_universal_sheets, parse_ifc_model, parse_ifc43_schedule,
+    parse_ifcx_model, parse_mspxml_tables, precheck, project_to_yrm, read_csv_activity_list,
+    validate_ifc_step, validate_ifcx, write_ifc_model, write_ifc43_schedule, write_ifcx_model,
+    write_mspxml, xml_problem, yrm_to_project,
 };
 use solvarium_schedgen::{GenProject, GenSpecInput, evaluate_project, generate_project};
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -219,6 +221,58 @@ pub fn io_ifc43_export(input_json: &str) -> String {
 #[wasm_bindgen]
 pub fn io_ifc43_parse(ifc_text: &str) -> String {
     let res = parse_ifc43_schedule(ifc_text);
+    serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Parse an IFC STEP (`IFC2X3`, `IFC4`, `IFC4X3_ADD2`) model + optional schedule into `BimModelSnapshot`.
+#[wasm_bindgen]
+pub fn io_ifc_model_parse(bytes: &[u8], filename: &str) -> String {
+    let fname = (!filename.is_empty()).then_some(filename);
+    let res = parse_ifc_model(bytes, fname);
+    serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Write a `BimModelSnapshot` (+ optional schedule) to `IFC4X3_ADD2` STEP `.ifc` text.
+#[wasm_bindgen]
+pub fn io_ifc_model_write(input_json: &str) -> String {
+    let input: IfcModelWriteInput = match serde_json::from_str(input_json) {
+        Ok(i) => i,
+        Err(e) => return err_json(format!("bad IFC model write JSON ({e})")),
+    };
+    let res = write_ifc_model(&input);
+    serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Parse a version-pinned IFCX (`ifcx_alpha`) JSON file into `BimModelSnapshot`.
+#[wasm_bindgen]
+pub fn io_ifcx_parse(bytes: &[u8], filename: &str) -> String {
+    let fname = (!filename.is_empty()).then_some(filename);
+    let res = parse_ifcx_model(bytes, fname);
+    serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Write a `BimModelSnapshot` (+ optional schedule) to version-pinned `ifcx_alpha` JSON.
+#[wasm_bindgen]
+pub fn io_ifcx_write(input_json: &str) -> String {
+    let input: IfcModelWriteInput = match serde_json::from_str(input_json) {
+        Ok(i) => i,
+        Err(e) => return err_json(format!("bad IFCX write JSON ({e})")),
+    };
+    let res = write_ifcx_model(&input);
+    serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Independently validate an IFC STEP file.
+#[wasm_bindgen]
+pub fn io_ifc_validate(bytes: &[u8]) -> String {
+    let res = validate_ifc_step(bytes);
+    serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Independently validate a version-pinned IFCX (`ifcx_alpha`) file.
+#[wasm_bindgen]
+pub fn io_ifcx_validate(bytes: &[u8]) -> String {
+    let res = validate_ifcx(bytes);
     serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
 }
 

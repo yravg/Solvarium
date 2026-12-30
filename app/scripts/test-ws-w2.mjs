@@ -349,6 +349,13 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   let tl = AC.pushToast([], 'Saved', 1000); tl = AC.pushToast(tl, 'Saved', 1500); tl = AC.pushToast(tl, 'Import failed', 3000);
   ok(tl.length === 2 && tl[0].error && !tl[1].error && AC.pushToast(tl, '  ').length === 2, 'toast history: duplicates in a burst collapse, errors flagged, blanks ignored');
   ok(AC.pushToast(Array.from({ length: 30 }, (_, i) => ({ text: 't' + i, at: i })), 'new', 99999).length === AC.TOASTS_MAX, 'the toast history is capped');
+  let burst = [];
+  const burstIds = new Set();
+  for (let index = 0; index < AC.TOASTS_MAX * 4; index++) {
+    burst = AC.pushToast(burst, 'toast ' + index, 1000);
+    burstIds.add(burst[0].id);
+  }
+  ok(burst.length === AC.TOASTS_MAX && burstIds.size === AC.TOASTS_MAX * 4, 'same-millisecond toast keys remain distinct at the cap');
   const s = AC.saveState({ unsaved: 3, updates: ups.concat([{ t: 0, kind: 'export', when: new Date(500) }]), canSave: true, autosave: { at: 800, ok: true, edits: 3 }, lastBackup: 900 });
   ok(s.state === 'dirty' && s.unsaved === 3 && s.lastSaved === 1000 && s.lastExport === 500 && s.canSave && s.lastAuto === 800 && s.lastBackup === 900, 'save state: 3 unsaved edits, the autosave, the last backup, last saved and last export from the feed');
   ok(AC.saveState({ unsaved: 1, autosave: { at: 5, ok: false } }).lastAuto === null && AC.saveState({}).lastBackup === null, 'a failed autosave is not shown as saved; no backup yet');

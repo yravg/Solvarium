@@ -12,10 +12,11 @@ export {
 export { defaultActions } from "@antithesishq/bombadil/browser/defaults";
 
 const shellUp = extract((state) => {
-  const el = state.document.querySelector(".gtop") ?? state.document.querySelector('[data-screen="S01"] .smw-top [data-testid="smw-project-btn"]');
-  if (!el) return false;
-  const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0;
+  const shells = state.document.querySelectorAll('.gtop, [data-screen="S01"] .smw-top [data-testid="smw-project-btn"], [data-testid="simple-sample"]');
+  return Array.from(shells).some((shell) => {
+    const rect = shell.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  });
 });
 
 export const shellReturns = always(

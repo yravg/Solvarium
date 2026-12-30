@@ -1153,6 +1153,28 @@ export const engineApi = {
   ifc43Parse(ifcText, jsFallback = null) {
     return this.ioCall('io_ifc43_parse', [String(ifcText || '')], jsFallback);
   },
+  ifcModelParse(bytes, filename = '', jsFallback = null) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    return this.ioCall('io_ifc_model_parse', [b, String(filename || '')], jsFallback);
+  },
+  ifcModelWrite(input, jsFallback = null) {
+    return this.ioCall('io_ifc_model_write', [JSON.stringify(input || {})], jsFallback);
+  },
+  ifcxParse(bytes, filename = '', jsFallback = null) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    return this.ioCall('io_ifcx_parse', [b, String(filename || '')], jsFallback);
+  },
+  ifcxWrite(input, jsFallback = null) {
+    return this.ioCall('io_ifcx_write', [JSON.stringify(input || {})], jsFallback);
+  },
+  ifcValidate(bytes, jsFallback = null) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    return this.ioCall('io_ifc_validate', [b], jsFallback);
+  },
+  ifcxValidate(bytes, jsFallback = null) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    return this.ioCall('io_ifcx_validate', [b], jsFallback);
+  },
   p6ProfileDefaults(profileId = 'solvarium', jsFallback = null) {
     return this.ioCall('p6_profile_defaults', [String(profileId || 'solvarium')], jsFallback);
   },

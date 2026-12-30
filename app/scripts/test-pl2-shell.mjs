@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { readFileSync } from 'node:fs';
+import { compileFunction } from 'node:vm';
+import ts from 'typescript';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.ts';
 import { createAuditLog } from '../src/projects/auditLog.ts';
@@ -190,7 +192,39 @@ console.log('IMP-006 "Rescheduling finished" toast after the import re-solve');
 {
   const io = src('state/io.js'), fin = io.slice(io.indexOf('  finishImport('), io.indexOf('  buildImportSummary('));
   ok(fin.indexOf("this.initDataset('custom', false)") > 0 && fin.indexOf("this.initDataset('custom', false)") < fin.indexOf("this.toastUndo(tr('import.rescheduled'"), 'the toast follows the re-solve of the imported schedule');
-  ok(/wsJobs\.start\(\{ id: jid, kind: 'import'[^\n]*\n[^\n]*\n\s*try \{ err = await this\.importFileCore\(file, opts\); \} finally \{ wsJobs\.done\(jid\); \}/.test(io), 'the import runs as an activity-centre job: the processing notice shows while it works and closes when it ends');
+  const source = ts.createSourceFile('io.js', io, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  const actions = source.statements.filter(ts.isVariableStatement).flatMap(stmt => [...stmt.declarationList.declarations])
+    .find(decl => decl.name.getText(source) === 'ioActions')?.initializer;
+  const method = actions?.properties?.find(prop => ts.isMethodDeclaration(prop) && prop.name.getText(source) === 'importFile');
+  assert.ok(method, 'find the production import action');
+  const makeImport = compileFunction('return ({' + method.getText(source) + '}).importFile;', ['wsJobs', 'engineApi', 'trialExpired']);
+  for (const failure of [null, 'read', 'wasm']) {
+    const file = { name: 'schedule.ifc', size: 100 }, opts = { preview: true };
+    const calls = [], jobs = new Set(), error = new Error(failure || 'unused');
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    const wsJobs = {
+      start({ id, kind, label }) { eq([kind, label], ['import', file.name], 'start the import notice'); jobs.add(id); calls.push('start'); },
+      done(id) { ok(jobs.delete(id), 'close the same notice'); calls.push('done'); },
+    };
+    const engineApi = { enabled: () => true, isIoLoaded: () => false, async load() {
+      calls.push('wasm'); if (failure === 'wasm') throw error;
+    } };
+    const importFile = makeImport(wsJobs, engineApi, () => false);
+    const run = importFile.call({ state: { tab: 'gantt' }, async importFileCore(input, options) {
+      eq([input, options], [file, opts], 'pass the selected file and options');
+      calls.push('read'); await pending; if (failure === 'read') throw error;
+    } }, file, opts);
+    const settled = failure ? assert.rejects(run, e => e === error) : run;
+    if (failure !== 'wasm') {
+      await new Promise(resolve => setImmediate(resolve));
+      eq([...calls, jobs.size], ['start', 'wasm', 'read', 1], 'leave the notice open while the import is pending');
+    }
+    release();
+    await settled;
+    eq([...calls, jobs.size], failure === 'wasm' ? ['start', 'wasm', 'done', 0] : ['start', 'wasm', 'read', 'done', 0],
+      'close the import notice on completion or rejection, including a failed WASM load');
+  }
   const { tr } = await import('../src/i18n/index.js');
   eq(tr('import.rescheduled', { n: 12 }), 'Rescheduling finished · 12 activities', 'the toast says "Rescheduling finished"');
   ok(/"import.rescheduled": "Penjadwalan ulang selesai/.test(src('i18n/id.json')), 'and has its Indonesian twin');

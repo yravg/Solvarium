@@ -13,18 +13,30 @@ import { useT, useRev, Chip, Btn, Sec, Check, Findings, Kpi, Tabs, download, exp
 import { xerParity } from '../logic/xerParity.ts';
 import F12Parity from './F12Parity.tsx';
 import F12Ifc from './F12Ifc.tsx';
+import { engineApi } from '../../engine/engineApi.js';
 import { encodeSlvDocument, decodeSlvDocument, SLV_DOMAINS } from '../../io/slvFormat.js';
 import { exportProjectToIfc43, ifc43RoundTripCheck, IFC43_FORMAT_META } from '../../io/ifc43Adapter.ts';
+import {
+  exportModelToIfcStep,
+  exportModelToIfcx,
+  validateIfcOrIfcx,
+  packProjectToSlv,
+  recoverModelSource,
+  unpackProjectFromSlv,
+  IFCX_PINNED_VERSION,
+  type BimModelSnapshot,
+} from '../../io/ifcExchange.ts';
 import { buildUniversalXlsxWorkbook } from '../../io/xlsxUniversal.js';
 import { exportMultiBaseline } from '../../io/slvMultiBaseline.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 const SLV_FMT: any = { id: 'slv', label: 'Solvarium (.slv)', ext: '.slv' };
 const IFC_FMT: any = IFC43_FORMAT_META;
-const ALL_FORMATS: any = [SLV_FMT, IFC_FMT, ...FORMATS];
+const IFCX_FMT: any = { id: 'ifcx', label: 'IFCX (.ifcx)', ext: '.ifcx' };
+const ALL_FORMATS: any = [SLV_FMT, IFC_FMT, IFCX_FMT, ...FORMATS];
 const MB_FMT: any = new Set(['slv', 'xer', 'p6xml', 'json']);
 const TABLE_FMT: any = new Set(['xlsx', 'csv', 'json', 'html']);
-const RT_FMT: any = new Set(['slv', 'ifc', 'yrm', 'msp', 'xer', 'p6xml', 'json', 'tsv']);
+const RT_FMT: any = new Set(['slv', 'ifc', 'ifcx', 'yrm', 'msp', 'xer', 'p6xml', 'json', 'tsv']);
 
 // the Gantt table as the Gantt tab shows it (filters, collapsed groups, chosen columns); only while that tab is open
 function screenTable(app: any) {
@@ -41,9 +53,16 @@ export default function F12Window({ api, props }: WinWindowProps) {
   const [opts, setOpts] = React.useState<any>({});
   const [done, setDone] = React.useState<any>(null);
   const [busy, setBusy] = React.useState(false); // a picture is being drawn
-  const o0: any = fmt === 'slv' ? { includeBaselines: true, name: '', ...(opts.slv || {}) } : fmt === 'ifc' ? { name: '', ...(opts.ifc || {}) } : withDefaults(fmt, opts[fmt]);
-  const setO: any = (patch: any) => { setDone(null); setOpts((s: any) => ({ ...s, [fmt]: { ...(fmt === 'slv' ? { includeBaselines: true, name: '' } : fmt === 'ifc' ? { name: '' } : withDefaults(fmt, s[fmt])), ...(s[fmt] || {}), ...patch } })); };
-  const f: any = fmt === 'slv' ? SLV_FMT : fmt === 'ifc' ? IFC_FMT : formatById(fmt);
+  const [wasmReady, setWasmReady] = React.useState(() => engineApi.isLoaded());
+  React.useEffect(() => {
+    if (wasmReady) return;
+    let alive = true;
+    Promise.resolve(engineApi.load()).then(() => { if (alive) setWasmReady(true); }, () => {});
+    return () => { alive = false; };
+  }, [wasmReady]);
+  const o0: any = fmt === 'slv' ? { includeBaselines: true, name: '', ...(opts.slv || {}) } : (fmt === 'ifc' || fmt === 'ifcx') ? { name: '', ...(opts[fmt] || {}) } : withDefaults(fmt, opts[fmt]);
+  const setO: any = (patch: any) => { setDone(null); setOpts((s: any) => ({ ...s, [fmt]: { ...(fmt === 'slv' ? { includeBaselines: true, name: '' } : (fmt === 'ifc' || fmt === 'ifcx') ? { name: '' } : withDefaults(fmt, s[fmt])), ...(s[fmt] || {}), ...patch } })); };
+  const f: any = fmt === 'slv' ? SLV_FMT : fmt === 'ifc' ? IFC_FMT : fmt === 'ifcx' ? IFCX_FMT : formatById(fmt);
   const onScreen: any = React.useMemo(() => screenTable(app), [rev, fmt]); // eslint-disable-line react-hooks/exhaustive-deps
   const o: any = { ...o0, ...(o0.table === 'gantt' && !onScreen ? { table: 'activities' } : {}) }; // the table as shown only exists while the Gantt tab is open
   const key: any = JSON.stringify(o);
@@ -61,6 +80,9 @@ export default function F12Window({ api, props }: WinWindowProps) {
   const guest: any = props && props.project;
   const guestCpm: any = React.useMemo(() => { if (!guest) return null; try { const c = api.engine().solveCPM(guest); return c && c.ok ? c : null; } catch { return null; } }, [guest, api]);
   const project: any = other ? other.project : (guest || api.project());
+  const model: BimModelSnapshot | undefined = project?.bimModel || project?.ext?.F187?.snapshot || project?.ext?.F12?.ifc?.snapshot;
+  const hasModel = !!model?.elements.length;
+  const hasOriginal = !!(project?.ext?.F12?.ifc?.sourceBytesBase64 || project?.sourceEnvelope?.sourceBytesBase64 || project?.sourceEnvelope?.ifcText || project?.sourceEnvelope?.ifcxText);
   const te: any = fmt === 'tsv' ? tsvEffective(project, o) : null; // what the export will use: the choice, else the set the project was read from, else Spider's own
   const ctx: any = React.useMemo(() => {
     const x: any = exportCtx(api, o.table === 'gantt' && onScreen && !other ? { table: onScreen } : {});
@@ -75,8 +97,8 @@ export default function F12Window({ api, props }: WinWindowProps) {
       const asg: any = acts.reduce((acc: any, a: any) => acc + Object.keys(a.req || {}).length, 0);
       const base: any = (o.name || (project && project.name) || 'schedule').replace(/[^a-z0-9._-]+/gi, '_');
       return {
-        ok: acts.length > 0,
-        errors: acts.length ? [] : [{ code: 'empty', ids: [], text: 'No activities to export' }],
+        ok: acts.length > 0 || hasModel,
+        errors: acts.length || hasModel ? [] : [{ code: 'empty', ids: [], text: 'No model elements or activities to export' }],
         warnings: [],
         lost: [],
         notes: [`SLV1 preserves all ${SLV_DOMAINS.length} domain modules and SourceEnvelope.`],
@@ -95,9 +117,19 @@ export default function F12Window({ api, props }: WinWindowProps) {
         { code: 'ifc-resources', ids: [], text: `${resCount} resource(s) and ${asgCount} assignment(s) are not part of IFC4X3 IfcWorkSchedule task export.` },
         { code: 'ifc-expenses', ids: [], text: `${expCount} activity expense item(s) are not exported to IFC 4.3.` },
       ];
+      if (hasModel && model) {
+        const boxes = model.elements.filter(element => !element.mesh && element.box).length;
+        const noBody = model.elements.filter(element => !element.mesh && !element.box).length;
+        lost.push(
+          { code: 'ifc-model-fidelity', ids: [], text: 'STEP conversion rebuilds entity references and writes triangle geometry. Parametric solids, materials, styles, source georeferencing, and unsupported relationships require the original model.' },
+          { code: 'ifc-property-fidelity', ids: [], text: 'Unsupported classes become base classes or proxies. Complex property values survive as Solvarium text metadata. Type definitions and explicit property or quantity units require the original model.' },
+          { code: 'ifc-model-units', ids: [], text: 'The converter writes SI-prefixed length, area, volume and mass units. Download the original model or save an SLV archive for other unit factors.' },
+        );
+        if (boxes || noBody) lost.push({ code: 'ifc-model-body', ids: [], text: `${boxes} element(s) will use box geometry. ${noBody} element(s) will export without a body.` });
+      }
       return {
-        ok: acts.length > 0,
-        errors: acts.length ? [] : [{ code: 'empty', ids: [], text: 'No activities to export' }],
+        ok: acts.length > 0 || hasModel,
+        errors: acts.length || hasModel ? [] : [{ code: 'empty', ids: [], text: 'No model elements or activities to export' }],
         warnings: [],
         lost,
         notes: ['IFC4X3_ADD2 STEP 4D schedule (IfcProject, IfcWorkPlan, IfcWorkSchedule, IfcTask, IfcTaskTime, IfcRelSequence, IfcRelNests, IfcWorkCalendar, Pset_SolvariumTaskMeta).'],
@@ -105,8 +137,26 @@ export default function F12Window({ api, props }: WinWindowProps) {
         name: base.endsWith('.ifc') ? base : base + '.ifc',
       };
     }
+    if (fmt === 'ifcx') {
+      const acts: any = (project && project.activities) || [];
+      const snap: BimModelSnapshot | null = (project && (project.bimModel || project.ext?.F187?.snapshot || project.ext?.F12?.ifc?.snapshot)) || null;
+      const base: any = (o.name || (project && project.name) || 'model').replace(/[^a-z0-9._-]+/gi, '_');
+      return {
+        ok: acts.length > 0 || !!(snap && snap.elements && snap.elements.length > 0),
+        errors: (acts.length || (snap && snap.elements?.length)) ? [] : [{ code: 'empty', ids: [], text: 'No model elements or activities to export' }],
+        warnings: [],
+        lost: [],
+        notes: [`IFCX (${IFCX_PINNED_VERSION}) JSON export preserving IDs, hierarchy, units, geometry, properties, unknown attributes, and schedule metadata.`],
+        carries: { activities: acts.length, links: 0, calendars: Object.keys((project && project.calendars) || {}).length, resources: 0, assignments: 0 },
+        name: base.endsWith('.ifcx') ? base : base + '.ifcx',
+      };
+    }
     try { return exportReport(ctx, fmt, o); } catch (e: any) { return { ok: false, errors: [{ code: 'x', ids: [], text: String(e.message || e) }], warnings: [], lost: [], notes: [], carries: {}, name: '' }; }
-  }, [ctx, fmt, key, project]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ctx, fmt, key, project, wasmReady]); // eslint-disable-line react-hooks/exhaustive-deps
+  const convRows: any = React.useMemo(() => {
+    if (fmt !== 'msp') return [];
+    try { return conversionPreview(ctx, fmt, o); } catch { return []; }
+  }, [ctx, fmt, key, wasmReady]); // eslint-disable-line react-hooks/exhaustive-deps
   const par: any = React.useMemo(() => (fmt === 'xer' ? xerParity({ E: api.engine(), startISO: (app.state && app.state.startDate) || undefined }) : null), [fmt, api]); // eslint-disable-line react-hooks/exhaustive-deps
   const res: any = icsResources(project);
   const centres: any = ctx.costCentres ? ctx.costCentres() : [];
@@ -119,24 +169,57 @@ export default function F12Window({ api, props }: WinWindowProps) {
 
   const doExport: any = async () => {
     if (fmt === 'slv') {
-      const res: any = o.includeBaselines !== false ? exportMultiBaseline(project, 'slv') : encodeSlvDocument(project);
+      const res: any = hasModel || project.rulebookControls ? packProjectToSlv(project) : o.includeBaselines !== false ? exportMultiBaseline(project, 'slv') : encodeSlvDocument(project);
       const outName: any = report.name || res.name || 'schedule.slv';
       download(api, outName, res.bytes, 'application/vnd.solvarium.slv+zip');
       api.log('export', t('f12_title') + ' · ' + f.label, outName);
       let rt: any = null;
-      try { const dec = decodeSlvDocument(res.bytes); rt = { ok: dec.ok && dec.project.activities.length === (project.activities || []).length, text: `SLV1 round-trip OK (${dec.project.activities.length} activities, ${dec.meta.domains.length} domains)` }; } catch (e: any) { rt = { ok: false, text: String(e.message || e) }; }
+      try { const dec = unpackProjectFromSlv(res.bytes); rt = { ok: dec.ok && (dec.project.activities as unknown[]).length === (project.activities || []).length, text: `SLV1 round-trip OK (${(dec.project.activities as unknown[]).length} activities, ${(dec.meta.domains as unknown[] || []).length} domains)` }; } catch (e: any) { rt = { ok: false, text: String(e.message || e) }; }
       setDone({ name: outName, size: res.bytes.length, rt, events: null });
       return;
     }
     if (fmt === 'ifc') {
-      const res: any = exportProjectToIfc43(project, ctx.res || ctx.cpm, { startISO: ctx.startISO });
+      const snap: BimModelSnapshot | null = (project && (project.bimModel || project.ext?.F187?.snapshot || project.ext?.F12?.ifc?.snapshot)) || null;
       const outName: any = report.name || 'schedule.ifc';
+      if (snap && snap.elements && snap.elements.length > 0) {
+        const res = exportModelToIfcStep(snap, project, ctx.res || ctx.cpm, { startISO: ctx.startISO });
+        const val = validateIfcOrIfcx(res.bytes, 'ifc');
+        if (res.ok && val.ok) {
+          download(api, outName, res.text, 'application/x-step');
+          api.log('export', t('f12_title') + ' · IFC 4.3', outName);
+        }
+        setDone({ name: outName, size: res.bytes.length, rt: { ok: val.ok, text: val.ok ? `IFC4X3_ADD2 valid (${val.elementCount} elements, ${val.taskCount} tasks)` : val.errors.join('; ') }, events: null });
+        return;
+      }
+      const res: any = exportProjectToIfc43(project, ctx.res || ctx.cpm, { startISO: ctx.startISO });
       const bytes: any = new TextEncoder().encode(res.ifc);
       download(api, outName, bytes, 'application/x-step');
       api.log('export', t('f12_title') + ' · IFC 4.3', outName);
       let rt: any = null;
       try { const chk = ifc43RoundTripCheck(project, ctx.res || ctx.cpm, { startISO: ctx.startISO }); rt = { ok: chk.ok, text: chk.text }; } catch (e: any) { rt = { ok: false, text: String(e.message || e) }; }
       setDone({ name: outName, size: bytes.length, rt, events: null });
+      return;
+    }
+    if (fmt === 'ifcx') {
+      const snap: BimModelSnapshot = (project && (project.bimModel || project.ext?.F187?.snapshot || project.ext?.F12?.ifc?.snapshot)) || {
+        format: 'ifcx',
+        schema: IFCX_PINNED_VERSION,
+        ifcxVersion: IFCX_PINNED_VERSION,
+        sourceFile: `${project.name || 'model'}.ifcx`,
+        sourceSha256: '',
+        units: { length: 1, area: 1, volume: 1, weight: 1000, lengthName: 'METRE' },
+        spatial: { id: 'project-root', guid: '', cls: 'IfcProject', name: project.name || 'Solvarium Model', children: [], elementIds: [] },
+        elements: [],
+        unknownFields: {},
+      };
+      const outName: any = report.name || 'model.ifcx';
+      const res = exportModelToIfcx(snap, project, ctx.res || ctx.cpm, { startISO: ctx.startISO });
+      const val = validateIfcOrIfcx(res.bytes, 'ifcx');
+      if (res.ok && val.ok) {
+        download(api, outName, res.text, 'application/json');
+        api.log('export', t('f12_title') + ' · IFCX', outName);
+      }
+      setDone({ name: outName, size: res.bytes.length, rt: { ok: val.ok, text: val.ok ? `IFCX ${IFCX_PINNED_VERSION} valid (${val.elementCount} elements, ${val.taskCount} tasks)` : val.errors.join('; ') }, events: null });
       return;
     }
     if (fmt === 'xlsx' && o.scope === 'universal') {
@@ -197,6 +280,11 @@ export default function F12Window({ api, props }: WinWindowProps) {
             {fmt === 'ifc' ? (
               <div data-testid="f12-ifc43-opts">
                 <div className="c7-note">IFC4X3_ADD2</div>
+              </div>
+            ) : null}
+            {fmt === 'ifcx' ? (
+              <div data-testid="f12-ifcx-opts">
+                <div className="c7-note">{IFCX_PINNED_VERSION}</div>
               </div>
             ) : null}
             {fmt === 'xer' || fmt === 'p6xml' || fmt === 'json' ? (
@@ -322,15 +410,19 @@ export default function F12Window({ api, props }: WinWindowProps) {
             <div className="c7-note" style={{ marginTop: 4 }} data-testid="f12-name">{t('f12_file')}: <span className="c7-mono">{report.name}</span>{other ? ' · ' + other.label : ''}</div>
             {report.notes.map((n: any, i: any) => <div key={i} className="c7-note" data-testid="f12-note">· {n}</div>)}
           </Sec>
-          {fmt === 'msp' ? <ConversionPreview rows={conversionPreview(ctx, fmt, o)} t={t} /> : null}
+          {fmt === 'msp' ? <ConversionPreview rows={convRows} t={t} /> : null}
           <Findings list={report.errors} title={t('f12_errors_h')} kind="bad" testid="f12-err" />
           <Findings list={report.warnings} title={t('f12_warnings_h')} kind="warn" testid="f12-warn" />
           <Findings list={report.lost} title={t('f12_lost_h')} kind="warn" testid="f12-lost" />
           {par ? <F12Parity api={api} r={par} /> : null}
 
           <div className="c7-row">
-            <Btn kind="primary" disabled={!report.ok || busy} aria-describedby={report.ok ? undefined : 'f12-blocked-why'} onClick={doExport} data-testid="f12-export">{t('f12_export', { ext: f.ext })}</Btn>
-            {RT_FMT.has(fmt) && fmt !== 'slv' && fmt !== 'ifc' ? <Btn onClick={() => setPre({ key: preKey, r: exportPreCheck(ctx, fmt, o) })} data-testid="f12-precheck">{t('f12_pre_run')}</Btn> : null}
+            <Btn kind="primary" disabled={!report.ok || busy || ((fmt === 'ifcx' || (fmt === 'ifc' && hasModel)) && !wasmReady)} aria-describedby={report.ok ? undefined : 'f12-blocked-why'} onClick={doExport} data-testid="f12-export">{t('f12_export', { ext: f.ext })}</Btn>
+            {hasOriginal && (fmt === 'slv' || fmt === 'ifc' || fmt === 'ifcx') ? <Btn data-testid="f12-model-source" onClick={() => {
+              const source = recoverModelSource(project);
+              if (source) download(api, source.filename, new Uint8Array(source.bytes));
+            }}>Download original model</Btn> : null}
+            {RT_FMT.has(fmt) && fmt !== 'slv' && fmt !== 'ifc' && fmt !== 'ifcx' ? <Btn onClick={() => setPre({ key: preKey, r: exportPreCheck(ctx, fmt, o) })} data-testid="f12-precheck">{t('f12_pre_run')}</Btn> : null}
             {done && RT_FMT.has(fmt) ? <Btn onClick={() => {
               if (fmt === 'slv') {
                 const enc: any = o.includeBaselines !== false ? exportMultiBaseline(project, 'slv') : encodeSlvDocument(project);
