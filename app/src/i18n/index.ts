@@ -28,25 +28,20 @@ export const STORAGE_KEY = 'schedmate_locale';
 // The bundled English table is used until the requested table arrives.
 export const TABLES: Record<string, StringTable> = { en };
 type LocaleModule = { default?: StringTable } & StringTable;
-type Loader = () => Promise<any>;
+type Loader = () => Promise<unknown>;
 let bundledJson: Record<string, Loader> = {};
 try {
-  bundledJson = import.meta.glob<LocaleModule>('./{ar,bn,es,fr,hi,ja,pt,ru,ur,zh-CN}.json');
+  bundledJson = import.meta.glob<Loader>('./{ar,bn,es,fr,hi,ja,pt,ru,ur,zh-CN}.json');
 } catch { /* Native Node loads the JSON module directly. */ }
-const jsonLocale = (code: string, nodeLoader: Loader): Loader => bundledJson[`./${code}.json`] ?? nodeLoader;
+
+function jsonLocale(code: string): Loader {
+  const path = `./${code}.json`;
+  return bundledJson[path] ?? (() => import(/* @vite-ignore */ path, { with: { type: 'json' } }));
+}
 
 export const LOADERS: Record<string, Loader> = {
   id: () => import('./id.ts'),
-  'zh-CN': jsonLocale('zh-CN', () => import('./zh-CN.json', { with: { type: 'json' } })),
-  ja: jsonLocale('ja', () => import('./ja.json', { with: { type: 'json' } })),
-  hi: jsonLocale('hi', () => import('./hi.json', { with: { type: 'json' } })),
-  es: jsonLocale('es', () => import('./es.json', { with: { type: 'json' } })),
-  ar: jsonLocale('ar', () => import('./ar.json', { with: { type: 'json' } })),
-  fr: jsonLocale('fr', () => import('./fr.json', { with: { type: 'json' } })),
-  bn: jsonLocale('bn', () => import('./bn.json', { with: { type: 'json' } })),
-  pt: jsonLocale('pt', () => import('./pt.json', { with: { type: 'json' } })),
-  ru: jsonLocale('ru', () => import('./ru.json', { with: { type: 'json' } })),
-  ur: jsonLocale('ur', () => import('./ur.json', { with: { type: 'json' } })),
+  ...Object.fromEntries(LOCALES.filter(({ code }) => isDraft(code)).map(({ code }) => [code, jsonLocale(code)])),
 };
 const failed: Record<string, string> = {};
 
