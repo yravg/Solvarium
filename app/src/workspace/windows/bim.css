@@ -63,7 +63,7 @@
   .bim-center { min-height: 245px; flex: none; }
   .bim-cv { min-height: 170px; }
   .bim-dock.b { height: 205px; }
-  .bim-dock.l, .bim-dock.r { order: 1; flex: 0 0 150px; border: 0; border-top: 1px solid var(--line, #E5E5E5); }
+  .bim-dock.l, .bim-dock.r { order: 1; flex: 0 0 150px; border: 0; border-top: 1px solid var(--line); }
   .bim-credit { overflow-wrap: anywhere; }
 }
 .bim-busy { margin: 0; padding: 10px 14px; background: var(--panel, #fff); border-radius: 6px; border: 1px solid var(--line-2, #D4D4D4); }
