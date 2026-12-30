@@ -112,6 +112,7 @@ RUN cargo build --locked --manifest-path engine-rs/Cargo.toml -p solvarium-serve
 FROM debian:bookworm-slim AS run
 ARG COMMIT=
 ARG BUILD_DATE=
+ARG APP_VERSION=
 LABEL org.opencontainers.image.title="Solvarium" \
       org.opencontainers.image.revision="${COMMIT}" \
       org.opencontainers.image.created="${BUILD_DATE}"
@@ -122,6 +123,7 @@ ENV HOST=0.0.0.0 \
     SCHEDMATE_SITE_DIR=/app/site \
     SCHEDMATE_DOCS_DIR=/app/docs \
     SCHEDMATE_DATA_DIR=/data \
+    SOLVARIUM_APP_VERSION=${APP_VERSION} \
     SCHEDMATE_COMMIT=${COMMIT}
 
 WORKDIR /app
