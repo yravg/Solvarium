@@ -35,10 +35,11 @@ if (URL_) {
   const T = id => `[data-testid="${id}"]`;
   const open = async (w, h, init) => {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    await ctx.addInitScript(() => localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
     if (init) await ctx.addInitScript(init);
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
     await p.goto(URL_); await p.waitForSelector(T('ws-status'), { timeout: 60000 });
-    await p.click(T('switcher')); await p.click(T('switch-construction')); await p.waitForTimeout(1000);
+    await p.click(T('switcher')); await p.getByTestId('switch-row-DEMO-RIV').getByRole('menuitem').click(); await p.waitForTimeout(1000);
     await p.click(T('hdr-group-schedule')); await p.waitForTimeout(600);
     return p;
   };
