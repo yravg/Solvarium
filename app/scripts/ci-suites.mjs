@@ -345,6 +345,4 @@ export const NOT_IN_CI = {
   'test:app-dialog-ui': UI + '; Item 179 Playwright E2E verification of app-owned Cancel/Delete & Prompt dialogs',
   'test:pred-text': 'Track 8 predecessor text unit suite; run locally and in PR verification before CI workflow update',
   'test:planner-journeys-e2e-ui': 'Track 8 Aside Playwright planner journeys (five flows, 1440x900 + 390x844); starts its own vite preview; run locally',
-  'test:parity-risk-montecarlo': 'Track 5 Monte Carlo / tornado unit suite; run locally and in PR verification before CI workflow update',
-  'test:parity-risk-montecarlo-ui': 'Track 5 Aside Playwright risk Monte Carlo UI; starts its own vite preview; run locally',
 };
