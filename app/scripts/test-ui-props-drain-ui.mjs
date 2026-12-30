@@ -21,7 +21,15 @@ const server = createServer((request, response) => {
     response.writeHead(204).end();
   } else {
     response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    response.end('<!doctype html><meta charset="utf-8"><title>Driver deadline fixture</title>');
+    const typing = request.url === '/?case=typing';
+    response.end('<!doctype html><meta charset="utf-8"><title>Driver deadline fixture</title>' +
+      (typing ? `<input autofocus id="typing"><script>
+        document.querySelector('#typing').addEventListener('input', ({target}) => {
+          const until = performance.now() + 35;
+          while (performance.now() < until) {}
+          document.documentElement.dataset.step = target.value.length === 178 ? 'complete' : 'pending';
+        });
+      </script>` : ''));
   }
 });
 server.listen(0, '127.0.0.1');
@@ -29,7 +37,9 @@ await once(server, 'listening');
 const origin = 'http://127.0.0.1:' + server.address().port;
 
 try {
-  for (const [mode, expectedCode, finalState] of [['complete', 0, 'complete'], ['violation', 2, 'violation'], ['hung', 1, 'pending']]) {
+  for (const [mode, expectedCode, finalState] of [
+    ['complete', 0, 'complete'], ['violation', 2, 'violation'], ['hung', 1, 'pending'], ['typing', 0, 'complete'],
+  ]) {
     events.length = 0;
     const profile = join(root, mode);
     const extensions = join(profile, 'allowed-extensions');
@@ -51,7 +61,7 @@ try {
       ], { cwd: app, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, RUST_LOG: 'info' } });
       let log = '';
       for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => { log += chunk.toString(); });
-      const safeguard = setTimeout(() => child.kill('SIGKILL'), 14000);
+      const safeguard = setTimeout(() => child.kill('SIGKILL'), 17000);
       let code, signal;
       try { [code, signal] = await once(child, 'close'); }
       finally { clearTimeout(safeguard); }
@@ -61,14 +71,16 @@ try {
       const rows = (await readFile(join(trace, 'trace.jsonl'), 'utf8')).trim().split('\n').map(JSON.parse);
       const last = rows.at(-1);
       assert.equal(await page.evaluate(() => document.documentElement.dataset.step), finalState);
-      assert.deepEqual(events, mode === 'hung' ? ['pending'] : ['pending', finalState]);
+      if (mode === 'typing') assert.equal(await page.locator('#typing').inputValue(), 'x'.repeat(178));
+      else assert.deepEqual(events, mode === 'hung' ? ['pending'] : ['pending', finalState]);
       if (mode === 'hung') {
         assert.match(log, /acknowledgement|acknowledg/);
         assert.equal(rows.length, 1, 'A pending action cannot count as an observation');
       } else {
         assert.match(log, /observed final in-flight action after the scheduling deadline/);
         assert.equal(rows.length, 2, 'One action and its completed observation');
-        assert.equal(last.action.Custom.name, 'delayedObservation');
+        if (mode === 'typing') assert.equal(last.action.TypeText.text, 'x'.repeat(178));
+        else assert.equal(last.action.Custom.name, 'delayedObservation');
         assert.equal(last.violations.length, mode === 'violation' ? 1 : 0);
         if (mode === 'violation') assert.equal(last.violations[0].name, 'noDelayedViolation');
       }
