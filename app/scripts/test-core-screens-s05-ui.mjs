@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SHOTS = path.resolve(ROOT, '..', 'docs/qa/core-screens-shots');
+const SHOTS = process.env.SHOT_DIR || path.resolve(ROOT, '..', 'docs/qa/core-screens-shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 
 async function startPreview() {
@@ -78,17 +78,19 @@ async function run() {
     const geom = await page.evaluate(() => {
       const rec = document.querySelector('[data-testid="rpt-recent-above-fold"]').getBoundingClientRect();
       const def = document.querySelector('[data-testid="rpt-health-def"]');
-      const grpAnalyse = document.querySelector('[data-testid="hdr-group-analyse"]');
+      const reportGroup = document.querySelector('[data-testid="oe-tb-group-quality"]');
       return {
         recTop: Math.round(rec.top),
         defVisible: !!(def && def.offsetHeight > 0),
-        analyseLabel: grpAnalyse ? grpAnalyse.textContent.trim() : '',
+        reportLabel: reportGroup?.querySelector('.oe-tbar-glbl')?.textContent.trim() || '',
+        reportFid: reportGroup?.querySelector('[data-testid="oe-tb-tb-reports"]')?.getAttribute('data-fid'),
         overflow: document.documentElement.scrollWidth > window.innerWidth + 2,
       };
     });
     assert.ok(geom.recTop < 450, `Recent exports above the fold (got top=${geom.recTop}px)`);
     assert.equal(geom.defVisible, true, 'Inline SolvaHealth / DCMA definition visible');
-    assert.equal(geom.analyseLabel, 'Quality & Analysis', 'Ribbon group label aligned with view name');
+    assert.equal(geom.reportLabel, 'Quality & Reports', 'The New UI toolbar labels the group that contains Reports');
+    assert.equal(geom.reportFid, 'F47', 'The toolbar Reports action retains its permanent screen');
     assert.equal(geom.overflow, false, '0 overflow at 1440x900');
 
     await page.screenshot({ path: path.join(SHOTS, 'pr5-s05-new-1440.png') });
