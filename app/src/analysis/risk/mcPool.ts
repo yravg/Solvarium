@@ -55,7 +55,11 @@ function runPool(payload: any = undefined, hooks: any = undefined, first: any = 
   const parts: any = { main: new Map(), plain: new Map() }; // finished partials waiting for their turn, by variant
   let doneIters: any = 0, ready = 0;
   const post: any = noFn(payload.opts);
-  const kill: any = () => { for (const w of workers) { try { w.terminate(); } catch { /* gone */ } } };
+  const kill = () => {
+    for (const worker of workers) { try { worker.terminate(); } catch { /* gone */ } }
+    parts.main.clear();
+    parts.plain.clear();
+  };
   let inner: any = null; // the page itself, when the workers cannot start (a file:// page loads no worker script)
   const fail: any = (error: any = undefined) => {
     if (state.finished) return;
@@ -91,24 +95,27 @@ function runPool(payload: any = undefined, hooks: any = undefined, first: any = 
     return stopAt;
   };
 
-  const dispatch: any = (w: any = undefined) => {
+  const dispatchIdle = () => {
     if (state.finished || state.stopping) return;
-    let b: any = -1, variant = state.phase;
-    if (state.phase === 'main') { if (state.next < nBlocks) b = state.next++; }
-    else if (state.nextPlain < nBlocks) b = state.nextPlain++;
-    if (b < 0) {
-      // nothing left to hand out: the run completes when the last block comes back
-      if (!busy()) afterPhase();
-      return;
+    const variant = state.phase;
+    const next = variant === 'plain' ? 'nextPlain' : 'next';
+    const aggregated = variant === 'plain' ? state.plainAgg.n : state.agg.n;
+    // Leave room for a second wave without queueing every later block behind one slow worker.
+    const limit = Math.min(nBlocks, Math.floor(aggregated / BLOCK) + workers.length * 2);
+    for (const worker of workers) {
+      if (state[next] >= limit) break;
+      if (worker.busy) continue;
+      worker.busy = true;
+      worker.postMessage({ type: 'job', b: state[next]++, variant });
     }
-    w.busy = true; w.postMessage({ type: 'job', b, variant });
+    if (state[next] === nBlocks && !busy()) afterPhase();
   };
 
   const afterPhase: any = () => {
     if (state.phase === 'main') {
       drain('main');
       if (state.agg.n < N) return fail('blocks missing');
-      if (state.withPlain) { state.phase = 'plain'; state.plainAgg = new Aggregator(state.plainMeta); workers.forEach(w => !w.busy && dispatch(w)); return; }
+      if (state.withPlain) { state.phase = 'plain'; state.plainAgg = new Aggregator(state.plainMeta); dispatchIdle(); return; }
       finish(false);
     } else { drain('plain'); finish(false); }
   };
@@ -129,7 +136,7 @@ function runPool(payload: any = undefined, hooks: any = undefined, first: any = 
         w.busy = false; ready++;
         if (!state.meta) { state.meta = m.meta; state.plainMeta = m.plainMeta; state.withPlain = m.withPlain; state.agg = new Aggregator(m.meta); }
         if (state.stopping) { if (!busy()) onStopped(); return; }
-        dispatch(w);
+        dispatchIdle();
         return;
       }
       if (m.type === 'block') {
@@ -143,7 +150,7 @@ function runPool(payload: any = undefined, hooks: any = undefined, first: any = 
           if (state.agg.converged) return finish(false); // QSR-002: converged before the cap, the workers are dropped
         } else if (!state.stopping) drain('plain');
         if (state.stopping) { if (!busy()) onStopped(); return; }
-        dispatch(w);
+        dispatchIdle();
       }
     };
     w.onerror = (e: any = undefined) => fail((e && e.message) || 'worker failed');
