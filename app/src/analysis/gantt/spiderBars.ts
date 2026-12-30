@@ -17,7 +17,7 @@ export function savedCapacity(project:Row,query?:Row,index?:number) {
   return {limit,...(calendar?{calendar}:{}), background:!!(Number(query.raw?.diag?.Style1)&1048576)};
 }
 
-export function savedBars(bars:Row[], query:Row | undefined, capacity:ReturnType<typeof savedCapacity>, h:number, lo:number, hi:number, strip=0) {
+export function savedBars(bars:Row[], query:Row | undefined, capacity:ReturnType<typeof savedCapacity>, h:number, lo:number, hi:number, strip=0, showOverload=true) {
   if (!query?.raw?.diag || hi<=lo || h<=12) return bars;
   const zero=h-6+lo*(h-12)/(hi-lo);
   const boundary=zero-(capacity?.limit ?? 0)*(h-12)/(hi-lo);
@@ -40,7 +40,7 @@ export function savedBars(bars:Row[], query:Row | undefined, capacity:ReturnType
       result.push({...rect,key:key+'-limit',y,h:zero-y,color:'#00ff00',capacity:true});
     }
     if (bar.value===0) continue;
-    if (capacity && bar.value>capacity.limit) {
+    if (showOverload && capacity && bar.value>capacity.limit) {
       const excessY=strip && project?Math.min(boundary,project(bar.value)-strip):y;
       result.push({...rect,y:boundary,h:zero-boundary},{...rect,key:key+'-excess',y:excessY,h:boundary-excessY,color:'#ff0000'});
     } else result.push(query.source==='material' && bar.value<0 ? {...rect,color:'#ff0000'} : rect);
