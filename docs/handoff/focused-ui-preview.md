@@ -2,7 +2,7 @@
 
 > **Continue prompt**
 >
-> In `yravg/Solvarium`, read this handoff and inspect `app/scripts/verify-ui-focused.mjs` and `app/scripts/focused-ui-planner-strip.mjs`. Recheck the candidate on current `origin/main` using Node 24 and a disposable Aside.app context. Run the planner-strip baseline and corrected edit at the revisions below. Compare the fresh result JSON for layout and diagnostics. Use the existing full release gates for Home integration. Home owns merge and deployment.
+> In `yravg/Solvarium`, read this handoff and inspect `app/scripts/verify-ui-focused.ts` and `app/scripts/focused-ui-planner-strip.ts`. Recheck the candidate on current `origin/main` using Node 24 and a disposable Aside.app context. Run the planner-strip baseline and corrected edit at the revisions below. Compare the fresh result JSON for layout and diagnostics. Use the existing full release gates for Home integration. Home owns merge and deployment.
 
 | Item | Status | Evidence |
 | --- | --- | --- |
@@ -17,12 +17,12 @@ Use Node 24, install dependencies with `npm ci` in the target's `app/`, and prep
 
 ```sh
 ASIDE_EXECUTABLE="$HOME/Applications/Aside.app/Contents/MacOS/Aside" \
-  node app/scripts/verify-ui-focused.mjs --revision "$(git rev-parse HEAD)" --watch
+  node app/scripts/verify-ui-focused.ts --revision "$(git rev-parse HEAD)" --watch
 ```
 
 Use an independently resolved full SHA for a fixed candidate. Omit `--watch` for a one-shot check. The first run includes Vite and Aside startup. Save a source edit and press Enter to run the same case on the warm process. Type `q` to quit. The command exits with the last run's status. To exercise a different checkout, pass `--root /absolute/path/to/source` and that checkout's full SHA. Restart after a revision, dependency or config change. The toolkit can verify an uncommitted edit on the pinned revision.
 
-Use `--case /absolute/path/to/case.mjs` for a trusted case module exporting `async function verify({ inspect, privateOverlay })`. Call `inspect(viewport, async ({ page, open, record, shot }) => { … })` for each viewport. Use `open` for document navigation so the runner verifies the response identity. Record observable state via `record` and use `shot` for public synthetic captures. Provide explicit assertions on real rendered content and action results.
+Node 24 runs both TypeScript files directly. The standard `npm run typecheck` includes them. Use `--case /absolute/path/to/case.ts` for a trusted case module exporting a `verify` function of type `FocusedCase`. Call `inspect(viewport, async ({ page, open, record, shot }) => { … })` for each viewport. Use `open` for document navigation so the runner verifies the response identity. Record observable state via `record` and use `shot` for public synthetic captures. Provide explicit assertions on real rendered content and action results.
 
 Vite uses the property runner's config without hot transport and binds a unique loopback port. The runner invalidates Vite module transforms before each read and keeps its dependency cache and fresh browser contexts inside the command. It verifies the target HEAD, app diff and non-ignored untracked app files before and after each result. It checks each document for the current run's response token. The per-run `result.json` and public captures are written under a newly created evidence directory outside the source tree. `--out` selects the parent directory.
 
