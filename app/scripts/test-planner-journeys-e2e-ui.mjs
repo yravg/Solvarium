@@ -19,7 +19,8 @@ const REPO = path.resolve(APP_DIR, '..');
 const SERVER_BIN = path.join(REPO, 'engine-rs/target/release/solvarium-server');
 const { chromium } = createRequire(path.join(APP_DIR, 'package.json'))('playwright');
 
-const PORT = 33211;
+const nativeGantt = process.argv.includes('--native-gantt');
+const PORT = nativeGantt ? 33217 : 33211;
 const BASE = `http://127.0.0.1:${PORT}`;
 const ASIDE_BIN = '/Users/ricodmarlon/Applications/Aside.app/Contents/MacOS/Aside';
 const XER_PATH = path.join(APP_DIR, 'public/uploads/demo-files/solvarium-p6/solvarium-hospital-fitout.xer');
@@ -249,6 +250,9 @@ async function runViewport(browser, vp, report) {
   }
   await dismissOverlays(page);
   await enterSimple(page);
+  if (nativeGantt && !(await page.getByTestId('smw-new-btn').isVisible())) {
+    await page.getByRole('button', { name: /Project tools/ }).click();
+  }
   await assertNoOverflowAndNoOverlap(page, `${tag} J1 welcome/simple`, [
     '[data-testid="smw-new-btn"]',
     '[data-testid="smw-f9-btn"], [data-testid="smw-import-btn"]',
@@ -263,6 +267,36 @@ async function runViewport(browser, vp, report) {
   await dismissOverlays(page);
   await page.locator('[data-testid="smw-wizard-lock-bl"]').click({ force: true });
   await page.waitForTimeout(800);
+  if (nativeGantt) {
+    const id = key => page.getByTestId(key);
+    const row = id('gt-row-A1010');
+    await row.waitFor();
+    await id('gt-ms-M1000').waitFor();
+    assert.match(await id('smw-baseline-btn').innerText(), /Active/);
+    const finish = row.getByTestId('gt-cell-fd');
+    const duration = row.getByTestId('gt-cell-dur');
+    const before = await finish.innerText();
+    const beforeLabel = await id('gt-bar-A1010').getAttribute('aria-label');
+    assert.match(beforeLabel, /ES\/EF/);
+    assert.equal(await duration.innerText(), '5wd');
+    await duration.dblclick();
+    await id('f01-dur').fill('8');
+    await id('f01-ok').click();
+    await duration.filter({ hasText: '8wd' }).waitFor();
+    await finish.filter({ hasNotText: before }).waitFor();
+    const after = await finish.innerText();
+    assert.ok(after && (await id('gt-bar-A1010').getAttribute('aria-label')).includes(after));
+    await id('smw-undo-btn').click();
+    await finish.filter({ hasText: before }).waitFor();
+    assert.equal(await id('gt-bar-A1010').getAttribute('aria-label'), beforeLabel);
+    await id('calc-profile-f9').click();
+    await id('smw-health-crit').filter({ hasText: /[1-9]/ }).waitFor();
+    assert.equal(await finish.innerText(), before);
+    console.log(tag, 'baseline, activity edit, Undo and F9', before, after, await finish.innerText());
+    report.checks++;
+    await ctx.close();
+    return;
+  }
   const row0 = page.locator('[data-testid^="smw-row-"]').first();
   if (!(await row0.isVisible({ timeout: 8000 }).catch(() => false))) {
     await page.locator('[data-testid="smw-tab-home"]').click();
@@ -662,8 +696,9 @@ try {
   await runF23WithLocalApi(browser, report);
   assert.equal(report.pageErrors.length, 0, `page errors: ${report.pageErrors.join(' | ')}`);
   assert.equal(report.consoleErrors.length, 0, `console errors: ${report.consoleErrors.join(' | ')}`);
-  assert.ok(report.checks >= 14, `expected journey + F23 checks at both viewports, got ${report.checks}`);
-  console.log(`PASS test-planner-journeys-e2e-ui: checks=${report.checks} (1440x900 + 390x844 preview+API), 0 page errors, 0 console errors, 0 overlap, 0 overflow`);
+  if (nativeGantt) assert.equal(report.checks, 6, 'two native Gantt and four F23 checks');
+  else assert.ok(report.checks >= 14, `expected journey + F23 checks at both viewports, got ${report.checks}`);
+  console.log(`PASS test-planner-journeys-e2e-ui: ${nativeGantt ? 'native Gantt and F23' : 'standard'} checks=${report.checks} (1440x900 + 390x844 preview+API), 0 page errors, 0 console errors, 0 overlap, 0 overflow`);
 } finally {
   if (browser) await browser.close();
   vite.kill();
