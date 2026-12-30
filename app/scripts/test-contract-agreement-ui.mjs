@@ -1,3 +1,4 @@
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 // UI smoke for the Contract tab Agreement and Milestones sections (CT-07). SKIPs (exit 0) without a browser or server.
 // Usage: UI_URL=http://localhost:33141 SHOT_DIR=../docs/design/contract-canvas/shots node scripts/test-contract-agreement-ui.mjs
 import { mkdirSync } from 'fs';
@@ -8,6 +9,7 @@ let browser;
 try { browser = await chromium.launch(); } catch { console.log('SKIP: no browser'); process.exit(0); }
 const pg = await browser.newPage({ viewport: { width: 1440, height: 1000 } }), errors = [];
 pg.on('pageerror', (e) => errors.push(e.message));
+await seedReturningPlanner(pg);
 try { await pg.goto(BASE, { timeout: 8000 }); } catch { console.log('SKIP: no server at ' + BASE); await browser.close(); process.exit(0); }
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  PASS ' : '  FAIL ') + m); if (!c) fails++; };
@@ -20,6 +22,7 @@ const shot = async (name, sec) => {
   for (const w of [1440, 1024, 390]) {
     const p2 = await (await browser.newContext({ viewport: { width: w, height: 1000 } })).newPage(); // own context: own localStorage
     try {
+      await seedReturningPlanner(p2);
       await p2.goto(BASE); await p2.waitForSelector(T('ws-status'), { timeout: 30000 });
       await p2.evaluate(([r, s]) => { if (r) window.__wsApp.wsSetExt('F189', r, 'shot'); localStorage.setItem('ct.sec', s); window.__wsApp.setState({ tab: 'contract', menu: null }); }, [rec, sec]);
       await p2.waitForSelector(T('f189')); await p2.waitForTimeout(500);

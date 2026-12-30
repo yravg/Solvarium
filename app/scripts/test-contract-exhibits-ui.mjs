@@ -1,3 +1,4 @@
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 // UI smoke for the Contract tab Exhibit A and Exhibit C sections (CT-07). SKIPs (exit 0) without a browser or server.
 // Usage: UI_URL=http://localhost:33142 SHOT_DIR=../docs/design/contract-canvas/shots node scripts/test-contract-exhibits-ui.mjs
 let chromium;
@@ -7,6 +8,7 @@ let browser;
 try { browser = await chromium.launch(); } catch { console.log('SKIP: no browser'); process.exit(0); }
 const pg = await browser.newPage({ viewport: { width: 1440, height: 1000 } }), errors = [];
 pg.on('pageerror', (e) => errors.push(e.message));
+await seedReturningPlanner(pg);
 try { await pg.goto(BASE, { timeout: 8000 }); } catch { console.log('SKIP: no server at ' + BASE); await browser.close(); process.exit(0); }
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  PASS ' : '  FAIL ') + m); if (!c) fails++; };
