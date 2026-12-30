@@ -269,6 +269,10 @@ try {
 
   // ---- 4. Verify live F209 Compare & EVM reflects progress update + Undo/Redo ----
   await openWindowViaSearch(pg, 'F209', '[data-testid="f209"]');
+  await pg.getByTestId('f209-tab-maintain').click();
+  const maintained = await pg.getByTestId('f209-evm').locator('.p6w2-kpi b').allTextContents();
+  assert.match(maintained[3], /^[+-]?[0-9]+d$/);
+  assert.deepEqual(maintained.slice(0, 3), ['bcws','bcwp','acwp'].map(key => kpiTexts[key].slice(key.length)));
   await pg.click('[data-testid="f209-tab-compare"]');
   await pg.waitForSelector('[data-testid="f209-kpi-ev"]');
   for (const [key, value] of Object.entries({bac:'bac', bcws:'pv', bcwp:'ev', acwp:'ac', eac:'eac'})) {

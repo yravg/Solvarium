@@ -84,3 +84,19 @@ test('new snapshots keep overtime and do not invent a price for uncosted work', 
   const frozen = addBaselineCopy(p, {name:'OT'}).project;
   assert.equal(computeFullBaselineEvm(frozen).bac, 616);
 });
+test('selected units and physical progress take precedence over stale imported values', async () => {
+  const { earnedPercent } = await import('../src/workspace/logic/eva.ts');
+  const a = { status:'Active', budgetedUnits:80, actualUnits:20, phys:60, p6:{phys:0} };
+  assert.equal(earnedPercent({...a, pctType:'CP_Units'}), 25);
+  assert.equal(earnedPercent({...a, pctType:'CP_Phys'}), 60);
+  assert.equal(earnedPercent({...a, status:'Complete'}), 100);
+});
+test('cleared EVM slot falls back to the same baseline in Maintain, Compare and EVA', async () => {
+  const { addBaselineCopy, assignBaselineSlot, setEvmBaselineSlot } = await import('../src/analysis/baselines/baselines.ts');
+  const { computeFullBaselineEvm, materializeBaselineProject } = await import('../src/analysis/baselines/baselineSync.ts');
+  const original = addBaselineCopy(p0, {name:'Contract'}).project;
+  const assigned = assignBaselineSlot(original, 'primary', 'BL-00').project;
+  const p = setEvmBaselineSlot(assigned, 'secondary').project;
+  assert.equal(computeFullBaselineEvm(p).baselineId, materializeBaselineProject(p).baseline.id);
+  assert.equal(computeFullBaselineEvm(p, 'secondary').baselineId, null);
+});

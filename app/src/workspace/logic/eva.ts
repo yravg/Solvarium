@@ -21,7 +21,7 @@ import { readAssignments, otRule } from './resModel.js';
 import { activityBac, unitsOf } from '../../analysis/gantt/progress.ts';
 import { archiveTotals, pctNow, hpdOf, assignmentSplit } from './perfInput.ts';
 import { centreOfLine } from './costCentres.ts';
-import { effectiveActualCost, effectivePct, normalizeStatus } from '../../analysis/progress/progressModel.ts';
+import { activityPctType, effectiveActualCost, effectivePct, normalizeStatus } from '../../analysis/progress/progressModel.ts';
 
 export const PARAM_KINDS = ['cost', 'resource', 'hours', 'volume', 'materials', 'centre', 'component'];
 // the cost-model bases (F32 components, F58 centres): the budget of an activity is what the cost calculation plans for it in that centre / component,
@@ -142,7 +142,9 @@ export function indicators({ bac, bcws, bcwp, acwp, pf = null, atWd = null, esWd
 // o: { project, baseline (a project; default = the project itself), startDate, param, scope (phase name or null), pf (number or null), dd (day index), plan }
 // -> { ok, reason, project (indicators), phases: [{ name, ...ind }], activities: [{ id, name, phase, ...ind }], curve: { t: [], pv: [] }, notes }
 export function earnedPercent(a: any) {
-  return normalizeStatus(a) === 'Complete' ? 100 : a.p6?.phys != null ? pctNow(a) : effectivePct(a);
+  if (normalizeStatus(a) === 'Complete') return 100;
+  if (activityPctType(a) !== 'CP_Drtn') return effectivePct(a);
+  return a.p6?.phys != null && Number.isFinite(+a.p6.phys) ? pctNow(a) : effectivePct(a);
 }
 
 export function evaCompute(o: any) {

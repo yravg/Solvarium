@@ -15,6 +15,7 @@ import {
   commitUpdateBaseline,
   computeBaselineEvm,
 } from '../../analysis/baselines/baselines.ts';
+import { money } from './c04kit.tsx';
 import { useAppRev } from './c08kit.tsx';
 import { exportMultiBaseline } from '../../io/slvMultiBaseline.ts';
 import { downloadFile } from '../../util/download.ts';
@@ -32,13 +33,13 @@ const SLOT_LABELS = {
   tertiary: 'Tertiary User Baseline (BL3)',
 };
 
-const fmtMoney = (n: any) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
 
 export default function F209Window({ api, props }: WinWindowProps) {
   useLocale();
   useAppRev(api);
   const t = api.t;
   const project = api.project();
+  const fmtMoney = money.bind(null, project.currency);
   const locked = api.role() === 'viewer';
   const blState = readBaselines(project);
   const [tab, setTab] = useState((props && props.tab) || 'maintain');
@@ -51,7 +52,7 @@ export default function F209Window({ api, props }: WinWindowProps) {
   const [confirmAct, setConfirmAct] = useState<any>(null);
 
   const activeSel = blState.list.some((x: any) => x.id === selectedId) ? selectedId : ((blState.list[0] && blState.list[0].id) || '');
-  const evm = useMemo(() => computeBaselineEvm(project, blState.evmSlot), [project, blState.evmSlot]);
+  const evm = useMemo(() => computeBaselineEvm(project), [project]);
 
   const saveProject = (nextProj: any, label?: any, msg?: any) => {
     const res = api.commit(nextProj, label);
@@ -215,7 +216,7 @@ export default function F209Window({ api, props }: WinWindowProps) {
             <section className="p6w2-card" data-feature="PXO-45" data-testid="f209-evm">
               <div className="p6w2-ctitle">
                 <span>{t('ws.w2a.f209_evm_h')}</span>
-                <select aria-label={t('ws.w2a.f209_evm_aria')} value={blState.evmSlot} onChange={(e: any) => onEvmSlot(e.target.value)} data-testid="f209-evm-slot">
+                <select aria-label={t('ws.w2a.f209_evm_aria')} value={evm.slot} onChange={(e: any) => onEvmSlot(e.target.value)} data-testid="f209-evm-slot">
                   {BASELINE_SLOTS.map((slot: any) => <option key={slot} value={slot}>{(SLOT_LABELS as any)[slot]}</option>)}
                 </select>
               </div>
@@ -267,7 +268,7 @@ export default function F209Window({ api, props }: WinWindowProps) {
           </section>
         </>
       ) : tab === 'compare' ? (
-        (<F209ComparePanel project={project} startIso={startIso} initialSlot={blState.slots[blState.evmSlot] ? blState.evmSlot : blState.slots.primary ? 'primary' : 'project'} /> as any)
+        (<F209ComparePanel project={project} startIso={startIso} initialSlot={evm.slot} /> as any)
       ) : (
         <section className="p6w2-card" data-feature="PXO-43" data-testid="f209-update-panel">
           <div className="p6w2-ctitle">

@@ -207,6 +207,10 @@ export function syncActivityBaselineFields<T extends Record<string, any>>(projec
   return { ...project, activities: synced };
 }
 
+function defaultEvmSlot(state: BaselineStoreState): BaselineSlotKey {
+  return state.slots[state.evmSlot] ? state.evmSlot : state.slots.primary ? 'primary' : 'project';
+}
+
 export function materializeBaselineProject(
   project: Record<string, any> | null | undefined,
   slot?: BaselineSlotKey | null,
@@ -214,7 +218,7 @@ export function materializeBaselineProject(
   if (!project) return null;
   const state = readF209State(project);
   const chosenSlot: BaselineSlotKey =
-    slot && SLOTS.includes(slot) ? slot : state.slots[state.evmSlot] ? state.evmSlot : state.slots.primary ? 'primary' : 'project';
+    slot && SLOTS.includes(slot) ? slot : defaultEvmSlot(state);
   const blId = state.slots[chosenSlot] || state.slots.primary || state.slots.project;
   const bl = blId ? state.list.find((x) => x.id === blId) || null : null;
   if (!bl) return null;
@@ -293,7 +297,7 @@ export function computeFullBaselineEvm(
   slotOverride?: BaselineSlotKey,
 ): FullBaselineEvm {
   const cur = readF209State(project);
-  const slot: BaselineSlotKey = slotOverride && SLOTS.includes(slotOverride) ? slotOverride : cur.evmSlot;
+  const slot: BaselineSlotKey = slotOverride && SLOTS.includes(slotOverride) ? slotOverride : defaultEvmSlot(cur);
   const blId = cur.slots[slot];
   const bl = blId ? cur.list.find((x) => x.id === blId) || null : null;
   const blMap = new Map(((bl && bl.activities) || []).map((a) => [a.id, a]));
