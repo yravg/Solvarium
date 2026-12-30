@@ -93,15 +93,48 @@ export async function crawl(url, { log = () => {} } = {}) {
     const cols = p.locator(T('gt-menu-columns')); if (await cols.count()) { await cols.click().catch(() => {}); await p.waitForTimeout(500); await collect('right-click ' + name + ' > Columns'); await p.keyboard.press('Escape'); }
     await esc();
   }
-  for (const pre of ['insp-tab-', 'bp-tab-', 'ws-nav-tab-', 'nav-tab-']) {
-    for (const id of await p.$$eval(`[data-testid^="${pre}"]`, s => s.map(e => e.dataset.testid))) { await p.click(T(id), { timeout: 1500 }).catch(miss(id)); await p.waitForTimeout(200); await collect('dock ' + id); }
+  const dockTabs = async prefixes => {
+    for (const prefix of prefixes) {
+      const tabs = await p.locator(`[data-testid^="${prefix}"]`).evaluateAll(elements =>
+        elements.filter(tab => tab.getClientRects().length).map(tab => tab.dataset.testid));
+      for (const id of tabs) {
+        await p.getByTestId(id).first().click({ timeout: 1500 }).catch(miss(id));
+        await p.waitForTimeout(200);
+        await collect('dock ' + id);
+      }
+    }
+  };
+  await dockTabs(['insp-tab-', 'bp-tab-', 'ws-nav-tab-', 'nav-tab-']);
+  const bottom = p.getByTestId('bp-panel'), initiallyOpen = await bottom.isVisible();
+  if (!initiallyOpen) await p.keyboard.press('Control+j');
+  await bottom.waitFor({ state: 'visible', timeout: 2000 }).catch(miss('bottom dock'));
+  for (const mode of ['classic', 'p6']) {
+    const switcher = bottom.getByTestId('bp-panel-' + mode);
+    if (await switcher.isVisible() && await bottom.getAttribute('data-panel') !== mode) await switcher.click().catch(miss('bottom dock ' + mode));
+    await collect('bottom dock ' + mode);
+    await dockTabs(['bp-tab-']);
+  }
+  if (!initiallyOpen && await bottom.isVisible()) await p.keyboard.press('Control+j');
+  const navigator = p.getByTestId('nav-panel'), navToggle = p.getByTestId('ws-rail-nav');
+  if (!(await navigator.isVisible()) && await navToggle.isVisible()) {
+    await navToggle.click().catch(miss('Navigator'));
+    await dockTabs(['ws-nav-tab-', 'nav-tab-']);
   }
   log('docks ' + seen.size);
 
   // every window of the registry
   const feats = await app(() => window.__wsApp._wsFeatureList ? [...window.__wsApp._wsFeatureList].map(f => f.id) : []);
   for (const id of feats || []) {
-    if (await app((x) => { const a = window.__wsApp; a.wsCloseAll && a.wsCloseAll(); a.wsOpen(x); return 1; }, id) === null) continue;
+    if (await app((x) => {
+      const a = window.__wsApp;
+      a.wsCloseAll?.();
+      if (x === 'U04') {
+        const activity = a.project.activities.find(row => row.wbs) || a.project.activities[0];
+        if (activity) a.wsApi().select([activity.id]);
+      }
+      a.wsOpen(x);
+      return 1;
+    }, id) === null) continue;
     // lazy windows take their time: wait for real content, not a fixed pause
     await p.waitForFunction((x) => { const w = document.querySelector('[data-testid="ws-win-' + x + '"] .ws-body'); return !!w && w.innerText.trim().length > 30 && !/^Loading/.test(w.innerText.trim()); }, id, { timeout: 2500 }).catch(() => { timedOut.push(id); });
     await p.waitForTimeout(150); await collect('window ' + id);
