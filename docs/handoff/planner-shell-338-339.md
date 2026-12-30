@@ -10,6 +10,7 @@
 | 339 · Quick Settings | Implemented in the following commit | Quick Settings still opens All settings. General owns its existing interface-version control. Old and New UI survive reload with the existing preference key. Aside also exercised the SDPM, P6 Classic and Solvarium display modes. |
 | Landed main | Integrated `ed8ede3d6` | Aside passed the ten Option E toolbars, SDPM center restoration and F102 floating drag recovery. The workspace unit suite passed all 268 checks. |
 | Private overlay | Isolated verification passed | The desk's installed patch SHA-256 was `211d2d21c0c63941ae0d3b9ae42fe8199d8b86b1ee6d743defd1d86ad931e585`. It applies unchanged to this candidate. Aside passed the full matrix and the private Simple workbench's Full toolbar at 1440 × 900. |
+| Gantt View lens | Baseline warning repaired in a separate commit | The previous styles mixed `font` and `fontWeight`. React warned when deselecting a choice and the computed weight drifted. One shorthand now supplies both weights. Aside reproduced the warning on `ed8ede3d6` and verified both directions after repair. |
 | Desk | Open for Home | Review, merge, guarded rollout and authenticated Aside smoke are separate gates. Keep the current deployment in service until Home clears the merge and rollout. |
 
 ## Replay
@@ -34,6 +35,7 @@ node scripts/test-skin-ui-caption.mjs
 node scripts/test-workspace-center-ui.mjs
 SOLV_URL="$UI_URL/" SOLV_ASIDE_EXECUTABLE="$ASIDE_EXECUTABLE" node scripts/test-nav-option-e-ui.mjs
 node scripts/test-ws-w1.mjs
+SHOT_DIR="$SHELL_EVIDENCE_DIR/lens" node scripts/test-gantt-lens-ui.mjs
 npm run test:design-tokens
 npm run test:rules
 npm run typecheck
@@ -52,5 +54,7 @@ Aside at 2040 × 945, 1440 × 900 and 390 × 844 checked real Riverside Gantt ro
 Screenshots and logs are in `~/handoffs/solvarium-shell-338-339/`. Compare `public-before/`, `public-before-339/` and `public-after/`, or use `private-before/` and `private-after/`. The supplementary phone Settings detail repositions the popover solely for visibility in the capture. The header clips the ordinary phone popover on both revisions. The regression activates All settings via the keyboard at phone width. Physical phone touch remains unchecked.
 
 Both builds completed with the existing Vite warning for chunks above 800 kB. The Reports and integrated Option E tests use the Analysis label and the menu-arrow interaction from landed PR #308. The Reports test also checks that selecting the Analysis toolbar leaves the Reports content visible.
+
+The original randomized Aside failure is preserved locally as `fail-1798642951493.trace/`. Its trace JSONL SHA-256 is `1a0b31a894c057cfa1093cbf1bb1878fb0e306a723fd92f9f3461d59a723a892`. The focused regression checks WBS → No grouping → WBS, visible group rows, both selection states and the computed 600/500 font weights.
 
 F102 recovered from `(1784, 783)` to `(784, 233)` after the window crossed the viewport edge at 2040 × 945. The isolated baseline and candidate previews used demo data and disposable browser contexts. The desk rollout requires the existing authorized test account and a fresh Aside context.
