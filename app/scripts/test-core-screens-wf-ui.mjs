@@ -9,7 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = path.resolve(ROOT, '..', 'docs/qa/core-screens-shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 
-const BASE_URL = process.env.SOLV_URL || '';
+const BASE_URL = process.env.SOLV_URL?.replace(/\/?$/, '/') || '';
 
 async function startPreview() {
   const port = 4170 + Math.floor(Math.random() * 200);
@@ -29,24 +29,6 @@ async function startPreview() {
   throw new Error('vite preview did not start in time');
 }
 
-async function dismissWelcome(page) {
-  await page.evaluate(() => {
-    try {
-      const raw = JSON.parse(localStorage.getItem('solv.plannerOnboarding.v1') || '{}');
-      raw.welcomeDone = true;
-      raw.welcomeSeen = true;
-      raw.dismissed = true;
-      raw.checklistOpen = false;
-      localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify(raw));
-    } catch { /* ignore */ }
-  });
-  const closeBtn = page.locator('.po-welcome-backdrop button').last();
-  if (await closeBtn.isVisible().catch(() => false)) {
-    await closeBtn.click().catch(() => {});
-    await page.waitForTimeout(200);
-  }
-}
-
 async function ensureSettingsOpen(page) {
   const toggle = page.locator('[data-testid="settings-toggle"]');
   if (await page.locator('[data-testid="hdr-right-toggle"].is-collapsed').count()) {
@@ -64,6 +46,9 @@ async function run() {
   const browser = await chromium.launch({ headless: true });
   try {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await ctx.addInitScript(() => {
+      localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
+    });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push('pageerror: ' + e.message));
@@ -71,8 +56,6 @@ async function run() {
       if (m.type() === 'error' && !/favicon|401|net::ERR_/.test(m.text())) errors.push('console: ' + m.text());
     });
 
-    await page.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'domcontentloaded' });
-    await dismissWelcome(page);
     await page.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'networkidle' });
     const fullBtn = page.locator('[data-testid="simple-exit"], [data-testid="simple-switch-full"]');
     if (await fullBtn.count() && !(await page.locator('.gtop').count())) {

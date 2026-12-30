@@ -483,7 +483,7 @@ html[data-ws-mode="p6"] .gtop .gt-row .hdr-right-extras .hdr-help-cluster .hdr-l
   gap: 3px;
   flex: none;
 }
-.gtop .hdr-help-cluster .hdr-help-btn {
+.gtop .gt-row .hdr-help-cluster .btn.hdr-help-btn {
   height: 26px;
   padding: 0 6px;
   font-size: var(--fs-xs);
@@ -491,7 +491,7 @@ html[data-ws-mode="p6"] .gtop .gt-row .hdr-right-extras .hdr-help-cluster .hdr-l
   gap: 3px;
   white-space: nowrap;
 }
-.gtop .hdr-help-cluster .hdr-help-btn.icon-only {
+.gtop .gt-row .hdr-help-cluster .btn.hdr-help-btn.icon-only {
   width: 26px;
   min-width: 26px;
   padding: 0;

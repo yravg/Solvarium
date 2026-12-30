@@ -443,6 +443,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
   });
   const deckOn = deckApplies(width);
   const compactDeck = React.useSyncExternalStore(subscribeUiMode, getUiMode, () => 'old') === 'new';
+  const hasDeckToggle = deckOn && (BarComp ? compactDeck : !compactDeck);
   const deck = <>
     {deckOn ? <WsDeckToggle collapsed={deckCollapsed} onToggle={toggleDeck} /> : null}
     {app && app.wsOpen ? <FavTabStar app={app} /> : null}
@@ -483,7 +484,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
           {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} layoutKey={`${rightCollapsed ? 1 : 0}:${curMode ? curMode.id : ''}:${P.get('header').p6Chrome || ''}`} /> : null}
           <div className="spacer" />
           <P6ChromeSwitch app={app} />
-          {app && app.wsOpen ? <LayoutMenu app={app} iconOnly kpiVisible={v.kpiVisible} getBars={m ? () => ribbonBars(app, m, tabMap, rp).bars : null} /> : null}
+          {app && app.wsOpen && !(hasDeckToggle && deckCollapsed) ? <LayoutMenu app={app} iconOnly kpiVisible={v.kpiVisible} getBars={m ? () => ribbonBars(app, m, tabMap, rp).bars : null} /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           <input type="file" accept=".slv,.SLV,.yrm,.YRM,.sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.sprj,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           <div style={{ position: 'relative' }}>
