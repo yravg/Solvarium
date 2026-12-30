@@ -5,6 +5,9 @@ import { G as RawG } from '../shell/glyphs.jsx';
 import { PHONE_CLOSED, PHONE_QUERY, PHONE_TABS, phoneReduce, phoneTabOf } from './phone-shell.ts';
 import type { PhoneAction, PhoneState } from './phone-shell.ts';
 import { CARD_TABLES, tableMark } from '../logic/phoneCards.ts';
+import { currentMode } from '../logic/modes.js';
+import { getUiMode } from '../logic/uiMode.ts';
+import { revealMainView, usesCenterWindowMenu } from '../logic/viewTabs.ts';
 import './phone.css';
 import '../../views/phone-cards.css';
 
@@ -110,7 +113,11 @@ export default function PhoneShell({ app }: PhoneShellProps) {
   if (!phone) return null;
   const cur = phoneTabOf(tab);
   const toggle = (a: PhoneAction) => (e: React.MouseEvent<HTMLButtonElement>): void => { opener.current = e.currentTarget; act(a); };
-  const go = (key: string): void => { act('navigate'); if (app.state.tab !== key) app.setState({ tab: key, menu: null }); };
+  const go = (key: string): void => {
+    act('navigate');
+    if (key === 'gantt' && usesCenterWindowMenu(currentMode(), getUiMode(), !!app.state.simple?.on)) revealMainView(app);
+    if (app.state.tab !== key) app.setState({ tab: key, menu: null });
+  };
   return (
     <>
       <button type="button" className="ph-btn ph-menu" data-testid="phone-menu" aria-expanded={st.menu ? 'true' : 'false'}
