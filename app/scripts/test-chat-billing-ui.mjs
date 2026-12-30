@@ -187,7 +187,7 @@ try {
   ok(await pg.locator('[data-testid="ob-opt-m-a"]').count() === 1, 'question 6 lists Auto and the server models');
   await pg.click('[data-testid="ob-finish"]');
   await pg.waitForFunction(() => document.querySelector('[data-testid="h-log"]').innerText.includes('done:'));
-  const rec = await pg.evaluate(() => JSON.parse(localStorage.getItem('schedmate.onboarding.h@x')));
+  const rec = await pg.evaluate(() => JSON.parse(localStorage.getItem('solv.onboarding.h@x')));
   ok(rec.flow && rec.flow.answers.role === 'planner' && rec.flow.answers.tools.join() === 'p6,excel' && rec.flow.answers.team === 'company' && !rec.flow.skipped && rec.done.model, 'answers saved per user, Connect a model ticked');
   ok((await pg.evaluate(() => window.__mock.puts)).some(p => p.mode === 'credits'), 'billing mode sent to the server');
   await open('view=onboarding&me=online', false);
@@ -197,7 +197,7 @@ try {
   await pg.click('[data-testid="ob-start"]');
   await pg.keyboard.press('Escape');
   await pg.waitForFunction(() => document.querySelector('[data-testid="h-log"]').innerText.includes('done:'));
-  ok((await pg.evaluate(() => JSON.parse(localStorage.getItem('schedmate.onboarding.h@x')).flow.skipped)) === true, 'Esc skips and is remembered');
+  ok((await pg.evaluate(() => JSON.parse(localStorage.getItem('solv.onboarding.h@x')).flow.skipped)) === true, 'Esc skips and is remembered');
 
   console.log('Indonesian');
   await open('view=composer&me=online&lang=id');
