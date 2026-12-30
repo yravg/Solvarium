@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { openGeneralSettings, openQuickSettings } from './settings-ui-mode.mjs';
 
 const browser = await chromium.launch({ executablePath: process.env.HOME + '/Applications/Aside.app/Contents/MacOS/Aside' });
 try {
@@ -32,9 +33,12 @@ try {
     console.log(width, metrics);
     assert.ok(metrics.delta < 2 && metrics.overflow <= 1);
     if (width === 1920) {
-      await page.getByTestId('settings-toggle').click();
-      await page.getByTestId('settings-ui-mode-row').waitFor();
-      await page.keyboard.press('Escape');
+      const quick = await openQuickSettings(page);
+      assert.equal(await quick.getByTestId('settings-ui-mode-row').count(), 0);
+      const full = await openGeneralSettings(page);
+      assert.equal(await full.getByTestId('ui-mode-new').getAttribute('aria-pressed'), 'true');
+      await full.getByTestId('settings-back').click();
+      await page.getByTestId('p6-bar').waitFor();
     }
     if (width === 2040) {
       await page.getByTestId('optimize').click();

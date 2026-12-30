@@ -5,6 +5,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { setUiModeInSettings } from './settings-ui-mode.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = path.resolve(ROOT, '..', 'docs/qa/core-screens-shots');
@@ -46,7 +47,7 @@ async function dismissWelcome(page) {
 
 async function run() {
   const srv = await startPreview();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.ASIDE_EXECUTABLE });
   try {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
@@ -80,12 +81,7 @@ async function run() {
     await page.screenshot({ path: path.join(SHOTS, 'pr4-s03-old-1440.png') });
 
     // Switch to New UI via Settings menu
-    if (await page.locator('[data-testid="hdr-right-toggle"].is-collapsed').count()) {
-      await page.click('[data-testid="hdr-right-toggle"]');
-    }
-    await page.click('[data-testid="settings-toggle"]');
-    await page.click('[data-testid="ui-mode-new"]');
-    await page.keyboard.press('Escape');
+    await setUiModeInSettings(page, 'new');
     await page.waitForTimeout(400);
 
     // Ensure Inspector is open and activity selected

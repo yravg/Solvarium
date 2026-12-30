@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { setUiModeInSettings } from './settings-ui-mode.mjs';
 
 const executablePath = process.env.ASIDE_EXECUTABLE;
 const base = process.env.UI_URL;
@@ -53,14 +54,7 @@ try {
     }
     assert.equal(await id('ws-center-strip').evaluate(el => el.offsetHeight), 37);
     await shot('01-old-strip');
-    await id('settings-toggle').click();
-    const settings = id('settings-panel');
-    if (width === 390) {
-      await settings.evaluate(el => Object.assign(el.style, { position: 'fixed', top: '39px', left: '70px', right: 'auto' }));
-    }
-    await settings.getByTestId('ui-mode-new').click();
-    await page.locator('html[data-ui-mode=new]').waitFor({ state: 'attached' });
-    if (await settings.isVisible()) await id('settings-toggle').click();
+    await setUiModeInSettings(page, 'new');
     await active('F85');
     await shot('02-new-cover');
     assert.equal(await id('ws-center-strip').count(), 0);
@@ -134,8 +128,7 @@ try {
       await id('ws-center-strip').waitFor();
       await page.goto(new URL('/demo#' + mainHash + '&r=F19', base).href);
       await active('F19');
-      await id('settings-toggle').click();
-      await settings.getByTestId('ui-mode-old').click();
+      await setUiModeInSettings(page, 'old');
       await id('ws-center-tab-F19').waitFor();
       await page.reload();
       assert.equal(await page.locator('html').getAttribute('data-ui-mode'), 'old');

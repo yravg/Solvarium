@@ -198,14 +198,17 @@ test('openWorkflowStage opens mapped F-numbers and real reports/gantt tabs', () 
   assert.deepEqual(tabs, ['gantt', 'data', 'reports']);
 });
 
-test('Header hosts Old/New UI switch inside Settings menu and compact help pills under 150px budget', () => {
+test('Full Settings offers Old/New UI while the quick menu retains its independent controls', () => {
   const headerSrc = fs.readFileSync(path.join(ROOT, 'src/views/Header.tsx'), 'utf8');
   const settingsIdx = headerSrc.indexOf('function SettingsMenu');
   const defaultIdx = headerSrc.indexOf('export default function Header');
   assert.ok(settingsIdx >= 0 && defaultIdx > settingsIdx);
   const settingsFn = headerSrc.slice(settingsIdx, defaultIdx);
   const restHeader = headerSrc.slice(defaultIdx);
-  assert.ok(settingsFn.includes('<UiModeToggle app={app} inMenu />'), 'SettingsMenu embeds UiModeToggle');
+  assert.ok(settingsFn.includes('data-testid="settings-open-page"'), 'Quick settings links to full Settings');
+  assert.doesNotMatch(settingsFn, /UiModeToggle|settings-ui-mode-row/);
+  const general = fs.readFileSync(path.join(ROOT, 'src/views/settings/setupPages.tsx'), 'utf8');
+  assert.match(general, /srow="ge_uimode">\s*<UiModeToggle app=\{app\} \/>/);
   assert.ok(!restHeader.includes('<UiModeToggle'), 'Top header rows do not render UiModeToggle directly');
   assert.ok(restHeader.includes('<P6ChromeSwitch app={app} />'), 'Classic | Modern switch stays intact for P6 mode');
 });
