@@ -31,12 +31,14 @@ console.log('T-A1 Riverside -> Risk -> Gantt keeps Riverside');
   await openTab(pg, 'Risk'); await pg.waitForTimeout(6000);
   ok(!/SP-ROAD-5/.test((await kpi(pg)).hash) && !(await pg.locator('[data-testid="demo-loading"]').count()), 'Risk does not open 1km road #5 (' + (await kpi(pg)).hash + ')');
   ok(await pg.locator('[data-testid="an-open-demo"]').count() === 1, 'Risk offers an explicit Open demo button instead');
-  await pg.click('[data-testid="rb-f-F66"]').catch(() => {}); await pg.waitForTimeout(1500);
-  const mcOpen = await pg.locator('text=Risk analysis (Monte Carlo)').count();
+  await pg.getByTestId('rb-f-F66').click();
+  const mc = pg.getByTestId('ws-win-F66');
+  await mc.waitFor();
+  const mcOpen = await mc.isVisible();
   await openTab(pg, 'Gantt'); await pg.waitForTimeout(2000);
   const after = await kpi(pg);
   ok(after.finish === before.finish && after.cost === before.cost, 'back on the Gantt the header still shows ' + before.finish + ' · ' + before.cost + ' (got ' + after.finish + ' · ' + after.cost + ')');
-  ok(mcOpen > 0 && (await pg.locator('text=Risk analysis (Monte Carlo)').count()) === 0, 'A6: the Monte Carlo window opened on Risk is closed on the Gantt (open on Risk: ' + mcOpen + ')');
+  ok(mcOpen && !await mc.isVisible(), 'A6: the Monte Carlo window opened on Risk is closed on the Gantt (open on Risk: ' + mcOpen + ')');
   ok(pg._errors.length === 0, 'no page errors ' + pg._errors.slice(0, 2).join(' | '));
   await pg.context().close();
 }
@@ -47,11 +49,13 @@ console.log('T-A2 a project link survives a fresh browser and a reload');
   await pg.goto(BASE + '/#p=SP-ROAD-5&v=Update+1&tab=gantt');
   await login(pg);
   const first = await roadOpen(pg); await login(pg);
-  ok(first && /p=SP-ROAD-5/.test((await kpi(pg)).hash), 'the link opens SP-ROAD-5 Update 1 on a browser that never opened it (' + (await kpi(pg)).hash + ')');
+  const before = await kpi(pg);
+  ok(first && /p=SP-ROAD-5&v=Update\+1/.test(before.hash) && /FINISH \d{2}\/\d{2}\/\d{2} \d{2}:\d{2}/.test(before.finish), 'the link opens SP-ROAD-5 Update 1 with a Spider finish on a fresh browser (' + before.finish + ')');
   // the same link loaded again and reloaded: it stays on that version
   await pg.goto(BASE + '/#p=SP-ROAD-5&v=Update+1&tab=gantt'); await pg.reload(); await login(pg);
   const again = await roadOpen(pg, 60000);
-  ok(again && /p=SP-ROAD-5&v=Update\+1/.test((await kpi(pg)).hash) && /08\/02\/20/.test((await kpi(pg)).finish), 'after a reload SP-ROAD-5 Update 1 is still loaded (' + (await kpi(pg)).finish + ')');
+  const after = await kpi(pg);
+  ok(again && /p=SP-ROAD-5&v=Update\+1/.test(after.hash) && after.finish === before.finish, 'after a reload SP-ROAD-5 Update 1 keeps the same finish (' + after.finish + ')');
   await pg.context().close();
 }
 
