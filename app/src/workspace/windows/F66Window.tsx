@@ -4,6 +4,8 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { scheduleSig } from '../../analysis/risk/runState.ts';
+import { plannerRiskKey } from '../../bim/plannerFlow.ts';
+import type { PlannerRiskRun } from '../../bim/plannerFlow.ts';
 import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, subjectsOf, metricsOf, readout, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, snapshotOf, publishedRisk, withoutF66Run, compareRuns, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.ts';
 import { finishTriples } from '../logic/riskScenarios.ts';
 import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.ts';
@@ -91,7 +93,8 @@ export default function F66Window({ api, props }: WinWindowProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const run: any = async (patch: any) => {       // patch: a setup change that needs a new run (the subject), stored with the run
-    const st: any = { ...setupOf(app.project), ...patch }, pl0: any = payloadOf(app.project, st, app.state && app.state.startDate, app.order, app.project.spiderSource ? app.calcState().level : null);
+    const source = app.project, inputKey = plannerRiskKey(source);
+    const st: any = { ...setupOf(source), ...patch }, pl0: any = payloadOf(source, st, app.state && app.state.startDate, app.order, source.spiderSource ? app.calcState().level : null);
     if (!pl0.ok) { setErr(t('ws.mc.err_' + pl0.error) || pl0.error); return; }
     // QSR-009: time buffers are zeroed for the run (their inputs dropped) and recorded, so the result shows risk against the plan without its padding
     const found: any = detectBuffers(pl0.project), zb: any = found.length ? zeroBuffers(pl0.project, found) : null, drop: any = new Set(found.map((b: any) => b.id));
@@ -101,10 +104,19 @@ export default function F66Window({ api, props }: WinWindowProps) {
     setErr(''); setBusy(0); setRisk((r: any) => ({ ...r, running: { done: 0, total: pl.opts.iterations, mode: 'pre' } }));
     try {
       const { res, post } = await runPrePost(pl, { onProgress: (d: any, n: any) => setBusy(Math.round(d / n * 100)) });
-      if (res && res.ok !== false) setRisk((r: any) => publishedRisk(r, res, post, scheduleSig(app.project), new Date().toISOString()));
-      setView({ res, post, project: app.project, setup: st, pl, buffers: zb ? zb.record : null });
-      api.setExt('F66', { ...setupOf(app.project), ...patch, runs: [...setupOf(app.project).runs, runRecord(res, st, { at: new Date().toISOString(), inputs: snapshotOf(pl, st) })].slice(-20) }, t('ws.mc.run'));
-      setTab('results');
+      if (!app.project || inputKey !== plannerRiskKey(app.project) || source.name !== app.project.name) {
+        setErr('The project or risk inputs changed during the simulation. Run it again for the current schedule.');
+      } else {
+        const at = new Date().toISOString();
+        if (res && res.ok !== false) setRisk((r: any) => publishedRisk(r, res, post, scheduleSig(source), at));
+        setView({ res, post, project: source, setup: st, pl, buffers: zb ? zb.record : null });
+        const saved = { ...st, runs: [...st.runs, runRecord(res, st, { at, inputs: snapshotOf(pl, st) })].slice(-20) };
+        const plannerCriticality: PlannerRiskRun | null = res && res.ok !== false && res.iterations > 0 && res.crit && st.mode !== 'none'
+          ? { key: plannerRiskKey({ ...source, ext: { ...source.ext, F66: saved } }), iterations: res.iterations, crit: res.crit }
+          : null;
+        api.setExt('F66', { ...saved, plannerCriticality }, t('ws.mc.run'));
+        setTab('results');
+      }
     } catch (e: any) { setErr(String(e && e.message || e)); }
     setBusy(null); setRisk((r: any) => (r.running ? { ...r, running: null } : r));
   };
@@ -121,7 +133,7 @@ export default function F66Window({ api, props }: WinWindowProps) {
   };
   const exportScen: any = () => { const r = exportToScenarios(app.project, s); api.commit(r.project, t('ws.mc.to_scen')); setReport(t('ws.mc.to_scen_report', { n: r.n })); };
   const importScen: any = () => { upd({ base: 'scenarios', select: null }, t('ws.mc.from_scen')); setReport(t('ws.mc.from_scen_report', { n: Object.keys(inputsOf(app.project, { ...s, base: 'scenarios', select: null }).inputs).length })); };
-  const del: any = () => { const d = deleteResults(s); upd({ runs: [], trends: [] }, t('ws.mc.delete')); setView(null); setConfirmDel(false); if (app.setState) app.setState((st: any) => ({ an: { ...st.an, risk: withoutF66Run(st.an.risk) } })); setReport(t('ws.mc.deleted', { runs: d.runs, trends: d.trends })); };
+  const del: any = () => { const d = deleteResults(s); upd({ runs: [], trends: [], plannerCriticality: null }, t('ws.mc.delete')); setView(null); setConfirmDel(false); if (app.setState) app.setState((st: any) => ({ an: { ...st.an, risk: withoutF66Run(st.an.risk) } })); setReport(t('ws.mc.deleted', { runs: d.runs, trends: d.trends })); };
   const verify: any = async () => {
     const pl: any = payloadOf(app.project, s, app.state && app.state.startDate, app.order, app.project.spiderSource ? app.calcState().level : null); if (!pl.ok) { setErr(pl.error); return; }
     setBusy(0);
