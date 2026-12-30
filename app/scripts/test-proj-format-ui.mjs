@@ -5,15 +5,17 @@
 import { chromium } from 'playwright';
 import { openTab } from './nav-lib.mjs';
 import { openDemoFromSwitcher } from './lib/open-demo.ts';
+import { bridgeDemo, bridgeWithCostCenterTotals } from './lib/bridge-demo-fixture.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 
 const b = await chromium.launch();
-async function open(code) {
+async function open(code, costCenterTotals = false) {
   const pg = await (await b.newContext({ viewport: { width: 1800, height: 1000 } })).newPage();
   pg.on('dialog', d => d.dismiss().catch(() => {}));
+  if (costCenterTotals) await pg.route('**/solvarium-demo/corridor_5.json', route => route.fulfill({ json: bridgeWithCostCenterTotals() }));
   await pg.goto(new URL('/demo', BASE).href, { waitUntil: 'domcontentloaded' });
   await pg.getByTestId('planner-welcome-dismiss').click();
   await openDemoFromSwitcher(pg, code);
@@ -43,14 +45,21 @@ try {
   ok(all(r.cDur, /^[\d.]+h$/), 'SP-ROAD-5 every DUR cell (activities and WBS rows) is in hours: ' + [...new Set(r.cDur.map(x => x.replace(/[\d.]/g, '')))].join());
   ok(all(r.cSd, MIN) && all(r.cFd, MIN), 'SP-ROAD-5 every START / FINISH cell (activities and WBS rows) is dd/mm/yy hh:mm');
   ok(MIN.test(r.finish.text.replace(/^\S+\s/, '')), 'SP-ROAD-5 header FINISH uses the grid date format: ' + r.finish.text);
-  ok(/USD 2\.80m/.test(r.cost.text), 'SP-ROAD-5 header cost = BAC USD 2.80m (Spider Expenses cost center, 2,795,219.12), not the schedule cost USD 179k: ' + r.cost.text);
+  const expectedBac = 'USD ' + (bridgeDemo.expenseTotal / 1e6).toFixed(2) + 'm';
+  ok(r.cost.text.includes(expectedBac), 'SP-ROAD-5 header BAC matches the bundled bridge assignments: ' + r.cost.text);
   const expSum = r.cExp.reduce((t, x) => t + (parseFloat(x.replace(/,/g, '')) || 0), 0);
-  ok(r.cExp.length === 0 || Math.abs(expSum - 2795219.12) < 1, 'SP-ROAD-5 the Expenses cells add up to the header BAC 2,795,219.12 (' + r.cExp.length + ' cells, ' + expSum.toFixed(2) + ')');
+  ok(r.cExp.length > 0 && Math.abs(expSum - bridgeDemo.expenseTotal) < 1, 'SP-ROAD-5 Expenses cells add up to the bundled assignment total (' + r.cExp.length + ' cells, ' + expSum.toFixed(2) + ')');
   ok(await dashCost(pg) === r.cost.text.replace(/^BAC /, ''), 'SP-ROAD-5 the Dashboard cost tile shows the header BAC');
-  ok(/Contract value .*USD 3,295,000/.test(r.cost.title), 'SP-ROAD-5 tooltip shows the contract value USD 3,295,000 outside the BAC');
+  ok(!/Contract value/.test(r.cost.title), 'SP-ROAD-5 omits a contract value when the source has no activity cost centre totals');
   ok(/BAC/.test(r.cost.text) && /Budget at completion/.test(r.cost.title) && /Earned value/.test(r.cost.title), 'SP-ROAD-5 cost chip is labelled BAC with a tooltip naming the EV panel');
   ok(/Level now/.test(r.over.title) && /capacity/.test(r.over.title), 'OVERLOAD tooltip explains the count and points to Level now');
   ok(/minute/.test(r.stamp), 'Spider calculation stamp explains the minute CPM: ' + r.stamp.slice(0, 80));
+  await pg.context().close();
+
+  pg = await open('SP-ROAD-5', true); r = await read(pg);
+  const contract = Math.round(bridgeDemo.contractTotal).toLocaleString('en-GB');
+  ok(bridgeDemo.contractTotal > 0 && r.cost.title.includes('Contract value') && r.cost.title.includes('USD ' + contract) && r.cost.text.includes(expectedBac),
+    'a bridge fixture with explicit activity cost centre totals shows the contract value USD ' + contract + ' outside the BAC');
   await pg.context().close();
 
   // Riverside Depot: day grid, working days and dd-Mon-yy everywhere, cost in pounds

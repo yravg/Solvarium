@@ -5,6 +5,7 @@
 import { chromium } from 'playwright';
 import { openTab as openTab0 } from './nav-lib.mjs';
 import { openDemoFromSwitcher } from './lib/open-demo.ts';
+import { bridgeDemo } from './lib/bridge-demo-fixture.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
@@ -39,7 +40,12 @@ async function check(name) {
     console.log(`  ${name} ${mode}: header ${f.header} · gantt ${f.col} / ${f.lbl} · dashboard ${f.dash}`);
     ok(f.header && f.header === f.dash, `${name} ${mode}: Dashboard FINISH = header FINISH`);
     ok(f.header === f.col && f.header === f.lbl, `${name} ${mode}: Gantt project row (column and bar label) = header FINISH`);
-    if (name === 'SP-ROAD-5' && mode === 'CPM') ok(/27\/01\/20|27-Jan-20|2020-01-27|27 Jan 2020/.test(f.status), `SP-ROAD-5: the Gantt status line names the data date 27-Jan-20 (${f.status.slice(0, 120)})`);
+    if (name === 'SP-ROAD-5' && mode === 'CPM') {
+      const [year, month, day] = bridgeDemo.dataDate.split('-');
+      const monthName = new Date(bridgeDemo.dataDate + 'T12:00:00Z').toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
+      const formats = [bridgeDemo.dataDate, `${day}/${month}/${year.slice(2)}`, `${day}-${monthName}-${year.slice(2)}`, `${day} ${monthName} ${year}`];
+      ok(formats.some(date => f.status.includes(date)), `SP-ROAD-5: Gantt names the bundled bridge data date ${bridgeDemo.dataDate} (${f.status.slice(0, 120)})`);
+    }
   }
 }
 
