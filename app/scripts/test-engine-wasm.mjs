@@ -4,9 +4,10 @@
 // j12051_2 must give solveCPM's result exactly (values, Sets, Int16Arrays and key order); non-plain projects, solver options and a
 // missing package fall back to JS with the reason recorded. SKIPS (exit 0) when cargo, the wasm32 target or wasm-bindgen is missing.
 import { spawnSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { deepStrictEqual } from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { engineApi } from '../src/engine/engineApi.js';
@@ -39,10 +40,19 @@ await engineApi.load();
 engineApi.cpm(fig1);
 ok(/^wasm load failed: package not built/.test(engineApi.lastFallbackReason), `no package: ${engineApi.lastFallbackReason}`);
 
-const b = spawnSync(process.execPath, [join(here, 'build-engine-wasm.mjs')], { encoding: 'utf8' });
+const sharedPkg = join(here, '..', 'src', 'engine', 'wasm', 'pkg');
+const scratch = mkdtempSync(join(tmpdir(), 'solvarium-engine-wasm-'));
+process.on('exit', () => rmSync(scratch, { recursive: true, force: true }));
+const pkg = join(scratch, 'pkg');
+const args = process.execArgv.filter(arg => arg === '--experimental-strip-types' || arg === '--experimental-transform-types');
+const checkOverlap = ['solvarium_wasm.js', 'solvarium_wasm_bg.wasm'].every(file => existsSync(join(sharedPkg, file)));
+if (checkOverlap) {
+  args.push('--import', new URL('./engine-wasm-overlap.ts', import.meta.url).href);
+}
+const b = spawnSync(process.execPath, [...args, join(here, 'build-engine-wasm.mjs'), '--out-dir', pkg], { encoding: 'utf8' });
 if (b.status === 2) { console.log(`SKIP  ${b.stdout.trim()}`); process.exit(fails ? 1 : 0); }
 if (b.status !== 0) { console.log(b.stdout, b.stderr); console.log('FAIL  build-engine-wasm.mjs'); process.exit(1); }
-const pkg = join(here, '..', 'src', 'engine', 'wasm', 'pkg');
+if (checkOverlap) ok(/^Extension CLI rejected the random fixture during the isolated rebuild$/m.test(b.stdout), 'fresh CLI reads shared WASM during the rebuild');
 const mod = await import(pathToFileURL(join(pkg, 'solvarium_wasm.js')).href);
 mod.initSync({ module: readFileSync(join(pkg, 'solvarium_wasm_bg.wasm')) });
 await engineApi.load(mod);

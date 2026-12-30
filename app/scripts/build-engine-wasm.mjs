@@ -1,17 +1,19 @@
 // RS-WASM.1: build engine-rs/crates/solvarium-wasm for the browser into app/src/engine/wasm/pkg/ (gitignored, not committed:
 // without it the app runs the JS engine; src/engine/engineApi.js loads it by default, ?engine=js opts out).
-//   node scripts/build-engine-wasm.mjs   release build for wasm32-unknown-unknown, then wasm-bindgen --target web
+//   node scripts/build-engine-wasm.mjs [--out-dir NEW_PATH]   build for wasm32-unknown-unknown, then wasm-bindgen --target web
 // Needs cargo, the wasm32-unknown-unknown target and wasm-bindgen at the crate's exact version (PATH or ~/.cargo/bin).
 // Exit 2 = a tool is missing (the message says which); test-engine-wasm.mjs turns that into a SKIP.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { parseArgs } from 'node:util';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', 'engine-rs');
-const OUT = join(here, '..', 'src', 'engine', 'wasm', 'pkg');
+const { values: { 'out-dir': isolatedOut } } = parseArgs({options:{'out-dir':{type:'string'}}});
+const OUT = isolatedOut === undefined ? join(here, '..', 'src', 'engine', 'wasm', 'pkg') : resolve(isolatedOut);
 const tool = (name) => {
   const exe = process.platform === 'win32' ? `${name}.exe` : name, home = join(homedir(), '.cargo', 'bin', exe);
   return spawnSync(name, ['--version']).status === 0 ? name : existsSync(home) ? home : null;
@@ -31,6 +33,7 @@ if (rustup && !spawnSync(rustup, ['target', 'list', '--installed'], { encoding: 
 
 const run = (cmd, args) => { const r = spawnSync(cmd, args, { stdio: 'inherit' }); if (r.status !== 0) { console.log(`FAIL  ${cmd} ${args.join(' ')}`); process.exit(1); } };
 run(cargo, ['build', '--manifest-path', join(root, 'Cargo.toml'), '-p', 'solvarium-wasm', '--release', '--target', 'wasm32-unknown-unknown']);
-rmSync(OUT, { recursive: true, force: true });
+if (isolatedOut === undefined) rmSync(OUT, { recursive: true, force: true });
+else if (existsSync(OUT)) throw new Error('WASM output directory already exists: ' + OUT);
 run(bindgen, ['--target', 'web', '--no-typescript', '--out-dir', OUT, join(root, 'target', 'wasm32-unknown-unknown', 'release', 'solvarium_wasm.wasm')]);
 console.log(`wrote  ${OUT}`);
