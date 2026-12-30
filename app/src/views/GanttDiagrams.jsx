@@ -158,6 +158,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
     const lead=v.gtLead || 0, grid=v.gtVLines || [];
     const endsAtMonth=b=>!b.capacity && b.x+b.w>=b.closingEdge-1e-6 && b.w>1;
     const nativeGrid=v.gtSavedLayout && !v.gtTokenLayout;
+    const labelInk=v.gtSavedLayout ? 'var(--sdpm-diagram-ink, #000080)' : 'var(--text)';
     const close=nativeGrid && query?.period==='month' && !query.cumulative &&
       pn.opts?.showGraphs!==false && pn.bars?.find(endsAtMonth);
     const closeLine=close && grid.find(l=>Math.abs(l.x-lead-close.closingEdge)<=0.5);
@@ -172,7 +173,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
         fill={v.gtTokenLayout && b.capacity?'var(--ok-soft)':color(b.color)} transform={plot.barOffset ? "translate(0 "+plot.barOffset+")":undefined} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} />;
     };
     const periodValues = <>
-          {pn.periods?.map(b=><svg key={b.key} data-testid="saved-period-value" x={b.x} y={0} width={b.w} height={19} overflow="hidden"><rect width={b.w} height={19} fill="#fff"/><text x={2} y={14} fill="#000080" fontFamily="Arial" fontSize={12} textAnchor="start">{b.text}</text><rect x={Math.max(0,b.w-2)} width={2} height={19} fill="white" shapeRendering="crispEdges"/><path d="M0.5,0 V19" stroke="#ccc" shapeRendering="crispEdges"/></svg>)}
+          {pn.periods?.map(b=><svg key={b.key} data-testid="saved-period-value" x={b.x} y={0} width={b.w} height={19} overflow="hidden"><rect width={b.w} height={19} fill="#fff"/><text x={2} y={14} fill={labelInk} fontFamily="Arial" fontSize={12} textAnchor="start">{b.text}</text><rect x={Math.max(0,b.w-2)} width={2} height={19} fill="white" shapeRendering="crispEdges"/><path d="M0.5,0 V19" stroke="#ccc" shapeRendering="crispEdges"/></svg>)}
           {pn.periods?.length>0 && <path d={`M0,18.5 H${v.gtChartW}`} stroke={pn.capacityLine?"#c0c0c0":"#000"} shapeRendering="crispEdges"/>}
     </>;
     const sticky = v.gtStick === false ? 'relative' : 'sticky', titleW = v.gtSavedLayout && !v.gtTokenLayout && v.gtTwo ? Math.min(v.gtTableW-80,v.gtTwo.l+v.gtGutter) : Math.round(v.gtTableW * 0.42), below = list.slice(pi + 1).reduce((a, q) => a + q.h, 0);
@@ -190,7 +191,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
         <div role="separator" aria-orientation="horizontal" aria-label={tr('ws.panes.resize')} title={tr('ws.panes.resize')} tabIndex={0} data-testid={'gantt-panel-resize-' + pn.key} aria-valuenow={pn.h} aria-valuemin={20} aria-valuemax={600}
           onPointerDown={resizeDown} onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setH(pn.key, pn.h + (e.key === 'ArrowUp' ? STEP : -STEP)); } }}
           style={{ position: 'absolute', insetInlineStart: 0, insetInlineEnd: 0, top: -4, height: 6, cursor: 'ns-resize', zIndex: 27, touchAction: 'none', borderTop: '2px solid transparent' }} />
-        <div dir={td} style={{ position: sticky, left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', display:'flex',boxShadow:v.gtSavedLayout && pi>0?'0 -1px #000':undefined, background:v.gtSavedLayout?'#fff':'var(--card)', borderRight:v.gtSavedLayout?'2px solid #777':'2px solid var(--line-2)', overflow:'hidden',fontSize:11, color:v.gtSavedLayout?'#000080':'var(--text)' }}>
+        <div dir={td} style={{ position: sticky, left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', display:'flex',boxShadow:v.gtSavedLayout && pi>0?'0 -1px #000':undefined, background:v.gtSavedLayout?'#fff':'var(--card)', borderRight:v.gtSavedLayout?'2px solid #777':'2px solid var(--line-2)', overflow:'hidden',fontSize:11, color:labelInk }}>
           {v.gtSavedLayout && <div aria-hidden="true" style={{position:'absolute',insetInlineStart:0,top:0,bottom:0,width:v.gtGutter,background:'#dadad0',boxSizing:'border-box',borderInline:'1px solid #777',boxShadow:'inset 1px 1px white',pointerEvents:'none'}}/>}
           <div onPointerEnter={()=>setActiveTitle(pn.key)} onPointerLeave={e=>{if(!e.currentTarget.contains(document.activeElement))setActiveTitle(null)}} onFocus={()=>setActiveTitle(pn.key)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setActiveTitle(null)}} data-testid={'gantt-panel-title-' + pn.key} style={{ width: titleW, flex: 'none', boxSizing: 'border-box', padding: v.gtSavedLayout ? '1px 5px 3px '+(v.gtGutter+5)+'px' : '4px 6px', borderRight: v.gtSavedLayout ? '7px solid #dadad0' : '1px solid var(--line)', overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
@@ -205,7 +206,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
             {pn.note && pn.onNote ? <button type="button" className="btn" data-testid="gantt-panel-note-open" onClick={pn.onNote} style={{ marginTop: 4, padding: '2px 8px', fontSize: 10.5 }}>{pn.noteLabel || tr('ws.gt.acwp_open')}</button> : null}
             {pn.readout ? <div data-testid="gantt-panel-readout" style={{ marginTop: 4, fontSize: 10.5, lineHeight: 1.4 }}><div>{pn.readout.nums}</div><div style={{ fontWeight: 600 }}>{pn.readout.cv}</div>{pn.readout.over ? <div data-testid="gantt-panel-over-budget" style={{ color: 'var(--bad-ink)' }}><span aria-hidden="true"><G n="alert" s={14} /></span>{' '}{pn.readout.over}</div> : null}</div> : null}
           </div>
-          <div data-testid={'gantt-panel-legend-' + pn.key} style={{ position: 'relative', flex: 1, minWidth: 0, ...(v.gtSavedLayout?{overflow:'hidden',color:'#000080',borderInlineStart:'1px solid #777',boxSizing:'border-box'}:{}) }}>
+          <div data-testid={'gantt-panel-legend-' + pn.key} style={{ position: 'relative', flex: 1, minWidth: 0, ...(v.gtSavedLayout?{overflow:'hidden',borderInlineStart:'1px solid #777',boxSizing:'border-box'}:{}) }}>
             {pn.legend && pn.legend.length ? <div style={{ position: 'absolute', top: v.gtSavedLayout ? 1 : 2, insetInlineStart: 0, insetInlineEnd: axisWidth, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: v.gtSavedLayout?4.5:2, fontSize:v.gtSavedLayout?12:10.5,fontFamily:v.gtSavedLayout?'Arial':undefined,lineHeight: 1.2 }}>
               {pn.legend.map((l, i) => <span key={i} data-testid={'gantt-panel-legend-item-' + pn.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: v.gtSavedLayout ? 'none' : '100%' }}>
                 <span title={l.name} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.name}</span>
@@ -214,10 +215,10 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
               </span>)}
             </div> : null}
             {v.gtSavedLayout && pn.opts?.showScale!==false && pn.axis?.length>0 && <svg aria-hidden="true" width={8} height={pn.h} viewBox={'0 0 8 '+fullHeight} preserveAspectRatio="none" style={{position:'absolute',insetInlineEnd:8,top:0}} shapeRendering="crispEdges">
-              <line x1={6} x2={6} y1={pn.axis.length>1?plot.y(pn.axis[0].y):plot.y(6)} y2={plot.y(pn.axis.at(-1).y)} stroke="#111"/>
-              {pn.axis.map((t,i)=><line key={i} x1={1} x2={6} y1={plot.y(plot.tick(t.y))} y2={plot.y(plot.tick(t.y))} stroke="#111"/>)}
+              <line x1={nativeGrid?5.5:6} x2={nativeGrid?5.5:6} y1={pn.axis.length>1?plot.y(pn.axis[0].y):plot.y(6)} y2={plot.y(pn.axis.at(-1).y)} stroke={nativeGrid?labelInk:"#111"}/>
+              {pn.axis.map((t,i)=><line key={i} x1={1} x2={6} y1={plot.y(plot.tick(t.y))} y2={plot.y(plot.tick(t.y))} stroke={nativeGrid?labelInk:"#111"}/>)}
             </svg>}
-            {pn.opts?.showScale!==false && (pn.axis || []).map((t, i) => <span key={i} data-testid={'gantt-panel-axis-label-' + pn.key} style={{ position: 'absolute', insetInlineEnd:v.gtSavedLayout?16:4, top: Math.max(0, Math.min(pn.h - 14, plot.y(t.y) * pn.h / fullHeight - 7)), fontFamily: v.gtSavedLayout?'Arial':mono, fontSize: v.gtSavedLayout?12:10, color:v.gtSavedLayout?'#000080':'var(--text)', whiteSpace: 'nowrap' }}>{t.label}</span>)}
+            {pn.opts?.showScale!==false && (pn.axis || []).map((t, i) => <span key={i} data-testid={'gantt-panel-axis-label-' + pn.key} style={{ position: 'absolute', insetInlineEnd:v.gtSavedLayout?16:4, top: Math.max(0, Math.min(pn.h - 14, plot.y(t.y) * pn.h / fullHeight - 7)), fontFamily: v.gtSavedLayout?'Arial':mono, fontSize: v.gtSavedLayout?12:10, color:labelInk, whiteSpace: 'nowrap' }}>{t.label}</span>)}
           </div>
         </div>
         <svg width={v.gtChartW} height={pn.h} viewBox={`0 0 ${v.gtChartW} ${fullHeight}`} preserveAspectRatio="none" role="img" aria-label={pn.title} style={{ marginLeft: v.gtLead, flex: 'none', display: 'block' }}>

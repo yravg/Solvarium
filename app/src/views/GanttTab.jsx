@@ -647,7 +647,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               ))}
             </div>
 
-            <div role={v.gtActMode ? 'row' : undefined} aria-rowindex={v.gtActMode ? 1 : undefined} style={{ position: 'sticky', top: 0, zIndex: 30, display: 'flex', width: v.gtTotalW, height: v.gtSavedLayout ? 51 : 46, background: 'var(--card)', borderBottom: v.gtSavedLayout ? '1px solid #696969' : '1px solid var(--line-2)' }}>
+            <div role={v.gtActMode ? 'row' : undefined} aria-rowindex={v.gtActMode ? 1 : undefined} data-saved-header={v.gtSavedLayout || undefined} style={{ position: 'sticky', top: 0, zIndex: 30, display: 'flex', width: v.gtTotalW, height: v.gtSavedLayout ? 51 : 46, background: 'var(--card)', borderBottom: v.gtSavedLayout ? '1px solid #696969' : '1px solid var(--line-2)' }}>
               <div dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 40, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'stretch', background: 'var(--card)', borderRight: '2px solid var(--line-2)', ...(v.gtSavedLayout ? savedHeaderFace : {}) }}>
               <TSplit v={v} n={3} al="stretch">
                 {v.gtHeadCols.map((c,i) => {
