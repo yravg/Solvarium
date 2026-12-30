@@ -77,10 +77,17 @@ async function verifyDemo([key, name, elements, activity, component, edit, succe
   };
   const open4d = async () => {
     const navigationStart = performance.now();
-    await id('hdr-group-schedule').click();
-    if (!await id('model-strip').isVisible()) await id('rb-generate').click();
+    const menu = id('phone-menu');
+    const phone = await menu.isVisible();
+    if (phone) {
+      await menu.click();
+    } else {
+      await id('hdr-group-schedule').click();
+      if (!await id('model-strip').isVisible()) await id('rb-generate').click();
+    }
     const viewerStart = performance.now();
-    await id('model-s-fourd').click();
+    await id(phone ? 'model-v-bim4d' : 'model-s-fourd').click();
+    if (phone && await menu.getAttribute('aria-expanded') === 'true') await menu.click();
     await id('bim-title').filter({ hasText: key + '.ifc' }).waitFor();
     await page.waitForFunction(() => Number(document.querySelector('[data-testid="bim-3d"]')?.getAttribute('data-tris')) > 0);
     const canvasReady = performance.now();
@@ -98,6 +105,59 @@ async function verifyDemo([key, name, elements, activity, component, edit, succe
       assert.equal(value.states.split(',').filter((item) => item === state).length, count, state + ' canvas vs legend');
     }
     return { ...value, schedule };
+  };
+
+  const playAndRestart = async (first) => {
+    await scrub(first.max);
+    await id('bim-an-play').click();
+    assert.equal(await buttonState(), 'true');
+    await waitDay(first.min);
+    await page.waitForFunction((start) => Number(document.querySelector('[data-testid="bim-an"]').dataset.day) > start, first.min);
+    await id('bim-an-play').click();
+    assert.equal(await buttonState(), 'false');
+    const paused = (await frame()).day;
+    await page.waitForTimeout(1100);
+    await waitDay(paused);
+    await id('bim-an-fwd').click();
+    assert.ok((await frame()).day > paused);
+    await id('bim-an-back').click();
+    await waitDay(paused);
+    await id('bim-an-reset').click();
+    await waitDay(first.min);
+    return { paused, restartedAt: first.min };
+  };
+  const editAndCheckBoundary = async (first, phase) => {
+    const original = await row(successor);
+    const start = iso((await scrub(first.min)).date);
+    const beforeDay = first.min + (Date.parse(original.start) - Date.parse(start)) / 86400000;
+    assert.equal((await checkFrame(await scrub(beforeDay), successor)).schedule.state, 'In progress');
+
+    await win().getByTestId(/^ws-close-/).click();
+    const sheet = id('phone-sheet');
+    const phone = await sheet.isVisible();
+    if (phone) {
+      await sheet.click();
+    } else {
+      await id('gt-row-' + edit).click();
+      if (!await id('insp-panel').isVisible()) await page.keyboard.press('Alt+i');
+    }
+    const input = id('insp-dur');
+    if (!await input.isVisible()) await id('insp-tab-props').click();
+    await id('insp-panel').getByText(edit, { exact: true }).first().waitFor();
+    await input.fill(String(Number(await input.inputValue()) + 100));
+    await input.press('Enter');
+    if (phone) await sheet.click();
+    await open4d();
+
+    const revised = await row(successor);
+    assert.ok(revised.start > original.start, successor + ' starts later after schedule edit');
+    const oldBoundary = await checkFrame(await scrub(beforeDay), successor);
+    assert.equal(oldBoundary.schedule.state, 'Not started');
+    await shot(phase);
+    const newDay = beforeDay + (Date.parse(revised.start) - Date.parse(original.start)) / 86400000;
+    const newBoundary = await checkFrame(await scrub(newDay), successor);
+    assert.equal(newBoundary.schedule.state, 'In progress');
+    return { edit, successor, original, revised, oldBoundary, newBoundary };
   };
 
   try {
@@ -172,60 +232,29 @@ async function verifyDemo([key, name, elements, activity, component, edit, succe
     assert.ok(report.early.counts.done < report.middle.counts.done + report.middle.counts.progress);
     assert.ok(report.middle.counts.done < elements);
 
-    await scrub(first.max);
-    await id('bim-an-play').click();
-    assert.equal(await buttonState(), 'true');
-    await waitDay(first.min);
-    await page.waitForFunction((start) => Number(document.querySelector('[data-testid="bim-an"]').dataset.day) > start, first.min);
-    await id('bim-an-play').click();
-    assert.equal(await buttonState(), 'false');
-    const paused = (await frame()).day;
-    await page.waitForTimeout(1100);
-    await waitDay(paused);
-    await id('bim-an-fwd').click();
-    assert.ok((await frame()).day > paused);
-    await id('bim-an-back').click();
-    await waitDay(paused);
-    await id('bim-an-reset').click();
-    await waitDay(first.min);
-    report.playback = { paused, restartedAt: first.min };
-
-    const original = await row(successor);
-    const beforeDay = first.min + (Date.parse(original.start) - Date.parse(iso(report.early.date))) / 86400000;
-    assert.equal((await checkFrame(await scrub(beforeDay), successor)).schedule.state, 'In progress');
-
-    await win().getByTestId(/^ws-close-/).click();
-    await id('gt-row-' + edit).click();
-    if (!await id('insp-panel').isVisible()) await page.keyboard.press('Alt+i');
-    const props = id('insp-tab-props');
-    if (!await id('insp-dur').isVisible()) await props.click();
-    const input = id('insp-dur');
-    await input.fill(String(Number(await input.inputValue()) + 100));
-    await input.press('Enter');
-    await open4d();
-
-    const revised = await row(successor);
-    assert.ok(revised.start > original.start, successor + ' starts later after schedule edit');
-    const oldBoundary = await checkFrame(await scrub(beforeDay), successor);
-    assert.equal(oldBoundary.schedule.state, 'Not started');
-    await shot('rescheduled');
-    const newDay = beforeDay + (Date.parse(revised.start) - Date.parse(original.start)) / 86400000;
-    const newBoundary = await checkFrame(await scrub(newDay), successor);
-    assert.equal(newBoundary.schedule.state, 'In progress');
-    report.reschedule = { edit, successor, original, revised, oldBoundary, newBoundary };
+    report.playback = await playAndRestart(first);
+    report.reschedule = await editAndCheckBoundary(first, 'rescheduled');
 
     await page.setViewportSize({ width: 390, height: 844 });
+    await id('phone-menu').waitFor();
     await id('bim-canvas').scrollIntoViewIfNeeded();
     const phoneCanvas = await id('bim-canvas').boundingBox();
     assert.ok(phoneCanvas?.width >= 300 && phoneCanvas.height >= 150, 'phone has a usable canvas');
-    await id('bim-an-play').scrollIntoViewIfNeeded();
-    await id('bim-an-reset').click();
-    await waitDay(first.min);
-    await id('bim-an-fwd').click();
-    assert.ok((await frame()).day > first.min, 'phone playback controls move the date');
-    report.phone = { canvasWidth: phoneCanvas.width, canvasHeight: phoneCanvas.height };
-    assert.ok(await id('f187').evaluate(root => root.scrollWidth <= root.clientWidth + 1), 'no horizontal overflow in F187');
+    const phoneFirst = await frame();
+    assert.ok(phoneFirst.tris >= 1000, 'phone renders linked IFC triangles');
+    const phoneMiddle = Math.round((phoneFirst.min + phoneFirst.max) / 2);
+    const phoneStages = [];
+    for (const day of [phoneFirst.min, phoneMiddle, phoneFirst.max, phoneMiddle]) {
+      phoneStages.push(await checkFrame(await scrub(day), activity));
+    }
+    assert.equal(phoneStages[2].counts.done, elements);
+    assert.deepEqual(phoneStages[3].counts, phoneStages[1].counts);
+    const phonePlayback = await playAndRestart(phoneFirst);
     await shot('phone');
+    const phoneReschedule = await editAndCheckBoundary(phoneFirst, 'phone-rescheduled');
+    report.phone = { canvasWidth: phoneCanvas.width, canvasHeight: phoneCanvas.height,
+      playback: phonePlayback, stages: phoneStages, reschedule: phoneReschedule };
+    assert.ok(await id('f187').evaluate(root => root.scrollWidth <= root.clientWidth + 1), 'no horizontal overflow in F187');
     assert.deepEqual(errors, []);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     console.log(JSON.stringify({ ...report, outcome: 'passed' }));
