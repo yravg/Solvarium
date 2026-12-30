@@ -44,14 +44,15 @@ const sharedPkg = join(here, '..', 'src', 'engine', 'wasm', 'pkg');
 const scratch = mkdtempSync(join(tmpdir(), 'solvarium-engine-wasm-'));
 process.on('exit', () => rmSync(scratch, { recursive: true, force: true }));
 const pkg = join(scratch, 'pkg');
-const args = [];
-if (['solvarium_wasm.js', 'solvarium_wasm_bg.wasm'].every(file => existsSync(join(sharedPkg, file)))) {
-  args.push('--import', new URL('./engine-wasm-overlap.mjs', import.meta.url).href);
+const args = process.execArgv.filter(arg => arg === '--experimental-strip-types' || arg === '--experimental-transform-types');
+const checkOverlap = ['solvarium_wasm.js', 'solvarium_wasm_bg.wasm'].every(file => existsSync(join(sharedPkg, file)));
+if (checkOverlap) {
+  args.push('--import', new URL('./engine-wasm-overlap.ts', import.meta.url).href);
 }
 const b = spawnSync(process.execPath, [...args, join(here, 'build-engine-wasm.mjs'), '--out-dir', pkg], { encoding: 'utf8' });
 if (b.status === 2) { console.log(`SKIP  ${b.stdout.trim()}`); process.exit(fails ? 1 : 0); }
 if (b.status !== 0) { console.log(b.stdout, b.stderr); console.log('FAIL  build-engine-wasm.mjs'); process.exit(1); }
-if (args.length) ok(/^Extension CLI rejected the random fixture during the isolated rebuild$/m.test(b.stdout), 'fresh CLI reads shared WASM during the rebuild');
+if (checkOverlap) ok(/^Extension CLI rejected the random fixture during the isolated rebuild$/m.test(b.stdout), 'fresh CLI reads shared WASM during the rebuild');
 const mod = await import(pathToFileURL(join(pkg, 'solvarium_wasm.js')).href);
 mod.initSync({ module: readFileSync(join(pkg, 'solvarium_wasm_bg.wasm')) });
 await engineApi.load(mod);
