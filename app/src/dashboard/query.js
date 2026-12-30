@@ -19,7 +19,7 @@ import { solveCPM } from '../engine/engine.js';
 import { costPanel, workloadPanel, trendPanel, dailySeries, sumSeries, bucketize } from '../analysis/gantt/resource.ts';
 import { sCurve } from '../analysis/timecost/playback.ts';
 import { spiderCosts } from './spiderCosts.ts';
-import { spiderLoads, savedComparison, sourceSeries } from './spiderLoads.ts';
+import { spiderLoads, savedComparison, savedComparisonSource, sourceSeries } from './spiderLoads.ts';
 import { evaPane, actualCostSeries, materialPanel, userFieldPanel, cashFlowPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel } from '../workspace/logic/ganttPanes.js';
 import { materialSeries, normalizeMaterials } from '../workspace/logic/materials.js';
 import { makeCtx } from '../workspace/logic/ctx.js';
@@ -403,7 +403,14 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
   if (!project || !schedule || !schedule.S) return out([], '', 'No schedule calculated yet');
   const q = nq.value, startIso = ctx.startIso || '2024-07-15';
   const env = { ...ctx, startIso, day0: ctx.day0 ?? Date.UTC(+startIso.slice(0, 4), +startIso.slice(5, 7) - 1, +startIso.slice(8, 10)), priced: ctx.priced || null, full: project };
-  const comparison = savedComparison(project,q);
+  const rebucketComparison=()=>{
+    const comparisonSource=savedComparisonSource(project,q);
+    if(!comparisonSource)return undefined;
+    const {series,day0,offset}=comparisonSource;
+    const bucketed=bucketSeries(series,q.period,q.cumulative,day0,true);
+    return {name:bucketed.name,color:bucketed.color,pts:bucketed.pts.map(pt=>({...pt,t:pt.t+offset}))};
+  };
+  const comparison = savedComparison(project,q) || rebucketComparison();
   const comparisonCurve = () => {
     const style=sourceSeries(q,true)[0];
     return { ...comparison, name:style?.name || 'Baseline · ' + comparison.name, color:style?.color || comparison.color, dash:style ? undefined : '4 3' };
@@ -434,6 +441,7 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
   if (!q.raw?.comparisonOnly && saved.length && saved.length === series.length && ['material','cost'].includes(q.source)) {
     series = series.map((s,i)=>({...s,name:saved[i].name || s.name,color:saved[i].color || s.color}));
   }
+  if (!r.indexed && !q.raw?.comparisonOnly) ctx.capturePeriodSource?.(series[0],env.day0);
   if (!r.indexed && !q.raw?.comparisonOnly) {
     if (q.baseline != null && env.baseline) { // F06 baseline overlay: the same source on the baseline schedule
       const b = run(env.baseline, { ...q, baseline: null, alap: false, withFact: false });
@@ -454,6 +462,7 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
     }
   }
   const res = out(clean, r.unit || '', notes.join(' · ') || undefined);
+  if (ctx.includePeriodSeries && q.raw?.stepped === true) res.periodSeries=series.map(({agg,alignPeriods,...s})=>s);
   if (r.text != null) res.text = r.text;
   if (r.explicitAccrual) res.explicitAccrual = true;
   if (r.indexed) res.indexed = true; // not on the time axis: a Gantt pane spaces the points evenly

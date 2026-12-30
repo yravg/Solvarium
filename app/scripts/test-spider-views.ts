@@ -239,6 +239,8 @@ const pairedPlan=evaluateQuery({...planned,ext:{...planned.ext,F59:{materials:[{
   {source:'material',ids:['M'],period:'month',cumulative:true,baseline:'baseline',raw:{diag:{Style:0},series:[{text:'P Material:m,Name:Sample'},{text:'P Material:m,Name:Prior,BaseType:Y'}],comparison:{pts:[{t:0,v:12}]}}});
 assert.deepEqual(pairedPlan.series.map(s=>[s.name,s.pts.at(-1).v]),[['Sample',17],['Prior',12]]);
 import {comparisonKey,savedComparison} from '../src/dashboard/spiderLoads.ts';
+import {attachSibling} from '../src/io/spiderSibling.ts';
+import {makeCalendar} from '../src/engine/engine.js';
 import {buildGanttLowerPanes} from '../src/workspace/logic/ganttViewModel.js';
 const baseProject={spiderSource:{project:{Code:'X',Version:'2'}},ext:{SPMODES:{baselineVersion:'1'}}};
 const baseQuery={...paired,source:'resource',period:'week'};
@@ -296,6 +298,31 @@ const unavailable=versionPanes('compared',{desc:{...materialEntry.desc,query:{..
 assert.equal(unavailable.versions.compared,false);
 assert.equal(unavailable.paths.length,0);
 assert.equal(unavailable.note,'No baseline schedule given');
+const siblingQuery={...materialQuery,ids:['m'],period:'week'};
+const siblingProject=structuredClone(materialProject);
+siblingProject.ext.SPMODES.modes=[{panes:[{query:siblingQuery}]}];
+const sibling={...materialProject,activities:[{id:'a',dur:2,preds:[]}],resources:[],defaultCal:'c',
+  calendars:{c:makeCalendar('c','Daily',Array(7).fill(true),6,60)},spiderSource:{project:{Code:'X',Version:'1'}}};
+assert.equal(attachSibling(siblingProject,sibling),true);
+const reopenedSibling=JSON.parse(JSON.stringify(siblingProject));
+const storedQuery=reopenedSibling.ext.SPMODES.modes[0].panes[0].query;
+assert.ok(storedQuery.raw.comparisonSource);
+const siblingPts=(project,period:string)=>evaluateQuery(project,live,{
+  ...storedQuery,period,raw:{...storedQuery.raw,comparisonOnly:true}
+},{day0:start,includePeriodSeries:true});
+assert.deepEqual(siblingPts(reopenedSibling,'week').periodSeries[0].pts,storedQuery.raw.comparison.pts);
+const monthlyReference=siblingPts(reopenedSibling,'month');
+assert.equal(monthlyReference.note,undefined);
+assert.deepEqual(monthlyReference.periodSeries[0].pts,[{t:0,v:17}]);
+assert.equal(monthlyReference.series[0].pts.length,2);
+assert.deepEqual(siblingPts(reopenedSibling,'week').periodSeries[0].pts,storedQuery.raw.comparison.pts);
+reopenedSibling.ext.SPMODES.baselineVersion='unavailable';
+assert.equal(siblingPts(reopenedSibling,'month').note,'No baseline schedule given');
+const equalReference={...materialEntry.desc.query,raw:{...materialEntry.desc.query.raw,comparisonOnly:true,
+  comparison:{...materialReference,pts:[{t:0,v:2},{t:1,v:2}]}}};
+const equalPeriods=evaluateQuery(materialProject,live,equalReference,{day0:start,includePeriodSeries:true});
+assert.deepEqual(equalPeriods.periodSeries[0].pts,[{t:0,v:2},{t:1,v:2}]);
+assert.equal(equalPeriods.series[0].pts.at(-1).t,2);
 assert.deepEqual(savedTicks(0,91,100).map(t=>t.v),[91,80,60,40,20,0]);
 assert.deepEqual(savedTicks(0,3700,136).map(t=>t.v),[3700,3000,2000,1000,0]);
 import {assignmentOrder} from '../src/io/spiderViewSource.ts';
