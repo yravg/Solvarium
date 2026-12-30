@@ -2,7 +2,8 @@
 // (Rust Native `--release` + Rust WASM `--release` vs JS reference).
 // Clean-room synthetic fixtures only (zero client/vendor schedules).
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
@@ -74,15 +75,26 @@ engineApi.flag = true;
 function runCli(group, sub, inputStr, benchIters = 1) {
   const args = [group, sub];
   if (benchIters > 1) args.push('--bench', String(benchIters));
-  const r = spawnSync(cliBin, args, {
-    input: inputStr,
-    encoding: 'utf8',
-    maxBuffer: 128 * 1024 * 1024,
-  });
-  if (r.status !== 0) {
-    throw new Error(`CLI ${group} ${sub} failed (${r.status}): ${r.stderr}`);
+  const temp = mkdtempSync(join(tmpdir(), 'solvarium-cli-parity-'));
+  try {
+    const path = join(temp, 'input');
+    writeFileSync(path, inputStr);
+    const stdin = openSync(path, 'r');
+    try {
+      const result = spawnSync(cliBin, args, {
+        stdio: [stdin, 'pipe', 'pipe'],
+        encoding: 'utf8',
+        maxBuffer: 128 * 1024 * 1024,
+      });
+      if (result.error) throw result.error;
+      if (result.status !== 0) throw new Error(`CLI ${group} ${sub} failed (${result.status}): ${result.stderr}`);
+      return JSON.parse(result.stdout);
+    } finally {
+      closeSync(stdin);
+    }
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
   }
-  return JSON.parse(r.stdout);
 }
 
 function benchFn(iters, fn) {
