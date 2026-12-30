@@ -38,6 +38,7 @@ import SprjLogin from '../SprjLogin.tsx';
 import PlannerDesk from './PlannerDesk.tsx';
 import { useSimpleCollab } from './useSimpleCollab.ts';
 import { splitActivityAt, joinActivitySegments, SPLIT_UI_LABELS } from '../gantt/taskSplit.ts';
+import { parsePredText } from './predText.ts';
 
 export interface SimpleWorkbenchProps {
   app: any;
@@ -419,8 +420,8 @@ export default function SimpleWorkbench({ app, v, pv }: SimpleWorkbenchProps) {
       else if (field === 'dur') { a.dur = Math.max(0, Math.round(Number(rawVal) || 0)); a.milestone = a.dur === 0; }
       else if (field === 'pct') a.pct = Math.max(0, Math.min(100, Math.round(Number(rawVal) || 0)));
       else if (field === 'preds') {
-        const ids = String(rawVal || '').split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
-        a.preds = ids.filter((pidVal) => pidVal !== id && p.activities.some((x: any) => x.id === pidVal)).map((pidVal) => ({ id: pidVal, type: 'FS', lag: 0 }));
+        const known = new Set<string>((p.activities || []).map((x: any) => String(x.id)));
+        a.preds = parsePredText(String(rawVal || ''), known, id);
       }
     });
     showToast(`${id} (${field})`);
