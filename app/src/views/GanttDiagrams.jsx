@@ -10,7 +10,7 @@ import { SpiderSource } from './SpiderSource.tsx';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { PANELS } from '../analysis/gantt/settings.js';
-import { PANE_ICON, MAX_PANES } from '../analysis/gantt/diagrams.js';
+import { PANE_ICON, MAX_PANES, SPIDER_SET } from '../analysis/gantt/diagrams.js';
 import { modesOf } from '../dashboard/panes.js';
 import { Select } from '../design/ui/index.jsx';
 
@@ -133,7 +133,10 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
   });
   const panes = list.map((pn, pi) => {
     const fullHeight = all[pi].h, plot = savedPlot(fullHeight, !!pn.periods, v.gtSavedLayout && app.state.gantt?.layoutId?.startsWith('m:'));
-    const color=seriesColor(pn,v.gtTokenLayout);
+    const standardSpiderPane=!v.gtSavedLayout && app.project?.spiderSource && SPIDER_SET.includes(pn.key);
+    const themeColor=seriesColor(pn,v.gtTokenLayout || !!standardSpiderPane);
+    const overrides=[gs.panelColors?.[pn.key],...Object.values(pn.opts?.seriesColors || {})];
+    const color=value=>overrides.includes(value)?value:themeColor(value);
     const query=pn.desc?.query;
     const fixedStroke=v.gtSavedLayout && !v.gtTokenLayout && query?.source==='cost' && query.cumulative && query.raw?.stepped;
     const drawBar = b => <rect key={b.key} data-testid={'gantt-panel-bar-' + pn.key} x={b.x} y={b.y} width={b.w} height={b.h} fill={v.gtTokenLayout && b.capacity?'var(--ok-soft)':color(b.color)} transform={plot.barOffset ? "translate(0 "+plot.barOffset+")":undefined} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} />;

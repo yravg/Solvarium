@@ -386,6 +386,10 @@ import {paneShapes} from '../src/analysis/gantt/diagrams.js';
 const periods=paneShapes('histogram',[{color:'blue',pts:Array.from({length:250},(_,t)=>({t,v:1}))}],1.9720624486442069,112,[0,2]);
 const adjacent=savedBars(periods.bars,resourceQuery,null,112,0,2);
 assert.equal(adjacent.filter((r,i)=>i && Math.round(adjacent[i-1].x+adjacent[i-1].w)!==Math.round(r.x)).length,0);
+const leapFebruary=Date.UTC(2024,1,1);
+const monthBars=paneShapes('histogram',[{color:'blue',pts:[{t:0,v:8},{t:29,v:8}]}],2,112,[0,10],
+  t=>savedStepEnd(leapFebruary,t,'month')).bars;
+assert.deepEqual(monthBars.map(bar=>[bar.periodX,bar.periodW]),[[0,58],[58,62]]);
 assert.equal(spiderCell('DurPlan','1234.5'),'1 234.50');
 import {projectStroke,savedAxisWidth,savedPlot} from '../src/analysis/gantt/spiderAxis.ts';
 const strokePlot=savedPlot(500,false,true);

@@ -46,7 +46,8 @@ try {
       const duplicate=project.activities.find((a:any)=>a.preds?.length);
       duplicate.name="Long synthetic row name ".repeat(8);
       duplicate.preds.push({...duplicate.preds[0]});
-      project.spiderSource={project:{Code:'fixture'},activities:[{Code:duplicate.id,StartDir:'01/01/26  08:00:00'}]};
+      project.spiderSource={project:{Code:'fixture'},activities:[{Code:duplicate.id,StartDir:'01/01/26  08:00:00'}],fileRows:{
+        costCenters:[{Code:'expense',Name:'Expenses'}],activitiesCenters:[{CentCode:'expense',OperCode:duplicate.id,Total:120}]}};
       project.ext={...project.ext,SPMODES:modes};
       a.finishImport('SPJ','fixture.sprj',project,{warnings:[]},null,{preview:true});
       if(!await a._filing) throw Error('Local view filing failed');
@@ -445,6 +446,25 @@ try {
   assert.equal(await page.getByTestId("gantt-saved-ribbon").count(),0);
   const headers=page.locator('[data-testid^=gt-head-]');
   assert.equal(await headers.count(),47);
+  if(!source){
+    const standardPane=page.getByTestId('gantt-panel-eva');
+    const standardCurve=standardPane.locator('path[fill="none"][stroke="var(--gt-tl-act)"]');
+    if(!await standardPane.count()){
+      await page.getByTestId('gantt-pane-add').click();
+      await page.getByTestId('gantt-diagrams-kind-eva').click();
+      await page.keyboard.press('Escape');
+    }
+    await standardCurve.waitFor();
+    const originalPath=await standardCurve.getAttribute('d');
+    await page.getByTestId('hdr-mode').click();
+    await page.getByTestId('mode-p6').click();
+    const classic=page.getByTestId('rb-p6-chrome-classic');
+    await classic.click();
+    assert.equal(await classic.getAttribute('aria-pressed'),'true');
+    await standardCurve.waitFor();
+    assert.equal(await standardCurve.getAttribute('d'),originalPath);
+    await page.getByTestId('gantt-panel-close-eva').click();
+  }
   await picker.selectOption('',{force:true});
   assert.equal(await headers.count(),47);
   await page.reload();
