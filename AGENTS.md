@@ -32,6 +32,8 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
+Workspace center tabs (item 335) on `yravg/workspace-center-tab-review`, draft PR #307. The owner chose the no-row layout for New UI in SDPM. Read `docs/handoff/workspace-center-tab-review.md` for the scope, Aside checks and review status.
+
 Track 8 planner journeys in PR #211. Read `docs/handoff/planner-journeys-landing.md` first, then `docs/handoff/planner-journeys-2026-12-29.md` and `docs/qa/planner-journeys-2026-12-29.md`.
 
 Spider Gantt saved views on `yravg/fix-gantt-spider-view`. Read `docs/handoff/spider-saved-views.md` first. Main through 8b6293c86 is integrated. The corrected fast, Docker and isolated Aside property gates passed. The handoff records the verification inputs, how to replay the property fixture and the remaining native comparison limits.

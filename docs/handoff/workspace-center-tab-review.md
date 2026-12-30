@@ -2,7 +2,7 @@
 
 > **Continue prompt**
 >
-> In `yravg/Solvarium`, resume item 335 from `yravg/workspace-center-tab-review`. Read this handoff and the three HTML boards in `docs/design/workspace-center-tab-review/`. Check the owner's item decision before editing. For A, use the existing Window menu and project view tab, and wire the existing phone Gantt action to reveal the main view without closing the center group. For B, replace the New UI center row with the 30 px switcher shown on the board. Work behind Old UI / New UI. Use a separate Aside.app demo tab and verify the click, keyboard, dock, favorite, and reload checks below. Keep the separate toolbar worktree untouched.
+> In `yravg/Solvarium`, resume item 335 from `yravg/workspace-center-tab-review` and draft PR #307. The owner chose A. Review the implementation and the test evidence on PR #307 before integration. Use the separate Aside.app demo and commands below to replay the test. Keep the toolbar PR #306 worktree untouched. Merge and deployment require separate authorization.
 
 ## Status
 
@@ -10,7 +10,8 @@
 | --- | --- |
 | Done | Reviewed the reported 2040 × 1000 case and reproduced the same five labels and 37 px row on clean Riverside Depot demo data at source revision `c6352b705`. |
 | Done | Before, A and B have standalone HTML boards at 1440 × 900 and 390 × 844. Both settings states show the actual app toggle. New UI variants preserve the existing chrome and workflow bar. |
-| Open | Owner choice between A and B. Implementation and regression gates follow the choice. |
+| Done | Owner selected A. New UI in SDPM hides the center strip. The existing Window menu switches center windows and the Gantt controls restore Main view. |
+| Open | Owner review of draft PR #307 and combined verification with the separate toolbar work when integration is authorized. |
 | Part open | The live Aside tab was located. Its DOM attach failed with a duplicate control listener on port 45103, so the live 2040 × 1000 measurement comes from item 335. Verification and all assets came from an isolated Aside.app process opening a clean local demo. |
 
 ## What the strip does
@@ -42,11 +43,27 @@ Open each standalone HTML file in Aside.app. App frames use real screenshots wit
 | [A · No extra row](../design/workspace-center-tab-review/a.html) | Desktop **Window → EPS & Multi-Project F214**, then **Activities & Gantt F07**. Upper F214 is also a one-click route when present. Phone **swipe menubar → Window → EPS & Multi-Project F214**, then **Gantt** in bottom navigation with the proposed return action. | Recovers all 37 px. Phone users find open features in the horizontally scrolling Window menu. |
 | [B · Compact center switcher](../design/workspace-center-tab-review/b.html) | **Center windows (4) → EPS & Multi-Project F214**, then **Main view**. The picker shows the active screen name and the F-number in each option. | One consistent local return control and easier phone discovery. Retains 30 px and adds a click to switch. |
 
-**Recommend A.** It gives the full 37 px back to the working view and uses the app's existing list of open windows and its existing main-view controls.
+**Selected A.** It gives the full 37 px back to the working view and uses the app's existing list of open windows and its existing main-view controls.
 
 For A, keep per-window close on the title, U02 and existing view-tab controls. Preserve the center group and stored active member when returning to Main view. For B, preserve the middle-click close capability via the title, project view tabs and U02, apply focus return when its picker closes, and keep the feature F-number in picker labels. Leave Old UI as shown in Before. The F19 project-tab label discrepancy should be accounted for in the build review so it cannot be mistaken for a WBS screen.
 
 ## Verification and follow-up
+
+### Implementation replay
+
+From the checkout root, run the dedicated regression after starting the local Vite server as described below:
+
+```sh
+ASIDE_EXECUTABLE="$HOME/Applications/Aside.app/Contents/MacOS/Aside" \
+  UI_URL=http://localhost:41792 CENTER_EVIDENCE_DIR=/tmp/solv-335/impl \
+  node app/scripts/test-workspace-center-ui.mjs
+```
+
+The new test uses independent 1440 × 900 and 390 × 844 contexts and clean Riverside Depot data. It checks actual menu selection, window title F-numbers, Gantt rows and bars, the F214 KPI content, center group retention, keyboard menu focus and window focus, minimizing, docking, Favorites, mode toggling and URL restoration. The phone Settings popover is repositioned in the test only to expose its actual toggle.
+
+The scope predicate requires Spider/SDPM mode, New UI and Full mode. Desktop and phone reuse the same center-group minimize action. The Window menu and URL model use the existing instance and focus behavior. The shell file claim is disjoint from PR #306, which owns the toolbar and alternative menu files. The F19 label in the view catalog is recorded separately and was outside the approved center-strip change.
+
+### Design review evidence
 
 - Source revision `c6352b705`. Start the local application with Node 24 from `app/` using `npm ci`, then `SOLV_ACCOUNTS_TAILNET=1 npm run dev -- --host 0.0.0.0 --port 41792 --strictPort`. In a clean Aside.app context start at `/demo#p=DEMO-RIV&tab=gantt&mode=spider&r=F19`. Set `r=F214`, `r=F10` and `r=F85` in turn to seed the center group, then click **Main view**. Use **Settings → New UI** for proposals. On phone, compare the boards with the menubar scrolled to Window.
 - Local Aside captures checked the four menu items and their F-numbers, the selected F214 cover and its Portfolio Projects content, both toggle states, 37/0/30 px center heights, and return to Gantt. Verified the Riverside **Mobilise & site setup** row and a nonzero desktop bar, and the F10 keyboard focus + reload path on desktop. The phone A return action was simulated using the existing Main view handler. B's picker is a board prototype.

@@ -161,6 +161,16 @@ export function filterPickerViews(query = '', category = 'all', openIds: string[
 
 export const VIEW_TAB_DOCK_MODE = 'dock-center';
 
+export function usesCenterWindowMenu(mode: string, uiMode: string, simple: boolean): boolean {
+  return mode === 'spider' && uiMode === 'new' && !simple;
+}
+
+export function revealMainView(app: NonNullable<ActivateViewTabOptions['app']>): void {
+  const groups = app.state?.ws?.groups;
+  const centerGroup = Array.isArray(groups) && groups.find(g => g?.mode === 'dock' && g.zone === 'center' && !g.min);
+  if (centerGroup) app.wsMin?.(centerGroup.gid, true);
+}
+
 export function activateViewTab(rawTab: RawViewTabInput, { store = null, app = null }: ActivateViewTabOptions = {}): ViewTabMeta | null {
   const tab = normalizeTab(rawTab);
   if (!tab) return null;
@@ -170,13 +180,7 @@ export function activateViewTab(rawTab: RawViewTabInput, { store = null, app = n
     app.wsOpen(tab.target, undefined, VIEW_TAB_DOCK_MODE);
     return tab;
   }
-  const ws = app.state && app.state.ws;
-  const centerGroup = ws && Array.isArray(ws.groups)
-    ? ws.groups.find((g) => g && g.mode === 'dock' && g.zone === 'center' && !g.min)
-    : null;
-  if (centerGroup && typeof app.wsMin === 'function') {
-    app.wsMin(centerGroup.gid, true);
-  }
+  revealMainView(app);
   if (typeof app.setState === 'function') {
     app.setState({ tab: tab.target, tour: -1 });
   }
