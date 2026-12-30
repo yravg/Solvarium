@@ -134,7 +134,7 @@ try {
         await group.selectOption('area_deck');
         await overlay.selectOption('mc_criticality');
         assert.match(await panel.innerText(), /Run Monte Carlo on the current schedule/);
-        if (key === 'fpu' && width === 1440) {
+        if (key === 'fpu') {
           await choose('Monte Carlo setup');
           await id('f66-run').click();
           await id('f66-runstats').waitFor({ timeout: 90000 });
@@ -215,7 +215,7 @@ try {
             const restored = reopened.getByTestId('bim-planner');
             await restored.getByRole('button', { name: '4D overlays', exact: true }).click();
             assert.equal(await restored.getByRole('combobox', { name: 'Model colour' }).inputValue(), 'mc_criticality');
-            if (key === 'fpu' && width === 1440) await restored.getByText(/Green · low/).waitFor();
+            if (key === 'fpu') await restored.getByText(/Green · low/).waitFor();
             if (evidence) await reopened.screenshot({ path: join(evidence, `${key}-${width}-offline-reopen.png`) });
           } finally { await fresh.close(); }
         }
