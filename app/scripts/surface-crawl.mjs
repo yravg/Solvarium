@@ -140,6 +140,44 @@ export async function crawl(url, { log = () => {} } = {}) {
     await p.waitForTimeout(150); await collect('window ' + id);
   }
   log('windows ' + seen.size);
+  await alive();
+  await app(() => window.__wsApp.setState({ tab: 'gantt', menu: null }));
+  const modeSwitcher = p.getByTestId('hdr-mode');
+  const workspace = p.getByTestId('ws-host');
+  for (const mode of ['p6', 'spider']) {
+    if (!(await modeSwitcher.isVisible())) break;
+    if (await workspace.getAttribute('data-mode') !== mode) {
+      await modeSwitcher.click().catch(miss('Mode switch ' + mode));
+      const option = p.getByTestId('mode-' + mode);
+      if (!(await option.isVisible())) continue;
+      await option.click().catch(miss('Mode option ' + mode));
+      try {
+        await p.locator(T('ws-host') + '[data-mode="' + mode + '"]').waitFor({ timeout: 2500 });
+      } catch {
+        failed.push('Mode render ' + mode);
+        continue;
+      }
+    }
+    await collect('mode ' + mode);
+    for (const tab of ['gantt', 'dash', 'timecost', 'risk', 'assurance']) {
+      await app(next => window.__wsApp.setState({ tab: next, menu: null }), tab);
+      await p.waitForTimeout(250);
+      await collect('mode ' + mode + ' > screen ' + tab);
+      await popups('.ribbon', 'mode ' + mode + ' > screen ' + tab);
+    }
+    const addPin = p.getByTestId('hdr-pin-add');
+    const morePins = p.getByTestId('hdr-pin-more');
+    if (await addPin.isVisible()) await addPin.click().catch(miss('Quick pins ' + mode));
+    else if (await morePins.isVisible()) {
+      await morePins.click().catch(miss('Quick pins overflow ' + mode));
+      await collect('mode ' + mode + ' > Quick pins overflow');
+      const addFromOverflow = p.getByTestId('hdr-pin-more-add');
+      if (await addFromOverflow.isVisible()) await addFromOverflow.click().catch(miss('Add quick pins ' + mode));
+    }
+    await collect('mode ' + mode + ' > Add quick pins');
+    await p.keyboard.press('Escape');
+  }
+  log('mode toolbars ' + seen.size);
   await b.close();
   return { controls: Object.fromEntries([...seen].sort(([a], [z]) => a.localeCompare(z))), skipped: [...new Set(skipped)], failed: [...new Set(failed)], timedOut };
 }
