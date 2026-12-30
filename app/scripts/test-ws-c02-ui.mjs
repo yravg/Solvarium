@@ -35,8 +35,8 @@ const fresh = async () => {
 const text = async (sel) => (await pg.innerText(sel)).replace(/\s+/g, ' ').trim();
 const ev = (fn, arg) => pg.evaluate(fn, arg);
 const shot = async (name) => { if (SHOTS) await pg.screenshot({ path: SHOTS + '/' + name + '.png' }); };
-const open = async (fid) => {
-  await pg.goto(BASE + '/ws-harness.html?f=' + fid);
+const open = async (fid, hash = '') => {
+  await pg.goto(BASE + '/ws-harness.html?f=' + fid + hash);
   await pg.waitForSelector('[data-ws-harness="' + fid + '"] [data-testid="' + fid.toLowerCase() + '"]', { timeout: 30000 });
   await pg.waitForTimeout(300);
 };
@@ -52,10 +52,15 @@ const importSpider = async (name, spj) => {
   await ev(() => { const b = [...document.querySelectorAll('button[title="Close"]')]; b.forEach(x => x.click()); });
   await pg.waitForTimeout(300);
 };
-const saveVersionAndReload = async (fid) => {
-  await ev(async () => { const a = window.__wsApp; await a.projSaveVersion(a._custom.proj.cutoffId); });
-  await pg.waitForTimeout(400);
-  await open(fid);
+const saveVersionAndReload = async (fid, newUpdate = false) => {
+  const saved = await ev(async createUpdate => {
+    const a = window.__wsApp;
+    const { project, cutoff } = a.projActive();
+    const savedVersion = createUpdate ? await a.projNewUpdate(cutoff.id) : await a.projSaveVersion(cutoff.id);
+    return savedVersion ? { p: project.code, v: savedVersion.label } : null;
+  }, newUpdate);
+  if (!saved) throw new Error('Could not save the edited schedule');
+  await open(fid, '#' + new URLSearchParams(saved));
   await pg.waitForFunction(() => window.__wsApp.project && window.__wsApp.project.key === 'custom', null, { timeout: 15000 });
   await pg.waitForTimeout(300);
 };
@@ -165,9 +170,10 @@ if (want('F03')) {
   ok(true, 'unticking C24 saves the rule and its codes on the source');
   await pg.click('[data-testid="f03-overlap-rule"] [data-k="default"]'); await pg.click('[data-testid="f03-apply"]');
   await shot('F03-spider');
-  await saveVersionAndReload('F03');
+  await saveVersionAndReload('F03', true);
   ok(await ev(() => window.__wsApp._custom.proj.label) === 'Update 2', 'Save version: Update 2 is open after the reload');
-  ok(/09\/01\/2024 12:00/.test(await text('[data-testid="f03-finish"]')), 'the calendars survive Save version + reload (finish 09/01/2024 12:00)');
+  const restoredFinish = await text('[data-testid="f03-finish"]');
+  ok(/09\/01\/2024 12:00/.test(restoredFinish), 'the calendars survive Save version + reload (finish ' + restoredFinish + ')');
   await pg.click('[data-testid="f03-view"] [data-k="exceptions"]');
   ok(/2024-01-03/.test(await text('[data-testid="f03-table"]')), 'the exception is listed after the reload');
 }
@@ -306,7 +312,7 @@ if (want('F21')) {
   console.log('F21 Structures · Riverside');
   await open('F21');
   const root = await text('[data-testid="f21-row-~root"]');
-  ok(/30\s*15\/07\/2024\s*21\/11\/2024\s*93\s*222,870/.test(root) && /6,016/.test(root), 'project roll-up: 30 activities, 93 wd, 222,870, 6,016 res-h: ' + root);
+  ok(/30\s*15\/07\/2024\s*21\/11\/2024\s*93\s*0%\s*0d\s*222,870\s*–\s*6,016/.test(root), 'project roll-up: 30 activities, 93 wd, 222,870, 6,016 res-h: ' + root);
   ok(/Groundworks & foundations/.test(await text('[data-testid="f21-row-2"]')) && /103,720/.test(await text('[data-testid="f21-row-2"]')) && /2,472/.test(await text('[data-testid="f21-row-2"]')), 'phase 2 roll-up: 103,720 and 2,472 resource-hours');
   await pg.click('[data-testid="f21-row-2"]');
   await pg.fill('[data-testid="f21-name"]', 'Groundworks'); await pg.press('[data-testid="f21-name"]', 'Enter');
@@ -377,6 +383,10 @@ if (want('F61')) {
   await fresh();
   console.log('F61 Switch & Trigger · Riverside');
   await open('F61');
+  await ev(async () => {
+    const { preloadAnalysisWasm } = await import('/src/engine/analysisWasmBridge.ts');
+    if (!await preloadAnalysisWasm()) throw new Error('Switches need the Rust analysis engine');
+  });
   ok(/no switch or trigger yet/.test(await text('[data-testid="f61"]')), 'empty state explains switches and triggers');
   const ms0 = await ev(() => window.__wsApp.baseline.makespan);
   await pg.click('[data-testid="f61-example"]');
