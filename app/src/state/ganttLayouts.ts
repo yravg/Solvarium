@@ -1,10 +1,10 @@
 // Gantt settings panel + layouts state (F47-F54). Mixed into App next to ganttViewActions.
 // Every option lives in st.gantt (analysis/gantt/settings.js); layouts persist per (user, project) in localStorage,
 // project-scope layouts (F54) beside them, written only with an admin (owner) role.
-import { readAccount } from '../projects/account.js';
+import { readAccount } from '../projects/account.ts';
 import { INTR_BUSY_ACTS } from '../analysis/gantt/interrupt.ts';
-import { getRole, canManage } from '../projects/role.js';
-import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
+import { getRole, canManage } from '../projects/role.ts';
+import { loadRevisions } from '../views/analysis/forensics/useRevisions.ts';
 import * as E from '../engine/engine.js';
 import { dateIdx } from '../analysis/timecost/model.ts';
 import { tr } from '../i18n/index.js';

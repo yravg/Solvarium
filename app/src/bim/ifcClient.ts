@@ -1,5 +1,12 @@
-// IFC / BIM 3D: the page side of src/bim/ifc.worker.ts.
+// IFC / BIM 3D: the page side of src/bim/ifc.worker.ts, plus direct Rust/WASM IFCX & offline SLV snapshot handles.
 export { LICENCE } from './engine.ts';
+import { engineApi } from '../engine/engineApi.js';
+import {
+  detectModelFormat,
+  importIfcOrIfcx,
+  modelSnapshotToWorkerResult,
+  type BimModelSnapshot,
+} from '../io/ifcExchange.ts';
 
 export interface IfcError extends Error {
   code: string;
@@ -55,7 +62,23 @@ const call = (msg: Record<string, unknown>, transfer: Transferable[] = []): [num
   return [id, new Promise((res, rej) => { wait.set(id, { res, rej }); worker().postMessage({ id, ...msg }, transfer); })];
 };
 
+export function openSnapshot(snapshot: BimModelSnapshot): IfcModelHandle {
+  return modelSnapshotToWorkerResult(snapshot) as IfcModelHandle;
+}
+
 export function openIfc(bytes: ArrayBuffer, { signal }: OpenIfcOptions = {}): Promise<IfcModelHandle> {
+  const fmt = detectModelFormat(bytes);
+  if (fmt === 'ifcx') {
+    return Promise.resolve(engineApi.load())
+      .catch(() => {})
+      .then(() => {
+        const parsed = importIfcOrIfcx(bytes, 'model.ifcx');
+        if (!parsed.ok || !parsed.model) {
+          throw Object.assign(new Error(parsed.errors?.[0] || 'invalid IFCX file'), { code: parsed.errorCode || 'broken' });
+        }
+        return openSnapshot(parsed.model);
+      });
+  }
   const [id, done] = call({ op: 'open', bytes }, [bytes]);
   if (signal) signal.addEventListener('abort', () => {
     if (!wait.has(id)) return;

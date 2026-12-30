@@ -64,6 +64,9 @@ export function buildSlvDocument(project, extra = {}) {
   const p = clone(project || {});
   const ext = p.extensions && typeof p.extensions === 'object' ? p.extensions : {};
   const dicts = p.dictionaries && typeof p.dictionaries === 'object' ? p.dictionaries : {};
+  const binding = p.ext?.F12?.ifc;
+  const bimModel = clone(extra.bimModel || p.bimModel || p.ext?.F187?.snapshot || binding?.snapshot || null);
+  const rulebookControls = clone(extra.rulebookControls || p.rulebookControls || null);
   return {
     format: 'SLV1',
     version: 1,
@@ -86,7 +89,15 @@ export function buildSlvDocument(project, extra = {}) {
       shared: dicts.shared || {},
       ...(extra.dictionaries || {}),
     }),
-    sourceEnvelope: clone(extra.sourceEnvelope || p.sourceEnvelope || {
+    ...(bimModel ? { bimModel } : {}),
+    ...(rulebookControls ? { rulebookControls } : {}),
+    sourceEnvelope: clone(extra.sourceEnvelope || (binding?.sourceBytesBase64 && binding.sourceSha256 === bimModel?.sourceSha256 ? {
+      ...p.sourceEnvelope,
+      originFormat: binding.format === 'ifcx' ? 'IFCX' : 'IFC',
+      originalFilename: binding.file,
+      sourceSha256: binding.sourceSha256,
+      sourceBytesBase64: binding.sourceBytesBase64,
+    } : p.sourceEnvelope) || {
       originFormat: extra.originFormat || 'SLV',
       preserved: {},
     }),
@@ -120,7 +131,26 @@ export function encodeSlvDocument(project, extra = {}, { portable = false } = {}
   for (const d of SLV_DOMAINS) {
     files[`domains/${d}.json`] = [strToU8(JSON.stringify(doc[d] ?? {})), { mtime: ZIP_MTIME }];
   }
-  files['envelope/source.json'] = [strToU8(JSON.stringify(doc.sourceEnvelope || {})), { mtime: ZIP_MTIME }];
+  if (doc.bimModel) {
+    files['ir/bim_model.json'] = [strToU8(JSON.stringify(doc.bimModel)), { mtime: ZIP_MTIME }];
+  }
+  if (doc.rulebookControls) {
+    files['ir/rulebook_controls.json'] = [strToU8(JSON.stringify(doc.rulebookControls)), { mtime: ZIP_MTIME }];
+  }
+  const { sourceBytesBase64, ...envObj } = doc.sourceEnvelope || {};
+  files['envelope/source.json'] = [strToU8(JSON.stringify(envObj)), { mtime: ZIP_MTIME }];
+  if (sourceBytesBase64) {
+    files['envelope/source_raw.bin'] = [base64ToBytes(sourceBytesBase64), { mtime: ZIP_MTIME }];
+  }
+  if (typeof envObj.ifcText === 'string' && envObj.ifcText.length > 0) {
+    files['envelope/source_ifc.ifc'] = [strToU8(envObj.ifcText), { mtime: ZIP_MTIME }];
+  }
+  if (typeof envObj.ifcxText === 'string' && envObj.ifcxText.length > 0) {
+    files['envelope/source_ifcx.ifcx'] = [strToU8(envObj.ifcxText), { mtime: ZIP_MTIME }];
+  }
+  if (typeof envObj.sourceSha256 === 'string' && envObj.sourceSha256.length > 0) {
+    files['envelope/source.sha256'] = [strToU8(envObj.sourceSha256), { mtime: ZIP_MTIME }];
+  }
   const bytes = zipSync(files, { level: 6 });
   return { ok: true, bytes, doc, engine: 'js' };
 }
@@ -157,6 +187,24 @@ export function decodeSlvDocument(bytes) {
     }
     const env = files['envelope/source.json'] || files['envelope/meta.json'];
     doc.sourceEnvelope = env ? JSON.parse(strFromU8(env)) : { originFormat: manifest.originFormat || manifest.origin_format || 'SLV', preserved: {} };
+    if (files['envelope/source_raw.bin']) {
+      doc.sourceEnvelope.sourceBytesBase64 = bytesToBase64(files['envelope/source_raw.bin']);
+    }
+    if (files['ir/bim_model.json']) {
+      doc.bimModel = JSON.parse(strFromU8(files['ir/bim_model.json']));
+    }
+    if (files['ir/rulebook_controls.json']) {
+      doc.rulebookControls = JSON.parse(strFromU8(files['ir/rulebook_controls.json']));
+    }
+    if (files['envelope/source_ifc.ifc'] && !doc.sourceEnvelope.ifcText) {
+      doc.sourceEnvelope.ifcText = strFromU8(files['envelope/source_ifc.ifc']);
+    }
+    if (files['envelope/source_ifcx.ifcx'] && !doc.sourceEnvelope.ifcxText) {
+      doc.sourceEnvelope.ifcxText = strFromU8(files['envelope/source_ifcx.ifcx']);
+    }
+    if (files['envelope/source.sha256'] && !doc.sourceEnvelope.sourceSha256) {
+      doc.sourceEnvelope.sourceSha256 = strFromU8(files['envelope/source.sha256']).trim();
+    }
     if (files['envelope/raw_json.json']) {
       try {
         const rawProj = JSON.parse(strFromU8(files['envelope/raw_json.json']));
@@ -193,7 +241,27 @@ function hydrateSlvDoc(doc, engine) {
   if (proj.dictionaries.shifts) proj.shifts = clone(proj.dictionaries.shifts);
   if (proj.dictionaries.costAccounts) proj.costAccounts = clone(proj.dictionaries.costAccounts);
   if (proj.dictionaries.expenses) proj.expenses = clone(proj.dictionaries.expenses);
-  proj.sourceEnvelope = clone(doc.sourceEnvelope || proj.sourceEnvelope || { originFormat: 'SLV', preserved: {} });
+  const envelope = doc.envelope;
+  proj.sourceEnvelope = clone(doc.sourceEnvelope || (envelope ? {
+    originFormat: envelope.meta?.source_format,
+    originalFilename: envelope.meta?.original_filename,
+    sourceSha256: envelope.source_sha256,
+    sourceBytesBase64: envelope.raw_source_bytes ? bytesToBase64(Uint8Array.from(envelope.raw_source_bytes)) : undefined,
+    ifcText: envelope.ifc_text,
+    ifcxText: envelope.ifcx_text,
+    unknownFields: envelope.unknown_fields,
+  } : proj.sourceEnvelope) || { originFormat: 'SLV', preserved: {} });
+  const bim = doc.bimModel || doc.bim_model || proj.bimModel || null;
+  if (bim) {
+    proj.bimModel = clone(bim);
+    proj.ext = proj.ext && typeof proj.ext === 'object' ? proj.ext : {};
+    proj.ext.F187 = proj.ext.F187 && typeof proj.ext.F187 === 'object' ? proj.ext.F187 : {};
+    proj.ext.F187.snapshot = clone(bim);
+  }
+  const rbc = doc.rulebookControls || doc.rulebook_controls || proj.rulebookControls || null;
+  if (rbc) {
+    proj.rulebookControls = clone(rbc);
+  }
   return {
     ok: true,
     engine,

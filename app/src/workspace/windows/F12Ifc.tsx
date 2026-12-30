@@ -2,9 +2,11 @@
 // 4D date and see which groups are done, in progress or not started by the schedule dates. The binding is kept on the project (ext.F12.ifc: groups and
 // bindings and the chosen view, never the file or its geometry). View: schematic tiles (default) or a 3D view of the element boxes (F12Ifc3d.jsx); the boxes live only in
 // this session (`geo`), so after a reload the 3D view asks for the file again. The whole pane (binding and 3D) is gated by the BIM edition flag. Nothing here changes the schedule.
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import type { ChangeEvent } from 'react';
-import { readIfc, autoBind, bindRows, fourD, MAX_BYTES, IFC_SCHEMAS, readTextProgress, fmtSize } from '../logic/ifcBind.ts';
+import { autoBind, bindRows, fourD, MAX_BYTES, IFC_SCHEMAS, fmtSize, groupKey } from '../logic/ifcBind.ts';
+import { engineApi } from '../../engine/engineApi.js';
+import { importIfcOrIfcx, type BimModelSnapshot } from '../../io/ifcExchange.ts';
 import { flagRefusal } from '../logic/editions.js';
 import { isoOf } from '../logic/projectProps.ts';
 import { Btn, Chip, Sec } from './c07kit.tsx';
@@ -21,10 +23,14 @@ interface IfcGroup {
 interface IfcModel {
   file: string;
   schema?: string;
+  format?: string;
+  sourceSha256?: string;
+  sourceBytesBase64?: string;
   total: number;
   groups: IfcGroup[];
   view?: string;
   bind?: Record<string, string>;
+  snapshot?: BimModelSnapshot;
 }
 
 interface IfcGeo {
@@ -58,7 +64,6 @@ export interface F12IfcProps {
 }
 
 const KIND: Record<string, string> = { bound: 'good', unbound: 'warn', stale: 'bad' };
-let geo: IfcGeo | null = null;   // { file, total, boxes, truncated, noGeometry } of the file opened in this session
 
 export default function F12Ifc({ api }: F12IfcProps) {
   const t = api.t, viewer = api.role() === 'viewer', project = api.project(), cpm = api.cpm();
@@ -80,11 +85,36 @@ export default function F12Ifc({ api }: F12IfcProps) {
     if (f.size > MAX_BYTES) { say(t('ws.imx.if_big_to', { mb: MAX_BYTES / 1048576 }), true); return; }
     say(''); setRd({ name: f.name, size: f.size, pct: 0 });
     try {
-      const text = await readTextProgress(f, (pct: number) => setRd(x => x && { ...x, pct }));
+      await Promise.resolve(engineApi.load()).catch(() => {});
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      setRd({ name: f.name, size: f.size, pct: 100 });
       await new Promise(r => setTimeout(r, 0));   // let the bar paint before the one synchronous pass over the text
-      const r = readIfc(text), old = (model && model.bind) || {};
-      geo = { file: f.name, total: r.total, boxes: r.boxes, truncated: r.truncated, noGeometry: r.noGeometry };
-      save({ file: f.name, schema: r.schema, total: r.total, groups: r.groups, ...(view !== 'tiles' ? { view } : {}), bind: Object.fromEntries(Object.entries(old).filter(([k]) => r.groups.some((g: IfcGroup) => g.key === k))) }, t('ws.imx.if_label'));
+      const old = (model && model.bind) || {};
+      const parsed = importIfcOrIfcx(bytes, f.name);
+      if (!parsed.ok || !parsed.model) {
+        throw Object.assign(new Error(parsed.errors?.[0] || 'Invalid IFC model'), { code: parsed.errorCode || 'broken', schema: parsed.schema });
+      }
+      const snap = parsed.model;
+      const gmap = new Map<string, IfcGroup>();
+      for (const el of snap.elements || []) {
+        const key = groupKey(el.cls, el.name);
+        const g = gmap.get(key) || { key, name: key.split('|')[1] || el.name, cls: el.cls, n: 0 };
+        g.n++;
+        gmap.set(key, g);
+      }
+      const groups = [...gmap.values()].sort((a, b) => a.cls.localeCompare(b.cls) || a.name.localeCompare(b.name));
+      save({
+        file: f.name,
+        schema: snap.ifcxVersion || snap.schema,
+        format: parsed.format,
+        sourceSha256: parsed.sourceSha256,
+        sourceBytesBase64: parsed.sourceBytesBase64,
+        total: snap.elements.length,
+        groups,
+        ...(view !== 'tiles' ? { view } : {}),
+        bind: Object.fromEntries(Object.entries(old).filter(([k]) => groups.some((g) => g.key === k))),
+        snapshot: snap,
+      }, t('ws.imx.if_label'));
       say('');
     } catch (x) {
       const err = x as { code?: string; schema?: string; message?: string };
@@ -100,6 +130,18 @@ export default function F12Ifc({ api }: F12IfcProps) {
     say(n ? t('ws.imx.if_autodone', { n }) : t('ws.imx.if_autonone'), !n);
   };
   const doBind = (id: string) => { if (!model) return; const bind = { ...(model.bind || {}) }; if (id) bind[sel] = id; else delete bind[sel]; save({ ...model, bind }, t('ws.imx.if_label')); };
+
+  const activeGeo = useMemo<IfcGeo | null>(() => {
+    if (!model?.snapshot?.elements?.length) return null;
+    const boxes: unknown[] = [];
+    let noGeometry = 0;
+    for (const el of model.snapshot.elements) {
+      const k = groupKey(el.cls, el.name);
+      if (el.box) boxes.push({ k, o: el.box.o, u: el.box.u, v: el.box.v, w: el.box.w });
+      else noGeometry++;
+    }
+    return { file: model.file, total: model.snapshot.elements.length, boxes, truncated: false, noGeometry };
+  }, [model]);
 
   const locked = flagRefusal('bim');   // BIM edition lock: binding and 3D view are one feature, the refusal is the edition gate's own text
   if (locked) {
@@ -123,7 +165,7 @@ export default function F12Ifc({ api }: F12IfcProps) {
         {schemas}
         <div className="c7-row">
           <Btn kind="primary" disabled={viewer || !!rd} title={viewer ? t('ws.imx.if_viewer') : t('ws.imx.if_open')} onClick={() => file.current && file.current.click()} data-testid="f12-ifc-open">{t('ws.imx.if_open')}</Btn>
-          <input ref={file} type="file" accept=".ifc,text/plain" hidden onChange={open} data-testid="f12-ifc-file" aria-label={t('ws.imx.if_open')} />
+          <input ref={file} type="file" accept=".ifc,.ifcx,application/json,text/plain" hidden onChange={open} data-testid="f12-ifc-file" aria-label={t('ws.imx.if_open')} />
         </div>
         {reading}
         {rd ? null : <div className="c7-note info" data-testid="f12-ifc-none">{t('ws.imx.if_none')}</div>}
@@ -137,7 +179,6 @@ export default function F12Ifc({ api }: F12IfcProps) {
   const d = Math.min(day, end), f4 = fourD(b.rows, project.activities, cpm, d) as { list: { key: string; st: string }[]; counts: Record<string, number> };
   const state: Record<string, string> = Object.fromEntries(f4.list.map(x => [x.key, x.st]));
   const acts = project.activities;
-  const have3d = !!geo && geo.file === model.file && geo.total === model.total;
   const names: Record<string, BindRow> = Object.fromEntries(b.rows.map(r => [r.key, r]));
   return (
     <Sec title={t('ws.imx.if_title')} testid="f12-ifc">
@@ -148,7 +189,7 @@ export default function F12Ifc({ api }: F12IfcProps) {
         <Chip kind={b.unbound ? 'warn' : 'na'} testid="f12-ifc-unbound"><span aria-hidden="true">!</span> {t('ws.imx.if_unbound', { n: b.unbound })}</Chip>
         <span className="c7-grow" />
         <Btn disabled={viewer || !!rd} title={viewer ? t('ws.imx.if_viewer') : t('ws.imx.if_open')} onClick={() => file.current && file.current.click()} data-testid="f12-ifc-open">{t('ws.imx.if_open')}</Btn>
-        <input ref={file} type="file" accept=".ifc,text/plain" hidden onChange={open} data-testid="f12-ifc-file" aria-label={t('ws.imx.if_open')} />
+        <input ref={file} type="file" accept=".ifc,.ifcx,application/json,text/plain" hidden onChange={open} data-testid="f12-ifc-file" aria-label={t('ws.imx.if_open')} />
         <Btn disabled={viewer} title={t('ws.imx.if_auto')} onClick={doAuto} data-testid="f12-ifc-auto">{t('ws.imx.if_auto')}</Btn>
         <Btn disabled={viewer} title={t('ws.imx.if_clear')} onClick={() => { save(null, t('ws.imx.if_label')); setSel(''); }} data-testid="f12-ifc-clear">{t('ws.imx.if_clear')}</Btn>
       </div>
@@ -186,14 +227,14 @@ export default function F12Ifc({ api }: F12IfcProps) {
         <span className="c7-note">{t('ws.imx.if_view_tip')}</span>
       </div>
       {view === '3d' ? (
-        have3d && geo ? (
+        activeGeo ? (
           <>
-            <F12Ifc3d t={t} boxes={geo.boxes} state={state} names={names} onPick={(k) => { setSel(k); setPick((model.bind || {})[k] || ''); }} />
+            <F12Ifc3d t={t} boxes={activeGeo.boxes} state={state} names={names} onPick={(k) => { setSel(k); setPick((model.bind || {})[k] || ''); }} />
             <div className="c7-row">
               {['done', 'progress', 'notstarted', 'unbound'].map(k => <span key={k} className="c7-note"><span className={'imx-sw ' + k} aria-hidden="true" />{t('ws.imx.if_' + (k === 'unbound' ? 'legend_unbound' : k))}</span>)}
             </div>
-            {geo.truncated ? <div className="c7-note" data-testid="f12-ifc-3d-cut">{t('ws.imx.if_3d_cut', { n: geo.boxes.length + (geo.noGeometry || 0), total: geo.total })}</div> : null}
-            {geo.noGeometry ? <div className="c7-note" data-testid="f12-ifc-3d-nogeo">{t('ws.imx.if_3d_nogeo', { n: geo.noGeometry })}</div> : null}
+            {activeGeo.truncated ? <div className="c7-note" data-testid="f12-ifc-3d-cut">{t('ws.imx.if_3d_cut', { n: activeGeo.boxes.length + (activeGeo.noGeometry || 0), total: activeGeo.total })}</div> : null}
+            {activeGeo.noGeometry ? <div className="c7-note" data-testid="f12-ifc-3d-nogeo">{t('ws.imx.if_3d_nogeo', { n: activeGeo.noGeometry })}</div> : null}
             <div className="c7-note"><Chip kind="warn">{t('ws.imx.tg_assumed')}</Chip> {t('ws.imx.if_3d_assumed')}</div>
           </>
         ) : <div className="c7-note" role="status" data-testid="f12-ifc-3d-reopen">{t('ws.imx.if_3d_reopen')}</div>

@@ -14,6 +14,7 @@ pub mod field_docx;
 pub mod field_pdf;
 pub mod field_xlsx;
 pub mod ifc43;
+pub mod ifc_model;
 pub mod import_check;
 pub mod import_summary;
 pub mod import_templates;
@@ -72,6 +73,12 @@ pub use field_xlsx::{
     FieldSheetMeta, FieldWorkbook, FieldXlsxError, ParsedFieldSheet, ROSTER_COLS, cell_ref,
     is_personal_sheet, map_template, norm_units, open_workbook, profile_for, read_pob_sheets,
     running_totals, write_roster_xlsx,
+};
+pub use ifc_model::{
+    BimBoundingBox, BimElement, BimMesh, BimModelSnapshot, BimSpatialNode, BimUnits,
+    IFCX_CORE_IMPORT_URI, IFCX_PINNED_VERSION, IfcModelParseResult, IfcModelWriteInput,
+    IfcModelWriteResult, IfcValidationReport, MAX_IFC_MODEL_BYTES, mesh_from_box, parse_ifc_model,
+    parse_ifcx_model, validate_ifc_step, validate_ifcx, write_ifc_model, write_ifcx_model,
 };
 pub use ifc43::{
     IfcCalendarDef, IfcPred, IfcReadResult, IfcScheduleInput, IfcTaskRecord, IfcWriteResult,

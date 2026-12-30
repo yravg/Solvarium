@@ -19,6 +19,7 @@ import { CATALOGUE } from '../src/dashboard/catalogue.ts';
 import { ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 import { paneKey, builtinDescription, descPaneResult, modesOf, modeSettings, placeInDashboard, placedWidgets, stackPanes } from '../src/dashboard/panes.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
+import { ganttLayoutActions } from '../src/state/ganttLayouts.ts';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
 import { entryOf } from '../src/workspace/logic/cmdRegistry.js';
@@ -29,6 +30,12 @@ const near = (a, b, m) => { assert.ok(Math.abs(a - b) < 1e-6, m + ' (' + a + ' v
 const here = dirname(fileURLToPath(import.meta.url)), srcDir = (f) => join(here, '../src', f).replace(/\\/g, '/');
 const START = '2024-07-15', DAY0 = Date.UTC(2024, 6, 15), DAY = 86400000;
 const samePts = (a, b, m) => { eq(a.pts.length, b.pts.length, m + ': same number of points'); a.pts.forEach((q, i) => { eq(q.t, b.pts[i].t, m + ' t ' + i); near(q.v, b.pts[i].v, m + ' v ' + i); }); };
+
+console.log('native Node import: Gantt layout actions use the current TypeScript modules');
+{
+  const app = { ...ganttLayoutActions, _gtUser: 'planner', project: { key: 'demo-project' }, _custom: { proj: { id: 'filed-project' } } };
+  eq(app.gtScope(), { user: 'planner', project: 'filed-project' }, 'real Gantt layout actions retain the filed project scope');
+}
 
 // ---------------------------------------------------------------- the construction demo with a real cost plan (as test-dashboard.mjs)
 const P = { ...E.buildConstruction(), ext: {} };
@@ -217,7 +224,6 @@ console.log('Place in dashboard: a valid widget through the ext writer, one undo
   // the app path: gtPlacePanes -> api.setExt('DASH') -> wsSetExt (undo snapshot)
   const app = { ...workspaceActions, project: P, state: { role: 'planner', gantt: { panels: ['cost'] }, editRev: 0 }, setState(f) { const o = typeof f === 'function' ? f(this.state) : f; this.state = { ...this.state, ...o }; },
     pushUpdate: noop, toastUndo: noop, snapUndo(label) { this._undo = { project: this.project, label }; }, undo() { this.project = this._undo.project; this._undo = null; } };
-  const { ganttLayoutActions } = await import('../src/state/ganttLayouts.ts');
   Object.assign(app, ganttLayoutActions);
   const { makeApi } = await import('../src/workspace/api.js');
   app.wsApi = () => makeApi(app);
