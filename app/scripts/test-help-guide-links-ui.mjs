@@ -19,16 +19,14 @@ async function runViewport(browser, name, viewport) {
   assert.equal(guideRes.status(), 200, `${name}: /docs/15-baselines-and-compare.html returned ${guideRes.status()}`);
 
   // 2. Open /demo?r=3 (GWF-02: single-digit deep link opens F03 Calendars)
-  await page.goto(BASE + '/demo?r=3', { waitUntil: 'networkidle', timeout: 30000 });
-  await page.waitForSelector('[data-testid="planner-welcome"], [data-testid="planner-checklist"]', { timeout: 15000 });
+  await page.goto(BASE + '/demo?r=3', { waitUntil: 'domcontentloaded', timeout: 30000 });
   if (viewport.width >= 1024) {
     await page.waitForSelector('[data-testid="ws-win-F03"]', { timeout: 15000 });
     if (SHOT_DIR) await page.screenshot({ path: `${SHOT_DIR}/01-deeplink-r3-${name}.png` });
   }
 
-  // Dismiss welcome -> select P6 role so checklist is visible
-  const roleBtn = page.locator('[data-testid="planner-role-p6"]');
-  if (await roleBtn.isVisible()) await roleBtn.click();
+  await page.getByTestId('planner-checklist-pill').click();
+  await page.getByTestId('planner-role-p6').click();
   await page.waitForSelector('[data-testid="planner-checklist"]', { timeout: 10000 });
 
   // 3. Click a Start here checklist step "Guide" link -> opens F220 to exact guide

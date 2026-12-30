@@ -743,9 +743,10 @@ if (want('host')) {
   const sizes = {};
   for (const id of ['F32', 'F58', 'F64', 'F68', 'F73']) {
     await pg.evaluate((i) => window.__wsApp.wsOpen(i), id);
-    await pg.waitForSelector(win(id) + ' .c6', { timeout: 15000 });
+    const screen = pg.getByTestId('ws-win-' + id).getByTestId(id.toLowerCase());
+    await screen.waitFor({ timeout: 15000 });
     sizes[id] = await pg.locator(win(id)).boundingBox();
-    ok(await pg.isVisible('[data-testid="' + id.toLowerCase() + '"]'), id + ' opens in the host');
+    ok(await screen.isVisible(), id + ' opens in the host');
   }
   // real numbers through the host
   await pg.evaluate(() => window.__wsApp.wsOpen('F32')); await pg.waitForTimeout(400);
@@ -753,7 +754,8 @@ if (want('host')) {
   // Ctrl+M inside F59 in the host toggles the material rows (the example is loaded first)
   await pg.evaluate(async () => { const M = await import('/src/workspace/logic/materials.js'); window.__wsApp.wsApi().setExt('F59', M.riversideExample(), 'x'); });
   await pg.evaluate(() => window.__wsApp.wsOpen('F59')); await pg.waitForTimeout(400);
-  await pg.click(win('F59') + ' .c6-head'); await pg.keyboard.press('Control+m'); await pg.waitForTimeout(300);
+  await pg.locator(win('F59')).getByTestId('f59').press('Control+m');
+  await pg.waitForTimeout(300);
   ok(await pg.isVisible(tid('f59-act-A12')), 'Ctrl+M inside F59 opens the "On activities" view');
   // docking: a c06 window docks right and keeps working
   await pg.evaluate(() => window.__wsApp.wsOpen('F58')); await pg.waitForTimeout(300);
