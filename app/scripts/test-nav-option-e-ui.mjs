@@ -94,7 +94,7 @@ async function run() {
     for (const viewport of [{ width: 2040, height: 1000 }, { width: 1024, height: 768 }]) {
       await page.setViewportSize(viewport);
       await tab('resources').click();
-      await toolbar.getByText('Resources Dictionary', { exact: true }).waitFor();
+      await toolbar.getByRole('button', { name: 'Resources Dictionary', exact: true }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
       await tab('schedule').click();
     }
@@ -102,7 +102,7 @@ async function run() {
     await page.locator('[data-testid^="gt-row-"]').first().waitFor();
     await page.locator('[data-testid^="gt-bar-"]:visible').first().waitFor();
     await tab('view').click();
-    await toolbar.getByText('Hide title bar', { exact: true }).click();
+    await toolbar.getByRole('button', { name: 'Hide title bar', exact: true }).click();
     const restore = page.getByTestId('oe-show-title-bar');
     await restore.waitFor();
     await page.reload({ waitUntil: 'networkidle' });
@@ -110,7 +110,7 @@ async function run() {
     await page.locator('.gt-row').first().waitFor();
     assert.equal(await restore.isVisible(), false);
     await tab('view').click();
-    await toolbar.getByText('Hide title bar', { exact: true }).click();
+    await toolbar.getByRole('button', { name: 'Hide title bar', exact: true }).click();
     await page.getByTestId('oe-search-btn').click();
     await page.getByTestId('wq-palette-input').fill('title bar');
     await page.getByTestId('wq-pal-row-fold-header').click();
@@ -123,6 +123,10 @@ async function run() {
     await page.keyboard.press('Escape');
     await page.getByTestId('oe-dropdown-resources').waitFor({ state: 'hidden' });
     assert.equal(await toolbar.getAttribute('data-active-menu'), 'resources');
+    await page.keyboard.press('Alt');
+    await page.getByTestId('keytips').waitFor();
+    assert.equal(await page.getByTestId('keytips').getAttribute('data-stage'), 'cmds');
+    await page.keyboard.press('Escape');
     await tab('schedule').click();
 
     const scale = await page.evaluate(() => {
@@ -151,7 +155,7 @@ async function run() {
     assert.ok(scale.mbarH >= 28 && scale.mbarH <= 32, `Menubar at true app scale ~30px (got ${scale.mbarH}px)`);
     assert.equal(scale.mbtnH, 26, `Menubar button height 26px (got ${scale.mbtnH}px)`);
     assert.equal(scale.mbtnFont, '12px', `Menubar font 12px (got ${scale.mbtnFont})`);
-    assert.equal(scale.tbtnH, 26, `Toolbar button height 26px (got ${scale.tbtnH}px)`);
+    assert.equal(scale.tbtnH, 24, `Compact toolbar button height 24px (got ${scale.tbtnH}px)`);
     assert.equal(scale.tbtnFont, '12px', `Toolbar font 12px (got ${scale.tbtnFont})`);
     assert.ok(scale.overflowX <= 2, `0 horizontal overflow at 1440x900 (delta=${scale.overflowX}px)`);
     assert.equal(scale.overlapRowMbar, false, '0 overlap between title row and menubar');
@@ -159,16 +163,58 @@ async function run() {
     assert.equal(scale.overlapTbarWf, false, '0 overlap between toolbar and workflow bar');
 
     const expectedMenuIds = ['file', 'edit', 'view', 'project', 'schedule', 'resources', 'analysis', 'reports', 'tools', 'help'];
+    const fullRibbonActions = {
+      file: ['rb-file-versions', 'F05'],
+      edit: ['rb-cmd-select-all', null],
+      view: ['rb-f-F03', 'F03'],
+      project: ['rb-f-F182', 'F182'],
+      schedule: ['rb-m-calc', null],
+      resources: ['rb-resource-F17', 'F17'],
+      analysis: ['rb-f-F66', 'F66'],
+      reports: ['rb-f-F47', 'F47'],
+      tools: ['rb-f-F183', 'F183'],
+      help: ['rb-new-all', 'F102'],
+    };
     const renderedIds = await page.$$eval('[data-testid^="oe-menu-"]', (els) => els.map((e) => e.getAttribute('data-menu-id')));
     assert.deepEqual(renderedIds, expectedMenuIds, 'All 10 classic menus rendered in exact order');
 
+    const inventories = new Set();
     for (const id of expectedMenuIds) {
       const activeView = page.url();
       await page.click(`[data-testid="oe-menu-${id}"]`);
       const drop = page.locator(`[data-testid="oe-dropdown-${id}"]`);
       assert.equal(await drop.isVisible(), false, `${id} label switches the toolbar with the dropdown closed`);
       assert.equal(await page.getByTestId('oe-toolbar').getAttribute('data-active-menu'), id);
-      assert.ok(await page.getByTestId('oe-toolbar').locator('button:not([data-testid="oe-tb-tb-customize"])').count() >= 4);
+      const counts = { file: [3, 3], edit: [2, 4], view: [5, 2], project: [3, 2], schedule: [4, 2], resources: [3, 3], analysis: [3, 3], reports: [3, 3], tools: [3, 3], help: [4, 2] };
+      const groups = toolbar.locator(`[data-testid^="oe-tb-group-${id}-"]`);
+      assert.deepEqual(await groups.evaluateAll(els => els.map(el => el.querySelectorAll('button:not([data-testid="oe-tb-tb-customize"])').length)), counts[id]);
+      assert.equal(await groups.last().getByTestId('oe-tb-tb-customize').count(), 1);
+      const compact = await groups.evaluateAll(els => els.map(group => {
+        const label = group.querySelector('.oe-tbar-glbl').getBoundingClientRect();
+        const icons = group.querySelector('.oe-tbar-gbtns').getBoundingClientRect();
+        return {
+          caption: Math.round(label.top), icons: Math.round(icons.top), bottom: Math.round(icons.bottom),
+          targets: Array.from(group.querySelectorAll('button'), button => {
+            const rect = button.getBoundingClientRect();
+            return rect.width >= 24 && rect.height >= 24;
+          }),
+        };
+      }));
+      assert.equal(compact[0].caption, compact[1].caption);
+      assert.equal(compact[0].icons, compact[1].icons);
+      assert.ok(compact.every(group => group.caption >= group.bottom && group.targets.every(Boolean)));
+      const band = page.locator('.oe-ribbon-band');
+      const contextual = await toolbar.boundingBox();
+      const fullRibbon = band.getByTestId('ribbon');
+      const full = await fullRibbon.boundingBox();
+      assert.ok(full && contextual.x < full.x && Math.abs(full.y - contextual.y) <= 1);
+      const commandIds = await fullRibbon.locator('.rb-cmd[data-testid]').evaluateAll(els => els.map(el => el.dataset.testid));
+      assert.ok(commandIds.includes(fullRibbonActions[id][0]), `${id} includes its representative full ribbon command`);
+      assert.equal(commandIds.includes('bar-tb-calc-cpm'), id === 'schedule', `${id} avoids the Schedule calculation fallback`);
+      inventories.add(commandIds.slice().sort().join(','));
+      assert.equal(await page.locator('.gtop [data-testid^="hdr-group-"]').count(), 0);
+      assert.equal(await page.getByTestId('oe-menubar').getByTestId('workspace-controls').count(), 1);
+      if (EVIDENCE) await page.getByTestId('option-e-nav').screenshot({ path: path.join(EVIDENCE, `strip-${DESKTOP.width}-${id}.png`), animations: 'disabled' });
       await page.getByTestId(`oe-open-${id}`).click();
       await drop.waitFor({ state: 'visible', timeout: 3000 });
       const info = await drop.evaluate((el) => {
@@ -182,6 +228,8 @@ async function run() {
       await drop.waitFor({ state: 'hidden', timeout: 3000 });
       assert.equal(page.url(), activeView, `${id} toolbar and dropdown leave the active view unchanged`);
     }
+    assert.equal(inventories.size, 10, 'All ten full ribbon inventories differ');
+    await tab('schedule').click();
     if (EVIDENCE) await page.screenshot({ path: path.join(EVIDENCE, `desktop-${DESKTOP.width}.png`), animations: 'disabled' });
 
     await page.click('[data-testid="oe-open-project"]');
@@ -214,7 +262,10 @@ async function run() {
     await page.waitForSelector('[data-testid="oe-recent-exports-pop"]', { timeout: 3000 });
     const popTop = await page.evaluate(() => Math.round(document.querySelector('[data-testid="oe-recent-exports-pop"]').getBoundingClientRect().top));
     assert.ok(popTop < 350, `Recent Exports popover opens above the fold (top=${popTop}px)`);
+    const customizeBox = await page.getByTestId('oe-tb-tb-customize').boundingBox();
+    assert.ok(customizeBox.y + customizeBox.height <= popTop);
     await page.keyboard.press('Escape');
+    await page.getByTestId('oe-recent-exports-pop').waitFor({ state: 'hidden' });
 
     await page.click('[data-testid="oe-tb-tb-customize"]');
     await page.waitForSelector('[data-testid="oe-customize-modal"]', { timeout: 3000 });
@@ -236,11 +287,36 @@ async function run() {
     await page.click('[data-testid="oe-customize-done"]');
     assert.equal(await page.locator('[data-testid="oe-tb-tb-pin-F66"]').count(), 0, 'Reset Defaults removes pinned F66');
 
+    for (const [id, [command, fid]] of Object.entries(fullRibbonActions)) {
+      await page.goto(srv.url + DEMO, { waitUntil: 'networkidle' });
+      await tab(id).click();
+      await page.getByTestId('ribbon').getByTestId(command).click();
+      if (fid) {
+        await page.locator('[data-testid^="ws-win-fid-"], [data-testid^="ws-tab-fid-"]').getByText(fid, { exact: true }).first().waitFor();
+      } else if (id === 'edit') {
+        await page.getByText(/^[1-9]\d* selected$/i).first().waitFor();
+      } else {
+        await page.getByTestId('rb-menu-m:calc').waitFor();
+        await page.keyboard.press('Escape');
+        await page.getByTestId('rb-menu-m:calc').waitFor({ state: 'hidden' });
+      }
+    }
+
     for (const mode of ['p6', 'spider']) {
       await page.getByTestId('hdr-mode').click();
       await page.getByTestId(`mode-${mode}`).click();
       await page.getByTestId('oe-open-file').waitFor({ state: 'hidden' });
       assert.equal(await page.locator('[data-active-menu]').count(), 0);
+      if (mode === 'spider') {
+        const toggle = page.getByTestId('sdpm-toolbar-toggle');
+        await toggle.click();
+        await page.getByTestId('oe-open-file').waitFor();
+        await page.reload({ waitUntil: 'networkidle' });
+        await page.getByTestId('oe-open-file').waitFor();
+        await toggle.click();
+        await page.getByTestId('sp-menu-btn-project').waitFor();
+        await page.getByTestId('oe-open-file').waitFor({ state: 'hidden' });
+      }
       await page.getByTestId('hdr-mode').click();
       await page.getByTestId('mode-solvarium').click();
       await page.getByTestId('oe-open-file').waitFor();
@@ -253,6 +329,20 @@ async function run() {
     await page.waitForTimeout(200);
     assert.equal(await page.locator('[data-testid="option-e-nav"]').count(), 0, 'Toggling back to Old UI hides Option E cleanly');
     assert.ok((await page.locator('[data-testid^="hdr-group-"]').count()) >= 6, 'Old UI group tabs restored cleanly');
+    await page.getByTestId('rb-collapse').click();
+    await page.getByTestId('ribbon').waitFor({ state: 'hidden' });
+    await page.getByTestId('hdr-group-schedule').click();
+    const peek = page.getByTestId('ribbon');
+    await peek.waitFor();
+    await peek.getByTestId('rb-m-calc').click();
+    await page.getByTestId('rb-menu-m:calc').waitFor();
+    assert.ok(await peek.isVisible(), 'A ribbon submenu leaves peek open');
+    await page.keyboard.press('Escape');
+    await peek.waitFor({ state: 'hidden' });
+    await page.getByTestId('hdr-group-schedule').click();
+    await peek.getByTestId('rb-f-F03').focus();
+    await page.keyboard.press('Enter');
+    await peek.waitFor({ state: 'hidden' });
     assert.equal(errors.length, 0, '0 desktop errors: ' + errors.join('; '));
     await ctx.close();
 

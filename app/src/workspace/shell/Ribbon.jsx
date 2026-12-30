@@ -41,13 +41,50 @@ import { placedAt, placementLabel } from '../../plugins/commands.ts';
 import { getMemberHidden, useMemberHidden, activeProjectId, isGroupHidden, isTabHidden, isFeatureHidden } from '../logic/memberHidden.ts';
 
 // The open group, the ribbon context and the toolbars the ribbon shows. Maintain (All toolbars) = the 20 P6-style toolbars first, then the Solvarium ones of every group.
-export function ribbonBars(app, m, tabs, rp) {
-  const gid = ribbonGroup(app), base = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' };
-  const fuseOk = fuseOn(), ctx = { ...base, tab: app.state.tab, sub: app.state.sub, acrView: (((app.state.an || {}).risk || {}).acumen || {}).view || 'exposure', fuseOk, guided: fuseOk && guidedActive(app.state), modelOn: !!app.state.modelOn };
+const SPLIT_RIBBONS = {
+  file: ['plan', ['file']],
+  edit: ['schedule', ['edit']],
+  view: ['schedule', ['layout', 'display']],
+  project: ['plan', ['screens', 'project']],
+  schedule: ['schedule'],
+  resources: ['resources'],
+  analysis: ['analyse'],
+  reports: ['report'],
+  tools: ['assist'],
+  help: ['learn'],
+};
+
+function resourceRibbon(menu, run) {
+  const groups = [
+    { id: 'dictionary', label: 'Resources', items: [] },
+    { id: 'availability', label: 'Availability', items: [] },
+    { id: 'cost', label: 'Materials & Cost', items: [] },
+  ];
+  let index = 0;
+  for (const item of menu.items) {
+    if (item.sub) continue;
+    if (item.sep) index++;
+    groups[index].items.push({
+      ...item,
+      onClick: () => run(item.act),
+      tip: [item.label, item.hint].filter(Boolean).join(' · '),
+      testid: 'rb-resource-' + item.fid,
+    });
+  }
+  return groups.filter(group => group.items.length).map(c => ({ id: 'resources.' + c.id, gid: 'resources', c }));
+}
+
+export function ribbonBars(app, m, tabs, rp, splitMenu = null, runSplitCommand = undefined) {
+  const [gid, clusters] = splitMenu ? SPLIT_RIBBONS[splitMenu.id] : [ribbonGroup(app)];
+  const base = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' };
+  const fuseOk = fuseOn(), ctx = { ...base, tab: app.state.tab, sub: app.state.sub, acrView: (((app.state.an || {}).risk || {}).acumen || {}).view || 'exposure', fuseOk, guided: fuseOk && (!splitMenu || splitMenu.id === 'analysis') && guidedActive(app.state), modelOn: !!app.state.modelOn };
   // PLG-011: the commands of installed extensions placed on this ribbon group; the Add-ins tab lists all of them
   const xs = gid === 'addins' ? runtimeFeatures().filter(f => f.ext && (f.ext.command || f.ext.window) && (f.placements || []).some(p => p.at === 'ribbon.group')) : placedAt(runtimeFeatures(), 'ribbon.group', { gid });
   const xbar = xs.length ? [{ id: 'x:' + gid, gid, c: { id: 'ext', label: tr('ws.rb.c_ext'), items: xs.map(f => ({ key: 'f:' + f.id, label: placementLabel(f, 'ribbon.group'), icon: 'fx', tip: f.name, act: { do: 'open', id: f.id }, testid: 'rb-x-' + f.id })) } }] : [];
-  const mt = maintainOn(rp), own = toolbarBars(gid, ctx, tabs, mt), st = styleBars(gid, ctx, tabs, mt);
+  const mt = !splitMenu && maintainOn(rp);
+  const own = gid === 'resources' && splitMenu ? resourceRibbon(splitMenu, runSplitCommand)
+    : toolbarBars(gid, ctx, tabs, mt).filter(bar => !clusters || clusters.includes(bar.c.id));
+  const st = clusters || gid === 'resources' ? [] : styleBars(gid, ctx, tabs, mt);
   const hid = getMemberHidden(), pid = activeProjectId(app);
   const keepIt = (it) => !hid.length || !((it.act && it.act.do === 'open' && isFeatureHidden(it.act.id, pid, hid)) || (it.act && it.act.tab && isTabHidden(it.act.tab, pid, hid)));
   const bars = dedupeRibbonBars(own, st, xbar, rp, currentMode(), mt)
@@ -551,7 +588,10 @@ export function FileTab({ app, m, tabs }) {
   );
 }
 
-export function Ribbon({ app, v, tabs, extra, m }) {
+export function Ribbon({ app, v, tabs, extra, m,
+  splitMenu = /** @type {import('../nav/optionETypes.ts').OptionEMenuGroup | null} */ (null),
+  runSplitCommand = /** @type {((act: import('../nav/optionETypes.ts').OptionEAction) => void) | undefined} */ (undefined),
+}) {
   const ready = m.ready, fuseOk = useFuse(), guided = fuseOk && guidedActive(app.state), rp = useRibbonPref();
   const hdrP = usePanels().get('header') || {};
   const p6Mode = hdrP.mode === 'p6' && !(app && app.state && app.state.simple && app.state.simple.on);
@@ -560,7 +600,7 @@ export function Ribbon({ app, v, tabs, extra, m }) {
   const [tbAt, setTbAt] = React.useState(null);
   const ribbonRef = React.useRef(null);
   const [scrollNav, setScrollNav] = React.useState({ left: false, right: false });
-  const { gid, ctx, bars } = ribbonBars(app, m, tabs, rp);
+  const { gid, ctx, bars } = ribbonBars(app, m, tabs, rp, splitMenu, runSplitCommand);
   const slim = rp.collapsed && !rp.peek;
   React.useEffect(() => {
     const el = ribbonRef.current;
@@ -577,6 +617,7 @@ export function Ribbon({ app, v, tabs, extra, m }) {
         el.scrollLeft += e.deltaY;
       }
     };
+    if (splitMenu) el.scrollLeft = 0;
     sync();
     const raf = typeof requestAnimationFrame !== 'undefined' ? requestAnimationFrame(sync) : 0;
     el.addEventListener('scroll', sync, { passive: true });
@@ -589,7 +630,7 @@ export function Ribbon({ app, v, tabs, extra, m }) {
       el.removeEventListener('wheel', onWheel);
       if (ro) ro.disconnect();
     };
-  }, [gid, iconOnly, slim, bars.length, hdrP.mode]);
+  }, [gid, splitMenu?.id, iconOnly, slim, bars.length, hdrP.mode]);
   const scrollRibbon = (dir) => {
     const el = ribbonRef.current;
     if (!el) return;
@@ -600,8 +641,17 @@ export function Ribbon({ app, v, tabs, extra, m }) {
     if (!rp.peek) return undefined;
     const away = (e) => { if (!e.target.closest || !e.target.closest('.ribbon, .hdr-groups, .pop, [role=menu]')) setPeek(false); };
     const esc = (e) => { if (e.key === 'Escape') setPeek(false); };
+    const host = ribbonRef.current;
+    const dismissOnCommand = (e) => {
+      const cmd = e.target.closest?.('.rb-items button.cmd:not(.rb-sub)');
+      if (cmd && host.contains(cmd)) setTimeout(() => setPeek(false), 0);
+    };
+    host?.addEventListener('click', dismissOnCommand);
     document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+    return () => {
+      host?.removeEventListener('click', dismissOnCommand);
+      document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc);
+    };
   }, [rp.peek]);
   const tbOf = (k) => m.tb.find(b => b.key === k) || {};
   const rd = ready && ctx.canRedo, save = tbOf('save'), dock = tbOf('dock');
@@ -616,19 +666,19 @@ export function Ribbon({ app, v, tabs, extra, m }) {
       </React.Fragment>
     );
   };
-  const model = ready && generateActive(app.state); // Schedule > Generate: the Model steps and their views (NAV-005)
+  const model = ready && (!splitMenu || splitMenu.id === 'schedule') && generateActive(app.state); // Schedule > Generate: the Model steps and their views (NAV-005)
   // where AnalysisShell draws the screen (App.jsx): an analysis tab, or Projects once its store is up
   const area = ready && !model && (ANALYSIS_TABS.includes(app.state.tab) || (app.state.tab === 'projects' && !!app.projApi));
-  const flow = guided || model ? <>{guided ? <AssureFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : null}{model ? <ModelFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : null}</> : null;
+  const showGuided = guided && (!splitMenu || splitMenu.id === 'analysis');
+  const flow = showGuided || model ? <>{showGuided ? <AssureFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : null}{model ? <ModelFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : null}</> : null;
   return (
     <>
     {pinMenu}
     <KeyTips />
     {slim ? flow : (
-    // taste-ignore U02 toolbar click only closes peek; commands inside are buttons
     <div className="rb-scroll-wrap">
       {scrollNav.left ? <button type="button" className="rb-scroll-btn left" data-testid="rb-scroll-left" aria-label={tr('ws.rb.scroll_left')} title={tr('ws.rb.scroll_left')} onClick={() => scrollRibbon(-1)}><G n="chevl" s={14} /></button> : null}
-      <div ref={ribbonRef} className={'ribbon' + (iconOnly ? ' icons' : '') + (p6Mode ? ' p6-icon-strip' : '')} data-testid="ribbon" data-mode={iconOnly ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
+      <div ref={ribbonRef} className={'ribbon' + (iconOnly ? ' icons' : '') + (p6Mode ? ' p6-icon-strip' : '')} data-testid="ribbon" data-mode={iconOnly ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }}>
         {flow}
         <Bars app={app} tabs={tabs} m={m} ctx={ctx} rp={rp} iconOnly={iconOnly} special={special} gid={gid} bars={bars} extra={extra} />
       </div>

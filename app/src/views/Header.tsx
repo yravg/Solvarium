@@ -444,6 +444,16 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
   });
   const deckOn = deckApplies(width);
   const compactDeck = React.useSyncExternalStore(subscribeUiMode, getUiMode, () => 'old') === 'new';
+  const [splitSdpm, setSplitSdpm] = useState(() => localStorage.getItem('solv.sdpmToolbar.v1') === 'split');
+  const desktop = formFactor(width) === 'desktop';
+  const sdpmChoice = compactDeck && desktop && curMode?.id === 'spider';
+  const combined = compactDeck && desktop && (curMode?.id === 'solvarium' || (sdpmChoice && splitSdpm));
+  const switchSdpm = () => {
+    const next = !splitSdpm;
+    localStorage.setItem('solv.sdpmToolbar.v1', next ? 'split' : 'existing');
+    setSplitSdpm(next);
+  };
+  const sdpmToggle = sdpmChoice ? <button type="button" className="oe-mbar-find" data-testid="sdpm-toolbar-toggle" onClick={switchSdpm}>{splitSdpm ? 'Use existing SDPM toolbar' : 'Use split menus'}</button> : null;
   const deck = <>
     {deckOn ? <WsDeckToggle collapsed={deckCollapsed} onToggle={toggleDeck} /> : null}
     {app && app.wsOpen ? <FavTabStar app={app} /> : null}
@@ -468,6 +478,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
     v.importError ? <div key="imperr" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--bad-ink)', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null,
   ].filter(Boolean);
   const openTree = () => { if (app && app.wsOpen) app.wsOpen('U13'); };
+  const showRibbon = !tree && !homePage && !isFocusTab(app && app.state && app.state.tab);
   return (
     <div className="gtop" data-nav="groups" onClickCapture={(e: any) => {
       if (pv && (e.ctrlKey || e.metaKey) && (e.target as Element | null)?.closest('[data-testid="switcher"],[data-testid="hdr-home"]')) { e.preventDefault(); e.stopPropagation(); pv.setNav(true); }
@@ -528,10 +539,17 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
           <ChromeToggles where="row" />
           <WinControls />
         </div>
-        {BarComp ? (
+        {combined ? (
+          <OptionENavBar app={app} v={v} splitMenus combinedRibbon
+            ribbon={showRibbon ? (menu, run) => <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} splitMenu={menu} runSplitCommand={run} /> : undefined}
+            utilities={<div className="gt-tabs ws-compact-deck oe-utilities" data-testid="workspace-controls" data-ws-deck-collapsed={deckCollapsed ? '1' : undefined}>
+              {deck}{tree ? null : <RibbonFold />}<ChromeToggles where="tabs" />{sdpmToggle}
+            </div>}
+          />
+        ) : BarComp ? (
           <div className="gt-barwrap">
             <React.Suspense fallback={null}><BarComp app={app} v={v} tabs={tabMap} m={m} /></React.Suspense>
-            {compactDeck && deckOn ? <div className="gt-tabs ws-compact-deck ws-menubar-deck" data-testid="workspace-controls" data-ws-deck-collapsed={deckCollapsed ? '1' : undefined}>{deck}</div> : null}
+            {compactDeck && deckOn ? <div className="gt-tabs ws-compact-deck ws-menubar-deck" data-testid="workspace-controls" data-ws-deck-collapsed={deckCollapsed ? '1' : undefined}>{deck}{sdpmToggle}</div> : sdpmToggle}
             <ChromeToggles where="tabs" />
           </div>
         ) : compactDeck ? (
@@ -547,7 +565,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
           <ChromeToggles where="tabs" />
         </div>
         )}
-        {tree || homePage || (!BarComp && compactDeck) || isFocusTab(app && app.state && app.state.tab) ? null : <div className="rb-row"><div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
+        {!combined && showRibbon && (BarComp || !compactDeck) ? <div className="rb-row"><div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div> : null}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />

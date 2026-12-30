@@ -33,7 +33,8 @@ export default function OptionERecentExportsPop({
     const r = anchorEl ? anchorEl.getBoundingClientRect() : null;
     const width = Math.min(360, window.innerWidth - 16);
     const left = r ? Math.max(8, Math.min(r.left, window.innerWidth - width - 8)) : Math.max(8, window.innerWidth - width - 12);
-    const top = r ? Math.min(r.bottom + 4, window.innerHeight - 160) : 72;
+    const band = anchorEl?.closest('.oe-ribbon-band')?.getBoundingClientRect();
+    const top = r ? Math.min((band?.bottom ?? r.bottom) + 4, window.innerHeight - 160) : 72;
     setPos({ left, top });
   }, [open, anchorEl]);
 
@@ -48,14 +49,16 @@ export default function OptionERecentExportsPop({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopImmediatePropagation();
         onClose();
+        anchorEl?.focus();
       }
     };
     document.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
     return () => {
       document.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
     };
   }, [open, anchorEl, onClose]);
 
