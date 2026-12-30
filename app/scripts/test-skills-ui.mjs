@@ -103,6 +103,8 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   ok(await count(pg, '[data-testid=f206]') === 1 && await count(pg, menu) === 0, tag + ': Skills health opens screen F206 and closes the menu');
   ok(await count(pg, '[data-testid=f206-same]') === 1 && await count(pg, '[data-testid=f206-stale-crane-check]') === 1, tag + ': F206 lists the same-name copy and the unused own skill');
   ok(await count(pg, '[data-testid=f206-row-crane-check]') === 1 && await count(pg, '[data-testid=f206-export]') === 1, tag + ': the table and the local export');
+  const layoutSuggestion = pg.getByTestId('ol-rec-dismiss');
+  if (await layoutSuggestion.isVisible()) await layoutSuggestion.click();
   await pg.locator('[data-testid=f206-auto-crane-check]').click();
   ok((await local(pg)).prefs.off.includes('crane-check'), tag + ': the F206 switch takes a skill out of Auto');
   ok(/r=F206/.test(pg.url()) && /F206/.test(await pg.locator('body').innerText()), tag + ': the link carries r=F206 and the window title shows F206');
