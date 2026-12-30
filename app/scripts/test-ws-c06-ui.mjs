@@ -159,12 +159,14 @@ if (want('F32')) {
   await set(pg, tid('f32-fix-' + e.id), '1000');
   ok(/1,000\.00/.test(await text(pg, tid('f32-etotal-' + e.id))), 'a fixed 1,000 on activity A (Spider profile)');
   const cpmBefore = await app(pg, () => JSON.stringify(window.__wsApp.project.activities.map(a => a.dur)));
-  await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
-  await open(pg, 'F32');
-  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
-  await pg.waitForTimeout(600);
+  await app(pg, async () => {
+    const a = window.__wsApp;
+    if (!await a.projNewUpdate(a._custom.proj.cutoffId)) throw new Error('Could not create the second Spider update');
+  });
+  await pg.reload();
+  await pg.waitForFunction(() => window.__wsApp?.project?.spiderSource && window.__wsApp?.projActive?.()?.cutoff.label === 'Update 2');
   const after = await app(pg, () => ({ ext: window.__wsApp.project.ext && window.__wsApp.project.ext.F32, label: window.__wsApp._custom && window.__wsApp._custom.proj && window.__wsApp._custom.proj.label, durs: JSON.stringify(window.__wsApp.project.activities.map(a => a.dur)) }));
-  ok(after.ext && after.ext.entries.length === 1 && after.ext.entries[0].fix === 1000 && /2/.test(after.label || ''), 'after Save version and a reload the entry is on the new version (' + after.label + ')');
+  ok(after.ext && after.ext.entries.length === 1 && after.ext.entries[0].fix === 1000 && after.label === 'Update 2', 'the cost entry reloads on the new update (' + after.label + ')');
   ok(after.durs === cpmBefore, 'the cost model changed no duration');
   await pg.click(tid('f32-tab-calc'));
   ok(/1,000\.00/.test(await text(pg, tid('f32-calc-FX'))), 'and the calculation shows it again');
