@@ -1215,8 +1215,8 @@ SECTIONS.loopguard = async function (pg, ok) {
 // sort, filter, an unreadable project, and a row click opening that project on the Gantt
 SECTIONS.portfolio = async function (pg, ok) {
   const rowsOf = async () => (await pg.locator('[data-testid="portfolio-row"]').allInnerTexts()).map(t => t.replace(/\s+/g, ' '));
-  // a built-in dataset with nothing stored: the empty state only
-  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-j30"]');
+  // An unsaved blank plan leaves the local project library empty.
+  await pg.evaluate(() => window.__wsApp.startBlank());
   await sub(pg, 'Projects', 'portfolio');
   const empty = (await pg.locator('[data-testid="portfolio-empty"]').innerText()).replace(/\s+/g, ' ');
   ok(/^No projects yet/.test(empty) && /Open Projects tab/.test(empty) && /Load demo/.test(empty) && !/\d/.test(empty) && !(await pg.locator('[data-testid="portfolio"]').count()), 'empty store: "' + empty.slice(0, 40) + '…" with Open Projects tab and Load demo, no table or zeros');
@@ -1251,6 +1251,8 @@ SECTIONS.portfolio = async function (pg, ok) {
   // the switcher text changes first, the tab follows; Presenting folds the ribbon (no marked tab to read), so the Gantt is told by its own tool row
   const opened = await pg.waitForSelector('[data-testid="gantt-play-strip"]', { timeout: 5000 }).then(() => 'Gantt', () => '');
   await wide(pg, 'today'); // the version picker lives in the ribbon, which Presenting folds (the preset opens the Gantt, where the row led)
+  const discardLayout = pg.getByTestId('hdr-layout-save-no');
+  if (await discardLayout.isVisible()) await discardLayout.click();
   const title = await pg.getByTestId('version-picker-btn').getAttribute('title');
   const pick = title.split(' · ').slice(1).join(' · ');
   const [, rev, d] = riv.match(/(Update \d+) (\d\d\/\d\d\/\d{4})/);
@@ -1258,13 +1260,19 @@ SECTIONS.portfolio = async function (pg, ok) {
   ok(opened === 'Gantt', 'the row opens the Gantt tab (read: ' + opened + ')');
   ok(pick.startsWith(rev) && pick.includes(hd[1] + '-' + hd[2] + '-' + hd[3].slice(2)), 'header: SP-ROAD-5, ' + pick + ' (row: ' + rev + ', ' + d + ')');
   // an unreadable project: its badge, the other row still loads
-  await wide(pg);
-  await pg.evaluate(() => { const k = Object.keys(localStorage).filter(x => /^airl\.projects\.v1\.p\./.test(x)).sort()[0]; localStorage[k] = '{not json'; });
+  await pg.evaluate(() => {
+    const { projects } = JSON.parse(localStorage.getItem('airl.projects.v1'));
+    const demo = projects.find(project => project.code === 'DEMO-J30');
+    localStorage.setItem('airl.projects.v1.p.' + demo.cutoffs[0].id, '{not json');
+  });
   await sub(pg, 'Projects', 'portfolio');
   await pfFull(pg);
   await pg.click('[data-testid="portfolio"] button:text-is("Refresh")');
   await pg.waitForSelector('[data-testid="portfolio-row-failed"]');
-  ok(/Could not read project/.test(await pg.locator('[data-testid="portfolio-row-failed"]').innerText()) && (await rowsOf()).length === 1, 'an unreadable project shows "Could not read project" and the other row still loads');
+  const unreadable = await pg.getByTestId('portfolio-row-failed').innerText();
+  const remaining = await rowsOf();
+  ok(/DEMO-J30|j301_1/.test(unreadable) && /Could not read project/.test(unreadable) && remaining.length === 1 && /SP-ROAD-5/.test(remaining[0]),
+    'the unreadable schedule is named and the bridge project still loads');
 };
 
 // T-25-08: Validation > DCMA on real results: every check's hover text names its measured value and limit, every
@@ -1480,7 +1488,7 @@ SECTIONS.receive = async function (pg, ok) {
   };
   const spider = fs.readFileSync(new URL('../public/uploads/solvarium-demo/corridor_1.json', import.meta.url));
   await receive('corridor_1.json', spider);
-  const s1 = await scored('1km_road_1');
+  const s1 = await scored('corridor_1');
   ok(s1 != null && /Pass|Return|Revise|Comments/i.test(await hist()), 'a Spider .json is received and scored against the scheme: score ' + s1);
   const d = n => 46000 + n; // Excel serial days
   const xlsx = writeXlsx([{ name: 'Tasks', rows: [['Task', 'Start', 'End', 'Progress'], ['Earthworks'], ['Clear site', d(0), d(4), 0], ['Excavate', d(5), d(12), 0], ['Pave', d(13), d(20), 0]] }]);
@@ -1529,13 +1537,13 @@ SECTIONS.importpreview = async function (pg, ok) {
   const shown = async () => { await P.waitFor(); return { fmt: await P.locator('[data-testid="import-preview-format"]').innerText(), counts: await P.locator('[data-testid="import-preview-counts"]').innerText() }; };
   const pick = async (file) => { await pg.setInputFiles('[data-testid="import-input"]', file); return shown(); };
   let p = await pick(xer);
-  ok(p.fmt === 'Primavera P6 XER' && /^\d+ activities · \d+ links · data date \S/.test(p.counts), 'a picked .xer is previewed before anything loads: ' + p.fmt + ' · ' + p.counts);
+  ok(p.fmt === 'Classic Layout XER' && /^30 activities · 41 links · data date \S/.test(p.counts), 'a picked .xer is previewed before anything loads: ' + p.fmt + ' · ' + p.counts);
   ok(/WARNINGS/.test(await P.locator('[data-testid="import-preview-warnings"]').innerText()), 'the preview lists the reader warnings (or says there are none)');
   await pg.click('[data-testid="import-preview-cancel"]');
   await P.waitFor({ state: 'detached' });
   ok(await ganttSnap(pg) === g0 && !(await pg.locator('[data-testid="import-panel"]').count()), 'Cancel closes the preview and the open project is unchanged');
   let gLast = g0;
-  for (const [name, body, want, row, links] of [['plan-p6.xml', P6_XML_MINI, 'Primavera P6 XML', 'Xml A10', 4], ['plan-msp.xml', MSP_XML_MINI, 'MS Project XML', 'Msp Dig', 3]]) {
+  for (const [name, body, want, row, links] of [['plan-p6.xml', P6_XML_MINI, 'Classic Layout XML', 'Xml A10', 4], ['plan-msp.xml', MSP_XML_MINI, 'MS Project XML', 'Msp Dig', 3]]) {
     p = await pick({ name, mimeType: 'text/xml', buffer: Buffer.from(body) });
     ok(p.fmt === want && new RegExp('^4 activities · ' + links + ' links').test(p.counts), name + ' is detected as ' + p.fmt + ' · ' + p.counts);
     await pg.click('[data-testid="import-preview-confirm"]');
@@ -1553,7 +1561,7 @@ SECTIONS.importpreview = async function (pg, ok) {
   await openTab(pg, 'Agent');
   await pg.setInputFiles('[data-testid="agent-attach"]', xer);
   p = await shown();
-  ok(p.fmt === 'Primavera P6 XER', 'the agent 📎 attach opens the same preview: ' + p.fmt + ' · ' + p.counts);
+  ok(p.fmt === 'Classic Layout XER' && /^30 activities · 41 links · data date \S/.test(p.counts), 'the agent 📎 attach opens the same preview: ' + p.fmt + ' · ' + p.counts);
   await pg.click('[data-testid="import-preview-cancel"]');
   await P.waitFor({ state: 'detached' });
 };
@@ -1562,6 +1570,7 @@ SECTIONS.importpreview = async function (pg, ok) {
 // has no successor it proposes the link to the finish as a cleanse row, nothing moves until Accept, and Accept
 // writes the link into the schedule
 SECTIONS.fixopenends = async function (pg, ok) {
+  await ganttSnap(pg);
   const xml = P6_XML_MINI.replace(/<Relationship><ObjectId>4<\/ObjectId>.*?<\/Relationship>/, '');
   await pg.setInputFiles('[data-testid="import-input"]', { name: 'open-end.xml', mimeType: 'text/xml', buffer: Buffer.from(xml) });
   await pg.click('[data-testid="import-preview-confirm"]');
@@ -1621,12 +1630,32 @@ SECTIONS.healthmd = async function (pg, ok) {
 // T-59-03: on the demo the Reports tab previews every package: the forensic package from the fixture diff, windows,
 // half-step and TIA, the risk package from the fixture Monte Carlo run; previewing never changes the schedule
 SECTIONS.packpreview = async function (pg, ok) {
+  const uiMode = async mode => {
+    const collapsed = pg.locator('[data-testid="hdr-right-toggle"].is-collapsed');
+    if (await collapsed.isVisible()) await collapsed.click();
+    await pg.getByTestId('settings-toggle').click();
+    await pg.getByTestId('ui-mode-' + mode).click();
+    await pg.keyboard.press('Escape');
+  };
+  const reportsWorkspace = async () => {
+    await uiMode('new');
+    await pg.getByTestId('oe-menu-reports').click();
+    await pg.getByTestId('oe-dropdown-reports').getByText('Reports Workspace', { exact: true }).click();
+    await pg.getByTestId('rpt-live-preview-root').waitFor();
+  };
   const csv0 = await scheduleCsv(pg);
-  await sub(pg, 'Reports', 'reports');
+  await reportsWorkspace();
   const skip = pg.locator('button:has-text("Skip onboarding")'); // the Get started card covers the pack buttons
   if (await skip.count()) await skip.first().click();
-  const view = async (k) => {
+  const view = async (k, sample) => {
     await pg.click('[data-testid="pack-' + k + '"]');
+    const live = pg.frameLocator('[data-testid="rpt-live-preview-iframe"]');
+    const cover = live.getByText(/Riverside · 30 · rev 07/).first();
+    await cover.waitFor();
+    ok(await cover.isVisible(), k + ' live preview names the project and revision on the cover');
+    await pg.getByTestId('rpt-live-preview-page-next').click();
+    await live.getByText(sample).first().waitFor();
+    ok(await live.getByText(sample).first().isVisible(), k + ' live preview renders schedule data');
     await pg.click('[data-testid="pack-preview"]:not([disabled])');
     const fr = pg.frameLocator('[data-testid="report-preview"] iframe');
     const t = (await fr.locator('body').innerText()).replace(/\s+/g, ' ');
@@ -1634,16 +1663,17 @@ SECTIONS.packpreview = async function (pg, ok) {
     await pg.waitForSelector('[data-testid="report-preview"]', { state: 'detached' });
     return t;
   };
-  const f = await view('forensic');
+  const f = await view('forensic', /Diff · MIP 3\.3 · rev 06 → rev 07/i);
   ok(/Diff · MIP 3\.3 · rev 06 → rev 07/i.test(f) && /The finish moved \+\d+ wd/.test(f), 'forensic preview: diff of rev 06 → rev 07 with the finish movement (' + (f.match(/The finish moved \S+ wd/) || [''])[0] + ')');
   ok(/Half-step · MIP 3\.4/i.test(f) && /M060 Handover \(demo value\)/.test(f) && /EV-04 Roof plant platform/.test(f) && /Update windows/i.test(f) && /W6\s+rev 06 → 07/.test(f), 'forensic preview: half-step, TIA and update-window tables from the fixtures');
-  const r = await view('risk');
+  const r = await view('risk', /P80/);
   ok(/P50 P80 P90/.test(r) && /12\/12\/2024/.test(r) && /MEP second fix/.test(r) && /demo value/.test(r), 'risk preview: P-dates, criticality and the run from the fixture Monte Carlo result');
+  await uiMode('old');
   ok(await scheduleCsv(pg) === csv0, 'previewing both packages leaves the schedule export unchanged');
   // a real project with two versions: the forensic package lists its update window from the stored versions
   await openDemo(pg, 'DEMO-RIV');
   await createProjectUpdate(pg, 2);
-  await sub(pg, 'Reports', 'reports');
+  await reportsWorkspace();
   await pg.click('[data-testid="pack-forensic"]');
   await pg.waitForSelector('[data-testid="pack-generate"]:not([disabled])');
   await pg.waitForTimeout(1500); // the stored versions load for the window list
