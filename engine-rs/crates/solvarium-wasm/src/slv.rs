@@ -89,6 +89,7 @@ pub fn slv_import_foreign(format: &str, bytes: &[u8], filename: &str) -> String 
             SlvFormat::Mspdi => "mspdi",
             SlvFormat::Mpp => "mpp",
             SlvFormat::Ifc => "ifc",
+            SlvFormat::Ifcx => "ifcx",
             SlvFormat::Json => "json",
             SlvFormat::Xlsx => "xlsx",
             SlvFormat::Unknown => "unknown",

@@ -450,6 +450,10 @@ pub struct SlvDocument {
     pub extensions: SlvExtensionsDomain,
     #[serde(default)]
     pub dictionaries: SharedDictionaries,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bim_model: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rulebook_controls: Option<Value>,
     #[serde(default)]
     pub envelope: Option<SourceEnvelope>,
 }

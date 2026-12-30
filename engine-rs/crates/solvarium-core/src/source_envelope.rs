@@ -35,6 +35,14 @@ pub struct SourceEnvelope {
     pub mpp_probe: Option<Value>,
     #[serde(default)]
     pub ifc_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ifcx_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raw_source_bytes: Option<Vec<u8>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unknown_fields: Option<Value>,
 }
 
 impl SourceEnvelope {
@@ -45,5 +53,8 @@ impl SourceEnvelope {
             || self.raw_json.is_some()
             || self.mpp_probe.is_some()
             || self.ifc_text.is_some()
+            || self.ifcx_text.is_some()
+            || self.raw_source_bytes.is_some()
+            || self.unknown_fields.is_some()
     }
 }
