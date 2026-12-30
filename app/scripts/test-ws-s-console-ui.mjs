@@ -1,3 +1,5 @@
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 // UI smoke of the scripts-console boards (S-01..S-06) in the workspace dev harness (dev server on UI_URL). Synthetic data, no client files.
 //
 // Usage: node node_modules/vite/bin/vite.js --port 33241 & UI_URL=http://localhost:33241 node scripts/test-ws-s-console-ui.mjs   (SHOTS=<dir> saves a screenshot per board)
@@ -13,6 +15,7 @@ async function page(perms) {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, ...(perms ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) });
   await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
+  await seedReturningPlanner(pg);
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
   return pg;
@@ -232,7 +235,7 @@ console.log('S-04 risk menu and Risk results (F98)');
 {
   const pg = await page(true);
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
-  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
   await pg.waitForSelector('[data-testid="rb-menus-btn"], [data-testid="bar-risk"]', { timeout: 20000 });
   await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' })); await pg.waitForTimeout(300);
   // the ribbon builds its Menus dropdown when it opens: close it first so every call sees the current project
@@ -286,7 +289,7 @@ console.log('S-04 risk menu and Risk results (F98)');
   await pg.waitForSelector('#rr-msg, [data-testid="rr-msg"]', { timeout: 10000 }).catch(() => {});
   const after = await pg.evaluate((ids) => ids.map(id => window.__wsApp.project.activities.find(x => x.id === id).dur), seed.ids);
   ok(after.some((d, i) => d !== seed.before[i]) && after.every((d, i) => d >= seed.before[i]), 'Apply writes the P80 durations into the plan: ' + seed.before + ' -> ' + after);
-  await pg.click('[data-testid="hdr-undo"]'); await pg.waitForTimeout(400);
+  await pg.click('[data-testid="wq-undo"]'); await pg.waitForTimeout(400);
   const undone = await pg.evaluate((ids) => ids.map(id => window.__wsApp.project.activities.find(x => x.id === id).dur), seed.ids);
   ok(undone.join() === seed.before.join(), 'one Undo restores every duration');
   // delete dialog
@@ -343,7 +346,7 @@ console.log('S-05 Action > Script submenu and Execute script (F100)');
 {
   const pg = await page(true);
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
-  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
   await pg.waitForSelector('[data-testid="rb-menus-btn"], [data-testid="bar-action"]', { timeout: 20000 });
   await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' })); await pg.waitForTimeout(300);
   const menu = async () => { await pg.evaluate(() => window.__wsApp.setState({ menu: null })); await pg.waitForTimeout(250); if (await has(pg, '[data-testid="rb-menus-btn"]')) await pg.click('[data-testid="rb-menus-btn"]'); await pg.click('[data-testid="bar-action"]'); await pg.waitForSelector('[data-testid="bar-menu-action"] [role="menuitem"]'); await pg.hover('[data-testid="bar-item-as:script"]'); await pg.waitForSelector('[data-testid="bar-sub-as:script"]'); };
@@ -434,7 +437,7 @@ console.log('S-06 Project menu: Send notifications and Create standard reference
 {
   const pg = await page(true);
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
-  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
   await pg.waitForSelector('[data-testid="rb-menus-btn"], [data-testid="bar-project"]', { timeout: 20000 });
   await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' })); await pg.waitForTimeout(300);
   const menu = async () => { await pg.evaluate(() => window.__wsApp.setState({ menu: null })); await pg.waitForTimeout(250); if (await has(pg, '[data-testid="rb-menus-btn"]')) await pg.click('[data-testid="rb-menus-btn"]'); await pg.click('[data-testid="bar-project"]'); await pg.waitForSelector('[data-testid="bar-menu-project"] [role="menuitem"]'); };
