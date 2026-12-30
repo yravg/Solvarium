@@ -569,3 +569,20 @@ for(const data of [mixedImport,JSON.parse(JSON.stringify(mixedImport))]){
   assert.deepEqual(charts[1].series[0].pts[0],{t:0,v:0});
   assert.deepEqual(charts[1].series[0].pts.at(-1),{t:35,v:70});
 }
+
+const explicitProfiles=Object.fromEntries(savedProfiles([
+  [0x3f00,0x5401,50],[0x3f00,0x6401,20],
+  [0x3f01,0x5401,999],[0x3f01,0x6401,0]
+],{costs:[{Code:'included'},{Code:'outside'}]}).map(([key,pair])=>[key,{full:pair}]));
+const accrualProject={...mixedProject,activities:[mixedProject.activities[0]],ext:{SPMODES:{
+  values:explicitProfiles,
+  plans:[{code:'TOT',centre:true,name:'Total',components:['included'],amounts:{full:140}}]
+}}};
+const accrualQuery={...mixedQuery,ids:['TOT'],raw:{...mixedQuery.raw,series:[{text:'P CenterCost:TOT'}]}};
+const accrualSchedule={S:{full:0},F:{full:14},makespan:14};
+const accrued=spiderCosts(accrualProject,accrualSchedule,accrualQuery)!;
+assert.equal(accrued.explicitAccrual,true);
+assert.deepEqual(bucketSeries(accrued.series[0],'week',true,mixedDay0,true).pts,[{t:0,v:85},{t:7,v:140}]);
+const older=spiderCosts({...accrualProject,ext:{SPMODES:{...accrualProject.ext.SPMODES,values:{}}}},accrualSchedule,accrualQuery)!;
+assert.deepEqual(bucketSeries(older.series[0],'week',true,mixedDay0,true).pts,[{t:0,v:70},{t:7,v:140}]);
+assert.equal(savedPeriodLabels([{...sample,value:12.294999999999998}],2,true)[0].text,'12.29');

@@ -78,11 +78,11 @@ export function savedTicks(lo:number,hi:number,h:number){
   return values.map(v=>({v,y:6+height*(hi-v)/span,label:v.toFixed(2).replace(/(?<=.)(?=(\d{3})+\.)/g,' ')}));
 }
 
-export function savedPeriodLabels(bars:{value:number;key:string;x:number;gap:number;w:number;periodX?:number;periodW?:number}[],decimals=2) {
+export function savedPeriodLabels(bars:{value:number;key:string;x:number;gap:number;w:number;periodX?:number;periodW?:number}[],decimals=2,explicitAccrual=false) {
   return bars.flatMap(b=>{
     const w=b.periodW ?? b.w+2*b.gap;
     if(w<1 || !Number.isFinite(b.value))return [];
-    const value=Number(b.value.toPrecision(14));
+    const value=explicitAccrual?b.value:Number(b.value.toPrecision(14));
     const [integer,fraction]=value.toFixed(decimals).split('.');
     const text=integer.replace(/\B(?=(\d{3})+$)/g,' ')+(fraction==null?'':'.'+fraction);
     return [{key:b.key,x:b.periodX ?? b.x-b.gap,w,text}];

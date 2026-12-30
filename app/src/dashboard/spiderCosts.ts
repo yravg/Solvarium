@@ -1,12 +1,14 @@
 import {workProfile} from './spiderProfiles.ts';
 import {sourceSpan,sourceSeries} from './spiderLoads.ts';
 import { sCurve } from '../analysis/timecost/playback.ts';
+import { wasmAccruedCostCurve } from '../engine/analysisWasmBridge.ts';
 
-type Plan = { code: string; centre: boolean; materials?:string[]; name: string; amounts: Record<string, number> };
+type Plan = { code: string; centre: boolean; materials?:string[]; components?:string[]; name: string; amounts: Record<string, number> };
 
 export function spiderCosts(project: any, schedule: any, query: any) {
   const origin=Date.parse(project.startDate+'T00:00:00Z');
   const inputs=sourceSeries(query);
+  const savedValues=project.ext?.SPMODES?.values;
   const profile=Number.isFinite(origin) && query.raw?.diag && schedule.makespan>0 && schedule.makespan<=36525 ? workProfile(project,origin) : null;
   const source=new Map<string,any>((project.spiderSource?.activities||[]).map((x:any)=>[x.Code,x]));
   const diag=query.raw?.diag;
@@ -22,11 +24,19 @@ export function spiderCosts(project: any, schedule: any, query: any) {
     if(!rates.has(row.MatCode))rates.set(row.MatCode,[]);
     rates.get(row.MatCode)!.push(row);
   }
+  let explicitAccrual=false;
   const curve=(values:Record<string,number>,late=false,plan?:Plan,parent?:Plan,sign=1)=>{
     const allowed=parent?.materials && new Set(parent.materials);
     const included=plan?.materials && new Set(plan.materials);
     const daily=new Float64Array(Math.ceil(schedule.makespan)+1);
+    const profileByComponent=new Map<string,Record<string,string>>();
+    const components=plan?.centre?plan.components:plan?[plan.code]:undefined;
+    for(const code of components || []){
+      const amounts=savedValues?.['c_prf_'+code];
+      if(amounts)profileByComponent.set(code,amounts);
+    }
     let first=daily.length,last=-1;
+    let hasAccrual=false;
     const add=(day:number,value:number)=>{
       const index=Math.min(day,daily.length-1);
       if(index<0 || value===0)return;
@@ -37,7 +47,18 @@ export function spiderCosts(project: any, schedule: any, query: any) {
     for(const a of project.activities){
       let value=Number(values[a.id]);
       if(!Number.isFinite(value)||!value)continue;
-      let fixed=0;
+      let startCost=0,finishCost=0;
+      const explicit=new Set<string>();
+      for(const [code,amounts] of profileByComponent){
+        const pair=amounts[a.id];
+        if(typeof pair!=='string' || !pair.includes(';'))continue;
+        const [start,finish]=pair.split(';').map(Number);
+        if(!Number.isFinite(start) || !Number.isFinite(finish))continue;
+        hasAccrual=true;
+        explicit.add(code);
+        startCost+=start;
+        finishCost+=finish;
+      }
       for(const m of materials.get(a.id)||[]){
         for(const rate of rates.get(m.MatCode)||[]){
           if(plan && !plan.centre && plan.code!==rate.CostCode)continue;
@@ -45,23 +66,29 @@ export function spiderCosts(project: any, schedule: any, query: any) {
           if(!Number.isFinite(price) || !Number.isFinite(+m.Plan))continue;
           if(allowed && (!allowed.has(m.MatCode) || +m.Plan<0 && Number(parent?.amounts[a.id]??0)===0)){value-=price*Number(m.Plan);continue}
           if(included && !included.has(m.MatCode))continue;
-          if(m.Fix && +m.Fix!==+m.Plan && Number.isFinite(+m.Fix))fixed+=price*Number(m.Fix);
+          if(!explicit.has(rate.CostCode) && m.Fix && +m.Fix!==+m.Plan && Number.isFinite(+m.Fix))finishCost+=price*Number(m.Fix);
         }
       }
       const row={...source.get(a.id),...project.ext?.SPMODES?.viewDates?.[a.id]};
       const span=(late && sourceSpan({Start:row?.AlapStart,Fin:row?.AlapFin},origin)) || {start:schedule.S[a.id],finish:schedule.F[a.id]};
       const fractions=profile?.weights(a.cal,span,a.id) ?? [];
       if(!fractions.length && Number.isFinite(span.start))fractions.push({d:Math.floor(span.start),share:1});
-      if(fractions.length)add(fractions[fractions.length-1].d,sign*fixed);
-      for(const {d,share} of fractions)add(d,sign*(value-fixed)*share);
+      if(fractions.length){
+        add(fractions[0].d,sign*startCost);
+        add(fractions[fractions.length-1].d,sign*finishCost);
+      }
+      const spread=sign*(value-startCost-finishCost);
+      for(const {d,share} of fractions)add(d,spread*share);
     }
+    explicitAccrual ||= hasAccrual;
+    const from=compactHistogram?first:0;
+    const rows=daily.subarray(from,compactHistogram?last+1:daily.length);
     let sum=0;
-    if(!compactHistogram)return Array.from(daily,(v,t)=>({t,v:sum+=v}));
-    const pts:{t:number;v:number}[]=[];
-    for(let t=first;t<=last;t++)pts.push({t,v:sum+=daily[t]});
-    return pts;
+    return hasAccrual
+      ? Array.from(wasmAccruedCostCurve(rows),(v,i)=>({t:from+i,v}))
+      : Array.from(rows,(v,i)=>({t:from+i,v:sum+=v}));
   };
-  const totals=project.ext?.SPMODES?.values?.CostPlan;
+  const totals=savedValues?.CostPlan;
   if(profile && query.alap && totals && inputs.length===2 && inputs.every((s:any)=>s.kind==='Field' && s.code==='CostTotal')){
     return {series:inputs.map((s:any,i:number)=>({name:s.name,color:s.color,agg:'cum',pts:curve(totals,i===1)})),unit:''};
   }
@@ -78,5 +105,5 @@ export function spiderCosts(project: any, schedule: any, query: any) {
     const per = Object.fromEntries(Object.entries(amounts).map(([id, td]) => [id, { td: sign * td }]));
     return { name, ...(centre && query.split === 'component' ? { dash: '4 3' } : {}), pts: sCurve(project, schedule, per, 0, Math.ceil(schedule.makespan)), agg: 'cum' };
   });
-  return { series, unit: '' };
+  return { series, unit: '', explicitAccrual };
 }

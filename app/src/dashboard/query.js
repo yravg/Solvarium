@@ -455,6 +455,7 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
   }
   const res = out(clean, r.unit || '', notes.join(' · ') || undefined);
   if (r.text != null) res.text = r.text;
+  if (r.explicitAccrual) res.explicitAccrual = true;
   if (r.indexed) res.indexed = true; // not on the time axis: a Gantt pane spaces the points evenly
   return res;
 }
