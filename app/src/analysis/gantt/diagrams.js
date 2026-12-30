@@ -67,7 +67,7 @@ export function paneShapes(form, series, px, h, [vmin, vmax], lastPeriodEnd) {
     const end = pts[n + 1]?.t ?? (last > q.t ? last : q.t + (n ? q.t - pts[n - 1].t : 1));
     const per = (end - q.t) * px, gap = Math.min(1, per * 0.15), w = Math.max(0.5, (per - 2 * gap) / k);
     const key = q.v > 0 ? 'u' + q.t : 'd' + q.t, v0 = stack ? base.get(key) || 0 : 0, v1 = v0 + q.v; if (stack) base.set(key, v1);
-    bars.push({ value:q.v, baseValue:v0, gap:gap/k, periodX:q.t*px+(stack?0:j*per/k), periodW:per/k, key: 'b' + i + ':' + q.t, t: q.t, x: +(q.t * px + gap + (stack ? 0 : j * w)).toFixed(1), y: +Math.min(y(v0), y(v1)).toFixed(1), w: +w.toFixed(1), h: Math.max(0.5, +Math.abs(y(v1) - y(v0)).toFixed(1)), color: series[i].color });
+    bars.push({ value:q.v, baseValue:v0, gap:gap/k, periodX:q.t*px+(stack?0:j*per/k), periodW:per/k, ...(last > q.t ? { closingEdge:last*px } : {}), key: 'b' + i + ':' + q.t, t: q.t, x: +(q.t * px + gap + (stack ? 0 : j * w)).toFixed(1), y: +Math.min(y(v0), y(v1)).toFixed(1), w: +w.toFixed(1), h: Math.max(0.5, +Math.abs(y(v1) - y(v0)).toFixed(1)), color: series[i].color });
   }));
   const [a, b] = form === 'banana' ? series.filter(s => !s.point && s.pts.length) : [];
   const xy = (q) => (q.t * px).toFixed(1) + ',' + y(q.v).toFixed(1), band = b ? 'M' + [...a.pts.map(xy), ...b.pts.slice().reverse().map(xy)].join(' L') + ' Z' : null;
