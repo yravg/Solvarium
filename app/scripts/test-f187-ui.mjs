@@ -29,7 +29,7 @@ for (const scheme of ['light', 'dark']) {
     ok(await pg.locator(W + '.bim-rtabs [role="tab"]').count() === 10, 'ten ribbon tabs');
     ok(await pg.isVisible(T('bim-ribbon-manage')) && await pg.locator(W + '[data-testid="bim-ribbon-manage"] .bim-cmd').count() === 18, 'Manage tab first, 18 commands');
     const pi = pg.locator(T('bim-cmd-delete-elements'));
-    ok(await pi.getAttribute('aria-disabled') === 'true' && /stage B3 \(row BIM-172\)/.test(await pi.getAttribute('title')), 'a command not built is disabled with its stage and row');
+    ok(await pi.getAttribute('aria-disabled') === 'true' && /Delete Elements.*Preview.*future release/.test(await pi.getAttribute('title')), 'Delete Elements is disabled and its tooltip explains its preview status');
     await pg.click(T('bim-tab-cost'));
     ok(await pg.isVisible(T('bim-ribbon-cost')) && await pg.isVisible(W + '.bim-rq'), 'Cost tab with the "our best fit" mark');
     await pg.click(T('bim-file'));
@@ -141,6 +141,7 @@ for (const scheme of ['light', 'dark']) {
       await pg.waitForSelector(T('bim-msg') + ':has-text("Element #")');
       const picked = (await pg.textContent(T('bim-msg'))).match(/#(\d+)/)[1];
       const row = picked === '40' ? 'bim-be-row-wall-a' : 'bim-be-row-wall-b';
+      await pg.locator(T(row) + '[aria-selected="true"]').waitFor({ timeout: 5000 });
       ok(await pg.isVisible(T(row)) && await pg.getAttribute(T(row), 'aria-selected') === 'true', 'a 3D pick opens the tree to the element and selects it (#' + picked + ')');
       ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no overflow with the explorer open');
 
@@ -566,7 +567,10 @@ for (const scheme of ['light', 'dark']) {
       await pg.keyboard.press('Escape');
       await pg.click(T('bim-file'));
       ok(await pg.getAttribute(T('bim-menu-close-project'), 'aria-disabled') === null && await pg.getAttribute(T('bim-menu-open'), 'aria-disabled') === null, 'File: Open and Close Project work');
-      ok(/stage B3/.test(await pg.getAttribute(T('bim-menu-export-to-ifc'), 'title')) && /stage B3/.test(await pg.getAttribute(T('bim-menu-projects-and-versions'), 'title')), 'File: model store commands say they come with B3');
+      const modelStoreCommands = [T('bim-menu-export-to-ifc'), T('bim-menu-projects-and-versions')];
+      const disabledPreviews = await Promise.all(modelStoreCommands.map(async command =>
+        await pg.getAttribute(command, 'aria-disabled') === 'true' && /Preview.*future release/.test(await pg.getAttribute(command, 'title'))));
+      ok(disabledPreviews.every(Boolean), 'File: model store commands are disabled and explain their preview status');
       const saveOff = await pg.getAttribute(T('bim-menu-save'), 'aria-disabled');
       ok(saveOff === null || /save it there first/.test(await pg.getAttribute(T('bim-menu-save'), 'title')), 'File: Save saves the project version, or says why it cannot');
       await pg.click(T('bim-menu-close-project'));
