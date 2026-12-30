@@ -1055,7 +1055,8 @@ export async function resumeBlueprintFromGate(args: {
     return advanceDag(run, targetId, bp, ctx, hooks, reworkCtx, false);
   }
 
-  const prevDone = [...run.timeline].reverse().find((t) => t.stage === run.currentStage && t.status === 'done');
+  const prevDone = [...run.timeline].reverse().find((t) => t.stage === run.currentStage && t.status === 'done' && t.engine !== 'human-gate');
+  const runAfterApproval = gateStage && !prevDone && resolveExecutorKind(gateStage) !== 'human';
   const branchFlags =
     prevDone && prevDone.metrics
       ? {
@@ -1075,7 +1076,12 @@ export async function resumeBlueprintFromGate(args: {
     gateStep.dur = 'Approved';
     gateStep.decision = 'approve';
     if (note) gateStep.note = note;
-    gateStep.out = `Approved at ${gateStage?.label || run.currentStage}${note ? ` — "${note}"` : ''}${nextTrans ? ` → ${stageMap.get(nextTrans.to)?.label || nextTrans.to}` : ' → End'}.`;
+    const nextLabel = runAfterApproval ? gateStage.label : nextTrans ? stageMap.get(nextTrans.to)?.label || nextTrans.to : 'End';
+    gateStep.out = `Approved at ${gateStage?.label || run.currentStage}${note ? ` — "${note}"` : ''} → ${nextLabel}.`;
+  }
+  if (runAfterApproval) {
+    if (hooks.onUpdate) hooks.onUpdate(cloneRun(run));
+    return advanceDag(run, gateStage.id, bp, ctx, hooks, null, true);
   }
   if (gateStage && gateStage.openTarget === 'reports') {
     const ddISO = String((ctx.kpis && ctx.kpis.ddISO) || '—');

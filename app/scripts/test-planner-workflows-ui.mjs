@@ -94,9 +94,7 @@ try {
   const bannerText = await t('wf-gate-banner').innerText();
   assert.ok(bannerText.includes('logic-audit'), `expected banner paused at logic-audit, got: ${bannerText}`);
 
-  const initialTimeline = await t('wf-timeline').innerText();
-  assert.ok(initialTimeline.includes('DCMA score'), 'real DCMA score rendered in timeline');
-  assert.ok(initialTimeline.includes('dcma-14'), 'real dcma-14 engine badge rendered');
+  assert.match(await t('wf-timeline').innerText(), /Paused at Human Gate \(logic-audit\)/);
 
   await t('wf-gate-note').fill('Recheck Hull open ends before approval');
   await t('wf-gate-rework').click();
@@ -114,6 +112,8 @@ try {
   });
 
   const midTimeline = await t('wf-timeline').innerText();
+  assert.match(midTimeline, /DCMA score \d+(?:\.\d+)?\/100/, 'real DCMA score rendered after approval');
+  assert.match(midTimeline, /\bdcma-14\b/, 'real dcma-14 engine badge rendered');
   assert.ok(midTimeline.includes('wasm-leveler'), 'real wasm-leveler engine executed');
 
   await t('wf-gate-approve').click();
