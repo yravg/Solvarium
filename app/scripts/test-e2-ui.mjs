@@ -245,6 +245,8 @@ const nAsg1 = await pg.locator('[data-testid="gantt-asg-row"]').count();
 ok(nAsg1 < nAsg0, 'Delete assignment removes the assignment rows: ' + nAsg0 + ' -> ' + nAsg1);
 
 console.log('Gantt team row and assignment menu items');
+await pg.evaluate(() => window.__wsApp.undo());
+await pg.waitForFunction(expected => document.querySelectorAll('[data-testid="gantt-asg-row"]').length === expected, nAsg0);
 await pg.waitForSelector('[data-testid="gantt-asg-row"][data-rowkey*="|t:"]:not([data-rowkey*="/"])');
 ok(true, 'the demo shows a team row');
 const teamRow = pg.locator('[data-testid="gantt-asg-row"][data-rowkey*="|t:"]:not([data-rowkey*="/"])').first();
