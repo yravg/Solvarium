@@ -352,15 +352,19 @@ async function exerciseOpsPacks(page, vpLabel, tmpDir) {
   await dismissOverlays(page);
   await exitSimple(page);
   await page.waitForTimeout(400);
-  let calcBar = page.locator('[data-testid="gantt-calc-bar"], [data-testid="data-calc-bar"], [data-testid="calc-profile-select"]');
-  if (!(await calcBar.first().isVisible({ timeout: 8000 }).catch(() => false))) {
+  const calcBar = page.locator('[data-testid="gantt-calc-bar"], [data-testid="data-calc-bar"]').first();
+  const barReady = () => calcBar.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false);
+  const savedRibbon = page.getByTestId('gantt-saved-ribbon');
+  if (await savedRibbon.isVisible() && await savedRibbon.getAttribute('aria-expanded') === 'false') await savedRibbon.click();
+  let visible = await barReady();
+  if (!visible) {
     await exitSimple(page);
     await page.goto('/demo#tab=data', { waitUntil: 'networkidle', timeout: 30000 });
     await dismissOverlays(page);
     await exitSimple(page);
-    calcBar = page.locator('[data-testid="data-calc-bar"], [data-testid="gantt-calc-bar"], [data-testid="calc-profile-select"]');
+    visible = await barReady();
   }
-  if ((await calcBar.count()) > 0) {
+  if (visible) {
     if (await page.locator('[data-testid="calc-profile-select"]').isVisible().catch(() => false)) {
       await page.selectOption('[data-testid="calc-profile-select"]', 'p6');
       const rules = (await page.textContent('[data-testid="calc-profile-rules"]')) || '';
