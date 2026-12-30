@@ -147,7 +147,7 @@ console.log('what the kernel does not model falls back to solveCPM, and says so'
   ok(rc.ok && rc.rc && rc.engine === 'solveCPM' && /resource-constrained/.test(rc.engineWhy), 'resource-constrained iterations (opts.rc) → AIRL through the engine · ' + rc.engineWhy); }
 
 console.log('hour-resolution CPM: forward-only kernel = solveTimeCpm, and the cost rule');
-{ const { networkFromProject } = await import('../src/analysis/parity/network.js'), { solveTimeCpm } = await import('../src/analysis/parity/timeCpm.js'), { hourKernelFor } = await import('../src/analysis/risk/hourKernel.ts');
+{ const { networkFromProject } = await import('../src/analysis/parity/network.ts'), { solveTimeCpm } = await import('../src/analysis/parity/timeCpm.ts'), { hourKernelFor } = await import('../src/analysis/risk/hourKernel.ts');
   const H = 3600000, DAY = 86400000;
   let bad = 0, tot = 0;
   for (let sd = 1; sd <= 60; sd++) {
@@ -344,7 +344,7 @@ console.log('review F58: the levelled plan and Spider\'s scenario files');
   const d1 = firstDiff(plainResult(await pr(1)), plainResult(rB)), d3 = firstDiff(plainResult(await pr(3)), plainResult(rB));
   ok(d1 === '' && d3 === '', 'B: 1 and 3 workers give simulate()\'s result (' + (d1 || 'identical') + ' / ' + (d3 || 'identical') + ')');
   // the Risk menu window (F66): mode RCS on a Spider project takes the same sampler
-  const { payloadOf } = await import('../src/workspace/logic/mcSetup.js');
+  const { payloadOf } = await import('../src/workspace/logic/mcSetup.ts');
   const p66 = { ...p, ext: { F66: { mode: 'rcs', base: 'manual', inputs: got.inputs, iterations: 500, seed: 42 } } };
   const pl = payloadOf(p66, undefined, base.meta.day0), plCpm = payloadOf({ ...p66, ext: { F66: { ...p66.ext.F66, mode: 'sched' } } }, undefined, base.meta.day0);
   ok(pl.ok && pl.opts.spiderRsc && pl.project.spiderSource && !plCpm.opts.spiderRsc && payloadOf(p66).opts.spiderRsc === undefined, 'F66: mode RCS on a Spider project with a start date asks for the Spider sampler; Scheduling mode or no start date does not');
@@ -355,7 +355,7 @@ console.log('review F58: the levelled plan and Spider\'s scenario files');
 
 console.log('F151: the saved Level options (Spider) and adopted order (AIRL) drive the samples');
 { const { spiderToProject } = await import('../src/io/spider.js');
-  const { runSpiderLevel, levelledForApp } = await import('../src/analysis/parity/spiderLevel.js');
+  const { runSpiderLevel, levelledForApp } = await import('../src/analysis/parity/spiderLevel.ts');
   const { build, act, link } = await import('./spider-synth.mjs');
   // A(16h) and B(8h) share crew R2 (capacity 1); C(8h) follows A, M waits on B and C. field 'start' ties A and B, the shorter
   // duration B goes first (M at day 4); field 'alapStart' puts the critical A first (M at day 3). The saved option must change the sample.

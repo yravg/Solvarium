@@ -3,8 +3,8 @@
 import React from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement, ReactNode } from 'react';
 import { Field, Input, Select } from '../../../design/ui';
-import { INDUSTRY_PACKS, CONTRACTS, packById } from '../../../agent/industry/index.js';
-import { CONTRACT_FAMILIES } from '../../../agent/industry/contracts.js';
+import { INDUSTRY_PACKS, CONTRACTS, packById } from '../../../agent/industry/index.ts';
+import { CONTRACT_FAMILIES } from '../../../agent/industry/contracts.ts';
 
 type TranslateFn = (key: string, vars?: Record<string, unknown>) => string;
 

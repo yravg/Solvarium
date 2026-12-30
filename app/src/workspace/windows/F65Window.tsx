@@ -1,8 +1,8 @@
 // F65 Publish: a version as a self-contained read-only page or offline ZIP (Gantt pages, table, dashboard, notes and progress forms), an optional hosting
 // target (upload, check, download notes, delete), and the way back: notes by activity id and progress proposals, reviewed before they touch the plan.
 import React, { useState } from 'react';
-import { viewerHtml, publishZip, parseNotes, acceptNotes, parseProposals, applyProposals, webStore, PAGE_SIZES, planName, PUBLISH_ACTIONS, ROLE_COLS, roleKey, canPublish } from '../logic/publish.js';
-import { mintToken, commentsApi, pageUrl } from '../logic/clientLink.js';
+import { viewerHtml, publishZip, parseNotes, acceptNotes, parseProposals, applyProposals, webStore, PAGE_SIZES, planName, PUBLISH_ACTIONS, ROLE_COLS, roleKey, canPublish } from '../logic/publish.ts';
+import { mintToken, commentsApi, pageUrl } from '../logic/clientLink.ts';
 import { useT, useRev, Chip, Btn, Sec, Tabs, DropZone, download, exportCtx } from './c07kit.tsx';
 import type { C07Api } from './c07kit.tsx';
 import { printHtml } from './c08kit.tsx';

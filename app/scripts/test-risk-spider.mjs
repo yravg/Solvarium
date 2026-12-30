@@ -5,7 +5,7 @@
 // A 5 wd [0,5) -> B 5 wd [5,10) -> C 5 wd [10,15), finish 15.
 import * as E from '../src/engine/engine.js';
 import * as S from '../src/analysis/risk/spiderRisk.ts';
-import * as MS from '../src/workspace/logic/mcSetup.js';
+import * as MS from '../src/workspace/logic/mcSetup.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
 
 let fails = 0, passes = 0;
@@ -92,7 +92,7 @@ eq(S.areaResult(fake, { invert: true, params: [{ field: 'finish', cond: '<=', va
 eq(S.areaResult(fake, { params: [{ field: 'cost', cond: '>', value: 30 }] }).n, 1, 'strict condition: cost > 30 is only 40');
 
 console.log('probability distribution window: target value');
-const DI = await import('../src/workspace/logic/distribution.js');
+const DI = await import('../src/workspace/logic/distribution.ts');
 eq(DI.meetProb([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5), 0.5, 'probability of meeting 5 (value <= 5) = 5 / 10');
 eq(DI.meetProb([1, 2], ''), null, 'no target value: no probability');
 eq(DI.meetProb([], 3), null, 'no samples: no probability');

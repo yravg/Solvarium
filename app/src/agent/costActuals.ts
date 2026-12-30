@@ -32,7 +32,8 @@
 // Refusals never throw: mapCostReport answers { ok: false, reason: 'no-header' | 'no-plan' | 'no-rows' }.
 import { activityBac } from '../analysis/gantt/progress.ts';
 import { effectivePct, normalizeStatus, type ProgressActivityRecord } from '../analysis/progress/progressModel.ts';
-import { pctNow, archiveTotals } from '../workspace/logic/perfInput.js';
+import { pctNow, archiveTotals } from '../workspace/logic/perfInput.ts';
+import { requireAgentWasm, requireAgentWasmNullable, wasmAgentCostActuals } from '../engine/agentWasmBridge.ts';
 
 export function costProgress(a: Partial<ProgressActivityRecord>): number {
   return normalizeStatus(a) === 'Complete' ? 100 : a.p6?.phys != null ? pctNow(a) : effectivePct(a);
@@ -112,28 +113,11 @@ const cellOf = (r: ReadonlyArray<unknown> | null | undefined, j: number | null |
 const key = (s: unknown): string => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 export function amountOf(v: unknown): number | null {
-  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
-  let s = String(v == null ? '' : v).trim();
-  if (!/\d/.test(s)) return null;
-  const neg = /^\(.*\)$/.test(s) || /^-|-$/.test(s.replace(/[^\d.,()-]/g, ''));
-  s = s.replace(/[^\d.,]/g, '');
-  if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); // 1.234,50
-  else if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(',', '.'); // 1234,50
-  else s = s.replace(/,/g, '');
-  const n = Number(s);
-  return Number.isFinite(n) && s !== '' ? (neg ? -n : n) : null;
+  return requireAgentWasmNullable('amountOf', wasmAgentCostActuals<number | null>({ fn: 'amount_of', value: v ?? null }), () => null);
 }
 
 export function costSheet(rows: ReadonlyArray<ReadonlyArray<unknown>> | null | undefined): CostSheetHeader | null {
-  const grid = Array.isArray(rows) ? rows : [];
-  for (let i = 0; i < Math.min(grid.length, 30); i++) {
-    const h = Array.from(grid[i] || [], head), find = (set: Set<string>) => h.findIndex((c) => set.has(c)), at = (set: Set<string>) => h.map((c, j) => (set.has(c) ? j : -1)).filter((j) => j >= 0);
-    const actual = find(ACT), keys = at(KEY), names = at(NAME), budget = find(BUDGET), committed = find(COMMITTED);
-    if (actual < 0 || (!keys.length && !names.length)) continue;
-    if (budget < 0 && committed < 0 && !OTHER_COST.test(h[actual])) continue; // a bare "Actual" column needs a budget or committed column beside it
-    return { head: i, actual, budget: budget < 0 ? null : budget, committed: committed < 0 ? null : committed, keys, names, headers: Array.from(grid[i] || [], (c) => String(c == null ? '' : c).trim()) };
-  }
-  return null;
+  return requireAgentWasmNullable('costSheet', wasmAgentCostActuals<CostSheetHeader | null>({ fn: 'cost_sheet', rows: rows || [] }), () => null);
 }
 
 export function valueSheet(
@@ -141,15 +125,21 @@ export function valueSheet(
   values: Set<string>,
   { names: more = null, cols = {} }: { names?: Set<string> | null; cols?: Record<string, Set<string>> } = {},
 ): CostSheetHeader | null {
-  const grid = Array.isArray(rows) ? rows : [];
-  for (let i = 0; i < Math.min(grid.length, 30); i++) {
-    const h = Array.from(grid[i] || [], head), value = h.findIndex((c) => values.has(c));
-    const keys = h.map((c, j) => (KEY.has(c) ? j : -1)).filter((j) => j >= 0), names = h.map((c, j) => (NAME.has(c) || (more && more.has(c)) ? j : -1)).filter((j) => j >= 0 && j !== value);
-    if (value < 0 || (!keys.length && !names.length)) continue;
-    const extra = Object.fromEntries(Object.entries(cols).map(([k, set]) => { const j = h.findIndex((c) => set.has(c)); return [k, j < 0 ? null : j]; }));
-    return { head: i, actual: value, value, keys, names, headers: Array.from(grid[i] || [], (c) => String(c == null ? '' : c).trim()), ...extra };
-  }
-  return null;
+  const base = requireAgentWasmNullable(
+    'valueSheet',
+    wasmAgentCostActuals<CostSheetHeader | null>({
+      fn: 'value_sheet',
+      rows: rows || [],
+      values: [...values],
+      names: more ? [...more] : null,
+    }),
+    () => null,
+  );
+  if (!base) return null;
+  if (!Object.keys(cols).length) return base;
+  const h = (base.headers || []).map(head);
+  const extra = Object.fromEntries(Object.entries(cols).map(([k, set]) => { const j = h.findIndex((c) => set.has(c)); return [k, j < 0 ? null : j]; }));
+  return { ...base, ...extra };
 }
 
 const isWork = (a: Record<string, any>): boolean => a.kind !== 'LOE' && a.kind !== 'WBS';
@@ -246,24 +236,26 @@ export function mapCostReport(
 }
 
 export function costChanges(project: Record<string, any>, perAct: Map<string, number>): CostChangeItem[] {
-  const out: CostChangeItem[] = [];
-  for (const a of project.activities) {
-    if (!perAct.has(a.id)) continue;
-    const before = Number(a.actCost) > 0 ? Number(a.actCost) : 0, after = perAct.get(a.id)!;
-    if (r2(before) !== r2(after)) out.push({ id: a.id, name: a.name || '', before, after });
-  }
-  return out;
+  return requireAgentWasm(
+    'costChanges',
+    wasmAgentCostActuals<CostChangeItem[]>({ fn: 'cost_changes', project, perAct: Object.fromEntries(perAct.entries()) }),
+  );
 }
 
 export function applyCostFix(project: Record<string, any>, fix: CostFixPayload | Record<string, any> | null | undefined): Record<string, any> {
-  const set = new Map<string, number>(((fix && fix.acts) || []) as Array<[string, number]>), durs = new Map<string, number>(((fix && fix.durs) || []) as Array<[string, number]>);
-  if (!set.size && !durs.size) return project;
-  const field = fix && fix.field === 'cost' ? 'cost' : 'actCost', ext: Record<string, any> = { ...(project.ext || {}) };
-  if (fix && fix.change) ext.variations = [...(ext.variations || []), { ...fix.change }];
-  else ext[field === 'cost' ? 'costLoad' : 'costReport'] = { ...((fix && fix.source) || {}) };
+  const touched = new Set<string>([
+    ...((fix?.acts || []) as Array<[string, number]>).map((x) => x[0]),
+    ...((fix?.durs || []) as Array<[string, number]>).map((x) => x[0]),
+  ]);
+  if (!touched.size) return project;
+  const w = requireAgentWasm(
+    'applyCostFix',
+    wasmAgentCostActuals<Record<string, any>>({ fn: 'apply_cost_fix', project: { activities: project.activities, ext: project.ext || {} }, fix: fix ?? null }),
+  );
+  const byId = new Map<string, any>((w.activities || []).map((a: any) => [a.id, a]));
   return {
     ...project,
-    activities: project.activities.map((a: any) => (set.has(a.id) || durs.has(a.id) ? { ...a, ...(set.has(a.id) ? { [field]: set.get(a.id) } : {}), ...(durs.has(a.id) ? { dur: durs.get(a.id) } : {}) } : a)),
-    ext,
+    activities: (project.activities || []).map((a: any) => (touched.has(a.id) ? byId.get(a.id) ?? a : a)),
+    ext: w.ext,
   };
 }

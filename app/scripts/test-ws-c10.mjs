@@ -23,7 +23,7 @@ const readText = async (rel) => { try { return readFileSync(join(root, 'public',
 const utc = (...a) => Date.UTC(...a);
 
 // ============================================================================================================ goldenSet
-import * as G from '../src/workspace/logic/goldenSet.js';
+import * as G from '../src/workspace/logic/goldenSet.ts';
 section('golden set: structure and the engine against hand-computed dates');
 {
   const g = G.houseALike();
@@ -50,7 +50,7 @@ section('golden set: structure and the engine against hand-computed dates');
 }
 
 // ============================================================================================================ acceptance (F08)
-import * as AC from '../src/workspace/logic/acceptance.js';
+import * as AC from '../src/workspace/logic/acceptance.ts';
 section('F08 acceptance register and runner');
 {
   const ctx = { readText };
@@ -203,7 +203,7 @@ section('F29 usage counters: the four kinds, owner-only toggle, server totals an
 }
 
 // ============================================================================================================ F47 variance and EVA templates run from existing data (SP-AB-13)
-import * as RV from '../src/workspace/logic/reportVariance.js';
+import * as RV from '../src/workspace/logic/reportVariance.ts';
 section('F47 variance and EVA templates: two revisions, cost and progress (hand computed)');
 {
   const base = E.buildConstruction();
@@ -267,7 +267,7 @@ section('F47 print template logo: kept only as a small image data URL, a header 
 }
 
 // ============================================================================================================ gaps (F33)
-import * as GP from '../src/workspace/logic/gaps.js';
+import * as GP from '../src/workspace/logic/gaps.ts';
 section('F33 gap register and discrepancies');
 {
   eq(GP.GAPS.map(g => g.id), Array.from({ length: 20 }, (_, i) => 'G-' + String(i + 1).padStart(2, '0')), 'G-01 to G-20');
@@ -299,7 +299,7 @@ section('F33 gap register and discrepancies');
 }
 
 // ============================================================================================================ glossary (F27)
-import * as GL from '../src/workspace/logic/glossary.js';
+import * as GL from '../src/workspace/logic/glossary.ts';
 import { GLOSSARY } from '../src/i18n/glossary.ts';
 section('F27 glossary');
 {
@@ -363,7 +363,7 @@ section('F27 glossary');
 }
 
 // ============================================================================================================ docsHub
-import * as D from '../src/workspace/logic/docsHub.js';
+import * as D from '../src/workspace/logic/docsHub.ts';
 import { existsSync } from 'node:fs';
 section('docs hub: tags, sources, schema, coverage, formulas, scope');
 {
@@ -428,7 +428,7 @@ section('docs hub: tags, sources, schema, coverage, formulas, scope');
 }
 
 // ============================================================================================================ tutorials
-import * as TU from '../src/workspace/logic/tutorials.js';
+import * as TU from '../src/workspace/logic/tutorials.ts';
 section('tutorials: stages, asserted values, gallery, walk, FinMat, personas');
 {
   eq(TU.STAGES.map(s => s.id), ['create', 'activities', 'resources', 'cpm', 'level', 'cost', 'risk', 'result'], 'eight stages');
@@ -472,7 +472,7 @@ section('tutorials: stages, asserted values, gallery, walk, FinMat, personas');
     ok(w.steps.length >= 2 && (w.fixture || w.expected.length), 'workflow ' + w.id + ' has steps');
     ok(c10.en['ws.f42.wf_' + w.id] && c10.id['ws.f42.wf_' + w.id], 'title ' + w.id);
     for (const s of w.steps) {
-      ok(s.win ? feats.includes(s.win + '.js') : TABS.includes(s.tab), w.id + ' step ' + s.key + ' targets a real window or tab');
+      ok(s.win ? (feats.includes(s.win + '.js') || feats.includes(s.win + '.ts')) : TABS.includes(s.tab), w.id + ' step ' + s.key + ' targets a real window or tab');
       ok(c10.en['ws.f42.ws_' + s.key] && c10.id['ws.f42.ws_' + s.key], 'step label ' + s.key);
     }
     if (w.partial) ok(c10.en['ws.f42.missing_' + w.partial] && c10.id['ws.f42.missing_' + w.partial], 'missing step text ' + w.partial);
@@ -498,7 +498,7 @@ section('tutorials: stages, asserted values, gallery, walk, FinMat, personas');
 }
 
 // ============================================================================================================ F29 about, offline, platforms, privacy
-import * as AB from '../src/workspace/logic/about.js';
+import * as AB from '../src/workspace/logic/about.ts';
 section('about: size meter, file naming, offline table, platforms, privacy, crash report');
 {
   const repo = join(root, '..');
@@ -568,7 +568,7 @@ section('about: size meter, file naming, offline table, platforms, privacy, cras
 }
 
 // ============================================================================================================ F37 plans, limits, editions
-import * as PV from '../src/workspace/logic/plansView.js';
+import * as PV from '../src/workspace/logic/plansView.ts';
 import { PLANS as PLANS_FOR_TEST } from '../src/billing/plans.js';
 import { PLANS } from '../src/billing/plans.js';
 import { planStatus as realStatus, FREE_PLAN as REAL_FREE } from '../src/analysis/reports/plan.ts';
@@ -681,7 +681,7 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
 }
 
 // ============================================================================================================ F47 period grid, spread, tabular report, 2D pivot
-import * as RG from '../src/workspace/logic/reportGrid.js';
+import * as RG from '../src/workspace/logic/reportGrid.ts';
 section('F47 period grid: day / week / month / quarter / year / custom over 15-Jul-24 .. 21-Nov-24');
 {
   const G = (unit, extra = {}) => RG.periodGrid({ start: '2024-07-15', end: '2024-11-21', unit, ...extra });
@@ -792,7 +792,7 @@ section('F47 on the Riverside demo: the resource cost by week, month and resourc
   const gcl = tcl.lines.find(l => l.kind === 'grand');
   ok(gcl.total < gcl.budget && Math.round(gcl.budget) === 222870, 'in a shorter range the total is below the budget column, which still holds the whole value');
 }
-import * as RS from '../src/workspace/logic/reportStats.js';
+import * as RS from '../src/workspace/logic/reportStats.ts';
 import { runHealth } from '../src/agent/dcma.js';
 section('F47 schedule statistics and the resource overload report (Riverside demo, the engine CPM)');
 {
@@ -812,7 +812,7 @@ section('F47 schedule statistics and the resource overload report (Riverside dem
   ok(O.windows.every(w => w.acts.length > 0 && w.acts.every(id => (P.activities.find(a => a.id === id).req[w.res] || 0) > 0)), 'every window names activities that use that resource');
   eq(RS.overloadReport(P, { ...C, usage: { LAB: [], EXC: [], PIL: [], CRP: [], STL: [], MEP: [] } }, day0).resDays, 0, 'no usage, no overload');
 }
-import * as PS from '../src/workspace/logic/printSetup.js';
+import * as PS from '../src/workspace/logic/printSetup.ts';
 import { PAGE_W, paginate as svgPaginate, ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 section('F47 print setup: paper, margins, fit to N pages wide, repeated header, legend on the last page');
 {
@@ -884,7 +884,7 @@ section('F47 export rows: the report and the 2D pivot as sheet rows (XLSX / CSV)
   const pv = RG.pivot2d(placed, mg.periods, { rowBy: 'res' }), pr = RG.pivotRows(pv, { row: 'Resource', total: 'Total' });
   eq([pr[0], pr.length, pr[pr.length - 1][0], pr[pr.length - 1][pr[0].length - 1]], [['Resource', 'Jul 24', 'Aug 24', 'Sep 24', 'Oct 24', 'Nov 24', 'Total'], 8, 'Total', 222870], '2D rows: header, six resources, a Total row ending in the grand total');
 }
-import * as PM from '../src/workspace/logic/printModel.js';
+import * as PM from '../src/workspace/logic/printModel.ts';
 section('F47 print model: the Gantt of the day-grid CPM as the SVG export model, cut into pages');
 {
   const P = E.buildConstruction(), C = E.solveCPM(P), day0 = RG.epochDay('2024-07-15');
@@ -927,7 +927,7 @@ section('F47 print model: the Gantt of the day-grid CPM as the SVG export model,
   ok(doc.includes('@page{size:A4 portrait;margin:10mm 10mm 10mm 10mm}') && (doc.match(/class="pg"/g) || []).length === 2 && doc.includes('Page 2 of 2'), 'the print document: @page with the paper and margins, one block per page');
   eq(PM.pageCss({ ...PS.DEFAULT_SETUP, paper: 'Letter', margins: { top: 5, right: 6, bottom: 7, left: 8 } }), '@page{size:Letter landscape;margin:5mm 6mm 7mm 8mm}', 'Letter, landscape, margins top right bottom left');
 }
-import { printView } from '../src/workspace/logic/printView.js';
+import { printView } from '../src/workspace/logic/printView.ts';
 import { builtinLayouts } from '../src/analysis/gantt/layouts.ts';
 section('F47 print view (GNT-007): a saved Gantt layout sets the scale and the table columns, a saved F24 filter hides rows, a template keeps both');
 {
@@ -970,7 +970,7 @@ section('F47 print view (GNT-007): a saved Gantt layout sets the scale and the t
   eq([again.ppd, again.extra.map(c => c.key), [...again.ids].sort()], [v4.ppd, v4.extra.map(c => c.key), [...v4.ids].sort()], 'the stored template gives the same view');
   eq([PS.normalizeSetup({ layout: 5, filter: null }).layout, PS.normalizeSetup({ filter: 'x'.repeat(200) }).filter.length, PS.normalizeSetup({}).filter], ['', 80, ''], 'references are strings of at most 80 characters');
 }
-import * as RT from '../src/workspace/logic/reportTemplates.js';
+import * as RT from '../src/workspace/logic/reportTemplates.ts';
 section('F47 templates: starters, stored with the project, per recipient, resolution, built-ins, the 127 commands');
 {
   eq(RT.counts(RT.emptyStore()), { report: 10, variance: 2, eva: 2, sptrend: 2, print: 3 }, 'View > Templates: Report 10, Variance 2, EVA 2, SP-trend 2, Print 3');
@@ -1041,8 +1041,8 @@ section('F47 templates: starters, stored with the project, per recipient, resolu
 // @@f47-more@@
 
 // ============================================================================================================ helpFor / tooltips
-import * as H from '../src/workspace/logic/helpFor.js';
-import { GUIDE_IDS, parseGuide } from '../src/help/guides.js';
+import * as H from '../src/workspace/logic/helpFor.ts';
+import { GUIDE_IDS, parseGuide } from '../src/help/guides.ts';
 section('helpFor: what-is-this lookup for tooltips and the context menu');
 {
   const guideSections = (id) => parseGuide(id, readFileSync(join(root, 'src/help/guides/en/' + id + '.md'), 'utf8')).sections.map(s => s.id);
@@ -1068,10 +1068,10 @@ section('helpFor: what-is-this lookup for tooltips and the context menu');
     ok(!sec || guideSections(g).includes(sec), f + ' -> section ' + h.help);
   }
   // every window target is a feature that exists and a hub section F38 knows
-  const D = await import('../src/workspace/logic/docsHub.js');
+  const D = await import('../src/workspace/logic/docsHub.ts');
   for (const h of Object.values(H.FEATURE_HELP)) if (h.open) { ok(['F08', 'F27', 'F33', 'F38', 'F42'].includes(h.open) || /^F\d\d$/.test(h.open), 'target ' + h.open); if (h.open === 'F38') ok(D.HUB.some(x => x.id === h.props.section), 'hub section ' + h.props.section); }
   // glossary terms: the term id resolves to its Spider word
-  const GL = await import('../src/workspace/logic/glossary.js');
+  const GL = await import('../src/workspace/logic/glossary.ts');
   ok(GL.TERMS.every(x => H.helpFor('term:' + x.id).props.term === x.spider), 'all 30 terms resolve');
   // tooltip strings: every ws.*.tip_* key has both languages, and the window tips exist for the built windows
   const tipKeys = Object.keys(c10.en).filter(k => /\.tip_/.test(k));

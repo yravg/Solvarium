@@ -1,7 +1,7 @@
 // Home tab step 4 (docs/roadmap/home-tab.md; PRD HOM-030, 031, 041, 043, 080; canvas boards HM01, HM06): the pure core
 // workspace/logic/homeStarts.js and its strings in every language. Numbers below are hand-computed in the comments.
 // Usage: node scripts/test-home-starts.mjs
-import * as S from '../src/workspace/logic/homeStarts.js';
+import * as S from '../src/workspace/logic/homeStarts.ts';
 import { PRESETS } from '../src/agent/presets.ts';
 import home from '../src/i18n/ws/home.json' with { type: 'json' };
 import { CATALOG } from '../src/projects/store.ts';

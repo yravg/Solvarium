@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { tr } from '../i18n/index.ts';
-import { searchGuides, inlineTokens } from './guides.js';
+import { searchGuides, inlineTokens } from './guides.ts';
 import type { GuideSection } from './legal.ts';
 
 export interface HelpGuide {

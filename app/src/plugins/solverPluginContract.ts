@@ -2,7 +2,8 @@ import {
   BUILTIN_BROWSER_PLUGINS,
   SOLVER_PROTOCOL,
   buildCleanRoomBenchSchedule,
-} from './solverPluginClient.js';
+} from './solverPluginClient.ts';
+import { requireAgentWasm, wasmPluginSolverContract } from '../engine/agentWasmBridge.ts';
 
 export interface SolverPluginMeta {
   id: string;
@@ -36,24 +37,81 @@ export interface SolverValidation {
   errors: string[];
 }
 
-const FINITE = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+export interface ScheduledActivityItem {
+  id: string;
+  start: number;
+  finish: number;
+}
+
+export interface ScheduleParityMismatch {
+  id: string;
+  candidateStart: number | null;
+  candidateFinish: number | null;
+  referenceStart: number | null;
+  referenceFinish: number | null;
+  delta: number;
+}
+
+export interface ScheduleParityResult {
+  exact: boolean;
+  parityPct: number;
+  matched: number;
+  total: number;
+  maxDelta: number;
+  mismatches: ScheduleParityMismatch[];
+}
+
+interface WasmSolverContractOut {
+  externalFlags: boolean[];
+  info: SolverContractInfo;
+  parity: ScheduleParityResult;
+  requestValidation: SolverValidation;
+  noExternalMsg: string;
+}
 
 export function isExternalSolverPlugin(plugin: SolverPluginMeta | null | undefined): boolean {
-  if (!plugin || plugin.enabled === false) return false;
-  return plugin.transport !== 'browser' && plugin.id !== 'browser-js-ssgs';
+  if (!plugin) return false;
+  const w = requireAgentWasm(
+    'isExternalSolverPlugin',
+    wasmPluginSolverContract<WasmSolverContractOut>({ plugins: [plugin] }),
+    () => ({ externalFlags: [false], info: { protocol: SOLVER_PROTOCOL, builtinCount: BUILTIN_BROWSER_PLUGINS.length, externalCount: 0, hasExternal: false, transports: [] }, parity: { exact: false, parityPct: 100, matched: 0, total: 0, maxDelta: 0, mismatches: [] }, requestValidation: { ok: true, errors: [] }, noExternalMsg: '' }),
+  );
+  return Boolean(w.externalFlags && w.externalFlags[0]);
+}
+
+export function compareSchedulesParity(
+  candidate: ScheduledActivityItem[] | null | undefined,
+  reference: ScheduledActivityItem[] | null | undefined,
+  eps = 1e-6,
+): ScheduleParityResult {
+  const w = requireAgentWasm(
+    'compareSchedulesParity',
+    wasmPluginSolverContract<WasmSolverContractOut>({
+      candidate: Array.isArray(candidate) ? candidate : [],
+      reference: Array.isArray(reference) ? reference : [],
+      eps,
+    }),
+    () => ({ externalFlags: [], info: { protocol: SOLVER_PROTOCOL, builtinCount: BUILTIN_BROWSER_PLUGINS.length, externalCount: 0, hasExternal: false, transports: [] }, parity: { exact: false, parityPct: 100, matched: 0, total: 0, maxDelta: 0, mismatches: [] }, requestValidation: { ok: true, errors: [] }, noExternalMsg: '' }),
+  );
+  const p = w.parity;
+  return {
+    ...p,
+    maxDelta: p.maxDelta == null ? Number.POSITIVE_INFINITY : p.maxDelta,
+    mismatches: (p.mismatches || []).map((m) => ({
+      ...m,
+      delta: m.delta == null ? Number.POSITIVE_INFINITY : m.delta,
+    })),
+  };
 }
 
 export function solverContractInfo(plugins: SolverPluginMeta[]): SolverContractInfo {
   const list = Array.isArray(plugins) ? plugins : [];
-  const external = list.filter(isExternalSolverPlugin);
-  const transports = [...new Set(list.map((p) => String(p.transport || 'unknown')))];
-  return {
-    protocol: SOLVER_PROTOCOL,
-    builtinCount: list.filter((p) => !isExternalSolverPlugin(p)).length || BUILTIN_BROWSER_PLUGINS.length,
-    externalCount: external.length,
-    hasExternal: external.length > 0,
-    transports,
-  };
+  const w = requireAgentWasm(
+    'solverContractInfo',
+    wasmPluginSolverContract<WasmSolverContractOut>({ plugins: list }),
+    () => ({ externalFlags: [], info: { protocol: SOLVER_PROTOCOL, builtinCount: BUILTIN_BROWSER_PLUGINS.length, externalCount: 0, hasExternal: false, transports: [] }, parity: { exact: false, parityPct: 100, matched: 0, total: 0, maxDelta: 0, mismatches: [] }, requestValidation: { ok: true, errors: [] }, noExternalMsg: '' }),
+  );
+  return w.info;
 }
 
 export function buildSolverRequestPreview(
@@ -76,34 +134,19 @@ export function formatSolverRequestJson(preview: SolverRequestPreview): string {
 }
 
 export function validateSolverRequest(preview: SolverRequestPreview | null | undefined): SolverValidation {
-  const errors: string[] = [];
-  if (!preview || typeof preview !== 'object') {
-    return { ok: false, errors: ['Missing solver request.'] };
-  }
-  if (preview.protocol !== SOLVER_PROTOCOL) {
-    errors.push(`Protocol must be ${SOLVER_PROTOCOL}.`);
-  }
-  if (!FINITE(preview.seed) || preview.seed < 0) {
-    errors.push('Seed must be a finite non-negative number.');
-  }
-  const acts = (preview.project && preview.project.activities) as Array<{ id?: string; duration?: unknown }> | undefined;
-  if (!Array.isArray(acts) || acts.length === 0) {
-    errors.push('Project must include at least one activity.');
-  } else {
-    for (const a of acts) {
-      if (!a || !a.id) errors.push('Every activity needs an id.');
-      if (a && a.duration != null && !FINITE(Number(a.duration))) errors.push(`Activity '${a.id}' has a non-numeric duration.`);
-    }
-  }
-  const res = (preview.project && preview.project.resources) as Array<{ id?: string; capacity?: unknown }> | undefined;
-  if (Array.isArray(res)) {
-    for (const r of res) {
-      if (r && !FINITE(Number(r.capacity))) errors.push(`Resource '${r.id || '?'}' has a non-numeric capacity.`);
-    }
-  }
-  return { ok: errors.length === 0, errors };
+  const w = requireAgentWasm(
+    'validateSolverRequest',
+    wasmPluginSolverContract<WasmSolverContractOut>({ request: preview ?? null }),
+    () => ({ externalFlags: [], info: { protocol: SOLVER_PROTOCOL, builtinCount: BUILTIN_BROWSER_PLUGINS.length, externalCount: 0, hasExternal: false, transports: [] }, parity: { exact: false, parityPct: 100, matched: 0, total: 0, maxDelta: 0, mismatches: [] }, requestValidation: { ok: true, errors: [] }, noExternalMsg: '' }),
+  );
+  return w.requestValidation;
 }
 
 export function noExternalPluginMessage(): string {
-  return 'No external solver plugin is attached. The built-in browser solver still runs against the Solvarium baseline.';
+  const w = requireAgentWasm(
+    'noExternalPluginMessage',
+    wasmPluginSolverContract<WasmSolverContractOut>({}),
+    () => ({ externalFlags: [], info: { protocol: SOLVER_PROTOCOL, builtinCount: BUILTIN_BROWSER_PLUGINS.length, externalCount: 0, hasExternal: false, transports: [] }, parity: { exact: false, parityPct: 100, matched: 0, total: 0, maxDelta: 0, mismatches: [] }, requestValidation: { ok: true, errors: [] }, noExternalMsg: 'No external solver plugin is attached. The built-in browser solver still runs against the Solvarium baseline.' }),
+  );
+  return w.noExternalMsg;
 }

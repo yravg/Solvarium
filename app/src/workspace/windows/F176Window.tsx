@@ -3,12 +3,12 @@
 // when real names would go), Cancel / Save draft / Post, the tips and the calc stamp. Opened with { channel }, { draft } (an extension's
 // sol.community.compose, plugins/host.js), { ask: { from, info } } (Ask the community, COM-004) or { listing } (a store listing's thread).
 import React from 'react';
-import { driveLinksIn } from '../../community/drive.js';
+import { driveLinksIn } from '../../community/drive.ts';
 import { useT, useCommunity, errText, Icon, ModeBanner, calcContext, packOf, useCmLook, lookProps } from './CommunityKit.tsx';
-import { COMPOSE_TYPES, PACK_ICON, postableChannels, defaultType, isChannel, ck } from '../../community/channels.js';
-import { maybeAnswered, packLines } from '../../community/model.js';
-import { leaks } from '../../community/repro.js';
-import { askDraft } from '../../community/ask.js';
+import { COMPOSE_TYPES, PACK_ICON, postableChannels, defaultType, isChannel, ck } from '../../community/channels.ts';
+import { maybeAnswered, packLines } from '../../community/model.ts';
+import { leaks } from '../../community/repro.ts';
+import { askDraft } from '../../community/ask.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 const OPTS = ['names', 'cal', 'res', 'cost', 'notes'];

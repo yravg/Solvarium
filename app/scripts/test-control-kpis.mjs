@@ -100,7 +100,7 @@ eq(ps.rows.map(r => r.code), ['P5', 'P1', 'P3', 'P2', 'P4'], 'red first, worst s
 eq(ps.counts, { red: 2, amber: 1, green: 1, error: 1 }, 'RAG counts');
 
 console.log('steering committee deck (Drafts, CONTROL-16)');
-{ const { draft, draftIntent, toModel } = await import('../src/analysis/drafts/drafts.js');
+{ const { draft, draftIntent, toModel } = await import('../src/analysis/drafts/drafts.ts');
   eq(['make the steering committee deck for this month', 'steerco slides', 'slides for the weekly meeting'].map(draftIntent), ['steering-deck', 'steering-deck', 'meeting-slides'], 'steering wording -> steering-deck; weekly meeting slides stay meeting-slides');
   const F3 = draftFacts({ revisions: V() }).value;
   const full = draft('steering-deck', { ...F3, src: { ...F3.src, trend: 'Trend over Base, Upd 1, Upd 2 (controlKpis.js trendOverUpdates)' } }, { trend: t.value }).value.text;
@@ -114,7 +114,7 @@ console.log('steering committee deck (Drafts, CONTROL-16)');
 
 console.log('chat routes');
 const { routeControl, CONTROL_ROUTES, controlFollow, parseWeights, progressByDiscipline } = await import('../src/agent/controlAnswers.ts');
-const ES = await import('../src/agent/evalset.js');
+const ES = await import('../src/agent/evalset.ts');
 const { routeAnswer } = await import('../src/agent/answers.ts');
 for (const c of ES.CONTROL_CASES) ok(c.route === 'draft' ? routeControl(c.q) === null && routeAnswer(c.q) === 'draft' : routeControl(c.q) === c.route, `"${c.q}" -> ${c.route} (got ${routeControl(c.q) || routeAnswer(c.q)})`);
 for (const c of [...ES.ANSWER_CASES, ...ES.CATALOGUE_CASES, ...ES.DASH_CASES, ...ES.EVAL_CASES]) ok(routeControl(c.q) === null, `not taken by the controls routes: "${c.q}" (got ${routeControl(c.q)})`);

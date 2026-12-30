@@ -4,7 +4,7 @@ import React from 'react';
 import { bestEffort } from '../../util/safe.js';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
 import f215Strings from '../../i18n/ws/f215.json' with { type: 'json' };
-import { pageAgentOn, setPageAgentOn } from '../../agent/pageAgent.js';
+import { pageAgentOn, setPageAgentOn } from '../../agent/pageAgent.ts';
 import { injectCss } from './injectCss.ts';
 import f215Css from './f215.css?inline';
 import McpSafetyPanel from '../../views/mcp/McpSafetyPanel.tsx';

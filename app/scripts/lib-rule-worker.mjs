@@ -2,7 +2,7 @@
 // { postMessage, terminate, onmessage, onerror } surface plugins/engineHost.js uses.
 import { Worker } from 'node:worker_threads';
 const SRC = `import { parentPort } from 'node:worker_threads';
-import { makeRuleHandler } from ${JSON.stringify(new URL('../src/plugins/engineRuleCore.js', import.meta.url).href)};
+import { makeRuleHandler } from ${JSON.stringify(new URL('../src/plugins/engineRuleCore.ts', import.meta.url).href)};
 const post = (m) => parentPort.postMessage(m);
 const h = makeRuleHandler(post);
 parentPort.on('message', h);`;

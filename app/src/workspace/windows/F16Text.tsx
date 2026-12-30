@@ -3,7 +3,7 @@
 // Pure logic: logic/importText.js. ASSUMED: saved column mappings stay in this browser, like the import preferences.
 import React, { useState, useEffect, useMemo, useDeferredValue } from 'react';
 import type { DragEvent } from 'react';
-import * as TX from '../logic/importText.js';
+import * as TX from '../logic/importText.ts';
 import { Chip, Btn, Check, Sec, Kpi } from './c10kit.tsx';
 import { Dialog, Select, Note } from './imexKit.tsx';
 import './c08.css';   // the .c8-banner look of the refused-row box and the map error (the dialog is on its own, not inside a C8 window)

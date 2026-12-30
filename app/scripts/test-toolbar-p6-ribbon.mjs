@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dedupeRibbonBars, styleBars, tbOn } from '../src/workspace/logic/styleBars.js';
-import { activeRibbonPreset, RIBBON_PRESETS } from '../src/workspace/logic/ribbonPresets.js';
+import { dedupeRibbonBars, styleBars, tbOn } from '../src/workspace/logic/styleBars.ts';
+import { activeRibbonPreset, RIBBON_PRESETS } from '../src/workspace/logic/ribbonPresets.ts';
 import * as HN from '../src/workspace/logic/headerNav.js';
-import { toolbarBars } from '../src/workspace/logic/ribbon.js';
-import { P6_ICONS, p6IconOf } from '../src/workspace/logic/p6Icons.js';
-import { twinOf } from '../src/workspace/logic/p6Toolbars.js';
-import * as cat from '../src/workspace/catalog.js';
+import { toolbarBars } from '../src/workspace/logic/ribbon.ts';
+import { P6_ICONS, p6IconOf } from '../src/workspace/logic/p6Icons.ts';
+import { twinOf } from '../src/workspace/logic/p6Toolbars.ts';
+import * as cat from '../src/workspace/catalog.ts';
 import { tr } from '../src/i18n/index.ts';
 import '../src/i18n/ws/first.ts';
 
@@ -19,7 +19,7 @@ const read = (p) => readFileSync(join(root, p), 'utf8');
 const hdr = read('src/views/Header.tsx');
 const rb = read('src/workspace/shell/Ribbon.jsx');
 const hnav = read('src/workspace/shell/HeaderNav.jsx');
-const tlist = read('src/workspace/shell/ToolbarList.jsx');
+const tlist = read('src/workspace/shell/ToolbarList.tsx');
 const gsrc = read('src/workspace/shell/glyphs.jsx');
 
 assert.ok(/<P6ChromeSwitch app=\{app\} \/>\s*\{app && app\.wsOpen \? <LayoutMenu app=\{app\} iconOnly[^>]*\/> : null\}\s*\{app && app\.wsOpen \? <SearchButton app=\{app\} \/> : null\}/.test(hdr), 'Header.jsx places P6ChromeSwitch and LayoutMenu directly left of SearchButton in .gt-row');

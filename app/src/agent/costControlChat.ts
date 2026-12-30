@@ -13,17 +13,17 @@
 //     eacmethods   EAC by the CPI, CPI x SPI, budget-rate and bottom-up methods, TCPI with its formula
 //     cashflow     the monthly cost of the cost-loaded schedule from the data date, early and late
 //   null: no schedule open, no cost-control wording, or a workbook question with no workbook of that kind attached and no other source.
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
 import { controlIntent, parseVariation, eacMethods, monthlySpend, paymentsOf, cashInTable, reconcileBudget, commitmentTable,
   eacText, cashFlowText, cashInText, reconcileText, commitmentText } from './costControl.ts';
-import { bareFileTurn, MPP_NODATES } from './filesChat.js';
+import { bareFileTurn, MPP_NODATES } from './filesChat.ts';
 import { valueSheet, mapCostReport, applyCostFix } from './costActuals.ts';
 import { factsOf, baselineRev } from './answersApp.ts';
-import { evaCompute, forecastCost } from '../workspace/logic/eva.js';
+import { evaCompute, forecastCost } from '../workspace/logic/eva.ts';
 import { finishDayOf } from '../util/finishDay.js';
-import { crImpact } from '../workspace/logic/control.js';
+import { crImpact } from '../workspace/logic/control.ts';
 import { activityBac } from '../analysis/gantt/progress.ts';
-import { isoOf } from '../workspace/logic/projectProps.js';
+import { isoOf } from '../workspace/logic/projectProps.ts';
 import { dmy } from '../analysis/forensics/rev.ts';
 import { bestEffort } from '../util/safe.ts';
 

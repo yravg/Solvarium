@@ -1,0 +1,1120 @@
+{
+  "PACK_CATEGORIES": {
+    "pack_change": "Pack: schedule change",
+    "pack_whatif": "Pack: delay and what-if",
+    "pack_resource": "Pack: resources and levelling",
+    "pack_critical": "Pack: critical path and float",
+    "pack_risk": "Pack: risk",
+    "pack_cost": "Pack: cost",
+    "pack_recovery": "Pack: recovery and crash",
+    "pack_health": "Pack: DCMA and health",
+    "pack_report": "Pack: reporting",
+    "pack_forensic": "Pack: forensic"
+  },
+  "PACK_TEMPLATES": [
+    {
+      "id": "change-delay-phase",
+      "category": "pack_change",
+      "priority": 50,
+      "title": "Delay a phase",
+      "text": "Delay {wbs} by 10 days",
+      "route": "edit",
+      "description": "Delay a phase. Push a WBS phase and see where the finish lands.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Delay {wbs} by 10 days"
+      ],
+      "cues": []
+    },
+    {
+      "id": "change-stretch-phase",
+      "category": "pack_change",
+      "priority": 50,
+      "title": "Stretch a phase",
+      "text": "Add 20% to the duration of all {wbs} activities",
+      "route": "edit",
+      "description": "Stretch a phase. Scale every duration in a phase up by a percentage.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Add 20% to the duration of all {wbs} activities"
+      ],
+      "cues": []
+    },
+    {
+      "id": "change-shrink-phase",
+      "category": "pack_change",
+      "priority": 50,
+      "title": "Shrink a phase",
+      "text": "Reduce the duration of all {wbs} activities by 15%",
+      "route": "edit",
+      "description": "Shrink a phase. Scale every duration in a phase down by a percentage.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Reduce the duration of all {wbs} activities by 15%"
+      ],
+      "cues": []
+    },
+    {
+      "id": "change-shorten-activity",
+      "category": "pack_change",
+      "priority": 50,
+      "title": "Shorten one activity",
+      "text": "Shorten {act} by 2 days",
+      "route": "edit",
+      "description": "Shorten one activity. Take whole days off one activity.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Shorten {act} by 2 days"
+      ],
+      "cues": []
+    },
+    {
+      "id": "change-lag-after",
+      "category": "pack_change",
+      "priority": 50,
+      "title": "Add lag after a phase",
+      "text": "Add 3 days lag after every {wbs} activity",
+      "route": "edit",
+      "description": "Add lag after a phase. Hold successors back, for example for curing or approval time.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Add 3 days lag after every {wbs} activity"
+      ],
+      "cues": []
+    },
+    {
+      "id": "change-insert-inspection",
+      "category": "pack_change",
+      "priority": 50,
+      "title": "Insert an inspection",
+      "text": "Add inspection activity 5 days after {wbs} activities",
+      "route": "edit",
+      "description": "Insert an inspection. Add an activity after every activity in a scope, with the links bridged.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Add inspection activity 5 days after {wbs} activities"
+      ],
+      "cues": []
+    },
+    {
+      "id": "change-remove-activity",
+      "category": "pack_change",
+      "priority": 50,
+      "title": "Remove an activity",
+      "text": "Remove {act} activity",
+      "route": "edit",
+      "description": "Remove an activity. Delete an activity; its successors are re-linked to its predecessors.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Remove {act} activity"
+      ],
+      "cues": []
+    },
+    {
+      "id": "change-start-constraint",
+      "category": "pack_change",
+      "priority": 50,
+      "title": "Date constraint",
+      "text": "Make {act} start no earlier than day 30",
+      "route": "edit",
+      "description": "Date constraint. Add a start-no-earlier-than constraint on the day grid.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Make {act} start no earlier than day 30"
+      ],
+      "cues": []
+    },
+    {
+      "id": "change-assign-crew",
+      "category": "pack_change",
+      "priority": 50,
+      "title": "Assign a crew",
+      "text": "Assign 1 {res} to {act}",
+      "route": "edit",
+      "description": "Assign a crew. Set the resource demand of an activity.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Assign 1 {res} to {act}"
+      ],
+      "cues": []
+    },
+    {
+      "id": "whatif-weather-phase",
+      "category": "pack_whatif",
+      "priority": 50,
+      "title": "Weather downtime on a phase",
+      "text": "What if there's weather downtime during {wbs}",
+      "route": "generative",
+      "description": "Weather downtime on a phase. Scenario with standby days on one scope, compared with the open schedule.",
+      "mapsTo": "generative.applyIntent",
+      "scopeRules": "Scenario or strategy table; hard logic always wins, the open schedule is not touched.",
+      "intentKind": null,
+      "examples": [
+        "What if there's weather downtime during {wbs}"
+      ],
+      "cues": []
+    },
+    {
+      "id": "whatif-delay-activity",
+      "category": "pack_whatif",
+      "priority": 50,
+      "title": "Late delivery on one activity",
+      "text": "Delay {act} by 2 weeks",
+      "route": "edit",
+      "description": "Late delivery on one activity. Push one activity back, for example an equipment delivery.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Delay {act} by 2 weeks"
+      ],
+      "cues": []
+    },
+    {
+      "id": "whatif-productivity",
+      "category": "pack_whatif",
+      "priority": 50,
+      "title": "Productivity drop",
+      "text": "Productivity of all {wbs} is down 20%",
+      "route": "edit",
+      "description": "Productivity drop. Crew output down, so durations stretch.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Productivity of all {wbs} is down 20%"
+      ],
+      "cues": []
+    },
+    {
+      "id": "whatif-double-duration",
+      "category": "pack_whatif",
+      "priority": 50,
+      "title": "Twice as long",
+      "text": "Double the duration of {act}",
+      "route": "edit",
+      "description": "Twice as long. Test a poor estimate on the longest activity.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Double the duration of {act}"
+      ],
+      "cues": []
+    },
+    {
+      "id": "whatif-phase-twice",
+      "category": "pack_whatif",
+      "priority": 50,
+      "title": "Phase takes twice as long",
+      "text": "What if {wbs} takes twice as long?",
+      "route": "generative",
+      "description": "Phase takes twice as long. Scenario for a whole phase running over, with the finish change.",
+      "mapsTo": "generative.applyIntent",
+      "scopeRules": "Scenario or strategy table; hard logic always wins, the open schedule is not touched.",
+      "intentKind": null,
+      "examples": [
+        "What if {wbs} takes twice as long?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "whatif-phase-late",
+      "category": "pack_whatif",
+      "priority": 50,
+      "title": "Phase starts three weeks late",
+      "text": "What if we delay {wbs} by 3 weeks?",
+      "route": "generative",
+      "description": "Phase starts three weeks late. Scenario for a late phase start, shown against the open schedule.",
+      "mapsTo": "generative.applyIntent",
+      "scopeRules": "Scenario or strategy table; hard logic always wins, the open schedule is not touched.",
+      "intentKind": null,
+      "examples": [
+        "What if we delay {wbs} by 3 weeks?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "res-level",
+      "category": "pack_resource",
+      "priority": 50,
+      "title": "Level resources",
+      "text": "Level resources",
+      "route": "query",
+      "description": "Level resources. Resolve over-capacity with the levelling engine (AIRL, or Spider RSC on a Spider project).",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Level resources"
+      ],
+      "cues": []
+    },
+    {
+      "id": "res-rc-duration",
+      "category": "pack_resource",
+      "priority": 50,
+      "title": "Resource-constrained duration",
+      "text": "What is the resource-constrained duration?",
+      "route": "query",
+      "description": "Resource-constrained duration. Project length once resources are respected, next to the CPM length.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "What is the resource-constrained duration?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "res-usage",
+      "category": "pack_resource",
+      "priority": 50,
+      "title": "Resource usage",
+      "text": "Show resource usage for {res}",
+      "route": "query",
+      "description": "Resource usage. Capacity, demand and the activities that use one resource.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Show resource usage for {res}"
+      ],
+      "cues": []
+    },
+    {
+      "id": "res-overload",
+      "category": "pack_resource",
+      "priority": 50,
+      "title": "Overloaded days",
+      "text": "How many overloaded resource-days are there?",
+      "route": "query",
+      "description": "Overloaded days. Count the resource-days above capacity on the plan.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "How many overloaded resource-days are there?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "res-add-another",
+      "category": "pack_resource",
+      "priority": 50,
+      "title": "Add another crew or vessel",
+      "text": "What if we add another {res}?",
+      "route": "generative",
+      "description": "Add another crew or vessel. Scenario with one more unit of the busiest resource.",
+      "mapsTo": "generative.applyIntent",
+      "scopeRules": "Scenario or strategy table; hard logic always wins, the open schedule is not touched.",
+      "intentKind": null,
+      "examples": [
+        "What if we add another {res}?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "res-optimize",
+      "category": "pack_resource",
+      "priority": 50,
+      "title": "Optimise the order",
+      "text": "Optimize the order",
+      "route": "query",
+      "description": "Optimise the order. Search activity orderings for a shorter resource-constrained finish.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Optimize the order"
+      ],
+      "cues": []
+    },
+    {
+      "id": "res-sequence-strategies",
+      "category": "pack_resource",
+      "priority": 50,
+      "title": "Compare sequences",
+      "text": "Generate 5 sequencing strategies",
+      "route": "generative",
+      "description": "Compare sequences. Five different work orders, finish against cost.",
+      "mapsTo": "generative.applyIntent",
+      "scopeRules": "Scenario or strategy table; hard logic always wins, the open schedule is not touched.",
+      "intentKind": null,
+      "examples": [
+        "Generate 5 sequencing strategies"
+      ],
+      "cues": []
+    },
+    {
+      "id": "crit-path",
+      "category": "pack_critical",
+      "priority": 50,
+      "title": "Critical path",
+      "text": "Show critical path",
+      "route": "query",
+      "description": "Critical path. The zero-float chain and the project finish.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Show critical path"
+      ],
+      "cues": []
+    },
+    {
+      "id": "crit-zero-float",
+      "category": "pack_critical",
+      "priority": 50,
+      "title": "Zero-float activities",
+      "text": "Which activities have zero float?",
+      "route": "query",
+      "description": "Zero-float activities. List what cannot slip without moving the finish.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Which activities have zero float?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "crit-float-of",
+      "category": "pack_critical",
+      "priority": 50,
+      "title": "Float of an activity",
+      "text": "What is the total float of {act}?",
+      "route": "query",
+      "description": "Float of an activity. Total float in working days of the activity own calendar.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "What is the total float of {act}?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "crit-drag-top",
+      "category": "pack_critical",
+      "priority": 50,
+      "title": "Biggest delay driver",
+      "text": "Which activity is causing the most delay?",
+      "route": "query",
+      "description": "Biggest delay driver. Activities ranked by drag, the days each one adds to the finish.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Which activity is causing the most delay?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "crit-drag-of",
+      "category": "pack_critical",
+      "priority": 50,
+      "title": "Drag of an activity",
+      "text": "What is the drag of {act}?",
+      "route": "query",
+      "description": "Drag of an activity. Days removing the activity would take off the finish.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "What is the drag of {act}?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "crit-driving-path",
+      "category": "pack_critical",
+      "priority": 50,
+      "title": "Driving path",
+      "text": "Show the driving path to {act}",
+      "route": "query",
+      "description": "Driving path. The chain of driving predecessors behind one activity.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Show the driving path to {act}"
+      ],
+      "cues": []
+    },
+    {
+      "id": "crit-compare",
+      "category": "pack_critical",
+      "priority": 50,
+      "title": "Compare critical paths",
+      "text": "Compare critical path",
+      "route": "query",
+      "description": "Compare critical paths. Baseline chain against the current one.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Compare critical path"
+      ],
+      "cues": []
+    },
+    {
+      "id": "crit-finish",
+      "category": "pack_critical",
+      "priority": 50,
+      "title": "Finish date of an activity",
+      "text": "When does {act} finish?",
+      "route": "query",
+      "description": "Finish date of an activity. Early start and finish of one activity on the plan on screen.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "When does {act} finish?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "risk-p80",
+      "category": "pack_risk",
+      "priority": 50,
+      "title": "P80 finish",
+      "text": "What is the P80 finish?",
+      "route": "analysis",
+      "description": "P80 finish. Monte Carlo finish at 80% confidence.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "What is the P80 finish?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "risk-probability",
+      "category": "pack_risk",
+      "priority": 50,
+      "title": "Chance of meeting the date",
+      "text": "What is the probability of finishing on time?",
+      "route": "analysis",
+      "description": "Chance of meeting the date. Probability of making the target date from the Monte Carlo run.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "What is the probability of finishing on time?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "risk-drivers",
+      "category": "pack_risk",
+      "priority": 50,
+      "title": "Risk drivers",
+      "text": "What are the top risk drivers?",
+      "route": "analysis",
+      "description": "Risk drivers. Activities and risks that put the finish at risk, by criticality.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "What are the top risk drivers?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "risk-identify",
+      "category": "pack_risk",
+      "priority": 50,
+      "title": "Identify risks",
+      "text": "Identify the risks for this schedule",
+      "route": "analysis",
+      "description": "Identify risks. Proposed risk register entries with categories, to review and accept.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Identify the risks for this schedule"
+      ],
+      "cues": []
+    },
+    {
+      "id": "risk-uncertainty",
+      "category": "pack_risk",
+      "priority": 50,
+      "title": "Three-point ranges",
+      "text": "Apply three-point uncertainty ranges",
+      "route": "analysis",
+      "description": "Three-point ranges. Optimistic, most likely and pessimistic durations from a template.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Apply three-point uncertainty ranges"
+      ],
+      "cues": []
+    },
+    {
+      "id": "risk-weather-mc",
+      "category": "pack_risk",
+      "priority": 50,
+      "title": "Weather risk (Monte Carlo)",
+      "text": "What if there is weather risk with about {pct}% downtime on the overall schedule, give P50/P80/P90",
+      "route": "generative",
+      "description": "Weather risk (Monte Carlo). Downtime as a risk: P50, P80 and P90 finish.",
+      "mapsTo": "generative.applyIntent",
+      "scopeRules": "Scenario or strategy table; hard logic always wins, the open schedule is not touched.",
+      "intentKind": null,
+      "examples": [
+        "What if there is weather risk with about {pct}% downtime on the overall schedule, give P50/P80/P90"
+      ],
+      "cues": []
+    },
+    {
+      "id": "cost-curve",
+      "category": "pack_cost",
+      "priority": 50,
+      "title": "Time-cost curve",
+      "text": "Show the time-cost curve",
+      "route": "analysis",
+      "description": "Time-cost curve. Cost of each step toward the least-duration plan.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Show the time-cost curve"
+      ],
+      "cues": []
+    },
+    {
+      "id": "cost-acceleration",
+      "category": "pack_cost",
+      "priority": 50,
+      "title": "Cost of acceleration",
+      "text": "What does acceleration cost?",
+      "route": "analysis",
+      "description": "Cost of acceleration. Price of finishing earlier, from the crash data.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "What does acceleration cost?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "cost-least",
+      "category": "pack_cost",
+      "priority": 50,
+      "title": "Least-cost crash",
+      "text": "Crash to least cost",
+      "route": "analysis",
+      "description": "Least-cost crash. Cheapest set of compressions that recovers the time.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Crash to least cost"
+      ],
+      "cues": []
+    },
+    {
+      "id": "cost-finish-earlier",
+      "category": "pack_cost",
+      "priority": 50,
+      "title": "Cost of finishing earlier",
+      "text": "What does it cost to finish 10 days sooner?",
+      "route": "analysis",
+      "description": "Cost of finishing earlier. Price of a given recovery, with the activities compressed.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "What does it cost to finish 10 days sooner?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "cost-crash-ranked",
+      "category": "pack_cost",
+      "priority": 50,
+      "title": "Cheapest activities to crash",
+      "text": "Which activities are worth crashing?",
+      "route": "query",
+      "description": "Cheapest activities to crash. Crashable activities ranked by cost per day saved.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Which activities are worth crashing?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rec-accelerate",
+      "category": "pack_recovery",
+      "priority": 50,
+      "title": "Pull an activity earlier",
+      "text": "What activities do I need to accelerate to get {act} 2 weeks earlier?",
+      "route": "query",
+      "description": "Pull an activity earlier. Compression candidates on the path to one activity.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "What activities do I need to accelerate to get {act} 2 weeks earlier?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rec-crash-advice",
+      "category": "pack_recovery",
+      "priority": 50,
+      "title": "What to crash",
+      "text": "What should I crash?",
+      "route": "query",
+      "description": "What to crash. Crash options by days saved and cost.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "What should I crash?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rec-halve",
+      "category": "pack_recovery",
+      "priority": 50,
+      "title": "Halve an activity",
+      "text": "Halve the duration of {act}",
+      "route": "edit",
+      "description": "Halve an activity. A second shift or a bigger crew on the longest activity.",
+      "mapsTo": "propose_edits",
+      "scopeRules": "Proposal card with before / after; nothing changes until Accept.",
+      "intentKind": null,
+      "examples": [
+        "Halve the duration of {act}"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rec-double-crew",
+      "category": "pack_recovery",
+      "priority": 50,
+      "title": "Double the crew",
+      "text": "Double the {res}",
+      "route": "generative",
+      "description": "Double the crew. Scenario with twice the busiest resource.",
+      "mapsTo": "generative.applyIntent",
+      "scopeRules": "Scenario or strategy table; hard logic always wins, the open schedule is not touched.",
+      "intentKind": null,
+      "examples": [
+        "Double the {res}"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rec-strategies",
+      "category": "pack_recovery",
+      "priority": 50,
+      "title": "Finish-earlier strategies",
+      "text": "Generate 5 strategies to finish earlier",
+      "route": "generative",
+      "description": "Finish-earlier strategies. Strategies from the levers on this schedule, finish against cost.",
+      "mapsTo": "generative.applyIntent",
+      "scopeRules": "Scenario or strategy table; hard logic always wins, the open schedule is not touched.",
+      "intentKind": null,
+      "examples": [
+        "Generate 5 strategies to finish earlier"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rec-order-strategies",
+      "category": "pack_recovery",
+      "priority": 50,
+      "title": "Re-sequence to recover",
+      "text": "Generate 5 sequencing strategies",
+      "route": "generative",
+      "description": "Re-sequence to recover. Change the work order only; durations and crews stay as planned.",
+      "mapsTo": "generative.applyIntent",
+      "scopeRules": "Scenario or strategy table; hard logic always wins, the open schedule is not touched.",
+      "intentKind": null,
+      "examples": [
+        "Generate 5 sequencing strategies"
+      ],
+      "cues": []
+    },
+    {
+      "id": "health-dcma",
+      "category": "pack_health",
+      "priority": 50,
+      "title": "DCMA checks",
+      "text": "Run DCMA checks",
+      "route": "query",
+      "description": "DCMA checks. Logic, leads, lags, float, critical path test and density checks.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Run DCMA checks"
+      ],
+      "cues": []
+    },
+    {
+      "id": "health-assurance",
+      "category": "pack_health",
+      "priority": 50,
+      "title": "Schedule assurance",
+      "text": "Show schedule assurance",
+      "route": "query",
+      "description": "Schedule assurance. The assurance report with findings by check.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Show schedule assurance"
+      ],
+      "cues": []
+    },
+    {
+      "id": "health-open-ends",
+      "category": "pack_health",
+      "priority": 50,
+      "title": "Fix open ends",
+      "text": "Fix open ends",
+      "route": "analysis",
+      "description": "Fix open ends. Propose links for activities with no predecessor or successor.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Fix open ends"
+      ],
+      "cues": []
+    },
+    {
+      "id": "health-score",
+      "category": "pack_health",
+      "priority": 50,
+      "title": "Health score",
+      "text": "What is the health score?",
+      "route": "analysis",
+      "description": "Health score. The composite health scorecard with version and data date.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "What is the health score?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "health-quality",
+      "category": "pack_health",
+      "priority": 50,
+      "title": "Quality score",
+      "text": "What is the schedule quality score?",
+      "route": "analysis",
+      "description": "Quality score. DCMA-based quality score and what drags it down.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "What is the schedule quality score?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "health-logic",
+      "category": "pack_health",
+      "priority": 50,
+      "title": "Logic checks",
+      "text": "Run the logic checks",
+      "route": "analysis",
+      "description": "Logic checks. Loops, dangling logic and other guards on the network.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Run the logic checks"
+      ],
+      "cues": []
+    },
+    {
+      "id": "health-cleanse",
+      "category": "pack_health",
+      "priority": 50,
+      "title": "Cleanse the logic",
+      "text": "Cleanse the schedule",
+      "route": "analysis",
+      "description": "Cleanse the logic. Proposed fixes for lead, lag and open-end findings.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Cleanse the schedule"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rep-summary",
+      "category": "pack_report",
+      "priority": 50,
+      "title": "Schedule summary",
+      "text": "Show schedule summary",
+      "route": "query",
+      "description": "Schedule summary. Counts, dates and critical chain on one card.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Show schedule summary"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rep-pdf",
+      "category": "pack_report",
+      "priority": 50,
+      "title": "Summary as PDF",
+      "text": "Export schedule summary PDF",
+      "route": "query",
+      "description": "Summary as PDF. The summary as a printable report.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Export schedule summary PDF"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rep-duration",
+      "category": "pack_report",
+      "priority": 50,
+      "title": "Project duration",
+      "text": "How long is the project?",
+      "route": "query",
+      "description": "Project duration. Finish date and working days from the plan on screen.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "How long is the project?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rep-lookahead",
+      "category": "pack_report",
+      "priority": 50,
+      "title": "Next-month lookahead",
+      "text": "Show me {wbs} activities for next month",
+      "route": "query",
+      "description": "Next-month lookahead. What runs in a scope over the next month.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Show me {wbs} activities for next month"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rep-monthly",
+      "category": "pack_report",
+      "priority": 50,
+      "title": "Monthly metrics",
+      "text": "Show the monthly metrics",
+      "route": "analysis",
+      "description": "Monthly metrics. Month-end progress and performance metrics.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Show the monthly metrics"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rep-ready",
+      "category": "pack_report",
+      "priority": 50,
+      "title": "Reports ready to issue",
+      "text": "Which reports are ready to issue?",
+      "route": "analysis",
+      "description": "Reports ready to issue. Which report pack modules have the data they need.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Which reports are ready to issue?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rep-changes",
+      "category": "pack_report",
+      "priority": 50,
+      "title": "What changed",
+      "text": "What changed since the last update?",
+      "route": "analysis",
+      "description": "What changed. Differences between the two latest versions.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "What changed since the last update?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "rep-progress",
+      "category": "pack_report",
+      "priority": 50,
+      "title": "Record progress",
+      "text": "Record progress for this week",
+      "route": "analysis",
+      "description": "Record progress. Start a progress update for the data date.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Record progress for this week"
+      ],
+      "cues": []
+    },
+    {
+      "id": "for-delay-analysis",
+      "category": "pack_forensic",
+      "priority": 50,
+      "title": "Delay analysis summary",
+      "text": "Summarise the delay analysis",
+      "route": "analysis",
+      "description": "Delay analysis summary. Findings of the delay analysis windows and the entitlement so far.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Summarise the delay analysis"
+      ],
+      "cues": []
+    },
+    {
+      "id": "for-eot",
+      "category": "pack_forensic",
+      "priority": 50,
+      "title": "Extension of time",
+      "text": "Draft the extension of time narrative",
+      "route": "analysis",
+      "description": "Extension of time. Entitlement narrative from the delay events and the register.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Draft the extension of time narrative"
+      ],
+      "cues": []
+    },
+    {
+      "id": "for-diff",
+      "category": "pack_forensic",
+      "priority": 50,
+      "title": "Forensic diff",
+      "text": "Run a forensic diff of the last two revisions",
+      "route": "analysis",
+      "description": "Forensic diff. What changed between two revisions, grouped by cause.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Run a forensic diff of the last two revisions"
+      ],
+      "cues": []
+    },
+    {
+      "id": "for-fragnet",
+      "category": "pack_forensic",
+      "priority": 50,
+      "title": "Build a fragnet",
+      "text": "Build a fragnet for a 10 day delay to {actId}",
+      "route": "analysis",
+      "description": "Build a fragnet. A delay event as a fragnet to insert in a time impact analysis.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Build a fragnet for a 10 day delay to {actId}"
+      ],
+      "cues": []
+    },
+    {
+      "id": "for-tia",
+      "category": "pack_forensic",
+      "priority": 50,
+      "title": "Time impact analysis",
+      "text": "Run a TIA for {actId}",
+      "route": "analysis",
+      "description": "Time impact analysis. Impact of a delay event on the completion date.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Run a TIA for {actId}"
+      ],
+      "cues": []
+    },
+    {
+      "id": "for-why-late",
+      "category": "pack_forensic",
+      "priority": 50,
+      "title": "Why is it late",
+      "text": "Why is the start of {actName} starting so late?",
+      "route": "query",
+      "description": "Why is it late. The driving predecessor behind a late start.",
+      "mapsTo": "agent.matchQuery",
+      "scopeRules": "Read-only answer from the open plan (CPM, or the levelled / Spider RSC plan on screen).",
+      "intentKind": null,
+      "examples": [
+        "Why is the start of {actName} starting so late?"
+      ],
+      "cues": []
+    },
+    {
+      "id": "for-trace",
+      "category": "pack_forensic",
+      "priority": 50,
+      "title": "Trace an activity",
+      "text": "Trace {actId}",
+      "route": "analysis",
+      "description": "Trace an activity. Logic path from the activity back to the project start.",
+      "mapsTo": "analysisTools.answerAnalysis",
+      "scopeRules": "Analysis module answer citing its source; no #mention in the prompt.",
+      "intentKind": null,
+      "examples": [
+        "Trace {actId}"
+      ],
+      "cues": []
+    }
+  ]
+}

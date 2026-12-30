@@ -7,13 +7,13 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
-import * as D from '../src/workspace/logic/inspectorDetail.js';
+import * as D from '../src/workspace/logic/inspectorDetail.ts';
 import * as X from '../src/io/xer.js';
-import { xerUserData } from '../src/workspace/logic/importWizard.js';
-import { applyProps, propsOf } from '../src/workspace/logic/activityProps.js';
+import { xerUserData } from '../src/workspace/logic/importWizard.ts';
+import { applyProps, propsOf } from '../src/workspace/logic/activityProps.ts';
 import { removeSelected } from '../src/workspace/logic/selectionOps.js';
-import { deleteRows } from '../src/workspace/logic/bulkEdit.js';
-import { applyStructural } from '../src/agent/agent.js';
+import { deleteRows } from '../src/workspace/logic/bulkEdit.ts';
+import { applyStructural } from '../src/agent/agent.ts';
 import { rawPlugin } from './lib-esbuild-raw.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -23,12 +23,12 @@ const kit = await loadKit(), E = kit.E;
 const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-pl6f-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const src = (p) => JSON.stringify(join(here, p).replace(/\\/g, '/'));
-writeFileSync(join(tmp, 'body.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${src('../src/workspace/shell/InspectorBody.jsx')};
+writeFileSync(join(tmp, 'body.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${src('../src/workspace/shell/InspectorBody.tsx')};
 export { workspaceActions } from ${src('../src/state/workspace.ts')};
 export { whyActions } from ${src('../src/state/whyView.ts')};
 export { makeApi } from ${src('../src/workspace/api.js')};
 export { setRole } from ${src('../src/projects/role.ts')};
-export * as I from ${src('../src/workspace/logic/inspector.js')};
+export * as I from ${src('../src/workspace/logic/inspector.ts')};
 export const render = (app, detail, tab = 'props') => renderToStaticMarkup(React.createElement(W, { app, tab, detail }));`);
 await build({ entryPoints: [join(tmp, 'body.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'body.mjs'), jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
   plugins: [rawPlugin, { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }] });
@@ -115,7 +115,7 @@ const codesOf = (text) => { const u = xerUserData(X.parseXER(text), X.xerToProje
 console.log('3 the footer Play / Pause holds a search in the worker');
 {
   // the hold itself (runOptimize while searching tells the worker to pause) is exercised in test:pl5-worker; here: the footer goes through it
-  const read = (p) => readFileSync(join(here, p), 'utf8'), app = read('../src/App.jsx'), at = app.indexOf('onPlayPause: () => {', app.indexOf('// footer'));
+  const read = (p) => readFileSync(join(here, p), 'utf8'), app = read('../src/App.tsx'), at = app.indexOf('onPlayPause: () => {', app.indexOf('// footer'));
   const body = app.slice(at, app.indexOf('onStepOnce', at));
   ok(at > 0 && body.includes("if (phase === 'searching') this.runOptimize();"), 'the footer Play / Pause of a search is the header toggle (runOptimize)');
   const run = read('../src/state/schedule.ts'), tg = run.indexOf('{ // toggle pause');

@@ -3,7 +3,7 @@
 // English keeps SchedMate's P6 look (15-Jul-24, 'Jul', 1,234); every other locale formats through Intl.
 import { getLocale, intlTag } from './index.ts';
 import { dateFmt } from '../util/userPrefs.ts';
-import { dateWithOptions } from '../workspace/logic/wsSpiderOptions.js';
+import { dateWithOptions } from '../workspace/logic/wsSpiderOptions.ts';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n: number) => String(n).padStart(2, '0');

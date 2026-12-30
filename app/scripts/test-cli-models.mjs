@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import { CLI_IDS, safeModelId, parseModelLines, filterModels, savePatch } from '../src/workspace/logic/cliModels.js';
+import { CLI_IDS, safeModelId, parseModelLines, filterModels, savePatch } from '../src/workspace/logic/cliModels.ts';
 import { cliModels, cliModelsMiddleware, readPicks } from '../cliModels.mjs';
 import { applyPatch } from '../modelsetup.mjs';
 

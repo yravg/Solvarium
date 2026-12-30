@@ -5,8 +5,8 @@
 // Usage: npm run test:cpm-minutes
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
-import { networkFromXer } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { networkFromXer } from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { analysisDates } from '../src/analysis/parity/api.ts';
 import { scheduleModelFromXer, validateScheduleModel, calendarFromModel, saveScheduleModel, loadScheduleModel } from '../src/projects/p6schedule.ts';
 import { createStore } from '../src/projects/store.ts';

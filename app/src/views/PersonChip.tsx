@@ -4,8 +4,8 @@ import { createPortal } from 'react-dom'; // F205 status-bar person chip (port o
 import { addStrings, tr } from '../i18n/index.js';
 import strings from '../i18n/ws/people.json' with { type: 'json' };
 import { readAccount, pickOrg, savedOrg, signOut } from '../projects/account.ts';
-import { canManage, chipLabel } from '../workspace/logic/peopleAccess.js';
-import { setHiddenFromMe } from '../workspace/logic/memberHidden.js';
+import { canManage, chipLabel } from '../workspace/logic/peopleAccess.ts';
+import { setHiddenFromMe } from '../workspace/logic/memberHidden.ts';
 import '../workspace/windows/people-access.css';
 addStrings(strings);
 

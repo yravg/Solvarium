@@ -3,7 +3,7 @@
 // chat says for the same question, on the day grid and on a Spider project. Deterministic, never edits the schedule, never needs a model.
 //
 // Usage: node scripts/test-agent-insights.mjs
-import * as Agent from '../src/agent/agent.js';
+import * as Agent from '../src/agent/agent.ts';
 import * as SP from '../src/io/spider.js';
 import { createSessions } from '../src/agent/sessions.ts';
 import { buildInsights, hasAgentHistory, runInsights, readInsightsOn, writeInsightsOn, INSIGHT_QUESTIONS as Q } from '../src/agent/insights.ts';

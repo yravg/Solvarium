@@ -6,9 +6,9 @@ import css from './favs.css?inline';
 import { injectCss } from '../windows/injectCss.ts';
 import { tr } from '../../i18n/index.ts';
 import { G } from './glyphs.jsx';
-import { TI, ICON_NAMES } from './treeIcons.jsx';
-import * as F from '../logic/favs.js';
-import { formatToolbarTip, p6EquivalentFor } from '../../onboarding/p6Tooltips.js';
+import { TI, ICON_NAMES } from './treeIcons.tsx';
+import * as F from '../logic/favs.ts';
+import { formatToolbarTip, p6EquivalentFor } from '../../onboarding/p6Tooltips.ts';
 import { getPanels } from '../logic/panels.js';
 import { TABS } from '../../state/viewUrl.ts';
 

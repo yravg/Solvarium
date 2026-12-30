@@ -2,22 +2,22 @@
 // Cancel that keeps the best, what the leveller honours (and what it does not), the script equivalent and Spider's published reference results.
 // Runs through logic/levelRun.js on the app's own engines (AIRL on the day grid, Spider RSC on the Spider profile). Saved with the version (ext F18).
 import React from 'react';
-import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsScriptLine, RCS_METHODS, RCS_SUPPORT, HAMMOCK_MIN, RESTORE_MODES, levelledResources } from '../logic/calcOptions.js';
-import { createRunLog } from '../logic/calcReport.js';
-import { peaksOf } from '../logic/calcCommands.js';
-import { referenceRows } from '../logic/levelBench.js';
-import { effectivePriorities, phasePriorities, mapUrgencyToPrior, relativeValues } from '../logic/priorityModel.js';
-import { startLevel } from '../logic/levelRun.js';
-import { startPortfolioLevel } from '../logic/portfolioRun.js';
-import { inPortfolio, memberLoader } from '../logic/portfolioPage.js';
-import { canPrevious } from '../logic/prevVersion.js';
+import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsScriptLine, RCS_METHODS, RCS_SUPPORT, HAMMOCK_MIN, RESTORE_MODES, levelledResources } from '../logic/calcOptions.ts';
+import { createRunLog } from '../logic/calcReport.ts';
+import { peaksOf } from '../logic/calcCommands.ts';
+import { referenceRows } from '../logic/levelBench.ts';
+import { effectivePriorities, phasePriorities, mapUrgencyToPrior, relativeValues } from '../logic/priorityModel.ts';
+import { startLevel } from '../logic/levelRun.ts';
+import { startPortfolioLevel } from '../logic/portfolioRun.ts';
+import { inPortfolio, memberLoader } from '../logic/portfolioPage.ts';
+import { canPrevious } from '../logic/prevVersion.ts';
 import F18Prev, { usePrevInfo } from './F18Prev.tsx';
 import F18TeamsRaw from './F18Teams.tsx';
 import F18PortfolioRaw from './F18Portfolio.tsx';
 const F18Teams = F18TeamsRaw as any;
 const F18Portfolio = F18PortfolioRaw as any;
-import { VAR_LOAD_MODES } from '../logic/varLoad.js';
-import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
+import { VAR_LOAD_MODES } from '../logic/varLoad.ts';
+import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.ts';
 import { spiderVariableLoad } from '../../io/spider.js';
 import { setOptions as setInterruptOptions, optionsOf as interruptOptions } from '../logic/interruptions.js';
 import F18LimitsRaw from './F18Limits.tsx';

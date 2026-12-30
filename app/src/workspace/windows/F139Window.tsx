@@ -7,7 +7,7 @@ import { Sec, Kpi, Btn, Chip } from './c04kit.tsx';
 import { useRules, keyOf, labelOf, StdPick, Table, muted } from './F137kit.tsx';
 import { effectiveRules } from '../../analysis/xlg/rulesStd.ts';
 import { fmtDay, unapply, riskRun, ldTotal } from '../../analysis/xlg/rulesApply.ts';
-import { previewApply, applyNow, runMany } from '../logic/xlgRules.js';
+import { previewApply, applyNow, runMany } from '../logic/xlgRules.ts';
 import { TARGETS, SOURCES, FACTS, SCOPE_KM, RUN_SOURCES } from '../../analysis/xlg/rulesDemo.ts';
 import { PFCC } from '../../analysis/xlg/contractDemo.ts';
 

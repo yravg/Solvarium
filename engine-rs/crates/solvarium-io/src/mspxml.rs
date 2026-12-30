@@ -473,12 +473,14 @@ fn hours_of_week(week: &[Vec<(String, String)>; 8]) -> f64 {
 }
 
 fn parse_hm_mins(s: &str) -> f64 {
-    let b = s.as_bytes();
-    if b.len() < 5 {
-        return 0.0;
-    }
-    let h = s[0..2].parse::<f64>().unwrap_or(0.0);
-    let m = s[3..5].parse::<f64>().unwrap_or(0.0);
+    let h = s
+        .get(0..2)
+        .and_then(|v| v.parse::<f64>().ok())
+        .unwrap_or(0.0);
+    let m = s
+        .get(3..5)
+        .and_then(|v| v.parse::<f64>().ok())
+        .unwrap_or(0.0);
     h * 60.0 + m
 }
 

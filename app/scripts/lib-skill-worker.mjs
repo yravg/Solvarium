@@ -2,7 +2,7 @@
 // same { postMessage, terminate, onmessage, onerror } surface skillSandbox.js uses.
 import { Worker } from 'node:worker_threads';
 const SRC = `import { parentPort } from 'node:worker_threads';
-import { makeSkillHandler } from ${JSON.stringify(new URL('../src/workspace/logic/skillWorkerCore.js', import.meta.url).href)};
+import { makeSkillHandler } from ${JSON.stringify(new URL('../src/workspace/logic/skillWorkerCore.ts', import.meta.url).href)};
 const h = makeSkillHandler((m) => parentPort.postMessage(m));
 parentPort.on('message', h);`;
 export function nodeSkillWorker() {

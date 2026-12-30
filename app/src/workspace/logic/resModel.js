@@ -16,10 +16,10 @@
 // (SP-06-21). That is also what Spider calls WorkLoadPlan; the file's own figure is kept next to ours so a difference is visible.
 import { spiderFingerprint, spiderResourceFingerprint, spiderLoad } from '../../io/spider.js';
 import { parseContentCodes, stepsWork } from '../../analysis/parity/spiderRsc.ts';
-import { calendarFactor, normalizeRule, extendShifts } from './overtime.js';
-import { weekShifts } from './calShifts.js';
-import { ruleForResource, readOvertimeObjects } from './overtimeObjects.js';
-import { resourceDayCost } from './periods.js';
+import { calendarFactor, normalizeRule, extendShifts } from './overtime.ts';
+import { weekShifts } from './calShifts.ts';
+import { ruleForResource, readOvertimeObjects } from './overtimeObjects.ts';
+import { resourceDayCost } from './periods.ts';
 import { syncActivityAsgFromReq, resourceCalendarOf, resourceOvertimeRateOf } from './parityResCal.ts';
 
 export const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };

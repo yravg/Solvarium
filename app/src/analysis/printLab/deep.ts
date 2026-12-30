@@ -1,7 +1,7 @@
 import { actFinishDay, isFinishMilestone } from '../../util/finishDay.js';
 import { solveCPM, wdBetween } from '../../engine/engine.js';
-import { calcEngineOptions } from '../../workspace/logic/calcEngine.js';
-import { drivingSet } from '../timecost/crash.js';
+import { calcEngineOptions } from '../../workspace/logic/calcEngine.ts';
+import { drivingSet } from '../timecost/crash.ts';
 import { findLoops } from '../quality/integrity.ts';
 import { scheduleOf, HARD } from '../quality/schedule.ts';
 import { runDcma14 } from '../quality/dcma14.ts';

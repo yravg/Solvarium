@@ -174,7 +174,7 @@ if (want('F-02')) {
   await pm.click(tid('f77-period-week')); await pm.waitForTimeout(200);
   const tf = await text(pm, tid('f77-too-fine'));
   ok(/^Period too fine The data spans \d+ (months?|years?)\. Week buckets give \d+ columns here \(limit 10\)\. Choose a wider period\.$/.test(tf), 'too many columns: heading, span, real count and limit: ' + tf);
-  const wk = await app(pm, async () => { const C = await import('/src/workspace/logic/costModel.js'), X = await import('/src/workspace/logic/ctx.js'), P = await import('/src/workspace/logic/periodsView.js'); const a = window.__wsApp, p = a.project;
+  const wk = await app(pm, async () => { const C = await import('/src/workspace/logic/costModel.js'), X = await import('/src/workspace/logic/ctx.js'), P = await import('/src/workspace/logic/periodsView.ts'); const a = window.__wsApp, p = a.project;
     return P.componentPeriods(C.calcModel(C.normalizeModel(p.ext && p.ext.F32, p), X.makeCtx(p, a.cpm || a.baseline, '2024-07-15')), X.makeCtx(p, a.cpm || a.baseline, '2024-07-15'), { period: 'week', max: 1e6 }).cols.length; });
   ok(tf.includes(' give ' + wk + ' columns'), 'the count shown is the real number of week columns (' + wk + ')');
   ok(await pm.isDisabled(tid('f77-csv')), 'no CSV while the period is refused');

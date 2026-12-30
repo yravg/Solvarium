@@ -34,7 +34,7 @@ import { statusUpdate } from '../analysis/progress/status.ts';
 import { addDaysIso, dmy } from '../analysis/forensics/rev.ts';
 import { spanDays } from '../util/finishDay.js';
 import { sheetKind, refusal } from './fileRole.js';
-import { matchQuery, resolveEditIntent } from './agent.js';
+import { matchQuery, resolveEditIntent } from './agent.ts';
 import { routeAnswer } from './answers.ts';
 import { namedActs, delayCandidates, logProposal, eotAnswer } from './delayEvents.ts';
 import { bestEffort } from '../util/safe.ts';
@@ -211,7 +211,7 @@ export async function contextChatTurn(app: Record<string, any>, { msg = '', refs
   const p = app.project, startDate = app.state.startDate;
   { const pl = await import('./planApp.ts').then((m) => m.planDocTurn(app, msg, [...refs])); if (pl) return pl; } // WF-T17: a PDF Gantt, a scope / ITB PDF, a BoQ, a coding dictionary or a holiday list (agent/planApp.js)
   // WF-T12: "answer these comments" with a comment register attached -> the response table, the first fix as a proposal (agent/draftChat.js commentsReply)
-  if (COMMENT_ASK.test(msg)) { const c = await import('./draftChat.js').then((m) => m.commentsReply(app, msg, refs)); if (c) return c; }
+  if (COMMENT_ASK.test(msg)) { const c = await import('./draftChat.ts').then((m) => m.commentsReply(app, msg, refs)); if (c) return c; }
   // WF-T03 / T06: a plain question an answer route takes (agent/answers.js: first review, what changed, a draft) is the route's, even over a
   // progress return not applied yet; one that names the attached files ("review this letter", "use this reconciliation: why did the finish move?") stays with them
   const aboutFile = /\b(?:files?|letters?|documents?|attach\w*|sheets?|workbooks?|e-?mails?|pdf|minutes|reports?|reconciliation|context)\b/i.test(msg), route = routeAnswer(msg);

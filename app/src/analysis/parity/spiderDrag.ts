@@ -23,7 +23,8 @@
 //      8 h each and activity 2 nothing (plain removal gives 0 / -56 / 0). `adjust: false` switches the stretch off.
 //   5. Hammocks and milestones (zero duration) have drag 0; a hammock never drives, the finish ignores it.
 // Reads solveTimeCpm only (solveSpiderCpm is untouched); the day-grid engine (engine.js computeDragTable) is not involved.
-import { solveTimeCpm } from './timeCpm.js';
+import { solveTimeCpm } from './timeCpm.ts';
+import { requireAnalysisWasm, wasmSpiderDragAdjustBounds } from '../../engine/analysisWasmBridge.ts';
 
 export function makeSpiderSolver(net: any = undefined, { adjust = true } = {}) {
   const { tasks, cals } = net, o = net.options || {}, U = 3600000 / net.unit;
@@ -49,20 +50,33 @@ export function makeSpiderSolver(net: any = undefined, { adjust = true } = {}) {
     let res: any = run(dur, removed != null);
     for (let it: any = 0; res.ok && adjList.length && it <= adjList.length + 1; it++) {
       let changed: any = false;
-      adjList.forEach((i: any = undefined, n: any = undefined) => {
-        const c: any = cals[tasks[i].cal];
-        let sb: any = c.idx(net.dataDate), fb = null; const sDir: any = dir(i); if (sDir != null) sb = Math.max(sb, c.idx(sDir));
+      const nAdj = adjList.length;
+      const adjOff = new Uint32Array(nAdj + 1);
+      const sbInit = new Float64Array(nAdj), floorDur = new Float64Array(nAdj), curDur = new Float64Array(nAdj);
+      const pIsStart: number[] = [], pW: number[] = [];
+      for (let n = 0; n < nAdj; n++) {
+        const i = adjList[n], c: any = cals[tasks[i].cal];
+        adjOff[n] = pW.length;
+        let sb: number = c.idx(net.dataDate); const sDir: any = dir(i); if (sDir != null) sb = Math.max(sb, c.idx(sDir));
+        sbInit[n] = sb;
+        floorDur[n] = i === removed ? 0 : tasks[i].spider.minDurH ? Math.round(tasks[i].spider.minDurH * U) : tasks[i].dur;
+        curDur[n] = i in dur ? dur[i] : tasks[i].dur;
         for (const l of predOf[n]) {
           if (res.ES[l.from] == null) continue;
-          const w: any = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? res.EF[l.from] : res.ES[l.from], l.lag, lagCal(l)));
-          if (l.type === 'FS' || l.type === 'SS') sb = Math.max(sb, w); else fb = fb == null ? w : Math.max(fb, w);
+          pIsStart.push(l.type === 'FS' || l.type === 'SS' ? 1 : 0);
+          pW.push(c.idx(shift(l.type === 'FS' || l.type === 'FF' ? res.EF[l.from] : res.ES[l.from], l.lag, lagCal(l))));
         }
-        // ASSUMED: no workload (no resource assignment) = no known shortest duration, so the activity never goes below its own stored one (no source says it can shrink to nothing)
-        const floor: any = i === removed ? 0 : tasks[i].spider.minDurH ? Math.round(tasks[i].spider.minDurH * U) : tasks[i].dur;
-        const want: any = Math.max(floor, fb == null ? 0 : fb - sb);
-        const cur: any = i in dur ? dur[i] : tasks[i].dur;
-        if (want !== cur) { dur[i] = want; changed = true; }
-      });
+      }
+      adjOff[nAdj] = pW.length;
+      const wAdj = requireAnalysisWasm(
+        'makeSpiderSolver',
+        wasmSpiderDragAdjustBounds(adjOff, Uint8Array.from(pIsStart), Float64Array.from(pW), sbInit, floorDur, curDur),
+        new Float64Array(1 + nAdj),
+      );
+      if (wAdj[0] === 1) {
+        changed = true;
+        for (let n = 0; n < nAdj; n++) if (wAdj[1 + n] !== curDur[n]) dur[adjList[n]] = wAdj[1 + n];
+      }
       if (!changed) break;
       res = run(dur, removed != null);
     }

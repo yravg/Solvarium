@@ -2,14 +2,14 @@
 import React, { useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
 import { tr } from '../../i18n/index.js';
-import RawBottomBody from '../shell/BottomBody.jsx';
-import RawClassicBody from '../shell/ClassicBody.jsx';
-import PanelSwitch from '../shell/PanelSwitch.jsx';
+import RawBottomBody from '../shell/BottomBody.tsx';
+import RawClassicBody from '../shell/ClassicBody.tsx';
+import PanelSwitch from '../shell/PanelSwitch.tsx';
 import { useRuns } from '../shell/runs.ts';
 import type { RunsAppLike } from '../shell/runs.ts';
 import { usePanels, projectKey } from '../shell/adapter.js';
 import { BOTTOM_TABS, projectPanel } from '../logic/panels.js';
-import { tabKey } from '../p6bp/tabs.js';
+import { tabKey } from '../p6bp/tabs.ts';
 
 type PanelBodyComp = (props: { app: RunsAppLike; tab: string; runs: unknown }) => ReactElement | null;
 const BottomBody = RawBottomBody as unknown as PanelBodyComp;

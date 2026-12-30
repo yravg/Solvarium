@@ -1,7 +1,7 @@
 // Terms, Privacy and Licence (T-13-05). DRAFT placeholders until Enrico has them reviewed (decision D10):
 // an agent never publishes legal text. Same file shape as the help guides plus a version and effective
 // date; checkout records the versions the buyer accepted.
-import { parseGuide } from './guides.js';
+import { parseGuide } from './guides.ts';
 
 export type LegalDocId = 'terms' | 'privacy' | 'licence';
 

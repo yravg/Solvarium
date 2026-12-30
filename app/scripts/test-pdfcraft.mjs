@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as B from './build-pdfcraft.mjs';
-import * as P from '../src/workspace/logic/pdfcraftBridge.js';
+import * as P from '../src/workspace/logic/pdfcraftBridge.ts';
 import { MAX_UPLOAD_BYTES } from '../src/io/uploadGuard.ts';
 
 let n = 0;
@@ -77,9 +77,9 @@ const pageScript = page.split(';').map(s => s.trim()).find(s => s.startsWith('sc
 ok(S.cspFor('/pdfcraft/other.html', '.html', page) === page && !/'unsafe-inline'/.test(pageScript), 'nothing else gains inline script');
 
 console.log('the window is F199 and is found by name');
-const w = (await import('../src/workspace/features/F199.js')).default;
+const w = (await import('../src/workspace/features/F199.ts')).default;
 ok(w.id === 'F199' && ['pdf', 'pdfcraft', 'edit pdf', 'sign', 'ocr'].every(k => w.keywords.includes(k)), 'F199 answers to pdf, pdfcraft, edit pdf, sign, ocr');
-const { CATALOG } = await import('../src/workspace/catalog.js');
+const { CATALOG } = await import('../src/workspace/catalog.ts');
 ok(CATALOG.filter(c => c.id === 'F199').length === 1, 'one catalog row');
 const strings = (await import('../src/i18n/ws/pdfcraft.json', { with: { type: 'json' } })).default;
 ok(Object.values(strings.en).every(Boolean) && Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'English and Indonesian carry the same keys');

@@ -12,12 +12,12 @@ import { loadKit } from './agent-harness.mjs';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { ganttViewHelpers } from '../src/state/ganttViewHelpers.ts';
 import { LAZY } from '../src/analysis/gantt/rowWindow.ts';
-import { packCpm, unpackCpm, cpmBigAsync } from '../src/workspace/logic/cpmBig.js';
-import { currentPhase } from '../src/workspace/logic/selectorBar.js';
+import { packCpm, unpackCpm, cpmBigAsync } from '../src/workspace/logic/cpmBig.ts';
+import { currentPhase } from '../src/workspace/logic/selectorBar.ts';
 import { runHealth } from '../src/agent/dcma.js';
-import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
+import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.ts';
 import { problemsOf } from '../src/workspace/shell/problemsFeed.ts';
-import { buildProblems } from '../src/workspace/logic/problems.js';
+import { buildProblems } from '../src/workspace/logic/problems.ts';
 import { historyActions } from '../src/state/history.ts';
 import { withDeadline } from './lib-deadline.mjs';
 
@@ -135,7 +135,7 @@ console.log('IMP-007 values kept per project, not per render');
   app.project = dur(app.project, 'A7', 9); ok(app.actMap() !== m && app.actMap().get('A7').dur === 9, 'a new one for an edited project');
   const p = net(50), cpm = E.solveCPM(p);
   eq(currentPhase(p, cpm, 'A7', new Map(p.activities.map(a => [a.id, a]))), currentPhase(p, cpm, 'A7'), 'selector bar: the phase of the selection through the Map equals the scan');
-  const app_ = src('App.jsx'), chat = (src('state/agentChat.ts') + src('state/agentChatTurns.ts')), gv = src('state/ganttView.js');
+  const app_ = src('App.tsx'), chat = (src('state/agentChat.ts') + src('state/agentChatTurns.ts')), gv = src('state/ganttView.js');
   ok(/this\.actMap\(\)\.get\(st\.selection\)/.test(app_) && !/buildProjectSummary\(p\)\.text;\s*$/m.test(chat) && /out\.agSummary = \(\) => this\.memo\('agSum', \[p\]/.test(chat), 'the selection is one Map lookup; the agent project summary is built when the card is open, once per project');
   ok(/this\.memo\('gtRowList'/.test(gv) && /this\.memo\('gtBranch'/.test(gv), 'the lazy Gantt row list and the branch caption are kept per project');
 }

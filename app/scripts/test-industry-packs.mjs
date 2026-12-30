@@ -65,7 +65,7 @@ for (const p of INDUSTRY_PACKS) {
   c('every concept matches a reference activity', keys.every(k => matched(k).length), keys.filter(k => !matched(k).length).join(','));
   const clash = p.sequences.filter(([a, b]) => matched(a).some(n => matched(b).includes(n)));
   c('no concept matches its sequence partner', clash.length === 0, clash.map(x => x.join('/')).join(', '));
-  const same = ref.planner.concepts === p.concepts && ref.planner.sequences === p.sequences && ref.planner.milestones === p.milestones;
+  const same = JSON.stringify(Object.keys(ref.planner.concepts)) === JSON.stringify(Object.keys(p.concepts)) && Object.keys(p.concepts).every(k => String(ref.planner.concepts[k]) === String(p.concepts[k])) && JSON.stringify(ref.planner.sequences) === JSON.stringify(p.sequences) && JSON.stringify(ref.planner.milestones) === JSON.stringify(p.milestones);
   c('planner block reuses the pack concepts, sequences, milestones', same);
 
   const rev = plannerReview(ref.planner, { spec, project: built.project, problems: built.problems, dates: built.dates }, { workdays: p.calendar.workdays });

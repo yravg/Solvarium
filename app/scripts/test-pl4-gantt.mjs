@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { stressProject } from '../src/analysis/risk/benchmark.ts';
 import { scheduleOf } from '../src/analysis/quality/schedule.ts';
-import { rowsOf } from '../src/analysis/quality/metrics.js';
+import { rowsOf } from '../src/analysis/quality/metrics.ts';
 import { rawPlugin } from './lib-esbuild-raw.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -27,8 +27,8 @@ console.log('NFR-001 the health rows of a large schedule are built in one pass')
 
 console.log('GNT-013 Tags and Expectations tabs of the inspector');
 {
-  const I = await import('../src/workspace/logic/inspector.js'), P = await import('../src/workspace/logic/panels.js');
-  const S = await import('../src/workspace/logic/schedulePage.js'), ws = (await import('../src/i18n/ws/index.ts')).default;
+  const I = await import('../src/workspace/logic/inspector.ts'), P = await import('../src/workspace/logic/panels.js');
+  const S = await import('../src/workspace/logic/schedulePage.ts'), ws = (await import('../src/i18n/ws/index.ts')).default;
   const DAY = 86400000, D = (iso) => I.utcOf(iso);
   eq(P.INSP_TABS, ['props', 'why', 'notes', 'agent', 'loading', 'tags', 'expect'], 'the inspector has a Tags and an Expectations tab after the five it had');
   eq(['tags', 'expect'].flatMap(k => [ws.en['ws.insp.tab_' + k], ws.id['ws.insp.tab_' + k]]), ['Tags', 'Tag', 'Expectations', 'Ekspektasi'], 'both tabs are named in English and Indonesian');
@@ -59,7 +59,7 @@ console.log('GNT-013 Tags and Expectations tabs of the inspector');
   const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-pl4g-'));
   process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
   const entry = join(tmp, 'body.jsx'), out = join(tmp, 'body.mjs');
-  writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(join(here, '../src/workspace/shell/InspectorBody.jsx').replace(/\\/g, '/'))};
+  writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(join(here, '../src/workspace/shell/InspectorBody.tsx').replace(/\\/g, '/'))};
 export default (app, tab) => renderToStaticMarkup(React.createElement(W, { app, tab }));`);
   await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
     plugins: [rawPlugin, { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }] });

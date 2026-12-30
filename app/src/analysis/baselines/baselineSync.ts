@@ -1,5 +1,7 @@
 import { solveCPM } from '../../engine/engine.js';
-import { cpmWithCalc } from '../../workspace/logic/calcEngine.js';
+import { engineApi } from '../../engine/engineApi.js';
+import { requireAnalysisWasm, wasmBaselineEvm } from '../../engine/analysisWasmBridge.ts';
+import { cpmWithCalc } from '../../workspace/logic/calcEngine.ts';
 import { isoAddDays } from '../../util/dates.ts';
 import {
   effectiveActualCost,
@@ -330,125 +332,109 @@ export function computeFullBaselineEvm(
   let bac = 0;
   let bcws = 0;
   let bcwp = 0;
-  let acwp = 0;
-  let curMaxFinish = 0;
-  let maxSpan = Math.max(dd, bl ? bl.finishDay : 0);
-
-  const wbsMap = new Map<string, { wbs: string; bac: number; bcws: number; bcwp: number; acwp: number }>();
-  const items: Array<{ start: number; finish: number; bac: number; ev: number; ac: number }> = [];
-
-  for (const a of ((project && project.activities) || []) as ProgressActivityRecord[]) {
+  const rawActs = ((project && project.activities) || []) as ProgressActivityRecord[];
+  const liveActs: ProgressActivityRecord[] = [];
+  for (let i = 0; i < rawActs.length; i++) {
+    const a = rawActs[i];
     if (a.kind === 'LOE' || a.kind === 'WBS') continue;
+    liveActs.push(a);
+  }
+
+  const n = liveActs.length;
+  const buckets = 8;
+  const blFinishNum = bl ? bl.finishDay : Number.NaN;
+
+  const starts = new Float64Array(n);
+  const finishes = new Float64Array(n);
+  const liveFinishes = new Float64Array(n);
+  const bacs = new Float64Array(n);
+  const pcts = new Float64Array(n);
+  const acs = new Float64Array(n);
+  const wbsIdx = new Uint32Array(n);
+  const wbsNames: string[] = [];
+  const wbsIdMap = new Map<string, number>();
+
+  for (let i = 0; i < n; i++) {
+    const a = liveActs[i];
     const snap = blMap.get(a.id);
     const aBac = snap ? snap.cost : activityBudgetCost(a, rates);
     const start = snap ? snap.start : live.starts[a.id] ?? num(a.es ?? a.start);
     const finish = snap ? snap.finish : live.finishes[a.id] ?? start + num(a.dur);
     const liveF = live.finishes[a.id] ?? start + num(a.dur);
-    curMaxFinish = Math.max(curMaxFinish, liveF);
-    maxSpan = Math.max(maxSpan, finish, liveF);
-
-    const plannedRatio =
-      finish <= start ? (dd >= finish ? 1 : 0) : Math.max(0, Math.min(1, (dd - start) / (finish - start)));
-    const pv = aBac * plannedRatio;
     const pct = normalizeStatus(a) === 'Complete' ? 100 : effectivePct(a);
-    const ev = aBac * (pct / 100);
     const ac = effectiveActualCost(a, archMap);
-
-    bac += aBac;
-    bcws += pv;
-    bcwp += ev;
-    acwp += ac;
-    items.push({ start, finish, bac: aBac, ev, ac });
-
     const w = a.wbs || '1.0';
-    const prev = wbsMap.get(w) || { wbs: w, bac: 0, bcws: 0, bcwp: 0, acwp: 0 };
-    prev.bac += aBac;
-    prev.bcws += pv;
-    prev.bcwp += ev;
-    prev.acwp += ac;
-    wbsMap.set(w, prev);
+    let wi = wbsIdMap.get(w);
+    if (wi === undefined) {
+      wi = wbsNames.length;
+      wbsNames.push(w);
+      wbsIdMap.set(w, wi);
+    }
+    starts[i] = start;
+    finishes[i] = finish;
+    liveFinishes[i] = liveF;
+    bacs[i] = aBac;
+    pcts[i] = pct;
+    acs[i] = ac;
+    wbsIdx[i] = wi;
   }
 
-  const hasActualCost = acwp > 0;
-  const sv = r2(bcwp - bcws);
-  const cv = hasActualCost ? r2(bcwp - acwp) : null;
-  const spi = safeDiv(bcwp, bcws);
-  const cpi = hasActualCost ? safeDiv(bcwp, acwp) : null;
-  const eac = hasActualCost && cpi && cpi > 0 ? r2(acwp + (bac - bcwp) / cpi) : null;
-  const etc = eac != null ? r2(eac - acwp) : null;
-  const vac = eac != null ? r2(bac - eac) : null;
-  const tcpi = eac != null && eac - acwp !== 0 ? safeDiv(bac - bcwp, eac - acwp) : null;
-  const blFinish = bl ? bl.finishDay : curMaxFinish;
-  const finishVarDays = Math.round(blFinish - curMaxFinish);
-
-  const buckets = 8;
-  const span = Math.max(1, Math.ceil(maxSpan));
-  const scurve: SCurveBucket[] = [];
-  let prevPv = 0;
-  let prevEv = 0;
-  let prevAc = 0;
+  const wRes = requireAnalysisWasm(
+    'computeFullBaselineEvm',
+    wasmBaselineEvm(starts, finishes, liveFinishes, bacs, pcts, acs, wbsIdx, wbsNames.length, dd, blFinishNum, buckets),
+    new Float64Array(14 + wbsNames.length * 8 + (buckets + 1) * 7),
+  );
+  const opt = (v: number): number | null => (Number.isNaN(v) ? null : v);
+  const byWbs: FullBaselineEvm['byWbs'] = new Array(wbsNames.length);
+  let off = 14;
+  for (let w = 0; w < wbsNames.length; w++) {
+    byWbs[w] = {
+      wbs: wbsNames[w],
+      bac: wRes[off],
+      bcws: wRes[off + 1],
+      bcwp: wRes[off + 2],
+      acwp: wRes[off + 3],
+      sv: wRes[off + 4],
+      cv: opt(wRes[off + 5]),
+      spi: opt(wRes[off + 6]),
+      cpi: opt(wRes[off + 7]),
+    };
+    off += 8;
+  }
+  const scurve: SCurveBucket[] = new Array(buckets + 1);
   for (let i = 0; i <= buckets; i++) {
-    const day = Math.round((span * i) / buckets);
-    const cumPv = r2(
-      items.reduce((s, it) => {
-        const ratio =
-          it.finish <= it.start ? (day >= it.finish ? 1 : 0) : Math.max(0, Math.min(1, (day - it.start) / (it.finish - it.start)));
-        return s + it.bac * ratio;
-      }, 0),
-    );
-    const pastDd = dd > 0 ? day > dd && i > 0 : day > 0;
-    const progressScale = dd > 0 ? Math.max(0, Math.min(1, day / dd)) : day === 0 ? 1 : 0;
-    const cumEv = pastDd ? null : r2(bcwp * progressScale);
-    const cumAc = pastDd || !hasActualCost ? null : r2(acwp * progressScale);
-    const perPv = i === 0 ? cumPv : r2(Math.max(0, cumPv - prevPv));
-    const perEv = cumEv == null ? null : i === 0 ? cumEv : r2(Math.max(0, cumEv - prevEv));
-    const perAc = cumAc == null ? null : i === 0 ? cumAc : r2(Math.max(0, cumAc - prevAc));
-    prevPv = cumPv;
-    if (cumEv != null) prevEv = cumEv;
-    if (cumAc != null) prevAc = cumAc;
-    scurve.push({
+    const day = wRes[off];
+    scurve[i] = {
       index: i,
       day,
       label: i === 0 ? 'D0' : `D${day}`,
-      cumPv,
-      cumEv,
-      cumAc,
-      perPv,
-      perEv,
-      perAc,
-    });
+      cumPv: wRes[off + 1],
+      cumEv: opt(wRes[off + 2]),
+      cumAc: opt(wRes[off + 3]),
+      perPv: wRes[off + 4],
+      perEv: opt(wRes[off + 5]),
+      perAc: opt(wRes[off + 6]),
+    };
+    off += 7;
   }
-
-  const byWbs = [...wbsMap.values()].map((r) => ({
-    wbs: r.wbs,
-    bac: Math.round(r.bac),
-    bcws: Math.round(r.bcws),
-    bcwp: Math.round(r.bcwp),
-    acwp: Math.round(r.acwp),
-    sv: r2(r.bcwp - r.bcws),
-    cv: r.acwp > 0 ? r2(r.bcwp - r.acwp) : null,
-    spi: safeDiv(r.bcwp, r.bcws),
-    cpi: r.acwp > 0 ? safeDiv(r.bcwp, r.acwp) : null,
-  }));
-
   return {
     slot,
     baselineId: bl ? bl.id : null,
     baselineName: bl ? bl.name : 'None',
-    bac: Math.round(bac),
-    bcws: Math.round(bcws),
-    bcwp: Math.round(bcwp),
-    acwp: Math.round(acwp),
-    hasActualCost,
-    sv,
-    cv,
-    spi,
-    cpi,
-    eac,
-    etc,
-    vac,
-    tcpi,
-    finishVarDays,
+    bac: wRes[0],
+    bcws: wRes[1],
+    bcwp: wRes[2],
+    acwp: wRes[3],
+    hasActualCost: wRes[4] === 1,
+    sv: wRes[5],
+    cv: opt(wRes[6]),
+    spi: opt(wRes[7]),
+    cpi: opt(wRes[8]),
+    eac: opt(wRes[9]),
+    etc: opt(wRes[10]),
+    vac: opt(wRes[11]),
+    tcpi: opt(wRes[12]),
+    finishVarDays: wRes[13],
     byWbs,
     scurve,
   };

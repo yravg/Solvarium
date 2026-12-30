@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 
 const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
-const kit = await loadKit({ extra: `export * as PA from ${here('agent/answersApp.ts')};\nexport * as AN from ${here('agent/answers.ts')};\nexport * as AG from ${here('agent/agent.js')};\nexport * as FU from ${here('agent/followUp.ts')};\n` });
+const kit = await loadKit({ extra: `export * as PA from ${here('agent/answersApp.ts')};\nexport * as AN from ${here('agent/answers.ts')};\nexport * as AG from ${here('agent/agent.ts')};\nexport * as FU from ${here('agent/followUp.ts')};\n` });
 const { E, PA, AN, AG, FU } = kit;
 let n = 0; const ok = (c, m, extra = '') => { assert.ok(c, m + (extra ? ' :: ' + extra : '')); n++; };
 

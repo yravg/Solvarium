@@ -3,29 +3,30 @@
 // and offline install from a .solx file. The mod worker is the node stand-in of the skill sandbox (scripts/lib-skill-worker.mjs).
 //   node scripts/test-solvamods.mjs
 import { readFileSync, readdirSync } from 'fs';
+import { isDeepStrictEqual } from 'node:util';
 import * as E from '../src/engine/engine.js';
-import { validateManifest, MOD_POINTS, HOME_TABS, BUILTIN_SLASH } from '../src/plugins/manifest.js';
-import { normalizeView, normalizeResult, viewText } from '../src/plugins/viewTree.js';
-import { modPoints, installRefusal, modTier, pointsOf, isMod, slashList, parseSlash, BUILTINS, readSafe, writeSafe, panelId, menuItemsOf, MOD_BUDGET_MS } from '../src/plugins/modsCore.js';
-import { runMod, proposeMod, modErrors, onMods, modEvent } from '../src/plugins/modHost.js';
-import { descriptorsOf } from '../src/plugins/runtime.js';
-import { bootExtensions } from '../src/plugins/boot.js';
+import { validateManifest, MOD_POINTS, HOME_TABS, BUILTIN_SLASH } from '../src/plugins/manifest.ts';
+import { normalizeView, normalizeResult, viewText } from '../src/plugins/viewTree.ts';
+import { modPoints, installRefusal, modTier, pointsOf, isMod, slashList, parseSlash, BUILTINS, readSafe, writeSafe, panelId, menuItemsOf, MOD_BUDGET_MS } from '../src/plugins/modsCore.ts';
+import { runMod, proposeMod, modErrors, onMods, modEvent } from '../src/plugins/modHost.ts';
+import { descriptorsOf } from '../src/plugins/runtime.ts';
+import { bootExtensions } from '../src/plugins/boot.ts';
 import { RUNTIME_ID_RE } from '../src/workspace/registry.js';
-import { refusal } from '../src/plugins/policy.js';
-import { writeSolx } from '../src/plugins/solx.js';
+import { refusal } from '../src/plugins/policy.ts';
+import { writeSolx } from '../src/plugins/solx.ts';
 import { zipSync, strToU8 } from 'fflate';
-import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
-import { inspectPackage, consentModel, installPackage } from '../src/workspace/logic/extInstall.js';
+import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
+import { inspectPackage, consentModel, installPackage } from '../src/workspace/logic/extInstall.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { callerMax } from '../src/agent/tiers.ts';
-import { MENU } from '../src/workspace/logic/homeMenu.js';
+import { MENU } from '../src/workspace/logic/homeMenu.ts';
 import { PRESETS } from '../src/agent/presets.ts';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
 import mods from '../src/i18n/ws/mods.json' with { type: 'json' };
 import { buildPacks } from './build-extensions.mjs';
-import { createHost } from '../src/plugins/host.js';
-import { wantsMakeMod, planFromText, planFromModel, coercePlan, draftOf, checkDraft, previewOf, filesOf, READ_SCOPES } from '../src/plugins/makeMod.js';
-import { makeModTurn } from '../src/plugins/makeModChat.js';
+import { createHost } from '../src/plugins/host.ts';
+import { wantsMakeMod, planFromText, planFromModel, coercePlan, draftOf, checkDraft, previewOf, filesOf, READ_SCOPES } from '../src/plugins/makeMod.ts';
+import { makeModTurn } from '../src/plugins/makeModChat.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -102,7 +103,7 @@ const rec = (manifest = MANIFEST(), files = FILES()) => ({ key: manifest.key, ve
   ok(normalizeResult({ proposal: { label: 'x', edits: [{}] } }).kind === 'proposal' && normalizeResult({ proposal: {} }).kind === 'error', 'proposal result');
   ok(viewText(v.view).includes('ID | Dur') && viewText(v.view).includes('[Critical]'), 'viewText');
   // source check: no mod HTML on the page
-  const files = ['src/plugins/viewTree.js', 'src/plugins/modsCore.js', 'src/plugins/modHost.js', 'src/workspace/windows/ModPanelWindow.tsx', 'src/workspace/windows/F184Window.tsx',
+  const files = ['src/plugins/viewTree.ts', 'src/plugins/modsCore.ts', 'src/plugins/modHost.ts', 'src/workspace/windows/ModPanelWindow.tsx', 'src/workspace/windows/F184Window.tsx',
     ...readdirSync(new URL('../src/views/mods/', import.meta.url)).filter(f => f.endsWith('.jsx')).map(f => 'src/views/mods/' + f)];
   for (const f of files) { const s = readFileSync(new URL('../' + f, import.meta.url), 'utf8'); ok(!/innerHTML|dangerouslySetInnerHTML|insertAdjacentHTML|document\.write/.test(s), f + ': no HTML from mods'); }
 }
@@ -273,7 +274,7 @@ const hash = (p) => JSON.stringify(p.activities);
   ok(wantsMakeMod('make a mod: show a band when the finish slips more than 5 days') && wantsMakeMod('Create a mod that lists the critical activities') && wantsMakeMod('buat mod: daftar aktivitas kritis'), 'make-a-mod wordings (EN, ID)');
   ok(!wantsMakeMod('what is a mod?') && !wantsMakeMod('make a model of the slab') && !wantsMakeMod('show the critical path'), 'other questions are not make-a-mod');
   const band = planFromText('make a mod: show a band when the finish slips more than 5 days');
-  ok(band.ok && JSON.stringify(band.plan) === JSON.stringify({ template: 'band', metric: 'finish', threshold: 5 }), 'HM18: band, finish, more than 5 | ' + JSON.stringify(band));
+  ok(band.ok && isDeepStrictEqual(band.plan, { template: 'band', metric: 'finish', threshold: 5 }), 'HM18: band, finish, more than 5 | ' + JSON.stringify(band));
   const d = draftOf(band.plan), chk = checkDraft(d);
   ok(chk.ok, 'the draft passes validateManifest, the package scan and the view-tree rules | ' + chk.errors.join('; '));
   ok(d.points.join() === 'band' && d.manifest.contributes.band[0].on.join() === 'cpm.solved' && d.tier === 'T0' && d.manifest.key === 'local.finish-band', 'a band on the cpm.solved hook, T0, local key');
@@ -287,7 +288,7 @@ const hash = (p) => JSON.stringify(p.activities);
   ok(planFromText('hello').code === 'not_make', 'not a make wording');
   for (const t of ['band', 'slash', 'panel']) { const p = (t === 'band' ? band : t === 'slash' ? slash : panel).plan, x = draftOf(p); ok(checkDraft(x).ok && x.tier === 'T0' && x.manifest.scopes.every(s => READ_SCOPES.includes(s)), t + ': valid, T0 read only | ' + checkDraft(x).errors.join('; ')); }
   // the model may fill the template; its answer is coerced, code or extra keys refused
-  ok(JSON.stringify(planFromModel('Sure: {"template":"band","metric":"finish","threshold":8}')) === JSON.stringify({ template: 'band', metric: 'finish', threshold: 8 }), 'a model plan is used');
+  ok(isDeepStrictEqual(planFromModel('Sure: {"template":"band","metric":"finish","threshold":8}'), { template: 'band', metric: 'finish', threshold: 8 }), 'a model plan is used');
   ok(planFromModel('{"template":"band","code":"sol.changes.transaction()"}') === null && planFromModel('{"template":"slash","name":"health"}') === null && planFromModel('{"template":"band","threshold":9999}') === null && planFromModel('no json') === null, 'a model plan with code, a built-in name, an out-of-range number or no JSON is refused');
   ok(!coercePlan({ template: 'html' }).ok && !coercePlan(null).ok && !coercePlan({ template: 'panel', limit: 2.5 }).ok, 'coercePlan refuses the rest');
   // a broken draft is caught by the checks
@@ -330,12 +331,12 @@ const hash = (p) => JSON.stringify(p.activities);
   ok(junk.mode === 'rules' && chat.opened.at(-1)[1].make.threshold === 5, 'a model answer that is not a valid plan: the offline template stays');
   chat.modelStore = { chat: async () => ({ text: '{"template":"band","threshold":1}' }) };
   ok((await makeModTurn(chat, 'make a mod that deletes the milestones')).warn, 'the model cannot lift the read-only refusal');
-  for (const f of ['src/plugins/makeMod.js', 'src/plugins/makeModChat.js', 'src/views/mods/ModDraft.tsx']) {
+  for (const f of ['src/plugins/makeMod.ts', 'src/plugins/makeModChat.ts', 'src/views/mods/ModDraft.tsx']) {
     const s = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
     ok(!/modHost|jsCommand|skillSandbox|runMod|runSkill|changes\.propose|wsCommit|innerHTML/.test(s.replace(/^\/\/.*$/gm, '')), f + ': never runs a draft, never writes');
   }
   const agentChat = readFileSync(new URL('../src/state/agentChat.ts', import.meta.url), 'utf8') + readFileSync(new URL('../src/state/agentChatTurns.ts', import.meta.url), 'utf8');
-  ok(agentChat.split('\n').length <= 1600 && /import\('\.\.\/plugins\/makeModChat\.js'\)/.test(agentChat), 'agentChat loads the make-a-mod turn on demand, within the 1600-line cap of the chat pair');
+  ok(agentChat.split('\n').length <= 1600 && /import\('\.\.\/plugins\/makeModChat\.(?:js|ts)'\)/.test(agentChat), 'agentChat loads the make-a-mod turn on demand, within the 1600-line cap of the chat pair');
 }
 
 // ---------- strings ----------
@@ -343,7 +344,7 @@ const hash = (p) => JSON.stringify(p.activities);
   const en = Object.keys(mods.en).sort().join(), id = Object.keys(mods.id).sort().join();
   ok(en === id, 'ws.mods: the same keys in EN and ID');
   const used = new Set();
-  for (const f of ['src/views/mods/ModSlots.tsx', 'src/workspace/windows/ModPanelWindow.tsx', 'src/workspace/windows/F184Window.tsx', 'src/plugins/modsCore.js', 'src/plugins/makeMod.js', 'src/plugins/makeModChat.js', 'src/views/mods/ModDraft.tsx']) {
+  for (const f of ['src/views/mods/ModSlots.tsx', 'src/workspace/windows/ModPanelWindow.tsx', 'src/workspace/windows/F184Window.tsx', 'src/plugins/modsCore.ts', 'src/plugins/makeMod.ts', 'src/plugins/makeModChat.ts', 'src/views/mods/ModDraft.tsx']) {
     for (const m of readFileSync(new URL('../' + f, import.meta.url), 'utf8').matchAll(/'(ws\.mods\.[a-z_]*[a-z])'/g)) used.add(m[1]);
   }
   const missing = [...used].filter(k => !(k in mods.en));

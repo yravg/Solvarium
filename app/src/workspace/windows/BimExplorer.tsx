@@ -9,7 +9,7 @@ import BimMenu from './BimMenu.tsx';
 import { tr } from '../../i18n/index.js';
 import { G as RawG } from '../shell/glyphs.jsx';
 const G = RawG as unknown as (p: { n: string; s?: number; style?: unknown; cls?: string }) => ReactElement | null;
-import { TABS, buildTree, rows as flatRows, dot, groupKeys } from '../../bim/explorer.js';
+import { TABS, buildTree, rows as flatRows, dot, groupKeys } from '../../bim/explorer.ts';
 
 interface ExplorerNode {
   key: string;

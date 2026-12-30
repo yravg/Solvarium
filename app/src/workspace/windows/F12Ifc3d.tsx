@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { Btn } from './c07kit.tsx';
-import { homeCamera, orbit, zoomBy, keyOrbit, scene, draw, pick } from '../logic/ifcView.js';
+import { homeCamera, orbit, zoomBy, keyOrbit, scene, draw, pick } from '../logic/ifcView.ts';
 
 const H = 360;
 const tok = (el: HTMLElement | null, name: string, fb: string): string => (el && getComputedStyle(el).getPropertyValue(name).trim()) || fb;

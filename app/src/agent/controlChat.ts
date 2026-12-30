@@ -101,7 +101,7 @@ function priorRules(app: Record<string, any>, msg: string): ThresholdRule[] {
   return rulesFor(app);
 }
 async function peakBundle(app: Record<string, any>, msg: string, f: ReturnType<typeof factsOf>) {
-  const { usageOf } = await import('../workspace/logic/plan.js'), lev = !!(app.leveled && app.leveled.usage), u = usageOf(app, lev ? 'leveled' : 'unleveled');
+  const { usageOf } = await import('../workspace/logic/plan.ts'), lev = !!(app.leveled && app.leveled.usage), u = usageOf(app, lev ? 'leveled' : 'unleveled');
   if (!u) return { empty: 'usage' as const };
   const days = /\b(\d+)\s*months?\b/i.exec(msg), dd = f.p.dataDate | 0;
   const m = K.manpowerPeak({ resources: f.p.resources || [], usage: u.usage, startIso: f.startDate, fromDay: dd, days: days ? Math.min(24, +days[1]) * 30 + 1 : 91 });

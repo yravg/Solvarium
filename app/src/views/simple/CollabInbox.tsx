@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { commentStamp } from '../../workspace/logic/collab.js';
+import { commentStamp } from '../../workspace/logic/collab.ts';
 import { buildInboxItems, inboxStats } from './simpleCollabStore.ts';
 import type { InboxItem } from './simpleCollabStore.ts';
 import type { WatchdogLogEntry } from './triggerTypes.ts';

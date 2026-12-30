@@ -1,7 +1,7 @@
 // Intelligent Scheduling S6 (docs/roadmap/intelligent-scheduling.md; board IS18; PRD SOLIS-003, 064, 065): an IFC model as scope (levels and volumes
 // through the ALICE IFC reader), periods, the zone x period status map with a baseline compare, and the task report per period. Hand-computed,
 // synthetic IFC text. Run through scripts/test-gen.mjs; exports run() -> failures.
-import { readIfc } from '../src/workspace/logic/ifcBind.js';
+import { readIfc } from '../src/workspace/logic/ifcBind.ts';
 import { ifcClasses, scopeFromIfc, periods, periodMap, taskReport } from '../src/analysis/gen/period.ts';
 import { generate } from '../src/analysis/gen/generate.ts';
 import { writeGenerated } from '../src/analysis/gen/template.ts';

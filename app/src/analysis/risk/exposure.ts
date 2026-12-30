@@ -2,6 +2,14 @@
 // Contract/EoT register (engine day index); nothing here derives it from the schedule.
 import { pct } from './sample.ts';
 import { ldRows, ldRefText, ldComplete, ldMissingParts, LD_REF_FIELDS } from '../timecost/costs.js';
+import {
+  requireAnalysisWasm,
+  wasmLdSummary,
+  wasmLdHistogram,
+  wasmLdMoneyHistogram,
+  wasmLdDelayCurve,
+  wasmLdTradeoff,
+} from '../../engine/analysisWasmBridge.ts';
 
 export interface PercentilesTriple {
   p50: number;
@@ -105,21 +113,15 @@ export function ldDays(res: any, k: number, ldDay: number | null | undefined): n
 // P50/P80/P90 LD-days, share of iterations owing LD, cap use at P90 and iterations hitting the cap.
 export function ldSummary(days: number[] | null | undefined, capDays?: number | null): LdSummaryResult {
   if (!days) return { refused: 'no LD date in the Contract/EoT register' };
-  const s = days.slice().sort((a, b) => a - b), n = s.length;
-  const p = (q: number): number => pct(s, q);
-  const cap = capDays && capDays > 0 ? capDays : null;
-  return {
-    p50: p(0.5), p80: p(0.8), p90: p(0.9), pLd: days.filter(d => d > 0).length / n, none: days.filter(d => d === 0).length / n,
-    cap, capUse: cap ? Math.min(1, p(0.9) / cap) : null, capHits: cap ? days.filter(d => d >= cap).length : 0, n,
-  };
+  if (!days.length) return { p50: 0, p80: 0, p90: 0, pLd: 0, none: 0, cap: capDays && capDays > 0 ? capDays : null, capUse: null, capHits: 0, n: 0 };
+  return requireAnalysisWasm('ldSummary', wasmLdSummary(days, capDays), { p50: 0, p80: 0, p90: 0, pLd: 0, none: 0, cap: null, capUse: null, capHits: 0, n: 0 });
 }
 
 // Histogram in the board's bins: 0, 1–2, 3–4, … 11–12, 13+.
 export const LD_BINS = ['0', '1–2', '3–4', '5–6', '7–8', '9–10', '11–12', '13+'];
 export function ldHistogram(days: number[]): number[] {
-  const h = LD_BINS.map(() => 0);
-  for (const d of days) h[d === 0 ? 0 : Math.min(7, Math.ceil(d / 2))]++;
-  return h;
+  if (!days.length) return LD_BINS.map(() => 0);
+  return requireAnalysisWasm('ldHistogram', wasmLdHistogram(days), LD_BINS.map(() => 0));
 }
 
 // Weather downtime and standby (wd) at P50/P80/P90, and net of allowance.
@@ -344,42 +346,15 @@ export function ldBasisOf(res: any, contract: any, { demo = false }: { demo?: bo
 // LD in money (US-LD01): the histogram and the P-values come from the per-iteration money of exposureMoney (rate x days,
 // capped in days and in money), so a cap that bites shows as a pile of iterations at the cap.
 
-const niceStep = (x: number): number => { if (!(x > 0)) return 1; const e = Math.pow(10, Math.floor(Math.log10(x))), f = x / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
-
-/** Histogram of per-iteration LD money: bin 0 = no LD, then equal-width money bins, the last one "at the cap" when a money cap
- *  is given and reached (the cap kink as its own bar). → { edges: [lo..], counts, cap, atCap, step, nb, n } or null without money. */
 export function ldMoneyHistogram(ld: number[] | null | undefined, { cap = null, bins = 6 }: { cap?: number | null; bins?: number } = {}): LdMoneyHistogramResult | null {
   if (!ld || !ld.length) return null;
-  let max = 0; for (const v of ld) if (v > max) max = v;
-  const capOk = cap != null && isFinite(cap), top = capOk ? Math.min(cap as number, max) : max;
-  const step = niceStep(top / bins), nb = Math.max(1, Math.ceil(top / step - 1e-9));
-  const counts: number[] = new Array(nb + 2).fill(0); // [0] zero, [1..nb] (lo, hi], [nb+1] at the cap
-  let atCap = 0;
-  for (const v of ld) {
-    if (v <= 0) counts[0]++;
-    else if (capOk && v >= (cap as number) - 1e-9) { counts[nb + 1]++; atCap++; }
-    else counts[Math.min(nb, Math.max(1, Math.ceil(v / step - 1e-9)))]++;
-  }
-  return { edges: Array.from({ length: nb + 1 }, (_, i) => i * step), counts, cap: capOk ? +(cap as number) : null, atCap, step, nb, n: ld.length };
+  return requireAnalysisWasm('ldMoneyHistogram', wasmLdMoneyHistogram(ld, cap, bins), null);
 }
 
-/** Delay days against LD money for the dual-axis chart: per delay day x (calendar days past the LD date, 0..maxDays) the share
- *  of iterations at exactly x (freq), the share at or under x (cum) and the LD money of x days (money, capped); capKink = where
- *  the cap starts to bite { x, money } or null. days = ldDays(); o = { ldRate, capDays, ldCap }. money is null without a rate. */
+/** Delay days against LD money for the dual-axis chart. */
 export function ldDelayCurve(days: number[] | null | undefined, o: { ldRate?: number | null; capDays?: number | null; ldCap?: number | null } = {}): LdDelayCurveResult | null {
   if (!days || !days.length) return null;
-  const n = days.length, rate = o.ldRate, capD = o.capDays && o.capDays > 0 ? o.capDays : Infinity, capM = o.ldCap != null ? +o.ldCap : Infinity;
-  let hi = 0; for (const d of days) if (d > hi) hi = d;
-  const kinkX = rate != null && rate > 0 ? Math.min(capD, capM / rate) : (isFinite(capD) ? capD : null);
-  const maxDays = Math.max(4, Math.ceil(Math.max(hi, kinkX != null && isFinite(kinkX) ? kinkX * 1.25 : 0)));
-  const freq: number[] = new Array(maxDays + 1).fill(0);
-  for (const d of days) freq[Math.min(maxDays, d)]++;
-  let c = 0;
-  const cum = freq.map(f => (c += f) / n);
-  const m$ = (x: number): number | null => (rate == null ? null : Math.min(Math.min(x, capD) * rate, capM));
-  const kinkOk = rate != null && rate > 0 && kinkX != null && isFinite(kinkX) && kinkX <= maxDays;
-  return { n, xs: freq.map((_, x) => x), freq: freq.map(f => f / n), cum, money: freq.map((_, x) => m$(x)), maxDays,
-    capKink: kinkOk ? { x: kinkX as number, money: m$(kinkX as number) } : null, maxMoney: rate == null ? null : m$(maxDays) };
+  return requireAnalysisWasm('ldDelayCurve', wasmLdDelayCurve(days, o.ldRate, o.capDays, o.ldCap), null);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -395,18 +370,20 @@ export function ldDelayCurve(days: number[] | null | undefined, o: { ldRate?: nu
 export function ldTradeoff(rows: any[] | null | undefined, res: any, o: { k?: number; ldDay?: number | null; ldRate?: number | null; ldCap?: number | null; capDays?: number | null } = {}): LdTradeoffResult {
   if (!rows || !rows.length) return { rows: [], best: null, bestRow: null, refused: 'no-crash' };
   if (o.ldDay == null || !isFinite(o.ldDay)) return { rows: [], best: null, bestRow: null, refused: 'no-ld-date' };
-  const fin = res.finish[o.k || 0], n = fin.length, rate = o.ldRate, capD = o.capDays && o.capDays > 0 ? o.capDays : Infinity, capM = o.ldCap != null ? +o.ldCap : Infinity;
+  const fin = res.finish[o.k || 0], rate = o.ldRate;
   const base = rows[0], t0 = rows[0].total;
-  const money = (x: number): number => Math.min(Math.min(x, capD) * (rate as number), capM);
-  const out: LdTradeoffRow[] = rows.map(r => {
-    const gain = Math.max(0, (base.end ?? 0) - (r.end ?? base.end ?? 0));
-    const d = new Float64Array(n);
-    for (let i = 0; i < n; i++) d[i] = Math.max(0, fin[i] - gain - 1 - (o.ldDay as number));
-    const sorted = Array.from(d).sort((a, b) => a - b), p80Days = pct(sorted, 0.8);
-    let eld: number | null = null;
-    if (rate != null) { let s = 0; for (let i = 0; i < n; i++) s += money(d[i]); eld = s / n; }
+  const gains = new Float64Array(rows.length);
+  for (let i = 0; i < rows.length; i++) gains[i] = Math.max(0, (base.end ?? 0) - (rows[i].end ?? base.end ?? 0));
+  const wasmPacked = requireAnalysisWasm('ldTradeoff', wasmLdTradeoff(fin, gains, o.ldDay as number, rate, o.capDays, o.ldCap), new Float64Array(rows.length * 3));
+  const out: LdTradeoffRow[] = rows.map((r, idx) => {
+    const gain = gains[idx];
+    const p80Days = wasmPacked[idx * 3];
+    const rawEld = wasmPacked[idx * 3 + 1];
+    const rawP80Ld = wasmPacked[idx * 3 + 2];
+    const eld = Number.isNaN(rawEld) ? null : rawEld;
+    const p80Ld = Number.isNaN(rawP80Ld) ? null : rawP80Ld;
     const crashCost = r.total == null || t0 == null ? null : r.total - t0;
-    return { step: r.step, acts: r.acts || [], gain, wd: r.wd, direct: r.direct, indirect: r.indirect, crashCost, eld, p80Days, p80Ld: rate == null ? null : money(p80Days), total: crashCost == null || eld == null ? null : crashCost + eld };
+    return { step: r.step, acts: r.acts || [], gain, wd: r.wd, direct: r.direct, indirect: r.indirect, crashCost, eld, p80Days, p80Ld, total: crashCost == null || eld == null ? null : crashCost + eld };
   });
   for (const r of out) { r.eldSaved = r.eld == null || out[0].eld == null ? null : out[0].eld - r.eld; r.net = r.eldSaved == null || r.crashCost == null ? null : r.eldSaved - r.crashCost; }
   const priced = out.filter(r => r.total != null), bestRow = priced.length ? priced.reduce((b, r) => ((r.total as number) < (b.total as number) - 1e-9 ? r : b), priced[0]) : null;

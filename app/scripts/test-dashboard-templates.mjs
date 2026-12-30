@@ -4,12 +4,12 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { normalizeDescription, GRID_COLS } from '../src/dashboard/describe.js';
-import { CATALOGUE } from '../src/dashboard/catalogue.js';
+import { CATALOGUE } from '../src/dashboard/catalogue.ts';
 import { evaluateQuery } from '../src/dashboard/query.js';
-import { TEMPLATES, applyTemplate, templatesFromModes, saveAsTemplate, exportTemplateFile, importTemplateFile } from '../src/dashboard/templates.js';
-import { suggestWidgets, suggestTemplates } from '../src/dashboard/suggest.js';
+import { TEMPLATES, applyTemplate, templatesFromModes, saveAsTemplate, exportTemplateFile, importTemplateFile } from '../src/dashboard/templates.ts';
+import { suggestWidgets, suggestTemplates } from '../src/dashboard/suggest.ts';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
-import { emptyFunding, addTranche } from '../src/workspace/logic/finance.js';
+import { emptyFunding, addTranche } from '../src/workspace/logic/finance.ts';
 import { runHealth } from '../src/agent/dcma.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

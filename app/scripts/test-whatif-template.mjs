@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readSchedule } from '../src/io/readSchedule.js';
-import { studySource, forecast } from '../src/workspace/logic/whatIfFile.js';
+import { studySource, forecast } from '../src/workspace/logic/whatIfFile.ts';
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
 import { projectToGanttWorkbook, readGanttWorkbook, listSheets } from '../src/io/xlsxGantt.js';
 import { safeUnzip } from '../src/io/safeZip.ts';

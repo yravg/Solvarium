@@ -6,8 +6,8 @@ import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Tabs, Table, FilePick, Btn, Err, Note } from './fieldkit.tsx';
 import { inbox, records, CLASSES } from '../../analysis/xlg/fieldInbox.ts';
 import { reviewQueue, openBy, decide, downstream, recordValue } from '../../analysis/xlg/fieldReview.ts';
-import { vesselFolders, fieldData } from '../logic/fieldView.js';
-import { useHostView } from '../logic/hostView.js';
+import { vesselFolders, fieldData } from '../logic/fieldView.ts';
+import { useHostView } from '../logic/hostView.ts';
 
 const TABS = ['inbox', 'review'];
 const now = () => new Date().toISOString().slice(0, 16).replace('T', ' ');

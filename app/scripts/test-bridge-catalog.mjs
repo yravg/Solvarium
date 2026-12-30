@@ -9,7 +9,7 @@ import { REGIONS, regionOf, catalogIndex, resetCatalogIndex, OPENXER_COVERAGE_DO
 import { P6_CRUD_TOOL_NAMES } from '../../server/bridge/p6CrudTools.mjs';
 import { MULTI_FORMAT_SKILLS, multiFormatSkillPack, renderMultiFormatSkillsMarkdown } from '../src/views/skilllab/multiFormatSkills.ts';
 import { PRESETS } from '../src/agent/presets.ts';
-import { allSkills, healthReport, autoPick } from '../src/workspace/logic/skillGroups.js';
+import { allSkills, healthReport, autoPick } from '../src/workspace/logic/skillGroups.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };

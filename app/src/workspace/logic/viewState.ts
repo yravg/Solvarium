@@ -5,7 +5,7 @@
 //   encodeView(view) -> '#tab=gantt&sc=sc1&...'      decodeView(hash) -> view     sameView(a, b)
 //   shareUrl(base, view)     the full link a colleague opens     urlStep(oldHash, newHash, o) -> { step: 'push' | 'replace', passAt }
 //   addBookmark / removeBookmark / loadBookmarks / saveBookmarks
-import { PASS_MS } from './history.js';
+import { PASS_MS } from './history.ts';
 
 export const VIEW_KEYS = ['project', 'version', 'scenario', 'tab', 'mode', 'left', 'right', 'sort', 'cols', 'thread', 'wiki', 'cm'] as const;
 export type ViewKey = (typeof VIEW_KEYS)[number];

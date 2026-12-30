@@ -8,7 +8,7 @@
 //   node scripts/test-fid-lock.mjs --lock   append the new numbers (never rewrites or drops a line)
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CATALOG } from '../src/workspace/catalog.js';
+import { CATALOG } from '../src/workspace/catalog.ts';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const LOCK = here('./fid-lock.json');
@@ -19,7 +19,7 @@ const lock = lockDoc.fids;
 
 // the screens in use today: catalog (name), descriptors (file name), registry records (title when the catalog lacks the number)
 const now = new Map(CATALOG.filter(c => FID.test(c.id)).map(c => [c.id, c.short || c.name]));
-const descriptors = readdirSync(here('../src/workspace/features/')).map(f => f.replace(/\.js$/, '')).filter(f => FID.test(f));
+const descriptors = readdirSync(here('../src/workspace/features/')).map(f => f.replace(/\.(js|ts)$/, '')).filter(f => FID.test(f));
 const records = JSON.parse(readFileSync(here('../../docs/registry/features.json'), 'utf8')).records.filter(r => FID.test(r.id));
 for (const r of records) if (!now.has(r.id)) now.set(r.id, r.title);
 

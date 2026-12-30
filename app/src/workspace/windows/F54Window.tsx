@@ -3,18 +3,18 @@
 // Maths and rules: workspace/logic/control.js; the control log and period metrics are the Monthly screen's (analysis/forensics/monthly.ts).
 import React from 'react';
 import { tr as i18nTr } from '../../i18n/index.js';
-import * as K from '../logic/control.js';
-import * as X from '../logic/eva.js';
-import * as T from '../logic/trendTable.js';
-import * as V from '../logic/versions.js';
-import { readRecord } from '../logic/perfInput.js';
-import { dayOf } from '../logic/projectProps.js';
+import * as K from '../logic/control.ts';
+import * as X from '../logic/eva.ts';
+import * as T from '../logic/trendTable.ts';
+import * as V from '../logic/versions.ts';
+import { readRecord } from '../logic/perfInput.ts';
+import { dayOf } from '../logic/projectProps.ts';
 import { finishActivity } from '../../analysis/forensics/rev.ts';
 import { runPeriod, fillMonthlyTemplate, MONTHLY_TEMPLATE } from '../../analysis/forensics/monthly.ts';
 import { writeXlsx, download } from '../../analysis/forensics/xlsx.ts';
 import { fmtDate, nextPeriod, latestCutoff } from '../../projects/store.ts';
 import { createAuditLog } from '../../projects/auditLog.ts';
-import { approvalError } from '../logic/approve.js';
+import { approvalError } from '../logic/approve.ts';
 import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, Kpi, Check, Radio, money, downloadText } from './c08kit.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 

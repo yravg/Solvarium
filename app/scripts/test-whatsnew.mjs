@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import * as W from '../src/workspace/logic/whatsNew.js';
+import * as W from '../src/workspace/logic/whatsNew.ts';
 import wn from '../src/i18n/ws/whatsnew.json' with { type: 'json' };
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -13,9 +13,9 @@ let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); c ? passes++ : fails++; };
 const eq = (a, b, m) => { const s = JSON.stringify(a) === JSON.stringify(b); ok(s, m + (s ? '' : '  [got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b) + ']')); };
 
-const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => (x.isDirectory() ? walk(path.join(d, x.name)) : /\.(jsx?|mjs)$/.test(x.name) ? [path.join(d, x.name)] : []));
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => (x.isDirectory() ? walk(path.join(d, x.name)) : /\.(jsx?|tsx?|mjs)$/.test(x.name) ? [path.join(d, x.name)] : []));
 const srcText = walk(path.join(ROOT, 'src')).map(f => fs.readFileSync(f, 'utf8')).join('\n');
-const catalog = fs.readFileSync(path.join(ROOT, 'src/workspace/catalog.js'), 'utf8');
+const catalog = fs.readFileSync(path.join(ROOT, 'src/workspace/catalog.ts'), 'utf8');
 const windowIds = new Set([...catalog.matchAll(/"id":\s*"([FU]\d+)"/g)].map(m => m[1]));
 const targetOk = (tg) => srcText.includes(`"${tg}"`) || srcText.includes(`'${tg}'`) || srcText.includes(`'${tg}-`); // literal testid, or the prefix of a built one
 
@@ -58,14 +58,14 @@ eq(W.readSeen({ getItem: () => '{not json', setItem() {} }).size, 0, 'a corrupt 
 
 console.log('i18n');
 eq(Object.keys(wn.en).sort(), Object.keys(wn.id).sort(), 'English and Indonesian carry the same keys');
-const used = new Set([...['onboarding/UpdatesTour.jsx', 'workspace/windows/F102Window.tsx', 'onboarding/TourLaunch.jsx'].map(f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8')).join('\n').matchAll(/(?:ws\.wn\.|\bt\()\s*'?([a-z_0-9]+)'/g)].map(m => 'ws.wn.' + m[1]));
+const used = new Set([...['onboarding/UpdatesTour.tsx', 'workspace/windows/F102Window.tsx', 'onboarding/TourLaunch.jsx'].map(f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8')).join('\n').matchAll(/(?:ws\.wn\.|\bt\()\s*'?([a-z_0-9]+)'/g)].map(m => 'ws.wn.' + m[1]));
 eq([...used].filter(k => !k.endsWith('_') && !(k in wn.en)), [], 'every ws.wn key the code asks for exists');
 for (const k of ['c_new', 'c_improved', 'c_soon', 'f_all', 'f_new', 'f_improved', 'f_soon']) ok('ws.wn.' + k in wn.en, 'chip and filter string ' + k);
 
 console.log('whatsnew-add.mjs');
-const logic = path.join(ROOT, 'src/workspace/logic'), tmp = path.join(logic, 'whatsNew.addtest.js');
+const logic = path.join(ROOT, 'src/workspace/logic'), tmp = path.join(logic, 'whatsNew.addtest.ts');
 try {
-  fs.copyFileSync(path.join(logic, 'whatsNew.js'), tmp);
+  fs.copyFileSync(path.join(logic, 'whatsNew.ts'), tmp);
   const run = (...a) => execFileSync(process.execPath, [path.join(ROOT, 'scripts/whatsnew-add.mjs'), '--file', tmp, ...a], { encoding: 'utf8', stdio: 'pipe' });
   run('--release', 'w7', '--id', 'X-01', '--status', 'new', '--title', 'It\'s a test', '--summary', 'Recorded by the helper.', '--step', 'F19|f19-cpm-dir|Point here.|{"page":"cpm"}', '--step', 'tab:gantt||Then the Gantt.', '--gap', 'nothing');
   run('--release-new', 'w8|2026-10-20|Wave 8', '--id', 'X-02', '--status', 'soon', '--title', 'Next', '--summary', 'Later.', '--step', 'F07|f07-legend|Legend.');
@@ -90,8 +90,8 @@ try {
   eq(W.filterReleases(R, { days: 7, now }).map(r => r.id), ['a', 'b', 'c'], 'seven days reach the release on the edge');
   eq(W.filterReleases(R, { now }).length, 3, 'no days filter keeps every release');
   eq(W.recentEntries(7, now, R).map(x => x.id), ['A1', 'B1', 'C1'], 'New lists shipped work: a coming-soon entry stays out');
-  await (await import('../src/workspace/logic/whatsNewLazy.js')).wnLoad(); // the ribbon reads the release data lazily
-  const { ribbonModel } = await import('../src/workspace/logic/ribbon.js');
+  await (await import('../src/workspace/logic/whatsNewLazy.ts')).wnLoad(); // the ribbon reads the release data lazily
+  const { ribbonModel } = await import('../src/workspace/logic/ribbon.ts');
   const HN = await import('../src/workspace/logic/headerNav.js');
   // ADR 0009: the New tab became the What's new clusters of Learn (NAV-006 brings its own screen in stage 1b)
   ok(!HN.GROUPS.some(g => g.id === 'new') && HN.canonGroup('new') === 'learn' && HN.BAR_GROUPS.some(g => g.id === 'learn'), 'New lives on the Learn ribbon, and a toolbar when the ribbon keeps its groups (Maintain)');
@@ -106,7 +106,7 @@ try {
 
 // the New tab's feature tree: release > area > update > page, each page opens directly
 {
-  const { featureTree, areaOf } = await import('../src/workspace/logic/whatsNewTree.js');
+  const { featureTree, areaOf } = await import('../src/workspace/logic/whatsNewTree.ts');
   const { loadFeatures } = await import('./lib-workspace.mjs');
   const HN = await import('../src/workspace/logic/headerNav.js');
   const feats = new Map((await loadFeatures()).map(x => [x.d.id, x.d])), of = (id) => feats.get(id);

@@ -7,21 +7,21 @@
 import fs from 'node:fs';
 import '../src/i18n/ws/register.ts';
 import * as AY from '../src/workspace/logic/a11y.js';
-import * as TH from '../src/workspace/logic/themes.js';
+import * as TH from '../src/workspace/logic/themes.ts';
 import { appearanceCss, contrastCss } from '../src/workspace/logic/appearance.js';
 import uia from '../src/i18n/ws/uia.json' with { type: 'json' };
-import * as GA from '../src/workspace/logic/gridA11y.js';
-import * as TR from '../src/workspace/logic/transReview.js';
-import * as L from '../src/workspace/logic/locale.js';
+import * as GA from '../src/workspace/logic/gridA11y.ts';
+import * as TR from '../src/workspace/logic/transReview.ts';
+import * as L from '../src/workspace/logic/locale.ts';
 import * as I from '../src/i18n/index.ts';
 await I.loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import '../src/i18n/ws/w3reg.ts'; // the w3 strings are a lazy table: register them like the app does
 import * as E from '../src/engine/engine.js';
 import * as C from '../src/workspace/logic/commands.js';
 import * as K from '../src/workspace/logic/keys.js';
-import * as IT from '../src/workspace/logic/importLines.js';
-import * as AD from '../src/workspace/logic/apiDoc.js';
-import * as HA from '../src/workspace/logic/hostedApi.js';
+import * as IT from '../src/workspace/logic/importLines.ts';
+import * as AD from '../src/workspace/logic/apiDoc.ts';
+import * as HA from '../src/workspace/logic/hostedApi.ts';
 import * as CR from '../src/workspace/logic/cmdRegistry.js';
 
 let fails = 0, passes = 0;
@@ -413,8 +413,8 @@ await t('A-04 the dialog and the sheet are wired and their strings exist in en a
 // ---------------------------------------------------------------- A-05
 await t('A-05 Help menu entries and the Help pages data', async () => {
   const { loadFeatures } = await import('./lib-workspace.mjs');
-  const MB = await import('../src/workspace/logic/menuBar.js');
-  const HP = await import('../src/workspace/logic/helpPages.js');
+  const MB = await import('../src/workspace/logic/menuBar.ts');
+  const HP = await import('../src/workspace/logic/helpPages.ts');
   const feats = new Map((await loadFeatures()).map(x => [x.d.id, x.d]));
   const mk = (reg, role = 'viewer') => ({ t: I.tr, features: reg, nameOf: id => (reg.get(id) || {}).name || id, role, canUndo: false, canRedo: false, windows: [], panels: {}, tab: 'gantt' });
   const help = (reg, role) => MB.buildMenuBar(mk(reg, role)).find(g => g.id === 'help').items;
@@ -455,7 +455,7 @@ await t('A-05 Help menu entries and the Help pages data', async () => {
 });
 
 await t('A-05 the window is wired and its strings exist in en and id', () => {
-  const win = read('../src/workspace/windows/F92Window.tsx'), f28 = read('../src/workspace/windows/F28Window.tsx'), menu = read('../src/workspace/logic/menuBar.js');
+  const win = read('../src/workspace/windows/F92Window.tsx'), f28 = read('../src/workspace/windows/F28Window.tsx'), menu = read('../src/workspace/logic/menuBar.ts');
   for (const [re, m] of [[/role="alert"/, 'a blocked clipboard is an alert'], [/role="status"/, 'a copy is announced'], [/aria-describedby="f92-contact-why"/, 'the off Contact button names its reason'], [/copyText\(d\.text\)/, 'the copy goes to the clipboard only'], [/wsOpen\('F28', \{ tab: 'keys' \}\)/, 'the short list links to F28'], [/useEffect\(\(\) => \{ setPage\(want\)/, 'opening again from the menu changes the page']]) ok(re.test(win), m);
   ok((win.match(/fetch\(/g) || []).length === 1 && /fetch\('\/api\/openapi\.json'\)/.test(win) && !/XMLHttpRequest|sendBeacon|method:|body:/.test(win), 'nothing is sent from the page: the one request is a plain GET of /api/openapi.json, behind the toggle');
   ok(/usePref\(api, 'F92', 'live', false\)/.test(win) && /if \(!live\) \{ setEps\(built\)/.test(win), 'the live read is a toggle, off by default');

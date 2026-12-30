@@ -2,7 +2,7 @@
 import * as E from '../src/engine/engine.js';
 import { assignLeads, leadOf, roundRecord, proposalRecord, LEAD_STATUS, openRound, listRounds, markSent, stageReturn, proposalsOf, rejectProposals, chase, chaseLog, overdue, acceptProposals } from '../src/analysis/reports/progressStore.ts';
 import { createStore } from '../src/projects/store.ts';
-import { returnTemplateCsv, proposalsFromCsv, applyProposals, pctOf, filterProposals, flagged, finishPreview, FLAG_VAR } from '../src/analysis/reports/portfolio.js';
+import { returnTemplateCsv, proposalsFromCsv, applyProposals, pctOf, filterProposals, flagged, finishPreview, FLAG_VAR } from '../src/analysis/reports/portfolio.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

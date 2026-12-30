@@ -62,7 +62,7 @@ ok(spec.result && spec.result.project.activities.length === 2, 'headers with reg
 // ---------------------------------------------------------------- WP2: one blank formatted template per import type
 console.log('\n— import templates (Templates menu): each one re-imports through its own reader —');
 {
-  const T = await import('../src/io/importTemplates.js');
+  const T = await import('../src/io/importTemplates.ts');
   const { unzipSync, strFromU8 } = await import('fflate');
   const E = await import('../src/engine/engine.js');
   const { xmlProblem } = await import('../src/io/importCheck.ts');

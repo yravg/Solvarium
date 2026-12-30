@@ -94,10 +94,10 @@ jobs:
           npm run build
           ls -lh dist/assets/*.wasm
 
-      - name: Build solvarium-server.exe
+      - name: Build solvarium-server.exe and solvarium-mcp.exe
         working-directory: engine-rs
         shell: bash
-        run: cargo build --locked -p solvarium-server --release
+        run: cargo build --locked -p solvarium-server -p solvarium-mcp --release
 
       - name: Stage Windows portable bundle
         shell: pwsh
@@ -107,11 +107,19 @@ jobs:
           $stage = "dist\win-stage"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item "engine-rs\target\release\solvarium-server.exe" "$stage\solvarium-server.exe"
+          Copy-Item "engine-rs\target\release\solvarium-mcp.exe" "$stage\solvarium-mcp.exe"
           Copy-Item "installer\win\*" "$stage\" -Recurse -Force
           Copy-Item "engine-rs\crates\solvarium-desktop\icons\icon.ico" "$stage\solvarium.ico"
           Copy-Item "app\dist" "$stage\dist" -Recurse -Force
+          if (Test-Path "site\docs-dist\index.html") {
+            Copy-Item "site\docs-dist" "$stage\docs" -Recurse -Force
+          }
           Copy-Item "LICENSE", "LICENSE-BRAND.md", "THIRD-PARTY-NOTICES.md" "$stage\"
           Set-Content -Path "$stage\VERSION" -Value $env:VERSION -NoNewline
+
+          & "$stage\solvarium-mcp.exe" --help | Out-Null
+          $initOut = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | & "$stage\solvarium-mcp.exe" --mode read-only
+          if ($initOut -notmatch '"solvarium-mcp"') { throw "solvarium-mcp.exe initialize failed: $initOut" }
 
           $verZip = "dist\Solvarium-$($env:VERSION)-windows-portable.zip"
           $aliasZip = "dist\Solvarium-Windows-Portable.zip"
@@ -195,9 +203,9 @@ jobs:
           npm run build
           ls -lh dist/assets/*.wasm
 
-      - name: Build solvarium-server (arm64)
+      - name: Build solvarium-server and solvarium-mcp (arm64)
         working-directory: engine-rs
-        run: cargo build --locked -p solvarium-server --release
+        run: cargo build --locked -p solvarium-server -p solvarium-mcp --release
 
       - name: Build Solvarium-Mac.dmg & tar.gz
         env:
@@ -207,8 +215,14 @@ jobs:
           stage="dist/Solvarium-${VERSION}-macos-arm64"
           mkdir -p "$stage/bin"
           cp engine-rs/target/release/solvarium-server "$stage/bin/solvarium-server"
-          chmod +x "$stage/bin/solvarium-server"
+          cp engine-rs/target/release/solvarium-mcp "$stage/bin/solvarium-mcp"
+          chmod +x "$stage/bin/solvarium-server" "$stage/bin/solvarium-mcp"
+          "$stage/bin/solvarium-mcp" --help >/dev/null
+          printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n' | "$stage/bin/solvarium-mcp" --mode read-only | grep -q '"solvarium-mcp"'
           cp -R app/dist "$stage/dist"
+          if [ -f "site/docs-dist/index.html" ]; then
+            cp -R site/docs-dist "$stage/docs"
+          fi
           cp installer/unix/solvarium-ctl.sh "$stage/solvarium-ctl.sh"
           chmod +x "$stage/solvarium-ctl.sh"
           printf '%s\n' "$VERSION" > "$stage/VERSION"
@@ -271,9 +285,9 @@ jobs:
           npm run build
           ls -lh dist/assets/*.wasm
 
-      - name: Build solvarium-server (x86_64)
+      - name: Build solvarium-server and solvarium-mcp (x86_64)
         working-directory: engine-rs
-        run: cargo build --locked -p solvarium-server --release
+        run: cargo build --locked -p solvarium-server -p solvarium-mcp --release
 
       - name: Package Solvarium-Linux-x86_64.tar.gz
         env:
@@ -282,8 +296,14 @@ jobs:
           stage="dist/Solvarium-${VERSION}-linux-x86_64"
           mkdir -p "$stage/bin"
           cp engine-rs/target/release/solvarium-server "$stage/bin/solvarium-server"
-          chmod +x "$stage/bin/solvarium-server"
+          cp engine-rs/target/release/solvarium-mcp "$stage/bin/solvarium-mcp"
+          chmod +x "$stage/bin/solvarium-server" "$stage/bin/solvarium-mcp"
+          "$stage/bin/solvarium-mcp" --help >/dev/null
+          printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n' | "$stage/bin/solvarium-mcp" --mode read-only | grep -q '"solvarium-mcp"'
           cp -R app/dist "$stage/dist"
+          if [ -f "site/docs-dist/index.html" ]; then
+            cp -R site/docs-dist "$stage/docs"
+          fi
           cp installer/unix/solvarium-ctl.sh "$stage/solvarium-ctl.sh"
           chmod +x "$stage/solvarium-ctl.sh"
           printf '%s\n' "$VERSION" > "$stage/VERSION"
@@ -300,8 +320,12 @@ jobs:
           rm -rf "$appdir"
           mkdir -p "$appdir/bin" "$appdir/usr/share/icons/hicolor/256x256/apps"
           cp engine-rs/target/release/solvarium-server "$appdir/bin/solvarium-server"
-          chmod +x "$appdir/bin/solvarium-server"
+          cp engine-rs/target/release/solvarium-mcp "$appdir/bin/solvarium-mcp"
+          chmod +x "$appdir/bin/solvarium-server" "$appdir/bin/solvarium-mcp"
           cp -R app/dist "$appdir/dist"
+          if [ -f "site/docs-dist/index.html" ]; then
+            cp -R site/docs-dist "$appdir/docs"
+          fi
           cp installer/unix/solvarium-ctl.sh "$appdir/solvarium-ctl.sh"
           chmod +x "$appdir/solvarium-ctl.sh"
           printf '%s\n' "$VERSION" > "$appdir/VERSION"

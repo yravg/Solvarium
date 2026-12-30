@@ -4,11 +4,11 @@
 // Usage: node scripts/test-p6mode-m6.mjs
 import assert from 'node:assert/strict';
 import { MENUS, enabledIn } from '../src/workspace/p6mode/menu.js';
-import { ACTIONS } from '../src/workspace/p6mode/actions.js';
-import { keyOf } from '../src/workspace/p6mode/mechanics.js';
-import { toContextMenuItems } from '../src/workspace/p6mode/menuItems.js';
-import { bindAsk } from '../src/workspace/p6mode/ask.js';
-import { P6_BARS } from '../src/workspace/logic/p6Toolbars.js';
+import { ACTIONS } from '../src/workspace/p6mode/actions.ts';
+import { keyOf } from '../src/workspace/p6mode/mechanics.ts';
+import { toContextMenuItems } from '../src/workspace/p6mode/menuItems.ts';
+import { bindAsk } from '../src/workspace/p6mode/ask.ts';
+import { P6_BARS } from '../src/workspace/logic/p6Toolbars.ts';
 import { getPanels } from '../src/workspace/logic/panels.js';
 import { bus } from '../src/workspace/logic/viewBus.js';
 import { readFileSync } from 'node:fs';
@@ -34,7 +34,7 @@ async function effect(r) {
     wsApi: () => ({ prefs: () => ({ get: (k, d) => d, set() {} }) }),
   };
   bindAsk((a) => out.push('ask:' + a));
-  (await import('../src/workspace/p6mode/collapseTo.js')).bindAskLevel(() => out.push('ask:level'));
+  (await import('../src/workspace/p6mode/collapseTo.ts')).bindAskLevel(() => out.push('ask:level'));
   const before = bus.get('p6bp.customize', null);
   const beforeEdit = bus.get('p6.editDialog', null);
   const beforeAcp = bus.get('p6.acp', null);
@@ -104,10 +104,10 @@ ACTIONS.mnuProjectThresholds({ wsOpen: (id) => { thr = id; } });
 eq(thr, 'F52', 'Project > Thresholds opens Signals & indicators (F52), as the toolbar');
 
 console.log('--- Owner alignment 2026-11-09: menu and toolbar run the same command (P6 opens the same dialog from both) ---');
-const { styleBars } = await import('../src/workspace/logic/styleBars.js');
+const { styleBars } = await import('../src/workspace/logic/styleBars.ts');
 const { tr } = await import('../src/i18n/index.ts');
 const { runAct } = await import('../src/workspace/shell/barActions.ts');
-const { bindAskLevel, levelsOf } = await import('../src/workspace/p6mode/collapseTo.js');
+const { bindAskLevel, levelsOf } = await import('../src/workspace/p6mode/collapseTo.ts');
 const feats = new Map(['F21', 'F74', 'F57', 'F17', 'F210'].map(id => [id, { id, name: id }]));
 const tbItems = styleBars('plan', { t: tr, features: feats, nameOf: (id) => id, role: 'admin', tab: 'gantt', sub: {}, focusKey: 'x', fillCell: true }, {}, true).filter(b => b.style === 'p6').flatMap(b => b.c.items);
 const tbOf = (label) => tbItems.find(i => i.label === tr('ws.p6.' + label));
@@ -158,7 +158,7 @@ for (const [how, run] of [['menu', (a) => ACTIONS.dxBarButtonCollapseTo(a)], ['t
 }
 { const a = ctApp({}); askedLv = null; ACTIONS.dxBarButtonCollapseTo(a); await new Promise(done => setTimeout(done, 5)); askedLv.then(99); await new Promise(done => setTimeout(done, 20)); eq(a.log.filter(x => x.gantt && x.gantt.expandLevel != null).length, 0, 'a level outside the structure is ignored'); }
 bindAskLevel(null);
-const ctx = readFileSync(new URL('../src/workspace/p6mode/CollapseToDialog.jsx', import.meta.url), 'utf8');
+const ctx = readFileSync(new URL('../src/workspace/p6mode/CollapseToDialog.tsx', import.meta.url), 'utf8');
 ok(ctx.includes('useDialog(') && ctx.includes('data-default="true"') && ctx.includes('role="dialog"') && ctx.includes('aria-modal="true"'), 'the dialog: P6 Confirm look, OK focused, Esc = Cancel, dialog role');
 
 console.log(`\ntest-p6mode-m6: ${checks} checks passed`);

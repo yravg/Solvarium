@@ -8,15 +8,12 @@
 
 import { appStore } from '../../projects/appStore.ts';
 import { isoOfMs } from '../../util/dates.ts'; // CODE-17
+import { requireAnalysisWasm, wasmForensicsEotAddWdBatch, wasmForensicsEotTotals, wasmForensicsEotWdBetweenBatch } from '../../engine/analysisWasmBridge.ts';
 
 const DAY: any = 86400000;
 // Contract working calendar: { week: [7 bools, Mon..Sun], off: ['YYYY-MM-DD' holidays], on: [working exceptions] }.
 // Default Mon-Fri; a register carries its own (reg.calendar) or takes the project's default calendar (contractCalendar).
 const MON_FRI: Record<string, any> = { week: [true, true, true, true, true, false, false], off: [] as any[], on: [] as any[] };
-const worker: any = (cal: any = undefined) => {
-  const c: any = cal && cal.week && (cal.week.some(Boolean) || (cal.on || []).length) ? cal : MON_FRI, off = new Set(c.off || []), on = new Set(c.on || []);
-  return (t: any = undefined) => { const iso: any = isoOfMs(t); return off.has(iso) ? false : on.has(iso) ? true : !!c.week[(new Date(t).getUTCDay() + 6) % 7]; };
-};
 export const calOf: any = (reg: any = undefined) => (reg && reg.calendar) || MON_FRI;
 
 // the project's default calendar as a contract calendar: weekly pattern plus its exception days (day index → date from startDate)
@@ -29,19 +26,27 @@ export function contractCalendar(project: any = undefined, startDate: any = unde
 // register with the project calendar filled in unless it carries its own; the derived one is never saved (see saveRegisterResult)
 export const withCalendar: any = (reg: any = undefined, project: any = undefined, startDate: any = undefined) => (reg && !reg.calendar && project ? { ...reg, calendar: contractCalendar(project, startDate) } : reg);
 
+const packCal = (cal: any) => {
+  const c: any = cal && cal.week && (cal.week.some(Boolean) || (cal.on || []).length) ? cal : MON_FRI;
+  let mask = 0;
+  for (let i = 0; i < 7; i++) if (c.week[i]) mask |= 1 << i;
+  const toDays = (arr: any[]) => Int32Array.from((arr || []).map((iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / DAY)));
+  return { mask, off: toDays(c.off), on: toDays(c.on) };
+};
+
 export function addWd(iso: any = undefined, n: any = undefined, cal: any = undefined) {
-  const work: any = worker(cal);
-  let t: any = Date.parse(iso + 'T00:00:00Z'), k = Math.abs(n | 0);
-  const step: any = n < 0 ? -DAY : DAY;
-  while (k > 0) { t += step; if (work(t)) k--; }
-  return isoOfMs(t);
+  const d0 = Math.round(Date.parse(iso + 'T00:00:00Z') / DAY);
+  const pc = packCal(cal);
+  const raw = requireAnalysisWasm('addWd', wasmForensicsEotAddWdBatch(Int32Array.of(d0), Int32Array.of(n | 0), pc.mask, pc.off, pc.on), Int32Array.of(d0));
+  return isoOfMs(raw[0] * DAY);
 }
 
-// signed contract working days from a to b (same ceiling as addWd)
 export function wdBetweenIso(a: any = undefined, b: any = undefined, cal: any = undefined) {
-  const work: any = worker(cal), s = a <= b ? 1 : -1; let n: any = 0;
-  for (let t: any = Date.parse((s > 0 ? a : b) + 'T00:00:00Z'), e = Date.parse((s > 0 ? b : a) + 'T00:00:00Z'); t < e;) { t += DAY; if (work(t)) n++; }
-  return s * n;
+  const da = Math.round(Date.parse(a + 'T00:00:00Z') / DAY);
+  const db = Math.round(Date.parse(b + 'T00:00:00Z') / DAY);
+  const pc = packCal(cal);
+  const raw = requireAnalysisWasm('wdBetweenIso', wasmForensicsEotWdBetweenBatch(Int32Array.of(da), Int32Array.of(db), pc.mask, pc.off, pc.on), Int32Array.of(0));
+  return raw[0];
 }
 
 export function claimStatus(c: any = undefined) {
@@ -63,13 +68,27 @@ export function ldDate(ms: any = undefined, cal: any = undefined) {
 // them), claims pending an award and claims excluded (time-barred / non-compliant)
 export function registerTotals(reg: any = undefined) {
   const ms: any = (reg && reg.milestones) || [], claims = ms.flatMap((m: any) => m.claims || []);
-  return {
-    milestones: ms.length, claims: claims.length,
-    claimed: claims.reduce((s: any = undefined, c: any = undefined) => s + (Number(c.claimed) || 0), 0),
-    awarded: ms.reduce((s: any = undefined, m: any = undefined) => s + ldDate(m, calOf(reg)).awarded, 0),
-    pending: ms.reduce((s: any = undefined, m: any = undefined) => s + ldDate(m, calOf(reg)).pending.length, 0),
-    excluded: ms.reduce((s: any = undefined, m: any = undefined) => s + ldDate(m, calOf(reg)).excluded.length, 0),
-  };
+  if (!ms.length) return { milestones: 0, claims: 0, claimed: 0, awarded: 0, pending: 0, excluded: 0 };
+  const msOffsets = new Uint32Array(ms.length + 1);
+  const claimedA = new Float64Array(claims.length);
+  const awardedA = new Float64Array(claims.length);
+  const statusA = new Uint8Array(claims.length);
+  const noticeA = new Float64Array(claims.length);
+  const limitA = new Float64Array(claims.length);
+  let idx = 0;
+  for (let i = 0; i < ms.length; i++) {
+    for (const c of ms[i].claims || []) {
+      claimedA[idx] = Number(c.claimed) || 0;
+      awardedA[idx] = c.awarded == null ? NaN : Number(c.awarded);
+      statusA[idx] = c.status === 'non-compliant' ? 2 : c.status === 'time-barred' ? 1 : 0;
+      noticeA[idx] = c.noticeDays == null ? NaN : Number(c.noticeDays);
+      limitA[idx] = c.limitDays == null ? NaN : Number(c.limitDays);
+      idx++;
+    }
+    msOffsets[i + 1] = idx;
+  }
+  const raw = requireAnalysisWasm('registerTotals', wasmForensicsEotTotals(msOffsets, claimedA, awardedA, statusA, noticeA, limitA), new Float64Array(6));
+  return { milestones: raw[0], claims: raw[1], claimed: raw[2], awarded: raw[3], pending: raw[4], excluded: raw[5] };
 }
 
 // register form validation (T-36-02): one entry per problem, { m: milestone index, c: claim index | null, field, code }.

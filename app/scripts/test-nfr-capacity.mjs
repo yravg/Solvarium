@@ -5,9 +5,9 @@
 // NOT gated: 1,000 fields on all 100,000 activities at once (100 million cells: 43 s and over 4 GB of heap, 8 GB measured), too big for a hosted runner;
 // the table is gated at 10,000 rows. 500 projects in a portfolio: test:nfr-journal. Usage: node scripts/test-nfr-capacity.mjs   (about 1 minute, 1 GB)
 import * as E from '../src/engine/engine.js';
-import { synthDayProject } from '../src/workspace/logic/perfMonitor.js';
+import { synthDayProject } from '../src/workspace/logic/perfMonitor.ts';
 import { computeTable } from '../src/workspace/logic/userFields.js';
-import { addStructure, structureList, treeOf } from '../src/workspace/logic/structures.js';
+import { addStructure, structureList, treeOf } from '../src/workspace/logic/structures.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };

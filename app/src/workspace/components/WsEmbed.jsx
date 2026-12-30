@@ -4,7 +4,7 @@ import React, { Suspense } from 'react';
 import { loadWsStrings } from '../strings.js';
 
 let p = null;
-const Lazy = React.lazy(() => (p = p || Promise.all([import('./EmbedBars.jsx'), loadWsStrings()]).then(([m]) => m)));
+const Lazy = React.lazy(() => (p = p || Promise.all([import('./EmbedBars.tsx'), loadWsStrings()]).then(([m]) => m)));
 
 class Quiet extends React.Component {
   state = { bad: false };

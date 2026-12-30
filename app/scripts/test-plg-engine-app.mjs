@@ -7,16 +7,16 @@
 import * as E from '../src/engine/engine.js';
 import { nodeRuleWorker } from './lib-rule-worker.mjs';
 import { rulePackage, ALL_POINT_RULES } from './lib-plg-rules.mjs';
-import { rulesOf, compareRules, usePriorityRule, priorityOrder, runPoint, planHash } from '../src/plugins/engineRules.js';
+import { rulesOf, compareRules, usePriorityRule, priorityOrder, runPoint, planHash } from '../src/plugins/engineRules.ts';
 import { setEngineRules, engineRules, pointResults, ruleMenuItems, fieldCalcCols, usedRules, missingRules, watchEngineRules } from '../src/plugins/engineList.js';
-import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
+import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { ruleStampItems, ruleRef } from '../src/analysis/parity/stamp.ts';
 import { spiderActions } from '../src/state/spider.ts';
 import { ioActions } from '../src/state/io.js';
-import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
-import { catalog } from '../src/workspace/logic/tableEngine.js';
+import { levelWithOptions } from '../src/workspace/logic/engineOptions.ts';
+import { catalog } from '../src/workspace/logic/tableEngine.ts';
 import { parseXER } from '../src/io/xer.js';
-import { stamp, execHtml } from '../src/analysis/reports/pack.js';
+import { stamp, execHtml } from '../src/analysis/reports/pack.ts';
 import { tr } from '../src/i18n/index.ts';
 import { ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 

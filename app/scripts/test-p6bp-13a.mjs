@@ -1,8 +1,8 @@
 // P6BP-200..202: prompt texts and default buttons, prompt-free actions, role-row defaults, assign by role keeps role and units.
 import fs from 'fs';
 import pack from '../src/i18n/ws/p6bp13a.json' with { type: 'json' };
-import { PROMPTS, PROMPT_FREE, answer, shouldAsk, suppress, memPrefs, prefsOf, promptOf } from '../src/workspace/p6bp/prompts.js';
-import { addRole, assignByRole, assignmentRows, rolesForAssign, byRoleGroup, ROLE_RATE, ROLE_SCOPES, BY_ROLE_FILTERS, BY_ROLE_DEFAULT } from '../src/workspace/p6bp/resources.js';
+import { PROMPTS, PROMPT_FREE, answer, shouldAsk, suppress, memPrefs, prefsOf, promptOf } from '../src/workspace/p6bp/prompts.ts';
+import { addRole, assignByRole, assignmentRows, rolesForAssign, byRoleGroup, ROLE_RATE, ROLE_SCOPES, BY_ROLE_FILTERS, BY_ROLE_DEFAULT } from '../src/workspace/p6bp/resources.ts';
 
 let fail = 0;
 const ok = (c, m) => { if (!c) fail++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
@@ -91,20 +91,20 @@ const near = (src, id) => {
   const end = src.indexOf('</button>', i);
   return src.slice(i, end < 0 ? i + 160 : end);
 };
-const res = read('../src/workspace/p6bp/Resources.jsx');
-const roles = read('../src/workspace/p6bp/RoleAssign.jsx');
+const res = read('../src/workspace/p6bp/Resources.tsx');
+const roles = read('../src/workspace/p6bp/RoleAssign.tsx');
 ok(near(res, 'p6bp-res-remove').includes('resources.remove') && !near(res, 'p6bp-add-role').includes('setAsk'), 'Resources Remove asks; Add Role does not');
 ok(near(roles, 'p6bp-role-assign').includes('addRole') && !near(roles, 'p6bp-role-assign').includes('Confirm'), 'Assign in the role window adds the row with no prompt');
-ok(read('../src/workspace/p6bp/Expenses.jsx').includes('expenses.delete') && !near(read('../src/workspace/p6bp/Expenses.jsx'), 'p6bp-exp-add').includes('setAsk'), 'Expenses Delete asks; Add does not');
-ok(near(read('../src/workspace/p6bp/Codes.jsx'), 'p6bp4-code-remove').includes('codes.remove') && !near(read('../src/workspace/p6bp/Codes.jsx'), 'p6bp4-code-assign').includes('setAsk'), 'Codes Remove asks; Assign does not');
-ok(near(read('../src/workspace/p6bp/Notebook.jsx'), 'p6bp4-topic-del').includes('notebook.delete') && !near(read('../src/workspace/p6bp/Notebook.jsx'), 'p6bp4-topic-add').includes('setAsk'), 'Notebook Delete asks; Add does not');
-ok(near(read('../src/workspace/p6bp/WpDocs.jsx'), 'p6bp-doc-remove').includes('wpdocs.remove') && !near(read('../src/workspace/p6bp/WpDocs.jsx'), 'p6bp-doc-assign').includes('setAsk'), 'WPs & Docs Remove asks; Assign does not');
-ok(near(read('../src/workspace/p6bp/Links.jsx'), 'p6bp-link-remove').includes('links.remove'), 'Predecessors and Successors Remove ask');
-for (const file of ['Steps.jsx', 'Discussion.jsx', 'Feedback.jsx']) {
+ok(read('../src/workspace/p6bp/Expenses.tsx').includes('expenses.delete') && !near(read('../src/workspace/p6bp/Expenses.tsx'), 'p6bp-exp-add').includes('setAsk'), 'Expenses Delete asks; Add does not');
+ok(near(read('../src/workspace/p6bp/Codes.tsx'), 'p6bp4-code-remove').includes('codes.remove') && !near(read('../src/workspace/p6bp/Codes.tsx'), 'p6bp4-code-assign').includes('setAsk'), 'Codes Remove asks; Assign does not');
+ok(near(read('../src/workspace/p6bp/Notebook.tsx'), 'p6bp4-topic-del').includes('notebook.delete') && !near(read('../src/workspace/p6bp/Notebook.tsx'), 'p6bp4-topic-add').includes('setAsk'), 'Notebook Delete asks; Add does not');
+ok(near(read('../src/workspace/p6bp/WpDocs.tsx'), 'p6bp-doc-remove').includes('wpdocs.remove') && !near(read('../src/workspace/p6bp/WpDocs.tsx'), 'p6bp-doc-assign').includes('setAsk'), 'WPs & Docs Remove asks; Assign does not');
+ok(near(read('../src/workspace/p6bp/Links.tsx'), 'p6bp-link-remove').includes('links.remove'), 'Predecessors and Successors Remove ask');
+for (const file of ['Steps.tsx', 'Discussion.tsx', 'Feedback.tsx']) {
   const src = read('../src/workspace/p6bp/' + file);
-  ok(!src.includes("Confirm.jsx") && !src.includes('prompts.js'), file + ' stays prompt-free');
+  ok(!src.includes("Confirm.tsx") && !src.includes('prompts.ts'), file + ' stays prompt-free');
 }
-ok(!read('../src/workspace/p6bp/Confirm.jsx').includes('window.confirm') && !read('../src/workspace/p6bp/prompts.js').includes('window.confirm'), 'the confirm helper is not the browser confirm');
+ok(!read('../src/workspace/p6bp/Confirm.tsx').includes('window.confirm') && !read('../src/workspace/p6bp/prompts.ts').includes('window.confirm'), 'the confirm helper is not the browser confirm');
 
 console.log(fail ? fail + ' failed' : 'all passed');
 process.exit(fail ? 1 : 0);

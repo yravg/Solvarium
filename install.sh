@@ -98,6 +98,10 @@ chmod +x "${INSTALL_ROOT}/solvarium-ctl.sh"
 if [ -f "${INSTALL_ROOT}/bin/solvarium-server" ]; then
   chmod +x "${INSTALL_ROOT}/bin/solvarium-server"
 fi
+if [ -f "${INSTALL_ROOT}/bin/solvarium-mcp" ]; then
+  chmod +x "${INSTALL_ROOT}/bin/solvarium-mcp"
+  ln -sf "${INSTALL_ROOT}/bin/solvarium-mcp" "${BIN_DIR}/solvarium-mcp"
+fi
 ln -sf "${INSTALL_ROOT}/solvarium-ctl.sh" "${BIN_DIR}/solvarium"
 
 echo ""

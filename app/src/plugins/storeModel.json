@@ -1,0 +1,78 @@
+{
+  "CATEGORIES": [
+    "progress",
+    "analysis",
+    "quality",
+    "reports",
+    "io",
+    "integrations",
+    "resources",
+    "cost",
+    "risk",
+    "templates",
+    "offshore",
+    "excel",
+    "ai"
+  ],
+  "WORKS_WITH": [
+    "day",
+    "spider",
+    "p6"
+  ],
+  "NAVS": [
+    "all",
+    "installed",
+    "company",
+    "updates"
+  ],
+  "SORTS": [
+    "popular",
+    "name",
+    "updated"
+  ],
+  "MAKERS": [
+    "solvarium",
+    "community",
+    "company"
+  ],
+  "COMING": [
+    {
+      "key": "community.productivity",
+      "name": "Productivity duration model",
+      "description": "Duration from quantity x rate x crew, with a rate library.",
+      "categories": [
+        "resources"
+      ],
+      "milestone": "M4"
+    },
+    {
+      "key": "community.weather",
+      "name": "Weather window planner",
+      "description": "Workable-day calendars from a metocean table and weather limits per vessel.",
+      "categories": [
+        "offshore"
+      ],
+      "milestone": "M4"
+    },
+    {
+      "key": "community.monthly",
+      "name": "Monthly report and narrative",
+      "description": "S-curve, variance and a draft narrative for the monthly report.",
+      "categories": [
+        "reports"
+      ],
+      "milestone": "M5"
+    },
+    {
+      "key": "solvarium.research",
+      "name": "Research",
+      "description": "Research scheduling engines from our own studies. Coming soon.",
+      "categories": [
+        "analysis"
+      ],
+      "milestone": "soon",
+      "maker": "solvarium",
+      "engines": []
+    }
+  ]
+}

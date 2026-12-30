@@ -1,5 +1,5 @@
 import React from 'react'; // F207 Pipeline: the canvas. Free canvas (pan, wheel / -+ / Fit zoom 0.3-2, drag cards, 20 px snap, stage bands) or Lanes (one column per stage); SVG wires with the selected card's chain lit and the rest dimmed; cards with kind, flag, run-state badge, reviewed tick, comment count and chart preview; floating controls, minimap, selection bar. Geometry and rules: logic/pipeline.js.
-import * as P from '../logic/pipeline.js';
+import * as P from '../logic/pipeline.ts';
 import { Badge, Glyph, kindName } from './F207Side.jsx';
 import { ChartSvg } from './F207Chart.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';

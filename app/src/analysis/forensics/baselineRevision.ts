@@ -1,4 +1,4 @@
-import { readBaselines } from '../baselines/baselines.js';
+import { readBaselines } from '../baselines/baselines.ts';
 import { cloneProject } from './rev.ts';
 import type { RevisionEntry } from './revisions.ts';
 

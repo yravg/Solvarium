@@ -5,10 +5,14 @@
 //! `{"error":..,"unsupported":true}` when the project leaves the plain path: the caller
 //! then solves it with the JS engine (`app/src/engine/engineApi.js`). `SearchRun` is the memetic ordering search.
 
+pub mod agent;
 pub mod analysis;
+pub mod io;
 pub mod io_schedgen;
 pub mod slv;
+pub use agent::*;
 pub use analysis::*;
+pub use io::*;
 pub use io_schedgen::*;
 pub use slv::*;
 
@@ -362,6 +366,384 @@ fn idx(order: &[usize]) -> Vec<u32> {
     order.iter().map(|&i| i as u32).collect()
 }
 
+#[derive(serde::Deserialize)]
+struct PluginPred {
+    id: String,
+    #[serde(rename = "type", default = "plugin_default_fs")]
+    rel_type: String,
+    #[serde(default)]
+    lag: f64,
+}
+
+fn plugin_default_fs() -> String {
+    "FS".to_string()
+}
+
+#[derive(serde::Deserialize)]
+struct PluginResReq {
+    id: String,
+    #[serde(default)]
+    units: f64,
+}
+
+#[derive(serde::Deserialize)]
+struct PluginResDef {
+    id: String,
+    capacity: f64,
+}
+
+#[derive(serde::Deserialize)]
+struct PluginActDef {
+    id: String,
+    #[serde(default)]
+    duration: f64,
+    #[serde(default)]
+    predecessors: Vec<PluginPred>,
+    #[serde(default)]
+    resources: Vec<PluginResReq>,
+}
+
+#[derive(serde::Deserialize)]
+struct PluginProject {
+    #[serde(default)]
+    resources: Vec<PluginResDef>,
+    activities: Vec<PluginActDef>,
+}
+
+#[derive(serde::Deserialize)]
+struct PluginOptions {
+    #[serde(rename = "priorityRule")]
+    priority_rule: Option<String>,
+}
+
+#[derive(serde::Deserialize)]
+struct PluginRequest {
+    protocol: Option<String>,
+    #[serde(rename = "requestId")]
+    request_id: Option<String>,
+    #[serde(default)]
+    seed: Option<u64>,
+    #[serde(default)]
+    options: Option<PluginOptions>,
+    project: PluginProject,
+}
+
+#[wasm_bindgen]
+pub fn solve_plugin_ssgs(req_json: &str) -> String {
+    use std::collections::{HashMap, HashSet, VecDeque};
+    const EPS: f64 = 1e-6;
+    let req: PluginRequest = match serde_json::from_str(req_json) {
+        Ok(r) => r,
+        Err(e) => {
+            return serde_json::json!({
+                "protocol": "solvarium.solver.v1",
+                "requestId": "req-wasm",
+                "status": "error",
+                "feasible": false,
+                "schedule": [],
+                "violations": [],
+                "error": format!("Invalid solver request JSON: {e}"),
+            })
+            .to_string();
+        }
+    };
+    let request_id = req.request_id.unwrap_or_else(|| "req-wasm".to_string());
+    if req.protocol.as_deref() != Some("solvarium.solver.v1") {
+        return serde_json::json!({
+            "protocol": "solvarium.solver.v1",
+            "requestId": request_id,
+            "status": "error",
+            "feasible": false,
+            "schedule": [],
+            "violations": [],
+            "error": "Unsupported protocol version.",
+        })
+        .to_string();
+    }
+    let rule = req
+        .options
+        .as_ref()
+        .and_then(|o| o.priority_rule.as_deref())
+        .unwrap_or("LFT")
+        .trim()
+        .to_ascii_uppercase();
+    let acts = &req.project.activities;
+    let by_id: HashMap<&str, &PluginActDef> = acts.iter().map(|a| (a.id.as_str(), a)).collect();
+    let caps: HashMap<&str, f64> = req
+        .project
+        .resources
+        .iter()
+        .map(|r| (r.id.as_str(), r.capacity))
+        .collect();
+
+    let mut indeg: HashMap<&str, usize> = acts.iter().map(|a| (a.id.as_str(), 0)).collect();
+    let mut succs: HashMap<&str, Vec<&str>> = HashMap::new();
+    for act in acts {
+        for p in &act.predecessors {
+            if by_id.contains_key(p.id.as_str()) {
+                succs
+                    .entry(p.id.as_str())
+                    .or_default()
+                    .push(act.id.as_str());
+                *indeg.entry(act.id.as_str()).or_insert(0) += 1;
+            }
+        }
+    }
+    let mut q: VecDeque<&str> = acts
+        .iter()
+        .filter(|a| indeg.get(a.id.as_str()).copied().unwrap_or(0) == 0)
+        .map(|a| a.id.as_str())
+        .collect();
+    let mut topo = Vec::with_capacity(acts.len());
+    while let Some(u) = q.pop_front() {
+        topo.push(u);
+        if let Some(vs) = succs.get(u) {
+            for &v in vs {
+                if let Some(d) = indeg.get_mut(v) {
+                    *d -= 1;
+                    if *d == 0 {
+                        q.push_back(v);
+                    }
+                }
+            }
+        }
+    }
+    if topo.len() != acts.len() {
+        return serde_json::json!({
+            "protocol": "solvarium.solver.v1",
+            "requestId": request_id,
+            "status": "infeasible",
+            "feasible": false,
+            "schedule": [],
+            "violations": [{ "kind": "cycle", "message": "Precedence graph contains a cycle." }],
+            "error": "Precedence graph contains a cycle.",
+        })
+        .to_string();
+    }
+
+    let mut es: HashMap<&str, f64> = HashMap::new();
+    let mut ef: HashMap<&str, f64> = HashMap::new();
+    for &aid in &topo {
+        let act = by_id[aid];
+        let mut s = 0.0_f64;
+        for p in &act.predecessors {
+            if let (Some(&ps), Some(&pf)) = (es.get(p.id.as_str()), ef.get(p.id.as_str())) {
+                let rel = p.rel_type.to_ascii_uppercase();
+                s = match rel.as_str() {
+                    "SS" => s.max(ps + p.lag),
+                    "FF" => s.max(pf + p.lag - act.duration),
+                    "SF" => s.max(ps + p.lag - act.duration),
+                    _ => s.max(pf + p.lag),
+                };
+            }
+        }
+        let s = s.max(0.0);
+        es.insert(aid, s);
+        ef.insert(aid, s + act.duration);
+    }
+    let horizon = ef.values().copied().fold(0.0_f64, f64::max);
+    let mut lf: HashMap<&str, f64> = topo.iter().map(|&id| (id, horizon)).collect();
+    for &aid in topo.iter().rev() {
+        let act = by_id[aid];
+        let l_finish = lf[aid];
+        let l_start = l_finish - act.duration;
+        for p in &act.predecessors {
+            if let Some(&p_act) = by_id.get(p.id.as_str()) {
+                let rel = p.rel_type.to_ascii_uppercase();
+                let cand = match rel.as_str() {
+                    "SS" => l_start - p.lag + p_act.duration,
+                    "FF" => l_finish - p.lag,
+                    "SF" => l_finish - p.lag + p_act.duration,
+                    _ => l_start - p.lag,
+                };
+                if let Some(entry) = lf.get_mut(p.id.as_str()) {
+                    *entry = entry.min(cand);
+                }
+            }
+        }
+    }
+
+    let score_of = |aid: &str| -> f64 {
+        match rule.as_str() {
+            "EST" => es.get(aid).copied().unwrap_or(0.0),
+            "SPT" => by_id[aid].duration,
+            "MTS" => -(succs.get(aid).map(Vec::len).unwrap_or(0) as f64),
+            _ => lf.get(aid).copied().unwrap_or(horizon),
+        }
+    };
+
+    let mut scheduled: HashMap<&str, (f64, f64)> = HashMap::new();
+    let mut usage: HashMap<&str, Vec<(f64, f64, f64)>> = HashMap::new();
+    let mut remaining: HashSet<&str> = topo.iter().copied().collect();
+
+    while !remaining.is_empty() {
+        let mut eligible: Vec<&str> = remaining
+            .iter()
+            .copied()
+            .filter(|&aid| {
+                by_id[aid].predecessors.iter().all(|p| {
+                    !by_id.contains_key(p.id.as_str()) || scheduled.contains_key(p.id.as_str())
+                })
+            })
+            .collect();
+        if eligible.is_empty() {
+            break;
+        }
+        eligible.sort_by(|a, b| score_of(a).total_cmp(&score_of(b)).then_with(|| a.cmp(b)));
+        let aid = eligible[0];
+        remaining.remove(aid);
+        let act = by_id[aid];
+        let mut start = 0.0_f64;
+        for p in &act.predecessors {
+            if let Some(&(ps, pf)) = scheduled.get(p.id.as_str()) {
+                let rel = p.rel_type.to_ascii_uppercase();
+                start = match rel.as_str() {
+                    "SS" => start.max(ps + p.lag),
+                    "FF" => start.max(pf + p.lag - act.duration),
+                    "SF" => start.max(ps + p.lag - act.duration),
+                    _ => start.max(pf + p.lag),
+                };
+            }
+        }
+        start = start.max(0.0);
+        if act.duration > 0.0 && !act.resources.is_empty() {
+            'fit: loop {
+                let finish = start + act.duration;
+                for r in &act.resources {
+                    if r.units <= 0.0 {
+                        continue;
+                    }
+                    let cap = caps.get(r.id.as_str()).copied().unwrap_or(f64::INFINITY);
+                    if r.units > cap + EPS {
+                        return serde_json::json!({
+                            "protocol": "solvarium.solver.v1",
+                            "requestId": request_id,
+                            "status": "infeasible",
+                            "feasible": false,
+                            "schedule": [],
+                            "violations": [{
+                                "kind": "resource_overload",
+                                "activityId": aid,
+                                "resourceId": r.id,
+                                "message": format!("Resource '{}' demand ({}) exceeds capacity ({}).", r.id, r.units, cap),
+                            }],
+                            "error": format!("Resource '{}' demand ({}) exceeds capacity ({}).", r.id, r.units, cap),
+                        })
+                        .to_string();
+                    }
+                    let Some(intervals) = usage.get(r.id.as_str()) else {
+                        continue;
+                    };
+                    let mut pts = vec![start];
+                    for &(s0, f0, _) in intervals {
+                        if f0 > start + EPS && s0 < finish - EPS && s0 >= start {
+                            pts.push(s0);
+                        }
+                    }
+                    pts.sort_by(|a, b| a.total_cmp(b));
+                    for pt in pts {
+                        let mut used = 0.0_f64;
+                        let mut earliest_rel = finish;
+                        for &(s0, f0, u0) in intervals {
+                            if s0 <= pt + EPS && f0 > pt + EPS {
+                                used += u0;
+                                if f0 < earliest_rel {
+                                    earliest_rel = f0;
+                                }
+                            }
+                        }
+                        if used + r.units > cap + EPS {
+                            start = earliest_rel.max(pt + EPS);
+                            continue 'fit;
+                        }
+                    }
+                }
+                break;
+            }
+        }
+        let finish = start + act.duration;
+        scheduled.insert(aid, (start, finish));
+        if act.duration > 0.0 {
+            for r in &act.resources {
+                if r.units > 0.0 {
+                    usage
+                        .entry(r.id.as_str())
+                        .or_default()
+                        .push((start, finish, r.units));
+                }
+            }
+        }
+    }
+
+    let mut makespan = 0.0_f64;
+    let mut schedule_json = Vec::with_capacity(acts.len());
+    for a in acts {
+        if let Some(&(s, f)) = scheduled.get(a.id.as_str()) {
+            if f > makespan {
+                makespan = f;
+            }
+            schedule_json.push(serde_json::json!({ "id": a.id, "start": s, "finish": f }));
+        }
+    }
+    let critical_count = schedule_json
+        .iter()
+        .filter(|item| {
+            item["finish"]
+                .as_f64()
+                .is_some_and(|f| makespan > 0.0 && (f - makespan).abs() <= EPS)
+        })
+        .count();
+    let mut peak_util = 0.0_f64;
+    for res in &req.project.resources {
+        if res.capacity <= EPS {
+            continue;
+        }
+        if let Some(ivs) = usage.get(res.id.as_str()) {
+            let mut pts: Vec<f64> = ivs.iter().map(|(s, _, _)| *s).collect();
+            pts.sort_by(|a, b| a.total_cmp(b));
+            pts.dedup_by(|a, b| (*a - *b).abs() <= EPS);
+            for pt in pts {
+                let used: f64 = ivs
+                    .iter()
+                    .filter(|(s, f, _)| *s <= pt + EPS && *f > pt + EPS)
+                    .map(|(_, _, u)| *u)
+                    .sum();
+                peak_util = peak_util.max((used / res.capacity) * 100.0);
+            }
+        }
+    }
+    let seed = req.seed.unwrap_or(42);
+    serde_json::json!({
+        "protocol": "solvarium.solver.v1",
+        "requestId": request_id,
+        "status": "ok",
+        "feasible": true,
+        "solver": {
+            "id": "wasm-rust-ssgs",
+            "name": "Solvarium Rust/WASM SSGS Solver",
+            "version": "1.0.0",
+            "language": "rust",
+            "transport": "wasm",
+        },
+        "schedule": schedule_json,
+        "violations": [],
+        "kpis": {
+            "makespan": (makespan * 1000.0).round() / 1000.0,
+            "activityCount": acts.len(),
+            "criticalCount": critical_count,
+            "peakUtilizationPct": (peak_util * 10.0).round() / 10.0,
+        },
+        "metrics": {
+            "makespan": (makespan * 1000.0).round() / 1000.0,
+            "objectiveValue": (makespan * 1000.0).round() / 1000.0,
+            "priorityRule": rule,
+            "seed": seed,
+        },
+        "warnings": [],
+    })
+    .to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::solve_cpm;
@@ -379,6 +761,45 @@ mod tests {
         for c in g["cases"].as_array().expect("cases") {
             assert_eq!(out(&c["input"].to_string()), c["out"], "{}", c["label"]);
         }
+    }
+
+    #[test]
+    fn solve_plugin_ssgs_solves_and_catches_infeasible() {
+        let req = serde_json::json!({
+            "protocol": "solvarium.solver.v1",
+            "requestId": "wasm-test-1",
+            "seed": 42,
+            "options": { "priorityRule": "LFT" },
+            "project": {
+                "resources": [{ "id": "R1", "capacity": 4 }],
+                "activities": [
+                    { "id": "A1", "duration": 2, "predecessors": [], "resources": [{ "id": "R1", "units": 2 }] },
+                    { "id": "A2", "duration": 4, "predecessors": [{ "id": "A1", "type": "FS", "lag": 0 }], "resources": [{ "id": "R1", "units": 3 }] },
+                    { "id": "A3", "duration": 3, "predecessors": [], "resources": [{ "id": "R1", "units": 3 }] }
+                ]
+            }
+        });
+        let res: Value =
+            serde_json::from_str(&super::solve_plugin_ssgs(&req.to_string())).expect("json");
+        assert_eq!(res["status"], "ok");
+        assert_eq!(res["feasible"], true);
+        assert_eq!(res["schedule"].as_array().expect("schedule").len(), 3);
+        assert!(res["kpis"]["makespan"].as_f64().expect("makespan") >= 6.0);
+
+        let bad_req = serde_json::json!({
+            "protocol": "solvarium.solver.v1",
+            "requestId": "wasm-test-bad",
+            "project": {
+                "resources": [{ "id": "R1", "capacity": 2 }],
+                "activities": [
+                    { "id": "A1", "duration": 2, "predecessors": [], "resources": [{ "id": "R1", "units": 5 }] }
+                ]
+            }
+        });
+        let bad_res: Value =
+            serde_json::from_str(&super::solve_plugin_ssgs(&bad_req.to_string())).expect("json");
+        assert_eq!(bad_res["status"], "infeasible");
+        assert_eq!(bad_res["feasible"], false);
     }
 
     #[test]
@@ -1314,4 +1735,102 @@ pub fn field_core(name: &str, input: &str) -> String {
         Ok(out) => json!({ "rows": [out] }).to_string(),
         Err(e) => refuse(format!("field_core {name} failed ({e})")).to_string(),
     }
+}
+
+/// Rule Book: computes working-day duration and optional manhours from a daily productivity norm.
+#[wasm_bindgen]
+pub fn rulebook_compute_norm_duration(input: &str) -> String {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct In {
+        quantity: f64,
+        #[serde(default)]
+        rate_per_day: Option<f64>,
+        #[serde(default = "default_crews")]
+        crews: f64,
+        #[serde(default)]
+        hours_per_day: Option<f64>,
+        #[serde(default)]
+        crew_size: Option<f64>,
+    }
+    fn default_crews() -> f64 {
+        1.0
+    }
+    let parsed: In = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad rulebook norm input ({e})")).to_string(),
+    };
+    let out = solvarium_core::rulebook::compute_norm_duration(
+        parsed.quantity,
+        parsed.rate_per_day,
+        parsed.crews,
+        parsed.hours_per_day,
+        parsed.crew_size,
+    );
+    serde_json::to_string(&out).unwrap_or_else(|e| refuse(e.to_string()).to_string())
+}
+
+/// Rule Book: applies daily-rate productivity norms to activities in batch.
+#[wasm_bindgen]
+pub fn rulebook_apply_norm_durations(input: &str) -> String {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct In {
+        activities: Vec<solvarium_core::rulebook::RulebookActivityInput>,
+        norm_rows: Vec<solvarium_core::rulebook::NormRowInput>,
+    }
+    let parsed: In = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad rulebook batch norm input ({e})")).to_string(),
+    };
+    let out = solvarium_core::rulebook::apply_norm_durations_to_activities(
+        &parsed.activities,
+        &parsed.norm_rows,
+    );
+    serde_json::to_string(&out).unwrap_or_else(|e| refuse(e.to_string()).to_string())
+}
+
+/// Rule Book: applies a WBS template in replace or branch mode while strictly preserving codes.
+#[wasm_bindgen]
+pub fn rulebook_apply_wbs_template(input: &str) -> String {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct In {
+        #[serde(default)]
+        existing_phases: Vec<solvarium_core::rulebook::WbsPhaseNode>,
+        template_rows: Vec<solvarium_core::rulebook::WbsTemplateRow>,
+        #[serde(default)]
+        options: solvarium_core::rulebook::WbsTemplateOptions,
+    }
+    let parsed: In = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad rulebook WBS template input ({e})")).to_string(),
+    };
+    let out = solvarium_core::rulebook::apply_wbs_template(
+        &parsed.existing_phases,
+        &parsed.template_rows,
+        &parsed.options,
+    );
+    serde_json::to_string(&out).unwrap_or_else(|e| refuse(e.to_string()).to_string())
+}
+
+/// Rule Book: validates provenance and credit-rule weights, then merges a bundle idempotently.
+#[wasm_bindgen]
+pub fn rulebook_validate_and_merge(input: &str) -> String {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct In {
+        #[serde(default)]
+        existing_state: solvarium_core::rulebook::RulebookState,
+        bundle: solvarium_core::rulebook::RulebookBundle,
+    }
+    let parsed: In = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad rulebook merge input ({e})")).to_string(),
+    };
+    let out = solvarium_core::rulebook::validate_and_merge_rulebook(
+        &parsed.existing_state,
+        &parsed.bundle,
+    );
+    serde_json::to_string(&out).unwrap_or_else(|e| refuse(e.to_string()).to_string())
 }

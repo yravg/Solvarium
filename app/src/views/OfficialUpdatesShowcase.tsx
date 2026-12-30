@@ -3,15 +3,15 @@ import React, { useMemo, useState } from 'react';
 import { tr, addStrings, useLocale } from '../i18n/index.js';
 import wnStrings from '../i18n/ws/whatsnew.json' with { type: 'json' };
 import { APP_VERSION, APP_COMMIT } from '../version.js';
-import { allReleases, readSeen } from '../workspace/logic/whatsNewLazy.js';
+import { allReleases, readSeen } from '../workspace/logic/whatsNewLazy.ts';
 import {
   RCPSP_RL_SHOWCASE_CASES,
   buildShowcaseDigest,
   readDismissedWave,
   runRcpspRlShowcase,
   writeDismissedWave,
-} from '../workspace/logic/officialShowcases.js';
-import { markAllSeen, startTour, useTourRev } from '../onboarding/UpdatesTour.jsx';
+} from '../workspace/logic/officialShowcases.ts';
+import { markAllSeen, startTour, useTourRev } from '../onboarding/UpdatesTour.tsx';
 import { G } from '../workspace/shell/glyphs.jsx';
 
 addStrings(wnStrings);

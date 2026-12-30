@@ -10,7 +10,7 @@ let fail = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fail++; };
 const src = (f) => readFileSync(join(app, 'src', f), 'utf8');
 
-const ids = await import('../src/ids.js');
+const ids = await import('../src/ids.ts');
 const HN = await import('../src/workspace/logic/headerNav.js');
 const en = (await import('../src/i18n/en.ts')).default;
 const id = (await import('../src/i18n/id.ts')).default;
@@ -22,7 +22,7 @@ ok(ids.TABS.every(t => ids.TAB[t] === t), 'TAB.<id> is the id itself (values not
 const missEn = ids.TABS.filter(t => !en[ids.tabLabelKey(t)]), missId = ids.TABS.filter(t => !id[ids.tabLabelKey(t)]);
 ok(!missEn.length && !missId.length, 'every tab label has an EN and an ID string' + (missEn.length + missId.length ? ': ' + [...missEn, ...missId].join(', ') : ''));
 ok(en[ids.tabLabelKey('timecost')] === 'SolvaCost' && en[ids.tabLabelKey('how')] === 'How it works', 'English labels unchanged');
-ok(!/TAB_LABEL\s*=\s*\{/.test(src('App.jsx')) && /tabLabelKey\(k\)/.test(src('App.jsx')), 'App.jsx: no hard-coded TAB_LABEL, labels go through tr(tabLabelKey)');
+ok(!/TAB_LABEL\s*=\s*\{/.test(src('App.tsx')) && /tabLabelKey\(k\)/.test(src('App.tsx')), 'App.jsx: no hard-coded TAB_LABEL, labels go through tr(tabLabelKey)');
 ok(!/TAB_NAME\s*=\s*\{/.test(src('workspace/shell/HeaderNav.jsx')) && /tabLabelKey\(k\)/.test(src('workspace/shell/HeaderNav.jsx')), 'HeaderNav.jsx: no hard-coded TAB_NAME');
 
 console.log('storage keys');
@@ -34,7 +34,7 @@ const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return s
 const offenders = [];
 for (const f of walk(join(app, 'src')).filter(f => /\.(js|jsx)$/.test(f))) {
   const r = relative(app, f).split(sep).join('/');
-  if (r === 'src/ids.js' || LEGACY.has(r)) continue;
+  if (r === 'src/ids.ts' || LEGACY.has(r)) continue;
   const s = readFileSync(f, 'utf8').split(/\r?\n/).filter(l => !/^\s*(\/\/|\*)/.test(l)).join('\n'); // comments may name a key
   for (const v of vals) for (const q of ["'", '"', '`']) if (s.includes(q + v + q)) offenders.push(r + ' ' + v);
 }

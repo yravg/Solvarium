@@ -1,6 +1,6 @@
 import { blankCT01 } from '../../../analysis/contract/model.ts';
 import { makeAgreement } from '../../../analysis/contract/seed.ts';
-import { detectIndustry, INDUSTRY_PACKS } from '../../../agent/industry/index.js';
+import { detectIndustry, INDUSTRY_PACKS } from '../../../agent/industry/index.ts';
 import { defaultFormFor } from '../../../analysis/contract/exhibitA.ts';
 import { isoAddDays } from '../../../util/dates.ts';
 

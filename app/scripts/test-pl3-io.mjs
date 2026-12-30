@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as X from '../src/io/xer.js';
 import { addUserFields } from '../src/io/xerUdf.ts';
-import { xerUserData } from '../src/workspace/logic/importWizard.js';
+import { xerUserData } from '../src/workspace/logic/importWizard.ts';
 import { synthProject } from './synth-fixtures.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -93,7 +93,7 @@ for (const [label, p] of [['construction', E.buildConstruction()], ['synthetic 6
 
 console.log('GEN-006 template picker: a corporate template filled from project parameters');
 {
-  const T = await import('../src/workspace/logic/templateLib.js');
+  const T = await import('../src/workspace/logic/templateLib.ts');
   const { openBuilt, trIn } = await import('../src/agent/scheduleBuilder.js');
   const { createStore } = await import('../src/projects/store.ts');
   const { readFileSync } = await import('node:fs');

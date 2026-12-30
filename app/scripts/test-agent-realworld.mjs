@@ -4,8 +4,8 @@
 // lands a real edit is printed as "promote" (not a failure). One table per
 // family: pass, pending, total. Run: node scripts/test-agent-realworld.mjs
 import * as E from '../src/engine/engine.js';
-import { rulesAnswer } from '../src/agent/evalset.js';
-import { REALWORLD_CASES, FAMILIES, caseQuestion, scoreCase } from '../src/agent/evalset.realworld.js';
+import { rulesAnswer } from '../src/agent/evalset.ts';
+import { REALWORLD_CASES, FAMILIES, caseQuestion, scoreCase } from '../src/agent/evalset.realworld.ts';
 
 const p = E.buildConstruction();
 const solve = (c) => rulesAnswer(p, caseQuestion(c));

@@ -1,7 +1,7 @@
 // Chat sessions for the scheduling agent: local-first, one JSON array under one key.
 // A session is { id, title, project, version, preset, created, updated, turns, tags?, forkOf?, status?, pinned?, paneTabs?, outputs?, changes? }
 // where turns are the agent messages exactly as App keeps them in state.agent.msgs.
-import { STORAGE_KEYS } from '../ids.js';
+import { STORAGE_KEYS } from '../ids.ts';
 const KEY = STORAGE_KEYS.sessions;
 const MAX = 200;
 const DAY = 86400000;

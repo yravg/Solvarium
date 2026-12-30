@@ -3,7 +3,7 @@
 // Nothing here changes a plan or a project; what is not built (academic tier, activity cap, sign-in-free viewer, edition flags) says so.
 import React from 'react';
 import { FREE_PLAN, planStatus as realStatus, fmtDmyHm } from '../../analysis/reports/plan.ts';
-import { catalogue, tierTable, ACADEMIC, capStatement, projectRows, downgradePreview, padRows, ERROR_CODES, httpFor, importCheck, archivesFromRows, capWhatIf, VIEWER, EDITION_MATRIX, EDITIONS, DECISIONS, auditRows } from '../logic/plansView.js';
+import { catalogue, tierTable, ACADEMIC, capStatement, projectRows, downgradePreview, padRows, ERROR_CODES, httpFor, importCheck, archivesFromRows, capWhatIf, VIEWER, EDITION_MATRIX, EDITIONS, DECISIONS, auditRows } from '../logic/plansView.ts';
 import { EDITIONS as EDS, readEdition, writeEdition, editionHeld, featureOn } from '../logic/editions.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, copyText, winTip, onCtx, tipProps } from './c10kit.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';

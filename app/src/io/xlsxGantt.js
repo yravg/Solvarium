@@ -20,6 +20,8 @@ const ZIP_MTIME = new Date(2000, 0, 1);
 
 // ───────────────────────── small helpers ─────────────────────────
 const XML_ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+import { requireIoWasm, wasmXlsxGanttCsvToWorkbook, wasmXlsxGanttListSheets } from '../engine/ioWasmBridge.ts';
+
 export function unxml(s) {
   return s == null ? '' : String(s).replace(/&(#x[0-9a-fA-F]+|#\d+|\w+);/g, (m, e) =>
     e[0] === '#' ? String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : (XML_ENT[e] ?? m));
@@ -55,18 +57,7 @@ export function slug(s, max = 24) {
 }
 /** CSV bytes (comma, semicolon or tab, quoted cells, BOM) → the bytes of a one-sheet workbook, so a CSV table goes through the same readers as Excel. */
 export function csvToWorkbook(input) {
-  const lines = new TextDecoder('utf-8').decode(toU8(input)).replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim()); // ponytail: a line break inside a quoted cell is not supported; a real CSV parser if such files turn up
-  const n = (s) => (lines[0] ? lines[0].split(s).length : 0), sep = ['\t', ';', ','].reduce((b, s) => (n(s) > n(b) ? s : b), ','); // a .txt export is often tab-separated (review F116)
-  const cells = (l) => {
-    const out = []; let cur = '', q = false;
-    for (let i = 0; i < l.length; i++) {
-      const ch = l[i];
-      if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; } else if (ch === sep && !q) { out.push(cur); cur = ''; } else cur += ch;
-    }
-    out.push(cur);
-    return out.map(c => (c.trim() !== '' && !isNaN(c) ? +c : parseTextDate(c) ?? c)); // a date as text (2026-01-05, 05-Jan-26) becomes the serial the sheet readers take (review F116)
-  };
-  return writeXlsx([{ name: 'CSV', rows: lines.map(cells) }]);
+  return requireIoWasm('csvToWorkbook', wasmXlsxGanttCsvToWorkbook(toU8(input)));
 }
 export function toU8(input) {
   if (input instanceof Uint8Array) return input;
@@ -149,7 +140,17 @@ export function listSheets(pkg) {
   }).map(s => ({ ...s, path: relMap[s.rId] }));
 }
 /** Sheets of a workbook: [{ name, hidden }] (input = ArrayBuffer / Uint8Array). */
-export function listWorkbookSheets(input) { return listSheets(safeUnzip(toU8(input))).map(s => ({ name: s.name, hidden: s.hidden })); }
+export function listWorkbookSheets(input) {
+  const w = requireIoWasm('listWorkbookSheets', wasmXlsxGanttListSheets(toU8(input)));
+  if (w.ok && Array.isArray(w.sheets)) return w.sheets.map(s => ({ name: s.name, hidden: !!s.hidden }));
+  const errText = String(w.error || '');
+  if (/zip.?bomb|too large|exceeds|limit/i.test(errText)) {
+    const e = new Error(errText);
+    e.code = 'zip_bomb';
+    throw e;
+  }
+  throw new Error('listWorkbookSheets: invalid workbook');
+}
 export const isDate1904 = pkg => /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(strFromU8(pkg['xl/workbook.xml']));
 export function parseSheet(xmlText, sst) {
   const rows = new Map(); // row → Map(col → cell)

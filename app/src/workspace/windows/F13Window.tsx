@@ -2,9 +2,9 @@
 // (mapped / parked / ignored, rows, columns), the result card and what is carried, export the set back (delimiter, encoding, date order, minimal
 // set), the export -> import -> export round-trip check, and the Appendix C schema registry.
 import React, { useEffect, useMemo, useState } from 'react';
-import { analyze, loadImport, restoreAppState } from '../logic/importWizard.js';
-import { projectToTsv, readTsvSet, diffTables, tsvZip, tsvEffective } from '../logic/spiderTsv.js';
-import { SPIDER_TABLES, MAPPED, IGNORED, MINIMAL_SET } from '../logic/spiderSchema.js';
+import { analyze, loadImport, restoreAppState } from '../logic/importWizard.ts';
+import { projectToTsv, readTsvSet, diffTables, tsvZip, tsvEffective } from '../logic/spiderTsv.ts';
+import { SPIDER_TABLES, MAPPED, IGNORED, MINIMAL_SET } from '../logic/spiderSchema.ts';
 import F13Text from './F13Text.tsx';
 import { useT, useRev, Chip, Btn, Sec, Check, Kpi, Tabs, Findings, DropZone, download } from './c07kit.tsx';
 import type { C07Api, ReadFile } from './c07kit.tsx';

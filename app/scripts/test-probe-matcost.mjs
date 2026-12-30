@@ -4,9 +4,9 @@
 // Usage: npm run test:probe-matcost
 import { existsSync, readFileSync } from 'node:fs';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
-import * as NW from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import * as NW from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;

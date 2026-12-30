@@ -15,12 +15,12 @@ const entry = `
 export { solveCPM, makeCalendar } from ${JSON.stringify(path.join(APP, 'src/engine/engine.js'))};
 export { simulate } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/mc.js'))};
 export { percentiles, ssiTornado, crucialityTornado, costTornado, confidenceResults, confidenceMd } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/sensitivity.ts'))};
-export { registerToCsv, registerFromCsv, registerToXlsx, registerFromXlsx, validateRisk, score } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/register.js'))};
+export { registerToCsv, registerFromCsv, registerToXlsx, registerFromXlsx, validateRisk, score } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/register.ts'))};
 export { impactBand } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/bands.ts'))};
 export { scheduleContingency, driverTornado, activityCriticalityRows, applyContingencyBuffer, applyMitigationToRegister, CONTINGENCY_ACT_ID } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/contingency.ts'))};
 export { localInputsKey, loadLocalInputs, saveLocalInputs, loadLocalRegister, saveLocalRegister, loadLocalRiskModel, saveLocalRiskModel } from ${JSON.stringify(path.join(APP, 'src/analysis/risk/riskPersist.ts'))};
 export { migrateSchedmateStorage } from ${JSON.stringify(path.join(APP, 'src/util/storageMigrate.ts'))};
-export { riskHtml, simFacts } from ${JSON.stringify(path.join(APP, 'src/analysis/reports/pack.js'))};
+export { riskHtml, simFacts } from ${JSON.stringify(path.join(APP, 'src/analysis/reports/pack.ts'))};
 `;
 
 await esbuild.build({

@@ -7,11 +7,11 @@ import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { buildConstruction } from '../src/engine/engine.js';
-import { buildReproPack } from '../src/community/repro.js';
-import { writeSolx } from '../src/plugins/solx.js';
-import { seedPosts, seedComments, SEED_REPORTS } from '../src/community/seed.js';
-import { chOut, textHtml } from '../src/community/client.js';
-import { STATUSES } from '../src/community/channels.js';
+import { buildReproPack } from '../src/community/repro.ts';
+import { writeSolx } from '../src/plugins/solx.ts';
+import { seedPosts, seedComments, SEED_REPORTS } from '../src/community/seed.ts';
+import { chOut, textHtml } from '../src/community/client.ts';
+import { STATUSES } from '../src/community/channels.ts';
 
 const display = (s) => s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ');
 const b64 = (bytes) => Buffer.from(bytes).toString('base64');

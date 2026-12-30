@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STORAGE_KEYS } from '../ids.js';
+import { STORAGE_KEYS } from '../ids.ts';
 
 export interface LiveTrainVersionEntry {
   id: string;
@@ -51,11 +51,11 @@ export const APP_ROOT = path.resolve(__dirname, '../..');
 const LS_KEY = STORAGE_KEYS.liveTrainAutoApply;
 
 export const DEFAULT_TRACKED: readonly string[] = [
-  'src/agent/agent.js',
+  'src/agent/agent.ts',
   'src/agent/dcma.js',
   'src/agent/liveTrain.ts',
   'src/agent/trainMeta.ts',
-  'src/agent/wording.js',
+  'src/agent/wording.ts',
   'src/agent/projectSummary.ts',
   'src/agent/samples/modesSample.ts',
   'src/agent/samples/modes-sample.json',

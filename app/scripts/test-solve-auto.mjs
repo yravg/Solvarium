@@ -7,12 +7,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { hasResourceDemand, shortCircuitZeroDemand } from '../src/engine/resourceDemand.ts';
 import { engineApi } from '../src/engine/engineApi.js';
-import { runEngineJob, runSearch } from '../src/workspace/logic/engineJob.js';
-import { airlOptimize, sequenceAnnealer } from '../src/workspace/logic/skillEngines.js';
-import { optimiseScenario } from '../src/workspace/logic/optRun.js';
+import { runEngineJob, runSearch } from '../src/workspace/logic/engineJob.ts';
+import { airlOptimize, sequenceAnnealer } from '../src/workspace/logic/skillEngines.ts';
+import { optimiseScenario } from '../src/workspace/logic/optRun.ts';
 import { scheduleActions } from '../src/state/schedule.ts';
-import { createMcp, mcpCaller } from '../src/plugins/mcp.js';
-import { stubApp } from '../src/plugins/testKit.js';
+import { createMcp, mcpCaller } from '../src/plugins/mcp.ts';
+import { stubApp } from '../src/plugins/testKit.ts';
 import { workspace } from '../../server/bridge/core.mjs';
 import { solvBridge } from '../../server/bridge/index.mjs';
 import { createMcpHandler } from '../../server/bridge/mcp.mjs';
@@ -139,37 +139,31 @@ await check('hasResourceDemand & shortCircuitZeroDemand handle empty, unused, mi
   assert.throws(() => shortCircuitZeroDemand(cyc), /cycle/i);
 });
 
-await check('JS fallback engineApi.solveAuto short-circuits zero-demand in 1 schedule and solves j30 via airl-opt and rcpsp-rl', () => {
-  const prevFlag = engineApi.flag;
-  try {
-    engineApi.flag = false;
-    const z = makeDiamondZeroDemand();
-    const zOut = engineApi.solveAuto(z, { schedules: 5000, seed: 12 });
-    assert.equal(zOut.ok, true);
-    assert.equal(zOut.zeroDemand, true);
-    assert.equal(zOut.verified, true);
-    assert.equal(zOut.provenOptimal, true);
-    assert.equal(zOut.schedules, 1);
-    assert.equal(zOut.schedulesToBest, 1);
-    assert.equal(zOut.makespan, 8);
-    assert.deepEqual(zOut.start, { S: 0, A: 0, B: 0, T: 6 });
-    assert.deepEqual(zOut.finish, { S: 0, A: 4, B: 6, T: 8 });
+await check('engineApi.solveAuto short-circuits zero-demand in 1 schedule and solves j30 via rcpsp-dbga/airl-opt and rcpsp-rl', () => {
+  const z = makeDiamondZeroDemand();
+  const zOut = engineApi.solveAuto(z, { schedules: 5000, seed: 12 });
+  assert.equal(zOut.ok, true);
+  assert.equal(zOut.zeroDemand, true);
+  assert.equal(zOut.verified, true);
+  assert.equal(zOut.provenOptimal, true);
+  assert.equal(zOut.schedules, 1);
+  assert.equal(zOut.schedulesToBest, 1);
+  assert.equal(zOut.makespan, 8);
+  assert.deepEqual(zOut.start, { S: 0, A: 0, B: 0, T: 6 });
+  assert.deepEqual(zOut.finish, { S: 0, A: 4, B: 6, T: 8 });
 
-    const j30 = E.buildJ30();
-    const lst = E.airl(j30, E.makeOrder(j30, 'LST'));
-    const autoJs = engineApi.solveAuto(j30, { schedules: 400, seed: 12 });
-    assert.equal(autoJs.ok, true);
-    assert.equal(autoJs.engine, 'airl-opt');
-    assert.equal(autoJs.zeroDemand, false);
-    assert.ok(autoJs.makespan <= lst.makespan && autoJs.makespan >= 43);
+  const j30 = E.buildJ30();
+  const lst = E.airl(j30, E.makeOrder(j30, 'LST'));
+  const autoOut = engineApi.solveAuto(j30, { schedules: 400, seed: 12 });
+  assert.equal(autoOut.ok, true);
+  assert.ok(['rcpsp-dbga', 'airl-opt'].includes(autoOut.engine));
+  assert.equal(autoOut.zeroDemand, false);
+  assert.ok(autoOut.makespan <= lst.makespan && autoOut.makespan >= 43);
 
-    const rlJs = engineApi.solveAuto(j30, { engine: 'rcpsp-rl', schedules: 300, seed: 12 });
-    assert.equal(rlJs.ok, true);
-    assert.equal(rlJs.engine, 'rcpsp-rl');
-    assert.equal(rlJs.makespan, 43);
-  } finally {
-    engineApi.flag = prevFlag;
-  }
+  const rlOut = engineApi.solveAuto(j30, { engine: 'rcpsp-rl', schedules: 300, seed: 12 });
+  assert.equal(rlOut.ok, true);
+  assert.equal(rlOut.engine, 'rcpsp-rl');
+  assert.equal(rlOut.makespan, 43);
 });
 
 if (hasWasm) {

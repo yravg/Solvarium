@@ -12,14 +12,15 @@
 //   node scripts/test-plg-sandbox.mjs   (PW_EXE = a Chromium binary, optional)
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { chromium } from 'playwright';
-import { frameDoc, FRAME_SANDBOX, FRAME_CSP, FRAME_PAGE, FRAME_WRAP_JS, wrapDoc } from '../src/plugins/runtime.js';
+import { frameDoc, FRAME_SANDBOX, FRAME_CSP, FRAME_PAGE, FRAME_WRAP_JS, wrapDoc } from '../src/plugins/runtime.ts';
 import { contentSecurityPolicy, cspFor, FRAME_PAGE_CSP, SKILL_WORKER_CSP } from '../../deploy/serve.mjs';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
 const SDK = readFileSync(new URL('../src/plugins/sdk/sol.js', import.meta.url), 'utf8');
-const BRIDGE = readFileSync(new URL('../src/plugins/bridge.js', import.meta.url), 'utf8');
+const BRIDGE = stripTypeScriptTypes(readFileSync(new URL('../src/plugins/bridge.ts', import.meta.url), 'utf8'));
 const TOKEN = 'tok-' + Math.random().toString(36).slice(2);
 const hits = [];
 

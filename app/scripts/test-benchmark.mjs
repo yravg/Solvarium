@@ -19,11 +19,11 @@ import {
   runSuite,
 } from '../src/analysis/benchmark/engineBench.ts';
 import { loadFixtures, loadWasmForBench } from './bench-engine.mjs';
-import { TAB, TABS, tabLabelKey } from '../src/ids.js';
+import { TAB, TABS, tabLabelKey } from '../src/ids.ts';
 import * as HN from '../src/workspace/logic/headerNav.js';
 import { PAGE_TABS } from '../src/workspace/logic/focusTabs.js';
 import { resolveTab } from '../src/state/viewUrl.ts';
-import { CATALOG } from '../src/workspace/catalog.js';
+import { CATALOG } from '../src/workspace/catalog.ts';
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const baselinePath = join(appDir, 'bench', 'baseline.json');
@@ -40,9 +40,15 @@ eq(Object.keys(fixtures).sort(), expectedFixtures.sort(), 'all 7 committed fixtu
 ok(existsSync(baselinePath), 'committed baseline.json exists');
 const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
 eq(baseline.schemaVersion, BENCH_SCHEMA_VERSION, 'baseline schemaVersion matches');
-eq(ALL_SUITE_IDS, ['cpm', 'levelling', 'xer', 'slv-scale', 'slv-codec', 'slv-formats'], 'ALL_SUITE_IDS lists all 6 suites');
-eq(SLV_SUITE_IDS, ['slv-scale', 'slv-codec', 'slv-formats'], 'SLV_SUITE_IDS lists 3 SLV suites');
+const CORE_SUITE_IDS = ['cpm', 'levelling', 'xer', 'slv-scale', 'slv-codec', 'slv-formats'];
+eq(ALL_SUITE_IDS.slice(0, 6), CORE_SUITE_IDS, 'ALL_SUITE_IDS starts with the 6 core suites');
+assert.ok(ALL_SUITE_IDS.length >= 6, 'ALL_SUITE_IDS lists all core and analysis suites');
+eq(SLV_SUITE_IDS.slice(0, 3), ['slv-scale', 'slv-codec', 'slv-formats'], 'SLV_SUITE_IDS starts with the 3 core SLV suites');
+assert.ok(SLV_SUITE_IDS.length >= 3, 'SLV_SUITE_IDS lists core SLV and analysis suites');
 for (const sid of ALL_SUITE_IDS) {
+  ok(ALL_SUITE_META[sid] && Array.isArray(ALL_SUITE_META[sid].cases) && ALL_SUITE_META[sid].cases.length > 0, 'ALL_SUITE_META has cases for ' + sid);
+}
+for (const sid of CORE_SUITE_IDS) {
   for (const c of ALL_SUITE_META[sid].cases) {
     const bc = baseline.cases[c.id];
     ok(bc && typeof bc.medianMs === 'number' && bc.medianMs >= 0, 'baseline has numeric medianMs for ' + c.id);
@@ -124,7 +130,8 @@ ok(md.includes('CPM 100 activities') && md.includes('Level 60 activities') && md
 const wasmMod = await loadWasmForBench();
 if (wasmMod) {
   const fullReport = await runAllBenchSuites(fixtures, { runs: 1, warmup: 0, wasm: wasmMod });
-  eq(fullReport.cases.length, 17, 'runAllBenchSuites runs all 17 cases across 6 suites');
+  const expectedCases = ALL_SUITE_IDS.reduce((n, sid) => n + ALL_SUITE_META[sid].cases.length, 0);
+  eq(fullReport.cases.length, expectedCases, `runAllBenchSuites runs all ${expectedCases} cases across ${ALL_SUITE_IDS.length} suites`);
   const fullById = new Map(fullReport.cases.map((c) => [c.id, c]));
   for (const id of ['slv-scale-1k', 'slv-scale-10k', 'slv-scale-35k']) {
     const c = fullById.get(id);
@@ -153,7 +160,8 @@ try {
   eq(cli.status, 0, 'bench-engine.mjs --gate exits 0 (stderr: ' + cli.stderr + '\nstdout: ' + cli.stdout.slice(-400) + ')');
   ok(cli.stdout.includes('Baseline gate: PASS'), 'CLI prints Baseline gate: PASS');
   const parsed = JSON.parse(readFileSync(outJson, 'utf8'));
-  eq(parsed.report.cases.length, 17, 'CLI JSON report contains all 17 cases');
+  const expectedCases = ALL_SUITE_IDS.reduce((n, sid) => n + ALL_SUITE_META[sid].cases.length, 0);
+  eq(parsed.report.cases.length, expectedCases, `CLI JSON report contains all ${expectedCases} cases`);
   eq(parsed.comparison.ok, true, 'CLI JSON comparison passes');
 } finally {
   rmSync(tmp, { recursive: true, force: true });
@@ -168,7 +176,7 @@ eq(resolveTab('benchmark'), { tab: 'benchmark' }, 'viewUrl: #tab=benchmark resol
 ok(CATALOG.some((c) => c.id === 'F212' && c.short === 'Engine Benchmark'), 'catalog: F212 Engine Benchmark registered');
 const fidLock = JSON.parse(readFileSync(fidLockPath, 'utf8'));
 eq(fidLock.fids.F212, 'Engine Benchmark', 'fid-lock: F212 locked as Engine Benchmark');
-const appSrc = readFileSync(join(appDir, 'src', 'App.jsx'), 'utf8');
+const appSrc = readFileSync(join(appDir, 'src', 'App.tsx'), 'utf8');
 ok(/state\.tab === 'benchmark'/.test(appSrc) && /F212Window/.test(appSrc), 'App.jsx renders dedicated benchmark tab via F212Window');
 
 console.log(`test-benchmark: ${passed} checks passed (wasm=${wasmMod ? 'verified' : 'skipped'})`);

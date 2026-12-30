@@ -1,15 +1,15 @@
 // Alerts and recommendations (ALR-001..004, 010..020, REC-001..014, 030..033, INT-002 parser side): pure logic on the construction demo.
 // Usage: node scripts/test-alerts.mjs
 import * as E from '../src/engine/engine.js';
-import * as M from '../src/alerts/metrics.js';
-import * as D from '../src/alerts/disruption.js';
-import * as R from '../src/alerts/recommend.js';
-import * as S from '../src/alerts/store.js';
-import * as Ru from '../src/alerts/rules.js';
-import * as N from '../src/alerts/notify.js';
-import * as I from '../src/alerts/inbound.js';
-import * as C from '../src/alerts/chart.js';
-import * as O from '../src/alerts/overlay.js';
+import * as M from '../src/alerts/metrics.ts';
+import * as D from '../src/alerts/disruption.ts';
+import * as R from '../src/alerts/recommend.ts';
+import * as S from '../src/alerts/store.ts';
+import * as Ru from '../src/alerts/rules.ts';
+import * as N from '../src/alerts/notify.ts';
+import * as I from '../src/alerts/inbound.ts';
+import * as C from '../src/alerts/chart.ts';
+import * as O from '../src/alerts/overlay.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ok  ' : '  FAIL ') + m + (c || got === undefined ? '' : '  [' + JSON.stringify(got) + ']')); if (!c) fails++; };
@@ -204,7 +204,7 @@ ok(recs.every(r => r.tier >= 1 && r.tier <= 4 && /^Tier \d: /.test(r.line) && r.
   ok(v2.loading === true && O.viewStep(v2, { type: 'loaded' }).loading === false && O.viewStep(v2, { type: 'pick', overlay: 'alert' }) === v2, 'TLC-032 picking an overlay starts loading; loaded ends it; picking the same one does nothing'); }
 
 // ---- ALR-019: the open count as a badge on the left rail (the Risk slot, and the Alerts slot when the window is pinned)
-{ const Rail = await import('../src/workspace/logic/rail.js'), w2 = (await import('../src/i18n/ws/w2.json', { with: { type: 'json' } })).default;
+{ const Rail = await import('../src/workspace/logic/rail.ts'), w2 = (await import('../src/i18n/ws/w2.json', { with: { type: 'json' } })).default;
   const all = { alerts: ['needs_input', 'open', 'acknowledged', 'resolved', 'dismissed', 'open'].map((status, i) => ({ id: 'x' + i, status })) };
   ok(Rail.openAlerts({ ext: { F76: all } }) === S.openCount(all) && S.openCount(all) === 4 && Rail.openAlerts({}) === 0 && Rail.openAlerts(null) === 0, 'ALR-019 the rail counts the open alerts as the window does (4 of 6)');
   const b = Rail.railBadges({ alerts: 4 }), items = Rail.railItems({ order: [], pins: ['F76'], badges: b });
@@ -214,7 +214,7 @@ ok(recs.every(r => r.tier >= 1 && r.tier <= 4 && /^Tier \d: /.test(r.line) && r.
 
 console.log('board S05 + S19: alert cards, needs input, history');
 {
-  const B = await import('../src/alerts/board.js');
+  const B = await import('../src/alerts/board.ts');
   ok(B.severity({ vsBaseline: { days: 14 } }) === 'high' && B.severity({ vsBaseline: { days: 6 } }) === 'medium' && B.severity({ vsBaseline: { days: 0 } }) === 'low' && B.severity({}) === null, 'severity from the days against the baseline; an unscored alert has none');
   const p = { activities: [{ id: 'A', wbs: 'Zone 1' }, { id: 'B', wbs: 'Zone 1' }, { id: 'C', wbs: 'Zone 2' }, { id: 'D' }] };
   ok(JSON.stringify(B.suggestScopes(p)) === JSON.stringify(['Zone 1', 'Zone 2']), 'needs input: the biggest WBS groups as answers');

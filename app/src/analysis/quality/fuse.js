@@ -11,7 +11,7 @@
 //               secondary population; blank without UsePercentFormula (golden: a PercentFormula left in a metric that does not use it is ignored);
 //   band      = the threshold with the largest MinValue <= the value (secondary with UsePercentFormula, else primary).
 import { parseP6Date } from '../../io/xer.js';
-import { parseShifts } from '../parity/network.js';
+import { parseShifts } from '../parity/network.ts';
 export { FUSE_LIBRARY } from './fuseLibrary.ts';
 
 export const fieldKey = (s) => String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9_]/g, '');

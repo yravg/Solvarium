@@ -11,7 +11,7 @@ import { scheduleOf, cpli } from '../src/analysis/quality/schedule.ts';
 import { optionsOf, progressMode } from '../src/analysis/forensics/rev.ts';
 import { xerVersionInfo } from '../src/io/schedOptions.ts';
 import { sortWbsPaths, wbsLabel } from '../src/analysis/gantt/filters.ts';
-import { buildTree } from '../src/workspace/logic/navTree.js';
+import { buildTree } from '../src/workspace/logic/navTree.ts';
 
 let fail = 0, pass = 0;
 const ok = (cond, msg) => { if (cond) pass++; else fail++; console.log((cond ? 'PASS  ' : 'FAIL  ') + msg); };
@@ -316,7 +316,7 @@ function compareP6(project, meta, cpm, legacy = null) {
 // with the same logic, lags, constraints and statuses, and only the planned activities shorter by the planned days.
 {
   const { DEMO, demoInputs } = await import('../src/analysis/timecost/demo.ts');
-  const { crashModel } = await import('../src/analysis/timecost/crash.js');
+  const { crashModel } = await import('../src/analysis/timecost/crash.ts');
   const { accelPlan, planCuts, patchXER } = await import('../src/analysis/timecost/accel.ts');
   const { diffProjects } = await import('../src/io/xer.js');
   const P = DEMO.project, m = crashModel(P, demoInputs(), { normalDirect: null, coverage: 'none' });
@@ -342,7 +342,7 @@ function compareP6(project, meta, cpm, legacy = null) {
 // Each kind of saved version is exported and re-imported; every activity must come back the same.
 console.log('\n— version round trips: in progress, complete, hour durations, calendar exceptions, proposal-built —');
 {
-  const { proposeCleanse, applyProposals } = await import('../src/analysis/quality/cleanse.js');
+  const { proposeCleanse, applyProposals } = await import('../src/analysis/quality/cleanse.ts');
   const base = E.buildConstruction();
   const clone = (p) => ({ ...p, calendars: { ...p.calendars }, activities: p.activities.map(a => ({ ...a, preds: (a.preds || []).map(x => ({ ...x })) })) });
   const pick = (p) => p.activities.map(a => [a.id, a.status || 'NotStart', a.actStart ?? '', a.actFinish ?? '', a.remain ?? '', a.dur].join(',')).join('|');

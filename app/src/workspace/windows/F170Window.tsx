@@ -5,10 +5,10 @@
 // the SANDBOX: a clone of the open version on a stub app (plugins/testKit.js stubApp), amber banner, Reset sandbox; it never syncs back.
 // Hidden behind the F172 policy (Dev Tools off) and the viewer role; "deploy only versions" makes the working copy read-only.
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import * as D from '../../plugins/devtools.js';
-import { stubApp } from '../../plugins/testKit.js';
-import { allows } from '../../plugins/policy.js';
-import { loadPolicy, devicePolicy, onPolicy, orgStore } from '../../plugins/orgStore.js';
+import * as D from '../../plugins/devtools.ts';
+import { stubApp } from '../../plugins/testKit.ts';
+import { allows } from '../../plugins/policy.ts';
+import { loadPolicy, devicePolicy, onPolicy, orgStore } from '../../plugins/orgStore.ts';
 import { sharedRegistry } from '../../plugins/extBoot.js';
 import { confirmDialog, promptDialog } from '../../util/appDialog.ts';
 import { addStrings } from '../../i18n/index.js';

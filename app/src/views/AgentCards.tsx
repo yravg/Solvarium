@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import React, { useState } from 'react';
 import { tr, addStrings } from '../i18n/index.js';
 import hub from '../i18n/ws/hub.json' with { type: 'json' };
-import { keyOutputs } from '../agent/keyOutputs.js';
+import { keyOutputs } from '../agent/keyOutputs.ts';
 import OverlayBars from './analysis/forensics/OverlayBars.tsx';
 import { dm } from '../analysis/forensics/rev.ts';
 

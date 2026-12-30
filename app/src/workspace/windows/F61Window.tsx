@@ -4,9 +4,9 @@
 // api.commit; the branch decision is the one the Spider minute CPM and the import take (analysis/parity/branches.js).
 import React, { useMemo, useState, Fragment } from 'react';
 import { tr } from '../../i18n/index.js';
-import * as SW from '../logic/switches.js';
-import { dphOf } from '../logic/activityTypes.js';
-import { solve, fmtWhen } from '../logic/c02common.js';
+import * as SW from '../logic/switches.ts';
+import { dphOf } from '../logic/activityTypes.ts';
+import { solve, fmtWhen } from '../logic/c02common.ts';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.tsx';
 import type { NoteKind } from './c02ui.tsx';
 

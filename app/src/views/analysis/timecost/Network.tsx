@@ -5,7 +5,7 @@ import { aon, aoa, diagramAON, diagramAOA, loadNetView, saveNetView, svgFile, tr
 import type { ViewRect } from '../../../analysis/timecost/network.ts';
 import { projectKey } from '../forensics/useRevisions.ts';
 import { download } from '../../../analysis/forensics/xlsx.ts';
-import { drivingNet } from '../../../analysis/timecost/crash.js';
+import { drivingNet } from '../../../analysis/timecost/crash.ts';
 import { idxDate } from '../../../analysis/timecost/model.ts';
 import { useCrash } from './useCrash.ts';
 import type { CrashHookResult } from './useCrash.ts';

@@ -12,13 +12,13 @@
 import { spiderAnalysis, spiderF19Options } from '../analysis/parity/api.ts';
 import { computeSpiderDrag } from '../analysis/parity/spiderDrag.ts';
 import { spiderParity, spiderParityRsc, PARITY_FIELDS } from '../analysis/parity/spiderParity.ts';
-import { runSpiderLevel, levelledForApp, cpmForApp, LEVEL_FIELDS, rscCriticalPathTest } from '../analysis/parity/spiderLevel.js';
+import { runSpiderLevel, levelledForApp, cpmForApp, LEVEL_FIELDS, rscCriticalPathTest } from '../analysis/parity/spiderLevel.ts';
 import { startRscDrag, levelAsync } from '../analysis/parity/spiderDragPool.ts';
-import { BIG } from '../workspace/logic/offPage.js';
+import { BIG } from '../workspace/logic/offPage.ts';
 import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.ts';
-import * as Agent from '../agent/agent.js';
+import * as Agent from '../agent/agent.ts';
 import { spiderAgentView, spiderFacts, spiderImpact } from '../agent/spiderAnswers.ts';
-import { varLoadMode } from '../workspace/logic/varLoad.js';
+import { varLoadMode } from '../workspace/logic/varLoad.ts';
 import { projectToSpiderJSON, reduceSpiderSource, spiderFingerprint, spiderResourceFingerprint, spiderVariableLoad } from '../io/spider.js';
 import { availableProfiles, effectiveProfile, saveSpiderCalc, loadSpiderCalc } from '../projects/spiderCalc.ts';
 import { fmtDate as fmtMoment, DEFAULT_UNITS } from '../analysis/parity/units.ts';
@@ -573,7 +573,7 @@ export const spiderActions: MethodGroup = {
         rscPending = true;
         if (!hit) {
           const mine: Record<string, any> = this._spRsc = { p, done: false, par: null };
-          import('../workspace/logic/offPage.js').then((m) => m.offPage('parityRsc', [p, { tolH: 0.5 }], () => spiderParityRsc(p, { tolH: 0.5 })))
+          import('../workspace/logic/offPage.ts').then((m) => m.offPage('parityRsc', [p, { tolH: 0.5 }], () => spiderParityRsc(p, { tolH: 0.5 })))
             .then((par: unknown) => { if (this._spRsc === mine) { mine.done = true; mine.par = par; this._spPar = null; this.forceUpdate(); } }, () => { if (this._spRsc === mine) { mine.done = true; this._spPar = null; this.forceUpdate(); } });
         }
       }

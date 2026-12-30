@@ -1,5 +1,5 @@
 import { priceProject } from '../../analysis/timecost/costs.js';
-import { crashModel } from '../../analysis/timecost/crash.js';
+import { crashModel } from '../../analysis/timecost/crash.ts';
 import { replay, tcResult } from '../../analysis/timecost/model.ts';
 import { need, stable } from './model.ts';
 

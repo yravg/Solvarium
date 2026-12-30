@@ -4,7 +4,7 @@ import { daysBetween } from '../../io/xlsxGantt.js';
 import { SLV_MIME } from '../../io/slvFormat.js';
 import { XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { downloadFile } from '../../util/download.ts';
-import { describeEdit, forecast, reviewBook, scenarioBytes } from '../../workspace/logic/whatIfFile.js';
+import { describeEdit, forecast, reviewBook, scenarioBytes } from '../../workspace/logic/whatIfFile.ts';
 import { createScenarioEntry, loadWhatIfLabState, saveWhatIfLabState } from '../simple/scenarioStore.ts';
 import { bestEffort } from '../../util/safe.ts';
 import { labels, pretty, signed } from './labels.ts';

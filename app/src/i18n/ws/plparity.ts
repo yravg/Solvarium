@@ -1,6 +1,6 @@
 // PlanLab parity tab (F90) strings, English and Indonesian. The row texts (titles, open gaps, reasons) are written once beside the data in
 // workspace/logic/planlabFeatures.js and registered here; the rest is the tab chrome and the five runners (planlabRunners.js).
-import { FEATURES, AREA_LABELS } from '../../workspace/logic/planlabFeatures.js';
+import { FEATURES, AREA_LABELS } from '../../workspace/logic/planlabFeatures.ts';
 
 const S = {
   'ws.plp.title': ['PlanLab parity', 'Kesetaraan PlanLab'],

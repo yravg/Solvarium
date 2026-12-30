@@ -1,8 +1,9 @@
 // SDPM Layout resource-constrained scheduling (RSC "Advance") on the minute CPM.
 import { parseSpiderJSON, spiderLoad, spiderVarMin, spiderVariableLoad } from '../../io/spider.js';
-import { networkFromSpider } from './network.js';
-import { solveTimeCpm, fitContinuous } from './timeCpm.js';
+import { networkFromSpider } from './network.ts';
+import { solveTimeCpm, fitContinuous } from './timeCpm.ts';
 import { resourceRates, orderPoolMembers, directSkillAssigns } from './spiderPools.ts';
+import { requireAnalysisWasm, wasmSpiderRscTeamWeightsBatch } from '../../engine/analysisWasmBridge.ts';
 
 type AnyRecord = Record<string, any>;
 
@@ -233,8 +234,17 @@ export function teamDemandsOf(teams: Record<string, AnyRecord> | null | undefine
 }
 
 export function teamWeights(ordered: AnyRecord[], dd: number): number[] {
-  const man = ordered.every((x) => x.share >= 0) && ordered.some((x) => x.share > 0);
-  return ordered.map((x) => { const win = Math.max(dd - (x.lag > 0 ? x.lag : 0), 0); return win > 0 ? (man ? x.share : ((x.members || []) as AnyRecord[]).reduce((q, m) => q + (m.units > 0 ? m.units : 1) * (m.prod > 0 ? m.prod : 1), 0)) : 0; });
+  const n = ordered.length;
+  if (!n) return [];
+  const share = new Float64Array(n), lag = new Float64Array(n), prod = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = ordered[i];
+    share[i] = typeof x.share === 'number' && Number.isFinite(x.share) ? x.share : Number.NaN;
+    lag[i] = x.lag > 0 ? x.lag : 0;
+    prod[i] = ((x.members || []) as AnyRecord[]).reduce((q, m) => q + (m.units > 0 ? m.units : 1) * (m.prod > 0 ? m.prod : 1), 0);
+  }
+  const w = requireAnalysisWasm('teamWeights', wasmSpiderRscTeamWeightsBatch(share, lag, prod, dd), new Float64Array(n));
+  return Array.from(w);
 }
 
 export const HAMMOCK_MODES = ['zero', 'quantity', 'workload'] as const;

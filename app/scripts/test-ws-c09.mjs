@@ -4,16 +4,16 @@
 //
 // Usage: npm run test:ws-c09
 import * as E from '../src/engine/engine.js';
-import { A20, a20Project, scenOf, variantProject, evaluate, threeVersions, setDur, addActivity, removeActivity, setCodes, onlyIn, orderIssues, finishTriples, syncActuals, SYNC_FIELDS } from '../src/workspace/logic/riskScenarios.js';
-import { MODELS, SPIDER_K, cdf, quantile, targetAt, probAt, wdToMoment, momentText, compareModels, A20_REFERENCE } from '../src/workspace/logic/riskCurves.js';
+import { A20, a20Project, scenOf, variantProject, evaluate, threeVersions, setDur, addActivity, removeActivity, setCodes, onlyIn, orderIssues, finishTriples, syncActuals, SYNC_FIELDS } from '../src/workspace/logic/riskScenarios.ts';
+import { MODELS, SPIDER_K, cdf, quantile, targetAt, probAt, wdToMoment, momentText, compareModels, A20_REFERENCE } from '../src/workspace/logic/riskCurves.ts';
 
-import * as M from '../src/workspace/logic/mcSetup.js';
-import { scenarioVersionPlan, bindVersion, generateFromFactors, generateFromBooks, bookPreview, syncVersionsPlan, syncVersions, goalSummary } from '../src/workspace/logic/riskVersions.js';
-import * as NB from '../src/workspace/logic/normBooks.js';
-import { parameterGroups, cleanChosen, addChosen, removeChosen, DEFAULT_CHOSEN, startTriples, calcRows, analysisReport, itemOf } from '../src/workspace/logic/riskParams.js';
+import * as M from '../src/workspace/logic/mcSetup.ts';
+import { scenarioVersionPlan, bindVersion, generateFromFactors, generateFromBooks, bookPreview, syncVersionsPlan, syncVersions, goalSummary } from '../src/workspace/logic/riskVersions.ts';
+import * as NB from '../src/workspace/logic/normBooks.ts';
+import { parameterGroups, cleanChosen, addChosen, removeChosen, DEFAULT_CHOSEN, startTriples, calcRows, analysisReport, itemOf } from '../src/workspace/logic/riskParams.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
 import { nodeWorkers } from './mc-lib.mjs';
-import { a20Fixture, bufferTable, targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.js';
+import { a20Fixture, bufferTable, targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -357,7 +357,7 @@ await t('c09 strings: same keys in en and id, every key the windows use exists',
 });
 
 // ============================================================================================================ F60 Risk menu (SP-09-06 / SP-09-10)
-import { RISK_MENU, RISK_HOTKEYS, riskKeyAction, riskMenuEntry } from '../src/workspace/logic/riskMenu.js';
+import { RISK_MENU, RISK_HOTKEYS, riskKeyAction, riskMenuEntry } from '../src/workspace/logic/riskMenu.ts';
 import { loadFeatures } from './lib-workspace.mjs';
 await t('F60 Risk menu: six entries routed to the existing windows, two hotkeys', async () => {
   eq(RISK_MENU.map(m => m.id), ['settings', 'analyze', 'success', 'trends', 'sync', 'delete'], 'Settings, Analyze, Success probability, Re-create trends, Synchronize, Delete results');

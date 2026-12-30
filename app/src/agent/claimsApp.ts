@@ -239,7 +239,7 @@ const HANDLERS: Record<string, (app: any, msg: string, x: ClaimsCtx) => Promise<
     if (!events.length) return reply('The delay event log is empty, so there are no EoT days to price. Log the events (Forensics · TIA, or attach the letter that states them), then ask again.\n\n' + sourceLine('Delay event log (Forensics · TIA)', f));
     const pick = idsIn(msg), left: string[] = [], rows: any[] = [];
     const claims = ((reg && reg.milestones) || []).flatMap((m: any) => (m.claims || []).map((c: any) => ({ ...c, ms: m.id })));
-    const { tiaRun } = await import('../analysis/forensics/tia.js'), open = { label: f.rev, project: f.p, startDate: f.startDate };
+    const { tiaRun } = await import('../analysis/forensics/tia.ts'), open = { label: f.rev, project: f.p, startDate: f.startDate };
     for (const e of events) {
       if (pick.length && !pick.includes(e.id)) continue;
       if (e.tag === 'contractor') { left.push(`${e.id} (contractor risk: no time-related cost)`); continue; }
@@ -334,7 +334,7 @@ async function crashSteps(app: any, project: any, r: any, lateWd: number, rate: 
   let slopes = project.activities.filter((a: any) => a.crash && a.crash.maxCut > 0 && a.crash.costPerDay != null).map((a: any) => ({ id: a.id, maxCutWd: a.crash.maxCut, slope: a.crash.costPerDay })), src = 'Data tab: crash limit and cost per day on the activities';
   if (!slopes.length && x.ctx && !x.ctx.isDemo) { try { slopes = (await import('../analysis/timecost/model.ts')).crashSlopes(x.ctx).filter((c: any) => c.slope != null && c.maxCutWd > 0); src = 'Time–Cost · crash options'; } catch (e) { bestEffort('chat claims: crash slopes')(e); slopes = []; } }
   if (!slopes.length) return null;
-  const { crashLeastCost } = await import('../analysis/reports/pack.js'), S = app.schedule();
+  const { crashLeastCost } = await import('../analysis/reports/pack.ts'), S = app.schedule();
   const res: any = crashLeastCost({ solveCPM: (q: any) => S.cpm(q) }, project, slopes, lateWd * 3);
   if (!res.ok) return { src, steps: [] };
   const ld = (late: number) => Math.min(late * rate.perWd, cap ? cap.amount : Infinity), byId = new Map<string, any>(project.activities.map((a: any) => [a.id, a])), out: any[] = [];
@@ -355,7 +355,7 @@ export async function claimPackInputs(app: any, revisions: any[], x0: ClaimsCtx 
   const revs = (revisions || []).map(v => { try { return { label: v.label, dd: dataDateIso(prep(v)) }; } catch (e) { bestEffort('chat claims: data date of ' + v.label)(e); return { label: v.label, dd: null }; } });
   const tia: Record<string, any> = {}, open = (revisions || []).find(v => v.project === f.p) || { label: f.rev, project: f.p, startDate: f.startDate };
   if (events.length) {
-    const { tiaRun } = await import('../analysis/forensics/tia.js');
+    const { tiaRun } = await import('../analysis/forensics/tia.ts');
     for (const e of events) { if (!((e.fragnet && e.fragnet.acts) || []).length) continue; try { const run = tiaRun([open], [e], [], 'single', 0), row: any = run.rows[0]; if (row && row.finish && !row.error) tia[e.id] = { days: row.finish.days, into: open.label, mip: run.mip }; } catch (err) { bestEffort('chat claims: TIA of ' + e.id)(err); } }
   }
   return { events, notices, claims, tia, revisions: revs };

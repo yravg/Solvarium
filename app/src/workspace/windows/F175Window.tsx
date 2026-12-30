@@ -4,19 +4,19 @@
 // an extension or a layout shows what it includes and its scopes, and installs after the consent box (community/install.js). Opened with
 // { id }, or { listing: key } from a store listing's Discussion tab (the thread whose post names the listing).
 import React from 'react';
-import { driveLinksIn } from '../../community/drive.js';
+import { driveLinksIn } from '../../community/drive.ts';
 import { promptDialog } from '../../util/appDialog.ts';
 import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner, ReactionBar, useCmLook, lookProps } from './CommunityKit.tsx';
-import { PACK_ICON, ck, THUMB_ICON, SAME_ICON, hueOf } from '../../community/channels.js';
-import { relAge, statusOf, canAnswer, threadOf, relatedOf, threadForListing, encodeState, sandboxResult } from '../../community/model.js';
-import { readAttachment, attachmentSummary, installAttachment, openSandbox } from '../../community/install.js';
-import { scopeText } from '../../plugins/schema.js';
+import { PACK_ICON, ck, THUMB_ICON, SAME_ICON, hueOf } from '../../community/channels.ts';
+import { relAge, statusOf, canAnswer, threadOf, relatedOf, threadForListing, encodeState, sandboxResult } from '../../community/model.ts';
+import { readAttachment, attachmentSummary, installAttachment, openSandbox } from '../../community/install.ts';
+import { scopeText } from '../../plugins/schema.ts';
 import { getLocale } from '../../i18n/index.js';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 // COM-006: a post's .solx installs like a store install (policy, all-or-nothing installPackage); loaded only on Install
 async function viaStore(api: any, pkg?: any) {
-  const [x, b, o] = await Promise.all([import('../logic/extInstall.js'), import('../../plugins/extBoot.js'), import('../../plugins/orgStore.js')]);
+  const [x, b, o] = await Promise.all([import('../logic/extInstall.ts'), import('../../plugins/extBoot.js'), import('../../plugins/orgStore.ts')]);
   const p = await o.loadPolicy({}).catch(() => ({ policy: o.devicePolicy(), killList: [] }));
   return x.installFromPost(x.appCtx(api, b.sharedRegistry()), pkg, { policy: p.policy, killList: p.killList || [], role: api.role() } as any);
 }

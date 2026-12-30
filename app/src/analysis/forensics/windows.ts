@@ -4,6 +4,7 @@ import { resolveEventVias as evVias, resolveEventSpan, computeWindowAttribution 
 import * as E from '../../engine/engine.js';
 import { prep, finishIso, dataDateIso, tfWd, wdDiff, finishActivity, isLOE, isDone } from './rev.ts';
 import { matchActivities } from './diff.ts';
+import { requireAnalysisWasm, wasmForensicsWindowsLongestPath } from '../../engine/analysisWasmBridge.ts';
 
 export const MIP_WINDOW = 'MIP 3.3';
 export const CONCURRENCY_WORDING = 'Concurrency · flag · for review';
@@ -39,15 +40,47 @@ export function drivingPreds(r0: any = undefined, id: any = undefined): any {
 // longest path: from the finish activity back through driving predecessors → [ids], earliest first
 export function longestPath(r0: any = undefined, endId: any = undefined): any {
   const r = prep(r0);
-  let cur = endId || finishActivity(r);
-    const path: any[] = [], seen = new Set();
-  while (cur && !seen.has(cur)) {
-    seen.add(cur); path.push(cur);
-    const dp = drivingPreds(r, cur);
-    // several drivers: follow the one that finishes latest (ties → first listed)
-    cur = dp.sort((x: any, y: any) => (r.cpm.EF[y] - r.cpm.EF[x]))[0] || null;
+  const startId = endId || finishActivity(r);
+  const acts = r.project.activities || [];
+  const n = acts.length;
+  if (n > 0 && startId != null) {
+    const idToIdx = new Map<string, number>();
+    const skip = new Uint8Array(n), stArr = new Float64Array(n), efArr = new Float64Array(n);
+    const c = r.cpm;
+    for (let i = 0; i < n; i++) {
+      const a = acts[i];
+      idToIdx.set(a.id, i);
+      skip[i] = isDone(a) || isLOE(a) ? 1 : 0;
+      const active = a.status === 'Active';
+      stArr[i] = active ? (c.RS[a.id] ?? 0) : (c.ES[a.id] ?? 0);
+      efArr[i] = c.EF[a.id] ?? 0;
+    }
+    const endIdx = idToIdx.get(startId);
+    if (endIdx != null) {
+      const predOff = new Uint32Array(n + 1);
+      const pIdx: number[] = [], pImp: number[] = [];
+      for (let i = 0; i < n; i++) {
+        predOff[i] = pIdx.length;
+        const a = acts[i];
+        if (skip[i]) continue;
+        const d = a.status === 'Active' ? c.REM[a.id] : a.dur;
+        for (const l of a.preds || []) {
+          const pi = idToIdx.get(l.id);
+          if (pi == null || skip[pi]) continue;
+          pIdx.push(pi);
+          pImp.push(implied(r.project, acts[pi], l, a, c, d));
+        }
+      }
+      predOff[n] = pIdx.length;
+      const w = requireAnalysisWasm(
+        'longestPath',
+        wasmForensicsWindowsLongestPath(skip, stArr, efArr, predOff, Uint32Array.from(pIdx), Float64Array.from(pImp), endIdx),
+        new Uint32Array(0),
+      );
+      return Array.from(w, (idx) => acts[idx].id);
+    }
   }
-  return path.reverse();
+  return [];
 }
 
 const chip = (r: any = undefined, id: any = undefined) => ({ id, name: (r.byId.get(id) || {}).name || id, ef: finishIso(r, id), tf: tfWd(r, id) });

@@ -5,11 +5,11 @@
 // Calendar CAL: Mon-Fri 08:00-12:00 + 13:00-17:00, 2024-01-01 is a Monday.
 //
 // Usage: npm run test:probe-rscB
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
-import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.ts';
 import { dragOptionsOf } from '../src/analysis/parity/spiderDragPool.ts';
-import { rcsLevelExtras } from '../src/workspace/logic/calcOptions.js';
+import { rcsLevelExtras } from '../src/workspace/logic/calcOptions.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };

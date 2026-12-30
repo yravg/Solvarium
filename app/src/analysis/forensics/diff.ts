@@ -5,6 +5,7 @@ import { rowsCsv, rowsMd } from './xlsx.ts';
 import { prep, optionsOf, progressMode, optionChanges, finishIso, startIso, dataDateIso, finishActivity, tfWd, wdDiff, fin, sta, sgn, isLOE } from './rev.ts';
 import { printPage, escHtml } from './print.ts';
 import { TABLES, TABLE_CATS, diffTables } from './diffTables.ts';
+import { requireAnalysisWasm, wasmForensicsDiffMatch } from '../../engine/analysisWasmBridge.ts';
 
 export const MIP_DIFF: any = 'MIP 3.3';
 export const CATS: any = [
@@ -55,19 +56,46 @@ const actIso: any = (r: any = undefined, t: any = undefined, finish: any = undef
 
 // renumber map A-code → B-code from activities only in A / only in B with the same name + WBS
 export function matchActivities(A: any = undefined, B: any = undefined) {
-  const inB: any = new Set(B.project.activities.map((a: any) => a.id)), inA = new Set(A.project.activities.map((a: any) => a.id));
-  const onlyA: any = A.project.activities.filter((a: any) => !inB.has(a.id)), onlyB = B.project.activities.filter((a: any) => !inA.has(a.id));
-  const ren: any = new Map(), used = new Set();
-  for (const a of onlyA) {
-    const b: any = onlyB.find((x: any) => !used.has(x.id) && x.name === a.name && (x.wbs || '') === (a.wbs || ''));
-    if (b) { ren.set(a.id, b.id); used.add(b.id); }
+  const actsA = A.project.activities, actsB = B.project.activities;
+  if (!actsA.length || !actsB.length) {
+    return {
+      ren: new Map<string, string>(),
+      deleted: actsA.map((a: any) => a.id),
+      added: actsB.map((b: any) => b.id),
+      pairs: [] as Array<[string, string]>,
+    };
   }
-  return {
-    ren,
-    deleted: onlyA.filter((a: any) => !ren.has(a.id)).map((a: any) => a.id),
-    added: onlyB.filter((b: any) => !used.has(b.id)).map((b: any) => b.id),
-    pairs: [...A.project.activities.filter((a: any) => inB.has(a.id)).map((a: any) => [a.id, a.id]), ...[...ren].map(([x, y]: any = undefined) => [x, y])],
-  };
+  const idMap = new Map<string, number>();
+  const nwMap = new Map<string, number>();
+  const intern = (m: Map<string, number>, k: string) => { let v = m.get(k); if (v === undefined) { v = m.size + 1; m.set(k, v); } return v; };
+  const aId = new Uint32Array(actsA.length), aNw = new Uint32Array(actsA.length);
+  const bId = new Uint32Array(actsB.length), bNw = new Uint32Array(actsB.length);
+  for (let i = 0; i < actsA.length; i++) {
+    aId[i] = intern(idMap, String(actsA[i].id));
+    aNw[i] = intern(nwMap, String(actsA[i].name) + '\0' + String(actsA[i].wbs || ''));
+  }
+  for (let j = 0; j < actsB.length; j++) {
+    bId[j] = intern(idMap, String(actsB[j].id));
+    bNw[j] = intern(nwMap, String(actsB[j].name) + '\0' + String(actsB[j].wbs || ''));
+  }
+  const raw = requireAnalysisWasm('matchActivities', wasmForensicsDiffMatch(aId, bId, aNw, bNw), new Int32Array(actsA.length).fill(-1));
+  const ren = new Map<string, string>();
+  const deleted: string[] = [];
+  const bUsed = new Uint8Array(actsB.length);
+  const samePairs: Array<[string, string]> = [];
+  const renPairs: Array<[string, string]> = [];
+  for (let i = 0; i < actsA.length; i++) {
+    const j = raw[i];
+    if (j < 0) deleted.push(actsA[i].id);
+    else {
+      bUsed[j] = 1;
+      if (aId[i] === bId[j]) samePairs.push([actsA[i].id, actsB[j].id]);
+      else { ren.set(actsA[i].id, actsB[j].id); renPairs.push([actsA[i].id, actsB[j].id]); }
+    }
+  }
+  const added: string[] = [];
+  for (let j = 0; j < actsB.length; j++) if (!bUsed[j]) added.push(actsB[j].id);
+  return { ren, deleted, added, pairs: [...samePairs, ...renPairs] };
 }
 
 export function diffRevisions(A0: any = undefined, B0: any = undefined, settings: any = defaultFieldSettings()) {

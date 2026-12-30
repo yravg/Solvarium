@@ -411,11 +411,7 @@ fn cure_lag(type_id: &str) -> i64 {
     }
 }
 
-fn solve_cpm_for(
-    acts: &[GenActivity],
-    cal: &Calendar,
-    horizon: i32,
-) -> Result<solvarium_cpm::Cpm, String> {
+fn build_cpm_project(acts: &[GenActivity], cal: &Calendar, horizon: i32) -> CpmProject {
     let cpm_acts: Vec<CpmActivity> = acts
         .iter()
         .map(|a| CpmActivity {
@@ -439,14 +435,149 @@ fn solve_cpm_for(
             req: Vec::new(),
         })
         .collect();
-    let proj = CpmProject {
+    CpmProject {
         horizon,
         default_cal: "SG1".to_string(),
         calendars: vec![cal.clone()],
         resources: Vec::new(),
         activities: cpm_acts,
-    };
+    }
+}
+
+fn solve_cpm_for(
+    acts: &[GenActivity],
+    cal: &Calendar,
+    horizon: i32,
+) -> Result<solvarium_cpm::Cpm, String> {
+    let proj = build_cpm_project(acts, cal, horizon);
     solvarium_cpm::solve_cpm(&proj).map_err(|e| e.to_string())
+}
+
+#[inline]
+fn wd_at_fast(cal: &Calendar, t: i64) -> i64 {
+    let h = i64::from(cal.horizon) + 1;
+    if t < 0 {
+        t
+    } else if t > h {
+        cal.wd_before(h) + (t - h)
+    } else {
+        cal.wd_before(t)
+    }
+}
+
+#[inline]
+fn ls_from_lf_fast(cal: &Calendar, lf: i64, d: i64) -> i64 {
+    if d <= 0 {
+        return lf;
+    }
+    let r = cal.max_start_for_finish(lf, d);
+    if r < 0 { lf - d } else { r }
+}
+
+struct FastCpm {
+    es: Vec<i64>,
+    ef: Vec<i64>,
+    ls: Vec<i64>,
+    lf: Vec<i64>,
+    tf: Vec<i64>,
+    in_deg: Vec<u32>,
+    queue: Vec<usize>,
+    order: Vec<usize>,
+}
+
+impl FastCpm {
+    fn new(n: usize) -> Self {
+        Self {
+            es: vec![0; n],
+            ef: vec![0; n],
+            ls: vec![0; n],
+            lf: vec![0; n],
+            tf: vec![0; n],
+            in_deg: vec![0; n],
+            queue: Vec::with_capacity(n),
+            order: Vec::with_capacity(n),
+        }
+    }
+
+    fn solve(
+        &mut self,
+        durs: &[i64],
+        preds: &[Vec<(usize, LinkType, i64)>],
+        succs: &[Vec<(usize, LinkType, i64)>],
+        cal: &Calendar,
+    ) -> bool {
+        let n = durs.len();
+        self.queue.clear();
+        self.order.clear();
+        for (i, p) in preds.iter().enumerate().take(n) {
+            let deg = p.len() as u32;
+            self.in_deg[i] = deg;
+            if deg == 0 {
+                self.queue.push(i);
+            }
+        }
+        let mut head = 0usize;
+        while head < self.queue.len() {
+            let u = self.queue[head];
+            head += 1;
+            self.order.push(u);
+            for &(v, _, _) in &succs[u] {
+                self.in_deg[v] -= 1;
+                if self.in_deg[v] == 0 {
+                    self.queue.push(v);
+                }
+            }
+        }
+        if self.order.len() != n {
+            return false;
+        }
+        let mut makespan = 0i64;
+        for &i in &self.order {
+            let d = durs[i];
+            let mut logic = 0i64;
+            for &(pi, kind, lag) in &preds[i] {
+                let implied = match kind {
+                    LinkType::Fs => cal.advance_work(self.ef[pi], lag),
+                    LinkType::Ss => cal.advance_work(self.es[pi], lag),
+                    LinkType::Ff => cal.min_start_for_finish(cal.advance_work(self.ef[pi], lag), d),
+                    LinkType::Sf => cal.min_start_for_finish(cal.advance_work(self.es[pi], lag), d),
+                };
+                if implied > logic {
+                    logic = implied;
+                }
+            }
+            self.es[i] = logic;
+            let ef = cal.add_work(logic, d);
+            self.ef[i] = ef;
+            if ef > makespan {
+                makespan = ef;
+            }
+        }
+        for &i in self.order.iter().rev() {
+            let d = durs[i];
+            let mut f = makespan;
+            for &(si, kind, lag) in &succs[i] {
+                let bound = match kind {
+                    LinkType::Fs => cal.advance_work(self.ls[si], lag.saturating_neg()),
+                    LinkType::Ss => {
+                        cal.add_work(cal.advance_work(self.ls[si], lag.saturating_neg()), d)
+                    }
+                    LinkType::Ff => cal.advance_work(self.lf[si], lag.saturating_neg()),
+                    LinkType::Sf => {
+                        cal.add_work(cal.advance_work(self.lf[si], lag.saturating_neg()), d)
+                    }
+                };
+                if bound < f {
+                    f = bound;
+                }
+            }
+            self.lf[i] = f;
+            let ls = ls_from_lf_fast(cal, f, d).max(0);
+            self.ls[i] = ls;
+            self.tf[i] = wd_at_fast(cal, ls) - wd_at_fast(cal, self.es[i]);
+        }
+        true
+    }
 }
 
 fn tighten_float(
@@ -454,22 +585,47 @@ fn tighten_float(
     meta_item: &[Option<usize>],
     meta_zone: &[Option<usize>],
     cal: &Calendar,
-    horizon: i32,
     limit_days: i64,
 ) -> usize {
     let n = acts.len();
-    let id_to_idx: HashMap<String, usize> = acts
+    let id_to_idx: HashMap<&str, usize> = acts
         .iter()
         .enumerate()
-        .map(|(i, a)| (a.id.clone(), i))
+        .map(|(i, a)| (a.id.as_str(), i))
         .collect();
+    let durs: Vec<i64> = acts.iter().map(|a| a.dur).collect();
+    let mut preds_idx: Vec<Vec<(usize, LinkType, i64)>> = vec![Vec::new(); n];
+    let mut succs_idx: Vec<Vec<(usize, LinkType, i64)>> = vec![Vec::new(); n];
+    for (i, a) in acts.iter().enumerate() {
+        preds_idx[i].reserve(a.preds.len());
+        for p in &a.preds {
+            if let Some(&pi) = id_to_idx.get(p.id.as_str()) {
+                let kind = match p.link_type.as_str() {
+                    "SS" => LinkType::Ss,
+                    "FF" => LinkType::Ff,
+                    "SF" => LinkType::Sf,
+                    _ => LinkType::Fs,
+                };
+                preds_idx[i].push((pi, kind, p.lag));
+                succs_idx[pi].push((i, kind, p.lag));
+            }
+        }
+    }
+    drop(id_to_idx);
+
+    let mut c = FastCpm::new(n);
+    if !c.solve(&durs, &preds_idx, &succs_idx, cal) {
+        return 0;
+    }
+
     let mut skip = vec![false; n];
+    let mut up = vec![0u32; n];
+    let mut down = vec![0u32; n];
+    let mut stamp = 0u32;
+    let mut stack: Vec<usize> = Vec::with_capacity(64);
     let mut added = 0usize;
 
     while added < 400 {
-        let Ok(c) = solve_cpm_for(acts, cal, horizon) else {
-            return added;
-        };
         // Pick unskipped activity with TF > limit_days and preds.len() > 0, largest TF then smallest id
         let mut target: Option<usize> = None;
         for i in 0..n {
@@ -492,15 +648,14 @@ fn tighten_float(
             return added;
         };
 
-        // Ancestors of xi
-        let mut up = vec![false; n];
-        let mut stack = vec![xi];
+        // Ancestors of xi via integer adjacency
+        stamp = stamp.wrapping_add(1);
+        stack.clear();
+        stack.push(xi);
         while let Some(k) = stack.pop() {
-            for p in &acts[k].preds {
-                if let Some(&pi) = id_to_idx.get(&p.id)
-                    && !up[pi]
-                {
-                    up[pi] = true;
+            for &(pi, _, _) in &preds_idx[k] {
+                if up[pi] != stamp {
+                    up[pi] = stamp;
                     stack.push(pi);
                 }
             }
@@ -511,9 +666,9 @@ fn tighten_float(
         let mut best_y: Option<(usize, i64)> = None;
         for yi in 0..n {
             if yi == xi
-                || acts[yi].dur <= 0
-                || up[yi]
-                || acts[yi].preds.iter().any(|p| p.id == acts[xi].id)
+                || durs[yi] <= 0
+                || up[yi] == stamp
+                || preds_idx[yi].iter().any(|&(pi, _, _)| pi == xi)
                 || meta_item[yi].map_or(-1i64, |v| v as i64) < ord_x
             {
                 continue;
@@ -539,32 +694,34 @@ fn tighten_float(
                 link_type: "FS".to_string(),
                 lag: 0,
             });
+            preds_idx[yi].push((xi, LinkType::Fs, 0));
+            succs_idx[xi].push((yi, LinkType::Fs, 0));
             added += 1;
+            if !c.solve(&durs, &preds_idx, &succs_idx, cal) {
+                return added;
+            }
             continue;
         }
 
-        // Else hold x back: find a predecessor w
-        let mut down = vec![false; n];
-        down[xi] = true;
-        let mut grew = true;
-        while grew {
-            grew = false;
-            for i in 0..n {
-                if !down[i]
-                    && acts[i]
-                        .preds
-                        .iter()
-                        .any(|p| id_to_idx.get(&p.id).is_some_and(|&pi| down[pi]))
-                {
-                    down[i] = true;
-                    grew = true;
+        // Else hold x back: find a predecessor w (descendants via succs_idx stack)
+        down[xi] = stamp;
+        stack.clear();
+        stack.push(xi);
+        while let Some(k) = stack.pop() {
+            for &(si, _, _) in &succs_idx[k] {
+                if down[si] != stamp {
+                    down[si] = stamp;
+                    stack.push(si);
                 }
             }
         }
         let ls_x = c.es[xi] + c.tf[xi];
         let mut best_w: Option<(usize, i64)> = None;
         for ai in 0..n {
-            if down[ai] || acts[ai].dur <= 0 || acts[xi].preds.iter().any(|p| p.id == acts[ai].id) {
+            if down[ai] == stamp
+                || durs[ai] <= 0
+                || preds_idx[xi].iter().any(|&(pi, _, _)| pi == ai)
+            {
                 continue;
             }
             let ef_a = c.ef[ai];
@@ -588,7 +745,12 @@ fn tighten_float(
                 link_type: "FS".to_string(),
                 lag: 0,
             });
+            preds_idx[xi].push((wi, LinkType::Fs, 0));
+            succs_idx[wi].push((xi, LinkType::Fs, 0));
             added += 1;
+            if !c.solve(&durs, &preds_idx, &succs_idx, cal) {
+                return added;
+            }
         } else {
             skip[xi] = true;
         }
@@ -1058,7 +1220,7 @@ pub fn generate_project(input: &GenSpecInput) -> GenResult {
     let float_links = if input.skip_tighten == Some(true) {
         0
     } else {
-        tighten_float(&mut acts, &meta_item, &meta_zone, &cal, horizon, 40)
+        tighten_float(&mut acts, &meta_item, &meta_zone, &cal, 40)
     };
     let cpm = match solve_cpm_for(&acts, &cal, horizon) {
         Ok(c) => c,

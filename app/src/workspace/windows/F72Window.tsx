@@ -2,13 +2,13 @@
 // series by field value with a colour and a line form, team clashes where two series cross, a scrub date shared with the Gantt playback, axis setup, and 2D
 // zones coloured by status at the scrub date. The maths is in workspace/logic/lob.js; the setup and the zones are saved on the project (ext.F72).
 import React from 'react';
-import { lobBalance } from '../logic/lobBalance.js';
-import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, lobPrintHtml, zoneStatus, zonesFromPoints, autoPlaceByZone, LINE_FORMS, STATUS_COLORS } from '../logic/lob.js';
+import { lobBalance } from '../logic/lobBalance.ts';
+import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, lobPrintHtml, zoneStatus, zonesFromPoints, autoPlaceByZone, LINE_FORMS, STATUS_COLORS } from '../logic/lob.ts';
 import { download } from '../../analysis/quality/xlsx.ts';
 import F72Library from './F72Library.tsx';
-import * as ED from '../logic/lobEdit.js';
-import * as ZE from '../logic/zoneEdit.js';
-import { LOC_TEMPLATES, generateLocations, layoutsOf, snapshotLayout, applyLayout, removeLayout, renameLayout } from '../logic/lobAi.js';
+import * as ED from '../logic/lobEdit.ts';
+import * as ZE from '../logic/zoneEdit.ts';
+import { LOC_TEMPLATES, generateLocations, layoutsOf, snapshotLayout, applyLayout, removeLayout, renameLayout } from '../logic/lobAi.ts';
 import { bestEffort } from '../../util/safe.js';
 import ui6 from '../../i18n/ws/ui6.json' with { type: 'json' };
 import { drivingPreds } from '../../analysis/forensics/windows.ts';

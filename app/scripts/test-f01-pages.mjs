@@ -3,14 +3,14 @@
 // Usage: node scripts/test-f01-pages.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { propsOf, applyProps, pagesFor } from '../src/workspace/logic/activityProps.js';
-import { calcMoreOf } from '../src/workspace/logic/activityCalc.js';
-import * as SW from '../src/workspace/logic/switches.js';
+import { propsOf, applyProps, pagesFor } from '../src/workspace/logic/activityProps.ts';
+import { calcMoreOf } from '../src/workspace/logic/activityCalc.ts';
+import * as SW from '../src/workspace/logic/switches.ts';
 import * as SP from '../src/io/spider.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { build, act as sact, link as slink } from './spider-synth.mjs';
-import * as ST from '../src/workspace/logic/structures.js';
+import * as ST from '../src/workspace/logic/structures.ts';
 import * as IN from '../src/workspace/logic/interruptions.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

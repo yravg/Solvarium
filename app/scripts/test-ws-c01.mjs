@@ -3,8 +3,8 @@
 // Usage: node scripts/test-ws-c01.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { checkCode, activityState, propsOf, applyProps, renameActivity, pagesFor, calculatedOf, PAGE_IDS } from '../src/workspace/logic/activityProps.js';
-import { nextActivityId, defaultNewActivity, dayOfIso, isoOfDay, workDaysBetween, withHorizon } from '../src/workspace/logic/projectEdit.js';
+import { checkCode, activityState, propsOf, applyProps, renameActivity, pagesFor, calculatedOf, PAGE_IDS } from '../src/workspace/logic/activityProps.ts';
+import { nextActivityId, defaultNewActivity, dayOfIso, isoOfDay, workDaysBetween, withHorizon } from '../src/workspace/logic/projectEdit.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; if (process.env.VERBOSE) console.log('    ' + m); };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -165,8 +165,8 @@ eq(applyProps(P0, 'A4', f0, ctx).changed, [], 'an untouched form changes nothing
 // ---------------------------------------------------------------- F01 Part A: Data, Resources and Switch / Trigger pages at Spider parity
 section('F01 Part A: Data, Resources, Switch / Trigger');
 {
-  const RM = await import('../src/workspace/logic/resModel.js'), CR = await import('../src/workspace/logic/crews.js');
-  const { calcAssignment, engineGated } = await import('../src/workspace/logic/activityProps.js');
+  const RM = await import('../src/workspace/logic/resModel.js'), CR = await import('../src/workspace/logic/crews.ts');
+  const { calcAssignment, engineGated } = await import('../src/workspace/logic/activityProps.ts');
   const { build, act, link } = await import('./spider-synth.mjs'), SPI = await import('../src/io/spider.js');
   const A = (p, id) => p.activities.find(a => a.id === id);
   const actRow = (p, id) => p.spiderSource.activities.find(r => String(r.Code) === id);
@@ -263,9 +263,9 @@ section('F01 Part A: Data, Resources, Switch / Trigger');
 // ---------------------------------------------------------------- F01 Part B: production, cost, materials, performance pages on the models
 section('F01 Part B: production events, cost entries, materials, performance');
 {
-  const { floatCells, costCentreOf, costFormulaComps } = await import('../src/workspace/logic/activityProps.js');
+  const { floatCells, costCentreOf, costFormulaComps } = await import('../src/workspace/logic/activityProps.ts');
   const CM = await import('../src/workspace/logic/costModel.js'), MT = await import('../src/workspace/logic/materials.js'), RM = await import('../src/workspace/logic/resModel.js');
-  const PE = await import('../src/workspace/logic/periods.js'), PI = await import('../src/workspace/logic/perfInput.js'), CC = await import('../src/workspace/logic/costCentres.js');
+  const PE = await import('../src/workspace/logic/periods.ts'), PI = await import('../src/workspace/logic/perfInput.ts'), CC = await import('../src/workspace/logic/costCentres.ts');
   const { build, act, link } = await import('./spider-synth.mjs'), SPI = await import('../src/io/spider.js');
   const g0 = propsOf(P0, 'A4', ctx), rid = Object.keys(g0.asg)[0];
   ok(rid && g0.prodEvents.length === 0 && g0.costEntries.length === 0 && g0.matEntries.length === 0, 'a project without the models: empty rows, resource ' + rid);
@@ -364,8 +364,8 @@ section('F01 Part B: production events, cost entries, materials, performance');
 // ---------------------------------------------------------------- F01 Part C: Calculated data, Links, Additional on the models
 section('F01 Part C: calculated data, links, additional');
 {
-  const AC = await import('../src/workspace/logic/activityCalc.js'), SPI = await import('../src/io/spider.js');
-  const ST = await import('../src/workspace/logic/structures.js'), IN = await import('../src/workspace/logic/interruptions.js');
+  const AC = await import('../src/workspace/logic/activityCalc.ts'), SPI = await import('../src/io/spider.js');
+  const ST = await import('../src/workspace/logic/structures.ts'), IN = await import('../src/workspace/logic/interruptions.js');
   const { spiderAnalysis } = await import('../src/analysis/parity/api.ts');
   const { build, act, link } = await import('./spider-synth.mjs');
   const sp = SPI.spiderToProject(build({ acts: [act('A', 16), act('B', 32), act('C', 8)], links: [link('A', 'C'), link('B', 'C', 'SS', 4, 'Hour', 'RC'), { ...link('B', 'C', 'FF'), f_UseInSched: 'No' }] })).project;
@@ -427,7 +427,7 @@ section('F01 Part C: calculated data, links, additional');
 // ---------------------------------------------------------------- F49 formula language
 section('F49 formula language and user fields');
 {
-  const F = await import('../src/workspace/logic/formula.js');
+  const F = await import('../src/workspace/logic/formula.ts');
   const v = (t, vars = {}, extra = {}) => { const r = F.run(t, { get: (k) => (k in vars ? vars[k] : new Error('unknown field ' + k)), ...extra }); assert.ok(r.ok, t + ': ' + JSON.stringify(r.error)); return r.value; };
   const e = (t, vars = {}, opts) => { const r = F.run(t, { get: (k) => vars[k] }, opts); assert.ok(!r.ok, t + ' should fail'); return r.error; };
   eq(v('1 + 2 * 3'), 7, 'precedence * over +');
@@ -538,7 +538,7 @@ section('F49 formula language and user fields');
 // ---------------------------------------------------------------- F09 table engine
 section('F09 table engine');
 {
-  const TE = await import('../src/workspace/logic/tableEngine.js');
+  const TE = await import('../src/workspace/logic/tableEngine.ts');
   const tctx = { E, cpm: base, day0: DAY0, unit: 'wd' };
   const cat = TE.catalog('activities', P0, tctx);
   ok(TE.editCell('activities', P0, 'A4', 'dph', 'Productivity', tctx).project.activities.find(a => a.id === 'A4').dph === 'Productivity', 'Type column accepts Productivity');
@@ -629,7 +629,7 @@ section('F09 table engine');
 
 // T-03 board round 1: the Delay reason analysis field, the discount-rate check behind the disabled Investment fields
 {
-  const TE = await import('../src/workspace/logic/tableEngine.js');
+  const TE = await import('../src/workspace/logic/tableEngine.ts');
   const dr = TE.catalog('activities', P0, { E, cpm: base, day0: DAY0, unit: 'wd' }).find(f => f.key === 'delayReason');
   ok(dr && dr.group === 'reserves' && dr.alt === 'f_DelayReason' && dr.type === 'text' && !dr.editable, 'T-03: Delay reason is a read-only text field of the Analysis group (f_DelayReason)');
   ok(dr.get(P0.activities[0]) == null, 'T-03: Delay reason is blank without a Spider source');
@@ -644,7 +644,7 @@ section('F09 table engine');
 // ---------------------------------------------------------------- F26 bulk editing
 section('F26 bulk editing');
 {
-  const B = await import('../src/workspace/logic/bulkEdit.js');
+  const B = await import('../src/workspace/logic/bulkEdit.ts');
   const tctx = { E, cpm: base, day0: DAY0, unit: 'wd' };
   const m = B.searchMatches(P0, { find: 'zone', scope: 'project' });
   eq(m.map(x => x.id), ['A4', 'A5', 'A7', 'A8'], '"zone" in A4 / A5 / A7 / A8 names');
@@ -708,7 +708,7 @@ section('F26 bulk editing');
 // ---------------------------------------------------------------- F24 filters and sort
 section('F24 filters, saved filters, sort');
 {
-  const Fb = await import('../src/workspace/logic/filterBuilder.js');
+  const Fb = await import('../src/workspace/logic/filterBuilder.ts');
   const { openEndInfo } = await import('../src/agent/dcma.js');
   const fctx = { E, cpm: base, day0: DAY0 };
   const r1 = Fb.evalFilter(P0, { conds: [{ field: 'tf', op: '≤', value: '0' }, { join: 'AND', field: 'resource', op: '=', value: 'LAB' }] }, fctx);
@@ -718,7 +718,7 @@ section('F24 filters, saved filters, sort');
   eq([...or.ids].sort(), P0.activities.filter(a => a.dur > 8 || (/roof/i.test(a.name) && base.TF[a.id] === 0)).map(a => a.id).sort(), 'AND binds tighter than OR');
   eq([...Fb.evalFilter(P0, { conds: [{ field: 'start', op: '≥', value: '2024-10-01' }] }, fctx).ids].sort(), P0.activities.filter(a => base.S[a.id] >= 78).map(a => a.id).sort(), 'date condition against the CPM start (day 78 = 1-Oct-24)');
   { // the toolbar menu (Gantt and Data toolbars): saved filters with counts, one filter state for every view, sorting rows
-    const FM = await import('../src/workspace/logic/filterMenu.js');
+    const FM = await import('../src/workspace/logic/filterMenu.ts');
     const pf = { ...P0, ext: { ...(P0.ext || {}), F24: Fb.saveFilter(P0, 'Critical LAB', { conds: [{ field: 'tf', op: '≤', value: '0' }, { join: 'AND', field: 'resource', op: '=', value: 'LAB' }] }) } };
     const rows = FM.savedRows(pf, fctx);
     ok(rows.length === 1 && rows[0].name === 'Critical LAB' && rows[0].count === 10 && rows[0].of === 30, 'saved filter listed with its row count (10 of 30)');
@@ -761,10 +761,10 @@ section('F24 filters, saved filters, sort');
 // ---------------------------------------------------------------- F20 selector bar and layouts
 section('F20 selector bar and layouts');
 {
-  const SB = await import('../src/workspace/logic/selectorBar.js');
+  const SB = await import('../src/workspace/logic/selectorBar.ts');
   const L = await import('../src/analysis/gantt/layouts.ts');
   const U = await import('../src/workspace/logic/userFields.js');
-  const TE = await import('../src/workspace/logic/tableEngine.js');
+  const TE = await import('../src/workspace/logic/tableEngine.ts');
   const st = SB.structures(P0), by = Object.fromEntries(st.map(s => [s.id, s]));
   ok(by.wbs.available && by.obs.available && by.code.available && !by.rbs.available && /not part of the day-grid/.test(by.rbs.reason) && !by.mbs.available, 'structures: WBS / OBS / code available, RBS / MBS disabled with the reason');
   ok(SB.structures(U.migrateCodes(P0)).find(s => s.id === 'uf.Discipline').available, 'an enumerated user field is a code dimension');
@@ -799,7 +799,7 @@ section('F20 selector bar and layouts');
 section('T-08 cost components per component, materials plan');
 {
   const CM = await import('../src/workspace/logic/costModel.js'), MT = await import('../src/workspace/logic/materials.js'), RM = await import('../src/workspace/logic/resModel.js');
-  const { costComponentRows, materialPlanRows } = await import('../src/workspace/logic/f01Plan.js'), { makeCtx } = await import('../src/workspace/logic/ctx.js');
+  const { costComponentRows, materialPlanRows } = await import('../src/workspace/logic/f01Plan.ts'), { makeCtx } = await import('../src/workspace/logic/ctx.js');
   const comp = (id, code, extra) => ({ id, code, name: code + ' name', basis: 'fixed', unitCost: 1, system: null, ...extra });
   let m = CM.seedModel(P0);
   m = { ...m, components: [...m.components, comp('sp_inc', 'inc'), comp('sp_cnc', 'cnc'), comp('sp_calc', 'clc', { basis: 'formula', formula: 'inc * 2' })],
@@ -834,7 +834,7 @@ section('T-08 cost components per component, materials plan');
 // ---------------------------------------------------------------- board T-08 round 2: Assigned as, Load message
 section('T-08 r2 assigned-as options');
 {
-  const CR = await import('../src/workspace/logic/crews.js'), { assignAsOptions } = await import('../src/workspace/logic/f01Plan.js');
+  const CR = await import('../src/workspace/logic/crews.ts'), { assignAsOptions } = await import('../src/workspace/logic/f01Plan.ts');
   const m = (await import('../src/i18n/ws/c01.json', { with: { type: 'json' } })).default;
   ok(m.en['ws.f01.err_load'] === 'Load must be between 0 and 100.' && m.id['ws.f01.err_load'], 'board text for a Load out of range, en + id');
   let Q = CR.addCrew(P0, { code: 'CRW1', name: 'Dig crew', members: [{ kind: 'R', code: 'EXC', units: 1, load: 100 }] }).project;

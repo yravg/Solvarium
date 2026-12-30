@@ -3,14 +3,14 @@ import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { tr, useLocale } from '../i18n/index.ts';
 import { HELP_EVENT } from './open.js';
-import { latestRelease, whatsNewDue } from './releases.js';
+import { latestRelease, whatsNewDue } from './releases.ts';
 import { RELEASES } from './notes.ts';
 import type { ReleaseEntry } from './notes.ts';
 import ReleaseNotes from './ReleaseNotes.tsx';
 import HelpTab from './HelpTab.tsx';
 import type { HelpGuide } from './HelpTab.tsx';
 import SupportForm from './SupportForm.tsx';
-import { Pricing, Billing } from '../billing/BillingViews.jsx';
+import { Pricing, Billing } from '../billing/BillingViews.tsx';
 import LegalView from './LegalView.tsx';
 import { loadLegal } from './legal.ts';
 import type { LegalDocument } from './legal.ts';
@@ -23,8 +23,8 @@ interface PricingViewProps {
 const PricingView = Pricing as (props: PricingViewProps) => ReactElement | null;
 const BillingView = Billing as () => ReactElement | null;
 import legalSources from './legalSources.ts';
-import { loadGuides, guideForTab } from './guides.js';
-import guideSources from './guideSources.js';
+import { loadGuides, guideForTab } from './guides.ts';
+import guideSources from './guideSources.ts';
 import pkg from '../../package.json';
 import './help-centre.css';
 

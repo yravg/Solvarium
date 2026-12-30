@@ -5,10 +5,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { SPIDER_FIELDS, STANDARD, TREE, selectFieldRows, listFor, fieldValue, fieldSource, fieldColumns, hasCmp, hasExp, expModsOf, hasRisk, columnIds } from '../src/workspace/logic/spiderFieldList.js';
 import * as E from '../src/engine/engine.js';
 import * as C from '../src/workspace/logic/costModel.js';
-import * as G from '../src/workspace/logic/costCentres.js';
+import * as G from '../src/workspace/logic/costCentres.ts';
 import * as M from '../src/workspace/logic/materials.js';
 import { removeField } from '../src/workspace/logic/userFields.js';
-import { catalog } from '../src/workspace/logic/tableEngine.js';
+import { catalog } from '../src/workspace/logic/tableEngine.ts';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { daygridAnalysis } from '../src/workspace/logic/reserveView.js';
 

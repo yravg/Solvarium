@@ -5,21 +5,21 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GROUPS, BAR_GROUPS, MAIN_TABS, LAB_TABS, HOME, mappingTable, GROUP_ALIAS, GO_KEYS } from '../../app/src/workspace/logic/headerNav.js';
-import { GROUP_IDS, CALC, buildMenuBar, toolbarModel, dockItems } from '../../app/src/workspace/logic/menuBar.js';
+import { GROUP_IDS, CALC, buildMenuBar, toolbarModel, dockItems } from '../../app/src/workspace/logic/menuBar.ts';
 import {
   CAT_GROUP, CONTEXT_GROUP, MODEL, MODEL_TOOLS, MODEL_BARS,
   ribbonModel, fuseStrip, assureFlow,
-} from '../../app/src/workspace/logic/ribbon.js';
+} from '../../app/src/workspace/logic/ribbon.ts';
 import {
   NAV_TABS, INSP_PANES, INSP_TABS, BOTTOM_TABS, DEFAULTS, NAV_W, INSP_W, BOTTOM_MIN, PANE_W, INSP_KEYS,
   DENSITIES, NAV_MODES, SNAPS, SNAP_PX, PANE_FOLD,
 } from '../../app/src/workspace/logic/panels.js';
-import { NAV_KEY, SYSTEM_KEYS, RAIL_MAX, railItems, catKey } from '../../app/src/workspace/logic/rail.js';
+import { NAV_KEY, SYSTEM_KEYS, RAIL_MAX, railItems, catKey } from '../../app/src/workspace/logic/rail.ts';
 import { ZONES, DOCK_DEFAULT, DOCK_MIN, MAIN_MIN, DOCK_FOLDED, MIN_W, MIN_H, HOME_MIN, HOME_MAX_SHARE } from '../../app/src/workspace/logic/dock.js';
 import { CATEGORIES } from '../../app/src/workspace/registry.js';
 import { AREAS } from '../../app/src/analysis/context.ts';
-import { SEEDS, derive } from '../../app/src/workspace/logic/themes.js';
-import { LEFT_TEMPLATES, QUICK_TEMPLATES, SPIDER_STRIP } from '../../app/src/workspace/logic/favs.js';
+import { SEEDS, derive } from '../../app/src/workspace/logic/themes.ts';
+import { LEFT_TEMPLATES, QUICK_TEMPLATES, SPIDER_STRIP } from '../../app/src/workspace/logic/favs.ts';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FEATURES_DIR = join(REPO, 'app', 'src', 'workspace', 'features');
@@ -104,9 +104,9 @@ function loadJson(rel) {
 function descriptorMeta() {
   const out = new Map();
   if (!existsSync(FEATURES_DIR)) return out;
-  for (const f of readdirSync(FEATURES_DIR).filter(n => /^[FU]\d{2,3}\.js$/.test(n))) {
+  for (const f of readdirSync(FEATURES_DIR).filter(n => /^[FU]\d{2,3}\.[jt]s$/.test(n))) {
     const text = readFileSync(join(FEATURES_DIR, f), 'utf8');
-    const id = f.replace(/\.js$/, '');
+    const id = f.replace(/\.[jt]s$/, '');
     const category = (text.match(/category:\s*['"]([a-z]+)['"]/) || [])[1] || null;
     const hotkey = (text.match(/hotkey:\s*['"]([^'"]+)['"]/) || [])[1] || null;
     const name = (text.match(/name:\s*['"]([^'"]+)['"]/) || [])[1] || null;

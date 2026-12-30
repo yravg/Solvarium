@@ -2,7 +2,7 @@
 // rows the WebAssembly guest ABI hands over (wasmRule.js runWasmRule) and the keys the JS rule returns, in activity order.
 // engine-rs/crates/solvarium-rule-priority/tests/rule_priority.rs must give the same keys.
 import * as E from '../src/engine/engine.js';
-import { scheduleInput } from '../src/plugins/rulePoints.js';
+import { scheduleInput } from '../src/plugins/rulePoints.ts';
 import { RULES } from './lib-plg-rules.mjs';
 
 export function rulePriorityGolden() {

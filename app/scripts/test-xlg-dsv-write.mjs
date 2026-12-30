@@ -7,7 +7,7 @@ import { patchXlsx, bookToXlsx, logRowsOp } from '../src/io/xlsxPatch.ts';
 import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { readTemplate, bookHealth } from '../src/analysis/xlg/bookHealth.ts';
 import { dayCheck } from '../src/analysis/xlg/dsvLog.ts';
-import * as M from '../src/workspace/logic/dsvStore.js';
+import * as M from '../src/workspace/logic/dsvStore.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ok   ' : '  FAIL ') + m + (!c && got !== undefined ? '  [got ' + JSON.stringify(got) + ']' : '')); if (!c) fails++; };

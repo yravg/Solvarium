@@ -14,7 +14,7 @@ import { createLimiter, ruleFor, securityHeaders, posture, clientKey } from '../
 import { encryptFile, decryptFile } from '../../server/backupCrypt.mjs';
 import { backup, restoreTest, listBackups, pitrStatus } from '../../server/backup.mjs';
 import { profile, ALLOW } from '../../deploy/sandbox/make-seccomp.mjs';
-import { ROUTES, shapeOf } from '../src/workspace/logic/hostedApi.js';
+import { ROUTES, shapeOf } from '../src/workspace/logic/hostedApi.ts';
 
 let fails = 0;
 const ok = (c, m, extra) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && extra ? ' ' + extra : '')); if (!c) fails++; };
@@ -154,13 +154,13 @@ try {
   console.log('F85 share wiring (HCK-007) and the hosted client');
   const f85 = readFileSync(new URL('../src/workspace/windows/F85Window.tsx', import.meta.url), 'utf8');
   ok(f85.includes('client.shareReport(') && f85.includes('ws.pl2s.h_share_logged') && f85.includes('{client ? (') && f85.includes('.split(/[' + String.fromCharCode(92) + 's,;]+/)'), 'F85 offers Share with members only when an organisation server is there, and says when nothing was really sent');
-  const { collabClient } = await import('../src/workspace/logic/collab.js'); const seen = [];
+  const { collabClient } = await import('../src/workspace/logic/collab.ts'); const seen = [];
   const cc = collabClient(async (m, p, b) => { seen.push([m, p, b]); return { status: 200, body: { sent: 1, delivered: false } }; }, 7);
   const sr = await cc.shareReport('T', 'S', ['a@b.co']);
   ok(seen[0][0] === 'POST' && seen[0][1] === '/api/orgs/7/reports/share' && sr.ok && sr.delivered === false, 'collabClient.shareReport posts to the share route and passes delivered through');
 
   console.log('routines started by trigger events (ENG-004)');
-  const RT = await import('../src/workspace/logic/routines.js');
+  const RT = await import('../src/workspace/logic/routines.ts');
   const mk = (id, trigger, extra = {}) => RT.makeRoutine({ id, name: id, trigger, cadence: trigger === 'cadence' ? 'weekly' : null, steps: [{ tool: 'health_check' }], ...extra });
   const rs = [mk('wk', 'cadence'), mk('upd', 'schedule-update'), mk('mail', 'email'), mk('off', 'email', { enabled: false })];
   const nowMs = Date.UTC(2026, 9, 5, 10);

@@ -1,12 +1,12 @@
 // The Agent pane of the right dock over the app's own agent chat.
 import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../i18n/index.js';
-import { editsProposedLine, estimatedImpactLine } from '../agent/wording.js';
-import { formatAgentTime } from '../agent/steps.js';
+import { editsProposedLine, estimatedImpactLine } from '../agent/wording.ts';
+import { formatAgentTime } from '../agent/steps.ts';
 import { pillLabels } from '../agent/mentions.js';
 import { canEdit, useRole } from '../projects/role.ts';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
-import { Card as RawCard } from '../workspace/shell/InspectorDock.jsx';
+import { Card as RawCard } from '../workspace/shell/InspectorDock.tsx';
 import { InlineHashes as RawInlineHashes, PillLabels, Markdown as RawMarkdown, ProcessingSteps, MatchRows as RawMatchRows } from './AgentBits.tsx';
 import MentionInput from './MentionInput.tsx';
 import ScheduleBuilder from './ScheduleBuilder.tsx';

@@ -8,7 +8,8 @@
 //   hasAgentHistory(sessions, tag)       -> true when a session of this project + version holds an agent message
 //   runInsights(app, { auto })           -> { posted, skipped? }   pushes ONE generated message into the open chat; auto skips a project with history / an open chat
 //   readInsightsOn / writeInsightsOn     the on / off choice, shared with Skedy's first look (agent/firstLookOn.ts, default on)
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
+import { requireAgentWasm, wasmAgentInsights } from '../engine/agentWasmBridge.ts';
 export { readFirstLookOn as readInsightsOn, writeFirstLookOn as writeInsightsOn } from './firstLookOn.ts';
 
 export const INSIGHT_QUESTIONS = Object.freeze({
@@ -68,29 +69,30 @@ export async function buildInsights({ project, answer, pick = DEFAULT_PICK }: an
   const items = [];
   for (const id of (pick && pick.length ? pick : DEFAULT_PICK)) if (make[id]) items.push(await make[id]());
   if (failed === items.length) throw new Error(items[0].lines[0].slice(2).replace(/^Could not compute: /, ''));
-  const first = (facts.fail.match(/^FAIL — ([^:]+):/) || [])[1];
-  const startHere = facts.blocked ? '**Start here:** break the precedence loop; nothing else is reliable until the schedule solves.'
-    : first ? `**Start here:** fix "${first}", the worst failing health check; say "${Q.health}" for the list.`
-    : facts.over ? '**Start here:** the plan is not resource-feasible; say "Level resources" to resolve it.'
-    : facts.drag ? `**Start here:** ${facts.drag.split(':')[0]} carries the most drag, so shortening it moves the finish.`
-    : '**Start here:** ask "Which activities are critical?" or pick a task preset in History.';
+  const startHere = requireAgentWasm(
+    'startHereFromFacts',
+    wasmAgentInsights<string>({ fn: 'start_here_from_facts', facts: { blocked: Boolean(facts.blocked), fail: facts.fail || '', over: Boolean(facts.over), drag: facts.drag || '' } }),
+  );
   return assemble(project, items, startHere);
 }
 
 function assemble(project: any, items: any, startHere: any) {
-  const head = `**Insights for ${(project && project.name) || 'this project'}** · generated from the schedule rules; nothing was changed`;
-  const markdown = [head, ...items.map((i: any) => `**${i.title}**\n${i.lines.join('\n')}`), startHere].join('\n\n');
-  return { items, startHere, markdown };
+  return requireAgentWasm(
+    'assembleInsights',
+    wasmAgentInsights<{ items: any[]; startHere: string; markdown: string }>({ fn: 'assemble_insights', projectName: project?.name ?? null, items, startHere }),
+  );
 }
 
-// "Analyze this schedule" and its paraphrases: when nothing else in the rules answers, the chat replies with these insights instead of the
-// help text (state/agentChat.js, the last rules step). A wording that names one analysis (risk, delay, health score) is answered before it.
 export const OVERVIEW_PICK = Object.freeze(['critical', 'health', 'drag', 'resources', 'float']);
-export const wantsOverview = (msg: any) => !/#/.test(String(msg || ''))
-  && /\b(analy[sz]e|analy[sz]ing|analysis\s+of|review|assess|evaluate|overview|summari[sz]e|summary\s+of|look\s+at|check|insights?|analisa|analisis|tinjau)\b/i.test(String(msg || ''))
-  && /\b(schedule|programme|program|project|plan|xer|file|this|it|jadwal|proyek)\b/i.test(String(msg || ''));
+export const wantsOverview = (msg: any): boolean =>
+  requireAgentWasm('wantsOverview', wasmAgentInsights<boolean>({ fn: 'wants_overview', msg: String(msg || '') }), () => false);
 
-export const hasAgentHistory =(sessions: any, tag: any) => (sessions || []).some((s: any) => s.project === tag.project && (s.version || '') === (tag.version || '') && (s.turns || []).some((t: any) => t.role === 'agent'));
+export const hasAgentHistory = (sessions: any, tag: any): boolean =>
+  requireAgentWasm(
+    'hasAgentHistory',
+    wasmAgentInsights<boolean>({ fn: 'has_agent_history', sessions: sessions || [], project: String(tag?.project || ''), version: String(tag?.version || '') }),
+    () => false,
+  );
 
 export async function runInsights(app: any, { auto = false } = {}) {
   const ag = app.state.agent;

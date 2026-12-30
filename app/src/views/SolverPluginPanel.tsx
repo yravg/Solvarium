@@ -6,31 +6,85 @@ import {
   buildCleanRoomBenchSchedule,
   fetchServerSolverPlugins,
   runSolverPluginHeadToHead,
-} from '../plugins/solverPluginClient.js';
+} from '../plugins/solverPluginClient.ts';
 import {
   buildSolverRequestPreview,
+  compareSchedulesParity,
   formatSolverRequestJson,
   solverContractInfo,
   validateSolverRequest,
+  type ScheduledActivityItem,
+  type ScheduleParityResult,
   type SolverPluginMeta,
 } from '../plugins/solverPluginContract.ts';
 
 type HeadToHeadResult = {
+  plugin?: SolverPluginMeta;
   feasible?: boolean;
   violations?: Array<{ kind?: string; message?: string }>;
   kpis?: { makespan?: number };
-  baseline?: { makespan?: number; durationMs?: number };
+  schedule?: ScheduledActivityItem[];
+  baseline?: { makespan?: number; durationMs?: number; schedule?: ScheduledActivityItem[] };
   solverDurationMs?: number;
   totalRoundTripMs?: number;
 };
+
+type ComparisonRow = {
+  key: string;
+  pluginId: string;
+  pluginName: string;
+  transport: string;
+  preset: string;
+  priorityRule: string;
+  feasible: boolean;
+  makespan: number | null;
+  baselineMakespan: number | null;
+  deltaMakespan: number | null;
+  solverDurationMs: number;
+  totalRoundTripMs: number;
+  parity: ScheduleParityResult | null;
+};
+
+const PRIORITY_RULES = ['LFT', 'EST', 'SPT', 'MTS'];
+
+function toComparisonRow(
+  plugin: SolverPluginMeta,
+  preset: string,
+  priorityRule: string,
+  out: HeadToHeadResult,
+): ComparisonRow {
+  const makespan = out.kpis && Number.isFinite(Number(out.kpis.makespan)) ? Number(out.kpis.makespan) : null;
+  const baselineMakespan = out.baseline && Number.isFinite(Number(out.baseline.makespan)) ? Number(out.baseline.makespan) : null;
+  const deltaMakespan = makespan != null && baselineMakespan != null ? makespan - baselineMakespan : null;
+  const parity = out.schedule && out.baseline && out.baseline.schedule
+    ? compareSchedulesParity(out.schedule, out.baseline.schedule)
+    : null;
+  return {
+    key: `${plugin.id}:${preset}:${priorityRule}`,
+    pluginId: plugin.id,
+    pluginName: plugin.name,
+    transport: String(plugin.transport || 'unknown'),
+    preset,
+    priorityRule,
+    feasible: Boolean(out.feasible),
+    makespan,
+    baselineMakespan,
+    deltaMakespan,
+    solverDurationMs: Number(out.solverDurationMs || 0),
+    totalRoundTripMs: Number(out.totalRoundTripMs || 0),
+    parity,
+  };
+}
 
 export default function SolverPluginPanel() {
   const [plugins, setPlugins] = useState<SolverPluginMeta[]>(BUILTIN_BROWSER_PLUGINS as SolverPluginMeta[]);
   const [serverEnabled, setServerEnabled] = useState(false);
   const [selectedId, setSelectedId] = useState(BUILTIN_BROWSER_PLUGINS[0].id);
   const [preset, setPreset] = useState('riverside-rcpsp');
+  const [priorityRule, setPriorityRule] = useState('LFT');
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<HeadToHeadResult | null>(null);
+  const [rows, setRows] = useState<ComparisonRow[]>([]);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -50,7 +104,7 @@ export default function SolverPluginPanel() {
   );
 
   const contract = useMemo(() => solverContractInfo(plugins), [plugins]);
-  const preview = useMemo(() => buildSolverRequestPreview(preset, 42, 'LFT'), [preset]);
+  const preview = useMemo(() => buildSolverRequestPreview(preset, 42, priorityRule), [preset, priorityRule]);
   const previewJson = useMemo(() => formatSolverRequestJson(preview), [preview]);
   const validation = useMemo(() => validateSolverRequest(preview), [preview]);
 
@@ -70,6 +124,11 @@ export default function SolverPluginPanel() {
     [],
   );
 
+  const ruleOptions = useMemo(
+    () => PRIORITY_RULES.map((r) => ({ value: r, label: r })),
+    [],
+  );
+
   const handleCopyJson = () => {
     const text = previewJson;
     const done = () => { setCopied(true); setTimeout(() => setCopied(false), 1500); };
@@ -78,6 +137,16 @@ export default function SolverPluginPanel() {
       return;
     }
     fallbackCopy(text, done);
+  };
+
+  const upsertRow = (row: ComparisonRow) => {
+    setRows((prev) => {
+      const idx = prev.findIndex((r) => r.key === row.key);
+      if (idx === -1) return [...prev, row];
+      const next = [...prev];
+      next[idx] = row;
+      return next;
+    });
   };
 
   const handleRun = async () => {
@@ -97,12 +166,47 @@ export default function SolverPluginPanel() {
         plugin: selectedPlugin,
         project,
         seed: 42,
+        priorityRule,
       }) as HeadToHeadResult;
       setResult(out);
+      if (selectedPlugin) upsertRow(toComparisonRow(selectedPlugin, preset, priorityRule, out));
       if (!contract.hasExternal) setError('');
     } catch (err) {
       const msg = String((err as Error)?.message || err);
       setError(msg);
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const handleRunAll = async () => {
+    setRunning(true);
+    setError('');
+    try {
+      if (!validation.ok) {
+        setError(validation.errors.join(' '));
+        return;
+      }
+      const project = buildCleanRoomBenchSchedule(preset);
+      const enabledPlugins = plugins.filter((p) => p.enabled !== false);
+      const errors: string[] = [];
+      let lastOut: HeadToHeadResult | null = null;
+      for (const p of enabledPlugins) {
+        try {
+          const out = await runSolverPluginHeadToHead({
+            plugin: p,
+            project,
+            seed: 42,
+            priorityRule,
+          }) as HeadToHeadResult;
+          lastOut = out;
+          upsertRow(toComparisonRow(p, preset, priorityRule, out));
+        } catch (err) {
+          errors.push(`${p.id}: ${String((err as Error)?.message || err)}`);
+        }
+      }
+      if (lastOut) setResult(lastOut);
+      if (errors.length) setError(errors.join(' | '));
     } finally {
       setRunning(false);
     }
@@ -114,6 +218,11 @@ export default function SolverPluginPanel() {
     if (!Number.isFinite(d)) return null;
     return `${d >= 0 ? '+' : ''}${d.toFixed(2)}`;
   }, [result]);
+
+  const maxRowMs = useMemo(
+    () => Math.max(0.01, ...rows.map((r) => Math.max(r.solverDurationMs, r.totalRoundTripMs))),
+    [rows],
+  );
 
   return (
     <section className="bench-suite-card" data-testid="f212-solver-plugins">
@@ -147,6 +256,14 @@ export default function SolverPluginPanel() {
             options={pluginOptions}
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSelectedId(e.target.value)}
           />
+          <Select
+            aria-label="Priority rule"
+            data-testid="solver-plugin-rule"
+            value={priorityRule}
+            disabled={running}
+            options={ruleOptions}
+            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setPriorityRule(e.target.value)}
+          />
           <button
             type="button"
             className="bench-btn bench-btn-primary"
@@ -155,6 +272,15 @@ export default function SolverPluginPanel() {
             onClick={() => { void handleRun(); }}
           >
             {running ? tr('solverPlugin.running') : tr('solverPlugin.run')}
+          </button>
+          <button
+            type="button"
+            className="bench-btn"
+            data-testid="solver-plugin-run-all"
+            disabled={running || !validation.ok}
+            onClick={() => { void handleRunAll(); }}
+          >
+            {tr('ws.bench.run_all')}
           </button>
         </div>
       </div>
@@ -215,6 +341,57 @@ export default function SolverPluginPanel() {
               {result.baseline ? `${Number(result.baseline.durationMs || 0).toFixed(3)} ms` : '-'}
             </span>
           </div>
+        </div>
+      ) : null}
+
+      {rows.length > 0 ? (
+        <div className="bench-table-wrap" data-testid="solver-plugin-h2h-chart">
+          <table className="bench-table" data-testid="solver-plugin-h2h-table">
+            <thead>
+              <tr>
+                <th>{tr('solverPlugin.select_label')}</th>
+                <th>{tr('ws.bench.col_suite')}</th>
+                <th>{tr('solverPlugin.feasibility')}</th>
+                <th className="num">{tr('solverPlugin.makespan')}</th>
+                <th className="num">{tr('ws.bench.col_delta')}</th>
+                <th>{tr('ws.bench.col_parity')}</th>
+                <th className="num">{tr('solverPlugin.runtime')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const barPct = Math.max(4, Math.min(100, Math.round((row.solverDurationMs / maxRowMs) * 100)));
+                return (
+                  <tr key={row.key} data-testid={`solver-plugin-row-${row.pluginId}`}>
+                    <td>{row.pluginName}</td>
+                    <td><span className="bench-pill">{`${row.transport} / ${row.priorityRule}`}</span></td>
+                    <td>
+                      <span className={row.feasible ? 'bench-pill bench-pill-pass' : 'bench-pill bench-pill-fail'}>
+                        {row.feasible ? tr('solverPlugin.feasible_ok') : 'FAIL'}
+                      </span>
+                    </td>
+                    <td className="num">{row.makespan != null ? `${row.makespan} d` : '-'}</td>
+                    <td className="num">
+                      {row.deltaMakespan != null ? `${row.deltaMakespan >= 0 ? '+' : ''}${row.deltaMakespan.toFixed(2)} d` : '-'}
+                    </td>
+                    <td>
+                      {row.parity ? (
+                        <span className={row.parity.exact ? 'bench-pill bench-pill-pass' : 'bench-pill bench-pill-warn'}>
+                          {`${row.parity.parityPct.toFixed(1)}% (${row.parity.matched}/${row.parity.total})`}
+                        </span>
+                      ) : '-'}
+                    </td>
+                    <td className="num">
+                      <span className="bench-bar-track" aria-hidden="true">
+                        <span className="bench-bar-fill" style={{ width: `${barPct}%` }} />
+                      </span>
+                      {`${row.solverDurationMs.toFixed(2)} / ${row.totalRoundTripMs.toFixed(2)} ms`}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       ) : null}
 

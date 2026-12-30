@@ -59,7 +59,7 @@ ok(/app\.importFile\(file, \{ preview: true \}\)/.test(view), 'HOM-021: HomeDrop
 ok(!/readSchedule|arrayBuffer|FileReader/.test(view), 'no new reader in the view');
 ok(/accept=\{D\.ACCEPT\}/.test(view) && /maxSize=\{D\.MAX_BYTES\}/.test(view), 'HOM-027: accept and maxSize come from the guard');
 ok(/<HomeDrop app=\{app\} v=\{v\} \/>/.test(read('src/views/HomeTab.tsx')), 'HomeTab mounts HomeDrop');
-ok(/v\.dropOver && st\.tab !== 'home'|v\.dropOver && this\.state\.tab !== 'home'/.test(read('src/App.jsx')), 'HOM-020: the global drop overlay does not show on Home');
+ok(/v\.dropOver && st\.tab !== 'home'|v\.dropOver && this\.state\.tab !== 'home'/.test(read('src/App.tsx')), 'HOM-020: the global drop overlay does not show on Home');
 const css = read('src/views/home-page.css');
 ok(/max-width: 1099px\)[^}]*\.home-drop \.ui-dzc/.test(css.replace(/\n/g, ' ')), 'HOM-080: no Dropzone below 1100 px');
 ok(/prefers-reduced-motion: reduce/.test(css), 'HOM-073: the Home highlight does not animate under reduced motion');
@@ -120,7 +120,7 @@ ok(/if \(this\.state\.projUi\.parentFor\) this\._afterParent = fn; else fn\(\);/
 
 // ---- Home suggestions (workspace/logic/homeSuggest.js): what to do with the dropped or open schedule, by file type and content
 {
-  const S = await import('../src/workspace/logic/homeSuggest.js');
+  const S = await import('../src/workspace/logic/homeSuggest.ts');
   const proj = { activities: [{ id: 'A', preds: [] }, { id: 'B', preds: [{ id: 'A' }] }], resources: [] };
   const fx = S.facts(proj, 'xer');
   eq(fx, { kind: 'XER', activities: 2, links: 1, resources: 0, costed: false, p6: true }, 'facts: counts, kind upper-cased, an XER is a P6 file');

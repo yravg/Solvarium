@@ -1,6 +1,8 @@
 // Progress fill (SPG-10 / F48 task 6). Physical % is the default and is read as stored in the XER
 // (TASK.phys_complete_pct), never rebuilt from dates. Duration % = (orig - remain) / orig, clamped 0-100.
 
+import { requireAnalysisWasm, wasmGanttActivityBacBatch } from '../../engine/analysisWasmBridge.ts';
+
 export interface ProgressActivityP6 {
   status?: string;
   target?: number;
@@ -64,8 +66,34 @@ export function stepsPct(a: ProgressActivityLike | null | undefined): number | n
 export const activityBac = (a: ProgressActivityLike, rates: Record<string, number> = {}): number =>
   (a.cost ?? 0) > 0 ? a.cost! : Object.keys(a.req || {}).reduce((t, k) => t + unitsOf(a, k) * (rates[k] || 0) * (a.dur || 0), 0);
 export const evaAvailable = (project: ProgressProjectLike): boolean => {
+  const acts = project.activities;
+  if (!acts.length) return false;
   const rates = Object.fromEntries((project.resources || []).map(r => [r.id, +(r.rate ?? 0) || 0]));
-  return project.activities.some(a => activityBac(a, rates) > 0);
+  const actCost = new Float64Array(acts.length);
+  const actDur = new Float64Array(acts.length);
+  const reqOff = new Uint32Array(acts.length + 1);
+  const ru: number[] = [], rr: number[] = [], rt: number[] = [];
+  for (let i = 0; i < acts.length; i++) {
+    const a = acts[i];
+    actCost[i] = a.cost ?? 0;
+    actDur[i] = a.dur ?? 0;
+    if (!(actCost[i] > 0) && a.req) {
+      for (const k of Object.keys(a.req)) {
+        ru.push(+(a.req[k]) || 0);
+        const raw = a.reqRaw && a.reqRaw[k];
+        rr.push(raw != null ? raw : NaN);
+        rt.push(rates[k] || 0);
+      }
+    }
+    reqOff[i + 1] = ru.length;
+  }
+  const bacs = requireAnalysisWasm(
+    'evaAvailable',
+    wasmGanttActivityBacBatch(actCost, actDur, reqOff, Float64Array.from(ru), Float64Array.from(rr), Float64Array.from(rt)),
+    new Float64Array(acts.length),
+  );
+  for (let i = 0; i < bacs.length; i++) if (bacs[i] > 0) return true;
+  return false;
 };
 
 /** Tooltip badge when the activity's P6 % type is not Physical (the client's P6 bar follows its own type). */

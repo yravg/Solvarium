@@ -9,8 +9,8 @@ import { bus } from '../components/useBus.js';
 import { TYPES, STANDARD, extOf, checkField, saveField, removeField, computeTable, rollup, display, signalOf, fillPreview, fillApply, changePreview, changeApply, codesToMigrate, migrateCodes, setRename } from '../logic/userFields.js';
 import F49Model2dRaw from './F49Model2d.tsx';
 const F49Model2d = F49Model2dRaw as any;
-import { compile, FUNCTIONS, FUNCTION_HELP, AGGREGATES } from '../logic/formula.js';
-import { TAM_ROWS, TAM_FIELDS, CLASS_LETTER, CLASS_COLOR, matrixGrid, place, classCounts, rowsFromValues } from '../logic/stakeholderMatrix.js';
+import { compile, FUNCTIONS, FUNCTION_HELP, AGGREGATES } from '../logic/formula.ts';
+import { TAM_ROWS, TAM_FIELDS, CLASS_LETTER, CLASS_COLOR, matrixGrid, place, classCounts, rowsFromValues } from '../logic/stakeholderMatrix.ts';
 import { keyActivate } from '../../util/keyActivate.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 

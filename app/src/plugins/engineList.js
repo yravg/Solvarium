@@ -23,7 +23,7 @@ export function pointResults(point, project) {
   const k = point + '#' + rev, hit = m.get(k);
   if (hit) return hit.results;
   m.set(k, { results: null });
-  import('./engineRules.js').then(x => x.computePoint(host, point, project, list))
+  import('./engineRules.ts').then(x => x.computePoint(host, point, project, list))
     .then(results => { m.set(k, { results }); refresh(); }, (e) => { m.set(k, { results: list.map(rule => ({ rule, ok: false, error: String((e && e.message) || e), output: null })) }); refresh(); });
   return null;
 }
@@ -42,7 +42,7 @@ export function ruleMenuItems(app, tr) {
     { type: 'head', title: tr('ws.plgr.menu_head') },
     ...['LST', 'MTS'].map(k => ({ type: 'item', key: 'rule-' + k, testid: 'hdr-menu-rule-' + k, label: k, note: tr('ws.plgr.built_in'), on: cur === k, run: level(k) })),
     ...list.map(r => ({ type: 'item', key: 'rule-x-' + r.key + '/' + r.id, testid: 'hdr-menu-rule-x-' + r.id, label: r.name, note: r.extName + ' ' + r.version, on: cur === 'x:' + r.key + '/' + r.id,
-      run: () => { import('./engineRules.js').then(x => x.usePriorityRule(app, r, tr)).catch(e => app.toastUndo(tr('ws.plgr.fallback', { name: r.name, error: String((e && e.message) || e) }), 15000)); } })),
+      run: () => { import('./engineRules.ts').then(x => x.usePriorityRule(app, r, tr)).catch(e => app.toastUndo(tr('ws.plgr.fallback', { name: r.name, error: String((e && e.message) || e) }), 15000)); } })),
     { type: 'item', key: 'rule-compare', testid: 'hdr-menu-rule-compare', label: tr('ws.plgr.compare'), run: () => app.wsOpen('F179') },
   ];
 }
@@ -54,7 +54,7 @@ export const fieldCalcCols = (project) => (pointResults('field.calc', project) |
 /** WindowHost, after bootExtensions: follow the extension registry. The rule glue (engineRules.js) loads only when some record ships engine
  *  rules, or when rules just went away. Returns off(). */
 export function watchEngineRules(app, reg) {
-  const sync = async () => { if ((await reg.list()).some(r => r.manifest && r.manifest.engine && r.manifest.engine.length) || rules.length) await (await import('./engineRules.js')).syncEngineRules(app, reg); };
+  const sync = async () => { if ((await reg.list()).some(r => r.manifest && r.manifest.engine && r.manifest.engine.length) || rules.length) await (await import('./engineRules.ts')).syncEngineRules(app, reg); };
   const off = reg.onChange(() => { sync().catch(() => { /* the rules stay as they were */ }); });
   sync().catch(() => { /* no engine rules: the built-in rules only */ });
   return off;

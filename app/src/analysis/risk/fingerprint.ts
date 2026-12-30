@@ -2,6 +2,8 @@
 // version, seed, iteration count and inputs give the same fingerprint; any change gives another.
 // The seeded random stream is makeRng in sample.ts (mulberry32).
 
+import { requireAnalysisWasm, wasmRiskFnv1aStr } from '../../engine/analysisWasmBridge.ts';
+
 export interface RunFingerprintSource {
   seed?: unknown;
   iterations?: unknown;
@@ -14,9 +16,8 @@ export interface RunFingerprintSource {
 
 // FNV-1a 32-bit over a string, as 8 hex digits.
 export function fnv1a(str: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
-  return (h >>> 0).toString(16).padStart(8, '0');
+  const w = requireAnalysisWasm('fnv1a', wasmRiskFnv1aStr(str), 0x811c9dc5);
+  return (w >>> 0).toString(16).padStart(8, '0');
 }
 
 // res: a run() / simulate() result. Hashes the seed, iteration count and every sampled array.

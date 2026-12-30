@@ -13,6 +13,7 @@ import { openDemoProject } from '../projects/demo.ts';
 import { buildNewTabUrl, openUrlInNewTab } from '../workspace/logic/projectSwitcher.ts';
 import { getTabIsolationStore } from '../workspace/logic/tabIsolation.ts';
 import { VIEW_TAB_DOCK_MODE } from '../workspace/logic/viewTabs.ts';
+import { requireAgentWasm, wasmEngineViewUrl } from '../engine/agentWasmBridge.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface ResolvedTab {
@@ -41,17 +42,27 @@ export const TABS: readonly string[] = ['home', 'projects', 'dash', 'gantt', 'da
 // UX-08 / AUD2-A5: the address names a screen as its label does (HASH_NAME); the internal keys, the names people type or bookmark and the
 // header group names (first screen of the group) stay accepted, so old links keep working
 export const HASH_NAME: Record<string, string> = { dash: 'dashboard', valid: 'validation', sim: 'simulate', how: 'how-it-works', drag: 'solvadrag', assurance: 'solvahealth', forensics: 'solvaforensic', risk: 'solvarisk', timecost: 'solvacost' };
-export const hashName = (tab: string): string => HASH_NAME[tab] || tab;
-export const TAB_ALIAS: Record<string, string> = { project: 'projects', // #tab=home is the Home page now (HOM-003); it used to alias Projects
+export const hashName = (tab: string): string => {
+  const w = requireAgentWasm(
+    'hashName',
+    wasmEngineViewUrl<{ hashNames?: string[] }>({ hashInputs: [String(tab || '')], resolveInputs: [] }),
+    () => ({ hashNames: [HASH_NAME[tab] || tab] }),
+  );
+  return w.hashNames?.[0] ?? (HASH_NAME[tab] || tab);
+};
+export const TAB_ALIAS: Record<string, string> = { project: 'projects',
   dcma: 'valid', timeline: 'gantt', 'time-cost': 'timecost',
   schedule: 'gantt', plan: 'projects', resources: 'timecost', analyse: 'assurance', assist: 'agent', report: 'reports',
   ...Object.fromEntries(Object.entries(HASH_NAME).map(([k, v]) => [v, k])) };
-// AUD2-A3 / A4 / D6: a screen that is a sub-tab of an area, reached by its own name
 export const SUB_ALIAS: Record<string, [string, string]> = { portfolio: ['projects', 'portfolio'], weather: ['risk', 'weather'], network: ['timecost', 'network'], compare: ['forensics', 'compare'], tia: ['forensics', 'tia'] };
-// an unknown name is the one 404 screen (views/NotFound.jsx), never the Gantt with a toast
 export const resolveTab = (t: unknown): ResolvedTab => {
   const k = String(t || '').toLowerCase();
-  return TABS.includes(k) ? { tab: k } : TAB_ALIAS[k] ? { tab: TAB_ALIAS[k] } : SUB_ALIAS[k] ? { tab: SUB_ALIAS[k][0], sub: SUB_ALIAS[k][1] } : { tab: 'notfound', unknown: true };
+  const w = requireAgentWasm(
+    'resolveTab',
+    wasmEngineViewUrl<{ resolved?: ResolvedTab[] }>({ hashInputs: [], resolveInputs: [t == null ? null : String(t)] }),
+    () => ({ resolved: [TABS.includes(k) ? { tab: k } : TAB_ALIAS[k] ? { tab: TAB_ALIAS[k] } : SUB_ALIAS[k] ? { tab: SUB_ALIAS[k][0], sub: SUB_ALIAS[k][1] } : { tab: 'notfound', unknown: true }] }),
+  );
+  return w.resolved?.[0] ?? { tab: 'notfound', unknown: true };
 };
 
 const frontWin = (ws: Record<string, any> | null | undefined): string | null => { const w = ws && ws.focus && ws.wins && ws.wins[ws.focus]; return w && w.id !== 'U01' ? w.id : null; };

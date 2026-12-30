@@ -9,7 +9,7 @@ import { tooltipIndex, TOOLTIP_ALIASES } from '../logic/discover.js';
 import { effectiveKeys, formatCombo } from '../logic/keys.js';
 import { featureTip, isLabelledContainer, rowTip, stripKeys, TIP_DELAY } from '../logic/tips.js';
 import { clampPos } from './rowDom.ts';
-import { ctrlName } from '../logic/ctrlName.js';
+import { ctrlName } from '../logic/ctrlName.ts';
 
 export const SEL = '[data-tip], [title], [aria-label], button, [role="button"], [role="tab"], a, summary, [data-ws-title], [data-testid^="gt-row-"]';
 export const clean = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();

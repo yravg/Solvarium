@@ -1,5 +1,5 @@
 // Pop-up of an assignment row on the Gantt (help 272, 278-284): target key + kind, delete. Hand-computed.
-import { asgTarget, deleteAsg } from '../src/workspace/logic/ganttAsgMenu.js';
+import { asgTarget, deleteAsg } from '../src/workspace/logic/ganttAsgMenu.ts';
 import { readAssignments } from '../src/workspace/logic/resModel.js';
 let fails = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fails++; console.log((ok ? '  ok  ' : '  FAIL ') + m + (ok ? '' : '  got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b))); };

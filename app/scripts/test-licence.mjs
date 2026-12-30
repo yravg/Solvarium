@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
-import { generateLicenceKeys, signLicence } from '../src/workspace/logic/licenceKey.js';
+import { generateLicenceKeys, signLicence } from '../src/workspace/logic/licenceKey.ts';
 import { machineId, checkLicence, readLicence, licenceState, activate, removeLicence, requestFile, statusLine, KEY, MACHINE_KEY } from '../src/workspace/logic/licenceStore.js';
 import { readEdition, lockedFlags } from '../src/workspace/logic/editions.js';
 

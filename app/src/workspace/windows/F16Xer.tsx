@@ -1,7 +1,7 @@
 // G31: XER re-import into the open schedule. Same preview shape as the MSP card (F16Msp). Nothing is written here.
 import React, { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
-import * as X from '../logic/xerSync.js';
+import * as X from '../logic/xerSync.ts';
 import { Chip as RawChip, Btn as RawBtn, Sec as RawSec, Check as RawCheck, Kpi as RawKpi, Callout as RawCallout } from './c07kit.tsx';
 import { tipProps } from './c10kit.tsx';
 import './imex.css';

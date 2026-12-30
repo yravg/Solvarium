@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import type { ReactElement } from 'react';
 import { tr } from '../../i18n/index.js';
-import RawInspectorBody from '../shell/InspectorBody.jsx';
+import RawInspectorBody from '../shell/InspectorBody.tsx';
 import { INSP_TABS } from '../logic/panels.js';
 
 const InspectorBody = RawInspectorBody as unknown as (props: { app: unknown; v?: unknown; tab: string }) => ReactElement | null;

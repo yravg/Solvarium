@@ -44,15 +44,22 @@ pub fn is_slv_bytes(bytes: &[u8], name: &str) -> bool {
     if ext_of(name) == "slv" {
         return true;
     }
-    bytes.starts_with(b"SLV1")
+    if bytes.starts_with(b"SLV1") {
+        return true;
+    }
+    bytes.len() >= 4
+        && &bytes[0..4] == b"PK\x03\x04"
+        && bytes.windows(13).any(|w| w == b"manifest.json")
+        && (bytes.windows(10).any(|w| w == b"ir/project")
+            || bytes.windows(15).any(|w| w == b"domains/project"))
 }
 
 pub fn is_sprj_bytes(bytes: &[u8]) -> bool {
-    // Spider native binary starts with "SPIDER" or specific magic header
-    bytes.len() >= 12
-        && (bytes.starts_with(b"SPIDER")
-            || bytes.starts_with(b"\x1f\x8b")
-            || bytes.windows(14).take(64).any(|w| w == b"Spider Project"))
+    (bytes.len() >= 4 && &bytes[0..4] == b"\x16\x9a\x53\x2e")
+        || (bytes.len() >= 12
+            && (bytes.starts_with(b"SPIDER")
+                || bytes.starts_with(b"\x1f\x8b")
+                || bytes.windows(14).take(64).any(|w| w == b"Spider Project")))
 }
 
 pub fn is_ole_compound(bytes: &[u8]) -> bool {
@@ -310,5 +317,33 @@ pub fn no_activities(activity_count: usize) -> ImportCheckDiagnostic {
             message: None,
             detail: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detects_extensionless_slv_zip_and_sprj_magic() {
+        let mut fake_slv = Vec::new();
+        fake_slv.extend_from_slice(b"PK\x03\x04");
+        fake_slv.extend_from_slice(b"manifest.json...ir/project.json");
+        assert!(is_slv_bytes(&fake_slv, "archive.bin"));
+        assert_eq!(detect_format(&fake_slv, "archive.bin").kind, "SLV");
+
+        let sprj = b"\x16\x9a\x53\x2e\x0e\x00\x00\x00";
+        assert!(is_sprj_bytes(sprj));
+        assert_eq!(detect_format(sprj, "plan.bin").kind, "SPJ");
+    }
+
+    #[test]
+    fn malformed_mspxml_and_mpp_and_ifc_never_panic() {
+        let non_ascii_time_xml = r#"<?xml version="1.0"?><Project xmlns="http://schemas.microsoft.com/project"><Calendars><Calendar><UID>1</UID><WeekDays><WeekDay><DayType>2</DayType><DayWorking>1</DayWorking><WorkingTimes><WorkingTime><FromTime>€8:00</FromTime><ToTime>€7:00</ToTime></WorkingTime></WorkingTimes></WeekDay></WeekDays></Calendar></Calendars><Tasks><Task><UID>1</UID><Name>T1</Name><Duration>PT8H0M0S</Duration></Task></Tasks></Project>"#;
+        let _ = crate::mspxml::parse_mspxml_tables(non_ascii_time_xml);
+        let _ = crate::mpp::decode_progress(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1");
+        let bad_ifc = "ISO-10303-21;\nENDSEC;\nDATA;\n#1=IFCPROJECT('a',$,'b');\n";
+        let res = crate::ifc43::parse_ifc43_schedule(bad_ifc);
+        assert!(!res.ok || res.activities.is_empty());
     }
 }

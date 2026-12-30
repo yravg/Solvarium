@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
-import { CATEGORIES } from '../../../analysis/reports/portfolio.js';
+import { CATEGORIES } from '../../../analysis/reports/portfolio.ts';
 import { tr } from '../../../i18n/index.js';
 
 export interface GateHardStop {

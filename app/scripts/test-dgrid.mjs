@@ -7,8 +7,8 @@
 // Usage: node scripts/test-dgrid.mjs
 import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
-import { dayGridOpts, dayGridPlan, targetDay, alapText } from '../src/workspace/logic/dayGridCalc.js';
-import { RESTORE_MODES, normalizeCalcOptions, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.js';
+import { dayGridOpts, dayGridPlan, targetDay, alapText } from '../src/workspace/logic/dayGridCalc.ts';
+import { RESTORE_MODES, normalizeCalcOptions, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.ts';
 import { reasonText } from '../src/workspace/logic/whyReason.js';
 import c04 from '../src/i18n/ws/c04.json' with { type: 'json' };
 import c03 from '../src/i18n/ws/c03.json' with { type: 'json' };

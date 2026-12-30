@@ -4,7 +4,7 @@
 // the float cells and the scenario store through util/userPrefs.js; the per-project colours are project.ext (F07 palette, F40 lines) with undo.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import * as WS from '../logic/wsSettings.js';
+import * as WS from '../logic/wsSettings.ts';
 import { fmtFloatValue } from '../../analysis/gantt/spiderCols.ts';
 import { applyAppearance } from '../logic/appearance.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';

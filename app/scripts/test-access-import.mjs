@@ -1,8 +1,8 @@
 // E-08 access grants from file (logic/accessImport.js): CSV reader, header check, row results, the three merge modes, the last-Admin rule, apply = audit row per grant.
 // Synthetic organisation (access.js demoOrg), expected values worked out by hand. Run from app/: node scripts/test-access-import.mjs
 import assert from 'node:assert/strict';
-import * as AC from '../src/workspace/logic/access.js';
-import * as AI from '../src/workspace/logic/accessImport.js';
+import * as AC from '../src/workspace/logic/access.ts';
+import * as AI from '../src/workspace/logic/accessImport.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

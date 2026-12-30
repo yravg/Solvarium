@@ -3,7 +3,7 @@
 // handled by its window: a tab list or section map that holds the slug, or a window with one view only.
 // Usage: node scripts/test-xlg-hostview.mjs
 import { readFileSync } from 'node:fs';
-import { hostView, hostPick } from '../src/workspace/logic/hostView.js';
+import { hostView, hostPick } from '../src/workspace/logic/hostView.ts';
 import { COMMANDS, menuItem } from '../src/workspace/xlhost/ribbon.ts';
 
 let fails = 0;

@@ -3,17 +3,17 @@
 // F01 and F04 must share (a.keyVol). Usage: node scripts/test-oper-fields.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as TE from '../src/workspace/logic/tableEngine.js';
-import { propsOf, applyProps } from '../src/workspace/logic/activityProps.js';
-import * as AT from '../src/workspace/logic/activityTypes.js';
-import { evaCompute } from '../src/workspace/logic/eva.js';
+import * as TE from '../src/workspace/logic/tableEngine.ts';
+import { propsOf, applyProps } from '../src/workspace/logic/activityProps.ts';
+import * as AT from '../src/workspace/logic/activityTypes.ts';
+import { evaCompute } from '../src/workspace/logic/eva.ts';
 import { readFileSync } from 'node:fs';
 import * as SP from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { isoOfDay } from '../src/util/dates.ts';
-import { analyseProject } from '../src/workspace/logic/financeCommands.js';
+import { analyseProject } from '../src/workspace/logic/financeCommands.ts';
 import { build, act, link } from './spider-synth.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

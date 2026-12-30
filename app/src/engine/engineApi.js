@@ -6,9 +6,9 @@
 // The WASM result has solveCPM's shape and key order, field for field (scripts/test-engine-wasm.mjs).
 import { solveCPM, makeCalendarWithExceptions, createOptimizer, isFastProject, airl } from './engine.js';
 import { hasResourceDemand, shortCircuitZeroDemand } from './resourceDemand.ts';
-import { solveRcpspRlJs } from './rcpspRl.js';
+import { solveRcpspRlJs } from './rcpspRl.ts';
 import { spiderFloatSet, spiderSummary, spiderExportFields, wbsSummaries } from '../analysis/parity/spiderFloats.ts';
-import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
+import { mainWbsCode } from '../workspace/logic/wbsCodes.ts';
 import { effectiveActualCost, effectivePct, normalizeStatus } from '../analysis/progress/progressModel.ts';
 
 let pkg = {}; // Vite turns this into a lazy importer, or {} when the package was never built; plain Node has no import.meta.glob
@@ -23,7 +23,40 @@ let yrmSessions = new WeakMap();
 // they are on too: Node solves in JS until engineApi.load(mod), the worker gets the page's choice (engineJob.js runSearch)
 function flagOn() {
   const pick = (get) => { try { const v = get(); return v === 'js' ? false : v === 'wasm' ? true : null; } catch { return null; } };
-  return pick(() => new URLSearchParams(globalThis.location?.search || '').get('engine')) ?? pick(() => globalThis.localStorage?.getItem('airl.engine')) ?? true;
+  return pick(() => new URLSearchParams(globalThis.location?.search || '').get('engine')) ?? pick(() => globalThis.localStorage?.getItem('airl.engine')) ?? pick(() => globalThis.process?.env?.SOLV_ENGINE) ?? true;
+}
+
+let nodeIoWasm = null;
+let nodeSyncTried = false;
+function trySyncNodeIoWasm() {
+  if (wasm) return wasm;
+  if (nodeIoWasm) return nodeIoWasm;
+  if (nodeSyncTried || typeof globalThis.window !== 'undefined') return null;
+  nodeSyncTried = true;
+  const proc = globalThis.process;
+  if (!proc?.versions?.node || typeof proc.getBuiltinModule !== 'function') return null;
+  try {
+    const fs = proc.getBuiltinModule('node:fs');
+    const path = proc.getBuiltinModule('node:path');
+    const mod = proc.getBuiltinModule('node:module');
+    const url = proc.getBuiltinModule('node:url');
+    const dirs = [
+      path.join(path.dirname(url.fileURLToPath(import.meta.url)), 'wasm', 'pkg'),
+      path.join(proc.cwd(), 'src', 'engine', 'wasm', 'pkg'),
+      path.join(proc.cwd(), 'app', 'src', 'engine', 'wasm', 'pkg'),
+    ];
+    const pkgDir = dirs.find((d) => fs.existsSync(path.join(d, 'solvarium_wasm_bg.wasm')) && fs.existsSync(path.join(d, 'solvarium_wasm.js')));
+    if (!pkgDir) return null;
+    const wasmPath = path.join(pkgDir, 'solvarium_wasm_bg.wasm');
+    const jsPath = path.join(pkgDir, 'solvarium_wasm.js');
+    const m = mod.createRequire(import.meta.url)(jsPath);
+    if (typeof m?.initSync === 'function') {
+      m.initSync({ module: fs.readFileSync(wasmPath) });
+      nodeIoWasm = m;
+      return m;
+    }
+  } catch { /* fall through */ }
+  return null;
 }
 
 // the input solvarium-wasm reads (gen-engine-golden.mjs shape); null + why when a calendar is not its constructor's output
@@ -119,6 +152,22 @@ export const engineApi = {
   lastFallbackReason: null,
   flag: null, // true / false overrides the URL / localStorage flag (tests)
   enabled() { return this.flag ?? flagOn(); },
+  isLoaded() { return !!wasm; },
+  isIoLoaded() { return !!(wasm || nodeIoWasm); },
+  loadNodeSync() { return this.enabled() ? !!trySyncNodeIoWasm() : false; },
+  ioRawCall(fnName, args) {
+    if (!this.enabled()) return { ok: false, fallback: true, value: null };
+    const m = wasm || trySyncNodeIoWasm();
+    if (!m || typeof m[fnName] !== 'function') {
+      if (!m) this.load();
+      return { ok: false, fallback: true, value: null };
+    }
+    try {
+      return { ok: true, fallback: false, value: m[fnName](...args) };
+    } catch {
+      return { ok: false, fallback: true, value: null };
+    }
+  },
   // mod: an initialised solvarium_wasm module (Node); else the built package, fetched once
   load(mod) {
     if (mod) { wasm = mod; floatStores = new WeakMap(); analysisSessions = new WeakMap(); yrmSessions = new WeakMap(); return Promise.resolve(true); }
@@ -152,7 +201,7 @@ export const engineApi = {
   // RS-FLD.6: a Spider field family over its JSON input (spiderFields/<family>.js <family>Input), batch over every activity: the Rust port
   // (solvarium-wasm fields_<family>) or js(input), the family's JS rules, on the same fallback rule as cpm(); a number that is not finite has no JSON
   fieldsVia(fn, input, js, ...pre) { // pre: arguments before the JSON text (xlg's core name)
-    const fall = (why) => { this.lastEngine = 'js'; this.lastFallbackReason = why; return js(input); };
+    const fall = (why) => { try { return js(input); } finally { this.lastEngine = 'js'; this.lastFallbackReason = why; } };
     if (!this.enabled()) return fall(null);
     if (!wasm) { this.load(); return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading'); }
     let why, rows;
@@ -184,8 +233,11 @@ export const engineApi = {
   // spiderFloatSet + spiderSummary of one Spider CPM solve (timeCpm.js), one call; the incremental path (inc) stays JS
   spiderFloats(net, base, inc = null) {
     const r = inc ? { why: 'incremental float set' } : this.fieldsFloats((ref) => ({ op: 'set', net: floatNetInput(net, base, ref), base: floatBaseInput(base) }), net.cals);
+    if (!r.out) {
+      try { const set = spiderFloatSet(net, base, inc); return { set, project: set.rows ? spiderSummary(net, base) : null }; }
+      finally { this.ran(r.why); }
+    }
     this.ran(r.why);
-    if (!r.out) { const set = spiderFloatSet(net, base, inc); return { set, project: set.rows ? spiderSummary(net, base) : null }; }
     const set = { rows: r.out.rows, finish: r.out.finish };
     if (r.out.slf) Object.defineProperty(set, 'st', { value: { SLF: r.out.slf, NLF: r.out.nlf } }); // (not enumerable, as spiderFloatSet keeps it)
     return { set, project: r.out.project };
@@ -886,6 +938,29 @@ export const engineApi = {
       this.lastFallbackReason = null;
       return out;
     } catch (e) { return fall(`wasm error: ${e.message || e}`); }
+  },
+  analysisRawCall(fnName, args) {
+    if (!this.enabled()) {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = null;
+      return { ok: false, fallback: true, value: null };
+    }
+    if (!wasm || typeof wasm[fnName] !== 'function') {
+      this.load();
+      this.lastEngine = 'js';
+      this.lastFallbackReason = loadError ? `wasm load failed: ${loadError}` : 'wasm still loading';
+      return { ok: false, fallback: true, value: null };
+    }
+    try {
+      const value = wasm[fnName](...args);
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return { ok: true, fallback: false, value };
+    } catch (e) {
+      this.lastEngine = 'js';
+      this.lastFallbackReason = `wasm error: ${e.message || e}`;
+      return { ok: false, fallback: true, value: null };
+    }
   },
   analysisDcma(project, thresholds = null, jsFallback = null) {
     const fall = (why) => {

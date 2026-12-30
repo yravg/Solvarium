@@ -33,6 +33,8 @@ pub struct SourceEnvelope {
     pub raw_json: Option<Value>,
     #[serde(default)]
     pub mpp_probe: Option<Value>,
+    #[serde(default)]
+    pub ifc_text: Option<String>,
 }
 
 impl SourceEnvelope {
@@ -42,5 +44,6 @@ impl SourceEnvelope {
             || self.source_xml.is_some()
             || self.raw_json.is_some()
             || self.mpp_probe.is_some()
+            || self.ifc_text.is_some()
     }
 }

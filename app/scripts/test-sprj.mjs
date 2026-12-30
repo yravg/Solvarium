@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { sprjToSpiderJSON, isSprj, SPRJ_MAGIC } from '../src/io/sprj.js';
 import { readSchedule, detectFormat } from '../src/io/readSchedule.js';
 import { guardUpload } from '../src/io/uploadGuard.ts';
-import { networkFromSpider } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { networkFromSpider } from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 
 let fail = 0;
 const check = (ok, msg) => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); };

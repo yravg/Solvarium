@@ -2,7 +2,7 @@
 import React from 'react';
 import { tr, useLocale } from '../i18n/index.js';
 import { useUiMode } from '../workspace/shell/useUiMode.js';
-import { computeStatusMetrics } from '../workspace/logic/workflowBar.js';
+import { computeStatusMetrics } from '../workspace/logic/workflowBar.ts';
 import './core-screens.css';
 
 export { computeStatusMetrics };

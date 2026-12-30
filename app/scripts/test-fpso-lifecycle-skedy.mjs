@@ -21,14 +21,14 @@ import { decodeSlvDocument, SLV_DOMAINS } from '../src/io/slvFormat.js';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { projectToYrm, yrmToProject } from '../src/io/yrmFormat.ts';
 import { createStore, catalogEntry } from '../src/projects/store.ts';
-import { FPSO_SPEC, FPSO_UPDATES, buildFpsoSpiderRevision } from '../src/demos/fpsoLifecycle.js';
+import { FPSO_SPEC, FPSO_UPDATES, buildFpsoSpiderRevision } from '../src/demos/fpsoLifecycle.ts';
 import {
   runDailyPlannerWork,
   runWeeklyPlannerWork,
   runMonthlyPlannerWork,
   runFullCadenceSuite,
 } from '../src/agent/workflow/plannerCadence.ts';
-import { PACKS, facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
+import { PACKS, facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.ts';
 import { sourceBlock, buildPack } from '../src/analysis/reports/manifest.ts';
 import { STARTER_REPORTS, runBatchReports } from '../src/analysis/reports/p6StarterReports.ts';
 

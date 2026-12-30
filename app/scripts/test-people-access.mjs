@@ -8,7 +8,7 @@ import { migrate } from '../../server/db/migrate.mjs';
 import { createAuth } from '../../server/auth.mjs';
 import { createApp } from '../../server/index.mjs';
 import { createPeopleAccess, peopleAccessRoutes, validateAi, csvCell, KEEP_DAYS, EVENTS } from '../../server/peopleAccess.mjs';
-import { roleLabel, aiSummary, canManage, toggleProvider, lastSeen, logCsvName, rowsForView } from '../src/workspace/logic/peopleAccess.js';
+import { roleLabel, aiSummary, canManage, toggleProvider, lastSeen, logCsvName, rowsForView } from '../src/workspace/logic/peopleAccess.ts';
 
 let failed = 0;
 const ok = (c, label) => { console.log((c ? 'PASS  ' : 'FAIL  ') + label); if (!c) failed++; };

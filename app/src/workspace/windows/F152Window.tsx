@@ -63,7 +63,7 @@ export default function F152Window({ api }: F152WindowProps) {
     setBusy(true);
     setThread((l) => [...l, { who: 'me', text, at: t0 }]);
     setMsg('');
-    import('../logic/chatWire.js').then((m) => Promise.resolve(m.chatWire(app, text) as unknown)).then((raw: unknown) => {
+    import('../logic/chatWire.ts').then((m) => Promise.resolve(m.chatWire(app, text) as unknown)).then((raw: unknown) => {
       const r = raw as { text?: string; warn?: boolean; scenarios?: unknown[] } | null;
       const reply = r && r.text ? r : { text: t('ws.xlgvessel.chat_hint'), warn: true };
       setThread((l) => [...l, { who: 'sol', text: reply.text || '', warn: !!reply.warn, at: Date.now(), ms: Date.now() - t0, made: reply.scenarios || [] }]);

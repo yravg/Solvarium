@@ -5,7 +5,7 @@ import {
   explainOutOfSequence,
   explainScheduleLogItem,
 } from '../src/analysis/explain/scheduleExplain.js';
-import { ABORT_RULES, WARNING_RULES } from '../src/workspace/logic/calcReport.js';
+import { ABORT_RULES, WARNING_RULES } from '../src/workspace/logic/calcReport.ts';
 import { makeCalendar } from '../src/engine/engine.js';
 
 let passed = 0;

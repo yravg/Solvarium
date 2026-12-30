@@ -3,12 +3,12 @@
 // journal are written by state/history.js. Every change of the stored versions goes through the Projects store (never overwrites).
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import * as V from '../logic/versions.js';
-import * as S from '../logic/schedulePage.js';
+import * as V from '../logic/versions.ts';
+import * as S from '../logic/schedulePage.ts';
 import { fmtDate, nextPeriod, latestCutoff, reviveProject } from '../../projects/store.ts';
 import { createAuditLog, auditUser } from '../../projects/auditLog.ts';
 import { loadBookmarks } from '../logic/viewState.ts';
-import { projectHash } from '../logic/refBooks.js';
+import { projectHash } from '../logic/refBooks.ts';
 import { addStrings } from '../../i18n/index.js';
 import ui6 from '../../i18n/ws/ui6.json' with { type: 'json' };
 import { useWatch, useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, Check, stamp, hhmm, downloadText } from './c08kit.tsx';

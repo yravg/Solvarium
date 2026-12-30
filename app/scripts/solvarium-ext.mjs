@@ -14,9 +14,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import { readSolx } from '../src/plugins/solx.js';
-import { MANIFEST_FILE, parseManifest, validateManifest } from '../src/plugins/manifest.js';
-import { testExtension as kitTest } from '../src/plugins/testKit.js';
+import { readSolx } from '../src/plugins/solx.ts';
+import { MANIFEST_FILE, parseManifest, validateManifest } from '../src/plugins/manifest.ts';
+import { testExtension as kitTest } from '../src/plugins/testKit.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
 

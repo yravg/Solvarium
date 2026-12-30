@@ -75,7 +75,7 @@ async function run() {
 
   // 1. Test Browser JS example plugin + solverPluginClient.js directly
   const browserMod = await import(pathToFileURL(path.join(ROOT, 'plugins', 'solver-sdk', 'examples', 'browser-js', 'priority-rule-plugin.mjs')).href);
-  const clientMod = await import(pathToFileURL(path.join(APP_DIR, 'src', 'plugins', 'solverPluginClient.js')).href);
+  const clientMod = await import(pathToFileURL(path.join(APP_DIR, 'src', 'plugins', 'solverPluginClient.ts')).href);
   const project = clientMod.buildCleanRoomBenchSchedule('riverside-rcpsp');
 
   const browserResp = browserMod.solve({

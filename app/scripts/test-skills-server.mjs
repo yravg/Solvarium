@@ -4,7 +4,7 @@
 import { openTestDb } from '../../server/db/index.mjs';
 import { migrate } from '../../server/db/migrate.mjs';
 import { createSkills, skillsRoutes, cleanPrefs as serverClean, BUILTIN_IDS, slugId } from '../../server/skills.mjs';
-import * as S from '../src/workspace/logic/skillGroups.js';
+import * as S from '../src/workspace/logic/skillGroups.ts';
 
 let failed = 0;
 const ok = (c, label) => { console.log((c ? 'PASS  ' : 'FAIL  ') + label); if (!c) failed++; };

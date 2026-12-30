@@ -1,8 +1,9 @@
 // F11 ribbon analyzer: the project's metric scheme evaluated per column of one axis
 // (WBS level 1, period, or revision). Same metrics, same bands, only the population is sliced.
 import { wdBetween } from '../../engine/engine.js';
-import { defOf, evaluate, bandOf } from './metrics.js';
+import { defOf, evaluate, bandOf } from './metrics.ts';
 import { dayFmt } from './schedule.ts';
+import { requireAnalysisWasm, wasmQualityRibbonOrder, wasmQualityRibbonScores } from '../../engine/analysisWasmBridge.ts';
 
 export type RibbonAxis = 'wbs' | 'period' | 'revision';
 export type RibbonPeriod = 'auto' | 'month' | 'quarter' | 'half' | 'year';
@@ -210,13 +211,16 @@ export function cellOf(def: RibbonMetricDef, sl: RibbonSchedule, full: RibbonSch
   return { ...ev, text };
 }
 
-const SCORED = new Set(['pass', 'warn', 'fail']);
 /** Column score: pass share of scored cells ("pass · warn · fail · pass share"). */
 export function scoreOf(cells: RibbonCell[]): RibbonScore {
-  const c: { pass: number; warn: number; fail: number; nc: number } = { pass: 0, warn: 0, fail: 0, nc: 0 };
-  for (const x of cells) if (SCORED.has(x.result)) c[x.result as 'pass' | 'warn' | 'fail']++; else if (x.result === 'n/c') c.nc++;
-  const scored = c.pass + c.warn + c.fail;
-  return { ...c, scored, score: scored ? Math.round((100 * c.pass) / scored) : null };
+  if (!cells.length) return { pass: 0, warn: 0, fail: 0, nc: 0, scored: 0, score: null };
+  const res = new Uint8Array(cells.length);
+  for (let i = 0; i < cells.length; i++) {
+    const r = cells[i].result;
+    res[i] = r === 'pass' ? 0 : r === 'warn' ? 1 : r === 'fail' ? 2 : r === 'n/c' ? 3 : 4;
+  }
+  const raw = requireAnalysisWasm('scoreOf', wasmQualityRibbonScores(res, cells.length, 1), Int32Array.of(0, 0, 0, 0, 0, -1));
+  return { pass: raw[0], warn: raw[1], fail: raw[2], nc: raw[3], scored: raw[4], score: raw[5] < 0 ? null : raw[5] };
 }
 
 /** Why an axis cannot be drawn (Ribbon axes artboard): 'none' | 'wbs' | 'period' | 'revision' | null. `revs` = saved versions. */
@@ -253,7 +257,16 @@ export function ribbonOrder(rows: Array<RibbonRow | Record<string, any>>, by: nu
   if (by == null) return idx;
   if (by === 'code') return idx.sort((a, b) => String(rs[a].def.code).localeCompare(String(rs[b].def.code)));
   const cell = (i: number): Partial<RibbonCell> => (by === 'total' ? rs[i].total : rs[i].cells[by]) || {};
-  return idx.sort((a, b) => (RANK[cell(a).result || ''] ?? 3) - (RANK[cell(b).result || ''] ?? 3) || (cell(b).num ?? -1) - (cell(a).num ?? -1) || a - b);
+  if (!rs.length) return [];
+  const ranks = new Uint8Array(rs.length);
+  const nums = new Float64Array(rs.length);
+  for (let i = 0; i < rs.length; i++) {
+    const c = cell(i);
+    ranks[i] = RANK[c.result || ''] ?? 3;
+    nums[i] = c.num != null ? c.num : -1;
+  }
+  const raw = requireAnalysisWasm('ribbonOrder', wasmQualityRibbonOrder(ranks, nums), Uint32Array.from(idx));
+  return Array.from(raw);
 }
 
 /** CSV of the ribbon as shown: one row per metric, one column per axis node plus Project, then the scores. */

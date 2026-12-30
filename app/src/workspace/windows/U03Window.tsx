@@ -1,7 +1,7 @@
 // U03 as a window: the navigator body (the docked panel in the layout shows the same component).
 import React from 'react';
 import type { ReactElement } from 'react';
-import RawNavBody from '../shell/NavBody.jsx';
+import RawNavBody from '../shell/NavBody.tsx';
 
 const NavBody = RawNavBody as unknown as (props: { app: unknown }) => ReactElement | null;
 

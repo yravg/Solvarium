@@ -106,7 +106,8 @@ ok(writePlf(parsePlf('(0||()())\0')) === '(0||()())\0', 'empty paren node with N
 }
 {
   const src = readFileSync(new URL('../src/io/plf.ts', import.meta.url), 'utf8');
-  ok(!/^import /m.test(src) && !src.includes('workspace/') && !src.includes('DOMParser'), 'plf.js has no imports, workspace or DOM');
+  const imports = [...src.matchAll(/^import\s+.*from\s+['"]([^'"]+)['"]/gm)].map(m => m[1]);
+  ok(imports.every(p => p.endsWith('ioWasmBridge.ts')) && !src.includes('workspace/') && !src.includes('DOMParser'), 'plf.ts imports only ioWasmBridge, no workspace or DOM');
 }
 
 const DEFAULT_PLF = 'G:\\My Drive\\(00) yravergework\\devSchedule\\PrimaveraP6\\docs\\p6-layout';

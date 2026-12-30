@@ -1,9 +1,9 @@
 // Normalised read-only view of an engine project + its CPM, shared by every quality check.
 // Units: durations and float in working days on each activity's OWN calendar; dates are engine day indices.
 import { solveCPM, wdBetween } from '../../engine/engine.js';
-import { cpmWithCalc } from '../../workspace/logic/calcEngine.js';
-import { solveTimeCpm } from '../parity/timeCpm.js';
-import { thresholdCritical } from '../../workspace/logic/critThreshold.js';
+import { cpmWithCalc } from '../../workspace/logic/calcEngine.ts';
+import { solveTimeCpm } from '../parity/timeCpm.ts';
+import { thresholdCritical } from '../../workspace/logic/critThreshold.ts';
 import { isComplete } from '../progress/dataDate.ts';
 
 // P6 hard/soft constraint classes (spec s2 point 5). Engine codes: SO = Start On, FO = Finish On,

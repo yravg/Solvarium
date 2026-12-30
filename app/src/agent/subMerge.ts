@@ -21,7 +21,8 @@
 //     and each tie's master-side activity finish, from E.solveCPM; null fields when a CPM fails.
 // Refusals: no activities, a date before day 0, or ids the master holds in update mode with nothing to change: { ok: false, error }; nothing throws.
 import { makeCalendar } from '../engine/engine.js';
-import { withHorizon } from '../workspace/logic/projectEdit.js';
+import { withHorizon } from '../workspace/logic/projectEdit.ts';
+import { requireAgentWasm, wasmAgentSubMerge } from '../engine/agentWasmBridge.ts';
 
 export interface SubMergeTie {
   from: string;
@@ -53,25 +54,12 @@ export interface SubMergeImpact {
 }
 
 const isWork = (a: Record<string, any>): boolean => a.kind !== 'WBS';
-const norm = (s: unknown): string => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const shiftAct = (a: Record<string, any>, off: number): Record<string, any> => {
   const o: Record<string, any> = { ...a, preds: (a.preds || []).map((p: any) => ({ ...p })), req: { ...(a.req || {}) } };
   for (const k of ['actStart', 'actFinish']) if (o[k] != null) o[k] = o[k] + off;
   for (const k of ['cstr', 'cstr2']) if (o[k] && o[k].day != null) o[k] = { ...o[k], day: o[k].day + off };
   return o;
 };
-const minDay = (a: Record<string, any>): number => Math.min(...[a.actStart, a.actFinish, a.cstr && a.cstr.day, a.cstr2 && a.cstr2.day].filter((v): v is number => v != null), Infinity);
-function prefixOf(name: string, taken: Set<string>): string {
-  const base = (String(name || '').match(/[A-Za-z][A-Za-z0-9]*/) || ['SUB'])[0].slice(0, 6).toUpperCase();
-  for (let k = 1; ; k++) { const p = base + (k > 1 ? k : '') + '-'; if (![...taken].some((id) => id.startsWith(p))) return p; }
-}
-function closesLoop(acts: ReadonlyArray<Record<string, any>>, from: string, to: string): boolean { // would from -> to close a loop: is `from` reachable from `to` along successor links?
-  const succ = new Map<string, string[]>();
-  for (const a of acts) for (const p of a.preds || []) { if (!succ.has(p.id)) succ.set(p.id, []); succ.get(p.id)!.push(a.id); }
-  const seen = new Set<string>([to]), stack = [to];
-  while (stack.length) { const x = stack.pop()!; if (x === from) return true; for (const y of succ.get(x) || []) if (!seen.has(y)) { seen.add(y); stack.push(y); } }
-  return false;
-}
 function calendarsFor(master: Record<string, any>, sub: Record<string, any>, used: Set<string>, off: number) {
   const out: Record<string, any> = { ...master.calendars }, added: string[] = [], shared: string[] = [], warn: string[] = [];
   const mDay0 = ((master.calendars || {})[master.defaultCal] || {}).day0 || 0, h = master.horizon || 0;
@@ -87,67 +75,55 @@ function calendarsFor(master: Record<string, any>, sub: Record<string, any>, use
 }
 
 export function planSubMerge(master: Record<string, any>, sub: Record<string, any>, o: { offset?: number; name?: string; phase?: string } = {}): SubMergePlan {
-  const fail = (error: string): SubMergePlan => ({ ok: false, error });
+  const off = Math.round(Number(o.offset) || 0);
+  const w = requireAgentWasm(
+    'planSubMerge',
+    wasmAgentSubMerge<SubMergePlan>({ fn: 'plan_sub_merge', master: master ?? null, sub: sub ?? null, offset: off, name: o.name ?? null, phase: o.phase ?? null }),
+  );
+  if (!w.ok) return { ok: false, error: w.error || 'merge refused' };
   const S: Array<Record<string, any>> = ((sub && sub.activities) || []).filter(isWork);
-  if (!S.length) return fail('the file has no activities');
-  if (!master || !(master.activities || []).length) return fail('no master schedule is open');
-  const off = Math.round(Number(o.offset) || 0), name = String(o.name || sub.name || 'Subcontract').replace(/\.[^.]+$/, '');
-  const early = S.find((a) => minDay(a) + off < 0);
-  if (early) return fail(`${early.id} has a date before the master's start (day 0); open the file on its own, or move the master's start first`);
-  const M = new Map<string, Record<string, any>>(master.activities.map((a: any) => [a.id, a])), warnings: string[] = [];
-  const matched = S.filter((a) => M.has(a.id) && norm(M.get(a.id)!.name) === norm(a.name)), mode: 'update' | 'insert' = matched.length && matched.length * 2 >= S.length ? 'update' : 'insert';
+  const M = new Map<string, Record<string, any>>(master.activities.map((a: any) => [a.id, a]));
+  const mode = w.mode || 'insert';
   const subCal = (a: Record<string, any>): string => a.cal || sub.defaultCal;
   const cal = calendarsFor(master, sub, new Set(S.filter((a) => mode === 'insert' || !M.has(a.id)).map(subCal)), off);
-  warnings.push(...cal.warn);
-  const rres = new Set((master.resources || []).map((r: any) => r.id)), resources = [...(master.resources || []), ...(sub.resources || []).filter((r: any) => !rres.has(r.id)).map((r: any) => ({ ...r }))];
-  const base = { ok: true, mode, calendars: { added: cal.added, shared: cal.shared }, warnings, renamed: [] as Array<{ from: string; to: string }>, updated: [] as Array<{ id: string; changes: Record<string, [unknown, unknown]> }>, notInSub: [] as string[], ties: [] as SubMergeTie[], skippedTies: [] as SubMergeTie[] };
+  const rres = new Set((master.resources || []).map((r: any) => r.id));
+  const resources = [...(master.resources || []), ...(sub.resources || []).filter((r: any) => !rres.has(r.id)).map((r: any) => ({ ...r }))];
+  const warnings = [...cal.warn, ...(w.warnings || []).filter((x) => !cal.warn.includes(x))];
 
   if (mode === 'update') {
-    const count = new Map<string, number>();
-    for (const a of matched) { const w = M.get(a.id)!.wbs || ''; count.set(w, (count.get(w) || 0) + 1); }
-    const phase = [...count].sort((x, y) => y[1] - x[1])[0][0];
-    const top = phase.split(' / ')[0], inSub = new Set(S.map((a) => a.id));
-    const F = ['status', 'actStart', 'actFinish', 'remain', 'dur', 'name'], updated: Array<{ id: string; changes: Record<string, [unknown, unknown]> }> = [];
+    const phase = w.phase === '(no WBS)' ? '' : (w.phase || '');
+    const inSub = new Set(S.map((a) => a.id));
+    const updMap = new Map((w.updated || []).map((u) => [u.id, u.changes]));
     const acts = master.activities.map((m: Record<string, any>) => {
-      const s0 = inSub.has(m.id) ? S.find((a) => a.id === m.id) : null;
-      if (!s0) return m;
-      const s = shiftAct(s0, off), next = { ...m }, changes: Record<string, [unknown, unknown]> = {};
-      for (const f of F) {
-        const b = m[f] ?? null, v = s[f] ?? null;
-        if (f === 'status' ? (b || 'NotStart') !== (v || 'NotStart') : String(b) !== String(v)) { changes[f] = [b, v]; if (v == null) delete next[f]; else next[f] = v; }
-      }
-      if (Object.keys(changes).length) updated.push({ id: m.id, changes });
+      const ch = updMap.get(m.id);
+      if (!ch) return m;
+      const next = { ...m };
+      for (const [f, [, v]] of Object.entries(ch)) { if (v == null) delete next[f]; else next[f] = v; }
       return next;
     });
-    const added: Array<Record<string, any>> = S.filter((a) => !M.has(a.id)).map((a) => { const s = shiftAct(a, off); return { ...s, cal: subCal(a), wbs: phase || s.wbs, preds: s.preds.filter((p: any) => M.has(p.id) || inSub.has(p.id)) }; });
-    const notInSub = master.activities.filter((a: any) => isWork(a) && top && (a.wbs === phase || String(a.wbs || '').startsWith(top + ' / ') || a.wbs === top) && !inSub.has(a.id)).map((a: any) => a.id as string);
-    if (!updated.length && !added.length) return fail(`every activity of ${name} already matches the master (${matched.length} ids); nothing to merge`);
-    const project = withHorizon({ makeCalendar }, { ...master, calendars: cal.calendars, resources, activities: [...acts, ...added] }, master);
-    return { ...base, phase: phase || '(no WBS)', project, added: added.map((a) => a.id), updated, notInSub };
+    const keyOrder = ['dur', 'name', 'status', 'actStart', 'actFinish', 'remain', 'preds'];
+    const updated = (w.updated || []).map((u) => {
+      const ordered: Record<string, [any, any]> = {};
+      for (const k of keyOrder) if (u.changes && k in u.changes) ordered[k] = u.changes[k];
+      for (const k of Object.keys(u.changes || {})) if (!(k in ordered)) ordered[k] = u.changes[k];
+      return { ...u, changes: ordered };
+    });
+    const addedActs = S.filter((a) => !M.has(a.id)).map((a) => { const s = shiftAct(a, off); return { ...s, cal: subCal(a), wbs: phase || s.wbs, preds: s.preds.filter((p: any) => M.has(p.id) || inSub.has(p.id)) }; });
+    const project = withHorizon({ makeCalendar }, { ...master, calendars: cal.calendars, resources, activities: [...acts, ...addedActs] }, master);
+    return { ...w, ok: true, mode, updated, calendars: { added: cal.added, shared: cal.shared }, warnings, project };
   }
 
-  const phase = String(o.phase || name).trim() || 'Subcontract';
-  const taken = new Set<string>(M.keys()), clash = S.some((a) => taken.has(a.id)), pre = clash ? prefixOf(sub.name || name, taken) : ''; // the file's own project name first (MEP_SUBCONTRACT -> MEP-)
-  const idOf = new Map<string, string>(S.map((a) => [a.id, taken.has(pre + a.id) ? pre + a.id + '-2' : pre + a.id]));
-  const renamed = clash ? S.map((a) => ({ from: a.id as string, to: idOf.get(a.id)! })) : [];
+  const phase = w.phase || 'Subcontract';
+  const renMap = new Map((w.renamed || []).map((r) => [r.from, r.to]));
+  const idOf = (id: string) => renMap.get(id) || id;
   const inS = new Set(S.map((a) => a.id));
-  const added = S.map((a) => { const s = shiftAct(a, off); return { ...s, id: idOf.get(a.id)!, cal: subCal(a), wbs: phase + (a.wbs ? ' / ' + a.wbs : ''), preds: s.preds.filter((p: any) => inS.has(p.id)).map((p: any) => ({ ...p, id: idOf.get(p.id)! })) }; });
-  let acts: Array<Record<string, any>> = [...master.activities.map((a: any) => ({ ...a, preds: [...(a.preds || [])] })), ...added];
-  // tie-in links: a file milestone and a master activity with the same id or name (exactly one candidate)
-  const byName = new Map<string, Record<string, any> | null>();
-  for (const m of master.activities) if (isWork(m)) { const k = norm(m.name); if (!k) continue; byName.set(k, byName.has(k) ? null : m); }
-  const ties: SubMergeTie[] = [], skipped: SubMergeTie[] = [];
-  for (const a of S.filter((x) => !(x.dur > 0))) {
-    const m = M.get(a.id) && !(M.get(a.id)!.dur > 0) ? M.get(a.id)! : byName.get(norm(a.name)) || null;
-    if (!m) continue;
-    const why = M.get(a.id) === m ? `same milestone id ${a.id}` : `same name "${m.name}"`;
-    const into = !(a.preds || []).some((p: any) => inS.has(p.id)), from = into ? m.id : idOf.get(a.id)!, to = into ? idOf.get(a.id)! : m.id;
-    if (closesLoop(acts, from, to)) { skipped.push({ from, to, why: why + ' (would close a loop)' }); continue; }
-    acts = acts.map((x) => (x.id === to ? { ...x, preds: [...x.preds, { id: from, type: 'FS', lag: 0 }] } : x));
-    ties.push({ from, to, why });
+  const addedActs = S.map((a) => { const s = shiftAct(a, off); return { ...s, id: idOf(a.id), cal: subCal(a), wbs: phase + (a.wbs ? ' / ' + a.wbs : ''), preds: s.preds.filter((p: any) => inS.has(p.id)).map((p: any) => ({ ...p, id: idOf(p.id) })) }; });
+  let acts: Array<Record<string, any>> = [...master.activities.map((a: any) => ({ ...a, preds: [...(a.preds || [])] })), ...addedActs];
+  for (const t of w.ties || []) {
+    acts = acts.map((x) => (x.id === t.to ? { ...x, preds: [...x.preds, { id: t.from, type: 'FS', lag: 0 }] } : x));
   }
   const project = withHorizon({ makeCalendar }, { ...master, calendars: cal.calendars, resources, activities: acts }, master);
-  return { ...base, phase, project, prefix: pre, added: added.map((a) => a.id), renamed, ties, skippedTies: skipped };
+  return { ...w, ok: true, mode, calendars: { added: cal.added, shared: cal.shared }, warnings, project };
 }
 
 export function mergeImpact(E: { solveCPM: (p: any) => any }, master: Record<string, any>, merged: Record<string, any>, ties: ReadonlyArray<SubMergeTie> = []): SubMergeImpact {

@@ -1,2 +1,2 @@
-export { scriptState } from '../logic/scriptRun.js';
-export { menuState as projectMenuState } from '../logic/projectMenu.js';
+export { scriptState } from '../logic/scriptRun.ts';
+export { menuState as projectMenuState } from '../logic/projectMenu.ts';

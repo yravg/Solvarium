@@ -5,11 +5,11 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as RM from '../logic/resModel.js';
-import * as PR from '../logic/periods.js';
-import * as OT from '../logic/overtime.js';
-import * as OB from '../logic/overtimeObjects.js';
-import * as CB from '../logic/calendarBook.js';
-import { usageOf, planContext } from '../logic/plan.js';
+import * as PR from '../logic/periods.ts';
+import * as OT from '../logic/overtime.ts';
+import * as OB from '../logic/overtimeObjects.ts';
+import * as CB from '../logic/calendarBook.ts';
+import { usageOf, planContext } from '../logic/plan.ts';
 import { fmtDay, monthYear } from '../../i18n/format.js';
 import { S, mono, useLive, Btn, Pill, Tabs, Check, Sel, n0, n1, n2, saveProject } from './c05ui.tsx';
 import type { WinWindowProps } from './winApi.ts';

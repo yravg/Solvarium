@@ -1,6 +1,6 @@
-// F207 Pipeline (option E): the pure part behind the pipeline canvas (app/src/workspace/logic/pipeline.js), run on the
+// F207 Pipeline (option E): the pure part behind the pipeline canvas (app/src/workspace/logic/pipeline.ts), run on the
 // Riverside Depot demo sample from engine.js. Run: node scripts/test-ws-pipeline.mjs
-import * as P from '../src/workspace/logic/pipeline.js';
+import * as P from '../src/workspace/logic/pipeline.ts';
 import { buildConstruction, solveCPM } from '../src/engine/engine.js';
 import { runHealth } from '../src/agent/dcma.js';
 import * as E from '../src/engine/engine.js';

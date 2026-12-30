@@ -4,9 +4,9 @@
 // run when the plan is levelled, from the stages otherwise), and the rule that an interruptible activity must not be linked to its interrupter.
 import React, { useMemo, useState, Fragment } from 'react';
 import { tr } from '../../i18n/index.js';
-import { pressable } from '../logic/gridA11y.js';
+import { pressable } from '../logic/gridA11y.ts';
 import * as IN from '../logic/interruptions.js';
-import { solve, fmtWhen } from '../logic/c02common.js';
+import { solve, fmtWhen } from '../logic/c02common.ts';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Check, inp, lbl, mono } from './c02ui.tsx';
 import type { NoteKind } from './c02ui.tsx';
 

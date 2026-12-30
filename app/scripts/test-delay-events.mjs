@@ -12,8 +12,8 @@ import { delayCandidates, logProposal, toEvent, isLogged, eotPick, eotNeed, eotA
 import { contextTurn, contextChatTurn } from '../src/agent/contextAnswer.ts';
 import { actionDecide } from '../src/agent/answersApp.ts';
 import { routeAnswer } from '../src/agent/answers.ts';
-import { buildDraft } from '../src/agent/draftChat.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { buildDraft } from '../src/agent/draftChat.ts';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { historyActions } from '../src/state/history.ts';
 import * as H from '../src/workspace/logic/undoHistory.ts';
 

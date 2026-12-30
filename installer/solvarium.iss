@@ -62,12 +62,14 @@ Name: "addtopath"; Description: "Add 'solvarium' command to your user PATH"; Gro
 
 [Files]
 Source: "{#StageDir}\solvarium-server.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#StageDir}\solvarium-mcp.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\solvarium-ctl.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\Start Solvarium.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\Stop Solvarium.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\solvarium.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\VERSION"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\dist\*"; DestDir: "{app}\dist"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#StageDir}\docs\*"; DestDir: "{app}\docs"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 Source: "..\engine-rs\crates\solvarium-desktop\icons\icon.ico"; DestDir: "{app}"; DestName: "solvarium.ico"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE-BRAND.md"; DestDir: "{app}"; Flags: ignoreversion

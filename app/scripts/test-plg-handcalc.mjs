@@ -28,16 +28,16 @@
 import * as E from '../src/engine/engine.js';
 import { nodeRuleWorker } from './lib-rule-worker.mjs';
 import { rulePackage } from './lib-plg-rules.mjs';
-import * as P from '../src/plugins/rulePoints.js';
-import { runRule } from '../src/plugins/engineHost.js';
-import { rulesOf, compareRules, usePriorityRule, runPoint, planHash } from '../src/plugins/engineRules.js';
+import * as P from '../src/plugins/rulePoints.ts';
+import { runRule } from '../src/plugins/engineHost.ts';
+import { rulesOf, compareRules, usePriorityRule, runPoint, planHash } from '../src/plugins/engineRules.ts';
 import { setEngineRules, usedRules, missingRules } from '../src/plugins/engineList.js';
 import { ruleStampItems } from '../src/analysis/parity/stamp.ts';
 import { spiderActions } from '../src/state/spider.ts';
 import { ioActions } from '../src/state/io.js';
-import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
-import { stamp, execHtml } from '../src/analysis/reports/pack.js';
-import { rankBoard } from '../src/community/challenge.js';
+import { levelWithOptions } from '../src/workspace/logic/engineOptions.ts';
+import { stamp, execHtml } from '../src/analysis/reports/pack.ts';
+import { rankBoard } from '../src/community/challenge.ts';
 import { tr } from '../src/i18n/index.ts';
 
 globalThis.Worker = function NodeWorker() { return nodeRuleWorker(); };

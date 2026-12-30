@@ -2,11 +2,11 @@
 // off: click to run the CPM). The "auto-recalc" chip is the project flag of the project properties (ext.F23.autoRecalc). State: workspace/logic/calcState.js.
 import { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.ts';
-import { calcState, indicatorModel, incrementalOf } from '../logic/calcState.js';
+import { calcState, indicatorModel, incrementalOf } from '../logic/calcState.ts';
 import { autoRecalcOf } from '../../state/workspace.ts';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
-import { openGuideById } from '../../help/plannerGuidesMap.js';
-import TermPopover from '../../help/TermPopover.jsx';
+import { openGuideById } from '../../help/plannerGuidesMap.ts';
+import TermPopover from '../../help/TermPopover.tsx';
 
 const hms = (at) => { const d = new Date(at); const p = (n) => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); };
 const hm = (at) => { const d = new Date(at); const p = (n) => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()); };

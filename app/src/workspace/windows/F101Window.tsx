@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { Chip, Btn, Sec, Check, Callout, lead, useRev } from './c07kit.tsx';
 import type { C07Api } from './c07kit.tsx';
 import { copyText } from './c11kit.tsx';
-import * as P from '../logic/projectMenu.js';
+import * as P from '../logic/projectMenu.ts';
 import { confirmDialog } from '../../util/appDialog.ts';
 
 type TranslateFn = (k: string, v?: Record<string, unknown>) => string;

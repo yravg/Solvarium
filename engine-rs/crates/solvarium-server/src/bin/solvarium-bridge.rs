@@ -5,8 +5,9 @@
 //! - `solvarium-bridge <tool | tools | help | manifest | contract | registry> [...]`
 
 use serde_json::json;
+use solvarium_bridge::catalog::committed_manifest;
 use solvarium_server::{bridge, config};
-use std::process::{Command, ExitCode};
+use std::process::ExitCode;
 
 fn run_key_cmd(args: &[String]) -> ExitCode {
     let env = config::env_now();
@@ -60,7 +61,7 @@ fn run_key_cmd(args: &[String]) -> ExitCode {
                 }
             }
         }
-        "list" => {
+        "list" | "usage" => {
             let list: Vec<_> = ks.list().into_iter().map(|k| k.to_json()).collect();
             println!("{}", serde_json::Value::Array(list));
             ExitCode::SUCCESS
@@ -167,33 +168,42 @@ fn main() -> ExitCode {
                 }
             }
         }
-        _ => {
-            // Forward tool CLI invocations directly to server/bridge/solv.mjs preserving exact flags and exit codes (0..7)
-            let env = config::env_now();
-            let root = match config::find_root(&env) {
-                Ok(r) => r,
-                Err(e) => {
-                    eprintln!("solvarium-bridge: {e}");
-                    return ExitCode::FAILURE;
-                }
-            };
-            let node_bin = std::env::var("SCHEDMATE_NODE_BIN")
-                .ok()
-                .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| "node".into());
-            let solv_js = root.join("server").join("bridge").join("solv.mjs");
-            match Command::new(&node_bin)
-                .arg("--no-warnings")
-                .arg(&solv_js)
-                .args(&args)
-                .status()
-            {
-                Ok(s) => ExitCode::from(s.code().unwrap_or(1) as u8),
-                Err(e) => {
-                    eprintln!("solvarium-bridge: {e}");
-                    ExitCode::FAILURE
-                }
+        "manifest" => match committed_manifest() {
+            Ok(mf) => {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&mf).unwrap_or_else(|_| "{}".into())
+                );
+                ExitCode::SUCCESS
             }
+            Err(e) => {
+                eprintln!("solvarium-bridge: {e}");
+                ExitCode::from(1)
+            }
+        },
+        "tools" => match committed_manifest() {
+            Ok(mf) => {
+                let names: Vec<&str> = mf.tools.iter().map(|t| t.name.as_str()).collect();
+                println!("{}", json!({ "count": names.len(), "tools": names }));
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("solvarium-bridge: {e}");
+                ExitCode::from(1)
+            }
+        },
+        "help" | "" | "--help" | "-h" => {
+            println!(
+                "solvarium-bridge {}\nUsage:\n  solvarium-bridge serve [--port 55190] [--host 127.0.0.1]\n  solvarium-bridge mcp\n  solvarium-bridge key add <label> [--plan free|pro] [--toolsets a,b] | list | revoke <id> | plan <id> <free|pro>\n  solvarium-bridge tools | manifest",
+                bridge::BRIDGE_VERSION
+            );
+            ExitCode::SUCCESS
+        }
+        other => {
+            eprintln!(
+                "unknown_tool: {other} (use 'solvarium-bridge tools' to list tools or 'solvarium-bridge mcp' for JSON-RPC)"
+            );
+            ExitCode::from(5)
         }
     }
 }

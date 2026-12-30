@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/index.js';
-import { LEARN_LESSONS } from '../../learn/learnCheckers.js';
+import { LEARN_LESSONS } from '../../learn/learnCheckers.ts';
 import {
   LEARN_EVENT,
   readLearnProgress,
   learnProgressSummary,
   resetLessonProgress,
-} from '../../learn/learnStore.js';
-import { launchLearnLesson } from '../../learn/LearnLessonHost.jsx';
-import { lt } from '../../learn/learnI18n.js';
+} from '../../learn/learnStore.ts';
+import { launchLearnLesson } from '../../learn/LearnLessonHost.tsx';
+import { lt } from '../../learn/learnI18n.ts';
 import { injectCss } from './injectCss.ts';
 import css from './f221.css?inline';
 

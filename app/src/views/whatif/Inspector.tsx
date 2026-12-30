@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Select } from '../../design/ui/index.jsx';
 import { addDays, daysBetween } from '../../io/xlsxGantt.js';
-import { trialSeries } from '../../workspace/logic/whatIfFile.js';
+import { trialSeries } from '../../workspace/logic/whatIfFile.ts';
 import { labels, signed, pretty } from './labels.ts';
 
 export interface WhatIfPred {

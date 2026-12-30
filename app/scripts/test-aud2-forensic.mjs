@@ -6,7 +6,7 @@ import { outOfSequence, oosSummary } from '../src/analysis/forensics/oos.ts';
 import { asPlannedAsBuilt, asBuiltMd } from '../src/analysis/forensics/asBuilt.ts';
 import { solveFrom } from '../src/state/commit.ts';
 import { calcPanelRows, latestActual, readCalcOptions, commitCalcOption } from '../src/analysis/forensics/calcPanel.ts';
-import * as TIA from '../src/analysis/forensics/tia.js';
+import * as TIA from '../src/analysis/forensics/tia.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };

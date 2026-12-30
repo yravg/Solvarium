@@ -1,6 +1,6 @@
 // W19 area density (G45): people per work area per day, and the areas above a limit. Hand-computed on a 4-activity schedule.
 // Usage: npm run test:alice
-import { areasOf, areaDensity } from '../src/workspace/logic/areaDensity.js';
+import { areasOf, areaDensity } from '../src/workspace/logic/areaDensity.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };

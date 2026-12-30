@@ -7,10 +7,10 @@ import { engineApi } from '../src/engine/engineApi.js';
 import * as E from '../src/engine/engine.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
-import { addBaselineCopy, previewUpdateBaseline, snapshotProject } from '../src/analysis/baselines/baselines.js';
+import { addBaselineCopy, previewUpdateBaseline, snapshotProject } from '../src/analysis/baselines/baselines.ts';
 import { evaluateGlobalChange, DEFAULT_GC_SPECS } from '../src/analysis/globalChange/globalChange.ts';
-import { curveWeights, prorateCurve21 } from '../src/workspace/logic/curves.js';
-import { engineAsync, serve } from '../src/workspace/logic/engineJob.js';
+import { curveWeights, prorateCurve21 } from '../src/workspace/logic/curves.ts';
+import { engineAsync, serve } from '../src/workspace/logic/engineJob.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = join(HERE, '..', 'src', 'engine', 'wasm', 'pkg', 'solvarium_wasm.js');

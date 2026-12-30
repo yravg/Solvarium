@@ -3,9 +3,9 @@
 // The round record lives on the project (ext.F67), so it is saved with every version; the schedule changes only through F34's Apply (perfApply.js).
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import * as M from '../logic/measure.js';
-import * as P from '../logic/perfInput.js';
-import { applyPeriod } from '../logic/perfApply.js';
+import * as M from '../logic/measure.ts';
+import * as P from '../logic/perfInput.ts';
+import { applyPeriod } from '../logic/perfApply.ts';
 import { nextPeriod, fmtDate } from '../../projects/store.ts';
 import { writeXlsx, download } from '../../analysis/forensics/xlsx.ts';
 import F67Targets from './F67Targets.tsx';

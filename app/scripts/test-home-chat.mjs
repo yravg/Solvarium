@@ -3,8 +3,8 @@
 // Usage (from app/): node scripts/test-home-chat.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as H from '../src/chat/homeChat.js';
-import * as R from '../src/chat/runs.js';
+import * as H from '../src/chat/homeChat.ts';
+import * as R from '../src/chat/runs.ts';
 import { createSessions } from '../src/agent/sessions.ts';
 import { PRESETS } from '../src/agent/presets.ts';
 import chat from '../src/i18n/ws/chat.json' with { type: 'json' };

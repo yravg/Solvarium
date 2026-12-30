@@ -3,7 +3,7 @@
 // Usage: npm run test:discord
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as N from '../src/alerts/notify.js';
+import * as N from '../src/alerts/notify.ts';
 import { CHANNELS as DIST } from '../src/analysis/reports/distribution.ts';
 import ws from '../src/i18n/ws/alerts.json' with { type: 'json' };
 
@@ -62,5 +62,5 @@ const { createPublicApi } = await import('../../server/publicApi.mjs');
 const f76 = src('src/workspace/windows/F76Window.tsx');
 ok(N.WEBHOOK_CHANNELS.every(c => f76.includes("'f76-hook-' + c") || f76.includes('f76-hook-')) && f76.includes('data-testid="f76-send"') && f76.includes('N.saveWebhookConfig'), 'F76 has the channel form and Send');
 for (const k of ['hooks_title', 'hooks_note', 'ch_discord', 'hooks_save', 'send']) ok(ws.en['ws.alr.' + k] && ws.id['ws.alr.' + k], k + ' in EN and ID');
-ok(!/discord\.com\/api\/webhooks\/\d{6,}/.test(f76 + src('src/alerts/notify.js')), 'no real webhook URL is committed');
+ok(!/discord\.com\/api\/webhooks\/\d{6,}/.test(f76 + src('src/alerts/notify.ts')), 'no real webhook URL is committed');
 console.log('discord: ' + n + ' checks passed');

@@ -1,8 +1,8 @@
 // W-69 / PRT-001: portfolio activity levelling with reserves, shared materials and shared financing (opt-in prog.levelMode 'activity').
 // Hand-computed on synthetic members (no client data). Usage: node scripts/test-portfolio-shared.mjs
 import * as E from '../src/engine/engine.js';
-import * as PF from '../src/workspace/logic/portfolio.js';
-import { activityLevel } from '../src/workspace/logic/portfolioActivity.js';
+import * as PF from '../src/workspace/logic/portfolio.ts';
+import { activityLevel } from '../src/workspace/logic/portfolioActivity.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); if (!c) fails++; };

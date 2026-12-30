@@ -1,8 +1,8 @@
-// COM-003: the repro pack (app/src/community/repro.js). The construction demo packs with no original name, the sandbox CPM equals the
+// COM-003: the repro pack (app/src/community/repro.ts). The construction demo packs with no original name, the sandbox CPM equals the
 // source CPM, the hashes are stable, a changed pack is refused, and each scope and option keeps or drops what it says.
 // Usage: node scripts/test-community-repro.mjs
 import { buildConstruction, buildJ30, solveCPM, makeCalendar } from '../src/engine/engine.js';
-import { buildReproPack, openInSandbox, leaks, packHash, hashOf, validatePack, FORMAT } from '../src/community/repro.js';
+import { buildReproPack, openInSandbox, leaks, packHash, hashOf, validatePack, FORMAT } from '../src/community/repro.ts';
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

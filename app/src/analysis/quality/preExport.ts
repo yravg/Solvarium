@@ -1,7 +1,7 @@
 // Pre-export DCMA check (audit v2, W4): the strict DCMA 14 run on the project about to be written, split into the checks the file
 // lets a reader score and the ones that will be N/A because data is missing (no baseline, no resources, no solved CPM ...).
 // An N/A check is listed with its reason and never presented as a pass. Pure: the XER export dialog calls it on the project it writes.
-import { runScheme, presetScheme } from './metrics.js';
+import { runScheme, presetScheme } from './metrics.ts';
 import { scheduleOf } from './schedule.ts';
 
 /** { na: [{ no, code, name, status: 'n/c', why }], scored: [{ no, code, name, status, text }] } for the 14 DCMA checks; cpm = the solved CPM the export writes. */

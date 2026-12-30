@@ -4,8 +4,8 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { scheduleSig } from '../../analysis/risk/runState.ts';
-import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, subjectsOf, metricsOf, readout, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, snapshotOf, publishedRisk, withoutF66Run, compareRuns, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
-import { finishTriples } from '../logic/riskScenarios.js';
+import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, subjectsOf, metricsOf, readout, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, snapshotOf, publishedRisk, withoutF66Run, compareRuns, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.ts';
+import { finishTriples } from '../logic/riskScenarios.ts';
 import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.ts';
 import F66Qsra from './F66Qsra.tsx';
 import F66Dist from './F66Dist.tsx';
@@ -17,6 +17,7 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl3k.json' with { type: 'json' };
 import RISK_UI from '../../i18n/ws/riskui.json' with { type: 'json' };
 import { SPIDER_RSC_MAX } from '../../analysis/risk/spiderSampler.ts';
+import { SourceBadge } from './F48RuleBookPanels.tsx';
 import type { WinWindowProps } from './winApi.ts';
 
 addStrings(strings);
@@ -183,6 +184,15 @@ export default function F66Window({ api, props }: WinWindowProps) {
       ) : null}
       {report ? <div className="c4-note" style={{ padding: '6px 14px 0' }} data-testid="f66-report">{report}</div> : null}
       {err ? <div className="c4-note c4-bad" style={{ padding: '4px 14px' }} data-testid="f66-err">{err}</div> : null}
+      {s.rulebookRiskTemplate ? (
+        <div className="f48-f66-strip" data-testid="f66-rulebook-strip">
+          <b>Rule Book Risk Template</b>
+          <SourceBadge sourceKind={s.rulebookRiskTemplate.sourceKind} sourceNote={s.rulebookRiskTemplate.sourceNote} />
+          <span>{(s.rulebookRiskTemplate.durationRanges || []).length} phase ranges · {(s.rulebookRiskTemplate.riskEvents || []).length} risk events</span>
+          <span className="c4-grow" />
+          <Btn kind="link" onClick={() => api.open('F48', { tab: 'books' })} data-testid="f66-open-f48">Open F48</Btn>
+        </div>
+      ) : null}
       {/* UX-06: nothing to sample yet -> say so and offer the two one-click ways to get ranges */}
       {!Object.keys(live.inputs).length && !s.events.length ? (
         <div className="c4-sec warn" style={{ margin: '6px 14px 0' }} data-testid="f66-empty">

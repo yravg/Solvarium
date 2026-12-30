@@ -4,11 +4,11 @@
 //   extend  the same, then an activity that worked less than its planned workload is lengthened (solveExtended in spiderLevel.js)
 //   minimum the floor for the whole duration (useLoadMin; rcsLevelExtras maps it)
 // Hand-computed on a Mon-Fri 08-12 / 13-17 calendar, 2024-01-01 a Monday. ASSUMED rules are listed in the header of spiderRsc.js and HANDOFF.md.
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as SP from '../src/io/spider.js';
-import { solveSpiderLevel, runSpiderLevel, normalizeLevelOptions, stretchDurations, withDurations } from '../src/analysis/parity/spiderLevel.js';
-import { rcsLevelExtras, normalizeRcsOptions } from '../src/workspace/logic/calcOptions.js';
+import { solveSpiderLevel, runSpiderLevel, normalizeLevelOptions, stretchDurations, withDurations } from '../src/analysis/parity/spiderLevel.ts';
+import { rcsLevelExtras, normalizeRcsOptions } from '../src/workspace/logic/calcOptions.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); c ? passes++ : fails++; };

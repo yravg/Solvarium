@@ -1,6 +1,14 @@
 // XLG-140..144 Solvarium report standard v1.0, the DPR core (board 56; docs/references/vessel-report-standard.md sections 1-6). Pure.
 import { clock, span, moment, momentIso, dm, addDays, dayNo } from './fieldUtil.ts';
 import { isIdentity } from './fieldPob.ts';
+import {
+  requireAnalysisWasm,
+  wasmStdCoreClassRollup,
+  wasmStdCoreDayCheck,
+  wasmStdCoreLedger,
+  wasmStdCoreOpMinutes,
+  wasmStdCoreToDate,
+} from '../../engine/analysisWasmBridge.ts';
 
 export type ExtractionClass = 'A' | 'B' | 'C';
 export type CharterClassCode = 'OP' | 'WX' | 'SBO' | 'SBC' | 'BD' | 'MD';
@@ -119,11 +127,10 @@ export function coreCoverage(record: unknown, fields: CoreFieldSpec[] = CORE_FIE
   return { missing, ok: !missing.length };
 }
 
-const r1 = (x: number): number => Math.round(x * 10) / 10;
 /** opening + received - transferred - used = ROB (rob); cover = ROB / average of last7 (days, 0.1), null without use. */
 export function ledger({ opening = 0, received = 0, transferred = 0, used = 0, last7 = [] }: { opening?: number; received?: number; transferred?: number; used?: number; last7?: number[] }) {
-  const rob = opening + received - transferred - used, sum = last7.reduce((a, b) => a + b, 0);
-  return { opening, received, transferred, used, rob, cover: sum > 0 ? r1(rob * last7.length / sum) : null };
+  const w = requireAnalysisWasm('ledger', wasmStdCoreLedger(opening, received, transferred, used, Float64Array.from(last7)), Float64Array.of(0, NaN));
+  return { opening, received, transferred, used, rob: w[0], cover: Number.isNaN(w[1]) ? null : w[1] };
 }
 
 /** The report day that ends at the cut-off: from / to moments, issue by 12:00 the cut-off day, Operator sign by 18:00 the next day. */
@@ -177,11 +184,20 @@ export function sign<T extends { signed?: boolean; signoff?: DprSignInput[] }>(r
 }
 /** Previous and to-date per key from the day records (never typed); days in report order. */
 export function toDate(days: Array<{ no: string; [k: string]: unknown }>, keys: string[]) {
-  const run: Record<string, number> = Object.fromEntries(keys.map((k) => [k, 0]));
-  return days.map((d) => {
-    const row: Record<string, unknown> = { no: d.no };
-    for (const k of keys) { const v = Number(d[k]) || 0; row[k] = { today: v, previous: run[k], toDate: run[k] + v }; run[k] += v; }
-    return row;
+  if (!days.length || !keys.length) return days.map((d) => ({ no: d.no }));
+  const vals = new Float64Array(days.length * keys.length);
+  for (let d = 0; d < days.length; d++) {
+    const row = days[d];
+    for (let k = 0; k < keys.length; k++) vals[d * keys.length + k] = Number(row[keys[k]]) || 0;
+  }
+  const w = requireAnalysisWasm('toDate', wasmStdCoreToDate(vals, days.length, keys.length), new Float64Array(days.length * keys.length * 3));
+  return days.map((d, di) => {
+    const out: Record<string, unknown> = { no: d.no };
+    for (let k = 0; k < keys.length; k++) {
+      const base = (di * keys.length + k) * 3;
+      out[keys[k]] = { today: w[base], previous: w[base + 1], toDate: w[base + 2] };
+    }
+    return out;
   });
 }
 
@@ -197,16 +213,24 @@ export function parseCode(code: unknown): { cls: CharterClassCode; op: string; s
 }
 /** Log rows -> hours per class (2 decimals), total, and the rows whose code is not in the tree. */
 export function classRollup(log: Array<DprLogRow | unknown>): { hours: Record<CharterClassCode, number>; total: number; unknown: string[] } {
-  const min = Object.fromEntries(CLASSES.map((c) => [c.code, 0])) as Record<CharterClassCode, number>, unknown: string[] = [];
-  let total = 0;
-  for (const raw of log) {
-    const r = raw as DprLogRow;
+  const n = log.length;
+  const clsIdx: Record<string, number> = { OP: 0, WX: 1, SBO: 2, SBC: 3, BD: 4, MD: 5 };
+  const clsCodes = new Int32Array(n);
+  const mins = new Float64Array(n);
+  const unknown: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const r = log[i] as DprLogRow;
     const m = rowMin(r), c = parseCode(r.code);
-    if (!c) { unknown.push(String(r.code ?? '')); continue; }
-    min[c.cls] += m; total += m;
+    if (!c) { unknown.push(String(r.code ?? '')); clsCodes[i] = -1; mins[i] = 0; continue; }
+    clsCodes[i] = clsIdx[c.cls] ?? -1;
+    mins[i] = m;
   }
-  const h = (x: number): number => Math.round(x / 60 * 100) / 100;
-  return { hours: Object.fromEntries(CLASSES.map((c) => [c.code, h(min[c.code])])) as Record<CharterClassCode, number>, total: h(total), unknown };
+  const w = requireAnalysisWasm('classRollup', wasmStdCoreClassRollup(clsCodes, mins), new Float64Array(7));
+  return {
+    hours: { OP: w[0], WX: w[1], SBO: w[2], SBC: w[3], BD: w[4], MD: w[5] },
+    total: w[6],
+    unknown,
+  };
 }
 /** minutes of a log row (from / to clocks; a 'to' at or before 'from' runs past midnight) */
 export function rowMin(r: Pick<DprLogRow, 'from' | 'to'> | Record<string, unknown>): number {
@@ -217,32 +241,45 @@ export function rowMin(r: Pick<DprLogRow, 'from' | 'to'> | Record<string, unknow
 /** Minutes of the rows whose code starts with prefix ('OP.LAY'), optionally inside [fromMin, toMin) of the report day. */
 export function opMinutes(log: Array<DprLogRow | unknown>, prefix: string, { dayStart = '06:00', fromMin = 0, toMin = 1440 }: { dayStart?: string; fromMin?: number; toMin?: number } = {}): number {
   const d0 = clock(dayStart) as number;
-  let total = 0;
-  for (const raw of log) {
-    const r = raw as DprLogRow;
-    if (!(r.code === prefix || String(r.code).startsWith(prefix + '.'))) continue;
-    const a = ((clock(r.from) as number) - d0 + 1440) % 1440, b = a + rowMin(r);
-    total += Math.max(0, Math.min(b, toMin) - Math.max(a, fromMin));
+  const n = log.length;
+  if (!n) return 0;
+  const matched = new Uint8Array(n);
+  const fromArr = new Float64Array(n);
+  const minArr = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = log[i] as DprLogRow;
+    if (r.code === prefix || String(r.code).startsWith(prefix + '.')) {
+      matched[i] = 1;
+      fromArr[i] = ((clock(r.from) as number) - d0 + 1440) % 1440;
+      minArr[i] = rowMin(r);
+    }
   }
-  return total;
+  return requireAnalysisWasm('opMinutes', wasmStdCoreOpMinutes(matched, fromArr, minArr, fromMin, toMin), 0);
 }
 /** 24.0 h per stream with no gap and no overlap, from the day start. -> { streams: [{ stream, min, gaps, overlaps }], ok } */
 export function dayCheck(log: Array<DprLogRow | unknown>, { dayStart = '06:00' }: { dayStart?: string } = {}) {
-  const d0 = clock(dayStart) as number, by = new Map<string, Array<[number, number]>>();
-  for (const raw of log) {
-    const r = raw as DprLogRow;
-    const a = ((clock(r.from) as number) - d0 + 1440) % 1440;
+  const d0 = clock(dayStart) as number;
+  const n = log.length;
+  if (!n) return { streams: [] as Array<{ stream: string; min: number; gaps: number; overlaps: number }>, ok: true };
+  const names: string[] = [];
+  const map = new Map<string, number>();
+  const sids = new Uint32Array(n);
+  const starts = new Float64Array(n);
+  const ends = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = log[i] as DprLogRow;
     const st = String(r.stream ?? '');
-    if (!by.has(st)) by.set(st, []);
-    by.get(st)!.push([a, a + rowMin(r)]);
+    let id = map.get(st);
+    if (id === undefined) { id = names.length; map.set(st, id); names.push(st); }
+    const a = ((clock(r.from) as number) - d0 + 1440) % 1440;
+    sids[i] = id;
+    starts[i] = a;
+    ends[i] = a + rowMin(r);
   }
-  const streams = [...by].map(([stream, iv]) => {
-    iv.sort((x, y) => x[0] - y[0]);
-    let t = 0, gaps = 0, overlaps = 0, min = 0;
-    for (const [a, b] of iv) { if (a > t) gaps++; if (a < t) overlaps++; t = Math.max(t, b); min += b - a; }
-    if (t < 1440) gaps++;
-    return { stream, min, gaps, overlaps };
-  });
+  const w = requireAnalysisWasm('dayCheck', wasmStdCoreDayCheck(sids, starts, ends, names.length), new Float64Array(names.length * 3));
+  const streams = names.map((stream, i) => ({
+    stream, min: w[i * 3], gaps: w[i * 3 + 1], overlaps: w[i * 3 + 2],
+  }));
   return { streams, ok: streams.every((s) => s.min === 1440 && !s.gaps && !s.overlaps) };
 }
 /** twins: [{ name, kind: 'xlsx'|'pdf-text'|'pdf-image' }] of one report -> the one to read; an image-only scan alone is manual entry in v1. */

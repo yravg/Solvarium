@@ -9,14 +9,14 @@ import { bestEffort } from '../../util/safe.js';
 import {
   solveSimpleCpm,
   copyTextWithFallback,
-} from '../../workspace/logic/simpleProgress.js';
+} from '../../workspace/logic/simpleProgress.ts';
 import {
   pickDefaultTargetActivity,
   runRecoveryLab,
   runSimpleTia,
   tiaToTsv,
   buildTiaSummaryHtml,
-} from '../../workspace/logic/simpleWhatIf.js';
+} from '../../workspace/logic/simpleWhatIf.ts';
 import { L } from './simpleLabels.ts';
 import ScenarioWorkbench from './ScenarioWorkbench.tsx';
 import ScenarioMatrix from './ScenarioMatrix.tsx';

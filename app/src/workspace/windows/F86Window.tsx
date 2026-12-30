@@ -4,19 +4,19 @@
 // returns a proposal and never applies it.
 import React from 'react';
 import { Btn, Chip, Sec, Tabs } from './c04kit.tsx';
-import { loadWiki, saveWiki, getPage } from '../logic/wiki.js';
-import * as K from '../logic/skills.js';
-import { approvalError } from '../logic/approve.js';
-import * as R from '../logic/routines.js';
-import { runSkill, DEFAULT_BUDGET_MS } from '../logic/skillSandbox.js';
-import { runResearch, planExperiments } from '../logic/researchLoop.js';
+import { loadWiki, saveWiki, getPage } from '../logic/wiki.ts';
+import * as K from '../logic/skills.ts';
+import { approvalError } from '../logic/approve.ts';
+import * as R from '../logic/routines.ts';
+import { runSkill, DEFAULT_BUDGET_MS } from '../logic/skillSandbox.ts';
+import { runResearch, planExperiments } from '../logic/researchLoop.ts';
 import { runHealth, dcmaSummary } from '../../agent/dcma.js';
 import { auditOrg } from '../../projects/auditLog.ts';
-import { orgRequest, collabClient } from '../logic/collab.js';
+import { orgRequest, collabClient } from '../logic/collab.ts';
 import F86Lab from './F86Lab.tsx';
-import { summaryOf } from '../logic/boardsSkills.js';
-import { openCount, emptyState } from '../../alerts/store.js';
-import { RISK_KIND } from '../../analysis/risk/register.js';
+import { summaryOf } from '../logic/boardsSkills.ts';
+import { openCount, emptyState } from '../../alerts/store.ts';
+import { RISK_KIND } from '../../analysis/risk/register.ts';
 import { bestEffort } from '../../util/safe.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import { addStrings } from '../../i18n/index.js';
@@ -86,7 +86,7 @@ export default function F86Window({ api, props }: WinWindowProps) {
     if (!r.ok) return setMsg(t('ws.skl.trig_fail', { error: r.error }));
     const { run, ids } = R.routinesForEvents(w.routines, r.events, Object.fromEntries(w.routines.map((x: any) => [x.id, lastRun(x)])), Date.now());
     for (const x of run) await runRt(x);
-    if (app._xHooks && app._xHooks.size) await (await import('../../plugins/hooks.js')).cadenceHooks(api, r.events); // PLG-042 routine.cadence of extensions
+    if (app._xHooks && app._xHooks.size) await (await import('../../plugins/hooks.ts')).cadenceHooks(api, r.events); // PLG-042 routine.cadence of extensions
     if (ids.length) await client.takeTriggers(ids);
     setMsg(t('ws.skl.trig_done', { events: ids.length, routines: run.length }));
   };

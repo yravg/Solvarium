@@ -396,7 +396,7 @@ console.log('F23 project properties');
   await pg.click('[data-testid="f23-member"]');
   await pg.click('[data-testid="f23-save"]'); await pg.waitForTimeout(300);
   // the demo project is not saved, so a reload would rebuild it: the report's own check runs in the page (the dev server serves the module)
-  const pf = await pg.evaluate(async () => { const m = await import('/src/workspace/logic/calcReport.js'); return m.checkAborts(window.__wsApp.project).aborts.map(a => a.rule); });
+  const pf = await pg.evaluate(async () => { const m = await import('/src/workspace/logic/calcReport.ts'); return m.checkAborts(window.__wsApp.project).aborts.map(a => a.rule); });
   ok(pf.includes('portfolioNoPortfolio'), 'a member flag without a portfolio is an abort of the calculation report');
   await open(pg, 'F23', { mode: 'new' });
   ok(/1 of 2/i.test(await text(pg, '[data-testid="f23-new"]')) && await pg.locator('[data-testid="f23-new-from"]').count() === 1, 'New project step 1 of 2: name, code, version, start from');

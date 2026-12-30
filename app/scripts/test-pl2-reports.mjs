@@ -5,15 +5,15 @@ import fs from 'fs';
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { expandTemplate } from '../src/analysis/risk/uncertainty.ts';
-import { facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
+import { facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.ts';
 import * as A from '../src/analysis/reports/audience.ts';
-import { lobDemo } from '../src/workspace/logic/lob.js';
-import * as TIA from '../src/analysis/forensics/tia.js';
+import { lobDemo } from '../src/workspace/logic/lob.ts';
+import * as TIA from '../src/analysis/forensics/tia.ts';
 import * as AC from '../src/workspace/logic/activity.js';
 import { scenarioNameFrom } from '../src/agent/wording.ts';
 import { riverside, rev, edit } from './forensics-fixture.mjs';
 import * as Q from '../src/analysis/risk/qsra.ts';
-import * as MS from '../src/workspace/logic/mcSetup.js';
+import * as MS from '../src/workspace/logic/mcSetup.ts';
 import * as L from '../src/agent/analysisLive.ts';
 import { detectAnalysisIntent } from '../src/agent/analysisTools.ts';
 
@@ -86,7 +86,7 @@ ok(LV.qsra.status === 'not run', 'QSRA chart with no run: stated as not run');
 const withVis = A.audienceHtml(A.audienceReport(A.resolveAudience([], 'pmo'), { project: LP, meta, F: LF, sim: null, nar: narrative(LP, meta, LF, null, null), rows: [] }), st);
 ok((withVis.match(/<svg/g) || []).length >= 2 && withVis.includes('Time-location chart') && withVis.includes('Gantt snapshot') && withVis.includes('Key figures'), 'the report page embeds the visuals in the sections the template names');
 const aud = read('../src/analysis/reports/audience.ts');
-ok(/from '\.\.\/\.\.\/workspace\/logic\/printModel\.js'/.test(aud) && /from '\.\.\/\.\.\/workspace\/logic\/lob\.js'/.test(aud) && /from '\.\/charts\.ts'/.test(aud), 'the visuals are drawn by the modules of the live views (print model, TL chart, report charts), not redrawn');
+ok(/from '\.\.\/\.\.\/workspace\/logic\/printModel\.ts'/.test(aud) && /from '\.\.\/\.\.\/workspace\/logic\/lob\.ts'/.test(aud) && /from '\.\/charts\.ts'/.test(aud), 'the visuals are drawn by the modules of the live views (print model, TL chart, report charts), not redrawn');
 
 section('RPT-006 decision tracker: pending decisions with first-visible, informed and approved dates, age and an estimated cost of waiting');
 {
@@ -109,7 +109,7 @@ section('RPT-006 decision tracker: pending decisions with first-visible, informe
 section('the F47 Audience tab: templates, report, source links and the decision tracker on the screen (static wiring)');
 {
   const win = read('../src/workspace/windows/F47Window.tsx'), tab = read('../src/workspace/windows/F47Audience.tsx'), S = (await import('../src/i18n/ws/pl2r.json', { with: { type: 'json' } })).default;
-  ok(/const TABS = \[[^\]]*'audience'\]/.test(win) && /audience: \(\) => <F47Audience api=\{api\} \/>/.test(win) && S.en['ws.f47.tab_audience'], 'F47 has an Audience tab that renders the screen');
+  ok(/const TABS(?:: any)? = \[[^\]]*'audience'\]/.test(win) && /audience: \(\) => <F47Audience api=\{api\} \/>/.test(win) && S.en['ws.f47.tab_audience'], 'F47 has an Audience tab that renders the screen');
   ok(/A\.saveAudience\(store\.templates as never, draft as never/.test(tab) && /api\.setExt\(EXT, next, label\)/.test(tab) && /A\.SECTIONS\.map/.test(tab) && ['maxLines', 'drivers', 'hideNotRun'].every(k => tab.includes(`rule('${k}'`)), 'the team sets the sections and the three rules and saves the template on the project');
   ok(/A\.audienceReport\(tpl as never, x as never\)/.test(tab) && /facts\(api\.engine\(\), proj, startDate, prev\)/.test(tab) && /projApi\.loadVersion\(prevCut\.id\)/.test(tab), 'the report is built from the open plan, the saved version before it and the saved risk run');
   ok(/const b = A\.basisTarget\(l\); if \(b\.feature\) api\.open\(b\.feature\); else showInGantt\(api, b\.ids\)/.test(tab) && /onClick=\{\(\) => source\(l\)\}/.test(tab), 'every statement has a Source button that opens its basis');
@@ -145,27 +145,28 @@ section('AGT-004 background runs tray and notifications');
   const nf = AC.notifications({ problems: { error: 0, warn: 5 }, over: 29, proposal: { status: 'pending', summary: 'A12 duration +20%' } });
   ok(nf.map(n => n.key).join() === 'warnings,proposal' && AC.badgeCount({ running: jobs.length, notes: nf.length }) === 5, 'notifications: schedule warnings and a pending agent proposal; the bell badge counts jobs and notifications');
   ok(AC.notifications({ problems: { error: 0, warn: 5 }, over: 29, dismissed: new Set([nf[0].id]) }).length === 0, 'a dismissed notification stays dismissed');
-  const tray = read('../src/workspace/shell/ActivityList.jsx');
+  const tray = read('../src/workspace/shell/ActivityList.tsx');
   ok(/data-testid=\{'act-job-' \+ j\.id\}/.test(tray) && /data-testid=\{'act-cancel-' \+ j\.id\}/.test(tray) && /role="progressbar"/.test(tray) && /data-testid="act-proposal-accept"/.test(tray) && /data-testid=\{'act-note-' \+ n\.key\}/.test(tray), 'the tray screen draws the jobs (progress bar, Cancel) and the notifications (agent proposal with Accept / Reject)');
 }
 
 section('AST-005 on Accept the change set lands in a new scenario named from the request, or in the current draft if the user chose so');
 {
-  const chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), agent = read('../src/agent/agent.js');
+  const chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), agent = read('../src/agent/agent.ts');
   ok(/scenarioNameFrom\(message, \{ fallback: 'Agent edits' \}\)/.test(agent), 'the proposal carries a scenario name made from the request wording');
   ok(scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }) !== 'Agent edits' && scenarioNameFrom('', { fallback: 'Agent edits' }) === 'Agent edits', 'the name comes from the request; an empty request falls back to "Agent edits"', scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }));
   ok(/prop\.scenarioName \|\| .*'Agent edits'/.test(chat) && /creator: 'agent'/.test(chat), 'Accept creates a scenario with that name, created by the agent');
+  const { isDeepStrictEqual } = await import('node:util');
   const { acceptInto } = await import('../src/agent/wording.ts');
   const base = { id: 's1', name: 'Recovery A', project: { v: 1 }, order: [1], orderRule: 'LST', base: 'b0', parent: null, creator: 'user', changeBaseline: 'cb0', wasLeveled: false };
   const entry = { id: 's2', name: 'Concrete 20% Longer', project: { v: 2 }, order: [2], orderRule: 'LFT', base: 'b1', parent: 's1', creator: 'agent', changeBaseline: 'cb1', wasLeveled: true };
   const def = acceptInto([base], 's1', entry);
-  ok(def.scenarios.length === 2 && def.scenarios[1] === entry && def.activeId === 's2' && def.name === 'Concrete 20% Longer' && def.scenarios[0] === base, 'default: a new scenario named from the request becomes the active one, the earlier scenario is untouched');
+  ok(def.scenarios.length === 2 && isDeepStrictEqual(def.scenarios[1], entry) && def.activeId === 's2' && def.name === 'Concrete 20% Longer' && isDeepStrictEqual(def.scenarios[0], base), 'default: a new scenario named from the request becomes the active one, the earlier scenario is untouched');
   const dr = acceptInto([base], 's1', entry, true), cur = dr.scenarios[0];
   ok(dr.scenarios.length === 1 && dr.activeId === 's1' && dr.name === 'Recovery A', 'current draft chosen: no new scenario, the active scenario stays active');
-  ok(cur.project === entry.project && cur.order === entry.order && cur.orderRule === 'LFT' && cur.wasLeveled === true, 'the active scenario takes the edited plan, order and levelled state');
+  ok(isDeepStrictEqual(cur.project, entry.project) && isDeepStrictEqual(cur.order, entry.order) && cur.orderRule === 'LFT' && cur.wasLeveled === true, 'the active scenario takes the edited plan, order and levelled state');
   ok(cur.id === 's1' && cur.name === 'Recovery A' && cur.base === 'b0' && cur.creator === 'user' && cur.changeBaseline === 'cb0' && base.project.v === 1, 'it keeps its id, name, base, creator and change baseline (review and merge still compare against its own base)');
   const none = acceptInto([base], null, entry, true);
-  ok(none.scenarios.length === 1 && none.scenarios[0] === base && none.activeId === null && none.name === null, 'current draft with no scenario open: the working plan is the draft, no scenario is made or changed');
+  ok(none.scenarios.length === 1 && isDeepStrictEqual(none.scenarios[0], base) && none.activeId === null && none.name === null, 'current draft with no scenario open: the working plan is the draft, no scenario is made or changed');
   const tab = read('../src/views/AgentTab.tsx');
   ok(chat.includes('agentDecide(this: any, msgT: number, accept: boolean, draft = false, by = ') && chat.includes('acceptInto(this.scenarios, this.activeScenarioId, entry, draft)') && chat.includes('this.agentDecide(msgT, true, draft, by, undefined, rationale)'),'Accept routes through acceptInto with the choice, also after a large set streamed in (static wiring)');
   ok(/const accept = \(draft(?:: boolean)?\) => onDecide\(p\.t, true, !!draft/.test(tab) && tab.includes('onClick={() => accept(true)}') && tab.includes('agent-accept-draft') && tab.includes('onDecide(p.t, true)}'),'the proposal card has Accept (new scenario) and Into current draft (static wiring)');
@@ -207,7 +208,7 @@ section('QSR-004 CDF chart: Deterministic, Pre P90 and Post P90 markers, Density
   ok(ch.grid.every((r, i) => !i || (r.preWd >= ch.grid[i - 1].preWd && r.postWd >= ch.grid[i - 1].postWd)) && ch.grid.every(r => r.deltaWd === r.postWd - r.preWd) && one.grid[0].postWd === null, 'the grid rises with the percentile and gives the difference; no post column without a post run');
   const scr = read('../src/workspace/windows/F66Qsra.tsx'), win = read('../src/workspace/windows/F66Window.tsx');
   ok(['"f66-cdf"', 'testid="f66-cdf-density"', 'testid="f66-cdf-zoom"', 'testid="f66-cdf-view"', '"f66-cdf-grid"', "'f66-cdf-m-' + m.key"].every(k => scr.includes(k)), 'the F66 results screen draws the chart, the markers, the Density switch, the zoom and the Chart / Grid switch');
-  ok(/view\.post/.test(scr) && /cfg: \{ \.\.\.payload\.cfg, mode: 'post' \}/.test(read('../src/workspace/logic/mcSetup.js')),'the post curve is the same run in post-mitigation mode (same inputs, same seed)');
+  ok(/view\.post/.test(scr) && /cfg: \{ \.\.\.payload\.cfg, mode: 'post' \}/.test(read('../src/workspace/logic/mcSetup.ts')),'the post curve is the same run in post-mitigation mode (same inputs, same seed)');
   ok(win.includes('testid="f66-ev-post"') && win.includes('testid="f66-ev-type"'), 'the F66 risk table takes the type of a risk and its probability after mitigation');
 }
 
@@ -285,7 +286,7 @@ section('AST-012 thread auto-title; tags');
 
 section('ADM-002 bulk updates of constraints by prompt');
 {
-  const Ag = await import('../src/agent/agent.js');
+  const Ag = await import('../src/agent/agent.ts');
   const ask = (proj, q) => Ag.resolveEditIntent(proj, q);
   const env = p.activities.filter(a => a.wbs === 'Envelope'), late = Math.max(...env.map(a => cpm.ES[a.id])) + 15;
   const q1 = 'Set #Envelope to start no earlier than day ' + late, r1 = ask(p, q1);

@@ -2,7 +2,7 @@
 // lazy mount of the core (quick/QuickCore.jsx: key dispatcher, command palette, go to, find, context menus, tooltips, drag and drop, focus mode).
 // The single-file build is a lite edition and ships no lazy chunks: there the core stays away and nothing else breaks.
 import React from 'react';
-import { createHistory } from '../logic/history.js';
+import { createHistory } from '../logic/history.ts';
 import { useSettingsReturn } from './settingsReturn.ts';
 
 export const navHistory = createHistory(40);

@@ -2,6 +2,7 @@
 // through the inverse CDF, so correlation (correlate.js) can drive them with correlated uniforms.
 import { mulberry32 } from '../../engine/engine.js';
 import { exp, log } from '../../util/fdlibm.ts';
+import { requireAnalysisWasm, wasmRiskInverseBatch, wasmRiskNormCdfBatch, wasmRiskNormInvBatch } from '../../engine/analysisWasmBridge.ts';
 
 // ASSUMED: Spider's curve shapes are unpublished (PRD G-05; probe pack: cpm_v2_check montecarlo.txt holds 10000 whole-project samples but no per-activity O / ML / P
 // inputs, the linked _opt / _pes projects are not in the pack). These four models are this app's own selectable choices, none is claimed to be Spider's. W-45.
@@ -109,4 +110,31 @@ export function checkOmlp(id: any = undefined, s: any = undefined): any {
 export function pct(sorted: any = undefined, q: any = undefined): any {
   if (!sorted.length) return NaN;
   return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1))];
+}
+
+const DIST_CODE: Record<string, number> = { tri: 0, uni: 1, pert: 2, logn: 3 };
+
+export function normCdfBatch(xs: Float64Array): Float64Array {
+  if (!xs.length) return new Float64Array(0);
+  return requireAnalysisWasm('normCdfBatch', wasmRiskNormCdfBatch(xs), new Float64Array(xs.length));
+}
+
+export function normInvBatch(ps: Float64Array): Float64Array {
+  if (!ps.length) return new Float64Array(0);
+  return requireAnalysisWasm('normInvBatch', wasmRiskNormInvBatch(ps), new Float64Array(ps.length));
+}
+
+export function inverseBatch(
+  distCodes: Uint8Array,
+  o: Float64Array,
+  ml: Float64Array,
+  p: Float64Array,
+  u: Float64Array,
+): Float64Array {
+  if (!u.length) return new Float64Array(0);
+  return requireAnalysisWasm('inverseBatch', wasmRiskInverseBatch(distCodes, o, ml, p, u), new Float64Array(u.length));
+}
+
+export function encodeDistCode(dist?: string | null): number {
+  return dist && dist in DIST_CODE ? DIST_CODE[dist] : 0;
 }

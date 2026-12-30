@@ -9,10 +9,11 @@ import { checkExport, type ExportCheckResult } from './xerCheck.ts';
 import { addUserFields } from './xerUdf.ts';
 import { planFor, applyPlan, planDiffs, planLosses } from './xerPlan.ts';
 import { loadSpiderCalc } from '../projects/spiderCalc.ts';
-import { writeP6XML } from './p6xmlWrite.ts';
 import { p6xmlToProject, isP6XML } from './p6xml.ts';
 import { writeMSPXML, mspxmlToProject, isMSPXML } from './mspxml.ts';
 import { isoAddDays as addDays } from '../util/dates.ts'; // CODE-17
+
+import { requireIoWasm, wasmXerToP6Xml } from '../engine/ioWasmBridge.ts';
 
 export interface ProvenanceSummary {
   inserted: string[];
@@ -178,7 +179,12 @@ export async function exportVersionMSP(E: Record<string, any>, store: Record<str
 }
 
 export function xerToP6XML(xerText: string): { text: string; crossDates: string[] } {
-  const px: Record<string, any> = parseXER(xerText), code = new Map<string, string>(px.tables.TASK.rows.map((t: Record<string, any>) => [t.task_id, t.task_code]));
-  const crossDates: string[] = [...new Set(((px.tables.TASKPRED || {}).rows || []).filter((l: Record<string, any>) => l.aref || l.arls).map((l: Record<string, any>) => code.get(l.task_id) || l.task_id))] as string[];
-  return { text: writeP6XML(px as any), crossDates };
+  const w = requireIoWasm('xerToP6XML', wasmXerToP6Xml(xerText));
+  if (w.ok && typeof w.xml === 'string') {
+    return {
+      text: w.xml,
+      crossDates: Array.isArray(w.crossDates) ? w.crossDates.map(String) : [],
+    };
+  }
+  throw new Error(w.error || 'Failed to convert XER to P6 XML');
 }

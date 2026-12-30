@@ -6,7 +6,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { engineDiffOutsideFloatFix } from './engineGuard.mjs';
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
-import { crashModel, drivingNet, p6DrivingCheck, cutsAtStep } from '../src/analysis/timecost/crash.js';
+import { crashModel, drivingNet, p6DrivingCheck, cutsAtStep } from '../src/analysis/timecost/crash.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -313,7 +313,7 @@ console.log('crash data template download (T-37-08)');
   ok(/ctx\.proposeEdits\(\{ summary, edits, kind: 'set_duration'/.test(src) && /ctx\.pushUpdate\('proposal'/.test(src) && /data-testid="tc-send-review"/.test(src), 'Crash screen sends the step to the agent as a pending proposal and logs it in the Updates feed');
 }
 { // T-40-02: Data tab crash cells, inline messages
-  const { dataCrashError: ce } = await import('../src/crash/validate.js');
+  const { dataCrashError: ce } = await import('../src/crash/validate.ts');
   ok(ce({ crashCut: '', crashCost: '' }, 5) === '' && ce({ crashCut: '2', crashCost: '1500' }, 5) === '', 'empty or valid crash cells pass');
   ok(/both/.test(ce({ crashCut: '2', crashCost: '' }, 5)) && /numbers/.test(ce({ crashCut: 'x', crashCost: '10' }, 5)) && /numbers/.test(ce({ crashCut: '1', crashCost: '-3' }, 5)), 'half-filled, non-numeric and negative crash cells get a message');
   ok(/more than the duration \(5\)/.test(ce({ crashCut: '6', crashCost: '10' }, 5)), 'a max cut over the duration names the duration');

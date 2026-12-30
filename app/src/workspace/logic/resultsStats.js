@@ -2,9 +2,9 @@
 // statistics store (project.ext.F47.stats, saved with every version, so undo and version save cover it). Pure: the window passes what is on screen.
 //   ASSUMED: Spider documents the command ("Reports: Transfer to statistics"), not the layout; the columns follow the values RPT-002 lists.
 //   ASSUMED: P50 / P80 are kept as working days of the run (the MC run record keeps working days, not dates).
-import { costItems, isoOfDay } from './reportGrid.js';
+import { costItems, isoOfDay } from './reportGrid.ts';
 import { readResources } from './resModel.js';
-import { loadingModel } from './loading.js';
+import { loadingModel } from './loading.ts';
 
 export const SOURCES = ['cpm', 'lev', 'mc'];
 export const VALUES = ['finish', 'duration', 'cost', 'critical', 'peaks', 'p'];

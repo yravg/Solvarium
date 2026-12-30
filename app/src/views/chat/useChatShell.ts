@@ -2,7 +2,7 @@
 // One answer per visit is shared by every caller. status: 'loading' | 'online' | 'offline'. Offline (no server, signed out, 404)
 // is the normal local-first case: the composer keeps today's agent pipeline and model setup (chat-contract.md).
 import { useEffect, useReducer } from 'react';
-import * as A from '../../chat/api.js';
+import * as A from '../../chat/api.ts';
 
 export type ChatBillingMode = 'credits' | 'byok';
 export type ChatShellStatus = 'loading' | 'online' | 'offline';

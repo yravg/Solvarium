@@ -191,8 +191,11 @@ fn find_tail(b: &[u8], from: usize) -> Option<usize> {
 }
 
 fn parse_dictionaries(b: &[u8], encoding: &str) -> (Vec<Vec<DictEntry>>, Vec<DictEntry>) {
+    if b.len() < 10 {
+        return (Vec::new(), Vec::new());
+    }
     let mut entries = Vec::new();
-    let limit = b.len().saturating_sub(10);
+    let limit = b.len() - 10;
     let mut p = 0usize;
     while p <= limit {
         // Matches /\x67\x00([\x24-\xb4])\x00\x00\x00[\x01\x02]\x00\x05\x00/
@@ -210,12 +213,14 @@ fn parse_dictionaries(b: &[u8], encoding: &str) -> (Vec<Vec<DictEntry>>, Vec<Dic
         {
             let q0 = p + 6;
             let parsed = (|| -> Option<(String, String, usize)> {
-                let n1 = usize::from(u16_at(b, q0 + 4)?);
-                let s1 = decode_text(b.get(q0 + 6..q0 + 6 + n1)?, encoding);
-                let q1 = q0 + 6 + n1;
-                let n2 = usize::from(u16_at(b, q1 + 4)?);
-                let s2 = decode_text(b.get(q1 + 6..q1 + 6 + n2)?, encoding);
-                let q2 = q1 + 6 + n2;
+                let n1 = usize::from(u16_at(b, q0.checked_add(4)?)?);
+                let s1_start = q0.checked_add(6)?;
+                let q1 = s1_start.checked_add(n1)?;
+                let s1 = decode_text(b.get(s1_start..q1)?, encoding);
+                let n2 = usize::from(u16_at(b, q1.checked_add(4)?)?);
+                let s2_start = q1.checked_add(6)?;
+                let q2 = s2_start.checked_add(n2)?;
+                let s2 = decode_text(b.get(s2_start..q2)?, encoding);
                 if b[p + 6] == 2 {
                     Some((s2, s1, q2))
                 } else {
@@ -988,5 +993,20 @@ mod tests {
                 .any(|d| d.code == "SPRJ_COUNT_MISMATCH" && d.suggestion.is_some())
         );
         assert!(val_m.diagnostics.iter().all(|d| d.suggestion.is_some()));
+    }
+
+    #[test]
+    fn truncated_sprj_payloads_return_err_without_panic() {
+        for len in 0..=15usize {
+            let mut buf = vec![0x67u8; len];
+            if len >= 4 {
+                buf[0..4].copy_from_slice(&SPRJ_MAGIC.to_le_bytes());
+            }
+            let _ = parse_sprj_layout(&buf, "utf-8");
+            let _ = validate_sprj(&buf, "utf-8");
+        }
+        let (dicts, entries) = parse_dictionaries(b"\x67\x00\x24", "utf-8");
+        assert!(dicts.is_empty());
+        assert!(entries.is_empty());
     }
 }

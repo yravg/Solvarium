@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { airl, auditSchedule, buildConstruction, buildFromSMText, buildJ30, makeCalendar, makeOrder, solveCPM } from '../src/engine/engine.js';
 import { engineApi } from '../src/engine/engineApi.js';
-import { solveRcpspRlJs } from '../src/engine/rcpspRl.js';
+import { solveRcpspRlJs } from '../src/engine/rcpspRl.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../..');
@@ -70,23 +70,17 @@ check('level-60 fixture is verified, deterministic for fixed seed, and beats LFT
   assert.deepEqual(a, b);
 });
 
-check('ADR 0003 option-gating (JS): default engineApi.rcpspAuto never invokes rcpsp-rl unless requested', () => {
-  const prevFlag = engineApi.flag;
-  try {
-    engineApi.flag = false;
-    const j30 = buildJ30();
-    const defOut = engineApi.rcpspAuto(j30, { seed: 12, schedules: 150 });
-    assert.equal(defOut.ok, true);
-    assert.notEqual(defOut.engine, 'rcpsp-rl');
+check('ADR 0003 option-gating: default engineApi.rcpspAuto never invokes rcpsp-rl unless requested', () => {
+  const j30 = buildJ30();
+  const defOut = engineApi.rcpspAuto(j30, { seed: 12, schedules: 150 });
+  assert.equal(defOut.ok, true);
+  assert.notEqual(defOut.engine, 'rcpsp-rl');
 
-    const optOut = engineApi.rcpspAuto(j30, { engine: 'rcpsp-rl', seed: 12, schedules: 300 });
-    assert.equal(optOut.ok, true);
-    assert.equal(optOut.engine, 'rcpsp-rl');
-    assert.equal(optOut.verified, true);
-    assert.equal(optOut.makespan, 43);
-  } finally {
-    engineApi.flag = prevFlag;
-  }
+  const optOut = engineApi.rcpspAuto(j30, { engine: 'rcpsp-rl', seed: 12, schedules: 300 });
+  assert.equal(optOut.ok, true);
+  assert.equal(optOut.engine, 'rcpsp-rl');
+  assert.equal(optOut.verified, true);
+  assert.equal(optOut.makespan, 43);
 });
 
 check('solveRcpspRlJs rejects schedules that fail auditSchedule instead of returning ok: true', () => {

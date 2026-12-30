@@ -3,8 +3,8 @@ import { useAppRev } from './c08kit.tsx';
 import { Chip, Btn, Sec, Kpi, Tabs } from './c07kit.tsx';
 import { tr, useLocale } from '../../i18n/index.js';
 import { createAuditLog } from '../../projects/auditLog.ts';
-import { solveRcpspRlJs } from '../../engine/rcpspRl.js';
-import { loadEvents } from '../../analysis/forensics/tia.js';
+import { solveRcpspRlJs } from '../../engine/rcpspRl.ts';
+import { loadEvents } from '../../analysis/forensics/tia.ts';
 import { loadRegister } from '../../analysis/forensics/eot.ts';
 import {
   SOLAR_VBP_GOLDEN,
@@ -12,7 +12,7 @@ import {
   hydrateValueSpec,
   lockSdpmTargets,
   normalizeProjectForEngine,
-} from '../../analysis/value/valueFunction.js';
+} from '../../analysis/value/valueFunction.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 const fmtMoney: any = (n: any) => {

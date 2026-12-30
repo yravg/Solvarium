@@ -6,7 +6,7 @@ import { wrapIndex } from '../src/util/modalFocus.ts';
 import { TABLES, loadTable } from '../src/i18n/index.ts';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import a11y from '../src/i18n/ws/a11y.json' with { type: 'json' };
-import { CMD_LABELS } from '../src/workspace/logic/commandLabels.js';
+import { CMD_LABELS } from '../src/workspace/logic/commandLabels.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -46,7 +46,7 @@ for (const s of ['role="menuitem" tabIndex={-1}', "case 'ArrowDown'", "case 'Arr
 // ---- QA-18: focus trap and return
 ok(wrapIndex(3, 2, false) === 0 && wrapIndex(3, 0, true) === 2, 'Tab wraps at both ends');
 ok(wrapIndex(3, 1, false) === -1 && wrapIndex(3, -1, false) === 0 && wrapIndex(3, -1, true) === 2 && wrapIndex(0, 0, false) === -1, 'Tab inside the list is left to the browser; from outside it enters');
-ok(src('main.jsx').includes('installModalFocus()'), 'main.jsx installs the dialog focus manager');
+ok(src('main.tsx').includes('installModalFocus()'), 'main.jsx installs the dialog focus manager');
 
 // ---- UX-18: Indonesian coverage of the strings the review saw in English
 const en = TABLES.en, id = TABLES.id;
@@ -62,7 +62,7 @@ const SAME_OK = new Set(['ws.tab.gantt', 'ws.tab.data', 'ws.gt.h_dur', 'ws.kpi.s
 for (const key of Object.keys(a11y.en)) if (!SAME_OK.has(key)) ok(a11y.en[key] !== a11y.id[key], 'translated, not copied: ' + key);
 const DENY = ['Total cost', 'Optimize ▸', 'Ask agent to accelerate', 'Rules (built-in)', "'Activities'", "'Resources'", "'Timeline'", "'Materials'", "'ACTIVITY'", "'CHANGE'",
   "'⇄ links on'", "'▦ WBS on'", 'AIRL leveled — resource-feasible', "'Overloaded res-days'", "label: 'activity'", "label: 'critical'", "'How it works'", "'Drag Lab'"];
-const viewSrc = src('App.jsx') + src('state/ganttView.js') + src('workspace/shell/HeaderNav.jsx') + (src('state/agentChat.ts') + src('state/agentChatTurns.ts'));
+const viewSrc = src('App.tsx') + src('state/ganttView.js') + src('workspace/shell/HeaderNav.jsx') + (src('state/agentChat.ts') + src('state/agentChatTurns.ts'));
 for (const w of DENY) ok(!viewSrc.includes(w), 'no hard-coded English left: ' + w);
 ok(!src('views/AgentTab.tsx').includes('{greetingText()}'), 'agent greeting goes through tr()');
 ok(id['ws.hdr.g_assist'] !== id['ws.rb.c_help'], 'Assist and Help have different Indonesian names (' + id['ws.hdr.g_assist'] + ')');
@@ -86,10 +86,10 @@ ok(!hdr.includes('aria-label="Export"') && !hdr.includes('aria-label="More actio
 ok((hdr.match(/data-testid="search-settings"/g) || []).length === (hdr.match(/aria-label=\{tr\('ws\.a11y\.search_settings'\)\}/g) || []).length, 'every search-settings caret has a label');
 ok(src('views/Rail.tsx').includes("aria-label={tr('ws.a11y.collapse'"), 'rail toggles are labelled');
 ok(src('onboarding/TourLaunch.jsx').includes("aria-label={tr('tour.take')}"), 'take a tour is labelled');
-ok(/aria-label=\{[^}]*api\.t\('ws\.a11y\.layout_menu'\)/.test(src('workspace/components/SelectorBar.jsx')), 'layout ▾ is labelled');
+ok(/aria-label=\{[^}]*api\.t\('ws\.a11y\.layout_menu'\)/.test(src('workspace/components/SelectorBar.tsx')), 'layout ▾ is labelled');
 // static sweep: a <button> whose only child is a glyph must have aria-label (the files this track touched)
 const GLYPH = /<button\b((?:(?!>)[\s\S])*)>\s*(?:[▾▴▸◂‹›⤓⋯↑×✕?]|\{[^{}]*'[▾▴▸‹›]'[^{}]*\})\s*<\/button>/g;
-for (const f of ['views/Header.tsx', 'views/Rail.tsx', 'workspace/components/SelectorBar.jsx', 'views/AgentTab.tsx']) {
+for (const f of ['views/Header.tsx', 'views/Rail.tsx', 'workspace/components/SelectorBar.tsx', 'views/AgentTab.tsx']) {
   for (const m of src(f).matchAll(GLYPH)) ok(/aria-label=/.test(m[1]), f + ': icon-only button has aria-label: ' + m[0].slice(0, 90));
 }
 

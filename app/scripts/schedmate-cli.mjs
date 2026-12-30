@@ -4,7 +4,7 @@
 // Every path is relative to --root (default: the current folder); a path that climbs out of it is refused. Exit 0 clean, 1 warnings, 2 aborted / refused.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, statSync, unlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { cliExecute, parseArgs } from '../src/workspace/logic/cmdCli.js';
+import { cliExecute, parseArgs } from '../src/workspace/logic/cmdCli.ts';
 import { normPath } from '../src/workspace/logic/cmdSession.js';
 import * as E from '../src/engine/engine.js';
 

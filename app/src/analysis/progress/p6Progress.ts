@@ -1,5 +1,12 @@
 import { solveLiveDates } from '../baselines/baselineSync.ts';
 import { effectivePct, normalizeStatus } from './progressModel.ts';
+import {
+  requireAnalysisWasm,
+  wasmP6PreviewUpdateProgress,
+  wasmP6ProgressLinePoints,
+  wasmP6RecalcAsgCosts,
+  wasmP6SpotlightActivities,
+} from '../../engine/analysisWasmBridge.ts';
 
 const num = (v: unknown): number => (Number.isFinite(+(v as number)) ? +(v as number) : 0);
 
@@ -48,41 +55,56 @@ export function previewUpdateProgress(project: any, { newDataDate, scopeIds = nu
   const targetDd = num(newDataDate ?? ((project.dataDate | 0) + 5));
   const scope = Array.isArray(scopeIds) && scopeIds.length ? new Set(scopeIds) : null;
   const live = solveLiveDates(project);
-  const changes: ProgressChangeRow[] = [];
-  for (const a of project.activities || []) {
-    if (scope && !scope.has(a.id)) continue;
-    const dur = Math.max(0, num(a.dur));
-    const es = a.id in live.starts ? live.starts[a.id] : num(a.es ?? a.start);
-    const ef = a.id in live.finishes ? live.finishes[a.id] : num(a.ef ?? a.finish ?? (es + dur));
-    const curStatus = normalizeStatus(a);
-    if (curStatus === 'Complete') continue;
-    if (es >= targetDd && curStatus !== 'Active') continue;
-    let nextStatus = 'Active';
-    let nextRem = Math.max(0, ef - targetDd);
-    let nextPct = dur > 0 ? Math.max(0, Math.min(100, Math.round(((dur - nextRem) / dur) * 100))) : 100;
-    if (honourExpectedFinish && Number.isFinite(+a.expectedFinishDay)) {
-      nextRem = Math.max(0, num(a.expectedFinishDay) - targetDd);
-      nextPct = dur > 0 ? Math.max(0, Math.min(100, Math.round(((dur - nextRem) / dur) * 100))) : 100;
+  const acts = project.activities || [];
+  if (acts.length > 0) {
+    const n = acts.length;
+    const inScope = new Uint8Array(n);
+    const durArr = new Float64Array(n);
+    const esArr = new Float64Array(n);
+    const efArr = new Float64Array(n);
+    const stArr = new Uint8Array(n);
+    const expArr = new Float64Array(n);
+    const exStartArr = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = acts[i];
+      inScope[i] = !scope || scope.has(a.id) ? 1 : 0;
+      const d = Math.max(0, num(a.dur));
+      const es = a.id in live.starts ? live.starts[a.id] : num(a.es ?? a.start);
+      const ef = a.id in live.finishes ? live.finishes[a.id] : num(a.ef ?? a.finish ?? (es + d));
+      durArr[i] = d;
+      esArr[i] = es;
+      efArr[i] = ef;
+      const cs = normalizeStatus(a);
+      stArr[i] = cs === 'Complete' ? 2 : cs === 'Active' ? 1 : 0;
+      expArr[i] = Number.isFinite(+a.expectedFinishDay) ? num(a.expectedFinishDay) : NaN;
+      const exS = a.actStart ?? a.actualStart;
+      exStartArr[i] = exS != null ? num(exS) : NaN;
     }
-    if (targetDd >= ef || nextRem === 0) {
-      nextStatus = 'Complete';
-      nextRem = 0;
-      nextPct = 100;
+    const w = requireAnalysisWasm(
+      'previewUpdateProgress',
+      wasmP6PreviewUpdateProgress(inScope, durArr, esArr, efArr, stArr, expArr, exStartArr, targetDd, honourExpectedFinish),
+      new Float64Array(0),
+    );
+    const changes: ProgressChangeRow[] = [];
+    for (let k = 0; k < w.length; k += 6) {
+      const idx = w[k];
+      const a = acts[idx];
+      const dur = durArr[idx];
+      changes.push({
+        id: a.id,
+        name: a.name || a.id,
+        oldStatus: a.status || 'NotStart',
+        newStatus: w[k + 1] === 2 ? 'Complete' : 'Active',
+        actualStart: w[k + 2],
+        actualFinish: Number.isNaN(w[k + 3]) ? null : w[k + 3],
+        oldRem: Number.isFinite(+(a.remain ?? a.remDur)) ? +(a.remain ?? a.remDur) : dur,
+        newRem: w[k + 4],
+        newPct: w[k + 5],
+      });
     }
-    const existingStart = a.actStart ?? a.actualStart ?? es;
-    changes.push({
-      id: a.id,
-      name: a.name || a.id,
-      oldStatus: a.status || 'NotStart',
-      newStatus: nextStatus,
-      actualStart: existingStart,
-      actualFinish: nextStatus === 'Complete' ? Math.min(targetDd, ef) : null,
-      oldRem: Number.isFinite(+(a.remain ?? a.remDur)) ? +(a.remain ?? a.remDur) : dur,
-      newRem: nextRem,
-      newPct: nextPct,
-    });
+    return { targetDd, changes };
   }
-  return { targetDd, changes };
+  return { targetDd, changes: [] };
 }
 
 export function applyUpdateProgress(project: any, opts: PreviewUpdateProgressOptions = {}): { project: any; preview: { targetDd: number; changes: ProgressChangeRow[] } } {
@@ -162,28 +184,42 @@ export function applyActuals(project: any, opts: { newDataDate?: number } = {}):
 export function recalculateAssignmentCosts(project: any, { activeOnly = false, syncOvertime = true }: { activeOnly?: boolean; syncOvertime?: boolean } = {}): { project: any; count: number } {
   const rsrcRates = new Map<string, number>((project.resources || []).map((r: any) => [r.id, num(r.rate || r.costPerUnit || 100)]));
   const roleRates = new Map<string, number>((project.roles || []).map((r: any) => [String(r.id), num(r.rate || 95)]));
-  let count = 0;
-  const activities = (project.activities || []).map((a: any) => {
-    if (activeOnly && a.status === 'Complete') return a;
-    if (!Array.isArray(a.asg) || !a.asg.length) return a;
-    const asg = a.asg.map((g: any) => {
-      count++;
+  const acts = project.activities || [];
+  const budList: number[] = [];
+  const actList: number[] = [];
+  const remList: number[] = [];
+  const rateList: number[] = [];
+  for (const a of acts) {
+    if (activeOnly && a.status === 'Complete') continue;
+    if (!Array.isArray(a.asg) || !a.asg.length) continue;
+    for (const g of a.asg) {
       const rate = g.rateSource === 'override' && num(g.overrideRate) > 0
         ? num(g.overrideRate)
         : g.rateSource === 'role'
           ? (roleRates.get(String(g.role || '')) || 95)
           : (rsrcRates.get(g.rsrc) || 100);
       const ot = syncOvertime && num(g.overtimeFactor) > 0 ? num(g.overtimeFactor) : 1;
-      const effRate = rate * ot;
       const bud = num(g.budgeted || (num(g.unitsPerDay || 1) * num(a.dur || 1)));
       const act = num(g.actual);
       const rem = Number.isFinite(+g.remaining) ? +g.remaining : Math.max(0, bud - act);
-      return {
-        ...g,
-        budgetedCost: Math.round(bud * effRate),
-        actualCost: Math.round(act * effRate),
-        remainingCost: Math.round(rem * effRate),
-      };
+      budList.push(bud); actList.push(act); remList.push(rem); rateList.push(rate * ot);
+    }
+  }
+  const count = budList.length;
+  const w = count > 0
+    ? requireAnalysisWasm(
+        'recalculateAssignmentCosts',
+        wasmP6RecalcAsgCosts(Float64Array.from(budList), Float64Array.from(actList), Float64Array.from(remList), Float64Array.from(rateList)),
+        new Float64Array(count * 3),
+      )
+    : null;
+  let cursor = 0;
+  const activities = acts.map((a: any) => {
+    if (activeOnly && a.status === 'Complete') return a;
+    if (!Array.isArray(a.asg) || !a.asg.length) return a;
+    const asg = a.asg.map((g: any) => {
+      const k = cursor++;
+      return { ...g, budgetedCost: w![k * 3], actualCost: w![k * 3 + 1], remainingCost: w![k * 3 + 2] };
     });
     return { ...a, asg };
   });
@@ -193,25 +229,41 @@ export function recalculateAssignmentCosts(project: any, { activeOnly = false, s
 export function spotlightActivities(project: any, cpm: any, { startDay, endDay }: { startDay?: number; endDay?: number } = {}): { startDay: number; endDay: number; ids: string[] } {
   const s0 = num(startDay ?? project.dataDate);
   const s1 = num(endDay ?? (s0 + 5));
-  const ids: string[] = [];
-  for (const a of project.activities || []) {
+  const acts = project.activities || [];
+  if (!acts.length) return { startDay: s0, endDay: s1, ids: [] };
+  const esArr = new Float64Array(acts.length);
+  const efArr = new Float64Array(acts.length);
+  for (let i = 0; i < acts.length; i++) {
+    const a = acts[i];
     const es = num((cpm && cpm.ES && cpm.ES[a.id]) ?? a.es ?? a.start);
-    const ef = num((cpm && cpm.EF && cpm.EF[a.id]) ?? a.ef ?? a.finish ?? (es + num(a.dur)));
-    if (ef >= s0 && es <= s1) ids.push(a.id);
+    esArr[i] = es;
+    efArr[i] = num((cpm && cpm.EF && cpm.EF[a.id]) ?? a.ef ?? a.finish ?? (es + num(a.dur)));
   }
-  return { startDay: s0, endDay: s1, ids };
+  const w = requireAnalysisWasm('spotlightActivities', wasmP6SpotlightActivities(esArr, efArr, s0, s1), new Uint32Array(0));
+  return { startDay: s0, endDay: s1, ids: Array.from(w, (idx) => acts[idx].id) };
 }
 
 export function progressLinePoints(activities: any[] | null | undefined, cpm: any, dataDateDay: number): ProgressLinePoint[] {
   const dd = num(dataDateDay);
-  return (activities || []).map((a, rowIndex) => {
+  const acts = activities || [];
+  if (!acts.length) return [];
+  const esArr = new Float64Array(acts.length);
+  const efArr = new Float64Array(acts.length);
+  const compArr = new Uint8Array(acts.length);
+  const pctArr = new Float64Array(acts.length);
+  for (let i = 0; i < acts.length; i++) {
+    const a = acts[i];
     const es = num((cpm && cpm.ES && cpm.ES[a.id]) ?? a.es ?? a.start);
-    const ef = num((cpm && cpm.EF && cpm.EF[a.id]) ?? a.ef ?? a.finish ?? (es + num(a.dur)));
-    const span = Math.max(1, ef - es);
-    const pct = a.status === 'Complete' || a.done ? 100 : num(a.pctComplete);
-    const progressDay = es + span * (pct / 100);
-    const aheadBehindDays = +(progressDay - dd).toFixed(1);
-    const xDay = a.status === 'Complete' ? dd : (es > dd && pct === 0 ? dd : progressDay);
-    return { id: a.id, rowIndex, xDay, aheadBehindDays };
-  });
+    esArr[i] = es;
+    efArr[i] = num((cpm && cpm.EF && cpm.EF[a.id]) ?? a.ef ?? a.finish ?? (es + num(a.dur)));
+    compArr[i] = a.status === 'Complete' || a.done ? 1 : 0;
+    pctArr[i] = num(a.pctComplete);
+  }
+  const w = requireAnalysisWasm('progressLinePoints', wasmP6ProgressLinePoints(esArr, efArr, compArr, pctArr, dd), new Float64Array(acts.length * 2));
+  return acts.map((a, rowIndex) => ({
+    id: a.id,
+    rowIndex,
+    xDay: w[rowIndex * 2],
+    aheadBehindDays: w[rowIndex * 2 + 1],
+  }));
 }

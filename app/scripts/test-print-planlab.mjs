@@ -5,7 +5,7 @@ import { solveCPM } from '../src/engine/engine.js';
 import { printContext } from '../src/analysis/printLab/context.ts';
 import { planlabTemplates } from '../src/analysis/printLab/planlabReports.ts';
 import { trendTemplates } from '../src/analysis/printLab/trendReports.ts';
-import { decisionDelay } from '../src/workspace/logic/decisionDelay.js';
+import { decisionDelay } from '../src/workspace/logic/decisionDelay.ts';
 import { compare } from '../src/projects/demoRisk.ts';
 import { printSources } from '../src/analysis/printLab/printSources.ts';
 const file=new URL('../public/uploads/demo-files/solvarium-p6/solvarium-fpso-epcic.xer',import.meta.url);

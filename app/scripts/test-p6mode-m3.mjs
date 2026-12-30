@@ -3,14 +3,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MENUS, enabledIn } from '../src/workspace/p6mode/menu.js';
-import { ACTIONS } from '../src/workspace/p6mode/actions.js';
-import { toContextMenuItems, getSolvariumMenuItems } from '../src/workspace/p6mode/menuItems.js';
-import { keyOf, ALIAS, ONE_OF, pickOf, shortForm, noteUsed, usedOf, shortOn, setShort, USED_MAX, RECENT_MAX } from '../src/workspace/p6mode/mechanics.js';
+import { ACTIONS } from '../src/workspace/p6mode/actions.ts';
+import { toContextMenuItems, getSolvariumMenuItems } from '../src/workspace/p6mode/menuItems.ts';
+import { keyOf, ALIAS, ONE_OF, pickOf, shortForm, noteUsed, usedOf, shortOn, setShort, USED_MAX, RECENT_MAX } from '../src/workspace/p6mode/mechanics.ts';
 import { getPanels } from '../src/workspace/logic/panels.js';
 import { readRibbon, setRibbon } from '../src/workspace/logic/ribbonPref.js';
-import { P6_BARS } from '../src/workspace/logic/p6Toolbars.js';
-import { bindAsk } from '../src/workspace/p6mode/ask.js';
-import { promptOf, answer } from '../src/workspace/p6bp/prompts.js';
+import { P6_BARS } from '../src/workspace/logic/p6Toolbars.ts';
+import { bindAsk } from '../src/workspace/p6mode/ask.ts';
+import { promptOf, answer } from '../src/workspace/p6bp/prompts.ts';
 import { bus } from '../src/workspace/logic/viewBus.js';
 import p6m from '../src/i18n/ws/p6mode.json' with { type: 'json' };
 
@@ -42,7 +42,7 @@ for (const id of ['dxBarButtonProgressLine', 'p6LockToolbars', 'dxBarButtonShowO
   ok(!greyIds.has(id), `${id} is wired in Wave B`);
 // every wired key is a View row (no stray action)
 const viewKeys = new Set(rows.map(r => keyOf(r.n, r.path)).filter(Boolean));
-const viewActs = Object.keys((await import('../src/workspace/p6mode/actionsView.js')).default);
+const viewActs = Object.keys((await import('../src/workspace/p6mode/actionsView.ts')).default);
 for (const k of viewActs) ok(viewKeys.has(k), `View action ${k} is a View row`);
 // no-id rows reach an action through the caption path
 for (const r of rows.filter(x => !x.n.id)) {
@@ -195,7 +195,7 @@ eq(usedOf(pf).length, USED_MAX, 'the used list is capped');
 pf.set('used', 'junk'); eq(usedOf(pf), [], 'a stored non-list reads as empty');
 pf.set('short', 'yes'); eq(shortOn(pf), false, 'only a real true turns short menus on');
 setShort(pf, false);
-const menuSrc = readFileSync(new URL('../src/workspace/p6mode/Menu.jsx', import.meta.url), 'utf8');
+const menuSrc = readFileSync(new URL('../src/workspace/p6mode/P6Menu.tsx', import.meta.url), 'utf8');
 ok(menuSrc.includes('keep: true') && menuSrc.includes('setFull(true)'), 'the » chevron unfolds the full menu in place');
 ok(cm.includes('if (!it.keep) done()'), 'ContextMenu keeps the menu open for a keep item');
 // a run is noted as used

@@ -6,9 +6,9 @@ import { createServer } from 'node:http';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { publicStore, connectors, toCatalogue, solxToSubmission, toClientCategory, toServerCategory } from '../src/plugins/storePublic.js';
-import { listings, view, counts } from '../src/plugins/storeModel.js';
-import { writeSolx, readSolx } from '../src/plugins/solx.js';
+import { publicStore, connectors, toCatalogue, solxToSubmission, toClientCategory, toServerCategory } from '../src/plugins/storePublic.ts';
+import { listings, view, counts } from '../src/plugins/storeModel.ts';
+import { writeSolx, readSolx } from '../src/plugins/solx.ts';
 
 let fails = 0, passed = 0;
 const ok = (c, m, extra) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (c || extra === undefined ? '' : ' -> ' + JSON.stringify(extra))); if (c) passed++; else fails++; };

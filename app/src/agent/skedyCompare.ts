@@ -1,33 +1,26 @@
 import { airl, auditSchedule, makeOrder, solveCPM } from '../engine/engine.js';
-import { solveRcpspRlJs } from '../engine/rcpspRl.js';
+import { solveRcpspRlJs } from '../engine/rcpspRl.ts';
+import { requireAgentWasm, wasmAgentSkedyCompare } from '../engine/agentWasmBridge.ts';
 
-const weights = [-0.7988825730223476, -0.05401001012401314, 0.2169475274969566, -0.026788738858670842, 0.23297537215471256, -0.07748602461457035, 0.4442939211268086, 0.2310995255717447];
-
-function learnedOrder(p: any, c: any) {
-  const acts = p.activities;
-  const children = new Map<any, any>(acts.map((a: any) => [a.id, [] as any[]]));
-  for (const a of acts) for (const pred of a.preds) children.get(pred.id).push(a.id);
-  const pressure = p.resources.map((r: any) => acts.reduce((sum: any, a: any) => sum + (a.req?.[r.id] || 0) * a.dur / r.cap, 0) / Math.max(1, c.makespan));
-  const rows = acts.map((a: any) => {
-    const direct = children.get(a.id), queue = [...direct], seen = new Set<any>();
-    while (queue.length) {
-      const id = queue.pop();
-      if (!seen.has(id)) { seen.add(id); queue.push(...children.get(id)); }
-    }
-    const demand = p.resources.map((r: any) => (a.req?.[r.id] || 0) / r.cap);
-    return { id: a.id, x: [c.LF[a.id], c.TF[a.id], a.dur, direct.length, Math.max(0, ...demand), demand.reduce((s: any, v: any) => s + v, 0), seen.size, demand.reduce((s: any, v: any, i: any) => s + v * pressure[i], 0)] };
-  });
-  const scale = weights.map((_, i) => Math.max(1e-6, ...rows.map((row: any) => row.x[i])));
-  for (const row of rows) row.score = row.x.reduce((s: any, v: any, i: any) => s + v / scale[i] * weights[i], 0);
-  return rows.sort((a: any, b: any) => b.score - a.score || c.ES[a.id] - c.ES[b.id] || String(a.id).localeCompare(String(b.id))).map((row: any) => row.id);
+function learnedOrder(p: any, c: any): string[] {
+  return requireAgentWasm(
+    'learnedOrder',
+    wasmAgentSkedyCompare<string[]>({
+      fn: 'learned_order',
+      project: { activities: p.activities, resources: p.resources },
+      cpm: { makespan: c.makespan, ES: c.ES, LF: c.LF, TF: c.TF },
+    }),
+  );
 }
 
 export function compareSchedules(project: any, order: any) {
   const acts = project.activities, ids = new Set(acts.map((a: any) => a.id));
   const fail = (summary: any) => ({ ok: false, summary, sources: [] });
-  if (!acts.length || acts.length > 150 || project.resources.length > 60) return fail('Quick comparison supports 1–150 activities and up to 60 resources. Use the full leveling workspace for larger projects.');
-  if (ids.size !== acts.length || acts.some((a: any) => a.preds.some((pred: any) => !ids.has(pred.id)))) return fail('Resolve missing links or duplicate activity IDs before comparing.');
-  if (project.resources.some((r: any) => !(r.cap > 0)) || acts.some((a: any) => Object.keys(a.req || {}).some(id => !project.resources.some((r: any) => r.id === id)))) return fail('Check resource assignments and capacities before comparing.');
+  const val = requireAgentWasm(
+    'validateCompareInputs',
+    wasmAgentSkedyCompare<{ ok: boolean; error?: string }>({ fn: 'validate_compare_inputs', project: { activities: acts, resources: project.resources } }),
+  );
+  if (!val.ok) return fail(val.error || 'Invalid project for comparison.');
   const c = solveCPM(project);
   if (!c.ok) return fail('Resolve schedule logic errors before comparing.');
   const ranked: any[] = [];
@@ -52,9 +45,8 @@ export function compareSchedules(project: any, order: any) {
       if (rl.ok && rl.verified) add('RL search', rl.order);
     }
   }
-  ranked.sort((a, b) => a.days - b.days || a.moved - b.moved);
-  if (!ranked.length) return fail('No candidate passed the schedule checks. Review actual dates, constraints and resource limits. Nothing changed.');
-  const best = ranked[0];
-  const lines = ranked.map(x => `${x.label}: day ${x.days}`).join(' · ');
-  return { ok: true, ranked, sources: best.sources, summary: `Best checked: ${best.label}, finish day ${best.days}. ${best.moved} starts differ from CPM. ${lines}. No changes applied.` };
+  return requireAgentWasm(
+    'rankScheduleCandidates',
+    wasmAgentSkedyCompare<Record<string, any>>({ fn: 'rank_schedule_candidates', candidates: ranked }),
+  );
 }

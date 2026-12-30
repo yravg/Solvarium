@@ -15,23 +15,23 @@ import {
   computeProposalValueMeta,
   computeSdpmLifecycleState,
   computeForensicDelaySplit,
-} from '../src/analysis/value/valueFunction.js';
+} from '../src/analysis/value/valueFunction.ts';
 import * as E from '../src/engine/engine.js';
 import { buildConstruction, solveCPM, computeDragTable, auditSchedule } from '../src/engine/engine.js';
-import * as Agent from '../src/agent/agent.js';
+import * as Agent from '../src/agent/agent.ts';
 import { scenarioActions } from '../src/state/scenarios.ts';
 import { encodeSlvDocument, decodeSlvDocument } from '../src/io/slvFormat.js';
 import { spiderToProject } from '../src/io/spider.js';
-import { a20Project } from '../src/workspace/logic/riskScenarios.js';
+import { a20Project } from '../src/workspace/logic/riskScenarios.ts';
 import { createAuditLog } from '../src/projects/auditLog.ts';
-import { activityRows } from '../src/workspace/logic/activityLog.js';
+import { activityRows } from '../src/workspace/logic/activityLog.ts';
 import {
   SIMPLE_PLAYBOOKS,
   SDPM_VALUE_PLAYBOOKS,
   runSimplePlaybook,
   runSdpmValuePlaybook,
   answerOfflineQuestion,
-} from '../src/agent/simplePlaybooks.js';
+} from '../src/agent/simplePlaybooks.ts';
 import {
   forkProposalToF80Scenario,
   applySpecialProposalPlan,

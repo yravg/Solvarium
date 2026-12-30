@@ -2,8 +2,8 @@
 // projects, register columns NPV / IRR, Projects Hierarchy / Tree diagram, portfolio exports). Hand-computed on synthetic members. A programme without any of the
 // new records plans and reads exactly as before. Usage: node scripts/test-portfolio-props.mjs   (npm run test:portfolio-props)
 import * as E from '../src/engine/engine.js';
-import * as PF from '../src/workspace/logic/portfolio.js';
-import * as PP from '../src/workspace/logic/portfolioProps.js';
+import * as PF from '../src/workspace/logic/portfolio.ts';
+import * as PP from '../src/workspace/logic/portfolioProps.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); c ? passes++ : fails++; };

@@ -6,7 +6,7 @@ import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
 import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { preExportDcma } from '../src/analysis/quality/preExport.ts';
 import { dashboardActions } from '../src/state/dashboard.ts';
-import { facts, narrative } from '../src/analysis/reports/pack.js';
+import { facts, narrative } from '../src/analysis/reports/pack.ts';
 import { xerToProject } from '../src/io/xer.js';
 import { planFor, applyPlan } from '../src/io/xerPlan.ts';
 import { ioActions } from '../src/state/io.js';

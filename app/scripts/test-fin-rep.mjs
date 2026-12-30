@@ -21,8 +21,8 @@ const renv = (extra = {}) => ({ E, project: chain(), startDate: '2024-07-15', no
 
 // ------------------------------------------------------------------------------------------------ S-02
 await t('S-02 USERFIELDS: off by default, applied behind the switch', async () => {
-  const G = await import('../src/workspace/logic/generalReport.js');
-  const { docTable } = await import('../src/workspace/logic/docSheets.js');
+  const G = await import('../src/workspace/logic/generalReport.ts');
+  const { docTable } = await import('../src/workspace/logic/docSheets.ts');
   const def = { ...G.defaults(), unit: 'DAY', common: ['DurSum'], delBlankCol: true };
   eq(def.userFields, false, 'the switch is off in the window defaults');
   eq(G.KEPT, [], 'nothing is "kept, not applied" any more: USERFIELDS has a switch');
@@ -55,7 +55,7 @@ await t('S-02 USERFIELDS: off by default, applied behind the switch', async () =
 
 // ------------------------------------------------------------------------------------------------ S-04
 await t('S-04 Monte Carlo write allowlist: durations by default, costs and any numeric field behind the switch', async () => {
-  const R = await import('../src/workspace/logic/riskResults.js');
+  const R = await import('../src/workspace/logic/riskResults.ts');
   const run = { at: '2026-01-14T10:00:00.000Z', iterations: 1000, p: { 50: 13, 80: 15 }, cost: { 80: 4300 }, inputs: { settings: {}, inputs: { A: { o: 4, ml: 5, p: 9, dist: 'tri' }, B: { o: 3, ml: 4, p: 6, dist: 'tri' } } } };
   const base = chain();
   base.activities[0] = { ...base.activities[0], fixedCost: 100 };
@@ -77,7 +77,7 @@ await t('S-04 Monte Carlo write allowlist: durations by default, costs and any n
   eq(R.setWriteMode(pr, 'nonsense').ext.F66.write, 'dur', 'setWriteMode validates');
   eq(R.setWriteMode(pr, 'durcost').ext.F66.runs.length, 1, 'the stored runs are kept');
   // the Monte Carlo window's own Set values button goes through the same function
-  const MC = await import('../src/workspace/logic/mcSetup.js');
+  const MC = await import('../src/workspace/logic/mcSetup.ts');
   const direct = MC.setProjectValues(R.setWriteMode(pr, 'durcost'), MC.setupOf(pr), 80, run.inputs.inputs);
   eq(direct.project.activities.find(a => a.id === 'A').fixedCost, 140, 'mcSetup.setProjectValues honours the same setting');
   const act = R.setWriteMode({ ...pr, activities: pr.activities.map(x => (x.id === 'A' ? { ...x, status: 'Active', remain: 2 } : x)) }, 'durcost');
@@ -87,8 +87,8 @@ await t('S-04 Monte Carlo write allowlist: durations by default, costs and any n
 
 // ------------------------------------------------------------------------------------------------ T-07
 await t('T-07 relative priority and target dates: off by default, opt-in behind ext.F01.useRelTarget', async () => {
-  const O = await import('../src/workspace/logic/engineOptions.js');
-  const { calcMoreOf } = await import('../src/workspace/logic/activityCalc.js');
+  const O = await import('../src/workspace/logic/engineOptions.ts');
+  const { calcMoreOf } = await import('../src/workspace/logic/activityCalc.ts');
   const mk = (id, m = {}) => ({ id, name: id, dur: 3, preds: [], req: { R: 1 }, crash: null, cal: 'all7', wbs: 'Ph1', ...m });
   const two = (relY, ext) => { const p = chain({ ext }); p.activities = [mk('X'), mk('Y', relY ? { relPriority: relY } : {})]; return p; };
   eq(O.useRelTarget(two(5)), false, 'default: off');

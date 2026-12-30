@@ -90,7 +90,7 @@ console.log('F31 undo list and logbook');
 // ============================================================ F05 storage, Save as and the version manager
 console.log('F05 storage, Save as and version manager');
 {
-  const V = await import('../src/workspace/logic/versions.js');
+  const V = await import('../src/workspace/logic/versions.ts');
   const { createStore, serializeProject } = await import('../src/projects/store.ts');
   const rejects = async (f, re) => { try { await f(); } catch (e) { return re.test(e.message); } return false; };
   eq(V.versionFileName('RIV', 5), 'RIV.005', 'version file name .005'); eq(V.parseVersionFileName('RIV.005'), { code: 'RIV', ver: 5 }, 'parse .005');
@@ -210,7 +210,7 @@ const chain = (extra = {}) => {
     activities: [mk('A', 5, [], { req: { R: 1 } }), mk('B', 4, [{ id: 'A', type: 'FS', lag: 0 }]), mk('C', 3, [{ id: 'B', type: 'FS', lag: 0 }]), mk('D', 5, [])], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '£', ...extra };
 };
 {
-  const P = await import('../src/workspace/logic/perfInput.js');
+  const P = await import('../src/workspace/logic/perfInput.ts');
   const p0 = chain(), S = '2024-07-15', END = '2024-07-22'; // ddFrom 0, ddTo 7
   eq(E.solveCPM(p0).makespan, 12, 'hand: A5 + B4 + C3 = 12 before progress');
   const rec = (plan, rows, mode = 'cum') => ({ plan, input: { ...P.emptyInput(END), volMode: mode, rows }, archive: [] });
@@ -243,7 +243,7 @@ const chain = (extra = {}) => {
   r = run(p0, rec({}, { D: { pct: 0, actStart: '2024-07-17' } }), ['D']);
   ok(r.project.activities[3].status === 'Active' && r.project.activities[3].actStart === 2, '0 % with an actual start = Active');
   r = run(p0, rec({}, { D: { pct: 40 } }), ['D']);
-  const { applyProposals } = await import('../src/analysis/reports/portfolio.js');
+  const { applyProposals } = await import('../src/analysis/reports/portfolio.ts');
   const ap = applyProposals(p0, [{ id: 'D', prop: 40 }], 7).activities[3];
   ok(r.project.activities[3].remain === ap.remain && r.project.activities[3].status === ap.status, 'pct-only rule equals the progress rounds rule (applyProposals): remaining 3');
   // actual finish makes it complete; dates validated
@@ -270,9 +270,9 @@ const chain = (extra = {}) => {
   eq([...P.archiveTotals(r.project.ext.F34.archive).values()].map(t => [t.id, t.actualCost, t.matCost]), [['A', 4600, 600]], 'archive totals');
 
   // Apply over the store: next version, data date, lifecycle, stale and duplicate-date refusals
-  const { applyPeriod } = await import('../src/workspace/logic/perfApply.js');
+  const { applyPeriod } = await import('../src/workspace/logic/perfApply.ts');
   const { createStore } = await import('../src/projects/store.ts');
-  const V = await import('../src/workspace/logic/versions.js');
+  const V = await import('../src/workspace/logic/versions.ts');
   const store = createStore({ E, storage: mem() });
   const row0 = await store.createProject({ from_template: 'blank', project: p0, name: 'Chain', code: 'CH', cutoff_date: S, startDate: S });
   const cid = row0.cutoffs[0].id;
@@ -285,7 +285,7 @@ const chain = (extra = {}) => {
   ok(E.solveCPM(saved).makespan === 16 && app1.cpm.makespan === 16, 'rescheduled finish 16');
   ok((await store.loadVersion(cid)).project.activities[0].status === undefined, 'the base version is not written');
   // options: Reschedule, level as well, EVA; dry run writes nothing
-  const PA = await import('../src/workspace/logic/perfApply.js');
+  const PA = await import('../src/workspace/logic/perfApply.ts');
   eq([PA.normalizeApply({ level: true, reschedule: false }), PA.defaultApply()], [{ reschedule: false, level: false, eva: true }, { reschedule: true, level: false, eva: true }], 'level as well needs Reschedule; defaults: reschedule and EVA on, level off');
   const dr = PA.dryRun(E, { project: withRec, rec: P.readRecord(withRec), startDate: S, startIso: S, endIso: END, ids: ['A'] }, {});
   ok(!dr.written && dr.errors.length === 0 && dr.rows === 1 && dr.finishBefore === 12 && dr.finishAfter === 16 && dr.changes[0].id === 'A' && dr.changes[0].pct === 60, 'dry run: A 60 %, finish 12 -> 16, no error');
@@ -305,7 +305,7 @@ const chain = (extra = {}) => {
 // ============================================================ F36 Comparison
 console.log('F36 Comparison');
 {
-  const C = await import('../src/workspace/logic/compare.js');
+  const C = await import('../src/workspace/logic/compare.ts');
   const S = '2024-07-15';
   const base = chain(), edit = (p, id, d) => ({ ...p, activities: p.activities.map(a => (a.id === id ? { ...a, dur: d } : a)) });
   const cmp = C.sideOf('Update 1', base, S), cur = C.sideOf('Update 3', edit(base, 'A', 8), S);
@@ -403,10 +403,10 @@ console.log('F36 Comparison');
 // ---- EVA on a cost centre and on a cost component (F46 bases from the F32 cost model and the F58 centres)
 console.log('F46 EVA bases: cost centre and cost component');
 {
-  const X = await import('../src/workspace/logic/eva.js');
+  const X = await import('../src/workspace/logic/eva.ts');
   const C = await import('../src/workspace/logic/costModel.js');
-  const G = await import('../src/workspace/logic/costCentres.js');
-  const P = await import('../src/workspace/logic/perfInput.js');
+  const G = await import('../src/workspace/logic/costCentres.ts');
+  const P = await import('../src/workspace/logic/perfInput.ts');
   const { makeCtx } = await import('../src/workspace/logic/ctx.js');
   const S = '2024-07-15', p0 = chain(), cpm0 = E.solveCPM(p0);
   let m = C.emptyModel(), r = C.addComponent(m, { code: 'FX', name: 'Fixed', basis: 'fixed' }); m = r.model; const fx = r.id;
@@ -442,8 +442,8 @@ console.log('F46 EVA bases: cost centre and cost component');
 // ============================================================ F46 Earned value
 console.log('F46 Earned value');
 {
-  const X = await import('../src/workspace/logic/eva.js');
-  const P = await import('../src/workspace/logic/perfInput.js');
+  const X = await import('../src/workspace/logic/eva.ts');
+  const P = await import('../src/workspace/logic/perfInput.ts');
   const S = '2024-07-15';
   const H = 60, cal = E.makeCalendar('all7', '24/7', wk7, 0, H);
   const mk = (id, dur, preds, wbs) => ({ id, name: 'Act ' + id, dur, preds, req: { R1: 1 }, crash: null, cal: 'all7', wbs });
@@ -496,7 +496,7 @@ console.log('F46 Earned value');
 // ============================================================ F62 Trend and variance tables
 console.log('F62 Trend and variance tables');
 {
-  const T = await import('../src/workspace/logic/trendTable.js');
+  const T = await import('../src/workspace/logic/trendTable.ts');
   const S = '2024-07-15';
   const withMs = (p, over = {}) => ({ ...p, activities: [...p.activities.map(a => (over[a.id] ? { ...a, dur: over[a.id] } : a)), { id: 'MS', name: 'Handover', dur: 0, preds: [{ id: 'C', type: 'FS', lag: 0 }], req: {}, crash: null, cal: 'all7', wbs: 'Close' }] });
   const ver = (label, cutoff, over) => ({ label, cutoff, project: withMs(chain(), over), startDate: S });
@@ -536,7 +536,7 @@ console.log('F62 Trend and variance tables');
   ok(T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '2..3' }).rows.length === 3, 'report.run("variance-trend", { versions: "2..3" }) covers two versions');
   ok((() => { try { T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '0..9' }); } catch (e) { return /versions must look like/.test(e.message); } return false; })() && (() => { try { T.runReport('nope', { revs, stored: st, series: ser }); } catch (e) { return /Unknown report template/.test(e.message); } return false; })(), 'a bad range or template is refused with the reason');
   eq(T.runReport('finish-trend', { revs, stored: st, series: ser }).rows[1], ['Update 1', '2024-07-26'], 'finish trend by milestone = the CPM finish 26-Jul (F36, line 399)');
-  { const RF = await import('../src/workspace/logic/reportFormats.js'), { unzipSync, strFromU8 } = await import('fflate');
+  { const RF = await import('../src/workspace/logic/reportFormats.ts'), { unzipSync, strFromU8 } = await import('fflate');
     const rr = T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '1..4', format: 'docx' });
     eq([rr.format, rr.rep.title, rr.rep.subtitle, rr.rep.sections[0].cols[0], rr.rep.sections[0].rows.length], ['docx', 'Variance trend · monthly', 'Versions 1..4 of ' + revs.length, 'Object', rr.rows.length - 1], 'the report carries its model: title, version range, header, rows');
     ok(strFromU8(unzipSync(RF.toDocx(rr.rep))['word/document.xml']).includes('Variance trend') && T.TEMPLATES.every(x => x.outputs.join() === 'DOCX,PDF,MD,CSV,XLSX'), 'a template is written as Word; every template names DOCX, PDF, MD, CSV and XLSX');
@@ -547,9 +547,9 @@ console.log('F62 Trend and variance tables');
 // ============================================================ F54 Monthly control cycle, corrective action, change request, truncation
 console.log('F54 control cycle');
 {
-  const K = await import('../src/workspace/logic/control.js');
-  const X = await import('../src/workspace/logic/eva.js');
-  const T = await import('../src/workspace/logic/trendTable.js');
+  const K = await import('../src/workspace/logic/control.ts');
+  const X = await import('../src/workspace/logic/eva.ts');
+  const T = await import('../src/workspace/logic/trendTable.ts');
   const S = '2024-07-15';
   // cycle: data dates 15-Jul, 22-Jul, 29-Jul, 05-Aug, 12-Aug (Update 1..5): the last of each month is measured
   const dds = [0, 7, 14, 21, 28];
@@ -603,8 +603,8 @@ console.log('F54 control cycle');
 // ============================================================ F67 Measurement round
 console.log('F67 Measurement round');
 {
-  const M = await import('../src/workspace/logic/measure.js');
-  const P = await import('../src/workspace/logic/perfInput.js');
+  const M = await import('../src/workspace/logic/measure.ts');
+  const P = await import('../src/workspace/logic/perfInput.ts');
   const S = '2024-07-15';
   const withWbs = (p) => ({ ...p, name: 'Riverside', activities: p.activities.map(a => ({ ...a, wbs: a.id === 'A' || a.id === 'B' ? 'Groundworks' : 'Super' })) });
   const proj = withWbs(chain());
@@ -682,7 +682,7 @@ console.log('F67 Measurement round');
 // ============================================================ report outputs (F46, F62): Markdown, CSV, Excel, Word, print-ready page
 console.log('report formats');
 {
-  const RF = await import('../src/workspace/logic/reportFormats.js');
+  const RF = await import('../src/workspace/logic/reportFormats.ts');
   const { unzipSync, strFromU8 } = await import('fflate');
   const { parseXML, findAll } = await import('../src/io/p6xml.ts');
   const rep = { title: 'EVA <summary>', subtitle: 'Data date 22/07/24', sections: [

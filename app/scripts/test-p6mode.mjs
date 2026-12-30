@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { MENUS, TOTALS, enabledIn } from '../src/workspace/p6mode/menu.js';
-import { ACTIONS } from '../src/workspace/p6mode/actions.js';
-import { P6_ICONS, NEW_P6_ICON_IDS } from '../src/workspace/logic/p6Icons.js';
+import { ACTIONS } from '../src/workspace/p6mode/actions.ts';
+import { P6_ICONS, NEW_P6_ICON_IDS } from '../src/workspace/logic/p6Icons.ts';
 import { MODES, bindModeStore, setMode, currentMode } from '../src/workspace/logic/modes.js';
 import p6modeI18n from '../src/i18n/ws/p6mode.json' with { type: 'json' };
-import { toContextMenuItems, getSolvariumMenuItems } from '../src/workspace/p6mode/menuItems.js';
+import { toContextMenuItems, getSolvariumMenuItems } from '../src/workspace/p6mode/menuItems.ts';
 
 let checks = 0;
 const ok = (c, msg) => { assert.ok(c, msg); checks++; };
@@ -148,7 +148,7 @@ ok(whatsNew, "Help > What's New... found");
 eq(whatsNew.disabled, false, "Help > What's New... is enabled");
 
 console.log('--- Step 8: Alt+key & P6 mode scoping in Bar.jsx ---');
-const barSrc = readFileSync(new URL('../src/workspace/p6mode/Bar.jsx', import.meta.url), 'utf8');
+const barSrc = readFileSync(new URL('../src/workspace/p6mode/Bar.tsx', import.meta.url), 'utf8');
 ok(barSrc.includes("currentMode() !== 'p6'"), 'Bar.jsx scopes Alt+key to P6 mode only');
 ok(barSrc.includes('role="menubar"'), 'Bar.jsx has role="menubar"');
 ok(barSrc.includes('role="menuitem"'), 'Bar.jsx menu buttons have role="menuitem"');
@@ -179,15 +179,15 @@ ok(p6Entry.menuBar != null, 'MODES p6 entry has menuBar registered');
 
 // --- M3 ---
 console.log('\n--- M3: View menu ---');
-const viewActions = (await import('../src/workspace/p6mode/actionsView.js')).default;
+const viewActions = (await import('../src/workspace/p6mode/actionsView.ts')).default;
 ok(typeof viewActions.dxBarButtonLayoutOpen === 'function', 'M3: Layout Open wired');
 ok(typeof viewActions.mnuStatusBar === 'function', 'M3: Status Bar wired');
 ok(typeof viewActions.dxBarButtonExpandAll === 'function', 'M3: Expand All wired');
 
 // --- M4 ---
 console.log('--- M4: Project and Enterprise menu actions ---');
-const proj = (await import('../src/workspace/p6mode/actionsProject.js')).default;
-const ent = (await import('../src/workspace/p6mode/actionsEnterprise.js')).default;
+const proj = (await import('../src/workspace/p6mode/actionsProject.ts')).default;
+const ent = (await import('../src/workspace/p6mode/actionsEnterprise.ts')).default;
 for (const id of Object.keys(proj)) ok(typeof proj[id] === 'function', `Project action ${id} is function`);
 for (const id of Object.keys(ent)) ok(typeof ent[id] === 'function', `Enterprise action ${id} is function`);
 
@@ -204,7 +204,7 @@ ent.mnuFundingSources(stub); ok(stub._opened === 'F64', 'Funding -> F64');
 
 // PM-021: a row greyed by its letter never runs its action (menuItems sets run=undefined when disabled)
 {
-  const { ACTIONS } = await import('../src/workspace/p6mode/actions.js');
+  const { ACTIONS } = await import('../src/workspace/p6mode/actions.ts');
   const flat = []; const walk = (xs) => xs.forEach(n => { flat.push(n); if (n.kids) walk(n.kids); });
   MENUS.forEach(m => walk(m.items));
   const greyed = flat.filter(n => ACTIONS[n.id] && n.en && !(n.kids && n.kids.length) && [...'AWPRNX'].some(L => !enabledIn(n, L)));
@@ -249,7 +249,7 @@ console.log('M5 block done');
 
 // --- M2 ---
 console.log('--- M2: File, Edit, Help actions and their keys ---');
-const { ACTIONS: _A } = await import('../src/workspace/p6mode/actions.js');
+const { ACTIONS: _A } = await import('../src/workspace/p6mode/actions.ts');
 const { getQuick } = await import('../src/workspace/logic/quick.js');
 const { runP6Key, p6OwnsEvent } = await import('../src/workspace/p6mode/keys.js');
 

@@ -2,12 +2,12 @@
 // (role, read-only, archived, hidden node); the families reference; and the bridge that turns an agent proposal into a script, runs it (or previews it
 // with --dry-run) on a copy under the chosen role and state, and shows the audit rows it writes.
 import React from 'react';
-import { pressable } from '../logic/gridA11y.js';
+import { pressable } from '../logic/gridA11y.ts';
 import { registry, GROUPS, FAMILY_IDS, PRIORITY_21, familyCounts, statusCounts, appendixEntries, policyOf } from '../logic/cmdRegistry.js';
 import { createSession, memFs, logLine } from '../logic/cmdSession.js';
-import { proposalToScript } from '../logic/scriptLib.js';
-import { coverage, coverageLines, registryJson, policyTranscript, paramMeaning, paramExample } from '../logic/cmdCoverage.js';
-import * as AG from '../../agent/agent.js';
+import { proposalToScript } from '../logic/scriptLib.ts';
+import { coverage, coverageLines, registryJson, policyTranscript, paramMeaning, paramExample } from '../logic/cmdCoverage.ts';
+import * as AG from '../../agent/agent.ts';
 import { useT, useRev, useTips, Chip, Btn, Sec, Kpi, Row, Lab, Check, copyText, download } from './c11kit.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 

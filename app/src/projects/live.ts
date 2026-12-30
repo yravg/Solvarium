@@ -14,7 +14,7 @@
 // send per-activity deltas keyed by the touched ids if a large schedule makes typing lag.
 import { tr, addStrings } from '../i18n/index.js';
 import strings from '../i18n/ws/pl3c.json' with { type: 'json' };
-import { collabClient, orgRequest, liveChannel } from '../workspace/logic/collab.js';
+import { collabClient, orgRequest, liveChannel } from '../workspace/logic/collab.ts';
 import { mergeText } from './merge3.ts';
 addStrings(strings);
 

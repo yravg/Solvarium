@@ -70,7 +70,17 @@ pub fn detect_format_and_encoding(bytes: &[u8]) -> DetectedFormat {
     }
 
     let encoding = sniff_encoding(bytes);
-    let (head, _) = decode_text_bytes(&bytes[..bytes.len().min(4096)]);
+    let prefix = &bytes[..bytes.len().min(4096)];
+    let head = match encoding.as_str() {
+        "utf-8-bom" => {
+            String::from_utf8_lossy(prefix.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(prefix))
+                .into_owned()
+        }
+        "utf-8" => String::from_utf8_lossy(prefix).into_owned(),
+        "windows-1251" => decode_win1251(prefix),
+        "windows-1252" => decode_win1252(prefix),
+        _ => String::from_utf8_lossy(prefix).into_owned(),
+    };
     let trimmed = head.trim_start_matches('\u{feff}').trim_start();
 
     if trimmed.starts_with("ERMHDR") {
@@ -440,7 +450,7 @@ pub struct SlvActivity {
     pub driving: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum SlvLinkType {
     #[default]

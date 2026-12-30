@@ -1,5 +1,5 @@
 import { runHealth } from '../../agent/dcma.js';
-import { buildProblems, counts } from '../logic/problems.js';
+import { buildProblems, counts } from '../logic/problems.ts';
 
 export interface ProblemRow {
   id?: string;

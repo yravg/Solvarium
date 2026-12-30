@@ -15,13 +15,13 @@ import { packText, unpackText } from './sourceXer.ts';
 import { spiderToProject, migrateSpiderSource } from '../io/spider.js';
 import { createFolderRow, renameFolderRow, deleteFolderRow, moveProjectRow, grantProject, shareFolderRows, folderViews } from './folders.ts';
 import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.ts';
-import { portfolioRow } from '../analysis/reports/portfolio.js';
-import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.js';
+import { portfolioRow } from '../analysis/reports/portfolio.ts';
+import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.ts';
 import { diffRevisions } from '../analysis/forensics/diff.ts';
 import { auditUser, logAudit } from './auditLog.ts';
-import { projectHash } from '../workspace/logic/refBooks.js';
+import { projectHash } from '../workspace/logic/refBooks.ts';
 import { PAYLOAD_SCHEMA, readPayload } from './schema.ts';
-import { STORAGE_KEYS } from '../ids.js';
+import { STORAGE_KEYS } from '../ids.ts';
 import { load as loadStorages, defaultId as defaultStorage } from './storages.ts';
 import { importRedates } from './redate.ts';
 import { bestEffort } from '../util/safe.ts';
@@ -397,7 +397,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (pack) { try { Pack.storePack(this, typeof localStorage !== 'undefined' ? localStorage : st, p, c1, pack, startDate); } catch (e) { console.warn('demo pack not stored:', e.message); } } // storage full
       if (clone && entry.key === 'demo-fpso' && loadedVersions.length > 1) {
         try {
-          const { seedFpsoLifecycleRecords } = await import('../demos/fpsoLifecycle.js');
+          const { seedFpsoLifecycleRecords } = await import('../demos/fpsoLifecycle.ts');
           await seedFpsoLifecycleRecords({ store: this, row: p, loadedVersions });
         } catch (e) { console.warn('fpso lifecycle records left out:', e.message); }
       }

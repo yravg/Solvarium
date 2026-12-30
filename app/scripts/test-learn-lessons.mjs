@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { solveCPM } from '../src/engine/engine.js';
-import { LEARN_LESSONS, checkLessonStep, getLessonById } from '../src/learn/learnCheckers.js';
-import { buildLearnSandboxProject, enterLearnSandbox, exitLearnSandbox } from '../src/learn/learnSandbox.js';
+import { LEARN_LESSONS, checkLessonStep, getLessonById } from '../src/learn/learnCheckers.ts';
+import { buildLearnSandboxProject, enterLearnSandbox, exitLearnSandbox } from '../src/learn/learnSandbox.ts';
 import {
   readLearnProgress,
   markLessonComplete,
@@ -13,8 +13,8 @@ import {
   advanceLearnStep,
   getLearnSession,
   closeLearnSession,
-} from '../src/learn/learnStore.js';
-import { lt } from '../src/learn/learnI18n.js';
+} from '../src/learn/learnStore.ts';
+import { lt } from '../src/learn/learnI18n.ts';
 
 function makeMemoryStorage() {
   const m = new Map();

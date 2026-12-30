@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { collabClient, orgRequest, savedByOther, targetOf, threads } from '../src/workspace/logic/collab.js';
+import { collabClient, orgRequest, savedByOther, targetOf, threads } from '../src/workspace/logic/collab.ts';
 import {
   buildInboxItems,
   buildMentionToken,

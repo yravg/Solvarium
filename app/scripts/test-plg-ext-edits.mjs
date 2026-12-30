@@ -3,11 +3,11 @@
 // gives the inserted activity and the recorded progress.
 //   node scripts/test-plg-ext-edits.mjs
 import * as E from '../src/engine/engine.js';
-import { createHost } from '../src/plugins/host.js';
-import { applyStructural, estimateProposalImpact } from '../src/agent/agent.js';
-import { EXT_LIMITS } from '../src/plugins/extEdits.js';
-import { descriptorsOf } from '../src/plugins/runtime.js';
-import { placedAt } from '../src/plugins/commands.js';
+import { createHost } from '../src/plugins/host.ts';
+import { applyStructural, estimateProposalImpact } from '../src/agent/agent.ts';
+import { EXT_LIMITS } from '../src/plugins/extEdits.ts';
+import { descriptorsOf } from '../src/plugins/runtime.ts';
+import { placedAt } from '../src/plugins/commands.ts';
 import { readFileSync } from 'node:fs';
 
 let pass = 0, fail = 0;

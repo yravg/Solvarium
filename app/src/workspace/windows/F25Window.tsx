@@ -3,11 +3,11 @@
 // project, capacity limits, browser storage, repeated-run determinism (and Monte Carlo on 1 vs 3 workers), money / time precision, the last run.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { BENCHES, runBench, determinism, detRow, spiderHash, capacityRows, storageUsage, moneyCheck, synthDayProject } from '../logic/perfMonitor.js';
-import { BIG, offPage } from '../logic/offPage.js';
-import { createRunLog } from '../logic/calcReport.js';
-import { startLevel } from '../logic/levelRun.js';
-import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
+import { BENCHES, runBench, determinism, detRow, spiderHash, capacityRows, storageUsage, moneyCheck, synthDayProject } from '../logic/perfMonitor.ts';
+import { BIG, offPage } from '../logic/offPage.ts';
+import { createRunLog } from '../logic/calcReport.ts';
+import { startLevel } from '../logic/levelRun.ts';
+import { runSpiderLevel } from '../../analysis/parity/spiderLevel.ts';
 import { defaultDragWorkers, levelAsync } from '../../analysis/parity/spiderDragPool.ts';
 import { startSimulation } from '../../analysis/risk/mcPool.ts';
 import { triInputs } from '../../analysis/risk/benchmark.ts';

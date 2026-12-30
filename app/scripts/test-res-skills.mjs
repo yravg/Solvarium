@@ -8,12 +8,12 @@
 // stored (they are no extra demand; one with a Number is the member tried first); a member without Prior ranks after those with one; "cheaper" = the sum of the hourly
 // rates of the resource cost components (resourcesCosts.Hour).
 // Usage: node scripts/test-res-skills.mjs
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as SP from '../src/io/spider.js';
-import * as LD from '../src/workspace/logic/loading.js';
-import * as H from '../src/workspace/logic/histogram.js';
-import * as PR from '../src/workspace/logic/periods.js';
+import * as LD from '../src/workspace/logic/loading.ts';
+import * as H from '../src/workspace/logic/histogram.ts';
+import * as PR from '../src/workspace/logic/periods.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
 import { build, act, iso } from './spider-synth.mjs';
 
@@ -196,7 +196,7 @@ t('(4) teams: the verifier still refuses a real overload of a team member and a 
 //   50 h to 18:00: Mon-Fri 08-16 (4,000) + Saturday 08-18 (10 h, all +100 % = 2,000)                                 = 6,000
 // ASSUMED (the book gives no shifts): 08-16 days; the 50 h case reads as five weekdays and one 10 h weekend day ending 18:00 (the only reading of "50 h, to 18:00" that gives the book's computed 6,000
 // with the same rate and tiers). Not confirmed against Spider.
-import * as OT from '../src/workspace/logic/overtime.js';
+import * as OT from '../src/workspace/logic/overtime.ts';
 const johnRule = { tiers: [{ comp: '*', from: '16:00', to: '22:00', days: [0, 1, 2, 3, 4, 5, 6], pct: 20 }, { comp: '*', from: '22:00', to: '24:00', days: [0, 1, 2, 3, 4, 5, 6], pct: 50 }, { comp: '*', from: '00:00', to: '24:00', days: [5, 6], pct: 100 }], weekly: { regular: 40, pct: 0 }, applies: 'cost' };
 const dayOf = (d, from, to) => ({ day: d, from, to }); // 0 = Monday ... 5 = Saturday, 6 = Sunday
 t('(5) RUN A09: John at R$ 100 / h, 16-22 +20 %, 22-24 +50 %, weekends +100 %', () => {

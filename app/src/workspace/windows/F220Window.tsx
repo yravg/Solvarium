@@ -8,9 +8,9 @@ import {
   getGuideForScreen,
   parseGuideMarkdown,
   searchPlannerGuides,
-} from '../../help/plannerGuidesMap.js';
-import { inlineTokens } from '../../help/guides.js';
-import { lt } from '../../learn/learnI18n.js';
+} from '../../help/plannerGuidesMap.ts';
+import { inlineTokens } from '../../help/guides.ts';
+import { lt } from '../../learn/learnI18n.ts';
 import { injectCss } from './injectCss.ts';
 import css from './f220.css?inline';
 import type { WinWindowProps } from './winApi.ts';

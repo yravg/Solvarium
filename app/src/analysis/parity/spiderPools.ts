@@ -3,6 +3,12 @@
 // members by priority". The additional field is applied where the pool is written (crews.js setSkillOrder rewrites ContentCodes in that order), so here: Prior, then cost, then file order.
 // ASSUMED: a member without Prior ranks after those with one and keeps the file order (crews.js writes the pick order, cost included); "cheaper" = the sum of the hourly rates (resourcesCosts.Hour) of the resource; no rate = no preference.
 
+import {
+  requireAnalysisWasm,
+  wasmParitySpiderPoolOrder,
+  wasmParitySpiderResRates,
+} from '../../engine/analysisWasmBridge.ts';
+
 export interface SpiderResourceCostRow {
   ResCode: unknown;
   Hour?: unknown;
@@ -28,16 +34,38 @@ const num = (v: unknown): number | null => { const n = parseFloat(String(v)); re
 
 // resource code -> hourly rate (sum of the Hour of its cost components), only for resources that carry one
 export function resourceRates(sp: SpiderPoolSource): Map<string, number> {
+  const rows = sp.resourcesCosts || [];
   const rate = new Map<string, number>();
-  for (const r of sp.resourcesCosts || []) { const h = num(r.Hour); if (h != null) rate.set(String(r.ResCode), (rate.get(String(r.ResCode)) || 0) + h); }
+  if (rows.length === 0) return rate;
+  const keys: string[] = [];
+  const kIdx = new Map<string, number>();
+  const rIds = new Uint32Array(rows.length);
+  const rHrs = new Float64Array(rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    const k = String(rows[i].ResCode);
+    let id = kIdx.get(k);
+    if (id === undefined) { id = keys.length; kIdx.set(k, id); keys.push(k); }
+    rIds[i] = id;
+    const h = num(rows[i].Hour);
+    rHrs[i] = h == null ? NaN : h;
+  }
+  const w = requireAnalysisWasm('resourceRates', wasmParitySpiderResRates(keys.length, rIds, rHrs), new Float64Array(0));
+  for (let i = 0; i < keys.length; i++) if (!Number.isNaN(w[i])) rate.set(keys[i], w[i]);
   return rate;
 }
 
 // items [{ code, prior? }] (file order) -> codes in pick order: Prior ascending (blank last), cheaper first, file order
 export function orderPoolMembers(items: PoolMemberItem[], rates: Map<string, number>): string[] {
-  const at = (x: PoolMemberItem): number => (x.prior == null ? Infinity : x.prior);
-  const rt = (x: PoolMemberItem): number => (x.prior != null && rates.has(x.code) ? rates.get(x.code)! : Infinity);
-  return items.map((x, i) => ({ x, i })).sort((a, b) => at(a.x) - at(b.x) || rt(a.x) - rt(b.x) || a.i - b.i).map(o => o.x.code);
+  if (items.length === 0) return [];
+  const priors = new Float64Array(items.length);
+  const rts = new Float64Array(items.length);
+  for (let i = 0; i < items.length; i++) {
+    const p = items[i].prior;
+    priors[i] = p == null ? NaN : p;
+    rts[i] = p != null && rates.has(items[i].code) ? rates.get(items[i].code)! : NaN;
+  }
+  const ord = requireAnalysisWasm('orderPoolMembers', wasmParitySpiderPoolOrder(priors, rts), new Uint32Array(0));
+  return Array.from(ord, (idx) => items[idx].code);
 }
 
 // activity code -> [{ skill, number, load }]: the skills assigned straight to an activity (assignrespool). A row with ResMultCode is what a crew that contains the skill

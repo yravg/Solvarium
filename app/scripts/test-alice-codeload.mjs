@@ -1,6 +1,6 @@
 // W04 resource load by activity code (G45): pick an activity code type, give each value a resource and units, and every activity that carries
 // the value gets that assignment in one step. Hand-computed on a 4-activity schedule. Usage: npm run test:alice
-import { codeTypes, loadByCode } from '../src/workspace/logic/codeLoad.js';
+import { codeTypes, loadByCode } from '../src/workspace/logic/codeLoad.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
 
 let fails = 0;

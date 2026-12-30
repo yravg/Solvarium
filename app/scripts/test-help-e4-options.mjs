@@ -1,8 +1,8 @@
 // Help wave E4 / workspace options (Spider help: Workspace options, pages Primary, Additional, Column names; New projects and documents options).
 // Column names: the 14 bracket tokens of the column headers ([Remaining] ... [Probability 3 scenarios]) are editable; the header text of every window is rewritten
 // in one pass by tr(). Usage: node scripts/test-help-e4-options.mjs   (npm run test:help-e4-options)
-import * as CN from '../src/workspace/logic/columnNames.js';
-import * as SO from '../src/workspace/logic/wsSpiderOptions.js';
+import * as CN from '../src/workspace/logic/columnNames.ts';
+import * as SO from '../src/workspace/logic/wsSpiderOptions.ts';
 import '../src/i18n/ws/register.ts';
 import { tr, setTextFilter, setLocale } from '../src/i18n/index.ts';
 import * as UP from '../src/util/userPrefs.ts';

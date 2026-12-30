@@ -8,8 +8,8 @@ import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { sanitise } from '../../server/community.mjs';
 import { buildConstruction } from '../src/engine/engine.js';
-import { buildReproPack, packHash } from '../src/community/repro.js';
-import { RELEASES } from '../src/workspace/logic/whatsNew.js';
+import { buildReproPack, packHash } from '../src/community/repro.ts';
+import { RELEASES } from '../src/workspace/logic/whatsNew.ts';
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

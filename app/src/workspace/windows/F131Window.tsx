@@ -8,9 +8,9 @@ import type { ReactNode, RefObject } from 'react';
 import { monitorRows, sourceSpread, drivingPath, interfaces } from '../../analysis/xlg/cdMonitor.ts';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
-import { contractOf, saveState, withOpenSchedule, driverOf, liveTarget, livePath, dmy } from '../logic/xlgContract.js';
+import { contractOf, saveState, withOpenSchedule, driverOf, liveTarget, livePath, dmy } from '../logic/xlgContract.ts';
 import { useAppRev, Sec, Kpi, Chip, Radio, Bar, signed, showInGantt } from './c08kit.tsx';
-import { useHostScroll } from '../logic/hostView.js';
+import { useHostScroll } from '../logic/hostView.ts';
 import { keyActivate } from '../../util/keyActivate.ts';
 
 addStrings(strings);

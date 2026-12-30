@@ -222,7 +222,7 @@ struct WorkProfile<'a> {
 
 impl WorkProfile<'_> {
     fn ranges(self, start: i64, finish: i64) -> Option<Vec<[i64; 2]>> {
-        let (at, width) = if self.actual { (36, 20) } else { (44, 28) };
+        let (at, width): (usize, usize) = if self.actual { (36, 20) } else { (44, 28) };
         let count = usize::from(u16_at(self.bytes, 0)?);
         if count == 0 {
             let work = f64::from_le_bytes(self.bytes.get(16..24)?.try_into().ok()?);
@@ -234,7 +234,8 @@ impl WorkProfile<'_> {
                 },
             );
         }
-        let body = self.bytes.get(at..at + count * width)?;
+        let body_end = count.checked_mul(width).and_then(|n| at.checked_add(n))?;
+        let body = self.bytes.get(at..body_end)?;
         let mut ranges = Vec::new();
         let mut prev_work = 0.0;
         let mut prev_seconds = 0;
@@ -281,7 +282,9 @@ fn variable_profiles<'a>(meta: &[u8], data: &'a [u8]) -> BTreeMap<(u32, u16), &'
             }
             let at = u32_usize(row, 4)?;
             let size = u32_usize(data, at)?;
-            let blob = data.get(at + 4..(at + 4).checked_add(size)?)?;
+            let blob_start = at.checked_add(4)?;
+            let blob_end = blob_start.checked_add(size)?;
+            let blob = data.get(blob_start..blob_end)?;
             Some(((u32_at(row, 0)?, key), blob))
         })
         .collect()

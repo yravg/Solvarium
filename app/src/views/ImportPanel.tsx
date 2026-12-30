@@ -2,8 +2,8 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { bestEffort } from '../util/safe.ts';
-import HelpDot from '../help/HelpDot.jsx';
-import { IMPORT_TEMPLATES, downloadImportTemplate } from '../io/importTemplates.js';
+import HelpDot from '../help/HelpDot.tsx';
+import { IMPORT_TEMPLATES, downloadImportTemplate } from '../io/importTemplates.ts';
 import { buildImportLogText, normalizeWarnings } from '../io/importSummary.ts';
 import { downloadFile } from '../util/download.ts';
 

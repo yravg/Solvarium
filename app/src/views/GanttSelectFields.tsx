@@ -6,7 +6,7 @@ import type { ChangeEvent, Dispatch, KeyboardEvent as ReactKeyboardEvent, MouseE
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
-import { catalog } from '../workspace/logic/tableEngine.js';
+import { catalog } from '../workspace/logic/tableEngine.ts';
 import { removeField } from '../workspace/logic/userFields.js';
 import { TREE, STANDARD, selectFieldRows, listFor, fieldSource, hasCmp, expModsOf, hasRisk, columnIds } from '../workspace/logic/spiderFieldList.js';
 

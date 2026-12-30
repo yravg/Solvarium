@@ -1,7 +1,7 @@
 import DiveCycle from './DiveCycle.tsx';
 import type { DiveModel } from './DiveCycle.tsx';
 import React, { useState } from 'react';
-import { solveLiftCycle } from '../../workspace/logic/liftCycle.js';
+import { solveLiftCycle } from '../../workspace/logic/liftCycle.ts';
 import './liftCycle.css';
 import { L } from './liftLabels.ts';
 

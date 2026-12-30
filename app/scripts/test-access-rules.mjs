@@ -2,7 +2,7 @@
 // per-object rights, the Document users summary. Hand-computed on demoOrg (u1 Ana admin, u2 Ben planner, u3 Chen viewer, u4 Dewi planner).
 // Rules only LIMIT: a rule never lifts a role or a node grant. With no rule set every answer is the one the model gave before.  Usage: node scripts/test-access-rules.mjs
 import assert from 'node:assert/strict';
-import * as AC from '../src/workspace/logic/access.js';
+import * as AC from '../src/workspace/logic/access.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

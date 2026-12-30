@@ -3,7 +3,7 @@
 import { PFDD } from '../src/analysis/xlg/contractDemo.ts';
 import { unzipSync, strFromU8 } from 'fflate';
 import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
-import { lookAheadSheet } from '../src/workspace/logic/xlgContract.js';
+import { lookAheadSheet } from '../src/workspace/logic/xlgContract.ts';
 import { autoChecks, manualChecks, manualResult, attachEvidence, markPass, checkSummary, submissionCalendar, lookAhead } from '../src/analysis/xlg/excChecks.ts';
 
 let pass = 0, fail = 0;

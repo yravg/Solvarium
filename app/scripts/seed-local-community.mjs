@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
-import { seedPosts, seedComments } from '../src/community/seed.js';
-import { chOut, textHtml } from '../src/community/client.js';
+import { seedPosts, seedComments } from '../src/community/seed.ts';
+import { chOut, textHtml } from '../src/community/client.ts';
 
 const db = new DatabaseSync('E:/devSchedule/Solvarium/app/api.local.db');
 

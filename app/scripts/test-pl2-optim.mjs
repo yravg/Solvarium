@@ -6,16 +6,16 @@ import { readFileSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import * as E from '../src/engine/engine.js';
 import * as ARCL from '../src/engine/arcl.ts';
-import * as A from '../src/agent/agent.js';
-import * as O from '../src/workspace/logic/optRun.js';
+import * as A from '../src/agent/agent.ts';
+import * as O from '../src/workspace/logic/optRun.ts';
 import { acceptInto } from '../src/agent/wording.ts';
-import { softRuns, exclusionViolations, normalizeLevers } from '../src/workspace/logic/optSoft.js';
-import { changeSet, applyItems } from '../src/workspace/logic/scenarioOps.js';
+import { softRuns, exclusionViolations, normalizeLevers } from '../src/workspace/logic/optSoft.ts';
+import { changeSet, applyItems } from '../src/workspace/logic/scenarioOps.ts';
 import { parseXER, xerToProject } from '../src/io/xer.js';
 import { diffRevisions } from '../src/analysis/forensics/diff.ts';
-import { compare as sideBySide } from '../src/workspace/logic/sideBySide.js';
-import { dragTable } from '../src/workspace/logic/floatReview.js';
-import { tableToCsv, tableToXlsx } from '../src/workspace/logic/tableExport.js';
+import { compare as sideBySide } from '../src/workspace/logic/sideBySide.ts';
+import { dragTable } from '../src/workspace/logic/floatReview.ts';
+import { tableToCsv, tableToXlsx } from '../src/workspace/logic/tableExport.ts';
 import * as B from './bench-optim.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -133,7 +133,7 @@ console.log('OPT-005..010 scenario optimisation');
   ok(/^Optimisation run-1: finish \d+ -> \d+ working days/.test(run1.report) && /Reading the run, caveats:/.test(run1.report) && /\| Finish \(working days\) \|/.test(run1.report), 'OPT-010: result line, cost table, caveats section');
   const quick = O.optimiseScenario(p0, { seed: 12, maxEvals: 20, run: 'q' });
   ok(quick.caveats.some(c => /Underconverged search: 20 candidates for 30 activities\. Treat this as a first pass/.test(c)), 'a short run says it is underconverged and a first pass');
-  ok(/q\.type === 'optimize_n' \|\| q\.type === 'optimize'/.test(src('state/agent.ts')) && /S\.optimize\(q\.iters\)/.test(src('state/agent.ts')) && /import\('\.\.\/workspace\/logic\/optRun\.js'\)\.then\(m => m\.chatOptimise\(host, iters\)/.test(src('agent/scheduleApi.ts')), 'the chat "optimize" request runs through the typed API to the lazy chat hook');
+  ok(/q\.type === 'optimize_n' \|\| q\.type === 'optimize'/.test(src('state/agent.ts')) && /S\.optimize\(q\.iters\)/.test(src('state/agent.ts')) && /import\('\.\.\/workspace\/logic\/optRun\.[jt]s'\)\.then\(m => m\.chatOptimise\(host, iters\)/.test(src('agent/scheduleApi.ts')), 'the chat "optimize" request runs through the typed API to the lazy chat hook');
   { // the hook on a stand-in app: starts the search, waits for it, posts the result with the caveats
     const opt = E.createOptimizer(p0, { seed: 12, iters: 60 }), lst = E.airl(p0, E.makeOrder(p0, 'LST')), said = [], q = [];
     const app = { project: p0, leveled: lst, state: { tweaks: { seed: 12 }, anim: { phase: 'idle' } }, span: (r) => r.makespanWd, unit: () => 'wd', curSchedule() { return this.leveled; },
@@ -170,7 +170,7 @@ console.log('OPT-007 / RPL-001 in the Scenarios window: review and Accept');
   const one = withCal(applyItems(p0, x.scenario.project, [items[0].key]));
   eq(one.activities.reduce((s, a) => s + a.preds.filter(l => l.soft).length, 0), 1, 'Accept of one line takes that link only');
   const win = src('workspace/windows/F80Window.tsx');
-  ok(/optimiseAsync\(withCal\(live\), \{ run: meta\.id, budgetMs: /.test(win) && /const BUDGET_S = 1\.5;/.test(win) && /data-testid="f80-optimise"/.test(win), 'F80 "Optimize as scenario" runs it on the schedule on screen, the scenario id is the run id, 1.5 s by default');
+  ok(/optimiseAsync\(withCal\(live\), \{ run: meta\.id, budgetMs: /.test(win) && /const BUDGET_S(?:: any)? = 1\.5;/.test(win) && /data-testid="f80-optimise"/.test(win), 'F80 "Optimize as scenario" runs it on the schedule on screen, the scenario id is the run id, 1.5 s by default');
   ok(/evaluation: x\.evaluation\.rows, caveats: x\.caveats/.test(win) && /data-testid="f80-eval"/.test(win) && /data-testid="f80-caveats"/.test(win), 'the scenario keeps and shows the cost breakdown table and the caveats');
   ok(/markSoftXer\(E\.toXER\(p, E\.solveCPM\(p\)/.test(win) && /data-testid="f80-xer"/.test(win), 'OPT-009: the scenario exports as XER through markSoftXer');
   ok(/creator: 'agent'/.test(win) && /base: app\.cloneProject\(live\)\.activities/.test(win), 'with its base, so the edits list and Accept work as for any scenario');
@@ -220,7 +220,7 @@ console.log('ENG-023 parallel restarts, ENG-012 worker = main thread');
   eq(four.results.map(r => r.seed), [7, 8, 9, 10], 'ENG-023: one seeded restart per seed');
   eq(four.best, one.best, 'the pick does not depend on the number of workers'); eq(four.results, local.results, 'ENG-012: a worker gives the results of the main thread, order by order');
   ok(four.best.score === Math.min(...four.results.map(r => r.score)) && E.airl(j30, four.best.order).makespanWd === four.best.score, 'the best restart wins and replays through airl');
-  ok(/new Worker\(new URL\('\.\/optRun\.worker\.js', import\.meta\.url\)/.test(src('workspace/logic/optRun.js')) && /restart\(e\.data\.project, e\.data\.o\)/.test(src('workspace/logic/optRun.worker.js')), 'the browser worker runs the same restart()');
+  ok(/new Worker\(new URL\('\.\/optRun\.worker\.(?:js|ts)', import\.meta\.url\)/.test(src('workspace/logic/optRun.ts')) && /restart\(e\.data\.project, e\.data\.o\)/.test(src('workspace/logic/optRun.worker.ts')), 'the browser worker runs the same restart()');
 }
 
 console.log('OPT-020 benchmark harness, OPT-021 regression gate');

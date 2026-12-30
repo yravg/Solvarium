@@ -15,7 +15,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 
 console.log('Part 1: source and model');
 const rb = src('workspace/shell/Ribbon.jsx'), cm = src('workspace/quick/ContextMenu.jsx');
-ok(rb.includes("import ContextMenu from '../quick/LazyContextMenu.jsx'") && rb.includes('<ContextMenu menu={menu}'), 'the ☰ Menus dropdown is the shared keyboard menu of T-17-14 (quick/ContextMenu.jsx), not a new one');
+ok(rb.includes("import ContextMenu from '../quick/LazyContextMenu.tsx'") && rb.includes('<ContextMenu menu={menu}'), 'the ☰ Menus dropdown is the shared keyboard menu of T-17-14 (quick/ContextMenu.jsx), not a new one');
 ok(!rb.includes('<BarMenus') && !rb.includes('rb-grid'), 'the 11-button Menus grid is gone from the ribbon');
 ok(rb.includes('data-testid="rb-menus-btn"') && rb.includes('aria-haspopup="menu"') && rb.includes("aria-expanded={open ? 'true' : 'false'}"), 'one button, announced as a menu opener with its open state');
 ok(["e.key === 'ArrowDown'", "e.key === 'Enter'", "e.key === ' '"].every(s => rb.includes(s)), 'Enter, Space and Down open it from the button');
@@ -24,12 +24,12 @@ ok(cm.includes('role="menu"') && cm.includes('role="menuitem"') && cm.includes("
 ok(["e.key === 'ArrowRight' && it && it.sub", "e.key === 'ArrowLeft' && menu.nested", "e.key === 'Escape'", "e.key === 'Home'"].every(s => cm.includes(s)), 'ContextMenu: Right opens a submenu, Left / Esc close it, Home / End jump');
 ok(cm.includes('opener.current') && cm.includes('back.focus('), 'closing gives focus back to the opener (T-17-14 QA-16)');
 ok(cm.includes("data-testid={menu.testid || 'wq-cm'}") && cm.includes("const close = onClose || (() => getQuick().closeMenu())"), 'the quick-access context menus keep their test id and close path');
-const pop = src('workspace/shell/ShellBar.jsx');
+const pop = src('workspace/shell/ShellBar.tsx');
 ok(pop.includes('itemIcon') && pop.includes('className="ico"'), 'SDPM / shell Pop draws the same P6 icon set as Classic Menus');
 
-const { buildMenuBar, GROUP_IDS } = await import('../src/workspace/logic/menuBar.js');
-const { menusDropdown } = await import('../src/workspace/logic/ribbonMenus.js');
-const { ribbonModel } = await import('../src/workspace/logic/ribbon.js');
+const { buildMenuBar, GROUP_IDS } = await import('../src/workspace/logic/menuBar.ts');
+const { menusDropdown } = await import('../src/workspace/logic/ribbonMenus.ts');
+const { ribbonModel } = await import('../src/workspace/logic/ribbon.ts');
 const { stepMenu } = await import('../src/workspace/logic/contextMenu.js');
 const { loadFeatures } = await import('./lib-workspace.mjs');
 const feats = (await loadFeatures()).map(x => x.d), features = new Map(feats.map(f => [f.id, f]));
@@ -56,7 +56,7 @@ ok(stepMenu(dd.find(x => x.key === 'bar:action').sub, 0, 1) === 2, 'arrows skip 
 const fsub = dd[11].sub;
 ok(fsub.filter(r => r.type === 'item').length === featItem.rows.length && fsub.some(r => r.type === 'head'), 'the Features submenu keeps every feature with its category headings');
 
-const { P6_ICONS } = await import('../src/workspace/logic/p6Icons.js');
+const { P6_ICONS } = await import('../src/workspace/logic/p6Icons.ts');
 const allDdRows = [];
 const walkDd = (items) => items.forEach(it => { if (it.type === 'item') { allDdRows.push(it); if (it.sub) walkDd(it.sub); } });
 walkDd(dd);

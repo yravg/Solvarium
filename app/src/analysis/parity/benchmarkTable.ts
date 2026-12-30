@@ -7,9 +7,10 @@
 // engineOf(id) (P6 only): the engine dates of the screen, state/p6Dates.ts p6EngineOf. A day-grid date is compared by day (the grid has no time).
 import { spiderParity, spiderParityRsc } from './spiderParity.ts';
 import { spiderAnalysis } from './api.ts';
-import { spiderCosts } from '../../workspace/logic/spiderFields/cost.js';
+import { spiderCosts } from '../../workspace/logic/spiderFields/cost.ts';
 import { spiderFromSource } from '../../io/spiderCarry.ts';
 import { hasP6Dates, p6Of, p6Delta, type P6ExactRecord } from '../p6dates/p6dates.ts';
+import { requireAnalysisWasm, wasmParityBenchmarkScore } from '../../engine/analysisWasmBridge.ts';
 
 export interface BenchTolerance {
   dateMs: number;
@@ -155,10 +156,43 @@ export function benchmarkTable(project: BenchmarkProjectLike | null | undefined,
   const t = project.spiderSource ? fromSpider(project, run) : hasP6Dates(project) ? fromP6(project, engineOf) : null;
   if (!t) return null;
   let pass = 0, fail = 0;
-  for (const r of t.rows) {
-    const cs = Object.values(r.cells).filter((c): c is BenchValueCell => !!c && !('why' in c && c.why));
-    r.ok = cs.length ? cs.every(c => c.ok) : null;
-    if (r.ok === true) pass++; else if (r.ok === false) fail++;
+  const nr = t.rows.length;
+  const sS = new Float64Array(nr), aS = new Float64Array(nr), sF = new Float64Array(nr), aF = new Float64Array(nr);
+  const sTf = new Float64Array(nr), aTf = new Float64Array(nr), sC = new Float64Array(nr), aC = new Float64Array(nr);
+  const isP6Day = new Uint8Array(nr);
+  for (let i = 0; i < nr; i++) {
+    const cs = t.rows[i].cells;
+    const isVal = (c: BenchCell): c is BenchValueCell => !!c && !('why' in c && c.why);
+    const sc = isVal(cs.start) ? cs.start : null, fc = isVal(cs.finish) ? cs.finish : null;
+    const tc = isVal(cs.tf) ? cs.tf : null, cc = isVal(cs.cost) ? cs.cost : null;
+    sS[i] = sc && sc.stored != null ? sc.stored : NaN;
+    aS[i] = sc && sc.app != null ? sc.app : NaN;
+    sF[i] = fc && fc.stored != null ? fc.stored : NaN;
+    aF[i] = fc && fc.app != null ? fc.app : NaN;
+    sTf[i] = tc && tc.stored != null ? tc.stored : NaN;
+    aTf[i] = tc && tc.app != null ? tc.app : NaN;
+    sC[i] = cc && cc.stored != null ? cc.stored : NaN;
+    aC[i] = cc && cc.app != null ? cc.app : NaN;
+    isP6Day[i] = (sc?.unit === 'd' || fc?.unit === 'd') ? 1 : 0;
+  }
+  if (t.source === 'spider') {
+    const wScore = requireAnalysisWasm(
+      'benchmarkTable',
+      wasmParityBenchmarkScore(sS, aS, sF, aF, sTf, aTf, sC, aC, isP6Day, BENCH_TOL.dateMs, BENCH_TOL.floatH, BENCH_TOL.cost),
+      new Float64Array(nr * 9 + 2),
+    );
+    for (let i = 0; i < nr; i++) {
+      const rok = wScore[i * 9 + 8];
+      t.rows[i].ok = rok < 0 ? null : rok === 1;
+    }
+    pass = wScore[nr * 9];
+    fail = wScore[nr * 9 + 1];
+  } else {
+    for (const r of t.rows) {
+      const cs = Object.values(r.cells).filter((c): c is BenchValueCell => !!c && !('why' in c && c.why));
+      r.ok = cs.length ? cs.every(c => c.ok) : null;
+      if (r.ok === true) pass++; else if (r.ok === false) fail++;
+    }
   }
   return { ...t, pass, fail, tol: BENCH_TOL };
 }

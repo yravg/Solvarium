@@ -1,11 +1,11 @@
 // Wave D step 7 (Spider help: Reference properties / References, Search/replace window, Export/import from text files "First Lines", Export to Primavera XER
 // "Use cost center as total cost", Export to Excel "Assignment Level", Message window with an image). Hand-computed. Usage: node scripts/test-hwd-step7.mjs   (npm run test:hwd-step7)
 import * as E from '../src/engine/engine.js';
-import * as RP from '../src/workspace/logic/refPaths.js';
+import * as RP from '../src/workspace/logic/refPaths.ts';
 import * as S from '../src/workspace/logic/selectionOps.js';
-import * as TX from '../src/workspace/logic/tableExport.js';
-import { buildExport } from '../src/workspace/logic/exportFormats.js';
-import * as AC from '../src/workspace/logic/access.js';
+import * as TX from '../src/workspace/logic/tableExport.ts';
+import { buildExport } from '../src/workspace/logic/exportFormats.ts';
+import * as AC from '../src/workspace/logic/access.ts';
 import { parseXER } from '../src/io/xer.js';
 import { linkOf } from '../src/workspace/logic/userFields.js';
 

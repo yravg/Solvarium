@@ -13,17 +13,18 @@ import { runHealth, dcmaSummary, dcmaHealthScore } from '../dcma.js';
 import { plannerReview } from '../plannerChecks.ts';
 import { packById, detectIndustry } from '../industry/index.ts';
 import { runUpdate, updateCycle, outOfSeq } from '../update/periodUpdate.ts';
-import { planWhatIfs, exploreScenarios } from './explore.js';
-import { runSimplePlaybook } from '../simplePlaybooks.js';
+import { planWhatIfs, exploreScenarios } from './explore.ts';
+import { runSimplePlaybook } from '../simplePlaybooks.ts';
 import { scheduleApi } from '../scheduleApi.ts';
 import { halfStep, planChanges } from '../../analysis/forensics/halfStep.ts';
-import { tiaRun } from '../../analysis/forensics/tia.js';
+import { tiaRun } from '../../analysis/forensics/tia.ts';
 import { registerTotals, ldDate, calOf } from '../../analysis/forensics/eot.ts';
 import { expandTemplate } from '../../analysis/risk/uncertainty.ts';
 import { simulate } from '../../analysis/risk/mc.js';
-import { simFacts, facts } from '../../analysis/reports/pack.js';
+import { simFacts, facts } from '../../analysis/reports/pack.ts';
 import { STARTER_REPORTS, runBatchReports } from '../../analysis/reports/p6StarterReports.ts';
-import { FPSO_RISK_REGISTER, FPSO_TIA_EVENTS, FPSO_EOT_REGISTER, FPSO_WEATHER_HINDCAST } from '../../demos/fpsoLifecycle.js';
+import { FPSO_RISK_REGISTER, FPSO_TIA_EVENTS, FPSO_EOT_REGISTER, FPSO_WEATHER_HINDCAST } from '../../demos/fpsoLifecycle.ts';
+import { requireAgentWasm, requireAgentWasmNullable, wasmAgentPlannerCadence } from '../../engine/agentWasmBridge.ts';
 
 export type CadenceResult<T = any> = { ok: true; value: T } | { ok: false; code: string; error: string };
 
@@ -59,12 +60,10 @@ export interface FullCadenceInput {
   fieldNotes?: string[];
 }
 
-const DAY_MS = 86400000;
-const isoAdd = (iso: string | undefined, days: number | undefined): string => {
-  const ms = Date.parse((iso || '2024-01-08') + 'T00:00:00Z');
-  return new Date(ms + Math.round(days || 0) * DAY_MS).toISOString().slice(0, 10);
-};
-const round2 = (v: any): number => Math.round((Number(v) || 0) * 100) / 100;
+const isoAdd = (iso: string | undefined, days: number | undefined): string =>
+  requireAgentWasm('isoAdd', wasmAgentPlannerCadence<string>({ fn: 'iso_add', iso: iso ?? null, days: Number(days || 0) }), () => '2024-01-08');
+const round2 = (v: any): number =>
+  requireAgentWasm('round2', wasmAgentPlannerCadence<number>({ fn: 'round2', v: Number(v) || 0 }), () => 0);
 
 function cloneProj(p: any): any {
   return {
@@ -80,49 +79,12 @@ function cloneProj(p: any): any {
   };
 }
 
-/** Deterministic parser for daily field superintendent notes & planner shorthand. */
 function parseDailyFieldNote(project: any, note: any) {
-  const text = String(note || '').trim();
-  if (!text) return null;
-  const acts: any[] = project.activities || [];
-  const findAct = (token: string) => {
-    const clean = String(token || '').replace(/^#/, '').trim();
-    if (!clean) return null;
-    return acts.find((a) => String(a.id).toLowerCase() === clean.toLowerCase()) ||
-      acts.find((a) => String(a.name || '').toLowerCase().includes(clean.toLowerCase())) ||
-      null;
-  };
-
-  // e.g. "Add 4 days to #B for waiting on weather" or "Allow 3 days WOW on riser pull-in"
-  let m = text.match(/(?:add|allow)\s+(\d+)\s*d(?:ays?)?\s+(?:to\s+|wow\s+on\s+|for\s+wow\s+on\s+)?(#?[A-Za-z0-9_-]+(?:\s+[A-Za-z0-9_-]+){0,3}?)(?:\s+for\b.*)?$/i);
-  if (m) {
-    const act = findAct(m[2]);
-    if (act) return { kind: 'add_duration', actId: act.id, actName: act.name, delta: Number(m[1]), note: text };
-  }
-  // e.g. "Crash #INT-CAB by 4 days" or "Shorten #COM-S06 by 2 days"
-  m = text.match(/(?:crash|shorten|accelerate)\s+(#?[A-Za-z0-9_-]+)\s+(?:by\s+)?(\d+)\s*d(?:ays?)?/i);
-  if (m) {
-    const act = findAct(m[1]);
-    if (act) return { kind: 'crash_duration', actId: act.id, actName: act.name, delta: -Number(m[2]), note: text };
-  }
-  // e.g. "Delay #C by 3 days" or "#HUC-PRD slips 5 days"
-  m = text.match(/(?:delay\s+(#?[A-Za-z0-9_-]+)\s+(?:by\s+)?(\d+)\s*d(?:ays?)?|(#?[A-Za-z0-9_-]+)\s+slips?\s+(\d+)\s*d(?:ays?)?)/i);
-  if (m) {
-    const act = findAct(m[1] || m[3]);
-    const days = Number(m[2] || m[4]);
-    if (act) return { kind: 'slip_duration', actId: act.id, actName: act.name, delta: days, note: text };
-  }
-  // e.g. "#FAB-M02-PIP 25% slower"
-  m = text.match(/^(#?[A-Za-z0-9_-]+)\s+(?:will\s+be\s+|is\s+)?(\d+)%\s+slower/i);
-  if (m) {
-    const act = findAct(m[1]);
-    if (act) {
-      const base = act.status === 'Active' ? (act.remain ?? act.dur) : act.dur;
-      const add = Math.max(1, Math.round(base * (Number(m[2]) / 100)));
-      return { kind: 'productivity_loss', actId: act.id, actName: act.name, delta: add, note: text };
-    }
-  }
-  return null;
+  return requireAgentWasmNullable('parseDailyFieldNote', wasmAgentPlannerCadence<any>({
+    fn: 'parse_daily_field_note',
+    project: { activities: (project.activities || []).map((a: any) => ({ id: a.id, name: a.name, dur: a.dur, status: a.status, remain: a.remain })) },
+    note: String(note || ''),
+  }), () => null);
 }
 
 /** 1. DAY-TO-DAY PLANNER / FIELD SCHEDULER WORKFLOW */
@@ -138,38 +100,22 @@ export async function runDailyPlannerWork({ E, project, startDate, fieldNotes }:
   const S = cpm.S || cpm.ES || {}, F = cpm.F || cpm.EF || {}, TF = cpm.TF || {};
   const openActs: any[] = project.activities.filter((a: any) => a.status !== 'Complete');
 
-  const inWindow = (horizonDays: number) => openActs
-    .filter((a) => (a.dur || 0) > 0 && (S[a.id] ?? 0) < dd + horizonDays && (F[a.id] ?? 0) > dd)
-    .sort((a, b) => (S[a.id] ?? 0) - (S[b.id] ?? 0) || (TF[a.id] ?? 0) - (TF[b.id] ?? 0))
-    .map((a) => ({
-      id: a.id,
-      name: a.name,
-      wbs: a.wbs || 'General',
-      status: a.status || 'NotStart',
-      remainDays: a.status === 'Active' ? (a.remain ?? a.dur) : a.dur,
-      startIso: isoAdd(day0, S[a.id] ?? 0),
-      finishIso: isoAdd(day0, Math.max(0, (F[a.id] ?? 1) - 1)),
-      totalFloatDays: TF[a.id] ?? 0,
-      critical: (TF[a.id] ?? 1) <= 0,
-      resources: Object.entries(a.req || {}).filter(([, u]) => Number(u) > 0).map(([r, u]) => `${r}:${u}`),
-    }));
+  const inWindow = (horizonDays: number) => requireAgentWasm('computeLookaheadWindow', wasmAgentPlannerCadence<any[]>({
+    fn: 'compute_lookahead_window',
+    project: { dataDate: dd, startDate: day0, activities: openActs.map((a: any) => ({ id: a.id, name: a.name, wbs: a.wbs, status: a.status, dur: a.dur, remain: a.remain, req: a.req })) },
+    cpm: { S, F, TF },
+    startDate: day0,
+    horizonDays,
+  }), () => []);
 
   const lookahead48h = inWindow(2);
   const lookahead14d = inWindow(14);
 
-  // Resource & marine vessel spread demand in 14-day window vs capacity
-  const spreadDemand = (project.resources || []).map((r: any) => {
-    let peak = 0;
-    for (let t = dd; t < Math.min(cpm.makespan || dd + 14, dd + 14); t++) {
-      let load = 0;
-      for (const a of openActs) {
-        const u = (a.req || {})[r.id] || 0;
-        if (u > 0 && (S[a.id] ?? 0) <= t && (F[a.id] ?? 0) > t) load += u;
-      }
-      if (load > peak) peak = load;
-    }
-    return { id: r.id, name: r.name, cap: r.cap || 1, peak14d: peak, overloaded: peak > (r.cap || 1) };
-  }).filter((r: any) => r.peak14d > 0);
+  const spreadDemand = requireAgentWasm('computeSpreadDemand14d', wasmAgentPlannerCadence<any[]>({
+    fn: 'compute_spread_demand_14d',
+    project: { dataDate: dd, resources: project.resources || [], activities: openActs.map((a: any) => ({ id: a.id, status: a.status, req: a.req })) },
+    cpm: { S, F, makespan: cpm.makespan },
+  }), () => []);
 
   // Default realistic field notes when none supplied
   const liveCrit = openActs.find((a) => (a.dur || 0) > 0 && (TF[a.id] ?? 1) <= 0) || openActs.find((a) => (a.dur || 0) > 0);

@@ -73,7 +73,7 @@ console.log('F14 update windows');
 const W = await import('../src/analysis/forensics/windows.ts');
 const HS = await import('../src/analysis/forensics/halfStep.ts');
 const EOT = await import('../src/analysis/forensics/eot.ts');
-const TIA = await import('../src/analysis/forensics/tia.js');
+const TIA = await import('../src/analysis/forensics/tia.ts');
 const pb = prep(r1);
 const lp = W.longestPath(pb);
 ok(lp[lp.length - 1] === 'A1300' && lp[0] === 'A1010', 'longest path runs from the start to the finish activity');

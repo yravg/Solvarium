@@ -1,7 +1,7 @@
 // Wave D: the "Execute after transferring performance data / after cost calculation / after scheduling" hooks of the project scripts (ext.F71.scripts), and the
 // repeat-scripts list of this session (Script history window). Pure parts: workspace/logic/scriptHooks.js. A hook run applies its result as one Undo step
 // when the script did not stop on an error and changed the schedule; a failed hook leaves the project as it was and says so on the toast.
-import { runHooks, addHistory } from '../workspace/logic/scriptHooks.js';
+import { runHooks, addHistory } from '../workspace/logic/scriptHooks.ts';
 
 export type ScriptHookTrigger = 'perf' | 'cost' | 'sched';
 

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as K from '../src/workspace/logic/keys.js';
 import * as S from '../src/workspace/logic/selectionOps.js';
-import * as H from '../src/workspace/logic/history.js';
+import * as H from '../src/workspace/logic/history.ts';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createQuick, FOCUS_KEY, CHROME_KEY } from '../src/workspace/logic/quick.js';
@@ -367,7 +367,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
 // ---------- presets (U09) ----------
 {
   const D = await import('../src/workspace/logic/dock.js');
-  const Pz = await import('../src/workspace/logic/presets.ts');
+  const Pz = await import('../src/workspace/logic/presets.js');
   const fx = (id, extra = {}) => defineFeature({ id, name: 'Screen ' + id, category: 'plan', load: () => import('../src/workspace/registry.js'), ...extra });
   const feats = ['F01', 'F15', 'F03', 'F21', 'F36', 'F17', 'F14', 'F28'].map(id => fx(id));
   const host = { w: 1400, h: 800 };
@@ -427,7 +427,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
 
 // ---------- drag and drop (U07) ----------
 {
-  const N = await import('../src/workspace/logic/dnd.js');
+  const N = await import('../src/workspace/logic/dnd.ts');
   const enc = (s) => new TextEncoder().encode(s);
   eq(N.detectFormat('Riverside-update-4.xer', enc('ERMHDR\t8.4\n')).kind, 'XER', 'format: XER by its header');
   eq(N.detectFormat('plan', enc('ERMHDR\t8.4')).kind, 'XER', 'format: XER with no extension');
@@ -471,7 +471,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
 // ---------- multi-project workspace (U08) ----------
 {
   const T = await import('../src/workspace/logic/docTabs.js');
-  const SB = await import('../src/workspace/logic/sideBySide.js');
+  const SB = await import('../src/workspace/logic/sideBySide.ts');
   const rows = [{ id: 1, code: 'RIV', name: 'Riverside', cutoffs: [{ id: 11, label: 'Update 1', cutoff_date: '2024-07-15' }, { id: 12, label: 'Update 3', cutoff_date: '2024-07-29' }] }, { id: 2, code: 'CASA', name: 'House A', cutoffs: [{ id: 21, label: 's1', cutoff_date: '2024-05-01' }] }];
   const st = memStore(), tabs = T.createDocTabs(st, 'ann', 3);
   tabs.add(T.tabFromRow(rows[0], rows[0].cutoffs[1])); tabs.add(T.tabFromRow(rows[0], rows[0].cutoffs[0])); tabs.add(T.tabFromRow(rows[1], rows[1].cutoffs[0]));
@@ -655,7 +655,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   globalThis.localStorage ||= { getItem: () => null, setItem() {}, removeItem() {} };
   const { collectFeatures } = await import(new URL('registry.js', root));
   const mods = {};
-  for (const f of fs.readdirSync(new URL('features/', root)).filter(f => /^[FU]\d{2,3}\.js$/.test(f))) mods['./features/' + f] = await import(new URL('features/' + f, root));
+  for (const f of fs.readdirSync(new URL('features/', root)).filter(f => /^[FU]\d{2,3}\.(js|ts)$/.test(f))) mods['./features/' + f] = await import(new URL('features/' + f, root));
   const feats = collectFeatures(mods);
   const app = { project: null, state: { tab: 'gantt', ws: { wins: {}, groups: [], panels: {} } }, wsRole: () => 'planner', wsLayouts: () => [], wsRecent: () => [], wsFeatureName: id => id, projActive: () => null };
   const cmds = C.buildCommands({ app, features: feats, views: [{ key: 'gantt', label: 'Gantt' }], role: 'planner' });
@@ -669,7 +669,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(bad.length === 0, 'every feature hotkey is a key of its open command, a covering built-in, or marked shared: ' + bad.map(f => f.id));
   ok(feats.filter(f => cmds.find(x => x.id === 'open:' + f.id)).length === feats.length, 'the palette lists every feature (wave 2 included)');
   // coverage audit, generated from the registry: every feature has a tip text and a help target that exists
-  const HF = await import(new URL('logic/helpFor.js', root)), TP = await import(new URL('logic/tips.js', root)), GD = await import(new URL('../help/guides.js', root));
+  const HF = await import(new URL('logic/helpFor.ts', root)), TP = await import(new URL('logic/tips.js', root)), GD = await import(new URL('../help/guides.ts', root));
   const ids = new Set(feats.map(f => f.id));
   const noTip = feats.filter(f => !TP.featureTip(f, null).text);
   ok(noTip.length === 0, 'every feature has a tooltip text from the registry: ' + noTip.map(f => f.id));

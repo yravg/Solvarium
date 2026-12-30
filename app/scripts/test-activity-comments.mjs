@@ -5,14 +5,14 @@ import { build } from 'esbuild';
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { collabClient, targetOf, scheduleKey, threads } from '../src/workspace/logic/collab.js';
+import { collabClient, targetOf, scheduleKey, threads } from '../src/workspace/logic/collab.ts';
 import ws from '../src/i18n/ws/pl4g.json' with { type: 'json' };
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-acom-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const p = (x) => JSON.stringify(join(here, x).replace(/\\/g, '/'));
-writeFileSync(join(tmp, 'c.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import C from ${p('../src/workspace/shell/ActivityComments.jsx')};
+writeFileSync(join(tmp, 'c.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import C from ${p('../src/workspace/shell/ActivityComments.tsx')};
 import { addStrings } from ${p('../src/i18n/index.ts')}; import s from ${p('../src/i18n/ws/pl4g.json')} with { type: 'json' }; addStrings(s);
 export const render = (props) => renderToStaticMarkup(React.createElement(C, props));`);
 await build({ entryPoints: [join(tmp, 'c.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'c.mjs'), jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent' });
@@ -44,7 +44,7 @@ await cl.post({ project: 'RIV', target: 'activity:A1', body: 'hello @ana', paren
 eq(calls[1], ['POST', '/api/orgs/5/comments', { project: 'RIV', target: 'activity:A1', body: 'hello @ana', parentId: 1 }], 'post carries the target and the parent');
 
 // wiring: the Notebooks tab of the inspector holds it; strings EN + ID
-const insp = readFileSync(new URL('../src/workspace/shell/InspectorBody.jsx', import.meta.url), 'utf8');
-ok(insp.includes("import ActivityComments from './ActivityComments.jsx'") && insp.includes('<ActivityComments app={app} id={id} />'), 'the Notebooks tab shows the team comments under the local notes');
+const insp = readFileSync(new URL('../src/workspace/shell/InspectorBody.tsx', import.meta.url), 'utf8');
+ok(insp.includes("import ActivityComments from './ActivityComments.tsx'") && insp.includes('<ActivityComments app={app} id={id} />'), 'the Notebooks tab shows the team comments under the local notes');
 for (const k of ['com_title', 'com_off', 'com_none', 'com_ph', 'com_post', 'com_reply', 'com_delete', 'com_replying']) ok(ws.en['ws.insp.' + k] && ws.id['ws.insp.' + k] && ws.en['ws.insp.' + k] !== ws.id['ws.insp.' + k], k + ' in EN and ID');
 console.log('activity-comments: ' + n + ' checks passed');

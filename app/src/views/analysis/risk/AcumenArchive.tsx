@@ -4,7 +4,7 @@ import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../../i18n/index.js';
 import { parseXER } from '../../../io/xer.js';
-import { projectSelection } from '../../../io/schedOptions.js';
+import { projectSelection } from '../../../io/schedOptions.ts';
 
 export interface AcumenArchiveProps {
   archive: Record<string, any>;

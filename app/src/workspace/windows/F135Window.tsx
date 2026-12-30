@@ -7,7 +7,7 @@ import { ROOT, muted, Table, Btn, Err, Note } from './fieldkit.tsx';
 import { StdTabs as RawStdTabs } from './F134Window.tsx';
 import { newBook } from '../../analysis/xlg/stdMomPob.ts';
 import { NEW_BOOK } from '../../analysis/xlg/stdDemo.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 const StdTabs = RawStdTabs as (props: { t: (k: string, p?: Record<string, unknown>) => string; tabs: readonly string[]; tab: string; setTab: (v: string) => void; id: string }) => ReactElement | null;
 

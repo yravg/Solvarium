@@ -3,11 +3,11 @@
 // roll-up and the Markdown overload report for the unlevelled and the levelled plan. Numbers: workspace/logic/loading.js over the usage arrays the app
 // already computed (workspace/logic/plan.js usageOf: day-grid CPM / AIRL, or the Spider minute CPM / RSC plan).
 import React from 'react';
-import { pressable } from '../logic/gridA11y.js';
+import { pressable } from '../logic/gridA11y.ts';
 import * as RM from '../logic/resModel.js';
-import * as LD from '../logic/loading.js';
-import { planContext, usageOf, bookingsOf, spiderOn } from '../logic/plan.js';
-import { availabilityFn } from '../logic/periods.js';
+import * as LD from '../logic/loading.ts';
+import { planContext, usageOf, bookingsOf, spiderOn } from '../logic/plan.ts';
+import { availabilityFn } from '../logic/periods.ts';
 import * as MT from '../logic/materials.js';
 import { makeCtx } from '../logic/ctx.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';
@@ -15,7 +15,7 @@ import AreaTab from './F14AreaTab.tsx';
 import { S, mono, useLive, Btn, Pill, Tabs, Sel, Check, n0, n1, n2, saveProject } from './c05ui.tsx';
 import NotCalculated from './NotCalculated.tsx';
 import { deptTreeRows, rowMenu, EditDialog, EditBar, makeRun } from './F14Edit.tsx';
-import * as PK from '../logic/propsKit.js';
+import * as PK from '../logic/propsKit.ts';
 import * as OB from '../../analysis/gantt/overloadBar.ts';
 import { keyActivate } from '../../util/keyActivate.ts';
 import F14StackedHist from './F14StackedHist.tsx';

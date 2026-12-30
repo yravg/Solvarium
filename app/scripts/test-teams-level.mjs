@@ -4,11 +4,11 @@
 // aborts scheduling with a message. The F51 team calendar joins that overlap in the leveller; the shared volume follows the F51 share rule.
 //
 // Usage: node scripts/test-teams-level.mjs
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as SP from '../src/io/spider.js';
-import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
-import { setTeam, setTeamRule, teamsForEngine, levelledTeams, teamModel } from '../src/workspace/logic/crews.js';
+import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.ts';
+import { setTeam, setTeamRule, teamsForEngine, levelledTeams, teamModel } from '../src/workspace/logic/crews.ts';
 import { setAssignment } from '../src/workspace/logic/resModel.js';
 import { build, act, iso } from './spider-synth.mjs';
 

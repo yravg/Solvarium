@@ -4,7 +4,7 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, MutableRefObject, PointerEvent as ReactPointerEvent } from 'react';
 import { tr } from '../../i18n/index.js';
-import { storeysOf } from '../../bim/panes.js';
+import { storeysOf } from '../../bim/panes.ts';
 
 const W = 220;
 const PAD = 8;

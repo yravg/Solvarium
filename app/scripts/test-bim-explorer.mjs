@@ -1,9 +1,9 @@
-// IFC / BIM 3D step 4 (docs/roadmap/ifc-bim-3d.md, board BM13): the Building Explorer trees of src/bim/explorer.js. Four tabs from the
+// IFC / BIM 3D step 4 (docs/roadmap/ifc-bim-3d.md, board BM13): the Building Explorer trees of src/bim/explorer.ts. Four tabs from the
 // engine's spatial tree and element index: Elements (category > family (count) > element), Spatial Structure, Systems, Workset Structure
 // (IFC has none: empty with the reason). Three-state dots, filter, expand all, and a 100 000-element model flattens fast (the pane
 // renders only the visible slice). Node only (fast gate).
-import { TABS, buildTree, rows, dot, groupKeys } from '../src/bim/explorer.js';
-import { setHidden } from '../src/bim/scene3d.js';
+import { TABS, buildTree, rows, dot, groupKeys } from '../src/bim/explorer.ts';
+import { setHidden } from '../src/bim/scene3d.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };

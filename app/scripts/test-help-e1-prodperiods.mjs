@@ -6,8 +6,8 @@
 // Usage: node scripts/test-help-e1-prodperiods.mjs   (npm run test:help-e1-prodperiods)
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as PK from '../src/workspace/logic/propsKit.js';
-import * as PR from '../src/workspace/logic/periods.js';
+import * as PK from '../src/workspace/logic/propsKit.ts';
+import * as PR from '../src/workspace/logic/periods.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

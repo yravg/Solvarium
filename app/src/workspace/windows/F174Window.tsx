@@ -3,10 +3,10 @@
 // card chips, "Solvarium team replied") and the empty state. The channel, tab and search stay in the link (state/viewUrl.js cm=...).
 import React from 'react';
 import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner, useCmLook, lookProps, LookPicker } from './CommunityKit.tsx';
-import { TI } from '../shell/treeIcons.jsx';
-import { GROUPS, BELL, REPLY_ICON, PACK_ICON, TABS, ck, CHANNEL_TI, hueOf, THUMB_ICON, EYE_ICON } from '../../community/channels.js';
-import { faceOf } from '../../community/reactions.js';
-import { decodeState, encodeState, rowOf } from '../../community/model.js';
+import { TI } from '../shell/treeIcons.tsx';
+import { GROUPS, BELL, REPLY_ICON, PACK_ICON, TABS, ck, CHANNEL_TI, hueOf, THUMB_ICON, EYE_ICON } from '../../community/channels.ts';
+import { faceOf } from '../../community/reactions.ts';
+import { decodeState, encodeState, rowOf } from '../../community/model.ts';
 import { useWsStrings } from '../strings.js';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 

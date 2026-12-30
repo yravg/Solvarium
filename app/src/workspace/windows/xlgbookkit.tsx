@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import type { Dispatch, ReactElement, SetStateAction } from 'react';
 import { useAppRev, Btn, downloadBytes } from './c08kit.tsx';
-import { linkedBook, writeBook, bookFacts, writebackOf, shownValue, signed } from '../logic/xlgBook.js';
+import { linkedBook, writeBook, bookFacts, writebackOf, shownValue, signed } from '../logic/xlgBook.ts';
 import { addStrings } from '../../i18n/index.js';
 import xlgbook from '../../i18n/ws/xlgbook.json' with { type: 'json' };
 addStrings(xlgbook);

@@ -1,10 +1,10 @@
 // CPA tools on the bridge (docs/plans/community-plugins-agent.prd.md 7): solv.cpa.fragnet / progress / help / registry, for MCP and the CLI.
 // Each calls the same core as the in-app agent and WebMCP (app/src/cpa/*), on a shipped dataset or a staged project, so every door answers
 // the same. Read only: nothing is written, not even in the workspace.
-import { cpaEnv, cpaFragnet } from '../../app/src/cpa/fragnet.js';
-import { cpaProgress } from '../../app/src/cpa/progress.js';
-import { cpaHelp } from '../../app/src/cpa/help.js';
-import { cpaRegistry, CPA_TOOLS } from '../../app/src/cpa/registry.js';
+import { cpaEnv, cpaFragnet } from '../../app/src/cpa/fragnet.ts';
+import { cpaProgress } from '../../app/src/cpa/progress.ts';
+import { cpaHelp } from '../../app/src/cpa/help.ts';
+import { cpaRegistry, CPA_TOOLS } from '../../app/src/cpa/registry.ts';
 import { E, obj, out, PROJECT, DATASETS, DEFAULT_START, load, ann } from './tools.mjs';
 import { fail, APP, BRIDGE_VERSION } from './core.mjs';
 import { dashTools } from './dash.mjs';

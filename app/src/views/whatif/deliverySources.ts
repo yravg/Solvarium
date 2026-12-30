@@ -19,7 +19,7 @@ export function fromEntries(app,entries,base=0){
 export async function savedPlans(app?: any,list?: any,planOf?: any){
   const active=app.activeScenarioId,reference=active && app._scenarioBase || {project:app.project,order:app.order};
   const items=[{...reference,name:deliveryLabels().reference},...list];
-  const {planForAsync,scenarioEngine}=await import('../../workspace/logic/scenarioPlan.js');
+  const {planForAsync,scenarioEngine}=await import('../../workspace/logic/scenarioPlan.ts');
   const engine=scenarioEngine(app),live=app.project;
   const entries=[];
   for(const s of items){
@@ -37,7 +37,7 @@ export function boardSpec(title,day0,cards){
   return {title,day0,base:card(cards[0]),cases:(cards.length>1?cards.slice(1):cards).map(card)};
 }
 export async function solutionSpec(project,day0,choices,ref){
-  const {solutionProject}=await import('../../agent/workflow/explore.js');
+  const {solutionProject}=await import('../../agent/workflow/explore.ts');
   const convert=({name,levers,sol,source,starts})=>({name,levers,project:solutionProject(source || project,levers || {},sol),mode:'airl',order:sol.order,expectedFinish:sol.calendarDays,options:{crews:sol.crews,holds:sol.holds,starts}});
   return {title:project.name || deliveryLabels().saved,day0,base:ref?convert(ref):{name:deliveryLabels().reference,project},cases:choices.map(convert)};
 }
@@ -52,7 +52,7 @@ export async function optimizedSpec(r,plans,settings,tgt){
   return solutionSpec(plan.project,plan.startDate,[{source,name:r.scenarioName+' · '+r.n,levers:settings.find(s=>s.id===r.scenarioId)?.levers,sol:r.sol,starts:r.S}]);
 }
 export async function threeSpec(project,day0,names){
-  const {variantProject,evaluate}=await import('../../workspace/logic/riskScenarios.js');
+  const {variantProject,evaluate}=await import('../../workspace/logic/riskScenarios.ts');
   const item=slot=>{const p=variantProject(project,slot);return {name:names[slot],project:p,res:evaluate(p,project).res};};
   return {title:project.name || deliveryLabels().risk,day0,base:{...item('exp'),name:deliveryLabels().reference},cases:['opt','exp','pes'].map(item)};
 }

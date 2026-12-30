@@ -14,9 +14,9 @@ import {
   previewUpdateBaseline,
   commitUpdateBaseline,
   computeBaselineEvm,
-} from '../../analysis/baselines/baselines.js';
+} from '../../analysis/baselines/baselines.ts';
 import { useAppRev } from './c08kit.tsx';
-import { exportMultiBaseline } from '../../io/slvMultiBaseline.js';
+import { exportMultiBaseline } from '../../io/slvMultiBaseline.ts';
 import { downloadFile } from '../../util/download.ts';
 import F209ComparePanelRaw from './F209ComparePanel.tsx';
 const F209ComparePanel = F209ComparePanelRaw as any;

@@ -8,7 +8,7 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { CHALLENGES, challengeInfo, replay, rankBoard, runChallengeRule, SEED } from '../src/community/challenge.js';
+import { CHALLENGES, challengeInfo, replay, rankBoard, runChallengeRule, SEED } from '../src/community/challenge.ts';
 import { RULES } from './lib-plg-rules.mjs';
 import { nodeRuleWorker } from './lib-rule-worker.mjs';
 import { openTestDb } from '../../server/db/index.mjs';

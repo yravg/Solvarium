@@ -4,6 +4,7 @@
 // supplies: CSV or JSON with one row per activity, P-dates as ISO, dd/mm/yyyy or an engine finish day index.
 import { percentiles, ssiTornado, wdAt } from './sensitivity.ts';
 import { simulate } from './mc.js';
+import { requireAnalysisWasm, wasmRiskBenchmarkCurve } from '../../engine/analysisWasmBridge.ts';
 
 export type BenchmarkToolKey = 'spider' | 'pra';
 export type BenchmarkVerdict = 'pass' | 'warn' | 'fail';
@@ -184,6 +185,47 @@ const rankTable = (res: any, basis: string): Map<string, number> => {
   return new Map(rows.map((t, i) => [t.id, i + 1]));
 };
 
+export function compareCurve(
+  finishSamples: ArrayLike<number>,
+  refPoints: Array<{ t: number; p: number }>,
+  dateTs: Array<number | null> = [],
+): {
+  dateProbs: Array<{ own: number; ref: number } | null>;
+  points: Array<{ t: number; ours: number; ref: number | null }>;
+  gap: number;
+  at: number;
+} {
+  if (!refPoints.length || !finishSamples.length) {
+    return { dateProbs: dateTs.map(() => null), points: [], gap: 0, at: refPoints[0]?.t ?? 0 };
+  }
+  const fArr = finishSamples instanceof Float64Array ? finishSamples : Float64Array.from(finishSamples);
+  const rT = new Float64Array(refPoints.length);
+  const rP = new Float64Array(refPoints.length);
+  for (let i = 0; i < refPoints.length; i++) {
+    rT[i] = refPoints[i].t;
+    rP[i] = refPoints[i].p;
+  }
+  const dT = new Float64Array(dateTs.length);
+  for (let i = 0; i < dateTs.length; i++) dT[i] = dateTs[i] == null ? Number.NaN : dateTs[i]!;
+  const raw = requireAnalysisWasm('compareCurve', wasmRiskBenchmarkCurve(fArr, rT, rP, dT), new Float64Array(4 + dateTs.length * 3));
+  const gap = raw[0];
+  const at = raw[1];
+  const nDates = Math.round(raw[2]);
+  const nPts = Math.round(raw[3]);
+  const dateProbs: Array<{ own: number; ref: number } | null> = new Array(nDates);
+  for (let i = 0; i < nDates; i++) {
+    const b = 4 + i * 3;
+    dateProbs[i] = raw[b] === 1 ? { own: raw[b + 1], ref: raw[b + 2] } : null;
+  }
+  const points: Array<{ t: number; ours: number; ref: number | null }> = new Array(nPts);
+  const pOff = 4 + nDates * 3;
+  for (let i = 0; i < nPts; i++) {
+    const b = pOff + i * 3;
+    points[i] = { t: raw[b], ours: raw[b + 1], ref: raw[b + 2] };
+  }
+  return { dateProbs, points, gap, at };
+}
+
 // res: mc.js result (with names, wdIdx); ref: parseReference() output; dates: [{ key, label, iso }] the contract and LD dates
 // whose probability is checked → { blocked, compat, checks, counts, ok, unmatched, rank: { ref, state }, curves }.
 export function compare(res: any, project: any, ref: ParsedReferenceOk, { startDate, tol = TOLERANCE, dates = [] }: { startDate?: string; tol?: Partial<BenchmarkTolerance>; dates?: Array<{ key?: string; label: string; iso: string }> } = {}): BenchmarkCompareResult {
@@ -219,17 +261,16 @@ export function compare(res: any, project: any, ref: ParsedReferenceOk, { startD
     if (k < 0) { if (!unmatched.includes(id)) unmatched.push(id); continue; }
     const P = pts.map(x => ({ t: dayOf(x.date, startDate), p: x.p })).filter((x): x is { t: number; p: number } => x.t != null).sort((a, b) => a.t - b.t);
     if (!P.length) continue;
-    const own = Array.from(res.finish[k] as ArrayLike<number>).sort((a, b) => a - b);
-    for (const d of dates) {
-      const t = dayOf(d.iso, startDate), rp = t == null ? null : refCdf(P, t);
-      if (rp != null && t != null) add({ kind: 'prob', id, name: name(id), measure: 'P(≤ ' + d.label + ')', ours: ownCdf(own, t) * 100, ref: rp * 100, delta: (ownCdf(own, t) - rp) * 100, unit: 'pts', tol: T.probPts, date: t });
+    const dateTs = dates.map(d => dayOf(d.iso, startDate));
+    const cmp = compareCurve(res.finish[k] as ArrayLike<number>, P, dateTs);
+    for (let di = 0; di < dates.length; di++) {
+      const dp = cmp.dateProbs[di];
+      const t = dateTs[di];
+      if (dp != null && t != null) {
+        add({ kind: 'prob', id, name: name(id), measure: 'P(≤ ' + dates[di].label + ')', ours: dp.own * 100, ref: dp.ref * 100, delta: (dp.own - dp.ref) * 100, unit: 'pts', tol: T.probPts, date: t });
+      }
     }
-    const points: Array<{ t: number; ours: number; ref: number | null }> = []; let gap = 0, at = P[0].t;
-    for (let t = P[0].t; t <= P[P.length - 1].t; t++) {
-      const o = ownCdf(own, t), r = refCdf(P, t), g = Math.abs(o - (r as number)) * 100;
-      points.push({ t, ours: o, ref: r });
-      if (g > gap) { gap = g; at = t; }
-    }
+    const { points, gap, at } = cmp;
     curves.push({ id, points, gap, at });
     add({ kind: 'curve', id, name: name(id), measure: 'S-curve max gap', ours: gap, ref: 0, delta: gap, unit: 'pts', tol: T.curvePts, date: at });
   }

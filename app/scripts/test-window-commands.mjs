@@ -6,7 +6,7 @@ import * as D from '../src/workspace/logic/dock.js';
 import * as K from '../src/workspace/logic/keys.js';
 import * as C from '../src/workspace/logic/commands.js';
 import * as SH from '../src/workspace/logic/shell.js';
-import * as MB from '../src/workspace/logic/menuBar.js';
+import * as MB from '../src/workspace/logic/menuBar.ts';
 import { defineFeature } from '../src/workspace/registry.js';
 import { wsWindowActions, wsInitial } from '../src/state/wsWindows.ts';
 import { tr } from '../src/i18n/index.ts';

@@ -10,8 +10,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.ts';
 import * as O from '../logic/appOps.js';
 import * as S from '../logic/selectionOps.js';
-import * as N from '../logic/dnd.js';
-import { getDnd } from '../logic/dndState.js';
+import * as N from '../logic/dnd.ts';
+import { getDnd } from '../logic/dndState.ts';
 import { rowIdOf, rowEl, clampPos } from './rowDom.ts';
 
 const REASON = { viewer: 'ws.dnd.no_viewer', phase: 'ws.dnd.no_phase', milestone: 'ws.dnd.no_milestone', self: 'ws.dnd.no_self', notarget: 'ws.dnd.no_target' };

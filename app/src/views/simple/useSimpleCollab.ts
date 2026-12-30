@@ -5,7 +5,7 @@ import {
   orgRequest,
   savedByOther,
   scheduleKey,
-} from '../../workspace/logic/collab.js';
+} from '../../workspace/logic/collab.ts';
 import { auditOrg, auditUser } from '../../projects/auditLog.ts';
 import { isDemoSandbox } from '../../projects/account.ts';
 import {

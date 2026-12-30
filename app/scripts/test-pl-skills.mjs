@@ -4,18 +4,18 @@
 // Usage: npm run test:pl-skills
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { runSkill } from '../src/workspace/logic/skillSandbox.js';
-import { scanSkillCode, SCHEDULE_API } from '../src/workspace/logic/skillWorkerCore.js';
-import { priceSchedule, ENGINES } from '../src/workspace/logic/skillEngines.js';
+import { runSkill } from '../src/workspace/logic/skillSandbox.ts';
+import { scanSkillCode, SCHEDULE_API } from '../src/workspace/logic/skillWorkerCore.ts';
+import { priceSchedule, ENGINES } from '../src/workspace/logic/skillEngines.ts';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
-import * as W from '../src/workspace/logic/wiki.js';
-import * as K from '../src/workspace/logic/skills.js';
-import * as R from '../src/workspace/logic/routines.js';
-import { runResearch, planExperiments, hardChecks } from '../src/workspace/logic/researchLoop.js';
+import * as W from '../src/workspace/logic/wiki.ts';
+import * as K from '../src/workspace/logic/skills.ts';
+import * as R from '../src/workspace/logic/routines.ts';
+import { runResearch, planExperiments, hardChecks } from '../src/workspace/logic/researchLoop.ts';
 import { makeQuestionCard, answerCard, defaultChoice, setFeedback } from '../src/agent/agentCards.ts';
 import { keyOutputs } from '../src/agent/keyOutputs.ts';
 import { kbReply, settleConflict } from '../src/agent/kbChat.ts';
-import { loeLoading, hasLoadedLOE } from '../src/workspace/logic/loeLoading.js';
+import { loeLoading, hasLoadedLOE } from '../src/workspace/logic/loeLoading.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ok ' + m); };
 const spawn = nodeSkillWorker;
@@ -287,7 +287,7 @@ const T = (m) => '2026-10-04T0' + m + ':00:00Z', human = { type: 'human', name: 
 
 console.log('S27 Skill lab, S08 summary');
 {
-  const L = await import('../src/workspace/logic/boardsSkills.js');
+  const L = await import('../src/workspace/logic/boardsSkills.ts');
   const st = L.mapWorkflow('Before every submission: no activity over 20 days, no open ends, float owner stated.');
   assert.equal(st.find(x => x.rule === 'max_dur').value, 20); n++;
   assert.ok(st.some(x => x.rule === 'open_ends') && st.some(x => /float owner/.test(x.text) && x.rule === null)); n++; // a clause it cannot map is asked, not guessed

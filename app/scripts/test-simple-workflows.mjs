@@ -3,7 +3,7 @@
 // F219 Recovery Lab & Simple Change Order / Delay Impact TIA (SMW51..SMW57)
 import assert from 'node:assert/strict';
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
-import { buildEpciTiDemo } from '../src/data/demoEpciTi.js';
+import { buildEpciTiDemo } from '../src/data/demoEpciTi.ts';
 import {
   buildPeriodUpdateQueue,
   buildMarkOnTrackEdits,
@@ -14,13 +14,13 @@ import {
   lookaheadToTsv,
   buildLookaheadPrintHtml,
   cloneProject,
-} from '../src/workspace/logic/simpleProgress.js';
+} from '../src/workspace/logic/simpleProgress.ts';
 import {
   runRecoveryLab,
   runSimpleTia,
   tiaToTsv,
   buildTiaSummaryHtml,
-} from '../src/workspace/logic/simpleWhatIf.js';
+} from '../src/workspace/logic/simpleWhatIf.ts';
 
 let passed = 0;
 function test(name, fn) {

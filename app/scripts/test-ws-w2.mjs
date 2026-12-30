@@ -3,25 +3,25 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as P from '../src/workspace/logic/panels.js';
-import * as R from '../src/workspace/logic/rail.js';
-import * as N from '../src/workspace/logic/navTree.js';
-import * as PB from '../src/workspace/logic/problems.js';
+import * as R from '../src/workspace/logic/rail.ts';
+import * as N from '../src/workspace/logic/navTree.ts';
+import * as PB from '../src/workspace/logic/problems.ts';
 import { readFileSync } from 'node:fs';
 import * as HN from '../src/workspace/logic/headerNav.js';
 import * as AC from '../src/workspace/logic/activity.js';
 import * as RP from '../src/workspace/logic/runReport.js';
-import { evaCompute } from '../src/workspace/logic/eva.js';
-import * as CO from '../src/workspace/logic/console.js';
-import * as I from '../src/workspace/logic/inspector.js';
-import * as H from '../src/workspace/logic/histogram.js';
-import { explainWhy } from '../src/workspace/logic/whyTrace.js';
+import { evaCompute } from '../src/workspace/logic/eva.ts';
+import * as CO from '../src/workspace/logic/console.ts';
+import * as I from '../src/workspace/logic/inspector.ts';
+import * as H from '../src/workspace/logic/histogram.ts';
+import { explainWhy } from '../src/workspace/logic/whyTrace.ts';
 import { matchPanelKey } from '../src/workspace/shell/keys.ts';
 import { createJobs } from '../src/workspace/shell/jobStore.ts';
 import { runHealth } from '../src/agent/dcma.js';
 import w2 from '../src/i18n/ws/w2.json' with { type: 'json' };
 import './test-v3-navfilters.mjs';
-import { migrateV3Frame } from '../src/workspace/logic/v3frame.js';
-import * as LP from '../src/workspace/logic/layoutPresets.js';
+import { migrateV3Frame } from '../src/workspace/logic/v3frame.ts';
+import * as LP from '../src/workspace/logic/layoutPresets.ts';
 const { layoutPatch } = LP;
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -314,8 +314,8 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(HN.visibleGroups(1100).shown.length === 6 && HN.visibleGroups(1100).more.length === 4 && HN.visibleGroups(1280).more.join() === 'learn' && HN.visibleGroups(1360).more.length === 0 && HN.visibleGroups(1920).shown.length === 10 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1440).more.length === 0, 'narrow window: 1100 px shows six groups and folds four into More; 1280 px folds Learn; every width from 1360 px shows all ten');
   ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
   // App.jsx builds its tabs from the same lists
-  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-  ok(/mainTabs: MAIN_TABS\.filter\(k => visibleTab\(tenant, k\)\)/.test(app) && /LAB_TABS\.filter\(k => visibleTab\(tenant, k\)\)\.map\(tabItem\)/.test(app), 'App.jsx builds the header tabs from MAIN_TABS / LAB_TABS');
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  ok(/mainTabs: MAIN_TABS\.filter\(\(?k(?::\s*\w+)?\)?\s*=> visibleTab\(tenant, k\)\)/.test(app) && /LAB_TABS\.filter\(\(?k(?::\s*\w+)?\)?\s*=> visibleTab\(tenant, k\)\)\.map\(tabItem\)/.test(app), 'App.jsx builds the header tabs from MAIN_TABS / LAB_TABS');
   // header settings are validated like every other panel setting
   const st = mem(), hp = P.createPanels(st, 'h');
   eq(hp.get('header').nav, 'groups', 'the grouped ribbon (Option A) is the default navigation (owner choice 3 Oct); the flat tab row stays as nav tabs');
@@ -562,9 +562,9 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
 // the ribbon reaches every registry feature: each of the 8 groups lists its categories in the Features submenu; every menuBar entry is a command or submenu row
 {
   const { loadFeatures } = await import('./lib-workspace.mjs');
-  const { ribbonModel, CAT_GROUP, barOrder, moveBar } = await import('../src/workspace/logic/ribbon.js');
+  const { ribbonModel, CAT_GROUP, barOrder, moveBar } = await import('../src/workspace/logic/ribbon.ts');
   const { CATEGORY_IDS } = await import('../src/workspace/registry.js');
-  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.js');
+  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.ts');
   const feats = (await loadFeatures()).map(x => x.d), features = new Map(feats.map(f => [f.id, f]));
   const t = (k) => k, ctx = { t, features, nameOf: (id) => (features.get(id) ? features.get(id).name : id), role: 'admin', tab: 'gantt', canUndo: true, canRedo: true, windows: [], panels: {} };
   eq(Object.keys(CAT_GROUP).sort(), [...CATEGORY_IDS].sort(), 'every registry category is mapped to a ribbon group');
@@ -587,7 +587,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(subs && subs.items.map(i => i.key), AREAS.assurance.subs.map(x => 'sub:assurance:' + x.key), 'the ribbon lists every sub-screen of the open analysis screen');
   ok(subs && subs.items.filter(i => i.on).map(i => i.key).join() === 'sub:assurance:metrics' && subs.label in w2.en, 'the open sub-screen is marked; the cluster caption has a translation');
   ok(!ribbonModel('schedule', ctx, { gantt: { label: 'Gantt' } }).some(c => c.id === 'subs'), 'a screen without sub-screens gets no cluster');
-  const { fuseStrip } = await import('../src/workspace/logic/ribbon.js');
+  const { fuseStrip } = await import('../src/workspace/logic/ribbon.ts');
   const flow = { rows: fuseStrip({ ...ctx, tab: 'assurance', sub: { assurance: 'metrics' } }, { data: { label: 'Data' } }) };
   ok(!an.flatMap(c => c.items).some(i => i.key === 'flow'), 'the Fuse tabs are a visible strip, not a menu of the Analyse group');
   eq(flow.rows.map(r => r.key), ['tab:projects', 'sub:assurance:fuse', 'sub:assurance:cleanse', 'sub:assurance:benchmark', 'sub:risk:acumen', 'sub:timecost:crash', 'tab:dash', 'sub:forensics:compare', 'sub:assurance:metrics', 'tab:data'], 'the assurance flow menu has the ten Acumen Fuse tabs in their order');
@@ -599,7 +599,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(barOrder(['analyse', 'nope', 'risk', 'analyse']), ['analyse', 'plan', 'schedule', 'model', 'report', 'assist', 'addins', 'community', 'teams', 'learn', 'edit'], 'toolbar order: unknown dropped, the rest follow, Teams before Learn, Edit last');
   eq(moveBar(['plan', 'schedule'], 'analyse', 'plan', false)[0], 'analyse', 'dragging a toolbar drops it before the target');
   eq(moveBar(barOrder([]), 'edit', 'edit', true), barOrder([]), 'dragging a toolbar onto itself changes nothing');
-  const { dropEdge } = await import('../src/workspace/logic/ribbon.js');
+  const { dropEdge } = await import('../src/workspace/logic/ribbon.ts');
   const box = { left: 200, right: 900, top: 80, bottom: 120 };
   eq(dropEdge({ x: 40, y: 400 }, box, 1200), 'left', 'a toolbar let go on the left edge docks there');
   eq(dropEdge({ x: 1160, y: 400 }, box, 1200), 'right', 'a toolbar let go on the right edge docks there');
@@ -623,7 +623,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   setRibbon({ pins: [] }, rst);
   eq(readRibbon(rst).pins, [], 'an explicitly empty pin list stays empty (null is the only "never pinned")');
   // Maintain (owner order 10 Oct): one ribbon for every screen. null = the default, off in both modes (audit v2 decision #18: one contextual toolbar row); the toolbars come from the one ribbon model.
-  const { maintainOn, toolbarBars, ribbonGroup } = await import('../src/workspace/logic/ribbon.js');
+  const { maintainOn, toolbarBars, ribbonGroup } = await import('../src/workspace/logic/ribbon.ts');
   ok(!maintainOn({ icons: false, maintain: null }) && !maintainOn({ icons: true, maintain: null }) && maintainOn({ icons: true, maintain: true }) && !maintainOn({ icons: false, maintain: false }), 'Maintain defaults off in both modes (decision #18); an explicit choice wins');
   setRibbon({ maintain: false }, rst); setRibbon({ collapsed: false }, rst);
   eq(readRibbon(rst).maintain, false, 'the Maintain choice persists and survives the next ribbon change');
@@ -642,14 +642,14 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   // ADR 0009 / NAV-004: no Fuse group any more; its toolbars come from styleBars while Guided review is on (test-style-bars, test-nav-ia)
   ok(!HN.BAR_GROUPS.some(g => g.id === 'fuse') && toolbarBars('analyse', { ...ctx, guided: true }, {}, false).every(b => !b.id.startsWith('fuse.')), 'no Fuse group: the generic toolbars never carry the Fuse style ones');
   eq(ribbonGroup({ state: { ribbonGrp: { g: 'report', tab: 'gantt' }, tab: 'gantt' } }), 'report', 'the group picked on the tab row still marks the open group');
-  { const { guidedActive, fuseFlowTab } = await import('../src/workspace/logic/ribbon.js');
+  { const { guidedActive, fuseFlowTab } = await import('../src/workspace/logic/ribbon.ts');
     ok(fuseFlowTab('projects') && fuseFlowTab('forensics') && !fuseFlowTab('gantt'), 'Fuse flow targets are the strip tabs only');
     ok(guidedActive({ fuseMode: true, tab: 'projects' }) && !guidedActive({ fuseMode: true, tab: 'gantt' }) && !guidedActive({ tab: 'projects' }), 'Guided review is active only in fuseMode on a flow tab');
     // R2 (the header never lies): guided keeps the group of the open screen
     eq(ribbonGroup({ state: { fuseMode: true, tab: 'projects' } }), 'plan', 'Guided review on Projects marks Plan, its true group');
     eq(ribbonGroup({ state: { fuseMode: true, tab: 'assurance' } }), 'analyse', 'and on a health screen, Analyse');
     eq(ribbonGroup({ state: { fuseMode: true, tab: 'gantt' } }), 'schedule', 'leaving the flow falls back to the tab group'); }
-  const QP = await import('../src/workspace/logic/quickPins.js');
+  const QP = await import('../src/workspace/logic/quickPins.ts');
   const cat = QP.pinCatalog(ctx, { gantt: { label: 'Gantt' } });
   ok(QP.DEFAULT_PINS.filter(k => cat.has(k)).length >= 3, 'at least three default pins are real ribbon commands');
   ok(!cat.has('undo') && ![...cat.keys()].some(k => k.startsWith('m:') || k.startsWith('sub:')), 'special items, submenus and sub-screens are not pinnable');

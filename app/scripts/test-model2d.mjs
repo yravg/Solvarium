@@ -3,7 +3,7 @@
 // Usage: node scripts/test-model2d.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as M from '../src/workspace/logic/model2d.js';
+import * as M from '../src/workspace/logic/model2d.ts';
 import * as U from '../src/workspace/logic/userFields.js';
 
 let n = 0;

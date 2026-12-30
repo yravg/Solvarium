@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { engineApi } from '../src/engine/engineApi.js';
-import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { mspxmlToProject, mspxmlToTables } from '../src/io/mspxml.ts';
 import { mppDataToProject, mppToProject } from '../src/io/mpp.ts';
 const wd = (d, on) =>
@@ -82,7 +82,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
         if (label !== 'planned')
           assert.equal(r.RS[1], Date.UTC(2026, 1, label === 'split' || label === 'laterStatus' ? 16 : 13, 8));
         if (label === 'progressed') {
+          const prevFlag = engineApi.flag;
+          engineApi.flag = true;
           const changed = networkFromXer(px, { unit: 60000 });
+          engineApi.flag = prevFlag;
           changed.tasks[1].dur -= 480;
           assert.equal(engineApi.p6Cpm(changed, {}, solveTimeCpm).EF[1], Date.UTC(2026, 1, 17, 17));
         }

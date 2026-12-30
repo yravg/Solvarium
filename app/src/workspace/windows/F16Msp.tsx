@@ -3,7 +3,7 @@
 // The window owns the choices (mspMatch.js defaults); this card renders them. Nothing is written here.
 import React, { useMemo, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import * as M from '../logic/mspMatch.js';
+import * as M from '../logic/mspMatch.ts';
 import { Chip, Btn, Sec, Check, Kpi, Callout } from './c07kit.tsx';
 import { tipProps } from './c10kit.tsx';
 

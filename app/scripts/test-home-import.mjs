@@ -4,7 +4,7 @@
 // Usage: node scripts/test-home-import.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as I from '../src/workspace/logic/homeImport.js';
+import * as I from '../src/workspace/logic/homeImport.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { sizeProblem } from '../src/io/uploadGuard.ts';
 import { tr } from '../src/i18n/index.ts';
@@ -92,7 +92,7 @@ ok(keys.length >= 18, 'the step 6 strings exist (' + keys.length + ')');
 eq(keys.filter(k => !home.id[k]), [], 'every step 6 string has an Indonesian text');
 
 // ---- wiring
-const io = read('src/state/io.js'), app = read('src/App.jsx'), tab = read('src/views/HomeTab.tsx'), cmp = read('src/views/HomeComposer.tsx'), hi = read('src/views/HomeImport.tsx');
+const io = read('src/state/io.js'), app = read('src/App.tsx'), tab = read('src/views/HomeTab.tsx'), cmp = read('src/views/HomeComposer.tsx'), hi = read('src/views/HomeImport.tsx');
 ok(/tab === 'home'/.test(io) && /homeImport:/.test(io), 'HOM-060: importFile keeps a Home failure in state.homeImport');
 ok(/if \(home\)[\s\S]{0,200}else if \(err && typeof err === 'string' && this\.toastError\)/.test(io), 'HOM-060: no toast for a Home failure; other tabs keep it');
 ok(/v\.importPreview && this\.state\.tab !== 'home'/.test(app), 'HOM-023: no ImportPreview modal on Home; other tabs keep it');

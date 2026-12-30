@@ -1,9 +1,9 @@
-// UI smoke for the c10 windows (F08 F27 F29 F33 F37 F38 F42 F47) through the dev harness (workspace/dev/harness.jsx) or, once the Project Window has
+// UI smoke for the c10 windows (F08 F27 F29 F33 F37 F38 F42 F47) through the dev harness (workspace/dev/harness.tsx) or, once the Project Window has
 // landed, the real host. Nothing here needs client data: the golden set is the synthetic House A stand-in built by src/workspace/logic/goldenSet.js.
 //
 // Usage: UI_URL=http://localhost:33120 PLAYWRIGHT_BROWSERS_PATH=... node scripts/test-ws-c10-ui.mjs      (npx vite --port 33120 first)
 import { chromium } from 'playwright';
-import { goldenText } from '../src/workspace/logic/goldenSet.js';
+import { goldenText } from '../src/workspace/logic/goldenSet.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33120';
 const SHOTS = process.env.SHOT_DIR || '';

@@ -14,7 +14,7 @@ import { refFromBook } from '../src/workspace/logic/chatRefs.js';
 import { amountOf, costSheet, mapCostReport, costChanges, applyCostFix } from '../src/agent/costActuals.ts';
 import { costChatTurn } from '../src/agent/costChat.ts';
 import { fileRole, sheetKind, refusal } from '../src/agent/fileRole.js';
-import { evaCompute } from '../src/workspace/logic/eva.js';
+import { evaCompute } from '../src/workspace/logic/eva.ts';
 import { evmText } from '../src/agent/answers.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
 

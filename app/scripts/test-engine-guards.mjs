@@ -67,7 +67,7 @@ console.log('\n— D1: the Level and Optimize buttons show the reason on the toa
   tight.runLevel(false); tight.runOptimize();
   chk(tight.toasts.length === 2 && tight.toasts.every(t => /horizon/.test(t)) && tight.undos === 0, 'a plan that does not fit the grid is refused the same way: ' + tight.toasts.join(' | '));
   // review F115: no Optimize on an aborted calculation, and never a longer plan than the one before it
-  const { calcState } = await import('../src/workspace/logic/calcState.js');
+  const { calcState } = await import('../src/workspace/logic/calcState.ts');
   const ok2 = mk(proj([act('A1', 2, [], { R: 1 }), act('A2', 2, [], { R: 1 })]));
   calcState.fail({ kind: 'cpm', error: '5 aborts' });
   ok2.runOptimize();

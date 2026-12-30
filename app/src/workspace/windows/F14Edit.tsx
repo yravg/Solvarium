@@ -3,9 +3,9 @@
 // Replace assignments) and resMaster.js (resources). Every change is one saveProject, so Undo reverts it.
 import React, { useState, useEffect } from 'react';
 import type { Dispatch, KeyboardEvent, ReactNode, SetStateAction } from 'react';
-import * as PK from '../logic/propsKit.js';
-import * as MST from '../logic/resMaster.js';
-import * as LD from '../logic/loading.js';
+import * as PK from '../logic/propsKit.ts';
+import * as MST from '../logic/resMaster.ts';
+import * as LD from '../logic/loading.ts';
 import { S, mono, Btn, Sel, saveProject } from './c05ui.tsx';
 import type { C05Api } from './c05ui.tsx';
 

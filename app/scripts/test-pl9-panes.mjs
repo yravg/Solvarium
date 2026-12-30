@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadFeatures } from './lib-workspace.mjs';
-import * as R from '../src/workspace/logic/rightViews.js';
+import * as R from '../src/workspace/logic/rightViews.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -37,8 +37,8 @@ eq(R.setPane({ left: true }, 'agent', false), { left: true }, 'the agent is no p
 eq(R.setPane({ left: true }, 'bogus', false), { left: true }, 'unknown pane is refused');
 
 console.log('wiring');
-ok(/F88/.test(src('workspace/features/F88.js')) && /import\(/.test(src('workspace/features/F88.js')), 'F88 is a lazy window');
-const app = src('App.jsx');
+ok(/F88/.test(src('workspace/features/F88.ts')) && /import\(/.test(src('workspace/features/F88.ts')), 'F88 is a lazy window');
+const app = src('App.tsx');
 ok(/pn\.left/.test(app) && /panesNow/.test(app), 'App hides the left pane from state.panes');
 ok(!/pn\.agent|gantt-agent|pane-open-agent|pane-close-agent/.test(app), 'App has no second agent rail: the Gantt agent is the right-dock Agent tab');
 ok(/panesSet/.test(src('state/workspace.ts')), 'panesSet is a workspace action');

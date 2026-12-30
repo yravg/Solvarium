@@ -14,12 +14,12 @@ console.log('step 1: the palette finds GridCraft');
 {
   const C = await import('../src/workspace/logic/commands.js');
   const features = [];
-  for (const id of ['F115', 'F127']) { const d = (await import('../src/workspace/features/' + id + '.js')).default; features.push({ ...d, state: 'ready' }); }
+  for (const id of ['F115', 'F127']) { const d = (await import('../src/workspace/features/' + id + '.ts')).default; features.push({ ...d, state: 'ready' }); }
   const cmds = C.buildCommands({ app: {}, features, views: [], role: 'planner', projects: [] });
   eq(C.searchCommands(cmds, 'gridcraft').map(r => r.cmd.id).sort(), ['open:F115', 'open:F127'], '"gridcraft" lists the workbook viewer and the field extract');
-  const w = (await import('../src/workspace/features/F182.js')).default;
+  const w = (await import('../src/workspace/features/F182.ts')).default;
   ok(w.keywords.includes('gridcraft') && w.id === 'F182', 'the GridCraft window is F182 and answers to "gridcraft"');
-  const R = await import('../src/workspace/logic/ribbon.js');
+  const R = await import('../src/workspace/logic/ribbon.ts');
   const items = R.ribbonModel('plan', { t: (k) => k, features: new Map([['F182', { ...w, state: 'ready' }]]), nameOf: (x) => x, role: 'planner', tab: 'gantt' }, {}).flatMap(c => c.items);
   const it = items.find(i => i.key === 'f:F182');
   ok(it && it.testid === 'rb-f-F182' && it.act.id === 'F182', 'step 8: the Plan ribbon opens GridCraft');
@@ -66,7 +66,7 @@ console.log('step 4: only the GridCraft frame page may run wasm');
 }
 
 console.log('step 5: the bridge trusts one window, one origin');
-const G = await import('../src/workspace/logic/gridcraftBridge.js');
+const G = await import('../src/workspace/logic/gridcraftBridge.ts');
 const { writeXlsx } = await import('../src/analysis/quality/xlsx.ts');
 const book = (rows) => writeXlsx([{ name: 'Plan', rows }, { name: 'Notes', rows: [['n1']] }]);
 {
@@ -125,7 +125,7 @@ console.log('step 5: a save is a pending change with a diff, never an edit');
 
 console.log('steps 6 + 7: the hand-off to Milestone (logic/milestoneHandoff.js)');
 {
-  const H = await import('../src/workspace/logic/milestoneHandoff.js');
+  const H = await import('../src/workspace/logic/milestoneHandoff.ts');
   const MS = 'https://milestone.test', bytes = new Uint8Array([0x50, 0x4B, 1, 2, 3]);
   const reply = (status, body) => async () => ({ status, body });
   eq(await H.probe(reply(200, { available: true, audiences: [MS, 'https://other.test'] })), { available: true, audience: MS }, 'the probe takes the first audience when the server says yes');

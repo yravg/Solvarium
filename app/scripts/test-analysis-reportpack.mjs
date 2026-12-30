@@ -4,7 +4,7 @@ import { sourceBlock, checkSource, sourceRows, sourceHtml, sourceMd, manifest, r
 import { DEFAULT_LAYOUT, normalizeLayout, loadLayout, saveLayout, scheduleRows } from '../src/analysis/reports/layout.ts';
 import * as E from '../src/engine/engine.js';
 import { unzipSync, strFromU8 } from 'fflate';
-import { facts, traced, narrative, stamp, execHtml, riskHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, simFacts, buildReport, demoPackInputs, schedOptionFlags, optionFlagsHtml } from '../src/analysis/reports/pack.js';
+import { facts, traced, narrative, stamp, execHtml, riskHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, simFacts, buildReport, demoPackInputs, schedOptionFlags, optionFlagsHtml } from '../src/analysis/reports/pack.ts';
 import { distributionSvg, costDistributionSvg, tornadoSvg, cumulativePoints } from '../src/analysis/reports/charts.ts';
 
 let fails = 0;

@@ -50,7 +50,7 @@ let threw = false, bad;
 try { bad = layoutFromPlf(parsePlf(')))')); } catch { threw = true; }
 ok(!threw && bad && bad.error, 'a malformed file gives an error object and does not throw');
 
-const menu = readFileSync(new URL('../src/workspace/shell/LayoutPresets.jsx', import.meta.url), 'utf8');
+const menu = readFileSync(new URL('../src/workspace/shell/LayoutPresets.tsx', import.meta.url), 'utf8');
 ok(menu.includes('hdr-layout-import') && menu.includes('ws.p6bp10.import') && menu.includes('5 * 1024 * 1024'), 'the layout menu imports a .plf with the 5 MB cap');
 
 function face(p) {

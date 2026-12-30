@@ -1,4 +1,4 @@
-import { openMessage, trusted, parse } from '../../workspace/logic/gridcraftBridge.js';
+import { openMessage, trusted, parse } from '../../workspace/logic/gridcraftBridge.ts';
 import { writeXlsx } from '../../analysis/quality/xlsx.ts';
 import { templateCopy } from '../../io/whatIfTemplate.ts';
 import { readBack, sourceCells, trialResult } from './agentTasks.ts';

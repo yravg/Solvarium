@@ -9,8 +9,8 @@ import * as E from '../src/engine/engine.js';
 import * as IN from '../src/workspace/logic/interruptions.js';
 import { stageCheck, interruptionsAvailable, interruptGeometry, interruptItems, MERGE_PX, INTR_BUSY_ACTS } from '../src/analysis/gantt/interrupt.ts';
 import { PANELS, PANE_H, INTERRUPT_MODES, normalizeSettings } from '../src/analysis/gantt/settings.js';
-import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
-import { phaseInfo, oldServerRefusal, targetOf, commentCounts, commentStamp, hereChip } from '../src/workspace/logic/collab.js';
+import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.ts';
+import { phaseInfo, oldServerRefusal, targetOf, commentCounts, commentStamp, hereChip } from '../src/workspace/logic/collab.ts';
 import shell from '../src/i18n/ws/index.ts';
 import pl3cStr from '../src/i18n/ws/pl3c.json' with { type: 'json' };
 import { materialsReadable } from '../src/workspace/logic/materials.js';
@@ -149,7 +149,7 @@ console.log('G-05 2D zone editing');
   const i18n = read('i18n/ws/ugw.json');
   ok(/zone_min/.test(i18n) && /zone_overlap/.test(i18n) && /Allowed; shown so it is not a surprise/.test(i18n) && /viewer_t/.test(i18n) && /Zones can be looked at and scrubbed, not edited/.test(i18n), 'EN texts of the board');
   ok(/Zona tidak boleh keluar/.test(i18n) && /ditampilkan agar tidak mengejutkan/.test(i18n), 'ID texts of the board');
-  ok(/const editOk = !viewer && !!plan/.test(w) && /\{editOk && !draw && sz/.test(w), 'a viewer, or a project without a calculated plan, gets no handles and read-only X / Y / W / H');
+  ok(/const editOk(?:: any)? = !viewer && !!plan/.test(w) && /\{editOk && !draw && sz/.test(w), 'a viewer, or a project without a calculated plan, gets no handles and read-only X / Y / W / H');
 }
 
 console.log('G-02 interruption rendering');

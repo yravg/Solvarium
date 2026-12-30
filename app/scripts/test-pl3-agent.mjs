@@ -8,14 +8,14 @@
 import fs from 'fs';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { loadKit } from './agent-harness.mjs';
-import * as Agent from '../src/agent/agent.js';
-import { EVAL_CASES, scoreCase } from '../src/agent/evalset.js';
+import * as Agent from '../src/agent/agent.ts';
+import { EVAL_CASES, scoreCase } from '../src/agent/evalset.ts';
 import { annotate, sourceReply } from '../src/agent/sources.ts';
 import * as AT from '../src/agent/analysisTools.ts';
 import * as SP from '../src/io/spider.js';
 import * as T from '../src/agent/tiers.ts';
-import * as R from '../src/workspace/logic/routines.js';
-import { validateChangeSet } from '../src/workspace/logic/skillWorkerCore.js';
+import * as R from '../src/workspace/logic/routines.ts';
+import { validateChangeSet } from '../src/workspace/logic/skillWorkerCore.ts';
 import { build, act, link } from './spider-synth.mjs';
 
 let fails = 0;

@@ -13,9 +13,9 @@ import { injectCss } from '../windows/injectCss.ts';
 import { tr } from '../../i18n/index.ts';
 import { CATEGORIES } from '../registry.js';
 import { getPins } from '../logic/pins.js';
-import * as R from '../logic/rail.js';
+import * as R from '../logic/rail.ts';
 import { G } from './glyphs.jsx';
-import NavPanel from './NavPanel.jsx';
+import NavPanel from './NavPanel.tsx';
 import { usePanels, overloadDays, unsavedEdits } from './adapter.js';
 import { getPanels } from '../logic/panels.js';
 import { problemCounts } from './problemsFeed.ts';
@@ -27,7 +27,7 @@ import { FavIcons, FavPane, FavToast } from './Favs.jsx';
 // the shell styles ride inside the app script (gzipped there) instead of the uncompressed stylesheet of the single-file build
 // one <style>, one panel file each; this order keeps the cascade of the old shell.css (rules of different panels never meet on one element)
 injectCss('w2shell', cssLeft + cssRight + cssBottom + cssTop + cssCommon);
-const Flyout = lazy(() => import('./Flyout.jsx'));
+const Flyout = lazy(() => import('./Flyout.tsx'));
 const catName = (id) => (CATEGORIES.find(c => c.id === id) || { name: id }).name;
 
 function Ctx({ at, items, onClose }) {

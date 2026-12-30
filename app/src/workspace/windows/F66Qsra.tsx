@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { detectShape, shapeText, tailAnalysis, removalPlan, removalRun, overlayFor, cdfChart, groupRemoval, ZOOMS, GROUPINGS } from '../../analysis/risk/qsra.ts';
 import type { CdfPoint, RemovalRow } from '../../analysis/risk/qsra.ts';
-import { runPayload } from '../logic/mcSetup.js';
+import { runPayload } from '../logic/mcSetup.ts';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl2r.json' with { type: 'json' };
 import { Sec, Btn, Chip, Check, Radio } from './c09kit.tsx';

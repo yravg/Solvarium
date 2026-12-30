@@ -7,24 +7,24 @@ import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality
 import { outOfSequence } from '../src/analysis/forensics/oos.ts';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, THRESHOLD_SET, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, gaoRef, gaoTip, thresholdSetText } from '../src/analysis/quality/dcma14.ts';
 import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
-import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
-import { failingFirst, versionDelta, defOf } from '../src/analysis/quality/metrics.js';
+import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.ts';
+import { failingFirst, versionDelta, defOf } from '../src/analysis/quality/metrics.ts';
 // the DCMA preset's definition of check #no (its CP2 is the strict CPLI against the baseline, AUD2-C2, as runDcma14)
 const dcmaDef = no => defOf(presetScheme('DCMA').metrics.find(m => m.code === DCMA_MAP[no]));
 import { buildRibbon, axisBlock, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.ts';
-import { proposeCleanse, applyProposals, scoreProject, cleanseRecords, saveCleanseRecords, CLEANSE_KINDS, sourceKey } from '../src/analysis/quality/cleanse.js';
+import { proposeCleanse, applyProposals, scoreProject, cleanseRecords, saveCleanseRecords, CLEANSE_KINDS, sourceKey } from '../src/analysis/quality/cleanse.ts';
 import { createStore } from '../src/projects/store.ts';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.ts';
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.ts';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.ts';
 import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
 import { longLags, sortDrill, cpliMissing } from '../src/analysis/quality/dcma14.ts';
-import { STANDARDS, PRESETS, STARTER_NOTE } from '../src/analysis/quality/metrics.js';
+import { STANDARDS, PRESETS, STARTER_NOTE } from '../src/analysis/quality/metrics.ts';
 import { groupCards, PRD_GROUPS, xerVersionOf, scorecardMarkdown } from '../src/analysis/quality/scorecard.ts';
 import { negativeFloatGroups, constraintFloat, NEG_GROUPS } from '../src/analysis/quality/floatDiag.ts';
 import { scoreTrend, sparkline } from '../src/analysis/quality/trend.ts';
 import { floatGradientRule, presetRule, colorOf, legendOf, ruleFor, FLOAT_GRADIENT } from '../src/analysis/gantt/colors.ts';
-import { portfolioRow } from '../src/analysis/reports/portfolio.js';
+import { portfolioRow } from '../src/analysis/reports/portfolio.ts';
 import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.ts';
 import { build } from 'esbuild';
@@ -55,7 +55,7 @@ if (sec('F05 integrity guards', 'guards')) {
   ok(g.loops.length === 1 && g.loops[0].join() === 'B,C,D', 'loop named B → C → D');
   ok(findLoops(mk([['A', 1, 'A']])).length === 1, 'self-link is a loop');
   ok(g.blocked.text === 'Circular logic B → C → D → B', 'blocked names the loop', g.blocked.text);
-  const { facts: packFacts } = await import('../src/analysis/reports/pack.js');
+  const { facts: packFacts } = await import('../src/analysis/reports/pack.ts');
   const lf = packFacts(E, loop, '2026-01-05');
   ok(!lf.ok && lf.blocked && /Circular logic B → C → D → B/.test(lf.error), 'report export refuses a looped network', lf.error);
   const appSrc = appSource();
@@ -68,7 +68,7 @@ if (sec('F05 integrity guards', 'guards')) {
   const lmd = logicIntegrityMd(runGuards(red));
   ok(lmd.startsWith('## Logic integrity') && lmd.includes('- Redundant links: 1') && lmd.includes('  - A→D via B → C') && lmd.includes('- Loops: 0'), 'Logic integrity section lists each guard and its findings');
   ok(logicIntegrityMd(runGuards(loop)).includes('**Not scored: Circular logic B → C → D → B.**'), 'Logic integrity section names a blocking loop');
-  const { facts: pf, dcmaMd: pmd, stamp: pst } = await import('../src/analysis/reports/pack.js');
+  const { facts: pf, dcmaMd: pmd, stamp: pst } = await import('../src/analysis/reports/pack.ts');
   ok(pmd(red, pf(E, red, '2026-01-05'), pst({ rev: 'R1', name: 'x', dataDate: '—' }, null)).includes('## Logic integrity'), 'DCMA Markdown report carries the Logic integrity section');
   ok(dcmaMarkdown({ name: 'P' }, { rows: [], counts: {} }, undefined, lmd).includes('## Logic integrity'), 'Issue report carries the Logic integrity section');
   const prog = mk([['A', 0, '', { status: 'Complete', actStart: 0, actFinish: 0 }], ['B', 5, 'A', { status: 'Complete', actStart: 0, actFinish: 8 }],
@@ -371,7 +371,7 @@ if (sec('F08/F09 Metrics screen', 'metrics')) {
   const h = render('metrics', ctxOf('metrics', null));
   ok(h.includes('data-testid="metrics-screen"') && h.includes('10.3% · 3/29') && h.includes('78.0') && h.includes('showing 20 of 44') && h.includes('FL1 · High float') && h.includes('data-testid="assure-demo-band"'), 'demo renders the artboard values');
   // T-26-02: filter builder and a live preview on the Riverside Depot fixture, in the demo too
-  const { clauseOf } = await import('../src/analysis/quality/metrics.js');
+  const { clauseOf } = await import('../src/analysis/quality/metrics.ts');
   ok(clauseOf('crit', 'is') === 'crit' && clauseOf('ms', 'not') === 'NOT ms' && clauseOf('tf_wd', '>', ' 44 ') === 'tf_wd > 44', 'builder clauses: flag, NOT flag, field op value');
   const fxp = (h.match(/data-testid="metric-fixture-preview"[\s\S]*?Riverside Depot fixture · (\d+) counted/) || [])[1];
   const riv = buildConstruction(), rs = scheduleOf(riv, solveCPM(riv)), fl1 = evaluate(libraryByCode.get('FL1'), rs);
@@ -457,7 +457,7 @@ if (sec('F10 scorecard', 'scorecard')) {
     ok((o.match(/data-testid="dcma-drill-row"/g) || []).length === 2 && o.includes('A100') && o.includes('Fit-out') && o.includes('62 d total float, limit 40') && !el(FIX, false).includes('dcma-drill-table'), 'T-25-01: an open failing check lists one row per activity with id, name, WBS and value against its limit; closed shows no table');
     ok(el({ ...FIX, mark: 'PASS', items: [] }, true).includes('No activities fail this check') && el({ ...FIX, mark: 'WARN', message: 'No not-started critical activity to test', items: [] }, true).includes('No not-started critical activity to test'), 'T-25-01: a passing check says none fail; a check that could not run gives its reason');
     const vsrc = readFileSync(new URL('../src/views/ValidationTab.tsx', import.meta.url), 'utf8'), asrc = appSource();
-    ok(vsrc.includes('open={v.vDcmaOpen === r.key}') && asrc.includes('onDcmaAct: id => this.showInGantt([id], id)') && /dcmaOpen: null/.test(asrc), 'T-25-01: rows open the activity in the Gantt; the open check lives in App state so it survives the round trip');
+    ok(vsrc.includes('open={v.vDcmaOpen === r.key}') && /onDcmaAct:\s*\(?id(?::\s*\w+)?\)?\s*=>\s*this\.showInGantt\(\[id\], id\)/.test(asrc) && /dcmaOpen: null/.test(asrc), 'T-25-01: rows open the activity in the Gantt; the open check lives in App state so it survives the round trip');
   }
   {
     // T-28-02 fixtures: an unsupported extension, a corrupt (cut-off) file and a file with zero activities.
@@ -480,7 +480,7 @@ if (sec('F10 scorecard', 'scorecard')) {
       const ip = on => M.renderToString(M.createElement(M.ImportPanel, { s: S, onClose: () => {}, onScorecard: on }));
       ok(ip(() => {}).includes('data-testid="import-open-scorecard"') && ip(() => {}).includes('Open health scorecard') && !ip(undefined).includes('import-open-scorecard'), 'T-28-09: the import confirmation offers Open health scorecard');
       const vs = readFileSync(new URL('../src/views/ValidationTab.tsx', import.meta.url), 'utf8'), as = appSource();
-      ok(vs.includes('onClick={v.onOpenScorecard} data-testid="validation-open-scorecard"') && as.includes("onOpenScorecard: () => this.setState(s => ({ tab: 'assurance', menu: null, importPanel: false, sub: { ...s.sub, assurance: 'scorecard' } }))") && as.includes('onScorecard={v.onOpenScorecard}'), 'T-28-09: both open the Assurance > Scorecard sub-tab and close the import panel');
+      ok(vs.includes('onClick={v.onOpenScorecard} data-testid="validation-open-scorecard"') && /onOpenScorecard:\s*\(\)\s*=>\s*this\.setState\(\(?s(?::\s*\w+)?\)?\s*=>\s*\(\{\s*tab:\s*'assurance',\s*menu:\s*null,\s*importPanel:\s*false,\s*sub:\s*\{\s*\.\.\.s\.sub,\s*assurance:\s*'scorecard'\s*\}\s*\}\)\)/.test(as) && as.includes('onScorecard={v.onOpenScorecard}'), 'T-28-09: both open the Assurance > Scorecard sub-tab and close the import panel');
     }
     ok(d.includes('data-testid="scorecard-empty"') && d.includes('Open Projects') && !render('scorecard', ctxOf('scorecard', buildConstruction())).includes('data-testid="scorecard-empty"'), 'T-28-02: no project open: empty-state strip links to the Projects tab');
   }
@@ -598,7 +598,7 @@ if (sec('F19 cleanse', 'cleanse')) {
   const byRule = r.props.reduce((m, x) => m.set(x.rule, (m.get(x.rule) || 0) + 1), new Map());
   const bulkOk = [...byRule].every(([k, n]) => new RegExp('data-testid="cleanse-bulk-' + k + '"[\\s\\S]*?Accept all (<!-- -->)?' + n + '[\\s\\S]*?Reject all (<!-- -->)?' + n).test(rr));
   {
-    const { sourceKey } = await import('../src/analysis/quality/cleanse.js');
+    const { sourceKey } = await import('../src/analysis/quality/cleanse.ts');
     const k0 = sourceKey(p, 'Update 1');
     ok(k0 === sourceKey(JSON.parse(JSON.stringify(p)), 'Update 1') && k0 !== sourceKey(p, 'Update 2') && k0 !== sourceKey(all.project, 'Update 1'), 'source fingerprint: stable, changes with revision or logic');
     const dec = { [r.props[0].id]: { st: 'accepted', at: 'x' } };
@@ -647,7 +647,7 @@ if (sec('analysis header score', 'scorecard')) {
   ok(he && he.score == null && !he.blocked, 'no activities: not scored, not a loop');
   // T-26-11: scorecard, header, benchmark, health checks and submittal gate all read one metric set
   const { runHealth } = await import('../src/agent/dcma.js');
-  const { scoreScheme } = await import('../src/analysis/reports/portfolio.js');
+  const { scoreScheme } = await import('../src/analysis/reports/portfolio.ts');
   const ed = presetScheme('VALIDATION'); ed.metrics[0] = { ...ed.metrics[0], bands: { pass: 0, warn: 0 } };
   const s0 = scheduleOf(p, cpm), scs = buildScorecard(s0, { scheme: ed }), run0 = runScheme(ed, s0), hf = runHealth(p, cpm, ed);
   const card = scs.cards.find(k => k.no === 'VT1'), gate = scoreScheme(run0);
@@ -909,7 +909,7 @@ if (sec('WP1 quality screens: drill WBS and sort, scorecard groups, float panels
 }
 
 if (sec('G34 ALICE schedule quality', 'metrics')) {
-  const Q = await import('../src/analysis/quality/metrics.js');
+  const Q = await import('../src/analysis/quality/metrics.ts');
   const preset = Q.PRESETS && Q.PRESETS.ALICE;
   ok(!!preset && preset.metrics.length === 13, 'ALICE preset lists M01–M13');
   if (preset) {

@@ -7,9 +7,9 @@ import { tr } from '../../i18n/index.js';
 import { Sec, Btn, Chip, Check } from './c04kit.tsx';
 import { evaluate, whatIf, compare } from '../../analysis/alice/whatIf.ts';
 import { cashCheck } from '../../analysis/alice/materials.ts';
-import { histogramGeometry } from '../logic/histogram.js';
+import { histogramGeometry } from '../logic/histogram.ts';
 import { lockedNames } from '../../analysis/saturateLock.ts';
-import { generateStrategies } from '../logic/generate.js';
+import { generateStrategies } from '../logic/generate.ts';
 
 const money = (v: number): string => Math.round(v).toLocaleString('en-GB');
 const signed = (v: number, f: (n: number) => string = String): string => (v > 0 ? '+' : v < 0 ? '-' : '') + f(Math.abs(v));

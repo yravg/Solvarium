@@ -24,7 +24,7 @@ test('skin segment renders a visible caption from i18n', () => {
 });
 
 test('skin segment mounts the interface-version toggle beside it', () => {
-  assert.match(headerNav, /import UiModeToggle from '\.\/UiModeToggle\.jsx'/);
+  assert.match(headerNav, /import UiModeToggle from '\.\/UiModeToggle\.(?:jsx|tsx)'/);
   const pairBlock = headerNav.slice(headerNav.indexOf('p6c-style-pair'));
   assert.ok(pairBlock.includes('<UiModeToggle app={app} />'), 'UiModeToggle must render inside the style pair');
   assert.ok(pairBlock.indexOf('rb-p6-chrome-modern') < pairBlock.indexOf('<UiModeToggle'), 'toggle must sit after the skin buttons');

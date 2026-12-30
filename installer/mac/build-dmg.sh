@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Build Solvarium.app and package Solvarium-<ver>-mac.dmg + Solvarium-Mac.dmg.
 # Usage:
-#   installer/mac/build-dmg.sh [--server <path>] [--dist <dir>] [--out <dir>] [--version <ver>]
+#   installer/mac/build-dmg.sh [--server <path>] [--mcp <path>] [--dist <dir>] [--out <dir>] [--version <ver>]
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SERVER_BIN="${ROOT_DIR}/engine-rs/target/release/solvarium-server"
+MCP_BIN="${ROOT_DIR}/engine-rs/target/release/solvarium-mcp"
 DIST_DIR="${ROOT_DIR}/app/dist"
 OUT_DIR="${ROOT_DIR}/dist"
 VERSION=""
@@ -13,6 +14,7 @@ VERSION=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --server) SERVER_BIN="$2"; shift 2 ;;
+    --mcp) MCP_BIN="$2"; shift 2 ;;
     --dist) DIST_DIR="$2"; shift 2 ;;
     --out) OUT_DIR="$2"; shift 2 ;;
     --version) VERSION="$2"; shift 2 ;;
@@ -52,6 +54,10 @@ sed "s/@VERSION@/${VERSION}/g" "${ROOT_DIR}/installer/mac/Info.plist" > "${APP_B
 cp "$ICON_SRC" "${APP_BUNDLE}/Contents/Resources/Solvarium.icns"
 cp "$SERVER_BIN" "${APP_BUNDLE}/Contents/Resources/bin/solvarium-server"
 chmod +x "${APP_BUNDLE}/Contents/Resources/bin/solvarium-server"
+if [ -x "$MCP_BIN" ]; then
+  cp "$MCP_BIN" "${APP_BUNDLE}/Contents/Resources/bin/solvarium-mcp"
+  chmod +x "${APP_BUNDLE}/Contents/Resources/bin/solvarium-mcp"
+fi
 cp -R "${DIST_DIR}/." "${APP_BUNDLE}/Contents/Resources/dist/"
 if [ -f "${ROOT_DIR}/site/docs-dist/index.html" ]; then
   mkdir -p "${APP_BUNDLE}/Contents/Resources/docs"

@@ -5,7 +5,7 @@ import { mapListHeader, readActivityList, listAsk, listReply } from '../src/io/a
 import { readSchedule, readWorkbook } from '../src/io/readSchedule.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { IMPORT_CODES, isImportError } from '../src/io/importError.ts';
-import { checkModel } from '../src/workspace/logic/homeImport.js';
+import { checkModel } from '../src/workspace/logic/homeImport.ts';
 import { fileRole } from '../src/agent/fileRole.js';
 
 let fails = 0;

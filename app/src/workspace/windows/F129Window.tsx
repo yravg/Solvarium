@@ -9,14 +9,14 @@
 import React, { useState } from 'react';
 import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Tabs, Table, FilePick, Paste, Btn, Err, Note } from './fieldkit.tsx';
-import { readPobSheets } from '../../io/fieldXlsx.js';
+import { readPobSheets } from '../../io/fieldXlsx.ts';
 import { pobRoster, pobCapacity, certChecks, pobForecast } from '../../analysis/xlg/fieldPob.ts';
 import { actionRegister, onGantt, momsOf } from '../../analysis/xlg/fieldActions.ts';
 import { mwsChain, gateWarnings, passagePlans, handover } from '../../analysis/xlg/fieldGates.ts';
 import { textDate } from '../../analysis/xlg/fieldUtil.ts';
 import { sizeProblem } from '../../io/uploadGuard.js';
-import { parsePaste, pickRows, fieldData, movesFrom, plansFrom, handoversFrom } from '../logic/fieldView.js';
-import { useHostView } from '../logic/hostView.js';
+import { parsePaste, pickRows, fieldData, movesFrom, plansFrom, handoversFrom } from '../logic/fieldView.ts';
+import { useHostView } from '../logic/hostView.ts';
 
 type TFunc = (k: string, v?: Record<string, unknown>) => string;
 

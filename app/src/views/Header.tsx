@@ -3,18 +3,18 @@ import ParityBadge from '../projects/ParityBadge.tsx';
 import React, { useState, useEffect } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import ContextMenu from '../workspace/quick/LazyContextMenu.jsx';
+import ContextMenu from '../workspace/quick/LazyContextMenu.tsx';
 import { LangSettings } from './LangPick.tsx';
 import { SheetAskSetting, LearnedExport } from './SheetPick.tsx';
 import AccountSettings from './AccountSettings.tsx';
 import AccountMenu from './AccountMenu.tsx';
 import ProjectSwitcher, { ProjectHeaderActions as RawProjectHeaderActions } from './ProjectSwitcher.jsx';
-import RawHelpDot from '../help/HelpDot.jsx';
+import RawHelpDot from '../help/HelpDot.tsx';
 import { openHelp } from '../help/open.js';
 import { openGlossaryDrawer } from '../help/plannerGlossaryCore.js';
-import { openGuideForScreen } from '../help/plannerGuidesMap.js';
+import { openGuideForScreen } from '../help/plannerGuidesMap.ts';
 import { screenFidFor } from '../workspace/logic/tabFNumbers.ts';
-import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../onboarding/plannerOnboarding.js';
+import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../onboarding/plannerOnboarding.ts';
 import { tr, addStrings, useLocale } from '../i18n/index.js';
 import deckStrings from '../i18n/ws/deck.json' with { type: 'json' };
 import './header-deck.css';
@@ -27,13 +27,13 @@ import { ProfileChip as RawProfileChip, ProfileChoice, SpiderLevelMenu as RawSpi
 import { ruleMenuItems } from '../plugins/engineList.js';
 import { HeaderButtons, ChromeToggles } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu as RawLayoutMenu, P6ChromeSwitch, SearchButton } from '../workspace/shell/HeaderNav.jsx';
-import { useNavMode } from '../workspace/logic/navMode.js';
+import { useNavMode } from '../workspace/logic/navMode.ts';
 import { Ribbon, GroupTabs, RibbonFold, RibbonMenus, DisplayMenu, FileTab, ribbonBars } from '../workspace/shell/Ribbon.jsx';
-import { useBar } from '../workspace/shell/ShellBar.jsx';
-import QuickPins from '../workspace/shell/QuickPins.jsx';
+import { useBar } from '../workspace/shell/ShellBar.tsx';
+import QuickPins from '../workspace/shell/QuickPins.tsx';
 import ModeSwitch from '../workspace/shell/ModeSwitch.jsx';
-import SimpleSwitch from '../workspace/shell/SimpleSwitch.jsx';
-import UiModeToggle from '../workspace/shell/UiModeToggle.jsx';
+import SimpleSwitch from '../workspace/shell/SimpleSwitch.tsx';
+import UiModeToggle from '../workspace/shell/UiModeToggle.tsx';
 import { WhatsNewHeaderButton } from './WhatsNewHeaderButton.tsx';
 import { useRibbonPref } from '../workspace/logic/ribbonPref.js';
 import { getUiMode, subscribeUiMode } from '../workspace/logic/uiMode.ts';
@@ -43,7 +43,7 @@ import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
 import { MODES, currentMode, registerMenuBar } from '../workspace/logic/modes.js';
 import UndoMenu from './UndoMenu.tsx';
-import RawBackNav from '../workspace/quick/BackNav.jsx';
+import RawBackNav from '../workspace/quick/BackNav.tsx';
 
 type LooseComp = (props: Record<string, any>) => React.ReactElement | null;
 const G = RawG as LooseComp;
@@ -60,7 +60,7 @@ import LoginGate from '../workspace/shell/LoginGate.jsx';
 import WinControls from '../workspace/shell/WinControls.tsx';
 import TrialExpired from './TrialBits.tsx';
 import { isFocusTab } from '../workspace/logic/focusTabs.js';
-import { useMemberHidden, activeProjectId, isPartHidden, isTabHidden } from '../workspace/logic/memberHidden.js';
+import { useMemberHidden, activeProjectId, isPartHidden, isTabHidden } from '../workspace/logic/memberHidden.ts';
 
 export interface HeaderProps {
   v: any;
@@ -68,7 +68,7 @@ export interface HeaderProps {
   app: any;
 }
 
-const P6Bar = React.lazy(() => import('../workspace/p6mode/Bar.jsx'));
+const P6Bar = React.lazy(() => import('../workspace/p6mode/Bar.tsx'));
 registerMenuBar('p6', P6Bar);
 const ResumeAsk = React.lazy(() => import('./ResumeAsk.tsx'));
 const ResumeAskIfAny = ({ app }: { app: any }) => (app && app.state && app.state.resumeAsk ? <React.Suspense fallback={null}><ResumeAsk app={app} /></React.Suspense> : null);

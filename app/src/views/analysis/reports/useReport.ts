@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { facts, simFacts, narrative, traced, stamp } from '../../../analysis/reports/pack.js';
+import { facts, simFacts, narrative, traced, stamp } from '../../../analysis/reports/pack.ts';
 import { collectFindings } from '../../../analysis/reports/collect.ts';
 import { ldContext } from '../../../analysis/reports/ldShare.ts';
 import { detCost } from '../../../analysis/risk/jcl.ts';
-import { registerStore } from '../../../analysis/risk/register.js';
+import { registerStore } from '../../../analysis/risk/register.ts';
 import { ratesStore } from '../../../analysis/risk/exposure.ts';
 import { scheduleOf } from '../../../analysis/quality/schedule.ts';
 import { loadLibrary } from '../../../analysis/quality/benchmark.ts';

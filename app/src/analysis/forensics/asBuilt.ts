@@ -6,6 +6,7 @@
 import { wdBetween } from '../../engine/engine.js';
 import { prep, startIso, finishIso, wdDiff, daysBetweenIso, finishActivity, isLOE } from './rev.ts';
 import { rowsMd } from './xlsx.ts';
+import { requireAnalysisWasm, wasmForensicsAsbuiltBatch } from '../../engine/analysisWasmBridge.ts';
 
 const durWd = (r: any = undefined, a: any = undefined) => {
   const s = r.cpm.S[a.id], f = r.cpm.F[a.id];
@@ -35,8 +36,26 @@ export function asPlannedAsBuilt(base0: any = undefined, cur0: any = undefined):
   const ccd = completion.before && completion.after ? daysBetweenIso(completion.before, completion.after) : 0;
   completion.wd = (Number.isFinite(cwd as any) ? cwd : 0) as number;
   completion.cd = (Number.isFinite(ccd as any) ? ccd : 0) as number;
-  const slipped = rows.filter((r: any = undefined) => r.finishVar > 0).sort((x: any, y: any) => y.finishVar - x.finishVar || String(x.id).localeCompare(String(y.id)));
-  return { base: base.label, cur: cur.label, rows, slipped, completion };
+  if (rows.length) {
+    const sorted = [...rows].sort((x: any, y: any) => String(x.id).localeCompare(String(y.id)));
+    const nr = sorted.length;
+    const z = new Float64Array(nr);
+    const w = requireAnalysisWasm(
+      'asPlannedAsBuilt',
+      wasmForensicsAsbuiltBatch(
+        new Float64Array(nr).fill(NaN), z, new Float64Array(sorted.map((r: any) => r.plannedDur)),
+        new Float64Array(nr).fill(NaN), z, new Float64Array(sorted.map((r: any) => r.builtDur)),
+        new Uint32Array(nr), new Uint32Array(nr), new Uint32Array([0]), new Int32Array(0),
+        new Float64Array(sorted.map((r: any) => r.finishVar)),
+      ),
+      new Float64Array(nr * 2 + 1),
+    );
+    const nSlip = w[nr * 2];
+    const wSlipped = [];
+    for (let i = 0; i < nSlip; i++) wSlipped.push(sorted[w[nr * 2 + 1 + i]]);
+    return { base: base.label, cur: cur.label, rows, slipped: wSlipped, completion };
+  }
+  return { base: base.label, cur: cur.label, rows, slipped: [], completion };
 }
 
 export function asBuiltMd(res: any = undefined): any {

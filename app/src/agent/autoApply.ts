@@ -4,7 +4,7 @@
 //
 //   readApplyMode() / writeApplyMode(v)   'accept' | 'auto', localStorage airl.ws.agent.apply (the api.prefs pattern, per user, not per project)
 //   autoApplyVerdict(x) -> { auto: true } | { auto: false, reason: string | null }   reason = the one-line "Held for Accept" text, null in accept mode
-import { checkAccess } from '../workspace/logic/access.js';
+import { checkAccess } from '../workspace/logic/access.ts';
 
 export type ApplyMode = 'accept' | 'auto';
 

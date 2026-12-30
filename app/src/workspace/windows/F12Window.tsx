@@ -1,22 +1,22 @@
 // F12 Export dialog: every format with its options, the fidelity report before anything is written (what the file carries, what the target cannot hold,
 // warnings and errors with activity IDs; errors block), the writer, the round-trip check of what was written, and the table exports of what is on screen.
 import React from 'react';
-import { FORMATS, withDefaults, exportReport, buildExport, exportRoundTrip, exportPreCheck, conversionPreview, formatById } from '../logic/exportFormats.js';
-import { finishRaster } from '../logic/exportRaster.js';
-import { PAPERS } from '../logic/printSetup.js';
-import { versionFileName } from '../logic/versions.js';
-import { tsvEffective } from '../logic/spiderTsv.js';
-import { projectTables } from '../logic/tableExport.js';
-import { icsResources, icsPreview, icsSched } from '../logic/ics.js';
-import * as DS from '../logic/docSheets.js';
+import { FORMATS, withDefaults, exportReport, buildExport, exportRoundTrip, exportPreCheck, conversionPreview, formatById } from '../logic/exportFormats.ts';
+import { finishRaster } from '../logic/exportRaster.ts';
+import { PAPERS } from '../logic/printSetup.ts';
+import { versionFileName } from '../logic/versions.ts';
+import { tsvEffective } from '../logic/spiderTsv.ts';
+import { projectTables } from '../logic/tableExport.ts';
+import { icsResources, icsPreview, icsSched } from '../logic/ics.ts';
+import * as DS from '../logic/docSheets.ts';
 import { useT, useRev, Chip, Btn, Sec, Check, Findings, Kpi, Tabs, download, exportCtx, f70Get, f70Set } from './c07kit.tsx';
-import { xerParity } from '../logic/xerParity.js';
+import { xerParity } from '../logic/xerParity.ts';
 import F12Parity from './F12Parity.tsx';
 import F12Ifc from './F12Ifc.tsx';
 import { encodeSlvDocument, decodeSlvDocument, SLV_DOMAINS } from '../../io/slvFormat.js';
 import { exportProjectToIfc43, ifc43RoundTripCheck, IFC43_FORMAT_META } from '../../io/ifc43Adapter.ts';
 import { buildUniversalXlsxWorkbook } from '../../io/xlsxUniversal.js';
-import { exportMultiBaseline } from '../../io/slvMultiBaseline.js';
+import { exportMultiBaseline } from '../../io/slvMultiBaseline.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 const SLV_FMT: any = { id: 'slv', label: 'Solvarium (.slv)', ext: '.slv' };

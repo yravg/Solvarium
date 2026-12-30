@@ -9,6 +9,7 @@
 // Rows: { id, pct?, actStart?, actFinish?, remain?, asOf?, source? } with day indices (finish exclusive). source 'import' marks a file import.
 // Pure: nothing is mutated; the result carries the new project, the diff, the refused rows and a label for ONE named, undoable transaction.
 import { solveCPM } from '../../engine/engine.js';
+import { requireAnalysisWasm, wasmProgressStatusConflicts } from '../../engine/analysisWasmBridge.ts';
 
 export const MODES = ['full', 'auto', 'partial'];
 const FIELDS = ['status', 'actStart', 'actFinish', 'remain'];
@@ -97,8 +98,40 @@ export function statusUpdate(project: any = undefined, rows: any = undefined, { 
   const p = copy(project), byId = new Map(p.activities.map((a: any = undefined) => [a.id, a])), refused = [];
   p.activities.forEach(stripInferred);
   const accepted: any[] = [], seen = new Set();
-  for (const row of rows || []) {
-    const why = seen.has(row.id) ? 'reported twice' : conflictOf(byId.get(row.id), row, statusDay, mode);
+  const rowList = rows || [];
+  const wCodes = rowList.length > 0 ? (() => {
+    const n = rowList.length;
+    const aEx = new Uint8Array(n), aSt = new Uint8Array(n);
+    const aS = new Float64Array(n), aF = new Float64Array(n);
+    const pSt = new Uint8Array(n), pS = new Uint8Array(n), pF = new Uint8Array(n);
+    const rPct = new Float64Array(n), rS = new Float64Array(n), rF = new Float64Array(n), rAs = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const row = rowList[i], a: any = byId.get(row.id);
+      aEx[i] = a ? 1 : 0;
+      if (a) {
+        aSt[i] = a.status === 'Complete' ? 2 : a.status === 'Active' ? 1 : 0;
+        aS[i] = a.actStart != null ? a.actStart : NaN;
+        aF[i] = a.actFinish != null ? a.actFinish : NaN;
+        pSt[i] = protectedField(a, 'status') ? 1 : 0;
+        pS[i] = protectedField(a, 'actStart') ? 1 : 0;
+        pF[i] = protectedField(a, 'actFinish') ? 1 : 0;
+      } else { aS[i] = NaN; aF[i] = NaN; }
+      rPct[i] = row.pct == null ? NaN : +row.pct;
+      rS[i] = row.actStart != null ? row.actStart : NaN;
+      rF[i] = row.actFinish != null ? row.actFinish : NaN;
+      rAs[i] = row.asOf != null ? row.asOf : statusDay;
+    }
+    return requireAnalysisWasm(
+      'statusUpdate',
+      wasmProgressStatusConflicts(aEx, aSt, aS, aF, pSt, pS, pF, rPct, rS, rF, rAs, mode === 'partial' ? 1 : 0),
+      new Uint8Array(n),
+    );
+  })() : null;
+  for (let i = 0; i < rowList.length; i++) {
+    const row = rowList[i];
+    let why: string | null = null;
+    if (seen.has(row.id)) why = 'reported twice';
+    else if (wCodes![i] !== 0) why = conflictOf(byId.get(row.id), row, statusDay, mode);
     if (why) refused.push({ row, reason: why }); else { accepted.push(row); seen.add(row.id); }
   }
   // the live forecast: CPM of the logic and the actuals as they stand, with NO data-date push, so it never depends on where an earlier run moved the

@@ -5,11 +5,11 @@ import React, { useMemo, useState } from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.tsx';
 import { useBook, Empty, Tbl, Layers, fmt, n1 } from './F122kit.tsx';
 import type { BookApi } from './F122kit.tsx';
-import { hlvModel, HLV_WINDOW } from '../logic/fieldBooks.js';
+import { hlvModel, HLV_WINDOW } from '../logic/fieldBooks.ts';
 import { textOf, isInterface, closePeriod } from '../../analysis/xlg/hlvGantt.ts';
 import { reissue, fileName } from '../../analysis/xlg/fieldIssue.ts';
 import { DAY } from '../../analysis/xlg/fieldTime.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 const W = 360;
 

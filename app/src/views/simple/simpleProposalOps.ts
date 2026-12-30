@@ -1,9 +1,9 @@
-import { scenarioMeta } from '../../workspace/logic/scenarioOps.js';
+import { scenarioMeta } from '../../workspace/logic/scenarioOps.ts';
 import {
   evaluateProjectValue,
   evaluateValueDistribution,
   resolvePlan,
-} from '../../analysis/value/valueFunction.js';
+} from '../../analysis/value/valueFunction.ts';
 import type { CpmResult, ScenarioEntry, ScheduleProject } from './scenarioTypes.ts';
 
 export interface ProposalEdit {

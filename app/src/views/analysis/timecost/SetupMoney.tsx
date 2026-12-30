@@ -9,7 +9,7 @@ import { baseOf, inputsFor, saveSetup, markSetupReviewed, idxDate, dateIdx, isoD
 import { loadRegister, contractCalendar } from '../../../analysis/forensics/eot.ts';
 import { projectKey } from '../forensics/useRevisions.ts';
 import { tr } from '../../../i18n/index.js';
-import { validateCrashInputs } from '../../../crash/validate.js';
+import { validateCrashInputs } from '../../../crash/validate.ts';
 
 export interface SetInSetupProps {
   ctx: Record<string, any>;

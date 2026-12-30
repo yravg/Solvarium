@@ -6,9 +6,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { healthModel } from '../src/analysis/xlg/reportModel.ts';
 import { pptxParts } from '../src/io/pptxWrite.ts';
-import { viewOfCmd, withSections, pagesOf, slidesOf, offReason } from '../src/workspace/logic/xlgReport.js';
-import { WRITERS, GROUPS, writerOf, exportRuns, lastRuns, sizeText } from '../src/workspace/logic/exportCenter.js';
-import { activityRows, filterRows, counts, laterSteps, logCsv, KINDS } from '../src/workspace/logic/activityLog.js';
+import { viewOfCmd, withSections, pagesOf, slidesOf, offReason } from '../src/workspace/logic/xlgReport.ts';
+import { WRITERS, GROUPS, writerOf, exportRuns, lastRuns, sizeText } from '../src/workspace/logic/exportCenter.ts';
+import { activityRows, filterRows, counts, laterSteps, logCsv, KINDS } from '../src/workspace/logic/activityLog.ts';
 import { logAudit, createAuditLog } from '../src/projects/auditLog.ts';
 import { TABS } from '../src/workspace/xlhost/ribbon.ts';
 
@@ -84,7 +84,7 @@ console.log('F159 Export center');
   const log = createAuditLog({ storage, clock: () => now });
   logAudit('export', { project: 'P1', version: 'Update 1', subject: 'road-health.docx', message: 'DOCX', bytes: 2048 }, { log });
   eq(exportRuns(log.list('P1'), now, { project: 'P1' }).map(r => [r.name, r.format, r.bytes, r.writer]), [['road-health.docx', 'DOCX', 2048, 'docx']], 'an audited download reads back as a run of the Word writer');
-  ok(/logExport\(name, blob\.size, audit\)/.test(src('util/download.ts')) && /downloadFile\(name, blob/.test(io), 'every save (downloadFile, and app.downloadBlob through it) writes the audit row');
+  ok(/logExport\((?:name|fileName), blob\.size, audit\)/.test(src('util/download.ts')) && /downloadFile\(name, blob/.test(io), 'every save (downloadFile, and app.downloadBlob through it) writes the audit row');
 }
 
 console.log('F160 Activity log');
@@ -136,7 +136,7 @@ console.log('windows and strings');
   }
   const dyn = [...WRITERS.flatMap(w => ['ws.xlgrep.w_' + w.key, 'ws.xlgrep.wd_' + w.key]), ...GROUPS.map(g => 'ws.xlgrep.g_' + g), ...KINDS.map(k => 'ws.xlgrep.k_' + k)];
   ok(dyn.every(k => S.en[k]), 'writer, group and kind labels exist' + (dyn.filter(k => !S.en[k]).length ? ' MISSING ' + dyn.filter(k => !S.en[k]) : ''));
-  for (const f of ['F159', 'F160']) { const d = (await import('../src/workspace/features/' + f + '.js')).default; ok(d.id === f && d.stories.includes('XLG-235'), f + ' descriptor names XLG-235'); }
+  for (const f of ['F159', 'F160']) { const d = (await import('../src/workspace/features/' + f + '.ts')).default; ok(d.id === f && d.stories.includes('XLG-235'), f + ' descriptor names XLG-235'); }
 }
 
 console.log(`\n${n} checks passed`);

@@ -1,11 +1,11 @@
-import { readDiveCycle } from '../../workspace/logic/diveCycle.js';
+import { readDiveCycle } from '../../workspace/logic/diveCycle.ts';
 import LiftCycle from './LiftCycle.tsx';
-import { readLiftCycle } from '../../workspace/logic/liftCycle.js';
+import { readLiftCycle } from '../../workspace/logic/liftCycle.ts';
 import type { ChangeEvent, ReactNode } from 'react';
 import React, { useState } from 'react';
 import { Select } from '../../design/ui/index.jsx';
 import { addDays, daysBetween } from '../../io/xlsxGantt.js';
-import { describeEdit } from '../../workspace/logic/whatIfFile.js';
+import { describeEdit } from '../../workspace/logic/whatIfFile.ts';
 import { labels, pretty, signed } from './labels.ts';
 import type { WhatIfEdit, WhatIfRow, WhatIfRun, WhatIfSource } from './Inspector.tsx';
 

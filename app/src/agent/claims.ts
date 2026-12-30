@@ -31,6 +31,7 @@ import { dateOf } from './contextRead.js';
 import { noticeRows } from '../analysis/contract/notices.ts';
 import { addWd, wdBetweenIso } from '../analysis/forensics/eot.ts';
 import { dmy, daysBetweenIso } from '../analysis/forensics/rev.ts';
+import { requireAgentWasm, requireAgentWasmNullable, wasmAgentClaims, wasmClaimRoute } from '../engine/agentWasmBridge.ts';
 
 export interface ClaimRoute {
   key: string;
@@ -82,23 +83,18 @@ const T: Record<string, RegExp> = {
 };
 export const CLAIM_ROUTES: ClaimRoute[] = Object.keys(T).map(key => ({ key, tool: key === 'claimreview' || key === 'concurrency' ? 'analysis' : 'q', test: (m) => T[key].test(m) && !ASK_FOR.test(m) }));
 export const CLAIM_KEYS: string[] = CLAIM_ROUTES.map(r => r.key);
-export const claimRoute = (msg: any): string | null => (CLAIM_ROUTES.find(r => r.test(String(msg || ''))) || {}).key || null;
+export const claimRoute = (msg: any): string | null =>
+  requireAgentWasm('claimRoute', wasmClaimRoute(String(msg || '')), () => '') || null;
 export const CLAIM_MODULE: Record<string, string> = { claimdays: 'Forensics · TIA', weekevents: 'Forensics · TIA', critthen: 'Forensics · TIA', rights: 'Drafts · EoT notice', claimreview: 'Forensics · Compare + Validation', notices: 'Contract · Notices', keydates: 'Contract · Milestones', chronology: 'Forensics · TIA · chronology',
   concurrency: 'Forensics · Windows', accelld: 'Contract · LD + Time–Cost', prolong: 'Forensics · TIA + Data · time-related cost' };
 
 // ------------------------------------------------------------------ small helpers
 const pg = (p: any): string => (p ? ` (p. ${p})` : '');
 const plural = (n: number, one: string, many: string = one + 's'): string => `${n} ${n === 1 ? one : many}`;
-const CLAUSE = /\b(?:sub-?clause|clause|article|section|cl\.)\s+(\d{1,2}(?:\.\d{1,2}){0,3})/i;
-const clauseOf = (s: any): string | null => (CLAUSE.exec(String(s)) || [])[1] || null;
-/** text with "[page N]" markers -> [{ text, page }] sentences (one per line, then per full stop) */
+const clauseOf = (s: any): string | null =>
+  requireAgentWasmNullable('clauseOf', wasmAgentClaims<string | null>({ fn: 'clause_of', s: String(s || '') }), () => null);
 function sentences(text: any): Array<{ text: string; page: number | null }> {
-  const out: Array<{ text: string; page: number | null }> = []; let page: number | null = null;
-  for (const part of String(text || '').split(/(\[page \d+\])/)) {
-    const m = /^\[page (\d+)\]$/.exec(part); if (m) { page = +m[1]; continue; }
-    for (const s of part.split(/\n+|(?<=[.;])\s+(?=[A-Z(])/)) if (s.trim()) out.push({ text: s.trim(), page });
-  }
-  return out;
+  return requireAgentWasm('sentences', wasmAgentClaims<Array<{ text: string; page: number | null }>>({ fn: 'sentences', text: String(text || '') }), () => []);
 }
 const money = (cur: string) => (v: any): string => (v == null || !Number.isFinite(+v) ? '—' : (cur ? cur + ' ' : '') + (+v).toLocaleString('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
 
@@ -125,13 +121,7 @@ export function periodsFromDoc(ref: any): PeriodsFromDocResult | null {
 }
 
 export function horizonOf(msg: any): number {
-  const m = String(msg || '');
-  const n = /\b(?:next|within|in|coming)\s+(\d{1,3})\s+days?\b/i.exec(m) || /\b(\d{1,3})\s+days?\s+ahead\b/i.exec(m);
-  if (n) return +n[1];
-  if (/\b(?:next\s+)?(?:fortnight|two\s+weeks|2\s+weeks)\b/i.test(m)) return 14;
-  if (/\b(?:this|next)\s+month\b|\b30\s+days\b/i.test(m)) return 30;
-  if (/\btoday\b/i.test(m)) return 0;
-  return 7;
+  return requireAgentWasm('horizonOf', wasmAgentClaims<number>({ fn: 'horizon_of', msg: String(msg || '') }), () => 7);
 }
 
 /** events: [{ id, label, date, source }]; served: { id: iso }; periods: notices.js periodsFor shape; today: iso (passed in) */
@@ -165,38 +155,17 @@ export function noticeText(f: any): string {
 }
 
 // ------------------------------------------------------------------ PLAN-17 key dates
-const MON = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
-const DATE = new RegExp('\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2}[/.]\\d{1,2}[/.]\\d{4}\\b|\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?(?:' + MON + ')\\.?,?\\s+\\d{4}\\b|\\b(?:' + MON + ')\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}\\b', 'i');
-const KEY_WORD = /\b(?:key\s+dates?|milestones?|sectional\s+completion|completion|handover|taking[- ]over|substantial)\b/i;
-const NOT_KEY = /^\s*(?:date[d]?|ref|our ref|your ref|subject|re)\s*:/i;
-const JOIN = /\s*(?:(?:shall|must|is\s+to|to)\s+be\s+(?:achieved|completed|reached|complete)|is\s+due|due|by|on|no\s+later\s+than|not\s+later\s+than|before|is|at|:|-|–|—|,)\s*$/i;
-const cleanName = (s: string): string => { let t = String(s).replace(/\((?:sub-?clause|clause|article|section|cl\.)[^)]*\)/gi, ' ').replace(/^\s*(?:[-*•]|\(?[a-z0-9]{1,3}[).]|\d+(?:\.\d+)*)\s+/i, '').replace(/\s+/g, ' ').trim(); let k; do { k = t; t = t.replace(JOIN, '').trim(); } while (t !== k); return t; };
 export function keyDatesFromDoc(ref: any): KeyDateHit[] {
-  const out: KeyDateHit[] = [];
-  for (const s of sentences(ref && ref.text)) {
-    if (!KEY_WORD.test(s.text) || NOT_KEY.test(s.text)) continue;
-    const m = DATE.exec(s.text), iso = m && dateOf(m[0]);
-    if (!iso || !m) continue;
-    const name = cleanName(s.text.slice(0, m.index)) || cleanName(s.text.slice(m.index + m[0].length));
-    if (name.length < 3 || out.some(x => x.name.toLowerCase() === name.toLowerCase())) continue;
-    out.push({ name: name.length > 80 ? name.slice(0, 80).replace(/\s+\S*$/, '') : name, iso, text: m[0], quote: s.text.length > 300 ? s.text.slice(0, 299) + '…' : s.text, page: s.page, clause: clauseOf(s.text) });
-  }
-  return out;
+  return requireAgentWasm('keyDatesFromDoc', wasmAgentClaims<KeyDateHit[]>({ fn: 'key_dates_from_doc', refDoc: ref ?? null }), () => []);
 }
-const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'shall', 'date', 'dates', 'works', 'work', 'key', 'contract', 'milestone', 'achieved', 'complete', 'completed', 'section']);
-const words = (s: string): string[] => String(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 3 && !STOP.has(w));
-const esc = (s: string): string => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function matchKey(name: string, project: any): any {
-  const acts = ((project && project.activities) || []).filter((a: any) => a.kind !== 'LOE' && a.kind !== 'WBS'), lo = String(name).toLowerCase();
-  const byId = acts.find((a: any) => String(a.id).length >= 2 && new RegExp('(^|[^a-z0-9_-])' + esc(String(a.id).toLowerCase()) + '($|[^a-z0-9_-])').test(lo));
-  if (byId) return byId;
-  const k = words(name); if (!k.length) return null;
-  let best: any = null, score = 0;
-  for (const a of acts) {
-    const w = new Set(words(a.name || '')), s = k.filter(x => w.has(x)).length / k.length + (a.dur === 0 ? 0.01 : 0) + (a.name && lo.includes(a.name.toLowerCase()) ? 0.1 : 0); // the full name stated wins a tie ("Steel frame A" over "Steel frame B")
-    if (s > score) { best = a; score = s; }
-  }
-  return score >= 0.5 ? best : null;
+  const hit = requireAgentWasmNullable('matchKey', wasmAgentClaims<any>({
+    fn: 'match_key',
+    name: String(name || ''),
+    project: project ? { activities: (project.activities || []).map((a: any) => ({ id: a.id, name: a.name || '', kind: a.kind, dur: a.dur })) } : null,
+  }), () => null);
+  if (!hit) return null;
+  return ((project && project.activities) || []).find((a: any) => a.id === hit.id) || hit;
 }
 const sgn = (n: number | null | undefined): string => (n == null ? '—' : n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0');
 /** rows: [{ name, contract (iso), src, act: { id, name } | null, forecast (iso) | null, varWd, tf, status: 'late' | 'on time' | 'not in schedule' }] */
@@ -216,19 +185,7 @@ export function keyDateText(rows: any[], f: any): string {
 // ------------------------------------------------------------------ CLAIMS-20 chronology and evidence index
 /** x: { events, notices (noticeWatch rows), revisions: [{ label, dd }], claims: [{ ev, ms, claimed, awarded, notice }], only: ev id | null } */
 export function chronology(x: any): Array<{ iso: string | null; what: string; source: string; ev?: string }> {
-  const only = x.only, keep = (id: string) => !only || id === only, rows: Array<{ iso: string | null; what: string; source: string; ev?: string }> = [];
-  for (const e of x.events || []) if (keep(e.id)) {
-    const src = e.from && e.from.file ? `${e.from.file}${pg(e.from.page)}: "${e.from.quote}"` : e.source || 'typed in the delay event log (Forensics · TIA)';
-    rows.push({ iso: e.date || null, what: `${e.id} ${e.title || ''}: the event${e.tag && e.tag !== 'neutral' ? ` (${e.tag} risk)` : ''}`.replace(/ :/, ':'), source: src, ev: e.id });
-  }
-  for (const n of x.notices || []) if (keep(n.id) && n.noticeDue) {
-    rows.push({ iso: n.noticeDue, what: `${n.id}: notice due`, source: 'Contract · Notices: event date + the notice period', ev: n.id });
-    if (n.served) rows.push({ iso: n.served, what: `${n.id}: notice served${n.status === 'barred' ? ' (after the due date: time-barred)' : ''}`, source: 'Contract · Notices: the served date recorded', ev: n.id });
-    if (n.claimDue) rows.push({ iso: n.claimDue, what: `${n.id}: detailed claim due`, source: 'Contract · Notices: event date + the claim period', ev: n.id });
-  }
-  for (const c of x.claims || []) if (keep(c.ev) && c.notice && /^\d{4}-\d{2}-\d{2}$/.test(c.notice)) rows.push({ iso: c.notice, what: `${c.ev}: claim notice on ${c.ms} (${c.claimed == null ? 'days not stated' : c.claimed + ' wd claimed'}${c.awarded != null ? ', ' + c.awarded + ' wd awarded' : ''})`, source: 'EoT register (F18)', ev: c.ev });
-  for (const r of x.revisions || []) if (r.dd) rows.push({ iso: r.dd, what: `Schedule update ${r.label} (data date)`, source: 'Projects · saved version ' + r.label });
-  return rows.sort((a, b) => String(a.iso || '9999').localeCompare(String(b.iso || '9999')) || (a.ev ? 0 : 1) - (b.ev ? 0 : 1));
+  return requireAgentWasm('chronology', wasmAgentClaims<Array<{ iso: string | null; what: string; source: string; ev?: string }>>({ fn: 'chronology', x: x || {} }), () => []);
 }
 /** events with their records, attachments and TIA results (x.tia: { evId: { days, into } }) -> numbered index rows */
 export function evidenceIndex(events: any[], x: any = {}): Array<{ ref: string; item: string; of: string; source: string }> {
@@ -256,7 +213,8 @@ export function chronologyText(rows: any[], index: any[], f: any): string {
 // ------------------------------------------------------------------ CLAIMS-09 concurrency (a reading for the analyst, never a finding)
 const evWd = (e: any): number => ((e.fragnet && e.fragnet.acts) || []).reduce((s: number, a: any) => s + (a.dur | 0), 0);
 /** the activity an event holds up: its via, else the schedule activity its fragnet ties into */
-export const heldUp = (e: any, ids: Set<string>): string | null => e.via || (((e.fragnet && e.fragnet.ties) || []).map((t: any) => t.to).find((id: string) => ids.has(id))) || null;
+export const heldUp = (e: any, ids: Set<string>): string | null =>
+  requireAgentWasmNullable('heldUp', wasmAgentClaims<string | null>({ fn: 'held_up', e: e || {}, ids: [...(ids || [])] }), () => null);
 export function overlaps(events: any[], critical: Set<string>, cal: any, ids: Set<string>) {
   const tagged = (events || []).filter(e => (e.tag === 'employer' || e.tag === 'contractor') && e.date).map(e => {
     const wd = evWd(e), to = wd > 0 ? addWd(e.date, wd - 1, cal) : e.date, act = heldUp(e, ids);
@@ -269,11 +227,8 @@ export function overlaps(events: any[], critical: Set<string>, cal: any, ids: Se
   }
   return { tagged, pairs, neutral: (events || []).filter(e => !(e.tag === 'employer' || e.tag === 'contractor')).length };
 }
-export function netTime(o: any): { employerWd: number; overlapWd: number; netWd: number } { // employer fragnet wd minus contractor overlap, each employer event capped at its own wd (a reading, not a finding)
-  const emp = (o.tagged || []).filter((x: any) => x.e && x.e.tag === 'employer'), employerWd = emp.reduce((s: number, x: any) => s + (x.wd | 0), 0), by = new Map<string, number>();
-  for (const p of o.pairs || []) { const id = p.a && p.a.e && p.a.e.id; if (id) by.set(id, (by.get(id) || 0) + (p.wd | 0)); }
-  let overlapWd = 0; for (const a of emp) overlapWd += Math.min(a.wd | 0, by.get(a.e.id) || 0);
-  return { employerWd, overlapWd, netWd: Math.max(0, employerWd - overlapWd) };
+export function netTime(o: any): { employerWd: number; overlapWd: number; netWd: number } {
+  return requireAgentWasm('netTime', wasmAgentClaims<{ employerWd: number; overlapWd: number; netWd: number }>({ fn: 'net_time', o: o || {} }), () => ({ employerWd: 0, overlapWd: 0, netWd: 0 }));
 }
 const evLine = (x: any): string => `${x.e.id} ${x.e.title || ''} (${x.e.tag}, ${dmy(x.from)} to ${dmy(x.to)}, ${x.wd || 'no'} wd${x.act ? ', holds up ' + x.act + (x.crit ? ' (critical)' : ' (not critical)') : ', activity not known'})`;
 /** o: overlaps(); win: [{ label, flag, events, overlap }] from forensics/windows.ts concurrency per window (may be empty) */
@@ -288,24 +243,11 @@ export function concurrencyText(o: any, win: any[], f: any): string {
 }
 
 // ------------------------------------------------------------------ rates (LD, time-related cost, crash) read from text
-const CUR = '(USD|EUR|GBP|IDR|AUD|SGD|MYR|AED|\\$|€|£)';
-const RATE = new RegExp('(?:' + CUR + '\\s?)?(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d{1,2}))?\\s*' + CUR + '?\\s*(?:per\\s+|\\/\\s*|a\\s+|each\\s+|for\\s+each\\s+)(calendar\\s+|working\\s+|business\\s+)?(day|week)\\b', 'i');
-const KIND_WORDS: Record<string, RegExp> = { ld: /liquidated|delay\s+damages|\blds?\b|penalt/i, prolong: /time[- ]related|prolongation|overheads?|preliminar|site\s+(?:costs?|establishment)|daily\s+rate|day\s+rate|standby/i, crash: /crash|accelerat/i };
-const SYM: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP' };
 export function rateIn(text: any, kind: 'ld' | 'prolong' | 'crash'): RateHit | null {
-  for (const s of sentences(text)) {
-    if (!KIND_WORDS[kind].test(s.text)) continue;
-    const m = RATE.exec(s.text); if (!m) continue;
-    const amount = +(m[2].replace(/,/g, '') + (m[3] ? '.' + m[3] : '')), c = m[1] || m[4] || '';
-    if (!(amount > 0)) continue;
-    return { amount, cur: SYM[c] || c, per: m[6].toLowerCase(), basis: /calendar/i.test(m[5] || '') ? 'calendar' : /working|business/i.test(m[5] || '') ? 'working' : null, quote: s.text.length > 300 ? s.text.slice(0, 299) + '…' : s.text, page: s.page };
-  }
-  return null;
+  return requireAgentWasmNullable('rateIn', wasmAgentClaims<RateHit | null>({ fn: 'rate_in', text: String(text || ''), kind }), () => null);
 }
-const CAP = new RegExp('\\b(?:cap(?:ped)?|maximum|not\\s+exceed\\w*|limited\\s+to)\\b[^.;]{0,60}?' + CUR + '\\s?(\\d{1,3}(?:,\\d{3})+|\\d+)', 'i');
 export function capIn(text: any): { amount: number; cur: string; quote: string; page: number | null } | null {
-  for (const s of sentences(text)) { if (!KIND_WORDS.ld.test(s.text)) continue; const m = CAP.exec(s.text); if (m) return { amount: +m[2].replace(/,/g, ''), cur: SYM[m[1]] || m[1], quote: s.text, page: s.page }; }
-  return null;
+  return requireAgentWasmNullable('capIn', wasmAgentClaims<{ amount: number; cur: string; quote: string; page: number | null } | null>({ fn: 'cap_in', text: String(text || '') }), () => null);
 }
 
 // ------------------------------------------------------------------ CLAIMS-08 prolongation
@@ -346,27 +288,13 @@ export function accelText(x: any, f: any): string {
 }
 
 // ------------------------------------------------------------------ CLAIMS-11 their claim schedule against the accepted one
-const num = (s: any): number => parseFloat(String(s));
-/** diff: forensics/diff.js diffRevisions(ours, theirs); health: { ours: findings, theirs: findings } (dcma.js runHealth) */
 export function reviewPoints(diff: any, health: any = {}, theirs: any = null): Array<{ kind: string; text: string; ids: string[] }> {
-  const pts: Array<{ kind: string; text: string; ids: string[] }> = [], add = (kind: string, text: string, ids: string[] = []) => pts.push({ kind, text, ids });
-  const ch: any[] = diff.changes || [], added = new Set<string>(ch.filter(r => r.cat === 'activities' && r.field === 'Added').map(r => r.id));
-  // a link the fragnet replaces (pred -> added activities -> succ in their schedule) is the fragnet's tie-in, not a questionable deletion
-  const preds = new Map<string, string[]>(((theirs && theirs.activities) || []).map((a: any) => [a.id, (a.preds || []).map((l: any) => l.id)]));
-  const viaFragnet = (p: string, s: string): boolean => { const seen = new Set<string>(), st = (preds.get(s) || []).filter(x => added.has(x)); while (st.length) { const x = st.pop()!; if (seen.has(x)) continue; seen.add(x); for (const y of preds.get(x) || []) { if (y === p) return true; if (added.has(y)) st.push(y); } } return false; };
-  for (const r of ch.filter(r => r.cat === 'relationships' && r.field === 'Deleted')) { const [p, s] = r.id.split(' → '); if (!viaFragnet(p, s)) add('logic removed', `Link ${r.id} (${r.item}, ${r.a}) is deleted`, [p, s]); }
-  for (const r of ch.filter(r => r.cat === 'relationships' && r.field === 'Added')) { const [p, s] = r.id.split(' → '); if (!added.has(p) && !added.has(s)) add('logic added', `Link ${r.id} (${r.item}, ${r.b}) is new between existing activities`, [p, s]); }
-  for (const r of ch.filter(r => r.cat === 'relationships' && r.field === 'Type')) add('link type changed', `Link ${r.id}: ${r.a} → ${r.b}`, r.id.split(' → '));
-  for (const r of ch.filter(r => r.cat === 'lags')) add('lag changed', `${r.field} on ${r.id}: ${r.a} → ${r.b}`, r.acts);
-  for (const r of ch.filter(r => r.fkey === 'dur' || r.field === 'Original duration')) add(num(r.b) < num(r.a) ? 'duration shortened' : 'duration lengthened', `${r.id} ${r.item}: original duration ${r.a} → ${r.b}`, r.acts);
-  for (const r of ch.filter(r => r.fkey === 'cstr' || r.fkey === 'cstr2')) add('constraint changed', `${r.id} ${r.item}: ${r.field.toLowerCase()} ${r.a} → ${r.b}${r.note ? ' (' + r.note + ')' : ''}`, r.acts);
-  for (const r of ch.filter(r => r.fkey === 'actStart' || r.fkey === 'actFinish')) add('actual date changed', `${r.id} ${r.item}: ${r.field.toLowerCase()} ${r.a} → ${r.b} (as-built history rewritten)`, r.acts);
-  for (const r of ch.filter(r => r.cat === 'calendars')) add('calendar changed', `Calendar ${r.item}: ${r.field.toLowerCase()} ${r.a} → ${r.b}${r.note ? ' ' + r.note : ''}`);
-  for (const r of ch.filter(r => r.cat === 'activities' && r.field === 'Deleted')) add('activity deleted', `${r.id} ${r.item} (${r.a}) is deleted`);
-  for (const r of ch.filter(r => r.cat === 'general' && r.flag === 'red')) add('scheduling option changed', `${r.field}: ${r.a} → ${r.b}`);
-  const failed = new Set((health.ours || []).filter((x: any) => x.status === 'fail').map((x: any) => x.id));
-  for (const x of (health.theirs || []).filter((x: any) => x.status === 'fail' && !failed.has(x.id))) add('new DCMA failure', `${x.title}: ${x.text}`, (x.ids || []).slice(0, 8));
-  return pts;
+  return requireAgentWasm('reviewPoints', wasmAgentClaims<Array<{ kind: string; text: string; ids: string[] }>>({
+    fn: 'review_points',
+    diff: diff || {},
+    health: health || {},
+    theirs: theirs ? { activities: (theirs.activities || []).map((a: any) => ({ id: a.id, preds: a.preds || [] })) } : null,
+  }), () => []);
 }
 /** f: { ours, theirs, diff, fragnet: [ids added], points, rev, srcLine } */
 export function claimReviewText(f: any): string {

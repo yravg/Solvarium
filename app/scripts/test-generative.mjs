@@ -5,16 +5,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { applyIntent, whatIfRows, whatIfTable } from '../src/workspace/logic/generative.js';
-import { resolveGenerativeIntent, resolveEditIntent } from '../src/agent/agent.js';
+import { applyIntent, whatIfRows, whatIfTable } from '../src/workspace/logic/generative.ts';
+import { resolveGenerativeIntent, resolveEditIntent } from '../src/agent/agent.ts';
 import { GENERATIVE_KINDS, CLARIFY_KIND } from '../src/agent/intents.ts';
-import * as W from '../src/workspace/logic/chatWire.js';
-import { promptScenarios } from '../src/workspace/logic/optRun.js';
-import { generateStrategies, enumerateStrategySpace } from '../src/workspace/logic/generate.js';
-import { generateAsync } from '../src/workspace/logic/generateAsync.js';
-import { JOBS } from '../src/workspace/logic/offPageJobs.js';
+import * as W from '../src/workspace/logic/chatWire.ts';
+import { promptScenarios } from '../src/workspace/logic/optRun.ts';
+import { generateStrategies, enumerateStrategySpace } from '../src/workspace/logic/generate.ts';
+import { generateAsync } from '../src/workspace/logic/generateAsync.ts';
+import { JOBS } from '../src/workspace/logic/offPageJobs.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
-import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.js';
+import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.ts';
 import { loadKit } from './agent-harness.mjs';
 
 let n = 0, fails = 0;
@@ -169,7 +169,7 @@ console.log('GEN-013 parser: EN + ID wording -> intents (resolveGenerativeIntent
   eq(pick(g('simpan 3 teratas'), ['kind', 'n']), { kind: 'save_top', n: 3 }, 'ID: simpan N teratas');
   ok(g('Compare: tidy the site vs paint it blue') === null && g('What is the float of #A14?') === null && g('Level the schedule') === null, 'questions and commands are not generative intents');
   // the core edit parser is untouched: the 37 evalset cases resolve as before
-  const { EVAL_CASES: EVALSET } = await import('../src/agent/evalset.js');
+  const { EVAL_CASES: EVALSET } = await import('../src/agent/evalset.ts');
   ok(EVALSET.every(c => { const r = resolveEditIntent(p0, c.q); return r.kind === c.kind && Math.abs(r.value - c.value) < 1e-9; }), 'every evalset case still resolves to the same edit (' + EVALSET.length + ')');
   ok(EVALSET.every(c => { const r = g(c.q); return r == null || r.kind === CLARIFY_KIND ? r == null : false; }), 'no evalset case is taken by the generative parser');
 }
@@ -182,7 +182,7 @@ console.log('GEN-014 chat: a what-if lands as a scenario with the comparison tab
     return app;
   };
   // the gate is no longer a copy: agentChat.js imports the one constant from generativeGate.js, so the suite checks the import and uses that constant
-  ok(/import \{ WANTS_GENERATIVE \} from '\.\.\/workspace\/logic\/generativeGate\.js';/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))) && /\|\| WANTS_GENERATIVE\.test\(msg\)\) \{\s+const w = await import\('\.\.\/workspace\/logic\/chatWire\.js'\)/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))), 'agentSend gates the lazy chatWire load on the imported WANTS_GENERATIVE (no second copy of the regex)');
+  ok(/import \{ WANTS_GENERATIVE \} from '\.\.\/workspace\/logic\/generativeGate\.ts';/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))) && /\|\| WANTS_GENERATIVE\.test\(msg\)\) \{\s+const w = await import\('\.\.\/workspace\/logic\/chatWire\.[jt]s'\)/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))), 'agentSend gates the lazy chatWire load on the imported WANTS_GENERATIVE (no second copy of the regex)');
   const gate = W.WANTS_GENERATIVE;
   for (const q of ['What if we add another piling rig?', 'tambah satu kapal PLB lagi', 'do PLTF before PLTB', 'run #A9 and #A12 in parallel', 'use the fast-track method on #Superstructure', 'assume 30% monsoon downtime for the HLV', 'Compare: another piling rig vs two steel crews', 'generate 5 strategies', 'buat 5 strategi', 'save the top 3', 'What if we delay #Roof by 5 days'])
     ok(gate.test(q) && W.WANTS_GENERATIVE.test(q), 'agentSend routes to chatWire: ' + q);

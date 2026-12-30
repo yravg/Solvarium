@@ -6,8 +6,8 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { bus, useBus } from '../workspace/components/useBus.js';
-import { hasAgentHistory, runInsights } from '../agent/insights.js';
-import { setFirstLookOn } from '../agent/firstLookOn.js';
+import { hasAgentHistory, runInsights } from '../agent/insights.ts';
+import { setFirstLookOn } from '../agent/firstLookOn.ts';
 import { useFirstLookOn } from './HomeFirstLook.tsx';
 
 const G = RawG as (props: { n: string; s?: number; style?: CSSProperties; cls?: string }) => ReactElement | null;

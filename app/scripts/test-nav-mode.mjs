@@ -2,7 +2,7 @@
 // Synthetic rows, every expected value worked out by hand. Run from app/: node scripts/test-nav-mode.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as NM from '../src/workspace/logic/navMode.js';
+import * as NM from '../src/workspace/logic/navMode.ts';
 import { GROUPS } from '../src/workspace/logic/headerNav.js';
 
 let n = 0;
@@ -83,7 +83,7 @@ eq(NM.projectLaunchers([]).find(g => g.id === 'diagrams').items.filter(i => i.ty
 eq(NM.portfolioLaunchers()[0].items.map(i => [i.id, i.tab]), [['F75', 'pbs'], ['F75', 'gantt'], ['F75', 'links'], ['F75', 'dash']], 'a portfolio has its own launchers');
 
 // ---- every launcher has its own icon (drawn in shell/treeIcons.jsx) and its name and group title in en + id (i18n/ws/edshell.js)
-const iconSrc = fs.readFileSync(new URL('../src/workspace/shell/treeIcons.jsx', import.meta.url), 'utf8'), i18nData = JSON.parse(fs.readFileSync(new URL('../src/i18n/ws/edshell.json', import.meta.url), 'utf8'));
+const iconSrc = fs.readFileSync(new URL('../src/workspace/shell/treeIcons.tsx', import.meta.url), 'utf8'), i18nData = JSON.parse(fs.readFileSync(new URL('../src/i18n/ws/edshell.json', import.meta.url), 'utf8'));
 const all = [...pl.flatMap(g => g.items), ...NM.portfolioLaunchers()[0].items];
 eq(new Set(all.map(i => i.icon)).size, all.length, 'no two launchers share an icon');
 const drawn = (n) => iconSrc.includes(' ' + n + ': '); // a key of ICONS, after the indent or a comma

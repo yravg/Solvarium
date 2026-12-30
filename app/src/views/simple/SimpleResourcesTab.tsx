@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { buildCalendarWeekLoad, compareMitigations } from '../../workspace/logic/simpleMitigation.js';
+import { buildCalendarWeekLoad, compareMitigations } from '../../workspace/logic/simpleMitigation.ts';
 import { L } from './simpleLabels.ts';
 import './simple-workflows.css';
 

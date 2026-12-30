@@ -15,7 +15,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { costPanel, workloadPanel } from '../src/analysis/gantt/resource.ts';
 import { evaPane } from '../src/workspace/logic/ganttPanes.js';
 import { normalizeDescription } from '../src/dashboard/describe.js';
-import { CATALOGUE } from '../src/dashboard/catalogue.js';
+import { CATALOGUE } from '../src/dashboard/catalogue.ts';
 import { ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 import { paneKey, builtinDescription, descPaneResult, modesOf, modeSettings, placeInDashboard, placedWidgets, stackPanes } from '../src/dashboard/panes.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';

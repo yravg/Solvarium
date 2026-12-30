@@ -4,7 +4,7 @@
 // row through api.commit (logic/xlgVessel.js transitBar). The synthetic sample field without a linked workbook (no Apply there).
 import React, { useMemo, useState } from 'react';
 import { transitLeg, distanceTable } from '../../analysis/xlg/tracks.ts';
-import { vesselSource, rates, transitBar } from '../logic/xlgVessel.js';
+import { vesselSource, rates, transitBar } from '../logic/xlgVessel.ts';
 import { useAppRev, Sec, Btn } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };

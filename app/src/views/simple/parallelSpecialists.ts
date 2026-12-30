@@ -1,5 +1,5 @@
-import { ROSTER, rosterById } from '../../agent/roster.js';
-import { runSimplePlaybook, runSdpmValuePlaybook } from '../../agent/simplePlaybooks.js';
+import { ROSTER, rosterById } from '../../agent/roster.ts';
+import { runSimplePlaybook, runSdpmValuePlaybook } from '../../agent/simplePlaybooks.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
 import { finishDayOf } from '../../util/finishDay.js';

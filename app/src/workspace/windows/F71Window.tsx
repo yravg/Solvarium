@@ -4,22 +4,22 @@
 // A run is the same session the command line and the hosted API use (cmdSession.js): no eval, no Function.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { parseScript, macroSources, deleteConfirmed, fmtScriptDate } from '../logic/cmdScript.js';
+import { parseScript, macroSources, deleteConfirmed, fmtScriptDate } from '../logic/cmdScript.ts';
 import { userPref } from '../../util/userPrefs.ts';
 import { entryOf } from '../logic/cmdRegistry.js';
 import { createSession, logLine } from '../logic/cmdSession.js';
-import { parityOf, cliLine } from '../logic/cmdCli.js';
-import { demoFs, NIGHTLY, MONTHLY } from '../logic/cmdDemo.js';
-import { seedScripts, stopOf } from '../logic/scriptRun.js';
-import { diagnose, completions, highlightLines, newScript, upsert, remove, visibleScripts, diffRows, diffToLines, runBatch } from '../logic/scriptLib.js';
+import { parityOf, cliLine } from '../logic/cmdCli.ts';
+import { demoFs, NIGHTLY, MONTHLY } from '../logic/cmdDemo.ts';
+import { seedScripts, stopOf } from '../logic/scriptRun.ts';
+import { diagnose, completions, highlightLines, newScript, upsert, remove, visibleScripts, diffRows, diffToLines, runBatch } from '../logic/scriptLib.ts';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Check, Callout, copyText } from './c11kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.json' with { type: 'json' };
 import { auditOrg } from '../../projects/auditLog.ts';
 import BindingsTab from './F71Bindings.tsx';
 import { ScriptProps, ScriptsTab } from './F71Scripts.tsx'; // wave D
-import { putInGroup, executeGroup as execGroup } from '../logic/scriptHooks.js';
-import { orgRequest, collabClient, workflowOf, workflowId } from '../logic/collab.js';
+import { putInGroup, executeGroup as execGroup } from '../logic/scriptHooks.ts';
+import { orgRequest, collabClient, workflowOf, workflowId } from '../logic/collab.ts';
 import { keyActivate } from '../../util/keyActivate.ts';
 import type { WinWindowProps } from './winApi.ts';
 addStrings(pl3c);

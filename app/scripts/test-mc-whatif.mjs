@@ -5,14 +5,14 @@
 // colouring from the run, honest refusals (empty schedule, unknown scope), EN + ID wording, templates / presets / eval cases. Usage: npm run test:mc-whatif
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { resolveGenerativeIntent } from '../src/agent/agent.js';
+import { resolveGenerativeIntent } from '../src/agent/agent.ts';
 import { GENERATIVE_KINDS, GENERATIVE_FIELDS } from '../src/agent/intents.ts';
-import { WANTS_GENERATIVE, WANTS_MC_WHATIF } from '../src/workspace/logic/generativeGate.js';
-import { mcInputs, mcWhatIf } from '../src/workspace/logic/mcWhatIf.js';
+import { WANTS_GENERATIVE, WANTS_MC_WHATIF } from '../src/workspace/logic/generativeGate.ts';
+import { mcInputs, mcWhatIf } from '../src/workspace/logic/mcWhatIf.ts';
 import { PRESETS, fillPreset } from '../src/agent/presets.ts';
-import * as T from '../src/agent/templates.js';
-import { BROAD_CASES as BROAD } from '../src/agent/evalset.broad.js';
-import * as W from '../src/workspace/logic/chatWire.js';
+import * as T from '../src/agent/templates.ts';
+import { BROAD_CASES as BROAD } from '../src/agent/evalset.broad.ts';
+import * as W from '../src/workspace/logic/chatWire.ts';
 import { buildOffshore } from './fixture-offshore.mjs';
 import { loadKit } from './agent-harness.mjs';
 
@@ -25,7 +25,7 @@ const snap = (p) => JSON.stringify(p.activities.map(a => [a.id, a.dur, a.preds, 
 
 console.log('contract: intent kind, one gate');
 ok(GENERATIVE_KINDS.includes('mc_what_if') && GENERATIVE_FIELDS.mc_what_if.join() === 'pct,shape,scope', 'mc_what_if is declared in intents.js (kinds + fields)');
-ok(/\{ kind, pct, shape, scope, text \}/.test(src('agent/intents.ts')), 'the JSDoc shape is documented in intents.ts');
+ok(Array.isArray(GENERATIVE_FIELDS.mc_what_if) && GENERATIVE_FIELDS.mc_what_if.join() === 'pct,shape,scope' && /GENERATIVE_FIELDS/.test(src('agent/intents.ts')), 'mc_what_if fields are exported from intents.ts');
 ok(WANTS_GENERATIVE.test(OWNER) && WANTS_MC_WHATIF.test(OWNER), 'the owner sentence passes the one gate (generativeGate.js)');
 ok(!/WANTS_MC|mc_what_if|monte/i.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts')).replace(/\/\/[^\n]*|T-04-08[^\n]*/g, '').replace(/chatWire[^\n]*mcCrit[^\n]*/g, '')) || /generativeGate/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))), 'agentChat.js carries no second regex of its own');
 ok(!/new RegExp|WANTS_MC_WHATIF\s*=/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))), 'agentChat.js defines no gate pattern');
@@ -131,7 +131,7 @@ console.log('chat: agentSend on the headless app (the exact reply)');
 
 console.log('big schedules stay off the page (NFR-003): the worker path is chatWire -> mcPool.startSimulation, covered in test:pl6-worker');
 {
-  const cw = src('workspace/logic/chatWire.js'), mc = src('workspace/logic/mcWhatIf.js');
+  const cw = src('workspace/logic/chatWire.ts'), mc = src('workspace/logic/mcWhatIf.ts');
   ok(/mcWhatIfAsync/.test(cw) && /startSimulation/.test(mc), 'the chat path uses the pool (startSimulation), not simulate()');
   ok(/MC_ITERATIONS_BIG/.test(mc), 'fewer iterations from 2,000 activities');
 }

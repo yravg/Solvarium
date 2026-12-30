@@ -1,7 +1,7 @@
 import React from 'react';
 import { tr, useLocale } from '../i18n/index.ts';
 import { openGlossaryDrawer } from './plannerGlossaryCore.js';
-import TermPopover from './TermPopover.jsx';
+import TermPopover from './TermPopover.tsx';
 
 export default function GlossaryHint({ query, label, guideId, meaning, app = null, testid }) {
   useLocale();

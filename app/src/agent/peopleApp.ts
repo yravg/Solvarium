@@ -10,7 +10,7 @@
 //   noteEdit(project, id, text, startDate) -> resolveEditIntent result | null   the edit a note or comment states, only when it touches exactly
 //     the activity it is filed on (tried as written, then with "#<id>" in front)
 // Refusals: a server that does not answer gives its reason in the reply (never a silent empty list).
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
 import { routePeople, routeOf, pendingProposals, queueText, p6Lookup, termLookup, vocabText, commentsText, notesText, spiderText, SHARE_TEXT } from './peopleChat.ts';
 import { bestEffort } from '../util/safe.ts';
 
@@ -66,7 +66,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
     return { role: 'agent', mode: 'rules', chips: [], text: queueText(pending, decided), matches: ids.length ? [{ label: 'Activities in pending proposals', count: ids.length, ids: ids.slice(0, 40) }] : [], opens: [{ feature: 'F160' }] };
   },
   async vocab(_app, msg) {
-    const [menu, glo] = await Promise.all([import('../workspace/p6mode/menu.js'), import('../workspace/logic/glossary.js')]);
+    const [menu, glo] = await Promise.all([import('../workspace/p6mode/menu.js'), import('../workspace/logic/glossary.ts')]);
     const p6ish = /\b(?:p6|primavera)\b|>|\b(?:shift|ctrl|alt)\+f\d|\b[a-z]{3,}\s+f[1-9]\b/i.test(msg) && !/\bspider\b/i.test(msg);
     const rows = p6ish ? p6Lookup(msg, menu.MENUS) : [], terms = termLookup(msg, glo.TERMS);
     const v = (vocabText as (m: string, o: Record<string, any>) => any)(msg, { rows: rows.slice(0, terms.length ? 1 : 2), terms, clash: menu.CLASH });
@@ -74,7 +74,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
   },
   async comments(app, msg, deps) {
     const p = app.project; if (!p) return null;
-    const { collabClient, orgRequest, scheduleKey } = await import('../workspace/logic/collab.js');
+    const { collabClient, orgRequest, scheduleKey } = await import('../workspace/logic/collab.ts');
     const key = scheduleKey(app);
     let r: { ok: boolean; rows?: Record<string, any>[]; error?: string };
     if (deps.comments) r = await deps.comments(key);
@@ -108,7 +108,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
   },
   async spider(app, msg) {
     const p = app.project; if (!p) return null;
-    const [{ spiderParity, spiderParityRsc }, { spiderOnly }] = await Promise.all([import('../analysis/parity/spiderParity.ts'), import('../workspace/logic/fidelity.js')]);
+    const [{ spiderParity, spiderParityRsc }, { spiderOnly }] = await Promise.all([import('../analysis/parity/spiderParity.ts'), import('../workspace/logic/fidelity.ts')]);
     const cpm = p.spiderSource ? spiderParity(p) : null;
     const rsc = cpm && cpm.state !== 'passed' || /\b(?:level\w*|rcs|rsc|resource)/i.test(msg) ? (p.spiderSource ? spiderParityRsc(p) : null) : null;
     return { role: 'agent', mode: 'rules', chips: [], text: (spiderText as (o: Record<string, any>) => string)({ name: p.name || 'The schedule', cpm, rsc, only: cpm ? spiderOnly(p) : null, warnings: cpm ? cpm.warnings : [] }), opens: [{ feature: 'F45' }],

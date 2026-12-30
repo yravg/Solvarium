@@ -9,12 +9,12 @@
 // Usage: npm run test:plg-wasm-rule
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import * as P from '../src/plugins/rulePoints.js';
-import { instrument, runWasmRule, wasmHash } from '../src/plugins/wasmRule.js';
-import { runRuleOr } from '../src/plugins/engineHost.js';
-import { rulesOf } from '../src/plugins/engineRules.js';
-import { scanPackage } from '../src/plugins/scan.js';
-import { validateManifest } from '../src/plugins/manifest.js';
+import * as P from '../src/plugins/rulePoints.ts';
+import { instrument, runWasmRule, wasmHash } from '../src/plugins/wasmRule.ts';
+import { runRuleOr } from '../src/plugins/engineHost.ts';
+import { rulesOf } from '../src/plugins/engineRules.ts';
+import { scanPackage } from '../src/plugins/scan.ts';
+import { validateManifest } from '../src/plugins/manifest.ts';
 import { RULES } from './lib-plg-rules.mjs';
 import { nodeRuleWorker } from './lib-rule-worker.mjs';
 

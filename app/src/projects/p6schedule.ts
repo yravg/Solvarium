@@ -9,8 +9,8 @@
 //     options: { progressLogic, lagCalendar, floatDefinition, criticalDefinition: { type, hours },
 //                openEndsCritical, externalLinks, useProjectEnd, multiPath, lagEarlyStart, useExpectEnd } }
 import { parseXER } from '../io/xer.js';
-import { parseShifts, readSchedOptions, pickProject } from '../analysis/parity/network.js';
-import { WorkCalendar } from '../analysis/parity/timeCpm.js';
+import { parseShifts, readSchedOptions, pickProject } from '../analysis/parity/network.ts';
+import { WorkCalendar } from '../analysis/parity/timeCpm.ts';
 
 export type ShiftInterval = [number, number];
 

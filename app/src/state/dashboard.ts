@@ -2,7 +2,7 @@
 import { ANALYSIS_TABS, AREAS, makeAnalysisContext } from '../analysis/context.ts';
 import { buildHealthReportMd, dcmaCoreFindings, dcmaCounts, dcmaHealthScore, floatHistogram, nearCritical } from '../agent/dcma.js';
 import { listScenarios as listCrashScenarios } from '../analysis/timecost/model.ts';
-import { thresholdCritical } from '../workspace/logic/critThreshold.js';
+import { thresholdCritical } from '../workspace/logic/critThreshold.ts';
 import { pillText } from '../agent/mentions.js';
 import { tick as playTick } from '../analysis/timecost/playback.ts';
 import { activeProvider, providerReady, hasVision } from '../agent/models.js';
@@ -11,11 +11,11 @@ import * as DC from '../workspace/logic/dashboardCompose.js';
 import { ssiTornado } from '../analysis/risk/sensitivity.ts';
 import { dateIdx } from '../analysis/timecost/model.ts';
 import { demoChoice, openDemoProject } from '../projects/demo.ts';
-import * as BD from '../dashboard/board.js';
+import * as BD from '../dashboard/board.ts';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { withPanes, paneKey } from '../analysis/gantt/diagrams.js';
-import { baselineOf as calcBaselineOf } from '../workspace/logic/calcBaseline.js';
-import { baselineOf as versionBaselineOf } from '../workspace/logic/versions.js';
+import { baselineOf as calcBaselineOf } from '../workspace/logic/calcBaseline.ts';
+import { baselineOf as versionBaselineOf } from '../workspace/logic/versions.ts';
 import { actStartDay } from '../util/finishDay.js';
 import type { MethodGroup } from './mixin.ts';
 
@@ -166,7 +166,7 @@ export const dashboardActions: MethodGroup = {
       save: (next: any, label: string, legacyPages?: any) => {
         const r = api.setExt('DASH', { ...raw, ...(legacyPages ? { pages: legacyPages } : {}), boards: { pages: next.pages } }, label);
         // AUTO-DASH A04: a form removed or switched away from is one lesson row; twice = autoDash avoids it (lazy: keeps the templates out of the first chunk)
-        if (r && r.ok !== false && this.lessons) import('../dashboard/autoDash.js').then(m => { for (const f of m.formsDropped(raw, { boards: { pages: next.pages } })) this.lessons.add({ kind: 'dash', project: p.code, record: { dropped: f } }); }).catch(() => { /* lessons are an aid, not data */ });
+        if (r && r.ok !== false && this.lessons) import('../dashboard/autoDash.ts').then(m => { for (const f of m.formsDropped(raw, { boards: { pages: next.pages } })) this.lessons.add({ kind: 'dash', project: p.code, record: { dropped: f } }); }).catch(() => { /* lessons are an aid, not data */ });
         return r;
       },
       title: p.name || 'Project', dataDate: this.fmtDate(p.dataDate | 0), dataDay: p.dataDate | 0, fmtD: (t: number) => this.fmtDate(t), fmtT: short,

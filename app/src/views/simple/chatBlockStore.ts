@@ -1,4 +1,4 @@
-import { orgRequest } from '../../workspace/logic/collab.js';
+import { orgRequest } from '../../workspace/logic/collab.ts';
 import { auditOrg } from '../../projects/auditLog.ts';
 import { isDemoSandbox } from '../../projects/account.ts';
 import { cloneSimpleProject, applySpecialProposalPlan } from './simpleProposalOps.ts';

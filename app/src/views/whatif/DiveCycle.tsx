@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { solveDiveCycle, surveyRegister } from '../../workspace/logic/diveCycle.js';
+import { solveDiveCycle, surveyRegister } from '../../workspace/logic/diveCycle.ts';
 import { downloadFile } from '../../util/download.ts';
 import { D } from './diveLabels.ts';
 

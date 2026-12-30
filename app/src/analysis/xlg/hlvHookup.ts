@@ -9,6 +9,13 @@
 //   rollup       XLG-72 done / total per Gantt bar; Paint steps and every coat roll up to the paint bar, all to the summary bar
 //   importRemainingWorks XLG-72 the legacy "Remaining Hook-up Works" sheet: checkboxes to ticks, typed and chained dates to targets and links
 import { round } from './fieldTime.ts';
+import {
+  requireAnalysisWasm,
+  wasmHlvHookupCounts,
+  wasmHlvHookupDelays,
+  wasmHlvHookupRollup,
+  wasmHlvHookupStepPlan,
+} from '../../engine/analysisWasmBridge.ts';
 
 export type HookupStepKey = 'F' | 'W' | 'V' | 'N' | 'P' | 'O';
 export type HookupCoatKey = 'BP' | 'C2' | 'TOP' | 'TU' | 'WASH';
@@ -71,9 +78,14 @@ function* allSteps(p: HookupPlatform) {
 }
 
 export function counts(p: HookupPlatform | unknown): { done: number; total: number; pct: number } {
-  let done = 0, total = 0;
-  for (const s of allSteps(p as HookupPlatform)) { total++; if (s.step.done != null) done++; }
-  return { done, total, pct: total ? round(100 * done / total) : 0 };
+  const steps = [...allSteps(p as HookupPlatform)];
+  if (steps.length) {
+    const flags = new Uint8Array(steps.length);
+    for (let i = 0; i < steps.length; i++) flags[i] = steps[i].step.done != null ? 1 : 0;
+    const wr = requireAnalysisWasm('hlvHookup.counts', wasmHlvHookupCounts(flags), new Float64Array([0, 0, 0]));
+    return { done: wr[0], total: wr[1], pct: wr[2] };
+  }
+  return { done: 0, total: 0, pct: 0 };
 }
 
 /** Tick { no, key } on the cut-off day; returns { platform } or { error } */
@@ -102,28 +114,64 @@ function holdsOf(p: HookupPlatform): Map<string, string[]> {
 
 /** Open steps whose target is before the cut-off day, latest first */
 export function delays(p: HookupPlatform, cutoffDay: number): Array<{ ref: string; no: string | number; key: string; target: number; delay: number; holds: string[] }> {
-  const holds = holdsOf(p), out: Array<{ ref: string; no: string | number; key: string; target: number; delay: number; holds: string[] }> = [];
-  for (const s of allSteps(p)) if (s.step.done == null && s.step.target != null && s.step.target < cutoffDay) out.push({ ref: s.ref, no: s.row.no, key: s.key, target: s.step.target, delay: cutoffDay - s.step.target, holds: holds.get(s.ref) || [] });
-  return out.sort((a, b) => b.delay - a.delay || a.ref.localeCompare(b.ref));
+  const holds = holdsOf(p);
+  const steps = [...allSteps(p)];
+  if (steps.length) {
+    const targets = new Float64Array(steps.length);
+    const doneFlags = new Uint8Array(steps.length);
+    for (let i = 0; i < steps.length; i++) {
+      targets[i] = steps[i].step.target == null ? NaN : steps[i].step.target!;
+      doneFlags[i] = steps[i].step.done != null ? 1 : 0;
+    }
+    const wr = requireAnalysisWasm('hlvHookup.delays', wasmHlvHookupDelays(targets, doneFlags, cutoffDay), new Float64Array(0));
+    const out: Array<{ ref: string; no: string | number; key: string; target: number; delay: number; holds: string[] }> = [];
+    for (let k = 0; k < wr.length; k += 2) {
+      const s = steps[wr[k]];
+      out.push({ ref: s.ref, no: s.row.no, key: s.key, target: s.step.target!, delay: wr[k + 1], holds: holds.get(s.ref) || [] });
+    }
+    return out.sort((a, b) => b.delay - a.delay || a.ref.localeCompare(b.ref));
+  }
+  return [];
 }
 
 /** Open steps on day 1..days of the plan (day 1 = cut-off day): late steps first on day 1, then by target day */
 export function stepPlan(p: HookupPlatform, cutoffDay: number, days = 6): Array<{ ref: string; no: string | number; key: string; day: number; late: boolean; delay: number }> {
-  const late = new Set(delays(p, cutoffDay).map((d) => d.ref)), out: Array<{ ref: string; no: string | number; key: string; day: number; late: boolean; delay: number }> = [];
-  for (const s of allSteps(p)) {
-    if (s.step.done != null || s.step.target == null) continue;
-    const day = Math.max(s.step.target, cutoffDay) - cutoffDay + 1;
-    if (day <= days) out.push({ ref: s.ref, no: s.row.no, key: s.key, day, late: late.has(s.ref), delay: late.has(s.ref) ? cutoffDay - s.step.target : 0 });
+  const steps = [...allSteps(p)];
+  if (!steps.length) return [];
+  const targets = new Float64Array(steps.length);
+  const doneFlags = new Uint8Array(steps.length);
+  for (let i = 0; i < steps.length; i++) {
+    targets[i] = steps[i].step.target == null ? NaN : steps[i].step.target!;
+    doneFlags[i] = steps[i].step.done != null ? 1 : 0;
+  }
+  const wr = requireAnalysisWasm('hlvHookup.stepPlan', wasmHlvHookupStepPlan(targets, doneFlags, cutoffDay, days), new Float64Array(0));
+  const out: Array<{ ref: string; no: string | number; key: string; day: number; late: boolean; delay: number }> = [];
+  for (let k = 0; k < wr.length; k += 4) {
+    const s = steps[wr[k]];
+    out.push({ ref: s.ref, no: s.row.no, key: s.key, day: wr[k + 1], late: wr[k + 2] !== 0, delay: wr[k + 3] });
   }
   return out.sort((a, b) => ((b.late ? 1 : 0) - (a.late ? 1 : 0)) || b.delay - a.delay || a.day - b.day || a.ref.localeCompare(b.ref));
 }
 
 /** done / total / percent per bar and for the summary bar */
 export function rollup(p: HookupPlatform, { paintBar, summary }: { paintBar: string; summary: string }) {
-  const bars = new Map<string, { bar: string; done: number; total: number }>(), add = (bar: string, done: boolean): void => { if (!bars.has(bar)) bars.set(bar, { bar, done: 0, total: 0 }); const b = bars.get(bar)!; b.total++; if (done) b.done++; };
-  for (const s of allSteps(p)) add(s.coat || s.key === 'P' ? paintBar : s.row.bar, s.step.done != null);
-  const list = [...bars.values()].map((b) => ({ ...b, pct: round(100 * b.done / b.total) })), c = counts(p);
-  return { bars: list, summary: { bar: summary, done: c.done, total: c.total, pct: c.pct } };
+  const steps = [...allSteps(p)];
+  if (!steps.length) return { bars: [], summary: { bar: summary, done: 0, total: 0, pct: 0 } };
+  const barNames: string[] = [];
+  const barMap = new Map<string, number>();
+  const barIds = new Uint32Array(steps.length);
+  const doneFlags = new Uint8Array(steps.length);
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    const bn = s.coat || s.key === 'P' ? paintBar : s.row.bar;
+    let bi = barMap.get(bn);
+    if (bi === undefined) { bi = barNames.length; barNames.push(bn); barMap.set(bn, bi); }
+    barIds[i] = bi;
+    doneFlags[i] = s.step.done != null ? 1 : 0;
+  }
+  const wr = requireAnalysisWasm('hlvHookup.rollup', wasmHlvHookupRollup(barIds, doneFlags, barNames.length), new Float64Array(3 + barNames.length * 3));
+  const list = barNames.map((bar, bi) => ({ bar, done: wr[3 + bi * 3], total: wr[4 + bi * 3], pct: wr[5 + bi * 3] }));
+  return { bars: list, summary: { bar: summary, done: wr[0], total: wr[1], pct: wr[2] } };
 }
 
 // Legacy sheet: item columns C..H = F W V N P O, coat columns C..G = BP C2 TOP TU WASH; a cell is { v: day, f: '=E6+1', checked, red }

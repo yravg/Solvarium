@@ -7,9 +7,9 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writeSolx } from '../src/plugins/solx.js';
-import { MANIFEST_FILE } from '../src/plugins/manifest.js';
-import { kindOf, tierOf } from '../src/plugins/storeModel.js';
+import { writeSolx } from '../src/plugins/solx.ts';
+import { MANIFEST_FILE } from '../src/plugins/manifest.ts';
+import { kindOf, tierOf } from '../src/plugins/storeModel.ts';
 
 const APP = fileURLToPath(new URL('..', import.meta.url));
 export const SRC = join(APP, 'extensions'), OUT = join(APP, 'public', 'extensions');

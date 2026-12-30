@@ -14,6 +14,8 @@
 // ASSUMED: text compares ignore case and outer spaces; a chainage range that crosses two zones is reported as 'many' and pinned to the first,
 // not split by length (split: open, see docs/handoff/intelligent-scheduling.md).
 
+import { requireAnalysisWasm, wasmGenScopeSetsRangeMatch } from '../../engine/analysisWasmBridge.ts';
+
 export interface ScopeItem {
   id: string;
   code: string;
@@ -142,11 +144,12 @@ export function matchSet(
   ctx: OrderContext = orderCtx(scope),
 ): MatchSetResult {
   const hit = scope.filter((s) => evalRule(set.rule || {}, s, ctx));
-  return {
-    ids: hit.map((s) => s.id), n: hit.length,
-    qty: hit.reduce((t, s) => t + (+(s.qty ?? 0) || 0), 0),
-    cost: hit.reduce((t, s) => t + (+(s.qty ?? 0) || 0) * (+(costItems[s.code]?.unitCost ?? 0) || 0), 0),
-  };
+  if (!hit.length) return { ids: [], n: 0, qty: 0, cost: 0 };
+  const ones = new Float64Array(hit.length).fill(1);
+  const qtys = Float64Array.from(hit, (s) => +(s.qty ?? 0) || 0);
+  const ucs = Float64Array.from(hit, (s) => +(costItems[s.code]?.unitCost ?? 0) || 0);
+  const w = requireAnalysisWasm('matchSet', wasmGenScopeSetsRangeMatch(ones, qtys, ucs, new Float64Array([0]), new Float64Array([2])), new Float64Array(3));
+  return { ids: hit.map((s) => s.id), n: w[0] | 0, qty: w[1], cost: w[2] };
 }
 
 export function setMembers(

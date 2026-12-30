@@ -9,7 +9,7 @@ import { FilePick, muted, Err } from './fieldkit.tsx';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { addStrings } from '../../i18n/index.js';
 import pdfcraft from '../../i18n/ws/pdfcraft.json' with { type: 'json' };
-import * as P from '../logic/pdfcraftBridge.js';
+import * as P from '../logic/pdfcraftBridge.ts';
 addStrings(pdfcraft);
 
 interface PdfVersion {

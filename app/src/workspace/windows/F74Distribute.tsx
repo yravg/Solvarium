@@ -4,16 +4,16 @@
 // kept in memory only). E-mail stays locked: it needs a mail contract. Logic: logic/distPack.js and logic/access.js. Strings: i18n/ws/e8.js.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import * as AC from '../logic/access.js';
-import * as DP from '../logic/distPack.js';
+import * as AC from '../logic/access.ts';
+import * as DP from '../logic/distPack.ts';
 import { bestEffort } from '../../util/safe.js';
-import { channelsFor } from '../logic/measure.js';
-import * as X from '../../io/transportClient.js';
+import { channelsFor } from '../logic/measure.ts';
+import * as X from '../../io/transportClient.ts';
 import { call } from './F67Targets.jsx';
 import { useXfer, xferError, SecretField, hasSecret } from './xfer.tsx';
 import { Chip, Btn, Sec, Row, download } from './c11kit.tsx';
 import { nodeName } from './F74Areas.tsx';
-import * as TR from '../logic/transport.js';
+import * as TR from '../logic/transport.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 const SKIP = { 'notify is off': 'skip_notify', 'no address out': 'skip_out', 'address out is not valid': 'skip_out_bad', 'no address in': 'skip_in', 'address in is not valid': 'skip_in_bad', 'no write right': 'skip_write' };

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { solveCPM } from '../../../engine/engine.js';
-import { crashModel } from '../../../analysis/timecost/crash.js';
+import { crashModel } from '../../../analysis/timecost/crash.ts';
 import { priceProject } from '../../../analysis/timecost/costs.js';
 import { listScenarios, replay, dateIdx } from '../../../analysis/timecost/model.ts';
 import { pickBaseline, resolvePlaySource, gridSource } from '../../../analysis/timecost/playback.ts';

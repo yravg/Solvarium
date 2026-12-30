@@ -1,5 +1,6 @@
 import { computeDragTable } from '../../engine/engine.js';
-import { calcEngineOptions } from '../../workspace/logic/calcEngine.js';
+import { requireAnalysisWasm, wasmComputeDrag } from '../../engine/analysisWasmBridge.ts';
+import { calcEngineOptions } from '../../workspace/logic/calcEngine.ts';
 
 export interface ForensicDragRow {
   id: string;
@@ -58,7 +59,12 @@ export function computeForensicDrag(
     cpmOpts = {};
   }
 
-  const tbl = computeDragTable(project, { mode, order: opts.order, cpm: cpmOpts });
+  const tbl = mode === 'cpm' && !opts.order
+    ? (() => {
+        const w = requireAnalysisWasm('computeForensicDrag', wasmComputeDrag(project, cpmOpts), { ok: true, mode: 'cpm', baseMakespan: 0, baseMakespanWd: 0, rows: [] });
+        return { base: { makespan: w.baseMakespan, makespanWd: w.baseMakespanWd }, rows: w.rows, mode };
+      })()
+    : computeDragTable(project, { mode, order: opts.order, cpm: cpmOpts });
   const rows: ForensicDragRow[] = (tbl.rows || []).map((r: Record<string, any>) => {
     const dur = Math.max(0, Number(r.dur) || 0);
     const dragWd = Number.isFinite(Number(r.dragWd)) ? Number(r.dragWd) : 0;

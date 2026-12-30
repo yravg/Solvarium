@@ -11,10 +11,10 @@
 // at unit cost -3.234). No real Spider export holds these tables on this machine, so no real-export gate runs (it would SKIP).
 // Usage: node scripts/test-cost-tables.mjs
 import * as E from '../src/engine/engine.js';
-import * as V from '../src/workspace/logic/versions.js';
-import * as TE from '../src/workspace/logic/tableEngine.js';
+import * as V from '../src/workspace/logic/versions.ts';
+import * as TE from '../src/workspace/logic/tableEngine.ts';
 import * as C from '../src/workspace/logic/costModel.js';
-import * as G from '../src/workspace/logic/costCentres.js';
+import * as G from '../src/workspace/logic/costCentres.ts';
 import * as M from '../src/workspace/logic/materials.js';
 import * as SPI from '../src/io/spider.js';
 import { build, act, link } from './spider-synth.mjs';

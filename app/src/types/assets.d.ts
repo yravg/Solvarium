@@ -15,6 +15,14 @@ declare module '*.svg' {
   const src: string;
   export default src;
 }
+declare module '@yravg/extensions/access/client' {
+  export const DEFAULT_ROUTES: Record<string, string>;
+  export function adminClient(opts: Record<string, any>): Record<string, any>;
+}
+declare module '@yravg/extensions/feedback/rules' {
+  export const STATUSES: string[];
+  export function summaryOf(input: any): any;
+}
 declare module '@yravg/extensions/ui/people-access' {
   import type { ReactElement } from 'react';
   export function makePeopleAccessPanel(react: unknown): (props: { adapter: unknown }) => ReactElement | null;

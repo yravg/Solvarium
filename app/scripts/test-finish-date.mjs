@@ -5,12 +5,12 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import * as C from '../src/workspace/logic/compare.js';
-import { tutorialResult } from '../src/workspace/logic/tutorials.js';
-import { solve as c02solve } from '../src/workspace/logic/c02common.js';
+import * as C from '../src/workspace/logic/compare.ts';
+import { tutorialResult } from '../src/workspace/logic/tutorials.ts';
+import { solve as c02solve } from '../src/workspace/logic/c02common.ts';
 import { actFinishDay, actStartDay, isFinishMilestone, spanDays } from '../src/util/finishDay.js';
 import { prep, finishIso } from '../src/analysis/forensics/rev.ts';
-import { finishDay as evaFinishDay } from '../src/workspace/logic/eva.js';
+import { finishDay as evaFinishDay } from '../src/workspace/logic/eva.ts';
 import { fragnetAnswer } from '../src/agent/analysisLive.ts';
 
 let fail = 0;

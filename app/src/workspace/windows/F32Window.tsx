@@ -3,7 +3,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as C from '../logic/costModel.js';
-import * as G from '../logic/costCentres.js';
+import * as G from '../logic/costCentres.ts';
 import * as M from '../logic/materials.js';
 import { phaseOf, fmtDate, dayToIso, projectDays, actDays } from '../logic/ctx.js';
 import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Kpi, Check, Field, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.tsx';

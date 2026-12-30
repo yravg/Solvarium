@@ -1,19 +1,19 @@
 // Favourites of the left panel and Quick favourites templates: every template points at something real, the edits keep each template apart, and the Quick choice
 // leaves a user's own pins alone. Pure: no browser. The browser side is scripts/test-favs-ui.mjs (UI_URL).
 import { readFileSync, readdirSync } from 'node:fs';
-import * as F from '../src/workspace/logic/favs.js';
+import * as F from '../src/workspace/logic/favs.ts';
 
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) bad++; };
-const ids = new Set(readdirSync(new URL('../src/workspace/features/', import.meta.url)).map(f => f.replace(/\.js$/, '')));
+const ids = new Set(readdirSync(new URL('../src/workspace/features/', import.meta.url)).map(f => f.replace(/\.(js|ts)$/, '')));
 const TABS = ['projects', 'dash', 'gantt', 'data', 'risk', 'timecost', 'reports'];
 
 ok(F.LEFT_TEMPLATES.length >= 20, 'at least 20 templates (' + F.LEFT_TEMPLATES.length + ')');
 ok(F.SPIDER_STRIP.length === 20 && F.SPIDER_STRIP.every(k => F.resolveItem(k)), 'the Spider strip is 20 launchers that all resolve');
 const missing = F.LEFT_TEMPLATES.flatMap(t => t.items.filter(k => { const r = F.resolveItem(k); return !r || (r.type === 'win' && !ids.has(r.id)); }).map(k => t.id + ':' + k));
 ok(!missing.length, 'every template item is a real launcher or feature ' + missing.join(' '));
-const tiSrc = readFileSync(new URL('../src/workspace/shell/treeIcons.jsx', import.meta.url), 'utf8');
-const tiBlock = tiSrc.slice(tiSrc.indexOf('const ICONS = {'), tiSrc.indexOf('/** <TI'));
+const tiSrc = readFileSync(new URL('../src/workspace/shell/treeIcons.tsx', import.meta.url), 'utf8');
+const tiBlock = tiSrc.slice(tiSrc.indexOf('const ICONS'), tiSrc.indexOf('export function TI'));
 const tiNames = new Set([
   ...[...tiBlock.matchAll(/\b([a-z][a-z0-9_]*)\s*:/g)].map(m => m[1]),
   ...[...tiBlock.matchAll(/[{,]\s*([a-z][a-z0-9_]*)\s*[,}]/g)].map(m => m[1]), // shorthand keys (undo, lock)

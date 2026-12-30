@@ -7,7 +7,7 @@ import { parsePlf, getPair, findNode } from '../src/io/plf.ts';
 import { layoutFromPlf, layoutPatchFromPlf, plfFromLayout, barSettingsFromPlf, timescaleSettingsFromPlf } from '../src/io/plfLayout.ts';
 import { normalizeSettings, BAR_KINDS, TS_UNITS } from '../src/analysis/gantt/settings.js';
 import { buildTiers } from '../src/analysis/gantt/timescale.ts';
-import { P6_GLOBAL } from '../src/workspace/p6bp/p6Layouts.generated.js';
+import { P6_GLOBAL } from '../src/workspace/p6bp/p6Layouts.generated.ts';
 import { PRESETS, p6LayoutPatch } from '../src/workspace/p6bp/layouts.js';
 
 let n = 0;

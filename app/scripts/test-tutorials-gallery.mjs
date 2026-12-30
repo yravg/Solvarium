@@ -4,7 +4,7 @@
 // Run from app/: node scripts/test-tutorials-gallery.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as G from '../src/tutorials/gallery.js';
+import * as G from '../src/tutorials/gallery.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

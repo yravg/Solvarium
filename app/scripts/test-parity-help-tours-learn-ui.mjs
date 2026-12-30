@@ -3,8 +3,8 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { createApp } from '../../deploy/serve.mjs';
-import { GUIDED_TOURS } from '../src/onboarding/guidedTours.js';
-import { LEARN_LESSONS } from '../src/learn/learnCheckers.js';
+import { GUIDED_TOURS } from '../src/onboarding/guidedTours.ts';
+import { LEARN_LESSONS } from '../src/learn/learnCheckers.ts';
 
 const aside = process.env.ASIDE_EXECUTABLE || join(homedir(), 'Applications/Aside.app/Contents/MacOS/Aside');
 const server = process.env.UI_URL ? null : await createApp();

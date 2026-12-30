@@ -16,16 +16,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { readAny, packProject, PACK_INDUSTRY, groupKey } from '../src/schedgen/learn/ingest.js';
-import { extractFeatures } from '../src/schedgen/learn/features.js';
-import { createLibrary, addFeatures, mergeLibraries } from '../src/schedgen/learn/library.js';
-import { isHoldoutSource } from '../src/schedgen/eval/holdout.js';
+import { readAny, packProject, PACK_INDUSTRY, groupKey } from '../src/schedgen/learn/ingest.ts';
+import { extractFeatures } from '../src/schedgen/learn/features.ts';
+import { createLibrary, addFeatures, mergeLibraries } from '../src/schedgen/learn/library.ts';
+import { isHoldoutSource } from '../src/schedgen/eval/holdout.ts';
 import { INDUSTRY_PACKS } from '../src/agent/industry/index.ts';
-import { holdoutRows } from '../src/schedgen/eval/holdout.js';
+import { holdoutRows } from '../src/schedgen/eval/holdout.ts';
 import { gate } from './lib-holdout.mjs';
 
 export const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const MODEL_FILE = path.join(APP, 'src', 'schedgen', 'model', 'library.js');
+export const MODEL_FILE = path.join(APP, 'src', 'schedgen', 'model', 'library.ts');
 export const BASELINE_FILE = path.join(APP, 'src', 'schedgen', 'model', 'holdout-baseline.json');
 export const localDir = () => process.env.SCHEDGEN_LOCAL_DIR || path.join(APP, 'schedgen.local');
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 12);
@@ -137,6 +137,6 @@ export async function runTraining({ local = false, apply = false, init = false }
   const rows = holdoutRows(full, held), baseline = readBaselineFile(baseFile);
   const verdict = baseline ? gate(baseline, rows) : { ok: false, lost: [], gained: [], error: 'no baseline yet (first build: --init --apply)' };
   const out = { local, sources: counts, holdout: { cases: rows.length, pass: rows.filter(r => r.pass).length }, gate: { ok: verdict.ok, lost: verdict.lost.length, gained: verdict.gained.length, error: verdict.error || '' }, applied: false };
-  if (apply && (verdict.ok || init)) { write(); writeBaselineFile(baseFile, rows.filter(r => r.pass).map(r => r.q)); out.applied = true; out.wrote = local ? 'app/schedgen.local/ (gitignored)' : 'app/src/schedgen/model/library.js'; }
+  if (apply && (verdict.ok || init)) { write(); writeBaselineFile(baseFile, rows.filter(r => r.pass).map(r => r.q)); out.applied = true; out.wrote = local ? 'app/schedgen.local/ (gitignored)' : 'app/src/schedgen/model/library.ts'; }
   return out;
 }

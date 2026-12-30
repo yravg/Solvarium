@@ -7,9 +7,9 @@ import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { orgOfRecipients } from '../../server/inbound.mjs';
 import * as E from '../src/engine/engine.js';
-import * as S from '../src/alerts/store.js';
-import * as I from '../src/alerts/inbound.js';
-import * as N from '../src/alerts/notify.js';
+import * as S from '../src/alerts/store.ts';
+import * as I from '../src/alerts/inbound.ts';
+import * as N from '../src/alerts/notify.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ok  ' : '  FAIL ') + m + (c || got === undefined ? '' : '  [' + JSON.stringify(got) + ']')); if (!c) fails++; };

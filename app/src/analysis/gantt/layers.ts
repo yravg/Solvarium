@@ -3,6 +3,12 @@
 // except the compared revision, which is a different project. `cpm` = E.solveCPM result: S F ES EF LS LF TF critical.
 import * as E from '../../engine/engine.js';
 import { drivingPreds, longestPath } from '../forensics/windows.ts';
+import {
+  requireAnalysisWasm,
+  wasmGanttFreeFloats,
+  wasmGanttResourceDeps,
+  wasmGanttSplitGaps,
+} from '../../engine/analysisWasmBridge.ts';
 
 const calOf: any = (p: any = undefined, a: any = undefined) => p.calendars[(a && a.cal) || p.defaultCal] || p.calendars[p.defaultCal];
 /** Working days between day a and day b on a's successor calendar (b >= a), negative when b < a. */
@@ -14,6 +20,72 @@ export function wdBetween(cal: any = undefined, a: any = undefined, b: any = und
  * → { [id]: workingDays }
  */
 export function freeFloats(project: any = undefined, cpm: any = undefined) {
+  const acts = project.activities || [];
+  const n = acts.length;
+  if (n > 0 && cpm && cpm.ES && cpm.EF) {
+    const idxMap = new Map<string, number>();
+    const esArr = new Float64Array(n);
+    const efArr = new Float64Array(n);
+    const tfArr = new Float64Array(n);
+    const calMap = new Map<any, number>();
+    const calList: any[] = [];
+    const actCal = new Uint32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = acts[i];
+      idxMap.set(a.id, i);
+      esArr[i] = cpm.ES[a.id] !== undefined ? cpm.ES[a.id] : NaN;
+      efArr[i] = cpm.EF[a.id] !== undefined ? cpm.EF[a.id] : NaN;
+      tfArr[i] = cpm.TF && cpm.TF[a.id] !== undefined ? cpm.TF[a.id] : NaN;
+      const cal = calOf(project, a);
+      let cid = calMap.get(cal);
+      if (cid === undefined) { cid = calList.length; calMap.set(cal, cid); calList.push(cal); }
+      actCal[i] = cid;
+    }
+    const lSucc: number[] = [];
+    const lPred: number[] = [];
+    const lType: number[] = [];
+    const lLag: number[] = [];
+    let maxDay = 0;
+    let canUseWasm = true;
+    for (let i = 0; i < n; i++) {
+      const a = acts[i];
+      for (const l of a.preds || []) {
+        const pi = idxMap.get(l.id);
+        if (pi === undefined || Number.isNaN(esArr[i]) || Number.isNaN(esArr[pi])) continue;
+        lSucc.push(i);
+        lPred.push(pi);
+        const tc = l.type === 'SS' ? 1 : l.type === 'FF' ? 2 : l.type === 'SF' ? 3 : 0;
+        lType.push(tc);
+        lLag.push(l.lag || 0);
+        const mx = Math.max(esArr[i], efArr[i], esArr[pi], efArr[pi]);
+        if (mx > maxDay) maxDay = Math.ceil(mx);
+        if (esArr[i] < 0 || efArr[i] < 0 || esArr[pi] < 0 || efArr[pi] < 0) canUseWasm = false;
+      }
+    }
+    if (canUseWasm && calList.every((c) => c && c.wdBefore && maxDay < c.wdBefore.length)) {
+      const calOffsets = new Uint32Array(calList.length + 1);
+      let totalLen = 0;
+      for (let c = 0; c < calList.length; c++) { totalLen += maxDay + 1; calOffsets[c + 1] = totalLen; }
+      const calWd = new Int32Array(totalLen);
+      for (let c = 0; c < calList.length; c++) {
+        const src = calList[c].wdBefore;
+        const off = calOffsets[c];
+        for (let d = 0; d <= maxDay; d++) calWd[off + d] = src[d];
+      }
+      const w = requireAnalysisWasm(
+        'freeFloats',
+        wasmGanttFreeFloats(
+          n, esArr, efArr, tfArr, actCal, calOffsets, calWd,
+          Uint32Array.from(lSucc), Uint32Array.from(lPred), Uint8Array.from(lType), Float64Array.from(lLag),
+        ),
+        new Float64Array(n).fill(NaN),
+      );
+      const ff: Record<string, any> = {};
+      for (let i = 0; i < n; i++) if (!Number.isNaN(w[i])) ff[acts[i].id] = w[i];
+      return ff;
+    }
+  }
+  if (!n || !cpm || !cpm.ES || !cpm.EF) return {};
   const byId: any = new Map(project.activities.map((a: any) => [a.id, a]));
   const ff: Record<string, any> = {};
   for (const a of project.activities) {
@@ -140,13 +212,11 @@ export const minuteFloatText: any = (kind: any = undefined, md: any = undefined,
 /** Non-work runs of `cal` inside an activity's span, at least `minGapH` hours long → [{x0,x1}] in days. 0 = no splitting. */
 export function splitGaps(cal: any = undefined, S: any = undefined, F: any = undefined, minGapH: any = undefined) {
   if (!cal || !(minGapH > 0) || F - S < 2) return [];
-  const out: any[] = []; let start: any = -1;
-  const off: any = (t: any) => (t <= cal.horizon ? !cal.isWork[t] : !cal.week[(cal.day0 + t) % 7]);
-  for (let t: any = Math.ceil(S); t <= F; t++) {
-    const n: any = t < F && off(t);
-    if (n && start < 0) start = t;
-    if (!n && start >= 0) { if (start > S && (t - start) * 24 >= minGapH) out.push({ x0: start, x1: t }); start = -1; }
-  }
+  const isW = cal.isWork instanceof Uint8Array ? cal.isWork : Uint8Array.from(cal.isWork || [], (v: any) => (v ? 1 : 0));
+  const wk = cal.week instanceof Uint8Array ? cal.week : Uint8Array.from(cal.week || [], (v: any) => (v ? 1 : 0));
+  const w = requireAnalysisWasm('splitGaps', wasmGanttSplitGaps(isW, wk, cal.horizon | 0, cal.day0 | 0, S, F, minGapH), new Int32Array(0));
+  const out: Array<{ x0: number; x1: number }> = [];
+  for (let i = 0; i < w.length; i += 2) out.push({ x0: w[i], x1: w[i + 1] });
   return out;
 }
 
@@ -158,24 +228,90 @@ export function splitGaps(cal: any = undefined, S: any = undefined, F: any = und
  */
 export function resourceDependencies(project: any = undefined, res: any = undefined) {
   if (!res || !res.events) return [];
-  const byId: any = new Map(project.activities.map((a: any) => [a.id, a])), out = [];
-  const cap: any = Object.fromEntries((project.resources || []).map((r: any) => [r.id, r.cap]));
-  for (const ev of res.events) {
-    if (!(ev.delayed > 0)) continue;
-    const a: any = byId.get(ev.id); if (!a) continue;
-    const cal: any = project.calendars[a.cal || project.defaultCal] || project.calendars[project.defaultCal];
-    let t: any = ev.start - 1; while (t > ev.precStart && cal && cal.isWork && !cal.isWork[t]) t--;
-    const mine: any = Object.keys(a.req || {}).filter(k => a.req[k] > 0);
-    let best: any = null;
-    for (const b of project.activities) {
-      if (b.id === a.id || res.S[b.id] === undefined) continue;
-      const shared: any = mine.filter((k: any) => (b.req || {})[k] > 0); if (!shared.length) continue;
-      const bs: any = res.S[b.id], bf = res.F[b.id];
-      if (!(bs < ev.start && bf > ev.precStart && bf <= ev.start)) continue; // overlaps the delay window
-      if (!shared.some((k: any) => (((res.usage || {})[k] || [])[t] || 0) + (a.req[k] || 0) > (cap[k] || 0) && bs <= t && bf > t)) continue; // the resource was full when it blocked
-      if (!best || bf > res.F[best.id]) best = b;
+  const acts = project.activities || [];
+  const resources = project.resources || [];
+  if (acts.length > 0 && res.events.length > 0) {
+    const actIdx = new Map<string, number>();
+    const resIdx = new Map<string, number>();
+    const resCaps = new Float64Array(resources.length);
+    for (let r = 0; r < resources.length; r++) {
+      resIdx.set(resources[r].id, r);
+      resCaps[r] = Number(resources[r].cap) || 0;
     }
-    if (best) out.push({ from: best.id, to: a.id });
+    const resS = new Float64Array(acts.length);
+    const resF = new Float64Array(acts.length);
+    const reqOffsets = new Uint32Array(acts.length + 1);
+    const reqRes: number[] = [];
+    const reqQty: number[] = [];
+    const calMap = new Map<any, number>();
+    const calList: any[] = [];
+    const actCal = new Uint32Array(acts.length);
+    for (let i = 0; i < acts.length; i++) {
+      const a = acts[i];
+      actIdx.set(a.id, i);
+      resS[i] = res.S && res.S[a.id] !== undefined ? res.S[a.id] : NaN;
+      resF[i] = res.F && res.F[a.id] !== undefined ? res.F[a.id] : NaN;
+      for (const [k, v] of Object.entries(a.req || {})) {
+        const ri = resIdx.get(k);
+        if (ri !== undefined && Number(v) > 0) { reqRes.push(ri); reqQty.push(Number(v)); }
+      }
+      reqOffsets[i + 1] = reqRes.length;
+      const cal = project.calendars && (project.calendars[a.cal || project.defaultCal] || project.calendars[project.defaultCal]);
+      let cid = calMap.get(cal);
+      if (cid === undefined) { cid = calList.length; calMap.set(cal, cid); calList.push(cal); }
+      actCal[i] = cid;
+    }
+    const evAct: number[] = [];
+    const evStart: number[] = [];
+    const evPrec: number[] = [];
+    const evDel: number[] = [];
+    for (const ev of res.events) {
+      const ai = actIdx.get(ev.id);
+      if (ai === undefined) continue;
+      evAct.push(ai);
+      evStart.push(ev.start | 0);
+      evPrec.push(ev.precStart | 0);
+      evDel.push(Number(ev.delayed) || 0);
+    }
+    let stride = 0;
+    for (let r = 0; r < resources.length; r++) {
+      const u = (res.usage || {})[resources[r].id];
+      if (u && u.length > stride) stride = u.length;
+    }
+    const usageFlat = new Float64Array(resources.length * stride);
+    for (let r = 0; r < resources.length; r++) {
+      const u = (res.usage || {})[resources[r].id];
+      if (!u) continue;
+      const off = r * stride;
+      for (let t = 0; t < u.length; t++) usageFlat[off + t] = u[t] || 0;
+    }
+    const calOffsets = new Uint32Array(calList.length + 1);
+    let totCal = 0;
+    for (let c = 0; c < calList.length; c++) {
+      const iw = calList[c] && calList[c].isWork;
+      totCal += iw ? iw.length : 0;
+      calOffsets[c + 1] = totCal;
+    }
+    const calIsWork = new Uint8Array(totCal);
+    for (let c = 0; c < calList.length; c++) {
+      const iw = calList[c] && calList[c].isWork;
+      if (!iw) continue;
+      const off = calOffsets[c];
+      for (let t = 0; t < iw.length; t++) calIsWork[off + t] = iw[t] ? 1 : 0;
+    }
+    const w = requireAnalysisWasm(
+      'resourceDependencies',
+      wasmGanttResourceDeps(
+        acts.length, resources.length, stride,
+        Uint32Array.from(evAct), Int32Array.from(evStart), Int32Array.from(evPrec), Float64Array.from(evDel),
+        resS, resF, reqOffsets, Uint32Array.from(reqRes), Float64Array.from(reqQty),
+        resCaps, usageFlat, actCal, calOffsets, calIsWork,
+      ),
+      new Uint32Array(0),
+    );
+    const out: Array<{ from: string; to: string }> = [];
+    for (let i = 0; i < w.length; i += 2) out.push({ from: acts[w[i]].id, to: acts[w[i + 1]].id });
+    return out;
   }
-  return out;
+  return [];
 }

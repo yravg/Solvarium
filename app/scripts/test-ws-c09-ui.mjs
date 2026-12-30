@@ -5,8 +5,8 @@
 //
 // Usage: npx vite --port 33119 & UI_URL=http://localhost:33119 node scripts/test-ws-c09-ui.mjs   (SHOTS=<dir> saves a screenshot per window)
 import { chromium } from 'playwright';
-import { a20Project } from '../src/workspace/logic/riskScenarios.js';
-import { targetRows, probOfValue, fixTargets, bufferState } from '../src/workspace/logic/riskTargets.js';
+import { a20Project } from '../src/workspace/logic/riskScenarios.ts';
+import { targetRows, probOfValue, fixTargets, bufferState } from '../src/workspace/logic/riskTargets.ts';
 
 const f2 = (x) => (x == null ? '—' : (Math.round(x * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
@@ -37,7 +37,7 @@ async function open(pg, fid, { a20 = true } = {}) {
   await pg.waitForSelector('[data-ws-harness] .c4', { timeout: 30000 });
   if (a20) {
     await app(pg, async () => {
-      const m = await import('/src/workspace/logic/riskScenarios.js');
+      const m = await import('/src/workspace/logic/riskScenarios.ts');
       const a = window.__wsApp, p = await a.projApi.createProject({ project: m.a20Project(), name: 'A20 SDPM example', startDate: '2009-07-16', cutoff_date: '2009-07-16' });
       const rows = await a.projLoad();
       await a.projGo(rows.find(r => r.id === p.id));
@@ -255,7 +255,7 @@ console.log('F60 Three scenarios');
   ok([code + '_opt', code + '_exp', code + '_pes'].every(l => labels.includes(l)), 'three saved versions ' + code + '_opt / _exp / _pes: ' + labels.join(', '));
   ok(Object.keys((await ext(pg, 'F60')).versions).sort().join() === 'exp,opt,pes', 'the scenario rows are bound to them');
   // a version of another project is refused
-  const other = await app(pg, async () => { const m = await import('/src/workspace/logic/riskScenarios.js'); const a = window.__wsApp, p = await a.projApi.createProject({ project: m.a20Project(), name: 'Other project', startDate: '2009-07-16', cutoff_date: '2009-07-16' }); const rows = await a.projLoad(); return rows.find(r => r.id === p.id).cutoffs[0].id; });
+  const other = await app(pg, async () => { const m = await import('/src/workspace/logic/riskScenarios.ts'); const a = window.__wsApp, p = await a.projApi.createProject({ project: m.a20Project(), name: 'Other project', startDate: '2009-07-16', cutoff_date: '2009-07-16' }); const rows = await a.projLoad(); return rows.find(r => r.id === p.id).cutoffs[0].id; });
   await pg.waitForTimeout(400);
   const bound = (await ext(pg, 'F60')).versions.opt;
   await pg.selectOption(sel('f60-select-opt'), String(other)); await pg.waitForTimeout(300);

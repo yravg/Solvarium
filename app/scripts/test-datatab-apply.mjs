@@ -130,7 +130,7 @@ console.log('Data tab Apply: a calendar change picks one of the project calendar
 
 console.log('Agent Accept (agentDecide) keeps the same fields');
 {
-  const Agent = await import('../src/agent/agent.js');
+  const Agent = await import('../src/agent/agent.ts');
   const app = makeApp(src);
   for (const [k, f] of Object.entries(agentChatActions)) if (!app[k]) app[k] = f.bind(app);
   Object.assign(app, {

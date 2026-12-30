@@ -3,7 +3,7 @@
 export const RESOLUTIONS: Record<string, any> = { hour: 3600000, minute: 60000, second: 1000 };
 export const DISPLAYS = ['d', 'h:mm', 'h:mm:ss'];
 import { spiderOpt, dateFmt } from '../../util/userPrefs.ts';
-import { dateWithOptions, timeWithOptions } from '../../workspace/logic/wsSpiderOptions.js';
+import { dateWithOptions, timeWithOptions } from '../../workspace/logic/wsSpiderOptions.ts';
 // display: the Workspace option 'Date-time format' of new projects (Date only / to minutes / to seconds) decides what a project without its own choice shows
 export const DEFAULT_UNITS: Record<string, any> = { resolution: 'minute', get display() { const v = spiderOpt('newDateFmt', 'h:mm'); return DISPLAYS.includes(v) ? v : 'h:mm'; } };
 

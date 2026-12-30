@@ -1,3 +1,9 @@
+import {
+  requireAnalysisWasm,
+  wasmProgressApplyBatch,
+  wasmProgressEffectiveBatch,
+} from '../../engine/analysisWasmBridge.ts';
+
 export type CanonicalStatus = 'NotStart' | 'Active' | 'Complete';
 export type PercentCompleteType = 'CP_Drtn' | 'CP_Phys' | 'CP_Units';
 
@@ -94,6 +100,131 @@ export function activityBudgetedUnits(a: Partial<ProgressActivityRecord>): numbe
   const dur = Math.max(0, finiteNum(a.dur) ?? 0);
   const reqUnits = Object.values(a.req || {}).reduce((s, v) => s + Math.max(0, finiteNum(v) ?? 0), 0);
   return Math.max(0, dur * Math.max(1, reqUnits));
+}
+
+const statusToCode = (st: CanonicalStatus): number => (st === 'Complete' ? 2 : st === 'Active' ? 1 : 0);
+const pctTypeToCode = (pt: PercentCompleteType): number => (pt === 'CP_Phys' ? 1 : pt === 'CP_Units' ? 2 : 0);
+
+/** Batch effectivePct + effectiveRemainingDur over an activity array (Rust/WASM accelerated). */
+export function effectiveProgressBatch(activities: Array<Partial<ProgressActivityRecord>>): { pct: Float64Array; rem: Float64Array } {
+  const n = activities.length;
+  const pctOut = new Float64Array(n);
+  const remOut = new Float64Array(n);
+  if (n === 0) return { pct: pctOut, rem: remOut };
+  const st = new Uint8Array(n);
+  const pt = new Uint8Array(n);
+  const orig = new Float64Array(n);
+  const durRem = new Float64Array(n);
+  const rem = new Float64Array(n);
+  const phys = new Float64Array(n);
+  const exp = new Float64Array(n);
+  const bud = new Float64Array(n);
+  const actU = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = activities[i];
+    st[i] = statusToCode(normalizeStatus(a));
+    pt[i] = pctTypeToCode(activityPctType(a));
+    orig[i] = Math.max(0, finiteNum(a.origDur) ?? finiteNum(a.dur) ?? 0);
+    durRem[i] = Math.max(0, finiteNum(a.dur) ?? finiteNum(a.origDur) ?? 0);
+    rem[i] = finiteNum(a.remain) ?? finiteNum(a.remDur) ?? NaN;
+    phys[i] = finiteNum(a.phys) ?? finiteNum(a.p6 && a.p6.phys) ?? NaN;
+    exp[i] = finiteNum(a.pctComplete) ?? finiteNum(a.percentComplete) ?? finiteNum(a.pct) ?? NaN;
+    bud[i] = pt[i] === 2 ? activityBudgetedUnits(a) : 0;
+    actU[i] = finiteNum(a.actualUnits) ?? NaN;
+  }
+  const w = requireAnalysisWasm(
+    'effectiveProgressBatch',
+    wasmProgressEffectiveBatch(st, pt, orig, durRem, rem, phys, exp, bud, actU),
+    new Float64Array(n * 2),
+  );
+  for (let i = 0; i < n; i++) { pctOut[i] = w[i * 2]; remOut[i] = w[i * 2 + 1]; }
+  return { pct: pctOut, rem: remOut };
+}
+
+export function applyActivityProgressBatch(
+  activities: ProgressActivityRecord[],
+  patches: ActivityProgressPatch[],
+  dataDate: number,
+  fallbackStarts?: Array<number | undefined>,
+): ProgressActivityRecord[] {
+  const n = activities.length;
+  if (n === 0) return [];
+  const curSt = new Uint8Array(n);
+  const pTypes = new Uint8Array(n);
+  const actDur = new Float64Array(n);
+  const curPct = new Float64Array(n);
+  const curRem = new Float64Array(n);
+  const bud = new Float64Array(n);
+  const aStart = new Float64Array(n);
+  const aFin = new Float64Array(n);
+  const fb = new Float64Array(n);
+  const pSt = new Uint8Array(n);
+  const pPct = new Float64Array(n);
+  const pRem = new Float64Array(n);
+  const pUnits = new Float64Array(n);
+  const pAS = new Float64Array(n);
+  const pAF = new Float64Array(n);
+  const pCost = new Float64Array(n);
+  const pTypeNames: PercentCompleteType[] = new Array(n);
+  const eff = effectiveProgressBatch(activities);
+  for (let i = 0; i < n; i++) {
+    const a = activities[i], patch = patches[i] || {};
+    curSt[i] = statusToCode(normalizeStatus(a));
+    const pt = patch.pctType ? normalizePctType(patch.pctType) : activityPctType(a);
+    pTypeNames[i] = pt;
+    pTypes[i] = pctTypeToCode(pt);
+    actDur[i] = finiteNum(a.dur) ?? 0;
+    curPct[i] = eff.pct[i];
+    curRem[i] = eff.rem[i];
+    bud[i] = activityBudgetedUnits(a);
+    aStart[i] = a.actStart != null ? a.actStart : NaN;
+    aFin[i] = a.actFinish != null ? a.actFinish : NaN;
+    fb[i] = fallbackStarts && fallbackStarts[i] != null ? fallbackStarts[i]! : NaN;
+    pSt[i] = patch.status ? statusToCode(normalizeStatus({ status: patch.status })) : 255;
+    pPct[i] = patch.pct != null && Number.isFinite(patch.pct) ? patch.pct : NaN;
+    pRem[i] = patch.remDur != null && Number.isFinite(patch.remDur) ? patch.remDur : NaN;
+    pUnits[i] = patch.actualUnits != null && Number.isFinite(patch.actualUnits) ? patch.actualUnits : NaN;
+    pAS[i] = patch.actStart != null ? patch.actStart : NaN;
+    pAF[i] = patch.actFinish != null ? patch.actFinish : NaN;
+    pCost[i] = patch.actualCost != null && Number.isFinite(patch.actualCost) ? patch.actualCost : NaN;
+  }
+  const w = requireAnalysisWasm(
+    'applyActivityProgressBatch',
+    wasmProgressApplyBatch(
+      curSt, pTypes, actDur, curPct, curRem, bud, aStart, aFin, fb,
+      pSt, pPct, pRem, pUnits, pAS, pAF, pCost, dataDate,
+    ),
+    new Float64Array(n * 9).fill(NaN),
+  );
+  return activities.map((act, i) => {
+    const base = i * 9;
+    const stCode = w[base], pct = w[base + 1], remVal = w[base + 2], nextDur = w[base + 3];
+    const outAS = w[base + 4], outAF = w[base + 5], outAU = w[base + 6], outRU = w[base + 7], outCost = w[base + 8];
+    const pType = pTypeNames[i];
+    const next: ProgressActivityRecord = { ...act, pctType: pType };
+    if (!Number.isNaN(nextDur)) next.dur = nextDur;
+    if (!Number.isNaN(outAU)) next.actualUnits = outAU;
+    if (!Number.isNaN(outRU)) next.remainingUnits = outRU;
+    if (stCode === 2) {
+      next.status = 'Complete'; next.done = true; next.pct = 100; next.pctComplete = 100; next.percentComplete = 100;
+      next.phys = 100; next.remain = 0; next.remDur = 0;
+      next.actStart = outAS; next.actFinish = outAF; next.actualStart = outAS; next.actualFinish = outAF;
+      next.p6 = { ...(act.p6 || {}), status: 'TK_Complete', phys: 100, remain: 0, pctType: pType };
+    } else if (stCode === 1) {
+      next.status = 'Active'; next.done = false; next.pct = pct; next.pctComplete = pct; next.percentComplete = pct;
+      next.phys = pct; next.remain = remVal; next.remDur = remVal;
+      next.actStart = outAS; next.actualStart = outAS;
+      delete next.actFinish; delete next.actualFinish;
+      next.p6 = { ...(act.p6 || {}), status: 'TK_Active', phys: pct, remain: remVal, pctType: pType };
+    } else {
+      next.status = 'NotStart'; next.done = false; next.pct = 0; next.pctComplete = 0; next.percentComplete = 0;
+      next.phys = 0; delete next.remain; next.remDur = remVal;
+      delete next.actStart; delete next.actFinish; delete next.actualStart; delete next.actualFinish;
+      next.p6 = { ...(act.p6 || {}), status: 'TK_NotStart', phys: 0, remain: remVal, pctType: pType };
+    }
+    if (!Number.isNaN(outCost)) { next.actCost = outCost; next.actualCost = outCost; }
+    return next;
+  });
 }
 
 export function effectivePct(a: Partial<ProgressActivityRecord> | null | undefined): number {

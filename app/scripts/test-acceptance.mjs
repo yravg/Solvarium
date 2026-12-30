@@ -1,4 +1,4 @@
-// F08: runs the acceptance register AT-001..AT-110 (src/workspace/logic/acceptance.js) outside the browser and fails on a FAIL or on a broken register.
+// F08: runs the acceptance register AT-001..AT-110 (src/workspace/logic/acceptance.ts) outside the browser and fails on a FAIL or on a broken register.
 // A row with a runner is measured in process; a row mapped to a test script is covered by that script, which is run here (once) and its exit code is the status
 // (ACCEPTANCE_SPAWN=0 only checks that the script and its marker exist; the row then stays SKIP). A row with no test is TODO ('not yet automated'), never PASS.
 // The run fails when: a row fails, an id is missing or repeated, a cited test or marker does not exist, a row marked passed has no test. A stale ciSuites.json only warns.
@@ -7,7 +7,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
-import * as AC from '../src/workspace/logic/acceptance.js';
+import * as AC from '../src/workspace/logic/acceptance.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readScript = (name) => { try { return readFileSync(join(root, 'scripts', name), 'utf8'); } catch { return null; } };

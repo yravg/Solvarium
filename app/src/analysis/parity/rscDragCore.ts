@@ -4,8 +4,9 @@
 //   { type:'init', source, unit, o }   rebuild the net and the resource model from the Spider source, level once; reply { type:'ready', todo } or { type:'error' }
 //   { type:'job', from, to }           remove each task todo[from..to) and re-level; reply { type:'part', from, units: [..] }
 // Nothing here keeps state besides the prepared context: a worker is stopped by terminating it.
-import { networkFromSpider } from './network.js';
+import { networkFromSpider } from './network.ts';
 import { readSpiderResourceModel, rscDragPrepare, rscDragOne } from './spiderRsc.ts';
+import { requireAnalysisWasm, wasmParityRscDragMap } from '../../engine/analysisWasmBridge.ts';
 
 export interface DragMapNet {
   unit: number;
@@ -35,13 +36,21 @@ interface PreparedDragContext {
 
 /** working units -> { h: hours, d: days of the activity's own mean working day (the drag calendar) } per activity code; the Map runSpiderRscDrag returns */
 export function dragMap(net: DragMapNet, unitsByTask: Array<number | null | undefined>): Map<string, DragEntry> {
-  const U = 3600000 / net.unit, out = new Map<string, DragEntry>();
-  net.tasks.forEach((t, i) => {
-    const val = unitsByTask[i];
-    if (val == null) return;
-    const h = val / U;
-    out.set(t.code, { h, d: h / ((net.calMeta[t.plainCal || t.cal] || {}).hoursPerDay || 8) });
-  });
+  const out = new Map<string, DragEntry>();
+  const n = net.tasks.length;
+  if (n === 0) return out;
+  const uArr = new Float64Array(n);
+  const hpd = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = unitsByTask[i];
+    uArr[i] = v == null ? NaN : v;
+    const t = net.tasks[i];
+    hpd[i] = (net.calMeta[t.plainCal || t.cal] || {}).hoursPerDay || 8;
+  }
+  const w = requireAnalysisWasm('dragMap', wasmParityRscDragMap(net.unit, uArr, hpd), new Float64Array(0));
+  for (let i = 0; i < n; i++) {
+    if (!Number.isNaN(w[i * 2])) out.set(net.tasks[i].code, { h: w[i * 2], d: w[i * 2 + 1] });
+  }
   return out;
 }
 
