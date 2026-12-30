@@ -1,0 +1,274 @@
+[
+  {
+    "board": "A-split-menus.dc.html",
+    "hash": "c6d749b760661651",
+    "screen": "S05",
+    "features": [
+      "MTC01",
+      "MTC02",
+      "MTC03",
+      "MTC04"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "MTC01",
+        "badge": "PARTIAL · MTC01 · Menu-specific toolbars"
+      },
+      {
+        "kind": "NEW",
+        "feature": "MTC02",
+        "badge": "NEW · MTC02 · Visible title-bar recovery"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "MTC01",
+        "source": "app/src/workspace/nav/OptionENavBar.tsx and optionEModel.ts",
+        "status": "partial",
+        "summary": "Each of the ten menus has a useful toolbar.",
+        "location": "app/src/workspace/nav/OptionENavBar.tsx and optionEModel.ts",
+        "does": "Reuse the existing action IDs, checks, accelerators and F-numbers in each menu. Start on Schedule.",
+        "blockedBy": "Owner selection",
+        "accept": "Click a label to switch the toolbar with the dropdown closed. Click its arrow or press the menu accelerator to open all commands. Check all ten toolbars and all registered F-numbers through the existing palette.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "MTC02",
+        "source": "OptionENavBar.tsx beside oe-search-btn and the existing fold-header palette action",
+        "status": "new",
+        "summary": "Restore the title bar while it is folded.",
+        "location": "OptionENavBar.tsx beside oe-search-btn and the existing fold-header palette action",
+        "does": "Expose Show title bar only while the title bar is folded. Reuse the existing panel fold state and action.",
+        "blockedBy": "Owner selection",
+        "accept": "Fold from View, restore from the visible button and the command palette, and verify after reload.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "MTC03",
+        "source": "app/src/views/Header.tsx, workspace/shell/UiModeToggle.tsx and WorkflowBar.tsx",
+        "status": "partial",
+        "summary": "Keep the interface version picker and planner workflow placement.",
+        "location": "app/src/views/Header.tsx, workspace/shell/UiModeToggle.tsx and WorkflowBar.tsx",
+        "does": "Gate the proposed toolbar to New UI in Solvarium mode. Keep the existing mode and workflow integration.",
+        "blockedBy": "Owner selection",
+        "accept": "Switch Old UI and New UI, then enter and exit SDPM and Classic. Reopen an F-number and confirm its title, favourite, dock and deep link.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "MTC04",
+        "source": "app/src/workspace/nav/OptionECustomizeModal.tsx and readOptionECustomPrefs",
+        "status": "partial",
+        "summary": "Customize current-menu buttons and keep shared pins.",
+        "location": "app/src/workspace/nav/OptionECustomizeModal.tsx and readOptionECustomPrefs",
+        "does": "Reuse existing pinned F-numbers across all ten toolbars. Migrate hidden settings by action identity and allow a per-menu override. Keep Customize reachable.",
+        "blockedBy": "Owner selection",
+        "accept": "Hide Update Progress, switch menus, pin F214 and reload. The hidden command stays in the dropdown, and the pin stays visible.",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open the Riverside demo → Settings → New UI → Full.",
+        "data": "DEMO-RIV / Update 1 and the existing fixed toolbar."
+      },
+      {
+        "state": "toolbar",
+        "entry": "Open Riverside → Settings → New UI → any File–Help menu.",
+        "data": "DEMO-RIV / Update 1 and captured command IDs."
+      },
+      {
+        "state": "dropdown",
+        "entry": "Open any of the ten menus via its arrow or its Alt accelerator.",
+        "data": "Existing Option E commands and shortcuts."
+      },
+      {
+        "state": "folded",
+        "entry": "View → Hide title bar → Show title bar or search “title bar”.",
+        "data": "Existing header fold state."
+      },
+      {
+        "state": "customize",
+        "entry": "Toolbar → Customize → toggle a button or search for an F-number to pin.",
+        "data": "Current menu defaults and shared pins."
+      },
+      {
+        "state": "old",
+        "entry": "Settings → Interface version → Old UI.",
+        "data": "DEMO-RIV / Update 1 and current grouped ribbon."
+      }
+    ],
+    "controls": [
+      {
+        "does": "Preview Old UI or New UI",
+        "feature": "MTC03"
+      },
+      {
+        "does": "Preview Old UI or New UI",
+        "feature": "MTC03"
+      },
+      {
+        "does": "Restore the top title bar",
+        "feature": "MTC02"
+      },
+      {
+        "does": "Search existing menu commands and F-numbers",
+        "feature": "MTC02"
+      },
+      {
+        "does": "Customize the visible buttons and pinned screens",
+        "feature": "MTC04"
+      },
+      {
+        "does": "Close the review dialog",
+        "feature": "MTC02"
+      },
+      {
+        "does": "Restore toolbar defaults and clear review pins",
+        "feature": "MTC04"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "B-linked-menus.dc.html",
+    "hash": "cdac5314e5c789c9",
+    "screen": "S05",
+    "features": [
+      "MTC01",
+      "MTC02",
+      "MTC03",
+      "MTC04"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "MTC01",
+        "badge": "PARTIAL · MTC01 · Menu-specific toolbars"
+      },
+      {
+        "kind": "NEW",
+        "feature": "MTC02",
+        "badge": "NEW · MTC02 · Visible title-bar recovery"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "MTC01",
+        "source": "app/src/workspace/nav/OptionENavBar.tsx and optionEModel.ts",
+        "status": "partial",
+        "summary": "Each of the ten menus has a useful toolbar.",
+        "location": "app/src/workspace/nav/OptionENavBar.tsx and optionEModel.ts",
+        "does": "Reuse the existing action IDs, checks, accelerators and F-numbers in each menu. Start on Schedule.",
+        "blockedBy": "Owner selection",
+        "accept": "Click a menu once to open its dropdown below the toolbar. Escape closes the dropdown and leaves the toolbar selected. Check all ten toolbars and all registered F-numbers through the existing palette.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "MTC02",
+        "source": "OptionENavBar.tsx beside oe-search-btn and the existing fold-header palette action",
+        "status": "new",
+        "summary": "Restore the title bar while it is folded.",
+        "location": "OptionENavBar.tsx beside oe-search-btn and the existing fold-header palette action",
+        "does": "Expose Show title bar only while the title bar is folded. Reuse the existing panel fold state and action.",
+        "blockedBy": "Owner selection",
+        "accept": "Fold from View, restore from the visible button and the command palette, and verify after reload.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "MTC03",
+        "source": "app/src/views/Header.tsx, workspace/shell/UiModeToggle.tsx and WorkflowBar.tsx",
+        "status": "partial",
+        "summary": "Keep the interface version picker and planner workflow placement.",
+        "location": "app/src/views/Header.tsx, workspace/shell/UiModeToggle.tsx and WorkflowBar.tsx",
+        "does": "Gate the proposed toolbar to New UI in Solvarium mode. Keep the existing mode and workflow integration.",
+        "blockedBy": "Owner selection",
+        "accept": "Switch Old UI and New UI, then enter and exit SDPM and Classic. Reopen an F-number and confirm its title, favourite, dock and deep link.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "MTC04",
+        "source": "app/src/workspace/nav/OptionECustomizeModal.tsx and readOptionECustomPrefs",
+        "status": "partial",
+        "summary": "Customize current-menu buttons and keep shared pins.",
+        "location": "app/src/workspace/nav/OptionECustomizeModal.tsx and readOptionECustomPrefs",
+        "does": "Reuse existing pinned F-numbers across all ten toolbars. Migrate hidden settings by action identity and allow a per-menu override. Keep Customize reachable.",
+        "blockedBy": "Owner selection",
+        "accept": "Hide Update Progress, switch menus, pin F214 and reload. The hidden command stays in the dropdown, and the pin stays visible.",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open the Riverside demo → Settings → New UI → Full.",
+        "data": "DEMO-RIV / Update 1 and the existing fixed toolbar."
+      },
+      {
+        "state": "toolbar",
+        "entry": "Open Riverside → Settings → New UI → any File–Help menu.",
+        "data": "DEMO-RIV / Update 1 and captured command IDs."
+      },
+      {
+        "state": "dropdown",
+        "entry": "Open any of the ten menus via its label or its Alt accelerator.",
+        "data": "Existing Option E commands and shortcuts."
+      },
+      {
+        "state": "folded",
+        "entry": "View → Hide title bar → Show title bar or search “title bar”.",
+        "data": "Existing header fold state."
+      },
+      {
+        "state": "customize",
+        "entry": "Toolbar → Customize → toggle a button or search for an F-number to pin.",
+        "data": "Current menu defaults and shared pins."
+      },
+      {
+        "state": "old",
+        "entry": "Settings → Interface version → Old UI.",
+        "data": "DEMO-RIV / Update 1 and current grouped ribbon."
+      }
+    ],
+    "controls": [
+      {
+        "does": "Preview Old UI or New UI",
+        "feature": "MTC03"
+      },
+      {
+        "does": "Preview Old UI or New UI",
+        "feature": "MTC03"
+      },
+      {
+        "does": "Restore the top title bar",
+        "feature": "MTC02"
+      },
+      {
+        "does": "Search existing menu commands and F-numbers",
+        "feature": "MTC02"
+      },
+      {
+        "does": "Customize the visible buttons and pinned screens",
+        "feature": "MTC04"
+      },
+      {
+        "does": "Close the review dialog",
+        "feature": "MTC02"
+      },
+      {
+        "does": "Restore toolbar defaults and clear review pins",
+        "feature": "MTC04"
+      }
+    ],
+    "later": []
+  }
+]

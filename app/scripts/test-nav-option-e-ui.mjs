@@ -6,6 +6,9 @@ import { chromium } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE_URL = process.env.SOLV_URL || '';
+const DESKTOP = process.env.SOLV_OPTION_E_WIDE ? { width: 2040, height: 1000 } : { width: 1440, height: 900 };
+const EVIDENCE = process.env.SOLV_OPTION_E_EVIDENCE;
+const DEMO = 'demo#p=DEMO-RIV&v=Update+1&tab=gantt';
 
 async function startPreview() {
   const port = 4390 + Math.floor(Math.random() * 180);
@@ -54,9 +57,9 @@ async function openSettingsMenu(page) {
 
 async function run() {
   const srv = BASE_URL ? { url: BASE_URL, close: () => {} } : await startPreview();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.SOLV_ASIDE_EXECUTABLE });
   try {
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const ctx = await browser.newContext({ viewport: DESKTOP });
     const page = await ctx.newPage();
     page.setDefaultTimeout(12000);
     const errors = [];
@@ -65,9 +68,9 @@ async function run() {
       if (m.type() === 'error' && !/favicon|401|net::ERR_/.test(m.text())) errors.push('console: ' + m.text());
     });
 
-    await page.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'domcontentloaded' });
+    await page.goto(srv.url + DEMO, { waitUntil: 'domcontentloaded' });
     await dismissWelcome(page);
-    await page.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'networkidle' });
+    await page.goto(srv.url + DEMO, { waitUntil: 'networkidle' });
     const fullBtn = page.locator('[data-testid="simple-exit"], [data-testid="simple-switch-full"]');
     if ((await fullBtn.count()) && !(await page.locator('.gtop').count())) {
       await fullBtn.first().click();
@@ -86,6 +89,41 @@ async function run() {
 
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForSelector('[data-testid="option-e-nav"]', { timeout: 15000 });
+    const toolbar = page.getByTestId('oe-toolbar');
+    const tab = (id) => page.getByTestId(`oe-menu-${id}`);
+    for (const viewport of [{ width: 2040, height: 1000 }, { width: 1024, height: 768 }]) {
+      await page.setViewportSize(viewport);
+      await tab('resources').click();
+      await toolbar.getByText('Resources Dictionary', { exact: true }).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
+      await tab('schedule').click();
+    }
+    await page.setViewportSize(DESKTOP);
+    await page.locator('[data-testid^="gt-row-"]').first().waitFor();
+    await page.locator('[data-testid^="gt-bar-"]:visible').first().waitFor();
+    await tab('view').click();
+    await toolbar.getByText('Hide title bar', { exact: true }).click();
+    const restore = page.getByTestId('oe-show-title-bar');
+    await restore.waitFor();
+    await page.reload({ waitUntil: 'networkidle' });
+    await restore.click();
+    await page.locator('.gt-row').first().waitFor();
+    assert.equal(await restore.isVisible(), false);
+    await tab('view').click();
+    await toolbar.getByText('Hide title bar', { exact: true }).click();
+    await page.getByTestId('oe-search-btn').click();
+    await page.getByTestId('wq-palette-input').fill('title bar');
+    await page.getByTestId('wq-pal-row-fold-header').click();
+    await page.locator('.gt-row').first().waitFor();
+    await tab('schedule').focus();
+    await page.keyboard.press('Alt+s');
+    await page.getByTestId('oe-dropdown-schedule').waitFor();
+    await page.keyboard.press('ArrowRight');
+    await page.getByTestId('oe-dropdown-resources').waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByTestId('oe-dropdown-resources').waitFor({ state: 'hidden' });
+    assert.equal(await toolbar.getAttribute('data-active-menu'), 'resources');
+    await tab('schedule').click();
 
     const scale = await page.evaluate(() => {
       const mbar = document.querySelector('[data-testid="oe-menubar"]');
@@ -125,8 +163,13 @@ async function run() {
     assert.deepEqual(renderedIds, expectedMenuIds, 'All 10 classic menus rendered in exact order');
 
     for (const id of expectedMenuIds) {
+      const activeView = page.url();
       await page.click(`[data-testid="oe-menu-${id}"]`);
       const drop = page.locator(`[data-testid="oe-dropdown-${id}"]`);
+      assert.equal(await drop.isVisible(), false, `${id} label switches the toolbar with the dropdown closed`);
+      assert.equal(await page.getByTestId('oe-toolbar').getAttribute('data-active-menu'), id);
+      assert.ok(await page.getByTestId('oe-toolbar').locator('button:not([data-testid="oe-tb-tb-customize"])').count() >= 4);
+      await page.getByTestId(`oe-open-${id}`).click();
       await drop.waitFor({ state: 'visible', timeout: 3000 });
       const info = await drop.evaluate((el) => {
         const items = [...el.querySelectorAll('[role="menuitem"]')];
@@ -137,13 +180,11 @@ async function run() {
       assert.equal(info.hasMore, false, `Menu "${id}" has no vague "More" bucket`);
       await page.keyboard.press('Escape');
       await drop.waitFor({ state: 'hidden', timeout: 3000 });
+      assert.equal(page.url(), activeView, `${id} toolbar and dropdown leave the active view unchanged`);
     }
+    if (EVIDENCE) await page.screenshot({ path: path.join(EVIDENCE, `desktop-${DESKTOP.width}.png`), animations: 'disabled' });
 
-    for (const tbId of ['tb-schedule', 'tb-level', 'tb-critical', 'tb-baseline', 'tb-progress', 'tb-lookahead', 'tb-add', 'tb-link', 'tb-resources', 'tb-dcma', 'tb-reports', 'tb-recent-exports', 'tb-customize']) {
-      assert.equal(await page.locator(`[data-testid="oe-tb-${tbId}"]`).isVisible(), true, `Labelled toolbar button ${tbId} visible`);
-    }
-
-    await page.click('[data-testid="oe-menu-project"]');
+    await page.click('[data-testid="oe-open-project"]');
     await page.click('[data-testid="oe-item-f-F209"]');
     await page.waitForSelector('[data-testid^="ws-win-fid-"]', { timeout: 6000 });
     const f209Title = await page.evaluate(() => ({
@@ -152,6 +193,7 @@ async function run() {
     }));
     assert.ok(f209Title.fids.includes('F209'), `F209 shown in window title (got ${f209Title.fids.join(', ')})`);
 
+    await page.click('[data-testid="oe-menu-schedule"]');
     await page.click('[data-testid="oe-tb-tb-progress"]');
     await page.waitForTimeout(300);
     const hasF218 = await page.evaluate(() =>
@@ -159,6 +201,7 @@ async function run() {
     );
     assert.equal(hasF218, true, 'Update Progress toolbar button opens F218 with F218 in window title');
 
+    await page.click('[data-testid="oe-menu-analysis"]');
     await page.click('[data-testid="oe-tb-tb-dcma"]');
     await page.waitForTimeout(300);
     const hasF85 = await page.evaluate(() =>
@@ -166,6 +209,7 @@ async function run() {
     );
     assert.equal(hasF85, true, 'DCMA Check toolbar button opens F85 with F85 in window title');
 
+    await page.click('[data-testid="oe-menu-reports"]');
     await page.click('[data-testid="oe-tb-tb-recent-exports"]');
     await page.waitForSelector('[data-testid="oe-recent-exports-pop"]', { timeout: 3000 });
     const popTop = await page.evaluate(() => Math.round(document.querySelector('[data-testid="oe-recent-exports-pop"]').getBoundingClientRect().top));
@@ -174,14 +218,34 @@ async function run() {
 
     await page.click('[data-testid="oe-tb-tb-customize"]');
     await page.waitForSelector('[data-testid="oe-customize-modal"]', { timeout: 3000 });
+    await page.getByTestId('oe-cust-btn-tb:recent-exports').uncheck();
     await page.fill('[data-testid="oe-cust-search"]', 'F66');
     await page.click('[data-testid="oe-cust-pin-F66"]');
     await page.click('[data-testid="oe-customize-done"]');
     await page.waitForSelector('[data-testid="oe-tb-tb-pin-F66"]', { timeout: 3000 });
+    assert.equal(await page.getByTestId('oe-tb-tb-recent-exports').count(), 0);
+    await tab('file').click();
+    await page.getByTestId('oe-tb-tb-recent-exports').waitFor();
+    await page.getByTestId('oe-tb-tb-pin-F66').waitFor();
+    await page.reload({ waitUntil: 'networkidle' });
+    await tab('reports').click();
+    assert.equal(await page.getByTestId('oe-tb-tb-recent-exports').count(), 0);
+    await page.getByTestId('oe-tb-tb-pin-F66').waitFor();
     await page.click('[data-testid="oe-tb-tb-customize"]');
     await page.click('[data-testid="oe-customize-reset"]');
     await page.click('[data-testid="oe-customize-done"]');
     assert.equal(await page.locator('[data-testid="oe-tb-tb-pin-F66"]').count(), 0, 'Reset Defaults removes pinned F66');
+
+    for (const mode of ['p6', 'spider']) {
+      await page.getByTestId('hdr-mode').click();
+      await page.getByTestId(`mode-${mode}`).click();
+      await page.getByTestId('oe-open-file').waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('[data-active-menu]').count(), 0);
+      await page.getByTestId('hdr-mode').click();
+      await page.getByTestId('mode-solvarium').click();
+      await page.getByTestId('oe-open-file').waitFor();
+      assert.equal(await toolbar.getAttribute('data-active-menu'), 'schedule');
+    }
 
     await openSettingsMenu(page);
     await page.click('[data-testid="ui-mode-old"]');
@@ -204,8 +268,11 @@ async function run() {
       localStorage.setItem('solv.uiMode.v1', 'new');
       localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDone: true, welcomeDismissed: true, checklistOpen: false }));
     });
-    await mpage.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'networkidle' });
+    await mpage.goto(srv.url + DEMO, { waitUntil: 'networkidle' });
     await mpage.waitForSelector('[data-testid="oe-mob-bar"]', { timeout: 15000 });
+
+    assert.equal(await mpage.getByTestId('oe-open-file').count(), 0, 'desktop split controls are absent from the phone');
+    await mpage.locator('[data-testid^="phone-gantt-bar-"]:visible').first().waitFor();
 
     const mobGeom = await mpage.evaluate(() => {
       const mbar = document.querySelector('[data-testid="oe-menubar"]');
@@ -238,13 +305,14 @@ async function run() {
     assert.equal(mobAccCount, 10, 'Mobile drawer contains all 10 classic menu accordions');
     await mpage.fill('[data-testid="oe-mob-search"]', 'F209');
     await mpage.click('[data-testid="oe-mob-item-f-F209"]');
-    await mpage.waitForTimeout(300);
+    await mpage.locator('[data-testid^="ws-win-fid-"], [data-testid^="ws-tab-fid-"]').filter({ hasText: /^F209$/ }).first().waitFor({ state: 'attached' });
+    if (EVIDENCE) await mpage.screenshot({ path: path.join(EVIDENCE, 'phone-390.png'), animations: 'disabled' });
     assert.equal(await mpage.locator('[data-testid="oe-mob-drawer"]').count(), 0, 'Mobile drawer closes after picking F209');
     assert.equal(merrors.length, 0, '0 mobile errors: ' + merrors.join('; '));
     await mctx.close();
 
     console.log(
-      `PASS test-nav-option-e-ui: 1440x900 (mbar=${scale.mbarH}px, btn=${scale.mbtnH}px/${scale.mbtnFont}, overflow=${scale.overflowX}px, 10/10 menus, F209/F218/F85/RecentExports/Customize) & 390x844 (overflow=${mobGeom.overflowX}px, 10/10 drawer menus, 0 errors)`,
+      `PASS test-nav-option-e-ui: ${DESKTOP.width}x${DESKTOP.height} (mbar=${scale.mbarH}px, btn=${scale.mbtnH}px/${scale.mbtnFont}, overflow=${scale.overflowX}px, 10/10 menus, F209/F218/F85/RecentExports/Customize, Classic/SDPM) & 390x844 (overflow=${mobGeom.overflowX}px, 10/10 drawer menus, 0 errors)`,
     );
   } finally {
     await browser.close();

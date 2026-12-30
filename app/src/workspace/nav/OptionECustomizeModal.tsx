@@ -5,10 +5,13 @@ import {
   defaultOptionECustomPrefs,
   togglePinnedFeature,
   toggleToolbarButton,
+  menuToolbarButtonVisible,
+  setMenuToolbarButtonVisible,
 } from './optionEModel.ts';
 import type {
   OptionECustomPrefs,
   OptionEFeatureDescriptor,
+  OptionEMenuGroup,
   OptionEToolbarButton,
 } from './optionETypes.ts';
 
@@ -17,6 +20,7 @@ export interface OptionECustomizeModalProps {
   prefs: OptionECustomPrefs;
   defaultButtons: ReadonlyArray<OptionEToolbarButton>;
   features: ReadonlyArray<OptionEFeatureDescriptor>;
+  menu?: OptionEMenuGroup;
   onChange: (next: OptionECustomPrefs) => void;
   onClose: () => void;
 }
@@ -26,6 +30,7 @@ export default function OptionECustomizeModal({
   prefs,
   defaultButtons,
   features,
+  menu,
   onChange,
   onClose,
 }: OptionECustomizeModalProps) {
@@ -71,7 +76,7 @@ export default function OptionECustomizeModal({
         data-testid="oe-customize-modal"
       >
         <div className="oe-pop-hd">
-          <span>Customize Desktop Toolbar</span>
+          <span>{menu ? `Customize ${menu.label} Toolbar` : 'Customize Desktop Toolbar'}</span>
           <button
             type="button"
             className="oe-tb-btn"
@@ -87,14 +92,14 @@ export default function OptionECustomizeModal({
             <div className="oe-tbar-glbl" style={{ marginBottom: 6 }}>Default Labelled Buttons</div>
             <div className="oe-cust-grid">
               {defaultButtons.map((btn) => {
-                const visible = !prefs.hiddenIds.includes(btn.id);
+                const visible = menu ? menuToolbarButtonVisible(prefs, menu.id, btn.id) : !prefs.hiddenIds.includes(btn.id);
                 return (
                   <label key={btn.id} className="oe-cust-chk">
                     <input
                       type="checkbox"
                       checked={visible}
                       data-testid={`oe-cust-btn-${btn.id}`}
-                      onChange={() => onChange(toggleToolbarButton(prefs, btn.id))}
+                      onChange={(e) => onChange(menu ? setMenuToolbarButtonVisible(prefs, menu.id, btn.id, e.currentTarget.checked) : toggleToolbarButton(prefs, btn.id))}
                     />
                     <NavGlyph n={btn.icon} s={14} />
                     <span>{btn.label}</span>
