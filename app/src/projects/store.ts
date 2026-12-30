@@ -290,7 +290,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       return (await import('./xlgDemos.ts')).buildXlgDemo(entry.xlg);
     }
     if (entry.spiderJson) {
-      const text = await fetchText(entry.spiderJson);
+      const [text] = await Promise.all([fetchText(entry.spiderJson), preloadIoWasm()]);
       const { project } = spiderToProject(text, {});
       project.name = entry.name; // key stays 'custom': a Spider project opens on the Spider calculation profile (state/spider.js calcProfile)
       if (!entry.scope) {

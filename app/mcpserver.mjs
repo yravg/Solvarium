@@ -45,7 +45,7 @@ export function mcpMiddleware({ file = FILE, now = () => Date.now(), waitMs = 30
 
   return async function serve(req, res, next) {
     const url = new URL(req.url, 'http://local'), p = url.pathname;
-    if (p !== '/mcp' && !p.startsWith('/api/mcp/')) return next();
+    if (p !== '/mcp' && (!p.startsWith('/api/mcp/') || /^\/api\/mcp\/clients(?:\/|$)/.test(p))) return next();
     const send = (code, j) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(j)); };
     if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'cross-site' });
     // the tab endpoints mint tokens and relay calls: a page on another localhost port is same-site, so only this origin (or no browser) may use them
