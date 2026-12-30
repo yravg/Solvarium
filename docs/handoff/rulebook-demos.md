@@ -48,8 +48,15 @@ The two original PR #293 traces did not save React component frames. Strict repl
 
 PR #293 was rebased onto `647e273d0c835378718c9d19a6358fdd286e780f`. Both production bundles used the application source from `980d9c4acc35f5efef8c739bfdd65145f098d2b1`. The mobile regression change is `5cb960d061e58da1558573b722869a1b089a5481`. Five projects passed on each build, with 76 linked IFC elements, 71,932 triangles, 35 dated screenshots per build and 390 × 170 px phone canvases. The Node 24.24.0 gates and isolated private patch check passed. Vite emitted mixed import and chunk-size warnings on each build. The paired public profile measured first IFC geometry at 1.55–2.43 s cold and 1.10–1.98 s warm. With the window maximized the same runs took 2.11–3.37 s cold and 1.17–2.46 s warm.
 
-The strict property run is still open. One stock run reached random and caught the bundled Aside Agent Manager exception. An extension-isolated run completed 676 random states with zero property violations, but a native typing action was pending at the driver deadline and the gate exited 1. The next unchanged isolated retry booted a blank unsaved project and timed out on the Data Grid readiness probe. Rorqual has the shared runner claim and received the logs. Validate the Demo Grid fixture and strict driver completion on the merged base, then rerun the complete gate for PR #293. Push and claim release are held for that result.
+The strict property run is still open. One stock run reached random and caught the bundled Aside Agent Manager exception. An extension-isolated run completed 676 random states with zero property violations, but a native typing action was pending at the driver deadline and the gate exited 1. The next unchanged isolated retry booted a blank unsaved project and timed out on the Data Grid readiness probe. Rorqual has the shared runner claim and received the logs. Validate the Demo Grid fixture and strict driver completion on the merged base, then rerun the complete gate for PR #293. Keep merge on hold for that result.
 
 Full commands, gate output, calendar dates, timing phases and captures are in `/Users/ricodmarlon/handoffs/solvarium-rulebook/evidence/2026-12-30-pr3-on-295/verification.md`.
+
+
+## Fresh Data Grid fixture
+
+Aside reproduced the unsaved three-row starter on both main and PR #293 with the direct `/demo#tab=data` route. The blank project follows the public demo boot contract, and Add activity can already be visible with the starter rows. For each new property profile seed the existing Riverside demo preference, open `/demo?demo#tab=data`, and wait for the `DEMO-RIV` project and Data route, the toolbar, 30 editable duration inputs, and the enabled Add activity control. Rorqual owns the shared runner change. The standalone contract regression is `UI_URL=http://127.0.0.1:4195 node app/scripts/test-property-grid-fixture.mjs`. The two builds and local storage comparison are in `/Users/ricodmarlon/handoffs/solvarium-rulebook/evidence/2026-12-30-pr3-fixture/verification.md`.
+
+Bowhead has the F187 claim and can use the rebased demo branch for isolated PR #297 integration. The push is for integration and review while the strict randomized gate remains pending.
 
 `AGENTS.md` is under the Spider lane's active claim. Resume PR #293 from this handoff.
