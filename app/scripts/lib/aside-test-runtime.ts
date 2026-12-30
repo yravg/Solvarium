@@ -2,24 +2,9 @@ import { createReadStream, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { access, copyFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { basename, isAbsolute, join } from 'node:path';
+import { isMainThread } from 'node:worker_threads';
 import { tmpdir } from 'node:os';
 import type { Browser, BrowserType, Download } from 'playwright';
-
-const executable = process.env.ASIDE_EXECUTABLE;
-if (!executable || !isAbsolute(executable) || !executable.endsWith('/Aside.app/Contents/MacOS/Aside') || !existsSync(executable)) {
-  throw new Error('Set ASIDE_EXECUTABLE to the installed Aside.app executable.');
-}
-
-const require = createRequire(import.meta.url);
-const playwright: typeof import('playwright') = require('playwright');
-const optionsFor = (
-  options: Parameters<BrowserType['launch']>[0],
-): Parameters<BrowserType['launch']>[0] => ({
-  ...options,
-  channel: undefined,
-  executablePath: executable,
-  args: [...(options?.args ?? []), '--disable-component-extensions-with-background-pages'],
-});
 
 function useNativeFile(download: Download, directory: string, paths: Map<string, string>): void {
   const reportedPath = download.path.bind(download);
@@ -72,23 +57,43 @@ async function isolateDownloads(browser: Browser, root: string): Promise<void> {
   };
 }
 
-const launch = playwright.chromium.launch.bind(playwright.chromium);
-playwright.chromium.launch = async options => {
-  const root = options?.downloadsPath ?? mkdtempSync(join(tmpdir(), 'solvarium-aside-'));
-  const browser = await launch({ ...optionsFor(options), downloadsPath: root });
-  if (!options?.downloadsPath) browser.once('disconnected', () => rmSync(root, { recursive: true, force: true }));
-  try {
-    await isolateDownloads(browser, root);
-    return browser;
-  } catch (error) {
-    await browser.close();
-    throw error;
+function installAsideRuntime(): void {
+  const executable = process.env.ASIDE_EXECUTABLE;
+  if (!executable || !isAbsolute(executable) || !executable.endsWith('/Aside.app/Contents/MacOS/Aside') || !existsSync(executable)) {
+    throw new Error('Set ASIDE_EXECUTABLE to the installed Aside.app executable.');
   }
-};
 
-const launchPersistent = playwright.chromium.launchPersistentContext.bind(playwright.chromium);
-playwright.chromium.launchPersistentContext = (profile, options) => launchPersistent(profile, { ...options, ...optionsFor(options) });
-for (const type of [playwright.firefox, playwright.webkit]) {
-  type.launch = async () => { throw new Error('This verification session uses Aside only.'); };
-  type.launchPersistentContext = async () => { throw new Error('This verification session uses Aside only.'); };
+  const require = createRequire(import.meta.url);
+  const playwright: typeof import('playwright') = require('playwright');
+  const optionsFor = (
+    options: Parameters<BrowserType['launch']>[0],
+  ): Parameters<BrowserType['launch']>[0] => ({
+    ...options,
+    channel: undefined,
+    executablePath: executable,
+    args: [...(options?.args ?? []), '--disable-component-extensions-with-background-pages'],
+  });
+
+  const launch = playwright.chromium.launch.bind(playwright.chromium);
+  playwright.chromium.launch = async options => {
+    const root = options?.downloadsPath ?? mkdtempSync(join(tmpdir(), 'solvarium-aside-'));
+    const browser = await launch({ ...optionsFor(options), downloadsPath: root });
+    if (!options?.downloadsPath) browser.once('disconnected', () => rmSync(root, { recursive: true, force: true }));
+    try {
+      await isolateDownloads(browser, root);
+      return browser;
+    } catch (error) {
+      await browser.close();
+      throw error;
+    }
+  };
+
+  const launchPersistent = playwright.chromium.launchPersistentContext.bind(playwright.chromium);
+  playwright.chromium.launchPersistentContext = (profile, options) => launchPersistent(profile, { ...options, ...optionsFor(options) });
+  for (const type of [playwright.firefox, playwright.webkit]) {
+    type.launch = async () => { throw new Error('This verification session uses Aside only.'); };
+    type.launchPersistentContext = async () => { throw new Error('This verification session uses Aside only.'); };
+  }
 }
+
+if (isMainThread) installAsideRuntime();
