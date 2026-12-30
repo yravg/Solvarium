@@ -8,10 +8,11 @@ const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const T = (id) => '[data-testid="' + id + '"]';
-const browser = await chromium.launchPersistentContext('', { executablePath: process.env.CHROME || undefined, headless: true, acceptDownloads: true, viewport: { width: 1500, height: 900 } });
-const pg = await browser.newPage();
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, headless: true, downloadsPath: process.env.SOLV_UI_DOWNLOADS });
+const context = await browser.newContext({acceptDownloads:true,viewport:{width:1500,height:900}});
+const pg = await context.newPage();
 if (process.env.SOLV_UI_DOWNLOADS) {
-  const session = await browser.newCDPSession(pg);
+  const session = await context.newCDPSession(pg);
   await session.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: process.env.SOLV_UI_DOWNLOADS });
 }
 await pg.route('**/api/**', r => r.abort());
@@ -71,9 +72,10 @@ try {
   const modes = () => pg.evaluate(() => ((window.__wsApp.project.ext || {}).SPMODES || { modes: [] }).modes.map(m => m.code));
   ok((await modes()).includes('smoke-view') && await pg.evaluate(() => window.__wsApp.state.gantt.layoutId) === 'm:smoke-view', 'Save to project as new adds the layout and makes it current');
   const layoutDownload = expectLayoutDownload('Smoke view.scnf');
-  const [dl] = await Promise.all([pg.waitForEvent('download'), layout('save-file')]);
+  const downloadEvent = process.env.SOLV_UI_DOWNLOADS ? Promise.resolve(undefined) : pg.waitForEvent('download');
+  const [dl] = await Promise.all([downloadEvent, layout('save-file')]);
   const file = await layoutDownload(dl), fs = await import('node:fs'), saved = fs.readFileSync(file, 'utf8');
-  ok(dl.suggestedFilename() === 'Smoke view.scnf' && /^<Version>2<\/Version><ConfName>Smoke view<\/ConfName><Project><GantAct>/.test(saved), 'Save to file downloads a .scnf in the grammar');
+  ok((dl?.suggestedFilename() ?? file.split(/[\\/]/).at(-1)) === 'Smoke view.scnf' && /^<Version>2<\/Version><ConfName>Smoke view<\/ConfName><Project><GantAct>/.test(saved), 'Save to file downloads a .scnf in the grammar');
   const [fc] = await Promise.all([pg.waitForEvent('filechooser'), layout('load')]);
   await fc.setFiles({ name: 'other.scnf', mimeType: 'text/plain', buffer: Buffer.from(saved.replace('Smoke view', 'Other view')) }); await pg.waitForTimeout(300);
   ok((await modes()).includes('other-view') && await pg.evaluate(() => window.__wsApp.state.gantt.layoutId) === 'm:other-view', 'Load from file adds the layout and applies it');

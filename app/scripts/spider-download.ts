@@ -8,7 +8,15 @@ export function expectLayoutDownload(name:string) {
   const file=folder && path.join(folder,name);
   if(file)assert.ok(!fs.existsSync(file),'Use a clean directory for the test export');
   const started=Date.now();
-  return async(download:Download)=>{
+  return async(download?:Download)=>{
+    if(!download && file){
+      for(let attempt=0;attempt<50;attempt++){
+        if(fs.existsSync(file) && fs.lstatSync(file).isFile() && fs.statSync(file).mtimeMs>=started-1)return file;
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
+      assert.fail('Missing new browser-managed layout download');
+    }
+    assert.ok(download);
     assert.equal(download.suggestedFilename(),name);
     assert.equal(await download.failure(),null);
     const artifact=await download.path();
