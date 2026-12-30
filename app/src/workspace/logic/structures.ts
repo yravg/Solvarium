@@ -230,10 +230,12 @@ function rekey(codes?: any, from?: any, to?: any) { const out: Record<string, an
 const finalize = (before?: any, p?: any) => ({ project: mirrorWbs(before, p) });
 const freeName = (paths?: any, base?: any, name?: any) => { let nm = name, i = 2; while (paths.includes(base ? base + SEP + nm : nm)) nm = name + ' ' + i++; return nm; };
 
-export function newPhase(project: any, { at, below = false, name = 'New phase' }: any) {
-  const codes = wbsCodes(project), paths = allPaths(project);
+export function newPhase(project: any, { at, below = false, name = 'New phase', code }: any) {
+  const codes = { ...wbsCodes(project) }, paths = allPaths(project);
   const base = at ? (below ? at : parentPath(at)) : '';
   const nm = freeName(paths, base, name), path = base ? base + SEP + nm : nm;
+  const wantCode = code != null ? String(code).trim() : '';
+  if (wantCode && !Object.values(codes).includes(wantCode)) codes[path] = wantCode;
   const p = withExt(project, { codes, empty: [...(ext(project).empty || []), path] });
   return finalize(project, withExt(p, { codes: wbsCodes(p) }));
 }

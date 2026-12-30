@@ -16,19 +16,31 @@ import { strFromU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.ts';
 import { toU8, parseSharedStrings, listSheets, parseSheet } from '../../io/xlsxGantt.js';
 
-// text kinds (PRD 13.1 REF-001): scripts, filters, formulas and report templates are stored as named text rows (key = name, value = the text); ASSUMED: the PRD gives no rule to apply them
 export const TEXT_KINDS = ['script', 'filter', 'formula', 'report'];
-// typed kinds (Spider reference books of project tables): rows = { key, cells } over the columns of the matching Data Transfer table (dataTransfer.js TABLES); a book is a Data Transfer source
+export const RULEBOOK_KINDS = ['credit', 'risk'];
 export const TYPED_KINDS = ['resources', 'materials', 'costcenters', 'rescenters', 'matcenters', 'matsets', 'assignments', 'links', 'calendars', 'calexc', 'weeks', 'enums', 'costcomps',
   'resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'crewassign', 'teams', 'phases', 'structures', 'structnodes', 'perfarchive', 'matgroups', 'resgroups', 'linchars', 'matactuals', 'pbs'];
-export const KINDS = ['productivity', 'consumption', 'unitcost', 'crew', 'calendar', 'phase', ...TEXT_KINDS, ...TYPED_KINDS];
+export const KINDS = ['productivity', 'consumption', 'unitcost', 'crew', 'calendar', 'phase', ...RULEBOOK_KINDS, ...TEXT_KINDS, ...TYPED_KINDS];
 export const isTyped = (kind?: any) => TYPED_KINDS.includes(kind);
-export const bookColumns = (kind?: any) => (isTyped(kind) ? DT.TABLES[kind].fields : [{ code: 'KEY', type: 'TEXT' }, { code: 'VALUE', type: TEXT_KINDS.includes(kind) ? 'TEXT' : 'NUM' }, { code: 'UNIT', type: 'TEXT' }, { code: 'NOTE', type: 'TEXT' }]);
+const isTextValued = (kind?: any) => TEXT_KINDS.includes(kind) || RULEBOOK_KINDS.includes(kind);
+export const isOpenNormRow = (r?: any) => !!r && r.ratePerDay === null && (r.value == null || r.value === '');
+export const bookColumns = (kind?: any) => (isTyped(kind) ? DT.TABLES[kind].fields : [{ code: 'KEY', type: 'TEXT' }, { code: 'VALUE', type: isTextValued(kind) ? 'TEXT' : 'NUM' }, { code: 'UNIT', type: 'TEXT' }, { code: 'NOTE', type: 'TEXT' }]);
 const KEYED = ['productivity', 'consumption']; // activity type + '_' + resource / material type
 const KEY = /^[A-Z0-9]+_[A-Z0-9]+$/;
 const num = (v?: any) => { const x = Number(v); return Number.isFinite(x) ? x : NaN; };
 
-export const newBook = ({ code, name, kind = 'productivity', version = 1, organisation = '', rows = [] }: any) => ({ id: String(code || '').trim().toLowerCase() + '@' + version, code: String(code || '').trim(), name: name || code, kind, version, organisation, attached: [], rows });
+export const newBook = ({ code, name, kind = 'productivity', version = 1, organisation = '', rows = [], sourceKind, sourceNote }: any) => ({
+  id: String(code || '').trim().toLowerCase() + '@' + version,
+  code: String(code || '').trim(),
+  name: name || code,
+  kind,
+  version,
+  organisation,
+  attached: [],
+  rows,
+  ...(sourceKind ? { sourceKind } : {}),
+  ...(sourceNote ? { sourceNote } : {}),
+});
 
 /** the gate: -> [{ code, detail }], empty = valid */
 export function validateBook(b?: any) {
@@ -45,7 +57,15 @@ export function validateBook(b?: any) {
     else if (KEYED.includes(b.kind) && !KEY.test(key)) add('row_key_form', key);
     else if (seen.has(key)) add('row_dup', key);
     seen.add(key);
-    if (TEXT_KINDS.includes(b.kind) ? !String(r.value == null ? '' : r.value).trim() : !(num(r.value) > 0)) add('row_value', key || String(i + 1));
+    if (isTextValued(b.kind)) {
+      if (!String(r.value == null ? '' : r.value).trim()) add('row_value', key || String(i + 1));
+    } else if (b.kind === 'productivity') {
+      const hasDaily = r.ratePerDay != null && num(r.ratePerDay) > 0;
+      const hasHourly = r.value != null && r.value !== '' && num(r.value) > 0;
+      if (!hasDaily && !hasHourly && !isOpenNormRow(r)) add('row_value', key || String(i + 1));
+    } else if (!(num(r.value) > 0)) {
+      add('row_value', key || String(i + 1));
+    }
   });
   return p;
 }
@@ -61,6 +81,8 @@ export function standardBooks(project?: any) {
     mk('STD-CREW', 'Standard crews', 'crew', [{ key: 'CRW_A', value: 4, unit: 'people', note: 'concrete gang' }, { key: 'CRW_B', value: 6, unit: 'people', note: 'excavation team' }]),
     mk('STD-CAL', 'Standard calendars', 'calendar', calendars.length ? calendars : [{ key: 'wd5', value: 8, unit: 'h/day' }]),
     mk('STD-PHASE', 'Standard phase durations', 'phase', [{ key: 'GRND', value: 20, unit: 'wd', note: 'groundworks' }, { key: 'SUPR', value: 35, unit: 'wd', note: 'superstructure' }]),
+    mk('STD-CREDIT', 'Standard rules of credit', 'credit', [{ key: 'PIPING', value: 'erect 60, weld 30, test 10', unit: '%', note: 'weighted progress steps summing to 100' }]),
+    mk('STD-RISK', 'Standard risk template', 'risk', [{ key: 'RANGE_01', value: 'Engineering: -10% to +30%', unit: '%', note: 'triangular duration uncertainty band' }]),
     mk('STD-SCRIPT', 'Standard scripts', 'script', [{ key: 'MONTHLY CLOSE', value: 'PROJCALC; PROJSAVE', note: 'calculate and save' }]),
     mk('STD-FILTER', 'Standard filters', 'filter', [{ key: 'CRITICAL OPEN', value: 'Critical = Yes and Status <> Complete', note: 'open critical activities' }]),
     mk('STD-FORMULA', 'Standard formulas', 'formula', [{ key: 'COST PER DAY', value: 'CostPlan / DurPlanD', note: 'a user field formula' }]),
@@ -77,7 +99,26 @@ export function parseBooks(text?: any) {
   if (!list) return { books: [], problems: [{ code: 'not_book', detail: '' }] };
   const books: any[] = [], problems: any[] = [];
   for (const b of list) {
-    const c = { ...newBook({ code: b && b.code, name: b && b.name, kind: b && b.kind, version: (b && b.version) || 1, organisation: b && b.organisation, rows: !(b && b.rows) ? [] : Array.isArray(b.rows) ? b.rows.map((r?: any) => (r = r || {}, isTyped(b.kind) ? { key: String(r.key || '').trim().toUpperCase(), cells: { ...(r.cells || {}) } } : { key: String(r.key || '').trim().toUpperCase(), value: TEXT_KINDS.includes(b.kind) ? String(r.value == null ? '' : r.value) : num(r.value), unit: String(r.unit || ''), note: String(r.note || '') })) : b.rows /* not a list: the gate reports no_rows, an import never throws */ }), attached: (b && b.attached) || [] };
+    const parseRow = (r?: any) => {
+      const row = r || {};
+      const prov = { ...(row.sourceKind ? { sourceKind: String(row.sourceKind) } : {}), ...(row.sourceNote ? { sourceNote: String(row.sourceNote) } : {}) };
+      if (isTyped(b.kind)) return { key: String(row.key || '').trim().toUpperCase(), cells: { ...(row.cells || {}) }, ...prov };
+      if (isTextValued(b.kind)) {
+        const extra: Record<string, any> = {};
+        for (const k of ['creditKey', 'steps', 'riskType', 'bucket', 'wbs', 'minPct', 'maxPct', 'eventName', 'probabilityPct', 'impactMinWd', 'impactMlWd', 'impactMaxWd']) {
+          if (row[k] !== undefined) extra[k] = row[k];
+        }
+        return { key: String(row.key || '').trim().toUpperCase(), value: String(row.value == null ? '' : row.value), unit: String(row.unit || ''), note: String(row.note || ''), ...prov, ...extra };
+      }
+      const daily: Record<string, any> = {};
+      if ('ratePerDay' in row) daily.ratePerDay = row.ratePerDay === null || row.ratePerDay === '' ? null : num(row.ratePerDay);
+      if (row.crews != null && row.crews !== '') daily.crews = num(row.crews);
+      if (row.crewSize != null && row.crewSize !== '') daily.crewSize = num(row.crewSize);
+      if (row.hoursPerDay != null && row.hoursPerDay !== '') daily.hoursPerDay = num(row.hoursPerDay);
+      const val = row.value === null && 'ratePerDay' in row ? null : num(row.value);
+      return { key: String(row.key || '').trim().toUpperCase(), value: val, unit: String(row.unit || ''), note: String(row.note || ''), ...daily, ...prov };
+    };
+    const c = { ...newBook({ code: b && b.code, name: b && b.name, kind: b && b.kind, version: (b && b.version) || 1, organisation: b && b.organisation, sourceKind: b && b.sourceKind, sourceNote: b && b.sourceNote, rows: !(b && b.rows) ? [] : Array.isArray(b.rows) ? b.rows.map(parseRow) : b.rows }), attached: (b && b.attached) || [] };
     const bad = validateBook(c);
     if (bad.length) problems.push(...bad.map((x?: any) => ({ ...x, detail: c.code + (x.detail ? ': ' + x.detail : '') }))); else books.push(c);
   }

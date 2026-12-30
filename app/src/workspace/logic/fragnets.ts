@@ -21,6 +21,10 @@ export interface Fragnet {
   at?: string;
   count: number;
   dropped?: number;
+  sourceKind?: 'benchmark' | 'benchmark_assumption' | 'default' | string;
+  durationSourceKind?: 'benchmark' | 'benchmark_assumption' | 'default' | string;
+  sourceNote?: string;
+  tieIn?: { after?: string; before?: string };
   items: Record<string, any>[];
   resources: Record<string, any>[];
 }
@@ -101,7 +105,7 @@ export function parseLibrary(text: unknown): { fragnets: Fragnet[]; problems: Ar
     else if (!Array.isArray(f.items) || !f.items.length || f.items.some((a: any) => !a || !String(a.id || '').trim() || !(Number(a.dur) >= 0) || !Array.isArray(a.preds))) problems.push({ code: 'frag_items', detail: name });
   });
   if (problems.length) return { fragnets: [], problems };
-  return { fragnets: list.map((f: any) => ({ ...f, id: slug(f.name), version: Math.max(1, f.version | 0), count: f.items.length, resources: f.resources || [] })), problems };
+  return { fragnets: list.map((f: any) => ({ ...f, id: (f.id && String(f.id).trim()) || slug(f.name), version: Math.max(1, f.version | 0), count: f.items.length, resources: f.resources || [] })), problems };
 }
 export const removeFromLibrary = (lib: Fragnet[], id: string): Fragnet[] => lib.filter(f => f.id !== id);
 export const setScale = (fragnet: Fragnet | undefined, itemId: string, on: boolean): Fragnet => ({ ...fragnet!, items: fragnet!.items.map(a => (a.id === itemId ? { ...a, scalable: !!on } : a)) });

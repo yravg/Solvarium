@@ -78,6 +78,7 @@ pub mod plugin_view_tree;
 pub mod plugin_wasm_rule;
 pub mod resource_demand;
 pub mod rng;
+pub mod rulebook;
 pub mod safe_zip;
 pub mod shared_dicts;
 pub mod slv_adapters;

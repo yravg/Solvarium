@@ -1736,3 +1736,101 @@ pub fn field_core(name: &str, input: &str) -> String {
         Err(e) => refuse(format!("field_core {name} failed ({e})")).to_string(),
     }
 }
+
+/// Rule Book: computes working-day duration and optional manhours from a daily productivity norm.
+#[wasm_bindgen]
+pub fn rulebook_compute_norm_duration(input: &str) -> String {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct In {
+        quantity: f64,
+        #[serde(default)]
+        rate_per_day: Option<f64>,
+        #[serde(default = "default_crews")]
+        crews: f64,
+        #[serde(default)]
+        hours_per_day: Option<f64>,
+        #[serde(default)]
+        crew_size: Option<f64>,
+    }
+    fn default_crews() -> f64 {
+        1.0
+    }
+    let parsed: In = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad rulebook norm input ({e})")).to_string(),
+    };
+    let out = solvarium_core::rulebook::compute_norm_duration(
+        parsed.quantity,
+        parsed.rate_per_day,
+        parsed.crews,
+        parsed.hours_per_day,
+        parsed.crew_size,
+    );
+    serde_json::to_string(&out).unwrap_or_else(|e| refuse(e.to_string()).to_string())
+}
+
+/// Rule Book: applies daily-rate productivity norms to activities in batch.
+#[wasm_bindgen]
+pub fn rulebook_apply_norm_durations(input: &str) -> String {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct In {
+        activities: Vec<solvarium_core::rulebook::RulebookActivityInput>,
+        norm_rows: Vec<solvarium_core::rulebook::NormRowInput>,
+    }
+    let parsed: In = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad rulebook batch norm input ({e})")).to_string(),
+    };
+    let out = solvarium_core::rulebook::apply_norm_durations_to_activities(
+        &parsed.activities,
+        &parsed.norm_rows,
+    );
+    serde_json::to_string(&out).unwrap_or_else(|e| refuse(e.to_string()).to_string())
+}
+
+/// Rule Book: applies a WBS template in replace or branch mode while strictly preserving codes.
+#[wasm_bindgen]
+pub fn rulebook_apply_wbs_template(input: &str) -> String {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct In {
+        #[serde(default)]
+        existing_phases: Vec<solvarium_core::rulebook::WbsPhaseNode>,
+        template_rows: Vec<solvarium_core::rulebook::WbsTemplateRow>,
+        #[serde(default)]
+        options: solvarium_core::rulebook::WbsTemplateOptions,
+    }
+    let parsed: In = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad rulebook WBS template input ({e})")).to_string(),
+    };
+    let out = solvarium_core::rulebook::apply_wbs_template(
+        &parsed.existing_phases,
+        &parsed.template_rows,
+        &parsed.options,
+    );
+    serde_json::to_string(&out).unwrap_or_else(|e| refuse(e.to_string()).to_string())
+}
+
+/// Rule Book: validates provenance and credit-rule weights, then merges a bundle idempotently.
+#[wasm_bindgen]
+pub fn rulebook_validate_and_merge(input: &str) -> String {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct In {
+        #[serde(default)]
+        existing_state: solvarium_core::rulebook::RulebookState,
+        bundle: solvarium_core::rulebook::RulebookBundle,
+    }
+    let parsed: In = match serde_json::from_str(input) {
+        Ok(v) => v,
+        Err(e) => return refuse(format!("bad rulebook merge input ({e})")).to_string(),
+    };
+    let out = solvarium_core::rulebook::validate_and_merge_rulebook(
+        &parsed.existing_state,
+        &parsed.bundle,
+    );
+    serde_json::to_string(&out).unwrap_or_else(|e| refuse(e.to_string()).to_string())
+}
