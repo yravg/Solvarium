@@ -3,7 +3,7 @@
 // Time-Cost playback and this pane always show the same day. Element states come from bim/fourd.js (the IFC tab's stateAt). Display:
 // every linked task, or the tasks of the selected elements. Keys on the pane: Space plays or pauses, the arrows step back and forward.
 import React, { useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode } from 'react';
 import { tr } from '../../i18n/index.js';
 import { G as RawG } from '../shell/glyphs.jsx';
 import { isoOf } from '../logic/projectProps.ts';
@@ -54,9 +54,11 @@ export interface BimAnimationProps {
   selected: number[];
   onSelect: (ids: number[]) => void;
   onSettings: () => void;
+  planner?: ReactNode;
+  activityStates?: ReadonlyMap<string, string>;
 }
 
-export default function BimAnimation({ project, cpm, start, play, byId, counts, colours, selected, onSelect, onSettings }: BimAnimationProps) {
+export default function BimAnimation({ project, cpm, start, play, byId, counts, colours, selected, onSelect, onSettings, planner, activityStates }: BimAnimationProps) {
   const [display, setDisplay] = useState('Tasks');
   if (!project) return <p className="bim-note" data-testid="bim-an-noproj">{tr('ws.bim.se_noproj')}</p>;
   if (!play) return <p className="bim-note" data-testid="bim-an-nocpm">{tr('ws.bim.an_nocpm')}</p>;
@@ -96,6 +98,7 @@ export default function BimAnimation({ project, cpm, start, play, byId, counts, 
         <button type="button" className="bim-ib wide" data-testid="bim-an-reset" aria-disabled={play.on ? undefined : 'true'} title={tr('ws.bim.an_reset')} onClick={play.on ? play.reset : undefined}><G n="p6:undo" s={16} /><span>{tr('ws.bim.t_reset')}</span></button>
         <button type="button" className="bim-ib wide" data-testid="bim-an-settings" onClick={onSettings}><G n="p6:user-prefs" s={16} /><span>{tr('ws.bim.t_settings')}</span></button>
       </div>
+      {planner}
       <p className="bim-an-legend" data-testid="bim-an-legend">
         {LEGEND.map(([k, l]) => <span key={k}><i className="bim-sw" style={{ background: sw[k] }} />{l} <b data-testid={'bim-an-n-' + k}>{counts ? counts[k] : 0}</b></span>)}
         {!play.on ? <em>{tr('ws.bim.an_off')}</em> : null}
@@ -108,7 +111,7 @@ export default function BimAnimation({ project, cpm, start, play, byId, counts, 
               {tasks.map((a) => {
                 const s = cpm.S ? cpm.S[a.id] : null;
                 const f = cpm.F ? cpm.F[a.id] : null;
-                const st = stateAt(a, cpm, play.t) as string;
+                const st = activityStates?.get(a.id) ?? stateAt(a, cpm, play.t) as string;
                 return (
                   <tr key={a.id} data-testid={'bim-an-row-' + a.id} tabIndex={0} className={'st-' + st} onClick={() => onSelect(elsOf(a.id))} onKeyDown={(e) => { if (e.key === 'Enter') onSelect(elsOf(a.id)); }}>
                     <td>{a.id} {a.name}</td>
