@@ -40,6 +40,7 @@ export interface OptionENavBarProps {
   v?: OptionEViewLike | null;
   splitMenus?: boolean;
   combinedRibbon?: boolean;
+  onSelectMenu?: () => void;
   ribbon?: (menu: OptionEMenuGroup, run: (act: OptionEAction) => void) => React.ReactNode;
   utilities?: React.ReactNode;
 }
@@ -224,8 +225,9 @@ function OptionEDropdown({ group, anchorEl, onPick, onClose, onStepMenu, focusOn
   );
 }
 
-export default function OptionENavBar({ app, v, splitMenus = false, combinedRibbon = false, ribbon, utilities }: OptionENavBarProps) {
+export default function OptionENavBar({ app, v, splitMenus = false, combinedRibbon = false, onSelectMenu, ribbon, utilities }: OptionENavBarProps) {
   const P = usePanels();
+  const panelRevision = P.version();
   const quick = getQuick();
   const titleBarHidden = useSyncExternalStore(quick.subscribe, () => !!(quick.get().chromeMin || quick.get().focusMode), () => false);
   const [selected, setSelected] = useState<OptionEMenuId>('schedule');
@@ -299,7 +301,7 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
       },
       titleBarHidden: splitMenus ? titleBarHidden : undefined,
     };
-  }, [app, v, P, featureList, exportEntries.length, splitMenus, titleBarHidden]);
+  }, [app, app?.project, app?.state?.tab, app?.state?.ws, v, P, panelRevision, featureList, exportEntries.length, splitMenus, titleBarHidden]);
 
   const menus = useMemo(() => buildOptionEMenuBar(ctx), [ctx]);
   const defaultBtns = useMemo(() => defaultToolbarButtons(ctx), [ctx]);
@@ -414,6 +416,7 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
                     setOpenMenu(null);
                     setExportsOpen(false);
                     setSelected(g.id);
+                    onSelectMenu?.();
                   } else openDesktopMenu(g.id, true);
                 }}
                 onMouseEnter={() => {
