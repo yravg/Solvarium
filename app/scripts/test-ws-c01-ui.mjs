@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 import { build, act, link } from './spider-synth.mjs';
 
 import { openTab, activeTab } from './nav-lib.mjs';
+import { createProjectUpdate } from './lib/project-updates.ts';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const ONLY = (process.argv[2] || '').split(',').filter(Boolean);
 const want = (id) => !ONLY.length || ONLY.includes(id);
@@ -41,6 +42,12 @@ const app = (fn, arg) => pg.evaluate(fn, arg);
 const span = () => app(() => window.__wsApp.baseline.makespanWd);
 const shot = async (name) => { if (SHOTS) await pg.screenshot({ path: SHOTS + '/' + name + '.png' }); };
 const overlay = (on) => app((v) => { const el = document.querySelector('[data-ws-harness]'); if (el) el.style.display = v ? '' : 'none'; }, on);
+const saveCurrent = async () => {
+  await overlay(false);
+  await pg.getByTestId('version-picker-btn').click();
+  await pg.getByTestId('version-menu').getByTestId('picker-save-version').click();
+  await pg.getByTestId('toast').filter({ hasText: /^Saved .+ · data date/ }).waitFor();
+};
 const spiderFile = () => build({
   acts: [act('S', 0, { Name: 'Notice to proceed' }), act('A', 16, { Name: 'Bulk excavation' }), act('B', 8, { Name: 'Site clearing' }), act('C', 8, { Name: 'Piling works' })],
   links: [link('S', 'A'), link('S', 'B'), link('A', 'C'), link('B', 'C')],
@@ -131,7 +138,7 @@ if (want('F01')) {
   ok(await pg.isDisabled('[data-testid="f01-name"]') && await pg.isDisabled('[data-testid="f01-new"]') && /Viewer role/.test(await T('.c01-foot')), 'viewer role: read-only');
   await app(() => window.__wsApp.setState({ role: undefined }));
 
-  // Spider project: the edit reaches the Spider minute CPM, a rename is blocked, Save version keeps it
+  // Spider project: the edit reaches minute CPM, a rename is blocked, and a new update keeps the edit.
   console.log('F01 on a Spider project');
   await importSpider();
   await pg.selectOption('[data-testid="f01-pick"]', 'A');
@@ -151,14 +158,13 @@ if (want('F01')) {
   ok(/03\/01\/24 17:00/.test(await T('[data-testid="f01-spider"]')), 'duration 2 -> 3 days carried into the Spider source: A finishes 03/01/24 17:00');
   ok(await app(() => { const a = window.__wsApp.project.spiderSource.activities.find(x => x.Code === 'A'); return a && +a.DurPlan === 24; }), 'Spider source DurPlan = 24 h');
   await overlay(false);
-  await pg.click('[data-testid="version-picker"] button:has-text("Save version")');
-  await pg.waitForFunction(() => /Update 2/.test(document.querySelector('[data-testid="version-picker"]').textContent), null, { timeout: 8000 }).catch(() => {});
+  await createProjectUpdate(pg, 2);
   await pg.reload();
   await pg.waitForSelector('[data-ws-harness="F01"] .c01', { timeout: 30000 });
   await pg.waitForTimeout(800);
   await pg.selectOption('[data-testid="f01-pick"]', 'A').catch(() => {});
   await pg.waitForTimeout(300);
-  ok(await val('[data-testid="f01-dur"]') === '3' && await val('[data-testid="f01-shortName"]') === 'EXC', 'after Save version and reload: duration 3 and short name EXC');
+  ok(await val('[data-testid="f01-dur"]') === '3' && await val('[data-testid="f01-shortName"]') === 'EXC', 'after New update and reload: duration 3 and short name EXC');
   ok(/3 d · 24 h/.test(await T('[data-testid="f01-teams"]')), 'duration of teams in the Spider calendar hours: 3 d · 24 h');
   await shot('f01-spider');
 }
@@ -443,14 +449,13 @@ if (want('F49')) {
   await importSpider();
   await open('F49', null, false);
   await pg.click('[data-testid="f49-new"]'); await pg.fill('[data-testid="f49-def-code"]', 'Zone'); await pg.fill('[data-testid="f49-def-name"]', 'Zone'); await pg.click('[data-testid="f49-type-text"]'); await pg.click('[data-testid="f49-def-save"]'); await stable();
-  await overlay(false); await pg.click('[data-testid="version-picker"] button:has-text("Save version")'); await stable(); // edits live in memory until Save version
+  await saveCurrent();
   await open('F01', null, false);
   await pg.selectOption('[data-testid="f01-pick"]', 'A'); await stable();
   await pg.click('[data-testid="f01-page-userFields"]');
   await pg.fill('[data-testid="f01-uf-Zone"]', 'North'); await pg.click('[data-testid="f01-apply"]'); await stable();
   ok(await app(() => window.__wsApp.project.ext.F49.values.A.Zone) === 'North', 'F01 page 9 writes the user-field value');
-  await overlay(false);
-  await pg.click('[data-testid="version-picker"] button:has-text("Save version")'); await stable();
+  await saveCurrent();
   await pg.reload(); await pg.waitForSelector('[data-ws-harness="F01"] .c01', { timeout: 30000 }); await stable();
   ok(await app(() => { const e = window.__wsApp.project.ext && window.__wsApp.project.ext.F49; return !!(e && e.fields.some(f => f.code === 'Zone') && e.values.A.Zone === 'North'); }), 'user field and value survive Save version and reload');
 }
