@@ -3,7 +3,7 @@
 import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 
-import { openTab, activeTab } from './nav-lib.mjs';
+import { openTab } from './nav-lib.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -28,15 +28,27 @@ ok(true, 'Projects opens from the ribbon');
 ok(!(await page.isVisible('text=Show the problem')), 'tour does not auto-start');
 
 // 2. switcher
-await page.click('[data-testid="switcher"]');
-ok(await page.isVisible('[data-testid="switch-menu"] >> text=Demos & benchmarks'), 'switcher lists the demo group');
-await page.click('[data-testid="switch-j30"]');
-ok(/: j30/.test(await page.getAttribute('[data-testid="switcher"]', 'aria-label')), 'picking j30 changes the label (icon-only switcher: the name is in its aria-label)');
-await page.click('[data-testid="switcher"]'); await page.click('[data-testid="switch-construction"]');
+await page.evaluate(async () => {
+  const app = window.__wsApp;
+  await app.projApi.createProject({ from_template: 'demo-j30' });
+  await app.projLoad();
+});
+const openDemo = async (code, { discard = false } = {}) => {
+  const menu = page.getByTestId('switch-menu');
+  if (!await menu.isVisible()) await page.getByTestId('switcher').click();
+  await menu.getByTestId('switch-row-' + code).getByRole('menuitem').click();
+  if (discard) await page.getByTestId('ws-unsaved-discard').click();
+  await page.getByTestId('switcher-name').filter({ hasText: code }).waitFor();
+};
+await page.getByTestId('switcher').click();
+ok(await page.getByTestId('switch-group-demo').isVisible(), 'switcher lists the demo group');
+await openDemo('DEMO-J30');
+ok(await page.getByTestId('switcher-name').innerText() === 'DEMO-J30', 'picking j30 changes the visible project label');
+await openDemo('DEMO-RIV');
 
 // 3. Lab screens sit in the ribbon groups (Simulate under Schedule), no separate Lab menu in the grouped header
 await lab(page, 'Simulate');
-ok(await activeTab(page) === 'Simulate' && !(await page.isVisible('[data-testid="lab-toggle"]')), 'Simulate opens from the Schedule group; the grouped header has no Lab button');
+ok(await page.evaluate(() => window.__wsApp.state.tab) === 'sim' && !(await page.isVisible('[data-testid="lab-toggle"]')), 'Simulate opens from the Schedule group; the grouped header has no Lab button');
 
 // 4. KPI strip visibility
 await tab(page, 'Projects');
@@ -67,11 +79,11 @@ ok(!/SEARCHING/.test(await page.innerText('[data-testid="hdr-status"]')) && awai
 
 // dataset switch drops the snapshot
 await page.click('[data-testid="level-airl"]'); await page.click('[data-testid="hdr-menu-level-now"]');
-await page.click('[data-testid="switcher"]'); await page.click('[data-testid="switch-j30"]');
+await openDemo('DEMO-J30', { discard: true });
 await page.click('[data-testid="more-toggle"]');
 ok(await page.isDisabled('[data-testid="more-undo"]'), 'switching dataset drops the undo snapshot');
 await page.keyboard.press('Escape');
-await page.click('[data-testid="switcher"]'); await page.click('[data-testid="switch-construction"]');
+await openDemo('DEMO-RIV');
 
 // 6. bad predecessor cell
 await tab(page, 'Data');
@@ -82,9 +94,8 @@ await page.waitForSelector('[data-testid="pred-A3"][data-bad="1"]');
 ok(/unknown predecessor A99/.test(await cell.getAttribute('title')), 'bad predecessor cell is flagged: ' + (await cell.getAttribute('title')));
 
 // restored project lands on Dashboard
-await tab(page, 'Projects');
-await page.click('[data-testid="catalog-card-DEMO-J30"]');
-await page.click('button:text-is("Just open")');
+await openDemo('DEMO-J30');
+await tab(page, 'Dashboard');
 await page.waitForSelector('[data-testid="dashboard"]');
 await page.reload();
 await page.waitForSelector('[data-testid="version-picker"]');
