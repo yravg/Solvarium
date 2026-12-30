@@ -28,8 +28,7 @@ import BimAnimation from './BimAnimation.tsx';
 import BimPlannerFlow, { usePlannerEngine, usePlannerFrame } from './BimPlannerFlow.tsx';
 import { plannerAnimation, plannerElements, plannerPaint } from '../../bim/plannerFlow.ts';
 import type { PlannerModelMetadata, PlannerSettings } from '../../bim/plannerFlow.ts';
-import { hasPlannerExchange, loadPlannerExchange } from '../../bim/plannerExchange.ts';
-import type { PlannerModelSnapshot } from '../../bim/plannerExchange.ts';
+import type { BimModelSnapshot } from '../../io/ifcExchange.ts';
 import { engineApi } from '../../engine/engineApi.js';
 import { playState } from '../../views/GanttPlay.jsx';
 import { statesAt, overlayAt } from '../../bim/fourd.ts';
@@ -150,21 +149,24 @@ export default function F187Window({ api, props }: WinWindowProps) {
       if (f.size > MAX_BYTES) throw Object.assign(new Error('too large'), { code: 'size' });
       setBusy(f.name);
       const bytes = new Uint8Array(await f.arrayBuffer());
-      const exchange = hasPlannerExchange ? await loadPlannerExchange() : null;
-      const fmt = exchange?.detectModelFormat(bytes, f.name) ?? (/\.ifcx$/i.test(f.name) ? 'ifcx' : 'ifc');
-      let snapshot: PlannerModelSnapshot | undefined;
+      const exchange = await import('../../io/ifcExchange.ts');
+      const fmt = exchange.detectModelFormat(bytes, f.name);
+      let snapshot: BimModelSnapshot | undefined;
       if (fmt === 'ifcx') {
-        if (!exchange) throw new Error('This build does not include IFCX exchange.');
         await engineApi.load();
         const imported = exchange.importIfcOrIfcx(bytes, f.name);
         if (!imported.ok || !imported.model) throw new Error(imported.errors.join(' ') || 'Invalid IFCX model.');
         snapshot = imported.model;
       }
-      const m: any = snapshot && exchange ? exchange.modelSnapshotToWorkerResult(snapshot) : await openInWorker(bytes.buffer, { signal: ac.signal }); // the engine runs in its own worker (bim/ifc.worker.js)
+      const m: any = snapshot ? exchange.modelSnapshotToWorkerResult(snapshot) : await openInWorker(bytes.buffer, { signal: ac.signal }); // the engine runs in its own worker (bim/ifc.worker.js)
       if (ac.signal.aborted || owner.current !== projectIdentity) { m.close(); return; }
       setSel([]); setPop(''); setSection(null); setTool(''); setHidden(new Set()); setLocked(new Set()); setDim(null); setVpMenu(null); visHist.current = []; selHist.current = { list: [], i: -1, nav: false }; setDlg(''); setRender(settings.edges ? 'Shaded with edges' : (RENDER_MODES as any)[0]);
       setModel({ projectIdentity, file: f, snapshot, name: f.name, schema: m.schema, meshes: m.meshes, data: { spatial: m.spatial, index: m.index }, units: m.units, props: m.props, find: m.find, values: m.values, close: m.close, opened: new Date().toLocaleString() });
-      if (lay.view !== SV) put({ view: VIEW_TABS[0] });
+      setLay((l: any) => {
+        const n = cleanLayout({ ...l, view: l.view === SV ? SV : (VIEW_TABS as any)[0] });
+        prefs.set('layout', n);
+        return n;
+      });
     } catch (x: any) {
       if (owner.current !== projectIdentity || opening.current !== ac) return;
       if (x && x.code === 'cancel') { setModel(null); setMsg(tr('ws.bim.open_cancelled', { f: f.name })); return; } // the worker stopped, with the model before
@@ -181,15 +183,26 @@ export default function F187Window({ api, props }: WinWindowProps) {
   const saveSettings: any = (x: any) => { const c = cleanSettings(x); prefs.set('settings', c); setSettingsState(c); setMsg(tr('ws.bim.settings_saved')); };
   // the BIM project name (Rename Project): kept on the project (undoable) when one is open, else for this session only
   const ext: any = (p && api.ext('F187')) || null, [localName, setLocalName] = React.useState(''), [askSample, setAskSample] = React.useState(false);
-  // a project that names a shipped sample model (the Model demo building, ext.F187.sample) opens it by itself; only names on the sample list are fetched
+  // a project that names a shipped sample model (ext.F187.sample) or a synthetic Rule-Book model (ext.F187.rulebookModel) opens it by itself
   const sampleIfc: any = ext && Object.values(MODEL_SAMPLES).includes(ext.sample) ? ext.sample : '';
-  const autoKey: any = sampleIfc ? ((active && active.id) || '') + '|' + sampleIfc : '', autoDone: any = React.useRef('');
+  const rulebookModel: string = ext && typeof ext.rulebookModel === 'string' ? ext.rulebookModel : '';
+  const autoKey: any = sampleIfc ? ((active && active.id) || '') + '|' + sampleIfc : rulebookModel ? ((active && active.id) || '') + '|rb:' + rulebookModel : '', autoDone: any = React.useRef('');
   React.useEffect(() => { // once per project: a model closed by hand stays closed
     if (!autoKey || autoDone.current === autoKey || ext?.snapshot || p?.bimModel || p?.ext?.F12?.ifc?.snapshot) return;
-    autoDone.current = autoKey;
-    if (!model) demoFile('model', sampleIfc).then((f: any) => openIfc(sampleEvent(f)), (x: any) => setErr(x.message));
+    let current = true;
+    const file = sampleIfc
+      ? demoFile('model', sampleIfc)
+      : import('../../demos/rulebookDemoGeometry.ts').then((m: any) => m.buildRulebookIfcFile(rulebookModel));
+    file.then((f: File) => {
+      if (!current) return;
+      autoDone.current = autoKey;
+      void openIfc(sampleEvent(f));
+    }).catch((x: Error) => {
+      if (current) setErr(x.message);
+    });
+    return () => { current = false; };
   }, [autoKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const savedSnapshot: PlannerModelSnapshot | undefined = ext?.snapshot || p?.bimModel || p?.ext?.F12?.ifc?.snapshot;
+  const savedSnapshot: BimModelSnapshot | undefined = ext?.snapshot || p?.bimModel || p?.ext?.F12?.ifc?.snapshot;
   const kept = React.useRef<File | null>(null);
   const [keeping, setKeeping] = React.useState(false);
   const retained = model && (kept.current === model.file || model.snapshot === savedSnapshot && !!savedSnapshot);
@@ -199,7 +212,7 @@ export default function F187Window({ api, props }: WinWindowProps) {
     setKeeping(true);
     try {
       await engineApi.load();
-      const exchange = await loadPlannerExchange();
+      const exchange = await import('../../io/ifcExchange.ts');
       const parsed = exchange.importIfcOrIfcx(new Uint8Array(await f.arrayBuffer()), f.name);
       if (!parsed.ok || !parsed.model || !parsed.sourceBytesBase64) throw new Error(parsed.errors.join(' ') || 'Unable to keep this model.');
       const current = api.project();
@@ -221,10 +234,10 @@ export default function F187Window({ api, props }: WinWindowProps) {
   const archivedKey = savedSnapshot ? `${active?.id || p?.name}|${savedSnapshot.sourceSha256}` : '';
   const readArchive = React.useRef('');
   React.useEffect(() => {
-    if (!hasPlannerExchange || !savedSnapshot || readArchive.current === archivedKey || model && kept.current === model.file) return;
+    if (!savedSnapshot || readArchive.current === archivedKey || model && kept.current === model.file) return;
     readArchive.current = archivedKey;
     let live = true;
-    void loadPlannerExchange().then(exchange => {
+    void import('../../io/ifcExchange.ts').then(exchange => {
       if (!live || owner.current !== projectIdentity) return;
       const original = exchange.recoverModelSource(p);
       if (savedSnapshot.format === 'ifc-step' && original && original.filename === savedSnapshot.sourceFile) {
@@ -408,7 +421,7 @@ export default function F187Window({ api, props }: WinWindowProps) {
       planner={p ? <BimPlannerFlow key={projectIdentity} api={api} project={p} elements={inventory} settings={plannerSettings} frame={frame} links={plannerLinks}
         linkStore={links4?.store || ext?.links || {}} selected={sel} onSelect={selectFromTree} initiallyOpen={props?.planner === true}
         engineReady={plannerEngine} frameError={frameError}
-        modelAttachment={hasPlannerExchange && (model?.file || retained) ? { busy: keeping, retained: !!retained, save: () => { void keepModel(); } } : undefined} /> : null} />
+        modelAttachment={(model?.file || retained) ? { busy: keeping, retained: !!retained, save: () => { void keepModel(); } } : undefined} /> : null} />
     : name === 'Schedule Editor' ? <div className="bim-se-wrap">{(model || p) ? <BimSchedule api={api} data={model && model.data} selected={sel} onSelect={selectFromTree} onOpenRule={() => setDlg('Link by Rule')} onMsg={setMsg} /> : null}<BimMilestones api={api} index={model ? model.data.index : null} selected={sel} onSelect={selectFromTree} onMsg={setMsg} /></div> : dockFor(name));
   const levels: any = React.useMemo(() => (model ? levelsOf(spatialEff) : new Map()), [model, spatialEff]);
   const applyRule: any = (pv: any) => {
@@ -657,7 +670,7 @@ export default function F187Window({ api, props }: WinWindowProps) {
   return (
     <div className="bim-ws" data-testid="f187">
       <input ref={fileRef} type="file" hidden accept=".json,application/json" onChange={importLayout} data-testid="bim-layout-file" />
-      <input ref={ifcRef} type="file" hidden accept={hasPlannerExchange ? ".ifc,.ifcx" : ".ifc"} onChange={openIfc} data-testid="bim-ifc-file" />
+      <input ref={ifcRef} type="file" hidden accept=".ifc,.ifcx" onChange={openIfc} data-testid="bim-ifc-file" />
       <div className="bim-rtabs" role="tablist" aria-label={tr('ws.bim.ribbon')}>
         <button type="button" className="bim-appb" aria-expanded={menu} data-testid="bim-file" onClick={() => setMenu((m: any) => !m)}><G n="p6:projects" s={14} />{tr('ws.bim.file')}</button>
         {BIM_RIBBON.map(([n]: any) => <button type="button" key={n} role="tab" aria-selected={n === lay.tab} data-testid={'bim-tab-' + slug(n)} tabIndex={n === lay.tab ? 0 : -1} onKeyDown={(e: any) => tabKey(e, n)} onClick={() => { put({ tab: n }); setMenu(false); }}>{n}</button>)}

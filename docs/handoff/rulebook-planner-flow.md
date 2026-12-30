@@ -1,6 +1,6 @@
 # Connected 4D planner workflow
 
-> Continue in Solvarium on `yravg/feat-neon-quota-planner`. Read this handoff and `docs/handoff/rulebook-model4d.md`. Fetch main and confirm PRs 293 and 296 are merged. Check `node tools/coord.mjs status` before claiming files. Rebase PR 297 onto main, retain PR 293's procedural model opener alongside PR 297's saved model handling, and verify the archive exchange imports. Run the Node 24 trust ladder, the Aside production smoke and reschedule suites, the IFC/IFCX archive suite and the private overlay apply check on that merged base. Keep the PR draft until those gates pass. Merge and deployment remain with the coordinator.
+> Continue in Solvarium on `yravg/feat-neon-quota-planner`. Read this handoff and `docs/handoff/rulebook-model4d.md`. Check `node tools/coord.mjs status` before claiming files. PR 297 incorporates merged PRs 293 and 296 through main `6a6e18654`. Retain the procedural model opener, saved model loading and typed IFC exchange. Run the Node 24 trust ladder, the Aside production smoke and reschedule suites, the IFC/IFCX archive suite and the private overlay apply check on that merged base. Keep the PR draft until those gates pass. Merge and deployment remain with the coordinator.
 
 [Draft PR 297](https://github.com/yravg/Solvarium/pull/297) targets main.
 
@@ -19,7 +19,7 @@
 
 ## Integration sequence
 
-1. After merging the dependencies into main, rebase PR 297. If F187 conflicts, retain PR 293's procedural model load and its Schedule Viewer preservation. Keep PR 297's project identity guard, saved snapshot precedence over demo geometry, single playback clock and visibility-aware overlays. The conditional exchange module lets the draft compile against main before PR 296 lands. Once PR 296 is present, use its typed exchange contract directly and verify both model formats.
+1. The main merge resolves F187 by preserving the procedural demo opener and Schedule Viewer, project identity guard, saved snapshot precedence, single playback clock and visibility-aware overlays. F187 imports the typed IFC exchange module directly. Verify both model formats and archive reopening.
 2. Build with Node 24. In `app/`, run `npm ci`, `node scripts/build-engine-wasm.mjs` and `npm run build:cadcraft`. The development build used for property tests needs `NODE_ENV=development npx --no-install vite build --mode development`.
 3. Run `npm run test:rules`, `npm run typecheck`, `npm run test:cpm-props`, `npm run test:engine` and `npm run test:ui-props` in that order. Check the Node planner and scene tests and the full Aside feature runs below.
 4. Run `git apply --check "$HOME/.local/share/solvarium/bin/simple-private.patch"` from the repo root. It passed on the base and temporary integration. Keep the private patch outside git.
@@ -47,6 +47,6 @@ Private logs and screenshots are under `$HOME/handoffs/solvarium-rulebook/eviden
 
 The single Node 24 fast sweep on integration commit `1d47934cd` finished with 835 of 851 suites passing. See `production-smoke/shared-verification.md` in the private evidence directory for the pinned inputs, targeted replay results and remaining failures. Six failures have passing targeted repairs. The ten outstanding suites import obsolete JavaScript paths for project storage, account, role or locale modules. These also appeared in PR 211's sweep. The two shared assertion repairs are on `yravg/shared-fast-guard-fixes` and are available for the coordinator to integrate.
 
-The current combined candidate passed rules, typecheck, design tokens, the production build and the common overlay check. The original combined build passed all ten Aside planner smoke cases. The patched strict runner also passed signed-out entry and drained the final action with zero violations. Final verification still requires the merged dependency base.
+The current combined candidate passed rules, typecheck, design tokens, the production build and the common overlay check. The original combined build passed all ten Aside planner smoke cases. The patched strict runner also passed signed-out entry and drained the final action with zero violations. Use the merged-base run for the final acceptance decision.
 
 Read `aside-baseline-fpu.log` and the trust ladder, property gate and IFCX logs in `latest/`. The IFCX probe uses the synthetic PR 296 fixture and opens it through File > Open in F187. The first failed property trace is saved in `latest/aside-driver-timeout.trace.jsonl`. Re-run the property gate with an isolated Aside profile on the final branch base and compare any failure against PR 295's recorded run.

@@ -463,7 +463,13 @@ const modelOn = (app, s) => app.state.modelView && s.views.some(v => v.key === a
 function ModelFlow({ app, m, tabs, ctx }) {
   const { steps, tools } = modelFlow(app, ctx, tabs), cur = modelCur(app, steps), on = modelOn(app, steps[cur]);
   const btn = (it) => <button type="button" key={it.key} className={'as-v' + (it.key === on ? ' on' : '')} aria-current={it.key === on ? 'page' : undefined} disabled={it.disabled} title={it.reason || it.tip} data-testid={it.testid} onClick={() => modelOpen(app, m, it)}><G n={it.icon} s={14} /><span>{it.label}</span>{it.hint ? <kbd>{it.hint}</kbd> : null}</button>;
-  const step = (s, i) => { const v = s.views.find(x => !x.disabled); app.setState({ modelStep: i, modelView: v ? v.key : null }); if (v) runAct(app, v.act, { tabs: m.tabs }); };
+  const step = (s, i) => {
+    const rulebookViewer = s.id === 'fourd' && app.project?.ext?.F187?.rulebookModel
+      ? s.views.find(view => view.key === 'model:bim4d' && !view.disabled) : null;
+    const v = rulebookViewer || s.views.find(view => !view.disabled);
+    app.setState({ modelStep: i, modelView: v ? v.key : null });
+    if (v) runAct(app, v.act, { tabs: m.tabs });
+  };
   return <Flow tid="model-strip" cls=" model" aria={tr('ws.model.tip')} steps={steps.map(s => ({ ...s, tip: tr(s.id === 'compare' ? 'ws.model.t_compare' : 'ws.model.s_' + s.id) }))} cur={cur} cap={tr('ws.model.cap')}
     label={s => tr('ws.model.s_' + s.id)} sTid={s => 'model-s-' + s.id} onStep={step} vBtn={btn}
     groups={[{ cap: tr('ws.model.views', { step: tr('ws.model.s_' + steps[cur].id) }), items: steps[cur].views }, { cap: tr('ws.as.tools'), items: tools }]} />;

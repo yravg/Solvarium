@@ -1,0 +1,167 @@
+--- a/lib/bombadil-browser/src/browser/actions.rs
++++ b/lib/bombadil-browser/src/browser/actions.rs
+@@ -1,3 +1,4 @@
++use std::collections::VecDeque;
+ use std::hash::Hash;
+ use std::ops::RangeInclusive;
+ use std::thread;
+@@ -230,11 +231,17 @@
+                 )?;
+             }
+             BrowserAction::TypeText { text } => {
+-                for char in text.chars() {
+-                    connection.post(
+-                        input::InsertTextParams::new(char),
+-                        Some(session_id),
+-                    )?;
++                // Keep typing pipelined without starting every CDP response clock at once.
++                const IN_FLIGHT: usize = 32;
++                let mut chars = text.chars();
++                let mut pending = chars.by_ref().take(IN_FLIGHT).map(|char| {
++                    connection.request(input::InsertTextParams::new(char), Some(session_id))
++                }).collect::<Result<VecDeque<_>>>()?;
++                while let Some(response) = pending.pop_front() {
++                    response.wait()?;
++                    if let Some(char) = chars.next() {
++                        pending.push_back(connection.request(input::InsertTextParams::new(char), Some(session_id))?);
++                    }
+                 }
+             }
+             BrowserAction::PressKey { code } => {
+--- a/lib/bombadil-browser/src/browser.rs
++++ b/lib/bombadil-browser/src/browser.rs
+@@ -800,6 +800,12 @@
+             Ok(Ok(_)) => {
+                 log::debug!("applied: {:?}", browser_action);
+             }
++            Ok(Err(error)) if matches!(browser_action, BrowserAction::TypeText { .. } | BrowserAction::Custom { .. }) => {
++                let _ = events_tx.send(InnerEvent::Fatal(format!(
++                    "driver action failed before acknowledgement: {error:#}"
++                )));
++                return;
++            }
+             Ok(Err(error)) => {
+                 log::info!(
+                     "failed to apply action {:?}: {:?}",
+--- a/lib/bombadil-browser/src/strategy.rs
++++ b/lib/bombadil-browser/src/strategy.rs
+@@ -10,7 +10,7 @@
+ use bombadil::{specification::domain::Snapshot, tree::Tree};
+ use bombadil_schema::browser::Fingerprint;
+ use rand::{RngExt, TryRng};
+-use std::{collections::VecDeque, time::SystemTime};
++use std::{collections::VecDeque, time::{Duration, SystemTime}};
+ use url::Url;
+
+ use crate::{
+@@ -199,8 +199,8 @@
+             }));
+         }
+
+-        if let Some(deadline) = self.deadline()
+-            && state.timestamp() >= deadline
++        if let Some(deadline) = self.deadline
++            && SystemTime::now() >= deadline
+         {
+             log::info!("time limit reached, stopping");
+             return Ok(ControlFlow::Stop(TestResult {
+@@ -227,6 +227,10 @@
+         self.deadline.map(bombadil_schema::Time::from_system_time)
+     }
+
++    fn acknowledgement_grace(&self) -> Option<Duration> {
++        Some(Duration::from_secs(12))
++    }
++
+     fn on_time_limit(&mut self) -> anyhow::Result<Self::StopValue> {
+         Ok(TestResult {
+             exit_reason: ExitReason::TimeLimit,
+--- a/lib/bombadil-cli/build.rs
++++ b/lib/bombadil-cli/build.rs
+@@ -10,7 +10,12 @@
+     println!("cargo:rerun-if-changed=../bombadil-inspect/index.html");
+     println!("cargo:rerun-if-changed=../bombadil-inspect/Trunk.toml");
+
+-    build_inspect(dist_directory);
++    println!("cargo:rerun-if-env-changed=BOMBADIL_UI_RUNNER_ONLY");
++    if std::env::var_os("BOMBADIL_UI_RUNNER_ONLY").is_some() {
++        ensure_placeholder(dist_directory);
++    } else {
++        build_inspect(dist_directory);
++    }
+ }
+
+ fn build_inspect(dist_directory: &Path) {
+--- a/lib/bombadil-cli/src/browser.rs
++++ b/lib/bombadil-cli/src/browser.rs
+@@ -690,7 +690,7 @@
+     if test_result.violations_count > 0 {
+         std::process::exit(2);
+     }
+-    if let ExitReason::Stalled = test_result.exit_reason {
++    if matches!(test_result.exit_reason, ExitReason::Stalled | ExitReason::Interrupted) {
+         std::process::exit(1);
+     }
+
+--- a/lib/bombadil/src/runner.rs
++++ b/lib/bombadil/src/runner.rs
+@@ -57,6 +57,11 @@
+     ) -> Result<ControlFlow<Self::StopValue, Session::Action>>;
+
+     fn deadline(&self) -> Option<Time>;
++
++    /// Bound how long to wait for a completed observation after the scheduling deadline.
++    fn acknowledgement_grace(&self) -> Option<Duration> {
++        None
++    }
+
+     /// Called when the deadline passes while waiting for the driver.
+     fn on_time_limit(&mut self) -> Result<Self::StopValue>;
+@@ -121,10 +126,21 @@
+     let mut violations = Vec::new();
+
+     let mut waiting_since = Instant::now();
++    let deadline = strategy.deadline().map(Time::to_system_time);
++    let acknowledgement_grace = strategy.acknowledgement_grace();
+
+     while !interrupted.load(Ordering::SeqCst) {
+         match driver.next_event(POLL_INTERVAL) {
+             Some(DriverEvent::StateChanged(state)) => {
++                if let (Some(deadline), Some(grace)) = (deadline, acknowledgement_grace) {
++                    if SystemTime::now() >= deadline + grace {
++                        log::error!("driver observation arrived after the acknowledgement window");
++                        return strategy.on_stalled();
++                    }
++                    if SystemTime::now() >= deadline && last_action.is_some() {
++                        log::info!("observed final in-flight action after the scheduling deadline");
++                    }
++                }
+                 if antithesis::is_in_guest() {
+                     // This lets the Antithesis fuzzer know of a new state in
+                     // our loop, so that it can fork and change the entropy to
+@@ -215,13 +231,18 @@
+                 }
+             }
+             Some(DriverEvent::Timeout) => {
+-                if strategy.deadline().is_some_and(|deadline| {
+-                    Time::from_system_time(SystemTime::now()) >= deadline
+-                }) {
+-                    log::warn!(
+-                        "time limit reached while waiting for driver, stopping"
+-                    );
+-                    return strategy.on_time_limit();
++                if let Some(deadline) = deadline.filter(|&deadline| SystemTime::now() >= deadline) {
++                    match acknowledgement_grace {
++                        Some(grace) if last_action.is_some() && SystemTime::now() < deadline + grace => continue,
++                        Some(_) => {
++                            log::error!("no driver observation within the acknowledgement window");
++                            return strategy.on_stalled();
++                        }
++                        None => {
++                            log::warn!("time limit reached while waiting for driver, stopping");
++                            return strategy.on_time_limit();
++                        }
++                    }
+                 }
+                 if waiting_since.elapsed() >= Session::STALL_TIMEOUT {
+                     log::error!(

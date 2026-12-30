@@ -168,7 +168,7 @@ pub struct IfcReadResult {
 }
 
 /// Deterministic 22-character IFC base64 GlobalId from a stable key (FNV-1a 128-bit).
-fn deterministic_ifc_guid(tag: &str) -> String {
+pub(crate) fn deterministic_ifc_guid(tag: &str) -> String {
     let mut h1: u64 = 0xcbf2_9ce4_8422_2325;
     let mut h2: u64 = 0x8422_2325_cbf2_9ce4;
     for (i, b) in tag.bytes().enumerate() {
@@ -187,7 +187,7 @@ fn deterministic_ifc_guid(tag: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-fn step_escape(s: &str) -> String {
+pub(crate) fn step_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('\'');
     for ch in s.chars() {
@@ -857,7 +857,7 @@ struct StepEntity {
     args: Vec<StepVal>,
 }
 
-fn strip_step_comments(input: &str) -> String {
+pub(crate) fn strip_step_comments(input: &str) -> String {
     let bytes = input.as_bytes();
     let mut out = String::with_capacity(input.len());
     let mut i = 0;
@@ -900,7 +900,7 @@ fn strip_step_comments(input: &str) -> String {
     out
 }
 
-fn decode_step_string(raw: &str) -> String {
+pub(crate) fn decode_step_string(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     let bytes = raw.as_bytes();
     let mut i = 0;
@@ -1095,7 +1095,7 @@ impl<'a> ArgParser<'a> {
     }
 }
 
-fn split_step_statements(data_section: &str) -> Vec<String> {
+pub(crate) fn split_step_statements(data_section: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let bytes = data_section.as_bytes();
@@ -1199,7 +1199,7 @@ fn parse_ifc_duration_to_days(raw: &str, hpd: f64) -> Option<i64> {
     Some(if neg { -days } else { days })
 }
 
-fn extract_schema(clean: &str) -> String {
+pub(crate) fn extract_schema(clean: &str) -> String {
     if let Some(pos) = clean.find("FILE_SCHEMA")
         && let Some(open) = clean[pos..].find('(')
     {

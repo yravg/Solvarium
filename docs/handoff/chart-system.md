@@ -1,5 +1,21 @@
 # Shared chart presentation | 24 December 2026
 
+## Dashboard print fixture | 30 December 2026
+
+> Continue in `yravg/Solvarium` on `yravg/fix-spider-dashboard-print`. Read this section and `app/scripts/test-dashboard-print.mjs`. From `app/` with Node 24, run `npm ci` and `node scripts/build-engine-wasm.mjs`. Run the print fixture in the coordinated Aside slot. Require four plots on one sheet and 12 on four sheets, with histogram bars and at least two line paths in both modes. Check the private overlay with `git apply --check` from the repo root. Stop at the PR review boundary during the release hold.
+
+| Status | Item | Evidence |
+| --- | --- | --- |
+| Done | Initialize the WASM engine before creating the print board | `db2826231` cherry-picks `8c0586d75` onto `647e273d0`. The fixture checks for drawable bars and line paths as well as SVG counts. |
+| Done | Reproduce the cold start and verify both print modes in Aside | A 1.6-second WASM response delay left the original fixture with two of four plots. The patched fixture passed with and without the delay. It rendered four plots on one sheet and 12 on four sheets, including histogram bars and at least two line paths in both modes. |
+| Done | Check private overlay applicability | `git apply --check "$HOME/.local/share/solvarium/bin/simple-private.patch"` passed. |
+| Done | Check the isolated branch | Structural rules, typecheck, CPM properties, engine, design tokens, Dashboard (610), Board (97), and chart forms (114) passed with Node 24. The build completed with Vite import and chunk size warnings. |
+| Done | Reuse shared fast evidence | Bowhead's `dashboard-compose` passed on tree `0887a398`. The test and its tracked inputs match this branch. |
+| Open | Dashboard panes gate | `test:dashboard-panes` fails on `ganttLayouts.ts` importing `projects/account.js`. The base has `account.ts` and the relevant sources match the base. Track this separately from the fixture repair. |
+| Open | PR review | Keep integration and release on hold. |
+
+The combined fast run reported 16 failures across 851 suites, including Dashboard panes. It used different engine and WASM inputs and the original print fixture. Local synthetic proof and the Aside launcher for the isolated print check are under `$HOME/handoffs/solvarium-dashboard-print/evidence/`.
+
 The browser and server pin `yravg-extensions` at `70580ba`. The package exports `@yravg/extensions/charts` and `@yravg/extensions/charts.css`. See its `docs/standards/charts.md` for the theme and legend contracts. No change to project data, stored formats or chart IDs. Other products can adopt the package separately.
 
 ## Dashboard contract
