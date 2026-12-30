@@ -23,12 +23,13 @@ import { score as riskScore, probBand, impactBand, PROB_BANDS, IMPACT_BANDS } fr
 import { distributionSvg, costDistributionSvg, tornadoSvg } from './charts.ts';
 import { ldShareOf, fmtLd, LD_BASIS } from './ldShare.ts';
 import { optionsOf, progressMode } from '../forensics/rev.ts';
-import { withCover } from './cover.ts';
+import { resolveTemplate, withCover } from './cover.ts';
 import { MIN_SET } from '../quality/benchmark.ts';
 import { buildCoreReportHtml } from './coreReportPack.ts';
 import { PLANNING_REPORTS, planningReport } from './planningReports.ts';
 import { publicationCss, publicationPalette, publicationTable, reportBars, reportMetrics, reportStack } from './publication.ts';
 import { percentiles } from '../risk/sensitivity.ts';
+import { composeStudioHtml, type StudioDraft } from './studio.ts';
 import { escapeHtml as esc } from '../../util/html.ts'; // QA-08: the shared escaper
 
 export const VERSION = 'Solvarium 1.5.0'; // keep equal to package.json "version": release-note.mjs sets both, test-release-notes checks it
@@ -58,7 +59,7 @@ export function stamp(meta: any, parity: any, now = Date.now(), demo = false, au
     author: String(author || '').trim(),
     revision: meta.rev + ' · ' + meta.name, rev: meta.rev, dataDate: meta.dataDate,
     parity: ok ? 'passed · ' + (parity.mismatches || 0) + ' mismatches' : 'not passed' + (parity && parity.state ? ' · ' + parity.state : ''), parityOk: ok,
-    version: VERSION, generated: fmtDmyHm(now), demo: !!demo, calc: String(calc || ''), // the calculation profile (state/spider.js): what drove the dates
+    version: VERSION, generated: fmtDmyHm(now), at: now, demo: !!demo, calc: String(calc || ''), // the calculation profile (state/spider.js): what drove the dates
   };
 }
 
@@ -627,28 +628,37 @@ export const REPORT_ERRORS: Record<string, string> = { 'needs-prev': 'Needs a se
 const LD_REPORTS = ['exec', 'risk', 'forensic', 'qualityrisk'];
 // x.template (cover.js resolveTemplate) puts the cover page in front of every HTML report of the pack: logo, project, revision,
 // data date, recipient, generated date, author and the accent colour; without it a report starts as before.
-const coverFor = (key: string, x: any) => (x.template ? { title: (PACKS.find(p => p.key === key) || { name: key }).name, project: x.meta && x.meta.name, revision: x.meta && x.meta.rev, dataDate: x.meta && x.meta.dataDate,
-  recipient: x.recipient || x.template.recipient, generated: x.st && x.st.generated, author: x.st && x.st.author, version: x.st && x.st.version, client: x.template.client, accent: x.template.accent, logo: x.logo || x.template.logo, coverNote: x.template.coverNote, demo: !!(x.st && x.st.demo) } : null);
+const coverFor = (key: string, x: any, studio?: StudioDraft) => (x.template && studio?.cover !== false ? { title: studio?.title.trim() || (PACKS.find(p => p.key === key) || { name: key }).name, project: x.meta && x.meta.name, revision: x.meta && x.meta.rev, dataDate: x.meta && x.meta.dataDate,
+  recipient: x.recipient || x.template.recipient, generated: x.st && x.st.generated, author: studio?.author.trim() || x.st?.author, version: x.st && x.st.version, client: x.template.client, accent: x.template.accent, logo: x.logo || x.template.logo, coverNote: x.template.coverNote, demo: !!(x.st && x.st.demo) } : null);
 export function buildReport(key: string, x: any) {
   const fail = (code: string) => ({ report: key, ok: false as const, code, error: REPORT_ERRORS[code] });
   if (!x.F) return fail('unsolved');
   const note = LD_REPORTS.includes(key) ? ldDraftLines(x.ldDrafts).map((l: string) => `<p class="fail" data-ld-drafts>${esc(l)}</p>`).join('') : '';
-  const cv = coverFor(key, x);
-  const authored = typeof x.notes?.[key] === 'string' ? x.notes[key].trim() : '';
+  const studio: StudioDraft | undefined = x.studioDocs?.[key];
+  if (key === 'schedule' && studio?.from && studio.to && studio.from > studio.to)
+    return { report: key, ok: false as const, code: 'invalid-period', error: 'End date must be on or after the start date.' };
+  if (x.studioDocs) {
+    const recipient = studio?.recipient ?? '';
+    const template = x.template && Array.isArray(x.coverTemplates) ? resolveTemplate(x.coverTemplates, recipient) : x.template;
+    x = { ...x, recipient, logo: studio?.logo || null, template };
+  }
+  const cv = coverFor(key, x, studio);
+  const authored = !studio && typeof x.notes?.[key] === 'string' ? x.notes[key].trim() : '';
   const commentary = authored ? `<section class="pub-note" data-report-commentary><h2>Author’s notes</h2><p style="white-space:pre-wrap">${esc(authored)}</p></section>` : '';
-  const addCommentary = (markup: string) => commentary ? markup.replace('</body>', commentary + '</body>') : markup;
+  const addCommentary = (markup: string) => commentary ? markup.replace('</body>', () => commentary + '</body>') : markup;
+  const finish = (markup: string) => withCover(composeStudioHtml(addCommentary(markup), studio), cv);
   const html = (h: string, suffix: string) => {
     const logo = x.logo && !cv ? `<img src="${esc(x.logo)}" alt="" style="max-height:48px">` : '';
-    return { report: key, ok: true as const, name: x.base + suffix, type: 'text/html', data: withCover(addCommentary(logo || note ? h.replace('<body>', '<body>' + logo + note) : h), cv) };
+    return { report: key, ok: true as const, name: x.base + suffix, type: 'text/html', data: finish(logo || note ? h.replace('<body>', '<body>' + logo + note) : h) };
   };
   const opt = { ld: x.F.ld, optionFlags: x.F.optionFlags, F: x.F, sim: x.sim };
   const planning = planningReport(key, x);
   if (planning) return html(page(planning.title, `<h1>${esc(planning.title)}</h1>` + planning.html, x.st, x.recipient, x.block(planning.ids)), `-${key}.html`);
   if (key === 'exec') return html(execHtml(x.nar, x.rows, x.st, x.recipient, x.block(x.rows.map((r: any) => r.id)), opt), '-summary.html');
-  if (key === 'schedule') return { report: key, ok: true as const, name: x.base + '-schedule.html', type: 'text/html', data: withCover(addCommentary(scheduleHtml({ project: x.project, meta: x.meta, F: x.F, st: x.st, layout: x.layout, logo: x.logo })), cv) };
+  if (key === 'schedule') return { report: key, ok: true as const, name: x.base + '-schedule.html', type: 'text/html', data: finish(scheduleHtml({ project: x.project, meta: x.meta, F: x.F, st: x.st, layout: x.layout, logo: x.logo, studio })) };
   if (key === 'lookahead' || key === 'milestones' || key === 'variance' || key === 'critical' || key === 'progress' || key === 'wbs-summary') {
     const source = x.block(x.project.activities.map((a: any) => a.id));
-    return html(buildCoreReportHtml(key, { project: x.project, meta: x.meta, cpm: x.F.cpm, st: x.st, recipient: x.recipient, nearCriticalDays: x.nearCriticalDays, source: source ? sourceHtml(source) : '' }), `-${key}.html`);
+    return html(buildCoreReportHtml(key, { project: x.project, meta: x.meta, cpm: x.F.cpm, st: x.st, recipient: x.recipient, nearCriticalDays: x.nearCriticalDays, lookaheadDays: studio?.period, source: source ? sourceHtml(source) : '' }), `-${key}.html`);
   }
   if (key === 'workbook') return { report: key, ok: true as const, name: x.base + '-workbook.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: workbook(x.project, x.F, x.st, x.block(x.project.activities.map((a: any) => a.id))) };
   if (key === 'dcma') return html(dcmaHtml(x.project, x.F, x.st, x.block(dcmaIds(x.F))), '-dcma.html');

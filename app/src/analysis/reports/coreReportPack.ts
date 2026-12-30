@@ -105,7 +105,7 @@ tr.wbs-band td{background:#eef2f6;font-weight:700;color:#0f2942}
 .badge.fail,.badge.bad{background:#fee2e2;color:#b91c1c}
 .badge.na{background:#f3f4f6;color:#525252}
 footer{margin-top:16px;border-top:1px solid #cbd5e1;padding-top:6px;font:10px monospace;color:#636363}
-@media print{footer{display:none}}
+@media print{footer{display:none}.pub-figure[data-lookahead-plot] svg{max-height:95mm}}
   ${publicationCss}
 </style></head><body>
 ${recipient ? `<div class="cr-sub">For: ${esc(recipient)}</div>` : ''}
@@ -166,8 +166,8 @@ export function buildCoreReportHtml(key: CoreReportKey, input: CoreReportInput):
       const short = label.length > 28 ? label.slice(0, 27) + '…' : label;
       return `<g><title>${esc(label)}</title><text x="0" y="${y + 10}" font-size="11">${esc(short)}</text><rect x="${x}" y="${y}" width="${Math.max(3, end - x)}" height="12" rx="2" fill="${TF[a.id] <= 0 ? palette[3] : palette[0]}"/></g>`;
     }).join('');
-    const ticks = [0, 7, 14, winDays - 1].filter((v, i, a) => v <= winDays && a.indexOf(v) === i);
-    const plot = activeRows.length ? `<figure class="pub-figure"><svg viewBox="0 0 666 ${45 + 23 * activeRows.length}" role="img" aria-label="First upcoming activities on a calendar scale" font-family="system-ui,sans-serif" font-size="12" fill="#172e32">${ticks.map(t => `<line x1="${scale(from + t)}" x2="${scale(from + t)}" y1="19" y2="${36 + activeRows.length * 23}" stroke="#cad9d5"/><text x="${scale(from + t)}" y="14" text-anchor="middle">${esc(fmtDay(day0, from + t).slice(5))}</text>`).join('')}${svgBody}</svg><figcaption>First ${activeRows.length} upcoming activities by start. CPM dates. Red indicates total float ≤ 0.</figcaption></figure>` : '';
+    const ticks = [...new Set([...Array.from({ length: Math.ceil(winDays / 7) }, (_, i) => i * 7), winDays - 1])];
+    const plot = activeRows.length ? `<figure class="pub-figure" data-lookahead-plot><svg viewBox="0 0 666 ${45 + 23 * activeRows.length}" role="img" aria-label="First upcoming activities on a calendar scale" font-family="system-ui,sans-serif" font-size="12" fill="#172e32">${ticks.map(t => `<line x1="${scale(from + t)}" x2="${scale(from + t)}" y1="19" y2="${36 + activeRows.length * 23}" stroke="#cad9d5"/><text x="${scale(from + t)}" y="14" text-anchor="middle">${esc(fmtDay(day0, from + t).slice(5))}</text>`).join('')}${svgBody}</svg><figcaption>First ${activeRows.length} upcoming activities by start. CPM dates. Red indicates total float ≤ 0.</figcaption></figure>` : '';
     const critCount = rows.filter((a) => Number.isFinite(TF[a.id]) && Number(TF[a.id]) <= 0).length;
     const trs = rows
       .map((a) => {

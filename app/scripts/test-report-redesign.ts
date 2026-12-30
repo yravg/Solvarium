@@ -7,6 +7,9 @@ import { comparableMitigation } from '../src/analysis/reports/planningReports.ts
 import { sourceBlock } from '../src/analysis/reports/manifest.ts';
 import { wasmReportMovement } from '../src/engine/analysisWasmBridge.ts';
 import { runStarterReport } from '../src/analysis/reports/p6StarterReports.ts';
+import { loadStudio, saveStudio, studioDraft, studioOutline, studioPreset } from '../src/analysis/reports/studio.ts';
+import { unzipSync, strFromU8 } from 'fflate';
+import { buildPack } from '../src/analysis/reports/manifest.ts';
 
 const origin = '2024-07-01';
 function input(project = E.buildJ30(), withPrevious = false) {
@@ -38,6 +41,7 @@ test('templates are unique and every scheduled template has its own output', () 
   assert.match(output, /Exception detail/);
   assert.match(String(html('update-movement', x)), /solved prior update/);
   assert.match(String(html('mitigation-compare', x)), /Run pre- and post-mitigation/);
+  assert.equal(sourceBlock({ meta: x.meta, parity: { state: 'unknown' } }).parity, 'Not run');
 });
 
 test('an empty three-week window does not insert unrelated jobs', () => {
@@ -121,4 +125,50 @@ test('contract confidence only uses the tracked milestone linked to the target',
   assert.equal(linked?.trackedFinishes?.[0].target, null);
   const missing = simFacts(raw, origin, null, { contract: { ...target, act: 'outside-run' } });
   assert.equal(missing?.contract?.pContract, null);
+});
+
+test('studio stores drafts independently per project and revision', () => {
+  const data = new Map<string, string>();
+  const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); } };
+  const exec = studioDraft({ title: 'Issue copy', notes: 'Read before issue', cover: false });
+  assert.equal(saveStudio('p1/r2', { exec }, store), true);
+  assert.deepEqual(loadStudio('p1/r2', store), { exec });
+  assert.deepEqual(loadStudio('p1/r1', store), {});
+  assert.deepEqual(loadStudio('p2/r2', store), {});
+});
+
+test('studio composition changes the published item and remains identical in ZIP', () => {
+  const x = input(E.datasets.construction(), true);
+  const base = buildReport('exec', x);
+  assert.ok(base.ok && typeof base.data === 'string');
+  const outline = studioOutline(base.data);
+  assert.ok(outline.some(part => part.kind === 'chart'));
+  assert.ok(outline.some(part => part.kind === 'section'));
+  const parts = studioPreset('analytical', outline).parts;
+  const excluded = [outline.find(p => p.title === 'Quality')!.id];
+  const studioDocs = { exec: studioDraft({ title: 'Owner $& <scope>', abstract: 'Read <this>', notes: 'Issued for review', parts, excluded }) };
+  const edited = { ...x, studioDocs };
+  const result = buildReport('exec', edited);
+  assert.ok(result.ok && typeof result.data === 'string');
+  assert.match(result.data, /Owner \$&amp; &lt;scope&gt;/);
+  assert.match(result.data, /Read &lt;this&gt;/);
+  assert.match(result.data, /Issued for review/);
+  assert.doesNotMatch(result.data, /<h2>Quality<\/h2>/);
+  assert.match(result.data, /Schedule health/);
+  assert.match(result.data, /data-schema="report-source.v1"/);
+  const packed = buildPack(['exec'], edited);
+  assert.equal(strFromU8(unzipSync(packed.data)[result.name]), result.data);
+});
+
+test('schedule scope filters actual output, and look-ahead period changes the report window', () => {
+  const x = input(E.datasets.construction());
+  const schedule = studioDraft({ scope: 'milestones', baseline: true, from: '2024-01-01', to: '2025-01-01' });
+  const lookahead = studioDraft({ period: 42 });
+  const edited = { ...x, studioDocs: { schedule, lookahead } };
+  const full = html('schedule', x), scoped = html('schedule', edited);
+  assert.doesNotMatch(full, /Baseline finish<\/th>/);
+  assert.match(scoped, /Baseline finish<\/th>/);
+  assert.ok((scoped.match(/class="bar"/g) || []).length < (full.match(/class="bar"/g) || []).length);
+  assert.match(html('lookahead', edited), /6-Week Look-Ahead Report/);
+  assert.equal(buildReport('schedule', { ...x, studioDocs: { schedule: studioDraft({ from: '2025-01-01', to: '2024-01-01' }) } }).ok, false);
 });

@@ -28,6 +28,9 @@ export interface LiveReportPreviewProps {
   onPrint?: (printHtml: string, settings: PreviewSettings) => void;
   testidPrefix?: string;
   unavailableReason?: string | null;
+  exactDocument?: boolean;
+  scopeSettings?: Pick<PreviewSettings, 'filterMode' | 'groupBy' | 'dateFrom' | 'dateTo' | 'showBaseline'>;
+  onScopeChange?: (patch: Partial<PreviewSettings>) => void;
 }
 
 function triggerPrintHtml(printHtml: string): boolean {
@@ -70,6 +73,9 @@ export default function LiveReportPreview({
   onPrint,
   testidPrefix = 'live-preview',
   unavailableReason = null,
+  exactDocument = false,
+  scopeSettings,
+  onScopeChange,
 }: LiveReportPreviewProps): ReactElement {
   const [settings, setSettings] = useState<PreviewSettings>(() => ({
     ...DEFAULT_PREVIEW_SETTINGS,
@@ -78,6 +84,7 @@ export default function LiveReportPreview({
   }));
   const [pageIdx, setPageIdx] = useState(0);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const documentRef = useRef<HTMLIFrameElement | null>(null);
   const [stageSize, setStageSize] = useState({ width: 560, height: 520 });
 
   useEffect(() => {
@@ -96,8 +103,8 @@ export default function LiveReportPreview({
   }, []);
 
   const result = useMemo(
-    () => buildPaginatedPreview(html || '', settings, reportTitle, context),
-    [html, settings, reportTitle, context],
+    () => buildPaginatedPreview(html || '', settings, reportTitle, exactDocument ? null : context),
+    [html, settings, reportTitle, context, exactDocument],
   );
 
   const safePageIdx = Math.max(0, Math.min(pageIdx, Math.max(0, result.pageCount - 1)));
@@ -123,14 +130,25 @@ export default function LiveReportPreview({
   );
   const scaledW = Math.max(180, Math.round(result.dimensions.widthPx * scale));
   const scaledH = Math.max(140, Math.round(result.dimensions.heightPx * scale));
-  const activeHtml = result.pages[safePageIdx] || result.fullPrintHtml;
+  const activeHtml = exactDocument ? html : result.pages[safePageIdx] || result.fullPrintHtml;
+  const shownScope = scopeSettings || settings;
+  const changeScope = onScopeChange && scopeSettings ? onScopeChange : updateSettings;
+  const reportCount = exactDocument ? html.match(/data-report-count="(\d+)\/(\d+)"/)?.slice(1) : null;
+  useEffect(() => {
+    if (!exactDocument) return;
+    const frame = documentRef.current;
+    const cover = frame?.contentDocument?.querySelector('.cover');
+    const firstContent = safePageIdx > 0 ? cover?.nextElementSibling?.getBoundingClientRect().top : null;
+    const covered = frame?.contentWindow?.scrollY ?? 0;
+    frame?.contentWindow?.scrollTo(0, firstContent == null ? safePageIdx * result.dimensions.heightPx : firstContent + covered + (safePageIdx - 1) * result.dimensions.heightPx);
+  }, [exactDocument, safePageIdx, result.dimensions.heightPx]);
 
   const handlePrint = () => {
     if (onPrint) {
-      onPrint(result.fullPrintHtml, settings);
+      onPrint(exactDocument ? html : result.fullPrintHtml, settings);
       return;
     }
-    triggerPrintHtml(result.fullPrintHtml);
+    triggerPrintHtml(exactDocument ? html : result.fullPrintHtml);
   };
 
   return (
@@ -230,7 +248,7 @@ export default function LiveReportPreview({
           </button>
         </div>
 
-        <div className="lrp-group" role="group" aria-label="Pages">
+        {exactDocument && result.pageCount <= 1 ? null : <div className="lrp-group" role="group" aria-label="Pages">
           <button
             type="button"
             className="lrp-btn"
@@ -252,7 +270,7 @@ export default function LiveReportPreview({
           >
             Next
           </button>
-        </div>
+        </div>}
 
         <span className="lrp-spacer" />
 
@@ -267,17 +285,17 @@ export default function LiveReportPreview({
         </button>
       </div>
 
-      <div className="lrp-toolbar-sub" role="group" aria-label="Live report controls">
+      {exactDocument && !scopeSettings ? null : <div className="lrp-toolbar-sub" role="group" aria-label="Live report controls">
         <label className="lrp-group">
           <span className="lrp-lbl">Filter</span>
           <select
             className="lrp-select"
             data-testid={`${testidPrefix}-filter`}
             aria-label="Report activity filter"
-            value={settings.filterMode}
+            value={shownScope.filterMode}
             onChange={(e) => {
               setPageIdx(0);
-              updateSettings({ filterMode: e.target.value as PreviewFilterMode });
+              changeScope({ filterMode: e.target.value as PreviewFilterMode });
             }}
           >
             <option value="all">All activities</option>
@@ -293,10 +311,10 @@ export default function LiveReportPreview({
             className="lrp-select"
             data-testid={`${testidPrefix}-group`}
             aria-label="Report grouping"
-            value={settings.groupBy}
+            value={shownScope.groupBy}
             onChange={(e) => {
               setPageIdx(0);
-              updateSettings({ groupBy: e.target.value as PreviewGroupMode });
+              changeScope({ groupBy: e.target.value as PreviewGroupMode });
             }}
           >
             <option value="wbs">By WBS</option>
@@ -311,10 +329,10 @@ export default function LiveReportPreview({
             className="lrp-date"
             data-testid={`${testidPrefix}-from`}
             aria-label="Report date range start"
-            value={settings.dateFrom}
+            value={shownScope.dateFrom}
             onChange={(e) => {
               setPageIdx(0);
-              updateSettings({ dateFrom: e.target.value });
+              changeScope({ dateFrom: e.target.value });
             }}
           />
         </label>
@@ -326,10 +344,10 @@ export default function LiveReportPreview({
             className="lrp-date"
             data-testid={`${testidPrefix}-to`}
             aria-label="Report date range end"
-            value={settings.dateTo}
+            value={shownScope.dateTo}
             onChange={(e) => {
               setPageIdx(0);
-              updateSettings({ dateTo: e.target.value });
+              changeScope({ dateTo: e.target.value });
             }}
           />
         </label>
@@ -338,17 +356,17 @@ export default function LiveReportPreview({
           <input
             type="checkbox"
             data-testid={`${testidPrefix}-baseline`}
-            checked={settings.showBaseline}
-            onChange={(e) => updateSettings({ showBaseline: e.target.checked })}
+            checked={shownScope.showBaseline}
+            onChange={(e) => changeScope({ showBaseline: e.target.checked })}
           />
           <span>Baseline compare</span>
         </label>
-      </div>
+      </div>}
 
       <div className="lrp-meta-strip">
         <span data-testid={`${testidPrefix}-sheet-label`}>{result.dimensions.label}</span>
         <span data-testid={`${testidPrefix}-row-count`}>
-          {result.totalCount > 0
+          {reportCount ? `${reportCount[0]} of ${reportCount[1]} activities` : result.totalCount > 0
             ? `${result.matchedCount} of ${result.totalCount} activities · ${result.rowsPerPage}/sheet`
             : `${reportTitle} · ${result.dimensions.paper}`}
         </span>
@@ -366,6 +384,7 @@ export default function LiveReportPreview({
             style={{ width: `${scaledW}px`, height: `${scaledH}px` }}
           >
             <iframe
+              ref={documentRef}
               title={`${reportTitle} · ${result.dimensions.label}`}
               srcDoc={activeHtml}
               sandbox="allow-modals allow-same-origin"
