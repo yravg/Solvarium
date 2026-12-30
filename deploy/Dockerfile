@@ -38,6 +38,7 @@ RUN cargo build --locked --manifest-path engine-rs/Cargo.toml -p solvarium-wasm 
 FROM ${NODE_IMAGE} AS build
 WORKDIR /src/app
 ENV CI=true NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false
+RUN apk add --no-cache git
 
 # dependencies first: this layer is reused until package-lock.json changes.
 # Behind a TLS-inspecting proxy, hand its CA in as a build secret (never stored in the image):
@@ -62,8 +63,10 @@ COPY --from=wasm /pkg ./src/engine/wasm/pkg
 ARG COMMIT=
 ENV SCHEDMATE_COMMIT=${COMMIT}
 ENV NODE_OPTIONS=--max-old-space-size=4096
+RUN npm run build:cadcraft
 RUN npm run build \
  && ls dist/assets/*.wasm > /dev/null || { echo "the Rust engine (.wasm) is missing from the build" >&2; exit 1; } \
+ && node scripts/build-cadcraft.mjs --check-dist \
  && node /src/site/build-docs.mjs --out /src/docs-dist \
  && node /src/deploy/serve.mjs --precompress /src/app/dist \
  && if [ -n "$COMMIT" ]; then grep -rlq "$(printf '%s' "$COMMIT" | cut -c1-7)" dist/assets || { echo "commit stamp missing from the build" >&2; exit 1; }; fi \

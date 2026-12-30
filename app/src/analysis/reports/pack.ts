@@ -28,7 +28,7 @@ import { MIN_SET } from '../quality/benchmark.ts';
 import { buildCoreReportHtml } from './coreReportPack.ts';
 import { escapeHtml as esc } from '../../util/html.ts'; // QA-08: the shared escaper
 
-export const VERSION = 'Solvarium 1.4.0'; // keep equal to package.json "version": release-note.mjs sets both, test-release-notes checks it
+export const VERSION = 'Solvarium 1.5.0'; // keep equal to package.json "version": release-note.mjs sets both, test-release-notes checks it
 export const PACKS = [
   { key: 'exec', name: 'Executive summary', fmt: 'PDF · HTML', desc: '2 pages · score, slip, P80, top drivers' },
   { key: 'schedule', name: 'Schedule report', fmt: 'PDF · HTML', desc: 'DWTS P6 layout · activity table with bars' },

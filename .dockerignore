@@ -13,6 +13,7 @@ graft
 **/node_modules
 **/dist
 **/e2e-shots
+app/.cadcraft
 
 # secrets and local config: provider keys, library folders, deploy env files, keys
 **/*.local.json
@@ -57,6 +58,7 @@ site/docs-dist
 site/out
 # the Help screen imports it at build time (app/src/help/HelpHost.jsx ?raw)
 !CHANGELOG.md
+!app/release-notes/*.md
 # UpdatesPage.jsx imports it at build time (?raw)
 !NOTICE-ai-capabilities.md
 # Rust engine build output (the wasm stage of deploy/Dockerfile builds engine-rs/ itself)

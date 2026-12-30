@@ -18,7 +18,7 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: Optional tag name for manual dispatch (defaults to app/package.json version)
+        description: Optional v-prefixed tag matching the version in app/package.json
         type: string
         default: ''
 permissions:
@@ -42,18 +42,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: ver
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
-          pkg_ver="$(node -p "JSON.parse(require('fs').readFileSync('app/package.json','utf8')).version")"
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            tag="${GITHUB_REF_NAME}"
-            ver="${tag#v}"
-          elif [ -n "${{ inputs.release_tag }}" ]; then
-            tag="${{ inputs.release_tag }}"
-            ver="${tag#v}"
-          else
-            ver="$pkg_ver"
-            tag="v${pkg_ver}"
+          ver="$(node -p "require('./app/package.json').version")"
+          tag="${REQUESTED_TAG:-v${ver}}"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; fi
+          if [ "$tag" != "v$ver" ]; then
+            echo "Release tag must match app/package.json (v$ver)" >&2
+            exit 1
           fi
           echo "version=$ver" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -121,7 +119,11 @@ jobs:
         working-directory: app
       - name: Engine WASM and the React build
         working-directory: app
-        run: node scripts/build-engine-wasm.mjs && npm run build
+        run: |
+          node scripts/build-engine-wasm.mjs
+          npm run build:cadcraft
+          npm run build
+          node scripts/build-cadcraft.mjs --check-dist
         env:
           SCHEDMATE_COMMIT: ${{ github.sha }}
           NODE_OPTIONS: --max-old-space-size=4096

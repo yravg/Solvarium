@@ -35,6 +35,7 @@ if [ "$SKIP_WEB" -eq 0 ]; then
   (
     cd "$APP_DIR"
     node scripts/build-engine-wasm.mjs
+    npm run build:cadcraft
     NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=4096}" npm run build
   )
 fi
@@ -43,6 +44,7 @@ if [ ! -f "${APP_DIR}/dist/index.html" ]; then
   echo "build-desktop-app: missing ${APP_DIR}/dist/index.html (run without --skip-web)" >&2
   exit 1
 fi
+(cd "$APP_DIR" && node scripts/build-cadcraft.mjs --check-dist)
 if [ ! -f "${ROOT_DIR}/site/docs-dist/index.html" ]; then
   node "${ROOT_DIR}/site/build-docs.mjs"
 fi

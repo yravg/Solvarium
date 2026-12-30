@@ -38,16 +38,26 @@ jobs:
 
       - name: Compute image tags
         id: tags
+        env:
+          EXTRA_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           repo_lc="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           short_sha="$(printf '%s' "${GITHUB_SHA}" | cut -c1-7)"
           tags="ghcr.io/${repo_lc}:sha-${short_sha}"
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            ver="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            ver="$(node -p "require('./app/package.json').version")"
+            if [ "$GITHUB_REF_NAME" != "v$ver" ]; then
+              echo "Release tag must match app/package.json (v$ver)" >&2
+              exit 1
+            fi
             tags="${tags},ghcr.io/${repo_lc}:${ver},ghcr.io/${repo_lc}:latest"
-          elif [ -n "${{ inputs.tag }}" ]; then
-            tags="${tags},ghcr.io/${repo_lc}:${{ inputs.tag }}"
+          elif [ -n "$EXTRA_TAG" ]; then
+            if [[ ! "$EXTRA_TAG" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]]; then
+              echo "Invalid Docker image tag" >&2
+              exit 1
+            fi
+            tags="${tags},ghcr.io/${repo_lc}:${EXTRA_TAG}"
           fi
           echo "tags=${tags}" >> "$GITHUB_OUTPUT"
 
