@@ -50,6 +50,8 @@ for (const [W, H] of [[1528, 900], [1024, 768]]) {
   ok(await pg.evaluate(() => localStorage.getItem('solvarium.home.strip.v1:' + (window.__wsApp.wsUser ? window.__wsApp.wsUser() : 'local'))) === 'demos', 'the chosen tab is remembered per user');
 
   if (W === 1528) {
+    await pg.getByTestId('home-density').click();
+    await pg.getByTestId('home-history-pane').waitFor();
     const side0 = await pg.locator('[data-testid=home-side]').count();
     ok(side0 === 1, 'the side menu is open at this width');
     const histGeo = await pg.evaluate(() => {
