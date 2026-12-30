@@ -143,6 +143,11 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
   ok(D.groupOf(ws, 'F90').mode === 'dock' && D.groupOf(ws, 'F90').zone === 'bottom' && !D.groupOf(ws, 'F90').max, 'dock drop');
   ws = D.applyDrop(ws, D.groupOf(ws, 'F90').gid, { kind: 'float', rect: { x: 50, y: 60, w: 400, h: 300 } }, HOST);
   ok(D.groupOf(ws, 'F90').mode === 'float' && D.groupOf(ws, 'F90').x === 50, 'float drop undocks at the drop rect');
+  eq(D.clampRect({ x: 2000, y: 900, w: 560, h: 420 }, HOST, { dragging: true }), { x: 1304, y: 760, w: 560, h: 420 }, 'keep grip reachable');
+  eq(D.clampRect({ x: -900, y: -500, w: 560, h: 420 }, HOST, { dragging: true }), { x: -240, y: 0, w: 560, h: 420 }, 'keep title reachable');
+  const edge = { x: 1300, y: 730, w: 400, h: 300 };
+  ws = D.applyDrop(ws, D.groupOf(ws, 'F90').gid, { kind: 'float', rect: edge }, HOST);
+  ok(D.groupOf(ws, 'F90').x === edge.x && D.groupOf(ws, 'F90').y === edge.y, 'release preserves partial offscreen drag');
   // keyboard snaps
   const kg = D.groupOf(ws, 'F90').gid;
   ws = D.keySnap(ws, kg, 'left', HOST); ok(D.groupOf(ws, 'F90').x === 0 && D.groupOf(ws, 'F90').w === HOST.w / 2, 'Alt+Left snaps to the left half');

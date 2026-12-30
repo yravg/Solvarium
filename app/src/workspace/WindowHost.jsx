@@ -422,7 +422,7 @@ export default function WindowHost({ app, v, children }) {
       if (!d.started && Math.hypot(dx, dy) < (d.key ? 14 : 5)) return;
       const b = layerBox(), H = { w: b.width, h: b.height }, p = { x: ev.clientX - b.left, y: ev.clientY - b.top };
       // free float (Spider style): no magnetism, no edge snaps; only the dock hints and another window's title bar are drop targets
-      const rect = D.clampRect({ ...d.orig, x: d.orig.x + dx, y: d.orig.y + dy }, app.wsHostSize());
+      const rect = D.clampRect({ ...d.orig, x: d.orig.x + dx, y: d.orig.y + dy }, app.wsHostSize(), { dragging: true });
       const target = D.dropTarget(p, { host: H, titles: titleRects(b, d.key ? null : d.gid), self: d.key ? null : d.gid, dock: (app.state.ws || D.emptyWs()).dock, edges: false });
       const next = { ...d, started: true, rect, target };
       dragRef.current = next; setDrag(next);
