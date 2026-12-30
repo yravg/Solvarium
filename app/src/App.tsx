@@ -115,59 +115,11 @@ import { p6DatesActions } from './state/p6Dates.ts';
 import { scriptHookActions } from './state/scriptHookActions.ts'; // wave D (help-wave-D)
 import { setContextSource } from './chat/runs.ts';
 import { chatContext } from './chat/digest.ts';
+import type { AppState } from './state/appState.ts';
 
+export type { AppState } from './state/appState.ts';
 
 export interface AppProps {}
-
-export interface AppState {
-  ready: boolean;
-  tab: string;
-  datasetKey: string;
-  objective: string;
-  sub: Record<string, any>;
-  an: Record<string, any>;
-  display: string;
-  anim: { phase: string; playing: boolean; speed: number; cursor: number };
-  convRev: number;
-  tour: number;
-  selection: string | null;
-  editRev: number;
-  dragLab: { sample: string; mode: string; zeroed: string | null; results: Record<string, any> };
-  crash: { actId: string | null; cut: number };
-  tests: any[] | null;
-  bench: { j30: any; j120: any };
-  benchRun: Record<string, any>;
-  j120MapReady: boolean;
-  j120PickKey: string;
-  gantt: { zoom: string; links: any; view?: string; [key: string]: any };
-  draft: any;
-  draftErrors: any[];
-  lastMove: any;
-  customName: string | null;
-  customKind: string | null;
-  importError: string;
-  startDate: string;
-  importSummary: any;
-  importPanel: boolean;
-  dropOver: boolean;
-  exportOpen: boolean;
-  xerDlg: any;
-  how: { stage: number; step: number };
-  howTwice: any;
-  howReplay: any;
-  tweaks: Record<string, any>;
-  twOpen: boolean;
-  menu: string | null;
-  agent: Record<string, any>;
-  updates: any;
-  dcma: any;
-  dcmaOpen: any;
-  projRows: any[];
-  projUi: Record<string, any>;
-  simple: Record<string, any>;
-  ws: Record<string, any>;
-  [key: string]: any;
-}
 
 export type AppRenderVals = any;
 

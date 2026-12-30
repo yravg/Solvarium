@@ -9,11 +9,13 @@ pub mod agent;
 pub mod analysis;
 pub mod io;
 pub mod io_schedgen;
+pub mod model4d;
 pub mod slv;
 pub use agent::*;
 pub use analysis::*;
 pub use io::*;
 pub use io_schedgen::*;
+pub use model4d::*;
 pub use slv::*;
 
 use serde_json::{Value, json};
