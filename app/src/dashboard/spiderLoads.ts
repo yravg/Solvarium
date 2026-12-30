@@ -117,3 +117,11 @@ export function savedComparison(project:Row,query:Row) {
   if(!Array.isArray(comparison?.pts) || query.raw.resourceSelection)return undefined;
   return comparison.key===comparisonKey(project,query)?comparison:undefined;
 }
+
+export function savedComparisonSource(project:Row,query:Row) {
+  const source=query.raw?.comparisonSource;
+  if(query.raw?.resourceSelection || !Array.isArray(source?.series?.pts) || !source.series.pts.length ||
+    !Number.isFinite(source.day0) || !Number.isInteger(source.offset))return undefined;
+  const original={...query,period:source.period,cumulative:source.cumulative};
+  return source.key && source.key===comparisonKey(project,original)?source:undefined;
+}

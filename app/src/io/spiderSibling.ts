@@ -13,12 +13,19 @@ export function attachSibling(project:any, sibling:any) {
   for(const mode of modes.modes) for(const {query} of mode.panes){
     if(!query.baseline || !query.raw || !['resource','material'].includes(query.source)) continue;
     delete query.raw.comparison;
+    delete query.raw.comparisonSource;
     const ids=query.ids?.map((code:string)=>query.source==='material'
       ? sibling.ext?.F59?.materials?.find((m:any)=>m.code===code)?.id : code);
     if(!ids?.length || ids.some((id:string)=>!id)) continue;
-    const result=evaluateQuery(sibling,schedule,{...query,ids,baseline:null},{startIso:sibling.startDate});
+    const key=comparisonKey(project,query);
+    const result=evaluateQuery(sibling,schedule,{...query,ids,baseline:null,raw:{...query.raw,stepped:false}},{
+      startIso:sibling.startDate,
+      capturePeriodSource:(series:any,day0:number)=>{
+        if(key && series?.pts?.length)query.raw.comparisonSource={key,period:query.period,cumulative:query.cumulative,series,day0,offset};
+      }
+    });
     const series=result.series?.[0];
-    if(series?.pts?.length) query.raw.comparison={key:comparisonKey(project,query),name:series.name,pts:series.pts.map((pt:any)=>({...pt,t:pt.t+offset}))};
+    if(series?.pts?.length) query.raw.comparison={key,name:series.name,pts:series.pts.map((pt:any)=>({...pt,t:pt.t+offset}))};
   }
   return true;
 }
