@@ -134,6 +134,7 @@ async function parity(width) {
   const tag = '[' + width + '] ';
   const ctx = await browser.newContext({ viewport: { width: width === 1024 ? 1700 : 1800, height: 1100 }, acceptDownloads: true });
   const actx = await browser.newContext({ viewport: { width, height: 932 }, acceptDownloads: true });
+  await quiet(actx);
   const errors = [], zoomNotes = [];
   for (const [name, steps] of Object.entries(SCEN)) {
     if (ONLY && !name.includes(ONLY)) continue;
