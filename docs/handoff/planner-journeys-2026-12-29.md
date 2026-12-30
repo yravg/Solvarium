@@ -1,5 +1,7 @@
 # Continue: Track 8 planner journeys
 
+For the current PR #211 status after merging main `030c808f4`, start with [Planner journeys and Spider landing](planner-journeys-landing.md). The checkpoint below records the earlier Track 8 work.
+
 Paste this:
 
 You are in `yravg/Solvarium` worktree `parity-planner-journeys`, branch `yravg/parity-planner-journeys`, PR #211. F23 Create waits for `whenStorageReady` so a signed-in click before `dataset.store=remote` still lands on organisation storage. Read `docs/qa/planner-journeys-2026-12-29.md`. Do not touch `GanttTab*`, `app/src/views/gantt/*`, or `SimpleGanttTab*` (ladyfish `spider-print` / Spider predecessor claim). Overlay is Flounder (`git apply --check $HOME/.local/share/solvarium/bin/simple-private.patch` fails on `SimpleChatPane.tsx` and `SimpleWorkbench.tsx`). `test:fast` 14 inherited failures sent to bowhead. Do not merge or deploy.
