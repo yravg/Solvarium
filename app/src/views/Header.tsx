@@ -33,7 +33,6 @@ import { useBar } from '../workspace/shell/ShellBar.tsx';
 import QuickPins from '../workspace/shell/QuickPins.tsx';
 import ModeSwitch from '../workspace/shell/ModeSwitch.jsx';
 import SimpleSwitch from '../workspace/shell/SimpleSwitch.tsx';
-import UiModeToggle from '../workspace/shell/UiModeToggle.tsx';
 import { WhatsNewHeaderButton } from './WhatsNewHeaderButton.tsx';
 import { useRibbonPref } from '../workspace/logic/ribbonPref.js';
 import { getUiMode, subscribeUiMode } from '../workspace/logic/uiMode.ts';
@@ -235,11 +234,11 @@ function HelpMenu({ app, compact }: { app: any; compact?: boolean }) {
 function SettingsMenu({ app, hideAi }: { app: any; hideAi?: boolean }) {
   const [open, setOpen] = useState(false);
   const root = React.useRef<HTMLDivElement | null>(null), btn = React.useRef<HTMLButtonElement | null>(null);
-  React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t as Node)) || !!(t && (t as Element).closest && (t as Element).closest('[data-testid="ui-mode-feedback-pop"]')), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
+  React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t as Node)), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
   return (
     <div ref={root} style={{ position: 'relative' }}>
       <button type="button" ref={btn} className="btn icon" data-testid="settings-toggle" title={tr('shell.settings')} aria-label={tr('shell.settings')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen((o) => !o)}><G n="gear" s={14} /></button>
-      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 268, maxHeight: 'calc(100vh - 70px)', overflowY: 'auto' }}><div className="menu-hd">{tr('shell.settings')}</div><button type="button" className="export-item" data-testid="settings-open-page" onClick={() => { setOpen(false); openSettings(app, 'general'); }}>{tr('ws.set.all')}</button><UiModeToggle app={app} inMenu /><SaveSettings app={app} /><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings />{hideAi ? null : <button type="button" className="export-item" data-testid="settings-aicap" onClick={() => { setOpen(false); openSettings(app, 'agents'); }}>{tr('ws.aic.nav')}</button>}{hideAi ? null : <button type="button" className="export-item" data-testid="settings-agent-access" title={tr('ws.hdr.agent_access_tip')} onClick={() => { setOpen(false); app.wsOpen('F173'); }}>{tr('ws.hdr.agent_access')}</button>}<button type="button" className="export-item" data-testid="settings-team" title={tr('team.open_tip')} onClick={() => { setOpen(false); window.location.hash = '#tab=team'; }}>{tr('team.open')}</button><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
+      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 268, maxHeight: 'calc(100vh - 70px)', overflowY: 'auto' }}><div className="menu-hd">{tr('shell.settings')}</div><button type="button" className="export-item" data-testid="settings-open-page" onClick={() => { setOpen(false); openSettings(app, 'general'); }}>{tr('ws.set.all')}</button><SaveSettings app={app} /><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings />{hideAi ? null : <button type="button" className="export-item" data-testid="settings-aicap" onClick={() => { setOpen(false); openSettings(app, 'agents'); }}>{tr('ws.aic.nav')}</button>}{hideAi ? null : <button type="button" className="export-item" data-testid="settings-agent-access" title={tr('ws.hdr.agent_access_tip')} onClick={() => { setOpen(false); app.wsOpen('F173'); }}>{tr('ws.hdr.agent_access')}</button>}<button type="button" className="export-item" data-testid="settings-team" title={tr('team.open_tip')} onClick={() => { setOpen(false); window.location.hash = '#tab=team'; }}>{tr('team.open')}</button><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
     </div>
   );
 }

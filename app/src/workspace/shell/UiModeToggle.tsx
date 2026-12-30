@@ -8,10 +8,9 @@ import './ui-mode.css';
 
 export interface UiModeToggleProps {
   app?: any;
-  inMenu?: boolean;
 }
 
-export default function UiModeToggle({ app, inMenu = false }: UiModeToggleProps) {
+export default function UiModeToggle({ app }: UiModeToggleProps) {
   useLocale();
   const mode = useUiMode();
 
@@ -20,7 +19,7 @@ export default function UiModeToggle({ app, inMenu = false }: UiModeToggleProps)
     if (app && app.forceUpdate) app.forceUpdate();
   };
 
-  const control = (
+  return (
     <span className="ui-sw" data-testid="ui-mode-toggle" data-feature="CSP21" title={tr('ws.ui.toggle_tip')}>
       <span className="ui-sw-seg" role="group" aria-label={tr('ws.ui.toggle_aria')}>
         <button
@@ -44,15 +43,4 @@ export default function UiModeToggle({ app, inMenu = false }: UiModeToggleProps)
       </span>
     </span>
   );
-
-  if (inMenu) {
-    return (
-      <div className="ui-sw-menu-row" data-testid="settings-ui-mode-row">
-        <span className="ui-sw-menu-lbl">{tr('ws.ui.toggle_aria')}</span>
-        {control}
-      </div>
-    );
-  }
-
-  return control;
 }

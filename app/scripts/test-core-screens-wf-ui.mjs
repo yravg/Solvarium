@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { openGeneralSettings, openQuickSettings, setUiModeInSettings } from './settings-ui-mode.mjs';
 
 const base = process.env.UI_URL || process.env.SOLV_URL;
 const executablePath = process.env.ASIDE_EXECUTABLE;
 const evidence = process.env.SHELL_EVIDENCE_DIR;
 const before = process.argv.includes('--before');
+const beforeSettings = before || process.argv.includes('--before-settings');
 assert.ok(base && executablePath?.endsWith('/Aside.app/Contents/MacOS/Aside'),
   'Set UI_URL to a disposable Solvarium preview and ASIDE_EXECUTABLE to Aside.app');
 if (evidence) await mkdir(evidence, { recursive: true });
@@ -69,7 +71,48 @@ try {
       assert.equal(await page.locator(workflow).count(), before ? 3 : 0, 'Planner stage nav, row and toggle');
     }
 
-    if (!before && viewport.width === 1440) {
+    const quick = await openQuickSettings(page);
+    await shot('quick-settings');
+    assert.equal(await quick.locator('.ui-sw-menu-row, [data-testid="settings-ui-mode-row"]').count(), beforeSettings ? 1 : 0);
+    if (beforeSettings) {
+      assert.equal(await quick.getByTestId('ui-mode-new').getAttribute('aria-pressed'), 'true');
+      assert.deepEqual(errors, []);
+      await page.context().close();
+      continue;
+    }
+    assert.equal(await quick.getByTestId('ui-mode-toggle').count(), 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem('solv.uiMode.v1')), 'new');
+    const full = await openGeneralSettings(page);
+    assert.equal(await full.getByTestId('ui-mode-new').getAttribute('aria-pressed'), 'true');
+    await shot('full-settings');
+    await full.getByTestId('ui-mode-old').click();
+    await page.locator('html[data-ui-mode=old]').waitFor({ state: 'attached' });
+    await full.getByTestId('settings-back').click();
+    await id('pack-build').waitFor();
+    await page.reload();
+    await id('pack-build').waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-ui-mode'), 'old');
+    await setUiModeInSettings(page, 'new');
+    await id('pack-build').waitFor();
+
+    for (const mode of ['solvarium', 'p6', 'spider']) {
+      if (viewport.width === 390) {
+        await page.goto(new URL(`/demo#p=DEMO-RIV&tab=gantt&mode=${mode}`, base).href);
+      } else {
+        await id('hdr-mode').click();
+        await id(`mode-${mode}`).click();
+      }
+      const host = page.locator(`[data-testid="ws-host"][data-mode="${mode}"]`);
+      await host.waitFor();
+      if (mode === 'p6') assert.equal(await host.getAttribute('data-p6-chrome'), 'classic');
+      assert.equal(await page.locator('html').getAttribute('data-ui-mode'), 'new');
+      assert.equal(await page.locator(workflow).count(), 0);
+    }
+    await page.reload();
+    await page.locator('[data-testid="ws-host"][data-mode="spider"]').waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-ui-mode'), 'new');
+
+    if (viewport.width === 1440) {
       await page.route('**/api/feedback', route => route.fulfill({ status: 503, json: {} }));
       await id('fb-button').click();
       await id('fb-panel').waitFor();

@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { setUiModeInSettings } from './settings-ui-mode.mjs';
 
 import * as E from '../src/engine/engine.js';
 import { parseXER, projectToXER } from '../src/io/xer.js';
@@ -201,7 +202,7 @@ async function auditLayout(page, label, vpLabel) {
   return m;
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.ASIDE_EXECUTABLE });
 try {
   for (const vp of [{ width: 1440, height: 900, label: 'desktop-1440x900' }, { width: 390, height: 844, label: 'mobile-390x844' }]) {
     console.log(`\n=== Wave 2 Deep Bug Hunt: ${vp.label} ===`);
@@ -331,28 +332,18 @@ try {
       await auditLayout(page, 'After Optimize', vp.label);
     }
 
-    // (d) Old UI <-> New UI toggle switching & state preservation (via Settings menu toggle or header toggle)
+    // (d) Old UI <-> New UI toggle switching & state preservation (via full Settings)
     await page.goto(`${BASE}/demo#p=DEMO-RIV&tab=gantt`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('svg rect', { timeout: 12000 });
     await page.waitForTimeout(400);
     const setUiMode = async (target) => {
-      const direct = page.locator(`[data-testid="ui-mode-${target}"]`).first();
-      if (!(await direct.isVisible().catch(() => false))) {
-        const stBtn = page.locator('[data-testid="settings-toggle"]').first();
-        if (await stBtn.isVisible().catch(() => false)) {
-          await stBtn.click();
-          await page.waitForTimeout(250);
-        }
-      }
-      const btn = page.locator(`[data-testid="ui-mode-${target}"]`).first();
-      if (await btn.isVisible().catch(() => false)) {
-        await btn.click();
-        await page.waitForTimeout(350);
-        await page.keyboard.press('Escape');
-        await page.waitForTimeout(150);
+      try {
+        await setUiModeInSettings(page, target);
         return true;
+      } catch (error) {
+        check(false, `[${vp.label}] Full Settings switches to ${target}`, error.message);
+        return false;
       }
-      return false;
     };
     if (await setUiMode('new')) {
       const mode1 = await page.evaluate(() => document.documentElement.getAttribute('data-ui-mode'));
