@@ -143,6 +143,47 @@ async fn health_and_auth_config_byte_equal() {
 }
 
 #[tokio::test]
+async fn private_demo_probe_requires_a_signed_in_session() {
+    let app = app_with(cfg()).await;
+    let list = "/api/store/private-demos";
+    let file = "/api/store/private-demos?folder=Example&file=sample.sprj";
+    let optional = ("x-solv-optional-auth", "1");
+    assert_eq!(
+        call(&app, "GET", list, &[optional], vec![]).await.status,
+        404
+    );
+
+    let signup = call(
+        &app,
+        "POST",
+        "/api/auth/signup",
+        &[("content-type", "application/json")],
+        br#"{"email":"reader@example.test","password":"example-password-2026","orgName":"Example","name":"Reader"}"#.to_vec(),
+    )
+    .await;
+    assert_eq!(signup.status, 200);
+    let cookie = signup
+        .header("set-cookie")
+        .expect("session cookie")
+        .split(';')
+        .next()
+        .expect("cookie value");
+    let session = ("cookie", cookie);
+    assert_eq!(
+        call(&app, "GET", list, &[session], vec![]).await.status,
+        404
+    );
+    let probe = call(&app, "GET", list, &[session, optional], vec![]).await;
+    assert_eq!((probe.status, probe.body.as_str()), (200, "[]"));
+    assert_eq!(
+        call(&app, "GET", file, &[session, optional], vec![])
+            .await
+            .status,
+        404
+    );
+}
+
+#[tokio::test]
 async fn not_found_method_not_allowed_sign_in_first() {
     let app = app_with(cfg()).await;
     let cases: [(&str, &str, u16, &str); 7] = [
