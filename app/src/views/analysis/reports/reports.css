@@ -169,5 +169,5 @@
   .rp-g.rp-with-preview .rp-scroll { overflow: visible; }
   .rp-g.rp-with-preview .rp-center-col { min-height: 420px; order: 1; }
   .rp-g.rp-with-preview .rp-side { order: 2; }
-  .rp-g.rp-with-preview > .rp-side > .ui-section { flex: 0 0 auto; }
+  .rp-g.rp-with-preview:not(.two):not(.one) > .rp-side > .ui-section { flex: 0 0 auto; }
 }
