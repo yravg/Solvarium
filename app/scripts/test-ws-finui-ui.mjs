@@ -46,7 +46,17 @@ if (want('F-01')) {
   await pg.fill(tid('f64-nd'), '2024-07-01'); await pg.fill(tid('f64-nv-EUR'), '-0.86'); await pg.click(tid('f64-addrow')); await pg.waitForTimeout(200);
   ok(/above 0/.test(await text(pg, tid('f64-row-err'))), 'a rate of -0.86 is refused next to the fields: ' + await text(pg, tid('f64-row-err')));
   ok(await pg.getAttribute(tid('f64-nv-EUR'), 'aria-invalid') === 'true' && await pg.getAttribute(tid('f64-nv-CHF'), 'aria-invalid') !== 'true' && await pg.getAttribute(tid('f64-nd'), 'aria-invalid') !== 'true', 'only the bad rate field is outlined (aria-invalid)');
-  ok(await pg.evaluate(() => getComputedStyle(document.querySelector('[data-testid="f64-nv-EUR"]')).borderTopColor === 'rgb(197, 65, 42)'), 'the bad rate field is outlined red');
+  ok(await pg.getByTestId('f64-nv-EUR').evaluate(input => {
+    const sample = document.createElement('span');
+    sample.style.color = 'var(--bad)';
+    input.parentElement.append(sample);
+    const errorColor = getComputedStyle(sample).color;
+    sample.remove();
+    const border = getComputedStyle(input);
+    const validBorder = getComputedStyle(document.querySelector('[data-testid="f64-nv-CHF"]'));
+    return border.borderTopColor === errorColor && border.borderTopColor !== validBorder.borderTopColor
+      && border.borderTopStyle === 'solid' && parseFloat(border.borderTopWidth) > 0;
+  }), 'the bad rate field has a visible border in the theme error color');
   await pg.fill(tid('f64-nv-EUR'), '0.86'); await pg.click(tid('f64-addrow')); await pg.waitForTimeout(300);
   ok(await pg.inputValue(tid('f64-cell-EUR-2024-07-01')) === '0.86', 'row 1 Jul 2024 holds EUR 0.86');
   await pg.fill(tid('f64-nd'), '2024-07-01'); await pg.fill(tid('f64-nv-EUR'), '0.9'); await pg.click(tid('f64-addrow')); await pg.waitForTimeout(200);
