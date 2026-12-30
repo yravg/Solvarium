@@ -2,6 +2,7 @@
 // push the jacket +5 (the HLV row turns orange, the hookup-before-paint note shows), Save workbook (the write-back report: 2 names followed, NTP
 // computed), Link after clears the note, Undo brings it back. Usage: node scripts/test-xlg-ui.mjs (dev server; UI_URL, default :33033).
 import { chromium } from 'playwright';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,6 +20,7 @@ fs.writeFileSync(file, new Uint8Array(synthBook().book));
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
 const pg = await ctx.newPage();
+await seedReturningPlanner(pg);
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 await pg.addInitScript(() => { try { localStorage.setItem('airl.import.prefs.v1', JSON.stringify({ askSheet: false })); } catch { /* private mode */ } });
@@ -26,9 +28,8 @@ try {
   await pg.goto(BASE);
   await pg.waitForSelector('.gtop');
   await pg.setInputFiles(tid('import-input'), file);
-  await pg.click(tid('import-preview-confirm'));
-  await pg.waitForSelector(tid('import-panel'), { timeout: 60000 });
-  await pg.locator(tid('import-panel') + ' button[title="Close"]').click();
+  await pg.getByTestId('home-imp-confirm').click();
+  await pg.waitForFunction(name => window.__wsApp?.state.importSummary?.name === name && window.__wsApp.state.importSummary.status === 'ok', path.basename(file));
   await pg.keyboard.press('Control+k');
   await pg.fill(tid('wq-palette-input'), 'Excel sync');
   await pg.click(tid('wq-pal-row-open:F114'));
@@ -81,7 +82,7 @@ try {
   ok(ntpCopies.length >= 3, 'scenario book: a milestone sheet per scenario (open schedule + 2 chat scenarios): ' + bookTabs.join(', '));
   if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT.replace(/\.png$/, '-book.png') });
   ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join('; ') : ''));
-} catch (e) { ok(false, 'run: ' + e.message.split('\n')[0]); }
+} catch (e) { ok(false, 'run: ' + e.message); }
 await browser.close();
 fs.rmSync(dir, { recursive: true, force: true });
 console.log(fails ? `test-xlg-ui: ${fails} failed` : 'test-xlg-ui: all passed');
