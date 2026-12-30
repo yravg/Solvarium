@@ -102,6 +102,7 @@ CMD ["node", "server/index.mjs", "/data/accounts.db"]
 FROM rust:1.99.1-slim-bookworm AS server
 WORKDIR /src
 COPY engine-rs/ ./engine-rs/
+COPY bridge.manifest.json ./
 RUN cargo build --locked --manifest-path engine-rs/Cargo.toml -p solvarium-server --release --bin solvarium-server
 
 # ---------------------------------------------------------------- run
