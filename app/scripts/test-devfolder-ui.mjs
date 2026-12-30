@@ -145,7 +145,7 @@ await page.click('[data-testid="dev-open"]');
 await page.waitForSelector('.gantt-wrap, [data-testid="gantt"], .gt-row, .gtop [aria-selected="true"]:has-text("Gantt")', { timeout: 30000 }).catch(() => {});
 ok(await page.locator('[data-testid="dev-panel"]').count() === 0, 'opening leaves the Projects home for the schedule');
 
-console.log('Road cycle');
+console.log('Bridge cycle');
 await openTab(page, 'Projects'); await page.click('[data-testid="home-shelf-development"]');
 await page.waitForSelector('[data-testid="dev-row-road-cycle"]');
 await page.click('[data-testid="dev-row-road-cycle"]');
@@ -153,7 +153,7 @@ await page.click('[data-testid="dev-run"]');
 await page.waitForSelector('[data-testid="dev-periods"]', { timeout: 60000 });
 ok(await page.locator('[data-testid="dev-periods"] tbody tr').count() === 4, 'four periods in the cycle');
 ok(await page.locator('[data-testid="dev-narrative"] li').count() > 4, 'the narrative lists the period lines');
-ok(await page.inputValue('[data-testid="uc-cadence"]') === 'weekly', 'the road takes its cadence from the pack (weekly)');
+ok(await page.inputValue('[data-testid="uc-cadence"]') === 'monthly', 'the bridge takes its cadence from the pack (monthly)');
 ok(!(await page.isDisabled('[data-testid="uc-run"]')), 'five versions: Run update is ready');
 await page.click('[data-testid="uc-run"]');
 await page.waitForSelector('[data-testid="uc-narrative"] li', { timeout: 60000 });
