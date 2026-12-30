@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-29",
+  "generated": "2026-12-30",
   "source": {
     "note": "Built from app/src/workspace/logic/{headerNav,menuBar,ribbon,panels,rail,dock,themes}.js, registry, features.json, surface.json, and feature descriptor hotkeys. Live screenshots belong in docs/reference/solvarium-latest/.",
     "modules": [
@@ -12923,8 +12923,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F01.js",
-          "app/src/workspace/windows/F01Window.jsx"
+          "app/src/workspace/features/F01.ts",
+          "app/src/workspace/windows/F01Window.tsx"
         ],
         "how": [
           {
@@ -13012,8 +13012,8 @@
           "test:help-e4-storage"
         ],
         "code": [
-          "app/src/workspace/features/F02.js",
-          "app/src/workspace/windows/F02Window.jsx"
+          "app/src/workspace/features/F02.ts",
+          "app/src/workspace/windows/F02Window.tsx"
         ],
         "how": [
           {
@@ -13100,8 +13100,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F03.js",
-          "app/src/workspace/windows/F03Window.jsx"
+          "app/src/workspace/features/F03.ts",
+          "app/src/workspace/windows/F03Window.tsx"
         ],
         "how": [
           {
@@ -13184,8 +13184,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F04.js",
-          "app/src/workspace/windows/F04Window.jsx"
+          "app/src/workspace/features/F04.ts",
+          "app/src/workspace/windows/F04Window.tsx"
         ],
         "how": [
           {
@@ -13269,8 +13269,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F05.js",
-          "app/src/workspace/windows/F05Window.jsx"
+          "app/src/workspace/features/F05.ts",
+          "app/src/workspace/windows/F05Window.tsx"
         ],
         "how": [
           {
@@ -13360,8 +13360,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F06.js",
-          "app/src/workspace/windows/F06Window.jsx"
+          "app/src/workspace/features/F06.ts",
+          "app/src/workspace/windows/F06Window.tsx"
         ],
         "how": [
           {
@@ -13447,8 +13447,8 @@
           "test:ws-w2"
         ],
         "code": [
-          "app/src/workspace/features/F07.js",
-          "app/src/workspace/windows/F07Window.jsx"
+          "app/src/workspace/features/F07.ts",
+          "app/src/workspace/windows/F07Window.tsx"
         ],
         "how": [
           {
@@ -13531,8 +13531,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F08.js",
-          "app/src/workspace/windows/F08Window.jsx"
+          "app/src/workspace/features/F08.ts",
+          "app/src/workspace/windows/F08Window.tsx"
         ],
         "how": [
           {
@@ -13618,8 +13618,8 @@
           "test:help-e4-access"
         ],
         "code": [
-          "app/src/workspace/features/F09.js",
-          "app/src/workspace/windows/F09Window.jsx"
+          "app/src/workspace/features/F09.ts",
+          "app/src/workspace/windows/F09Window.tsx"
         ],
         "how": [
           {
@@ -13715,8 +13715,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F10.js",
-          "app/src/workspace/windows/F10Window.jsx"
+          "app/src/workspace/features/F10.ts",
+          "app/src/workspace/windows/F10Window.tsx"
         ],
         "how": [
           {
@@ -13802,8 +13802,8 @@
           "test:ws-s-console-ui"
         ],
         "code": [
-          "app/src/workspace/features/F100.js",
-          "app/src/workspace/windows/F100Window.jsx"
+          "app/src/workspace/features/F100.ts",
+          "app/src/workspace/windows/F100Window.tsx"
         ],
         "how": [
           {
@@ -13885,8 +13885,8 @@
           "test:ws-s-console-ui"
         ],
         "code": [
-          "app/src/workspace/features/F101.js",
-          "app/src/workspace/windows/F101Window.jsx"
+          "app/src/workspace/features/F101.ts",
+          "app/src/workspace/windows/F101Window.tsx"
         ],
         "how": [
           {
@@ -13965,8 +13965,8 @@
         },
         "tests": [],
         "code": [
-          "app/src/workspace/features/F102.js",
-          "app/src/workspace/windows/F102Window.jsx"
+          "app/src/workspace/features/F102.ts",
+          "app/src/workspace/windows/F102Window.tsx"
         ],
         "how": [
           {
@@ -14033,8 +14033,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F11.js",
-          "app/src/workspace/windows/F11Window.jsx"
+          "app/src/workspace/features/F11.ts",
+          "app/src/workspace/windows/F11Window.tsx"
         ],
         "how": [
           {
@@ -14121,8 +14121,8 @@
           "test:help-e4-export"
         ],
         "code": [
-          "app/src/workspace/features/F12.js",
-          "app/src/workspace/windows/F12Window.jsx"
+          "app/src/workspace/features/F12.ts",
+          "app/src/workspace/windows/F12Window.tsx"
         ],
         "how": [
           {
@@ -14206,8 +14206,8 @@
           "test:ws-c12"
         ],
         "code": [
-          "app/src/workspace/features/F13.js",
-          "app/src/workspace/windows/F13Window.jsx"
+          "app/src/workspace/features/F13.ts",
+          "app/src/workspace/windows/F13Window.tsx"
         ],
         "how": [
           {
@@ -14293,8 +14293,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F14.js",
-          "app/src/workspace/windows/F14Window.jsx"
+          "app/src/workspace/features/F14.ts",
+          "app/src/workspace/windows/F14Window.tsx"
         ],
         "how": [
           {
@@ -14382,8 +14382,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F15.js",
-          "app/src/workspace/windows/F15Window.jsx"
+          "app/src/workspace/features/F15.ts",
+          "app/src/workspace/windows/F15Window.tsx"
         ],
         "how": [
           {
@@ -14468,8 +14468,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F16.js",
-          "app/src/workspace/windows/F16Window.jsx"
+          "app/src/workspace/features/F16.ts",
+          "app/src/workspace/windows/F16Window.tsx"
         ],
         "how": [
           {
@@ -14557,8 +14557,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F17.js",
-          "app/src/workspace/windows/F17Window.jsx"
+          "app/src/workspace/features/F17.ts",
+          "app/src/workspace/windows/F17Window.tsx"
         ],
         "how": [
           {
@@ -14646,8 +14646,8 @@
           "test:ws-whytrace"
         ],
         "code": [
-          "app/src/workspace/features/F18.js",
-          "app/src/workspace/windows/F18Window.jsx"
+          "app/src/workspace/features/F18.ts",
+          "app/src/workspace/windows/F18Window.tsx"
         ],
         "how": [
           {
@@ -14735,8 +14735,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F19.js",
-          "app/src/workspace/windows/F19Window.jsx"
+          "app/src/workspace/features/F19.ts",
+          "app/src/workspace/windows/F19Window.tsx"
         ],
         "how": [
           {
@@ -14822,8 +14822,8 @@
           "test:ws-c01-ui"
         ],
         "code": [
-          "app/src/workspace/features/F20.js",
-          "app/src/workspace/windows/F20Window.jsx"
+          "app/src/workspace/features/F20.ts",
+          "app/src/workspace/windows/F20Window.tsx"
         ],
         "how": [
           {
@@ -14916,8 +14916,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F21.js",
-          "app/src/workspace/windows/F21Window.jsx"
+          "app/src/workspace/features/F21.ts",
+          "app/src/workspace/windows/F21Window.tsx"
         ],
         "how": [
           {
@@ -14999,8 +14999,8 @@
           "test:ws-c03-ui"
         ],
         "code": [
-          "app/src/workspace/features/F22.js",
-          "app/src/workspace/windows/F22Window.jsx"
+          "app/src/workspace/features/F22.ts",
+          "app/src/workspace/windows/F22Window.tsx"
         ],
         "how": [
           {
@@ -15087,8 +15087,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F23.js",
-          "app/src/workspace/windows/F23Window.jsx"
+          "app/src/workspace/features/F23.ts",
+          "app/src/workspace/windows/F23Window.tsx"
         ],
         "how": [
           {
@@ -15172,8 +15172,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F24.js",
-          "app/src/workspace/windows/F24Window.jsx"
+          "app/src/workspace/features/F24.ts",
+          "app/src/workspace/windows/F24Window.tsx"
         ],
         "how": [
           {
@@ -15259,8 +15259,8 @@
           "test:ws-c04-ui"
         ],
         "code": [
-          "app/src/workspace/features/F25.js",
-          "app/src/workspace/windows/F25Window.jsx"
+          "app/src/workspace/features/F25.ts",
+          "app/src/workspace/windows/F25Window.tsx"
         ],
         "how": [
           {
@@ -15344,8 +15344,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F26.js",
-          "app/src/workspace/windows/F26Window.jsx"
+          "app/src/workspace/features/F26.ts",
+          "app/src/workspace/windows/F26Window.tsx"
         ],
         "how": [
           {
@@ -15432,8 +15432,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F27.js",
-          "app/src/workspace/windows/F27Window.jsx"
+          "app/src/workspace/features/F27.ts",
+          "app/src/workspace/windows/F27Window.tsx"
         ],
         "how": [
           {
@@ -15518,8 +15518,8 @@
           "test:ws-w3-ui"
         ],
         "code": [
-          "app/src/workspace/features/F28.js",
-          "app/src/workspace/windows/F28Window.jsx"
+          "app/src/workspace/features/F28.ts",
+          "app/src/workspace/windows/F28Window.tsx"
         ],
         "how": [
           {
@@ -15605,8 +15605,8 @@
           "test:ws-c10-ui"
         ],
         "code": [
-          "app/src/workspace/features/F29.js",
-          "app/src/workspace/windows/F29Window.jsx"
+          "app/src/workspace/features/F29.ts",
+          "app/src/workspace/windows/F29Window.tsx"
         ],
         "how": [
           {
@@ -15689,8 +15689,8 @@
           "test:ws-c11-ui"
         ],
         "code": [
-          "app/src/workspace/features/F30.js",
-          "app/src/workspace/windows/F30Window.jsx"
+          "app/src/workspace/features/F30.ts",
+          "app/src/workspace/windows/F30Window.tsx"
         ],
         "how": [
           {
@@ -15777,8 +15777,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F31.js",
-          "app/src/workspace/windows/F31Window.jsx"
+          "app/src/workspace/features/F31.ts",
+          "app/src/workspace/windows/F31Window.tsx"
         ],
         "how": [
           {
@@ -15871,8 +15871,8 @@
           "test:ws-whytrace"
         ],
         "code": [
-          "app/src/workspace/features/F32.js",
-          "app/src/workspace/windows/F32Window.jsx"
+          "app/src/workspace/features/F32.ts",
+          "app/src/workspace/windows/F32Window.tsx"
         ],
         "how": [
           {
@@ -15954,8 +15954,8 @@
           "test:ws-c10-ui"
         ],
         "code": [
-          "app/src/workspace/features/F33.js",
-          "app/src/workspace/windows/F33Window.jsx"
+          "app/src/workspace/features/F33.ts",
+          "app/src/workspace/windows/F33Window.tsx"
         ],
         "how": [
           {
@@ -16040,8 +16040,8 @@
           "test:ws-c08-ui"
         ],
         "code": [
-          "app/src/workspace/features/F34.js",
-          "app/src/workspace/windows/F34Window.jsx"
+          "app/src/workspace/features/F34.ts",
+          "app/src/workspace/windows/F34Window.tsx"
         ],
         "how": [
           {
@@ -16123,8 +16123,8 @@
           "test:ws-c11-ui"
         ],
         "code": [
-          "app/src/workspace/features/F35.js",
-          "app/src/workspace/windows/F35Window.jsx"
+          "app/src/workspace/features/F35.ts",
+          "app/src/workspace/windows/F35Window.tsx"
         ],
         "how": [
           {
@@ -16215,8 +16215,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F36.js",
-          "app/src/workspace/windows/F36Window.jsx"
+          "app/src/workspace/features/F36.ts",
+          "app/src/workspace/windows/F36Window.tsx"
         ],
         "how": [
           {
@@ -16299,8 +16299,8 @@
           "test:ws-s-console"
         ],
         "code": [
-          "app/src/workspace/features/F37.js",
-          "app/src/workspace/windows/F37Window.jsx"
+          "app/src/workspace/features/F37.ts",
+          "app/src/workspace/windows/F37Window.tsx"
         ],
         "how": [
           {
@@ -16383,8 +16383,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F38.js",
-          "app/src/workspace/windows/F38Window.jsx"
+          "app/src/workspace/features/F38.ts",
+          "app/src/workspace/windows/F38Window.tsx"
         ],
         "how": [
           {
@@ -16467,8 +16467,8 @@
           "test:ws-c12-ui"
         ],
         "code": [
-          "app/src/workspace/features/F39.js",
-          "app/src/workspace/windows/F39Window.jsx"
+          "app/src/workspace/features/F39.ts",
+          "app/src/workspace/windows/F39Window.tsx"
         ],
         "how": [
           {
@@ -16554,8 +16554,8 @@
           "test:help-e4-options"
         ],
         "code": [
-          "app/src/workspace/features/F40.js",
-          "app/src/workspace/windows/F40Window.jsx"
+          "app/src/workspace/features/F40.ts",
+          "app/src/workspace/windows/F40Window.tsx"
         ],
         "how": [
           {
@@ -16637,8 +16637,8 @@
           "test:ws-c04-ui"
         ],
         "code": [
-          "app/src/workspace/features/F41.js",
-          "app/src/workspace/windows/F41Window.jsx"
+          "app/src/workspace/features/F41.ts",
+          "app/src/workspace/windows/F41Window.tsx"
         ],
         "how": [
           {
@@ -16720,8 +16720,8 @@
           "test:ws-c10-ui"
         ],
         "code": [
-          "app/src/workspace/features/F42.js",
-          "app/src/workspace/windows/F42Window.jsx"
+          "app/src/workspace/features/F42.ts",
+          "app/src/workspace/windows/F42Window.tsx"
         ],
         "how": [
           {
@@ -16805,8 +16805,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F43.js",
-          "app/src/workspace/windows/F43Window.jsx"
+          "app/src/workspace/features/F43.ts",
+          "app/src/workspace/windows/F43Window.tsx"
         ],
         "how": [
           {
@@ -16888,8 +16888,8 @@
           "test:ws-c04-ui"
         ],
         "code": [
-          "app/src/workspace/features/F44.js",
-          "app/src/workspace/windows/F44Window.jsx"
+          "app/src/workspace/features/F44.ts",
+          "app/src/workspace/windows/F44Window.tsx"
         ],
         "how": [
           {
@@ -16962,8 +16962,8 @@
           "test:ws-c10"
         ],
         "code": [
-          "app/src/workspace/features/F45.js",
-          "app/src/workspace/windows/F45Window.jsx"
+          "app/src/workspace/features/F45.ts",
+          "app/src/workspace/windows/F45Window.tsx"
         ],
         "how": [
           {
@@ -17047,8 +17047,8 @@
           "test:ws-w2"
         ],
         "code": [
-          "app/src/workspace/features/F46.js",
-          "app/src/workspace/windows/F46Window.jsx"
+          "app/src/workspace/features/F46.ts",
+          "app/src/workspace/windows/F46Window.tsx"
         ],
         "how": [
           {
@@ -17136,8 +17136,8 @@
           "test:help-e4-tplfile"
         ],
         "code": [
-          "app/src/workspace/features/F47.js",
-          "app/src/workspace/windows/F47Window.jsx"
+          "app/src/workspace/features/F47.ts",
+          "app/src/workspace/windows/F47Window.tsx"
         ],
         "how": [
           {
@@ -17226,8 +17226,8 @@
           "test:ws-s-console-ui"
         ],
         "code": [
-          "app/src/workspace/features/F48.js",
-          "app/src/workspace/windows/F48Window.jsx"
+          "app/src/workspace/features/F48.ts",
+          "app/src/workspace/windows/F48Window.tsx"
         ],
         "how": [
           {
@@ -17312,8 +17312,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F49.js",
-          "app/src/workspace/windows/F49Window.jsx"
+          "app/src/workspace/features/F49.ts",
+          "app/src/workspace/windows/F49Window.tsx"
         ],
         "how": [
           {
@@ -17399,8 +17399,8 @@
           "test:ws-c12-ui"
         ],
         "code": [
-          "app/src/workspace/features/F50.js",
-          "app/src/workspace/windows/F50Window.jsx"
+          "app/src/workspace/features/F50.ts",
+          "app/src/workspace/windows/F50Window.tsx"
         ],
         "how": [
           {
@@ -17485,8 +17485,8 @@
           "test:ws-c10"
         ],
         "code": [
-          "app/src/workspace/features/F51.js",
-          "app/src/workspace/windows/F51Window.jsx"
+          "app/src/workspace/features/F51.ts",
+          "app/src/workspace/windows/F51Window.tsx"
         ],
         "how": [
           {
@@ -17570,8 +17570,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F52.js",
-          "app/src/workspace/windows/F52Window.jsx"
+          "app/src/workspace/features/F52.ts",
+          "app/src/workspace/windows/F52Window.tsx"
         ],
         "how": [
           {
@@ -17657,8 +17657,8 @@
           "test:ws-whytrace"
         ],
         "code": [
-          "app/src/workspace/features/F53.js",
-          "app/src/workspace/windows/F53Window.jsx"
+          "app/src/workspace/features/F53.ts",
+          "app/src/workspace/windows/F53Window.tsx"
         ],
         "how": [
           {
@@ -17741,8 +17741,8 @@
           "test:ws-c10"
         ],
         "code": [
-          "app/src/workspace/features/F54.js",
-          "app/src/workspace/windows/F54Window.jsx"
+          "app/src/workspace/features/F54.ts",
+          "app/src/workspace/windows/F54Window.tsx"
         ],
         "how": [
           {
@@ -17825,8 +17825,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F55.js",
-          "app/src/workspace/windows/F55Window.jsx"
+          "app/src/workspace/features/F55.ts",
+          "app/src/workspace/windows/F55Window.tsx"
         ],
         "how": [
           {
@@ -17908,8 +17908,8 @@
           "test:ws-c12-ui"
         ],
         "code": [
-          "app/src/workspace/features/F56.js",
-          "app/src/workspace/windows/F56Window.jsx"
+          "app/src/workspace/features/F56.ts",
+          "app/src/workspace/windows/F56Window.tsx"
         ],
         "how": [
           {
@@ -17995,8 +17995,8 @@
           "test:ws-c10"
         ],
         "code": [
-          "app/src/workspace/features/F57.js",
-          "app/src/workspace/windows/F57Window.jsx"
+          "app/src/workspace/features/F57.ts",
+          "app/src/workspace/windows/F57Window.tsx"
         ],
         "how": [
           {
@@ -18087,8 +18087,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F58.js",
-          "app/src/workspace/windows/F58Window.jsx"
+          "app/src/workspace/features/F58.ts",
+          "app/src/workspace/windows/F58Window.tsx"
         ],
         "how": [
           {
@@ -18180,8 +18180,8 @@
           "test:ws-whytrace"
         ],
         "code": [
-          "app/src/workspace/features/F59.js",
-          "app/src/workspace/windows/F59Window.jsx"
+          "app/src/workspace/features/F59.ts",
+          "app/src/workspace/windows/F59Window.tsx"
         ],
         "how": [
           {
@@ -18266,8 +18266,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F60.js",
-          "app/src/workspace/windows/F60Window.jsx"
+          "app/src/workspace/features/F60.ts",
+          "app/src/workspace/windows/F60Window.tsx"
         ],
         "how": [
           {
@@ -18351,8 +18351,8 @@
           "test:ws-s-console"
         ],
         "code": [
-          "app/src/workspace/features/F61.js",
-          "app/src/workspace/windows/F61Window.jsx"
+          "app/src/workspace/features/F61.ts",
+          "app/src/workspace/windows/F61Window.tsx"
         ],
         "how": [
           {
@@ -18436,8 +18436,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F62.js",
-          "app/src/workspace/windows/F62Window.jsx"
+          "app/src/workspace/features/F62.ts",
+          "app/src/workspace/windows/F62Window.tsx"
         ],
         "how": [
           {
@@ -18522,8 +18522,8 @@
           "test:ws-s-console-ui"
         ],
         "code": [
-          "app/src/workspace/features/F63.js",
-          "app/src/workspace/windows/F63Window.jsx"
+          "app/src/workspace/features/F63.ts",
+          "app/src/workspace/windows/F63Window.tsx"
         ],
         "how": [
           {
@@ -18608,8 +18608,8 @@
           "test:ws-finui-ui"
         ],
         "code": [
-          "app/src/workspace/features/F64.js",
-          "app/src/workspace/windows/F64Window.jsx"
+          "app/src/workspace/features/F64.ts",
+          "app/src/workspace/windows/F64Window.tsx"
         ],
         "how": [
           {
@@ -18694,8 +18694,8 @@
           "test:help-e4-transport"
         ],
         "code": [
-          "app/src/workspace/features/F65.js",
-          "app/src/workspace/windows/F65Window.jsx"
+          "app/src/workspace/features/F65.ts",
+          "app/src/workspace/windows/F65Window.tsx"
         ],
         "how": [
           {
@@ -18781,8 +18781,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F66.js",
-          "app/src/workspace/windows/F66Window.jsx"
+          "app/src/workspace/features/F66.ts",
+          "app/src/workspace/windows/F66Window.tsx"
         ],
         "how": [
           {
@@ -18865,8 +18865,8 @@
           "test:help-e4-transport"
         ],
         "code": [
-          "app/src/workspace/features/F67.js",
-          "app/src/workspace/windows/F67Window.jsx"
+          "app/src/workspace/features/F67.ts",
+          "app/src/workspace/windows/F67Window.tsx"
         ],
         "how": [
           {
@@ -18949,8 +18949,8 @@
           "test:ws-c10"
         ],
         "code": [
-          "app/src/workspace/features/F68.js",
-          "app/src/workspace/windows/F68Window.jsx"
+          "app/src/workspace/features/F68.ts",
+          "app/src/workspace/windows/F68Window.tsx"
         ],
         "how": [
           {
@@ -19032,8 +19032,8 @@
           "test:ws-c02-ui"
         ],
         "code": [
-          "app/src/workspace/features/F69.js",
-          "app/src/workspace/windows/F69Window.jsx"
+          "app/src/workspace/features/F69.ts",
+          "app/src/workspace/windows/F69Window.tsx"
         ],
         "how": [
           {
@@ -19118,8 +19118,8 @@
           "test:ws-s-console-ui"
         ],
         "code": [
-          "app/src/workspace/features/F70.js",
-          "app/src/workspace/windows/F70Window.jsx"
+          "app/src/workspace/features/F70.ts",
+          "app/src/workspace/windows/F70Window.tsx"
         ],
         "how": [
           {
@@ -19205,8 +19205,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F71.js",
-          "app/src/workspace/windows/F71Window.jsx"
+          "app/src/workspace/features/F71.ts",
+          "app/src/workspace/windows/F71Window.tsx"
         ],
         "how": [
           {
@@ -19292,8 +19292,8 @@
           "test:ws-c03-ui"
         ],
         "code": [
-          "app/src/workspace/features/F72.js",
-          "app/src/workspace/windows/F72Window.jsx"
+          "app/src/workspace/features/F72.ts",
+          "app/src/workspace/windows/F72Window.tsx"
         ],
         "how": [
           {
@@ -19380,8 +19380,8 @@
           "test:ws-finui-ui"
         ],
         "code": [
-          "app/src/workspace/features/F73.js",
-          "app/src/workspace/windows/F73Window.jsx"
+          "app/src/workspace/features/F73.ts",
+          "app/src/workspace/windows/F73Window.tsx"
         ],
         "how": [
           {
@@ -19468,8 +19468,8 @@
           "test:help-e4-userlist"
         ],
         "code": [
-          "app/src/workspace/features/F74.js",
-          "app/src/workspace/windows/F74Window.jsx"
+          "app/src/workspace/features/F74.ts",
+          "app/src/workspace/windows/F74Window.tsx"
         ],
         "how": [
           {
@@ -19558,8 +19558,8 @@
           "test:ws-w2"
         ],
         "code": [
-          "app/src/workspace/features/F75.js",
-          "app/src/workspace/windows/F75Window.jsx"
+          "app/src/workspace/features/F75.ts",
+          "app/src/workspace/windows/F75Window.tsx"
         ],
         "how": [
           {
@@ -19632,8 +19632,8 @@
         },
         "tests": [],
         "code": [
-          "app/src/workspace/features/F76.js",
-          "app/src/workspace/windows/F76Window.jsx"
+          "app/src/workspace/features/F76.ts",
+          "app/src/workspace/windows/F76Window.tsx"
         ],
         "how": [
           {
@@ -19714,8 +19714,8 @@
           "test:ws-finui-ui"
         ],
         "code": [
-          "app/src/workspace/features/F77.js",
-          "app/src/workspace/windows/F77Window.jsx"
+          "app/src/workspace/features/F77.ts",
+          "app/src/workspace/windows/F77Window.tsx"
         ],
         "how": [
           {
@@ -19797,8 +19797,8 @@
           "test:ws-finui-ui"
         ],
         "code": [
-          "app/src/workspace/features/F78.js",
-          "app/src/workspace/windows/F78Window.jsx"
+          "app/src/workspace/features/F78.ts",
+          "app/src/workspace/windows/F78Window.tsx"
         ],
         "how": [
           {
@@ -19874,8 +19874,8 @@
           "test:ws-pls-ui"
         ],
         "code": [
-          "app/src/workspace/features/F80.js",
-          "app/src/workspace/windows/F80Window.jsx"
+          "app/src/workspace/features/F80.ts",
+          "app/src/workspace/windows/F80Window.tsx"
         ],
         "how": [
           {
@@ -19956,8 +19956,8 @@
           "test:ws-c10"
         ],
         "code": [
-          "app/src/workspace/features/F84.js",
-          "app/src/workspace/windows/F84Window.jsx"
+          "app/src/workspace/features/F84.ts",
+          "app/src/workspace/windows/F84Window.tsx"
         ],
         "how": [
           {
@@ -20036,8 +20036,8 @@
         },
         "tests": [],
         "code": [
-          "app/src/workspace/features/F85.js",
-          "app/src/workspace/windows/F85Window.jsx"
+          "app/src/workspace/features/F85.ts",
+          "app/src/workspace/windows/F85Window.tsx"
         ],
         "how": [
           {
@@ -20116,8 +20116,8 @@
         },
         "tests": [],
         "code": [
-          "app/src/workspace/features/F86.js",
-          "app/src/workspace/windows/F86Window.jsx"
+          "app/src/workspace/features/F86.ts",
+          "app/src/workspace/windows/F86Window.tsx"
         ],
         "how": [
           {
@@ -20198,8 +20198,8 @@
           "test:ws-pls"
         ],
         "code": [
-          "app/src/workspace/features/F87.js",
-          "app/src/workspace/windows/F87Window.jsx"
+          "app/src/workspace/features/F87.ts",
+          "app/src/workspace/windows/F87Window.tsx"
         ],
         "how": [
           {
@@ -20278,8 +20278,8 @@
         },
         "tests": [],
         "code": [
-          "app/src/workspace/features/F88.js",
-          "app/src/workspace/windows/F88Window.jsx"
+          "app/src/workspace/features/F88.ts",
+          "app/src/workspace/windows/F88Window.tsx"
         ],
         "how": [
           {
@@ -20358,8 +20358,8 @@
         },
         "tests": [],
         "code": [
-          "app/src/workspace/features/F89.js",
-          "app/src/workspace/windows/F89Window.jsx"
+          "app/src/workspace/features/F89.ts",
+          "app/src/workspace/windows/F89Window.tsx"
         ],
         "how": [
           {
@@ -20441,8 +20441,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F90.js",
-          "app/src/workspace/windows/F90Window.jsx"
+          "app/src/workspace/features/F90.ts",
+          "app/src/workspace/windows/F90Window.tsx"
         ],
         "how": [
           {
@@ -20492,8 +20492,8 @@
           "test:ws-w1"
         ],
         "code": [
-          "app/src/workspace/features/F92.js",
-          "app/src/workspace/windows/F92Window.jsx"
+          "app/src/workspace/features/F92.ts",
+          "app/src/workspace/windows/F92Window.tsx"
         ],
         "how": [
           {
@@ -20574,8 +20574,8 @@
           "test:ws-w1-ui"
         ],
         "code": [
-          "app/src/workspace/features/F97.js",
-          "app/src/workspace/windows/F97Window.jsx"
+          "app/src/workspace/features/F97.ts",
+          "app/src/workspace/windows/F97Window.tsx"
         ],
         "how": [
           {
@@ -20658,8 +20658,8 @@
           "test:ws-w1-ui"
         ],
         "code": [
-          "app/src/workspace/features/F98.js",
-          "app/src/workspace/windows/F98Window.jsx"
+          "app/src/workspace/features/F98.ts",
+          "app/src/workspace/windows/F98Window.tsx"
         ],
         "how": [
           {
@@ -20742,8 +20742,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/F99.js",
-          "app/src/workspace/windows/F99Window.jsx"
+          "app/src/workspace/features/F99.ts",
+          "app/src/workspace/windows/F99Window.tsx"
         ],
         "how": [
           {
@@ -20828,8 +20828,8 @@
           "test:ws-w3"
         ],
         "code": [
-          "app/src/workspace/features/U01.js",
-          "app/src/workspace/windows/U01Window.jsx"
+          "app/src/workspace/features/U01.ts",
+          "app/src/workspace/windows/U01Window.tsx"
         ],
         "how": [
           {
@@ -20917,8 +20917,8 @@
           "test:ws-w2-ui"
         ],
         "code": [
-          "app/src/workspace/features/U02.js",
-          "app/src/workspace/windows/U02Window.jsx"
+          "app/src/workspace/features/U02.ts",
+          "app/src/workspace/windows/U02Window.tsx"
         ],
         "how": [
           {
@@ -21000,8 +21000,8 @@
           "test:ws-w2-ui"
         ],
         "code": [
-          "app/src/workspace/features/U03.js",
-          "app/src/workspace/windows/U03Window.jsx"
+          "app/src/workspace/features/U03.ts",
+          "app/src/workspace/windows/U03Window.tsx"
         ],
         "how": [
           {
@@ -21056,8 +21056,8 @@
           "test:ws-w2-ui"
         ],
         "code": [
-          "app/src/workspace/features/U04.js",
-          "app/src/workspace/windows/U04Window.jsx"
+          "app/src/workspace/features/U04.ts",
+          "app/src/workspace/windows/U04Window.tsx"
         ],
         "how": [
           {
@@ -21143,8 +21143,8 @@
           "test:ws-w2-ui"
         ],
         "code": [
-          "app/src/workspace/features/U05.js",
-          "app/src/workspace/windows/U05Window.jsx"
+          "app/src/workspace/features/U05.ts",
+          "app/src/workspace/windows/U05Window.tsx"
         ],
         "how": [
           {
@@ -21230,8 +21230,8 @@
           "test:ws-w3-ui"
         ],
         "code": [
-          "app/src/workspace/features/U06.js",
-          "app/src/workspace/windows/U06Window.jsx"
+          "app/src/workspace/features/U06.ts",
+          "app/src/workspace/windows/U06Window.tsx"
         ],
         "how": [
           {
@@ -21313,8 +21313,8 @@
           "test:ws-w3-ui"
         ],
         "code": [
-          "app/src/workspace/features/U07.js",
-          "app/src/workspace/windows/U07Window.jsx"
+          "app/src/workspace/features/U07.ts",
+          "app/src/workspace/windows/U07Window.tsx"
         ],
         "how": [
           {
@@ -21397,8 +21397,8 @@
           "test:ws-w3-ui"
         ],
         "code": [
-          "app/src/workspace/features/U08.js",
-          "app/src/workspace/windows/U08Window.jsx"
+          "app/src/workspace/features/U08.ts",
+          "app/src/workspace/windows/U08Window.tsx"
         ],
         "how": [
           {
@@ -21480,8 +21480,8 @@
           "test:ws-w3-ui"
         ],
         "code": [
-          "app/src/workspace/features/U09.js",
-          "app/src/workspace/windows/U09Window.jsx"
+          "app/src/workspace/features/U09.ts",
+          "app/src/workspace/windows/U09Window.tsx"
         ],
         "how": [
           {
@@ -21560,7 +21560,7 @@
           "test:ws-w2-ui"
         ],
         "code": [
-          "app/src/workspace/features/U10.js"
+          "app/src/workspace/features/U10.ts"
         ],
         "how": [
           {
@@ -21608,7 +21608,7 @@
           "test:ws-w2-ui"
         ],
         "code": [
-          "app/src/workspace/features/U11.js"
+          "app/src/workspace/features/U11.ts"
         ],
         "how": [
           {
@@ -21666,8 +21666,8 @@
           "test:ws-w3-ui"
         ],
         "code": [
-          "app/src/workspace/features/U12.js",
-          "app/src/workspace/windows/U12Window.jsx"
+          "app/src/workspace/features/U12.ts",
+          "app/src/workspace/windows/U12Window.tsx"
         ],
         "how": [
           {
@@ -21857,7 +21857,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/wsSettings.js"
+          "app/src/workspace/logic/wsSettings.ts"
         ],
         "how": [
           {
@@ -21973,7 +21973,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F40Window.jsx"
+          "app/src/workspace/windows/F40Window.tsx"
         ],
         "how": [
           {
@@ -22051,7 +22051,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/cmdScript.js"
+          "app/src/workspace/logic/cmdScript.ts"
         ],
         "how": [
           {
@@ -22094,7 +22094,7 @@
           "test:portfolio-group"
         ],
         "code": [
-          "app/src/workspace/logic/groupWork.js"
+          "app/src/workspace/logic/groupWork.ts"
         ],
         "how": [
           {
@@ -22137,7 +22137,7 @@
           "test:portfolio-group"
         ],
         "code": [
-          "app/src/workspace/logic/groupWork.js"
+          "app/src/workspace/logic/groupWork.ts"
         ],
         "how": [
           {
@@ -22179,7 +22179,7 @@
           "test:portfolio-group"
         ],
         "code": [
-          "app/src/workspace/logic/groupWork.js"
+          "app/src/workspace/logic/groupWork.ts"
         ],
         "how": [
           {
@@ -22373,7 +22373,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F23Window.jsx"
+          "app/src/workspace/windows/F23Window.tsx"
         ],
         "how": [
           {
@@ -22413,7 +22413,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F23Window.jsx"
+          "app/src/workspace/windows/F23Window.tsx"
         ],
         "how": [
           {
@@ -22757,7 +22757,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/exportFormats.js"
+          "app/src/workspace/logic/exportFormats.ts"
         ],
         "how": [
           {
@@ -22987,7 +22987,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/structures.js"
+          "app/src/workspace/logic/structures.ts"
         ],
         "how": [
           {
@@ -23103,7 +23103,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F01Window.jsx"
+          "app/src/workspace/windows/F01Window.tsx"
         ],
         "how": [
           {
@@ -23219,7 +23219,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/activityProps.js"
+          "app/src/workspace/logic/activityProps.ts"
         ],
         "how": [
           {
@@ -23335,7 +23335,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/structures.js"
+          "app/src/workspace/logic/structures.ts"
         ],
         "how": [
           {
@@ -23451,7 +23451,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/cmdAll.js"
+          "app/src/workspace/logic/cmdAll.ts"
         ],
         "how": [
           {
@@ -23795,7 +23795,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/analysis/gantt/materialRows.js"
+          "app/src/analysis/gantt/materialRows.ts"
         ],
         "how": [
           {
@@ -23873,7 +23873,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/analysis/gantt/colors.js"
+          "app/src/analysis/gantt/colors.ts"
         ],
         "how": [
           {
@@ -23951,7 +23951,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/analysis/gantt/timescale.js"
+          "app/src/analysis/gantt/timescale.ts"
         ],
         "how": [
           {
@@ -24069,9 +24069,9 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/menuBar.js",
-          "app/src/workspace/logic/riskMenu.js",
-          "app/src/workspace/logic/reportsMenu.js"
+          "app/src/workspace/logic/menuBar.ts",
+          "app/src/workspace/logic/riskMenu.ts",
+          "app/src/workspace/logic/reportsMenu.ts"
         ],
         "how": [
           {
@@ -24151,8 +24151,8 @@
           "test:gantt-selfields"
         ],
         "code": [
-          "app/src/workspace/logic/tableEngine.js",
-          "app/src/workspace/logic/eva.js",
+          "app/src/workspace/logic/tableEngine.ts",
+          "app/src/workspace/logic/eva.ts",
           "app/src/workspace/logic/spiderFieldList.js"
         ],
         "how": [
@@ -24193,8 +24193,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/analysis/gantt/resourceRows.js",
-          "app/src/analysis/gantt/asgTree.js"
+          "app/src/analysis/gantt/resourceRows.ts",
+          "app/src/analysis/gantt/asgTree.ts"
         ],
         "how": [
           {
@@ -24234,7 +24234,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/menuBar.js"
+          "app/src/workspace/logic/menuBar.ts"
         ],
         "how": [
           {
@@ -24274,7 +24274,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/tableEngine.js"
+          "app/src/workspace/logic/tableEngine.ts"
         ],
         "how": [
           {
@@ -24314,9 +24314,9 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/tableEngine.js",
-          "app/src/workspace/logic/riskTargets.js",
-          "app/src/analysis/parity/spiderRsc.js"
+          "app/src/workspace/logic/tableEngine.ts",
+          "app/src/workspace/logic/riskTargets.ts",
+          "app/src/analysis/parity/spiderRsc.ts"
         ],
         "how": [
           {
@@ -24356,7 +24356,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/analysis/gantt/materialRows.js"
+          "app/src/analysis/gantt/materialRows.ts"
         ],
         "how": [
           {
@@ -24512,7 +24512,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F55Window.jsx"
+          "app/src/workspace/windows/F55Window.tsx"
         ],
         "how": [
           {
@@ -24704,7 +24704,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F55Window.jsx"
+          "app/src/workspace/windows/F55Window.tsx"
         ],
         "how": [
           {
@@ -24820,7 +24820,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/views/analysis/timecost/Network.jsx"
+          "app/src/views/analysis/timecost/Network.tsx"
         ],
         "how": [
           {
@@ -24860,7 +24860,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/filterBuilder.js"
+          "app/src/workspace/logic/filterBuilder.ts"
         ],
         "how": [
           {
@@ -24976,7 +24976,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F55Window.jsx"
+          "app/src/workspace/windows/F55Window.tsx"
         ],
         "how": [
           {
@@ -25016,7 +25016,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/views/analysis/timecost/Network.jsx"
+          "app/src/views/analysis/timecost/Network.tsx"
         ],
         "how": [
           {
@@ -25064,20 +25064,20 @@
           "test:dashboard-addins"
         ],
         "code": [
-          "app/src/views/DashboardTab.jsx",
-          "app/src/state/dashboard.js",
-          "app/src/analysis/reports/charts.js",
+          "app/src/views/DashboardTab.tsx",
+          "app/src/state/dashboard.ts",
+          "app/src/analysis/reports/charts.ts",
           "app/src/workspace/logic/dashboardCompose.js",
-          "app/src/dashboard/board.js",
-          "app/src/dashboard/Board.jsx",
-          "app/src/dashboard/Chart.jsx",
+          "app/src/dashboard/board.ts",
+          "app/src/dashboard/Board.tsx",
+          "app/src/dashboard/Chart.tsx",
           "app/src/dashboard/describe.js",
-          "app/src/dashboard/catalogue.js",
+          "app/src/dashboard/catalogue.ts",
           "app/src/dashboard/query.js",
-          "app/src/dashboard/templates.js",
-          "app/src/dashboard/suggest.js",
-          "app/src/dashboard/addins.js",
-          "app/src/dashboard/tools.js"
+          "app/src/dashboard/templates.ts",
+          "app/src/dashboard/suggest.ts",
+          "app/src/dashboard/addins.ts",
+          "app/src/dashboard/tools.ts"
         ],
         "how": [
           {
@@ -25279,7 +25279,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/trendTable.js",
+          "app/src/workspace/logic/trendTable.ts",
           "app/src/workspace/logic/dashboardCompose.js"
         ],
         "how": [
@@ -25320,9 +25320,9 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F72Window.jsx",
-          "app/src/workspace/logic/lob.js",
-          "app/src/analysis/tlchart/derive.js"
+          "app/src/workspace/windows/F72Window.tsx",
+          "app/src/workspace/logic/lob.ts",
+          "app/src/analysis/tlchart/derive.ts"
         ],
         "how": [
           {
@@ -25400,7 +25400,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F72Window.jsx"
+          "app/src/workspace/windows/F72Window.tsx"
         ],
         "how": [
           {
@@ -25480,9 +25480,9 @@
           "test:wc-model2d"
         ],
         "code": [
-          "app/src/workspace/windows/F72Window.jsx",
-          "app/src/workspace/logic/model2d.js",
-          "app/src/workspace/windows/F49Model2d.jsx"
+          "app/src/workspace/windows/F72Window.tsx",
+          "app/src/workspace/logic/model2d.ts",
+          "app/src/workspace/windows/F49Model2d.tsx"
         ],
         "how": [
           {
@@ -25522,7 +25522,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F72Window.jsx"
+          "app/src/workspace/windows/F72Window.tsx"
         ],
         "how": [
           {
@@ -25638,7 +25638,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F40Window.jsx"
+          "app/src/workspace/windows/F40Window.tsx"
         ],
         "how": [
           {
@@ -25682,7 +25682,7 @@
         "code": [
           "app/src/i18n/ws/c01.json",
           "app/src/workspace/logic/spiderFieldList.js",
-          "app/src/views/GanttSelectFields.jsx",
+          "app/src/views/GanttSelectFields.tsx",
           "app/src/state/ganttView.js"
         ],
         "how": [
@@ -25837,7 +25837,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/costFormula.js"
+          "app/src/workspace/logic/costFormula.ts"
         ],
         "how": [
           {
@@ -25955,7 +25955,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/costFormula.js"
+          "app/src/workspace/logic/costFormula.ts"
         ],
         "how": [
           {
@@ -25997,7 +25997,7 @@
           "test:help-e1-centres"
         ],
         "code": [
-          "app/src/workspace/logic/costCentres.js"
+          "app/src/workspace/logic/costCentres.ts"
         ],
         "how": [
           {
@@ -26040,7 +26040,7 @@
         ],
         "code": [
           "app/src/workspace/logic/costModel.js",
-          "app/src/workspace/logic/periods.js"
+          "app/src/workspace/logic/periods.ts"
         ],
         "how": [
           {
@@ -26161,7 +26161,7 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/logic/phaseOps.js"
+          "app/src/workspace/logic/phaseOps.ts"
         ],
         "how": [
           {
@@ -26201,7 +26201,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/phaseOps.js"
+          "app/src/workspace/logic/phaseOps.ts"
         ],
         "how": [
           {
@@ -26244,7 +26244,7 @@
           "test:portfolio-group"
         ],
         "code": [
-          "app/src/workspace/logic/groupWork.js"
+          "app/src/workspace/logic/groupWork.ts"
         ],
         "how": [
           {
@@ -26284,7 +26284,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/spiderColumns.js"
+          "app/src/workspace/logic/spiderColumns.ts"
         ],
         "how": [
           {
@@ -26324,7 +26324,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/activityProps.js"
+          "app/src/workspace/logic/activityProps.ts"
         ],
         "how": [
           {
@@ -26364,7 +26364,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/activityProps.js"
+          "app/src/workspace/logic/activityProps.ts"
         ],
         "how": [
           {
@@ -26404,7 +26404,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/priorityModel.js"
+          "app/src/workspace/logic/priorityModel.ts"
         ],
         "how": [
           {
@@ -26482,8 +26482,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/assignCalc.js",
-          "app/src/workspace/logic/activityProps.js"
+          "app/src/workspace/logic/assignCalc.ts",
+          "app/src/workspace/logic/activityProps.ts"
         ],
         "how": [
           {
@@ -26563,7 +26563,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/cmdSched.js",
+          "app/src/workspace/logic/cmdSched.ts",
           "app/src/i18n/ws/c04.json"
         ],
         "how": [
@@ -26604,7 +26604,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F19Adjust.jsx"
+          "app/src/workspace/windows/F19Adjust.tsx"
         ],
         "how": [
           {
@@ -26685,8 +26685,8 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/logic/filterBuilder.js",
-          "app/src/workspace/logic/reportsMenu.js"
+          "app/src/workspace/logic/filterBuilder.ts",
+          "app/src/workspace/logic/reportsMenu.ts"
         ],
         "how": [
           {
@@ -26766,8 +26766,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/links.js",
-          "app/src/workspace/windows/F15Window.jsx",
+          "app/src/workspace/logic/links.ts",
+          "app/src/workspace/windows/F15Window.tsx",
           "app/src/views/GanttInteract.jsx"
         ],
         "how": [
@@ -26810,7 +26810,7 @@
           "test:e2-links"
         ],
         "code": [
-          "app/src/workspace/logic/links.js"
+          "app/src/workspace/logic/links.ts"
         ],
         "how": [
           {
@@ -26852,9 +26852,9 @@
           "test:props-windows"
         ],
         "code": [
-          "app/src/workspace/windows/F15Window.jsx",
-          "app/src/workspace/logic/links.js",
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/windows/F15Window.tsx",
+          "app/src/workspace/logic/links.ts",
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -26896,8 +26896,8 @@
           "test:props-windows"
         ],
         "code": [
-          "app/src/workspace/windows/F15Window.jsx",
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/windows/F15Window.tsx",
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -26937,7 +26937,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/links.js"
+          "app/src/workspace/logic/links.ts"
         ],
         "how": [
           {
@@ -27018,8 +27018,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/links.js",
-          "app/src/workspace/windows/F15Window.jsx"
+          "app/src/workspace/logic/links.ts",
+          "app/src/workspace/windows/F15Window.tsx"
         ],
         "how": [
           {
@@ -27062,9 +27062,9 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/windows/F55Window.jsx",
-          "app/src/workspace/windows/SceneSvg.jsx",
-          "app/src/workspace/shell/NavBody.jsx",
+          "app/src/workspace/windows/F55Window.tsx",
+          "app/src/workspace/windows/SceneSvg.tsx",
+          "app/src/workspace/shell/NavBody.tsx",
           "app/src/workspace/quick/DndLayer.jsx"
         ],
         "how": [
@@ -27108,7 +27108,7 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/windows/F55Window.jsx"
+          "app/src/workspace/windows/F55Window.tsx"
         ],
         "how": [
           {
@@ -27150,9 +27150,9 @@
           "test:props-windows"
         ],
         "code": [
-          "app/src/workspace/logic/loading.js",
-          "app/src/analysis/gantt/resourceRows.js",
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/logic/loading.ts",
+          "app/src/analysis/gantt/resourceRows.ts",
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -27194,11 +27194,11 @@
           "test:props-windows"
         ],
         "code": [
-          "app/src/workspace/windows/F14Window.jsx",
+          "app/src/workspace/windows/F14Window.tsx",
           "app/src/views/GanttInteract.jsx",
-          "app/src/workspace/windows/F14Edit.jsx",
-          "app/src/workspace/logic/propsKit.js",
-          "app/src/workspace/logic/ganttCmds.js"
+          "app/src/workspace/windows/F14Edit.tsx",
+          "app/src/workspace/logic/propsKit.ts",
+          "app/src/workspace/logic/ganttCmds.ts"
         ],
         "how": [
           {
@@ -27241,8 +27241,8 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/windows/F21Window.jsx",
-          "app/src/workspace/logic/structures.js"
+          "app/src/workspace/windows/F21Window.tsx",
+          "app/src/workspace/logic/structures.ts"
         ],
         "how": [
           {
@@ -27282,8 +27282,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F17Window.jsx",
-          "app/src/workspace/logic/resMaster.js"
+          "app/src/workspace/windows/F17Window.tsx",
+          "app/src/workspace/logic/resMaster.ts"
         ],
         "how": [
           {
@@ -27326,8 +27326,8 @@
           "test:props-windows-ui"
         ],
         "code": [
-          "app/src/workspace/windows/F17Window.jsx",
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/windows/F17Window.tsx",
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -27367,7 +27367,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -27407,7 +27407,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/resMaster.js"
+          "app/src/workspace/logic/resMaster.ts"
         ],
         "how": [
           {
@@ -27491,7 +27491,7 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/windows/F14Window.jsx",
+          "app/src/workspace/windows/F14Window.tsx",
           "app/src/views/GanttInteract.jsx"
         ],
         "how": [
@@ -27534,8 +27534,8 @@
           "test:props-windows"
         ],
         "code": [
-          "app/src/workspace/logic/propsKit.js",
-          "app/src/workspace/logic/ganttCmds.js"
+          "app/src/workspace/logic/propsKit.ts",
+          "app/src/workspace/logic/ganttCmds.ts"
         ],
         "how": [
           {
@@ -27575,8 +27575,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/crews.js",
-          "app/src/workspace/windows/F51Window.jsx"
+          "app/src/workspace/logic/crews.ts",
+          "app/src/workspace/windows/F51Window.tsx"
         ],
         "how": [
           {
@@ -27616,7 +27616,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/crews.js"
+          "app/src/workspace/logic/crews.ts"
         ],
         "how": [
           {
@@ -27658,7 +27658,7 @@
           "test:help-e1-centreqty"
         ],
         "code": [
-          "app/src/workspace/logic/resMaster.js"
+          "app/src/workspace/logic/resMaster.ts"
         ],
         "how": [
           {
@@ -27698,8 +27698,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F57Window.jsx",
-          "app/src/workspace/logic/periods.js"
+          "app/src/workspace/windows/F57Window.tsx",
+          "app/src/workspace/logic/periods.ts"
         ],
         "how": [
           {
@@ -27739,7 +27739,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/periods.js"
+          "app/src/workspace/logic/periods.ts"
         ],
         "how": [
           {
@@ -27782,9 +27782,9 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/overtime.js",
-          "app/src/workspace/logic/overtimeObjects.js",
-          "app/src/workspace/windows/F57Window.jsx"
+          "app/src/workspace/logic/overtime.ts",
+          "app/src/workspace/logic/overtimeObjects.ts",
+          "app/src/workspace/windows/F57Window.tsx"
         ],
         "how": [
           {
@@ -27824,8 +27824,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/periods.js",
-          "app/src/workspace/logic/activityProps.js"
+          "app/src/workspace/logic/periods.ts",
+          "app/src/workspace/logic/activityProps.ts"
         ],
         "how": [
           {
@@ -27866,7 +27866,7 @@
         "tests": [],
         "code": [
           "app/src/workspace/logic/resModel.js",
-          "app/src/workspace/logic/assignCalc.js"
+          "app/src/workspace/logic/assignCalc.ts"
         ],
         "how": [
           {
@@ -27908,8 +27908,8 @@
           "test:ws-c05"
         ],
         "code": [
-          "app/src/workspace/windows/F11Window.jsx",
-          "app/src/workspace/logic/spiderColumns.js"
+          "app/src/workspace/windows/F11Window.tsx",
+          "app/src/workspace/logic/spiderColumns.ts"
         ],
         "how": [
           {
@@ -27950,7 +27950,7 @@
         "tests": [],
         "code": [
           "app/src/workspace/logic/resModel.js",
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -27992,7 +27992,7 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -28034,8 +28034,8 @@
           "test:help-e1-cost"
         ],
         "code": [
-          "app/src/workspace/logic/activityTypes.js",
-          "app/src/workspace/logic/propsKit.js",
+          "app/src/workspace/logic/activityTypes.ts",
+          "app/src/workspace/logic/propsKit.ts",
           "app/src/workspace/logic/costModel.js"
         ],
         "how": [
@@ -28079,8 +28079,8 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/logic/ganttAsgMenu.js",
-          "app/src/state/ganttViewHelpers.js"
+          "app/src/workspace/logic/ganttAsgMenu.ts",
+          "app/src/state/ganttViewHelpers.ts"
         ],
         "how": [
           {
@@ -28162,8 +28162,8 @@
           "test:help-e1-prodperiods"
         ],
         "code": [
-          "app/src/workspace/logic/periods.js",
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/logic/periods.ts",
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -28206,7 +28206,7 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/windows/F11Window.jsx"
+          "app/src/workspace/windows/F11Window.tsx"
         ],
         "how": [
           {
@@ -28284,7 +28284,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/crews.js"
+          "app/src/workspace/logic/crews.ts"
         ],
         "how": [
           {
@@ -28328,7 +28328,7 @@
           "test:help-e1-teamengine"
         ],
         "code": [
-          "app/src/workspace/logic/crews.js"
+          "app/src/workspace/logic/crews.ts"
         ],
         "how": [
           {
@@ -28368,7 +28368,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F51Window.jsx"
+          "app/src/workspace/windows/F51Window.tsx"
         ],
         "how": [
           {
@@ -28410,7 +28410,7 @@
           "test:props-windows"
         ],
         "code": [
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -28453,8 +28453,8 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/analysis/gantt/asgTree.js",
-          "app/src/workspace/logic/ganttAsgMenu.js"
+          "app/src/analysis/gantt/asgTree.ts",
+          "app/src/workspace/logic/ganttAsgMenu.ts"
         ],
         "how": [
           {
@@ -28495,7 +28495,7 @@
         "tests": [],
         "code": [
           "app/src/workspace/logic/materials.js",
-          "app/src/workspace/logic/limitUse.js"
+          "app/src/workspace/logic/limitUse.ts"
         ],
         "how": [
           {
@@ -28575,7 +28575,7 @@
           "test:props-windows"
         ],
         "code": [
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -28656,7 +28656,7 @@
         "tests": [],
         "code": [
           "app/src/workspace/logic/materials.js",
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -28696,8 +28696,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/structures.js",
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/logic/structures.ts",
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -28738,7 +28738,7 @@
         "tests": [],
         "code": [
           "app/src/workspace/logic/materials.js",
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -28778,7 +28778,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -28972,7 +28972,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/calendarBook.js"
+          "app/src/workspace/logic/calendarBook.ts"
         ],
         "how": [
           {
@@ -29012,7 +29012,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/filterBuilder.js"
+          "app/src/workspace/logic/filterBuilder.ts"
         ],
         "how": [
           {
@@ -29055,7 +29055,7 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/logic/formula.js"
+          "app/src/workspace/logic/formula.ts"
         ],
         "how": [
           {
@@ -29097,7 +29097,7 @@
           "test:wc-formula"
         ],
         "code": [
-          "app/src/workspace/logic/formula.js"
+          "app/src/workspace/logic/formula.ts"
         ],
         "how": [
           {
@@ -29141,7 +29141,7 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/logic/formula.js"
+          "app/src/workspace/logic/formula.ts"
         ],
         "how": [
           {
@@ -29297,7 +29297,7 @@
           "test:wc-markers"
         ],
         "code": [
-          "app/src/workspace/windows/F52Markers.jsx"
+          "app/src/workspace/windows/F52Markers.tsx"
         ],
         "how": [
           {
@@ -29377,7 +29377,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/refBooks.js"
+          "app/src/workspace/logic/refBooks.ts"
         ],
         "how": [
           {
@@ -29417,7 +29417,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/trendTable.js"
+          "app/src/workspace/logic/trendTable.ts"
         ],
         "how": [
           {
@@ -29535,7 +29535,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/undoHistory.js"
+          "app/src/workspace/logic/undoHistory.ts"
         ],
         "how": [
           {
@@ -29615,7 +29615,7 @@
           "test:sch002"
         ],
         "code": [
-          "app/src/workspace/logic/calcOptions.js"
+          "app/src/workspace/logic/calcOptions.ts"
         ],
         "how": [
           {
@@ -29655,7 +29655,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F18Prev.jsx"
+          "app/src/workspace/windows/F18Prev.tsx"
         ],
         "how": [
           {
@@ -29695,7 +29695,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/calcOptions.js"
+          "app/src/workspace/logic/calcOptions.ts"
         ],
         "how": [
           {
@@ -29737,7 +29737,7 @@
           "test:wc-overload-bar"
         ],
         "code": [
-          "app/src/workspace/logic/calcCommands.js"
+          "app/src/workspace/logic/calcCommands.ts"
         ],
         "how": [
           {
@@ -29779,8 +29779,8 @@
           "test:wc-overload-bar"
         ],
         "code": [
-          "app/src/workspace/logic/calcReport.js",
-          "app/src/workspace/windows/F14Window.jsx",
+          "app/src/workspace/logic/calcReport.ts",
+          "app/src/workspace/windows/F14Window.tsx",
           "app/src/state/ganttView.js"
         ],
         "how": [
@@ -29862,7 +29862,7 @@
         "tests": [],
         "code": [
           "app/src/workspace/logic/costModel.js",
-          "app/src/workspace/logic/payments.js"
+          "app/src/workspace/logic/payments.ts"
         ],
         "how": [
           {
@@ -29902,7 +29902,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/npvIrr.js"
+          "app/src/workspace/logic/npvIrr.ts"
         ],
         "how": [
           {
@@ -29942,7 +29942,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F73Fields.jsx"
+          "app/src/workspace/windows/F73Fields.tsx"
         ],
         "how": [
           {
@@ -29982,7 +29982,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/perfInput.js"
+          "app/src/workspace/logic/perfInput.ts"
         ],
         "how": [
           {
@@ -30060,7 +30060,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F34Window.jsx"
+          "app/src/workspace/windows/F34Window.tsx"
         ],
         "how": [
           {
@@ -30100,7 +30100,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/perfInput.js"
+          "app/src/workspace/logic/perfInput.ts"
         ],
         "how": [
           {
@@ -30140,8 +30140,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F67Window.jsx",
-          "app/src/workspace/logic/measure.js"
+          "app/src/workspace/windows/F67Window.tsx",
+          "app/src/workspace/logic/measure.ts"
         ],
         "how": [
           {
@@ -30181,7 +30181,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/measure.js"
+          "app/src/workspace/logic/measure.ts"
         ],
         "how": [
           {
@@ -30261,7 +30261,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F34Window.jsx"
+          "app/src/workspace/windows/F34Window.tsx"
         ],
         "how": [
           {
@@ -30303,9 +30303,9 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/perfInput.js",
-          "app/src/workspace/windows/F34Window.jsx",
-          "app/src/workspace/windows/F34Pages.jsx"
+          "app/src/workspace/logic/perfInput.ts",
+          "app/src/workspace/windows/F34Window.tsx",
+          "app/src/workspace/windows/F34Pages.tsx"
         ],
         "how": [
           {
@@ -30345,7 +30345,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/cmdRegBStatus.js"
+          "app/src/workspace/logic/cmdRegBStatus.ts"
         ],
         "how": [
           {
@@ -30387,8 +30387,8 @@
           "test:help-e1-eva"
         ],
         "code": [
-          "app/src/workspace/logic/eva.js",
-          "app/src/workspace/logic/eva.js"
+          "app/src/workspace/logic/eva.ts",
+          "app/src/workspace/logic/eva.ts"
         ],
         "how": [
           {
@@ -30428,7 +30428,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/trendTable.js"
+          "app/src/workspace/logic/trendTable.ts"
         ],
         "how": [
           {
@@ -30468,8 +30468,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/compare.js",
-          "app/src/workspace/windows/F36Window.jsx"
+          "app/src/workspace/logic/compare.ts",
+          "app/src/workspace/windows/F36Window.tsx"
         ],
         "how": [
           {
@@ -30509,7 +30509,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/cmdAll.js"
+          "app/src/workspace/logic/cmdAll.ts"
         ],
         "how": [
           {
@@ -30625,7 +30625,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/riskVersions.js"
+          "app/src/workspace/logic/riskVersions.ts"
         ],
         "how": [
           {
@@ -30705,7 +30705,7 @@
           "test:help-e1-mcvalues"
         ],
         "code": [
-          "app/src/workspace/logic/mcSetup.js"
+          "app/src/workspace/logic/mcSetup.ts"
         ],
         "how": [
           {
@@ -30745,7 +30745,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F98Window.jsx"
+          "app/src/workspace/windows/F98Window.tsx"
         ],
         "how": [
           {
@@ -30827,8 +30827,8 @@
           "test:wc-risk-spider"
         ],
         "code": [
-          "app/src/workspace/windows/F66Dist.jsx",
-          "app/src/workspace/windows/F66Spider.jsx"
+          "app/src/workspace/windows/F66Dist.tsx",
+          "app/src/workspace/windows/F66Spider.tsx"
         ],
         "how": [
           {
@@ -30906,8 +30906,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F66Window.jsx",
-          "app/src/workspace/logic/mcSetup.js"
+          "app/src/workspace/windows/F66Window.tsx",
+          "app/src/workspace/logic/mcSetup.ts"
         ],
         "how": [
           {
@@ -30949,9 +30949,9 @@
           "test:wc-risk-spider"
         ],
         "code": [
-          "app/src/workspace/logic/switches.js",
-          "app/src/workspace/logic/activityProps.js",
-          "app/src/analysis/risk/spiderRisk.js"
+          "app/src/workspace/logic/switches.ts",
+          "app/src/workspace/logic/activityProps.ts",
+          "app/src/analysis/risk/spiderRisk.ts"
         ],
         "how": [
           {
@@ -30993,7 +30993,7 @@
           "test:wc-risk-spider"
         ],
         "code": [
-          "app/src/analysis/risk/spiderRisk.js"
+          "app/src/analysis/risk/spiderRisk.ts"
         ],
         "how": [
           {
@@ -31111,8 +31111,8 @@
           "test:wc-risk-spider"
         ],
         "code": [
-          "app/src/workspace/logic/mcSetup.js",
-          "app/src/analysis/risk/spiderRisk.js"
+          "app/src/workspace/logic/mcSetup.ts",
+          "app/src/analysis/risk/spiderRisk.ts"
         ],
         "how": [
           {
@@ -31152,7 +31152,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/analysis/risk/spiderRisk.js"
+          "app/src/analysis/risk/spiderRisk.ts"
         ],
         "how": [
           {
@@ -31194,8 +31194,8 @@
           "test:wc-risk-spider"
         ],
         "code": [
-          "app/src/workspace/logic/calendarBook.js",
-          "app/src/analysis/risk/spiderRisk.js"
+          "app/src/workspace/logic/calendarBook.ts",
+          "app/src/analysis/risk/spiderRisk.ts"
         ],
         "how": [
           {
@@ -31237,7 +31237,7 @@
           "test:wc-risk-spider"
         ],
         "code": [
-          "app/src/workspace/windows/F66Window.jsx"
+          "app/src/workspace/windows/F66Window.tsx"
         ],
         "how": [
           {
@@ -31277,7 +31277,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/trendTable.js"
+          "app/src/workspace/logic/trendTable.ts"
         ],
         "how": [
           {
@@ -31317,7 +31317,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/reportTemplates.js"
+          "app/src/workspace/logic/reportTemplates.ts"
         ],
         "how": [
           {
@@ -31397,9 +31397,9 @@
           "test:wc-risk-spider"
         ],
         "code": [
-          "app/src/workspace/logic/mcSetup.js",
-          "app/src/analysis/risk/spiderRisk.js",
-          "app/src/workspace/windows/F66Spider.jsx"
+          "app/src/workspace/logic/mcSetup.ts",
+          "app/src/analysis/risk/spiderRisk.ts",
+          "app/src/workspace/windows/F66Spider.tsx"
         ],
         "how": [
           {
@@ -31485,8 +31485,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F47Window.jsx",
-          "app/src/workspace/logic/reportGrid.js"
+          "app/src/workspace/windows/F47Window.tsx",
+          "app/src/workspace/logic/reportGrid.ts"
         ],
         "how": [
           {
@@ -31640,7 +31640,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F46Window.jsx"
+          "app/src/workspace/windows/F46Window.tsx"
         ],
         "how": [
           {
@@ -31680,7 +31680,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/reportVariance.js"
+          "app/src/workspace/logic/reportVariance.ts"
         ],
         "how": [
           {
@@ -31720,7 +31720,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/trendTable.js"
+          "app/src/workspace/logic/trendTable.ts"
         ],
         "how": [
           {
@@ -31760,7 +31760,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/control.js"
+          "app/src/workspace/logic/control.ts"
         ],
         "how": [
           {
@@ -31800,7 +31800,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/reportTemplates.js"
+          "app/src/workspace/logic/reportTemplates.ts"
         ],
         "how": [
           {
@@ -31840,7 +31840,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/reportTemplates.js"
+          "app/src/workspace/logic/reportTemplates.ts"
         ],
         "how": [
           {
@@ -31880,8 +31880,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/eva.js",
-          "app/src/workspace/logic/reportTemplates.js"
+          "app/src/workspace/logic/eva.ts",
+          "app/src/workspace/logic/reportTemplates.ts"
         ],
         "how": [
           {
@@ -31921,7 +31921,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/reportVariance.js"
+          "app/src/workspace/logic/reportVariance.ts"
         ],
         "how": [
           {
@@ -31961,7 +31961,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/docSheets.js"
+          "app/src/workspace/logic/docSheets.ts"
         ],
         "how": [
           {
@@ -32001,8 +32001,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/docSheets.js",
-          "app/src/workspace/windows/F70Window.jsx"
+          "app/src/workspace/logic/docSheets.ts",
+          "app/src/workspace/windows/F70Window.tsx"
         ],
         "how": [
           {
@@ -32082,8 +32082,8 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/windows/F70Window.jsx",
-          "app/src/workspace/logic/docSheets.js"
+          "app/src/workspace/windows/F70Window.tsx",
+          "app/src/workspace/logic/docSheets.ts"
         ],
         "how": [
           {
@@ -32125,9 +32125,9 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/docSheets.js",
-          "app/src/workspace/logic/refBooks.js",
-          "app/src/workspace/windows/F70Window.jsx"
+          "app/src/workspace/logic/docSheets.ts",
+          "app/src/workspace/logic/refBooks.ts",
+          "app/src/workspace/windows/F70Window.tsx"
         ],
         "how": [
           {
@@ -32169,8 +32169,8 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/docSheets.js",
-          "app/src/workspace/windows/F70Window.jsx"
+          "app/src/workspace/logic/docSheets.ts",
+          "app/src/workspace/windows/F70Window.tsx"
         ],
         "how": [
           {
@@ -32210,8 +32210,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/docSheets.js",
-          "app/src/workspace/windows/F70Window.jsx"
+          "app/src/workspace/logic/docSheets.ts",
+          "app/src/workspace/windows/F70Window.tsx"
         ],
         "how": [
           {
@@ -32251,7 +32251,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/normBooks.js"
+          "app/src/workspace/logic/normBooks.ts"
         ],
         "how": [
           {
@@ -32333,10 +32333,10 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/dtTablesBooks.js",
-          "app/src/workspace/logic/normBooks.js",
-          "app/src/workspace/logic/perfInput.js",
-          "app/src/workspace/windows/F34Window.jsx"
+          "app/src/workspace/logic/dtTablesBooks.ts",
+          "app/src/workspace/logic/normBooks.ts",
+          "app/src/workspace/logic/perfInput.ts",
+          "app/src/workspace/windows/F34Window.tsx"
         ],
         "how": [
           {
@@ -32378,8 +32378,8 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/dtTablesBooks.js",
-          "app/src/workspace/logic/pbsEdit.js"
+          "app/src/workspace/logic/dtTablesBooks.ts",
+          "app/src/workspace/logic/pbsEdit.ts"
         ],
         "how": [
           {
@@ -32419,7 +32419,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/normBooks.js"
+          "app/src/workspace/logic/normBooks.ts"
         ],
         "how": [
           {
@@ -32499,8 +32499,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/normBooks.js",
-          "app/src/workspace/logic/calendarBook.js"
+          "app/src/workspace/logic/normBooks.ts",
+          "app/src/workspace/logic/calendarBook.ts"
         ],
         "how": [
           {
@@ -32542,7 +32542,7 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/dtTablesBooks.js"
+          "app/src/workspace/logic/dtTablesBooks.ts"
         ],
         "how": [
           {
@@ -32582,7 +32582,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/normBooks.js"
+          "app/src/workspace/logic/normBooks.ts"
         ],
         "how": [
           {
@@ -32622,7 +32622,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/normBooks.js"
+          "app/src/workspace/logic/normBooks.ts"
         ],
         "how": [
           {
@@ -32662,7 +32662,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/normBooks.js"
+          "app/src/workspace/logic/normBooks.ts"
         ],
         "how": [
           {
@@ -32704,10 +32704,10 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/dtTablesBooks.js",
-          "app/src/workspace/logic/linearChars.js",
-          "app/src/workspace/logic/lob.js",
-          "app/src/workspace/windows/F48Window.jsx"
+          "app/src/workspace/logic/dtTablesBooks.ts",
+          "app/src/workspace/logic/linearChars.ts",
+          "app/src/workspace/logic/lob.ts",
+          "app/src/workspace/windows/F48Window.tsx"
         ],
         "how": [
           {
@@ -32787,7 +32787,7 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/dtTablesBooks.js"
+          "app/src/workspace/logic/dtTablesBooks.ts"
         ],
         "how": [
           {
@@ -32829,8 +32829,8 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/periods.js",
-          "app/src/workspace/logic/dtTablesBooks.js"
+          "app/src/workspace/logic/periods.ts",
+          "app/src/workspace/logic/dtTablesBooks.ts"
         ],
         "how": [
           {
@@ -32870,7 +32870,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/access.js"
+          "app/src/workspace/logic/access.ts"
         ],
         "how": [
           {
@@ -32912,8 +32912,8 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/periods.js",
-          "app/src/workspace/logic/dtTablesBooks.js"
+          "app/src/workspace/logic/periods.ts",
+          "app/src/workspace/logic/dtTablesBooks.ts"
         ],
         "how": [
           {
@@ -32953,7 +32953,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/docSheets.js"
+          "app/src/workspace/logic/docSheets.ts"
         ],
         "how": [
           {
@@ -32993,7 +32993,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/normBooks.js"
+          "app/src/workspace/logic/normBooks.ts"
         ],
         "how": [
           {
@@ -33035,9 +33035,9 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/overtime.js",
-          "app/src/workspace/logic/dtTablesBooks.js",
-          "app/src/workspace/logic/overtimeObjects.js"
+          "app/src/workspace/logic/overtime.ts",
+          "app/src/workspace/logic/dtTablesBooks.ts",
+          "app/src/workspace/logic/overtimeObjects.ts"
         ],
         "how": [
           {
@@ -33079,7 +33079,7 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/logic/dtTablesBooks.js"
+          "app/src/workspace/logic/dtTablesBooks.ts"
         ],
         "how": [
           {
@@ -33119,7 +33119,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/normBooks.js"
+          "app/src/workspace/logic/normBooks.ts"
         ],
         "how": [
           {
@@ -33159,7 +33159,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/reportTemplates.js"
+          "app/src/workspace/logic/reportTemplates.ts"
         ],
         "how": [
           {
@@ -33199,8 +33199,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/docSheets.js",
-          "app/src/workspace/logic/cmdRef.js"
+          "app/src/workspace/logic/docSheets.ts",
+          "app/src/workspace/logic/cmdRef.ts"
         ],
         "how": [
           {
@@ -33240,8 +33240,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/docSheets.js",
-          "app/src/workspace/logic/cmdRef.js"
+          "app/src/workspace/logic/docSheets.ts",
+          "app/src/workspace/logic/cmdRef.ts"
         ],
         "how": [
           {
@@ -33281,8 +33281,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/cmdScript.js",
-          "app/src/workspace/logic/cmdAll.js"
+          "app/src/workspace/logic/cmdScript.ts",
+          "app/src/workspace/logic/cmdAll.ts"
         ],
         "how": [
           {
@@ -33322,8 +33322,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/scriptLib.js",
-          "app/src/workspace/windows/F71Window.jsx"
+          "app/src/workspace/logic/scriptLib.ts",
+          "app/src/workspace/windows/F71Window.tsx"
         ],
         "how": [
           {
@@ -33365,7 +33365,7 @@
           "test:script-hooks"
         ],
         "code": [
-          "app/src/workspace/logic/scriptHooks.js"
+          "app/src/workspace/logic/scriptHooks.ts"
         ],
         "how": [
           {
@@ -33407,8 +33407,8 @@
           "test:script-hooks"
         ],
         "code": [
-          "app/src/workspace/logic/scriptLib.js",
-          "app/src/workspace/logic/scriptHooks.js"
+          "app/src/workspace/logic/scriptLib.ts",
+          "app/src/workspace/logic/scriptHooks.ts"
         ],
         "how": [
           {
@@ -33488,8 +33488,8 @@
           "test:script-hooks"
         ],
         "code": [
-          "app/src/workspace/logic/scriptLib.js",
-          "app/src/workspace/logic/scriptHooks.js"
+          "app/src/workspace/logic/scriptLib.ts",
+          "app/src/workspace/logic/scriptHooks.ts"
         ],
         "how": [
           {
@@ -33531,9 +33531,9 @@
           "test:print-setup"
         ],
         "code": [
-          "app/src/workspace/logic/printSetup.js",
-          "app/src/workspace/logic/printModel.js",
-          "app/src/workspace/windows/F47PrintMore.jsx"
+          "app/src/workspace/logic/printSetup.ts",
+          "app/src/workspace/logic/printModel.ts",
+          "app/src/workspace/windows/F47PrintMore.tsx"
         ],
         "how": [
           {
@@ -33575,7 +33575,7 @@
           "test:print-setup"
         ],
         "code": [
-          "app/src/workspace/logic/printSetup.js"
+          "app/src/workspace/logic/printSetup.ts"
         ],
         "how": [
           {
@@ -33617,8 +33617,8 @@
           "test:portfolio-group"
         ],
         "code": [
-          "app/src/workspace/windows/F75Window.jsx",
-          "app/src/workspace/logic/groupWork.js"
+          "app/src/workspace/windows/F75Window.tsx",
+          "app/src/workspace/logic/groupWork.ts"
         ],
         "how": [
           {
@@ -33661,8 +33661,8 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/windows/F21Window.jsx",
-          "app/src/workspace/logic/groupWork.js"
+          "app/src/workspace/windows/F21Window.tsx",
+          "app/src/workspace/logic/groupWork.ts"
         ],
         "how": [
           {
@@ -33704,8 +33704,8 @@
           "test:portfolio-group"
         ],
         "code": [
-          "app/src/workspace/logic/access.js",
-          "app/src/workspace/logic/groupWork.js"
+          "app/src/workspace/logic/access.ts",
+          "app/src/workspace/logic/groupWork.ts"
         ],
         "how": [
           {
@@ -33745,7 +33745,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/access.js"
+          "app/src/workspace/logic/access.ts"
         ],
         "how": [
           {
@@ -33787,7 +33787,7 @@
           "test:access-rules"
         ],
         "code": [
-          "app/src/workspace/logic/access.js"
+          "app/src/workspace/logic/access.ts"
         ],
         "how": [
           {
@@ -33827,8 +33827,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/loginGate.js",
-          "app/src/workspace/logic/access.js"
+          "app/src/workspace/logic/loginGate.ts",
+          "app/src/workspace/logic/access.ts"
         ],
         "how": [
           {
@@ -33870,7 +33870,7 @@
           "test:access-rules"
         ],
         "code": [
-          "app/src/workspace/logic/access.js"
+          "app/src/workspace/logic/access.ts"
         ],
         "how": [
           {
@@ -33912,7 +33912,7 @@
           "test:portfolio-props"
         ],
         "code": [
-          "app/src/workspace/logic/portfolioProps.js"
+          "app/src/workspace/logic/portfolioProps.ts"
         ],
         "how": [
           {
@@ -33954,7 +33954,7 @@
           "test:portfolio-props"
         ],
         "code": [
-          "app/src/workspace/logic/portfolioProps.js"
+          "app/src/workspace/logic/portfolioProps.ts"
         ],
         "how": [
           {
@@ -33996,7 +33996,7 @@
           "test:portfolio-props"
         ],
         "code": [
-          "app/src/workspace/logic/portfolioProps.js"
+          "app/src/workspace/logic/portfolioProps.ts"
         ],
         "how": [
           {
@@ -34038,7 +34038,7 @@
           "test:portfolio-props"
         ],
         "code": [
-          "app/src/workspace/logic/portfolioProps.js"
+          "app/src/workspace/logic/portfolioProps.ts"
         ],
         "how": [
           {
@@ -34080,9 +34080,9 @@
           "test:portfolio-props"
         ],
         "code": [
-          "app/src/workspace/logic/portfolio.js",
-          "app/src/workspace/logic/portfolioProps.js",
-          "app/src/workspace/windows/F75Props.jsx"
+          "app/src/workspace/logic/portfolio.ts",
+          "app/src/workspace/logic/portfolioProps.ts",
+          "app/src/workspace/windows/F75Props.tsx"
         ],
         "how": [
           {
@@ -34163,7 +34163,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/windows/F75Window.jsx",
+          "app/src/workspace/windows/F75Window.tsx",
           "app/src/workspace/logic/cmdRegistry.js",
           "app/src/workspace/logic/cmdSession.js"
         ],
@@ -34321,10 +34321,10 @@
           "test:hwd-step7"
         ],
         "code": [
-          "app/src/workspace/logic/spiderTsv.js",
-          "app/src/workspace/logic/importText.js",
-          "app/src/workspace/logic/exportFormats.js",
-          "app/src/workspace/logic/tableExport.js"
+          "app/src/workspace/logic/spiderTsv.ts",
+          "app/src/workspace/logic/importText.ts",
+          "app/src/workspace/logic/exportFormats.ts",
+          "app/src/workspace/logic/tableExport.ts"
         ],
         "how": [
           {
@@ -34366,10 +34366,10 @@
           "test:hwd-step7"
         ],
         "code": [
-          "app/src/workspace/logic/exportFormats.js",
-          "app/src/io/mspxml.js",
+          "app/src/workspace/logic/exportFormats.ts",
+          "app/src/io/mspxml.ts",
           "app/src/io/xer.js",
-          "app/src/io/xerExport.js"
+          "app/src/io/xerExport.ts"
         ],
         "how": [
           {
@@ -34409,8 +34409,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/ics.js",
-          "app/src/workspace/logic/exportFormats.js"
+          "app/src/workspace/logic/ics.ts",
+          "app/src/workspace/logic/exportFormats.ts"
         ],
         "how": [
           {
@@ -34450,9 +34450,9 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/exportFormats.js",
-          "app/src/workspace/logic/tableExport.js",
-          "app/src/workspace/logic/importText.js"
+          "app/src/workspace/logic/exportFormats.ts",
+          "app/src/workspace/logic/tableExport.ts",
+          "app/src/workspace/logic/importText.ts"
         ],
         "how": [
           {
@@ -34494,8 +34494,8 @@
           "test:hwd-step7"
         ],
         "code": [
-          "app/src/workspace/logic/exportFormats.js",
-          "app/src/workspace/logic/tableExport.js"
+          "app/src/workspace/logic/exportFormats.ts",
+          "app/src/workspace/logic/tableExport.ts"
         ],
         "how": [
           {
@@ -34575,9 +34575,9 @@
           "test:web-landing"
         ],
         "code": [
-          "app/src/workspace/logic/hostedApi.js",
-          "app/src/workspace/logic/startupOptions.js",
-          "app/src/workspace/windows/F40Startup.jsx"
+          "app/src/workspace/logic/hostedApi.ts",
+          "app/src/workspace/logic/startupOptions.ts",
+          "app/src/workspace/windows/F40Startup.tsx"
         ],
         "how": [
           {
@@ -34655,8 +34655,8 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/ifcBind.js",
-          "app/src/workspace/logic/ifcView.js"
+          "app/src/workspace/logic/ifcBind.ts",
+          "app/src/workspace/logic/ifcView.ts"
         ],
         "how": [
           {
@@ -34699,7 +34699,7 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/windows/F74Window.jsx"
+          "app/src/workspace/windows/F74Window.tsx"
         ],
         "how": [
           {
@@ -34741,10 +34741,10 @@
           "test:props-windows"
         ],
         "code": [
-          "app/src/workspace/logic/activityProps.js",
-          "app/src/workspace/logic/propsKit.js",
-          "app/src/workspace/logic/refPaths.js",
-          "app/src/workspace/windows/F104Window.jsx"
+          "app/src/workspace/logic/activityProps.ts",
+          "app/src/workspace/logic/propsKit.ts",
+          "app/src/workspace/logic/refPaths.ts",
+          "app/src/workspace/windows/F104Window.tsx"
         ],
         "how": [
           {
@@ -34824,7 +34824,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/menuBar.js",
+          "app/src/workspace/logic/menuBar.ts",
           "app/src/workspace/logic/commands.js"
         ],
         "how": [
@@ -34907,7 +34907,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/workspace/logic/helpFor.js"
+          "app/src/workspace/logic/helpFor.ts"
         ],
         "how": [
           {
@@ -34953,9 +34953,9 @@
           "test:help-e3-books"
         ],
         "code": [
-          "app/src/workspace/features/F103.js",
-          "app/src/workspace/windows/F103Window.jsx",
-          "app/src/workspace/logic/dataTransfer.js"
+          "app/src/workspace/features/F103.ts",
+          "app/src/workspace/windows/F103Window.tsx",
+          "app/src/workspace/logic/dataTransfer.ts"
         ],
         "how": [
           {
@@ -35017,9 +35017,9 @@
           "test:props-windows-ui"
         ],
         "code": [
-          "app/src/workspace/features/F104.js",
-          "app/src/workspace/windows/F104Window.jsx",
-          "app/src/workspace/logic/propsKit.js"
+          "app/src/workspace/features/F104.ts",
+          "app/src/workspace/windows/F104Window.tsx",
+          "app/src/workspace/logic/propsKit.ts"
         ],
         "how": [
           {
@@ -35076,9 +35076,9 @@
           "test:e2-ui"
         ],
         "code": [
-          "app/src/workspace/features/F108.js",
-          "app/src/workspace/windows/F108Window.jsx",
-          "app/src/workspace/logic/formulaTable.js"
+          "app/src/workspace/features/F108.ts",
+          "app/src/workspace/windows/F108Window.tsx",
+          "app/src/workspace/logic/formulaTable.ts"
         ],
         "how": [
           {
@@ -35160,17 +35160,17 @@
           "test:engine-rs"
         ],
         "code": [
-          "app/src/workspace/features/F140.js",
-          "app/src/workspace/windows/F140Window.jsx",
-          "app/src/workspace/windows/F140Kit.jsx",
-          "app/src/workspace/logic/xlgRates.js",
-          "app/src/analysis/xlg/rateProfile.js",
-          "app/src/analysis/xlg/rateDemo.js",
-          "app/src/analysis/xlg/rateImport.js",
-          "app/src/analysis/xlg/rateCurves.js",
-          "app/src/analysis/xlg/rateFeeds.js",
-          "app/src/analysis/xlg/rateForecast.js",
-          "app/src/analysis/xlg/rateBench.js"
+          "app/src/workspace/features/F140.ts",
+          "app/src/workspace/windows/F140Window.tsx",
+          "app/src/workspace/windows/F140Kit.tsx",
+          "app/src/workspace/logic/xlgRates.ts",
+          "app/src/analysis/xlg/rateProfile.ts",
+          "app/src/analysis/xlg/rateDemo.ts",
+          "app/src/analysis/xlg/rateImport.ts",
+          "app/src/analysis/xlg/rateCurves.ts",
+          "app/src/analysis/xlg/rateFeeds.ts",
+          "app/src/analysis/xlg/rateForecast.ts",
+          "app/src/analysis/xlg/rateBench.ts"
         ],
         "how": [
           {
@@ -35252,9 +35252,9 @@
           "test:engine-rs"
         ],
         "code": [
-          "app/src/workspace/features/F141.js",
-          "app/src/workspace/windows/F141Window.jsx",
-          "app/src/workspace/windows/F140Kit.jsx"
+          "app/src/workspace/features/F141.ts",
+          "app/src/workspace/windows/F141Window.tsx",
+          "app/src/workspace/windows/F140Kit.tsx"
         ],
         "how": [
           {
@@ -35336,9 +35336,9 @@
           "test:engine-rs"
         ],
         "code": [
-          "app/src/workspace/features/F142.js",
-          "app/src/workspace/windows/F142Window.jsx",
-          "app/src/workspace/windows/F140Kit.jsx"
+          "app/src/workspace/features/F142.ts",
+          "app/src/workspace/windows/F142Window.tsx",
+          "app/src/workspace/windows/F140Kit.tsx"
         ],
         "how": [
           {
@@ -35420,9 +35420,9 @@
           "test:engine-rs"
         ],
         "code": [
-          "app/src/workspace/features/F143.js",
-          "app/src/workspace/windows/F143Window.jsx",
-          "app/src/workspace/windows/F140Kit.jsx"
+          "app/src/workspace/features/F143.ts",
+          "app/src/workspace/windows/F143Window.tsx",
+          "app/src/workspace/windows/F140Kit.tsx"
         ],
         "how": [
           {
@@ -35503,11 +35503,11 @@
           "test:xlhost"
         ],
         "code": [
-          "app/src/workspace/features/F144.js",
-          "app/src/workspace/windows/F144Window.jsx",
-          "app/src/workspace/xlhost/ribbon.js",
-          "app/src/workspace/xlhost/host.js",
-          "app/src/workspace/xlhost/XlGrid.jsx"
+          "app/src/workspace/features/F144.ts",
+          "app/src/workspace/windows/F144Window.tsx",
+          "app/src/workspace/xlhost/ribbon.ts",
+          "app/src/workspace/xlhost/host.ts",
+          "app/src/workspace/xlhost/XlGrid.tsx"
         ],
         "how": [
           {
@@ -35588,11 +35588,11 @@
           "test:xlg-book"
         ],
         "code": [
-          "app/src/workspace/features/F145.js",
-          "app/src/workspace/windows/F145Window.jsx",
-          "app/src/workspace/windows/xlgbookkit.jsx",
-          "app/src/workspace/logic/xlgBook.js",
-          "app/src/analysis/xlg/xlgBook.js"
+          "app/src/workspace/features/F145.ts",
+          "app/src/workspace/windows/F145Window.tsx",
+          "app/src/workspace/windows/xlgbookkit.tsx",
+          "app/src/workspace/logic/xlgBook.ts",
+          "app/src/analysis/xlg/xlgBook.ts"
         ],
         "how": [
           {
@@ -35658,11 +35658,11 @@
           "test:xlg-book"
         ],
         "code": [
-          "app/src/workspace/features/F146.js",
-          "app/src/workspace/windows/F146Window.jsx",
-          "app/src/workspace/windows/xlgbookkit.jsx",
-          "app/src/workspace/logic/xlgBook.js",
-          "app/src/analysis/xlg/xlgBook.js"
+          "app/src/workspace/features/F146.ts",
+          "app/src/workspace/windows/F146Window.tsx",
+          "app/src/workspace/windows/xlgbookkit.tsx",
+          "app/src/workspace/logic/xlgBook.ts",
+          "app/src/analysis/xlg/xlgBook.ts"
         ],
         "how": [
           {
@@ -35728,11 +35728,11 @@
           "test:xlg-book"
         ],
         "code": [
-          "app/src/workspace/features/F147.js",
-          "app/src/workspace/windows/F147Window.jsx",
-          "app/src/workspace/windows/xlgbookkit.jsx",
-          "app/src/workspace/logic/xlgBook.js",
-          "app/src/analysis/xlg/xlgBook.js"
+          "app/src/workspace/features/F147.ts",
+          "app/src/workspace/windows/F147Window.tsx",
+          "app/src/workspace/windows/xlgbookkit.tsx",
+          "app/src/workspace/logic/xlgBook.ts",
+          "app/src/analysis/xlg/xlgBook.ts"
         ],
         "how": [
           {
@@ -35813,11 +35813,11 @@
           "test:xlg-book"
         ],
         "code": [
-          "app/src/workspace/features/F148.js",
-          "app/src/workspace/windows/F148Window.jsx",
-          "app/src/workspace/windows/xlgbookkit.jsx",
-          "app/src/workspace/logic/xlgBook.js",
-          "app/src/analysis/xlg/xlgBook.js"
+          "app/src/workspace/features/F148.ts",
+          "app/src/workspace/windows/F148Window.tsx",
+          "app/src/workspace/windows/xlgbookkit.tsx",
+          "app/src/workspace/logic/xlgBook.ts",
+          "app/src/analysis/xlg/xlgBook.ts"
         ],
         "how": [
           {
@@ -35883,11 +35883,11 @@
           "test:xlg-book"
         ],
         "code": [
-          "app/src/workspace/features/F149.js",
-          "app/src/workspace/windows/F149Window.jsx",
-          "app/src/workspace/windows/xlgbookkit.jsx",
-          "app/src/workspace/logic/xlgBook.js",
-          "app/src/analysis/xlg/xlgBook.js"
+          "app/src/workspace/features/F149.ts",
+          "app/src/workspace/windows/F149Window.tsx",
+          "app/src/workspace/windows/xlgbookkit.tsx",
+          "app/src/workspace/logic/xlgBook.ts",
+          "app/src/analysis/xlg/xlgBook.ts"
         ],
         "how": [
           {
@@ -35953,11 +35953,11 @@
           "test:xlg-book"
         ],
         "code": [
-          "app/src/workspace/features/F150.js",
-          "app/src/workspace/windows/F150Window.jsx",
-          "app/src/workspace/windows/xlgbookkit.jsx",
-          "app/src/workspace/logic/xlgBook.js",
-          "app/src/analysis/xlg/xlgBook.js"
+          "app/src/workspace/features/F150.ts",
+          "app/src/workspace/windows/F150Window.tsx",
+          "app/src/workspace/windows/xlgbookkit.tsx",
+          "app/src/workspace/logic/xlgBook.ts",
+          "app/src/analysis/xlg/xlgBook.ts"
         ],
         "how": [
           {
@@ -36023,11 +36023,11 @@
           "test:xlg-book"
         ],
         "code": [
-          "app/src/workspace/features/F151.js",
-          "app/src/workspace/windows/F151Window.jsx",
-          "app/src/workspace/windows/xlgbookkit.jsx",
-          "app/src/workspace/logic/xlgBook.js",
-          "app/src/analysis/xlg/xlgBook.js"
+          "app/src/workspace/features/F151.ts",
+          "app/src/workspace/windows/F151Window.tsx",
+          "app/src/workspace/windows/xlgbookkit.tsx",
+          "app/src/workspace/logic/xlgBook.ts",
+          "app/src/analysis/xlg/xlgBook.ts"
         ],
         "how": [
           {
@@ -36093,10 +36093,10 @@
           "test:xlg-vessels"
         ],
         "code": [
-          "app/src/workspace/features/F152.js",
-          "app/src/workspace/windows/F152Window.jsx",
-          "app/src/workspace/logic/xlgVessel.js",
-          "app/src/workspace/logic/chatWire.js"
+          "app/src/workspace/features/F152.ts",
+          "app/src/workspace/windows/F152Window.tsx",
+          "app/src/workspace/logic/xlgVessel.ts",
+          "app/src/workspace/logic/chatWire.ts"
         ],
         "how": [
           {
@@ -36177,9 +36177,9 @@
           "test:xlg-vessels"
         ],
         "code": [
-          "app/src/workspace/features/F153.js",
-          "app/src/workspace/windows/F153Window.jsx",
-          "app/src/workspace/logic/xlgVessel.js"
+          "app/src/workspace/features/F153.ts",
+          "app/src/workspace/windows/F153Window.tsx",
+          "app/src/workspace/logic/xlgVessel.ts"
         ],
         "how": [
           {
@@ -36260,10 +36260,10 @@
           "test:xlg-vessels"
         ],
         "code": [
-          "app/src/workspace/features/F154.js",
-          "app/src/workspace/windows/F154Window.jsx",
-          "app/src/workspace/logic/xlgVessel.js",
-          "app/src/workspace/logic/chatWire.js"
+          "app/src/workspace/features/F154.ts",
+          "app/src/workspace/windows/F154Window.tsx",
+          "app/src/workspace/logic/xlgVessel.ts",
+          "app/src/workspace/logic/chatWire.ts"
         ],
         "how": [
           {
@@ -36334,10 +36334,10 @@
           "test:xlg-vessels"
         ],
         "code": [
-          "app/src/workspace/features/F155.js",
-          "app/src/workspace/windows/F155Window.jsx",
-          "app/src/workspace/logic/xlgVessel.js",
-          "app/src/analysis/xlg/weather.js"
+          "app/src/workspace/features/F155.ts",
+          "app/src/workspace/windows/F155Window.tsx",
+          "app/src/workspace/logic/xlgVessel.ts",
+          "app/src/analysis/xlg/weather.ts"
         ],
         "how": [
           {
@@ -36418,10 +36418,10 @@
           "test:xlg-vessels"
         ],
         "code": [
-          "app/src/workspace/features/F156.js",
-          "app/src/workspace/windows/F156Window.jsx",
-          "app/src/workspace/logic/xlgVessel.js",
-          "app/src/analysis/xlg/vesselUse.js"
+          "app/src/workspace/features/F156.ts",
+          "app/src/workspace/windows/F156Window.tsx",
+          "app/src/workspace/logic/xlgVessel.ts",
+          "app/src/analysis/xlg/vesselUse.ts"
         ],
         "how": [
           {
@@ -36502,10 +36502,10 @@
           "test:xlg-vessels"
         ],
         "code": [
-          "app/src/workspace/features/F157.js",
-          "app/src/workspace/windows/F157Window.jsx",
-          "app/src/workspace/logic/xlgVessel.js",
-          "app/src/analysis/xlg/vesselUse.js"
+          "app/src/workspace/features/F157.ts",
+          "app/src/workspace/windows/F157Window.tsx",
+          "app/src/workspace/logic/xlgVessel.ts",
+          "app/src/analysis/xlg/vesselUse.ts"
         ],
         "how": [
           {
@@ -36586,10 +36586,10 @@
           "test:xlg-vessels"
         ],
         "code": [
-          "app/src/workspace/features/F158.js",
-          "app/src/workspace/windows/F158Window.jsx",
-          "app/src/workspace/logic/xlgVessel.js",
-          "app/src/analysis/xlg/tracks.js"
+          "app/src/workspace/features/F158.ts",
+          "app/src/workspace/windows/F158Window.tsx",
+          "app/src/workspace/logic/xlgVessel.ts",
+          "app/src/analysis/xlg/tracks.ts"
         ],
         "how": [
           {
@@ -36670,10 +36670,10 @@
           "test:xlg-reportpanes"
         ],
         "code": [
-          "app/src/workspace/features/F159.js",
-          "app/src/workspace/windows/F159Window.jsx",
-          "app/src/workspace/logic/exportCenter.js",
-          "app/src/util/download.js"
+          "app/src/workspace/features/F159.ts",
+          "app/src/workspace/windows/F159Window.tsx",
+          "app/src/workspace/logic/exportCenter.ts",
+          "app/src/util/download.ts"
         ],
         "how": [
           {
@@ -36754,9 +36754,9 @@
           "test:xlg-reportpanes"
         ],
         "code": [
-          "app/src/workspace/features/F160.js",
-          "app/src/workspace/windows/F160Window.jsx",
-          "app/src/workspace/logic/activityLog.js"
+          "app/src/workspace/features/F160.ts",
+          "app/src/workspace/windows/F160Window.tsx",
+          "app/src/workspace/logic/activityLog.ts"
         ],
         "how": [
           {
@@ -36838,14 +36838,14 @@
           "test:engine-rs"
         ],
         "code": [
-          "app/src/workspace/features/F137.js",
-          "app/src/workspace/windows/F137Window.jsx",
-          "app/src/workspace/windows/F137kit.jsx",
-          "app/src/workspace/logic/xlgRules.js",
-          "app/src/workspace/logic/xlgRulesStore.js",
-          "app/src/analysis/xlg/rulesStd.js",
-          "app/src/analysis/xlg/rulesDemo.js",
-          "app/src/analysis/xlg/rulesApply.js"
+          "app/src/workspace/features/F137.ts",
+          "app/src/workspace/windows/F137Window.tsx",
+          "app/src/workspace/windows/F137kit.tsx",
+          "app/src/workspace/logic/xlgRules.ts",
+          "app/src/workspace/logic/xlgRulesStore.ts",
+          "app/src/analysis/xlg/rulesStd.ts",
+          "app/src/analysis/xlg/rulesDemo.ts",
+          "app/src/analysis/xlg/rulesApply.ts"
         ],
         "how": [
           {
@@ -36928,14 +36928,14 @@
           "test:engine-rs"
         ],
         "code": [
-          "app/src/workspace/features/F138.js",
-          "app/src/workspace/windows/F138Window.jsx",
-          "app/src/workspace/windows/F137kit.jsx",
-          "app/src/workspace/logic/xlgRules.js",
-          "app/src/workspace/logic/xlgRulesStore.js",
-          "app/src/analysis/xlg/rulesStd.js",
-          "app/src/analysis/xlg/rulesDemo.js",
-          "app/src/analysis/xlg/rulesApply.js"
+          "app/src/workspace/features/F138.ts",
+          "app/src/workspace/windows/F138Window.tsx",
+          "app/src/workspace/windows/F137kit.tsx",
+          "app/src/workspace/logic/xlgRules.ts",
+          "app/src/workspace/logic/xlgRulesStore.ts",
+          "app/src/analysis/xlg/rulesStd.ts",
+          "app/src/analysis/xlg/rulesDemo.ts",
+          "app/src/analysis/xlg/rulesApply.ts"
         ],
         "how": [
           {
@@ -37017,14 +37017,14 @@
           "test:engine-rs"
         ],
         "code": [
-          "app/src/workspace/features/F139.js",
-          "app/src/workspace/windows/F139Window.jsx",
-          "app/src/workspace/windows/F137kit.jsx",
-          "app/src/workspace/logic/xlgRules.js",
-          "app/src/workspace/logic/xlgRulesStore.js",
-          "app/src/analysis/xlg/rulesStd.js",
-          "app/src/analysis/xlg/rulesDemo.js",
-          "app/src/analysis/xlg/rulesApply.js"
+          "app/src/workspace/features/F139.ts",
+          "app/src/workspace/windows/F139Window.tsx",
+          "app/src/workspace/windows/F137kit.tsx",
+          "app/src/workspace/logic/xlgRules.ts",
+          "app/src/workspace/logic/xlgRulesStore.ts",
+          "app/src/analysis/xlg/rulesStd.ts",
+          "app/src/analysis/xlg/rulesDemo.ts",
+          "app/src/analysis/xlg/rulesApply.ts"
         ],
         "how": [
           {
@@ -37106,13 +37106,13 @@
           "test:community-ui"
         ],
         "code": [
-          "app/src/workspace/features/F174.js",
-          "app/src/workspace/windows/F174Window.jsx",
-          "app/src/community/channels.js",
-          "app/src/community/model.js",
-          "app/src/community/client.js",
-          "app/src/community/seed.js",
-          "app/src/workspace/windows/CommunityKit.jsx"
+          "app/src/workspace/features/F174.ts",
+          "app/src/workspace/windows/F174Window.tsx",
+          "app/src/community/channels.ts",
+          "app/src/community/model.ts",
+          "app/src/community/client.ts",
+          "app/src/community/seed.ts",
+          "app/src/workspace/windows/CommunityKit.tsx"
         ],
         "how": [
           {
@@ -37194,14 +37194,14 @@
           "test:community-ui"
         ],
         "code": [
-          "app/src/workspace/features/F175.js",
-          "app/src/workspace/windows/F175Window.jsx",
-          "app/src/community/install.js",
-          "app/src/community/channels.js",
-          "app/src/community/model.js",
-          "app/src/community/client.js",
-          "app/src/community/seed.js",
-          "app/src/workspace/windows/CommunityKit.jsx"
+          "app/src/workspace/features/F175.ts",
+          "app/src/workspace/windows/F175Window.tsx",
+          "app/src/community/install.ts",
+          "app/src/community/channels.ts",
+          "app/src/community/model.ts",
+          "app/src/community/client.ts",
+          "app/src/community/seed.ts",
+          "app/src/workspace/windows/CommunityKit.tsx"
         ],
         "how": [
           {
@@ -37258,15 +37258,15 @@
           "test:community-ui"
         ],
         "code": [
-          "app/src/workspace/features/F176.js",
-          "app/src/workspace/windows/F176Window.jsx",
-          "app/src/community/repro.js",
-          "app/src/community/ask.js",
-          "app/src/community/channels.js",
-          "app/src/community/model.js",
-          "app/src/community/client.js",
-          "app/src/community/seed.js",
-          "app/src/workspace/windows/CommunityKit.jsx"
+          "app/src/workspace/features/F176.ts",
+          "app/src/workspace/windows/F176Window.tsx",
+          "app/src/community/repro.ts",
+          "app/src/community/ask.ts",
+          "app/src/community/channels.ts",
+          "app/src/community/model.ts",
+          "app/src/community/client.ts",
+          "app/src/community/seed.ts",
+          "app/src/workspace/windows/CommunityKit.tsx"
         ],
         "how": [
           {
@@ -37348,13 +37348,13 @@
           "test:community-ui"
         ],
         "code": [
-          "app/src/workspace/features/F177.js",
-          "app/src/workspace/windows/F177Window.jsx",
-          "app/src/community/channels.js",
-          "app/src/community/model.js",
-          "app/src/community/client.js",
-          "app/src/community/seed.js",
-          "app/src/workspace/windows/CommunityKit.jsx"
+          "app/src/workspace/features/F177.ts",
+          "app/src/workspace/windows/F177Window.tsx",
+          "app/src/community/channels.ts",
+          "app/src/community/model.ts",
+          "app/src/community/client.ts",
+          "app/src/community/seed.ts",
+          "app/src/workspace/windows/CommunityKit.tsx"
         ],
         "how": [
           {
@@ -37410,9 +37410,9 @@
           "test:workspace"
         ],
         "code": [
-          "app/src/workspace/features/F181.js",
-          "app/src/workspace/windows/F181Window.jsx",
-          "app/src/projects/FolderLibrary.jsx"
+          "app/src/workspace/features/F181.ts",
+          "app/src/workspace/windows/F181Window.tsx",
+          "app/src/projects/FolderLibrary.tsx"
         ],
         "how": [
           {
@@ -37463,9 +37463,9 @@
           "test:plg-public-store"
         ],
         "code": [
-          "app/src/workspace/features/F180.js",
-          "app/src/workspace/windows/F180Window.jsx",
-          "app/src/plugins/storePublic.js",
+          "app/src/workspace/features/F180.ts",
+          "app/src/workspace/windows/F180Window.tsx",
+          "app/src/plugins/storePublic.ts",
           "server/publicStore.mjs"
         ],
         "how": [
@@ -37528,10 +37528,10 @@
           "test:agent-dock-ui"
         ],
         "code": [
-          "app/src/workspace/features/F183.js",
-          "app/src/workspace/windows/F183Window.jsx",
-          "app/src/agent/roster.js",
-          "app/src/agent/rosterChat.js",
+          "app/src/workspace/features/F183.ts",
+          "app/src/workspace/windows/F183Window.tsx",
+          "app/src/agent/roster.ts",
+          "app/src/agent/rosterChat.ts",
           "app/src/i18n/ws/skedy.json"
         ],
         "how": [
@@ -37599,14 +37599,14 @@
           "test:solvamods-ui"
         ],
         "code": [
-          "app/src/workspace/features/F184.js",
-          "app/src/workspace/windows/F184Window.jsx",
-          "app/src/workspace/windows/ModPanelWindow.jsx",
-          "app/src/views/mods/ModSlots.jsx",
-          "app/src/views/mods/ModView.jsx",
-          "app/src/plugins/modsCore.js",
-          "app/src/plugins/modHost.js",
-          "app/src/plugins/viewTree.js",
+          "app/src/workspace/features/F184.ts",
+          "app/src/workspace/windows/F184Window.tsx",
+          "app/src/workspace/windows/ModPanelWindow.tsx",
+          "app/src/views/mods/ModSlots.tsx",
+          "app/src/views/mods/ModView.tsx",
+          "app/src/plugins/modsCore.ts",
+          "app/src/plugins/modHost.ts",
+          "app/src/plugins/viewTree.ts",
           "app/src/i18n/ws/mods.json"
         ],
         "how": [
@@ -37658,10 +37658,10 @@
           "test:signin-ticket"
         ],
         "code": [
-          "app/src/workspace/features/F182.js",
-          "app/src/workspace/windows/F182Window.jsx",
-          "app/src/workspace/logic/gridcraftBridge.js",
-          "app/src/workspace/logic/milestoneHandoff.js",
+          "app/src/workspace/features/F182.ts",
+          "app/src/workspace/windows/F182Window.tsx",
+          "app/src/workspace/logic/gridcraftBridge.ts",
+          "app/src/workspace/logic/milestoneHandoff.ts",
           "server/signin-ticket.mjs",
           "app/src/i18n/ws/gridcraft.json",
           "app/scripts/build-gridcraft.mjs",
@@ -37715,10 +37715,10 @@
           "test:tutorials-gallery"
         ],
         "code": [
-          "app/src/workspace/features/F201.js",
-          "app/src/workspace/windows/F201Window.jsx",
-          "app/src/tutorials/gallery.js",
-          "app/src/tutorials/stage/WorkflowStage.jsx",
+          "app/src/workspace/features/F201.ts",
+          "app/src/workspace/windows/F201Window.tsx",
+          "app/src/tutorials/gallery.ts",
+          "app/src/tutorials/stage/WorkflowStage.tsx",
           "app/src/i18n/ws/tutorials.json"
         ],
         "how": [
@@ -37770,8 +37770,8 @@
           "test:home-od-core"
         ],
         "code": [
-          "app/src/workspace/features/F202.js",
-          "app/src/workspace/windows/F202Window.jsx",
+          "app/src/workspace/features/F202.ts",
+          "app/src/workspace/windows/F202Window.tsx",
           "app/cliPty.mjs",
           "app/src/workspace/logic/homeWorkTabs.js"
         ],
@@ -37823,8 +37823,8 @@
           "test:home-od-core"
         ],
         "code": [
-          "app/src/workspace/features/F203.js",
-          "app/src/workspace/windows/F203Window.jsx",
+          "app/src/workspace/features/F203.ts",
+          "app/src/workspace/windows/F203Window.tsx",
           "app/src/workspace/logic/homeWorkTabs.js"
         ],
         "how": [
@@ -37878,10 +37878,10 @@
           "test:server-rs"
         ],
         "code": [
-          "app/src/workspace/features/F204.js",
-          "app/src/workspace/windows/F204Window.jsx",
+          "app/src/workspace/features/F204.ts",
+          "app/src/workspace/windows/F204Window.tsx",
           "app/src/workspace/shell/FeedbackButton.jsx",
-          "app/src/workspace/logic/feedbackCapture.js",
+          "app/src/workspace/logic/feedbackCapture.ts",
           "app/src/i18n/ws/feedback.json",
           "server/feedback.mjs",
           "engine-rs/crates/solvarium-server/src/feedback.rs"
@@ -37934,9 +37934,9 @@
           "test:review-workflow"
         ],
         "code": [
-          "app/src/workspace/features/F200.js",
-          "app/src/workspace/windows/F200Window.jsx",
-          "app/src/analysis/review/workflow.js",
+          "app/src/workspace/features/F200.ts",
+          "app/src/workspace/windows/F200Window.tsx",
+          "app/src/analysis/review/workflow.ts",
           "app/src/i18n/ws/review.json"
         ],
         "how": [
@@ -37987,9 +37987,9 @@
           "test:pdfcraft"
         ],
         "code": [
-          "app/src/workspace/features/F199.js",
-          "app/src/workspace/windows/F199Window.jsx",
-          "app/src/workspace/logic/pdfcraftBridge.js",
+          "app/src/workspace/features/F199.ts",
+          "app/src/workspace/windows/F199Window.tsx",
+          "app/src/workspace/logic/pdfcraftBridge.ts",
           "app/src/i18n/ws/pdfcraft.json",
           "app/scripts/build-pdfcraft.mjs",
           "app/scripts/pdfcraft.pin.json",
@@ -38044,15 +38044,15 @@
           "test:f185-ui"
         ],
         "code": [
-          "app/src/workspace/features/F185.js",
-          "app/src/workspace/windows/F185Window.jsx",
-          "app/src/analysis/alice/recipeMatrix.js",
-          "app/src/analysis/alice/recipeEdit.js",
-          "app/src/analysis/alice/adjacency.js",
-          "app/src/analysis/alice/operations.js",
+          "app/src/workspace/features/F185.ts",
+          "app/src/workspace/windows/F185Window.tsx",
+          "app/src/analysis/alice/recipeMatrix.ts",
+          "app/src/analysis/alice/recipeEdit.ts",
+          "app/src/analysis/alice/adjacency.ts",
+          "app/src/analysis/alice/operations.ts",
           "app/src/i18n/ws/alice.json",
-          "app/src/workspace/windows/F185WhatIf.jsx",
-          "app/src/analysis/alice/whatIf.js"
+          "app/src/workspace/windows/F185WhatIf.tsx",
+          "app/src/analysis/alice/whatIf.ts"
         ],
         "how": [
           {
@@ -38103,10 +38103,10 @@
           "test:workspace"
         ],
         "code": [
-          "app/src/workspace/features/F186.js",
-          "app/src/workspace/windows/F186Window.jsx",
-          "app/src/analysis/gen/boq.js",
-          "app/src/analysis/gen/period.js",
+          "app/src/workspace/features/F186.ts",
+          "app/src/workspace/windows/F186Window.tsx",
+          "app/src/analysis/gen/boq.ts",
+          "app/src/analysis/gen/period.ts",
           "app/src/i18n/ws/gen.json"
         ],
         "how": [
@@ -38159,15 +38159,15 @@
           "test:ribbon-model"
         ],
         "code": [
-          "app/src/workspace/features/F194.js",
-          "app/src/workspace/windows/F194Window.jsx",
-          "app/src/workspace/windows/F194Parts.jsx",
-          "app/src/analysis/gen/generate.js",
-          "app/src/analysis/gen/methodology.js",
-          "app/src/analysis/gen/scopeSets.js",
-          "app/src/analysis/gen/template.js",
-          "app/src/analysis/gen/skedy.js",
-          "app/src/analysis/gen/regen.js",
+          "app/src/workspace/features/F194.ts",
+          "app/src/workspace/windows/F194Window.tsx",
+          "app/src/workspace/windows/F194Parts.tsx",
+          "app/src/analysis/gen/generate.ts",
+          "app/src/analysis/gen/methodology.ts",
+          "app/src/analysis/gen/scopeSets.ts",
+          "app/src/analysis/gen/template.ts",
+          "app/src/analysis/gen/skedy.ts",
+          "app/src/analysis/gen/regen.ts",
           "app/src/i18n/ws/genw.json"
         ],
         "how": [
@@ -38220,9 +38220,9 @@
           "test:ribbon-model"
         ],
         "code": [
-          "app/src/workspace/features/F195.js",
-          "app/src/workspace/windows/F195Window.jsx",
-          "app/src/analysis/gen/views.js",
+          "app/src/workspace/features/F195.ts",
+          "app/src/workspace/windows/F195Window.tsx",
+          "app/src/analysis/gen/views.ts",
           "app/src/i18n/ws/genw.json"
         ],
         "how": [
@@ -38275,9 +38275,9 @@
           "test:ribbon-model"
         ],
         "code": [
-          "app/src/workspace/features/F196.js",
-          "app/src/workspace/windows/F196Window.jsx",
-          "app/src/analysis/gen/period.js",
+          "app/src/workspace/features/F196.ts",
+          "app/src/workspace/windows/F196Window.tsx",
+          "app/src/analysis/gen/period.ts",
           "app/src/i18n/ws/genw.json"
         ],
         "how": [
@@ -38330,12 +38330,12 @@
           "test:ribbon-model"
         ],
         "code": [
-          "app/src/workspace/features/F197.js",
-          "app/src/workspace/windows/F197Window.jsx",
-          "app/src/analysis/gen/taskActs.js",
-          "app/src/analysis/gen/levelRange.js",
-          "app/src/analysis/gen/library.js",
-          "app/src/analysis/gen/costVersions.js",
+          "app/src/workspace/features/F197.ts",
+          "app/src/workspace/windows/F197Window.tsx",
+          "app/src/analysis/gen/taskActs.ts",
+          "app/src/analysis/gen/levelRange.ts",
+          "app/src/analysis/gen/library.ts",
+          "app/src/analysis/gen/costVersions.ts",
           "app/src/i18n/ws/gen7.json"
         ],
         "how": [
@@ -38386,9 +38386,9 @@
           "test:gds"
         ],
         "code": [
-          "app/src/workspace/features/F188.js",
-          "app/src/workspace/windows/F188Window.jsx",
-          "app/src/io/google/drive.js",
+          "app/src/workspace/features/F188.ts",
+          "app/src/workspace/windows/F188Window.tsx",
+          "app/src/io/google/drive.ts",
           "app/src/i18n/ws/gds.json"
         ],
         "how": [
@@ -38444,8 +38444,8 @@
           "test:contract-dev"
         ],
         "code": [
-          "app/src/workspace/features/F189.js",
-          "app/src/workspace/windows/F189Window.jsx",
+          "app/src/workspace/features/F189.ts",
+          "app/src/workspace/windows/F189Window.tsx",
           "app/src/workspace/windows/contract/",
           "app/src/analysis/contract/",
           "app/src/i18n/ws/contract.json"
@@ -38499,10 +38499,10 @@
           "test:new-schedule-ui"
         ],
         "code": [
-          "app/src/workspace/features/F190.js",
+          "app/src/workspace/features/F190.ts",
           "app/src/analysis/newschedule/",
           "app/src/workspace/windows/newschedule/",
-          "app/src/workspace/logic/newScheduleUi.js"
+          "app/src/workspace/logic/newScheduleUi.ts"
         ],
         "how": [
           {
@@ -38552,8 +38552,8 @@
           "test:logic-review"
         ],
         "code": [
-          "app/src/workspace/features/F191.js",
-          "app/src/workspace/windows/F191Window.jsx",
+          "app/src/workspace/features/F191.ts",
+          "app/src/workspace/windows/F191Window.tsx",
           "app/src/workspace/logic/logicReview.js"
         ],
         "how": [
@@ -38605,14 +38605,14 @@
           "test:f192-f193-ui"
         ],
         "code": [
-          "app/src/workspace/features/F192.js",
-          "app/src/workspace/windows/F192Window.jsx",
-          "app/src/workspace/windows/F192Chart.jsx",
-          "app/src/workspace/windows/F192Compare.jsx",
+          "app/src/workspace/features/F192.ts",
+          "app/src/workspace/windows/F192Window.tsx",
+          "app/src/workspace/windows/F192Chart.tsx",
+          "app/src/workspace/windows/F192Compare.tsx",
           "app/src/workspace/windows/F192.css",
-          "app/src/analysis/optimize/solutionSet.js",
-          "app/src/analysis/optimize/solutionMetrics.js",
-          "app/src/i18n/ws/optimize.js"
+          "app/src/analysis/optimize/solutionSet.ts",
+          "app/src/analysis/optimize/solutionMetrics.ts",
+          "app/src/i18n/ws/optimize.ts"
         ],
         "how": [
           {
@@ -38663,14 +38663,14 @@
           "test:f192-f193-ui"
         ],
         "code": [
-          "app/src/workspace/features/F193.js",
-          "app/src/workspace/windows/F193Window.jsx",
-          "app/src/site/canvas.js",
-          "app/src/site/paint.js",
-          "app/src/site/upload.js",
-          "app/src/site/pdfRender.js",
-          "app/src/site/markup.js",
-          "app/src/site/lapse.js"
+          "app/src/workspace/features/F193.ts",
+          "app/src/workspace/windows/F193Window.tsx",
+          "app/src/site/canvas.ts",
+          "app/src/site/paint.ts",
+          "app/src/site/upload.ts",
+          "app/src/site/pdfRender.ts",
+          "app/src/site/markup.ts",
+          "app/src/site/lapse.ts"
         ],
         "how": [
           {
@@ -38723,14 +38723,14 @@
           "test:workspace"
         ],
         "code": [
-          "app/src/workspace/features/F208.js",
-          "app/src/workspace/windows/F208Window.jsx",
-          "app/src/views/simple/SimpleCompare.jsx",
-          "app/src/views/simple/e/SimpleReal.jsx",
-          "app/src/views/simple/e/realRun.js",
-          "app/src/state/simple.js",
-          "app/src/workspace/logic/simpleMode.js",
-          "app/src/workspace/shell/SimpleSwitch.jsx",
+          "app/src/workspace/features/F208.ts",
+          "app/src/workspace/windows/F208Window.tsx",
+          "app/src/views/simple/SimpleCompare.tsx",
+          "app/src/views/simple/e/SimpleReal.tsx",
+          "app/src/views/simple/e/realRun.ts",
+          "app/src/state/simple.ts",
+          "app/src/workspace/logic/simpleMode.ts",
+          "app/src/workspace/shell/SimpleSwitch.tsx",
           "app/src/i18n/ws/simple.json"
         ],
         "how": [
