@@ -50,6 +50,7 @@ export type OptionEAction =
   | { do: 'clear-filter' }
   | { do: 'panel'; sec: 'nav' | 'insp' | 'bottom' }
   | { do: 'status-bar' }
+  | { do: 'title-bar' }
   | { do: 'maximise-ui' }
   | { do: 'cascade' }
   | { do: 'tile' }
@@ -97,7 +98,7 @@ export interface OptionEToolbarButton {
 }
 
 export interface OptionEToolbarGroup {
-  id: OptionEToolbarGroupId;
+  id: string;
   label: string;
   buttons: OptionEToolbarButton[];
 }
@@ -105,6 +106,7 @@ export interface OptionEToolbarGroup {
 export interface OptionECustomPrefs {
   hiddenIds: string[];
   pinnedFids: string[];
+  menuVisibility?: Record<string, boolean>;
 }
 
 export interface OptionEFeatureDescriptor {
@@ -145,6 +147,7 @@ export interface OptionEModelCtx {
   windows: ReadonlyArray<OptionEOpenWindow>;
   panels: OptionEPanelsState;
   saveOff?: string | null;
+  titleBarHidden?: boolean;
 }
 
 export interface OptionEAppLike {

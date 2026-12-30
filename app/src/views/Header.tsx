@@ -37,6 +37,7 @@ import UiModeToggle from '../workspace/shell/UiModeToggle.tsx';
 import { WhatsNewHeaderButton } from './WhatsNewHeaderButton.tsx';
 import { useRibbonPref } from '../workspace/logic/ribbonPref.js';
 import { getUiMode, subscribeUiMode } from '../workspace/logic/uiMode.ts';
+import { formFactor } from '../workspace/phone/phone-shell.ts';
 import OptionENavBar from '../workspace/nav/OptionENavBar.tsx';
 import { FavTabStar } from '../workspace/shell/Favs.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
@@ -534,7 +535,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
             <ChromeToggles where="tabs" />
           </div>
         ) : compactDeck ? (
-          <OptionENavBar app={app} v={v} />
+          <OptionENavBar app={app} v={v} splitMenus={curMode?.id === 'solvarium' && formFactor(width) === 'desktop'} />
         ) : (
           <div className="gt-tabs" data-nav="groups" data-ws-deck-collapsed={deckOn && deckCollapsed ? '1' : undefined}>
           <HeaderButtons app={app} v={v} />
