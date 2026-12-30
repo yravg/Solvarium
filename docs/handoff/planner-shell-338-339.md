@@ -2,7 +2,7 @@
 
 > **Continue prompt**
 >
-> In `yravg/Solvarium`, check out `yravg/fix-item-3-shell` and read this handoff. Review the two item commits over landed main `ed8ede3d6`, which contains toolbar PR #308 and the F102 drag fix. Run the Aside shell matrix and the trust-ladder gates below if the code or base changes. Home owns integration. Coordinate any later desk rollout through Home and use the guarded updater after validating the actual merge tree.
+> In `yravg/Solvarium`, check out `yravg/fix-item-3-shell` and read this handoff. Review the two item commits over landed main `ed8ede3d6`, which contains toolbar PR #308 and the F102 drag fix. Run the Aside shell matrix and the trust-ladder gates below if the code or base changes. Verify the pinned merge parents and tree before using the desk updater, and retain the last-good web build for rollback.
 
 | Item | Status | Evidence |
 | --- | --- | --- |
@@ -11,7 +11,8 @@
 | Landed main | Integrated `ed8ede3d6` | Aside passed the ten Option E toolbars, SDPM center restoration and F102 floating drag recovery. The workspace unit suite passed all 268 checks. |
 | Private overlay | Isolated verification passed | The desk's installed patch SHA-256 was `211d2d21c0c63941ae0d3b9ae42fe8199d8b86b1ee6d743defd1d86ad931e585`. It applies unchanged to this candidate. Aside passed the full matrix and the private Simple workbench's Full toolbar at 1440 × 900. |
 | Gantt View lens | Baseline warning repaired in a separate commit | The previous styles mixed `font` and `fontWeight`. React warned when deselecting a choice and the computed weight drifted. One shorthand now supplies both weights. Aside reproduced the warning on `ed8ede3d6` and verified both directions after repair. |
-| Desk | Open for Home | Review, merge, guarded rollout and authenticated Aside smoke are separate gates. Keep the current deployment in service until Home clears the merge and rollout. |
+| Toolbar baseline | Four landed fast-gate failures repaired separately | Optional local storage now defaults to the existing SDPM toolbar. Resource captions use the localization table. Navigation assertions recognize the split toolbar while still checking placement and scroll dependencies. The four affected gates, storage-denied Aside case and ten-menu replay passed after repair. |
+| Desk | Guarded rollout | Verify the final merge parents and tree before running the guarded updater. Check the served build and use write-blocked Riverside demo contexts for Aside smoke. |
 
 ## Replay
 

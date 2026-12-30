@@ -21,6 +21,7 @@ import './header-deck.css';
 import { readWsDeckCollapsed, writeWsDeckCollapsed, wsDeckToggleProps, deckApplies, modelChipNarrow, readHdrRightCollapsed, writeHdrRightCollapsed, hdrRightToggleProps } from '../workspace/logic/wsDeck.ts';
 import { formatModelChipLabel } from '../workspace/logic/headerChip.js';
 import { dismissOn } from '../util/dismiss.ts';
+import { bestEffort } from '../util/safe.ts';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { modelLabel } from '../agent/models.js';
 import { ProfileChip as RawProfileChip, ProfileChoice, SpiderLevelMenu as RawSpiderLevelMenu, VarLoadChip } from './SpiderBits.tsx';
@@ -443,13 +444,24 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
   });
   const deckOn = deckApplies(width);
   const compactDeck = React.useSyncExternalStore(subscribeUiMode, getUiMode, () => 'old') === 'new';
-  const [splitSdpm, setSplitSdpm] = useState(() => localStorage.getItem('solv.sdpmToolbar.v1') === 'split');
+  const [splitSdpm, setSplitSdpm] = useState(() => {
+    try {
+      return globalThis.localStorage?.getItem('solv.sdpmToolbar.v1') === 'split';
+    } catch (error) {
+      bestEffort('read SDPM toolbar preference')(error);
+      return false;
+    }
+  });
   const desktop = formFactor(width) === 'desktop';
   const sdpmChoice = compactDeck && desktop && curMode?.id === 'spider';
   const combined = compactDeck && desktop && (curMode?.id === 'solvarium' || (sdpmChoice && splitSdpm));
   const switchSdpm = () => {
     const next = !splitSdpm;
-    localStorage.setItem('solv.sdpmToolbar.v1', next ? 'split' : 'existing');
+    try {
+      globalThis.localStorage?.setItem('solv.sdpmToolbar.v1', next ? 'split' : 'existing');
+    } catch (error) {
+      bestEffort('save SDPM toolbar preference')(error);
+    }
     setSplitSdpm(next);
   };
   const sdpmToggle = sdpmChoice ? <button type="button" className="oe-mbar-find" data-testid="sdpm-toolbar-toggle" onClick={switchSdpm}>{splitSdpm ? 'Use existing SDPM toolbar' : 'Use split menus'}</button> : null;
