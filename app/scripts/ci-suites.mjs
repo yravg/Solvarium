@@ -343,4 +343,6 @@ export const NOT_IN_CI = {
   'test:rust-bridge-parity': 'Item #140 Wave 2C Rust solvarium-bridge crate parity & warm speed gate; needs release solvarium-bridge binary (run locally / dedicated Rust gate)',
   'test:solver-plugins': 'needs compiled Rust solvarium-server binary + python3 runtime; run via npm run test:solver-plugins (Wave 2D E2E)',
   'test:app-dialog-ui': UI + '; Item 179 Playwright E2E verification of app-owned Cancel/Delete & Prompt dialogs',
+  'test:pred-text': 'Track 8 predecessor text unit suite; run locally and in PR verification before CI workflow update',
+  'test:planner-journeys-e2e-ui': 'Track 8 Aside Playwright planner journeys (five flows, 1440x900 + 390x844); starts its own vite preview; run locally',
 };
