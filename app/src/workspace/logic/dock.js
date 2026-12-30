@@ -28,11 +28,14 @@ const num = (v, d) => (Number.isFinite(v) ? v : d);
 
 // Keep a rect inside the float area, at least the minimum size and at most that area. The area is the workspace, or host.bounds
 // ({ x0, y0, x1, y1 } in workspace pixels) when the host lets floats go further: the browser viewport, over the header rows (Spider style).
-export function clampRect(r, host) {
+export function clampRect(r, host, { dragging = false } = {}) {
   const b = host.bounds || { x0: 0, y0: 0, x1: host.w, y1: host.h }, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
   const w = Math.round(clampN(num(r.w, MIN_W), Math.min(MIN_W, bw), bw));
   const h = Math.round(clampN(num(r.h, MIN_H), Math.min(MIN_H, bh), bh));
-  return { x: Math.round(clampN(num(r.x, 0), b.x0, b.x1 - w)), y: Math.round(clampN(num(r.y, 0), b.y0, b.y1 - h)), w, h };
+  const left = dragging ? b.x0 - Math.max(0, w - 320) : b.x0;
+  const right = b.x1 - (dragging ? Math.min(w, 96) : w);
+  const bottom = b.y1 - (dragging ? Math.min(h, 40) : h);
+  return { x: Math.round(clampN(num(r.x, 0), left, right)), y: Math.round(clampN(num(r.y, 0), b.y0, bottom)), w, h };
 }
 
 // Magnetism: an edge within px of a workspace edge or of another window's edge jumps onto it; guides say where (axis + position).
@@ -271,8 +274,8 @@ export function setMin(ws0, gid, on) {
   return ws;
 }
 
-function toFloat(ws, g, rect, host) {
-  Object.assign(g, { mode: 'float', zone: null, ...clampRect(rect || centred(ws, null, host), host), max: false, min: false, z: ++ws.z });
+function toFloat(ws, g, rect, host, options) {
+  Object.assign(g, { mode: 'float', zone: null, ...clampRect(rect || centred(ws, null, host), host, options), max: false, min: false, z: ++ws.z });
   ws.focus = g.active;
 }
 
@@ -300,7 +303,7 @@ export function applyDrop(ws0, gid, target, host, opts = {}) {
     return next;
   }
   const rect = target.kind === 'half' || target.kind === 'quarter' ? target.preview : (target.rect || (g.mode === 'float' ? g : null));
-  toFloat(next, g, rect, host);
+  toFloat(next, g, rect, host, { dragging: target.kind === 'float' });
   return next;
 }
 
