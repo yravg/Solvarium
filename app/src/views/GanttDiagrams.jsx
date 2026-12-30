@@ -116,6 +116,7 @@ const STEP = 8;
 export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
   const [hideEmpty] = useHideEmptyTrends();
   const [activeTitle,setActiveTitle]=React.useState(null);
+  const clipPrefix=React.useId();
   const rawAll = v.gtPanels || [], all = hideEmpty ? rawAll.filter(pn => !isEmptyTrendPane(pn)) : rawAll;
   const sum = all.reduce((a, q) => a + q.h, 0), cap = maxH ? Math.max(120, v.gtSavedLayout ? maxH - 120 : Math.floor(maxH * 0.45)) : 0;
   // the stack never takes more than 45 % of the scroller, so the rows stay in reach on a short window; a height the owner set by hand is kept
@@ -139,7 +140,16 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
     const color=value=>overrides.includes(value)?value:themeColor(value);
     const query=pn.desc?.query;
     const fixedStroke=v.gtSavedLayout && !v.gtTokenLayout && query?.source==='cost' && query.cumulative && query.raw?.stepped;
-    const drawBar = b => <rect key={b.key} data-testid={'gantt-panel-bar-' + pn.key} x={b.x} y={b.y} width={b.w} height={b.h} fill={v.gtTokenLayout && b.capacity?'var(--ok-soft)':color(b.color)} transform={plot.barOffset ? "translate(0 "+plot.barOffset+")":undefined} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} />;
+    const drawBar = b => {
+      const clip=v.gtSavedLayout && !v.gtTokenLayout && !b.capacity &&
+        b.closingEdge-1>b.x && b.x+b.w>b.closingEdge-1;
+      const clipId=clipPrefix+'-month-'+pi+'-'+b.key;
+      return <React.Fragment key={b.key}>
+        {clip && <clipPath id={clipId} data-testid="saved-month-close"><rect width={b.closingEdge-1} height={fullHeight} shapeRendering="crispEdges"/></clipPath>}
+        <rect data-testid={'gantt-panel-bar-' + pn.key} x={b.x} y={b.y} width={b.w} height={b.h} clipPath={clip?'url(#'+clipId+')':undefined}
+          fill={v.gtTokenLayout && b.capacity?'var(--ok-soft)':color(b.color)} transform={plot.barOffset ? "translate(0 "+plot.barOffset+")":undefined} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} />
+      </React.Fragment>;
+    };
     const periodValues = <>
           {pn.periods?.map(b=><svg key={b.key} data-testid="saved-period-value" x={b.x} y={0} width={b.w} height={19} overflow="hidden"><rect width={b.w} height={19} fill="#fff"/><text x={2} y={14} fill="#000080" fontFamily="Arial" fontSize={12} textAnchor="start">{b.text}</text><rect x={Math.max(0,b.w-2)} width={2} height={19} fill="white" shapeRendering="crispEdges"/><path d="M0.5,0 V19" stroke="#ccc" shapeRendering="crispEdges"/></svg>)}
           {pn.periods?.length>0 && <path d={`M0,18.5 H${v.gtChartW}`} stroke={pn.capacityLine?"#c0c0c0":"#000"} shapeRendering="crispEdges"/>}

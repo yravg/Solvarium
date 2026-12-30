@@ -470,6 +470,44 @@ try {
   await page.reload();
   await picker.waitFor({timeout:12000});
   await page.waitForFunction(()=>document.querySelectorAll('[data-testid^=gt-head-]').length===47,null,{timeout:8000});
+  if(!source){
+    await page.evaluate(()=>{
+      const a=(window as any).__wsApp, saved=a.project.ext.SPMODES;
+      saved.plans=[{code:'monthly',centre:true,name:'Monthly cost',amounts:Object.fromEntries(a.project.activities.map(activity=>[activity.id,100]))}];
+      const pane={id:'monthly',title:'Monthly cost',form:'histogram',options:{height:140},query:{
+        source:'cost',period:'month',split:'costCentre',ids:['monthly'],cumulative:true,
+        raw:{diag:{Style:'64',sf_ShowDigits:'0'},series:[{text:'P CenterCost:monthly,Color:255'}]}
+      }};
+      saved.modes.push({...saved.modes[0],code:'monthly-fixture',name:'Monthly fixture',panes:[pane]});
+      a.gtApplyMode('monthly-fixture');
+    });
+    await page.getByTestId('hdr-mode').click();
+    await page.getByTestId('mode-spider').click();
+    const monthly=page.getByTestId('gantt-panel-d:monthly');
+    const clip=monthly.getByTestId('saved-month-close');
+    await clip.locator('rect').waitFor({state:'attached',timeout:5000}).catch(async error=>{
+      const info=await page.evaluate(()=>{
+        const a=(window as any).__wsApp;
+        return [a.state.gantt.layoutId,a.state.gantt.panels,document.querySelector('[data-saved-presentation]')?.getAttribute('data-saved-presentation'),
+          document.querySelector('[data-testid="gantt-panel-d:monthly"]')?.textContent];
+      });
+      throw new Error('Monthly terminal clip did not render '+JSON.stringify(info),{cause:error});
+    });
+    const last=monthly.getByTestId('gantt-panel-bar-d:monthly').last();
+    const edge=Number(await last.getAttribute('x'))+Number(await last.getAttribute('width'));
+    assert.equal(await last.getAttribute('clip-path'),'url(#'+await clip.getAttribute('id')+')');
+    assert.ok(Math.abs(Number(await clip.locator('rect').getAttribute('width'))-(edge-1))<0.0001);
+    const prior=monthly.getByTestId('gantt-panel-bar-d:monthly').nth(-2);
+    assert.equal(await prior.getAttribute('clip-path'),null);
+    const value=monthly.getByTestId('saved-period-value').last();
+    assert.equal(Number(await value.getAttribute('width')),Number(await last.getAttribute('width')));
+    const discard=page.getByTestId('draft-recovery-discard');
+    if(await discard.isVisible())await discard.click();
+    await page.getByTestId('hdr-mode').click();
+    await page.getByTestId('mode-solvarium').click();
+    await clip.waitFor({state:'detached'});
+    assert.equal(Number(await last.getAttribute('x'))+Number(await last.getAttribute('width')),edge);
+  }
   assert.equal(errors.length,0);
   console.log('Passed',expected.length,'modes and',panes,'panes, return, built-in and Standard');
 }finally{await browser.close();await rm(downloads,{recursive:true,force:true});}
