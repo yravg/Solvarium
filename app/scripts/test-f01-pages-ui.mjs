@@ -120,7 +120,7 @@ ok(/node/i.test(await T(q('f01-ad-struct_main') + ' label')) && await pg.isVisib
 ok(/Contract activity/.test(await T(q('f01-contract').replace('"]', '"]') + ' >> xpath=..')), 'Contract activity checkbox label');
 ok(/Work interruptions/i.test(await T('[data-testid="f01-ad-structs"] ~ .c01-lbl')), 'Work interruptions heading');
 ok(await pg.isVisible(q('f01-mgr-empty')), 'no manager known yet: the select says so');
-await app(async (id) => { const ST = await import('/src/workspace/logic/structures.ts'); const w = window.__wsApp, p = w.project, n = ST.membership(p, p.activities.find(a => a.id === id)).struct_main; w.wsSetExt('F21', { ...(p.ext.F21 || {}), attrs: { struct_main: { [n.code]: { manager: 'Ayu' }, ZZ: { manager: 'Budi' } } } }, 'test mgr'); }, info.A);
+await app(async (id) => { const ST = await import('/src/workspace/logic/structures.ts'); const w = window.__wsApp, p = w.project, n = ST.membership(p, p.activities.find(a => a.id === id)).struct_main; w.wsSetExt('F21', { ...p.ext?.F21, attrs: { struct_main: { [n.code]: { manager: 'Ayu' }, ZZ: { manager: 'Budi' } } } }, 'test mgr'); }, info.A);
 await pg.waitForTimeout(300);
 ok((await pg.$$eval(q('f01-mgr') + ' option', os => os.map(o => o.textContent))).includes('Budi'), 'the select lists the managers set in the structures');
 await pg.selectOption(q('f01-mgr'), 'Budi');
