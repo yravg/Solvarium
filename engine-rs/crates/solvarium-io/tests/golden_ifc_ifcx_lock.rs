@@ -64,6 +64,7 @@ fn synthetic_model() -> BimModelSnapshot {
             cls: "IfcProject".to_string(),
             name: "Synthetic Sphere Facility".to_string(),
             elevation: None,
+            world_placement: None,
             children: Vec::new(),
             element_ids: Vec::new(),
         },
@@ -75,6 +76,8 @@ fn synthetic_model() -> BimModelSnapshot {
                 guid: "1000000000000000000101".to_string(),
                 cls: "IfcFooting".to_string(),
                 name: "SP-101A Pile Group".to_string(),
+                world_placement: None,
+                quantity_types: BTreeMap::new(),
                 storey: "Foundation".to_string(),
                 discipline: Some("Civil".to_string()),
                 area_module: Some("Area-100".to_string()),
@@ -96,6 +99,8 @@ fn synthetic_model() -> BimModelSnapshot {
                 guid: "1000000000000000000102".to_string(),
                 cls: "IfcBuildingElementProxy".to_string(),
                 name: "SP-101A Equator Shell Course".to_string(),
+                world_placement: None,
+                quantity_types: BTreeMap::new(),
                 storey: "Sphere Elevation".to_string(),
                 discipline: Some("Equipment".to_string()),
                 area_module: Some("Area-100".to_string()),
@@ -117,7 +122,24 @@ fn synthetic_model() -> BimModelSnapshot {
 
 #[test]
 fn golden_ifc_step_roundtrip_and_independent_validation() {
-    let model = synthetic_model();
+    let mut model = synthetic_model();
+    model.units.length = 0.001;
+    model.units.area = 1e-6;
+    model.units.volume = 1e-9;
+    model.elements[0].qsets.insert(
+        "Qto_Foundation".to_owned(),
+        BTreeMap::from([
+            ("Surface".to_owned(), json!(42.5)),
+            ("Count".to_owned(), json!(16.0)),
+        ]),
+    );
+    model.elements[0].quantity_types.insert(
+        "Qto_Foundation".to_owned(),
+        BTreeMap::from([
+            ("Surface".to_owned(), "IFCQUANTITYAREA".to_owned()),
+            ("Count".to_owned(), "IFCQUANTITYCOUNT".to_owned()),
+        ]),
+    );
     let written = write_ifc_model(&IfcModelWriteInput {
         model: model.clone(),
         schedule: None,
@@ -149,7 +171,9 @@ fn golden_ifc_step_roundtrip_and_independent_validation() {
     let m = parsed.model.expect("model present");
     assert_eq!(m.source_sha256, written.sha256);
     assert_eq!(m.elements.len(), 2);
-    assert_eq!(m.units.length, 1.0);
+    assert_eq!(m.units.length, 0.001);
+    assert_eq!(m.units.area, 1e-6);
+    assert!((m.units.volume - 1e-9).abs() < 1e-18);
     let el0 = m
         .elements
         .iter()
@@ -160,6 +184,8 @@ fn golden_ifc_step_roundtrip_and_independent_validation() {
     assert_eq!(el0.discipline.as_deref(), Some("Civil"));
     assert_eq!(el0.commissioning_system.as_deref(), Some("SYS-01-CIVIL"));
     assert_eq!(el0.activity_id.as_deref(), Some("SPH-A-FD-01"));
+    assert_eq!(el0.qsets, model.elements[0].qsets);
+    assert_eq!(el0.quantity_types, model.elements[0].quantity_types);
     assert_eq!(
         el0.props["Pset_Foundation"]["Material"],
         json!("Concrete C40")

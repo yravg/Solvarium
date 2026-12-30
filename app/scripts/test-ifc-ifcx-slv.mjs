@@ -111,7 +111,7 @@ const syntheticIfcx = JSON.stringify({
   data: [
     {
       path: 'proj-sphere',
-      children: { Site: 'site-1' },
+      children: { Site: 'site-1', Remote: 'site-2' },
       attributes: {
         'bsi::ifc::class': { code: 'IfcProject' },
         'bsi::ifc::prop::Name': 'Synthetic Sphere Tanks',
@@ -126,8 +126,22 @@ const syntheticIfcx = JSON.stringify({
     },
     {
       path: 'bldg-1',
-      children: { Foundation: 'st-fd', Elevation: 'st-el' },
+      children: { Foundation: 'st-fd' },
       attributes: { 'bsi::ifc::class': { code: 'IfcBuilding' }, 'bsi::ifc::prop::Name': 'Sphere Area' },
+    },
+    {
+      path: 'site-2',
+      children: { Building: 'bldg-2' },
+      attributes: {
+        'bsi::ifc::class': { code: 'IfcSite' },
+        'bsi::ifc::prop::Name': 'Remote Site',
+        'usd::xformop': { transform: [[0, 1, 0, 0], [-1, 0, 0, 0], [0, 0, 1, 0], [100, 200, 0, 1]] },
+      },
+    },
+    {
+      path: 'bldg-2',
+      children: { Foundation: 'st-el' },
+      attributes: { 'bsi::ifc::class': { code: 'IfcBuilding' }, 'bsi::ifc::prop::Name': 'Remote Storage' },
     },
     {
       path: 'st-fd',
@@ -137,7 +151,7 @@ const syntheticIfcx = JSON.stringify({
     {
       path: 'st-el',
       children: { Shell: 'el-shell' },
-      attributes: { 'bsi::ifc::class': { code: 'IfcBuildingStorey' }, 'bsi::ifc::prop::Name': 'Sphere Elevation', 'bsi::ifc::prop::Elevation': 9.5 },
+      attributes: { 'bsi::ifc::class': { code: 'IfcBuildingStorey' }, 'bsi::ifc::prop::Name': 'Foundation', 'bsi::ifc::prop::Elevation': 9.5 },
     },
     {
       path: 'el-pile',
@@ -162,7 +176,7 @@ const syntheticIfcx = JSON.stringify({
     {
       path: 'el-shell',
       attributes: {
-        'bsi::ifc::class': { code: 'IfcBuildingElementProxy' },
+        'bsi::ifc::class': { code: 'IfcTank' },
         'bsi::ifc::prop::Name': 'SP-101A Equator Shell Course',
         'bsi::ifc::prop::GlobalId': '1000000000000000000102',
         'solvarium::elementId': 'SP-101A-EQUIP-SHELL-0001',
@@ -171,7 +185,10 @@ const syntheticIfcx = JSON.stringify({
         'solvarium::deck': 'Upper',
         'solvarium::commissioningSystem': 'SYS-02-STORAGE',
         'solvarium::activityId': 'SPH-A-SH-01',
-        'bsi::ifc::pset::Pset_Vessel': { ShellThicknessMm: 38, WeldAreaM2: 420 },
+        'bsi::ifc::prop::Description': 'Remote storage shell',
+        'bsi::ifc::pset::Pset_Vessel': { ShellThicknessMm: 38, WeldAreaM2: 420, Rated: true, Coatings: ['primer', 'top'], Design: { revision: 2 }, Empty: null },
+        'bsi::ifc::qto::Qto_Vessel': { ShellMass: 120, Surface: 420 },
+        'usd::xformop': { transform: [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [8, 3, 4, 1]] },
         'usd::usdgeom::mesh': {
           points: [[0, 0, 9.5], [13, 0, 9.5], [13, 13, 9.5], [0, 13, 9.5], [0, 0, 15.5], [13, 0, 15.5], [13, 13, 15.5], [0, 13, 15.5]],
           faceVertexIndices: [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7],
@@ -224,6 +241,12 @@ await test('IFCX import -> usable 3D handle -> SLV save -> offline reopen -> IFC
   assert.deepEqual(reopened.rulebookControls, controls);
   assert.deepEqual(reopened.project.risk, proj.risk);
   assert.deepEqual(reopened.project.baselines, proj.baselines);
+  const flowById = new Map(modelElementsToFlowInputs(reopened.bimModel, reopened.rulebookControls).map(element => [element.id, element]));
+  const tankFlow = flowById.get('SP-101A-EQUIP-SHELL-0001');
+  assert.equal(tankFlow.bindingKey, '1000000000000000000102');
+  assert.equal(tankFlow.areaDeck, 'Area-100 / Upper');
+  assert.equal(tankFlow.activityId, 'SPH-A-SH-01');
+  assert.equal(tankFlow.commissioningSystem, 'SYS-02-STORAGE');
   assert.equal(reopened.rulebookControls.reconciliation.delta, 0);
   assert.equal(reopened.rulebookControls.exclusions.length, 1);
   assert.equal(reopened.rulebookControls.completeness.scorePct, 100);
@@ -269,6 +292,19 @@ await test('IFCX import -> usable 3D handle -> SLV save -> offline reopen -> IFC
   assert.ok(stepEl0.box && stepEl0.mesh);
   assert.deepEqual(stepEl0.mesh.positions, el0.mesh.positions);
   assert.deepEqual(stepEl0.mesh.indices, el0.mesh.indices);
+  const originalShell = reopened.bimModel.elements.find(element => element.cls === 'IfcTank');
+  const rebuiltShell = reStep.model.elements.find(element => element.cls === 'IfcTank');
+  assert.deepEqual(rebuiltShell.worldPlacement, originalShell.worldPlacement);
+  assert.deepEqual(rebuiltShell.mesh.positions, originalShell.mesh.positions);
+  assert.deepEqual(rebuiltShell.mesh.indices, originalShell.mesh.indices);
+  assert.deepEqual(rebuiltShell.props, originalShell.props);
+  assert.deepEqual(rebuiltShell.qsets, originalShell.qsets);
+  assert.equal(rebuiltShell.unknownAttrs['bsi::ifc::prop::Description'], 'Remote storage shell');
+  const structure = node => ({ cls: node.cls, name: node.name, elevation: node.elevation, elements: node.elementIds, children: node.children.map(structure) });
+  assert.deepEqual(structure(reStep.model.spatial), structure(reopened.bimModel.spatial));
+  const unsupportedUnits = exportModelToIfcStep({ ...reopened.bimModel, units: { ...reopened.bimModel.units, length: 0.3048 } });
+  assert.equal(unsupportedUnits.ok, false);
+  assert.match(unsupportedUnits.error, /non-SI/);
   const stepArchive = packProjectToSlv(reopened.project, {
     bimModel: reStep.model,
     rulebookControls: controls,

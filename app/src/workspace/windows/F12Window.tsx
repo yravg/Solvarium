@@ -117,6 +117,16 @@ export default function F12Window({ api, props }: WinWindowProps) {
         { code: 'ifc-resources', ids: [], text: `${resCount} resource(s) and ${asgCount} assignment(s) are not part of IFC4X3 IfcWorkSchedule task export.` },
         { code: 'ifc-expenses', ids: [], text: `${expCount} activity expense item(s) are not exported to IFC 4.3.` },
       ];
+      if (hasModel && model) {
+        const boxes = model.elements.filter(element => !element.mesh && element.box).length;
+        const noBody = model.elements.filter(element => !element.mesh && !element.box).length;
+        lost.push(
+          { code: 'ifc-model-fidelity', ids: [], text: 'STEP conversion rebuilds entity references and writes triangle geometry. Parametric solids, materials, styles, source georeferencing, and unsupported relationships require the original model.' },
+          { code: 'ifc-property-fidelity', ids: [], text: 'Unsupported classes become base classes or proxies. Complex property values survive as Solvarium text metadata. Type definitions and explicit property or quantity units require the original model.' },
+          { code: 'ifc-model-units', ids: [], text: 'The converter writes SI-prefixed length, area, volume and mass units. Download the original model or save an SLV archive for other unit factors.' },
+        );
+        if (boxes || noBody) lost.push({ code: 'ifc-model-body', ids: [], text: `${boxes} element(s) will use box geometry. ${noBody} element(s) will export without a body.` });
+      }
       return {
         ok: acts.length > 0 || hasModel,
         errors: acts.length || hasModel ? [] : [{ code: 'empty', ids: [], text: 'No model elements or activities to export' }],

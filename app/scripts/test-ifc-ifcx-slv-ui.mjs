@@ -202,6 +202,7 @@ try {
   assert.equal(JSON.parse(ifcx).data.filter(item => item.attributes?.['usd::usdgeom::mesh']).length, 2);
   assert.deepEqual(await save('f12-model-source', 'original.ifcx'), readFileSync(validIfcxPath));
   await page.getByTestId('f12-fmt-ifc').click();
+  assert.match(await page.getByTestId('f12-lost').first().innerText(), /parametric solids/i);
   const step = await save('f12-export', 'output.ifc');
   assert.match(step.toString(), /FILE_SCHEMA\(\('IFC4X3_ADD2'\)\)/);
   assert.equal((step.toString().match(/=IFCTRIANGULATEDFACESET\(/g) || []).length, 2);

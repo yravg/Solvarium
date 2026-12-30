@@ -34,6 +34,13 @@ export interface BimMesh {
   color: [number, number, number, number];
 }
 
+export interface BimPlacement {
+  p: [number, number, number];
+  x: [number, number, number];
+  y: [number, number, number];
+  z: [number, number, number];
+}
+
 export interface BimSpatialNode {
   id: string;
   expressId?: number;
@@ -42,6 +49,7 @@ export interface BimSpatialNode {
   cls: string;
   name: string;
   elevation?: number;
+  worldPlacement?: BimPlacement;
   children: BimSpatialNode[];
   elementIds: string[];
 }
@@ -54,6 +62,8 @@ export interface BimElement {
   cls: string;
   name: string;
   storey: string;
+  worldPlacement?: BimPlacement;
+  quantityTypes?: Record<string, Record<string, string>>;
   discipline?: string;
   areaModule?: string;
   deck?: string;

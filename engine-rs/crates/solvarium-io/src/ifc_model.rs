@@ -88,6 +88,8 @@ pub struct BimSpatialNode {
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub elevation: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub world_placement: Option<Frame3>,
     #[serde(default)]
     pub children: Vec<BimSpatialNode>,
     #[serde(default)]
@@ -107,6 +109,10 @@ pub struct BimElement {
     pub name: String,
     #[serde(default)]
     pub storey: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub world_placement: Option<Frame3>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub quantity_types: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discipline: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -269,6 +275,27 @@ fn step_real(value: f64) -> String {
     number
 }
 
+fn is_spatial_class(class: &str) -> bool {
+    matches!(
+        class,
+        "IFCPROJECT"
+            | "IFCSITE"
+            | "IFCBUILDING"
+            | "IFCBUILDINGSTOREY"
+            | "IFCSPACE"
+            | "IFCFACILITY"
+            | "IFCFACILITYPARTCOMMON"
+            | "IFCBRIDGE"
+            | "IFCBRIDGEPART"
+            | "IFCMARINEFACILITY"
+            | "IFCMARINEPART"
+            | "IFCROAD"
+            | "IFCROADPART"
+            | "IFCRAILWAY"
+            | "IFCRAILWAYPART"
+    )
+}
+
 fn step_product_class(class: &str) -> (&str, &str) {
     match class {
         "IFCDISTRIBUTIONELEMENT"
@@ -301,6 +328,14 @@ fn step_product_class(class: &str) -> (&str, &str) {
         | "IFCCOVERING"
         | "IFCRAILING"
         | "IFCBUILDINGELEMENTPART"
+        | "IFCTANK"
+        | "IFCPUMP"
+        | "IFCVALVE"
+        | "IFCPIPEFITTING"
+        | "IFCDUCTFITTING"
+        | "IFCCABLECARRIERFITTING"
+        | "IFCCHIMNEY"
+        | "IFCTRACKELEMENT"
         | "IFCPIPESEGMENT"
         | "IFCDUCTSEGMENT"
         | "IFCCABLECARRIERSEGMENT"
@@ -311,7 +346,13 @@ fn step_product_class(class: &str) -> (&str, &str) {
         | "IFCBEARING"
         | "IFCSIGN"
         | "IFCSIGNAL" => (class, ",$"),
+        "IFCMECHANICALFASTENER" => (class, ",$,$,$"),
         "IFCPILE" => (class, ",$,$"),
+        "IFCCOLUMNSTANDARDCASE" => ("IFCCOLUMN", ",$"),
+        "IFCBEAMSTANDARDCASE" => ("IFCBEAM", ",$"),
+        "IFCSLABSTANDARDCASE" => ("IFCSLAB", ",$"),
+        "IFCMEMBERSTANDARDCASE" => ("IFCMEMBER", ",$"),
+        "IFCPLATESTANDARDCASE" => ("IFCPLATE", ",$"),
         "IFCSTAIRFLIGHT" | "IFCDOOR" | "IFCWINDOW" => (class, ",$,$,$,$,$"),
         "IFCREINFORCINGBAR" => (class, ",$,$,$,$,$,$"),
         "IFCREINFORCINGMESH" => (class, ",$,$,$,$,$,$,$,$,$,$"),
@@ -345,6 +386,17 @@ fn pretty_ifc_class(raw: &str) -> String {
         "STAIRFLIGHT" => "IfcStairFlight".to_string(),
         "RAMPFLIGHT" => "IfcRampFlight".to_string(),
         "DEEPFOUNDATION" => "IfcDeepFoundation".to_string(),
+        "FACILITYPARTCOMMON" => "IfcFacilityPartCommon".to_string(),
+        "BRIDGEPART" => "IfcBridgePart".to_string(),
+        "MARINEFACILITY" => "IfcMarineFacility".to_string(),
+        "MARINEPART" => "IfcMarinePart".to_string(),
+        "ROADPART" => "IfcRoadPart".to_string(),
+        "RAILWAYPART" => "IfcRailwayPart".to_string(),
+        "PIPEFITTING" => "IfcPipeFitting".to_string(),
+        "DUCTFITTING" => "IfcDuctFitting".to_string(),
+        "CABLECARRIERFITTING" => "IfcCableCarrierFitting".to_string(),
+        "MECHANICALFASTENER" => "IfcMechanicalFastener".to_string(),
+        "TRACKELEMENT" => "IfcTrackElement".to_string(),
         other => {
             let mut chars = other.chars();
             match chars.next() {
@@ -407,6 +459,15 @@ fn is_building_element_class(ty: &str) -> bool {
             | "IFCBUILDINGELEMENTPART"
             | "IFCREINFORCINGBAR"
             | "IFCREINFORCINGMESH"
+            | "IFCTANK"
+            | "IFCPUMP"
+            | "IFCVALVE"
+            | "IFCPIPEFITTING"
+            | "IFCDUCTFITTING"
+            | "IFCCABLECARRIERFITTING"
+            | "IFCCHIMNEY"
+            | "IFCTRACKELEMENT"
+            | "IFCMECHANICALFASTENER"
             | "IFCPIPESEGMENT"
             | "IFCDUCTSEGMENT"
             | "IFCCABLECARRIERSEGMENT"
@@ -799,12 +860,12 @@ fn parse_step_entities(text: &str) -> (String, BTreeMap<u64, StepEntity>, Vec<u6
     (schema, entities, duplicate_ids, header_lines)
 }
 
-#[derive(Debug, Clone, Copy)]
-struct Frame3 {
-    p: [f64; 3],
-    x: [f64; 3],
-    y: [f64; 3],
-    z: [f64; 3],
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Frame3 {
+    pub p: [f64; 3],
+    pub x: [f64; 3],
+    pub y: [f64; 3],
+    pub z: [f64; 3],
 }
 
 impl Default for Frame3 {
@@ -859,6 +920,36 @@ fn frame_compose(parent: Frame3, child: Frame3) -> Frame3 {
         y: frame_apply(parent, child.y),
         z: frame_apply(parent, child.z),
     }
+}
+
+fn relative_frame(parent: Frame3, world: Frame3) -> Frame3 {
+    let inverse = |v| {
+        [
+            vec_dot(v, parent.x),
+            vec_dot(v, parent.y),
+            vec_dot(v, parent.z),
+        ]
+    };
+    Frame3 {
+        p: inverse(std::array::from_fn(|i| world.p[i] - parent.p[i])),
+        x: inverse(world.x),
+        y: inverse(world.y),
+        z: inverse(world.z),
+    }
+}
+
+fn rigid(frame: Frame3) -> bool {
+    frame
+        .p
+        .iter()
+        .chain(&frame.x)
+        .chain(&frame.y)
+        .chain(&frame.z)
+        .all(|v| v.is_finite())
+        && [frame.x, frame.y, frame.z]
+            .iter()
+            .all(|&v| (vec_dot(v, v) - 1.0).abs() < 1e-7)
+        && vec_dot(vec_cross(frame.x, frame.y), frame.z) > 1.0 - 1e-7
 }
 
 fn resolve_axis3(entities: &BTreeMap<u64, StepEntity>, id: u64) -> Option<Frame3> {
@@ -1115,25 +1206,95 @@ fn extract_geometry(
     (None, None)
 }
 
+const SI_PREFIXES: [(&str, f64); 17] = [
+    ("EXA", 1e18),
+    ("PETA", 1e15),
+    ("TERA", 1e12),
+    ("GIGA", 1e9),
+    ("MEGA", 1e6),
+    ("KILO", 1e3),
+    ("HECTO", 1e2),
+    ("DECA", 1e1),
+    ("$", 1.0),
+    ("DECI", 1e-1),
+    ("CENTI", 1e-2),
+    ("MILLI", 1e-3),
+    ("MICRO", 1e-6),
+    ("NANO", 1e-9),
+    ("PICO", 1e-12),
+    ("FEMTO", 1e-15),
+    ("ATTO", 1e-18),
+];
+
 fn si_prefix_scale(prefix: &str) -> f64 {
-    match prefix
-        .trim()
-        .trim_matches('.')
-        .to_ascii_uppercase()
-        .as_str()
-    {
-        "MILLI" => 1e-3,
-        "CENTI" => 1e-2,
-        "DECI" => 1e-1,
-        "KILO" => 1e3,
-        "MEGA" => 1e6,
-        _ => 1.0,
-    }
+    SI_PREFIXES
+        .iter()
+        .find(|(name, _)| prefix.trim().trim_matches('.').eq_ignore_ascii_case(name))
+        .map_or(1.0, |(_, scale)| *scale)
+}
+
+fn si_export_prefix(scale: f64, power: i32) -> Option<String> {
+    SI_PREFIXES
+        .iter()
+        .find(|(_, base)| (scale / base.powi(power) - 1.0).abs() < 1e-9)
+        .map(|(prefix, _)| {
+            if *prefix == "$" {
+                "$".to_owned()
+            } else {
+                format!(".{prefix}.")
+            }
+        })
 }
 
 fn parse_units(entities: &BTreeMap<u64, StepEntity>) -> BimUnits {
     let mut units = BimUnits::default();
-    for e in entities.values() {
+    let assigned = entities
+        .values()
+        .find(|e| e.ty == "IFCPROJECT")
+        .and_then(|e| e.args.get(8))
+        .and_then(|arg| parse_step_ref(arg))
+        .and_then(|id| entities.get(&id))
+        .and_then(|e| e.args.first())
+        .map(|arg| parse_step_refs(arg).into_iter().collect::<BTreeSet<_>>());
+    for e in entities
+        .values()
+        .filter(|e| assigned.as_ref().is_none_or(|ids| ids.contains(&e.id)))
+    {
+        if e.ty == "IFCCONVERSIONBASEDUNIT" || e.ty == "IFCCONVERSIONBASEDUNITWITHOFFSET" {
+            let kind = e.args.get(1).map(String::as_str).unwrap_or_default();
+            let ratio = e
+                .args
+                .get(3)
+                .and_then(|a| parse_step_ref(a))
+                .and_then(|id| entities.get(&id));
+            if let Some(ratio) = ratio {
+                let value = ratio
+                    .args
+                    .first()
+                    .and_then(|a| parse_step_typed_value(a).as_f64());
+                let base = ratio
+                    .args
+                    .get(1)
+                    .and_then(|a| parse_step_ref(a))
+                    .and_then(|id| entities.get(&id))
+                    .filter(|unit| unit.ty == "IFCSIUNIT")
+                    .and_then(|unit| unit.args.get(2))
+                    .map(|prefix| si_prefix_scale(prefix));
+                if let (Some(value), Some(base)) = (value, base) {
+                    match kind {
+                        ".LENGTHUNIT." => {
+                            units.length = value * base;
+                            units.length_name = e.args.get(2).and_then(|a| parse_step_string(a));
+                        }
+                        ".AREAUNIT." => units.area = value * base.powi(2),
+                        ".VOLUMEUNIT." => units.volume = value * base.powi(3),
+                        ".MASSUNIT." => units.weight = value * base,
+                        _ => {}
+                    }
+                }
+            }
+            continue;
+        }
         if e.ty != "IFCSIUNIT" {
             continue;
         }
@@ -1305,6 +1466,7 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
     }
 
     // Parse property sets & quantity sets
+    let mut qto_types = HashMap::new();
     let mut pset_map: HashMap<u64, (bool, String, BTreeMap<String, Value>)> = HashMap::new();
     for e in entities.values() {
         if e.ty == "IFCPROPERTYSET" {
@@ -1340,6 +1502,7 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
                 .and_then(|a| parse_step_string(a))
                 .unwrap_or_else(|| format!("Qto_{}", e.id));
             let mut qvals = BTreeMap::new();
+            let mut types = BTreeMap::new();
             for qid in e
                 .args
                 .get(5)
@@ -1354,9 +1517,11 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
                         .get(3)
                         .map(|a| parse_step_typed_value(a))
                         .unwrap_or(Value::Null);
+                    types.insert(k.clone(), qe.ty.clone());
                     qvals.insert(k, v);
                 }
             }
+            qto_types.insert(e.id, types);
             pset_map.insert(e.id, (true, name, qvals));
         }
     }
@@ -1451,7 +1616,7 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
             .unwrap_or_else(|| format!("Element #{}", e.id));
         let family = e.args.get(4).and_then(|a| parse_step_string(a));
         let tag = e.args.get(7).and_then(|a| parse_step_string(a));
-        let cls = pretty_ifc_class(&e.ty);
+        let mut cls = pretty_ifc_class(&e.ty);
 
         let storey = contained_in
             .get(&e.id)
@@ -1462,6 +1627,7 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
 
         let mut props: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
         let mut qsets: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
+        let mut quantity_types = BTreeMap::new();
         let mut discipline = None;
         let mut area_module = None;
         let mut deck = None;
@@ -1470,14 +1636,29 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
         let mut custom_el_id = tag.clone();
         let mut commissioning_system = el_system.get(&e.id).cloned();
         let mut unknown_attrs = BTreeMap::new();
+        if let Some(description) = e.args.get(3).and_then(|a| parse_step_string(a)) {
+            unknown_attrs.insert("bsi::ifc::prop::Description".to_owned(), json!(description));
+        }
+        if e.args.len() > 8 {
+            unknown_attrs.insert("ifcStepAdditionalValues".to_owned(), json!(&e.args[8..]));
+        }
 
         if let Some(pids) = el_psets.get(&e.id) {
             for pid in pids {
                 if let Some((is_qto, pname, map)) = pset_map.get(pid) {
                     if *is_qto {
                         qsets.insert(pname.clone(), map.clone());
+                        if let Some(types) = qto_types.get(pid) {
+                            quantity_types.insert(pname.clone(), types.clone());
+                        }
                     } else {
-                        props.insert(pname.clone(), map.clone());
+                        if pname != "Pset_SolvariumElement" {
+                            props.insert(pname.clone(), map.clone());
+                            continue;
+                        }
+                        if let Some(source) = map.get("SourceClass").and_then(Value::as_str) {
+                            cls = source.to_owned();
+                        }
                         if let Some(v) = map.get("ElementId").and_then(Value::as_str)
                             && !v.is_empty()
                         {
@@ -1525,16 +1706,30 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
             }
         }
 
+        if let Some(original) = props.remove("Pset_SolvariumOriginalProperties")
+            && let Some(raw) = original.get("Values").and_then(Value::as_str)
+            && let Ok(restored) =
+                serde_json::from_str::<BTreeMap<String, BTreeMap<String, Value>>>(raw)
+        {
+            props.extend(restored);
+        }
+        if let Some(original) = props.remove("Pset_SolvariumOriginalQuantities")
+            && let Some(raw) = original.get("Values").and_then(Value::as_str)
+            && let Ok(restored) =
+                serde_json::from_str::<BTreeMap<String, BTreeMap<String, Value>>>(raw)
+        {
+            qsets.extend(restored);
+        }
         if discipline.is_none() {
             discipline = Some(infer_discipline_from_class(&cls, &name));
         }
 
-        let world = e
+        let world_placement = e
             .args
             .get(5)
             .and_then(|a| parse_step_ref(a))
-            .and_then(|pid| resolve_placement(&entities, pid, 0))
-            .unwrap_or_default();
+            .and_then(|pid| resolve_placement(&entities, pid, 0));
+        let world = world_placement.unwrap_or_default();
         let color = discipline_color(discipline.as_deref());
         let (bbox, mesh) = e
             .args
@@ -1554,6 +1749,8 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
             cls,
             name,
             storey,
+            world_placement,
+            quantity_types,
             discipline,
             area_module,
             deck,
@@ -1577,11 +1774,15 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
         storey_els: &HashMap<u64, Vec<u64>>,
         el_map: &HashMap<u64, String>,
         visited: &mut BTreeSet<u64>,
+        depth: usize,
     ) -> Option<BimSpatialNode> {
-        if !visited.insert(id) {
+        if depth >= 64 || !visited.insert(id) {
             return None;
         }
         let e = entities.get(&id)?;
+        if !is_spatial_class(&e.ty) {
+            return None;
+        }
         let guid = e
             .args
             .first()
@@ -1601,7 +1802,9 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
             .get(&id)
             .into_iter()
             .flatten()
-            .filter_map(|cid| build_spatial(*cid, entities, agg, storey_els, el_map, visited))
+            .filter_map(|cid| {
+                build_spatial(*cid, entities, agg, storey_els, el_map, visited, depth + 1)
+            })
             .collect();
         let element_ids = storey_els
             .get(&id)
@@ -1617,6 +1820,11 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
             cls: pretty_ifc_class(&e.ty),
             name,
             elevation,
+            world_placement: e
+                .args
+                .get(5)
+                .and_then(|a| parse_step_ref(a))
+                .and_then(|id| resolve_placement(entities, id, 0)),
             children,
             element_ids,
         })
@@ -1636,6 +1844,7 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
                 &storey_elements,
                 &express_to_el_id,
                 &mut visited,
+                0,
             )
         })
         .unwrap_or_else(|| BimSpatialNode {
@@ -1646,6 +1855,7 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
             cls: "IfcProject".to_string(),
             name: filename.unwrap_or("IFC Model").to_string(),
             elevation: None,
+            world_placement: None,
             children: Vec::new(),
             element_ids: elements.iter().map(|e| e.id.clone()).collect(),
         });
@@ -1697,6 +1907,165 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
 }
 
 /// Write a `BimModelSnapshot` (+ optional 4D schedule) to schema-valid `IFC4X3_ADD2` STEP text.
+type StepAlloc<'a> = dyn FnMut(String) -> u64 + 'a;
+
+fn real_tuple(v: [f64; 3]) -> String {
+    format!(
+        "({},{},{})",
+        step_real(v[0]),
+        step_real(v[1]),
+        step_real(v[2])
+    )
+}
+
+#[derive(Clone, Copy)]
+struct StepContainer {
+    entity: u64,
+    placement: Option<u64>,
+    world: Frame3,
+}
+
+fn emit_placement(alloc: &mut StepAlloc<'_>, parent: StepContainer, world: Frame3) -> u64 {
+    let relative = relative_frame(parent.world, world);
+    let point = alloc(format!("IFCCARTESIANPOINT({})", real_tuple(relative.p)));
+    let axis = alloc(format!("IFCDIRECTION({})", real_tuple(relative.z)));
+    let ref_direction = alloc(format!("IFCDIRECTION({})", real_tuple(relative.x)));
+    let axes = alloc(format!(
+        "IFCAXIS2PLACEMENT3D(#{point},#{axis},#{ref_direction})"
+    ));
+    let parent = parent
+        .placement
+        .map_or_else(|| "$".to_owned(), |id| format!("#{id}"));
+    alloc(format!("IFCLOCALPLACEMENT({parent},#{axes})"))
+}
+
+fn emit_spatial(
+    alloc: &mut StepAlloc<'_>,
+    node: &BimSpatialNode,
+    parent: StepContainer,
+    by_element: &mut BTreeMap<String, StepContainer>,
+    visited: &mut BTreeSet<String>,
+    depth: usize,
+) -> Option<u64> {
+    if depth >= 64 || !visited.insert(node.id.clone()) {
+        return None;
+    }
+    let class = step_class_upper(&node.cls);
+    let (class, tail) = match class.as_str() {
+        "IFCSITE" => ("IFCSITE", ",$,$,$,$,$"),
+        "IFCBUILDING" => ("IFCBUILDING", ",$,$,$"),
+        "IFCBUILDINGSTOREY" => ("IFCBUILDINGSTOREY", ""),
+        "IFCSPACE" => ("IFCSPACE", ",$,$"),
+        "IFCFACILITY" => ("IFCFACILITY", ""),
+        "IFCBRIDGE" | "IFCMARINEFACILITY" | "IFCROAD" | "IFCRAILWAY" => (class.as_str(), ",$"),
+        "IFCFACILITYPARTCOMMON"
+        | "IFCBRIDGEPART"
+        | "IFCMARINEPART"
+        | "IFCROADPART"
+        | "IFCRAILWAYPART" => (class.as_str(), ",.NOTDEFINED.,$"),
+        _ => ("IFCSITE", ",$,$,$,$,$"),
+    };
+    let world = node
+        .world_placement
+        .filter(|p| rigid(*p))
+        .unwrap_or(parent.world);
+    let placement = emit_placement(alloc, parent, world);
+    let elevation = node
+        .elevation
+        .filter(|n| n.is_finite())
+        .map_or("$".to_owned(), step_real);
+    let tail = if class == "IFCBUILDINGSTOREY" {
+        format!(",{elevation}")
+    } else {
+        tail.to_owned()
+    };
+    let guid = if valid_global_id(&node.guid) {
+        node.guid.clone()
+    } else {
+        deterministic_guid(&format!("spatial:{}", node.id))
+    };
+    let id = alloc(format!(
+        "{class}('{}',$,'{}',$,$,#{placement},$,$,.ELEMENT.{tail})",
+        step_escape(&guid),
+        step_escape(&node.name)
+    ));
+    let container = StepContainer {
+        entity: id,
+        placement: Some(placement),
+        world,
+    };
+    for element in &node.element_ids {
+        by_element.entry(element.clone()).or_insert(container);
+    }
+    let children: Vec<_> = node
+        .children
+        .iter()
+        .filter_map(|child| emit_spatial(alloc, child, container, by_element, visited, depth + 1))
+        .collect();
+    emit_aggregate(alloc, container.entity, &children, &node.id);
+    Some(id)
+}
+
+fn step_refs(ids: &[u64]) -> String {
+    ids.iter()
+        .map(|id| format!("#{id}"))
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn emit_aggregate(alloc: &mut StepAlloc<'_>, parent: u64, children: &[u64], key: &str) {
+    if !children.is_empty() {
+        alloc(format!(
+            "IFCRELAGGREGATES('{}',$,$,$,#{parent},({}))",
+            deterministic_guid(&format!("aggregate:{key}")),
+            step_refs(children)
+        ));
+    }
+}
+
+fn scalar_property(value: &Value) -> String {
+    match value {
+        Value::String(s) => format!("IFCTEXT('{}')", step_escape(s)),
+        Value::Bool(b) => format!("IFCBOOLEAN({})", if *b { ".T." } else { ".F." }),
+        Value::Number(n) => n
+            .as_f64()
+            .map(|v| format!("IFCREAL({})", step_real(v)))
+            .unwrap_or_else(|| "$".to_owned()),
+        Value::Null => "$".to_owned(),
+        other => format!("IFCTEXT('{}')", step_escape(&other.to_string())),
+    }
+}
+
+fn emit_set(
+    alloc: &mut StepAlloc<'_>,
+    product: u64,
+    element: &str,
+    name: &str,
+    members: &[u64],
+    quantity: bool,
+) {
+    if members.is_empty() {
+        return;
+    }
+    let kind = if quantity {
+        "IFCELEMENTQUANTITY"
+    } else {
+        "IFCPROPERTYSET"
+    };
+    let method = if quantity { ",$" } else { "" };
+    let seed = format!("{kind}:{element}:{name}");
+    let id = alloc(format!(
+        "{kind}('{}',$,'{}',${method},({}))",
+        deterministic_guid(&seed),
+        step_escape(name),
+        step_refs(members)
+    ));
+    alloc(format!(
+        "IFCRELDEFINESBYPROPERTIES('{}',$,$,$,(#{product}),#{id})",
+        deterministic_guid(&format!("rel:{seed}"))
+    ));
+}
+
 pub fn write_ifc_model(input: &IfcModelWriteInput) -> IfcModelWriteResult {
     let model = &input.model;
     let mut lines = Vec::new();
@@ -1716,18 +2085,33 @@ pub fn write_ifc_model(input: &IfcModelWriteInput) -> IfcModelWriteResult {
         model.spatial.name.as_str()
     };
 
-    // Units
-    let len_prefix = if (model.units.length - 0.001).abs() < 1e-9 {
-        ".MILLI."
-    } else if (model.units.length - 0.01).abs() < 1e-9 {
-        ".CENTI."
-    } else {
-        "$"
+    let prefixes = [
+        si_export_prefix(model.units.length, 1),
+        si_export_prefix(model.units.area, 2),
+        si_export_prefix(model.units.volume, 3),
+        si_export_prefix(model.units.weight, 1),
+    ];
+    let [Some(length), Some(area), Some(volume), Some(weight)] = prefixes else {
+        return IfcModelWriteResult {
+            ok: false,
+            format: "ifc-step".to_owned(),
+            schema: "IFC4X3_ADD2".to_owned(),
+            ifcx_version: None,
+            text: String::new(),
+            sha256: String::new(),
+            element_count: 0,
+            task_count: 0,
+            warnings: Vec::new(),
+            error: Some(
+                "This model uses non-SI unit factors. Use the original model or an SLV archive."
+                    .to_owned(),
+            ),
+        };
     };
-    let u_len = alloc(format!("IFCSIUNIT(*,.LENGTHUNIT.,{len_prefix},.METRE.)"));
-    let u_area = alloc("IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)".to_string());
-    let u_vol = alloc("IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)".to_string());
-    let u_mass = alloc("IFCSIUNIT(*,.MASSUNIT.,.KILO.,.GRAM.)".to_string());
+    let u_len = alloc(format!("IFCSIUNIT(*,.LENGTHUNIT.,{length},.METRE.)"));
+    let u_area = alloc(format!("IFCSIUNIT(*,.AREAUNIT.,{area},.SQUARE_METRE.)"));
+    let u_vol = alloc(format!("IFCSIUNIT(*,.VOLUMEUNIT.,{volume},.CUBIC_METRE.)"));
+    let u_mass = alloc(format!("IFCSIUNIT(*,.MASSUNIT.,{weight},.GRAM.)"));
     let u_assign = alloc(format!(
         "IFCUNITASSIGNMENT((#{u_len},#{u_area},#{u_vol},#{u_mass}))"
     ));
@@ -1750,69 +2134,78 @@ pub fn write_ifc_model(input: &IfcModelWriteInput) -> IfcModelWriteResult {
         step_escape(&proj_guid),
         step_escape(proj_name)
     ));
-    let site_place = alloc(format!("IFCLOCALPLACEMENT($,#{world_axis})"));
-    let site_id = alloc(format!(
-        "IFCSITE('{}',$,'Site',$,$,#{site_place},$,$,.ELEMENT.,$,$,$,$,$)",
-        deterministic_guid("site")
-    ));
-    let bldg_place = alloc(format!("IFCLOCALPLACEMENT(#{site_place},#{world_axis})"));
-    let bldg_id = alloc(format!(
-        "IFCBUILDING('{}',$,'{}',$,$,#{bldg_place},$,$,.ELEMENT.,$,$,$)",
-        deterministic_guid("bldg"),
-        step_escape(proj_name)
-    ));
-    alloc(format!(
-        "IFCRELAGGREGATES('{}',$,$,$,#{proj_id},(#{site_id}))",
-        deterministic_guid("agg-proj")
-    ));
-    alloc(format!(
-        "IFCRELAGGREGATES('{}',$,$,$,#{site_id},(#{bldg_id}))",
-        deterministic_guid("agg-site")
-    ));
-
-    // Group elements by storey
-    let mut storey_names: BTreeSet<String> = BTreeSet::new();
-    for el in &model.elements {
-        storey_names.insert(if el.storey.is_empty() {
-            "Level 0".to_string()
-        } else {
-            el.storey.clone()
-        });
+    let root = StepContainer {
+        entity: proj_id,
+        placement: None,
+        world: Frame3::default(),
+    };
+    let mut by_element = BTreeMap::new();
+    let mut visited = BTreeSet::new();
+    let mut site_refs: Vec<_> = model
+        .spatial
+        .children
+        .iter()
+        .filter_map(|node| emit_spatial(&mut alloc, node, root, &mut by_element, &mut visited, 0))
+        .collect();
+    let mut unassigned: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for element in &model.elements {
+        if !by_element.contains_key(&element.id) {
+            let storey = if element.storey.is_empty() {
+                "Unassigned"
+            } else {
+                &element.storey
+            };
+            unassigned
+                .entry(storey.to_owned())
+                .or_default()
+                .push(element.id.clone());
+        }
     }
-    if storey_names.is_empty() {
-        storey_names.insert("Level 0".to_string());
+    if !unassigned.is_empty() {
+        let fallback = BimSpatialNode {
+            id: "solvarium:unassigned:site".to_owned(),
+            cls: "IfcSite".to_owned(),
+            name: "Unassigned spatial structure".to_owned(),
+            children: vec![BimSpatialNode {
+                id: "solvarium:unassigned:building".to_owned(),
+                cls: "IfcBuilding".to_owned(),
+                name: proj_name.to_owned(),
+                children: unassigned
+                    .into_iter()
+                    .map(|(name, elements)| BimSpatialNode {
+                        id: format!("solvarium:unassigned:storey:{name}"),
+                        name,
+                        cls: "IfcBuildingStorey".to_owned(),
+                        element_ids: elements,
+                        ..Default::default()
+                    })
+                    .collect(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        if let Some(id) = emit_spatial(
+            &mut alloc,
+            &fallback,
+            root,
+            &mut by_element,
+            &mut visited,
+            0,
+        ) {
+            site_refs.push(id);
+        }
     }
-
-    let mut storey_ids: BTreeMap<String, u64> = BTreeMap::new();
-    for sname in &storey_names {
-        let sp = alloc(format!("IFCLOCALPLACEMENT(#{bldg_place},#{world_axis})"));
-        let sid = alloc(format!(
-            "IFCBUILDINGSTOREY('{}',$,'{}',$,$,#{sp},$,$,.ELEMENT.,0.)",
-            deterministic_guid(&format!("storey-{sname}")),
-            step_escape(sname)
-        ));
-        storey_ids.insert(sname.clone(), sid);
-    }
-    let storey_ref_list = storey_ids
-        .values()
-        .map(|id| format!("#{id}"))
-        .collect::<Vec<_>>()
-        .join(",");
-    alloc(format!(
-        "IFCRELAGGREGATES('{}',$,$,$,#{bldg_id},({storey_ref_list}))",
-        deterministic_guid("agg-bldg")
-    ));
-
-    let mut storey_members: BTreeMap<String, Vec<u64>> = BTreeMap::new();
+    emit_aggregate(&mut alloc, proj_id, &site_refs, "project");
+    let mut storey_members: BTreeMap<u64, Vec<u64>> = BTreeMap::new();
     let mut system_members: BTreeMap<String, Vec<u64>> = BTreeMap::new();
 
     for el in &model.elements {
-        let sname = if el.storey.is_empty() {
-            "Level 0".to_string()
-        } else {
-            el.storey.clone()
-        };
-        let placement = alloc(format!("IFCLOCALPLACEMENT(#{bldg_place},#{world_axis})"));
+        let parent = by_element.get(&el.id).copied().unwrap_or(root);
+        let element_frame = el
+            .world_placement
+            .filter(|p| rigid(*p))
+            .unwrap_or(parent.world);
+        let placement = emit_placement(&mut alloc, parent, element_frame);
         let mesh = el.mesh.clone().or_else(|| {
             el.r#box
                 .as_ref()
@@ -1837,11 +2230,15 @@ pub fn write_ifc_model(input: &IfcModelWriteInput) -> IfcModelWriteResult {
                     .0
                     .iter()
                     .map(|p| {
-                        format!(
-                            "({},{},{})",
-                            step_real(p[0]),
-                            step_real(p[1]),
-                            step_real(p[2])
+                        real_tuple(
+                            relative_frame(
+                                element_frame,
+                                Frame3 {
+                                    p: *p,
+                                    ..Default::default()
+                                },
+                            )
+                            .p,
                         )
                     })
                     .collect::<Vec<_>>()
@@ -1878,13 +2275,55 @@ pub fn write_ifc_model(input: &IfcModelWriteInput) -> IfcModelWriteResult {
             .unwrap_or_else(|| "$".to_string());
         let source_class = step_class_upper(&el.cls);
         let (cls_up, extra) = step_product_class(&source_class);
+        let description = el
+            .unknown_attrs
+            .get("bsi::ifc::prop::Description")
+            .and_then(Value::as_str)
+            .map_or("$".to_owned(), |description| {
+                format!("'{}'", step_escape(description))
+            });
+        let extra = if matches!(cls_up, "IFCDOOR" | "IFCWINDOW" | "IFCMECHANICALFASTENER") {
+            let dimension = |index, attr: &str| {
+                el.unknown_attrs
+                    .get(attr)
+                    .and_then(Value::as_f64)
+                    .or_else(|| {
+                        el.unknown_attrs
+                            .get("ifcStepAdditionalValues")
+                            .and_then(|v| v.get(index))
+                            .and_then(Value::as_str)
+                            .and_then(parse_step_num)
+                    })
+                    .filter(|n| n.is_finite() && *n > 0.0)
+                    .map_or("$".to_owned(), step_real)
+            };
+            let (a, b, tail) = if cls_up == "IFCMECHANICALFASTENER" {
+                (
+                    "bsi::ifc::prop::NominalDiameter",
+                    "bsi::ifc::prop::NominalLength",
+                    ",$",
+                )
+            } else {
+                (
+                    "bsi::ifc::prop::OverallHeight",
+                    "bsi::ifc::prop::OverallWidth",
+                    ",$,$,$",
+                )
+            };
+            format!(",{},{}{tail}", dimension(0, a), dimension(1, b))
+        } else {
+            extra.to_owned()
+        };
+
         let eid = alloc(format!(
-            "{cls_up}('{}',$,'{}',$,{fam},#{placement},{representation},'{}'{extra})",
+            "{cls_up}('{}',$,'{}',{description},{fam},#{placement},{representation},'{}'{extra})",
             step_escape(&guid),
             step_escape(&el.name),
             step_escape(&el.id)
         ));
-        storey_members.entry(sname).or_default().push(eid);
+        if parent.placement.is_some() {
+            storey_members.entry(parent.entity).or_default().push(eid);
+        }
 
         if let Some(sys) = &el.commissioning_system
             && !sys.is_empty()
@@ -1943,58 +2382,98 @@ pub fn write_ifc_model(input: &IfcModelWriteInput) -> IfcModelWriteResult {
             deterministic_guid(&format!("rel-pset-solv-{}", el.id))
         ));
 
-        // Emit user property sets
-        for (pname, pmap) in &el.props {
-            if pname == "Pset_SolvariumElement" || pmap.is_empty() {
+        let mut keep_original_props = false;
+        for (name, values) in &el.props {
+            if matches!(
+                name.as_str(),
+                "Pset_SolvariumElement"
+                    | "Pset_SolvariumOriginalProperties"
+                    | "Pset_SolvariumOriginalQuantities"
+            ) {
+                keep_original_props = true;
                 continue;
             }
-            let mut up_ids = Vec::new();
-            for (k, v) in pmap {
-                let val_tok = match v {
-                    Value::String(s) => format!("IFCTEXT('{}')", step_escape(s)),
-                    Value::Bool(b) => format!("IFCBOOLEAN({})", if *b { ".T." } else { ".F." }),
-                    Value::Number(n) => n
-                        .as_f64()
-                        .map(|v| format!("IFCREAL({})", step_real(v)))
-                        .unwrap_or_else(|| "$".to_owned()),
-                    other => format!("IFCTEXT('{}')", step_escape(&other.to_string())),
-                };
-                up_ids.push(alloc(format!(
-                    "IFCPROPERTYSINGLEVALUE('{}',$,{val_tok},$)",
-                    step_escape(k)
-                )));
-            }
-            let urefs = up_ids
+            let members: Vec<_> = values
                 .iter()
-                .map(|id| format!("#{id}"))
-                .collect::<Vec<_>>()
-                .join(",");
-            let ups = alloc(format!(
-                "IFCPROPERTYSET('{}',$,'{}',$,({urefs}))",
-                deterministic_guid(&format!("pset-{}-{}", el.id, pname)),
-                step_escape(pname)
-            ));
-            alloc(format!(
-                "IFCRELDEFINESBYPROPERTIES('{}',$,$,$,(#{eid}),#{ups})",
-                deterministic_guid(&format!("rel-pset-{}-{}", el.id, pname))
-            ));
+                .map(|(key, value)| {
+                    keep_original_props |= value.is_object() || value.is_array();
+                    alloc(format!(
+                        "IFCPROPERTYSINGLEVALUE('{}',$,{},$)",
+                        step_escape(key),
+                        scalar_property(value)
+                    ))
+                })
+                .collect();
+            emit_set(&mut alloc, eid, &el.id, name, &members, false);
+        }
+        if keep_original_props {
+            let raw = scalar_property(&json!(serde_json::to_string(&el.props).unwrap_or_default()));
+            let member = alloc(format!("IFCPROPERTYSINGLEVALUE('Values',$,{raw},$)"));
+            emit_set(
+                &mut alloc,
+                eid,
+                &el.id,
+                "Pset_SolvariumOriginalProperties",
+                &[member],
+                false,
+            );
+        }
+        let mut keep_original_quantities = false;
+        for (name, values) in &el.qsets {
+            let members: Vec<_> = values
+                .iter()
+                .filter_map(|(key, value)| {
+                    let Some(number) = value.as_f64() else {
+                        keep_original_quantities = true;
+                        return None;
+                    };
+                    let kind = el
+                        .quantity_types
+                        .get(name)
+                        .and_then(|types| types.get(key))
+                        .map(String::as_str);
+                    let kind = match kind {
+                        Some(
+                            kind @ ("IFCQUANTITYLENGTH" | "IFCQUANTITYAREA" | "IFCQUANTITYVOLUME"
+                            | "IFCQUANTITYWEIGHT" | "IFCQUANTITYTIME"),
+                        ) => kind,
+                        Some("IFCQUANTITYCOUNT") if number >= 0.0 && number.fract() == 0.0 => {
+                            return Some(alloc(format!(
+                                "IFCQUANTITYCOUNT('{}',$,$,{number:.0},$)",
+                                step_escape(key)
+                            )));
+                        }
+                        _ => "IFCQUANTITYNUMBER",
+                    };
+                    Some(alloc(format!(
+                        "{kind}('{}',$,$,{},$)",
+                        step_escape(key),
+                        step_real(number)
+                    )))
+                })
+                .collect();
+            emit_set(&mut alloc, eid, &el.id, name, &members, true);
+        }
+        if keep_original_quantities {
+            let raw = scalar_property(&json!(serde_json::to_string(&el.qsets).unwrap_or_default()));
+            let member = alloc(format!("IFCPROPERTYSINGLEVALUE('Values',$,{raw},$)"));
+            emit_set(
+                &mut alloc,
+                eid,
+                &el.id,
+                "Pset_SolvariumOriginalQuantities",
+                &[member],
+                false,
+            );
         }
     }
 
-    for (sname, members) in &storey_members {
-        if let Some(sid) = storey_ids.get(sname)
-            && !members.is_empty()
-        {
-            let mrefs = members
-                .iter()
-                .map(|id| format!("#{id}"))
-                .collect::<Vec<_>>()
-                .join(",");
-            alloc(format!(
-                "IFCRELCONTAINEDINSPATIALSTRUCTURE('{}',$,$,$,({mrefs}),#{sid})",
-                deterministic_guid(&format!("contain-{sname}"))
-            ));
-        }
+    for (container, members) in &storey_members {
+        alloc(format!(
+            "IFCRELCONTAINEDINSPATIALSTRUCTURE('{}',$,$,$,({}),#{container})",
+            deterministic_guid(&format!("contain:{container}")),
+            step_refs(members)
+        ));
     }
 
     for (sys_name, members) in &system_members {
@@ -2265,6 +2744,48 @@ fn apply_xform_to_positions(positions: &mut [f64], mat: &[f64]) {
 }
 
 /// Parse a version-pinned IFCX (`ifcx_alpha`) JSON document into `BimModelSnapshot`.
+fn ifcx_world_frame(
+    path: &str,
+    nodes: &BTreeMap<String, Map<String, Value>>,
+    parents: &HashMap<String, String>,
+) -> Option<Frame3> {
+    let mut frame = Frame3::default();
+    let mut found = false;
+    let mut current = Some(path);
+    for _ in 0..32 {
+        let Some(id) = current else {
+            return found.then_some(frame);
+        };
+        if let Some(transform) = nodes
+            .get(id)
+            .and_then(|n| n.get("attributes"))
+            .and_then(|a| {
+                a.get("usd::xformop")
+                    .and_then(|x| x.get("transform"))
+                    .or_else(|| a.get("usd::xformop::transform"))
+            })
+        {
+            let m = json_f64_array(transform);
+            if m.len() != 16 || m[3] != 0.0 || m[7] != 0.0 || m[11] != 0.0 || m[15] != 1.0 {
+                return None;
+            }
+            let local = Frame3 {
+                p: [m[12], m[13], m[14]],
+                x: [m[0], m[1], m[2]],
+                y: [m[4], m[5], m[6]],
+                z: [m[8], m[9], m[10]],
+            };
+            if !rigid(local) {
+                return None;
+            }
+            frame = frame_compose(local, frame);
+            found = true;
+        }
+        current = parents.get(id).map(String::as_str);
+    }
+    None
+}
+
 fn compose_ifcx_nodes(records: &[Value]) -> BTreeMap<String, Map<String, Value>> {
     let mut nodes = BTreeMap::<String, Map<String, Value>>::new();
     for record in records.iter().filter_map(Value::as_object) {
@@ -2536,10 +3057,7 @@ pub fn parse_ifcx_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRe
             .unwrap_or_else(|| deterministic_guid(path));
 
         let cls_up = step_class_upper(cls_code);
-        if matches!(
-            cls_up.as_str(),
-            "IFCPROJECT" | "IFCSITE" | "IFCBUILDING" | "IFCBUILDINGSTOREY" | "IFCSPACE"
-        ) {
+        if is_spatial_class(&cls_up) {
             let elevation = attrs
                 .and_then(|a| a.get("bsi::ifc::prop::Elevation"))
                 .and_then(Value::as_f64);
@@ -2553,6 +3071,7 @@ pub fn parse_ifcx_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRe
                     cls: pretty_ifc_class(&cls_up),
                     name,
                     elevation,
+                    world_placement: ifcx_world_frame(path, &node_map, &child_to_parent),
                     children: Vec::new(),
                     element_ids: Vec::new(),
                 },
@@ -2587,6 +3106,7 @@ pub fn parse_ifcx_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRe
         let mut props: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
         let mut qsets: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
         let mut unknown_attrs: BTreeMap<String, Value> = BTreeMap::new();
+        let quantity_types = BTreeMap::new();
         let mut discipline = None;
         let mut area_module = None;
         let mut deck = None;
@@ -2677,6 +3197,7 @@ pub fn parse_ifcx_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRe
             m.color = discipline_color(discipline.as_deref());
         }
 
+        let world_placement = ifcx_world_frame(path, &node_map, &child_to_parent);
         let el_id = custom_id.unwrap_or_else(|| path.clone());
         elements.push(BimElement {
             id: el_id,
@@ -2686,6 +3207,8 @@ pub fn parse_ifcx_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRe
             cls,
             name,
             storey,
+            world_placement,
+            quantity_types,
             discipline,
             area_module,
             deck,
@@ -2771,6 +3294,7 @@ pub fn parse_ifcx_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRe
             cls: "IfcProject".to_string(),
             name: filename.unwrap_or("IFCX Model").to_string(),
             elevation: None,
+            world_placement: None,
             children: Vec::new(),
             element_ids: elements.iter().map(|e| e.id.clone()).collect(),
         });

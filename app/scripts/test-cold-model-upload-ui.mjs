@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const executablePath = process.env.ASIDE_EXECUTABLE;
@@ -21,8 +22,16 @@ try {
   });
   await page.goto(new URL('/demo?r=12#tab=gantt', base).href);
   const picker = page.locator('[data-testid="import-input"], [data-testid="smw-import-input"]').first();
-  const upload = name => picker.setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from('synthetic invalid archive') });
-  await upload('cold-malformed.slv');
+  const upload = (name, buffer) => picker.setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
+  const log = process.env.SOLV_COLD_UPLOAD_TRACE;
+  if (log) {
+    const recorded = readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line).action).filter(Boolean);
+    assert.equal(recorded.length, 2);
+    assert.equal(recorded[1].Custom?.name, 'importMalformed');
+    await page.keyboard.insertText(recorded[0].TypeText.text);
+  }
+  const coldName = 'malformed.xer';
+  await upload(coldName, Buffer.from('ERMHDR\tnot-a-version\n%T\tTASK\n'));
   await Promise.race([requestedWasm, new Promise((_, reject) => setTimeout(() => reject(new Error('WASM request missing')), 8000).unref())]);
   await page.waitForFunction(() => document.querySelector('[data-testid="f12"]'));
   assert.equal(await page.evaluate(() => window.__wsApp?.state?.importError || ''), '', 'import must not enter the WASM-backed reader while startup is held');
@@ -30,13 +39,13 @@ try {
   release();
   const error = page.getByTestId('import-error-view');
   await error.waitFor();
-  assert.match(await page.getByTestId('import-panel').innerText(), /cold-malformed\.slv/);
+  assert.match(await page.getByTestId('import-panel').innerText(), /malformed\.xer/);
   await page.getByTestId('import-panel').getByRole('button', { name: 'Close', exact: true }).click();
-  await upload('warm-malformed.slv');
+  await upload('warm-malformed.slv', Buffer.from('synthetic invalid archive'));
   await error.waitFor();
   assert.match(await page.getByTestId('import-panel').innerText(), /warm-malformed\.slv/);
   assert.deepEqual(errors, []);
-  console.log('PASS cold and warm malformed SLV upload in Aside');
+  console.log(`PASS ${log ? 'recorded typing and malformed XER actions, ' : ''}cold XER and warm SLV error handling in Aside`);
 } finally {
   await browser.close();
 }
