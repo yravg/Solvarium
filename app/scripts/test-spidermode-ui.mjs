@@ -10,6 +10,10 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 const T = (id) => '[data-testid="' + id + '"]';
 const browser = await chromium.launchPersistentContext('', { executablePath: process.env.CHROME || undefined, headless: true, acceptDownloads: true, viewport: { width: 1500, height: 900 } });
 const pg = await browser.newPage();
+if (process.env.SOLV_UI_DOWNLOADS) {
+  const session = await browser.newCDPSession(pg);
+  await session.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: process.env.SOLV_UI_DOWNLOADS });
+}
 await pg.route('**/api/**', r => r.abort());
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
