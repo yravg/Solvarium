@@ -191,12 +191,23 @@ jobs:
         run: |
           (cd app && npx playwright install chromium)
           node installer/mac/test-desktop-app.mjs --universal --app ${{ matrix.bundle_dir }}/macos/Solvarium.app
-      - name: Linux package bundles solvarium-mcp
+      - name: Linux package bundles both Solvarium sidecars
         if: runner.os == 'Linux'
         run: |
-          deb_file="$(ls ${{ matrix.bundle_dir }}/deb/*.deb | head -n 1)"
-          dpkg-deb -c "$deb_file" | grep -q 'solvarium-mcp'
-          dpkg-deb -c "$deb_file" | grep -q 'solvarium-server'
+          shopt -s nullglob
+          deb_files=(${{ matrix.bundle_dir }}/deb/*.deb)
+          if (( ${#deb_files[@]} != 1 )); then
+            echo "::error::Expected exactly one desktop DEB, found ${#deb_files[@]}"
+            exit 1
+          fi
+          # Finish reading the archive before matching; grep -q closes a pipe early.
+          listing="$(dpkg-deb -c "${deb_files[0]}")"
+          for sidecar in solvarium-mcp solvarium-server; do
+            if ! grep -E "[[:space:]](\./)?usr/bin/${sidecar}$" <<< "$listing"; then
+              echo "::error::Missing usr/bin/${sidecar} in ${deb_files[0]}"
+              exit 1
+            fi
+          done
       - name: Installed app end to end (silent install, local API, signed update, quit, uninstall)
         if: runner.os == 'Windows'
         working-directory: app

@@ -47,6 +47,12 @@ On source `6d6ba2f81`, all three workflow metadata steps passed matching-tag, mi
 
 The Docker daemon resolves bind sources inside Colima. The standard Orca worktree path was absent there, which produced `/etc/caddy/Caddyfile.on: no such file or directory` in the previous gate. The existing `spider214` read-only VirtioFS mount exposed an isolated, tracked-source release archive. Both Caddyfiles had matching host and guest hashes, and the staged `test-deploy.mjs` matched the committed bytes. The unchanged gate passed in one run. Prepare the archive under an existing VM-visible mount, run `npm ci` with Node 24, then invoke `DOCKER_CONTEXT=colima-spider214 DEPLOY_TEST_DOCKER=1 npm run test:deploy` from its `app/` directory. The mount preflight, gate transcript and exit status are in the `colima-followup/` directory under the local transcript path. The Colima profile and default Docker context stayed unchanged.
 
+### Native Linux package verification
+
+[The v1.5.0 native Linux job](https://github.com/yravg/Solvarium/actions/runs/52705013271/job/163113403210) built the amd64 DEB and AppImage before failing the DEB sidecar check. Under Bash `pipefail`, `grep -q` closed the listing pipe after finding the MCP match and `dpkg-deb` returned exit 2 when tar could no longer write. The failed job stopped before artifact upload. Tauri CLI 2.12.3 puts external binaries in `usr/bin` in the DEB.
+
+The check now reads the complete DEB listing once and requires both exact sidecar paths. In isolated Linux, a real fixture DEB with both sidecars followed by 4,000 additional entries reproduced the old exit 2 and passed the repaired workflow step. Removing either binary from `usr/bin` while keeping its name under `usr/share`, corrupting the archive or supplying no DEB each failed the repaired step. Transcripts are in `linux-deb-222/` under the local transcript path. The nonpublishing [web installer run](https://github.com/yravg/Solvarium/actions/runs/52705017361) passed Windows, macOS and Linux. Home can validate the native repair through `desktop.yml` with `publish_release=false` and `release_tag=v1.5.0` on the fixed branch.
+
 ## Final candidate checks
 
 1. Verify that PR 211’s merge and the landed Spider WASM repair are ancestors of the final candidate. Re-run the production build, Aside staged E2E and held-storage F23 replay. Reuse feature evidence when the tested code and inputs match. Obtain a fresh private-overlay apply and build result against the integrated candidate.
