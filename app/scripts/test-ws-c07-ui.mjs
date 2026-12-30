@@ -36,7 +36,7 @@ const browser = await chromium.launch();
 const errors = [];
 async function page() {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -64,6 +64,7 @@ console.log('F12 export');
 {
   const pg = await page();
   await open(pg, 'F12');
+  await pg.getByTestId("f12-k-acts").filter({ hasText: /30\s*activities/ }).waitFor();
   ok(await text(pg, '[data-testid="f12-k-acts"]') === '30 activities', 'MS Project XML report states what the file carries: ' + await text(pg, '[data-testid="f12-carries"]'));
   ok(/Cost centres as total cost/.test(await text(pg, '[data-testid="f12-lost"]')), 'what the target cannot hold is listed (cost centres)');
   await pg.fill('[data-testid="f12-msp-mpd"]', '600'); await pg.fill('[data-testid="f12-msp-mpw"]', '3000'); await pg.fill('[data-testid="f12-msp-dpm"]', '22');
@@ -410,6 +411,7 @@ console.log('Canvas alignment additions (F12 F13 F16 F45 F65 F70)');
   await open(pg, 'F12');
   // editable file name, conversion preview, the check before the file is written
   await pg.fill('[data-testid="f12-name-edit"]', 'my plan');
+  await pg.getByTestId('f12-name').getByText('my_plan.xml', { exact: true }).waitFor();
   ok((await text(pg, '[data-testid="f12-name"]')).includes('my_plan.xml'), 'F12: the file name is typed; the extension of the format stays');
   ok(/wd/.test(await text(pg, '[data-testid="f12-conv-duration"]')) && /\(\d+ h\)/.test(await text(pg, '[data-testid="f12-conv-duration"]')) && await has(pg, '[data-testid="f12-conv-lag"]'), 'F12: conversion preview shows a duration in working days and as written in the .xml');
   await pg.click('[data-testid="f12-precheck"]');
@@ -511,7 +513,10 @@ console.log('Canvas alignment additions (F12 F13 F16 F45 F65 F70)');
   const i3 = T.findIndex(r => px.tables.TASK.rows.find(t => t.task_id === r.task_id && t.task_code === 'A3'));
   if (i3 >= 0) T.splice(i3, 1);
   await pg.setInputFiles('[data-testid="f16-drop-input"]', { name: 'open.xer', mimeType: 'application/octet-stream', buffer: enc(writeXER(px)) });
-  await pg.waitForSelector('[data-testid="f16-kind"]'); await pg.click('[data-testid="f16-to-dry"]');
+  await pg.waitForSelector('[data-testid="f16-kind"]');
+  const sync = pg.getByTestId('xs-sync');
+  if (await sync.isVisible()) await sync.uncheck();
+  await pg.click('[data-testid="f16-to-dry"]');
   await pg.click('[data-testid="f16-import"]'); await pg.waitForSelector('[data-testid="f16-done"]');
   await pg.waitForSelector('[data-testid="f16-inline-repair"]');
   ok(/open ends can be tied/.test(await text(pg, '[data-testid="f16-inline-repair"]')) && /A3 gets predecessor A1/.test(await text(pg, '[data-testid="f16-rep-list"]')), 'F16: after the import the inline repair lists the links it would add');

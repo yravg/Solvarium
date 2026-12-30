@@ -1,7 +1,7 @@
 // UI smoke for the assignment rows under the Activity Gantt rows (owner ask 3 of 14 Oct): + / - on an activity, crew / pool / member / resource
 // rows with their own dates and Expenses, Volume / Unit / Expenses columns, the Assignments switch, Expand all / Collapse all, the keys, the state
 // saved with the layout. Imports the SYNTHETIC Spider file of scripts/gantt-asg-synth.mjs (hand-computed numbers; see test-gantt-asgtree.mjs) and,
-// for the real shape, the 1km_road_5 demo that ships in public/uploads/spider-demo (not client data).
+// for the real shape, the Kestrel Bridge demo that ships in public/uploads/solvarium-demo (not client data).
 //
 // Usage: node scripts/test-gantt-assign-ui.mjs    (npm run dev first, or UI_URL=...)
 import { chromium } from 'playwright';
@@ -15,7 +15,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 2200, height: 1100 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -121,22 +121,21 @@ await pg.click('[data-testid="gantt-asg-show"]');
 await pg.waitForSelector('[data-testid="gt-row-A"] [data-testid="gt-cell-exp"]');
 ok(true, 'on again: the columns are back');
 
-// ---- 2. the 1km_road_5 demo (the real shape of the owner's Spider window)
-console.log('1km_road_5 demo');
+// ---- 2. the Kestrel Bridge demo (the real shape of the owner's Spider window)
+console.log('Kestrel Bridge demo');
 const demo = 'public/uploads/solvarium-demo/corridor_5.json';
-if (fs.existsSync(demo)) {
-  await importFile({ name: '1km_road_5.json', mimeType: 'application/json', buffer: fs.readFileSync(demo) });
-  await toGantt('drl');
+{
+  await importFile({ name: 'corridor_5.json', mimeType: 'application/json', buffer: fs.readFileSync(demo) });
+  await toGantt('PRE-MOB');
   await pg.click('[data-testid="gantt-asg-collapse"]');
-  await pg.click('[data-testid="gt-asg-drl"]');
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="gantt-asg-row"][data-parent="drl"]').length === 7);
-  ok(JSON.stringify(await names('drl')) === JSON.stringify(['Layout Crew', 'Grader', 'Machinist', 'Worker', 'Scraper', 'Bulldozer', 'Bulldoser 1']), 'Drainage Layout: Layout Crew > Grader, Machinist, Worker, Scraper, then the pool Bulldozer > Bulldoser 1');
-  ok(JSON.stringify(await kinds('drl')) === JSON.stringify(['crew', 'res', 'res', 'res', 'res', 'pool', 'res']), 'kinds follow the Spider window');
-  ok(await text('[data-testid="gt-row-drl"] [data-testid="gt-cell-exp"]') === '89,985.17', 'Drainage Layout Expenses 89,985.17 as in Spider');
-  ok(await cellOf('drl', 0, 'exp') === '71,966.16' && await cellOf('drl', 1, 'exp') === '16,541.84' && await cellOf('drl', 4, 'exp') === '22,462.72', 'Layout Crew 71,966.16, Grader 16,541.84, Scraper 22,462.72');
-  ok(await cellOf('drl', 1, 'sd') === '02/01/20 08:00' && await cellOf('drl', 1, 'fd') === '08/01/20 18:00', 'Grader: 02/01/20 08:00 to 08/01/20 18:00');
+  await pg.click('[data-testid="gt-asg-PRE-MOB"]');
+  await rows('PRE-MOB').nth(2).waitFor();
+  ok(JSON.stringify(await names('PRE-MOB')) === JSON.stringify(['1', 'Civil operative', 'Excavator 30 t']), 'Civil and equipment assignments under Team 1');
+  ok(JSON.stringify(await kinds('PRE-MOB')) === JSON.stringify(['team', 'res', 'res']), 'team and two resources');
+  ok(await text('[data-testid="gt-row-PRE-MOB"] [data-testid="gt-cell-exp"]') === '276,690.69', 'Kestrel mobilisation expenses');
+  ok(await cellOf('PRE-MOB', 0, 'exp') === '276,690.69' && await cellOf('PRE-MOB', 1, 'exp') === '241,666.55' && await cellOf('PRE-MOB', 2, 'exp') === '35,024.14', 'team expense reconciles to labour plus excavator');
+  ok(await cellOf('PRE-MOB', 1, 'sd') === '03/03/25 07:00' && await cellOf('PRE-MOB', 1, 'fd') === '31/03/25 17:30', 'Civil operative dates');
 }
-
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
 await browser.close();
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');

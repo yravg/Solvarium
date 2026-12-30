@@ -16,11 +16,19 @@ const tab = async (pg, name) => {
 };
 
 const browser = await chromium.launch();
+const newContext = browser.newContext.bind(browser);
+browser.newContext = async options => {
+  const ctx = await newContext(options);
+  await ctx.addInitScript(() => localStorage.setItem("solv.plannerOnboarding.v1", JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
+  return ctx;
+};
 const apiOn = await signInContexts(browser, BASE); // API on: the app sends a signed-out visitor to /login
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
-page.on('console', m => { if (m.type() === 'error' && !/same key/.test(m.text()) && !(apiOn && m.location().url.includes('/records/scenario/') && /404/.test(m.text()))) errors.push(m.text()); });
+page.on('console', m => {
+  if (!apiOn && /502/.test(m.text()) && ['/api/auth/me', '/api/ai/setup', '/api/ai/shell/me'].includes(m.location().url.split('?')[0].slice(BASE.length))) return;
+  if (m.type() === 'error' && !/same key/.test(m.text()) && !(apiOn && m.location().url.includes('/records/scenario/') && /404/.test(m.text()))) errors.push(m.text()); });
 await page.goto(BASE);
 await page.waitForSelector('.gtop');
 
@@ -40,43 +48,53 @@ const sw = (code) => `[data-testid="switcher"][aria-label*="${code}"], [data-tes
 ok(await page.isVisible(sw('DEMO-J30')), 'switcher shows open project');
 
 // Save version from the picker
-await page.click('[data-testid="version-picker"] button:text-is("Save version")');
-await page.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
-ok((await page.locator('[data-testid="version-picker"] select option:checked').textContent()).startsWith('Update 2'), 'Save version switches to Update 2');
+const picker = page.getByTestId("version-picker-btn");
+await picker.click();
+await page.getByTestId("picker-save-version").click();
+await picker.click();
+ok(await page.getByTestId("version-menu").getByTestId(/^ver-pick-/).count() === 1, "Save version keeps Update 1 in place");
+await page.getByTestId("picker-new-update").click();
+await page.getByTestId("new-update-submit").click();
+await page.getByTestId("new-update-dialog").waitFor({ state: "hidden" });
+await picker.filter({ hasText: "Update 2" }).waitFor();
+await picker.click();
+ok(await page.locator("[data-testid^=ver-row-]").count() === 2, "New update switches to Update 2 and keeps both versions");
+await page.keyboard.press("Escape");
 
 // Blank → My projects
 await tab(page, 'Projects');
 await page.click('[data-testid="catalog-card-NEW"]');
 await page.waitForSelector(sw('NEW'));
 await tab(page, 'Projects');
-ok(await page.isVisible('[data-testid="project-card-NEW"]'), 'blank lands in My projects');
+await page.getByTestId('pf-project-NEW').waitFor();
+ok(await page.isVisible('[data-testid="pf-project-NEW"]'), 'blank lands in My projects');
 await page.screenshot({ path: SHOT + '/projects-home.png' });
 
 // Home on the vendored Files screen: the tagged controls, list view, sort direction, no-match state, keyboard
 for (const id of ['home-shelf-all', 'home-shelf-docs', 'home-search', 'home-sort']) ok(await page.locator('[data-testid="' + id + '"]').count() === 1, 'home keeps ' + id);
 ok(await page.locator('.pj-a1 [role="tablist"]').getAttribute('aria-label') === 'Project shelves', 'the shelf tabs keep their label');
 ok(await page.evaluate(() => getComputedStyle(document.querySelector('.yr-files__bar')).display) === 'flex', 'the Files styles load on the All tab, before Project folders is opened');
-ok(await page.getAttribute('[data-testid="home-view-list"]', 'aria-pressed') === 'true' && await page.locator('[data-testid="project-card-NEW"]').evaluate(e => e.tagName) === 'TR', 'list is the default view');
+ok(await page.getAttribute('[data-testid="home-view-list"]', 'aria-pressed') === 'true' && await page.getByTestId('home-demos').locator('[data-testid^="catalog-card-"]').first().evaluate(e => e.tagName) === 'TR', 'list is the default view');
 ok(await page.locator('[data-testid="home-demos"] tbody tr').count() > 1, 'the demos are rows too');
 await page.click('[data-testid="home-view-grid"]');
-ok(await page.locator('[data-testid="project-card-NEW"]').evaluate(e => e.tagName) === 'LI' && await page.locator('ul[data-testid="home-demos"] li').count() > 1, 'grid turns projects and demos into cards');
+ok(await page.getByTestId('home-demos').locator('[data-testid^="catalog-card-"]').first().evaluate(e => e.tagName) === 'LI' && await page.locator('ul[data-testid="home-demos"] li').count() > 1, 'grid turns demo rows into cards');
 await page.click('[data-testid="home-shelf-templates"]');
 ok(await page.locator('li[data-testid="catalog-card-NEW"]').count() === 1, 'the view switch reaches the Templates shelf');
 await page.click('[data-testid="home-view-list"]');
 ok(await page.locator('tr[data-testid="catalog-card-NEW"]').count() === 1, 'and back to rows');
 await page.click('[data-testid="home-shelf-all"]');
-const codes = () => page.locator('[data-testid^="project-card-"]').evaluateAll(els => els.map(e => e.dataset.testid));
+const codes = () => page.locator('[data-testid^="pf-project-"]').evaluateAll(els => els.map(e => e.dataset.testid));
 const up = await codes();
 await page.click('[data-testid="home-sort-dir"]');
-ok(JSON.stringify(await codes()) === JSON.stringify([...up].reverse()), 'the sort button reverses the order');
+ok(up.length > 1 && JSON.stringify(await codes()) === JSON.stringify([...up].reverse()), 'the sort button reverses the order');
 await page.click('[data-testid="home-sort-dir"]');
 await page.fill('[data-testid="home-search"]', 'zz-no-such-project');
 ok(await page.isVisible('text=Nothing matches'), 'a search with no hit says so');
 await page.fill('[data-testid="home-search"]', '');
 await page.click('[data-testid="home-shelf-templates"]');
-ok(await page.isVisible('[data-testid="catalog-card-NEW"]') && !(await page.isVisible('[data-testid="project-card-NEW"]')), 'the Templates shelf shows templates only');
+ok(await page.isVisible('[data-testid="catalog-card-NEW"]') && !(await page.isVisible('[data-testid="pf-project-NEW"]')), 'the Templates shelf shows templates only');
 await page.click('[data-testid="home-shelf-all"]');
-await page.focus('[data-testid="project-card-NEW"] button:text-is("Delete")');
+await page.focus('[data-testid="pf-project-NEW"] button:text-is("Delete")');
 await page.keyboard.press('Enter');
 ok(await page.isVisible('.dialog button:text-is("Delete")'), 'Enter on a card action runs that action, not Open');
 await page.click('.dialog button:text-is("Cancel")');
@@ -92,9 +110,10 @@ ok(j30Rows === 2 && demoCodes.length >= 2, 'navigator Demos lists DEMO-J30 × 2 
 await page.screenshot({ path: SHOT + '/projects-navigator.png' });
 await page.keyboard.press('Escape');
 ok(!(await page.isVisible('[data-testid="projects-navigator"]')), 'Esc closes navigator');
-for (const id of ['switcher', 'hdr-home']) { await page.click('[data-testid="' + id + '"]', { modifiers: ['Control'] }); await page.waitForSelector('[data-testid="projects-navigator"]'); ok(await page.locator('[data-testid="switch-menu"]').count() === 0, 'Ctrl+click on ' + id + ' opens the window, no menu'); await page.keyboard.press('Escape'); await page.waitForSelector('[data-testid="projects-navigator"]', { state: 'detached' }); }
+for (const id of ['switcher', 'hdr-home']) { await page.click('[data-testid="' + id + '"]', { modifiers: ['ControlOrMeta'] }); await page.waitForSelector('[data-testid="projects-navigator"]'); ok(await page.locator('[data-testid="switch-menu"]').count() === 0, 'Ctrl/Cmd+click on ' + id + ' opens the window, no menu'); await page.keyboard.press('Escape'); await page.waitForSelector('[data-testid="projects-navigator"]', { state: 'detached' }); }
 
 // Guarded delete
+await page.getByTestId("home-shelf-demos").click();
 await page.click('[data-testid="project-card-DEMO-J30"] >> text=Delete');
 const del = page.locator('.dialog button:text-is("Delete")');
 ok(await del.isDisabled(), 'Delete disabled until code typed');
@@ -176,6 +195,7 @@ ok(await lib.p.isVisible('text=j12051_2.sm'), 'Open imports the file in place an
 await lib.ctx.close();
 
 
+if (!process.argv.includes("--projects-only")) {
 // ---- floating agent button + drawer ----
 for (const name of ['Simulate', 'How it works', 'Drag Lab', 'Data', 'Validation']) {
   await tab(page, name);
@@ -243,6 +263,7 @@ ok(await page.isVisible('[data-testid="insp-pane-agent"] [data-testid="agent-inp
 // ---- analysis tabs (each section in its own context) ----
 if (apiOn) console.log('  SKIP analysis sections: local-mode suite, run it with the API off');
 else await runAnalysisChecks(browser, ok, errors);
+}
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
