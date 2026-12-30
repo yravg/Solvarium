@@ -32,6 +32,7 @@ try {
     assert.match(await by('gantt-visual-switcher').innerText(), /Activity Table/i);
     await by('gt-vis-theme-' + id).click();
     await page.keyboard.press('Escape');
+    await page.mouse.move(0, 0);
     await page.locator(`html[data-gantt-theme="${id}"]`).waitFor();
   };
   await row.waitFor();
@@ -83,6 +84,10 @@ try {
   assert.equal((await style(first('.dta-sheet tr:not([data-selected]) td')))[0], dark);
   const input = first('.dta-sheet tr:not([data-selected]) td input');
   await input.focus();
+  await page.waitForFunction(expected => {
+    const focused = document.activeElement;
+    return focused?.matches('.dta-sheet input') && getComputedStyle(focused).backgroundColor === expected;
+  }, selection);
   assert.deepEqual((await style(input)).slice(0,2), [selection, selectedInk]);
   if (process.env.GANTT_PROOF_DIR) await by('data-scroll').screenshot({ path: process.env.GANTT_PROOF_DIR + '/native-data.png' });
   await page.goto(new URL('/ws-harness.html?f=none',url).href);
