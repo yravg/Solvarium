@@ -100,7 +100,7 @@ if (process.env.UI_URL) {
   try {
     await pg.goto(process.env.UI_URL); await pg.waitForSelector(T('ws-status'), { timeout: 60000 });
     await pg.evaluate(() => localStorage.removeItem('schedmate.ribbon')); await pg.reload(); await pg.waitForSelector(T('ws-status'), { timeout: 60000 });
-    await pg.click(T('switcher')); await pg.click(T('switch-construction')); await pg.waitForTimeout(800);
+    await pg.click(T('switcher')); await pg.getByTestId('switch-row-DEMO-RIV').getByRole('menuitem').click(); await pg.waitForTimeout(800);
     const skip = pg.locator('button:text-is("Skip onboarding")'); if (await skip.count()) await skip.first().click().catch(() => {});
     await pg.click(T('hdr-group-schedule')); await pg.click(T('hdr-item-gantt')); await pg.waitForSelector(T('rb-menus-btn'));
     ok(await pg.locator('.gt-tabs ' + T('rb-menus-btn')).count() === 1 && await pg.locator('.ribbon .rb-grid, .ribbon [role="menubar"]').count() === 0, 'the tab row shows ONE ☰ Menus button (the mock rtabs) and no 11-button grid');

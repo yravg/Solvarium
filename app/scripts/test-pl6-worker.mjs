@@ -55,7 +55,7 @@ globalThis.Worker = CountedWorker;
 
 // the page's own levellings, counted inside the engine modules of the page bundle
 const page = globalThis.__page = { rsc: 0, airl: 0, solver: 0, drag: 0 };
-const COUNT = [[/analysis[\\/]parity[\\/]spiderRsc\.js$/, 'solveSpiderRsc', 'rsc'], [/engine[\\/]engine\.js$/, 'airl', 'airl'], [/engine[\\/]arcl\.ts$/, 'createSolver', 'solver'], [/analysis[\\/]parity[\\/]spiderDrag\.js$/, 'computeSpiderDrag', 'drag']];
+const COUNT = [[/analysis[\\/]parity[\\/]spiderRsc\.ts$/, 'solveSpiderRsc', 'rsc'], [/engine[\\/]engine\.js$/, 'airl', 'airl'], [/engine[\\/]arcl\.ts$/, 'createSolver', 'solver'], [/analysis[\\/]parity[\\/]spiderDrag\.ts$/, 'computeSpiderDrag', 'drag']];
 const counting = { name: 'count-page-levellings', setup(b) {
   for (const [filter, fn, key] of COUNT) b.onLoad({ filter }, (a) => {
     const src = readFileSync(a.path, 'utf8'), head = 'export function ' + fn + '(';
@@ -175,7 +175,7 @@ console.log('NFR-003 the calculation command, the recorded Level run and an agen
     const h = startLevel(makeApi(r), { method, field: 'start', direction: 'asc' }, { onDone: (x) => { done = x; } });
     eq([h.mode, done, r.leveled], ['worker', null, null], method + ': the recorded run returns before the levelling');
     await until(() => done);
-    eq([done.status, spawned.spider - s0, page.rsc, same(r, { variant, priorityModel: { effective: false } })], ['ok', 1, 0, true], method + ': recorded once the plan of the worker is on screen (' + (done.picked || 'advance') + ')');
+    eq([done.status, spawned.spider - s0, page.rsc, same(r, { field: 'start', variant, priorityModel: { effective: false } })], ['ok', 1, 0, true], method + ': recorded once the plan of the worker is on screen (' + (done.picked || 'advance') + ')');
   }
   const x = headless(spiderProject(2000)); let xd = null;
   const xh = startLevel(makeApi(x), { method: 'standard' }, { onDone: (v) => { xd = v; } });
@@ -358,7 +358,8 @@ console.log('NFR-003 the levellings of F17 and F25 outside the recorded Level ru
   const pvs = kit.MST.flagPreview(sm, 'CREW', 'use', { usage: {} }, { runLevel: (pr) => runSpiderLevel(pr, {}) });
   eq([pvs.levelled, ...used(s0)], [MST.flagPreview(sm, 'CREW', 'use', { usage: {} }, { runLevel: (pr) => runSpiderLevel(pr, {}) }).levelled, 0, 0, 0, 0], 'under 2,000 activities (runSpiderLevel) the line is there at once, as before');
   const f17 = win('F17Window.tsx');
-  ok(['const big = !!src && p.activities.length >= BIG', 'big ? levelAsync(pr, {}) : runSpiderLevel(pr, {})', "t('ws.f17.fx_use_wait'", 'if (live) setUseFx'].every(x => f17.includes(x)),
+  ok(/const big(?:\s*:\s*\w+)?\s*=\s*!!src && p\.activities\.length >= BIG/.test(f17) &&
+    ['big ? levelAsync(pr, {}) : runSpiderLevel(pr, {})', "t('ws.f17.fx_use_wait'", 'if (live) setUseFx'].every(x => f17.includes(x)),
     'F17 hands the preview to levelAsync from BIG activities, shows a wait line (ws.f17.fx_use_wait) and drops an answer for a panel that moved on');
 
   // F25 benchmarks: a bench of BIG activities or more is timed in the offPage worker (three AIRL passes of 5,000 activities here)
@@ -426,7 +427,8 @@ console.log('FEAT-27 the F06 float review drag leaves the page');
   s0 = spawned.offpage; page.drag = 0;
   const q = chain(50), mq = await run(q);
   eq([spawned.offpage - s0, page.drag, mq.rows.length], [0, 1, 50], 'under 2,000 activities it is made at once on the page, as before');
-  ok(readFileSync(new URL('../src/workspace/windows/F06Window.tsx', import.meta.url), 'utf8').includes("offPageThen(project.activities.length, 'review'"), 'F06Window asks for the drag through offPageThen (job review)');
+  const reviewWindow = readFileSync(new URL('../src/workspace/windows/F06Window.tsx', import.meta.url), 'utf8');
+  ok(/offPageThen\((?:\(project as \w+\)|project)\.activities\.length, 'review'/.test(reviewWindow), 'F06Window asks for the drag through offPageThen (job review)');
 }
 
 console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and the levelled trial of the Spider parity card');
@@ -448,7 +450,7 @@ console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and t
   const pres = await pp, pref = spiderParityRsc(sp, { tolH: 0.5 });
   eq([pres && pres.state, pres && pres.pct, pres && pres.options], [pref && pref.state, pref && pref.pct, pref && pref.options], 'its verdict, score and options equal the page trial');
   const win = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8'), f80 = win('F80Window.tsx'), spj = readFileSync(new URL('../src/state/spider.ts', import.meta.url), 'utf8');
-  const spl = readFileSync(new URL('../src/workspace/logic/scenarioPlan.js', import.meta.url), 'utf8');
+  const spl = readFileSync(new URL('../src/workspace/logic/scenarioPlan.ts', import.meta.url), 'utf8');
   ok(spl.includes("offPage('levelPlan', [p, o]") && spl.includes('spiderLevelAsync(sp, lo)') && spl.includes('p.activities.length >= BIG') && f80.includes('later: laterPlan') && /memo\.later/.test(f80) && /t\('ws\.pls\.plan_wait'/.test(f80), 'F80 planOf goes through scenarioPlan.planFor: from BIG activities the AIRL and Spider scenario plans come from workers, held in memo.later, with a wait note (ws.pls.plan_wait)');
   // the one plan function (F80 and the chat what-if table): planFor with a later() cache starts one worker and levels nothing on the page
   const fakeApp = { E: kit.E, project: big, leveled: null, levelPlan: (o, q) => levelAroundLOE(kit.E, q, o) };
