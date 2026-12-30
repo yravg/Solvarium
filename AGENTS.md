@@ -10,6 +10,8 @@ This folder is linked to the yraverage Hub project `schedmate-airlschedulingengi
 
 Owner directive of 20 December 2026 (valid for one week, until 27 December 2026, Asia/Jakarta): ALWAYS commit and push finished work directly, with no per-change ask and no PR flow unless the owner requests one. Every agent commits its verified changes on `main` and pushes; fast-forward `origin/main` only. The launchd watcher `com.yravg.solvarium.desk-update` (every 300 s) and the VPS timer `schedmate-autodeploy.timer` then deploy that `main` about every 5 minutes (GitHub Actions stays manual). The desk the owner opens is https://solvarium.tail314bf8.ts.net/ (the `solvarium` Tailscale node, port 33033, `SOLV_ACCOUNTS_TAILNET=1`). Do not send a localhost link. After 27 December 2026, `docs/ops/SYNC-LIVE.md` governs again: push `main` and start the deploy workflow only when asked. Do not use the DCS publish commands in this repo.
 
+Release v1.5.0 is staged for review in draft PR #302. Read `docs/handoff/release-v150.md` first for the checked revisions, installer matrix, and commands. Home coordinates the final candidate after PR #211 lands.
+
 Production remains https://solvarium.yraveragehub.io.
 
 Desk sign-in trouble: read `docs/handoff/desk-signin.md` (account, private password file, no-mail reset, login limit).

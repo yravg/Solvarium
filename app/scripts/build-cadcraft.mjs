@@ -51,6 +51,7 @@ export function checkOutput(dir, commit) {
   if (s.app !== 'cadcraft' || !/^[0-9a-f]{40}$/.test(c)) return { ok: false, commit: null, reason: STAMP + ' is malformed' };
   if (c !== commit) return { ok: false, commit: c, reason: 'built from ' + c.slice(0, 12) + ', pin is ' + commit.slice(0, 12) };
   for (const f of ['LICENSE', 'NOTICE']) if (!existsSync(join(dir, f))) return { ok: false, commit: c, reason: 'no ' + f + ' (Apache-2.0 needs it)' };
+  for (const f of MANIFOLD_FILES) if (!existsSync(join(dir, 'manifold-3d', f))) return { ok: false, commit: c, reason: 'no manifold-3d/' + f };
   for (const f of outputFiles(dir)) {
     if (!allowedFile(f)) return { ok: false, commit: c, reason: 'not allowed in the output: ' + f };
     if (/\.(js|txt)$|^(LICENSE|NOTICE)$/.test(f.split('/').pop()) && copyleft(readFileSync(join(dir, f), 'utf8'))) return { ok: false, commit: c, reason: 'copyleft text in ' + f };
@@ -97,6 +98,12 @@ async function manifold() {
 
 async function main() {
   let pin; try { pin = readPin(); } catch (e) { fail(e.message); }
+  if (process.argv.includes('--check-dist')) {
+    const staged = checkOutput(join(APP, 'dist', 'cadcraft'), pin.commit);
+    if (!staged.ok) fail(staged.reason);
+    console.log('OK  staged CadCraft engine at pin ' + pin.commit.slice(0, 12));
+    return;
+  }
   const have = checkOutput(OUT, pin.commit);
   if (process.argv.includes('--check')) { console.log(have.ok ? 'OK  CadCraft engine at pin ' + pin.commit.slice(0, 12) : 'STALE  ' + have.reason); process.exit(have.ok ? 0 : 1); }
   if (have.ok) { console.log('OK  CadCraft engine already at pin ' + pin.commit.slice(0, 12)); return; }

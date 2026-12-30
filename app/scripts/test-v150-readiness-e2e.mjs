@@ -22,6 +22,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { checkOutput, readPin } from './build-cadcraft.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.resolve(HERE, '..');
@@ -249,16 +250,22 @@ async function runAsideE2E(baseUrl) {
         }
       });
 
-      await page.goto(`${baseUrl}/demo#tab=gantt`, { waitUntil: 'load', timeout: 30000 });
-      await page.waitForFunction(
-        () => (document.getElementById('root')?.innerText || '').trim().length > 40,
-        { timeout: 25000 },
-      );
-      await page.waitForTimeout(1500);
+      await page.goto(`${baseUrl}/demo#p=DEMO-RIV&tab=gantt`, { waitUntil: 'load', timeout: 30000 });
+      await page.waitForURL(/#.*p=DEMO-RIV/);
+      const activityRows = page.locator('[data-testid="gantt-scroll"] [data-gt-table][data-aid]:visible, [data-testid^="phone-gantt-card-"]:visible');
+      const activityBars = page.locator('[data-testid^="gt-bar-"]:visible, [data-testid^="phone-gantt-bar-"]:visible');
+      try {
+        await activityRows.first().waitFor({ timeout: 10000 });
+        await activityBars.first().waitFor({ timeout: 10000 });
+      } catch (error) {
+        const visible = await page.locator('#root').innerText();
+        throw new Error(`${label}: Gantt did not render at ${page.url()}: ${visible.slice(0, 600)}`, { cause: error });
+      }
 
       // Trigger WASM F9 / CPM calculation
       await page.keyboard.press('F9');
-      await page.waitForTimeout(1000);
+      await page.getByText(/^Schedule calculated\./).first().waitFor();
+      assert.ok(wasmLoaded, `${label}: the Rust engine did not load over HTTP`);
 
       const metrics = await page.evaluate(() => {
         const scrollW = document.documentElement.scrollWidth;
@@ -329,6 +336,8 @@ async function runAsideE2E(baseUrl) {
 
       viewports[label] = {
         ...metrics,
+        activityRows: await activityRows.count(),
+        activityBars: await activityBars.count(),
         wasmLoaded,
         f9Triggered: true,
       };
@@ -355,6 +364,7 @@ async function main() {
   assert.ok(fs.existsSync(MCP_SRC), `Missing compiled solvarium-mcp at ${MCP_SRC} — run cargo build --release -p solvarium-server -p solvarium-mcp`);
   assert.ok(fs.existsSync(path.join(DIST_SRC, 'index.html')), `Missing app/dist/index.html — run npm run build in app/`);
   assert.ok(fs.existsSync(path.join(DOCS_SRC, 'index.html')), `Missing site/docs-dist/index.html — run npm run build in app/`);
+  const version = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'package.json'), 'utf8')).version;
 
   // Stage isolated unpacked bundle in temp dir
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'solvarium-v150-readiness-'));
@@ -387,11 +397,13 @@ async function main() {
     console.log(`[readiness] 2/6 Staged isolated bundle at ${bundleDir} (ephemeral port ${port})`);
 
     serverProc = spawn(stagedServer, ['--dist', distDir], {
+      cwd: bundleDir,
       env: {
         ...process.env,
         HOST: '127.0.0.1',
         PORT: String(port),
         SCHEDMATE_DATA_DIR: dataDir,
+        SOLVARIUM_APP_VERSION: version,
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -404,6 +416,7 @@ async function main() {
     const health = await waitForHealthz(baseUrl, serverProc);
     assert.equal(health.status, 200);
     assert.equal(health.body.ok, true, `Unexpected /healthz payload: ${JSON.stringify(health.body)}`);
+    assert.equal(health.body.version, version);
 
     const demoRes = await fetch(`${baseUrl}/demo`);
     assert.equal(demoRes.status, 200, `GET /demo returned ${demoRes.status}`);
@@ -417,6 +430,16 @@ async function main() {
     assert.match(wasmRes.headers.get('content-type') || '', /wasm/i, 'WASM content-type mismatch');
     const wasmBytes = (await wasmRes.arrayBuffer()).byteLength;
     assert.ok(wasmBytes > 100_000, `WASM unexpectedly small: ${wasmBytes}`);
+
+    const cadcraftDir = path.join(distDir, 'cadcraft');
+    const cadcraft = checkOutput(cadcraftDir, readPin().commit);
+    assert.ok(cadcraft.ok, cadcraft.reason);
+    for (const asset of ['cadcraft.build.json', 'ifc/api.js', 'manifold-3d/manifold.wasm']) {
+      const response = await fetch(`${baseUrl}/cadcraft/${asset}`);
+      assert.equal(response.status, 200, `GET /cadcraft/${asset}`);
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), fs.readFileSync(path.join(cadcraftDir, asset)));
+    }
+    console.log(`[readiness] CadCraft ${cadcraft.commit.slice(0, 12)} manifest, IFC API and manifold WASM served byte-for-byte`);
 
     const docsPages = collectHtmlRelPaths(docsDir);
     assert.ok(docsPages.length >= 120, `Expected >= 120 offline docs pages, found ${docsPages.length}`);

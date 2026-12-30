@@ -2,7 +2,15 @@
 # Changelog
 
 ## Unreleased
-- Post-v1.4.0 changes will be logged here.
+
+Changes after v1.5.0 will be listed here.
+
+## 1.5.0 — 2026-12-30
+
+- Restore Spider Gantt saved views on import, including hierarchy, activity bars, dependency links and lower diagrams.
+- Wait for storage selection before saving a new project from F23.
+- Ship pinned CadCraft IFC assets with web, desktop and container installers.
+- Expand the EPCI Rule Book, 4D planner and reproducible Dashboard printing.
 
 ## 1.4.0 — 2026-12-28
 - **Wave 2 Bug-Hunt & Polish (`#165`):** Added missing `.slv`, `.yrm`, `.sprj`, `.p6xml`, and `.csv` extensions to OS file-picker `accept=` lists (`ProjectsTab.jsx`, `Header.jsx`, `SimpleTopBar.jsx`, `U07Window.jsx`); fixed `390×844` mobile Data Table & New UI `CoreStatusStrip` clipping by stacking `.dta-body` vertically at `<= 767px` (`datatab.css`); cleared stale center-docked `.ws-cover`/`.ws-cstrip` windows on explicit `#tab=` navigation and focus tabs (`viewUrl.js`, `wsWindows.js`, `WindowHost.jsx`); closed PR `#162` gate drift (`test:dead` unused `hasDialogHost` export, `test:ci-suites`, and `rust-analysis-parity` serialization for `test:fast` `801/801` passing); and added the 6-format Playwright regression suite (`test-wave2-bughunt-ui.mjs`, `118/118`).

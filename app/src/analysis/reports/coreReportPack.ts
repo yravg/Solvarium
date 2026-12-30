@@ -68,7 +68,7 @@ function renderReportShell(title: string, subtitle: string, kpis: Array<{ label:
     st?.rev || '',
     st?.dataDate ? `DD ${st.dataDate}` : '',
     st?.parity ? `parity ${st.parity}` : '',
-    st?.version || 'Solvarium 1.4.0',
+    st?.version || 'Solvarium 1.5.0',
     st?.generated ? `generated ${st.generated}` : '',
     st?.author ? `by ${st.author}` : '',
   ].filter(Boolean).join(' · ');
