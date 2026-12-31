@@ -9,6 +9,7 @@ import {
   dismissPlannerWelcome,
   reopenPlannerWelcome,
   setChecklistOpen,
+  hideChecklist,
   resetPlannerOnboarding,
   markTourDone,
   plannerProgress,
@@ -106,6 +107,28 @@ test('dismiss, minimize, reopen, and reset transitions work', () => {
   resetPlannerOnboarding({ st });
   assert.equal(readPlannerOnboarding(st).role, null);
   assert.equal(Object.keys(readPlannerOnboarding(st).toursDone).length, 0);
+});
+
+test('pill can be hidden, stays hidden on read, and reopens from the checklist menu', () => {
+  const st = makeMemStore();
+  setPlannerRole('p6', { st });
+  setChecklistOpen(false, { st });
+  assert.equal(readPlannerOnboarding(st).pillHidden, false);
+  hideChecklist({ st });
+  let s = readPlannerOnboarding(st);
+  assert.equal(s.pillHidden, true);
+  assert.equal(s.checklistOpen, false);
+  assert.equal(s.checklistMinimized, true);
+  setChecklistOpen(true, { st });
+  s = readPlannerOnboarding(st);
+  assert.equal(s.pillHidden, false);
+  assert.equal(s.checklistOpen, true);
+  hideChecklist({ st });
+  setPlannerRole('msp', { st });
+  assert.equal(readPlannerOnboarding(st).pillHidden, false);
+  hideChecklist({ st });
+  reopenPlannerWelcome({ st });
+  assert.equal(readPlannerOnboarding(st).pillHidden, false);
 });
 
 test('5 guided tours exist with role-specific notes', () => {

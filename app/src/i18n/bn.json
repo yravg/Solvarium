@@ -2328,6 +2328,7 @@
   "ws.ph.onb_mark_incomplete": "\"{label}\" অসম্পূর্ণ হিসেবে চিহ্নিত করুন",
   "ws.ph.onb_minimize_checklist": "শুরুর চেকলিস্ট ছোট করুন",
   "ws.ph.onb_open_pill_tip": "শুরুর চেকলিস্ট ও গাইডেড ট্যুর খুলুন",
+  "ws.ph.onb_hide_checklist": "শুরুর চেকলিস্ট লুকান",
   "ws.ph.onb_open_step_guide": "ধাপে ধাপে গাইড খুলুন: {label}",
   "ws.ph.onb_role_msp_badge": "MPP/XML · Slack",
   "ws.ph.onb_role_msp_label": "MS Project ব্যবহারকারী",

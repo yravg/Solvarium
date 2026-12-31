@@ -2328,6 +2328,7 @@
   "ws.ph.onb_mark_incomplete": "وضع علامة غير مكتمل على \"{label}\"",
   "ws.ph.onb_minimize_checklist": "تصغير قائمة البداية",
   "ws.ph.onb_open_pill_tip": "فتح قائمة البداية والجولات الإرشادية",
+  "ws.ph.onb_hide_checklist": "إخفاء قائمة البداية",
   "ws.ph.onb_open_step_guide": "فتح الدليل خطوة بخطوة: {label}",
   "ws.ph.onb_role_msp_badge": "MPP/XML · Slack",
   "ws.ph.onb_role_msp_label": "مستخدم MS Project",

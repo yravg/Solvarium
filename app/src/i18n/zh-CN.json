@@ -2328,6 +2328,7 @@
   "ws.ph.onb_mark_incomplete": "将“{label}”标为未完成",
   "ws.ph.onb_minimize_checklist": "收起入门清单",
   "ws.ph.onb_open_pill_tip": "打开入门清单与引导导览",
+  "ws.ph.onb_hide_checklist": "隐藏入门清单",
   "ws.ph.onb_open_step_guide": "打开分步指南：{label}",
   "ws.ph.onb_role_msp_badge": "MPP/XML · Slack",
   "ws.ph.onb_role_msp_label": "MS Project 用户",

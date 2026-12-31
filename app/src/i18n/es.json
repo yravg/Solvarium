@@ -2328,6 +2328,7 @@
   "ws.ph.onb_mark_incomplete": "Marcar \"{label}\" como pendiente",
   "ws.ph.onb_minimize_checklist": "Minimizar lista de inicio",
   "ws.ph.onb_open_pill_tip": "Abrir lista de inicio y recorridos guiados",
+  "ws.ph.onb_hide_checklist": "Ocultar lista de inicio",
   "ws.ph.onb_open_step_guide": "Abrir guía paso a paso: {label}",
   "ws.ph.onb_role_msp_badge": "MPP/XML · Slack",
   "ws.ph.onb_role_msp_label": "Usuario de MS Project",

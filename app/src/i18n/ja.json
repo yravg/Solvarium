@@ -2328,6 +2328,7 @@
   "ws.ph.onb_mark_incomplete": "「{label}」を未完了にする",
   "ws.ph.onb_minimize_checklist": "スタートチェックリストを最小化",
   "ws.ph.onb_open_pill_tip": "スタートチェックリストとガイドツアーを開く",
+  "ws.ph.onb_hide_checklist": "スタートチェックリストを隠す",
   "ws.ph.onb_open_step_guide": "ステップガイドを開く：{label}",
   "ws.ph.onb_role_msp_badge": "MPP/XML · Slack",
   "ws.ph.onb_role_msp_label": "MS Project ユーザー",

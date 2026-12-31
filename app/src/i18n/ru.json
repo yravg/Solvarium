@@ -2328,6 +2328,7 @@
   "ws.ph.onb_mark_incomplete": "Отметить «{label}» невыполненным",
   "ws.ph.onb_minimize_checklist": "Свернуть чек-лист старта",
   "ws.ph.onb_open_pill_tip": "Открыть чек-лист старта и туры",
+  "ws.ph.onb_hide_checklist": "Скрыть чек-лист старта",
   "ws.ph.onb_open_step_guide": "Открыть пошаговое руководство: {label}",
   "ws.ph.onb_role_msp_badge": "MPP/XML · Slack",
   "ws.ph.onb_role_msp_label": "Пользователь MS Project",

@@ -2328,6 +2328,7 @@
   "ws.ph.onb_mark_incomplete": "\"{label}\" کو نامکمل نشان زد کریں",
   "ws.ph.onb_minimize_checklist": "آغاز کی چیک لسٹ چھوٹی کریں",
   "ws.ph.onb_open_pill_tip": "آغاز کی چیک لسٹ اور گائیڈڈ ٹورز کھولیں",
+  "ws.ph.onb_hide_checklist": "آغاز کی چیک لسٹ چھپائیں",
   "ws.ph.onb_open_step_guide": "قدم بہ قدم گائیڈ کھولیں: {label}",
   "ws.ph.onb_role_msp_badge": "MPP/XML · Slack",
   "ws.ph.onb_role_msp_label": "MS Project صارف",

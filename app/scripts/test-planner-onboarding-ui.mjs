@@ -40,6 +40,15 @@ async function runViewport(browser, name, viewport) {
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('solv.plannerOnboarding.v1')).role), 'p6');
   assert.equal(roleBadge.trim(), 'Classic Layout', `${name}: role did not persist: ${roleBadge}`);
 
+  if (viewport.width >= 1024) {
+    await page.click('[data-testid="planner-checklist-hide"]');
+    await page.waitForSelector('[data-testid="planner-checklist"]', { state: 'detached', timeout: 5000 });
+    assert.equal(await page.locator('[data-testid="planner-checklist-pill"]').count(), 0, `${name}: hiding the checklist must not leave the pill`);
+    await page.click('[data-testid="help-link"]');
+    await page.click('[data-testid="hdr-help-checklist"]');
+    await page.waitForSelector('[data-testid="planner-checklist"]', { timeout: 10000 });
+  }
+
   await page.click('[data-testid="planner-tour-launch-gantt"]');
   await page.waitForSelector('[data-testid="guided-tour-card"]', { timeout: 10000 });
   const step1 = await page.textContent('[data-testid="guided-tour-step-title"]');
@@ -53,6 +62,25 @@ async function runViewport(browser, name, viewport) {
   await page.click('[data-testid="guided-tour-next"]');
   await page.click('[data-testid="guided-tour-finish"]');
   await page.waitForSelector('[data-testid="guided-tour-card"]', { state: 'detached', timeout: 5000 });
+
+  await page.click('[data-testid="planner-checklist-min"]');
+  await page.waitForSelector('[data-testid="planner-checklist-pill"]', { timeout: 5000 });
+  assert.equal(await page.locator('[data-testid="planner-checklist"]').count(), 0, `${name}: minimizing should leave only the pill`);
+  await page.click('[data-testid="planner-checklist-pill-hide"]');
+  await page.waitForSelector('[data-testid="planner-checklist-pill"]', { state: 'detached', timeout: 5000 });
+  assert.equal(await page.locator('[data-testid="planner-checklist-pill-hide"]').count(), 0, `${name}: hide button should go with the pill`);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('solv.plannerOnboarding.v1')).pillHidden), true, `${name}: pillHidden should persist`);
+  await page.reload({ waitUntil: 'networkidle', timeout: 30000 });
+  await page.waitForSelector('.app-root', { timeout: 15000 });
+  assert.equal(await page.locator('[data-testid="planner-checklist-pill"]').count(), 0, `${name}: hidden pill must stay hidden after reload`);
+  assert.equal(await page.locator('[data-testid="planner-checklist"]').count(), 0, `${name}: hidden checklist must stay hidden after reload`);
+  if (viewport.width >= 1024) {
+    await page.click('[data-testid="help-link"]');
+    await page.waitForSelector('[data-testid="hdr-help-checklist"]', { timeout: 5000 });
+    await page.click('[data-testid="hdr-help-checklist"]');
+    await page.waitForSelector('[data-testid="planner-checklist"]', { timeout: 10000 });
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('solv.plannerOnboarding.v1')).pillHidden), false, `${name}: reopening from Help must clear pillHidden`);
+  }
 
   if (viewport.width >= 1024) {
     const favTooltips = await page.evaluate(() => {

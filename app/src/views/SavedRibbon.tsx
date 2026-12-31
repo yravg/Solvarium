@@ -151,9 +151,15 @@ export function SavedChartScroll({scrollRef,label}:{scrollRef:{current:HTMLEleme
         }
       }
       @media (min-width:980px) {
+        body:has([data-saved-presentation="sdpm"]):has([data-testid="saved-status-toggle"][aria-expanded="false"]) .po-pill-wrap {
+          bottom:2px;
+        }
         body:has([data-saved-presentation="sdpm"]):has([data-testid="saved-status-toggle"][aria-expanded="false"]) .po-pill {
-          bottom:2px;height:20px;padding-block:0;max-width:165px;
+          height:20px;padding-block:0;max-width:165px;
           & > span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        }
+        body:has([data-saved-presentation="sdpm"]):has([data-testid="saved-status-toggle"][aria-expanded="false"]) .po-pill-hide {
+          width:20px;height:20px;font-size:var(--fs-xs);
         }
       }
     `}</style>

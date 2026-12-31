@@ -2328,6 +2328,7 @@
   "ws.ph.onb_mark_incomplete": "Marquer « {label} » comme non terminé",
   "ws.ph.onb_minimize_checklist": "Réduire la liste de démarrage",
   "ws.ph.onb_open_pill_tip": "Ouvrir la liste de démarrage et les visites guidées",
+  "ws.ph.onb_hide_checklist": "Masquer la liste de démarrage",
   "ws.ph.onb_open_step_guide": "Ouvrir le guide pas à pas : {label}",
   "ws.ph.onb_role_msp_badge": "MPP/XML · Slack",
   "ws.ph.onb_role_msp_label": "Utilisateur MS Project",
