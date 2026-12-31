@@ -24,8 +24,7 @@ import { navStep, readScroll, openVer } from '../logic/viewNav.ts';
 import { rowMenuGroups } from '../logic/contextMenu.js';
 import { findMatchDetails } from '../logic/selectionOps.js';
 import * as O from '../logic/appOps.js';
-import * as P from '../logic/presets.js';
-import { applyBuiltin } from '../logic/presetOps.js';
+import { applyBuiltin, layoutLocked, unlockLayout } from '../logic/presetOps.js';
 import { rowIdOf, visibleRows, paintSelection, rowsRect } from './rowDom.ts';
 import { openContextMenu } from './menuApi.ts';
 import Extras from './Extras.jsx';
@@ -235,15 +234,20 @@ export default function QuickAccess({ app, v }) {
   useEffect(() => { document.documentElement.classList.toggle('ws-focus', !!qs.focusMode); return () => document.documentElement.classList.remove('ws-focus'); }, [qs.focusMode]);
   useEffect(() => { document.documentElement.classList.toggle('ws-chrome-min', !!qs.chromeMin); return () => document.documentElement.classList.remove('ws-chrome-min'); }, [qs.chromeMin]);
 
-  // workspace presets (U09): the note with its own undo fades, a locked layout cannot be dragged, a viewer starts on the read-only preset
+  // workspace presets (U09): the note with its own undo fades, a locked layout answers a drag with one-click unlock, a viewer starts on the read-only preset
   const effRole = ready ? (O.canEditNow(app) ? app.wsRole() : 'viewer') : 'planner';
-  const locked = ready && P.lockedFor(effRole, app.wsApi().prefs('U09').get('locked', false));
+  const locked = ready && layoutLocked(app);
   const lockedRef = useRef(false); lockedRef.current = locked;
   useEffect(() => { document.documentElement.classList.toggle('ws-locked', !!locked); return () => document.documentElement.classList.remove('ws-locked'); }, [locked]);
   useEffect(() => {
     const down = (e) => {
       if (!lockedRef.current || !e.target || !e.target.closest) return;
-      if (e.target.closest('.ws-grip, .ws-tab') || (e.target.closest('[data-ws-title]') && !e.target.closest('button'))) { e.stopPropagation(); e.preventDefault(); }
+      if (e.target.closest('.ws-grip, .ws-tab') || (e.target.closest('[data-ws-title]') && !e.target.closest('button'))) {
+        e.stopPropagation(); e.preventDefault();
+        const a = appRef.current; // the lock refused the drag: say so, and let a planner lift it (a viewer cannot)
+        if (!O.canEditNow(a)) { if (a.toastNote) a.toastNote(tr('ws.ps.lock_viewer_drag'), 5000); }
+        else if (a.toastAction) a.toastAction(tr('ws.ps.lock_dragged'), () => unlockLayout(a), 8000, tr('ws.ps.lock_unlock'));
+      }
     };
     window.addEventListener('pointerdown', down, true);
     return () => window.removeEventListener('pointerdown', down, true);

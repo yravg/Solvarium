@@ -20,6 +20,7 @@ import { useLayoutSync, exportLayoutJson, importLayoutJson } from './logic/layou
 import { toggleNav, toggleBottom } from './shell/keys.ts';
 import { PANE_KEY } from './shell/InspectorPanel.jsx';
 import { ROLE_PRESETS, presetForRole } from './logic/layouts.js';
+import { canUnlockLayout, unlockLayout } from './logic/presetOps.js';
 import { Icon } from './icons.jsx';
 import { G, hueOf } from './shell/glyphs.jsx';
 import { EngineChip } from './shell/HeaderNav.jsx';
@@ -375,6 +376,7 @@ export function StatusBar({ app, v }) {
       {!simpleOn ? <span className="it" data-testid="ws-sb-engine">{v.statusText}</span> : null}
       {!simpleOn ? <EngineChip app={app} v={v} variant="status" /> : null}
       {!simpleOn && app._xModsAny ? <React.Suspense fallback={null}><ModStatus app={app} /></React.Suspense> : null}
+      {!simpleOn && canUnlockLayout(app) ? <button type="button" className="it" data-testid="ws-sb-lock" title={tr('ws.ps.lock_sb_tip')} onClick={() => unlockLayout(app)}>{tr('ws.ps.lock_sb')}</button> : null}
       {!simpleOn && nWin ? <button type="button" className="it" data-testid="ws-sb-windows" onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
       {!simpleOn ? meta : null}
       {!simpleOn ? (

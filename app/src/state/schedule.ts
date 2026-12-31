@@ -291,15 +291,16 @@ export const scheduleActions: MethodGroup = {
   },
   toastUndo(this: any, text: string, ms = 8000): void {
     clearTimeout(this._toastT);
-    this._toastUndo = null;
+    this._toastUndo = null; this._toastLabel = null;
     this.setState({ toast: text });
     this._toastT = setTimeout(() => { this._toastUndo = null; this.setState({ toast: null }); }, ms);
   },
-  toastAction(this: any, text: string, fn: () => void, ms = 6000): void {
+  toastAction(this: any, text: string, fn: () => void, ms = 6000, label = ''): void { // label = the action button's own word; empty keeps Undo
     clearTimeout(this._toastT);
-    this._toastUndo = () => { this._toastUndo = null; clearTimeout(this._toastT); this.setState({ toast: null }); fn(); };
+    this._toastLabel = label || null;
+    this._toastUndo = () => { this._toastUndo = null; this._toastLabel = null; clearTimeout(this._toastT); this.setState({ toast: null }); fn(); };
     this.setState({ toast: text });
-    this._toastT = setTimeout(() => { this._toastUndo = null; this.setState({ toast: null }); }, ms);
+    this._toastT = setTimeout(() => { this._toastUndo = null; this._toastLabel = null; this.setState({ toast: null }); }, ms);
   },
   // a notice that is only text, like the mock's: no Undo (the app's Undo is for the last edit), no Activity link, no close; it goes by itself
   toastNote(this: any, text: string, ms = 3200): void { this._noteToast = text; this.toastUndo(text, ms); },
