@@ -4,7 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import css from './favs.css?inline';
 import { injectCss } from '../windows/injectCss.ts';
-import { tr } from '../../i18n/index.ts';
+import { tr, trSoft } from '../../i18n/index.ts';
 import { G } from './glyphs.jsx';
 import { TI, ICON_NAMES } from './treeIcons.tsx';
 import * as F from '../logic/favs.ts';
@@ -22,7 +22,7 @@ function itemName(app, k) {
   const r = F.resolveItem(k);
   if (!r) return k;
   if (r.lk) { const key = 'ws.tree.l_' + r.lk, v = tr(key); if (v !== key) return v; }
-  if (r.type === 'tab') { const key = 'ws.tree.l_' + r.key, v = tr(key); return v !== key ? v : tr('ws.hdr.h_' + r.key).split(' (')[0]; }
+  if (r.type === 'tab') { return trSoft('ws.tree.l_' + r.key, 'ws.hdr.h_' + r.key).split(' (')[0]; }
   return app.wsFeatureName(r.id);
 }
 const canUse = (app, r) => !!r && (r.type === 'tab' || !!(app.wsFeature && app.wsFeature(r.id)));

@@ -2,7 +2,7 @@
 // layout) and the 76 px ribbon of the active group. Data from logic/ribbon.js; actions run through barActions.runAct, so nothing is re-implemented.
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../../i18n/index.ts';
+import { tr, trSoft } from '../../i18n/index.ts';
 import * as HN from '../logic/headerNav.js';
 import { styleBars, styleOf, tbOn, dedupeRibbonBars } from '../logic/styleBars.ts';
 import { currentMode } from '../logic/modes.js';
@@ -171,7 +171,7 @@ export function GroupTabs({ app, v, tabs }) {
               {more.map(gid => (
                 <React.Fragment key={gid}>
                   <div className="menu-hd">{tr('ws.hdr.g_' + gid)}</div>
-                  {HN.GROUPS.find(x => x.id === gid).tabs.map(k => tabs[k] && !isTabHidden(k, pid, hid) ? <button type="button" role="menuitem" key={k} className={'export-item grp-item' + (tabs[k].on ? ' on' : '')} data-testid={'hdr-item-' + k} onClick={tabs[k].onClick}><b>{tabs[k].label}</b><small>{tr('ws.hdr.h_' + k)}</small></button> : null)}
+                  {HN.GROUPS.find(x => x.id === gid).tabs.map(k => tabs[k] && !isTabHidden(k, pid, hid) ? <button type="button" role="menuitem" key={k} className={'export-item grp-item' + (tabs[k].on ? ' on' : '')} data-testid={'hdr-item-' + k} onClick={tabs[k].onClick}><b>{tabs[k].label}</b><small>{trSoft('ws.hdr.h_' + k)}</small></button> : null)}
                 </React.Fragment>
               ))}
             </div>
