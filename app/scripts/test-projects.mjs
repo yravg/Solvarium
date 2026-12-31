@@ -472,10 +472,11 @@ console.log('WF-T21: a first version an import dated by the save date (before WF
 {
   const { importRedates } = await import('../src/projects/redate.ts');
   const { projectActions } = await import('../src/state/projects.js');
-  // the old import: createProject without cutoff_date stored today; the audit row of that save was written today too
+  // the old import: a pre-WF-T04 row stored under the save date; such rows only exist in storage written before the
+  // fix below, so the fixture states that date by hand (createProject itself now derives the file data date, DATE-01)
   const st = mem(), store = createStore({ E, storage: st, fetchText: async () => '' }), today = new Date().toISOString().slice(0, 10);
   const proj = { ...E.datasets.construction(), dataDate: 10 }; // day 0 = 2025-01-06 (Mon), data day 10 -> 2025-01-16
-  const old = await store.createProject({ project: proj, code: 'REV01', name: 'Rev 01', industry: 'XER import', startDate: '2025-01-06' });
+  const old = await store.createProject({ project: proj, code: 'REV01', name: 'Rev 01', industry: 'XER import', startDate: '2025-01-06', cutoff_date: today });
   const u2 = await store.saveVersion(old.cutoffs[0].id, { project: proj, startDate: '2025-01-06', cutoff_date: '2025-02-03' });
   ok(old.cutoffs[0].cutoff_date === today && u2.cutoff_date === '2025-02-03', 'the old format: Update 1 stored under the save date ' + today + ', Update 2 under its data date 2025-02-03 (so Update 2 sorted first)');
   const saves = [{ seq: 1, at: Date.parse(today + 'T09:30:00Z'), action: 'save', project: 'REV01', version: 'Update 1', message: 'new project from XER import' }];
@@ -485,7 +486,7 @@ console.log('WF-T21: a first version an import dated by the save date (before WF
   ok(JSON.stringify([...row.cutoffs].sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date)).map(c => c.label)) === '["Update 1","Update 2"]', 'the chain runs forwards again: Update 1 before Update 2');
   ok((await store.redateImports(saves)).length === 0 && (await store.projects()).find(r => r.code === 'REV01').cutoffs.find(c => c.ver === 1).cutoff_date === '2025-01-16', 'idempotent: a second run changes nothing');
   // a version the user dated by hand is never touched: the date edit marks it (dated_by), and a typed date is not the save date
-  const hand = await store.createProject({ project: proj, code: 'REV09', name: 'Rev 09', industry: 'XER import', startDate: '2025-01-06' });
+  const hand = await store.createProject({ project: proj, code: 'REV09', name: 'Rev 09', industry: 'XER import', startDate: '2025-01-06', cutoff_date: today });
   await store.patchCutoff(hand.cutoffs[0].id, { cutoff_date: today, label: 'Update 1' }); // the same date re-saved from the dialog: not a hand date
   ok(!(await store.projects()).find(r => r.code === 'REV09').cutoffs[0].dated_by, 'saving the dialog with the date unchanged does not mark it');
   await store.patchCutoff(hand.cutoffs[0].id, { cutoff_date: '2025-03-01' });
@@ -503,9 +504,31 @@ console.log('WF-T21: a first version an import dated by the save date (before WF
   // the app runs it once, on the first projects load, and says what it changed
   const ma = { ...projectActions, projApi: createStore({ E, storage: mem(), fetchText: async () => '' }), notes: [], pushUpdate(k, t, d) { ma.notes.push(t + ' · ' + d); }, projErr(e) { ma.err = e.message; },
     state: { projRows: [], projUi: {} }, setState(p) { Object.assign(ma.state, typeof p === 'function' ? p(ma.state) : p); }, projAuditRows: () => [{ at: Date.parse(today), action: 'save', project: 'OLD', version: 'Update 1', message: 'new project from XER import' }] };
-  await ma.projApi.createProject({ project: proj, code: 'OLD', name: 'Old', industry: 'XER import', startDate: '2025-01-06' });
+  await ma.projApi.createProject({ project: proj, code: 'OLD', name: 'Old', industry: 'XER import', startDate: '2025-01-06', cutoff_date: today }); // a row as pre-WF-T04 code stored it: the save date
   await ma.projLoad(); await ma.projLoad();
   ok(ma.state.projRows[0].cutoffs[0].cutoff_date === '2025-01-16' && ma.notes.length === 1 && /OLD · Update 1/.test(ma.notes[0]), 'projLoad re-dates on the first load only and says so: ' + ma.notes.join(' | '));
+}
+
+console.log('DATE-01: a new version is dated by the file data date, never by the save-day clock');
+{
+  const { HOUSE_DAY0 } = await import('../src/projects/store.ts');
+  const api2 = createStore({ E, storage: mem(), fetchText: async (n) => fs.readFileSync('public/uploads/' + n, 'utf8') });
+  // a dataset whose file carries its own status date (meupredio.json: CurTime 2022-04-01 08:00, day 0) keeps that date
+  const meu = await api2.createProject({ from_template: 'demo-meupredio' });
+  ok(meu.cutoffs[0].cutoff_date === '2022-04-01', 'the .sprj status date wins over the calendar day: ' + meu.cutoffs[0].cutoff_date);
+  // a dataset with no absolute date at all takes the same house day-0 anchor every screen already reads
+  const riv = await api2.createProject({ from_template: 'demo-riv' });
+  ok(riv.cutoffs[0].cutoff_date === HOUSE_DAY0 && HOUSE_DAY0 === '2024-07-15', 'an undated dataset is filed at the house day-0 anchor: ' + riv.cutoffs[0].cutoff_date);
+  // the rule itself: day 0 + the data day the payload carries, whatever the wall clock reads
+  const mk = { activities: [{ id: 'A1', name: 'Only', dur: 3, preds: [] }], calendars: {} };
+  const d10 = { ...mk, dataDate: 10 };
+  const r1 = await api2.createProject({ project: d10, code: 'DD01', name: 'Dated', startDate: '2025-01-06' });
+  ok(r1.cutoffs[0].cutoff_date === '2025-01-16', 'a payload with data day 10 files Update 1 at 2025-01-16 (anchor + 10): ' + r1.cutoffs[0].cutoff_date);
+  const r2 = await api2.createProject({ project: mk, code: 'DD02', name: 'Undated' });
+  ok(r2.cutoffs[0].cutoff_date === HOUSE_DAY0, 'a payload that states no start files at the house anchor, like the screens show');
+  // and an explicit date from the caller still wins over both
+  const r3 = await api2.createProject({ project: mk, code: 'DD03', name: 'Typed', startDate: '2025-02-01', cutoff_date: '2025-02-08' });
+  ok(r3.cutoffs[0].cutoff_date === '2025-02-08', 'an explicitly stated version date is kept as typed');
 }
 
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');

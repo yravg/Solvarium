@@ -119,6 +119,18 @@ export const isoToday = () => new Date().toISOString().slice(0, 10);
 import { isoAddDays as addDays } from '../util/dates.ts'; // CODE-17
 export { addDays };
 const validIso = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(Date.parse(s + 'T00:00:00Z'));
+// DATE-01: a slot labelled "data date" must show the schedule's own status date, never the wall-clock day of the save
+// (the mechanism projects/redate.ts restores for older stored rows): derive the version date from the payload being
+// filed - its day 0 anchor plus the data day the file carries - using the same anchor chain the screens read
+// (explicit start date, else the house day-0 default), so no surface can disagree about "the" data date.
+export const HOUSE_DAY0 = '2024-07-15'; // the same default the open-schedule views use when a payload states no start (state/io.js day0)
+const fileDataIso = (pl, st) => {
+  let s = String(st == null ? '' : st).slice(0, 10);
+  if (!validIso(s)) s = String((pl && pl.startDate) || '').slice(0, 10);
+  if (!validIso(s)) s = HOUSE_DAY0;
+  const d = pl && Number.isInteger(pl.dataDate) && pl.dataDate >= 0 ? pl.dataDate : 0;
+  return addDays(s, d);
+};
 // Version period rule for schedules: any data date; Save version = +7 days.
 export const nextPeriod = (iso) => addDays(iso, 7);
 export const versionLabel = (ver) => 'Update ' + ver;
@@ -357,7 +369,8 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (g.revisionOf) {
         const p = find(db, g.revisionOf);
         const ver = Math.max(...p.cutoffs.map(x => x.ver)) + 1;
-        addCutoff(db, p, { label: versionLabel(ver), cutoff_date: body.cutoff_date || isoToday(), ver }, payload, body.startDate || payload.startDate);
+        const anc = body.startDate || payload.startDate;
+        addCutoff(db, p, { label: versionLabel(ver), cutoff_date: body.cutoff_date || fileDataIso(payload, anc) || isoToday(), ver }, payload, anc);
         p.updated_at = now(); write(db);
         await settle();
         return p;
@@ -381,11 +394,12 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         if (ov) { pack.inputs = ov.inputs; pack.risks = ov.risks; }
       }
       const firstMeta = clone && Array.isArray(entry.spiderUpdates) && entry.spiderUpdates[0] ? entry.spiderUpdates[0] : null;
+      const filed = pack ? pack.project : payload;
       const c1 = addCutoff(db, p, {
         label: firstMeta ? firstMeta.label : versionLabel(1),
-        cutoff_date: body.cutoff_date || (firstMeta ? firstMeta.cutoff_date : entry.cutoffDate) || isoToday(),
+        cutoff_date: body.cutoff_date || (firstMeta ? firstMeta.cutoff_date : entry.cutoffDate) || fileDataIso(filed, startDate) || isoToday(),
         ver: 1,
-      }, pack ? pack.project : payload, startDate);
+      }, filed, startDate);
       const loadedVersions = [{ cutoff: c1, project: pack ? pack.project : payload, startDate }];
       if (clone && Array.isArray(entry.spiderUpdates) && entry.spiderUpdates.length > 1) {
         const { enrichDemoProject } = await import('./demoEnrich.ts');
