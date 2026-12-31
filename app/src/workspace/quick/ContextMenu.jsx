@@ -5,6 +5,7 @@
 // PM-023 (P6 Mode): `split: true` with `sub` and `run` = the caption runs, the arrow (click or Right) opens the nested menu; `keep: true` runs without
 // closing the menu; `accel: '1'` = that key runs the item while its menu has focus.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { getQuick } from '../logic/quick.js';
 import { stepMenu } from '../logic/contextMenu.js';
 import { clampPos } from './rowDom.ts';
@@ -73,7 +74,7 @@ export default function ContextMenu({ menu, onClose, onDone }) {
   const subOf = sub && menu.items[sub.i];
   // one object per opened submenu: a new object on every render would re-run its layout effect and pull focus back to the menu box
   const subMenu = React.useMemo(() => (subOf && subOf.sub ? { x: sub.x, y: sub.y, flipX: sub.flipX, items: subOf.sub, label: subOf.label, testid: subOf.subTestid, nested: true, scroll: true } : null), [sub, subOf]);
-  return (
+  return createPortal(
     <div ref={ref} className="wq-cm" role="menu" tabIndex={-1} data-testid={menu.testid || 'wq-cm'} aria-label={menu.title || menu.label || undefined} style={{ left: pos.x, top: pos.y, ...(menu.scroll ? { maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' } : null), ...(menu.width ? { width: menu.width } : null) }} onKeyDown={onKey} onContextMenu={e => e.preventDefault()}>
       {menu.title ? <div className="wq-cm-title" data-testid="wq-cm-title">{menu.title}</div> : null}
       {menu.items.map((it, i) => it.type === 'head'
@@ -91,6 +92,7 @@ export default function ContextMenu({ menu, onClose, onDone }) {
           </button>
         ))}
       {subMenu ? <ContextMenu key={sub.i} menu={subMenu} onClose={() => setSub(null)} onDone={done} /> : null}
-    </div>
+    </div>,
+    document.body,
   );
 }

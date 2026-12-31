@@ -63,7 +63,7 @@ export default function InspectorPanel({ app, v }) {
       <span className="grow" />
       <RailActions app={app} />
       <button type="button" className="ib" title={formatToolbarTip('insp:help', tr('ws.dk.help'))} aria-label={formatToolbarTip('insp:help', tr('ws.dk.help'))} data-testid="insp-help" onClick={() => openHelp('help')}><G n="help" s={19} /></button>
-      {pmenu ? <div className="ws-ctx ws-pmenu" role="menu" data-testid="insp-panes-menu" style={{ position: 'fixed', top: pmenu.top, right: pmenu.right, zIndex: 80 }} onPointerDown={e => e.stopPropagation()}>
+      {pmenu ? <div className="ws-ctx ws-pmenu" role="menu" data-testid="insp-panes-menu" style={{ position: 'fixed', top: pmenu.top, right: pmenu.right }} onPointerDown={e => e.stopPropagation()}>
         <div className="hd">{tr('ws.insp.panes_cap')}</div>
         {INSP_PANES.map((k, i) => {
           const key = Object.keys(INSP_KEYS).find(x => INSP_KEYS[x] === k);

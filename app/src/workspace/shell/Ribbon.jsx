@@ -430,9 +430,9 @@ function Bars({ app, tabs, m, ctx, rp, iconOnly, special, gid, bars, extra }) {
           {more.length ? <button type="button" className={'tbd all rb-more' + (ctxMenu ? ' on' : '')} data-testid="rb-ctx-more" title={tr('ws.rb.chips_tip')} aria-label={tr('ws.rb.chips_tip')} aria-haspopup="dialog" aria-expanded={ctxMenu ? 'true' : 'false'} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setCtxMenu(ctxMenu ? null : { right: Math.max(8, window.innerWidth - r.right), top: r.bottom + 4 }); }}>{tr('ws.rb.chips')} <G n="chevd" s={10} /></button> : null}
         </div>
       ) : null}
-      {ctxMenu ? createPortal(<div className="rb-ctx-pop" role="dialog" data-testid="rb-ctx-pop" aria-label={tr('ws.rb.chips_tip')} style={{ position: 'fixed', right: ctxMenu.right, top: ctxMenu.top, zIndex: 80 }}>{more}</div>, document.body) : null}
+      {ctxMenu ? createPortal(<div className="rb-ctx-pop" role="dialog" data-testid="rb-ctx-pop" aria-label={tr('ws.rb.chips_tip')} style={{ position: 'fixed', right: ctxMenu.right, top: ctxMenu.top, zIndex: 95 }}>{more}</div>, document.body) : null}
       {cur ? createPortal(
-        <div className="export-menu rb-tb-pop" role="menu" data-testid="rb-tb-pop" style={{ position: 'fixed', left: Math.max(8, Math.min(menu.x, window.innerWidth - 330)), top: menu.y, zIndex: 80, maxHeight: 380, overflow: 'auto' }}>
+        <div className="export-menu rb-tb-pop" role="menu" data-testid="rb-tb-pop" style={{ position: 'fixed', left: Math.max(8, Math.min(menu.x, window.innerWidth - 330)), top: menu.y, zIndex: 95, maxHeight: 380, overflow: 'auto' }}>
           <>
               <div className="menu-hd">{tr('ws.rb.tb_buttons')}</div>
               {cur.c.items.map(it => { const k = cur.id + '|' + it.key, on = tbOn(rp, cur.id, it); return (
@@ -461,7 +461,7 @@ function ToolbarsPop({ at, bars, rp, onClose }) {
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
   }, []);
   return createPortal(
-    <div className="export-menu rb-tb-pop rb-tb-ctx" role="menu" data-testid="rb-tb-pop" style={{ position: 'fixed', left: Math.max(8, Math.min(at.x, window.innerWidth - 330)), top: at.y, zIndex: 80, maxHeight: 380, overflow: 'auto' }}>
+    <div className="export-menu rb-tb-pop rb-tb-ctx" role="menu" data-testid="rb-tb-pop" style={{ position: 'fixed', left: Math.max(8, Math.min(at.x, window.innerWidth - 330)), top: at.y, zIndex: 95, maxHeight: 380, overflow: 'auto' }}>
       <ToolbarList bars={bars} rp={rp} withStyle onDone={onClose} />
     </div>, document.body);
 }
