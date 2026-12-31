@@ -241,5 +241,87 @@ const resolvedConflictRes = buildUnifiedParallelProposal({
 });
 check(resolvedConflictRes.conflicts.length === 0, 'Unchecking conflicting specialist clears conflict cleanly');
 
+// 11. STALE-01: an applied progress roll-up must be visible to every effectivePct() reader.
+// The old writer touched the raw `pct` field only, leaving status/remain untouched, so the shown percent never
+// moved and the same "0% -> 100%" proposal re-rendered forever. All apply paths now route through the canonical
+// progress writer (rollupProgressEdits), and the proposal generators read the canonical percent.
+const {
+  effectivePct: modelEffectivePct,
+  effectiveRemainingDur,
+  normalizeStatus,
+} = await import('../src/analysis/progress/progressModel.ts');
+const { rollupProgressEdits, applyProgressUpdates } = await import('../src/workspace/logic/simpleProgress.ts');
+
+// A legacy record whose only percent claim sits in the orphan raw field: exactly what the old writer produced.
+const staleFixture = () => {
+  const p = JSON.parse(JSON.stringify(project));
+  p.dataDate = 20;
+  p.activities = p.activities.slice(0, 6).map((a, i) => {
+    const copy = { ...a };
+    delete copy.pct; delete copy.pctComplete; delete copy.percentComplete; delete copy.phys; delete copy.p6;
+    if (i < 2) { copy.status = 'Active'; copy.remain = copy.dur; copy.remDur = copy.dur; }
+    else { copy.status = 'NotStart'; }
+    return copy;
+  });
+  return p;
+};
+check(modelEffectivePct({ dur: 10, status: 'Active', remain: 10, pct: 100 }) === 0,
+  'regression baseline: an orphan raw pct field cannot move the displayed percent (the STALE-01 mechanism)');
+
+const rollFixture = staleFixture();
+const rollApp = {
+  project: rollFixture,
+  baseline: null, leveled: null, order: [], state: { startDate: '2026-06-15' },
+  schedule: () => sched, save: () => {}, snapUndo: () => {}, forceUpdate: () => {},
+};
+const faId = rollFixture.activities[0].id;
+const fbId = rollFixture.activities[1].id;
+const fcId = rollFixture.activities[2].id;
+const fbDur = rollFixture.activities[1].dur;
+const progApplyRes = applyBlockProposalToApp(rollApp, {
+  kind: 'progress',
+  edits: [{ actId: faId, toPct: 100 }, { actId: fbId, toPct: 20 }],
+});
+// commitSimpleProject clones before mutating: re-read the rows from the live project afterwards.
+const fa = rollApp.project.activities.find((a) => a.id === faId);
+const fb = rollApp.project.activities.find((a) => a.id === fbId);
+const fc = rollApp.project.activities.find((a) => a.id === fcId);
+check(progApplyRes.ok, 'applyBlockProposalToApp accepts a progress roll-up plan');
+check(fa.status === 'Complete' && fa.done === true && fa.pct === 100 && fa.remain === 0 && fa.remDur === 0,
+  'a 100% roll-up writes the full canonical record (status/done/pct/remain), never an orphan field');
+check(modelEffectivePct(fa) === 100, 'the completed activity reads back 100% on every canonical reader');
+check(fb.status === 'Active' && fb.pct === 20 && fb.pctComplete === 20 && fb.percentComplete === 20,
+  'a partial roll-up moves every percent alias together');
+// CP_Drtn reads the percent back through the rounded remaining days, so a 20% row on an N-day activity shows
+// (N - round(N x 0.8)) / N - what matters is that the applied roll-up moved the number off zero at all.
+check(modelEffectivePct(fb) > 0 && modelEffectivePct(fb) < 100 && effectiveRemainingDur(fb) === Math.max(1, Math.round(fbDur * 0.8)),
+  'the partial activity shows its new percent and remaining duration immediately (metric cards react)');
+check(fc.status === 'NotStart' && fc.pct === undefined && modelEffectivePct(fc) === 0, 'untouched activities stay untouched');
+
+const rolled = rollupProgressEdits(staleFixture(), [{ actId: fbId, toPct: 50 }]);
+const rolledB = (rolled && rolled.activities || []).find((a) => a.id === fbId);
+check(rolledB && rolledB.pct === 50 && rolledB.pctComplete === 50 && modelEffectivePct(rolledB) === 50,
+  'rollupProgressEdits converts proposal rows into the same canonical per-activity patch');
+const zeroRow = rollupProgressEdits(staleFixture(), [{ actId: faId, toPct: 0 }]);
+check(zeroRow.activities[0].status === 'NotStart', 'rolling back to 0% restores NotStart');
+const directMap = applyProgressUpdates(staleFixture(), { [fcId]: { pct: 100 } }, 20);
+check(directMap.activities[2].status === 'Complete' && directMap.dataDate === 20,
+  'applyProgressUpdates stays the single underlying writer for direct map edits');
+
+const chatStoreSrc = fs.readFileSync(path.join(__dirname, '../src/views/simple/chatBlockStore.ts'), 'utf8');
+const workbenchSrc = fs.readFileSync(path.join(__dirname, '../src/views/simple/SimpleWorkbench.tsx'), 'utf8');
+const specialistsSrc = fs.readFileSync(path.join(__dirname, '../src/views/simple/parallelSpecialists.ts'), 'utf8');
+const opsSrc = fs.readFileSync(path.join(__dirname, '../src/views/simple/simpleProposalOps.ts'), 'utf8');
+for (const [name, src] of [['chatBlockStore', chatStoreSrc], ['SimpleWorkbench', workbenchSrc], ['parallelSpecialists', specialistsSrc], ['simpleProposalOps', opsSrc]]) {
+  check(src.includes('rollupProgressEdits'), `${name} routes progress applies through the canonical writer`);
+  check(!/a\.pct = e\.toPct/.test(src), `${name} no longer writes an orphan raw pct field on apply`);
+}
+const playbooksSrc = fs.readFileSync(path.join(__dirname, '../src/agent/simplePlaybooks.ts'), 'utf8');
+check(playbooksSrc.includes('Math.round(effectivePct(a))') && !playbooksSrc.includes('Number(a.pct || 0)'),
+  'the Update Progress proposal quotes the displayed percent, never an orphan field');
+const runnerSrc = fs.readFileSync(path.join(__dirname, '../src/views/simple/workflowRunner.ts'), 'utf8');
+check(runnerSrc.includes('sum + effectivePct(a)') && !runnerSrc.includes('Number(a.pct || 0)'),
+  'the cadence period line averages the canonical percent');
+
 console.log(`\nSUMMARY: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

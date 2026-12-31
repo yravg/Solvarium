@@ -1,4 +1,5 @@
 import { scenarioMeta } from '../../workspace/logic/scenarioOps.ts';
+import { rollupProgressEdits } from '../../workspace/logic/simpleProgress.ts';
 import {
   evaluateProjectValue,
   evaluateValueDistribution,
@@ -117,10 +118,10 @@ function materializeProposalProject(
       }
     }
   } else if (plan.kind === 'progress' && Array.isArray(plan.edits)) {
-    for (const e of plan.edits) {
-      const a = copy.activities.find((x) => x.id === e.actId);
-      if (a && e.toPct != null) a.pct = e.toPct;
-    }
+    // STALE-01: route through the canonical writer so the what-if/fork after-project carries the same
+    // status/remain/pct state an applied roll-up would leave behind.
+    const rolled = rollupProgressEdits(copy, plan.edits, copy.dataDate);
+    if (rolled) copy.activities = rolled.activities;
   } else if (plan.kind === 'tia' && plan.actId) {
     const a = copy.activities.find((x) => x.id === plan.actId);
     if (a) a.dur = (a.dur || 0) + (plan.delta || 0);

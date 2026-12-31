@@ -27,6 +27,7 @@ import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { boardData } from '../../workspace/logic/simpleData.ts';
+import { rollupProgressEdits } from '../../workspace/logic/simpleProgress.ts';
 import { realRun } from './e/realRun.ts';
 import { bestEffort } from '../../util/safe.js';
 import { tr } from '../../i18n/index.js';
@@ -418,7 +419,13 @@ export default function SimpleWorkbench({ app, v, pv }: SimpleWorkbenchProps) {
       if (!a) return;
       if (field === 'name') a.name = String(rawVal || a.name);
       else if (field === 'dur') { a.dur = Math.max(0, Math.round(Number(rawVal) || 0)); a.milestone = a.dur === 0; }
-      else if (field === 'pct') a.pct = Math.max(0, Math.min(100, Math.round(Number(rawVal) || 0)));
+      else if (field === 'pct') {
+        // STALE-01: writing the raw pct field alone left remain/status untouched and the change invisible;
+        // route single-cell percent edits through the canonical progress writer as well.
+        const v = Math.max(0, Math.min(100, Math.round(Number(rawVal) || 0)));
+        const rolled = rollupProgressEdits(p, [{ actId: id, toPct: v }], p.dataDate);
+        if (rolled) p.activities = rolled.activities;
+      }
       else if (field === 'preds') {
         const known = new Set<string>((p.activities || []).map((x: any) => String(x.id)));
         a.preds = parsePredText(String(rawVal || ''), known, id);
@@ -678,11 +685,11 @@ export default function SimpleWorkbench({ app, v, pv }: SimpleWorkbenchProps) {
       });
       setUndoBanner(`${L.applied} (${plan.edits.length})`);
     } else if (plan.kind === 'progress') {
+      // STALE-01: canonical writer keeps status/remain/pct aliases in one piece, so an applied
+      // roll-up shows up on every surface that reads effectivePct().
       commitProject('Skedy: Update progress', (p) => {
-        for (const e of plan.edits) {
-          const a = p.activities.find((x: any) => x.id === e.actId);
-          if (a) a.pct = e.toPct;
-        }
+        const rolled = rollupProgressEdits(p, plan.edits, p.dataDate);
+        if (rolled) p.activities = rolled.activities;
       });
       setUndoBanner(`${L.applied} (${plan.edits.length})`);
     } else if (plan.kind === 'tia') {

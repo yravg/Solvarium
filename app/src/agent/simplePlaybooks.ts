@@ -1,4 +1,5 @@
 import { runHealth } from './dcma.js';
+import { effectivePct } from '../analysis/progress/progressModel.ts';
 import { finishDayOf } from '../util/finishDay.js';
 import { isoAddDays } from '../util/dates.ts';
 import { moneyText } from '../util/money.ts';
@@ -116,7 +117,9 @@ export async function runSimplePlaybook(id: string, { project, cpm, schedule, or
     for (const a of acts) {
       const s = baseCpm.S ? baseCpm.S[a.id] : 0;
       const f = baseCpm.F ? baseCpm.F[a.id] : 0;
-      const curPct = Number(a.pct || 0);
+      // STALE-01: the proposed "from" percent must be what every surface shows (the canonical
+      // duration-derived value), never an orphan raw field a previous chat apply left behind.
+      const curPct = Math.round(effectivePct(a));
       if (f <= dd && curPct < 100) {
         edits.push({ actId: a.id, name: a.name, fromPct: curPct, toPct: 100, change: `% Complete ${curPct}% -> 100%` });
       } else if (s < dd && f > dd) {
@@ -148,7 +151,8 @@ export async function runSimplePlaybook(id: string, { project, cpm, schedule, or
   }
 
   if (id === 'pb-tia') {
-    const driver = critList.find(a => (a.dur || 0) > 0 && Number(a.pct || 0) < 100) || acts.find(a => (a.dur || 0) > 0);
+    // STALE-01: pick the driver by the displayed percent, never an orphan raw field.
+    const driver = critList.find(a => (a.dur || 0) > 0 && effectivePct(a) < 100) || acts.find(a => (a.dur || 0) > 0);
     if (!driver) return { id, ok: false, engine: 'Local Engine', title: 'What-If Delay / TIA', summary: 'No remaining activity available to test delay impact.', changes: [] };
     const copy = cloneProject(project);
     const target = copy.activities.find((a: any) => a.id === driver.id);

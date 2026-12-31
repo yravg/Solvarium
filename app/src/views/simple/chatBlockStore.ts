@@ -1,6 +1,7 @@
 import { orgRequest } from '../../workspace/logic/collab.ts';
 import { auditOrg } from '../../projects/auditLog.ts';
 import { isDemoSandbox } from '../../projects/account.ts';
+import { rollupProgressEdits } from '../../workspace/logic/simpleProgress.ts';
 import { cloneSimpleProject, applySpecialProposalPlan } from './simpleProposalOps.ts';
 import type {
   ActivityDiffRow,
@@ -333,10 +334,10 @@ export function applyBlockProposalToApp(
 
   if (plan.kind === 'progress' && Array.isArray(plan.edits)) {
     commitSimpleProject(app, 'Skedy: Update progress', (p) => {
-      for (const e of plan.edits) {
-        const a = p.activities.find((x: any) => x.id === e.actId);
-        if (a) a.pct = e.toPct;
-      }
+      // STALE-01: route through the canonical writer so status/remain/pct move together and every
+      // surface that reads effectivePct() sees the applied roll-up immediately.
+      const rolled = rollupProgressEdits(p, plan.edits, p.dataDate);
+      if (rolled) p.activities = rolled.activities;
     });
     return { ok: true, snapshot, message: `Applied progress updates (${plan.edits.length})` };
   }

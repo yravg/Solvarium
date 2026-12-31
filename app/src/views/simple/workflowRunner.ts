@@ -4,6 +4,7 @@ import { runSimplePlaybook, runCadencePlaybook } from '../../agent/simplePlayboo
 import { activeProvider, callModel, isDecisionProvider, providerReady, readModelConfig } from '../../agent/models.js';
 import { runRecoveryLab } from '../../workspace/logic/simpleWhatIf.ts';
 import { buildPeriodUpdateQueue, detectOutOfSequence } from '../../workspace/logic/simpleProgress.ts';
+import { effectivePct } from '../../analysis/progress/progressModel.ts';
 import { conflicts, coordinate, locations } from '../../projects/coordination.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoAddDays } from '../../util/dates.ts';
@@ -418,8 +419,10 @@ async function executeBoundStage(
       order: ctx.order as never,
       startISO,
     });
+    // STALE-01: the period line must quote the same percent every surface shows (canonical model),
+    // never an orphan raw field left behind by an older apply path.
     const avgPct = Math.round(
-      acts.reduce((sum, a) => sum + Number(a.pct || 0), 0) / Math.max(1, acts.length),
+      acts.reduce((sum, a) => sum + effectivePct(a), 0) / Math.max(1, acts.length),
     );
     const proposed = Array.isArray(pb?.changes) ? pb.changes.length : 0;
     const baseText = `DD ${ddISO}: ${queue.length} in-window activity(ies), ${oos.length} out-of-sequence alert(s), ${avgPct}% avg progress, ${proposed} status roll-up candidate(s).`;
