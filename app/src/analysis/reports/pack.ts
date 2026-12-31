@@ -221,7 +221,10 @@ export function narrative(project: any, meta: any, F: any, sim: any, collected?:
   const rev = meta.rev;
   const fails = F.findings.filter((f: any) => f.status === 'fail'), warns = F.findings.filter((f: any) => f.status === 'warn');
   const dc = dcmaCounts(dcmaCoreFindings(F.findings)), dScored = dc.pass + dc.warn + dc.fail;
-  const q = [line(`Schedule quality scores ${F.score}: ${dc.pass} of ${dScored} DCMA checks pass, ${dc.warn} warn, ${dc.fail} fail${dc.na ? `, ${dc.na} N/A` : ''}.`, 'Quality · ' + rev)];
+  // NULLG-01: never interpolate a null score; an unscored set (no pass/warn/fail findings) says so instead of "scores null" or "0 of 0".
+  const q = [line(dScored
+    ? `Schedule quality scores ${F.score}: ${dc.pass} of ${dScored} DCMA checks pass, ${dc.warn} warn, ${dc.fail} fail${dc.na ? `, ${dc.na} N/A` : ''}.`
+    : 'No DCMA checks could be scored on this schedule, so no quality score is reported.', 'Quality · ' + rev)];
   for (const f of [...fails, ...warns].slice(0, 2)) q.push(line(`${f.title}: ${f.message}${f.ids && f.ids.length ? ' (' + f.ids.slice(0, 3).join(', ') + (f.ids.length > 3 ? ' and ' + (f.ids.length - 3) + ' more' : '') + ')' : ''}.`.replace(/\.\.$/, '.'), 'DCMA · ' + rev));
   const p = [line(`The forecast finish is ${F.finish} 17:00.`, 'CPM · ' + rev), ...baselineLines(project, F, rev)];
   if (F.slipWd != null) p.push(line(`Since ${F.prevLabel} the finish moved ${F.slipWd > 0 ? '+' : ''}${F.slipWd} wd; responsibility is not assigned.`, 'Compare · ' + F.prevLabel + '→' + rev.replace(/^rev /, '')));
@@ -466,7 +469,7 @@ export function qualityRiskHtml(x: any): string {
   let body = `<h1>Quality &amp; Risk report · ${esc(meta.name)}</h1><p class="cite">${esc(meta.rev)} · data date ${esc(meta.dataDate)}${x.recipient ? ' · for ' + esc(x.recipient) : ''}</p>`;
   body += '<h2>Executive summary</h2>' + nar.sections.map((sec: any) => `<h3>${esc(sec.label)}</h3><p>${sec.lines.map((l: any) => `${esc(l.text)}${citeChip(l)}`).join(' ')}</p>`).join('')
     + '<h3>Activities driving quality, delay and exposure</h3>' + tracedTable(rows, x.ld);
-  body += `<h2>DCMA scorecard</h2><p data-scorecard-set="dcma14">Set shown: DCMA 14-point assessment (Assurance · Quality, ${esc(THRESHOLD_SET)}) — ${d14.counts.pass} pass, ${d14.counts.warn} warn, ${d14.counts.fail} fail${d14.counts['n/c'] ? ', ' + d14.counts['n/c'] + ' not computed' : ''}. The Executive summary and DCMA report packs score the 13-check Validation set (${F.sum.pass} pass, ${F.sum.warn} warn, ${F.sum.fail} fail, score ${F.score}); the two sets overlap but are not the same list.</p>`
+  body += `<h2>DCMA scorecard</h2><p data-scorecard-set="dcma14">Set shown: DCMA 14-point assessment (Assurance · Quality, ${esc(THRESHOLD_SET)}) — ${d14.counts.pass} pass, ${d14.counts.warn} warn, ${d14.counts.fail} fail${d14.counts['n/c'] ? ', ' + d14.counts['n/c'] + ' not computed' : ''}. The Executive summary and DCMA report packs score the 13-check Validation set (${F.sum.pass} pass, ${F.sum.warn} warn, ${F.sum.fail} fail, ${F.score == null ? 'not scored' : 'score ' + F.score}); the two sets overlap but are not the same list.</p>`
     + `<p class="cite">${esc(d14.set.text)} · ${esc(d14.denomNote)}</p>`
     + table(['#', 'Check', 'Value', 'Threshold', 'BP', 'Counted over', 'Result', 'Activity IDs'], d14.rows.map(r => [r.no, esc(r.name), esc(r.fmt), esc(r.thr), esc(gaoRef(r.no)), esc(r.over), flag(r.result), esc(ids(r.ids))]));
   body += `<h2>Quality metrics</h2><p>${esc(scheme.preset === 'VALIDATION' ? 'Active metric set: Validation tab' : 'Metric set: ' + (scheme.preset || 'custom'))} · composite ${run.composite == null ? 'not scored' : run.composite.toFixed(1)} / 100 · ${run.rows.length} metrics.</p>`

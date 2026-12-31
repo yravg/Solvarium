@@ -265,7 +265,9 @@ export const agentActions: MethodGroup = {
         || findings.some((f: any) => f.id === 'dcma-leads' && f.status === 'fail'))
         ? '\nSay “fix open ends” or “fix housekeeping” to propose repairs, or “show schedule assurance” for a float narrative.'
         : '';
-      const body = ` (metric set: ${label}, score ${dcmaHealthScore(findings)}/100): ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.` + (bad.length ? '\n' + bad.join('\n') : '\nAll checks clean.') + offer + '\nFull table on the Validation tab.';
+      // NULLG-01: an unscored set renders "not scored", never a raw "score null/100" in the chat answer.
+      const healthScore = dcmaHealthScore(findings);
+      const body = ` (metric set: ${label}${healthScore == null ? ', not scored' : `, score ${healthScore}/100`}): ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.` + (bad.length ? '\n' + bad.join('\n') : '\nAll checks clean.') + offer + '\nFull table on the Validation tab.';
       const cu = this._custom, bl = ((this.state.an || {}).fuse || {}).baseline;
       if (!(cu && cu.xer && p.key === 'custom')) return { text: 'Schedule health' + body };
       // an XER: Fuse's DCMA 14 Point (its own definition, P6's stored values) next to SchedMate's checks; the Fuse library loads on demand

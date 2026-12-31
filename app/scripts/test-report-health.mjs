@@ -46,4 +46,19 @@ const win = readFileSync(new URL('../src/workspace/windows/F47Audience.tsx', imp
 ok(win.includes('N.deliver(A.shareNotice(rep') && win.includes('N.webhookConfig()') && win.includes('testid="f47a-share"'), 'the audience tab has Send to channels, using the user webhook config');
 ok(['s_health', 'share', 'share_tip', 'shared'].every(k => S.en['ws.f47a.' + k] && S.id['ws.f47a.' + k]), 'EN and ID strings');
 ok(!/discord\.com\/api\/webhooks\/\d{6,}/.test(win), 'no webhook URL in the source');
+
+// NULLG-01: an unscored set (zero-weight return of dcmaHealthScore, null) never prints "null" into a generated narrative.
+const Fnull = { findings: [], score: null, sum: { pass: 0, warn: 0, fail: 0 }, cpm: { TF: {}, makespan: 0 }, slipWd: null, prevLabel: null };
+const narNull = narrative({ activities: [] }, meta, Fnull, null);
+ok(/No DCMA checks could be scored on this schedule/.test(narNull.sections[0].lines[0].text), 'narrative quality section says so when nothing is scored', narNull.sections[0].lines[0].text);
+ok(!/\bnull\b/.test(JSON.stringify(narNull)), 'no raw null token anywhere in the narrative');
+ok(!/0 of 0/.test(narNull.sections[0].lines[0].text), 'no zero-denominator "0 of 0" sentence');
+const hlNull = A.healthLines(Fnull, 'rev 02');
+ok(hlNull.length === 1 && /Every schedule check passes \(0 checks, score not computed\)/.test(hlNull[0].text), 'healthLines all-pass branch guards a null score', hlNull[0] && hlNull[0].text);
+const hlNullWarn = A.healthLines({ ...Fnull, findings: [{ status: 'warn', title: 'Lags', message: 'check it' }] }, 'rev 02');
+ok(/^Schedule assurance is not scored: /.test(hlNullWarn[0].text) && !/\bnull\b/.test(JSON.stringify(hlNullWarn)), 'healthLines scores-branch guards a null score with plain wording');
+const Fnum = { ...Fnull, findings: [{ status: 'pass' }], score: 100, sum: { pass: 1, warn: 0, fail: 0 } };
+const narNum = narrative({ activities: [] }, meta, Fnum, null);
+ok(/Schedule quality scores 100: 1 of 1 DCMA checks pass/.test(narNum.sections[0].lines[0].text), 'a scored set still renders its numbers unchanged');
+
 console.log('report-health: ' + n + ' checks passed');
