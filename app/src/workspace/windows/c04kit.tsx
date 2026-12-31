@@ -4,6 +4,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import './c04.css';
 import { replayJ12051 } from '../logic/levelResults.ts';
 import { reportFailure } from '../../util/safe.js';
+import { moneyText } from '../../util/money.ts';
 import { tr } from '../../i18n/index.js';
 
 export interface C04App {
@@ -163,7 +164,8 @@ export function Tabs<T extends string = string>({ tabs, value, onChange }: TabsP
 
 export const Bar = ({ pct }: { pct?: number | null }) => <div className="c4-bar"><i style={{ width: Math.max(0, Math.min(100, pct || 0)) + '%' }} /></div>;
 export const signed = (v: number | null | undefined, digits = 0): string => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-GB', { maximumFractionDigits: digits, minimumFractionDigits: digits }));
-export const money = (cur: string | undefined, v: number | null | undefined): string => (v == null ? '—' : (v < 0 ? '−' : '') + (cur || '£') + Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+// MONEY-01: the one on-screen money notation (util/money.ts) - a letter code gets a space, the sign comes first, digits grouped, 2 decimals.
+export const money = (cur: string | undefined, v: number | null | undefined): string => (v == null ? '—' : moneyText(v, cur || '£'));
 
 /** the run log key of the open project + version */
 export function runKey(api: C04Api | unknown): string {

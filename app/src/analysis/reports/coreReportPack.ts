@@ -1,5 +1,6 @@
 import { escapeHtml as esc } from '../../util/html.ts';
 import { isoOfDay } from '../../util/dates.ts';
+import { moneyText } from '../../util/money.ts';
 import { activityPctComplete, computeWbsTreeRollups, type WbsActivityLike, type WbsCpmLike, type WbsProjectLike } from '../wbs/wbsRollups.ts';
 import { runDcma14, gaoRef, THRESHOLD_SET } from '../quality/dcma14.ts';
 import { scheduleOf } from '../quality/schedule.ts';
@@ -52,8 +53,10 @@ function fmtActual(day0: number, val: unknown): string {
   return String(val);
 }
 
-function fmtMoney(v: number): string {
-  return '$' + Math.round(v).toLocaleString('en-US');
+// MONEY-01: the one on-screen money notation (util/money.ts) - the project's currency code labels every amount, never a hard-coded
+// "$" next to coded amounts on other screens; a project without a set code falls back to the house default symbol.
+function fmtMoney(v: number, cur?: string): string {
+  return moneyText(v, (cur as string) || '£');
 }
 
 function statusLabel(act: WbsActivityLike, pct: number): string {
@@ -347,7 +350,7 @@ export function buildCoreReportHtml(key: CoreReportKey, input: CoreReportInput):
     .map((r) => {
       const pad = r.depth * 14;
       const cls = r.depth === 0 ? 'wbs-band' : '';
-      return `<tr class="${cls}"><td style="padding-left:${7 + pad}px">${esc(r.name)}</td><td class="num">${r.count}</td><td class="num">${r.criticalCount}</td><td>${esc(r.startISO)}</td><td>${esc(r.finishISO)}</td><td class="num">${r.duration == null ? '—' : `${r.duration}d`}</td><td class="num">${r.pctComplete}%</td><td class="num">${esc(fmtMoney(r.totalCost))}</td><td class="num">${r.minTotalFloat == null ? '—' : `${r.minTotalFloat}d`}</td></tr>`;
+      return `<tr class="${cls}"><td style="padding-left:${7 + pad}px">${esc(r.name)}</td><td class="num">${r.count}</td><td class="num">${r.criticalCount}</td><td>${esc(r.startISO)}</td><td>${esc(r.finishISO)}</td><td class="num">${r.duration == null ? '—' : `${r.duration}d`}</td><td class="num">${r.pctComplete}%</td><td class="num">${esc(fmtMoney(r.totalCost, project.currency))}</td><td class="num">${r.minTotalFloat == null ? '—' : `${r.minTotalFloat}d`}</td></tr>`;
     })
     .join('');
   const tbl = `<table><thead><tr><th>WBS Band</th><th class="num">Activities</th><th class="num">Critical</th><th>Start</th><th>Finish</th><th class="num">Dur</th><th class="num">Weighted %</th><th class="num">Total Cost</th><th class="num">Min TF</th></tr></thead><tbody>${trs || '<tr><td colspan="9">No WBS bands.</td></tr>'}</tbody></table>`;
@@ -357,7 +360,7 @@ export function buildCoreReportHtml(key: CoreReportKey, input: CoreReportInput):
     [
       { label: 'WBS Bands', value: String(wbsRows.length) },
       { label: 'Total Activities', value: String(acts.length) },
-      { label: 'Total Cost', value: fmtMoney(totalCost) },
+      { label: 'Total Cost', value: fmtMoney(totalCost, project.currency) },
     ],
     tbl,
     input.st,

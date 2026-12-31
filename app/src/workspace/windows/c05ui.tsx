@@ -4,6 +4,7 @@ import React, { useEffect, useReducer, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { tr } from '../../i18n/index.js';
 import { fmtNum, parseNum } from '../../i18n/format.js';
+import { moneyText } from '../../util/money.ts';
 
 export const mono = "var(--font-mono)";
 export const S: Record<string, CSSProperties> = {
@@ -198,7 +199,8 @@ export const n0 = (x: number | null | undefined): string => (x == null ? '—' :
 export const n1 = (x: number | null | undefined): string => (x == null ? '—' : fmtNum(x, { digits: 1, min: 0 }));
 export const n2 = (x: number | null | undefined): string => (x == null ? '—' : fmtNum(x, { digits: 2, min: 0 }));
 export const n3 = (x: number | null | undefined): string => (x == null ? '—' : fmtNum(x, { digits: 3, min: 0 }));
-export const money = (x: number | null | undefined, cur = ''): string => (x == null ? '—' : cur + fmtNum(x, { digits: 0 }));
+// MONEY-01: the one on-screen money notation (util/money.ts) - code labelled with a space, sign first, grouped digits, fixed 2 decimals.
+export const money = (x: number | null | undefined, cur = ''): string => moneyText(x, cur);
 
 /**
  * Save an edited project made by a c05 logic function: a change of the schedule goes through api.commit (undo snapshot, Spider source follows,

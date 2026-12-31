@@ -13,3 +13,28 @@ export function fmtMoney(x: number | string | null | undefined, dec = 2): string
 
 /** integer cents as a 2-decimal amount, en-US grouping: 123456 -> '1,234.56' (billing / acceptance screens) */
 export const centsText = (c: number): string => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// MONEY-01: the one on-screen money notation, shared by every surface so a project reads the same in the chip, the tables and the generated
+// documents. Rules (unchanged from the audit v2 decisions #3/#4 behind util/projFmt): an alphabet code gets a space before the digits
+// ('USD 563,504.00'), a symbol is concatenated directly ('£563,504.00'), a true minus (U+2212) comes first, digits are grouped and the
+// decimal count is fixed. No code -> a bare grouped number.
+
+/** The full money look: "−USD 2,512,200.00" / "£563,504.00"; null / NaN -> an en dash. */
+export function moneyText(v: number | string | null | undefined, cur = '', dec = 2): string {
+  if (v == null || !isFinite(+(v as number))) return '—';
+  const n = dec === 2 ? r2(v) : +(v as number);
+  const s = Math.abs(n).toFixed(dec).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const c = String(cur == null ? '' : cur);
+  if (!c) return (n < 0 ? '−' : '') + s;
+  return (n < 0 ? '−' : '') + (/^[A-Za-z]+$/.test(c) ? c + ' ' : c) + s;
+}
+
+/** The abbreviated money look for narrow chips and tiles: £1.12m · USD 563k (same sign/code rules as moneyText). */
+export function moneyAbbrev(v: number | string | null | undefined, cur = ''): string {
+  if (v == null || !isFinite(+(v as number))) return '—';
+  const n = +(v as number), a = Math.abs(n), c = String(cur == null ? '' : cur);
+  const pre = (n < 0 ? '−' : '') + (c ? (/^[A-Za-z]+$/.test(c) ? c + ' ' : c) : '');
+  if (a >= 1e6) return pre + (a / 1e6).toFixed(2) + 'm';
+  if (a >= 1e3) return pre + Math.round(a / 1e3).toLocaleString('en-US') + 'k';
+  return pre + Math.round(a).toLocaleString('en-US');
+}

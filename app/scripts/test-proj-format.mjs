@@ -65,7 +65,8 @@ ok(moneyShort(projectBac(road), road.currency).startsWith(road.currency + ' '), 
 }
 const rivCpm = E.solveCPM(riv), costs = E.computeCosts(riv, rivCpm);
 ok(costs.timeCost === riv.dayCost * rivCpm.makespanWd && near(costs.timeCost, 790500), 'Riverside time cost = dayCost 8,500 x 93 wd = 790,500: overhead per working day, no resource rate in it, so the activity budgets are not inside it');
-ok(moneyFull(790500, '£') === '£790,500' && moneyFull(3295000, 'USD') === 'USD 3,295,000', 'moneyFull: the exact amount for the tooltips');
+ok(moneyFull(790500, '£') === '£790,500.00' && moneyFull(3295000, 'USD') === 'USD 3,295,000.00', 'moneyFull: the exact amount for the tooltips (MONEY-01: the one notation - code labelled with a space, grouped digits, fixed 2 decimals)');
+ok(moneyFull(-2512200, 'USD') === '\u2212USD 2,512,200.00' && moneyFull(950) === '£950.00', 'the exact-amount look shares the sign/code rules: true minus first, house default symbol when no code is set');
 ok(!near(costs.total, rivGrid),'the engine schedule cost (time + idle + LDs) is a different number: it stays in the tooltip, not the BAC chip');
 ok(projectBac({ activities: [], resources: [] }) === 0, 'no activities: 0 (the chip shows —)');
 

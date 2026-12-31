@@ -1,0 +1,70 @@
+// MONEY-01: the one on-screen money notation. Every money surface (chip / tile, F46 earned-value tables, F58 cost centres, the
+// generated reports and the pipeline cards) must print a project's money through the single canonical formatter (src/util/money.ts):
+// an alphabet code labelled with a space ("USD 563,504.00"), a symbol concatenated directly ("£563,504.00"), a true minus before
+// the code, grouped digits and a fixed decimal count - never a bare unlabelled number sitting next to a coded one on the same screen.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const M = await import('../src/util/money.ts');
+const PF = await import('../src/util/projFmt.ts').catch(() => null);
+const P = await import('../src/workspace/logic/pipeline.ts').catch(() => null);
+
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const eq = (a, b, m) => { assert.equal(a, b, m); n++; };
+
+// ---- the canonical rules (util/money.ts) ----
+eq(M.moneyText(563504, 'USD'), 'USD 563,504.00', 'an alphabet code is labelled with a space and the digits are grouped with 2 decimals');
+eq(M.moneyText(-2512200, 'USD'), '\u2212USD 2,512,200.00', 'a true minus (U+2212) comes before the code, never an ASCII hyphen');
+eq(M.moneyText(217810, '\u00a3'), '\u00a3217,810.00', 'a symbol is concatenated directly, no space');
+eq(M.moneyText(-68000, '\u00a3'), '\u2212\u00a368,000.00', 'the sign precedes the code, the code precedes the digits');
+eq(M.moneyText(1234.5, 'EUR'), 'EUR 1,234.50', 'decimals are fixed at 2 by default');
+eq(M.moneyText(1234.567, 'EUR', 0), 'EUR 1,235', 'the decimal count is configurable and grouped');
+eq(M.moneyText(null), '\u2014', 'null prints an en dash, never "null"');
+eq(M.moneyText(undefined, 'USD'), '\u2014', 'undefined prints an en dash');
+eq(M.moneyText(NaN, 'USD'), '\u2014', 'NaN prints an en dash, never "NaN"');
+eq(M.moneyText(0, 'USD'), 'USD 0.00', 'zero is a number like any other');
+eq(M.moneyText('999999.5', 'USD'), 'USD 999,999.50', 'a numeric string is accepted and formatted like a number');
+eq(M.moneyText(999999.999, 'USD', 1), 'USD 1,000,000.0', 'one decimal place rounds half away from zero across a digit boundary');
+eq(M.moneyText(1004.444, 'USD', 1), 'USD 1,004.4', 'one decimal place rounds cleanly');
+
+// ---- the abbreviated look (chips and tiles) ----
+eq(M.moneyAbbrev(2430000, 'USD'), 'USD 2.43m', 'the chip look: two-decimal millions with a labelled code');
+eq(M.moneyAbbrev(68000, '\u00a3'), '\u00a368k', 'thousands abbreviate to whole k');
+eq(M.moneyAbbrev(-2512200, 'USD'), '\u2212USD 2.51m', 'a negative amount rolls to millions with the sign before the code');
+eq(M.moneyAbbrev(-268000, 'USD'), '\u2212USD 268k', 'a negative k-range amount keeps the true minus before the code');
+eq(M.moneyAbbrev(999, 'USD'), 'USD 999', 'below a thousand stays whole, no letter');
+eq(M.moneyAbbrev(null), '\u2014', 'null prints an en dash');
+eq(M.moneyAbbrev(1e6, '\u00a3'), '\u00a31.00m', 'exactly one million rolls to m with two decimals');
+
+// ---- the kit family delegates instead of re-defining its own notation ----
+for (const f of ['c04kit.tsx', 'c05ui.tsx', 'c06kit.tsx']) {
+  const src = readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8');
+  ok(src.includes("from '../../util/money.ts'"), f + ' imports the canonical money module');
+  ok(!/maximumFractionDigits/.test(src.split('\n').filter(l => l.includes('export const money')).join('')), f + ' no longer defines its own money notation');
+}
+{
+  const src = readFileSync(new URL('../src/analysis/reports/coreReportPack.ts', import.meta.url), 'utf8');
+  ok(!/"'\$' \+"/.test(src) && !/"'\$' \+'/.test(src), 'coreReportPack never hard-codes a "$" prefix again');
+  ok(src.includes("moneyText(v, (cur as string) || '\u00a3')"), 'coreReportPack labels every amount with the project currency code');
+  ok(src.includes('fmtMoney(r.totalCost, project.currency)'), 'the WBS table passes the project currency into the formatter');
+}
+{
+  const src = readFileSync(new URL('../src/workspace/windows/F58Window.tsx', import.meta.url), 'utf8');
+  ok(src.includes("moneyText(v, (project && (project as any).currency) || '\u00a3')"), 'F58 threads the project currency into every amount');
+}
+
+// ---- the shared modules actually agree on one notation ----
+if (PF) {
+  eq(PF.moneyShort(2430000, 'USD'), 'USD 2.43m', 'the chip/KPI look comes from the canonical abbreviated rule');
+  eq(PF.moneyFull(-2512200, 'USD'), '\u2212USD 2,512,200.00', 'the exact-amount look carries the code label and 2 decimals');
+  eq(PF.moneyShort(68000), '\u00a368k', 'with no code given the house default symbol is used');
+  eq(PF.moneyFull(790500), '\u00a3790,500.00', 'moneyFull always shows the two decimals the notation fixes');
+}
+if (P) {
+  eq(P.fmtMoney(2430000, 'USD'), 'USD 2.43m', 'the pipeline card look is the canonical abbreviated rule');
+  eq(P.fmtMoney(-2512200, 'USD'), '\u2212USD 2.51m', 'the pipeline signs come first with a true minus');
+  eq(P.fmtMoney(68000, ''), '68k', 'without a code the abbreviated digits stand alone');
+  eq(P.fmtMoney(950, ''), '950', 'below a thousand the whole number stands alone');
+}
+
+console.log('test-money-format: ' + n + '/' + n + ' PASS');
