@@ -8,6 +8,9 @@ const b = await chromium.launch();
 const pg = await b.newPage({ viewport: { width: 1500, height: 950 } });
 pg.on('pageerror', e => console.log('pageerror', e.message));
 await pg.goto(URL + '/#tab=gantt');
+// first-run chrome (welcome modal, Start-here dock) intercepts every key/mouse probe on a fresh profile; suppress it at the storage level first
+await pg.evaluate(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDismissed: true, checklistOpen: false, checklistMinimized: true, pillHidden: true, done: {}, toursDone: {}, updatedAt: new Date().toISOString() })); } catch {} });
+await pg.reload();
 await pg.waitForSelector('[role="treegrid"] [role="row"][data-rowidx]', { timeout: 30000 });
 const active = () => pg.evaluate(() => { const a = document.activeElement; return a ? { role: a.getAttribute('role'), key: a.dataset.rowkey, idx: a.dataset.rowidx, sel: a.getAttribute('aria-selected'), exp: a.getAttribute('aria-expanded'), mi: a.dataset.testid, lang: document.documentElement.lang } : {}; });
 
@@ -35,6 +38,27 @@ if (aHome.exp != null) {
   ok(t.key === aHome.key && t.exp !== was, 'Left / Right fold the phase and keep focus on it (' + was + ' -> ' + t.exp + ')');
   await pg.keyboard.press(t.exp === 'true' ? 'ArrowLeft' : 'ArrowRight'); await pg.waitForTimeout(400);
 }
+// ---- UX-007: one tab stop for the whole grid; a mouse press seats keyboard focus on the pressed row
+const seatScan = await pg.evaluate(() => { const g = document.querySelector('[role="treegrid"]'); const rows = [...g.querySelectorAll('[role="row"][data-rowidx]')]; return { bars: g.querySelectorAll('.gt-bar[tabindex]').length, rowInnerStops: rows.reduce((n, r) => n + [...r.querySelectorAll('[tabindex="0"]')].length, 0) }; });
+ok(seatScan.bars === 0 && seatScan.rowInnerStops === 0, 'no bar or cell layer inside a row holds its own tab stop: ' + JSON.stringify(seatScan));
+let seatedOnce = false, movedOnce = false, clickKey = '', movedKey = '';
+for (let attempt = 0; attempt < 2 && !seatedOnce; attempt++) {
+  const clickRow = await pg.evaluate(() => { const g = document.querySelector('[role="treegrid"]'); const r = [...g.querySelectorAll('[role="row"][data-rowidx]')].find(x => { const b = x.getBoundingClientRect(); return b.top > 60 && b.bottom < window.innerHeight - 20 && b.width > 0; }); if (!r) return null; const c = r.querySelector('[data-gt-table="1"]'); const b = c.getBoundingClientRect(); return { key: r.dataset.rowkey, x: b.left + 8, y: b.top + b.height / 2 }; });
+  if (!clickRow) break;
+  clickKey = clickRow.key;
+  await pg.mouse.click(clickRow.x, clickRow.y);
+  await pg.waitForTimeout(200);
+  const seated = await active();
+  if (seated.role === 'row') { seatedOnce = true; break; }
+}
+ok(seatedOnce, 'a mouse press on a row seats keyboard focus on it (activeElement joins the grid)');
+if (seatedOnce) {
+  await pg.keyboard.press('ArrowDown'); await pg.waitForTimeout(200);
+  const moved = await active();
+  movedKey = moved.key || '';
+  ok(moved.role === 'row' && moved.key && moved.key !== clickKey, 'ArrowDown after the click moves to the next row (' + clickKey + ' -> ' + movedKey + ')');
+} else ok(false, 'ArrowDown after the click moves to the next row (focus never seated)');
+
 // ---- QA-16: context menu from the keyboard (Shift+F10 on an activity row)
 await pg.locator('[role="treegrid"] [role="row"][aria-selected]').first().focus();
 await pg.keyboard.press('Shift+F10'); await pg.waitForTimeout(300);
