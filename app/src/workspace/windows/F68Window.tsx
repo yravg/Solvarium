@@ -9,7 +9,8 @@ import { tr } from '../../i18n/index.js';
 import * as M from '../logic/materials.js';
 import * as X from '../logic/constrain.ts';
 import { dayToIso, fmtDate, bucketLabel } from '../logic/ctx.js';
-import { useSchedule, useExt, Chip, Btn, Del, Sec, Seg, Check, Num, Sel, Err, money, kfmt, ticks, download, csvOf } from './c06kit.tsx';
+import { useSchedule, useExt, Chip, Btn, Del, Sec, Seg, Check, Num, Sel, Err, kfmt, ticks, download, csvOf } from './c06kit.tsx';
+import { moneyText } from '../../util/money.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
@@ -42,6 +43,8 @@ export default function F68Window({ api }: WinWindowProps) {
   };
   if (!ctx) return <div className="c6" data-testid="f68"><div className="c6-body"><div className="c6-note">{t('ws.cost.no_schedule')}</div></div></div>;
   const cur = (project && (project as any).currency) || '£';
+  // MONEY-01: every amount on this screen carries the project currency code - the one canonical notation shared by all cost screens.
+  const money = (v: any) => moneyText(v, cur);
   const dateOf = (tt: any) => fmtDate(dayToIso(S.startIso, tt));
   const finishDay = finishDayOf((ctx.cpm && ctx.cpm.makespan) || 0);
   const wdOf = (cpm: any) => (cpm && cpm.makespanWd != null ? cpm.makespanWd : null);
@@ -111,7 +114,7 @@ export default function F68Window({ api }: WinWindowProps) {
             <span className={w.kind === 'negative' ? 'c6-bad' : 'c6-warn'}>▲</span>
             <div style={{ flex: 1 }}>
               {w.kind === 'negative' ? <><b>{t('ws.bal.w_negative', { name: m1 ? m1.name : w.mat, date: fmtDate(w.date) })}</b><div className="c6-note">{t('ws.bal.w_cause', { day: w.t, act: w.act || '?', min: fq(w.min), date: w.minDate ? fmtDate(w.minDate) : '' })}</div></>
-                : <><b>{t('ws.bal.w_budget', { name: m1 ? m1.name : w.mat })}</b><div className="c6-note">{t('ws.bal.w_budget_text', { cost: cur + money(w.cost), budget: cur + money(w.budget), over: cur + money(w.over) })}</div></>}
+                : <><b>{t('ws.bal.w_budget', { name: m1 ? m1.name : w.mat })}</b><div className="c6-note">{t('ws.bal.w_budget_text', { cost: money(w.cost), budget: money(w.budget), over: money(w.over) })}</div></>}
             </div>
             {w.act ? <Btn kind="sm" onClick={() => goto(w.act)} testid={'f68-goto-' + w.act}>{t('ws.bal.gantt_btn')}</Btn> : null}
           </div>
@@ -216,7 +219,7 @@ export default function F68Window({ api }: WinWindowProps) {
             <td>{r.real ? <Del title={t('ws.cost.remove')} testid={'f68-actual-del-' + r.id} onClick={() => edit((m: any) => M.removeActual(m, r.id), t('ws.bal.remove_actual'))} /> : null}</td></tr>); })}
         {!actualRows.length ? <tr><td colSpan={8} className="c6-note">{t('ws.bal.no_actuals')}</td></tr> : null}
       </tbody></table>
-      <div className="c6-ok" style={{ marginTop: 8 }} data-testid="f68-actual-ac">{t('ws.bal.ac_line', { to: lastActual || '–', cost: cur + money(actualTotal) })} <Chip kind="good">AC +{cur}{money(actualTotal)}</Chip></div>
+      <div className="c6-ok" style={{ marginTop: 8 }} data-testid="f68-actual-ac">{t('ws.bal.ac_line', { to: lastActual || '–', cost: money(actualTotal) })} <Chip kind="good">AC +{money(actualTotal)}</Chip></div>
       <Err text={msg} testid="f68-msg" />
       <div className="c6-row" style={{ marginTop: 8 }}>
         <Sel value={naMat} options={mats.materials.map((x: any) => ({ v: x.id, label: x.code }))} onChange={(v: any) => setNa((a: any) => ({ ...a, mat: v }))} width={90} testid="f68-na-mat" title={t('ws.tipfix.material')} />

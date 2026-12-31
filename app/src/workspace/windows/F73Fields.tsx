@@ -2,7 +2,8 @@
 import React, { useDeferredValue, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactElement } from 'react';
 import * as NF from '../logic/npvFields.ts';
-import { Btn as RawBtn, Check as RawCheck, Chip as RawChip, Err as RawErr, money0 } from './c06kit.tsx';
+import { Btn as RawBtn, Check as RawCheck, Chip as RawChip, Err as RawErr } from './c06kit.tsx';
+import { moneyText } from '../../util/money.ts';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const Check = RawCheck as unknown as (props: Record<string, unknown>) => ReactElement | null;
@@ -46,9 +47,12 @@ export interface F73FieldsProps {
   onClose: () => void;
   onCopy: (text: string) => void;
   viewer?: boolean;
+  currency?: string;
 }
 
-export default function F73Fields({ t, components, settings, onApply, onClose, onCopy, viewer }: F73FieldsProps) {
+export default function F73Fields({ t, components, settings, onApply, onClose, onCopy, viewer, currency = '' }: F73FieldsProps) {
+  // MONEY-01: the preview prints the same canonical notation as the window behind it, keyed on the project currency.
+  const money0 = (v: any) => (v == null ? '–' : moneyText(Math.round(v), currency, 0));
   // F-04 "Apply all field types" (settings.applyTypes): on, the fields are any {code, type}; off, the draft is the COST codes as it always was
   const [all, setAll] = useState<boolean>(settings.applyTypes === true);
   const [type, setType] = useState<string>('COST');

@@ -6,7 +6,7 @@ import { tr } from '../../i18n/index.js';
 import * as C from '../logic/costModel.js';
 import * as G from '../logic/costCentres.ts';
 import * as M from '../logic/materials.js';
-import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Check, Txt, Sel, Err, money as moneyPlain, download, csvOf } from './c06kit.tsx';
+import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Check, Txt, Sel, Err, download, csvOf } from './c06kit.tsx';
 import { moneyText } from '../../util/money.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 

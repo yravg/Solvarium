@@ -10,7 +10,8 @@ import { addStrings } from '../../i18n/index.js';
 import w2a from '../../i18n/ws/p6Wave2a.json' with { type: 'json' };
 import { readFinancialPeriods } from '../../analysis/progress/financialPeriods.ts';
 addStrings(w2a);
-import { useSchedule, useExt, Btn, Chip, Tabs, Seg, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.tsx';
+import { useSchedule, useExt, Btn, Chip, Tabs, Seg, Err, download, csvOf, ticks, kfmt } from './c06kit.tsx';
+import { moneyText } from '../../util/money.ts';
 import type { C06Api } from './c06kit.tsx';
 
 interface PeriodCol {
@@ -78,7 +79,9 @@ const KEEP = 4; // components drawn in the chart; the rest are one group (the ta
 const LARGE = 300; // ASSUMED: from this many activities the first pricing shows the loading state (props.largeAt overrides it)
 const VW = 840, VH = 126, X0 = 56, X1 = 830, BASE = 104, TOP = 6;
 
-function Chart({ t, view, ctx, period }: { t: (k: string, v?: Record<string, unknown>) => string; view: CostPeriodView; ctx: { dd: number; startIso: string }; period: string }) {
+function Chart({ t, view, ctx, period, cur }: { t: (k: string, v?: Record<string, unknown>) => string; view: CostPeriodView; ctx: { dd: number; startIso: string }; period: string; cur: string }) {
+  // MONEY-01: the chart's spoken total carries the project currency code, the one canonical notation shared by all cost screens.
+  const money0 = (v: any) => (v == null ? '–' : moneyText(Math.round(v), cur, 0));
   const cs = PV.chartSeries(view, KEEP) as { shown: CostPeriodRow[]; other?: { cells: number[]; n: number } }, n = view.cols.length;
   const segs = [...cs.shown.map((r, i) => ({ key: r.id, cls: 's' + (i + 1), cells: r.cells })), ...(cs.other ? [{ key: '~other', cls: 's5', cells: cs.other.cells }] : [])];
   const hi = Math.max(1, ...view.totals), tk = ticks(0, hi, 3), top = Math.max(hi, tk.list[tk.list.length - 1]), y = (v: number) => BASE - (v / top) * (BASE - TOP);
@@ -137,6 +140,8 @@ export default function F77Window({ api, props }: F77WindowProps) {
       <span>{t('ws.per.loading', { n: nActs.toLocaleString('en-GB'), name: (project && project.name) || '' })}</span></div></div>);
   if (!ctx || !calc || !cv || !mv) return <div className="c6" data-testid="f77"><div className="c6-body"><div className="c6-note">{t('ws.per.no_schedule')}</div></div></div>;
   const cur = (project && project.currency) || '£';
+  // MONEY-01: every amount on this screen carries the project currency code - the one canonical notation shared by all cost screens.
+  const money0 = (v: any) => (v == null ? '–' : moneyText(Math.round(v), cur, 0));
   const view = tab === 'cost' ? cv : mv;
   const spanText = (days?: number) => { const s = PV.spanOf(days); return t('ws.per.span_' + (s.unit === 'year' ? 'y' : 'm') + (s.n === 1 ? '1' : ''), { n: s.n }); };
   const tooFine = view && !view.ok ? <><b>{t('ws.per.too_fine_title')}</b> {t('ws.per.too_fine_span', { span: spanText(view.days) })} {t('ws.per.too_fine', { period: t('ws.per.p_' + period), n: view.n, max: view.max })}</> : null;
@@ -155,7 +160,7 @@ export default function F77Window({ api, props }: F77WindowProps) {
     const cs = PV.chartSeries(cv, KEEP) as { shown: CostPeriodRow[]; other?: { n: number } }, rc = mv.ok ? PV.reconcileMaterials(calc, mv) : { fed: false, codes: [] as string[] };
     return (
       <div className="c6-body">
-        <Chart t={t} view={cv} ctx={ctx} period={period} />
+        <Chart t={t} view={cv} ctx={ctx} period={period} cur={cur} />
         <div className="c6-legend" data-testid="f77-legend">
           {cs.shown.map((r, i) => <span key={r.id}><i className={'sw s' + (i + 1)} />{r.code} {r.name}</span>)}
           {cs.other ? <span><i className="sw s5" />{t('ws.per.other', { n: cs.other.n })}</span> : null}

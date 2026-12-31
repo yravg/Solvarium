@@ -7,7 +7,8 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as M from '../logic/materials.js';
 import { dayToIso, fmtDate, phaseOf, actDays } from '../logic/ctx.js';
-import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Num, Txt, Sel, DateCell, Err, money, download, csvOf } from './c06kit.tsx';
+import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Num, Txt, Sel, DateCell, Err, download, csvOf } from './c06kit.tsx';
+import { moneyText } from '../../util/money.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 const fq = (v: any) => (v == null ? '–' : (Math.round(v * 1000) / 1000).toLocaleString('en-GB', { maximumFractionDigits: 3 }));
@@ -70,6 +71,8 @@ function F59Body({ api }: any) {
   };
   if (!ctx) return <div className="c6" data-testid="f59"><div className="c6-body"><div className="c6-note">{t('ws.cost.no_schedule')}</div></div></div>;
   const cur = (project && (project as any).currency) || '£';
+  // MONEY-01: every amount on this screen carries the project currency code - the one canonical notation shared by all cost screens.
+  const money = (v: any) => moneyText(v, cur);
   const rowOf = (id: any) => rows.find((r: any) => r.id === id);
   const matOpts = [...mats.materials.map((x: any) => ({ v: x.id, label: x.code + ' ' + x.name })), ...mats.sets.map((x: any) => ({ v: x.id, label: t('ws.mat.kit') + ' ' + x.code + ' ' + x.name }))];
   const firstWork = ((project as any).activities.find((a: any) => a.dur > 0 && a.kind !== 'LOE') || (project as any).activities[0] || {}).id;

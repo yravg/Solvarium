@@ -124,4 +124,72 @@ for (const [rel] of NO_LOCAL_MONEY) {
   ok(sp.includes("const mc = (v: any) => (v == null || !isFinite(+v) ? '\u2014' : money(v));"), 'absent Monte Carlo percentiles still print an en dash, never a raw number');
 }
 
+// ---- MONEY-01 tail (cycle 6): the last nine c06kit consumers stop calling the kit helpers currency-less.
+// Each window defines its scoped money()/money0() over the canonical moneyText keyed on the project currency, so no screen
+// prints a bare unlabelled number next to a coded one again.
+const WINDOW_FILES = [
+  'F32Window.tsx', 'F59Window.tsx', 'F64Window.tsx', 'F68Window.tsx',
+  'F73Window.tsx', 'F73Fields.tsx', 'F77Window.tsx', 'F78Window.tsx', 'CostLedger.tsx',
+];
+for (const f of WINDOW_FILES) {
+  const src = readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8');
+  ok(src.includes("from '../../util/money.ts'"), f + ' imports the canonical money module');
+  ok(!/import \{[^}]*\bmoney0?\b[^}]*\} from '\.\/c06kit\.tsx'/.test(src), f + ' no longer imports the currency-less kit helpers');
+  ok(!/\{cur\}\{money|cur \+ money/.test(src), f + ' never prepends a raw currency string onto an amount again');
+}
+{
+  const f32 = readFileSync(new URL('../src/workspace/windows/F32Window.tsx', import.meta.url), 'utf8');
+  ok(f32.includes("const money = (v: any) => moneyText(v, cur);") && f32.includes("const money0 = (v: any) => (v == null ? '–' : moneyText(Math.round(v), cur, 0));"), 'F32 keys both helpers on the live project currency');
+  const f59 = readFileSync(new URL('../src/workspace/windows/F59Window.tsx', import.meta.url), 'utf8');
+  ok(f59.includes("const money = (v: any) => moneyText(v, cur);"), 'F59 keys its helper on the live project currency');
+  const f64 = readFileSync(new URL('../src/workspace/windows/F64Window.tsx', import.meta.url), 'utf8');
+  ok(f64.includes("const money = (v: any) => moneyText(v, cur);"), 'F64 keys its helper on the live project currency');
+  const f68 = readFileSync(new URL('../src/workspace/windows/F68Window.tsx', import.meta.url), 'utf8');
+  ok(f68.includes("const money = (v: any) => moneyText(v, cur);"), 'F68 keys its helper on the live project currency');
+  const f73 = readFileSync(new URL('../src/workspace/windows/F73Window.tsx', import.meta.url), 'utf8');
+  ok(f73.includes("const money0 = (v: any) => (v == null ? '–' : moneyText(Math.round(v), cur, 0));"), 'F73 keys its helper on the live project currency');
+  ok(f73.includes('currency={cur}'), 'F73 threads the currency into the NPV fields dialog');
+  const f73f = readFileSync(new URL('../src/workspace/windows/F73Fields.tsx', import.meta.url), 'utf8');
+  ok(f73f.includes('currency?: string') && f73f.includes("moneyText(Math.round(v), currency, 0)"), 'the NPV fields dialog formats through its currency prop');
+  const cl = readFileSync(new URL('../src/workspace/windows/CostLedger.tsx', import.meta.url), 'utf8');
+  ok(cl.includes("const money = (v: number) => moneyText(v, currency);"), 'the cost ledger keys its helper on the project currency');
+  ok(!cl.includes('Number(money(v))') && cl.includes('r2(v)'), 'the CSV export rounds through the canonical r2, never a re-parsed display string');
+}
+
+// ---- the table engine prints money cells through the canonical formatter (was: en-GB toLocaleString behind a raw code prefix).
+const TE = await import('../src/workspace/logic/tableEngine.ts').catch(() => null);
+if (TE) {
+  eq(TE.formatValue({ key: 'cost', type: 'money' }, 1234.5, { currency: 'USD' }), 'USD 1,235', 'a money cell without a decimal count prints whole grouped units behind the code');
+  eq(TE.formatValue({ key: 'cost', type: 'money', dec: 2 }, -2512200, { currency: 'USD' }), '−USD 2,512,200.00', 'a two-decimal money cell carries the true minus before the code');
+  eq(TE.formatValue({ key: 'cost', type: 'money', noCur: true }, 45800, { currency: 'USD' }), '45,800', 'an explicitly code-less column stays bare, by request');
+  eq(TE.formatValue({ key: 'cost', type: 'money' }, 999.999, {}), '1,000', 'whole-unit cells round half away from zero across a digit boundary');
+  eq(TE.formatValue({ key: 'cost', type: 'money' }, null, { currency: 'USD' }), '', 'an empty cell stays empty, it never prints a formatted zero');
+}
+{
+  const src = readFileSync(new URL('../src/workspace/logic/tableEngine.ts', import.meta.url), 'utf8');
+  ok(src.includes("import { moneyText } from '../../util/money.ts';"), 'tableEngine imports the canonical money module');
+  ok(src.includes("moneyText(v, field.noCur ? '' : (ctx.currency || ''), field.dec != null ? field.dec : 0)"), 'the money cell branch delegates to the canonical formatter');
+  ok(!/type === 'money'[^\n]*toLocaleString/.test(src), 'no money branch hides a local toLocaleString notation anymore');
+}
+
+// ---- the diagrams hub and the tutorial walkthroughs print through the canonical abbreviated rule.
+{
+  const src = readFileSync(new URL('../src/workspace/logic/diagrams.ts', import.meta.url), 'utf8');
+  ok(src.includes("import { moneyAbbrev } from '../../util/money.ts';"), 'diagrams imports the canonical money module');
+  ok(src.includes("moneyAbbrev(v == null ? NaN : +v, cur || '')"), 'the diagram node labels delegate to the canonical abbreviated rule');
+  ok(!/String\(Math\.round\(v \* 100\)\)/.test(src), 'diagrams no longer keeps its own tiered money notation');
+}
+{
+  const TU = await import('../src/workspace/logic/tutorials.ts');
+  eq(TU.fmtMoney(1122350), '1.12m', 'the tutorial money look stays the canonical abbreviated rule without a code');
+  eq(TU.fmtMoney(790500), '791k', 'thousands still abbreviate to whole k');
+  eq(TU.fmtMoney(331850), '332k', 'the rounded thousands carry no stray decimals');
+  eq(TU.fmtMoney(-2512200, 'USD'), '−USD 2.51m', 'a keyed negative rolls the true minus before the code');
+  eq(TU.fmtMoney(68000, '£'), '£68k', 'a symbol label is concatenated directly, no space');
+  const rows = TU.assertTutorial({ activities: 30, start: '2024-07-15', finish: '2024-11-20', duration: 93, total: 1122350, damages: 0 });
+  const tot = rows.find((r) => r.k === 'total');
+  eq(tot.expected, '£1.12m', 'the asserted total row labels the dataset currency through the canonical rule');
+  eq(tot.actual, '£1.12m', 'the measured total row prints the same notation as the expected one');
+}
+
 console.log('test-money-format: ' + n + '/' + n + ' PASS');

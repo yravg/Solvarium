@@ -6,7 +6,8 @@ import * as C from '../logic/costModel.js';
 import * as G from '../logic/costCentres.ts';
 import * as M from '../logic/materials.js';
 import { phaseOf, fmtDate, dayToIso, projectDays, actDays } from '../logic/ctx.js';
-import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Kpi, Check, Field, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.tsx';
+import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Kpi, Check, Field, Num, Txt, Sel, DateCell, Err, ticks, kfmt, download, csvOf } from './c06kit.tsx';
+import { moneyText } from '../../util/money.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 const KINDS: any = ['activity', 'resource', 'assignment', 'material', 'phase', 'project'];
@@ -62,6 +63,9 @@ export default function F32Window({ api }: WinWindowProps) {
 
   if (!ctx || !calc) return <div className="c6" data-testid="f32"><div className="c6-body"><div className="c6-note">{t('ws.cost.no_schedule')}</div></div></div>;
   const cur: any = (project && project.currency) || '£';
+  // MONEY-01: every amount on this screen carries the project currency code - the one canonical notation shared by all cost screens.
+  const money = (v: any) => moneyText(v, cur);
+  const money0 = (v: any) => (v == null ? '–' : moneyText(Math.round(v), cur, 0));
 
   // ---------------- components
   const renderComponents: any = () => (
@@ -279,7 +283,7 @@ export default function F32Window({ api }: WinWindowProps) {
           <Kpi label={t('ws.cost.total')} value={money0(calc.total.total)} testid="f32-k-total" /><Kpi label={t('ws.cost.data_date')} value={fmtDate(dayToIso(S.startIso, ctx.dd))} />
         </div>
         {rec ? <div className="c6-row" data-testid="f32-reconcile">
-          <Chip kind={rec.ok && (!tc || tc.ok) ? 'good' : 'bad'} testid="f32-recon-chip">{rec.ok && (!tc || tc.ok) ? '✓ ' + t('ws.cost.reconciled') : t('ws.cost.not_reconciled')} {cur}{money(rec.total)}</Chip>
+          <Chip kind={rec.ok && (!tc || tc.ok) ? 'good' : 'bad'} testid="f32-recon-chip">{rec.ok && (!tc || tc.ok) ? '✓ ' + t('ws.cost.reconciled') : t('ws.cost.not_reconciled')} {money(rec.total)}</Chip>
           {rec.checks.map((c: any) => <Chip key={c.id} kind={c.ok ? 'good' : 'bad'} title={c.note || ''}>{t('ws.cost.chk_' + c.id)}</Chip>)}
           {tc ? <Chip kind={tc.ok ? 'good' : 'bad'} testid="f32-tc-chip" title={money(tc.a) + ' / ' + money(tc.b)}>{t('ws.cost.chk_tc')}</Chip> : null}
         </div> : null}
@@ -333,7 +337,7 @@ export default function F32Window({ api }: WinWindowProps) {
           ))}
           <path d={line} fill="none" stroke="var(--bad)" strokeWidth="2" />
           {ctx.dd > 0 && prof.length ? <g><line x1={L + bw * ddKey} x2={L + bw * ddKey} y1={T} y2={T + ih} stroke="var(--bad)" strokeDasharray="4 3" /><text x={L + bw * ddKey + 4} y={T + 8} className="red">{t('ws.cost.data_date')}</text></g> : null}
-          {prof.length ? <text x={W - R} y={yc(maxCum) - 5} textAnchor="end" className="red">{t('ws.cost.cumulative')} {cur}{money0(maxCum)}</text> : null}
+          {prof.length ? <text x={W - R} y={yc(maxCum) - 5} textAnchor="end" className="red">{t('ws.cost.cumulative')} {money0(maxCum)}</text> : null}
         </svg>
         <div className="c6-legend"><span><i style={{ background: 'var(--ink)' }} />{t('ws.cost.legend_actual')}</span><span><i style={{ background: 'var(--card-2)', border: '1px solid #C9BC9C' }} />{t('ws.cost.legend_planned')}</span><span><i style={{ background: 'var(--bad)' }} />{t('ws.cost.cumulative')}</span><span className="c6-muted">{prof.length} {t('ws.cost.buckets')}</span></div>
         <div className="c6-scroll" style={{ maxHeight: 220, marginTop: 8 }}>
