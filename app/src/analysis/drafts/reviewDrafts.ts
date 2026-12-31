@@ -18,6 +18,7 @@
 //                       schedule's own risk conditions as a list for the workshop; probability, impact and owner are left to fill (the
 //                       register.js figures are placeholders, not estimates). Without candidates it says how to get them (the chat fills them)
 // Contract: actFacts(rev, ids) -> { [id]: { start, finish, tf, dur, status } }   dates as the screens print them (util/finishDay.js)
+import { dcmaTally } from '../../agent/dcma.js';
 import { KINDS, draft, draftIntent, fmtDate } from './drafts.ts';
 import { HANDOVER_KIND } from './handover.ts';
 import { MISSING } from './facts.ts';
@@ -180,7 +181,10 @@ const GEN: Record<string, any> = {
       '- ' + plural(c.total, 'activity', 'activities') + ', of which ' + plural(c.milestones, 'milestone') + ' ' + w.c('cpm') + '.',
       '- Forecast completion ' + fmtDate(f.finish.iso) + ' (' + f.finish.name + ') ' + w.c('cpm') + '.',
       '- ' + (f.critical.length ? plural(f.critical.length, 'open activity', 'open activities') + ' on the critical path (total float 0 or less) ' + w.c('cpm') + ': ' + names(f.critical, 6) + '.' : 'No open activity has zero or negative total float ' + w.c('cpm') + '.'));
-    if (f.health) w.out('- Schedule health: ' + f.health.pass + ' of ' + f.health.checks + ' checks pass, ' + f.health.warn + ' warn, ' + f.health.fail + ' fail; score ' + f.health.score + ' of 100 ' + w.c('health') + (f.health.fails.length ? '. Failing: ' + f.health.fails.map((x: any) => x.title).join(', ') : '') + '.');
+    // UX-003 tally family: the canonical clause lists every bucket and states the true total; an unscoreable set is said plainly.
+    if (f.health && (f.health.pass || 0) + (f.health.warn || 0) + (f.health.fail || 0) > 0) {
+      w.out('- Schedule health: ' + dcmaTally(f.health) + '; score ' + f.health.score + ' of 100 ' + w.c('health') + (f.health.fails.length ? '. Failing: ' + f.health.fails.map((x: any) => x.title).join(', ') : '') + '.');
+    } else if (f.health) w.out('- Schedule health: no DCMA check could be scored on this version ' + w.c('health') + '.');
     else w.miss('health');
     w.out('', '## 3. Key milestones');
     if (f.milestones.length) {

@@ -298,7 +298,13 @@ console.log('S27 Skill lab, S08 summary');
   const w = W.newWiki();
   const r = K.createSkill(w, { title: 'Checks', code: L.CHECK_CODE, config: L.configOf(st), trigger: { kind: 'chat' }, sections: L.sectionsOf('When a submission goes out', st) }, { type: 'agent', name: 'Skill lab' }, '2026-11-02');
   assert.ok(r.pending && !K.skills(w).length); n++; // never live before a person approves it
-  assert.ok(/258 activities/.test(L.summaryOf({ name: 'X', activities: 258, resources: 4, finish: 'D', critical: 1, healthPass: 2, healthAll: 3, alerts: 0, risks: 5 }))); n++;
+  // UX-003 tally family: the summary cell quotes the canonical clause - every bucket listed, buckets sum to the stated total
+  const sumRow = L.summaryOf({ name: 'X', activities: 258, resources: 4, finish: 'D', critical: 1, health: { pass: 2, warn: 1, fail: 0, na: 0, info: 0 }, alerts: 0, risks: 5 });
+  assert.ok(/258 activities/.test(sumRow)); n++;
+  assert.ok(/\| Schedule checks \| 2 pass, 1 warn, 0 fail across 3 DCMA checks \|/.test(sumRow), 'the S08 row quotes the canonical tally clause'); n++;
+  assert.ok(!/\d+ of \d+ checks? pass|Health checks passed/.test(sumRow), 'no evaluated-only "X of Y" ratio left in the summary'); n++;
+  const zeroRow = L.summaryOf({ name: 'Y', activities: 3, resources: 1, finish: 'D', critical: 0, health: { pass: 0, warn: 0, fail: 0 }, alerts: 0, risks: 0 });
+  assert.ok(/\| Schedule checks \| no DCMA check could be scored on this version \|/.test(zeroRow), 'an unscoreable set is said plainly, never "0 of 0"'); n++;
 }
 
 console.log('test-pl-skills: ' + n + ' checks passed');
