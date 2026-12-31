@@ -5,6 +5,7 @@ import {
   type BaselineSlotKey,
   type SCurveBucket,
 } from '../../analysis/baselines/baselineSync.ts';
+import { moneyText } from '../../util/money.ts';
 
 export interface F209ComparePanelProps {
   project: Record<string, any>;
@@ -19,17 +20,14 @@ const COMPARE_SLOTS: Array<{ key: BaselineSlotKey; label: string }> = [
   { key: 'project', label: 'Project Baseline' },
 ];
 
-const fmtMoney = (v: number | null | undefined): string => {
-  if (v == null || !Number.isFinite(v)) return '—';
-  const sign = v < 0 ? '-' : '';
-  return `${sign}$${Math.round(Math.abs(v)).toLocaleString('en-US')}`;
-};
+// MONEY-01: the one on-screen money notation (util/money.ts); the panel threads the project's currency code through every amount.
+const fmtMoney = (v: number | null | undefined, cur = ''): string => moneyText(v, cur);
 
 const fmtIdx = (v: number | null | undefined): string => (v == null || !Number.isFinite(v) ? '—' : v.toFixed(2));
 
 const fmtDays = (v: number): string => (v > 0 ? `+${v}d` : `${v}d`);
 
-function MiniSCurve({ buckets, mode }: { buckets: SCurveBucket[]; mode: 'cum' | 'per' | 'both' }) {
+function MiniSCurve({ buckets, mode, cur = '' }: { buckets: SCurveBucket[]; mode: 'cum' | 'per' | 'both'; cur?: string }) {
   const W = 680;
   const H = 188;
   const L = 54;
@@ -67,7 +65,7 @@ function MiniSCurve({ buckets, mode }: { buckets: SCurveBucket[]; mode: 'cum' | 
           <g key={f}>
             <line x1={L} x2={W - R} y1={y} y2={y} stroke="var(--line)" strokeDasharray="3 3" />
             <text x={L - 6} y={y + 3} textAnchor="end" fill="var(--muted)">
-              {fmtMoney(val)}
+              {fmtMoney(val, cur)}
             </text>
           </g>
         );
@@ -132,6 +130,7 @@ function MiniSCurve({ buckets, mode }: { buckets: SCurveBucket[]; mode: 'cum' | 
 }
 
 export default function F209ComparePanel({ project, startIso = '2026-06-15', initialSlot = 'primary' }: F209ComparePanelProps) {
+  const cur = String((project && (project as any).currency) || '');
   const [slot, setSlot] = useState<BaselineSlotKey>(initialSlot);
   const [curveMode, setCurveMode] = useState<'cum' | 'per' | 'both'>('both');
 
@@ -173,16 +172,16 @@ export default function F209ComparePanel({ project, startIso = '2026-06-15', ini
         </div>
 
         <div className="p6w2-grid2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))' }} data-testid="f209-evm-kpis">
-          <div className="p6w2-kpi"><span>BAC</span><b data-testid="f209-kpi-bac">{fmtMoney(evm.bac)}</b><small>{evm.baselineId || 'Current'}</small></div>
-          <div className="p6w2-kpi"><span>PV (BCWS)</span><b data-testid="f209-kpi-pv">{fmtMoney(evm.bcws)}</b><small>{`SV ${fmtMoney(evm.sv)}`}</small></div>
-          <div className="p6w2-kpi"><span>EV (BCWP)</span><b data-testid="f209-kpi-ev">{fmtMoney(evm.bcwp)}</b><small>{`SPI ${fmtIdx(evm.spi)}`}</small></div>
-          <div className="p6w2-kpi"><span>AC (ACWP)</span><b data-testid="f209-kpi-ac">{evm.hasActualCost ? fmtMoney(evm.acwp) : '—'}</b><small>{`CPI ${fmtIdx(evm.cpi)}`}</small></div>
-          <div className="p6w2-kpi"><span>EAC / ETC</span><b data-testid="f209-kpi-eac">{fmtMoney(evm.eac)}</b><small>{`ETC ${fmtMoney(evm.etc)}`}</small></div>
-          <div className="p6w2-kpi"><span>VAC / CV</span><b data-testid="f209-kpi-vac">{fmtMoney(evm.vac)}</b><small>{`CV ${fmtMoney(evm.cv)}`}</small></div>
+          <div className="p6w2-kpi"><span>BAC</span><b data-testid="f209-kpi-bac">{fmtMoney(evm.bac, cur)}</b><small>{evm.baselineId || 'Current'}</small></div>
+          <div className="p6w2-kpi"><span>PV (BCWS)</span><b data-testid="f209-kpi-pv">{fmtMoney(evm.bcws, cur)}</b><small>{`SV ${fmtMoney(evm.sv, cur)}`}</small></div>
+          <div className="p6w2-kpi"><span>EV (BCWP)</span><b data-testid="f209-kpi-ev">{fmtMoney(evm.bcwp, cur)}</b><small>{`SPI ${fmtIdx(evm.spi)}`}</small></div>
+          <div className="p6w2-kpi"><span>AC (ACWP)</span><b data-testid="f209-kpi-ac">{evm.hasActualCost ? fmtMoney(evm.acwp, cur) : '—'}</b><small>{`CPI ${fmtIdx(evm.cpi)}`}</small></div>
+          <div className="p6w2-kpi"><span>EAC / ETC</span><b data-testid="f209-kpi-eac">{fmtMoney(evm.eac, cur)}</b><small>{`ETC ${fmtMoney(evm.etc, cur)}`}</small></div>
+          <div className="p6w2-kpi"><span>VAC / CV</span><b data-testid="f209-kpi-vac">{fmtMoney(evm.vac, cur)}</b><small>{`CV ${fmtMoney(evm.cv, cur)}`}</small></div>
         </div>
 
         <div style={{ marginTop: 8 }}>
-          <MiniSCurve buckets={evm.scurve} mode={curveMode} />
+          <MiniSCurve buckets={evm.scurve} mode={curveMode} cur={cur} />
         </div>
       </section>
 

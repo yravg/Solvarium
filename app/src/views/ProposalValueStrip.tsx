@@ -1,4 +1,5 @@
 import { tr } from '../i18n/index.js';
+import { moneyAbbrev } from '../util/money.ts';
 import { canEdit, useRole } from '../projects/role.ts';
 
 export interface ProposalValueMeta {
@@ -26,13 +27,10 @@ export interface ProposalValueStripProps {
 
 const mono = 'var(--font-mono)';
 
+// MONEY-01: strip figures render through the canonical money module (util/money.ts); the
+// chip look keeps the m/k abbreviation rule, and chat strips carry no currency of their own.
 function fmtMoney(n: unknown): string {
-  const v = Number(n) || 0;
-  const sign = v < 0 ? '-' : '';
-  const abs = Math.abs(v);
-  if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M`;
-  if (abs >= 1e3) return `${sign}$${Math.round(abs / 1e3)}k`;
-  return `${sign}$${Math.round(abs)}`;
+  return moneyAbbrev(n == null ? 0 : +n, '');
 }
 
 function fmtSignedMoney(n: unknown): string {

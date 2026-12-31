@@ -10,6 +10,7 @@ const WhatIfButton: any = WhatIfButtonMod;
 import React from 'react';
 import PairTimeline from './PairTimeline.tsx';
 import { tr } from '../../i18n/index.js';
+import { moneyText } from '../../util/money.ts';
 import { useAppRev, showInGantt, Btn, Chip, Sec, Tabs } from './c04kit.tsx';
 import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, planEngine, keyDates, scenarioBook } from '../logic/scenarioOps.ts';
 import { scenariosToGanttWorkbook, addDays } from '../../io/xlsxGantt.js';
@@ -35,8 +36,8 @@ import type { WinWindowProps } from './winApi.ts';
 
 addStrings(boards);
 addStrings(plsStrings);
-const fmtMoney: any = (n: any) => { const v = Number(n) || 0, s = v < 0 ? '-' : '', a = Math.abs(v); return a >= 1e6 ? `${s}$${(a / 1e6).toFixed(2)}M` : a >= 1e3 ? `${s}$${Math.round(a / 1e3)}k` : `${s}$${Math.round(a)}`; };
-const fmtSignedMoney: any = (n: any) => { const v = Number(n) || 0; return (v > 0 ? '+' : '') + fmtMoney(v); };
+// MONEY-01: F80 amounts render through the canonical money notation (util/money.ts) via the
+// component-scoped helpers below, keyed on the live project's currency code.
 const BUDGET_S: any = 1.5; // the run time before S13, wall clock: the result can differ between machines
 
 const when: any = (ms: any) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '');
@@ -60,6 +61,10 @@ export default function F80Window({ api }: WinWindowProps) {
   const [whyPair, setWhyPair] = React.useState({ base: '', alt: '' });
   const list: any = app.scenarios || [], sel: any = list.find((s: any) => s.id === selId) || null;
   const live: any = app.project;
+  // MONEY-01: the one on-screen money notation - the project's currency code labels the amount.
+  const cur: string = String((live && live.currency) || '');
+  const fmtMoney: any = (n: any) => moneyText(n == null ? 0 : +n, cur);
+  const fmtSignedMoney: any = (n: any) => { const v = Number(n) || 0; return (v > 0 ? '+' : '') + fmtMoney(v); };
   const nameOf: any = (id: any) => (list.find((s: any) => s.id === id) || {}).name || t('ws.pls.open_schedule');
   // Scenario dates are a levelled plan: AIRL by default, CPM or Spider RSC (schedules with a Spider source) when the planner chooses it.
   // The plan of each project object is computed once per engine. The critical set stays the CPM one.
@@ -345,7 +350,7 @@ export default function F80Window({ api }: WinWindowProps) {
                   <thead><tr><th>{t('ws.pls.col_name')}</th><th>{t('ws.pls.col_finish')}</th><th>{t('ws.pls.col_delta')}</th><th>{t('ws.pls.col_cost')}</th><th>{t('ws.pls.col_ev')}</th><th>{t('ws.pls.col_dv')}</th><th>{t('ws.pls.col_ptarget')}</th><th>{t('ws.pls.col_buffer')}</th></tr></thead>
                   <tbody>{rows.map((r: any, i: any) => {
                     const sv: any = scoreVbp(cmpList[i].project, i ? 'sc' : 'open'), sv0: any = scoreVbp(cmpList[0].project, 'open');
-                    return <tr key={i}><td>{r.name}</td><td>{r.finish} {unit}</td><td>{i ? (r.delta > 0 ? '+' : r.delta < 0 ? '−' : '') + Math.abs(r.delta) : ''}</td><td>{r.cost == null ? '—' : Math.round(r.cost).toLocaleString('en-GB')}</td><td>{fmtMoney(sv.dist.expectedV)}</td><td>{i ? fmtSignedMoney(sv.dist.expectedV - sv0.dist.expectedV) : '—'}</td><td>{sv.dist.pTarget + '%'}</td><td>{sv.dist.bufferConsumedPct + '%'}</td></tr>;
+                    return <tr key={i}><td>{r.name}</td><td>{r.finish} {unit}</td><td>{i ? (r.delta > 0 ? '+' : r.delta < 0 ? '−' : '') + Math.abs(r.delta) : ''}</td><td>{r.cost == null ? '—' : fmtMoney(r.cost)}</td><td>{fmtMoney(sv.dist.expectedV)}</td><td>{i ? fmtSignedMoney(sv.dist.expectedV - sv0.dist.expectedV) : '—'}</td><td>{sv.dist.pTarget + '%'}</td><td>{sv.dist.bufferConsumedPct + '%'}</td></tr>;
                   })}</tbody>
                 </table>
               </Sec>

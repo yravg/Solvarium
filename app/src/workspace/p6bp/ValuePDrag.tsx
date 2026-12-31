@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { tr, addStrings, useLocale } from '../../i18n/index.ts';
 import p6bp4 from '../../i18n/ws/p6bp4.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
+import { moneyText } from '../../util/money.ts';
 import { pickedActivity } from './w4.ts';
 import {
   computeActivityValueImpact,
@@ -21,17 +22,14 @@ interface AccelPreview {
   pDragWd: number;
 }
 
-const fmtMoney = (n: unknown): string => {
-  const v = Number(n) || 0;
-  const sign = v < 0 ? '-' : '';
-  const abs = Math.abs(v);
-  if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M`;
-  if (abs >= 1e3) return `${sign}$${Math.round(abs / 1e3)}k`;
-  return `${sign}$${Math.round(abs)}`;
-};
+// MONEY-01: P6BP value figures render through the canonical money module (util/money.ts);
+// the component-scoped helper below keys on the live project's currency code.
 
 export default function ValuePDrag({ app }: ValuePDragProps) {
   useLocale();
+  // MONEY-01: the one on-screen money notation - the project's currency code labels the amount.
+  const cur = String((app && app.project && app.project.currency) || '');
+  const fmtMoney = (n: unknown) => moneyText(n == null ? 0 : +n, cur);
   const ids = selectedIds(app);
   const a = pickedActivity(app.project, ids);
   const [preview, setPreview] = useState<AccelPreview | null>(null);

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
 import { isoAddDays } from '../../util/dates.ts';
+import { moneyText } from '../../util/money.ts';
 import { L } from './simpleLabels.ts';
 
 export interface SimpleChecksTabProps {
@@ -75,6 +76,9 @@ export function SimpleChecksTab({ health, onFocusActivities }: SimpleChecksTabPr
 
 export function SimpleDashTab({ project, cpm, health, startISO }: SimpleDashTabProps) {
   const k = useMemo(() => computeSimpleKpis(project, cpm, health, startISO), [project, cpm, health, startISO]);
+  // MONEY-01: the one on-screen money notation (util/money.ts) - the project's currency code labels the amount.
+  const cur = String((project && (project as any).currency) || '');
+  const money = (v: any) => moneyText(v == null ? 0 : +v, cur);
   const acts: any[] = (project && project.activities) || [];
   const floatBuckets = useMemo(() => {
     let neg = 0, low = 0, med = 0, high = 0;
@@ -100,7 +104,7 @@ export function SimpleDashTab({ project, cpm, health, startISO }: SimpleDashTabP
       <div className="smw-grid4">
         <div className="smw-card"><span className="smw-kpi-l">{L.fcstFinish}</span><span className="smw-kpi-v">{k.finishISO}</span><span>{`BL: ${k.blFinishISO}`}</span></div>
         <div className="smw-card"><span className="smw-kpi-l">{L.critRatio}</span><span className="smw-kpi-v">{`${Math.round((k.critical / Math.max(1, k.total)) * 100)}%`}</span><span>{`${k.critical} / ${k.total}`}</span></div>
-        <div className="smw-card"><span className="smw-kpi-l">{L.spiCpi}</span><span className="smw-kpi-v">{`${k.spi ?? '—'} / ${k.cpi ?? '—'}`}</span><span>{`BAC $${Math.round(k.bac).toLocaleString()}`}</span></div>
+        <div className="smw-card"><span className="smw-kpi-l">{L.spiCpi}</span><span className="smw-kpi-v">{`${k.spi ?? '—'} / ${k.cpi ?? '—'}`}</span><span>{`BAC ${money(k.bac)}`}</span></div>
         <div className="smw-card"><span className="smw-kpi-l">{L.dcmaOver}</span><span className="smw-kpi-v">{`${k.dcmaPass}/${k.dcmaTotal}`}</span><span>{`${k.overloads} ${L.overloads}`}</span></div>
       </div>
 

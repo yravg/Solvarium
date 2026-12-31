@@ -25,6 +25,7 @@ import FloatPathsPanel from '../../views/analysis/FloatPathsPanel.tsx';
 import TaskSplitSection from '../../views/gantt/TaskSplitSection.tsx';
 import { SPLIT_UI_LABELS } from '../../views/gantt/taskSplit.ts';
 import { computeAssignmentTotals } from '../logic/parityResCal.ts';
+import { moneyText } from '../../util/money.ts';
 
 // One editable field: commits on blur / Enter, Esc puts the old value back; a refused value shows its reason and changes nothing.
 function Edit({ app, id, field, value, label, type = 'text', suffix, testid, options, hint, over }: any) {
@@ -59,7 +60,8 @@ function Res({ app, id }: any) {
   const p = app.project, a = p.activities.find((x?: any) => x.id === id), api = app.wsApi(), ro = api.role() === 'viewer';
   const used = Object.keys(a.req || {}), free = (p.resources || []).filter((r?: any) => !used.includes(r.id));
   const totals = computeAssignmentTotals(p, a);
-  const cur = p.currency || '$';
+  // MONEY-01: the one on-screen money notation (util/money.ts) - every amount on this pane carries the project's currency.
+  const money = (x?: any) => moneyText(x, p.currency || '');
   const removeRes = (rid?: any) => {
     const r = I.editActivity(p, id, 'req:' + rid, '0');
     if (r.ok && !r.same) api.commit(r.project, r.label);
@@ -72,7 +74,7 @@ function Res({ app, id }: any) {
         return (
           <div key={rid} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <Edit app={app} id={id} field={'req:' + rid} value={String(a.req[rid])} label={r ? r.name : rid} hint={item ? `${rid} · ${item.hours} h · ${cur}${Math.round(item.cost)}` : rid} over={!!r && a.req[rid] > r.cap} type="number" suffix={r ? '/ ' + r.cap : ''} testid={'insp-req-' + rid} />
+              <Edit app={app} id={id} field={'req:' + rid} value={String(a.req[rid])} label={r ? r.name : rid} hint={item ? `${rid} · ${item.hours} h · ${money(item.cost)}` : rid} over={!!r && a.req[rid] > r.cap} type="number" suffix={r ? '/ ' + r.cap : ''} testid={'insp-req-' + rid} />
             </div>
             {!ro ? <button type="button" className="btn sm ghost" title="Remove resource" aria-label={`Remove ${r ? r.name : rid}`} data-testid={'insp-req-rm-' + rid} onClick={() => removeRes(rid)}>×</button> : null}
           </div>
@@ -82,7 +84,7 @@ function Res({ app, id }: any) {
         <div className="ws-ins-note" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} data-testid="insp-res-totals">
           <span>Units: <b data-testid="insp-res-total-units">{totals.totalUnits}</b></span>
           <span>Work: <b data-testid="insp-res-total-hours">{totals.totalHours} h</b></span>
-          <span>Cost: <b data-testid="insp-res-total-cost">{cur}{Math.round(totals.totalCost).toLocaleString('en-US')}</b></span>
+          <span>Cost: <b data-testid="insp-res-total-cost">{money(totals.totalCost)}</b></span>
         </div>
       ) : null}
       {free.length ? (
@@ -200,7 +202,8 @@ function Props({ app, id }: any) {
   if (!f) return <div className="ws-ins-empty">{tr('ws.insp.gone')}</div>;
   const a = f.a, unit = app.unit(), links = I.linkRows(p, id), calOpts = (Object.values(p.calendars || {}) as any[]).map((c?: any) => ({ v: c.id, l: c.name || c.id }));
   const api = app.wsApi();
-  const cur = p.currency || '\u00a3', money = (x?: any) => cur + Math.round(x).toLocaleString('en-GB');
+  // MONEY-01: the one on-screen money notation (util/money.ts) - code labelled with a space, true minus first, grouped digits, fixed decimals.
+  const money = (x?: any) => moneyText(x, p.currency || '');
   const cost = I.costRow(p, app._undo ? app._undo.project : null, id), cline = I.constraintLine(a, (d?: any) => app.fmtDate(d));
   let drv: any[] = []; try { const wm = app.whyModel ? app.whyModel(id, 'start') : null; drv = wm ? wm.links.filter((l?: any) => l.drives) : []; } catch { drv = []; }
   return (
@@ -253,7 +256,8 @@ const Row = ({ k, testid, cls = '', children }: any) => <div className="dk-f"><l
 function LiveCards({ app, id }: any) {
   const f = activityFacts(app, id), p = app.project, api = app.wsApi(), links = I.linkRows(p, id);
   if (!f) return null;
-  const cur = p.currency || '\u00a3', money = (x?: any) => cur + Math.round(x).toLocaleString('en-GB'), cost = I.costRow(p, app._undo ? app._undo.project : null, id);
+  // MONEY-01: the one on-screen money notation (util/money.ts) - code labelled with a space, true minus first, grouped digits, fixed decimals.
+  const money = (x?: any) => moneyText(x, p.currency || ''), cost = I.costRow(p, app._undo ? app._undo.project : null, id);
   let drv: any[] = []; try { const wm = app.whyModel ? app.whyModel(id, 'start') : null; drv = wm ? wm.links.filter((l?: any) => l.drives) : []; } catch { drv = []; }
   const more = f.p6 || f.rc || cost || drv.length;
   return (

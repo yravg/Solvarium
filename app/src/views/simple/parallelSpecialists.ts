@@ -2,6 +2,7 @@ import { ROSTER, rosterById } from '../../agent/roster.ts';
 import { runSimplePlaybook, runSdpmValuePlaybook } from '../../agent/simplePlaybooks.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
+import { moneyText } from '../../util/money.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoAddDays } from '../../util/dates.ts';
 import { cloneSimpleProject } from './simpleProposalOps.ts';
@@ -100,7 +101,8 @@ export async function runSingleSpecialistOnClone(opts: {
       raw = {
         ...sdpm,
         title: 'Cost & EVM Analysis',
-        summary: `BAC $${Math.round(kpis.bac || 0).toLocaleString('en-US')} · SPI ${kpis.spi ?? '—'} · CPI ${kpis.cpi ?? '—'}. ${sdpm.summary}`,
+        // MONEY-01: the one on-screen money notation (util/money.ts) - the project's currency code labels the amount.
+        summary: `BAC ${moneyText(kpis.bac || 0, (cloned && (cloned as any).currency) || '')} · SPI ${kpis.spi ?? '—'} · CPI ${kpis.cpi ?? '—'}. ${sdpm.summary}`,
       };
     } else if (id === 'editor') {
       const pctMatch = lc.match(/([+-]?\d+)\s*%/);

@@ -21,6 +21,7 @@ import FloatPathsPanel from '../../views/analysis/FloatPathsPanel.tsx';
 import TaskSplitSection from '../../views/gantt/TaskSplitSection.tsx';
 import { SPLIT_UI_LABELS } from '../../views/gantt/taskSplit.ts';
 import { computeAssignmentTotals } from '../logic/parityResCal.ts';
+import { moneyText, moneyAbbrev } from '../../util/money.ts';
 addStrings(dockStrings);
 export interface DockPaneProps {
   app: any;
@@ -59,16 +60,13 @@ function useEdit(app?: any, id?: any) {
   return { commit, err, keys, ro: api.role() === 'viewer' };
 }
 
-const fmtVbpMoney = (n?: any) => {
-  const v = Number(n) || 0, s = v < 0 ? '-' : '', abs = Math.abs(v);
-  if (abs >= 1e6) return `${s}$${(abs / 1e6).toFixed(2)}M`;
-  if (abs >= 1e3) return `${s}$${Math.round(abs / 1e3)}k`;
-  return `${s}$${Math.round(abs)}`;
-};
+// MONEY-01: the one on-screen money notation (util/money.ts) - the abbreviated chip look carries the project's currency code.
+const fmtVbpMoney = (n?: any, cur = '') => moneyAbbrev(n == null ? 0 : +n, cur);
 
 export function QuickVbpBody({ app, id, defaultPreview = false }: any) {
   const [previewFor, setPreviewFor] = useState(defaultPreview ? id : null);
   const p = app.project;
+  const cur = String((p && p.currency) || '');
   const plan = app.leveled && app.leveled.ok ? app.leveled : app.baseline;
   const impact = useMemo(() => {
     if (!p) return null;
@@ -84,7 +82,7 @@ export function QuickVbpBody({ app, id, defaultPreview = false }: any) {
   const showPreview = previewFor === id;
   return (
     <div className="dk-vbp" data-feature="SDV19">
-      <Val label={tr('ws.dk.vbp_dv')} testid="u04-vbp-dv"><b>{fmtVbpMoney(row.deltaV)}</b> <span className="dk-muted">({tr('ws.dk.vbp_formula', { pdrag: row.pDragWd, vd: fmtVbpMoney(row.valuePerDay) })})</span></Val>
+      <Val label={tr('ws.dk.vbp_dv')} testid="u04-vbp-dv"><b>{fmtVbpMoney(row.deltaV, cur)}</b> <span className="dk-muted">({tr('ws.dk.vbp_formula', { pdrag: row.pDragWd, vd: fmtVbpMoney(row.valuePerDay, cur) })})</span></Val>
       <Val label={tr('ws.dk.vbp_ci')} testid="u04-vbp-ci">{row.ci.toFixed(2)}</Val>
       <Val label={tr('ws.dk.vbp_buf_h')} testid="u04-vbp-buf">{tr('ws.dk.vbp_hours', { h: bufH, d: row.bufferShareWd })}</Val>
       <div className="dk-row8">
@@ -96,7 +94,7 @@ export function QuickVbpBody({ app, id, defaultPreview = false }: any) {
           <b>{tr('ws.dk.vbp_preview_title')}</b>
           <p className="dk-exp-line">
             {row.durWd >= 2
-              ? tr('ws.dk.vbp_preview_body', { id, before: row.durWd, after: Math.max(1, row.durWd - 1), pdrag: row.pDragWd, crash: fmtVbpMoney(dailyCrash), roi: fmtVbpMoney(row.accelNetRoi) })
+              ? tr('ws.dk.vbp_preview_body', { id, before: row.durWd, after: Math.max(1, row.durWd - 1), pdrag: row.pDragWd, crash: fmtVbpMoney(dailyCrash, cur), roi: fmtVbpMoney(row.accelNetRoi, cur) })
               : tr('ws.dk.vbp_preview_min', { id, before: row.durWd })}
           </p>
         </div>
@@ -170,12 +168,13 @@ export function DockProps({ app, id, extra, defaultAccelPreview = false }: any) 
       </Card>
       <Card title={tr('ws.insp.resources')} testid="insp-card-resources">
         {(() => {
-          const totals = computeAssignmentTotals(p, a), cur = p.currency || '$';
+          const totals = computeAssignmentTotals(p, a), curCode = String((p && p.currency) || '');
+          const money = (x?: any) => moneyText(x, curCode);
           if (!totals.count) return <span className="dk-muted">{tr('ws.insp.none')}</span>;
           return (
             <>
-              {totals.items.map((it?: any) => <Val key={it.rid} label={it.name} cls={it.overCap ? 'bad' : ''}>{`${it.units} / ${it.cap || dash} (${it.hours} h · ${cur}${Math.round(it.cost)})`}</Val>)}
-              <Val label="Total" testid="insp-card-res-total">{`${totals.totalUnits} u/d · ${totals.totalHours} h · ${cur}${Math.round(totals.totalCost).toLocaleString('en-US')}`}</Val>
+              {totals.items.map((it?: any) => <Val key={it.rid} label={it.name} cls={it.overCap ? 'bad' : ''}>{`${it.units} / ${it.cap || dash} (${it.hours} h · ${money(it.cost)})`}</Val>)}
+              <Val label="Total" testid="insp-card-res-total">{`${totals.totalUnits} u/d · ${totals.totalHours} h · ${money(totals.totalCost)}`}</Val>
             </>
           );
         })()}

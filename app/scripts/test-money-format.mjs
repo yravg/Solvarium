@@ -67,4 +67,46 @@ if (P) {
   eq(P.fmtMoney(950, ''), '950', 'below a thousand the whole number stands alone');
 }
 
+// ---- every converted surface delegates to util/money.ts instead of re-defining its own notation ----
+// Cycle 4 closed the remaining hard-coded "$/\u00a3" local copies: the F-window locals, the shell bodies
+// and the simple-mode views must route through the canonical helpers keyed on the project currency code.
+const NO_LOCAL_MONEY = [
+  ['../src/workspace/windows/F209Window.tsx', '../src/workspace/windows/'],
+  ['../src/workspace/windows/F210Window.tsx', '../src/workspace/windows/'],
+  ['../src/workspace/windows/F213Window.tsx', '../src/workspace/windows/'],
+  ['../src/workspace/windows/F214Window.tsx', '../src/workspace/windows/'],
+  ['../src/workspace/windows/F209ComparePanel.tsx', '../src/workspace/windows/'],
+  ['../src/workspace/windows/F80Window.tsx', '../src/workspace/windows/'],
+  ['../src/workspace/shell/InspectorBody.tsx', '../src/workspace/shell/'],
+  ['../src/workspace/shell/InspectorDock.tsx', '../src/workspace/shell/'],
+  ['../src/workspace/shell/ClassicBody.tsx', '../src/workspace/shell/'],
+  ['../src/workspace/shell/BottomBody.tsx', '../src/workspace/shell/'],
+  ['../src/views/simple/parallelSpecialists.ts', '../src/views/simple/'],
+  ['../src/views/simple/SimpleExtraTabs.tsx', '../src/views/simple/'],
+  ['../src/views/simple/SimpleReportsTab.tsx', '../src/views/simple/'],
+  ['../src/views/simple/SimpleResourcesTab.tsx', '../src/views/simple/'],
+  ['../src/views/simple/workflowRunner.ts', '../src/views/simple/'],
+  ['../src/views/simple/ChatActionBlock.tsx', '../src/views/simple/'],
+  ['../src/views/simple/ScenarioMatrix.tsx', '../src/views/simple/'],
+  ['../src/views/simple/SimpleCompare.tsx', '../src/views/simple/'],
+  ['../src/views/simple/SimpleWhatIfTab.tsx', '../src/views/simple/'],
+  ['../src/views/DataTab.tsx', '../src/views/'],
+];
+for (const [rel] of NO_LOCAL_MONEY) {
+  const src = readFileSync(new URL(rel, import.meta.url), 'utf8');
+  ok(src.includes("'../../util/money.ts'") || src.includes("'../util/money.ts'"), rel + ' imports the canonical money module');
+  // No local "$"-prefixed amount notation may survive: neither '+\'$\' + ...' concatenations nor `$${...}` template heads.
+  ok(!/\+ *['"]\$['"]|['"]\$['"] *\+/.test(src), rel + ' never concatenates a bare "$" onto an amount again');
+  ok(!/\$\$\{/.test(src), rel + ' renders amounts through the helper, not a "$" template prefix');
+}
+
+// ---- the keying rules: the helper threads the project currency, and a code-less project falls back to bare grouped digits ----
+{
+  const cmp = readFileSync(new URL('../src/views/simple/SimpleCompare.tsx', import.meta.url), 'utf8');
+  ok(cmp.includes("(app && app.project && app.project.currency) || ''"), 'SimpleCompare keys the formatter on the live project currency');
+  const whatif = readFileSync(new URL('../src/views/simple/SimpleWhatIfTab.tsx', import.meta.url), 'utf8');
+  ok(whatif.includes('moneyText(n == null ? 0 : +n, cur)'), 'the recovery-lab KPI prints through the scoped canonical helper');
+  ok(!whatif.includes("'$0'"), 'the What-If cost tile no longer falls back to a bare "$0" string');
+}
+
 console.log('test-money-format: ' + n + '/' + n + ' PASS');

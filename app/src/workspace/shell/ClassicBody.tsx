@@ -21,6 +21,7 @@ import * as PB from '../logic/problems.ts';
 import * as H from '../logic/histogram.ts';
 import * as I from '../logic/inspector.ts';
 import { evaCompute } from '../logic/eva.ts';
+import { moneyText } from '../../util/money.ts';
 import { activityState } from '../logic/activityProps.ts';
 import { runCommand, COMMANDS } from '../logic/console.ts';
 import { actFinishDay, actStartDay } from '../../util/finishDay.js';
@@ -168,9 +169,10 @@ function Resources({ app }: any) {
 function Eva({ app }: any) {
   const dd = app.displayData();
   if (!dd) return <Main><div className="ws-bp-empty">{tr('ws.bp.no_plan')}</div></Main>;
-  const r = evaCompute({ project: app.project, startDate: app.state.startDate }), cur = app.project.currency || '';
+  const r = evaCompute({ project: app.project, startDate: app.state.startDate });
   if (!r.ok) return <Main><div className="ws-bp-empty" data-testid="bp-eva">{tr('ws.bp.eva_none')}</div></Main>;
-  const m = r.project, has = (m as any).bcwp > 0, money = (x?: any) => cur + Math.round(x).toLocaleString('en-GB'), pc = (x?: any) => (x == null ? '' : ' (' + Math.round(x * 1000) / 10 + '%)');
+  // MONEY-01: the one on-screen money notation (util/money.ts) - code labelled with a space, true minus first, grouped digits, fixed decimals.
+  const m = r.project, has = (m as any).bcwp > 0, money = (x?: any) => moneyText(x, (app.project && app.project.currency) || ''), pc = (x?: any) => (x == null ? '' : ' (' + Math.round(x * 1000) / 10 + '%)');
   const tiles = [['bac', money((m as any).bac)], ['pv', money((m as any).bcws) + pc((m as any).psp)], ['ev', has ? money((m as any).bcwp) + pc((m as any).psc) : tr('ws.bp.none')], ['spi', has && (m as any).spi != null ? (m as any).spi.toFixed(2) : tr('ws.bp.none')], ['cpi', (m as any).noActual || (m as any).cpi == null ? tr('ws.bp.none') : (m as any).cpi.toFixed(2)]];
   return (
     <Main cls="ws-bp-eva" data-testid="bp-eva">
