@@ -94,7 +94,7 @@ export default function F147Window({ api }: F147WindowProps) {
   );
   return (
     <div className="c4" data-testid="f147" data-help="F147">
-      <div className="c4-tabs" role="tablist">
+      <div className="c4-tabs" role="tablist" aria-label={t('ws.xlgbook.to_link')}>
         {STEPS.map((s, i) => <button key={s} type="button" role="tab" className="c4-tab" aria-selected={step === s} disabled={s !== 'file' && !okDet} onClick={() => setStep(s)} data-testid={'f147-step-' + s}>{(i + 1) + ' ' + t('ws.xlgbook.step_' + s)}</button>)}
       </div>
       <div className="c4-body">

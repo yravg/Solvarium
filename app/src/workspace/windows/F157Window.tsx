@@ -7,6 +7,7 @@ import { simopsWindows } from '../../analysis/xlg/vesselUse.ts';
 import { vesselSource, tracksOf, simopsBoard } from '../logic/xlgVessel.ts';
 import { tracksInput } from '../logic/xlgMap.ts';
 import { platformOf } from '../../analysis/xlg/sequence.ts';
+import { keyActivate } from '../../util/keyActivate.ts';
 import { useAppRev, Sec, Kpi, Btn, Chip } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };
@@ -114,10 +115,10 @@ export default function F157Window({ api }: F157WindowProps) {
         </div>
         {!rows.length ? <div className="c4-note" role="status" data-testid="f157-none">{t('ws.xlgvessel.simops_none')}</div> : (<>
           <Sec title={t('ws.xlgvessel.calendar')} testid="f157-calendar">
-            <svg viewBox={`0 0 600 ${src.coords.length * 18 + 4}`} width="100%" role="img" aria-label={t('ws.xlgvessel.cal_aria', { n: rows.length })} style={{ maxWidth: 600 }}>
+            <svg viewBox={`0 0 600 ${src.coords.length * 18 + 4}`} width="100%" role="group" aria-label={t('ws.xlgvessel.cal_aria', { n: rows.length })} style={{ maxWidth: 600 }}>
               {src.coords.map((p, i) => <g key={p.code}><text x="0" y={i * 18 + 13} fontSize="10">{p.code}</text><line x1="60" x2="600" y1={i * 18 + 9} y2={i * 18 + 9} stroke="#E4E7EB" /></g>)}
               {rows.map((r) => { const i = src.coords.findIndex((p) => p.code === r.platform); const x = 60 + ((r.from - d0) / nD) * 540; return i < 0 ? null : (
-                <rect key={r.key} x={x} y={i * 18 + 3} width={Math.max(4, (r.days / nD) * 540)} height="12" fill={FILL[r.status]} stroke={cur && r.key === cur.key ? '#111' : 'none'} onClick={() => setPick(r.key)} style={{ cursor: 'pointer' }}><title>{r.id + ' ' + r.platform + ' ' + t('ws.xlgvessel.s_' + r.status)}</title></rect>); })}
+                <rect key={r.key} x={x} y={i * 18 + 3} width={Math.max(4, (r.days / nD) * 540)} height="12" fill={FILL[r.status]} stroke={cur && r.key === cur.key ? '#111' : 'none'} role="button" tabIndex={0} aria-pressed={r.key === cur?.key} aria-label={r.id + ' ' + r.platform + ' ' + t('ws.xlgvessel.s_' + r.status)} onKeyDown={keyActivate(() => setPick(r.key))} onClick={() => setPick(r.key)} style={{ cursor: 'pointer' }}><title>{r.id + ' ' + r.platform + ' ' + t('ws.xlgvessel.s_' + r.status)}</title></rect>); })}
             </svg>
           </Sec>
           <Sec title={t('ws.xlgvessel.simops_list')} testid="f157-list">
@@ -130,7 +131,7 @@ export default function F157Window({ api }: F157WindowProps) {
           </Sec>
           {cur ? <Sec title={cur.id + ' · ' + cur.platform} right={<Chip kind={TONE[cur.status]}>{t('ws.xlgvessel.s_' + cur.status)}</Chip>} testid="f157-pick">
             <div className="c4-note">{dt(cur.from)} - {dt(cur.to)} · {t('ws.xlgvessel.n_days', { n: cur.days })} · {t('ws.xlgvessel.kind_' + cur.kind)}</div>
-            <table className="c4-tbl"><tbody>{onPlat(cur).map((a) => <tr key={a.id + a.vessel}><td>{name.get(a.vessel)}</td><td>{a.label}</td><td>{dt(a.start)} - {dt(a.end - 1)}</td></tr>)}
+            <table className="c4-tbl"><thead><tr><th scope="col">{t('ws.xlgvessel.vessel')}</th><th scope="col">{t('reports.activity')}</th><th scope="col">{t('ws.xlgvessel.dates')}</th></tr></thead><tbody>{onPlat(cur).map((a) => <tr key={a.id + a.vessel}><td>{name.get(a.vessel)}</td><td>{a.label}</td><td>{dt(a.start)} - {dt(a.end - 1)}</td></tr>)}
               {cur.standby.map((v) => <tr key={'s' + v}><td>{name.get(v)}</td><td>{t('ws.xlgvessel.standby_at', { p: cur.platform })}</td><td /></tr>)}</tbody></table>
             <p className="c4-note" data-testid="f157-rule">{t(cur.kind === 'work' ? 'ws.xlgvessel.zone_work' : 'ws.xlgvessel.zone_standby', { p: cur.platform })}</p>
             <fieldset style={{ border: 'none', padding: 0, margin: 0 }}><legend className="c4-note">{t('ws.xlgvessel.before')}</legend>

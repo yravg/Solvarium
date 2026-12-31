@@ -45,7 +45,7 @@ function Core({ t }: any) {
       <div style={{ fontSize: 12 }} data-testid="f134-check">{t('ws.xlgstd.check', { fields: c.fields, sections: c.sections, a: c.byClass.A, b: c.byClass.B, c: c.byClass.C, state: t(c.ok ? 'ws.xlgstd.check_ok' : 'ws.xlgstd.check_bad') })}</div>
       <Note testid="f134-coverage" msg={v.coverage.ok ? t('ws.xlgstd.complete') : t('ws.xlgstd.missing', { list: v.coverage.missing.join(', ') })} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 8 }}>
-        <Table testid="f134-classes" caption={t('ws.xlgstd.classes')} cols={[['code', t('ws.xlgstd.class')], ['name', ''], ['hours', t('ws.xlgstd.hours')]]} rows={v.classes as any} empty="" />
+        <Table testid="f134-classes" caption={t('ws.xlgstd.classes')} cols={[['code', t('ws.xlgstd.class')], ['name', t('builder.col_name')], ['hours', t('ws.xlgstd.hours')]]} rows={v.classes as any} empty="" />
         <Table testid="f134-streams" caption={t('ws.xlgstd.streams')} cols={[['stream', t('ws.xlgstd.stream')], ['min', t('ws.xlgstd.minutes')], ['gaps', t('ws.xlgstd.gaps')], ['overlaps', t('ws.xlgstd.overlaps')]]} rows={v.streams as any} empty="" />
         <Table testid="f134-ledgers" caption={t('ws.xlgstd.ledgers')} cols={[['liquid', t('ws.xlgstd.liquid')], ['opening', t('ws.xlgstd.opening')], ['received', t('ws.xlgstd.received')], ['transferred', t('ws.xlgstd.transferred')], ['used', t('ws.xlgstd.used')], ['rob', 'ROB'], ['cover', t('ws.xlgstd.cover')]]} rows={v.ledgers} empty="" />
       </div>

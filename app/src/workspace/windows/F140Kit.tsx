@@ -77,6 +77,7 @@ export const Basis = ({ t, basis }: { t: (key: string, vars?: Record<string, unk
 );
 
 export interface F140ColsProps {
+  label: string;
   values: Array<number | null | undefined>;
   labels?: string[];
   w?: number;
@@ -87,11 +88,11 @@ export interface F140ColsProps {
 }
 
 /** a vertical bar chart: values with labels (counts per bin, rates per day) */
-export function Cols({ values, labels, w = 420, h = 120, color = 'var(--text)', testid, mark = null }: F140ColsProps) {
+export function Cols({ values, label, labels, w = 420, h = 120, color = 'var(--text)', testid, mark = null }: F140ColsProps) {
   const m = Math.max(1e-9, ...values.map((v) => v || 0));
   const bw = (w - 20) / Math.max(1, values.length);
   return (
-    <svg viewBox={`0 0 ${w} ${h + 16}`} width="100%" style={{ maxWidth: w }} data-testid={testid} role="img">
+    <svg viewBox={`0 0 ${w} ${h + 16}`} width="100%" style={{ maxWidth: w }} data-testid={testid} role="img" aria-label={label}>
       {values.map((v, i) => {
         const bh = (v || 0) / m * h;
         return <g key={i}><rect x={10 + i * bw + 1} y={h - bh} width={Math.max(1, bw - 2)} height={bh} fill={mark && mark(i) ? '#C5793A' : color}><title>{(labels ? labels[i] + ': ' : '') + v}</title></rect>

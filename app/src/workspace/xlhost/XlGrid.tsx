@@ -1,5 +1,6 @@
 // XLG-231 / XLG-5: one sheet of a workbook (logic/xlgView.js readBook) as Excel's grid. Read-only.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { cellText } from '../logic/xlgView.ts';
 import { colToIdx, idxToCol } from '../../io/xlsxGantt.js';
 
@@ -49,7 +50,7 @@ export default function XlGrid({ sheet, changed, computed, sel, onSel, label, te
   const selCol = /^[A-Z]+/.exec(sel || '')?.[0], selRow = +(/\d+$/.exec(sel || '') || [0])[0];
   return (
     <table className="xlh-sh" data-testid={testid} aria-label={label}>
-      <thead><tr><th className="rn" />{cols.map(cl => <th key={cl} scope="col" style={cl === selCol ? { color: 'var(--ink)', boxShadow: 'inset 0 -2px 0 var(--accent)' } : undefined}>{cl}</th>)}</tr></thead>
+      <thead><tr><th className="rn" scope="col" aria-label={tr('ws.gen.row')} />{cols.map(cl => <th key={cl} scope="col" style={cl === selCol ? { color: 'var(--ink)', boxShadow: 'inset 0 -2px 0 var(--accent)' } : undefined}>{cl}</th>)}</tr></thead>
       <tbody>
         {Array.from({ length: nR }, (_, r) => (
           <tr key={r}>

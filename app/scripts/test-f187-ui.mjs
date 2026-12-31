@@ -413,8 +413,10 @@ for (const scheme of ['light', 'dark']) {
       ok((await pg.getAttribute(T('bim-sec-top'), 'aria-valuetext')) === top0, 'Reset returns the box to the whole model');
       await pg.click(T('bim-cmd-splitting-planes'));
       ok(await at('bim-3d', 'data-tool', 'plane'), 'Splitting Planes waits for a face');
-      const sc = await pg.locator(T('bim-canvas')).boundingBox(), cx = sc.x + Math.min(sc.width, pg.viewportSize().width - sc.x) / 2, cy = sc.y + sc.height / 2;
+      const cameraBeforeZoom = await pg.getAttribute(T('bim-3d'), 'data-cam');
       await pg.fill(T('bim-be-filter'), 'Wall A'); await pg.click(T('bim-be-row-wall-a'), { button: 'right' }); await pg.click(D('bim-be-m-zoom-to')); await pg.fill(T('bim-be-filter'), '');
+      await pg.waitForFunction(before => document.querySelector('[data-testid="bim-3d"]')?.getAttribute('data-cam') !== before, cameraBeforeZoom);
+      const sc = await pg.locator(T('bim-canvas')).boundingBox(), cx = sc.x + Math.min(sc.width, pg.viewportSize().width - sc.x) / 2, cy = sc.y + sc.height / 2;
       await pg.mouse.click(cx, cy);
       ok(await at('bim-3d', 'data-clip', '7') && await at('bim-3d', 'data-tool', '') && await pg.isVisible(T('bim-sec-plane-0')), 'a click on a face adds a section plane along it');
       await pg.click(T('bim-sec-flip-0')); await pg.click(T('bim-sec-del-0'));

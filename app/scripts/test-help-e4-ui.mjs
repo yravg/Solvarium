@@ -112,8 +112,7 @@ if (run('PARAMS')) {
 console.log('Projects and documents window: storages (add, lower, default, hide, restore, delete, move a project)');
 if (run('STORAGE')) {
   const pg = await page();
-  await pg.goto(BASE); await pg.waitForSelector('.gtop');
-  await pg.getByText('Projects', { exact: true }).first().click().catch(() => {});
+  await pg.goto(new URL('/#tab=projects', BASE).href);
   await pg.waitForSelector(sel('projects-nav-open'), { timeout: 20000 });
   await click(pg, 'projects-nav-open');
   await pg.waitForSelector(sel('projects-navigator'));
@@ -132,8 +131,7 @@ if (run('STORAGE')) {
   await click(pg, 'storage-s2'); await click(pg, 'storage-restore');
   await pg.locator(sel('storage-show-hidden')).uncheck(); await pg.waitForTimeout(200);
   ok(await has(pg, 'storage-s2'), 'Restore brings it back');
-  await pg.reload(); await pg.waitForSelector('.gtop');
-  await pg.getByText('Projects', { exact: true }).first().click().catch(() => {});
+  await pg.reload();
   await click(pg, 'projects-nav-open');
   ok(await has(pg, 'storage-s1') && await has(pg, 'storage-s2'), 'the storages survive a reload');
   await pg.close();

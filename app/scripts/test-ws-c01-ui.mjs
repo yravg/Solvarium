@@ -322,8 +322,10 @@ if (want('F20')) {
   ok(await app(() => window.__wsApp.state.gantt.zoom) === 'month' && /Month/.test(await T('[data-testid="f20-zoom"]')), 'time scale slider -> Month');
   ok(/Set-up & enabling/.test(await T('[data-testid="f20-phase"]')), 'current phase named');
   await app(() => import('/src/workspace/logic/viewBus.js').then(m => m.bus.set('table.activities', { cols: [{ id: 'id' }, { id: 'name', title: 'Task', w: 200 }, { id: 'dur' }], structure: 'code', altNames: false })));
-  pg.once('dialog', d => d.accept('TAM'));
-  await pg.click('[data-testid="f20-layout-menu"]'); await pg.click('[data-testid="f20-save-new"]'); await stable();
+  await pg.click('[data-testid="f20-layout-menu"]'); await pg.click('[data-testid="f20-save-new"]');
+  await pg.getByTestId('app-dialog-input').fill('TAM');
+  await pg.getByTestId('app-dialog-confirm').click();
+  await pg.getByTestId('f20-row-TAM').waitFor();
   ok(await pg.isVisible('[data-testid="f20-row-TAM"]') && /renamed columns/.test(await T('[data-testid="f20-contents"]')), 'Save as new layout TAM: listed with what it stores');
   await shot('f20-manager');
   await pg.selectOption('[data-testid="f20-structure"]', 'wbs'); await pg.click('[data-testid="f20-level-all"]');
@@ -332,8 +334,10 @@ if (want('F20')) {
   await pg.click('[data-testid="f20-row-TAM"]'); await pg.click('[data-testid="f20-load"]'); await stable();
   const tb = await busGet('table.activities');
   ok(await app(() => window.__wsApp.state.gantt.structure) === 'code' && await app(() => window.__wsApp.state.gantt.zoom) === 'month' && tb.cols[1].title === 'Task' && tb.cols.length === 3, 'after reload, loading TAM restores the Gantt and the renamed / hidden columns identically');
-  pg.once('dialog', d => d.accept('TAM users'));
-  await pg.click('[data-testid="f20-row-rename"]'); await stable();
+  await pg.click('[data-testid="f20-row-rename"]');
+  await pg.getByTestId('app-dialog-input').fill('TAM users');
+  await pg.getByTestId('app-dialog-confirm').click();
+  await pg.getByTestId('f20-row-TAM users').waitFor();
   ok(await pg.isVisible('[data-testid="f20-row-TAM users"]'), 'rename');
   const [dl] = await Promise.all([pg.waitForEvent('download'), (async () => { await pg.click('[data-testid="f20-layout-menu"]'); await pg.click('[data-testid="f20-save-file"]'); })()]);
   const text = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
@@ -468,8 +472,12 @@ if (want('F20') || want('F24')) {
   await app(() => window.__wsApi.setExt('F24', { saved: [{ name: 'Critical', def: { name: 'Critical', conds: [{ join: 'AND', field: 'tf', op: '≤', value: '0' }] } }] }));
   await app(() => window.__wsApp.setState({ tab: 'gantt' }));
   await pg.waitForSelector('[data-testid="gantt-scroll"]');
-  await pg.waitForSelector('[data-testid="f20-bar-compact"]', { timeout: 15000 });
-  ok(await pg.isVisible('[data-testid="f20-bar-compact"]') && await pg.isVisible('[data-testid="f20-layout"]') && !(await pg.isVisible('[data-testid="f20-structure"]')), 'the Gantt keeps Layout; Structure and Level sit in the Navigator');
+  await pg.getByTestId('gantt-view-lens').click();
+  const lens = pg.getByTestId('gantt-view-pop');
+  ok(await lens.getByTestId('gantt-lens-manage').isVisible()
+    && await lens.getByTestId('gantt-lens-st-wbs').isVisible()
+    && await lens.getByTestId('gantt-level-all').isVisible(), 'the Gantt view lens offers Layout, Structure and Level');
+  await pg.keyboard.press('Escape');
   ok(await pg.isVisible('[data-testid="fs-f-open"]') && await pg.isVisible('[data-testid="fs-s-open"]'), 'Filters and Sort menus on the Gantt toolbar');
   const rowsN = () => pg.$$eval('[data-testid^="gt-bar-"], [data-testid^="gt-ms-"]', e => e.length);
   const all = await rowsN();

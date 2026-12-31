@@ -112,7 +112,10 @@ export function installWalk() {
     seen: new Set(), prev: null,
     start() { const r = rootEl(); let s = document.getElementById('__a11y_start'); if (s) s.remove(); s = document.createElement('button'); s.id = '__a11y_start'; s.setAttribute('aria-hidden', 'true'); s.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0'; r.insertBefore(s, r.firstChild); s.focus(); this.seen = new Set(); this.prev = null; return stops().length; },
     async step() {
-      await new Promise(r => setTimeout(r, 160));   // a focus ring that transitions in is measured after the transition
+      const current = document.activeElement, previous = this.prev?.el;
+      const measured = new Set([current, current?.parentElement, previous, previous?.parentElement]);
+      const animatingFocus = [...measured].some(e => e?.getAnimations().some(animation => animation.pending || animation.playState === 'running'));
+      if (animatingFocus) await new Promise(resolve => setTimeout(resolve, 160));
       const a = document.activeElement, p = this.prev;
       // the previous stop is blurred now: did its look change while it was focused?
       const judged = p && p.el !== a && p.el.isConnected ? { sel: p.sel, text: p.text, visible: p.visible || snap(p.el) !== p.s1 } : null;

@@ -270,7 +270,7 @@ export default function SimpleProgressTab({
     <div className="smw-wf-root" data-screen="S08" data-testid="f218-progress-root">
       <div className="smw-wf-head">
         <div className="smw-wf-grp">
-          <div className="smw-seg" role="tablist">
+          <div className="smw-seg" role="tablist" aria-label={tr('ws.f218.title')}>
             <button
               type="button"
               role="tab"

@@ -141,7 +141,7 @@ export default function F133Window({ api, props }: F133WindowProps) {
               <tbody>{m.auto.map((c) => <tr key={c.id} data-testid={'f133-c-' + c.id}><td className="c4-mono">{c.id}</td><td>{`ExC4-${c.clause}`}</td><td>{c.req}</td><td>{res(c.result)}</td><td>{c.value}</td></tr>)}</tbody></table>
           </Sec>
           <Sec title={t('ws.xlgcd.man_title')} testid="f133-man">
-            <table className="c4-tbl"><thead><tr><th>{t('ws.xlgcd.x_check')}</th><th>{t('ws.xlgcd.x_clause')}</th><th>{t('ws.xlgcd.x_req')}</th><th>{t('ws.xlgcd.x_result')}</th><th>{t('ws.xlgcd.x_evidence')}</th><th /></tr></thead>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.xlgcd.x_check')}</th><th>{t('ws.xlgcd.x_clause')}</th><th>{t('ws.xlgcd.x_req')}</th><th>{t('ws.xlgcd.x_result')}</th><th>{t('ws.xlgcd.x_evidence')}</th><th aria-label={t('ws.au.col_actions')} /></tr></thead>
               <tbody>{m.man.map((c) => (
                 <tr key={c.id} data-testid={'f133-c-' + c.id}><td className="c4-mono">{c.id}</td><td>{`ExC4-${c.clause}`}</td><td>{c.req}</td><td>{res(c.result)}</td>
                   <td>{c.value}{c.ticked ? <div className="c4-muted">{t('ws.xlgcd.ticked_by', { by: c.ticked.by, at: dmy(c.ticked.at) })}</div> : null}</td>

@@ -1,6 +1,7 @@
 import { checkReply } from '../agent/checkReply.ts';
 // Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
 import { detectAnalysisIntent } from '../agent/analysisIntents.ts';
+import { preloadAgentWasm } from '../engine/agentWasmBridge.ts';
 import * as Agent from '../agent/agent.ts';
 import { DEMO_TAG } from '../analysis/reports/demoInputs.ts';
 import { LIVE_TRAIN_VERSION } from '../agent/trainMeta.ts';
@@ -237,6 +238,7 @@ export const agentChatTurns: MethodGroup = {
   },
   // F39: analysis questions (P-dates, quality score, trace, least-cost crash, monthly metrics) by agent/analysisTools.js; ones the schedule agent matches keep their path
   async agentAnalysis(this: any, msg: string, q: Record<string, any> | null): Promise<Record<string, any> | null> {
+    await preloadAgentWasm();
     const key = detectAnalysisIntent(msg);
     if (!key || (q && q.type !== 'count' && !(key === 'openends' && q.type === 'fix_housekeeping')) || msg.includes('#')) return null;
     if (key === 'trace' && !/\btrace\b/i.test(msg)) return null;
