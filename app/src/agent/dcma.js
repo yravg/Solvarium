@@ -97,6 +97,17 @@ export function dcmaCoreFindings(list) {
   const core = arr.filter(x => x && x.group === 'dcma');
   return core.length ? core : arr;
 }
+/** UX-003: the one tally clause every scoring surface quotes, so two screens can never state two denominators again:
+ *  every bucket is listed in full and the buckets always sum to the stated total ("9 pass, 0 warn, 1 fail, 3 N/A
+ *  across 13 DCMA checks", never "9 of 10 ... 3 N/A" beside it). Takes a dcmaCounts() record. */
+export function dcmaTally(c) {
+  const k = (v) => v || 0;
+  const parts = [`${k(c && c.pass)} pass`, `${k(c && c.warn)} warn`, `${k(c && c.fail)} fail`];
+  if (c && c.na) parts.push(`${c.na} N/A`);
+  if (c && c.info) parts.push(`${c.info} informational`);
+  const d = k(c && c.pass) + k(c && c.warn) + k(c && c.fail) + k(c && c.na) + k(c && c.info);
+  return `${parts.join(', ')} across ${d} DCMA check${d === 1 ? '' : 's'}`;
+}
 /** The one tone rule of a 0-100 health score (score tile and summary pill): >= 80 ok, >= 50 warn, else bad; null without a score. */
 export const scoreTone = (score) => (score == null ? null : score >= 80 ? 'ok' : score >= 50 ? 'warn' : 'bad');
 

@@ -4,7 +4,7 @@
 //        crash [{id,maxCutWd,slope}] (Time–Cost inputs), monthly (forensics runPeriod result or null),
 //        isDemo, demo (RIVERSIDE) }
 import { crashLeastCost, trace } from '../analysis/reports/pack.ts';
-import { dcmaCounts, dcmaCoreFindings } from './dcma.js';
+import { dcmaCounts, dcmaCoreFindings, dcmaTally } from './dcma.js';
 import { isoAdd, dmy } from '../analysis/reports/portfolio.ts';
 import { MONTHLY, TIA_FOOT, EOT_REGISTER } from '../analysis/forensics/demo.ts';
 import { DEMO_SSI, DEMO_PROPOSED } from '../analysis/risk/demo.ts';
@@ -221,7 +221,10 @@ function answerCore(q: string, env: AnalysisEnv): any {
   if (key === 'quality') {
     if (!F || !F.ok) return { key, text: ['The schedule does not solve: ' + (F && F.error)] };
     const dc = dcmaCounts(dcmaCoreFindings(F.findings)), dScored = dc.pass + dc.warn + dc.fail;
-    return { key, text: ['Schedule quality scores ', { b: String(F.score) }, `: ${dc.pass} of ${dScored} DCMA checks pass, ${dc.warn} warn, ${dc.fail} fail${dc.na ? `, ${dc.na} N/A` : ''}.`], meta: `DCMA · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['assurance', 'quality'], label: 'Assurance · Quality · ' + meta.rev } };
+    // NULLG-01 here too: an unscored set says so in plain words, never "scores null". UX-003: a scored set quotes
+    // the one canonical tally clause (dcmaTally), the same string the Reports narrative prints.
+    if (!dScored) return { key, text: ['No DCMA checks could be scored on this schedule, so no quality score is reported.'], meta: `DCMA · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['assurance', 'quality'], label: 'Assurance · Quality · ' + meta.rev } };
+    return { key, text: ['Schedule quality scores ', { b: String(F.score) }, `: ${dcmaTally(dc)}.`], meta: `DCMA · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['assurance', 'quality'], label: 'Assurance · Quality · ' + meta.rev } };
   }
   if (key === 'trace') {
     const id = (/\b([A-Z]+\d+)\b/.exec(q) || [])[1];

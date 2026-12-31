@@ -59,6 +59,31 @@ const hlNullWarn = A.healthLines({ ...Fnull, findings: [{ status: 'warn', title:
 ok(/^Schedule assurance is not scored: /.test(hlNullWarn[0].text) && !/\bnull\b/.test(JSON.stringify(hlNullWarn)), 'healthLines scores-branch guards a null score with plain wording');
 const Fnum = { ...Fnull, findings: [{ status: 'pass' }], score: 100, sum: { pass: 1, warn: 0, fail: 0 } };
 const narNum = narrative({ activities: [] }, meta, Fnum, null);
-ok(/Schedule quality scores 100: 1 of 1 DCMA checks pass/.test(narNum.sections[0].lines[0].text), 'a scored set still renders its numbers unchanged');
+ok(/Schedule quality scores 100: 1 pass, 0 warn, 0 fail across 1 DCMA check\./.test(narNum.sections[0].lines[0].text), 'a scored set still renders its numbers, now as the canonical tally');
+
+// UX-003: the tally clause is one shared builder (agent/dcma.js dcmaTally) quoted by every scoring surface, and the
+// buckets always sum to the stated total - the sentence can never claim "7 of 10" while listing 3 N/A beside it again.
+const D = await import('../src/agent/dcma.js');
+ok(D.dcmaTally({ pass: 7, warn: 0, fail: 3, na: 3 }) === '7 pass, 0 warn, 3 fail, 3 N/A across 13 DCMA checks', 'tally lists every bucket and states the true total', D.dcmaTally({ pass: 7, warn: 0, fail: 3, na: 3 }));
+ok(D.dcmaTally({ pass: 1, warn: 0, fail: 0, na: 0, info: 0 }) === '1 pass, 0 warn, 0 fail across 1 DCMA check', 'singular unit for a one-check set');
+ok(D.dcmaTally({ pass: 2, warn: 1, fail: 0, na: 0, info: 1 }) === '2 pass, 1 warn, 0 fail, 1 informational across 4 DCMA checks', 'informational bucket is listed too');
+const tallySentence = narrative({ activities: [] }, meta, { ...Fnull, findings: [{ status: 'pass' }, { status: 'pass' }, { status: 'pass' }, { status: 'warn' }, { status: 'fail' }, { status: 'n/c' }, { status: 'pass' }, { status: 'pass' }, { status: 'pass' }, { status: 'fail' }], score: 70, sum: {} }, null).sections[0].lines[0].text;
+const buckets = [...tallySentence.matchAll(/(\d+) (pass|warn|fail|N\/A|informational)/g)].map(m => +m[1]);
+const statedTotal = +(tallySentence.match(/across (\d+) DCMA checks?\./) || [])[1];
+ok(buckets.reduce((a, b) => a + b, 0) === statedTotal && statedTotal > 0, 'generated sentence: the listed buckets sum to the stated total (' + tallySentence + ')');
+
+// UX-003: the narrative scores the metric set the caller threads in, never a silently different saved set - chip and
+// narrative on one screen quote one number because they read one scheme (views/analysis/reports/useReport passes activeScheme).
+const pW = E.datasets.construction();
+const recorded = { name: 'Recorded', metrics: [{ code: 'LG1', weight: 1 }, { code: 'LG2', weight: 1 }, { code: 'LG3', weight: 1 }, { code: 'LG4', weight: 1 }, { code: 'FL1', weight: 1 }, { code: 'FL2', weight: 1 }, { code: 'DU1', weight: 1 }, { code: 'PR3', weight: 1 }, { code: 'RC1', weight: 1 }, { code: 'CP1', weight: 1 }, { code: 'CP2', weight: 1 }, { code: 'BL1', weight: 1 }, { code: 'BL2', weight: 1 }] };
+pW.assurance = { scheme: recorded };
+const FRec = facts(E, pW, '2024-07-01', null);
+const focused = { name: 'Focused', metrics: [{ code: 'LG1', weight: 100 }] };
+const FFoc = facts(E, pW, '2024-07-01', null, { scheme: focused });
+const recRun = D.runHealth(pW, E.solveCPM(pW), recorded), focRun = D.runHealth(pW, E.solveCPM(pW), focused);
+const rc = D.dcmaCounts(recRun), fc = D.dcmaCounts(focRun);
+ok(FRec.score === Math.round(100 * (rc.pass + 0.5 * rc.warn) / (rc.pass + rc.warn + rc.fail)), 'without a threaded scheme the version record decides, as before');
+ok(FFoc.score === Math.round(100 * (fc.pass + 0.5 * fc.warn) / (fc.pass + fc.warn + fc.fail)), 'an explicitly threaded scheme decides the score the narrative prints (the Reports screen passes the on-screen set)', `threaded ${FFoc.score} vs recorded ${FRec.score}`);
+ok(FFoc.findings.length === 1 && FFoc.findings[0].id === 'dcma-missing-logic' && FRec.findings.length > 1, 'the threaded scheme alone defines the scored set the narrative quotes')
 
 console.log('report-health: ' + n + ' checks passed');

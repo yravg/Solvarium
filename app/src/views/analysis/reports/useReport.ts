@@ -6,6 +6,7 @@ import { detCost } from '../../../analysis/risk/jcl.ts';
 import { registerStore } from '../../../analysis/risk/register.ts';
 import { ratesStore } from '../../../analysis/risk/exposure.ts';
 import { scheduleOf } from '../../../analysis/quality/schedule.ts';
+import { activeScheme } from '../../../analysis/quality/schemeStore.ts';
 import { loadLibrary } from '../../../analysis/quality/benchmark.ts';
 import { loadAssurance } from '../../../analysis/quality/dcma14.ts';
 import { baseOf, inputsFor } from '../../../analysis/timecost/model.ts';
@@ -105,7 +106,9 @@ export function useReport(ctx: Record<string, any>): ReportModel {
       const finishId = sc ? sc.sinkId : null;
       ld = ldContext({ inputs: inputsFor(baseOf(ctx)), reg: eot, finishId, rates: cid && api ? ratesStore(api, cid).rates() : null });
     } catch { ld = null; }
-    const F = facts(ctx.E, ctx.project, ctx.startDate, prev, { ld });
+    // UX-003: the narrative scores the same metric set the screen chip scores (the bag > version record > attached set chain),
+    // so one screen can never print two different "scores" numbers under two unlabelled denominators.
+    const F = facts(ctx.E, ctx.project, ctx.startDate, prev, { ld, scheme: activeScheme(ctx), opts: ctx.healthOpts || {} });
     if (!F.ok) return { real, st, meta, cuts, cid, error: F.error, who };
     const contract = (res && res.stamp && res.stamp.contract) || (ld && ld.milestone ? { contractDate: ld.milestone.contract, ldDate: ld.milestone.ld } : null);
     const sim = simFacts(res, ctx.startDate, (res && res.hasCost ? detCost(risk.cost) ?? 100 : null) as any, { inputs: risk.inputs, contract }); // same budget as Risk · Cost risk

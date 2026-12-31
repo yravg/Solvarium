@@ -1,7 +1,7 @@
 // F37 report pack, F38 cited narrative + activity trace, F39 crash-to-least-cost proposal.
 // Plain JS over engine output: screens and the agent tools call the same functions.
 // Every sentence carries a cite "<module> · <revision>"; nothing here writes to the project.
-import { runHealth, dcmaHealthScore, dcmaSummary, dcmaCounts, dcmaCoreFindings, buildHealthReportMd } from '../../agent/dcma.js';
+import { runHealth, dcmaHealthScore, dcmaSummary, dcmaCounts, dcmaCoreFindings, dcmaTally, buildHealthReportMd } from '../../agent/dcma.js';
 import { writeXlsx } from '../forensics/xlsx.ts';
 import { CATEGORIES, isoAdd, dmy, TOP_RISK_SCORE } from './portfolio.ts';
 import { fmtDmyHm } from './plan.ts';
@@ -133,7 +133,7 @@ export function facts(E: any, project: any, startDate: string, prev?: any, extra
   if (lb) return { ok: false as const, error: lb.text + '; break the loop before exporting', blocked: lb };
   const cpm = E.solveCPM(project);
   if (!cpm.ok) return { ok: false as const, error: cpm.error };
-  const findings = runHealth(project, cpm);
+  const findings = runHealth(project, cpm, extra.scheme || null, extra.opts || {});
   const cal = project.calendars[project.defaultCal] || Object.values(project.calendars)[0];
   const wd = (a: number, b: number) => (E.wdBetween ? E.wdBetween(cal, Math.min(a, b), Math.max(a, b)) * Math.sign(b - a) : b - a);
   let prevCpm: any = null;
@@ -222,8 +222,10 @@ export function narrative(project: any, meta: any, F: any, sim: any, collected?:
   const fails = F.findings.filter((f: any) => f.status === 'fail'), warns = F.findings.filter((f: any) => f.status === 'warn');
   const dc = dcmaCounts(dcmaCoreFindings(F.findings)), dScored = dc.pass + dc.warn + dc.fail;
   // NULLG-01: never interpolate a null score; an unscored set (no pass/warn/fail findings) says so instead of "scores null" or "0 of 0".
+  // UX-003: one canonical tally clause (dcmaTally) lists every bucket and states the true total, so the sentence can no longer
+  // claim "7 of 10" while listing 3 N/A beside it.
   const q = [line(dScored
-    ? `Schedule quality scores ${F.score}: ${dc.pass} of ${dScored} DCMA checks pass, ${dc.warn} warn, ${dc.fail} fail${dc.na ? `, ${dc.na} N/A` : ''}.`
+    ? `Schedule quality scores ${F.score}: ${dcmaTally(dc)}.`
     : 'No DCMA checks could be scored on this schedule, so no quality score is reported.', 'Quality · ' + rev)];
   for (const f of [...fails, ...warns].slice(0, 2)) q.push(line(`${f.title}: ${f.message}${f.ids && f.ids.length ? ' (' + f.ids.slice(0, 3).join(', ') + (f.ids.length > 3 ? ' and ' + (f.ids.length - 3) + ' more' : '') + ')' : ''}.`.replace(/\.\.$/, '.'), 'DCMA · ' + rev));
   const p = [line(`The forecast finish is ${F.finish} 17:00.`, 'CPM · ' + rev), ...baselineLines(project, F, rev)];
