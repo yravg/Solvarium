@@ -91,6 +91,8 @@ const NO_LOCAL_MONEY = [
   ['../src/views/simple/SimpleCompare.tsx', '../src/views/simple/'],
   ['../src/views/simple/SimpleWhatIfTab.tsx', '../src/views/simple/'],
   ['../src/views/DataTab.tsx', '../src/views/'],
+  // MONEY-02: the agent playbook prose (cadence + SDPM value summaries) joins the same family.
+  ['../src/agent/simplePlaybooks.ts', '../src/agent/'],
 ];
 for (const [rel] of NO_LOCAL_MONEY) {
   const src = readFileSync(new URL(rel, import.meta.url), 'utf8');
@@ -107,6 +109,19 @@ for (const [rel] of NO_LOCAL_MONEY) {
   const whatif = readFileSync(new URL('../src/views/simple/SimpleWhatIfTab.tsx', import.meta.url), 'utf8');
   ok(whatif.includes('moneyText(n == null ? 0 : +n, cur)'), 'the recovery-lab KPI prints through the scoped canonical helper');
   ok(!whatif.includes("'$0'"), 'the What-If cost tile no longer falls back to a bare "$0" string');
+}
+
+// ---- MONEY-02: generated agent prose routes every amount through the canonical formatter ----
+{
+  const sp = readFileSync(new URL('../src/agent/simplePlaybooks.ts', import.meta.url), 'utf8');
+  ok(sp.includes("import { moneyText } from '../util/money.ts';"), 'simplePlaybooks imports the canonical money module');
+  ok(!sp.includes('.toLocaleString('), 'no generated summary or change string re-formats an amount with a local toLocaleString copy');
+  ok(sp.includes("String((project && (project as any).currency) || '')"), 'the playbook money helper keys on the live project currency');
+  ok(sp.includes("const money = (v: any) => moneyText(v == null ? 0 : +v, cur);"), 'the cadence and value summaries print through the scoped canonical helper');
+  ok(sp.includes("const signed = (v: any) => ((+v) > 0 ? '+' : '') + money(v);"), 'delta amounts carry an explicit plus and the true minus from the canonical rule');
+  ok(sp.includes('${money(') && sp.includes('${signed('), 'generated summaries print amounts only through the scoped helpers');
+  ok(!sp.includes('${Math.round'), 'no summary embeds a raw rounded integer behind a "$" template head again');
+  ok(sp.includes("const mc = (v: any) => (v == null || !isFinite(+v) ? '\u2014' : money(v));"), 'absent Monte Carlo percentiles still print an en dash, never a raw number');
 }
 
 console.log('test-money-format: ' + n + '/' + n + ' PASS');
