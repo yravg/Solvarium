@@ -465,6 +465,17 @@ export function defaultOptionECustomPrefs(): OptionECustomPrefs {
   return { hiddenIds: [], pinnedFids: [] };
 }
 
+function cleanMenuShortcuts(input: unknown): Record<string, string[]> | undefined {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined;
+  const out: Record<string, string[]> = {};
+  for (const [menu, list] of Object.entries(input as Record<string, unknown>)) {
+    if (!Array.isArray(list)) continue;
+    const fids = [...new Set(list.filter((x): x is string => typeof x === 'string' && x.length > 0))];
+    if (fids.length) out[menu] = fids;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 export function readOptionECustomPrefs(storage?: Storage | null): OptionECustomPrefs {
   try {
     const s = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -473,8 +484,10 @@ export function readOptionECustomPrefs(storage?: Storage | null): OptionECustomP
     const parsed = JSON.parse(raw) as Partial<OptionECustomPrefs>;
     const menuVisibility = Object.fromEntries(Object.entries(parsed.menuVisibility || {})
       .filter(([, value]) => typeof value === 'boolean'));
+    const menuShortcuts = cleanMenuShortcuts(parsed.menuShortcuts);
     return {
       ...(Object.keys(menuVisibility).length ? { menuVisibility } : {}),
+      ...(menuShortcuts ? { menuShortcuts } : {}),
       hiddenIds: Array.isArray(parsed.hiddenIds) ? parsed.hiddenIds.filter((x): x is string => typeof x === 'string') : [],
       pinnedFids: Array.isArray(parsed.pinnedFids) ? parsed.pinnedFids.filter((x): x is string => typeof x === 'string') : [],
     };
@@ -485,10 +498,12 @@ export function readOptionECustomPrefs(storage?: Storage | null): OptionECustomP
 }
 
 export function writeOptionECustomPrefs(prefs: OptionECustomPrefs, storage?: Storage | null): OptionECustomPrefs {
+  const menuShortcuts = cleanMenuShortcuts(prefs.menuShortcuts);
   const clean: OptionECustomPrefs = {
     hiddenIds: [...new Set(prefs.hiddenIds)],
     pinnedFids: [...new Set(prefs.pinnedFids)],
     ...(prefs.menuVisibility ? { menuVisibility: prefs.menuVisibility } : {}),
+    ...(menuShortcuts ? { menuShortcuts } : {}),
   };
   try {
     const s = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -497,6 +512,46 @@ export function writeOptionECustomPrefs(prefs: OptionECustomPrefs, storage?: Sto
     bestEffort('optionE write custom prefs')(e);
   }
   return clean;
+}
+
+export function menuShortcutFids(prefs: OptionECustomPrefs, menu: OptionEMenuId): string[] {
+  return prefs.menuShortcuts?.[menu] || [];
+}
+
+export function toggleMenuShortcut(prefs: OptionECustomPrefs, menu: OptionEMenuId, fid: string): OptionECustomPrefs {
+  const cur = menuShortcutFids(prefs, menu);
+  const next = cur.includes(fid) ? cur.filter((x) => x !== fid) : [...cur, fid];
+  const all: Record<string, string[]> = { ...(prefs.menuShortcuts || {}) };
+  if (next.length) all[menu] = next;
+  else delete all[menu];
+  const menuShortcuts = cleanMenuShortcuts(all);
+  const out: OptionECustomPrefs = { hiddenIds: prefs.hiddenIds, pinnedFids: prefs.pinnedFids };
+  if (prefs.menuVisibility) out.menuVisibility = prefs.menuVisibility;
+  if (menuShortcuts) out.menuShortcuts = menuShortcuts;
+  return out;
+}
+
+export function menuShortcutButtons(
+  ctx: OptionEModelCtx, menu: OptionEMenuId, prefs: OptionECustomPrefs,
+): OptionEToolbarButton[] {
+  const fMap = new Map<string, OptionEFeatureDescriptor>();
+  for (const f of ctx.features) fMap.set(f.id, f);
+  return menuShortcutFids(prefs, menu).flatMap((fid): OptionEToolbarButton[] => {
+    const f = fMap.get(fid);
+    if (!f) return [];
+    const shortName = f.name.split(/[·:(]/)[0].trim().slice(0, 18) || f.id;
+    return [{
+      id: `tb:pin:${f.id}`,
+      groupId: 'toolbar',
+      label: shortName,
+      shortLabel: f.id,
+      icon: f.icon ? String(f.icon) : ICON_BY_CATEGORY[f.category] || 'doc',
+      tone: 'std',
+      fid: f.id,
+      title: `${f.name} (${f.id})`,
+      act: { do: 'open', id: f.id },
+    }];
+  });
 }
 
 export function toggleToolbarButton(prefs: OptionECustomPrefs, buttonId: string): OptionECustomPrefs {

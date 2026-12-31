@@ -107,6 +107,7 @@ export interface OptionECustomPrefs {
   hiddenIds: string[];
   pinnedFids: string[];
   menuVisibility?: Record<string, boolean>;
+  menuShortcuts?: Record<string, string[]>;
 }
 
 export interface OptionEFeatureDescriptor {

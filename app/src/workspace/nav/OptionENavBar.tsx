@@ -16,10 +16,14 @@ import {
   OPTION_E_MENUS,
   readOptionECustomPrefs,
   writeOptionECustomPrefs,
+  menuShortcutFids,
+  menuShortcutButtons,
+  toggleMenuShortcut,
 } from './optionEModel.ts';
 import { runOptionEAction } from './optionEActions.ts';
 import OptionECustomizeModal from './OptionECustomizeModal.tsx';
 import OptionERecentExportsPop from './OptionERecentExportsPop.tsx';
+import OptionEShortcutPop from './OptionEShortcutPop.tsx';
 import OptionEMobileDrawer from './OptionEMobileDrawer.tsx';
 import type {
   OptionEAction,
@@ -31,6 +35,7 @@ import type {
   OptionEMenuItem,
   OptionEModelCtx,
   OptionERecentExportEntry,
+  OptionEToolbarButton,
   OptionEViewLike,
 } from './optionETypes.ts';
 import './nav-option-e.css';
@@ -235,12 +240,15 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [exportsOpen, setExportsOpen] = useState(false);
   const [exportsAnchor, setExportsAnchor] = useState<HTMLElement | null>(null);
+  const [shortcutOpen, setShortcutOpen] = useState(false);
+  const [shortcutAnchor, setShortcutAnchor] = useState<HTMLElement | null>(null);
   const [customPrefs, setCustomPrefs] = useState<OptionECustomPrefs>(() => readOptionECustomPrefs());
   const showMenuRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const searchRef = useRef<HTMLButtonElement | null>(null);
   const restoreRef = useRef<HTMLButtonElement | null>(null);
   const menuBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const exportsBtnRef = useRef<HTMLButtonElement | null>(null);
+  const addShortcutBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const featureList: ReadonlyArray<OptionEFeatureDescriptor> = useMemo(() => {
     const base =
@@ -315,13 +323,13 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
   const contextual = toolbarGroups.filter(group => group !== shared);
   const customize = shared?.buttons.find(button => button.id === 'tb:customize');
   const integrated = combinedRibbon && customize && contextual.length > 0;
-  const pins = shared?.buttons.filter(button => button !== customize) ?? [];
+  const shortcutFids = integrated && selectedMenu ? menuShortcutFids(customPrefs, selectedMenu.id) : [];
+  const shortcutButtons = useMemo(() => (integrated && selectedMenu ? menuShortcutButtons(ctx, selectedMenu.id, customPrefs) : []), [ctx, customPrefs, selectedMenu, integrated]);
+  // Every split menu shows its own contextual groups only: the old shared Toolbar group (pins) is gone.
+  // User shortcuts join the last group beside its Customize button, followed by the + button.
   const ribbonGroups = integrated
-    ? [
-      ...contextual.map((group, index) => index === contextual.length - 1
-        ? { ...group, buttons: [...group.buttons, customize] } : group),
-      ...(shared && pins.length ? [{ ...shared, buttons: pins }] : []),
-    ]
+    ? contextual.map((group, index) => index === contextual.length - 1
+      ? { ...group, buttons: [...group.buttons, ...shortcutButtons, customize] } : group)
     : toolbarGroups;
 
   const mobileQuickButtons = useMemo(() => {
@@ -333,6 +341,11 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
     setCustomPrefs(writeOptionECustomPrefs(next));
   }, []);
 
+  const toggleShortcut = useCallback((fid: string) => {
+    if (!selectedMenu) return;
+    setCustomPrefs((cur) => writeOptionECustomPrefs(toggleMenuShortcut(cur, selectedMenu.id, fid)));
+  }, [selectedMenu]);
+
   const handleAction = useCallback(
     (act: OptionEAction, sourceEl?: HTMLElement | null) => {
       setOpenMenu(null);
@@ -343,6 +356,7 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
         },
         onOpenCustomize: () => {
           setExportsOpen(false);
+          setShortcutOpen(false);
           setCustomizeOpen(true);
         },
       });
@@ -393,6 +407,36 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
 
   const activeGroup = openMenu ? menus.find((m) => m.id === openMenu) || null : null;
 
+  const renderTbButton = (btn: OptionEToolbarButton) => {
+    const isRecent = btn.id === 'tb:recent-exports';
+    return (
+      <button
+        key={btn.id}
+        ref={isRecent ? exportsBtnRef : undefined}
+        type="button"
+        className={
+          'oe-tb-btn' +
+          (btn.tone === 'pri' ? ' pri' : btn.tone === 'hi' ? ' hi' : '') +
+          (btn.active || (isRecent && exportsOpen) ? ' on' : '')
+        }
+        disabled={btn.disabled}
+        aria-pressed={btn.active}
+        aria-expanded={isRecent ? (exportsOpen ? 'true' : 'false') : undefined}
+        title={btn.title}
+        aria-label={combinedRibbon ? btn.label : undefined}
+        data-testid={`oe-tb-${btn.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
+        data-fid={btn.fid || undefined}
+        onClick={(e: React.MouseEvent<HTMLElement>) => handleAction(btn.act, e.currentTarget)}
+      >
+        <NavGlyph n={btn.icon} s={combinedRibbon ? 12 : 14} />
+        {combinedRibbon ? null : <span>{btn.label}</span>}
+        {isRecent && typeof btn.badgeCount === 'number' ? (
+          <span className="oe-tb-badge" data-testid="oe-recent-exports-count">{btn.badgeCount}</span>
+        ) : null}
+      </button>
+    );
+  };
+
   return (
     <div className={combinedRibbon ? 'oe-nav oe-combined' : 'oe-nav'} data-testid="option-e-nav" data-screen="S05" data-feature="NAV17">
       <div className="oe-mbar" role="menubar" aria-label="Classic desktop menubar" data-testid="oe-menubar">
@@ -415,6 +459,7 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
                   if (splitMenus) {
                     setOpenMenu(null);
                     setExportsOpen(false);
+                    setShortcutOpen(false);
                     setSelected(g.id);
                     onSelectMenu?.();
                   } else openDesktopMenu(g.id, true);
@@ -492,35 +537,26 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
           <div key={grp.id} className="oe-tbar-grp" data-testid={`oe-tb-group-${grp.id}`}>
             <span className="oe-tbar-glbl">{grp.label}</span>
             <div className="oe-tbar-gbtns">
-              {grp.buttons.map((btn) => {
-                const isRecent = btn.id === 'tb:recent-exports';
-                return (
-                  <button
-                    key={btn.id}
-                    ref={isRecent ? exportsBtnRef : undefined}
-                    type="button"
-                    className={
-                      'oe-tb-btn' +
-                      (btn.tone === 'pri' ? ' pri' : btn.tone === 'hi' ? ' hi' : '') +
-                      (btn.active || (isRecent && exportsOpen) ? ' on' : '')
-                    }
-                    disabled={btn.disabled}
-                    aria-pressed={btn.active}
-                    aria-expanded={isRecent ? (exportsOpen ? 'true' : 'false') : undefined}
-                    title={btn.title}
-                    aria-label={combinedRibbon ? btn.label : undefined}
-                    data-testid={`oe-tb-${btn.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
-                    data-fid={btn.fid || undefined}
-                    onClick={(e: React.MouseEvent<HTMLElement>) => handleAction(btn.act, e.currentTarget)}
-                  >
-                    <NavGlyph n={btn.icon} s={combinedRibbon ? 12 : 14} />
-                    {combinedRibbon ? null : <span>{btn.label}</span>}
-                    {isRecent && typeof btn.badgeCount === 'number' ? (
-                      <span className="oe-tb-badge" data-testid="oe-recent-exports-count">{btn.badgeCount}</span>
-                    ) : null}
-                  </button>
-                );
-              })}
+              {grp.buttons.map((btn) => renderTbButton(btn))}
+              {integrated && grp === ribbonGroups[ribbonGroups.length - 1] ? (
+                <button
+                  type="button"
+                  ref={addShortcutBtnRef}
+                  className="oe-tb-btn oe-tb-add"
+                  title="Add a shortcut to this toolbar"
+                  aria-label="Add shortcut"
+                  aria-haspopup="dialog"
+                  aria-expanded={shortcutOpen ? 'true' : 'false'}
+                  data-testid="oe-tb-add-shortcut"
+                  onClick={(e) => {
+                    setExportsOpen(false);
+                    setShortcutAnchor(e.currentTarget);
+                    setShortcutOpen((cur) => !cur);
+                  }}
+                >
+                  <NavGlyph n="plus" s={12} />
+                </button>
+              ) : null}
             </div>
           </div>
         ))}
@@ -541,6 +577,16 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
         />
       ) : null}
 
+      <OptionEShortcutPop
+        open={shortcutOpen && !!integrated}
+        anchorEl={shortcutAnchor || addShortcutBtnRef.current}
+        menu={selectedMenu || null}
+        features={featureList}
+        selected={shortcutFids}
+        onToggle={toggleShortcut}
+        onClose={() => setShortcutOpen(false)}
+      />
+
       <OptionERecentExportsPop
         open={exportsOpen}
         anchorEl={exportsAnchor || exportsBtnRef.current}
@@ -557,6 +603,8 @@ export default function OptionENavBar({ app, v, splitMenus = false, combinedRibb
         defaultButtons={selectedMenu ? menuDefaults.flatMap((group) => group.buttons) : defaultBtns}
         menu={selectedMenu}
         features={featureList}
+        shortcuts={integrated && selectedMenu ? shortcutFids : undefined}
+        onToggleShortcut={integrated && selectedMenu ? toggleShortcut : undefined}
         onChange={handleSavePrefs}
         onClose={() => setCustomizeOpen(false)}
       />
