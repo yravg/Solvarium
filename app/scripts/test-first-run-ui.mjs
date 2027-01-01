@@ -67,7 +67,8 @@ console.log('F2 empty-state wizard and plain counts on Projects');
   await page.getByTestId('projects-start-blank').click();
   await page.waitForFunction(() => /Blank project|New project|NEW/.test(document.querySelector('[data-testid="switcher-name"]')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
   ok(/Blank project|New project|NEW/.test(await page.locator('[data-testid="switcher-name"]').innerText().catch(() => '')), 'Blank project opens a new project');
-  await page.evaluate(() => { location.hash = '#tab=projects'; }); await page.waitForTimeout(800);
+  await openTab(page, 'Projects');
+  await page.waitForSelector('.projects-sub');
   ok(!(await page.locator('[data-testid="projects-start"]').isVisible()) && /your projects: 1/i.test(await page.locator('.projects-sub').innerText()), 'once a project of your own exists the wizard steps aside and the count says 1');
   await page.context().close();
 }
@@ -105,7 +106,7 @@ console.log('F5 Benchmark opens the per-activity parity table');
   await page.waitForSelector('[data-testid="bench-table"]', { timeout: 120000 }).catch(() => {});
   ok(await page.locator('[data-testid="bench-dialog"] [role="dialog"]').isVisible(), 'Benchmark opens a dialog, not the Validation tab');
   const head = await page.locator('[data-testid="bench-table"] thead').innerText().catch(() => '');
-  ok(['Start', 'Finish', 'Total float', 'Cost', 'Stored', 'App', 'Diff', 'Result'].every(w => head.includes(w)), 'columns: start, finish, total float, cost, each stored / app / diff, and the result');
+  ok(['start', 'finish', 'total float', 'cost', 'stored', 'app', 'diff', 'result'].every(w => head.toLowerCase().includes(w)), 'columns: start, finish, total float, cost, each stored / app / diff, and the result');
   const rows = page.locator('[data-testid="bench-row"]'), n = await rows.count();
   const sum = await page.locator('[data-testid="bench-summary"]').innerText().catch(() => '');
   console.log('    ' + n + ' rows · ' + sum);
