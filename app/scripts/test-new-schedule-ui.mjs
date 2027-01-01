@@ -22,7 +22,11 @@ async function run(w, full) {
   pg.on('pageerror', (e) => errors.push(e.message));
   try { await pg.goto(BASE, { timeout: 8000 }); } catch { console.log('SKIP: no server at ' + BASE); await browser.close(); process.exit(0); }
   const snap = async (n) => { if (SHOTS) { await pg.waitForTimeout(full ? 900 : 100);  mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: `${SHOTS}/${n}-${w}.png` }); } };
-  await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
+  await pg.waitForFunction(() => window.__wsApp?.state.ready, null, { timeout: 30000 });
+  for (const id of ['ol-rec-dismiss', 'planner-checklist-pill-hide']) {
+    const dismiss = pg.getByTestId(id);
+    if (await dismiss.isVisible()) await dismiss.click();
+  }
   await pg.evaluate(() => window.__wsApp.wsOpen('F190'));
   await pg.waitForSelector(T('f190'), { timeout: 15000 });
   ok(await pg.locator(T('ns-q-identity')).count() === 1, `${w}: first question is the identity form`);
@@ -173,9 +177,14 @@ async function agentDoor() {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' }), pg = await ctx.newPage();
   await seedReturningPlanner(ctx);
   await pg.goto(BASE); await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
+  await pg.waitForFunction(() => window.__wsApp?.state.ready && !window.__wsApp.state.agent.busy);
   const before = await nProjects(pg);
-  await pg.evaluate(() => window.__wsApp.agentSend('new schedule for a 12 km pipeline starting 5 Jan 2027'));
-  await pg.waitForSelector(T('f190'), { timeout: 15000 });
+  await pg.evaluate(() => window.__wsApp.agentSend('Open the New schedule wizard for a 12 km pipeline starting 5 Jan 2027'));
+  await pg.waitForSelector(T('f190'), { timeout: 15000 }).catch(async error => {
+    const reply = await pg.evaluate(() => window.__wsApp?.state.agent.msgs.at(-1)?.text);
+    console.error('Schedule builder reply:', reply);
+    throw error;
+  });
   ok(await pg.locator(T('ns-q-identity')).count() === 1, 'chat: the wizard opens on the identity question (name and code are still asked)');
   ok(/pipeline/i.test(await pg.locator(T('ns-pack')).evaluate(e => e.value + ' ' + e.selectedOptions[0].text).catch(() => '')), 'chat: the pipeline pack is chosen');
   await pg.fill(T('ns-name'), 'Chat pipeline'); await pg.fill(T('ns-code'), 'NS-CHAT'); await pg.click(T('ns-next'));

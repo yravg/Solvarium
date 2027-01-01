@@ -187,7 +187,9 @@ async function templateReply(app: any, msg: string, _f: any, named: boolean) {
   const [{ listTemplates, buildTemplate }, NS] = await Promise.all([import('../workspace/logic/templateLib.ts'), import('../analysis/newschedule/intent.ts')]);
   let store: any = null; try { store = globalThis.localStorage || null; } catch (e) { bestEffort('chat: template library (browser storage)')(e); }
   const all = store ? listTemplates(store) : listTemplates({ getItem: () => null });
-  const t = templateAsk(msg, all), today = new Date().toISOString().slice(0, 10);
+  const w = NS.newScheduleIntent(msg);
+  const openWizard = !named && w?.wizard && app.wsOpen;
+  const t = openWizard ? null : templateAsk(msg, all), today = new Date().toISOString().slice(0, 10);
   if (t) {
     const res = buildTemplate(app.E, t.template, t.params, t.start ? { start: t.start } : {}, today), name = templateName(t.template, t.params), p: any = res.project;
     const action = { kind: 'open_template', name: t.template.name, params: t.params, start: res.startDate };
@@ -199,7 +201,6 @@ async function templateReply(app: any, msg: string, _f: any, named: boolean) {
       '', 'Nothing is created yet. Accept opens it as a new project (Undo removes it); Reject leaves everything as it is.', '', `Source: template library (built-in and this browser's own), engine CPM of the preview.`].join('\n'),
     { proposal: { id: 'tp' + Date.now(), status: 'pending', summary: 'Open ' + name + ' as a new project', action, editCount: 1, matches: [], edits: [{ raw: true, activityId: '—', activityName: name, field: 'new project', before: '—', after: `${p.activities.length} activities, finish ${dmy(res.finish)}` }] } });
   }
-  const w = NS.newScheduleIntent(msg);
   if (!named && w && app.wsOpen) { app.wsOpen('F190', { prefill: w }); return NS.prefillReply(w); } // NS-09: the wizard prefilled from the sentence
   const own = all.slice(2), built = all.slice(0, 2);
   const asks = /^\s*(?:which|what|list|show)\b|\bavailable\b/i.test(msg);

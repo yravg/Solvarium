@@ -19,6 +19,7 @@ import { reviewIntent } from '../analysis/drafts/reviewDrafts.ts';
 import { CLAIM_ROUTES } from './claims.ts';
 import { FILE_ROUTES } from './filesChat.ts';
 import { PLAN_ROUTES } from './planChat.ts';
+import { newScheduleIntent } from '../analysis/newschedule/intent.ts';
 import { requireAgentWasm, wasmAgentAnswers } from '../engine/agentWasmBridge.ts';
 
 export interface AnswerRouteSpec {
@@ -74,7 +75,11 @@ export const ANSWER_ROUTES: readonly AnswerRouteSpec[] = [
   ...PLAN_ROUTES, // WF-T17 (agent/planChat.js): pre-submission QA, lag / constraint fixes, driving path review, calendars, codes, crews, templates, new schedule
 ];
 // "Open the look-ahead", "where is the TIA", "how do I export": a navigation request is the catalogue's (opens the window), never an answer route
-export const routeAnswer = (msg: string): string | null => { const m = String(msg || ''); if (ASK_FOR.test(m)) return null; return (ANSWER_ROUTES.find((r) => r.test(m)) || {} as Partial<AnswerRouteSpec>).key || null; };
+export const routeAnswer = (msg: string): string | null => {
+  const m = String(msg || '');
+  if (ASK_FOR.test(m)) return newScheduleIntent(m)?.wizard ? 'newsched' : null;
+  return (ANSWER_ROUTES.find((r) => r.test(m)) || {} as Partial<AnswerRouteSpec>).key || null;
+};
 export const routeOf = (key: string): AnswerRouteSpec | null => ANSWER_ROUTES.find((r) => r.key === key) || null;
 
 export { examplesFor, CONSTRUCTION_EXAMPLES } from './answerExamples.ts';
