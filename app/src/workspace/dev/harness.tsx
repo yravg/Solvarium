@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import App from '../../App.tsx';
 import { installAppDialogHost } from '../../views/AppDialogHost.tsx';
 import '../../styles.css';
+import '../../design/ui/ui.css';
 import { loadWsStrings } from '../strings.js';
 import { makeApi } from '../api.js';
 import { collectFeatures } from '../registry.js';
