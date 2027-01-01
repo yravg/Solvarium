@@ -48,7 +48,7 @@ export default function HomeLowerStrip({ app, v, open, ask, onReview }: HomeLowe
   const toGantt = () => app.setState({ tab: 'gantt', menu: null });
   return (
     <section className="home-sec home-strip" aria-label={tr('ws.home.od.strip')} data-testid="home-strip">
-      <div className="home-strip-tabs" role="tablist" aria-label={tr('ws.home.od.strip')} onKeyDown={onKey}>
+      <div className="home-strip-tabs" role="tablist" aria-label={tr('ws.home.od.strip') + ' ' + tr('ws.home.od.q_tabs')} onKeyDown={onKey}>
         {S.STRIP_TABS.map((t: string) => (
           <button key={t} type="button" role="tab" id={'home-strip-tab-' + t} aria-controls={'home-strip-panel-' + t} aria-selected={tab === t} tabIndex={tab === t ? 0 : -1}
             ref={(el) => { refs.current[t] = el; }} data-testid={'home-strip-tab-' + t} onClick={() => pick(t)}>

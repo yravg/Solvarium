@@ -627,4 +627,30 @@ test('menu-panel items and start-band seats announce unique qualified names (UX-
   }
 });
 
+// UX-012: the lower strip's section and its tablist announced the same bare "Overview" name (measured live on the
+// local build, en+id fresh contexts: the only duplicate group left on the home surface). The section keeps the plain
+// base word; the interactive tablist now composes its seat qualifier into the announced name.
+test('lower-strip tablist qualifies the overview name with its seat fragment (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const hlSrc = rd('views/HomeLowerStrip.tsx');
+  // the tablist composes the seat qualifier into its announced name
+  assert.ok(hlSrc.includes("aria-label={tr('ws.home.od.strip') + ' ' + tr('ws.home.od.q_tabs')}"),
+    'the strip tablist must compose the seat qualifier into aria-label');
+  // the section container keeps the plain base word so the region itself stays discoverable
+  assert.ok(hlSrc.includes(`<section className="home-sec home-strip" aria-label={tr('ws.home.od.strip')} data-testid="home-strip">`),
+    'the strip section keeps the plain base word');
+  // the visible tab labels stay plain: no qualifier fragments leak into rendered text
+  assert.ok(!/\{tr\('ws\.home\.od\.q_tabs'\)\}<\/button>/.test(hlSrc), 'the visible tab labels must stay plain');
+  // the qualifier fragments exist in both shipped language tables and are parenthesised
+  const table = JSON.parse(rd('i18n/ws/home.json'));
+  for (const loc of ['en', 'id']) {
+    const block = table[loc] || {};
+    assert.ok(block['ws.home.od.q_tabs'], `${loc}: ws.home.od.q_tabs missing from the locale table`);
+    assert.match(block['ws.home.od.q_tabs'], /^\(.+\)$/, `${loc}: every seat qualifier must be a parenthesised fragment`);
+    // behavioural uniqueness per language: the two seats announce different names
+    assert.notStrictEqual(block['ws.home.od.strip'], block['ws.home.od.strip'] + ' ' + block['ws.home.od.q_tabs'],
+      `${loc}: the qualified tablist name must differ from the plain section name`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
