@@ -4,6 +4,7 @@
 // Used by test-surface.mjs (docs/registry/README.md, Surface map). Only opens things: it never clicks a delete, reset, close-project or sign-out control.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
 
 const SKIP = /delete|remove|reset|clear|close|logout|sign-?(in|out)|purge|wipe|discard|revoke|hdr-more/i;
 // the map must say what it could not check: skipped, failed and timedOut come back with the controls
@@ -59,8 +60,23 @@ export async function crawl(url, { log = () => {} } = {}) {
     await p.click(T(g), { timeout: 2000 }).catch(miss(g)); await p.waitForTimeout(250); await collect('tab ' + g);
     await popups('.ribbon', 'tab ' + g);
     const o = p.locator(T('rb-overflow')); if (await o.count()) { await o.click().catch(() => {}); await p.waitForTimeout(150); await collect('tab ' + g + ' > More'); await esc(); }
-    for (const t of ['rb-guided', 'rb-generate']) if (await p.locator(T(t)).count()) { // nav merge (ADR 0009): the Guided review and Generate toggles bring their own strips
-      await p.click(T(t)).catch(miss(t)); await p.waitForTimeout(250); await collect('tab ' + g + ' > ' + t); await p.click(T(t)).catch(() => {}); await p.waitForTimeout(100);
+    for (const t of ['rb-guided', 'rb-generate']) if (await p.locator(T(t)).count()) {
+      await p.click(T(t)).catch(miss(t)); await p.waitForTimeout(250); await collect('tab ' + g + ' > ' + t);
+      if (t === 'rb-guided') {
+        const projects = p.getByTestId('fuse-tab:projects');
+        await projects.click({ timeout: 2000 }).catch(miss('Guided review > Projects'));
+        await p.locator('.tbx[data-tb^="fuse.s1-"]').first().waitFor({ state: 'attached', timeout: 2500 }).catch(miss('Guided review project toolbars'));
+        await collect('Guided review > Projects');
+        const overflow = p.getByTestId('rb-overflow');
+        if (await overflow.isVisible()) {
+          await overflow.click().catch(miss('Guided review overflow'));
+          await p.getByTestId('rb-overflow-pop').waitFor({ timeout: 2500 }).catch(miss('Guided review overflow contents'));
+          await collect('Guided review > Projects > More');
+          await esc();
+        }
+      }
+      if (await p.getByTestId(t).isVisible()) await p.click(T(t)).catch(() => {});
+      await p.waitForTimeout(100);
     }
     await app(() => window.__wsApp.setState({ tab: 'gantt', menu: null })); await p.waitForTimeout(100);
   }
@@ -77,10 +93,11 @@ export async function crawl(url, { log = () => {} } = {}) {
     await p.click(T('rb-file'));
     for (const n of await p.$$eval('[data-testid^="file-n-"]', s => s.map(e => e.dataset.testid))) { await p.click(T(n)); await p.waitForTimeout(80); await collect('File > ' + n); }
     await p.click(T('file-back'));
-  } else if (await p.locator(T('rb-menus-btn')).count()) {
+  }
+  if (await p.getByTestId('rb-menus-btn').isVisible()) {
     await p.click(T('rb-menus-btn')); await p.waitForTimeout(100);
-    const rows = await p.locator(T('rb-menus-menu') + ' [role=menuitem]').count();
-    for (let i = 0; i < rows; i++) { await p.locator(T('rb-menus-menu') + ' [role=menuitem]').nth(i).hover().catch(() => {}); await p.waitForTimeout(120); await collect('Menus'); }
+    const rows = p.locator(T('rb-menus-menu') + ' > [role=menuitem]');
+    for (const row of await rows.all()) { await row.hover().catch(miss('Menus hover')); await p.waitForTimeout(120); await collect('Menus'); }
     await esc();
   }
   log('ribbon ' + seen.size);
@@ -178,6 +195,33 @@ export async function crawl(url, { log = () => {} } = {}) {
     await p.keyboard.press('Escape');
   }
   log('mode toolbars ' + seen.size);
+
+  await alive();
+  if (await workspace.getAttribute('data-mode') !== 'solvarium') {
+    await modeSwitcher.click();
+    await p.getByTestId('mode-solvarium').click();
+    await p.locator(T('ws-host') + '[data-mode="solvarium"]').waitFor({ timeout: 2500 });
+  }
+  await openDemoFromSwitcher(p, 'SP-ROAD-5');
+  await app(() => {
+    const a = window.__wsApp;
+    a.setState(s => ({ tab: 'timecost', sub: { ...s.sub, timecost: 'crash' }, menu: null }));
+  });
+  const collectTimeCost = async (id, result, via) => {
+    await p.getByTestId(id).click({ timeout: 3000 }).catch(miss(id));
+    await p.getByTestId(result).waitFor({ timeout: 3000 }).catch(miss(result));
+    await collect(via);
+  };
+  await p.getByTestId('tc-crash').waitFor({ timeout: 6000 }).catch(miss('priced Crash screen'));
+  await collect('priced schedule > Crash');
+  await collectTimeCost('tc-low-compare', 'tc-compare', 'priced schedule > Crash > Scenario comparison');
+  await collectTimeCost('tc-low-cut', 'tc-accel-open', 'priced schedule > Crash > Manual cut');
+  await collectTimeCost('tc-accel-open', 'tc-cut-editor', 'priced schedule > Candidates');
+  for (const [view, result] of [['seq', 'tc-seq'], ['log', 'tc-changelog'], ['export', 'tc-accel-export']]) {
+    await collectTimeCost('tc-side-' + view, result, 'priced schedule > Candidates > ' + view);
+  }
+  log('priced schedule ' + seen.size);
+
   await b.close();
   return { controls: Object.fromEntries([...seen].sort(([a], [z]) => a.localeCompare(z))), skipped: [...new Set(skipped)], failed: [...new Set(failed)], timedOut };
 }
