@@ -9,7 +9,12 @@ import { openDemoFromSwitcher } from './lib/open-demo.ts';
 const SKIP = /delete|remove|reset|clear|close|logout|sign-?(in|out)|purge|wipe|discard|revoke|hdr-more/i;
 // the map must say what it could not check: skipped, failed and timedOut come back with the controls
 // a row, an activity or a project id in a test id is data: gt-row-A3 and gt-row-A4 are one control
-export const norm = (id) => id.replace(/^file-(bar-|reports-)/, '$1').replace(/-[A-Z]{0,3}\d+$/, '-*').replace(/-(north|south|riverside)[\w-]*$/i, '-*');
+const TIME_COST_ACTIVITY = /^(tc-cand(?:-crashdur|-ncost|-ccost)?|tc-row-(?:cost|days|measure))-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/;
+export const norm = (id) => {
+  const candidate = TIME_COST_ACTIVITY.exec(id);
+  if (candidate) return candidate[1] + '-*';
+  return id.replace(/^file-(bar-|reports-)/, '$1').replace(/-[A-Z]{0,3}\d+$/, '-*').replace(/-(north|south|riverside)[\w-]*$/i, '-*');
+};
 
 export async function crawl(url, { log = () => {} } = {}) {
   const { chromium } = await import('playwright');
