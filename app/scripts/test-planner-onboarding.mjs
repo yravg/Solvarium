@@ -14,6 +14,7 @@ import {
   markTourDone,
   plannerProgress,
   shouldShowWelcome,
+  projectSignature,
 } from '../src/onboarding/plannerOnboarding.ts';
 import { GUIDED_TOURS, getGuidedTour, getTourStep, roleNoteForStep } from '../src/onboarding/guidedTours.ts';
 import { getScreenHelp } from '../src/onboarding/screenHelp.ts';
@@ -159,6 +160,16 @@ test('toolbar tooltips include P6 equivalents', () => {
   assert.equal(formatToolbarTip('tab:gantt', 'Activity Gantt'), 'Activity Gantt (P6: Activities + Gantt Chart)');
   assert.equal(formatToolbarTip('lk:pinput', 'Performance input'), 'Performance input (P6: Update Progress / Data Date)');
   assert.equal(formatToolbarTip('unknown:key', 'Custom'), 'Custom');
+});
+
+test('UX-005: project signature moves only on a real project open', () => {
+  assert.equal(projectSignature(null), '|');
+  assert.equal(projectSignature({}), '|');
+  // version/cutoff advancement, baseline saves and data-date edits keep the same identity
+  assert.equal(projectSignature({ key: 'construction', code: 'PRJ' }), projectSignature({ key: 'construction', code: 'PRJ' }));
+  // opening another project (demo load, confirmed import, switcher) changes it
+  assert.notEqual(projectSignature({ key: 'construction' }), projectSignature({ key: 'custom', code: 'DEMO-MEUPREDIO' }));
+  assert.notEqual(projectSignature({ key: 'a', code: 'X' }), projectSignature({ key: 'a' }));
 });
 
 console.log(`✓ planner onboarding unit suite passed (${passed} tests)`);

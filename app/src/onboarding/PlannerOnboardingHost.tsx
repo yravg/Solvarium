@@ -22,6 +22,7 @@ import {
   roleText,
   stepText,
   startGuidedTour,
+  projectSignature,
 } from './plannerOnboarding.ts';
 import { GUIDED_TOURS, getTourStep, roleNoteForStep, tourTitle, tourStepTitle, tourStepBody } from './guidedTours.ts';
 import { openGuideById } from '../help/plannerGuidesMap.ts';
@@ -34,6 +35,7 @@ import './planner-onboarding.css';
 
 export interface PlannerOnboardingHostApp {
   project?: {
+    key?: string;
     code?: string;
     dataDate?: number;
     activities?: unknown[];
@@ -142,6 +144,19 @@ export default function PlannerOnboardingHost({ app }: PlannerOnboardingHostProp
     if (priorProgress.current && priorProgress.current.code === projectCode && Number(dataDate) > Number(priorProgress.current.date ?? 0)) tickPlannerStep('progress');
     priorProgress.current = { code: projectCode, date: dataDate };
   }, [projectCode, dataDate, baseline, importSummary, tab, project?._learnSandbox]);
+
+  // UX-005: opening a project yields the dock. When the open project's identity changes (demo load,
+  // confirmed import, switcher), the checklist minimizes to its pill instead of covering the new
+  // workspace; the pill (or the Help menu) brings it straight back.
+  const projectSigRef = React.useRef<string | null>(null);
+  useEffect(() => {
+    if (!project || project._learnSandbox) return;
+    const sig = projectSignature(project);
+    const prev = projectSigRef.current;
+    projectSigRef.current = sig;
+    if (prev === null || prev === sig) return;
+    setChecklistOpen(false);
+  }, [project]);
 
   useEffect(() => {
     if (!checkingReport) return;
