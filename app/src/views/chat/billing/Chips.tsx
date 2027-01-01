@@ -83,7 +83,7 @@ export function BillingSwitch({ api, me, mode, streaming = false, byok, store, o
   };
   return (
     <span className="cbill cb-in">
-      <span className={'c-seg' + (streaming ? ' lk' : '')} role="group" aria-label={tr('ws.cbill.billing')} title={streaming ? tr('ws.cbill.switch_locked') : undefined} data-testid="cbill-switch">
+      <span className={'c-seg' + (streaming ? ' lk' : '')} role="group" aria-label={tr('ws.cbill.billing') + ' ' + tr('ws.cbill.q_mode')} title={streaming ? tr('ws.cbill.switch_locked') : undefined} data-testid="cbill-switch">
         <button type="button" aria-pressed={cur === 'credits'} aria-disabled={streaming || undefined} onClick={() => pick('credits')} data-testid="cbill-mode-credits"><Ic n="coin" />{tr('ws.cbill.use_credits')}</button>
         <button type="button" aria-pressed={cur === 'byok'} aria-disabled={streaming || undefined} onClick={() => pick('byok')} data-testid="cbill-mode-byok"><Ic n="key" />{tr('ws.cbill.use_key')}</button>
       </span>

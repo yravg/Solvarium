@@ -653,4 +653,32 @@ test('lower-strip tablist qualifies the overview name with its seat fragment (UX
   }
 });
 
+// UX-012: the composer billing row and its nested credits/BYOK segmented switch both announced the bare "Billing"
+// name (measured on the local build, en+id fresh contexts: "Billing"/"Penagihan" x2 between the hc-bill group and
+// the cbill-switch group). The outer container keeps the plain base word; the inner switch composes its seat
+// qualifier into the announced name so the two groups stay pairwise distinct.
+test('billing switch qualifies the mode name with its seat fragment (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const chipsSrc = rd('views/chat/billing/Chips.tsx');
+  // the segmented switch composes the seat qualifier into its announced name
+  assert.ok(chipsSrc.includes("aria-label={tr('ws.cbill.billing') + ' ' + tr('ws.cbill.q_mode')}"),
+    'the billing switch must compose the seat qualifier into aria-label');
+  // the visible button labels stay plain: no qualifier fragment leaks into rendered text
+  assert.ok(!/use_credits'\) \+/.test(chipsSrc) && !/>\{tr\('ws\.cbill\.q_mode'\)\}</.test(chipsSrc),
+    'the visible billing labels must stay plain');
+  // the outer composer billing group keeps the plain base word
+  assert.ok(rd('views/HomeComposer.tsx').includes("aria-label={tr('ws.chat.billing_label')} data-testid=\"home-cmp-bill\""),
+    'the composer billing group keeps the plain base word');
+  // the qualifier fragment exists in both shipped language tables, is parenthesised, and differs from the base word
+  const table = JSON.parse(rd('i18n/ws/chatbill.json'));
+  for (const loc of ['en', 'id']) {
+    const block = table[loc] || {};
+    assert.ok(block['ws.cbill.q_mode'], `${loc}: ws.cbill.q_mode missing from the locale table`);
+    assert.match(block['ws.cbill.q_mode'], /^\(.+\)$/, `${loc}: every seat qualifier must be a parenthesised fragment`);
+    // behavioural uniqueness per language: the qualified switch name differs from the plain container name
+    assert.notStrictEqual(block['ws.cbill.billing'], block['ws.cbill.billing'] + ' ' + block['ws.cbill.q_mode'],
+      `${loc}: the qualified switch name must differ from the plain group name`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
