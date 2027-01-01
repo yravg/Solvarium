@@ -437,7 +437,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             </button>
           ) : null}
           <div className="seg" data-testid="gantt-modes">
-            {v.gtModeChips.map(mc => <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={'gantt-mode-' + mc.key} onClick={mc.onClick} title={mc.reason || mc.label} aria-label={mc.label} aria-pressed={!!mc.on} disabled={!!mc.off}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}{!inFocus ? <span className="lbl">{mc.label}</span> : null}{mc.lock ? <G n="lock" s={11} /> : null}</button>)}
+            {v.gtModeChips.map(mc => { const qn = mc.label + ' ' + tr('ws.gt.q_mode'); return <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={'gantt-mode-' + mc.key} onClick={mc.onClick} title={mc.reason || qn} aria-label={qn} aria-pressed={!!mc.on} disabled={!!mc.off}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}{!inFocus ? <span className="lbl">{mc.label}</span> : null}{mc.lock ? <G n="lock" s={11} /> : null}</button>; })}
           </div>
           {v.gtActMode ? GSEP : null}
           {v.gtActMode ? <WsEmbed app={app} kind="filters" mode="gantt" /> : null}

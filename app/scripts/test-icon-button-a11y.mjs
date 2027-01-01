@@ -229,4 +229,30 @@ test('toolbar, favourites and inspector controls qualify their names with their 
   }
 });
 
+// UX-012: the chart-mode segment may never again announce the same bare word as the ribbon view items -
+// each segment composes its container qualifier from the shipped tables ("(chart mode)"/"(mode grafik)"),
+// the visible labels stay plain, and every seat on one screen resolves to a unique accessible name.
+test('chart-mode segment controls qualify their names with their container (UX-012)', () => {
+  const table = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/a11y.json'), 'utf8'));
+  for (const loc of ['en', 'id']) {
+    const v = (table[loc] || {})['ws.gt.q_mode'];
+    assert.ok(v, `${loc}: ws.gt.q_mode missing from a11y.json`);
+    assert.ok(loc === 'en' ? /\(chart mode\)/.test(v) : /\(mode grafik\)/.test(v), `${loc}: ws.gt.q_mode must carry its container qualifier`);
+  }
+  const gtSrc = fs.readFileSync(path.join(SRC, 'views/GanttTab.jsx'), 'utf8');
+  assert.ok(gtSrc.includes("mc.label + ' ' + tr('ws.gt.q_mode')"), 'the chart-mode chips must compose their container qualifier into the accessible name');
+  assert.ok(gtSrc.includes('<span className="lbl">{mc.label}</span>'), 'the visible chip label must stay plain while only the accessible name is qualified');
+  // behavioural uniqueness: no two seats on the toolbar resolve to the same accessible name in either language
+  const t = (loc, key) => (table[loc] || {})[key];
+  for (const loc of ['en', 'id']) {
+    const chipNames = ['act', 'res', 'tl', 'mat'].map((k) => t(loc, 'ws.gt.mode_' + k) + ' ' + t(loc, 'ws.gt.q_mode'));
+    assert.equal(new Set(chipNames).size, 4, `${loc}: the four chart-mode chips must announce four different names`);
+    const ribbonNames = ['act', 'res', 'tl', 'mat'].map((k) => t(loc, 'ws.gt.mode_' + k));
+    for (const c of chipNames) assert.ok(!ribbonNames.includes(c), `${loc}: qualified chip names must differ from the bare ribbon item names`);
+    for (const k of ['act', 'res', 'tl', 'mat']) {
+      assert.ok(chipNames[['act', 'res', 'tl', 'mat'].indexOf(k)].startsWith(t(loc, 'ws.gt.mode_' + k) + ' '), `${loc}: qualified names keep the base word first`);
+    }
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
