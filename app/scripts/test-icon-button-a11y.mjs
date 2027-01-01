@@ -122,4 +122,22 @@ test('the variable-load chip is a named, operable button wired in every header v
   assert.ok(hdrSrc.includes('const openLevelControls ='), 'GroupedHeader must define the shared level-controls opener');
 });
 
+// UX-012: every toolbar-cluster chevron must announce the cluster it opens - the generic "Add or remove buttons"
+// name alone is shared by up to five controls on one screen (Gantt/Data/Reports), so each button qualifies it
+// with its own cluster label. Both fragments come from the shipped i18n tables; no new keys are introduced.
+test('toolbar-menu chevrons qualify the generic name with their cluster label (UX-012)', () => {
+  const ribSrc = fs.readFileSync(path.join(SRC, 'workspace/shell/Ribbon.jsx'), 'utf8');
+  assert.ok(ribSrc.includes("const tbMenuName = tr('ws.rb.buttons') + ': ' + b.c.label;"), 'the cluster chevron must compose the qualified name from the cluster label');
+  assert.ok(/title=\{tbMenuName\} aria-label=\{tbMenuName\}/.test(ribSrc), 'the cluster chevron must wire the qualified name through title + aria-label');
+  assert.ok(!/<button[^>]*aria-label=\{tr\('ws\.rb\.buttons'\)\}/.test(ribSrc), 'no toolbar-menu chevron may keep the bare generic accessible name');
+  // the qualifier fragments exist in both shipped language tables
+  const w2 = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/w2.json'), 'utf8'));
+  for (const loc of ['en', 'id']) {
+    const block = w2[loc] || {};
+    assert.ok(block['ws.rb.buttons'], `${loc}: ws.rb.buttons missing from the locale table`);
+    assert.ok(block['ws.rb.c_screens'] && block['ws.rb.c_edit'], `${loc}: the cluster-label keys behind the qualifier must exist`);
+    assert.notStrictEqual(block['ws.rb.buttons'], block['ws.rb.c_edit'], `${loc}: the generic name must differ from any single cluster label`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

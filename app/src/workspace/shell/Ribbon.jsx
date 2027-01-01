@@ -407,6 +407,9 @@ function Bars({ app, tabs, m, ctx, rp, iconOnly, special, gid, bars, extra }) {
   const openAt = (key) => (e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu && menu.id === key ? null : { id: key, x: r.left, y: r.bottom + 4 }); };
   const bar = (b, edge) => {
     const items = b.c.items.filter(it => tbOn(rp, b.id, it) && (edge || it.special || (!seen.has(it.key) && seen.add(it.key))));
+    // UX-012: the generic "Add or remove buttons" name alone is shared by every toolbar chevron on the
+    // screen - each one announces the cluster it opens so no two controls carry the same accessible name.
+    const tbMenuName = tr('ws.rb.buttons') + ': ' + b.c.label;
     return (
       <React.Fragment key={b.id}>
       <div className={'tbx' + (b.c.id === 'subs' ? ' rb-cl-subs' : '') + (maintain && b.gid === gid ? ' grp-cur' : '')} data-style={b.style} data-tb={b.id} data-gid={b.gid} data-testid={(edge ? 'rb-edge-tb-' : 'rb-tb-') + b.id.replace('.', '-')}>
@@ -414,7 +417,7 @@ function Bars({ app, tabs, m, ctx, rp, iconOnly, special, gid, bars, extra }) {
         <div className="tb-col">
           <div className="rb-items">{items.map(it => (it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} iconOnly={iconOnly} />))}</div>
         </div>
-        {edge ? null : <button type="button" className={'tbd' + (menu && menu.id === b.id ? ' on' : '')} data-testid={'rb-tb-menu-' + b.id.replace('.', '-')} title={tr('ws.rb.buttons')} aria-label={tr('ws.rb.buttons')} aria-haspopup="menu" aria-expanded={menu && menu.id === b.id ? 'true' : 'false'} onClick={openAt(b.id)}><G n="chevd" s={10} /></button>}
+        {edge ? null : <button type="button" className={'tbd' + (menu && menu.id === b.id ? ' on' : '')} data-testid={'rb-tb-menu-' + b.id.replace('.', '-')} title={tbMenuName} aria-label={tbMenuName} aria-haspopup="menu" aria-expanded={menu && menu.id === b.id ? 'true' : 'false'} onClick={openAt(b.id)}><G n="chevd" s={10} /></button>}
       </div>
       </React.Fragment>
     );
