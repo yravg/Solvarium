@@ -87,15 +87,22 @@ const box = (pg, sel) => pg.locator(sel).first().boundingBox();
 
 // ---- side menu: chats, groups, search, rename, pin, delete with Undo, New chat, folded groups
 {
-  const { ctx, pg, errs } = await fresh();
-  const NOW = Date.now(), DAY = 86400000;
-  await pg.evaluate(({ NOW, DAY }) => {
+  const { ctx, pg, errs } = await fresh(async page => {
+    // Keep the history flow inside the first hour, when subtracting 25 hours can skip Yesterday.
+    const midnightPlus30 = await page.evaluate(() => +new Date(2026, 11, 31, 0, 30));
+    await page.clock.setFixedTime(midnightPlus30);
+  });
+  await pg.evaluate(() => {
+    const NOW = Date.now(), DAY = 86400000;
+    const yesterday = new Date(NOW);
+    yesterday.setDate(yesterday.getDate() - 1);
+    yesterday.setHours(12, 0, 0, 0);
     const mk = (id, title, ago, extra = {}) => ({ id, title, project: '', version: '', preset: null, created: NOW - ago, updated: NOW - ago, turns: [{ role: 'user', text: title, t: 1 }, { role: 'agent', text: 'ok', t: 2 }], ...extra });
-    const list = [mk('c1', 'Delay Groundworks scenarios', 60000), mk('c2', 'Weekly look-ahead', 120000, { pinned: true }), mk('c3', 'Holiday calendar check', DAY + 3600000), mk('c4', 'Import the P6 XER', 3 * DAY, { pinned: true }), mk('c5', 'Level resources for Crew B', 2 * DAY), mk('c6', 'Old one', 40 * DAY)];
+    const list = [mk('c1', 'Delay Groundworks scenarios', 60000), mk('c2', 'Weekly look-ahead', 120000, { pinned: true }), mk('c3', 'Holiday calendar check', NOW - yesterday.getTime()), mk('c4', 'Import the P6 XER', 3 * DAY, { pinned: true }), mk('c5', 'Level resources for Crew B', 2 * DAY), mk('c6', 'Old one', 40 * DAY)];
     const app = window.__wsApp; list.forEach(s => app.sessions.remove(s.id));
     localStorage.setItem('airl.agent.sessions.v1', JSON.stringify([...list, ...JSON.parse(localStorage.getItem('airl.agent.sessions.v1') || '[]')]));
     app.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1 } }));
-  }, { NOW, DAY });
+  });
   const history = pg.getByTestId('home-history-pane');
   if (!await history.isVisible()) await pg.getByTestId('home-hist-toggle').click();
   await history.getByTestId('home-chat-c1').waitFor();
