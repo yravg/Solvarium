@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const { chromium } = createRequire(new URL('../package.json', import.meta.url))('playwright');
 import { openTab, activeTab } from './nav-lib.mjs';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33044';
 let fails = 0;
@@ -16,6 +17,7 @@ const hdrH = (pg) => pg.$eval('.gtop', e => Math.round(e.getBoundingClientRect()
 
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1920, height: 900 } })).newPage();
+await seedReturningPlanner(page);
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await page.goto(BASE);
@@ -25,7 +27,7 @@ await page.waitForSelector('[data-testid="hdr-group-plan"]');
 const h0 = await hdrH(page);
 const row0 = await page.$eval('.gt-row', e => Math.round(e.getBoundingClientRect().height)); // the header row itself; the ribbon below it follows its own fold state
 let cur = await ids(page);
-await page.evaluate(() => { localStorage.setItem('schedmate.favs', JSON.stringify({ quick: 'six' })); }); await page.reload(); await page.waitForSelector('[data-testid="hdr-quick"]'); await page.waitForTimeout(800); cur = await ids(page); // a template: the default is the Spider toolbar, tested in test-favs-ui
+await page.evaluate(() => { localStorage.setItem('solv.favs', JSON.stringify({ quick: 'six' })); }); await page.reload(); await page.waitForSelector('[data-testid="hdr-quick"]'); await page.waitForTimeout(800); cur = await ids(page); // a template: the default is the Spider toolbar, tested in test-favs-ui
 ok(JSON.stringify(cur) === JSON.stringify(['hdr-pin-cmd-insert-row', 'hdr-pin-cmd-link-selected', 'hdr-pin-cmd-critical-path', 'hdr-pin-cmd-data-date', 'hdr-pin-f-F66', 'hdr-pin-f-F47']), 'default pins are the mock six (Add, Link, Critical path, Data date, Monte Carlo, Export): ' + cur.join(', '));
 ok((await page.locator('[data-testid="hdr-pin-add"]').count()) === 1, 'dashed + button is there');
 const lbl = await page.locator('[data-testid="hdr-pin-cmd-link-selected"]').getAttribute('aria-label');
@@ -58,6 +60,7 @@ await page.waitForSelector('#wq-tool-slot [data-testid="gantt-toolbar"]'); const
 
 // unpin from the pin's own menu (right-click), Esc closes the menu
 await page.click('[data-testid="hdr-pin-cmd-data-date"]', { button: 'right' });
+await page.getByTestId('hdr-pin-menu').waitFor();
 ok(await page.isVisible('[data-testid="hdr-pin-menu"]'), 'right-click on a pin opens its menu');
 await page.keyboard.press('Escape');
 ok(!(await page.isVisible('[data-testid="hdr-pin-menu"]')), 'Esc closes the pin menu');
@@ -82,7 +85,20 @@ ok((await hdrH(page)) === hG, 'header height unchanged after pin (' + hG + ')');
 
 // pin from the Icons mode as well
 await page.click('[data-testid="rb-style"]'); await page.click('[data-testid="bar-item-icons"]');
-await page.click('[data-testid="rb-gv-tl"]', { button: 'right' });
+const viewMenu = page.getByTestId('oe-menu-view');
+if (await viewMenu.isVisible()) await viewMenu.click();
+else if (await page.getByTestId('ribbon').getAttribute('data-group') !== 'schedule') await page.getByTestId('hdr-group-schedule').click();
+await page.locator('[data-testid="ribbon"][data-mode="icons"][data-group="schedule"]').waitFor();
+const timeline = page.locator('[data-testid="ribbon"] [data-pin="gv:tl"]');
+if (!(await timeline.count())) {
+  await page.getByTestId('rb-tb-menu-schedule-display').click();
+  const choices = page.getByTestId('rb-tb-pop').getByRole('menuitemcheckbox');
+  const chooseTimeline = choices.filter({ hasText: /^Timeline$/ });
+  if (!(await chooseTimeline.count())) console.log('Display toolbar choices: ' + (await choices.allInnerTexts()).join(', '));
+  await chooseTimeline.click();
+  await page.keyboard.press('Escape');
+}
+await timeline.click({ button: 'right' });
 await page.click('[data-testid="rb-ctx-pin"]');
 cur = await ids(page);
 ok(cur[cur.length - 1] === 'hdr-pin-gv-tl', 'Icons mode right-click pins Timeline');
@@ -96,10 +112,16 @@ ok(JSON.stringify(await ids(page)) === JSON.stringify(before), 'pins survive a r
 
 // pinned Gantt pin = same effect as the ribbon button
 await openTab(page, 'Projects');
-await page.click('[data-testid="hdr-pin-tab-gantt"]');
+const ganttPin = page.getByTestId('hdr-pin-tab-gantt');
+if (await ganttPin.isVisible()) await ganttPin.click();
+else {
+  await page.getByTestId('hdr-pin-more').click();
+  await page.getByTestId('hdr-pin-more-tab-gantt').click();
+}
 ok(await activeTab(page) === 'Gantt', 'pinned Gantt opens the Gantt screen');
 
 // move right / left
+if (!(await ganttPin.isVisible())) await page.setViewportSize({ width: 2400, height: 980 });
 await page.click('[data-testid="hdr-pin-tab-gantt"]', { button: 'right' });
 await page.click('[data-testid="hdr-pin-menu"] >> text=Move left');
 const moved = await ids(page);
@@ -121,7 +143,7 @@ await page.click('[data-testid="hdr-pin-menu"] [data-testid="hdr-pin-menu-f-F43"
 ok((await ids(page)).includes('hdr-pin-f-F43') === had, 'and toggled back');
 
 // stale or hostile storage never throws
-await page.evaluate(() => { localStorage.removeItem('schedmate.favs'); localStorage.setItem('schedmate.ribbon', JSON.stringify({ pins: ['nope:1', 5, 'tab:gantt', 'tab:gantt', null] })); }); // no Quick template, so the saved list is the one in use
+await page.evaluate(() => { localStorage.removeItem('solv.favs'); localStorage.setItem('solv.ribbon', JSON.stringify({ pins: ['nope:1', 5, 'tab:gantt', 'tab:gantt', null] })); }); // no Quick template, so the saved list is the one in use
 await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
 ok(JSON.stringify(await ids(page)) === JSON.stringify(['hdr-pin-tab-gantt']), 'unknown keys are skipped, duplicates and non-strings dropped');
@@ -135,7 +157,7 @@ ok((await ids(page)).length === 0 && (await page.locator('[data-testid="hdr-pin-
 { const at = await activeTab(page), rh = await page.$eval('.gt-row', e => Math.round(e.getBoundingClientRect().height)); ok(rh === row0, 'header row height unchanged with no pins (' + rh + ' on ' + at + ', first seen ' + row0 + ')'); }
 
 // back to defaults, narrow window: label folds, header does not grow, strip does not overflow
-await page.evaluate(() => localStorage.removeItem('schedmate.ribbon'));
+await page.evaluate(() => localStorage.removeItem('solv.ribbon'));
 await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
 await page.screenshot({ path: join(process.env.TEMP || tmpdir(), 'v3-quick.png'), clip: { x: 0, y: 0, width: 1920, height: 190 } });
@@ -145,22 +167,32 @@ const fits = () => page.$eval('[data-testid="hdr-quick"]', q => { const r = q.ge
 const withPins = await rowH();
 ok(await fits(), 'at 1500 px the strip stays inside the header and keeps its + button');
 ok(await page.$$eval('.hdr-quick .qa-pin:not([hidden])', bs => { const row = bs.length ? bs[0].closest('.gt-row, .rb-row').getBoundingClientRect() : null; return !row || bs.every(b => b.getBoundingClientRect().right <= row.right + 1); }), 'at 1500 px every pin still drawn is whole inside the row (the rest are shed to the chevron menu)');
-await page.evaluate(() => localStorage.setItem('schedmate.ribbon', JSON.stringify({ pins: [] })));
+await page.evaluate(() => localStorage.setItem('solv.ribbon', JSON.stringify({ pins: [] })));
 await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
 ok(withPins === await rowH(), 'header row is as high with the strip full as with it empty at 1500 px (' + withPins + ')');
 ok(await page.$eval('.gt-row', e => e.scrollWidth <= e.clientWidth), 'the header row does not overflow sideways at 1500 px');
-await page.evaluate(() => localStorage.removeItem('schedmate.ribbon'));
+await page.evaluate(() => localStorage.removeItem('solv.ribbon'));
 await page.setViewportSize({ width: 1280, height: 800 });
 await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
+if (await activeTab(page) !== 'Gantt') await page.keyboard.press('Alt+t');
+await page.getByTestId('kpi-chips').waitFor();
 ok(await page.$eval('.gt-row', e => e.scrollWidth <= e.clientWidth), 'at 1280 px the header row does not overflow sideways');
 ok(await page.$$eval('[data-testid="kpi-chips"] .kc', ks => ks.length >= 4 && ks.every(k => k.offsetWidth > 0)), 'at 1280 px every KPI chip is drawn (Δ CPM shows only when not zero)');
 ok((await page.locator('[data-testid="hdr-search"] .t').isVisible()) && (await page.locator('[data-testid="share-toggle"] .hdr-lbl').isVisible()), 'at 1280 px Search and Share keep their labels');
 ok(await page.$eval('.hdr-quick', q => { const pins = [...q.querySelectorAll('.qa-pin')], shed = pins.filter(b => b.hidden).length; return pins.length >= 6 && (shed === 0 || q.querySelector('.qa-more').offsetWidth > 0); }), 'at 1280 px every pin is drawn or reachable from the chevron');
 // layout pill: names the layout (Today first), Presenting hides the rail and the folded inspector strip, Esc brings back the name and the panels
-ok((await page.innerText('[data-testid="hdr-layouts-next"]')) === 'Today', 'the layout pill reads Today at the start');
-for (let i = 0; i < 3; i++) await page.click('[data-testid="hdr-layouts-next"]');
+const layoutPill = page.getByTestId('hdr-layouts-next');
+ok((await layoutPill.innerText()) === 'Today', 'the layout pill reads Today at the start');
+for (const next of ['Planner', 'Reviewer', 'Presenting']) {
+  await layoutPill.click();
+  const layoutNamed = layoutPill.filter({ hasText: new RegExp('^' + next + '$') });
+  const discard = page.getByTestId('hdr-layout-save-no');
+  await layoutNamed.or(discard).waitFor();
+  if (await discard.isVisible()) await discard.click();
+  await layoutNamed.waitFor();
+}
 ok((await page.innerText('[data-testid="hdr-layouts-next"]')) === 'Presenting' && !(await page.locator('[data-testid="ws-rail"]').isVisible()) && !(await page.locator('.ws-insp-closed').isVisible()), 'Presenting hides the left rail and the inspector strip');
 await page.keyboard.press('Escape');
 ok((await page.innerText('[data-testid="hdr-layouts-next"]')) === 'Reviewer' && (await page.locator('[data-testid="ws-rail"]').isVisible()), 'Esc restores the layout name and the rail');
