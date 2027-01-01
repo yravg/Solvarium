@@ -175,7 +175,7 @@ export default function F84Window({ api, props }: { api: F84Api; props?: F84Prop
         {tab === 'review' ? <F84Review api={api as never} fmt={fmt} /> : null}
         {tab !== 'find' && tab !== 'review' ? (
           <div className="c4-row">
-            <label>{t('ws.pl2s.ref')} <select value={refOpt ? refOpt.key : ''} onChange={e => setRefKey(e.target.value)} data-testid="f84-ref" disabled={!refs.length}>
+            <label>{t('ws.pl2s.ref')} <select style={{ minWidth: '8rem' }} value={refOpt ? refOpt.key : ''} onChange={e => setRefKey(e.target.value)} data-testid="f84-ref" disabled={!refs.length}>
               {refs.map(r => <option key={r.key} value={r.key}>{r.label}</option>)}
             </select></label>
             {tab === 'chg' ? <label className="c4-check"><input type="checkbox" checked={onlyChanged} onChange={e => { setOnlyChanged(e.target.checked); setTop(0); }} data-testid="f84-only" />{t('ws.pl2s.only_changed')}</label> : null}

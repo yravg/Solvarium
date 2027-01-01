@@ -88,8 +88,8 @@ function Wizard({ api, lib, boq, save }: WizardProps) {
           <Kpi label={tr('ws.genw.scope')} value={boq ? tr('ws.genw.scope_v', { n: ((boq as { scope?: unknown[] }).scope || []).length, file: ((boq as { boq?: { file?: string } }).boq || {}).file || '' }) : tr('ws.genw.scope_none')} testid="f194-scope" />
           {!boq ? <Btn onClick={() => api.open('F186')} data-testid="f194-open-boq">{tr('ws.genw.open_boq')}</Btn> : null}
         </div>
-        <div className="c4-row">
-          <label>{tr('ws.genw.template')} <select aria-label={tr('ws.genw.template')} value={t ? t.id : ''} onChange={e => setTid(e.target.value)} data-testid="f194-tpl">{(lib.templates || []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+        <div className="c4-row" style={{ flexWrap: 'wrap' }}>
+          <label>{tr('ws.genw.template')} <select style={{ minWidth: '8rem' }} aria-label={tr('ws.genw.template')} value={t ? t.id : ''} onChange={e => setTid(e.target.value)} data-testid="f194-tpl">{(lib.templates || []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
           <Btn onClick={newT} data-testid="f194-tpl-new" disabled={!(lib.methodologies || []).length}>{tr('ws.genw.t_new')}</Btn>
           {t ? <><label>{tr('ws.genw.m_name')} <input type="text" aria-label={tr('ws.genw.m_name')} value={t.name} onChange={e => putT({ ...t, name: e.target.value })} /></label>
             <label>{tr('ws.genw.methodology')} <select aria-label={tr('ws.genw.methodology')} value={t.methodology} onChange={e => putT({ ...t, methodology: e.target.value })} data-testid="f194-tpl-meth">{lib.methodologies.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label></> : null}
