@@ -93,6 +93,19 @@
   html[data-ws-mode="p6"] .gtop[data-nav="groups"] .gt-row .hdr-search kbd,
   html[data-ws-mode="p6"] .gtop[data-nav="groups"] .gt-row .p6c-seg-cap { display: none; }
 }
+@media (min-width: 1360px) and (max-width: 1699px) {
+  html[data-ws-mode="solvarium"] .gtop[data-nav="groups"] .gt-row:not([data-hdr-right-collapsed]) {
+    padding-block: 0;
+    row-gap: 2px;
+  }
+  html[data-ws-mode="solvarium"] .gtop[data-nav="groups"] .gt-row .hdr-right-extras {
+    padding-block-start: 1px;
+  }
+  html[data-ws-mode="solvarium"] .gtop[data-nav="groups"]:has(.gt-row:not([data-hdr-right-collapsed])) .ribbon:not(.icons, .rb-ov-pop) {
+    min-height: 0;
+    padding-block: 0;
+  }
+}
 @media (min-width: 1700px) and (max-width: 1999px) {
   html[data-ws-mode="p6"] .gtop[data-nav="groups"] .gt-row .p6c-style-pair .ui-sw,
   html[data-ws-mode="p6"] .gtop[data-nav="groups"] .gt-row .hdr-search .t { display: none; }
