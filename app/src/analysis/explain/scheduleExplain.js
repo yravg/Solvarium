@@ -101,7 +101,7 @@ export function explainConstraint({ activity, whyConstraints, fmtDate }) {
   });
 }
 
-export function explainOutOfSequence({ project, activityId, fmtDate, oosRows } = {}) {
+export function explainOutOfSequence({ project, activityId, fmtDate, oosRows, activitiesById } = {}) {
   if (!project || !Array.isArray(project.activities)) return [];
   let rows = Array.isArray(oosRows) ? oosRows : [];
   if (!Array.isArray(oosRows)) {
@@ -112,7 +112,8 @@ export function explainOutOfSequence({ project, activityId, fmtDate, oosRows } =
     }
   }
   const filtered = activityId ? rows.filter(r => r.to === activityId) : rows;
-  const byId = new Map(project.activities.map(a => [a.id, a]));
+  if (!filtered.length) return [];
+  const byId = activitiesById || new Map(project.activities.map(a => [a.id, a]));
   return filtered.map(r => {
     const pred = byId.get(r.from);
     const succ = byId.get(r.to);
@@ -136,9 +137,9 @@ export function explainOutOfSequence({ project, activityId, fmtDate, oosRows } =
   });
 }
 
-export function explainActivity({ project, cpm, activityId, whyModel, totalFloat, freeFloat, critical, fmtDate, oosRows } = {}) {
+export function explainActivity({ project, cpm, activityId, whyModel, totalFloat, freeFloat, critical, fmtDate, oosRows, activitiesById } = {}) {
   if (!project || !activityId) return null;
-  const a = (project.activities || []).find(x => x.id === activityId);
+  const a = activitiesById ? activitiesById.get(activityId) : (project.activities || []).find(x => x.id === activityId);
   if (!a) return null;
   const tfNum = parseNum(totalFloat !== undefined ? totalFloat : cpm && cpm.TF ? cpm.TF[activityId] : null);
   const ffNum = parseNum(freeFloat);
@@ -200,7 +201,7 @@ export function explainActivity({ project, cpm, activityId, whyModel, totalFloat
     whyConstraints: whyModel && whyModel.constraints,
     fmtDate,
   });
-  const oosWarnings = explainOutOfSequence({ project, activityId, fmtDate, oosRows });
+  const oosWarnings = explainOutOfSequence({ project, activityId, fmtDate, oosRows, activitiesById });
 
   const hoverParts = [];
   if (tfNum != null && tfNum < 0) hoverParts.push(tr('ws.ph.exp_hov_neg', { tf: tfNum }));
