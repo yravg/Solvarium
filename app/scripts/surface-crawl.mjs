@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { openDemoFromSwitcher } from './lib/open-demo.ts';
+import { openTab } from './nav-lib.mjs';
 
 const SKIP = /delete|remove|reset|clear|close|logout|sign-?(in|out)|purge|wipe|discard|revoke|hdr-more/i;
 // the map must say what it could not check: skipped, failed and timedOut come back with the controls
@@ -25,7 +26,11 @@ export async function crawl(url, { log = () => {} } = {}) {
   const miss = (what) => () => { failed.push(what); };
   p.setDefaultTimeout(4000);
   const collect = async (via) => {
-    const ids = await p.$$eval('[data-testid]', s => s.filter(e => e.getClientRects().length).map(e => e.dataset.testid));
+    const ids = await p.$$eval('[data-testid]', elements => elements.filter(e => {
+      if (e.getClientRects().length) return true;
+      if (!e.childElementCount || getComputedStyle(e).display !== 'contents') return false;
+      return [...e.children].some(child => child.getClientRects().length && getComputedStyle(child).visibility === 'visible');
+    }).map(e => e.dataset.testid));
     for (const id of ids) { const k = norm(id); if (!seen.has(k)) seen.set(k, via); }
   };
   const app = (f, a) => p.evaluate(f, a).catch(() => null);
@@ -249,6 +254,16 @@ export async function crawl(url, { log = () => {} } = {}) {
     }
   }
   log('Riverside sample ' + seen.size);
+
+  await openTab(p, 'Dashboard').catch(miss('Riverside Dashboard navigation'));
+  const dashMore = p.getByTestId('dash-more');
+  await dashMore.waitFor({ timeout: 5000 }).catch(miss('Riverside Dashboard'));
+  if (await dashMore.isVisible()) {
+    await collect('Riverside sample > Dashboard');
+    if (await dashMore.getAttribute('aria-expanded') !== 'true') await dashMore.click().catch(miss('Dashboard More'));
+    await p.getByTestId('dash-recalc').waitFor({ timeout: 2500 }).catch(miss('Dashboard More controls'));
+    await collect('Riverside sample > Dashboard > More');
+  }
 
   await b.close();
   return { controls: Object.fromEntries([...seen].sort(([a], [z]) => a.localeCompare(z))), skipped: [...new Set(skipped)], failed: [...new Set(failed)], timedOut };
