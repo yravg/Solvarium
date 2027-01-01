@@ -17,6 +17,60 @@ export const norm = (id) => {
   return id.replace(/^file-(bar-|reports-)/, '$1').replace(/-[A-Z]{0,3}\d+$/, '-*').replace(/-(north|south|riverside)[\w-]*$/i, '-*');
 };
 
+export async function observeClassicBottomMenu(bottom, collect) {
+  const menu = bottom.getByTestId('bp-menu');
+  const list = bottom.getByTestId('bp-menu-list');
+  await menu.click();
+  try {
+    await list.waitFor({ timeout: 2500 });
+    await collect('classic bottom dock > More');
+    await list.getByTestId('bp-menu-custom').click();
+    await list.getByRole('menuitemcheckbox').first().waitFor({ timeout: 2500 });
+    await collect('classic bottom dock > More > Customise');
+  } finally {
+    if (await list.isVisible()) await menu.click();
+  }
+}
+
+export async function observeCategoryFlyouts(page, collect) {
+  const all = page.getByTestId('ws-rail-all');
+  if (!(await all.isVisible())) return;
+  const expand = await all.getAttribute('aria-expanded') !== 'true';
+  if (expand) await all.click();
+  try {
+    const ids = await page.getByTestId(/^ws-rail-cat-/).evaluateAll(nodes => nodes.map(node => node.dataset.testid));
+    for (const id of ids) {
+      const category = id.slice('ws-rail-cat-'.length);
+      await page.getByTestId(id).click();
+      await page.getByTestId('ws-fly-' + category).waitFor({ timeout: 2500 });
+      await collect('category flyout > ' + category);
+      await page.keyboard.press('Escape');
+    }
+  } finally {
+    if (expand) await all.click();
+  }
+}
+
+export async function observeRegistryWindow(page, id, collect) {
+  if (id === 'F05') {
+    const window = page.getByTestId('ws-win-F05');
+    await window.getByTestId('tab-open').click();
+    await window.getByTestId('f05-storage-sel').waitFor({ timeout: 2500 });
+    await collect('window F05 > Open from storage');
+  }
+  if (id === 'U05') {
+    const bottom = page.getByTestId('bp-window');
+    if (await bottom.getAttribute('data-panel') === 'classic') return;
+    await bottom.getByTestId('bp-panel-classic').click();
+    try {
+      await bottom.getByTestId('bpw-tab-report').waitFor({ timeout: 2500 });
+      await collect('window U05 > Bottom panel');
+    } finally {
+      await bottom.getByTestId('bp-panel-p6').click();
+    }
+  }
+}
+
 export async function crawl(url, { log = () => {} } = {}) {
   const { chromium } = await import('playwright');
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } });
@@ -140,6 +194,9 @@ export async function crawl(url, { log = () => {} } = {}) {
     if (await switcher.isVisible() && await bottom.getAttribute('data-panel') !== mode) await switcher.click().catch(miss('bottom dock ' + mode));
     await collect('bottom dock ' + mode);
     await dockTabs(['bp-tab-']);
+    if (mode === 'classic' && await bottom.getAttribute('data-panel') === 'classic') {
+      await observeClassicBottomMenu(bottom, collect).catch(miss('classic bottom dock menu'));
+    }
   }
   if (!initiallyOpen && await bottom.isVisible()) await p.keyboard.press('Control+j');
   const navigator = p.getByTestId('nav-panel'), navToggle = p.getByTestId('ws-rail-nav');
@@ -150,6 +207,7 @@ export async function crawl(url, { log = () => {} } = {}) {
     await navigator.getByTestId('nav-body').waitFor({ timeout: 4000 }).catch(miss('Navigator body'));
     await dockTabs(['ws-nav-tab-', 'nav-tab-']);
   }
+  await observeCategoryFlyouts(p, collect).catch(miss('category flyouts'));
   log('docks ' + seen.size);
 
   // every window of the registry
@@ -168,6 +226,7 @@ export async function crawl(url, { log = () => {} } = {}) {
     // lazy windows take their time: wait for real content, not a fixed pause
     await p.waitForFunction((x) => { const w = document.querySelector('[data-testid="ws-win-' + x + '"] .ws-body'); return !!w && w.innerText.trim().length > 30 && !/^Loading/.test(w.innerText.trim()); }, id, { timeout: 2500 }).catch(() => { timedOut.push(id); });
     await p.waitForTimeout(150); await collect('window ' + id);
+    await observeRegistryWindow(p, id, collect).catch(miss('window controls ' + id));
   }
   log('windows ' + seen.size);
   await alive();
