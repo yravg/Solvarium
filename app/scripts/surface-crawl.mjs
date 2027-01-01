@@ -71,6 +71,30 @@ export async function observeRegistryWindow(page, id, collect) {
   }
 }
 
+export async function observeReportNarrative(page, collect) {
+  await page.evaluate(() => new Promise(resolve => {
+    window.__wsApp.setState(s => ({ tab: 'reports', sub: { ...s.sub, reports: 'reports' }, menu: null }), resolve);
+  }));
+  await page.getByTestId('reports').waitFor({ timeout: 5000 });
+  const tab = page.getByTestId('rpt-tab-narrative');
+  if (await tab.isVisible()) await tab.click();
+  await page.getByTestId('narrative').waitFor({ timeout: 2500 });
+  await collect('Riverside sample > Reports > Draft narrative');
+}
+
+export async function observeSolverList(page, collect) {
+  await page.evaluate(() => new Promise(resolve => window.__wsApp.setState({ tab: 'settings', menu: null }, resolve)));
+  const settings = page.getByTestId('settings-window');
+  await settings.getByTestId('models-tab-bench').click();
+  try {
+    await settings.getByTestId('quality-tab-solvers').click();
+    await settings.getByTestId('solvers-list').waitFor({ timeout: 4000 });
+    await collect('Settings > Accuracy & Solvers > Solvers');
+  } finally {
+    await settings.getByTestId('settings-close').click();
+  }
+}
+
 export async function crawl(url, { log = () => {} } = {}) {
   const { chromium } = await import('playwright');
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } });
@@ -332,13 +356,9 @@ export async function crawl(url, { log = () => {} } = {}) {
     await collect(via);
   }
 
-  await p.evaluate(() => new Promise(resolve => window.__wsApp.setState({ tab: 'reports', menu: null }, resolve)));
-  const narrative = p.getByTestId('rpt-tab-narrative');
-  await narrative.click({ timeout: 5000 }).catch(miss('Riverside Reports narrative tab'));
-  await p.getByTestId('narrative').waitFor({ timeout: 2500 }).catch(miss('Riverside Reports narrative controls'));
-  await collect('Riverside sample > Reports > Draft narrative');
+  await observeReportNarrative(p, collect).catch(miss('Riverside Reports narrative'));
   await p.evaluate(() => new Promise(resolve => {
-    window.__wsApp.setState(s => ({ sub: { ...s.sub, reports: 'monthly' }, menu: null }), resolve);
+    window.__wsApp.setState(s => ({ tab: 'reports', sub: { ...s.sub, reports: 'monthly' }, menu: null }), resolve);
   }));
   await p.getByTestId('fx-monthly-mip').waitFor({ timeout: 4000 }).catch(miss('Riverside Monthly report'));
   await collect('Riverside sample > Reports > Monthly');
@@ -357,6 +377,7 @@ export async function crawl(url, { log = () => {} } = {}) {
     await p.getByTestId('dash-recalc').waitFor({ timeout: 2500 }).catch(miss('Dashboard More controls'));
     await collect('Riverside sample > Dashboard > More');
   }
+  await observeSolverList(p, collect).catch(miss('Settings solvers'));
 
   await b.close();
   return { controls: Object.fromEntries([...seen].sort(([a], [z]) => a.localeCompare(z))), skipped: [...new Set(skipped)], failed: [...new Set(failed)], timedOut };

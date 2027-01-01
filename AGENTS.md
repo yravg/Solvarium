@@ -32,7 +32,7 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
-Generated reports, Reports Workspace and F47 on `yravg/redesign-solvarium-reports` (draft PR #311). Start with `docs/handoff/report-redesign.md` for exact Aside receipts and remaining gates. The complete Surface crawl leaves 184 original IDs unresolved, with further Scheme and narrative receipts awaiting integrated confirmation. Private references live at `~/.local/share/solvarium/report-research-library/`.
+Generated reports, Reports Workspace and F47 on `yravg/redesign-solvarium-reports` (draft PR #311). Start with `docs/handoff/report-redesign.md` for exact Aside receipts and remaining gates. The complete Surface map and verified retirements leave 140 original IDs unresolved. New narrative and solver receipts await integrated confirmation. Private references live at `~/.local/share/solvarium/report-research-library/`.
 
 Item 340, focused Aside verification in PR #312. Read `docs/handoff/focused-ui-preview.md` for the one-command loop, timing and release gates.
 
