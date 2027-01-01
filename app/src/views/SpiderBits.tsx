@@ -69,15 +69,18 @@ export function SpiderLevelMenu({ lv, lead }) {
   );
 }
 
-// a warning chip: how many assignments have a load that varies over time (not modelled: the levelling books Number x Load for the whole duration)
-export function VarLoadChip({ s }) {
+// a warning chip: how many assignments have a load that varies over time (not modelled: the levelling books Number x Load for the whole duration).
+// UX-017: a real control, not a decorative label - the accessible name carries the plain-language count and list, and a click
+// opens the same levelling controls as the neighbouring Level button (onOpen comes from the header that renders it).
+export function VarLoadChip({ s, onOpen }) {
   const v = s && s.varLoad;
   if (!v || !v.n) return null;
   const list = v.items.slice(0, 8).map(x => x.activity + ' / ' + x.resource).join(', ') + (v.items.length > 8 ? ', …' : '');
+  const tip = tr('spider.varload_title', { n: v.n, list });
   return (
-    <span className="pill" data-testid="spider-varload-chip" role="status" title={tr('spider.varload_title', { n: v.n, list })} style={{ cursor: 'help', borderColor: 'var(--warn)', color: 'var(--dim)' }}>
+    <button type="button" className="pill" data-testid="spider-varload-chip" title={tip} aria-label={tip} onClick={onOpen} style={{ borderColor: 'var(--warn)', color: 'var(--dim)' }}>
       ⚠ {tr('spider.varload_chip', { n: v.n })}
-    </span>
+    </button>
   );
 }
 

@@ -103,4 +103,23 @@ test('status-bar and top-bar controls resolve to different accessible names (UX-
   assert.ok(!shellSrc.includes('data-testid="ws-sb-help" title={tr(\'help.help\')}'), 'ws-sb-help must not reuse the shared top-bar key');
 });
 
+// UX-017: the variable-load warning chip must be an accessible control, not a decorative label - a real button
+// with an explicit accessible name carrying the plain-language count, and a working click through to the levelling controls.
+test('the variable-load chip is a named, operable button wired in every header variant (UX-017)', () => {
+  const bitsSrc = fs.readFileSync(path.join(SRC, 'views/SpiderBits.tsx'), 'utf8');
+  assert.ok(/export function VarLoadChip\(\{ s, onOpen \}\)/.test(bitsSrc), 'VarLoadChip must accept the onOpen handler');
+  assert.ok(bitsSrc.includes('<button type="button" className="pill" data-testid="spider-varload-chip" title={tip} aria-label={tip} onClick={onOpen}'), 'the chip must render a button wiring title + aria-label + onClick');
+  assert.ok(!bitsSrc.includes('data-testid="spider-varload-chip" role="status"'), 'the chip must not stay a decorative role=status label');
+  // the two i18n keys behind the name exist in every shipped language table (en/id reviewed + the ten machine drafts)
+  for (const loc of ['en', 'id', 'zh-CN', 'ja', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'ur']) {
+    const table = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n', loc + '.json'), 'utf8'));
+    assert.ok(table['spider.varload_chip'], `${loc}: spider.varload_chip missing from the locale table`);
+    assert.ok(table['spider.varload_title'], `${loc}: spider.varload_title missing from the locale table`);
+    assert.ok(/\{n\}/.test(table['spider.varload_chip']), `${loc}: the chip name must carry the count`);
+  }
+  const hdrSrc = fs.readFileSync(path.join(SRC, 'views/Header.tsx'), 'utf8');
+  assert.ok((hdrSrc.match(/<VarLoadChip[^)]*onOpen=/g) || []).length >= 2, 'both header variants must pass onOpen to the chip');
+  assert.ok(hdrSrc.includes('const openLevelControls ='), 'GroupedHeader must define the shared level-controls opener');
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

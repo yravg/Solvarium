@@ -352,6 +352,14 @@ await tab('Gantt'); await pg.waitForSelector('[data-testid="gt-row-A"]');
 await openChips();
 ok(await pg.isVisible('[data-testid="spider-varload-chip"]') && /1 variable load/.test(await text('[data-testid="spider-varload-chip"]')), 'a header chip counts the variable-load assignments: ' + await text('[data-testid="spider-varload-chip"]'));
 ok(/not model/i.test(await pg.getAttribute('[data-testid="spider-varload-chip"]', 'title')) && /A \/ R1/.test(await pg.getAttribute('[data-testid="spider-varload-chip"]', 'title')), 'its title lists them and says the profile is not modelled');
+// UX-017: the chip is an accessible control with a plain-language name, and a click through to the levelling controls
+const chipTag = await pg.evaluate(() => { const e = document.querySelector('[data-testid="spider-varload-chip"]'); return e ? e.tagName : 'NONE'; });
+ok(chipTag === 'BUTTON', 'the chip is a real button, not a decorative label');
+const chipName = (await pg.getAttribute('[data-testid="spider-varload-chip"]', 'aria-label') || '');
+ok(/assignment/i.test(chipName) && /A \/ R1/.test(chipName), 'its accessible name states the count and lists them: "' + chipName.slice(0, 64) + '\u2026"');
+await pg.click('[data-testid="spider-varload-chip"]');
+ok(await pg.isVisible('[data-testid="level-menu"]'), 'clicking the chip opens the levelling controls (the same menu as the Level button)');
+await pg.click('.menu-backdrop', { position: { x: 40, y: 700 } }); // close it again before the caret walk below
 await pg.click('[data-testid="level-caret"]');
 ok(/not modelled/i.test(await text('[data-testid="level-menu"]')) && /skill-pool member/i.test(await text('[data-testid="level-menu"]')), 'the Level menu help states it plainly');
 await pg.click('.menu-backdrop', { position: { x: 40, y: 700 } }); // the open Level menu now spans the viewport centre: click the backdrop clear of it

@@ -341,7 +341,7 @@ export default function Header({ v, pv, app }: HeaderProps) {
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           <ParityChip v={v} />
           {v.spider ? <ProfileChip s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} /> : null}
-          {v.spider ? <VarLoadChip s={v.spider} /> : null}
+          {v.spider ? <VarLoadChip s={v.spider} onOpen={v.spider.level && v.spider.level.available ? v.spider.level.onToggle : () => v.onLevel()} /> : null}
           {v.unitsSwitch ? <div className="seg" role="radiogroup" aria-label={tr('ws.hdr.units')} title={tr('nav.units_switch_title')} data-testid="units-switch">{v.unitsSwitch.map((u: any) => <button key={u.key} type="button" role="radio" aria-checked={u.on ? 'true' : 'false'} onClick={u.onClick} className={'pill' + (u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}</div> : null}
           <input type="file" accept=".slv,.SLV,.yrm,.YRM,.sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.sprj,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.importError ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--bad-ink)', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null}
@@ -480,9 +480,12 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
   const [hm, setHm] = useState<any>(null);
   const hmOpen = (kind: string, items: any[]) => (e: MouseEvent<HTMLButtonElement>) => { if (hm && hm.kind === kind) { setHm(null); return; } const r = e.currentTarget.getBoundingClientRect(); setHm({ kind, x: r.left, y: r.bottom + 4, label: items[0].title, testid: 'hdr-menu-' + kind, width: 290, anchor: e.currentTarget, items }); };
   const levelNow = tr('ws.rb.level_now').replace(/\s*▸$/, ''), optLabel = String(v.optimizeLabel).replace(/\s*▸$/, '');
+  // UX-017: the variable-load warning chip is a real control - clicking it opens the same levelling controls as the primary Level button
+  const levelMenuItems = () => [{ type: 'head', title: tr('ws.hdr.menu_level') }, { type: 'item', key: 'level', testid: 'hdr-menu-level-now', label: levelNow, hint: 'Ctrl+F9', run: v.onLevel }, { type: 'item', key: 'reset', testid: 'hdr-menu-level-reset', label: tr('ws.rb.back_cpm'), run: v.onReset }, ...ruleMenuItems(app, tr)];
+  const openLevelControls = (e: MouseEvent<HTMLButtonElement>) => { if (lv) { lv.onToggle(); return; } hmOpen('level', levelMenuItems())(e); };
   const extra = [
     <ParityChip key="parity" v={v} />,
-    v.spider ? <VarLoadChip key="varload" s={v.spider} /> : null,
+    v.spider ? <VarLoadChip key="varload" s={v.spider} onOpen={openLevelControls} /> : null,
     v.playChip ? <button key="play" type="button" onClick={v.playChip.onClick} className="pill on" data-testid="header-playback" title="Time–Cost playback day · open Time–Cost">{v.playChip.label}</button> : null,
     v.viewChips ? <div key="view" className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map((c: any) => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null,
     v.domainBadge ? <span key="domain" className="tag" title={v.domainBadge.sub} style={{ background: v.domainBadge.bg, color: v.domainBadge.color, borderColor: 'transparent' }}>{v.domainBadge.icon} {v.domainBadge.label}</span> : null,
@@ -510,7 +513,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           <input type="file" accept=".slv,.SLV,.yrm,.YRM,.sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.sprj,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           <div style={{ position: 'relative' }}>
-            <button type="button" onClick={lv ? lv.onToggle : hmOpen('level', [{ type: 'head', title: tr('ws.hdr.menu_level') }, { type: 'item', key: 'level', testid: 'hdr-menu-level-now', label: levelNow, hint: 'Ctrl+F9', run: v.onLevel }, { type: 'item', key: 'reset', testid: 'hdr-menu-level-reset', label: tr('ws.rb.back_cpm'), run: v.onReset }, ...ruleMenuItems(app, tr)])} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} aria-haspopup="menu" aria-expanded={(lv ? lv.open : hm && hm.kind === 'level') ? 'true' : 'false'} title={viewOnlyTitle(ro, 'level') || (nextLevel ? levelNow + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.level_tip')}>{levelNow}<span className="caret-ic" data-testid="level-caret" title={lv ? tr('spider.level_caret_title') : tr('ws.a11y.level_menu')}><G n="chevd" s={12} /></span></button>
+            <button type="button" onClick={openLevelControls} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} aria-haspopup="menu" aria-expanded={(lv ? lv.open : hm && hm.kind === 'level') ? 'true' : 'false'} title={viewOnlyTitle(ro, 'level') || (nextLevel ? levelNow + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.level_tip')}>{levelNow}<span className="caret-ic" data-testid="level-caret" title={lv ? tr('spider.level_caret_title') : tr('ws.a11y.level_menu')}><G n="chevd" s={12} /></span></button>
             {lv && lv.open ? <SpiderLevelMenu lv={lv} lead={{ label: levelNow, run: v.onLevel, disabled: ro }} /> : null}
             {hm ? createPortal(<ContextMenu menu={hm} onClose={() => setHm(null)} />, document.body) : null}
           </div>
