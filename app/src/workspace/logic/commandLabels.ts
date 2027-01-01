@@ -31,6 +31,7 @@ export const CMD_LABELS: Record<string, CommandLabelPair> = {
   'window-cascade': ['Cascade windows', 'Susun jendela bertumpuk'],
   'window-tile': ['Tile windows', 'Susun jendela berdampingan'],
   'select-all': ['Select all activities', 'Pilih semua aktivitas'],
+  'clear-selection': ['Clear selection', 'Bersihkan pilihan'],
   'copy': ['Copy rows', 'Salin baris'],
   'cut': ['Cut rows', 'Potong baris'],
   'paste': ['Paste rows', 'Tempel baris'],

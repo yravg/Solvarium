@@ -98,6 +98,13 @@ export default function QuickAccess({ app, v }) {
       const stop = () => { e.preventDefault(); e.stopPropagation(); };
       if (combo === 'Esc') {
         if (s.menu) { stop(); q.closeMenu(); } else if (s.open) { stop(); q.close(); } else if (s.focusMode) { stop(); q.focus(false); }
+        else {
+          // UX-013: Escape clears the row selection when no field owns the keyboard (the bar's own x does the same);
+          // an input keeps its cancel key, and a focused window or panel keeps Esc like before
+          const el = document.activeElement;
+          const idle = !el || el === document.body || (el.closest && !!el.closest('[data-testid="gantt-scroll"]') && !K.isTypingTarget(el));
+          if (idle && O.selIds(a).length) { stop(); O.setSel(a, []); }
+        }
         return;
       }
       if (s.open && !OVERLAY_KEYS.includes(combo)) return; // an overlay owns the keyboard

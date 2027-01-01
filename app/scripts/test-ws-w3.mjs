@@ -687,4 +687,31 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(ws.id['ws.cmd.cpm'] === 'Hitung CPM', 'Indonesian command label');
 }
 
+// ---------- UX-013: a deselect path exists on every surface (Escape, the bar's x, the palette command) ----------
+{
+  const c = byId.get('clear-selection');
+  ok(c && c.status === 'built' && typeof c.run === 'function', 'the registry exposes clear-selection');
+  ok((c.keys || []).length === 0, 'clear-selection is unbound: Escape and the bar carry the keys, the palette carries the words');
+  eq(c.group, 'edit', 'clear-selection sits in the Edit group next to select-all');
+  const emptySel = mkApp({ state: { tab: 'gantt', selection: null, role: 'planner', ws: { wins: {}, groups: [], panels: {} }, gantt: {} } });
+  ok(!C.stateOf(c, emptySel).ok && /select/i.test(C.stateOf(c, emptySel).reason || ''), 'greyed with its reason when nothing is selected');
+  const selApp = mkApp({ state: { tab: 'gantt', selection: ['B', 'C'], role: 'planner', ws: { wins: {}, groups: [], panels: {} }, gantt: {} } });
+  ok(C.stateOf(c, selApp).ok, 'runnable with a selection');
+  calls.length = 0;
+  c.run(selApp);
+  const patch = calls.map(x => x[1]).find(x => x && x.selection !== undefined);
+  ok(patch && patch.selection === null, 'running it clears the selection to null (the bar hides)');
+  // the words planners type reach it
+  ok(C.searchCommands(cmds, 'deselect').some(r => r.cmd.id === 'clear-selection'), 'search "deselect" reaches the command');
+  ok(C.searchCommands(cmds, 'select none').some(r => r.cmd.id === 'clear-selection'), 'search "select none" reaches the command');
+  // both languages carry the label and the toolbar key
+  ok(ws.en['ws.cmd.clear_selection'] === 'Clear selection' && ws.id['ws.cmd.clear_selection'] === 'Bersihkan pilihan', 'command label in both languages');
+  ok(ws.en['ws.q.mt_clear'] === 'Clear selection' && ws.id['ws.q.mt_clear'] === 'Bersihkan pilihan', 'toolbar key in both languages');
+  // the two fix sites reference the key instead of hardcoding the sentence
+  const srcTB = readFileSync(new URL('../src/workspace/quick/MiniToolbar.jsx', import.meta.url), 'utf8');
+  ok(/tr\('ws\.q\.mt_clear'\)/.test(srcTB) && /O\.setSel\(app, \[\]\)/.test(srcTB), 'the mini toolbar x clears through i18n + setSel');
+  const srcKC = readFileSync(new URL('../src/workspace/quick/QuickCore.jsx', import.meta.url), 'utf8');
+  ok(/if \(combo === 'Esc'\)[\s\S]{0,700}O\.setSel\(a, \[\]\)/.test(srcKC), 'Escape clears the selection in the key dispatcher');
+}
+
 console.log('test-ws-w3: ' + n + ' checks passed');

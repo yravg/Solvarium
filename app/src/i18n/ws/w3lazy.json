@@ -235,6 +235,10 @@
     "Actions for the selection",
     "Aksi untuk pilihan"
   ],
+  "ws.q.mt_clear": [
+    "Clear selection",
+    "Bersihkan pilihan"
+  ],
   "ws.q.mt_link": [
     "Link",
     "Hubungkan"

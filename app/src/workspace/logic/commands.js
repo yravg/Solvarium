@@ -232,6 +232,7 @@ function builtins() {
     // Edit
     mk({ id: 'undo', group: 'edit', keys: ['Ctrl+Z', 'Alt+BkSp'], run: (app) => app.undo(), enabled: (app) => (app._undo ? null : tr('ws.cmd.reason_noundo')) }),
     mk({ id: 'select-all', group: 'edit', keys: ['Ctrl+A'], run: (app) => O.setSel(app, O.allIds(app)), enabled: needProject, plainOnly: true }),
+    mk({ id: 'clear-selection', group: 'edit', run: (app) => O.setSel(app, []), enabled: needSel, keywords: ['deselect', 'select none', 'clear selection', 'hilangkan pilihan', 'bersihkan pilihan'] }),
     mk({ id: 'copy', group: 'edit', keys: ['Ctrl+C', 'Ctrl+Ins'], run: O.copyRows, enabled: needSel, plainOnly: true }),
     mk({ id: 'cut', group: 'edit', keys: ['Ctrl+X', 'Shift+Del'], run: O.cutRows, enabled: both(needEdit, needSel), plainOnly: true }),
     mk({ id: 'paste', group: 'edit', keys: ['Ctrl+V', 'Shift+Ins'], run: O.pasteRows, enabled: both(needRoom, needEdit, (app) => (O.clipboardCount() ? null : tr('ws.cmd.reason_clip'))), plainOnly: true }),

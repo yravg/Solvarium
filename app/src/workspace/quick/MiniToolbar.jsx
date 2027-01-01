@@ -1,4 +1,4 @@
-// The floating mini toolbar over a selection (U06 SP-UX-06-01): Link, Unlink, Assign, Duration, Delay, Filter to selection. It sits
+// The floating mini toolbar over a selection (U06 SP-UX-06-01): Link, Unlink, Assign, Duration, Delay, Filter to selection, Clear. It sits
 // above the selected rows of the Gantt, follows scrolling, and every button is the same command the menu and the keys run (one commit
 // path, one undo step). Assign shows the resource peak after the assignment before it is made; Duration and Delay take a number.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -78,6 +78,7 @@ export default function MiniToolbar({ app, ids }) {
       {btn('duration', tr('ws.q.mt_duration'), 'clock', () => { setVal(''); setPop(p => (p === 'duration' ? null : 'duration')); }, !edit, noEdit)}
       {btn('delay', tr('ws.q.mt_delay'), 'arrowr', () => { setVal(''); setPop(p => (p === 'delay' ? null : 'delay')); }, !edit, noEdit)}
       {btn('filter', tr('ws.q.mt_filter'), 'filter', () => O.filterToSelection(app), false, '')}
+      {btn('clear', tr('ws.q.mt_clear'), 'x', () => { setPop(null); O.setSel(app, []); }, false, '')}
       {pop ? (
         <div className="wq-mt-pop" data-testid="wq-mt-pop" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setPop(null); } }}>
           {pop === 'assign' ? (
