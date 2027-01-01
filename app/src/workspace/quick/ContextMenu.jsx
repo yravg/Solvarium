@@ -4,7 +4,7 @@
 // `menu.label`, `menu.anchor` (the opener element), and items with `sub: [items]` open a nested menu of the same component (Right / Enter / Space opens, Left / Esc closes it).
 // PM-023 (P6 Mode): `split: true` with `sub` and `run` = the caption runs, the arrow (click or Right) opens the nested menu; `keep: true` runs without
 // closing the menu; `accel: '1'` = that key runs the item while its menu has focus.
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getQuick } from '../logic/quick.js';
 import { stepMenu } from '../logic/contextMenu.js';
@@ -12,7 +12,9 @@ import { clampPos } from './rowDom.ts';
 import { G } from '../shell/glyphs.jsx';
 import './quick.css'; // T-02-08: the ribbon's Menus dropdown renders it outside QuickCore, so it brings its own styles
 
-export default function ContextMenu({ menu, onClose, onDone }) {
+export default function ContextMenu({ menu, onClose, onDone, treeId }) {
+  const id = useId();
+  const tree = treeId || id;
   const ref = useRef(null);
   const [pos, setPos] = useState({ x: menu.x, y: menu.y });
   const [at, setAt] = useState(() => stepMenu(menu.items, -1, 1));
@@ -39,8 +41,9 @@ export default function ContextMenu({ menu, onClose, onDone }) {
   }, [menu]);
   useEffect(() => {
     if (menu.nested) return undefined; // the root menu owns the outside-click / blur / resize / wheel close
-    const down = (e) => { if (ref.current && !ref.current.contains(e.target) && !(menu.anchor && menu.anchor.contains(e.target))) close(); }; // a press on the opener (`anchor`) is its own toggle
-    const onScroll = (e) => { if (!ref.current || !ref.current.contains(e.target)) close(); };
+    const insideTree = (target) => target instanceof Element && target.closest('[data-menu-tree]')?.getAttribute('data-menu-tree') === tree;
+    const down = (e) => { if (ref.current && !insideTree(e.target) && !(menu.anchor && menu.anchor.contains(e.target))) close(); }; // a press on the opener (`anchor`) is its own toggle
+    const onScroll = (e) => { if (!insideTree(e.target)) close(); };
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('blur', close);
     window.addEventListener('resize', close);
@@ -75,7 +78,7 @@ export default function ContextMenu({ menu, onClose, onDone }) {
   // one object per opened submenu: a new object on every render would re-run its layout effect and pull focus back to the menu box
   const subMenu = React.useMemo(() => (subOf && subOf.sub ? { x: sub.x, y: sub.y, flipX: sub.flipX, items: subOf.sub, label: subOf.label, testid: subOf.subTestid, nested: true, scroll: true } : null), [sub, subOf]);
   return createPortal(
-    <div ref={ref} className="wq-cm" role="menu" tabIndex={-1} data-testid={menu.testid || 'wq-cm'} aria-label={menu.title || menu.label || undefined} style={{ left: pos.x, top: pos.y, ...(menu.scroll ? { maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' } : null), ...(menu.width ? { width: menu.width } : null) }} onKeyDown={onKey} onContextMenu={e => e.preventDefault()}>
+    <div ref={ref} className="wq-cm" role="menu" tabIndex={-1} data-menu-tree={tree} data-testid={menu.testid || 'wq-cm'} aria-label={menu.title || menu.label || undefined} style={{ left: pos.x, top: pos.y, ...(menu.scroll ? { maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' } : null), ...(menu.width ? { width: menu.width } : null) }} onKeyDown={onKey} onContextMenu={e => e.preventDefault()}>
       {menu.title ? <div className="wq-cm-title" data-testid="wq-cm-title">{menu.title}</div> : null}
       {menu.items.map((it, i) => it.type === 'head'
         ? <div key={'h' + i} className="wq-cm-head" role="presentation">{it.title}</div>
@@ -91,7 +94,7 @@ export default function ContextMenu({ menu, onClose, onDone }) {
             {it.sub ? <span className="sub" aria-hidden="true">{'\u25B8'}</span> : null}
           </button>
         ))}
-      {subMenu ? <ContextMenu key={sub.i} menu={subMenu} onClose={() => setSub(null)} onDone={done} /> : null}
+      {subMenu ? <ContextMenu key={sub.i} menu={subMenu} onClose={() => setSub(null)} onDone={done} treeId={tree} /> : null}
     </div>,
     document.body,
   );
