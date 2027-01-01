@@ -24,6 +24,9 @@
 .tut-stage .ss-stage[data-layout='compact'] .tut-card { padding: 10px; }
 .tut-stage .ss-stage[data-layout='compact'] .tut-acts { margin-top: 10px; }
 .tut-stage .ss-stage[data-layout='compact'] .tut-thread { gap: 10px; }
+@container wspane (max-width: 700px) {
+  .tut-stage .ss-stage[data-layout='compact'] .tut-win { max-inline-size: calc(100% - 24px); }
+}
 
 .tut-tabs { display: flex; align-items: stretch; gap: 16px; height: 38px; margin-left: 20px; }
 .tut-tab { position: relative; display: flex; align-items: center; }
