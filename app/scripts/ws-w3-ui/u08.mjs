@@ -1,98 +1,141 @@
-// U08: document tabs (data date, unsaved dot, calculation state), switching with the unsaved-changes guard, tab menu, drag a tab to split,
-// side-by-side panes with difference markers, linked scroll and selection, pinned baseline.
+// U08: version isolation, the unsaved guard, ViewTabs, and side-by-side schedule comparison.
 export default async function u08(h) {
   const { pg, T, ok, app } = h;
   console.log('U08');
   await h.reset();
-  // two versions of a saved project: Update 1 as imported, Update 2 = the same plus A14 + 3 wd
-  const ids = await app(async () => {
-    const A = window.__wsApp;
-    const p = await A.projApi.createProject({ from_template: 'demo-riv' });
-    await A.projLoad();
-    await A.projGo(p);
-    return { pid: p.id };
+  const active = () => app(() => window.__wsApp.projActive());
+  const waitVersion = (cid) => pg.waitForFunction(id => window.__wsApp.projActive()?.cutoff.id === id, cid);
+  const duration = (id) => app(key => window.__wsApp.project.activities.find(a => a.id === key).dur, id);
+  const editDuration = (id, delta) => app(([key, change]) => {
+    const a = window.__wsApp, project = structuredClone(a.project);
+    project.activities.find(row => row.id === key).dur += change;
+    a.wsCommit(project, key + ' duration edit');
+  }, [id, delta]);
+  const picker = pg.getByTestId('version-picker-btn');
+  const menu = pg.getByTestId('version-menu');
+  const openPicker = async () => { await picker.click(); await menu.waitFor(); };
+  const pickVersion = async (cid, keyboard = false) => {
+    await openPicker();
+    const row = menu.getByTestId('ver-pick-' + cid);
+    if (keyboard) await row.press('Enter');
+    else await row.click();
+  };
+  const versions = menu.locator('[data-testid^="ver-row-"]');
+  const newUpdate = async (name) => {
+    await openPicker();
+    await menu.getByTestId('picker-new-update').click();
+    await pg.getByTestId('new-update-label').fill(name);
+    await pg.getByTestId('new-update-submit').click();
+    await picker.filter({ hasText: name }).waitFor();
+    return (await active()).cutoff.id;
+  };
+  const dirty = pg.getByTestId('wq-vtab-dirty');
+  const guard = pg.getByTestId('ws-unsaved').getByRole('alertdialog');
+
+  // A regular local project on the same Riverside schedule exercises the real guard.
+  const project = await app(async () => {
+    const a = window.__wsApp;
+    const row = await a.projApi.createProject({
+      project: structuredClone(a.project), startDate: a.state.startDate, code: 'W3-RIV', cutoff_date: '2024-07-15',
+    });
+    await a.projLoad();
+    await a.projGo(row);
+    return row;
   });
-  await pg.waitForSelector('[data-testid^="wq-tab-"]');
-  const cid1 = await app(() => window.__wsApp.projActive().cutoff.id);
-  await app(() => { const a = window.__wsApp, q = JSON.parse(JSON.stringify(a.project)); q.activities.find(x => x.id === 'A14').dur += 3; a.wsCommit(q, 'A14 + 3'); });
-  await app(async () => { const a = window.__wsApp; await a.projSaveVersion(a.projActive().cutoff.id); });
-  await pg.waitForFunction((c) => window.__wsApp.projActive() && window.__wsApp.projActive().cutoff.id !== c, cid1);
-  const cid2 = await app(() => window.__wsApp.projActive().cutoff.id);
-  await pg.waitForSelector(T('wq-tab-' + cid2));
-  ok(await pg.locator('[data-testid^="wq-tab-"][role="tab"]').count() === 2, 'opening two versions gives two document tabs');
-  const t1 = await pg.innerText(T('wq-tab-' + cid1)), t2 = await pg.innerText(T('wq-tab-' + cid2));
-  ok(/DEMO-RIV/.test(t1) && /Update 1/.test(t1) && /\d{4}-\d{2}-\d{2}/.test(t1) && /Update 2/.test(t2), 'a tab shows the project, the version and its data date: ' + t2.replace(/\n/g, ' '));
-  ok(await pg.getAttribute(T('wq-tab-' + cid2), 'aria-selected') === 'true' && await pg.getAttribute(T('wq-tab-' + cid1), 'aria-selected') === 'false', 'the open version is the selected tab');
-  ok(await pg.locator(T('wq-tab-calc-' + cid2)).count() === 1, 'the tab shows the calculation state');
-  ok(await pg.locator(T('wq-tab-dirty')).count() === 0, 'a freshly saved version has no unsaved dot');
-  await h.shot('u08-tabs');
-
-  // unsaved dot and the guard
-  await app(() => { const a = window.__wsApp, q = JSON.parse(JSON.stringify(a.project)); q.activities.find(x => x.id === 'A2').dur += 1; a.wsCommit(q, 'A2 + 1'); });
-  await pg.waitForSelector(T('wq-tab-dirty'));
-  ok(true, 'an edit puts the unsaved dot on the open tab');
-  await pg.click(T('wq-tab-' + cid1));
-  await pg.waitForSelector(T('wq-dirty'));
-  ok(/unsaved changes/.test(await pg.innerText(T('wq-dirty'))), 'switching away asks first: save a version, discard, or cancel');
-  await pg.click(T('wq-dirty-cancel'));
-  ok(await app(() => window.__wsApp.projActive().cutoff.id) === cid2 && await app(() => window.__wsApp.project.activities.find(x => x.id === 'A2').dur) === 6, 'Cancel keeps the open version and its edit');
-  await pg.click(T('wq-tab-' + cid1));
-  await pg.waitForSelector(T('wq-dirty'));
+  await h.toGantt();
+  await picker.waitFor();
+  const cid1 = (await active()).cutoff.id;
+  const baseA2 = await duration('A2'), baseA3 = await duration('A3');
+  await editDuration('A14', 3);
+  const cid2 = await newUpdate('Update 2');
+  await openPicker();
+  ok(await versions.count() === 2, 'the Version dropdown lists both stored versions');
+  const baseRow = menu.getByTestId('ver-row-' + cid1), currentRow = menu.getByTestId('ver-row-' + cid2);
+  ok(await menu.getByText(project.code + ' · Project versions', { exact: true }).isVisible() &&
+    /Update 1/.test(await baseRow.innerText()) && /Update 2/.test(await currentRow.innerText()) &&
+    await baseRow.locator('.cps-row-sub').innerText() === 'Mon 15-Jul-24' &&
+    await currentRow.locator('.cps-row-sub').innerText() === 'Mon 22-Jul-24',
+  'the Version menu shows the project, both versions and their data dates');
+  ok(await currentRow.locator('.cps-chk').textContent() === '✓' && await baseRow.locator('.cps-chk').textContent() === '', 'the current version is checked');
+  ok(await baseRow.getByText('Baseline', { exact: true }).isVisible(), 'the oldest version is marked as the compare baseline');
+  await h.shot('u08-versions');
   await pg.keyboard.press('Escape');
-  ok(await pg.locator(T('wq-dirty')).count() === 0 && await app(() => window.__wsApp.projActive().cutoff.id) === cid2, 'Esc cancels the question');
-  await pg.click(T('wq-tab-' + cid1));
-  await pg.click(T('wq-dirty-save'));
-  await pg.waitForFunction((c) => window.__wsApp.projActive() && window.__wsApp.projActive().cutoff.id === c, cid1);
-  const nVer = await app(() => window.__wsApp.projActive().project.cutoffs.length);
-  ok(nVer === 3, 'Save version and switch: the edit is kept as a new version (' + nVer + ' versions), then the other version opens');
-  ok(await pg.locator('[data-testid^="wq-tab-"][role="tab"]').count() === 3, 'the saved version has its own tab');
-  const cid3 = await app(() => window.__wsApp.projActive().project.cutoffs.map(c => c.id).find(i => i !== window.__wsApp.projActive().cutoff.id && i !== 0 && ![].includes(i)));
-  void cid3;
-  // discard path: edit, switch to Update 2, discard
-  await app(() => { const a = window.__wsApp, q = JSON.parse(JSON.stringify(a.project)); q.activities.find(x => x.id === 'A3').dur += 1; a.wsCommit(q, 'A3 + 1'); });
-  await pg.waitForSelector(T('wq-tab-dirty'));
-  await pg.click(T('wq-tab-' + cid2));
-  await pg.click(T('wq-dirty-discard'));
-  await pg.waitForFunction((c) => window.__wsApp.projActive().cutoff.id === c, cid2);
-  ok(await app(() => window.__wsApp.project.activities.find(x => x.id === 'A3').dur) === 6, 'Discard and switch drops the edit');
-  ok(await pg.locator(T('wq-tab-dirty')).count() === 0, 'and the dot is gone');
-  // keyboard: Enter on a focused tab switches
-  await pg.focus(T('wq-tab-' + cid1));
-  await pg.keyboard.press('Enter');
-  await pg.waitForFunction((c) => window.__wsApp.projActive().cutoff.id === c, cid1);
-  ok(true, 'a tab is a keyboard target: Enter switches');
-  await pg.click(T('wq-tab-' + cid2));
-  await pg.waitForFunction((c) => window.__wsApp.projActive().cutoff.id === c, cid2);
+  const stamp = pg.getByTestId('ws-sb-stamp');
+  const calcStamp = await app(() => window.__wsApp.calcStamp());
+  ok(await stamp.isVisible() && calcStamp.length > 0 && (await stamp.innerText()).trim() === calcStamp,
+    'the status bar shows the calculation stamp for the open version');
+  ok(await dirty.count() === 0, 'a freshly saved update has no unsaved dot');
 
-  // tab menu
-  await pg.click(T('wq-tab-' + cid1), { button: 'right' });
-  await pg.waitForSelector(T('wq-cm'));
-  ok(/Open beside/.test(await pg.innerText(T('wq-cm-beside'))) && /Duplicate as scenario/.test(await pg.innerText(T('wq-cm-dup'))) && /Pin as baseline/.test(await pg.innerText(T('wq-cm-pin'))) && /Close others/.test(await pg.innerText(T('wq-cm-others'))) && /Reveal in Projects/.test(await pg.innerText(T('wq-cm-reveal'))), 'the tab menu: open beside, duplicate as scenario, pin as baseline, close others, reveal in Projects');
-  await pg.click(T('wq-cm-pin'));
-  await pg.waitForSelector(T('wq-tab-base-' + cid1));
-  ok(true, 'Pin as baseline marks the tab');
-  await pg.click(T('wq-tab-' + cid1), { button: 'right' });
-  ok(await pg.locator(T('wq-cm-pin') + ' .ck').innerText() === '✓' && /Unpin/.test(await pg.innerText(T('wq-cm-pin'))), 'the menu offers Unpin and shows the pin');
+  await editDuration('A2', 1);
+  await dirty.waitFor();
+  ok(true, 'an edit puts the unsaved dot on the active view tab');
+  await pickVersion(cid1);
+  await guard.waitFor();
+  ok(/unsaved changes/i.test(await guard.innerText()) &&
+    (await Promise.all(['save', 'discard', 'cancel'].map(choice => guard.getByTestId('ws-unsaved-' + choice).isEnabled()))).every(Boolean),
+  'switching versions offers Save, Discard and Cancel');
+  await guard.getByTestId('ws-unsaved-cancel').click();
+  ok((await active()).cutoff.id === cid2 && await duration('A2') === baseA2 + 1, 'Cancel keeps the open version and its exact edit');
+  await pickVersion(cid1);
+  await guard.waitFor();
   await pg.keyboard.press('Escape');
+  await guard.waitFor({ state: 'hidden' });
+  ok((await active()).cutoff.id === cid2 && await duration('A2') === baseA2 + 1, 'Escape cancels the question and preserves the edit');
+  await pickVersion(cid1);
+  await guard.getByTestId('ws-unsaved-save').click();
+  await waitVersion(cid1);
+  ok(await duration('A2') === baseA2, 'Save and switch opens the unchanged baseline');
+  await pickVersion(cid2, true);
+  await waitVersion(cid2);
+  ok(await duration('A2') === baseA2 + 1 && await dirty.count() === 0, 'keyboard selection reopens Update 2 with the saved edit and no unsaved dot');
 
-  // side by side from the tab menu (keyboard alternative of the drag)
-  await pg.click(T('wq-tab-' + cid2), { button: 'right' });
-  await pg.click(T('wq-cm-beside'));
-  await pg.waitForSelector(T('u08-split'));
-  ok(await pg.locator(T('u08-pane-l')).count() === 1 && await pg.locator(T('u08-pane-r')).count() === 1, 'Open beside shows two panes');
+  const cid3 = await newUpdate('Update 3');
+  await openPicker();
+  ok(await versions.count() === 3 && await menu.getByTestId('ver-pick-' + cid3).isVisible(), 'explicit New Update adds a third selectable version');
+  await pg.keyboard.press('Escape');
+  await pickVersion(cid1);
+  await waitVersion(cid1);
+  await editDuration('A3', 1);
+  await dirty.waitFor();
+  await pickVersion(cid2);
+  await guard.getByTestId('ws-unsaved-discard').click();
+  await waitVersion(cid2);
+  await pickVersion(cid1);
+  await waitVersion(cid1);
+  ok(await duration('A3') === baseA3 && await dirty.count() === 0, 'Discard leaves the original version and clears the unsaved dot');
+  await pickVersion(cid2);
+  await waitVersion(cid2);
+
+  // The browser tab is the version isolation boundary. Open the baseline and reload it.
+  await openPicker();
+  const opening = pg.waitForEvent('popup');
+  await menu.getByTestId('ver-newtab-' + cid1).click();
+  const peer = await opening;
+  await peer.getByTestId('version-picker-btn').filter({ hasText: 'Update 1' }).waitFor();
+  await peer.reload();
+  await peer.getByTestId('version-picker-btn').filter({ hasText: 'Update 1' }).waitFor();
+  ok((await active()).cutoff.id === cid2 && /Update 2/.test(await picker.innerText()) &&
+    await peer.evaluate(() => window.__wsApp.projActive().cutoff.label) === 'Update 1',
+  'another browser tab keeps the baseline across reload without switching the source tab');
+  await peer.close();
+
+  await openPicker();
+  await menu.getByTestId('ver-compare-u08').click();
+  await pg.getByTestId('u08-split').waitFor();
+  ok(await pg.getByTestId('u08-pane-l').count() === 1 && await pg.getByTestId('u08-pane-r').count() === 1, 'Compare with Baseline opens both panes');
   const eng = await app(async ([c1, c2]) => {
     const A = window.__wsApp, E = A.E, v1 = await A.projApi.loadVersion(c1), v2 = await A.projApi.loadVersion(c2);
     const r1 = E.solveCPM(v1.project), r2 = E.solveCPM(v2.project);
     const moved = v2.project.activities.filter(a => r1.ES[a.id] !== r2.ES[a.id] || r1.EF[a.id] !== r2.EF[a.id]).map(a => a.id);
-    return { wd: r2.makespanWd - r1.makespanWd, moved: moved.sort(), n: v2.project.activities.length };
+    return { wd: r2.makespanWd - r1.makespanWd, a14: r2.EF.A14 - r1.EF.A14, moved: moved.sort() };
   }, [cid1, cid2]);
   const chip = await pg.innerText(T('u08-diff'));
   ok(new RegExp('finish \\+' + eng.wd + ' wd').test(chip) && eng.wd > 0, 'the chip says finish +' + eng.wd + ' wd, the engine\'s difference between the two versions: ' + chip);
   const movedUi = await pg.locator('[data-testid^="u08-row-l-"][data-moved="1"]').evaluateAll(els => els.map(e => e.getAttribute('data-testid').slice(10)).sort());
   ok(JSON.stringify(movedUi) === JSON.stringify(eng.moved), 'difference markers sit on exactly the ' + eng.moved.length + ' activities whose dates moved');
   ok(await pg.locator(T('u08-row-l-A1')).getAttribute('data-moved') === '0' && await pg.locator(T('u08-row-l-A14')).getAttribute('data-moved') === '1', 'A1 did not move, A14 did');
-  ok(/\+3/.test(await pg.innerText(T('u08-delta-l-A14'))) || /\+\d/.test(await pg.innerText(T('u08-delta-l-A14'))), 'the marker states the shift: ' + await pg.innerText(T('u08-delta-l-A14')));
-  ok(/^\+\d+ wd/.test(await pg.innerText(T('u08-shift-A14'))) && await pg.locator(T('u08-diffs')).count() === 1, 'the difference list gives A14 its shift in working days: ' + await pg.innerText(T('u08-shift-A14')));
+  ok(await pg.innerText(T('u08-delta-l-A14')) === '+' + eng.a14 + 'd', 'the marker states the exact shift: ' + await pg.innerText(T('u08-delta-l-A14')));
+  ok((await pg.innerText(T('u08-shift-A14'))).startsWith('+' + eng.a14 + ' wd') && await pg.locator(T('u08-diffs')).count() === 1, 'the difference list gives A14 its exact shift in working days: ' + await pg.innerText(T('u08-shift-A14')));
   ok(/Update 2/.test(await pg.innerText(T('u08-head-l'))) && /Update 1/.test(await pg.innerText(T('u08-head-r'))) && /baseline/.test(await pg.innerText(T('u08-head-r'))), 'header per pane: version, baseline tag');
   const dds = await pg.locator(T('u08-dd')).allInnerTexts();
   ok(dds.length === 2 && dds[0] !== undefined && /\d{4}-\d{2}-\d{2}/.test(dds[0]), 'header per pane: data dates ' + dds.join(' / '));
@@ -121,63 +164,61 @@ export default async function u08(h) {
   await pg.click(T('u08-only-moved'));
   await pg.click(T('u08-swap'));
   await pg.waitForFunction(() => /Update 1/.test(document.querySelector('[data-testid="u08-head-l"]').innerText));
-  ok(await pg.locator('[data-testid^="u08-row-r-"][data-moved="1"]').count() === eng.moved.length, 'Swap puts the baseline left and the markers stay on the current version');
+  ok(await pg.getByTestId('u08-head-l').getByTestId('u08-base-tag').isVisible() &&
+    await pg.getByTestId('u08-delta-r-A14').innerText() === '+' + eng.a14 + 'd' &&
+    await pg.locator('[data-testid^="u08-row-r-"][data-moved="1"]').count() === eng.moved.length,
+  'Swap puts the baseline left and the exact markers stay on the current version');
   await pg.click(T('u08-swap'));
 
-  // drag a tab onto the workspace
-  await pg.click(T('ws-close-U08')).catch(() => {});
-  await h.toGantt();
-  await pg.dragAndDrop(T('wq-tab-' + cid1), T('gantt-scroll'), { targetPosition: { x: 40, y: 40 } }).catch(() => {});
-  await pg.waitForTimeout(150);
-  // the zones appear while a tab is dragged; drop on the right zone with manual events
-  await pg.evaluate((c) => {
-    const tab = document.querySelector('[data-testid="wq-tab-' + c + '"]'), dt = new DataTransfer();
-    tab.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
-  }, cid1);
-  await pg.waitForSelector(T('wq-split-zones'));
-  ok(await pg.locator(T('wq-split-left')).count() === 1 && await pg.locator(T('wq-split-right')).count() === 1, 'dragging a tab shows two drop zones over the workspace');
-  await h.shot('u08-dropzones');
-  await pg.evaluate((c) => {
-    const z = document.querySelector('[data-testid="wq-split-zones"]'), b = z.getBoundingClientRect(), dt = new DataTransfer();
-    dt.setData('application/x-ws-doc', String(c));
-    z.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, clientX: b.left + b.width * 0.8, clientY: b.top + 50, dataTransfer: dt }));
-    z.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, clientX: b.left + b.width * 0.8, clientY: b.top + 50, dataTransfer: dt }));
-  }, cid1);
-  await pg.waitForSelector(T('u08-split'));
-  ok(/Update 2/.test(await pg.innerText(T('u08-head-l'))) && /Update 1/.test(await pg.innerText(T('u08-head-r'))), 'dropping on the right half puts the dragged version on the right, the open one on the left');
-  await pg.click(T('ws-close-U08')).catch(() => {});
-  await pg.evaluate((c) => {
-    const tab = document.querySelector('[data-testid="wq-tab-' + c + '"]');
-    tab.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: new DataTransfer() }));
-    tab.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
-  }, cid1);
-  await pg.waitForFunction(() => !document.querySelector('[data-testid="wq-split-zones"]'));
-  ok(true, 'ending the drag (Esc) removes the zones and changes nothing');
 
-  // duplicate as scenario, reveal, close others, close
-  const nProj = await app(() => window.__wsApp.state.projRows.length);
-  await pg.click(T('wq-tab-' + cid2), { button: 'right' });
-  await pg.click(T('wq-cm-dup'));
-  await pg.waitForFunction((n) => window.__wsApp.state.projRows.length === n + 1, nProj);
-  ok(true, 'Duplicate as scenario makes a copy of the project');
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="wq-tab-"][role="tab"]').length >= 4);
-  ok(await app(() => window.__wsApp.projActive().project.id) !== ids.pid, 'and opens it as a new tab');
-  await pg.click(T('wq-tab-' + cid2), { button: 'right' });
-  await pg.click(T('wq-cm-reveal'));
-  await pg.waitForFunction(() => window.__wsApp.state.tab === 'projects');
-  ok(true, 'Reveal in Projects goes to the Projects tab');
-  await h.toGantt();
-  await pg.click(T('wq-tab-' + cid2), { button: 'right' });
-  await pg.click(T('wq-cm-others'));
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="wq-tab-"][role="tab"]').length === 1);
-  ok(true, 'Close others leaves one tab');
-  await pg.click(T('wq-tab-x-' + cid2));
-  await pg.waitForFunction(() => !document.querySelector('[data-testid="wq-doctabs"]'));
-  ok(true, 'closing the last tab hides the bar; the project stays open');
-  ok(!!(await app(() => window.__wsApp.project)), 'the project itself is still open');
-  // palette command
+  // The right-click shortcut must open the same comparison without changing the active version.
+  await pg.getByTestId('ws-close-U08').click();
+  await pg.getByTestId('switcher').click({ button: 'right' });
+  await pg.getByTestId('pill-compare-u08').click();
+  await pg.getByTestId('u08-split').waitFor();
+  ok(/Update 2/.test(await pg.getByTestId('u08-head-l').innerText()) &&
+    /Update 1/.test(await pg.getByTestId('u08-head-r').innerText()) && (await active()).cutoff.id === cid2,
+  'the shortcut opens Update 1 on the right beside the unchanged live Update 2');
+  await pg.getByTestId('ws-close-U08').click();
+
+  // ViewTabs operate on views inside the project and provide Close others and Close.
+  const viewTabs = pg.getByTestId('wq-viewtabs');
+  const openView = async (id) => {
+    await viewTabs.getByTestId('wq-vtab-add').click();
+    await viewTabs.getByTestId('wq-vtab-pick-' + id).click();
+    await viewTabs.getByTestId('wq-vtab-' + id).waitFor();
+  };
+  await openView('data');
+  await openView('risk');
+  const gantt = viewTabs.getByTestId('wq-vtab-gantt');
+  await gantt.press('Enter');
+  ok(await gantt.getAttribute('aria-selected') === 'true' && (await active()).cutoff.id === cid2,
+    'keyboard view switching preserves the active project version');
+  await viewTabs.getByTestId('wq-vtab-risk').click({ button: 'middle' });
+  await viewTabs.getByTestId('wq-vtab-risk').waitFor({ state: 'detached' });
+  await viewTabs.getByTestId('wq-vtab-add').click();
+  await viewTabs.getByTestId('wq-vtab-close-others').click();
+  ok(await viewTabs.getByRole('tab').count() === 1 && (await active()).cutoff.id === cid2,
+    'Close others leaves the active view and keeps the project open');
+
   await pg.keyboard.press('Control+k');
   await pg.fill(T('wq-palette-input'), 'beside');
-  ok(await pg.locator(T('wq-pal-row-split-compare')).count() === 1, 'the palette has "Compare beside the open version"');
+  ok(await pg.locator(T('wq-pal-row-split-compare')).count() === 1, 'the palette has Compare beside the open version');
   await pg.keyboard.press('Escape');
+
+  // The project catalogue now owns revealing and duplicating a project.
+  await pg.getByTestId('switcher').click();
+  await pg.getByTestId('switch-home').click();
+  await pg.getByTestId('home-shelf-mine').click();
+  const original = pg.getByTestId('pf-project-' + project.code);
+  await original.waitFor();
+  ok(await app(() => window.__wsApp.state.tab) === 'projects', 'the project switcher opens Projects with the original project listed');
+  const count = await app(() => window.__wsApp.state.projRows.length);
+  await original.getByTestId('project-duplicate-' + project.code).click();
+  await pg.waitForFunction(({ originalId, n }) => window.__wsApp.state.projRows.length === n + 1 &&
+    window.__wsApp.projActive()?.project.id !== originalId, { originalId: project.id, n: count });
+  const duplicate = (await active()).project;
+  ok(duplicate.id !== project.id && duplicate.cutoffs.length > 0, 'Duplicate creates and opens a separate project');
+  ok(await app(pid => window.__wsApp.state.projRows.find(row => row.id === pid).cutoffs.length, project.id) === 3,
+    'duplicating leaves all three original versions intact');
 }

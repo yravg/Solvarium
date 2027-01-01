@@ -33,6 +33,7 @@ export default function U08Window({ api, props }: WinWindowProps) {
   const cur = activeCid(app);
   const [left, setLeft] = useState((props && props.left) || '$cur');
   const [right, setRight] = useState((props && props.right) || null);
+  const [swapped, setSwapped] = useState(false);
   const [linkScroll, setLinkScroll] = useState(true);
   const [linkSel, setLinkSel] = useState(true);
   const [onlyMoved, setOnlyMoved] = useState(false);
@@ -50,16 +51,22 @@ export default function U08Window({ api, props }: WinWindowProps) {
   const rc = right || (lc != null ? (tabs.baselineOf((tabs.get(lc) || {}).pid, lc) || (actProj ? compareTargetForProject(actProj.project, lc, tabs.baselineOf(actProj.project.id, lc)) : null) || (options.find((t: any) => t.cid !== lc) || {}).cid) : null) || null;
   useEffect(() => tabs.subscribe(bump), []);
   // opened again with other versions (a tab dropped on the workspace, the tab menu): follow the new props
-  useEffect(() => { if (props && props.left != null) setLeft(props.left); if (props && props.right != null) setRight(props.right); }, [props && props.left, props && props.right]);
-  const key = [lc, rc, (app as any)!.state.editRev].join('|');
+  useEffect(() => {
+    if (props && props.left != null) setLeft(props.left);
+    if (props && props.right != null) setRight(props.right);
+    setSwapped(false);
+  }, [props && props.left, props && props.right]);
+  const pinned = actProj ? tabs.baselineOf(actProj.project.id) : null;
+  const key = [lc, rc, pinned, swapped, (app as any)!.state.editRev].join('|');
   useEffect(() => {
     let live = true;
     if (lc == null || rc == null) { setData(null); return undefined; }
     (async () => {
       try {
         const [L, R] = [await loadSide(app, lc), await loadSide(app, rc)];
-        // the pinned baseline is the "from" side; with none pinned the right pane is
-        const leftIsBase = !!(tabs.get(lc) && tabs.get(lc).baseline) && !(tabs.get(rc) && tabs.get(rc).baseline);
+        const leftPinned = (pinned != null && pinned === lc) || !!tabs.get(lc)?.baseline;
+        const rightPinned = (pinned != null && pinned === rc) || !!tabs.get(rc)?.baseline;
+        const leftIsBase = leftPinned !== rightPinned ? leftPinned : swapped;
         const [base, curS] = leftIsBase ? [L, R] : [R, L];
         const cmp = compare({ label: base.label, project: base.project, startDate: base.startDate }, { label: curS.label, project: curS.project, startDate: curS.startDate });
         if (live) { setData({ L, R, cmp, leftIsBase }); setErr(''); }
@@ -79,8 +86,11 @@ export default function U08Window({ api, props }: WinWindowProps) {
     api.toast(tr('ws.dt.brought', { l: plan.label }));
   };
   const o = () => ({ role: api.role(), sourceLabel: srcS.label });
-  const swap = () => { setLeft(rc); setRight(lc); };
-  const pick = (setter: any) => (e: any) => setter(e.target.value === '$cur' ? '$cur' : Number(e.target.value));
+  const swap = () => { setLeft(rc); setRight(lc); setSwapped(value => !value); };
+  const pick = (setter: any) => (e: any) => {
+    setter(e.target.value === '$cur' ? '$cur' : Number(e.target.value));
+    setSwapped(false);
+  };
   const optionsList = options.map((t: any) => <option key={t.cid} value={t.cid}>{tabLabel(t)}{t.baseline ? ' (' + tr('ws.dt.baseline') + ')' : ''}</option>);
 
   // unified rows: the current pane's order, then activities only the baseline has
