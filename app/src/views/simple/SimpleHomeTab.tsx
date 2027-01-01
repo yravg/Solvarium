@@ -305,7 +305,12 @@ export default function SimpleHomeTab({
         </div>
 
         <div className="smw-grid2">
-          {SIMPLE_BLUEPRINTS.map((bp: any) => (
+          {SIMPLE_BLUEPRINTS.map((bp: any) => {
+            // the four cards otherwise announce two shared bare names; compose the card
+            // title into the announced name and tooltip, visible labels stay plain
+            const wizName = `${L.bpCustomize}: ${bp.name}`;
+            const openName = `${L.bpOpen}: ${bp.name}`;
+            return (
             <div key={bp.key} className="smw-bp-card" data-testid={'smw-bp-card-' + bp.key}>
               <div className="smw-wf-top">
                 <b>{bp.name}</b>
@@ -321,6 +326,8 @@ export default function SimpleHomeTab({
                   className="smw-btn sm"
                   data-testid={'smw-bp-wiz-' + bp.key}
                   data-feature="SMW39"
+                  title={wizName}
+                  aria-label={wizName}
                   onClick={() => openWizardFor(bp.key)}
                 >
                   {L.bpCustomize}
@@ -330,13 +337,16 @@ export default function SimpleHomeTab({
                   className="smw-btn pri sm"
                   data-testid={'smw-bp-open-' + bp.key}
                   data-feature="SMW38"
+                  title={openName}
+                  aria-label={openName}
                   onClick={() => onOpenBlueprint(bp.key)}
                 >
                   {L.bpOpen}
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

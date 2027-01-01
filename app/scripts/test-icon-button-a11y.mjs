@@ -536,4 +536,31 @@ test('simple-workspace navigation seats announce unique qualified names (UX-012)
   }
 });
 
+// UX-012: the Simple-home blueprint grid shows four cards on one screen, so every "Customize in Wizard" /
+// "Open Blueprint" CTA announced the same bare generic name (measured live: two x4 groups, both languages).
+// Each card now composes its own title into the announced name and tooltip; the visible labels stay plain.
+test('blueprint-card CTAs qualify their accessible name with the card title (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const src = rd('views/simple/SimpleHomeTab.tsx');
+  // the qualified forms compose the base word with the card title before either button renders
+  const wizLine = (src.match(/const wizName = ([^\n]+)/) || [])[1] || '';
+  const openLine = (src.match(/const openName = ([^\n]+)/) || [])[1] || '';
+  assert.ok(wizLine.includes('L.bpCustomize') && wizLine.includes('bp.name'), 'the wizard CTA must compose its base word with the card title');
+  assert.ok(openLine.includes('L.bpOpen') && openLine.includes('bp.name'), 'the open CTA must compose its base word with the card title');
+  // both buttons wire the qualified form into the announced name AND the tooltip, and the visible text stays the plain label call
+  for (const n of ['wizName', 'openName']) {
+    assert.ok(src.includes(`title={${n}}`) && src.includes(`aria-label={${n}}`), `${n} must set both title and aria-label`);
+  }
+  assert.ok(/>\s*\{L\.bpCustomize\}\s*</.test(src), 'the visible wizard label stays the plain label call');
+  assert.ok(/>\s*\{L\.bpOpen\}\s*</.test(src), 'the visible open label stays the plain label call');
+  // behavioural uniqueness: the two base words differ, and each of the four card titles carries its own seat,
+  // so the eight composed names never collide on a full grid
+  const labels = rd('views/simple/simpleLabels.ts');
+  const grab = (k) => ((labels.match(new RegExp(k + ":\\s*'([^']+)'") || [])[1]) || '');
+  const wizWord = grab('bpCustomize');
+  const openWord = grab('bpOpen');
+  assert.ok(wizWord && openWord && wizWord !== openWord, 'the two CTA base words must differ');
+  for (const w of [wizWord, openWord]) assert.ok(w && !/[:(]/.test(w), 'visible CTA labels stay plain base words');
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
