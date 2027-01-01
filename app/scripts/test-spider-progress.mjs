@@ -107,6 +107,32 @@ t('in progress: DurPlan is the remaining duration; the activity runs from the da
   eq(C.EF, '2024-01-05 17:00', 'C finish is the data date plus the 24 h remaining');
 });
 
+t('generated explicit remaining work is authoritative when progress data is incomplete', () => {
+  const started = { FactStart: sd(2024, 1, 1, 8), DurFact: '16', VolPlan: '80', VolFact: '80' };
+  const raw = build({
+    cur: unix(2024, 1, 3, 8), asap: sd(2024, 1, 1, 8),
+    acts: [
+      act('partial', 24, started),
+      act('complete', 0, { ...started, VolPlan: '0', FactFin: sd(2024, 1, 2, 17) }),
+      act('no_remaining_hours', 0, { ...started, DurPlan: undefined }),
+      act('no_actuals', 8, { VolPlan: '80', VolFact: '80', DurFact: '16' }),
+    ],
+  });
+  raw.schedmate = { remainingWorkIsExplicit: true };
+  const { row } = run(raw);
+  eq(row('partial').status, 'Active', 'equal actual and remaining volumes do not complete the activity');
+  eq(row('partial').durH, 24, 'the explicit 24 hours remain');
+  eq(row('partial').EF, '2024-01-05 17:00', 'remaining work runs from the data date');
+  eq(row('complete').status, 'Complete', 'a recorded finish establishes completion');
+  eq(row('complete').actEnd, TUE_END, 'the actual finish remains authoritative');
+  eq(row('complete').durH, 0, 'a completed activity keeps zero remaining hours');
+  eq(row('no_remaining_hours').status, 'Active', 'missing hours and finish do not establish completion');
+  eq(row('no_remaining_hours').actEnd, 'null', 'no actual finish is invented');
+  eq(row('no_actuals').status, 'NotStart', 'without an actual start the activity stays unstarted');
+  const unmarked = { ...raw, schedmate: undefined };
+  eq(run(unmarked).row('partial').status, 'Complete', 'the legacy inference remains available for imported Spider data');
+});
+
 t('no actuals: NotStart, and a small FS chain keeps today\'s dates', () => {
   const { row } = run(build({
     cur: unix(2024, 1, 1, 8), asap: sd(2024, 1, 1, 8),
