@@ -38,6 +38,7 @@ try {
 
   // select, edit the code live: a duplicate is refused in text, Apply stays off
   await pg.click('[data-testid="pbs-row-civ"]');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="pbs-f-code"]')?.value === 'civ');
   eq(await pg.inputValue('[data-testid="pbs-f-code"]'), 'civ', 'the pane shows the node code (the id when no code is set)');
   await pg.fill('[data-testid="pbs-f-code"]', 'bld');
   ok(/already used by Buildings/.test(await pg.innerText('[data-testid="pbs-code-err"]')) && /unique/.test(await pg.innerText('[data-testid="pbs-code-err"]')), 'a duplicate code is said in text: ' + (await pg.innerText('[data-testid="pbs-code-err"]')));
@@ -112,7 +113,12 @@ try {
   ok(await pg.locator('[data-testid="pbs-table"]').count() === 1, 'the tab comes back after the other tabs');
 
   // every control has a tip
-  const bad = await pg.evaluate(() => [...document.querySelectorAll('[data-testid="pbs-table-tab"] button[data-testid], [data-testid="pbs-table-tab"] input[data-testid], [data-testid="pbs-table-tab"] select[data-testid]')].filter(e => !(e.getAttribute('data-tip') && e.getAttribute('title'))).map(e => e.getAttribute('data-testid')));
+  const controls = '[data-testid="pbs-table-tab"] :is(button, input, select)[data-testid]';
+  await pg.waitForFunction(selector => {
+    const nodes = [...document.querySelectorAll(selector)];
+    return nodes.length > 0 && nodes.every(e => e.getAttribute('data-tip') && e.getAttribute('title'));
+  }, controls, { timeout: 5000 }).catch(() => {});
+  const bad = await pg.evaluate(selector => [...document.querySelectorAll(selector)].filter(e => !(e.getAttribute('data-tip') && e.getAttribute('title'))).map(e => e.getAttribute('data-testid')), controls);
   eq(bad, [], 'every button and field of the tab has a hover tip');
   await pg.context().close();
 
