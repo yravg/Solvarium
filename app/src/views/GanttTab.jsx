@@ -449,11 +449,12 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             </span>
           ) : null}
           {GSEP}
-          <button type="button" className="btn" data-testid="gantt-zoom-select" aria-haspopup="menu" aria-label={tr('ws.rvux.timescale')} title={tr('ws.rvux.timescale')} onClick={zoomMenu}>{(v.gtZoomChips.find(z => z.key === v.gtZoomKey) || { label: tr('ws.rvux.timescale') }).label}<G n="chevd" s={11} /></button>
+          {/* UX-012: every timescale seat announces its own qualified name (the three controls used to share one bare "Timescale") */}
+          <button type="button" className="btn" data-testid="gantt-zoom-select" aria-haspopup="menu" aria-label={tr('ws.rvux.timescale') + ' ' + tr('ws.rvux.q_menu')} title={tr('ws.rvux.timescale') + ' ' + tr('ws.rvux.q_menu')} onClick={zoomMenu}>{(v.gtZoomChips.find(z => z.key === v.gtZoomKey) || { label: tr('ws.rvux.timescale') }).label}<G n="chevd" s={11} /></button>
           {zoomSteps.length ? (
             <span data-testid="gantt-zoom-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 8px', border: '1px solid var(--line-2)', borderRadius: 'var(--radius-m)' }}>
               <button type="button" className="btn-link" data-testid="gantt-zoom-out" aria-label={tr('ws.f39.zoom_out')} title={tr('ws.f39.zoom_out')} disabled={zoomIdx >= zoomSteps.length - 1} onClick={() => zoomTo(zoomIdx + 1)} style={{ border: 0, background: 'none', width: 24, height: 24, cursor: 'pointer', font: '600 14px/1 inherit', color: 'inherit' }}>−</button>
-              <input type="range" min={0} max={zoomSteps.length - 1} step={1} value={zoomSteps.length - 1 - zoomIdx} aria-label={tr('ws.rvux.timescale')} aria-valuetext={zoomSteps[zoomIdx].label} onChange={e => zoomTo(zoomSteps.length - 1 - Number(e.target.value))} style={{ width: 92, accentColor: 'var(--accent)' }} />
+              <input type="range" min={0} max={zoomSteps.length - 1} step={1} value={zoomSteps.length - 1 - zoomIdx} aria-label={tr('ws.rvux.timescale') + ' ' + tr('ws.rvux.q_step')} aria-valuetext={zoomSteps[zoomIdx].label} onChange={e => zoomTo(zoomSteps.length - 1 - Number(e.target.value))} style={{ width: 92, accentColor: 'var(--accent)' }} />
               <button type="button" className="btn-link" data-testid="gantt-zoom-in" aria-label={tr('ws.f39.zoom_in')} title={tr('ws.f39.zoom_in')} disabled={zoomIdx <= 0} onClick={() => zoomTo(zoomIdx - 1)} style={{ border: 0, background: 'none', width: 24, height: 24, cursor: 'pointer', font: '600 14px/1 inherit', color: 'inherit' }}>+</button>
             </span>
           ) : null}
@@ -554,7 +555,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               {tr('gantttab.set_baseline')}
             </button>
           ) : null}
-          {v.gtActMode ? <input type="range" data-testid="gantt-zoom-slider" aria-label={tr('ws.rvux.timescale')} title={v.gtPpdValue + ' px/day'} min={Math.log(0.2)} max={Math.log(200)} step={0.02} value={Math.log(Math.max(0.2, v.gtPpdValue))} onChange={e => v.gtPpdSlider(+Math.exp(+e.target.value).toFixed(2))} style={{ width: 90 }} /> : null}
+          {v.gtActMode ? <input type="range" data-testid="gantt-zoom-slider" aria-label={tr('ws.rvux.timescale') + ' ' + tr('ws.rvux.q_pxd')} title={v.gtPpdValue + ' px/day'} aria-valuetext={v.gtPpdValue + ' px/day'} min={Math.log(0.2)} max={Math.log(200)} step={0.02} value={Math.log(Math.max(0.2, v.gtPpdValue))} onChange={e => v.gtPpdSlider(+Math.exp(+e.target.value).toFixed(2))} style={{ width: 90 }} /> : null}
           {v.gtActMode ? <button type="button" className="btn" data-testid="gantt-export-svg" onClick={v.gtExportSvg} title={tr('gs.exportSvg')}>SVG</button> : null}
         </div>
   );

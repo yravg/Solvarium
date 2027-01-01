@@ -186,7 +186,10 @@ export function ribbonModel(gid?: any, ctx?: any, tabs?: any) {
       return { key: spec, label, icon, tip: label + (hint ? ' (' + hint + ')' : ''), hint, act: { do: 'cmd', id }, testid: 'rb-cmd-' + id, ...cap };
     }
     if (spec.startsWith('gp:')) { // a Gantt settings panel tab (Group = rows, Bars = show, Timescale = time) or the panel as it is (Layouts)
-      const k = spec.slice(3), [icon, name] = (PANEL_ITEM as Record<string, any>)[k], label = t('ws.rb.k_' + name);
+      const k = spec.slice(3), [icon, name] = (PANEL_ITEM as Record<string, any>)[k];
+      // UX-012: the panel-tab seats used to announce the same bare "Timescale" name as the chart-toolbar zoom controls -
+      // the announced name carries the seat qualifier while the visible label stays the short one (short() drops the tail).
+      const label = t('ws.rb.k_' + name) + (k === 'time' ? ' ' + t('ws.v3q.q_panel') : '');
       return { key: spec, label, icon, tip: label, act: k === 'rows' ? { do: 'group-dialog' } : { do: 'gantt-panel', tab: k === 'layouts' ? null : k }, testid: 'rb-gp-' + k };
     }
     if (spec === 'cols') return { key: spec, label: t('ws.rb.k_columns'), icon: 'views', tip: t('ws.rb.k_columns'), act: { do: 'gantt-columns' }, testid: 'rb-gp-cols' }; // the column chooser of the Gantt table

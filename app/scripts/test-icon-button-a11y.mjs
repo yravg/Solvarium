@@ -294,4 +294,46 @@ test('export controls qualify their accessible name with their container seat (U
   }
 });
 
+// UX-012: the "Timescale" word family announced the same bare name from four seats (measured live on the promoted
+// build: rb-gp-time, gantt-zoom-select and two range inputs shared one accessible name "Timescale"). Each seat now
+// composes its own seat qualifier into the accessible name; the visible labels stay plain.
+test('timescale controls qualify their accessible name with their seat (UX-012)', () => {
+  const tables = {
+    v3q: JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/v3quick.json'), 'utf8')),
+    rvux: JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/rvux.json'), 'utf8')),
+  };
+  // the qualifier fragments live in the table that owns each seat's vocabulary
+  const wantEn = { 'ws.v3q.q_panel': '\\(panel\\)', 'ws.rvux.q_menu': '\\(menu\\)', 'ws.rvux.q_step': '\\(step slider\\)', 'ws.rvux.q_pxd': '\\(pixels per day\\)' };
+  const wantId = { 'ws.v3q.q_panel': '\\(panel\\)', 'ws.rvux.q_menu': '\\(menu\\)', 'ws.rvux.q_step': '\\(peluncur langkah\\)', 'ws.rvux.q_pxd': '\\(piksel per hari\\)' };
+  for (const [file, key] of [['v3q', 'ws.v3q.q_panel'], ['rvux', 'ws.rvux.q_menu'], ['rvux', 'ws.rvux.q_step'], ['rvux', 'ws.rvux.q_pxd']]) {
+    for (const loc of ['en', 'id']) {
+      const v = (tables[file][loc] || {})[key];
+      assert.ok(v, `${loc}: ${key} missing from ${file}.json`);
+      assert.ok((loc === 'en' ? wantEn : wantId)[key] && new RegExp((loc === 'en' ? wantEn : wantId)[key]).test(v), `${loc}: ${key} must carry its seat qualifier`);
+    }
+  }
+  // every chart-toolbar seat composes its qualifier into title + aria-label; the bare name may not survive anywhere
+  const gtSrc = fs.readFileSync(path.join(SRC, 'views/GanttTab.jsx'), 'utf8');
+  assert.ok(gtSrc.includes("tr('ws.rvux.q_menu')") && gtSrc.includes("tr('ws.rvux.q_step')") && gtSrc.includes("tr('ws.rvux.q_pxd')"), 'each toolbar timescale seat must compose its seat qualifier into the accessible name');
+  assert.ok(!/<input[^>]*aria-label=\{tr\('ws\.rvux\.timescale'\)\}/.test(gtSrc), 'no timescale slider may keep the bare generic accessible name');
+  assert.ok(gtSrc.includes("aria-valuetext={zoomSteps[zoomIdx].label}"), 'the step slider must keep announcing the selected scale as its value');
+  assert.ok(gtSrc.includes("aria-valuetext={v.gtPpdValue + ' px/day'}"), 'the pixels-per-day slider must announce its live value instead of the raw slider number');
+  // the ribbon-side group-panel seat composes the panel qualifier through the shared label builder
+  const rbSrc = fs.readFileSync(path.join(SRC, 'workspace/logic/ribbon.ts'), 'utf8');
+  assert.ok(rbSrc.includes("t('ws.v3q.q_panel')"), 'the group-panel timescale tab must compose the panel qualifier into its announced name');
+  // behavioural uniqueness: the four seats announce four different names in both languages
+  const t = (loc, file, key) => (tables[file][loc] || {})[key];
+  for (const loc of ['en', 'id']) {
+    const baseWord = t(loc, 'v3q', 'ws.rb.k_timescale');
+    const names = [
+      baseWord + ' ' + t(loc, 'v3q', 'ws.v3q.q_panel'),
+      t(loc, 'rvux', 'ws.rvux.timescale') + ' ' + t(loc, 'rvux', 'ws.rvux.q_menu'),
+      t(loc, 'rvux', 'ws.rvux.timescale') + ' ' + t(loc, 'rvux', 'ws.rvux.q_step'),
+      t(loc, 'rvux', 'ws.rvux.timescale') + ' ' + t(loc, 'rvux', 'ws.rvux.q_pxd'),
+    ];
+    assert.equal(new Set(names).size, 4, `${loc}: the four timescale seats must announce four different names`);
+    for (const n of names) assert.ok(n.startsWith(t(loc, 'rvux', 'ws.rvux.timescale').split(' ')[0]) || n === baseWord, `${loc}: qualified seat names keep the base word first`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
