@@ -51,6 +51,37 @@ console.log('Spider: the export against the live minute CPM and cost tables');
   ok(a.ok === true, 'a value the file does not store neither passes nor fails the row');
 }
 
+{
+  const monday = sd(2024, 1, 1, 8), mondayClose = sd(2024, 1, 1, 17);
+  const tuesday = sd(2024, 1, 2, 8), tuesdayClose = sd(2024, 1, 2, 17);
+  const raw = build({
+    start: tuesday,
+    acts: [
+      act('DONE', 0, { DPH: 'Duration', DurPlan: '0', FactStart: monday, FactFin: mondayClose, AsapStart: monday, AsapFin: mondayClose, CostTotal: '80' }),
+      act('TODO', 8, { AsapStart: tuesday, AsapFin: tuesdayClose, Reserv: '0', CostTotal: '83' }),
+    ],
+    links: [link('DONE', 'TODO')],
+    over: {
+      costs: [
+        { Code: 'LAB', Cost: '1' },
+        { Code: 'IND', Cost: '1', ByFormula: 'Yes', Formula: "'Cost:LAB' * 10%" },
+        { Code: 'FIN', Cost: '-1' },
+      ],
+      activitiesCosts: [
+        { OperCode: 'DONE', CostCode: 'LAB', Hour: '10' },
+        { OperCode: 'TODO', CostCode: 'LAB', Hour: '10' },
+        { OperCode: 'TODO', CostCode: 'FIN', Fix: '5' },
+      ],
+      performance: [{ OperCode: 'DONE', Type: 'A', Start: monday, Fin: mondayClose, Dur: '8', CostFact: '80' }],
+    },
+  });
+  const t = benchmarkTable(SP.spiderToProject(raw).project);
+  const done = t.rows.find(r => r.code === 'DONE'), todo = t.rows.find(r => r.code === 'TODO');
+  eq(done.cells.cost.app, 80, 'completed work carries the 80 actual cost without charging its eight actual hours again');
+  eq(todo.cells.cost.app, 83, 'eight remaining hours at 10, plus 8 indirect, less 5 financing');
+  eq(`${t.pass}/${t.fail}`, '2/0', 'the completed and remaining costs pass the same all-row tolerances');
+}
+
 console.log('Spider levelled export: the RSC plan, its resource-constrained float against Reserv');
 {
   // R1 capacity 1 levels A after B (test-spider-app 'levelled export'): B Mon, A Tue-Wed, C Thu, D Tue; finish Thu 17:00.

@@ -115,8 +115,11 @@ function fromSpider(project: BenchmarkProjectLike, run: unknown): Omit<Benchmark
   const a = spiderAnalysis(project) as { ok?: boolean; byCode: Map<string, { durH?: number | null }>; net: { tasks: Array<{ status: string; code: string }> } } | null;
   const srcActs = ((spiderFromSource(project.spiderSource, (project.ext || {}).F13j) || {}) as { activities?: Array<{ Code: unknown; CostTotal: unknown }> }).activities || [];
   const stored = new Map<string, number | null>(srcActs.map(r => [String(r.Code), num(r.CostTotal)]));
-  const costs = spiderCosts(project, (x: { id: unknown }) => { const r = a && a.byCode.get(String(x.id)); return r && r.durH != null ? r.durH : 0; }) as Map<string, { total: number }> | null;
   const done = new Set(a && a.ok ? a.net.tasks.filter(t => t.status === 'Complete').map(t => t.code) : []); // Spider leaves a completed activity's float blank (api.js completeRow)
+  const costs = spiderCosts(project, (act: { id: unknown }) => {
+    const code = String(act.id);
+    return done.has(code) ? 0 : a?.byCode.get(code)?.durH ?? 0;
+  }) as Map<string, { total: number }> | null;
   const rows: BenchRow[] = par.rows.map(r => {
     const c: Record<string, SpiderParityCheck> = Object.fromEntries(r.checks.map(k => [k.f, k]));
     const date = (k: SpiderParityCheck | undefined): BenchCell =>
