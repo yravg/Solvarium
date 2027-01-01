@@ -107,6 +107,7 @@ pub mod parity_certify;
 pub mod progress_status;
 pub mod quality_cleanse;
 pub mod quality_ribbon;
+pub mod report_movement;
 pub mod reports_portfolio;
 pub mod risk_hour_kernel;
 pub mod simple_brief;

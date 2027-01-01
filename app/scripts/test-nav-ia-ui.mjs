@@ -10,6 +10,7 @@
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033/';
 const IA = JSON.parse(readFileSync(fileURLToPath(new URL('../../docs/plans/nav-merge/ia.json', import.meta.url)), 'utf8'));
@@ -61,6 +62,7 @@ const projectName = (pg) => pg.locator(T('switcher-name')).first().innerText({ t
 // a fresh page that records console errors and failed requests from first load to the end of its width
 async function open(browser, width) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+  await seedReturningPlanner(ctx);
   const pg = await ctx.newPage();
   pg._bad = [];
   // the dev server runs with SOLV_API_URL pointing nowhere (no sign-in page), so every /api/ call answers 502 by design; those lines are the

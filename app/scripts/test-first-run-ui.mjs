@@ -2,6 +2,8 @@
 // Unsaved banner (F3), the Benchmark parity table (F5), the labelled Agent input (F6) and the spatial hint of the Notes / Why? panes (F7).
 // Usage: node scripts/test-first-run-ui.mjs   (dev server on :33033, or UI_URL=...)
 import { chromium } from 'playwright';
+import { openTab } from './nav-lib.mjs';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
@@ -9,9 +11,11 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 
 const browser = await chromium.launch();
 const fresh = async (hash = '') => {
-  const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
+  const context = await browser.newContext({ viewport: { width: 1500, height: 900 } });
+  await seedReturningPlanner(context);
+  const page = await context.newPage();
   page.on('pageerror', e => console.log('  page error: ' + e.message));
-  await page.goto(BASE + hash);
+  await page.goto(new URL('/' + hash, BASE).href);
   await page.waitForSelector('.gtop');
   await page.waitForTimeout(1500);
   return page;
@@ -30,6 +34,12 @@ const firstView = (page) => page.evaluate(() => {
 console.log('F1 one contextual toolbar row that scrolls sideways');
 for (const [hash, name] of [['', 'first view'], ['#tab=gantt', 'Gantt']]) {
   const page = await fresh(hash);
+  if (!hash) {
+    await page.getByTestId('home-composer').waitFor();
+    ok(await page.getByTestId('ribbon').count() === 0, 'first view: Home stays free of contextual toolbars');
+    await openTab(page, 'Gantt');
+  }
+  await page.getByTestId('ribbon').waitFor();
   const f = await firstView(page);
   console.log('    ' + name + ': ' + f.all + ' visible buttons, ' + f.ribbon + ' in the ribbon, ' + f.rows + ' toolbar row(s)');
   ok(f.rows === 1, name + ': the ribbon toolbars sit on one row');
@@ -54,10 +64,11 @@ console.log('F2 empty-state wizard and plain counts on Projects');
   ok(await w.isVisible(), 'with no project of your own the start wizard shows');
   for (const [k, re] of [['import', /import/i], ['demo', /demo/i], ['blank', /blank/i]]) ok(await page.locator('[data-testid="projects-start-' + k + '"]').isVisible() && re.test(await page.locator('[data-testid="projects-start-' + k + '"]').innerText()), 'the wizard offers ' + k);
   ok((await page.locator('[data-testid="projects-start-import"]').getAttribute('title', { timeout: 2000 }).catch(() => '') || '').includes('.xer'), 'Import names the P6 XER file type');
-  await page.click('[data-testid="projects-start-blank"]', { timeout: 2000 }).catch(() => {});
+  await page.getByTestId('projects-start-blank').click();
   await page.waitForFunction(() => /Blank project|New project|NEW/.test(document.querySelector('[data-testid="switcher-name"]')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
   ok(/Blank project|New project|NEW/.test(await page.locator('[data-testid="switcher-name"]').innerText().catch(() => '')), 'Blank project opens a new project');
-  await page.evaluate(() => { location.hash = '#tab=projects'; }); await page.waitForTimeout(800);
+  await openTab(page, 'Projects');
+  await page.waitForSelector('.projects-sub');
   ok(!(await page.locator('[data-testid="projects-start"]').isVisible()) && /your projects: 1/i.test(await page.locator('.projects-sub').innerText()), 'once a project of your own exists the wizard steps aside and the count says 1');
   await page.context().close();
 }
@@ -65,8 +76,10 @@ console.log('F2 empty-state wizard and plain counts on Projects');
 console.log('F3 the canvas says when work is not saved');
 {
   const page = await fresh('#tab=gantt');
+  await page.evaluate(() => window.__wsApp.histSetPrefs({ autoSave: false }));
   const B = '[data-testid="unsaved-banner"]';
   ok(await page.locator('.ws-center ' + B).isVisible(), 'an unsaved demo shows the banner on the canvas');
+  await page.waitForFunction(() => /lost.*refresh/i.test(document.querySelector('[data-testid="unsaved-banner"]')?.textContent || ''));
   ok(/lost/i.test(await page.locator(B).innerText()) && /refresh/i.test(await page.locator(B).innerText()), 'it says changes are lost on refresh');
   ok(await page.locator(B).getAttribute('role') === 'status', 'it is a status region');
   // Project > Close project leaves the built-in Riverside demo on screen (no import behind it): the path that used to save a fresh template copy
@@ -93,12 +106,17 @@ console.log('F5 Benchmark opens the per-activity parity table');
   await page.waitForSelector('[data-testid="bench-table"]', { timeout: 120000 }).catch(() => {});
   ok(await page.locator('[data-testid="bench-dialog"] [role="dialog"]').isVisible(), 'Benchmark opens a dialog, not the Validation tab');
   const head = await page.locator('[data-testid="bench-table"] thead').innerText().catch(() => '');
-  ok(['Start', 'Finish', 'Total float', 'Cost', 'Stored', 'App', 'Diff', 'Result'].every(w => head.includes(w)), 'columns: start, finish, total float, cost, each stored / app / diff, and the result');
+  ok(['start', 'finish', 'total float', 'cost', 'stored', 'app', 'diff', 'result'].every(w => head.toLowerCase().includes(w)), 'columns: start, finish, total float, cost, each stored / app / diff, and the result');
   const rows = page.locator('[data-testid="bench-row"]'), n = await rows.count();
   const sum = await page.locator('[data-testid="bench-summary"]').innerText().catch(() => '');
   console.log('    ' + n + ' rows · ' + sum);
   ok(n > 10 && /Spider export/.test(sum) && /\d+ of \d+ activities pass/.test(sum), 'one row per activity of the 1km road #5 demo, scored against its Spider export');
   ok(new RegExp('\\b' + n + ' of ' + n + ' activities pass').test(sum) && await page.locator('[data-testid="bench-row"][data-ok="0"]').count() === 0, 'every activity of the demo passes at the stated tolerance (levelled export, judged on the Spider RSC plan)');
+  ok(n === 84 && await rows.and(page.locator('[data-budget-ok="1"][data-full-cost-ok="1"]')).count() === 84, 'all 84 Bridge activities pass the independent direct budget and full Spider cost checks');
+  ok(['Bridge direct budget', 'Full Spider cost', 'Rebuilt from inputs', 'Expected', 'Breakdown'].every(w => head.includes(w)), 'the two measures and their difference are separately labeled');
+  const finance = rows.filter({ hasText: 'PRE-NTP' });
+  await finance.locator('summary').click();
+  ok(await finance.getByText('Financing').isVisible() && /^−/.test(await finance.getByTestId('bench-cost-net').innerText()), 'the breakdown shows the signed financing receipt');
   ok(/±1 min/.test(await page.locator('[data-testid="bench-dialog"]').innerText()), 'the tolerance is stated');
   const blanks = await page.$$eval('[data-testid="bench-row"] td.muted[colspan]', ts => [...new Set(ts.map(t => t.textContent.trim()))]);
   console.log('    blank cells say: ' + (blanks.join(' | ') || 'none'));
@@ -147,12 +165,17 @@ console.log('F7 the Notes / Why? panes say where to click');
 console.log('F6 the Agent input is a labelled multi-line text box');
 for (const [hash, name] of [['#tab=gantt', 'dock'], ['#tab=agent', 'Agent tab']]) {
   const page = await fresh(hash);
-  if (name === 'dock') await page.click('[data-testid="insp-dtab-agent"]'); // the dock is tabs: Agent sits behind Properties
-  const box = page.getByLabel('Message to the agent', { exact: true }).first();
+  if (name === 'dock') await page.getByTestId('insp-tab-agent').click();
+  const box = page.getByLabel('Message Skedy', { exact: true }).first();
+  await box.waitFor();
   ok(await box.count() === 1 && await box.getAttribute('data-testid') === 'agent-input', name + ': getByLabel finds the agent input');
   const a11y = await page.evaluate(() => { const el = document.querySelector('[data-testid="agent-input"]'), lb = el && document.getElementById(el.getAttribute('aria-labelledby') || ''); return el ? { role: el.getAttribute('role'), multi: el.getAttribute('aria-multiline'), label: lb ? lb.tagName : null, ph: el.getAttribute('aria-placeholder') } : null; });
   ok(!!a11y && a11y.role === 'textbox' && a11y.multi === 'true' && a11y.label === 'LABEL' && !!a11y.ph, name + ': role textbox, aria-multiline, a <label> and the hint as aria-placeholder ' + JSON.stringify(a11y));
-  if (await box.count()) { await box.click(); await page.keyboard.type('Which activities'); }
+  if (await box.count()) {
+    await box.click({ position: { x: 8, y: 8 } });
+    ok(await box.evaluate(el => document.activeElement === el), name + ': the labelled input receives focus');
+    await page.keyboard.type('Which activities');
+  }
   ok(await box.count() && (await box.innerText()).includes('Which activities'), name + ': typing reaches the input');
   await page.context().close();
 }

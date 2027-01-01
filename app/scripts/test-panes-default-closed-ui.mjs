@@ -1,3 +1,4 @@
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { openTab } from './nav-lib.mjs';
@@ -15,7 +16,7 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 await ctx.addInitScript(() => {
   try {
     if (!localStorage.getItem('schedmate.onboarding.local')) {
-      localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+      localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
     }
   } catch { /* ignore */ }
 });
@@ -55,8 +56,7 @@ const paneState = () => pg.evaluate(() => {
 try {
   await pg.goto(BASE, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
-  await pg.click(T('switcher'));
-  await pg.click(T('switch-construction'));
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
   await pg.waitForTimeout(400);
 
   const stHome = await paneState();

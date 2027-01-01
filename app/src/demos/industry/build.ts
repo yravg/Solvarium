@@ -408,7 +408,7 @@ export function buildIndustryProject(spec: IndustrySpec, opts: BuildIndustryOpti
     for (const [cc] of STD_COSTS) if (comp[cc]) {
       const r: Record<string, any> = { OperCode: a.code, CostCode: cc, Plan: fmtNum(comp[cc][0]) }; if (comp[cc][1]) r.Fact = fmtNum(comp[cc][1]);
       r.Total = fmtNum(Number(r.Plan) + Number(r.Fact || 0));
-      if (cc === 'sbc') r.Fix = fmtNum(a.fix * rate);
+      if (cc === 'sbc') r.Fix = fmtNum(remFix);
       actCosts.push(r); teamCosts.push({ OperCode: a.code, CostCode: cc, TeamCode: '1', Plan: r.Plan, ...(r.Fact ? { Fact: r.Fact } : {}), Total: r.Total });
     }
     for (const [m, per] of a.mats) {

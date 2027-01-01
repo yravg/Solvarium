@@ -133,6 +133,7 @@ try {
   assert.ok(!rectsOverlap(packBox, rptBox), 'PackPanel and LiveReportPreview must not overlap');
   const dOverflow1 = await checkNoHorizontalOverflow(page, 'Reports 1440x900');
 
+  await page.click('[data-testid="rpt-live-preview-orient-landscape"]');
   const seenPapers = [];
   for (const sz of ['A4', 'A3', 'A2', 'A1']) {
     await page.click(`[data-testid="rpt-live-preview-paper-${sz}"]`);
@@ -157,8 +158,8 @@ try {
   await page.click('[data-testid="rpt-live-preview-fit"]');
   assert.equal(await page.getAttribute('[data-testid="rpt-live-preview-root"]', 'data-fit'), '1');
 
-  await page.click('[data-testid="rpt-live-preview-paper-A4"]');
   await page.click('[data-testid="pack-schedule"]');
+  await page.click('[data-testid="rpt-live-preview-paper-A4"]');
   await page.waitForTimeout(200);
   const a4Pages = Number(await page.getAttribute('[data-testid="rpt-live-preview-root"]', 'data-page-count'));
   assert.ok(a4Pages >= 2, `Expected multi-page pagination on A4 schedule report, got ${a4Pages}`);

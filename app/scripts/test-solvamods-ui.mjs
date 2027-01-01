@@ -38,7 +38,7 @@ const SOLX = Buffer.from(writeSolx(MANIFEST, { 'look.js': enc(LOOK), 'band.js': 
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 const pg = await ctx.newPage(), errs = [], reqs = [];
 pg.on('pageerror', e => errs.push(e.message));
 pg.on('request', r => reqs.push(r.url()));

@@ -320,7 +320,7 @@ export default function SimpleWhatIfTab({
     <div className="smw-wf-root" data-screen="S09" data-testid="f219-whatif-root">
       <div className="smw-wf-head">
         <div className="smw-wf-grp">
-          <div className="smw-seg" role="tablist">
+          <div className="smw-seg" role="tablist" aria-label={tr('ws.f219.title')}>
             <button
               type="button"
               role="tab"

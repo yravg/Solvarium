@@ -7,7 +7,14 @@ const descriptor: FeatureDescriptorInput = {
   keywords: ['resource loading', 'peak', 'peaks', 'overload', 'overloads', 'histogram', 'deficit', 'availability', 'resource gantt', 'centre', 'package', 'overloaded', 'beban sumber daya'],
   stories: ['SP-07-08', 'SP-06-40', 'SP-07-18', 'SP-07-19', 'SP-11-13', 'SP-20-04'],
   size: { w: 1280, h: 740 },
-  load: () => import('../windows/F14Window.tsx'),
+  load: async () => {
+    const [window, { preloadAnalysisWasm }] = await Promise.all([
+      import('../windows/F14Window.tsx'),
+      import('../../engine/analysisWasmBridge.ts'),
+    ]);
+    await preloadAnalysisWasm();
+    return window;
+  },
 };
 
 export default defineFeature(descriptor) as FeatureDescriptor;

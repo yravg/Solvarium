@@ -52,6 +52,32 @@ function saveHistory(list: any) {
   }
 }
 
+function sharedConversation(app: any) {
+  if (!app?.sessions || !app.state?.agent || typeof app.agentPush !== 'function') return null;
+  const project = app.agentProjectTag?.().project;
+  const activeId = app.state.agent.sessionId;
+  const active = activeId ? app.sessions.get(activeId) : null;
+  return {
+    project,
+    key: app.wsProjectKey?.(),
+    custom: app._custom,
+    store: app.sessions,
+    activeId,
+    draftRev: app.state.agent.draftRev,
+    matchesProject: active?.project === project,
+    turns: active?.project === project ? app.state.agent.msgs : [],
+  };
+}
+
+function chatTurns(turns: any[]) {
+  return turns.map(turn => turn.scheduleChat || {
+    id: 'agent_' + turn.t,
+    role: turn.role === 'user' ? 'user' : 'assistant',
+    text: turn.text || '',
+    timeline: [],
+  });
+}
+
 function renderLinkedText(text: any, project: any, onSelectActivity: any) {
   const known: any = new Set((project && Array.isArray(project.activities) ? project.activities : []).map((a: any) => String(a.id)));
   const re: any = /\b([A-Z]{1,6}(?:-[A-Z0-9]{1,8}){1,3}|[A-Z]\d{2,6})\b/g;
@@ -146,7 +172,7 @@ function DryRunDiffCard({ diff, status, onApply, onDiscard }: any) {
   );
 }
 
-export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock, initialPrompt = '' }: any) {
+export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock, initialPrompt = '', mention, onMentionApplied }: any) {
   useLocale();
   const [providers, setProviders] = React.useState(DEFAULT_HUB_PROVIDERS);
   const [providerId, setProviderId] = React.useState('ollama');
@@ -156,8 +182,17 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
   const [mode, setMode] = React.useState('ask');
   const [includeContext, setIncludeContext] = React.useState(true);
   const [input, setInput] = React.useState(initialPrompt || '');
-  const [messages, setMessages] = React.useState<any[]>([]);
-  const [history, setHistory] = React.useState(loadHistory);
+  const shared = sharedConversation(app);
+  const [localMessages, setMessages] = React.useState<any[]>([]);
+  const [localHistory, setHistory] = React.useState(() => shared ? [] : loadHistory());
+  const transcript = shared ? chatTurns(shared.turns) : [];
+  const messages = [...transcript, ...localMessages.filter(message =>
+    (!shared || message.store === shared.store && message.projectKey === shared.key && message.custom === shared.custom) &&
+    !transcript.some(turn => turn.id === message.id))];
+  const history = shared
+    ? shared.store.list().filter((session: any) => session.project === shared.project && !session.archived).slice(0, 20)
+      .map((session: any) => ({ ...session, at: new Date(session.updated || session.created).toISOString().slice(0, 16).replace('T', ' ') }))
+    : localHistory;
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [promptsOpen, setPromptsOpen] = React.useState(false);
   const [running, setRunning] = React.useState(false);
@@ -166,6 +201,13 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
   const [diffStatus, setDiffStatus] = React.useState<any>({});
   const abortRef: any = React.useRef(null);
   const inputRef: any = React.useRef(null);
+
+  React.useEffect(() => {
+    if (!mention) return;
+    setInput(mention);
+    inputRef.current?.focus();
+    onMentionApplied();
+  }, [mention, onMentionApplied]);
 
   const project: any = (app && app.project) || null;
   const rawSel: any = app && app.state && app.state.selection;
@@ -260,6 +302,13 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
   };
 
   const startNewChat: any = () => {
+    if (shared) {
+      if (running) return;
+      app.agentSessionNew();
+      setMessages([]);
+      setHistoryOpen(false);
+      return;
+    }
     if (messages.length) {
       const firstUser: any = messages.find((m: any) => m.role === 'user');
       const entry: any = {
@@ -276,9 +325,18 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
     setHistoryOpen(false);
   };
 
+  const patchStoredMessage = (id: string, patch: Record<string, unknown>) => {
+    setMessages(prev => prev.map(message => message.id === id ? { ...message, ...patch } : message));
+    if (shared) app.setState((state: any) => ({
+      agent: { ...state.agent, msgs: state.agent.msgs.map((turn: any) =>
+        turn.scheduleChat?.id === id ? { ...turn, scheduleChat: { ...turn.scheduleChat, ...patch } } : turn) },
+    }));
+  };
+
   const sendMessage: any = React.useCallback(async (overrideText: any, overrideMode: any) => {
     const text: any = String(overrideText ?? input).trim();
-    if (!text || running) return;
+    if (!text || running || app?.state?.agent?.busy) return;
+    const origin = sharedConversation(app);
     const useMode: any = access.editable ? overrideMode || mode : 'ask';
     const msgId: any = 'm_' + Date.now();
     const userMsg: any = { id: msgId + '_u', role: 'user', text };
@@ -294,7 +352,8 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
       retryText: text,
       streaming: true,
     };
-    setMessages((prev: any) => [...prev, userMsg, placeholder]);
+    const context = { store: origin?.store, projectKey: origin?.key, custom: origin?.custom };
+    setMessages(prev => [...prev, { ...userMsg, ...context }, { ...placeholder, ...context }]);
     if (overrideText == null) setInput('');
     setRunning(true);
 
@@ -309,9 +368,27 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
     const ctrl: any = new AbortController();
     abortRef.current = ctrl;
 
-    const patchAsst: any = (fn: any) => setMessages((prev: any) => prev.map((m: any) => (m.id === asstId ? fn(m) : m)));
+    let reply = placeholder;
+    const patchAsst: any = (fn: any) => {
+      reply = fn(reply);
+      setMessages(prev => prev.map(message => message.id === asstId ? { ...reply, ...context } : message));
+    };
+    const answerLocalCriticalPath = async () => {
+      if (!includeContext || !project || project !== app?.project ||
+          typeof app?.agentAnswerQuery !== 'function' || !/\bcritical\b/i.test(text)) return false;
+      const query = await import('../../agent/agent.ts').then(module => module.matchQuery(project, text)).catch(() => null);
+      if (query?.type !== 'critical' || project !== app.project) return false;
+      const result = await Promise.resolve().then(() => app.agentAnswerQuery(query)).catch(() => null);
+      if (!result?.text) return false;
+      patchAsst((message: any) => ({
+        ...message, text: result.text, streaming: false,
+        timeline: [{ kind: 'read_schedule', label: tr('ws.f217.read_step'), status: 'done' }],
+      }));
+      return true;
+    };
 
     try {
+      if (document.documentElement.dataset.store === 'local' && await answerLocalCriticalPath()) return;
       const cpmProject: any = includeContext && project ? normalizeProjectForRustCpm(project) : undefined;
       const body: any = {
         message: text,
@@ -406,6 +483,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
       if (e && e.name === 'AbortError') {
         patchAsst((m: any) => ({ ...m, text: m.text || 'Stopped.', streaming: false }));
       } else {
+        if (await answerLocalCriticalPath()) return;
         // Offline/demo local schedule response so UI remains 100% interactive without server auth
         const wantsEdit: any = ops.length > 0 || /set duration|crash|reduce duration|add 20%/i.test(text);
         if (useMode === 'ask' && wantsEdit) {
@@ -436,14 +514,27 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
         }
       }
     } finally {
+      const now = sharedConversation(app);
+      const sameThread = origin && now && origin.draftRev === now.draftRev &&
+        (origin.activeId === now.activeId || !origin.activeId && now.matchesProject);
+      if (sameThread && origin.store === now.store && origin.key === now.key && origin.custom === now.custom &&
+          !app.state.agent.busy && reply.text) {
+        if (now.activeId && !now.matchesProject) app.agentSessionNew();
+        app.agentPush({ role: 'user', text, scheduleChat: userMsg });
+        app.agentPush({ role: 'agent', text: reply.text, refs: [], scheduleChat: { ...reply, streaming: false } });
+        setMessages(prev => prev.filter(message => message.id !== userMsg.id && message.id !== asstId));
+      }
       if (abortRef.current === ctrl) abortRef.current = null;
       setRunning(false);
     }
-  }, [access.editable, access.execute, input, running, mode, project, selectedId, includeContext, selectAllActivities]);
+  }, [access.editable, access.execute, app, input, running, mode, project, selectedId, includeContext, selectAllActivities]);
 
   const handleApplyDiff: any = async (msgId: any, diff: any, action: any) => {
+    const projectBefore = app?.project;
+    const storeBefore = app?.sessions;
     try {
       if (!await access.resolve(diff.diffId, action)) return;
+      if (app?.project !== projectBefore || app?.sessions !== storeBefore) return;
       if (action === 'apply' && app && app.project && Array.isArray(diff.opsApplied) && diff.opsApplied.length) {
         const nextProj: any = {
           ...app.project,
@@ -463,6 +554,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
       return;
     }
     setDiffStatus((prev: any) => ({ ...prev, [msgId]: action === 'apply' ? 'applied' : 'discarded' }));
+    patchStoredMessage(msgId, { diffStatus: action === 'apply' ? 'applied' : 'discarded' });
     if (api && typeof api.toast === 'function') {
       api.toast(action === 'apply' ? tr('ws.f217.applied') : tr('ws.f217.discarded'));
     }
@@ -532,7 +624,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
       {historyOpen ? (
         <div className="f217-hist" data-testid="chat-history-drawer">
           {history.length ? history.map((h: any) => (
-            <button key={h.id} type="button" className="f217-hist-item" onClick={() => { setMessages(h.messages || []); setHistoryOpen(false); }}>
+            <button key={h.id} type="button" className="f217-hist-item" onClick={() => { if (shared) app.agentSessionOpen(h.id); else setMessages(h.messages || []); setHistoryOpen(false); }}>
               <span>{h.title}</span>
               <span>{h.at}</span>
             </button>
@@ -559,7 +651,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
           const blocks: any = m.role === 'assistant' ? parseMarkdownBlocks(m.text) : [];
           const refIds: any = m.role === 'assistant' ? extractActivityIds(m.text, project) : [];
           return (
-            <article key={m.id} className={'f217-msg ' + m.role} data-testid={'chat-msg-' + m.role}>
+            <article key={m.id} className={'f217-msg ' + m.role} data-chat-message-id={m.id} data-testid={'chat-msg-' + m.role}>
               {m.role === 'user' ? (
                 <div>{m.text}</div>
               ) : (
@@ -605,7 +697,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
                             type="button"
                             className="f217-btn pri"
                             onClick={() => {
-                              setMessages((prev: any) => prev.map((x: any) => (x.id === m.id ? { ...x, questionAnswered: true } : x)));
+                              patchStoredMessage(m.id, { questionAnswered: true });
                               sendMessage(opt);
                             }}
                           >
@@ -616,7 +708,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
                           type="button"
                           className="f217-btn gh"
                           data-testid="chat-question-skip"
-                          onClick={() => setMessages((prev: any) => prev.map((x: any) => (x.id === m.id ? { ...x, questionAnswered: true } : x)))}
+                          onClick={() => patchStoredMessage(m.id, { questionAnswered: true })}
                         >
                           {tr('ws.f217.skip')}
                         </button>
@@ -626,7 +718,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
 
                   <DryRunDiffCard
                     diff={access.editable ? m.diff : null}
-                    status={diffStatus[m.id]}
+                    status={m.diffStatus || diffStatus[m.id]}
                     onApply={() => handleApplyDiff(m.id, m.diff, 'apply')}
                     onDiscard={() => handleApplyDiff(m.id, m.diff, 'discard')}
                   />
@@ -769,10 +861,10 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
   );
 }
 
-export default function F217Window({ api, props }: WinWindowProps) {
+export default function F217Window({ api, props, close }: WinWindowProps) {
   const app: any = api && api.app;
   const handleDock: any = () => {
-    if (api && typeof api.close === 'function') api.close();
+    close?.();
     if (app && typeof app.setState === 'function') {
       app.setState((s: any) => ({ agent: { ...(s.agent || {}), drawerOpen: true } }));
     }

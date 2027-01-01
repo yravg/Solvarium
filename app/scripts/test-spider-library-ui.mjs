@@ -48,7 +48,7 @@ writeFileSync(CFG, JSON.stringify({ folders: [dir] }));
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 940 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   const errors = [];
   pg.on('pageerror', e => errors.push(e.message));
@@ -62,7 +62,7 @@ try {
   await pg.click('[data-testid="home-shelf-folders"]');
   await pg.waitForSelector('[data-testid="folder-library"]', { timeout: 15000 });
   ok((await text('.projects-lead:has(+ [data-testid="folder-library"])')).includes(dir.replace(/\\/g, '/')) || (await pg.innerText('body')).includes('schedmate-library-'), 'the shelf names the temporary folder');
-  ok(/Spider Project\s*3/.test(await text('[data-testid="lib-cat-spider"]')), 'the Spider category counts the three .json files: ' + await text('[data-testid="lib-cat-spider"]'));
+  ok(/SDPM Layout\s*3/.test(await text('[data-testid="lib-cat-spider"]')), 'the SDPM category counts the three .json files: ' + await text('[data-testid="lib-cat-spider"]'));
   await pg.click('[data-testid="lib-cat-spider"]');
   ok(await pg.isVisible('[data-testid="lib-file-parity-check.json"]'), 'parity-check.json is listed');
   ok(/read in place, nothing copied/.test(await pg.innerText('body')), 'the shelf says files are read in place');
@@ -76,7 +76,8 @@ try {
   if (panel) { ok(/Spider source kept/.test(await pg.innerText('body')), 'the import panel says the Spider source is kept'); await panel.click(); }
   await openTab(pg, 'Gantt');
   await pg.waitForSelector('[data-testid="gt-row-A"]');
-  ok(/Spider minute CPM/.test(await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]')), 'the KPI stamp names the Spider minute CPM: ' + await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]'));
+  const stamp = await pg.getByTestId('calc-chip').getAttribute('title');
+  ok(/Spider minute CPM/.test(stamp || ''), 'the profile chip names the Spider minute CPM: ' + stamp);
   ok(await text('[data-testid="gt-row-A"] [data-testid="gt-cell-fd"]') === '02/01/24 17:00', 'the Gantt shows the Spider minute dates (A finishes 02/01/24 17:00)');
   await lab('Validation');
   await pg.waitForSelector('[data-testid="spider-parity-card"]');

@@ -42,7 +42,8 @@ try {
       assert.equal(await host.getAttribute('data-mode'), 'spider');
       if (tab === 'reports') {
         await id('pack-build').waitFor();
-        assert.match(await id('pack-build').innerText(), /pack/i);
+        assert.match(await id('pack-build').innerText(), /^Export ZIP \(0\)$/);
+        await id('studio-template-search').waitFor();
       } else if (viewport.width === 390) {
         await id('phone-gantt').getByText('Mobilise & site setup', { exact: true }).waitFor();
         assert.ok((await page.locator('[data-testid^=phone-gantt-bar-]').first().boundingBox()).width > 0);
@@ -51,6 +52,13 @@ try {
         await id('gt-bar-A2').waitFor();
         assert.match(await id('gt-row-A2').innerText(), /Mobilise & site setup/);
         assert.ok((await id('gt-bar-A2').boundingBox()).width > 12);
+      }
+
+      if (viewport.width === 1440) {
+        const help = id('hdr-help-cluster');
+        await help.waitFor();
+        const width = (await help.boundingBox()).width;
+        assert.ok(width > 0 && width < 150, `Compact Help cluster < 150 px (got ${width}px)`);
       }
 
       const layout = await host.evaluate(el => {

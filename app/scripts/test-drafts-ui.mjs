@@ -13,7 +13,7 @@ const browser = await chromium.launch(); const errors = [];
 try {
   for (const [w, h] of [[1440, 900], [1024, 768]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
-    await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
     const pg = await ctx.newPage(); pg.on('pageerror', (e) => errors.push(e.message));
     await pg.goto(BASE + '/ws-harness.html?f=F198');
     await pg.waitForFunction(() => window.__wsApi && window.__wsApp && window.__wsApp.state.ready, null, { timeout: 90000 });
@@ -34,8 +34,8 @@ try {
     await pg.screenshot({ path: OUT + '/f198-narrative-1440.png' });
     // edit, then reset
     const before = await txt();
-    await pg.locator(T('f198-text')).click(); await pg.keyboard.press('Control+End'); await pg.keyboard.type('\nCause of the drainage slip: wet weather week 31.');
-    ok((await txt()).endsWith('wet weather week 31.') && /edited/.test(await pg.locator(T('f198-status')).innerText()), 'typing edits the draft, status says edited');
+    await pg.locator(T('f198-text')).fill(before + '\nCause of the drainage slip: wet weather week 31.');
+    ok((await txt()).endsWith('wet weather week 31.') && /edited/i.test(await pg.locator(T('f198-status')).innerText()), 'editing changes the draft, status says edited');
     // export Word from the edited text
     let dl = pg.waitForEvent('download'); await pg.click(T('f198-save-docx')); let d = await dl; await d.saveAs(OUT + '/narrative.docx');
     ok(/\.docx$/.test(d.suggestedFilename()), 'Word export: ' + d.suggestedFilename());
@@ -47,7 +47,9 @@ try {
     ok((await txt()) === before, 'Reset to the schedule restores the generated draft');
     // preview
     await pg.click(T('f198-view-preview')); await pg.waitForSelector(T('f198-preview'));
-    ok(await pg.frameLocator(T('f198-preview')).locator('h1').count() === 1, 'Preview renders the page');
+    const heading = pg.frameLocator(T('f198-preview')).locator('h1');
+    await heading.first().waitFor();
+    ok(await heading.count() === 1 && await heading.innerText() === before.split('\n')[0].replace(/^#\s+/, ''), 'Preview renders the generated draft title');
     await pg.screenshot({ path: OUT + '/f198-preview-1440.png' });
     await pg.click(T('f198-view-edit'));
     // milestone table -> xlsx ; slides -> pptx ; look-ahead -> xlsx
@@ -68,20 +70,21 @@ try {
     await pg.waitForFunction(() => document.querySelector('[data-testid="f198"]').dataset.kind === 'monthly-narrative');
     ok(true, 'keyboard: Tab + Enter picks the next draft');
     // chat route (simulated until the router lands): the reply the router would push, with its Open chip
-    const rep = await pg.evaluate(async () => { const m = await import('/src/agent/draftChat.js'); return m.draftReply(window.__wsApp, 'Draft the weekly status email for the client'); });
+    const rep = await pg.evaluate(async () => { const m = await import('/src/agent/draftChat.ts'); return m.draftReply(window.__wsApp, 'Draft the weekly status email for the client'); });
     ok(rep && rep.opens && rep.opens[0].feature === 'F198' && rep.text.includes('Nothing is sent'), 'draftReply: chat reply with the Open chip');
-    ok(await pg.evaluate(async () => (await import('/src/agent/draftChat.js')).draftReply(window.__wsApp, 'When does the project finish?')) === null, 'draftReply: other questions fall through');
+    ok(await pg.evaluate(async () => (await import('/src/agent/draftChat.ts')).draftReply(window.__wsApp, 'When does the project finish?')) === null, 'draftReply: other questions fall through');
     await ctx.close();
   }
   // the real shell: Search (Ctrl+K) -> "drafts" -> Enter opens the window
   {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
     const pg = await ctx.newPage(); pg.on('pageerror', (e) => errors.push(e.message));
-    await pg.goto(BASE + '/#tab=gantt');
-    await pg.waitForTimeout(4000);
-    await pg.keyboard.press('Control+k');
-    const box = pg.getByPlaceholder(/Search commands, screens/);
+    await pg.goto(BASE + '/demo#tab=gantt');
+    const box = pg.getByTestId('wq-palette-input');
+    await pg.getByTestId('hdr-search').getByText('Ctrl+K', { exact: true }).waitFor();
+    await pg.waitForFunction(() => window.__wsApp?.state.ready && window.__wsApp?.wsFeature('F28'));
+    await pg.keyboard.press('ControlOrMeta+k');
     await box.waitFor(); await box.fill('Drafts');
     await pg.waitForTimeout(800);
     await pg.screenshot({ path: OUT + '/palette-1440.png' });

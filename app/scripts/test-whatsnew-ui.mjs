@@ -13,7 +13,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); localStorage.removeItem('airl.whatsnew.seen.v1'); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); localStorage.removeItem('airl.whatsnew.seen.v1'); } catch { /* none */ } });
 await ctx.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' })); // no account server here: past the sign-in page
 const pg = await ctx.newPage();
 const errors = [];
@@ -22,6 +22,11 @@ pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load re
 const text = async (id) => (await pg.innerText(sel(id))).replace(/\s+/g, ' ').trim();
 const has = async (id) => (await pg.locator(sel(id)).count()) > 0;
 const unseen = async () => { const n = await pg.evaluate(() => { const e = document.querySelector('[data-testid="wn-unseen"]'); return e ? e.textContent : ''; }); return Number((n.match(/\d+/) || [0])[0]); };
+const openLearnRibbon = async () => {
+  const menu = pg.getByTestId('oe-menu-help');
+  await (await menu.isVisible() ? menu : pg.getByTestId('hdr-group-learn')).click();
+  await pg.getByTestId('rb-new-tree').waitFor();
+};
 
 // the demo project lists users (F74 organisation), so the app's own login gate may appear over it: cancel it like a user would
 const dismissGate = async () => { if (await has('login-gate')) await pg.locator(sel('login-cancel')).evaluate(el => el.click()); };
@@ -93,13 +98,22 @@ ok((await unseen()) < n0 - 1, 'the unseen counter dropped after the walk: ' + n0
 
 console.log('Play one update, then Skip');
 await pg.screenshot({ path: SHOTS + '/after-walk-end.png' });
-if (!(await has('wn-heading'))) await pg.evaluate(() => window.__wsApp.wsOpen('F102')), await pg.waitForSelector(sel('wn-heading'));
+await pg.evaluate(() => window.__wsApp.wsOpen('F102', { days: null, view: 'list' }));
+await pg.waitForSelector(sel('wn-heading'));
+await pg.check(sel('wn-f-all'));
+await pg.fill(sel('wn-q'), 'L-07');
 await pg.click(sel('wn-play-L-07'));
 await pg.waitForSelector(sel('wn-card'));
+await pg.waitForFunction(() => /1km road #5 demo is open/.test(document.querySelector('[data-testid="wn-text"]')?.textContent || ''));
+await dismissGate();
+await pg.click(sel('wn-next'));
+ok(await pg.getAttribute(sel('wn-card'), 'data-entry') === 'L-07', 'Play starts the selected L-07 update');
 await pg.click(sel('wn-skip'));
 ok(!(await has('wn-card')), 'Skip tour closes the card');
 
 if (process.env.VERIFY) {
+  await pg.evaluate(() => window.__wsApp.wsOpen('F102', { days: null, view: 'list' }));
+  await pg.fill(sel('wn-q'), '');
   console.log('VERIFY: every update played alone');
   let checked = 0;
   const bad = [], card = []; // card: steps with no control to point at (a screen only), by design
@@ -132,9 +146,12 @@ if (process.env.VERIFY) {
 }
 
 // the New tab: a period opens the window filtered, ticked updates tour on their own
+await pg.goto(new URL('/demo#p=DEMO-RIV&tab=gantt', BASE).href);
+await pg.getByTestId('gt-row-A2').waitFor();
+await pg.clock.setFixedTime(new Date('2026-11-03T12:00:00Z')); // SMP-HV and NEW-TAB both shipped on 2 Nov
 await pg.keyboard.press('Escape');
 await pg.evaluate(() => window.__wsApp.wsCloseAll()); // the tour above leaves its windows open
-await pg.locator(sel('hdr-group-learn')).click(); // ADR 0009: the New tab's clusters sit on the Learn ribbon
+await openLearnRibbon();
 await pg.waitForSelector(sel('rb-new-7'));
 await pg.locator(sel('rb-new-tree')).click();
 await pg.waitForSelector(sel('wn-tree'));
@@ -149,7 +166,8 @@ await pg.screenshot({ path: SHOTS + '/new-tree.png' });
 await pg.locator(sel('wn-go-SMP-HV-0')).click();
 await pg.waitForFunction(() => window.__wsApp.state.tab === 'projects');
 ok(true, 'New: a page of the tree opens that tab directly');
-await pg.keyboard.press('Escape');
+await pg.evaluate(() => window.__wsApp.wsOpen('F102', { days: 7, view: 'tree' }));
+await pg.getByTestId('wn-v-list').waitFor();
 await pg.locator(sel('wn-v-list')).check();
 ok(await has('wn-e-NEW-TAB'), 'New: the list view still lists today\'s update');
 await pg.locator(sel('wn-pick-NEW-TAB')).check();
@@ -157,7 +175,9 @@ ok((await text('wn-tour-sel')).includes('(1)'), 'New: ticking an update offers a
 await pg.locator(sel('wn-d-all')).check();
 ok((await text('wn-count')) !== '', 'New: All brings every release back');
 await pg.screenshot({ path: SHOTS + '/new-window.png' });
-await pg.locator(sel('hdr-group-learn')).click();
+await pg.goto(new URL('/demo#p=DEMO-RIV&tab=gantt', BASE).href);
+await pg.getByTestId('gt-row-A2').waitFor();
+await openLearnRibbon();
 await pg.locator(sel('rb-new-newest')).click();
 await pg.locator('[data-testid^="bar-item-wn:"]').first().click();
 await pg.waitForSelector('[data-testid^="wn-card"], [data-testid^="tour"]', { timeout: 8000 }).catch(() => {});

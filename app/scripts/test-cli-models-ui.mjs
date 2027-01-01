@@ -17,7 +17,7 @@ for (const [W, H] of [[1440, 900], [390, 844], [344, 882]]) {
   let refuse = false;
   const puts = [];
   const ctx = await b.newContext({ viewport: { width: W, height: H } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   await ctx.route(/\/api\/ai\/setup/, r => json(r, 404, { error: 'not found' }));
   await ctx.route(/\/api\/model-setup(\?.*)?$/, r => {
     if (r.request().method() !== 'PUT') return json(r, 200, publicSetup(cfg));

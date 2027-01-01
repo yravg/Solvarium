@@ -2,6 +2,7 @@
 // Usage: npx vite --port 33195 & UI_URL=http://localhost:33195 node scripts/test-pl3-gantt-ui.mjs   (one browser script at a time: .checkpoints/locks/browser)
 // BIG=50000,200000 sets the sizes of the large-schedule run (default below).
 import { chromium } from 'playwright';
+import { createProjectUpdate } from './lib/project-updates.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33195';
 const SIZES = (process.env.BIG || '10000,100000').split(',').map(Number);
@@ -10,7 +11,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 const browser = await chromium.launch();
 const errors = [];
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 await ctx.routeWebSocket(/.*/, () => {}); // no hot reload while another session edits files: a reload would drop the synthetic schedule
 const pg = await ctx.newPage();
 pg.on('pageerror', e => errors.push(e.message));
@@ -100,9 +101,9 @@ console.log('GNT-019 / NFR-014 keyboard in the F84 schedule grid');
   const d0 = await durOf(ids[1]);
   await pg.keyboard.press('Enter');
   ok((await active()) === 'f84-edit', 'Enter opens the duration cell with the focus in it');
-  await pg.keyboard.press('Control+a'); await pg.keyboard.type(String(d0 + 7)); await pg.keyboard.press('Escape');
+  await pg.keyboard.press('ControlOrMeta+a'); await pg.keyboard.type(String(d0 + 7)); await pg.keyboard.press('Escape');
   ok((await durOf(ids[1])) === d0 && (await active()) === 'f84-grid', 'Esc cancels: the duration is unchanged and the focus is back on the grid');
-  await pg.keyboard.press('Enter'); await pg.keyboard.press('Control+a'); await pg.keyboard.type(String(d0 + 7)); await pg.keyboard.press('Enter');
+  await pg.keyboard.press('Enter'); await pg.keyboard.press('ControlOrMeta+a'); await pg.keyboard.type(String(d0 + 7)); await pg.keyboard.press('Enter');
   ok((await durOf(ids[1])) === d0 + 7 && (await active()) === 'f84-grid', 'Enter commits ' + d0 + ' -> ' + (d0 + 7) + ' and the focus is back on the grid');
   await pg.keyboard.press('ArrowDown');
   ok((await selected()) === ids[2] || (await pg.evaluate(() => document.querySelectorAll('[data-testid^=f84-row-][aria-selected=true]').length)) > 0, 'the arrows still move after the edit');
@@ -129,9 +130,9 @@ console.log('NFR-014 keyboard in the inspector panel');
   await pg.waitForSelector('[data-testid=insp-dur]');
   await pg.focus('[data-testid=insp-name]'); await pg.keyboard.press('Tab');
   ok((await active()) === 'insp-dur', 'Tab moves from the name to the duration');
-  await pg.keyboard.press('Control+a'); await pg.keyboard.type(String(d0 + 4)); await pg.keyboard.press('Escape');
+  await pg.keyboard.press('ControlOrMeta+a'); await pg.keyboard.type(String(d0 + 4)); await pg.keyboard.press('Escape');
   ok((await durOf(id)) === d0, 'Esc in the duration field changes nothing');
-  await pg.focus('[data-testid=insp-dur]'); await pg.keyboard.press('Control+a'); await pg.keyboard.type(String(d0 + 4)); await pg.keyboard.press('Enter');
+  await pg.focus('[data-testid=insp-dur]'); await pg.keyboard.press('ControlOrMeta+a'); await pg.keyboard.type(String(d0 + 4)); await pg.keyboard.press('Enter');
   ok((await durOf(id)) === d0 + 4, 'Enter commits the duration ' + d0 + ' -> ' + (d0 + 4));
   await contrastOk('[data-testid=insp-panel]', 'inspector Properties tab, field values, default palette', '.dk-f .v'); // the mock Properties pane has no chips: its values are checked instead
   await raiseAA();
@@ -152,14 +153,27 @@ console.log('WS-006 a saved tag as the baseline');
   await open('F05'); await openStored(CODE);
   await pg.waitForSelector('[data-testid=f05-versions]');
   await pg.fill('[data-testid=f05-tag-name]', 'Before claim'); await pg.click('[data-testid=f05-tag-save]');
-  await pg.waitForSelector('[data-testid^=f05-tag-setbl-]');
+  const claimTag = pg.getByTestId(/^f05-sub-/).filter({ hasText: /\bBefore claim\b/ });
+  const setClaimBaseline = claimTag.getByTestId(/^f05-tag-setbl-/);
+  await setClaimBaseline.waitFor();
   // the schedule moves on after the tag: one duration grows by 6 days
   const moved = await pg.evaluate(() => { const api = window.__wsApi, p = api.project(), a = p.activities.find(x => x.dur > 3); api.commit({ ...p, activities: p.activities.map(x => (x.id === a.id ? { ...x, dur: x.dur + 6 } : x)) }, 'Duration ' + a.id); return a.id; });
   await pg.waitForTimeout(500); // the harness redraws the window every 300 ms; the shell does it on every change
-  await pg.click('[data-testid^=f05-tag-setbl-]');
-  await pg.waitForFunction(() => { const b = (window.__wsApp.project.ext || {}).F23; return b && b.baseline && b.baseline.tagName === 'Before claim'; });
+  await setClaimBaseline.click();
+  await pg.waitForFunction(() => { const b = (window.__wsApp.project.ext || {}).F23; return b && b.baseline && b.baseline.tagName === 'Before claim'; }).catch(async error => {
+    const receipt = await pg.evaluate(() => ({
+      success: document.querySelector('[data-testid=f05-ok]')?.textContent,
+      error: document.querySelector('[data-testid=f05-error]')?.textContent,
+      baseline: window.__wsApp.project.ext?.F23?.baseline,
+    }));
+    console.error('F05 baseline receipt:', receipt);
+    throw error;
+  });
   ok((await pg.innerText('[data-testid=f05]')).includes('Before claim'), 'F05: Set as baseline on a tag row makes the tag the baseline, the Baseline column names it');
-  await pg.click('[data-testid=f05-save]'); await pg.waitForSelector('[data-testid=f05-ver-2]');
+  await pg.locator('[data-ws-harness]').evaluate(el => { el.style.display = 'none'; });
+  await createProjectUpdate(pg, 2);
+  await pg.locator('[data-ws-harness]').evaluate(el => { el.style.display = ''; });
+  await pg.waitForSelector('[data-testid=f05-ver-2]');
   await open('F36'); await openStored(CODE);
   await pg.waitForFunction(() => (document.querySelector('[data-testid=f36-sides]') || {}).textContent.includes('Before claim'), null, { timeout: 15000 }).catch(() => {});
   ok((await pg.innerText('[data-testid=f36-sides]')).includes('Before claim'), 'F36: the comparison names the tag as the baseline side');
@@ -170,8 +184,10 @@ console.log('WS-006 a saved tag as the baseline');
 console.log('UI-002 the view in the address');
 {
   await open('none');
-  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; const a = window.__wsApp; a.setState({ tab: 'gantt' }); a.gtSet('view', 'res'); a.gtSortBy('name'); a.gtSet('reserveCols', ['ff', 'drag']); a.wsOpen('F87'); });
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; const a = window.__wsApp; a.setState({ tab: 'gantt' }); a.gtSet('view', 'res'); a.gtSortBy('name'); a.gtSet('reserveCols', ['ff', 'drag']); });
   await pg.evaluate(() => window.__wsApp.gtSortBy('name')); // the second header click: descending
+  const wikiOpen = await pg.evaluate(() => window.__wsApp.wsOpen('F87'));
+  ok(wikiOpen.ok, 'the Knowledge Base open request succeeds' + (wikiOpen.error ? ': ' + wikiOpen.error : ''));
   await pg.waitForSelector('[data-testid=f87-title]');
   await pg.fill('[data-testid=f87-title]', 'Crane plan'); await pg.click('[data-testid=f87-add]');
   await pg.click('[data-testid^=f87-page-]');

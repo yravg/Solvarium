@@ -9,7 +9,7 @@ const ok = (c, m) => { console.log((c ? '  PASS ' : '  FAIL ') + m); if (!c) fai
 let browser;
 try { browser = await chromium.launch(); await fetch(BASE + '/ws-harness.html'); } catch { console.log('SKIP: no browser or no server at ' + BASE); await (browser && browser.close()); process.exit(0); }
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 const pg = await ctx.newPage(), errors = [];
 pg.on('pageerror', (e) => errors.push(e.message));
 pg.on('console', (m) => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|ECONNREFUSED|ERR_CONNECTION/i.test(m.text())) errors.push(m.text().slice(0, 200)); });

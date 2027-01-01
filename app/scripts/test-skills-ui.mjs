@@ -8,7 +8,7 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok  ' : '  FAIL '
 const b = await chromium.launch();
 const fresh = async (vp, setup) => {
   const ctx = await b.newContext({ viewport: vp });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));
   if (setup) await setup(pg);
   await pg.goto(BASE + '/'); await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 40000 }).catch(() => {});
@@ -103,6 +103,8 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   ok(await count(pg, '[data-testid=f206]') === 1 && await count(pg, menu) === 0, tag + ': Skills health opens screen F206 and closes the menu');
   ok(await count(pg, '[data-testid=f206-same]') === 1 && await count(pg, '[data-testid=f206-stale-crane-check]') === 1, tag + ': F206 lists the same-name copy and the unused own skill');
   ok(await count(pg, '[data-testid=f206-row-crane-check]') === 1 && await count(pg, '[data-testid=f206-export]') === 1, tag + ': the table and the local export');
+  const layoutSuggestion = pg.getByTestId('ol-rec-dismiss');
+  if (await layoutSuggestion.isVisible()) await layoutSuggestion.click();
   await pg.locator('[data-testid=f206-auto-crane-check]').click();
   ok((await local(pg)).prefs.off.includes('crane-check'), tag + ': the F206 switch takes a skill out of Auto');
   ok(/r=F206/.test(pg.url()) && /F206/.test(await pg.locator('body').innerText()), tag + ': the link carries r=F206 and the window title shows F206');

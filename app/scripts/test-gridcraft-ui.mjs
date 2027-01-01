@@ -25,7 +25,7 @@ const browser = await chromium.launch();
 const errors = [];
 try {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 950 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', (e) => errors.push(e.message));
   const shot = async (n) => { if (SHOTS) await pg.screenshot({ path: join(SHOTS, n + '.png') }); };
@@ -121,7 +121,10 @@ try {
     await pg.setInputFiles(T('f182-open-input'), { name: 'Plan.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: v0 }); // a new book re-renders the window
     await pg.waitForSelector(T('f182-milestone'), { timeout: 15000 });
     ok(true, 'with the endpoint, an organisation and a book the Open in Milestone button shows');
-    await pg.click(T('f182-milestone'));
+    await Promise.all([
+      pg.waitForEvent('framenavigated', frame => frame.url() === MS + '/#/crafts?p=1&t=x'),
+      pg.click(T('f182-milestone')),
+    ]);
     await pg.waitForFunction(() => /Opening Milestone/.test(document.querySelector('[data-testid="f182-milestone-note"]')?.textContent || ''), null, { timeout: 5000 });
     ok(asked && asked.org === 5 && asked.project === 1 && asked.audience === MS && asked.workbook.name === 'Plan.xlsx' && /^[0-9a-f]{64}$/.test(asked.workbook.sha256) && asked.workbook.size === v0.length, 'the press asks for a ticket naming organisation, project, audience and the workbook meta', asked);
     await pg.evaluate((o) => { const w = document.getElementById('fake-ms').contentWindow; window.dispatchEvent(new MessageEvent('message', { source: w, origin: 'https://evil.test', data: { type: 'milestone:ready', jti: 'jti-ui-test-0001' } })); window.dispatchEvent(new MessageEvent('message', { source: w, origin: o, data: { type: 'milestone:ready', jti: 'jti-ui-test-0001' } })); }, MS);

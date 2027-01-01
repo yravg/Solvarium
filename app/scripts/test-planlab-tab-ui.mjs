@@ -19,7 +19,7 @@ const C = counts(FEATURES);
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 await ctx.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' }));
 const pg = await ctx.newPage();
 await pg.addInitScript(() => localStorage.setItem("solv.plannerOnboarding.v1", JSON.stringify({welcomeDismissed:true,checklistOpen:false,checklistMinimized:true})));

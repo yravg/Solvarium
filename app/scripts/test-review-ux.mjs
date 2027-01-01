@@ -4,6 +4,7 @@
 import { chromium } from 'playwright';
 import { readFileSync } from 'fs';
 import { openTab } from './nav-lib.mjs';
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33124';
 const SHOTS = process.env.SHOTS || '', TAG = process.env.TAG || 'after'; // SHOTS e.g. ../docs/reviews/shots/ux/
@@ -30,7 +31,7 @@ console.log('static');
 const browser = await chromium.launch();
 const fresh = async (w, h, { onboarding = 'skip' } = {}) => {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } });
-  if (onboarding === 'skip') await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  if (onboarding === 'skip') await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg._errors = []; pg.on('pageerror', e => pg._errors.push(e.message));
   return pg;
@@ -94,6 +95,103 @@ for (const [w, h, min] of [[1440, 900, 11], [1280, 800, 8], [1024, 768, 6]]) {
     ok(!(await pg.isVisible('[data-testid="ws-win-F66"]')) && await pg.locator('[data-testid="ws-restore-F66"]').count() === 1, 'UX-13: switching screen minimises the float to the tray');
   }
   ok(pg._errors.length === 0, 'no page errors ' + pg._errors.slice(0, 2).join(' | '));
+  await pg.context().close();
+}
+
+{
+  const pg = await fresh(1024, 768);
+  const dock = pg.getByTestId('bp-panel');
+  const general = pg.getByTestId('bp-tab-general');
+  const height = () => dock.evaluate(el => Math.round(el.getBoundingClientRect().height));
+  const waitForHeight = (min, max = min) => pg.waitForFunction(([lo, hi]) => {
+    const h = document.querySelector('[data-testid="bp-panel"]')?.getBoundingClientRect().height;
+    return h >= lo && h <= hi;
+  }, [min, max], { timeout: 8000 });
+  const dismissSuggestion = async () => {
+    const dismiss = pg.getByTestId('ol-rec-dismiss');
+    if (await dismiss.isVisible()) await dismiss.click();
+    const notice = pg.getByTestId('toast').getByRole('button', { name: 'Dismiss', exact: true }).first();
+    if (await notice.isVisible()) await notice.click();
+  };
+  const reloadGantt = async () => {
+    await pg.reload();
+    await pg.locator('.gtop').waitFor();
+    await openTab(pg, 'Gantt');
+    await dock.waitFor();
+  };
+  await pg.goto(BASE);
+  await pg.locator('.gtop').waitFor();
+  await openTab(pg, 'Gantt');
+  await waitForHeight(66);
+  await dismissSuggestion();
+  const blockedDockActions = await dock.locator('.ws-bp-sel button, .ws-bp-tabs > button').evaluateAll(buttons =>
+    buttons.filter(button => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return !button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    }).map(button => button.dataset.testid || button.title)
+  );
+  ok(blockedDockActions.length === 0, 'all compact dock actions accept a pointer hit (' + blockedDockActions.join(', ') + ')');
+  await pg.getByTestId('bp-menu').click();
+  const more = pg.getByTestId('bp-menu-p6');
+  const menuBounds = await more.boundingBox();
+  ok(menuBounds && menuBounds.y >= 0 && menuBounds.y + menuBounds.height <= 768, 'the compact dock menu opens inside the viewport');
+  await more.click();
+  await pg.getByTestId('p6bp-tabs-dlg').waitFor();
+  await pg.getByTestId('p6bp-tabs-cancel').click();
+
+  await general.focus();
+  ok(await general.evaluate(el => el === document.activeElement), 'General accepts keyboard focus in the compact dock');
+  await pg.keyboard.press('Shift+F10');
+  await pg.getByTestId('p6bp-menu').waitFor();
+  ok(await pg.getByTestId('p6bp-hide').evaluate(el => el === document.activeElement), 'Shift+F10 opens the focused dock context menu');
+  await pg.keyboard.press('Escape');
+  await general.focus();
+  await pg.keyboard.press('Enter');
+  await waitForHeight(130);
+  ok(await dock.locator('.ws-bp-body').isVisible(), 'Enter opens the General body at its normal height');
+  await reloadGantt();
+  await waitForHeight(66);
+  await dismissSuggestion();
+
+  const row = pg.getByTestId('gt-row-A3');
+  await row.click({ position: { x: 25, y: 10 } });
+  await waitForHeight(130);
+  ok((await pg.getByTestId('bp-sel').innerText()).includes('A3'), 'selecting A3 restores the normal dock and shows A3');
+  await row.click({ position: { x: 25, y: 10 } });
+  await waitForHeight(66);
+  ok(await height() === 66, 'clearing the selection restores the compact dock');
+
+  const switchMode = async mode => {
+    await pg.getByTestId('hdr-mode').click();
+    await pg.getByTestId('mode-' + mode).click();
+    await pg.locator(`[data-testid="ws-host"][data-mode="${mode}"]`).waitFor();
+  };
+  for (const mode of ['p6', 'spider', 'planlab']) {
+    await switchMode(mode);
+    await waitForHeight(130);
+    ok(await dock.locator('.ws-bp-body').isVisible(), mode + ' keeps the normal Activity Details body');
+  }
+  await switchMode('solvarium');
+  await waitForHeight(66);
+  await dismissSuggestion();
+
+  const handle = pg.getByTestId('bp-grip');
+  await handle.click({ trial: true, position: { x: 70, y: 4 }, timeout: 4000 });
+  const grip = await handle.boundingBox();
+  const x = grip.x + 70, y = grip.y + 4;
+  await pg.mouse.move(x, y);
+  await pg.mouse.down();
+  await pg.mouse.move(x, y - 135, { steps: 12 });
+  await pg.mouse.up();
+  await waitForHeight(175, 230).catch(async error => {
+    console.log('After drag', await dock.evaluate(el => ({ height: el.getBoundingClientRect().height, parent: el.parentElement.clientHeight })));
+    throw error;
+  });
+  const manual = await height();
+  await reloadGantt();
+  await waitForHeight(manual);
+  ok(await height() === manual && await dock.locator('.ws-bp-body').isVisible(), 'the dragged height persists after reload (' + manual + ' px)');
+  ok(pg._errors.length === 0, 'no page errors in the compact dock interactions ' + pg._errors.slice(0, 2).join(' | '));
   await pg.context().close();
 }
 
@@ -162,15 +260,22 @@ console.log('UX-05 / UX-06 empty states');
 console.log('UX-10 / UX-11 onboarding and Projects');
 {
   const pg = await fresh(1440, 900, { onboarding: 'show' });
-  await pg.goto(BASE); await pg.waitForSelector('.gtop'); await pg.waitForTimeout(800);
+  await pg.goto(new URL('/demo#tab=home', BASE).href);
+  await pg.getByTestId('planner-welcome-dismiss').click();
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
+  await openTab(pg, 'Projects');
+  await pg.getByTestId('projects-open-now').waitFor();
   ok(await pg.locator('[data-testid="projects-open-now"]').count() === 1 && /Riverside/.test(await pg.locator('[data-testid="projects-open-now"]').innerText()), 'UX-11: Projects shows the schedule open now');
   ok(!/none open/.test(await pg.locator('.projects-sub').innerText()), 'UX-11: the header does not say "none open"');
   await shot(pg, '11');
   await openTab(pg, 'Gantt'); await pg.waitForTimeout(800);
   ok(await pg.locator('[data-testid="onboarding"]').count() === 0, 'UX-10: no floating Get started card');
-  await pg.click('[data-testid="ws-view-toggle"]'); await pg.waitForSelector('[data-testid="ws-view-menu"]');
-  ok(await pg.locator('[data-tour="take-tour"]').count() === 1, 'UX-10: Take a tour sits in the View menu of the header');
-  await pg.keyboard.press('Escape');
+  await pg.getByTestId('help-link').click();
+  await pg.getByTestId('hdr-help-tour').click();
+  const tour = pg.getByTestId('guided-tour-card');
+  await tour.waitFor();
+  ok(await tour.isVisible(), 'UX-10: the header Help menu starts the guided tour');
+  await pg.getByTestId('guided-tour-close').click();
   await shot(pg, '10');
   await pg.context().close();
 }

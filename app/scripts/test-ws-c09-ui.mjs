@@ -19,7 +19,7 @@ const browser = await chromium.launch();
 const errors = [];
 async function page() {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -210,8 +210,15 @@ console.log('F63 Targets, buffers and trends');
   ok(((await ext(pg, 'F63')).trends || []).length === 1, 'Add point stores one trend point');
   await undo(pg);
   ok(((await ext(pg, 'F63')).trends || []).length === 0, 'one Undo removes it');
-  await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(900);
+  await app(pg, async () => {
+    const a = window.__wsApp;
+    if (!await a.projNewUpdate(a._custom.proj.cutoffId)) throw new Error('Could not create the second trend update');
+  });
+  await pg.reload();
+  await pg.waitForFunction(() => window.__wsApp?.projActive?.()?.project.cutoffs.length === 2);
+  await tab(pg, 'Trends');
   await click(pg, 'f63-recreate');
+  await pg.getByTestId('f63-msg').filter({ hasText: 'Re-created 2 trend points' }).waitFor();
   const nVer = await app(pg, () => { const c = window.__wsApp._custom.proj; return window.__wsApp.state.projRows.find(r => r.id === c.id).cutoffs.length; });
   ok(((await ext(pg, 'F63')).trends || []).length === nVer && nVer >= 2, 'Re-create trends gives one point per saved version (' + nVer + ')');
   ok(await pg.locator(sel('f63-chart')).count() === 1 && await pg.locator(sel('f63-ro')).count() >= 1, 'chart and read-outs shown');
@@ -274,11 +281,9 @@ console.log('F60 Three scenarios');
   // version 1 has no actuals; version 2 has A1 complete: synchronize version 1 from version 2
   await app(pg, () => { const p = JSON.parse(JSON.stringify(window.__wsApi.project())); Object.assign(p.activities.find(a => a.id === 'A1'), { status: 'Complete', actStart: 0, actFinish: 3, remain: 0 }); window.__wsApi.commit(p, 'A1 done'); });
   const v1 = await app(pg, () => window.__wsApp._custom.proj.cutoffId);
-  await app(pg, (c) => window.__wsApp.projSaveVersion(c), v1); await pg.waitForTimeout(900);
+  const v2 = await app(pg, async (id) => (await window.__wsApp.projNewUpdate(id)).id, v1);
   await app(pg, async (c) => { const a = window.__wsApp, row = a.state.projRows.find(r => r.id === a._custom.proj.id); await a.projGo(row, c); }, v1);
-  await pg.waitForTimeout(600);
   ok(await app(pg, () => window.__wsApi.project().activities.find(a => a.id === 'A1').status) !== 'Complete', 'version 1 is open without actuals');
-  const v2 = await app(pg, () => { const a = window.__wsApp, row = a.state.projRows.find(r => r.id === a._custom.proj.id); return row.cutoffs.map(c => c.id).find(id => id !== a._custom.proj.cutoffId); });
   await pg.selectOption(sel('f60-sync-src'), String(v2));
   // default: the actuals go into NEW Opt and Pess versions; the open version is not changed
   await click(pg, 'f60-sync-go'); await pg.waitForTimeout(1200);

@@ -18,7 +18,7 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '-
 for (const scheme of ['light', 'dark']) {
   console.log(scheme);
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 900 }, colorScheme: scheme, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); if (!sessionStorage.getItem('f187-run')) { sessionStorage.setItem('f187-run', '1'); localStorage.removeItem('airl.ws.F187.layout'); } } catch { /* storage off */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); if (!sessionStorage.getItem('f187-run')) { sessionStorage.setItem('f187-run', '1'); localStorage.removeItem('airl.ws.F187.layout'); } } catch { /* storage off */ } });
   const pg = await ctx.newPage(), errors = [];
   pg.on('pageerror', e => errors.push(e.message));
   // dev only: under the worker policy the Vite live-reload socket inside the IFC worker is refused; production serves no Vite client
@@ -29,7 +29,7 @@ for (const scheme of ['light', 'dark']) {
     ok(await pg.locator(W + '.bim-rtabs [role="tab"]').count() === 10, 'ten ribbon tabs');
     ok(await pg.isVisible(T('bim-ribbon-manage')) && await pg.locator(W + '[data-testid="bim-ribbon-manage"] .bim-cmd').count() === 18, 'Manage tab first, 18 commands');
     const pi = pg.locator(T('bim-cmd-delete-elements'));
-    ok(await pi.getAttribute('aria-disabled') === 'true' && /stage B3 \(row BIM-172\)/.test(await pi.getAttribute('title')), 'a command not built is disabled with its stage and row');
+    ok(await pi.getAttribute('aria-disabled') === 'true' && /Delete Elements.*Preview.*future release/.test(await pi.getAttribute('title')), 'Delete Elements is disabled and its tooltip explains its preview status');
     await pg.click(T('bim-tab-cost'));
     ok(await pg.isVisible(T('bim-ribbon-cost')) && await pg.isVisible(W + '.bim-rq'), 'Cost tab with the "our best fit" mark');
     await pg.click(T('bim-file'));
@@ -141,6 +141,7 @@ for (const scheme of ['light', 'dark']) {
       await pg.waitForSelector(T('bim-msg') + ':has-text("Element #")');
       const picked = (await pg.textContent(T('bim-msg'))).match(/#(\d+)/)[1];
       const row = picked === '40' ? 'bim-be-row-wall-a' : 'bim-be-row-wall-b';
+      await pg.locator(T(row) + '[aria-selected="true"]').waitFor({ timeout: 5000 });
       ok(await pg.isVisible(T(row)) && await pg.getAttribute(T(row), 'aria-selected') === 'true', 'a 3D pick opens the tree to the element and selects it (#' + picked + ')');
       ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no overflow with the explorer open');
 
@@ -412,9 +413,36 @@ for (const scheme of ['light', 'dark']) {
       ok((await pg.getAttribute(T('bim-sec-top'), 'aria-valuetext')) === top0, 'Reset returns the box to the whole model');
       await pg.click(T('bim-cmd-splitting-planes'));
       ok(await at('bim-3d', 'data-tool', 'plane'), 'Splitting Planes waits for a face');
-      const sc = await pg.locator(T('bim-canvas')).boundingBox(), cx = sc.x + Math.min(sc.width, pg.viewportSize().width - sc.x) / 2, cy = sc.y + sc.height / 2;
+      const cameraBeforeZoom = await pg.getAttribute(T('bim-3d'), 'data-cam');
       await pg.fill(T('bim-be-filter'), 'Wall A'); await pg.click(T('bim-be-row-wall-a'), { button: 'right' }); await pg.click(D('bim-be-m-zoom-to')); await pg.fill(T('bim-be-filter'), '');
-      await pg.mouse.click(cx, cy);
+      await pg.waitForFunction(before => document.querySelector('[data-testid="bim-3d"]')?.getAttribute('data-cam') !== before, cameraBeforeZoom);
+      const wallPoints = [];
+      const canvas = pg.locator(T('bim-canvas'));
+      const originalCentre = await canvas.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const x = rect.left + Math.min(rect.width, innerWidth - rect.left) / 2;
+        const y = rect.top + rect.height / 2;
+        return document.elementFromPoint(x, y)?.closest('[data-testid]')?.getAttribute('data-testid');
+      });
+      const candidates = await canvas.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const left = Math.max(0, rect.left), right = Math.min(innerWidth, rect.right);
+        const top = Math.max(0, rect.top), bottom = Math.min(innerHeight, rect.bottom);
+        const axis = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8];
+        return axis.flatMap(y => axis.map(x => ({ x: left + x * (right - left), y: top + y * (bottom - top) })))
+          .filter(({ x, y }) => document.elementFromPoint(x, y) === el);
+      });
+      const wallTip = pg.locator(T('bim-tip')).filter({ hasText: /^Wall A · IfcWall/ });
+      for (const point of candidates) {
+        if (wallPoints.some(other => Math.hypot(other.x - point.x, other.y - point.y) < 35)) continue;
+        await pg.mouse.move(point.x, point.y);
+        await pg.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        if (await wallTip.isVisible()) wallPoints.push(point);
+        if (wallPoints.length === 2) break;
+      }
+      if (wallPoints.length !== 2) throw new Error('Need two visible Wall A face points. Canvas centre hit: ' + originalCentre);
+      console.log('  Wall A points confirmed by the viewport tooltip, original centre hit ' + originalCentre);
+      await pg.mouse.click(wallPoints[0].x, wallPoints[0].y);
       ok(await at('bim-3d', 'data-clip', '7') && await at('bim-3d', 'data-tool', '') && await pg.isVisible(T('bim-sec-plane-0')), 'a click on a face adds a section plane along it');
       await pg.click(T('bim-sec-flip-0')); await pg.click(T('bim-sec-del-0'));
       ok(await at('bim-3d', 'data-clip', '6') && await pg.locator(T('bim-sec-plane-0')).count() === 0, 'Flip and Remove a plane');
@@ -422,7 +450,7 @@ for (const scheme of ['light', 'dark']) {
       ok(await at('bim-3d', 'data-clip', '0') && await pg.locator(T('bim-sec')).count() === 0, 'End sectioning removes every cut');
       await pg.click(T('bim-cmd-measure-distance'));
       ok(await at('bim-3d', 'data-tool', 'measure') && await pg.getAttribute(T('bim-cmd-measure-distance'), 'aria-pressed') === 'true', 'Measure Distance is on');
-      await pg.mouse.click(cx - 30, cy); await pg.mouse.click(cx + 30, cy - 20);
+      for (const point of wallPoints) await pg.mouse.click(point.x, point.y);
       ok(await pg.waitForFunction(() => Number((document.querySelector('[data-testid="bim-3d"]') || {}).getAttribute('data-measure')) > 0, null, { timeout: 5000 }).then(() => true, () => false)
         && /^Distance: \d+\.\d+ m$/.test(await pg.textContent(T('bim-msg'))) && await pg.isVisible(T('bim-mlab')), 'two clicks measure a distance in metres, shown in the view and the status line');
       await pg.focus(T('bim-canvas')); await pg.keyboard.press('Escape');
@@ -566,7 +594,10 @@ for (const scheme of ['light', 'dark']) {
       await pg.keyboard.press('Escape');
       await pg.click(T('bim-file'));
       ok(await pg.getAttribute(T('bim-menu-close-project'), 'aria-disabled') === null && await pg.getAttribute(T('bim-menu-open'), 'aria-disabled') === null, 'File: Open and Close Project work');
-      ok(/stage B3/.test(await pg.getAttribute(T('bim-menu-export-to-ifc'), 'title')) && /stage B3/.test(await pg.getAttribute(T('bim-menu-projects-and-versions'), 'title')), 'File: model store commands say they come with B3');
+      const modelStoreCommands = [T('bim-menu-export-to-ifc'), T('bim-menu-projects-and-versions')];
+      const disabledPreviews = await Promise.all(modelStoreCommands.map(async command =>
+        await pg.getAttribute(command, 'aria-disabled') === 'true' && /Preview.*future release/.test(await pg.getAttribute(command, 'title'))));
+      ok(disabledPreviews.every(Boolean), 'File: model store commands are disabled and explain their preview status');
       const saveOff = await pg.getAttribute(T('bim-menu-save'), 'aria-disabled');
       ok(saveOff === null || /save it there first/.test(await pg.getAttribute(T('bim-menu-save'), 'title')), 'File: Save saves the project version, or says why it cannot');
       await pg.click(T('bim-menu-close-project'));

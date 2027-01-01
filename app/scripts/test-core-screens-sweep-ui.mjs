@@ -263,17 +263,17 @@ try {
         await deskChatBtn.click();
         await page.waitForTimeout(300);
       }
-      const smwInput = page.locator('.smw-chat textarea, .smw-chat input').first();
+      const smwInput = page.getByTestId('smw-chat-input');
       const smwVis = await smwInput.isVisible().catch(() => false);
       check(smwVis, `[${vp.label}] Simple Chat: composer visible`, `visible=${smwVis}`);
       await auditLayout(page, 'Simple Chat', vp.label);
     }
 
     // 8b. Full Mode Chat (Agent tab)
+    await page.getByTestId('simple-switch-full').click();
     await page.goto(`${BASE}/demo#p=DEMO-RIV&tab=agent`, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(700);
-    const chatInput = page.locator('textarea, input[type="text"], [data-testid="ag-input"], [data-testid="home-cmp-text"]').first();
-    const chatVis = await chatInput.isVisible().catch(() => false);
+    const chatInput = page.getByTestId('agent-composer').getByRole('textbox');
+    const chatVis = await chatInput.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false);
     check(chatVis, `[${vp.label}] Chat: composer input visible`, `visible=${chatVis}`);
     if (chatVis) {
       await chatInput.fill('What is the critical path?');

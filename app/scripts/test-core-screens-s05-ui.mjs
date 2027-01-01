@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 import { setUiModeInSettings } from './settings-ui-mode.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SHOTS = path.resolve(ROOT, '..', 'docs/qa/core-screens-shots');
+const SHOTS = process.env.SHOT_DIR || path.resolve(ROOT, '..', 'docs/qa/core-screens-shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 
 async function startPreview() {

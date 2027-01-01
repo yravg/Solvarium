@@ -128,8 +128,10 @@ export const viewUrlActions: MethodGroup = {
           if (!view.right || !this.wsLoadFor) return this.viewUrlRest(view);
           return new Promise<void>((resolve) => this.setState(() => null, () => {
             this.wsLoadFor(this.wsProjectKey());
-            this.viewUrlRest(view);
-            resolve();
+            this.setState(() => null, () => {
+              this.viewUrlRest(view);
+              resolve();
+            });
           }));
         }).catch((e: unknown) => reportFailure(this, tr('ws.act.failed_link'), e));
     }

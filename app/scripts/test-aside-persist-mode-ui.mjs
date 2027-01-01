@@ -120,6 +120,9 @@ const allConsoleErrors = [];
 
 async function makeContext({ signedIn, url = BASE }) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
+  });
   const pg = await ctx.newPage();
   pg.on('pageerror', (e) => allPageErrors.push(e.message));
   pg.on('console', (m) => { if (m.type() === 'error' && !/status of 404/.test(m.text())) allConsoleErrors.push(m.text()); });
@@ -134,8 +137,8 @@ try {
   // --- TEST 1: Signed-out local mode: truthful chip, 9-field ribbon, draft save-state, mode label + URL hash + toast undo ---
   {
     const { ctx, pg } = await makeContext({ signedIn: false, url: BASE + '?start=blank' });
-    const ribbonKeys = await pg.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('schedmate.ribbon') || '{}')).sort());
-    assert.equal(ribbonKeys.length, 9, 'schedmate.ribbon has 9 fields on boot: ' + ribbonKeys.join(','));
+    const ribbonKeys = await pg.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('solv.ribbon') || '{}')).sort());
+    assert.deepEqual(ribbonKeys, ['collapsed', 'edges', 'hidden', 'icons', 'maintain', 'menusHidden', 'off', 'order', 'pins'], 'the active ribbon record has the nine persisted fields on boot');
 
     // P3-1: blank unsaved project must NOT say "no unsaved changes"
     const dirtyText = (await pg.locator(T('ws-sb-dirty')).innerText()).trim();
@@ -165,10 +168,10 @@ try {
     await pg.waitForSelector(T('mode-p6'));
     await pg.click(T('mode-p6'));
     await pg.waitForTimeout(250);
-    assert.match(await modeBtn.innerText(), /Mode:\s*Primavera P6/);
+    assert.match(await modeBtn.innerText(), /Mode:\s*Classic Layout/);
     assert.ok((await pg.evaluate(() => location.hash)).includes('mode=p6'), 'URL hash updated with mode=p6');
     const toast = pg.locator(T('toast'));
-    assert.match(await toast.innerText(), /Switched to Primavera P6 mode/);
+    assert.match(await toast.innerText(), /Switched to Classic Layout mode/);
     assert.equal(await pg.locator(T('toast-undo')).count(), 1);
     await pg.click(T('toast-undo'));
     await pg.waitForTimeout(250);
@@ -191,7 +194,8 @@ try {
       { timeout: 10000 },
     );
     const sw1 = await pg1.locator(T('switcher-name')).innerText();
-    assert.ok(sw1.includes('ASIDET2') && sw1.includes('Update 3'), 'fresh device restored ASIDET2 Update 3: ' + sw1);
+    assert.equal(sw1.trim(), 'ASIDET2', 'fresh device restored ASIDET2');
+    assert.equal((await pg1.getByTestId('version-picker-btn').innerText()).trim(), 'Update 3', 'fresh device restored Update 3');
     assert.equal(await pg1.locator(T('ws-sb-dirty')).getAttribute('data-save-state'), 'saved');
     assert.match(await pg1.locator(T('ws-sb-dirty')).innerText(), /no unsaved changes/i);
 
@@ -219,7 +223,7 @@ try {
     await pg1.waitForSelector(T('ws-status'), { timeout: 30000 });
     await pg1.waitForTimeout(400);
     assert.equal(await pg1.evaluate(() => document.documentElement.dataset.density), 'compact');
-    assert.match(await pg1.locator(T('hdr-mode')).innerText(), /Mode:\s*Spider/);
+    assert.match(await pg1.locator(T('hdr-mode')).innerText(), /Mode:\s*SDPM Layout/);
     await ctx1.close();
 
     // Open brand new fresh browser context ctx2 (empty localStorage) on same account!
@@ -229,7 +233,7 @@ try {
     });
     await pg2.waitForFunction(() => document.documentElement.dataset.density === 'compact', { timeout: 10000 });
     assert.equal(await pg2.evaluate(() => document.documentElement.dataset.density), 'compact', 'compact density survived fresh browser context');
-    assert.match(await pg2.locator(T('hdr-mode')).innerText(), /Mode:\s*Spider/, 'Spider mode survived fresh browser context');
+    assert.match(await pg2.locator(T('hdr-mode')).innerText(), /Mode:\s*SDPM Layout/, 'SDPM mode survived fresh browser context');
     assert.ok((await pg2.locator(T('switcher-name')).innerText()).includes('ASIDET2'), 'ASIDET2 restored in fresh context');
     await ctx2.close();
   }

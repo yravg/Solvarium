@@ -12,6 +12,7 @@
 //   airl.projects.v1.session   { project_id, cutoff_id }
 
 import { packText, unpackText } from './sourceXer.ts';
+import { preloadIoWasm } from '../engine/ioWasmBridge.ts';
 import { spiderToProject, migrateSpiderSource } from '../io/spider.js';
 import { createFolderRow, renameFolderRow, deleteFolderRow, moveProjectRow, grantProject, shareFolderRows, folderViews } from './folders.ts';
 import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.ts';
@@ -296,9 +297,12 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     }
     if (entry.sample) return (await import('./samples.ts')).buildSample(entry.sample, { enrich: true });
     if (entry.model) return (await import('./modelSample.ts')).buildModelDemo();
-    if (entry.xlg) return (await import('./xlgDemos.ts')).buildXlgDemo(entry.xlg);
+    if (entry.xlg) {
+      if (entry.xlg === 'vessel') await preloadIoWasm();
+      return (await import('./xlgDemos.ts')).buildXlgDemo(entry.xlg);
+    }
     if (entry.spiderJson) {
-      const text = await fetchText(entry.spiderJson);
+      const [text] = await Promise.all([fetchText(entry.spiderJson), preloadIoWasm()]);
       const { project } = spiderToProject(text, {});
       project.name = entry.name; // key stays 'custom': a Spider project opens on the Spider calculation profile (state/spider.js calcProfile)
       if (!entry.scope) {

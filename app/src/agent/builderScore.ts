@@ -9,7 +9,7 @@
 //   sequences key (before) pairs in the right order  (weight 15)
 //   dcma      no NEW DCMA FAIL vs the reference      (weight 15)
 // The engine (solveCPM) and the DCMA suite are pure, so no model and no I/O.
-import * as E from '../engine/engine.js';
+import { detachedSchedule } from './scheduleApi.ts';
 import { runHealth, dcmaSummary } from './dcma.js';
 import { requireAgentWasm, wasmAgentBuilderScore } from '../engine/agentWasmBridge.ts';
 
@@ -68,7 +68,7 @@ export function openEndCount(project: BuilderProjectLike): number {
   return requireAgentWasm('openEndCount', wasmAgentBuilderScore<number>({ fn: 'open_end_count', activities: project.activities }));
 }
 
-const cpmOf = (project: BuilderProjectLike): CpmResultLike => { try { return E.solveCPM(project) as CpmResultLike; } catch { return { ok: false }; } };
+const cpmOf = (project: BuilderProjectLike): CpmResultLike => { try { return detachedSchedule.cpm(project) as CpmResultLike; } catch { return { ok: false }; } };
 const dcmaFails = (project: BuilderProjectLike): number => { try { return (dcmaSummary(runHealth(project, cpmOf(project))) as { fail: number }).fail; } catch { return 999999; } };
 
 export function scoreBuild(reference: BuilderTarget, got: BuilderTarget): BuilderScoreResult {

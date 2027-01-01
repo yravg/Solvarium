@@ -1,12 +1,14 @@
 // T-17-14 browser half: keyboard Gantt treegrid, keyboard context menu, dialog focus trap and return, the EN | ID header toggle and
 // the Indonesian screens. Usage: UI_URL=http://localhost:33125 node scripts/test-a11y-ui.mjs   (dev server must be running)
 import { chromium } from 'playwright';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 const URL = process.env.UI_URL || 'http://localhost:33033';
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else fail++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
 const b = await chromium.launch();
 const pg = await b.newPage({ viewport: { width: 1500, height: 950 } });
 pg.on('pageerror', e => console.log('pageerror', e.message));
+await seedReturningPlanner(pg);
 await pg.goto(URL + '/#tab=gantt');
 // first-run chrome (welcome modal, Start-here dock) intercepts every key/mouse probe on a fresh profile; suppress it at the storage level first
 await pg.evaluate(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDismissed: true, checklistOpen: false, checklistMinimized: true, pillHidden: true, done: {}, toursDone: {}, updatedAt: new Date().toISOString() })); } catch {} });

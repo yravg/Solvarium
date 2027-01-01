@@ -302,13 +302,12 @@ function ProviderRow({ p, open, onToggle }: { p: ProviderItem; open: boolean; on
 }
 
 // Local hosts (CHS-228): servers on the network the local model-setup server may call. Local server only.
-export function HostsPanel({ aic }: { aic: AiCapController }): ReactElement {
-  const hosts = (aic.cfg && aic.cfg.localHosts) || [];
+export function HostsPanel({ hosts, error, save }: { hosts: readonly string[]; error: string; save: (hosts: string[]) => Promise<void> }): ReactElement {
   const [draft, setDraft] = useState('');
   const add = (e: FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
     const h = draft.trim();
-    if (h) aic.save({ localHosts: [...hosts, h] }).then(() => setDraft(''));
+    if (h) save([...hosts, h]).then(() => setDraft(''));
   };
   return (
     <form className="s-hosts" data-testid="aic-hosts" data-srow="ac_hosts" onSubmit={add} aria-label={tr('ws.aic.hosts')}>
@@ -318,7 +317,7 @@ export function HostsPanel({ aic }: { aic: AiCapController }): ReactElement {
         hosts.map((h) => (
           <div key={h} className="s-host" data-testid={'aic-host-' + h}>
             <code className="s-mono">{h}</code>
-            <button type="button" className="s-bt gh sm" aria-label={tr('ws.aic.host_remove', { host: h })} onClick={() => aic.save({ localHosts: hosts.filter((x) => x !== h) })}>×</button>
+            <button type="button" className="s-bt gh sm" aria-label={tr('ws.aic.host_remove', { host: h })} onClick={() => save(hosts.filter((x) => x !== h))}>×</button>
           </div>
         ))
       ) : (
@@ -328,7 +327,7 @@ export function HostsPanel({ aic }: { aic: AiCapController }): ReactElement {
         <input className="s-in w" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tr('ws.aic.host_ph')} aria-label={tr('ws.aic.host_ph')} data-testid="aic-host-input" />
         <button type="submit" className="s-bt sm" data-testid="aic-host-add">{tr('ws.aic.host_add')}</button>
       </div>
-      {aic.err ? <div role="alert" className="s-ind bad" data-testid="aic-hosts-err">{aic.err}</div> : null}
+      {error ? <div role="alert" className="s-ind bad" data-testid="aic-hosts-err">{error}</div> : null}
     </form>
   );
 }
@@ -358,7 +357,7 @@ export function AccountsPage({ ms, aic, local, go }: AccountsPageProps): ReactEl
                 </React.Fragment>
               ))}
             </section>
-            {g.id === 'local' && local ? <HostsPanel aic={aic} /> : null}
+            {g.id === 'local' && local ? <HostsPanel hosts={aic.cfg?.localHosts || []} error={aic.err} save={hosts => aic.save({ localHosts: hosts })} /> : null}
           </React.Fragment>
         ))}
       </div>

@@ -7,7 +7,14 @@ const descriptor: FeatureDescriptorInput = {
   id: 'F132', name: 'CD risk', category: 'risk',
   keywords: ['cd risk', 'p80', 'p50', 'probability', 'liquidated damages', 'ld', 'ld cap', 'dispute', 'eot', 'extension of time', 'time bar', 'payment milestone', 'risiko cd'],
   stories: ['XLG-179', 'XLG-180', 'XLG-181', 'XLG-182'], size: { w: 1180, h: 760 },
-  load: () => import('../windows/F132Window.tsx'),
+  load: async () => {
+    const [window, { preloadAnalysisWasm }] = await Promise.all([
+      import('../windows/F132Window.tsx'),
+      import('../../engine/analysisWasmBridge.ts'),
+    ]);
+    await preloadAnalysisWasm();
+    return window;
+  },
 };
 
 export default defineFeature(descriptor) as FeatureDescriptor;

@@ -278,24 +278,19 @@ try {
       await page.goto(`${BASE}/demo#p=DEMO-RIV&tab=gantt`, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('svg rect', { timeout: 12000 });
       await page.waitForTimeout(300);
-      const expBtn = page.locator('[data-testid="project-header-export"]').first();
-      if (await expBtn.isVisible().catch(() => false)) {
-        await expBtn.click();
-        await page.waitForTimeout(350);
-        const dlg = page.locator('[role="dialog"], .export-menu, [data-testid="export-menu"]').first();
-        const menuVis = await dlg.isVisible().catch(() => false);
-        let dlName = '';
-        if (menuVis) {
-          const dlPromise = page.waitForEvent('download', { timeout: 3500 }).catch(() => null);
-          const dlBtn = dlg.locator('button.primary, button:has-text("Export"), button:has-text("Download")').first();
-          if (await dlBtn.isVisible().catch(() => false)) await dlBtn.click();
-          const dl = await dlPromise;
-          if (dl) dlName = dl.suggestedFilename();
-        }
-        check(menuVis, `[${vp.label}] Export dialog opens & triggers export`, dlName ? `download=${dlName}` : `dialog=${menuVis}`);
-        await page.keyboard.press('Escape');
-        await page.waitForTimeout(150);
-      }
+      await page.getByTestId('export-toggle').click();
+      const exportMenu = page.getByTestId('export-menu');
+      await exportMenu.waitFor();
+      await exportMenu.getByTestId('export-xer').click();
+      const exportDialog = page.getByTestId('xer-export-dialog');
+      await exportDialog.waitFor();
+      const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: 15000 }),
+        exportDialog.getByTestId('xer-export-go').click(),
+      ]);
+      const downloaded = await download.path();
+      check(/\.xer$/i.test(download.suggestedFilename()) && fs.statSync(downloaded).size > 0,
+        `[${vp.label}] Export menu downloads a nonempty .xer`, `download=${download.suggestedFilename()}`);
       await page.goto('about:blank');
     }
 
@@ -386,27 +381,25 @@ try {
     await auditLayout(page, 'Risk / Monte Carlo', vp.label);
 
     // (c) Baselines/Compare (F209), WBS (F02), Resources (F06), Calendars (F03)
+    const calcReport = page.getByTestId('ws-close-F10');
+    if (await calcReport.isVisible()) await calcReport.click();
     for (const [rNum, name] of [[209, 'F209 Baselines'], [2, 'F02 WBS'], [6, 'F06 Resources'], [3, 'F03 Calendars']]) {
       await page.goto(`${BASE}/demo?r=${rNum}#p=DEMO-RIV&tab=gantt`, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(600);
-      const winVis = await page.locator(`.ws-win, [data-screen="F${String(rNum).padStart(2, '0')}"], [data-testid="f${rNum}"]`).first().isVisible().catch(() => false);
-      check(winVis, `[${vp.label}] ${name} opens via ?r=${rNum}`, `visible=${winVis}`);
+      const fid = `F${String(rNum).padStart(2, '0')}`;
+      const win = page.getByTestId('ws-win-' + fid);
+      await win.waitFor();
+      check(await win.isVisible(), `[${vp.label}] ${name} opens via ?r=${rNum}`);
       if (rNum === 209) {
-        const addBl = page.locator('[data-testid="f209-add"]').first();
-        if (await addBl.isVisible().catch(() => false) && await addBl.isEnabled().catch(() => false)) {
-          await addBl.click();
-          await page.waitForTimeout(300);
-          const delBl = page.locator('[data-testid="f209-delete"]').first();
-          if (await delBl.isEnabled().catch(() => false)) {
-            await delBl.click();
-            await page.waitForTimeout(200);
-            const cancelDel = page.locator('[data-testid="f209-confirm-cancel"]').first();
-            if (await cancelDel.isVisible().catch(() => false)) {
-              await cancelDel.click();
-              await page.waitForTimeout(150);
-            }
-          }
-        }
+        const rows = win.getByTestId(/^f209-row-/);
+        const before = await rows.count();
+        await win.getByTestId('f209-add').click();
+        await rows.nth(before).waitFor();
+        check(await rows.count() === before + 1, `[${vp.label}] F209 Add Baseline creates one visible row`);
+        await win.getByTestId('f209-delete').click();
+        const cancel = win.getByTestId('f209-confirm-cancel');
+        await cancel.click();
+        await cancel.waitFor({ state: 'hidden' });
+        check(await rows.count() === before + 1, `[${vp.label}] F209 Cancel keeps the new baseline`);
       }
       await auditLayout(page, name, vp.label);
     }

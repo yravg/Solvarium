@@ -6,6 +6,7 @@
 // Also: the sandbox banner, Copy AI context, the console log, a viewer sees Dev Tools read-only.
 //   node node_modules/vite/bin/vite.js --port 34171 --strictPort & UI_URL=http://localhost:34171 node scripts/test-plg-devtools-ui.mjs
 import { chromium } from 'playwright';
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:34171';
 let fails = 0;
@@ -29,14 +30,18 @@ const browser = await chromium.launch();
 const errors = [];
 async function profile() {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE }).catch(() => {});
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('dialog', d => d.accept());
+  await pg.route('**/api/model-setup', route => route.fulfill({ json: {
+    on: false, providerId: 'ollama', providers: { ollama: { connected: true, model: 'scripted' } },
+  } }));
   await pg.goto(BASE);
-  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 120000 });
+  await pg.waitForFunction(() => window.__wsApp?.state.ready && window.__wsApp.state.agent.model?.providers?.ollama?.model === 'scripted');
   if (await pg.locator(sel('login-gate')).count()) await pg.locator(sel('login-cancel')).evaluate(el => el.click());
+  await openDemoFromSwitcher(pg, 'SP-ROAD-5');
   return { ctx, pg };
 }
 const openWindow = async (pg) => {
@@ -54,12 +59,7 @@ const openWindow = async (pg) => {
 // ---------- planner ----------
 const { pg } = await profile();
 const t0 = Date.now();
-await pg.evaluate(() => { // a connected provider for the Models check; its chat is scripted below
-  const app = window.__wsApp, base = app.state.agent && app.state.agent.model ? app.state.agent.model : { providers: {} };
-  const model = { ...base, providerId: 'ollama', providers: { ...(base.providers || {}), ollama: { ...((base.providers || {}).ollama || {}), connected: true, model: 'scripted' } } };
-  app.setState(s => ({ agent: { ...s.agent, model } }));
-  window.__g1calls = 0;
-});
+await pg.evaluate(() => { window.__g1calls = 0; });
 await pg.evaluate(() => window.__wsApp.wsOpen('F170', {}));
 await pg.waitForSelector(sel('f170'), { timeout: 30000 });
 await pg.click(sel('f170-new'));

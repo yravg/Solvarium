@@ -4,6 +4,7 @@
 // one save status after a stored rename (P2-d).
 // Starts the built app (dist/) plus the API on a throwaway in-memory database (scripts/aside-server.mjs); needs `npm run build`.
 // Usage: node --no-warnings scripts/test-aside-write-ui.mjs   (SHOTS=<dir> also saves one screenshot per check)
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +26,7 @@ const page = async () => {
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('dialog', d => { errors.push('dialog: ' + d.type()); d.accept(); });
+  await seedReturningPlanner(pg);
   await pg.goto(srv.base); await pg.waitForSelector('.gtop');
   await pg.waitForFunction(() => document.documentElement.dataset.store === 'remote', null, { timeout: 15000 });
   await pg.locator('button:text-is("Skip onboarding")').click({ timeout: 3000 }).catch(() => {});
@@ -104,7 +106,7 @@ try {
   ok(/Renamed project X/.test(await pg.title()) && errors.filter(e => e.startsWith('dialog')).length === dialogs, 'after a reload the name is kept, with no leave-page prompt: ' + await pg.title());
   await shot(pg, 'P1c-rename-reload');
   await openTab(pg, 'Data'); await projectMenu(pg, 'Storage, Save as and versions');
-  await pg.locator('[role=tab]:has-text("Save as"), button:text-is("Save as")').first().click();
+  await pg.getByTestId('f05').getByTestId('tab-saveas').click();
   await pg.fill('[data-testid="f05-sa-code"]', 'SAVEASX'); await pg.fill('[data-testid="f05-sa-name"]', 'Save as name kept');
   await pg.click('[data-testid="f05-sa-save"]'); await pg.waitForTimeout(2000);
   await reload(pg);
@@ -112,9 +114,18 @@ try {
 
   console.log('P2-c Forensic Compare lists every saved version, Base = the baseline');
   await openCopy(pg, 'DEMO-J30');
+  for (const label of ['Update 2', 'Update 3']) {
+    await pg.getByTestId('version-picker-btn').click();
+    await pg.getByTestId('picker-new-update').click();
+    await pg.getByTestId('new-update-label').fill(label);
+    await pg.getByTestId('new-update-submit').click();
+    await pg.getByTestId('version-picker-btn').getByText(label, { exact: true }).waitFor();
+  }
   await openTab(pg, 'Data'); await projectMenu(pg, 'Storage, Save as and versions');
-  for (let i = 0; i < 2; i++) { await pg.click('[data-testid="f05-save"]'); await pg.waitForTimeout(1500); }
-  await pg.locator('[data-testid="f05-setbl-1"]').first().click(); await pg.waitForTimeout(800); await pg.keyboard.press('Escape');
+  await pg.getByTestId('f05').getByTestId('tab-versions').click();
+  await pg.getByTestId('f05-ver-1').getByTestId('f05-setbl-1').click();
+  await pg.getByTestId('f05-bl-1').waitFor();
+  await pg.keyboard.press('Escape');
   await openTab(pg, 'forensics'); await pg.locator('[role=tab]:has-text("Compare")').first().click().catch(() => {}); await pg.waitForTimeout(2500);
   const pick = (l) => pg.locator(`select[aria-label="${l}"]`).first().evaluate(e => ({ all: [...e.options].map(o => o.text.split(' · ')[0]), sel: e.options[e.selectedIndex].text.split(' · ')[0] }));
   const base = await pick('Base'), cmp = await pick('Compare');

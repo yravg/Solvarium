@@ -10,7 +10,7 @@ const browser = await chromium.launch();
 async function open(opts = {}, force = true) {
   const ctx = await browser.newContext({ viewport: { width: 1300, height: 850 }, ...opts });
   await ctx.addInitScript((f) => {
-    try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ skipped: true })); } catch { /* opaque origin */ }
+    try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* opaque origin */ }
     if (f) document.addEventListener('DOMContentLoaded', () => document.documentElement.setAttribute('data-motion', 'on'));
   }, force);
   const pg = await ctx.newPage();

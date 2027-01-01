@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const base=new URL(process.env.UI_URL);
 assert.ok(['localhost','127.0.0.1'].includes(base.hostname));
 const browser=await chromium.launch(), errors=[];
-try {
+async function openDemoPage() {
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
  page.setDefaultTimeout(12000);
@@ -12,10 +12,15 @@ try {
  await page.addInitScript(()=>localStorage.setItem('solv.plannerOnboarding.v1',JSON.stringify({welcomeDismissed:true,checklistOpen:false,checklistMinimized:true})));
  await page.goto(new URL('/demo',base).href);
  await page.waitForFunction(()=>window.__wsApp?.projApi);
+ return page;
+}
+try {
+ let page;
  const t=id=>page.getByTestId(id);
  const keys=process.env.ALL_DEMOS ? CATALOG.filter(e=>e.shelf==='demos' && e.key!=='sample-software').map(e=>e.key) : ['demo-fpso','demo-spider-5','demo-riv'];
  for (const key of [...keys,'sample-software']) {
- if (process.env.ALL_DEMOS) {await page.evaluate(()=>{localStorage.clear(); sessionStorage.clear();});await page.goto(new URL('/demo',base).href);await page.waitForFunction(()=>window.__wsApp?.projApi);}
+ if (page) await page.close();
+ page=await openDemoPage();
  const prior=await page.evaluate(async k=>{
  const a=window.__wsApp,p=await a.projApi.createProject({from_template:k}); await a.projLoad();
  const c=p.cutoffs.find(x=>/^Update 3\b/.test(x.label)) || p.cutoffs[0];
@@ -53,6 +58,8 @@ try {
  await t('scenario-board').getByText('Test +10 / −5 working days').click(); await t('scenario-card').getByText('Delay +10 wd').waitFor();
  await t('scenario-board').getByText('Back to work area').click(); await t('scenario-board').waitFor({state:'detached'});
  }
+ await page.close();
+ page=await openDemoPage();
  await page.evaluate(async()=>{const a=window.__wsApp,p=await a.projApi.createProject({from_template:'demo-fpso'});await a.projLoad();await a.projOpen(p,p.cutoffs[5].id);a.simpleSet(true);});
  await t('scenario-prompt').click();await t('smw-chat-send').click();await t('scenario-board').getByText('Closed',{exact:true}).first().waitFor();
  assert.equal(await t('scenario-board').locator(':scope > .sk-scroll tbody tr').count(),6);

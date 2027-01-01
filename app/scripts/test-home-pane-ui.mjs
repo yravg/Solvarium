@@ -10,7 +10,7 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok  ' : '  FAIL '
 const b = await chromium.launch();
 const fresh = async (width, height, { demo = true, ctx: keep } = {}) => {
   const ctx = keep || await b.newContext({ viewport: { width, height } });
-  if (!keep) await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  if (!keep) await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' }));
   await pg.goto(BASE + '/'); await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 40000 }).catch(() => {});
@@ -25,19 +25,28 @@ const fresh = async (width, height, { demo = true, ctx: keep } = {}) => {
 };
 const count = (pg, sel) => pg.locator(sel).count();
 const inPane = (pg, id) => pg.locator('[data-testid=ws-dock-home] [data-testid="ws-win-' + id + '"], [data-testid=ws-dock-home] [data-testid="ws-pane-' + id + '"]').count();
+const paneTabs = pg => pg.getByTestId('ws-dock-home').locator('[role="tab"][data-testid^="ws-tab-"]');
+const paneTabIds = pg => paneTabs(pg).evaluateAll(tabs => tabs.map(tab => tab.dataset.testid));
+const openHomeMenu = async (pg, id) => {
+  const tab = pg.getByTestId('home-mt-' + id);
+  if (!(await tab.isVisible())) await pg.getByTestId('home-mt-more').click();
+  await tab.click();
+  await pg.getByTestId('home-panel-' + id).waitFor();
+};
 const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() => null);
 
 // ---- wide window, a schedule open
 {
   const { ctx, pg, errs } = await fresh(1600, 1000);
   ok(await count(pg, '[data-testid=ws-dock-home]') === 0, 'no pane until a feature is opened');
+  if (!(await pg.getByTestId('home-side').isVisible())) await pg.getByTestId('home-side-toggle').click();
   await pg.locator('[data-testid=home-side-fold-alerts]').click(); // chat-shell CH01 Decision 1: Alerts and what is new is a folded group
   await pg.locator('[data-testid=home-side-whats-new]').click(); await wait(pg, '[data-testid=ws-dock-home]');
   ok(await inPane(pg, 'F102') > 0, 'HUB-002: the side menu What is new opens in the pane');
   ok(await count(pg, '[data-testid=home-composer]') === 1, 'Home keeps its composer beside the pane');
   await pg.locator('[data-testid=home-side-alerts]').click(); await pg.waitForTimeout(600);
   await pg.evaluate(() => window.__wsApp.wsOpen('F85')); await wait(pg, '[data-testid=ws-dock-home] [data-testid="ws-pane-F85"]');
-  ok(await count(pg, '[data-testid=ws-dock-home] [data-testid^="ws-tab-"]') === 3, 'HUB-003: three features, three pane tabs');
+  ok(await paneTabs(pg).count() === 3, 'HUB-003: three features, three pane tabs');
   ok(await count(pg, '.ws-layer [data-testid^="ws-win-"]') === 0, 'nothing floats over Home');
   await pg.waitForTimeout(1500);
   ok(await count(pg, '[data-testid=ws-dock-home] [data-testid=ws-failed-F85]') === 0 && await pg.locator('[data-testid="ws-pane-F85"]').innerText().then(t => t.length > 20), 'SolvaHealth renders inside the pane');
@@ -47,8 +56,12 @@ const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() =
   ok(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid) === 'ws-tab-F102', 'and the focus moves with it');
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid) === 'home-cmp-text', 'Esc hands the focus back to the composer');
-  await pg.locator('[data-testid="ws-tab-F76"]').focus(); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Delete'); await pg.waitForTimeout(300);
-  ok(await count(pg, '[data-testid=ws-dock-home] [data-testid^="ws-tab-"]') === 2, 'Delete closes the active pane tab');
+  await pg.getByTestId('ws-tab-F76').click();
+  await pg.keyboard.press('ArrowRight');
+  await pg.waitForFunction(() => document.activeElement?.matches('[data-testid="ws-tab-F85"][aria-selected="true"]'));
+  await pg.keyboard.press('Delete');
+  await pg.getByTestId('ws-tab-F85').waitFor({ state: 'detached' });
+  ok(JSON.stringify(await paneTabIds(pg)) === JSON.stringify(['ws-tab-F102', 'ws-tab-F76']), 'Delete closes the active pane tab');
   // Try it here (HUB-010)
   await pg.locator('[data-testid="ws-tab-F102"]').click(); await pg.waitForTimeout(500);
   const tryBtn = pg.locator('[data-testid^="wn-try-"]').first();
@@ -85,21 +98,26 @@ const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() =
   ok(await count(pg, '[data-testid=ws-dock-home]') === 0, 'Q2: the pane is not on other tabs');
   await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForTimeout(600);
   ok(await count(pg, '[data-testid=ws-dock-home]') === 1, 'and comes back on Home');
-  const tabsBefore = await count(pg, '[data-testid=ws-dock-home] [data-testid^="ws-tab-"]');
-  await pg.reload(); await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 40000 }).catch(() => {});
-  await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForTimeout(1500);
-  ok(await count(pg, '[data-testid=ws-dock-home] [data-testid^="ws-tab-"]') === tabsBefore || await count(pg, '[data-testid=ws-dock-home] .ws-win') === 1, 'HUB-004: after a reload the pane tabs are back');
+  const tabsBefore = await paneTabIds(pg);
+  const activeBefore = await paneTabs(pg).evaluateAll(tabs => tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.dataset.testid);
+  const projectBefore = await pg.evaluate(() => window.__wsApp.wsProjectKey());
+  await pg.reload();
+  await pg.waitForFunction(key => window.__wsApp?.state.ready && window.__wsApp.wsProjectKey() === key, projectBefore);
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' }));
+  await pg.getByTestId('ws-dock-home').waitFor();
+  ok(tabsBefore.length > 0 && JSON.stringify(await paneTabIds(pg)) === JSON.stringify(tabsBefore)
+    && !!activeBefore && await pg.getByTestId(activeBefore).getAttribute('aria-selected') === 'true', 'HUB-004: after a reload the same pane tabs and active feature are back');
   // HUB-008: a window that fails to load stays in its tab
   await pg.evaluate(() => { const a = window.__wsApp; a.wsRegister({ id: 'F998', name: 'Broken test window', category: 'help', keywords: [], state: 'available', minRole: 'viewer', singleton: true, size: { w: 600, h: 400 }, load: () => Promise.reject(new Error('chunk failed (test)')) }); a.wsOpen('F998'); });
   await wait(pg, '[data-testid=ws-failed-F998]');
   ok(await count(pg, '[data-testid=ws-dock-home] [data-testid=ws-failed-F998]') === 1, 'HUB-008: a failed load shows its error in its pane tab');
-  ok(await count(pg, '[data-testid=home-composer]') === 1, 'and Home keeps working');
+  const composer = pg.getByTestId('home-cmp-text');
+  await composer.waitFor();
+  ok(await composer.count() === 1 && await composer.isEditable(), 'and Home keeps working');
   await pg.evaluate(() => window.__wsApp.wsClose('F998'));
   // HUB-024: the Open chip of Skedy's reply
-  await pg.evaluate(() => { const a = window.__wsApp; a.agentSend = (t) => new Promise(res => a.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { role: 'user', text: t, t: Date.now() }, { role: 'agent', text: 'Health checks live in SolvaHealth.', opens: [{ feature: 'F85' }], t: Date.now() + 1 }] } }), res)); a.setState({}); }); // re-render so Home sends through the stub
-  await pg.waitForTimeout(500);
   await pg.evaluate(() => window.__wsApp.wsClose('F85'));
-  await pg.locator('[data-testid=home-cmp-text]').fill('where are the health checks?'); await pg.keyboard.press('Enter');
+  await pg.locator('[data-testid=home-cmp-text]').fill('What is SolvaHealth?'); await pg.keyboard.press('Enter');
   await wait(pg, '[data-testid="home-open-F85"]');
   ok(await count(pg, '[data-testid="home-open-F85"]') === 1, 'HUB-024: the reply names SolvaHealth, so an Open chip shows on Home');
   await pg.locator('[data-testid="home-open-F85"]').click(); await pg.waitForTimeout(800);
@@ -140,10 +158,11 @@ const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() =
 // ---- the Home menu bar folds on the room Home gets, not on the window width (pane and side menu open at 1280 px)
 {
   const { ctx, pg, errs } = await fresh(1280, 900);
-  await pg.locator('[data-testid=home-mt-file]').click(); // the menu panel starts folded (Home parity pass); a tab opens it
+  await pg.getByTestId('home-density').click();
+  if (!(await pg.getByTestId('home-side').isVisible())) await pg.getByTestId('home-side-toggle').click();
+  await pg.getByTestId('home-side').waitFor();
+  await openHomeMenu(pg, 'file');
   await pg.evaluate(() => window.__wsApp.wsOpen('F85')); await wait(pg, '[data-testid=ws-dock-home]'); await pg.waitForTimeout(800);
-  if (!(await count(pg, '[data-testid=home-side]'))) await pg.locator('[data-testid=home-side-toggle]').click();
-  await pg.waitForTimeout(500);
   const over = await pg.evaluate(() => { const el = document.querySelector('[data-testid=home-menubar] [role=tabpanel]'); return el ? el.scrollWidth - el.clientWidth : -1; });
   ok(over >= 0 && over <= 1, 'with the pane and the side menu open, the menu bar groups fit (overflow ' + over + ' px)');
   ok(await count(pg, '[data-testid=home-mt-more]') === 1 || await pg.locator('[data-testid=ws-dock-home]').getAttribute('data-overlay') === '1', 'and the later tabs fold into More, or the pane slides over a page too narrow for it');
@@ -154,12 +173,13 @@ const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() =
 // ---- docked pane and Session rail at 1600 px: Home is about 715 px wide; no menu group overlaps the next one, whatever the tab
 {
   const { ctx, pg, errs } = await fresh(1600, 1000);
+  await pg.getByTestId('home-density').click();
   await pg.evaluate(() => window.__wsApp.wsOpen('F85')); await wait(pg, '[data-testid=ws-dock-home]'); await pg.waitForTimeout(800);
   if (await count(pg, '[data-testid=srail-toggle][aria-expanded=false]')) await pg.locator('[data-testid=srail-toggle]').click();
   await pg.waitForTimeout(500);
   const bad = [];
   for (const t of ['file', 'conn', 'skedy', 'view']) {
-    await pg.locator('[data-testid=home-mt-' + t + ']').click(); await pg.waitForTimeout(150);
+    await openHomeMenu(pg, t);
     const lap = await pg.evaluate(() => { const g = [...document.querySelectorAll('[data-testid=home-menubar] [role=tabpanel] > *')], r = g.map(e => e.getBoundingClientRect()); return g.some((e, i) => { const it = e.querySelector('.home-items'); return (it && it.scrollWidth > it.clientWidth + 1) || (i && r[i].left < r[i - 1].right - 1); }); }); // items wider than their group spill onto the next one
     if (lap) bad.push(t);
   }

@@ -140,6 +140,7 @@ const Bim3dView = (React as any).forwardRef(function Bim3dView(props: any, ref: 
     };
     const pd = (e: any) => {
       down = [e.clientX, e.clientY]; setTip(null);
+      if (e.button === 0 && s.current.tool === 'plane') return;
       if (s.current.mode === 'walk' && e.button === 0) { walkLook = [e.clientX, e.clientY]; el.setPointerCapture && el.setPointerCapture(e.pointerId); return; }
       // a section box handle: drag along its axis, the cut follows the pointer
       if (e.button === 0 && handles.children.length) {

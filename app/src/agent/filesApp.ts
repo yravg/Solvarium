@@ -12,6 +12,7 @@
 //   mergeDecide(app, action, set, say) -> void                Accept of a merge proposal
 import { FILE_KEYS, printAsk, laAsk, lookaheadBook, roundTripText, MPP_TEXT, MPP_NODATES, MERGE_HOW, mergeText, TWO_REV_TEXT, LOGIC_TEXT, BLANK_COLS_TEXT, IFACE_MS_TEXT, exportTail, fileFollow } from './filesChat.ts';
 import { planSubMerge, mergeImpact } from './subMerge.ts';
+import { cpmWithHostEngine } from './scheduleApi.ts';
 import { isoOf } from '../workspace/logic/projectProps.ts';
 import { finishDayOf } from '../util/finishDay.js';
 import { dmy, daysBetweenIso } from '../analysis/forensics/rev.ts';
@@ -39,7 +40,7 @@ export async function filesReply(app: any, key: string, msg: string, f: any) {
 }
 
 const counts = (p: any) => { const A: any[] = p.activities.filter((a: any) => a.kind !== 'WBS'); return { acts: A.length, links: A.reduce((s, a) => s + (a.preds || []).length, 0), actuals: A.filter(a => a.actStart != null).length, complete: A.filter(a => a.status === 'Complete').length, active: A.filter(a => a.status === 'Active').length, cals: Object.keys(p.calendars || {}).length }; };
-const finishIso = (E: any, p: any, day0: string): string => { try { const c = E.solveCPM(p); return c && c.ok ? isoOf(finishDayOf(c.makespan), day0) : ''; } catch (e) { bestEffort('chat round trip: CPM')(e); return ''; } };
+const finishIso = (E: any, p: any, day0: string): string => { try { const c = cpmWithHostEngine(E, p); return c && c.ok ? isoOf(finishDayOf(c.makespan), day0) : ''; } catch (e) { bestEffort('chat round trip: CPM')(e); return ''; } };
 async function roundTrip(app: any, f: any) {
   const [{ roundTripCheck, exportVersionXER, provenance }, { xerToProject }, { checkExport }, { preExportDcma }] = await Promise.all([import('../io/xerExport.ts'), import('../io/xer.js'), import('../io/xerCheck.ts'), import('../analysis/quality/preExport.ts')]);
   const act = app.projActive ? app.projActive() : null, E = app.E;
@@ -58,7 +59,7 @@ async function roundTrip(app: any, f: any) {
     if (c && c.xer) { try { changed = provenance(xerToProject(c.xer).project, s); changedFrom = 'the imported file ' + c.name; } catch (e) { bestEffort('chat round trip: the imported file')(e); } }
   }
   let back: any = null; try { back = text ? xerToProject(text) : null; } catch (e) { bestEffort('chat round trip: read back')(e); }
-  let dcma: any[] = []; try { dcma = preExportDcma(s, E.solveCPM(s)).scored; } catch (e) { bestEffort('chat round trip: DCMA')(e); }
+  let dcma: any[] = []; try { dcma = preExportDcma(s, cpmWithHostEngine(E, s)).scored; } catch (e) { bestEffort('chat round trip: DCMA')(e); }
   return { file, format: 'P6 .xer', state: rt ? rt.state : 'unreadable', error: rt ? rt.error : 'nothing was written', checked: rt ? rt.checked : 0, rows: rt ? rt.rows : [],
     counts: back ? { src: counts(s), file: counts(back.project) } : null,
     dataDate: back ? { src: f.dataDate, file: dmy(String(back.meta.dataDate || '').slice(0, 10)) || '—' } : null,

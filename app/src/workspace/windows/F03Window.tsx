@@ -317,7 +317,7 @@ export default function F03Window({ api }: WinWindowProps) {
               <div style={{ marginTop: 6 }}>
                 <Table cols={[{ k: 'code', label: T('resource'), w: '70px', mono: true }, { k: 'name', label: T('name'), w: '1fr' },
                   { k: 'cal', label: T('calendar'), w: '96px', render: (r: any) => (
-                    <select style={{ ...inp, height: 22, width: '100%' }} data-testid={'f03-rescal-' + r.code} value={r.cal} onChange={(e: any) => op((b: any) => CB.setResourceCalendar(b, r.code, e.target.value))}>
+                    <select style={{ ...inp, height: 22, width: '100%' }} aria-label={T('calendar') + ' · ' + r.code} data-testid={'f03-rescal-' + r.code} value={r.cal} onChange={(e: any) => op((b: any) => CB.setResourceCalendar(b, r.code, e.target.value))}>
                       <option value="">{T('none')}</option>{book.calendars.map((c: any) => <option key={c.code} value={c.code}>{c.code}</option>)}
                     </select>) }]} rows={book.resources.map((r: any) => ({ ...r, id: r.code }))} maxHeight={150} />
               </div>

@@ -15,7 +15,7 @@ export default async function (h) {
   ok(await pg.locator(T('wq-tipbubble')).count() === 0, 'no tooltip before the delay');
   await pg.waitForSelector(T('wq-tipbubble'), { timeout: 4000 });
   const txt = await pg.innerText(T('wq-tipbubble'));
-  ok(/Level/.test(txt) && /Ctrl\+F9/.test(txt), 'after the delay: what it is and its shortcut (' + txt.replace(/\n/g, ' ') + ')');
+  ok(/Level/.test(txt) && txt.includes(h.shortcutModifier + '+F9'), 'after the delay: what it is and its shortcut (' + txt.replace(/\n/g, ' ') + ')');
   ok(await pg.getAttribute(T('level-airl'), 'aria-describedby') === 'wq-tipbubble', 'the control is described by the bubble (screen readers)');
   const bb = await pg.locator(T('wq-tipbubble')).boundingBox(), vp = pg.viewportSize();
   ok(bb.x >= 0 && bb.y >= 0 && bb.x + bb.width <= vp.width && bb.y + bb.height <= vp.height, 'the bubble stays inside the window');
@@ -56,7 +56,7 @@ export default async function (h) {
   await pg.hover(T('ws-win-U01') + ' [data-ws-title]');
   await pg.waitForSelector(T('wq-tipbubble'), { timeout: 4000 });
   const wt = await pg.innerText(T('wq-tipbubble'));
-  ok(/Project Window/i.test(wt) && /F2|Ctrl\+K/.test(wt), 'a window title explains itself and names its key: ' + wt.replace(/\n/g, ' '));
+  ok(/Project Window/i.test(wt) && (/F2/.test(wt) || wt.includes(h.shortcutModifier + '+K')), 'a window title explains itself and names its key: ' + wt.replace(/\n/g, ' '));
 
   // shortcuts in tooltips can be switched off
   await app(() => localStorage.setItem('airl.ws.U12.tooltips', 'false'));

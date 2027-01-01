@@ -22,7 +22,7 @@ const btns = () => pg.$$eval(T('sp-bar') + ' > button[role="menuitem"]', l => l.
 const openDemo = async () => {
   await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
   if (await pg.getByTestId('planner-welcome-dismiss').isVisible()) await pg.getByTestId('planner-welcome-dismiss').click();
-  if (!(await pg.evaluate(() => !!(window.__wsApp && window.__wsApp.project)))) { await pg.click(T('switcher')); await pg.click(T('switch-construction')); await pg.waitForTimeout(500); }
+  if (!(await pg.evaluate(() => !!(window.__wsApp && window.__wsApp.project)))) { await pg.click(T('switcher')); await pg.getByTestId('switch-row-DEMO-RIV').getByRole('menuitem').click(); await pg.waitForTimeout(500); }
   await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt', menu: null })); // Home has no ribbon row: the Mode body shows on a schedule screen
   await pg.waitForTimeout(200);
 };

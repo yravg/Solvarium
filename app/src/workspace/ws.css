@@ -158,8 +158,8 @@
 .ws-status .dot.dirty { background: var(--accent); } .ws-status .dot.bad { background: var(--bad-ink); }
 .ws-status .sp { flex: 1; }
 .ws-status .ver { font-size: 11px; flex: none; }
-/* narrow window: the version stays whole; low-value items drop out first, the project name and the stamp truncate with an ellipsis */
-.ws-status { overflow: hidden; }
+/* Narrow windows retain hit targets and scroll the strip after the project name and stamp truncate. */
+.ws-status { overflow: auto hidden; scrollbar-width: none; }
 @media (max-width: 1100px) { .ws-status [data-testid="ws-sb-auto"] { display: none; } }
 @media (max-width: 900px) { .ws-status [data-testid="ws-sb-calc"], .ws-status [data-testid="ws-sb-engine"] { display: none; } }
 .ws-status button.lnk { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
@@ -198,15 +198,15 @@
 .ws-dock.bottom.folded > .ws-split { display: none; }
 .ws-status > [data-testid="ws-sb-stamp"] { flex: 0 1 auto; min-width: 0; }
 .ws-status > [data-testid="ws-sb-project"] { flex: 0 1 auto; min-width: 60px; overflow: hidden; text-overflow: ellipsis; }
-/* the live-only items (problem class, calculation, bell, version) fill the empty stretch between the mock's left items and the spacer, so every mock item keeps its x; a full bar clips them first, then the project name and the stamp */
-.ws-status > .xtra { display: flex; align-items: center; gap: 14px; flex: 0 10000 auto; min-width: 0; overflow: hidden; }
+/* Keep the calculation and activity controls reachable when the status bar overflows. */
+.ws-status > .xtra { display: flex; align-items: center; gap: 14px; flex: none; }
 .ws-status .xtra > [data-testid="ws-sb-class"] { display: block; flex: 0 100 auto; min-width: 40px; overflow: hidden; text-overflow: ellipsis; line-height: 14px; }
 
 /* E-01: edition-locked entries and the locked screen */
 .ribbon .cmd.locked { opacity: .72; outline: 1px dashed var(--line-2); outline-offset: -2px; } /* E-01: dashed outline, so colour is not the only cue */
 .ribbon:not(.icons) .cmd.locked { min-width: 64px; padding-top: 6px; } /* the corner chip sits above the icon, not on it */
 .ribbon:not(.icons) .cmd .rb-lock { top: -6px; right: -2px; letter-spacing: 0; text-transform: none; padding: 0 3px; font-size: 9.5px; line-height: 10px; border: 1px solid var(--bg, #fff); } /* small corner chip: the icon stays visible */
-.ribbon.icons .cmd .rb-lock { top: -3px; right: -3px; padding: 1px; font-size: 0; gap: 0; } /* icons mode: just the lock glyph, the word is in the tip and the accessible name */
+.ribbon.icons .cmd .rb-lock { top: -6px; right: -3px; padding: 1px; font-size: 0; gap: 0; } /* icons mode: just the lock glyph, the word is in the tip and the accessible name */
 .ribbon .cmd { position: relative; }
 .ribbon .cmd .rb-lock svg, .ribbon.icons .cmd .rb-lock svg, .ribbon:not(.icons) .cmd .rb-lock svg { width: 9px; height: 9px; flex: none; } /* shell-top.css sizes every ribbon svg 16-18 px: the chip was 18 px tall and wide and covered the icon */
 .ribbon .cmd .rb-lock { position: absolute; top: 1px; right: 2px; display: inline-flex; align-items: center; gap: 2px; font: 700 9.5px/1 var(--font-sans); font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-ink); background: var(--accent-soft); border-radius: 7px; padding: 1px 4px; }

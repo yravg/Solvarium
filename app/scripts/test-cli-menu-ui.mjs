@@ -17,7 +17,7 @@ async function open(width, height, menuText) {
   const sent = [];
   let started = false;
   const ctx = await b.newContext({ viewport: { width, height } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   await ctx.route(/\/api\/(agents\/cli|fs\/grants)/, async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;

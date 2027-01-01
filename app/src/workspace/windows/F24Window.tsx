@@ -99,7 +99,7 @@ export default function F24Window({ api, props, close }: WinWindowProps) {
             <div data-feature="PXO49" data-testid="f24-tree" style={{ marginTop: 10, padding: '8px 10px', border: '1px solid var(--ink-line)', borderRadius: 'var(--r-sm, 6px)' }}>
               <div className="c01-row" style={{ marginBottom: 6 }}>
                 <span className="c01-lbl">{api.t('ws.p6w3a.f24_tree_title')}</span>
-                <select className="c01-in" style={{ width: 80 }} value={tree.mode} data-testid="f24-tree-mode" onChange={(e: any) => setTree({ ...tree, mode: e.target.value })}><option value="ALL">ALL</option><option value="ANY">ANY</option></select>
+                <select className="c01-in" style={{ width: 80 }} value={tree.mode} aria-label={api.t('ws.p6w3a.f24_tree_title')} data-testid="f24-tree-mode" onChange={(e: any) => setTree({ ...tree, mode: e.target.value })}><option value="ALL">ALL</option><option value="ANY">ANY</option></select>
                 <button type="button" className="btn sm" data-testid="f24-tree-add-group" onClick={() => setTree({ ...tree, items: [...tree.items, { mode: tree.mode === 'ALL' ? 'ANY' : 'ALL', items: [{ field: 'start', op: '≤', value: 'DD+3W' }] }] })}>{api.t('ws.p6w3a.f24_add_group')}</button>
                 <button type="button" className="btn sm ghost" data-testid="f24-preset-dd3w" onClick={() => setTree({ mode: 'ALL', items: [{ field: 'start', op: '≤', value: 'DD+3W' }, { mode: 'ANY', items: [{ field: 'finish', op: '≥', value: 'DD' }, { field: 'tf', op: '≤', value: '0' }] }] })}>{api.t('ws.p6w3a.f24_preset_dd3w')}</button>
               </div>

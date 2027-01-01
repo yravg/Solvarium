@@ -26,7 +26,7 @@ const browser = await chromium.launch(process.env.PW_EXE ? { executablePath: pro
 const errors = [];
 async function page() {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', async m => {
@@ -159,12 +159,14 @@ if (want('F32')) {
   await set(pg, tid('f32-fix-' + e.id), '1000');
   ok(/1,000\.00/.test(await text(pg, tid('f32-etotal-' + e.id))), 'a fixed 1,000 on activity A (Spider profile)');
   const cpmBefore = await app(pg, () => JSON.stringify(window.__wsApp.project.activities.map(a => a.dur)));
-  await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
-  await open(pg, 'F32');
-  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
-  await pg.waitForTimeout(600);
+  await app(pg, async () => {
+    const a = window.__wsApp;
+    if (!await a.projNewUpdate(a._custom.proj.cutoffId)) throw new Error('Could not create the second Spider update');
+  });
+  await pg.reload();
+  await pg.waitForFunction(() => window.__wsApp?.project?.spiderSource && window.__wsApp?.projActive?.()?.cutoff.label === 'Update 2');
   const after = await app(pg, () => ({ ext: window.__wsApp.project.ext && window.__wsApp.project.ext.F32, label: window.__wsApp._custom && window.__wsApp._custom.proj && window.__wsApp._custom.proj.label, durs: JSON.stringify(window.__wsApp.project.activities.map(a => a.dur)) }));
-  ok(after.ext && after.ext.entries.length === 1 && after.ext.entries[0].fix === 1000 && /2/.test(after.label || ''), 'after Save version and a reload the entry is on the new version (' + after.label + ')');
+  ok(after.ext && after.ext.entries.length === 1 && after.ext.entries[0].fix === 1000 && after.label === 'Update 2', 'the cost entry reloads on the new update (' + after.label + ')');
   ok(after.durs === cpmBefore, 'the cost model changed no duration');
   await pg.click(tid('f32-tab-calc'));
   ok(/1,000\.00/.test(await text(pg, tid('f32-calc-FX'))), 'and the calculation shows it again');
@@ -743,9 +745,10 @@ if (want('host')) {
   const sizes = {};
   for (const id of ['F32', 'F58', 'F64', 'F68', 'F73']) {
     await pg.evaluate((i) => window.__wsApp.wsOpen(i), id);
-    await pg.waitForSelector(win(id) + ' .c6', { timeout: 15000 });
+    const screen = pg.getByTestId('ws-win-' + id).getByTestId(id.toLowerCase());
+    await screen.waitFor({ timeout: 15000 });
     sizes[id] = await pg.locator(win(id)).boundingBox();
-    ok(await pg.isVisible('[data-testid="' + id.toLowerCase() + '"]'), id + ' opens in the host');
+    ok(await screen.isVisible(), id + ' opens in the host');
   }
   // real numbers through the host
   await pg.evaluate(() => window.__wsApp.wsOpen('F32')); await pg.waitForTimeout(400);
@@ -753,7 +756,8 @@ if (want('host')) {
   // Ctrl+M inside F59 in the host toggles the material rows (the example is loaded first)
   await pg.evaluate(async () => { const M = await import('/src/workspace/logic/materials.js'); window.__wsApp.wsApi().setExt('F59', M.riversideExample(), 'x'); });
   await pg.evaluate(() => window.__wsApp.wsOpen('F59')); await pg.waitForTimeout(400);
-  await pg.click(win('F59') + ' .c6-head'); await pg.keyboard.press('Control+m'); await pg.waitForTimeout(300);
+  await pg.locator(win('F59')).getByTestId('f59').press('Control+m');
+  await pg.waitForTimeout(300);
   ok(await pg.isVisible(tid('f59-act-A12')), 'Ctrl+M inside F59 opens the "On activities" view');
   // docking: a c06 window docks right and keeps working
   await pg.evaluate(() => window.__wsApp.wsOpen('F58')); await pg.waitForTimeout(300);

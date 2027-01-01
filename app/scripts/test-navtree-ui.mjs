@@ -23,7 +23,7 @@ async function start(ctx, seed = true) {
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
-  await pg.goto(BASE + '/ws-harness.html?f=F74');
+  await pg.goto(new URL('/ws-harness.html?f=F74#tab=gantt', BASE).href);
   await pg.waitForSelector('[data-ws-harness] .c11', { timeout: 30000 });
   await prep(pg);
   if (seed) await pg.evaluate(async () => {
@@ -39,10 +39,11 @@ const useTree = async (pg) => { await pg.click(sel('nav-mode-tree')); await pg.w
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 } });
-  await ctx.addInitScript(() => { try { if (!localStorage.getItem('schedmate.onboarding.local')) localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('schedmate.onboarding.local')) localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await start(ctx);
 
   console.log('The switch');
+  await pg.waitForSelector(sel('nav-mode'));
   ok(await pg.locator(sel('ribbon')).count() === 1 && await pg.locator(sel('navtree')).count() === 0, 'the grouped ribbon is the default');
   
   eq(await pg.$$eval(sel('nav-mode') + ' button', b => b.map(x => [x.textContent, x.getAttribute('aria-label'), x.getAttribute('aria-pressed')])), [['', 'Grouped ribbon', 'true'], ['', 'Project tree', 'false']], 'two icon-only choices (meaning in aria-label), the ribbon pressed');
@@ -52,12 +53,25 @@ try {
   await useTree(pg);
   ok(await pg.locator(sel('ribbon')).count() === 0 && await pg.locator(sel('hdr-group-plan')).count() === 0, 'the tree replaces the ribbon and its group tabs');
   ok(await pg.locator(sel('rb-controls')).count() === 1, 'Controls stays reachable (icon in the top row)');
-  eq(await pg.evaluate(() => localStorage.getItem('schedmate.navmode')), 'tree', 'the choice is saved');
+  eq(await pg.evaluate(() => localStorage.getItem('solv.navmode')), 'tree', 'the choice is saved');
   await pg.evaluate(async () => { await window.__wsApp.projLoad(); });
   eq((await pg.innerText(sel('ws-sb-navcounts'))).replace(/\s+/g, ' ').trim(), '4 projects open · 1 portfolio', 'the status bar counts the open projects and portfolios');
   ok(await pg.locator(sel('nt-tool-new')).count() === 1 && await pg.locator(sel('nt-tool-open')).count() === 1, 'New and Open sit above the tree');
   await pg.click(sel('nt-tool-open')); eq(await tab(pg), 'projects', 'Open goes to the Projects home'); await pg.click(sel('nav-mode-ribbon')); await useTree(pg);
-  await pg.reload(); await pg.waitForSelector(sel('navtree'), { timeout: 30000 }); await prep(pg); await pg.waitForFunction(() => window.__wsApp.state.projRows.length >= 3); await stub(pg);
+  await pg.evaluate(() => { location.hash = '#tab=gantt'; });
+  await pg.waitForFunction(() => window.__wsApp.state.tab === 'gantt');
+  await pg.reload(); await prep(pg);
+  await pg.waitForSelector(sel('navtree'), { timeout: 30000 }).catch(async error => {
+    const restored = await pg.evaluate(() => ({
+      tab: window.__wsApp.state.tab,
+      choice: localStorage.getItem('solv.navmode'),
+      treeSelected: document.querySelector('[data-testid="nav-mode-tree"]')?.getAttribute('aria-pressed'),
+      windows: Object.values(window.__wsApp.state.ws?.wins || {}).map(win => win.featureId || win.fid),
+    }));
+    console.log('After reload:', restored);
+    throw error;
+  });
+  await pg.waitForFunction(() => window.__wsApp.state.projRows.length >= 3); await stub(pg);
   ok(true, 'and it survives a reload');
   await pg.click(sel('nav-mode-ribbon')); await pg.waitForSelector(sel('ribbon'));
   ok(await pg.locator(sel('navtree')).count() === 0 && await pg.getAttribute(sel('nav-mode-ribbon'), 'aria-pressed') === 'true', 'the ribbon is one click away');

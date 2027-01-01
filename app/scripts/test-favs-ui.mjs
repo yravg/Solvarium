@@ -1,5 +1,6 @@
 // Favourites in the browser (UI_URL): icons under the Navigator tab, hover card, a click expands in the left panel, templates, Customise, the star, the 5 second
 // suggestion, Quick templates, All features.
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 
 const URL = process.env.UI_URL;
@@ -12,6 +13,7 @@ const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1600
 await p.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDismissed: true, checklistOpen: false, checklistMinimized: true, pillHidden: true, done: {}, toursDone: {}, updatedAt: new Date().toISOString() })); } catch {} });
 const errs = [];
 p.on('pageerror', e => errs.push(e.message));
+await seedReturningPlanner(p);
 await p.goto(URL); await p.waitForSelector(T('ws-status'), { timeout: 90000 }); await p.waitForTimeout(1200);
 if (await p.locator(T('demo-open')).count()) await p.click(T('demo-open'));
 await p.waitForTimeout(4000);
@@ -39,6 +41,8 @@ ok(await p.evaluate(() => getComputedStyle(document.querySelector('.ws-favcard')
 await p.mouse.move(800, 400); await p.waitForTimeout(150);
 ok(await p.locator(T('ws-fav-card')).count() === 0, 'the card goes when the pointer leaves');
 
+if (!await p.getByTestId('nav-panel').isVisible()) await p.getByTestId('ws-rail-nav').click();
+await p.getByTestId('nav-panel').waitFor();
 await p.click(T('ws-fav-lk-cal')); await p.waitForSelector(T('ws-dock-left'));
 ok(await p.locator(T('ws-dock-left') + ' ' + T('ws-win-F03')).count() + await p.locator(T('ws-dock-left') + ' [data-testid^="ws-pane-"]').count() > 0, 'a favourite expands in the left panel');
 ok(await p.locator(T('nav-panel')).count() === 0, 'the Navigator steps aside so the main page keeps its room');

@@ -3,6 +3,8 @@
 import { chromium } from 'playwright';
 
 import { openTab, activeTab } from './nav-lib.mjs';
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.SHOT_DIR || '';
 let fails = 0;
@@ -12,6 +14,7 @@ const shot = (pg, n) => (SHOTS ? pg.screenshot({ path: SHOTS + '/ws-w2-' + n + '
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
 const pg = await ctx.newPage();
+await seedReturningPlanner(pg);
 await pg.route('**/api/**', r => r.abort());
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -20,13 +23,20 @@ const txt = async (sel) => (await pg.innerText(sel)).replace(/\s+/g, ' ').trim()
 const app = (fn, arg) => pg.evaluate(fn, arg);
 async function openRiverside() {
   await pg.goto(BASE); await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
-  await pg.click(T('switcher')); await pg.click(T('switch-construction')); await pg.waitForTimeout(500);
-  const skip = pg.locator('button:text-is("Skip onboarding")'); // the first-run checklist floats over the bottom-left corner
-  if (await skip.count()) await skip.first().click().catch(() => {});
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
+  const close = pg.getByTestId('planner-checklist-pill-hide');
+  if (await close.isVisible()) await close.click();
 }
 const gotoTab2 = async (g, tab) => { await pg.click(T('hdr-group-' + g)); await pg.click(T('hdr-item-' + tab)); await pg.waitForTimeout(120); }; // grouped header
 const openCentre = async () => { await pg.click(T('act-bell')); await pg.waitForSelector(T('act-centre')); };
 const gotoTab = (name) => openTab(pg, '' + name + '');
+async function discardDemoRecovery() {
+  const recovery = pg.getByTestId('draft-recovery');
+  if (await recovery.isVisible()) {
+    await recovery.getByTestId('draft-recovery-discard').click();
+    await recovery.waitFor({ state: 'hidden' });
+  }
+}
 // a strip tab the dock clips (as the mock does at a narrow width) is reached from the menu's list under the divider: right-click the strip
 const bpGo = async (k) => {
   const seen = await pg.evaluate((id) => { const b = document.querySelector('[data-testid="' + id + '"]'); if (!b) return false; const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!h && b.contains(h); }, 'bp-tab-' + k);
@@ -232,7 +242,8 @@ try {
   ok(await pg.locator(T('insp-fstrip-notes')).count() === 0, 'the strip opens Notes again');
   await pg.click(T('insp-panes')); await pg.click(T('insp-side')); // back to the tabs
   // Agent tab: ask, then the proposal can be accepted
-  await pg.click(T('insp-tab-agent'));
+  const agentTab = pg.getByTestId('insp-tab-agent');
+  if (await agentTab.getAttribute('aria-selected') !== 'true') await agentTab.click();
   const agentPane = T('insp-pane-agent'), reject = agentPane + ' button:text-is("Reject")';
   await pg.click(agentPane + ' ' + T('agent-input')); await pg.keyboard.type('Add 20% to the duration of #A7'); await pg.keyboard.press('Enter'); await pg.keyboard.press('Enter'); // the first Enter picks the #A7 mention, the second sends
   await pg.waitForSelector(agentPane + ' ' + T('agent-proposal'), { timeout: 20000 });
@@ -289,8 +300,11 @@ try {
   await pg.fill(T('insp-dur'), String(j5 + 2)); await pg.press(T('insp-dur'), 'Enter'); await pg.waitForTimeout(300);
   await paneOn('notes'); await pg.fill(T('insp-note-input'), 'Kept with the version'); await pg.click(T('insp-note-add'));
   ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'J5').dur) === j5 + 2 && await pg.locator(T('insp-note')).count() === 1, 'J30 version: edit and note applied');
-  await pg.click(T('picker-save-version'));
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await pg.getByTestId('version-picker-btn').click();
+  await pg.getByTestId('picker-new-update').click();
+  await pg.getByTestId('new-update-label').fill('Update 2');
+  await pg.getByTestId('new-update-submit').click();
+  await pg.getByTestId('version-picker-btn').getByText('Update 2', { exact: true }).waitFor();
   const kept = await app(() => { const p = window.__wsApp.project; return { dur: p.activities.find(a => a.id === 'J5').dur, notes: ((p.ext || {}).U04 || { notes: {} }).notes.J5 }; });
   ok(kept.dur === j5 + 2 && kept.notes && kept.notes.length === 1, 'Save version keeps the edited duration and the note in Update 2');
   await pg.reload(); await pg.waitForSelector(T('version-picker'), { timeout: 30000 });
@@ -372,6 +386,7 @@ try {
   const gr = await pg.locator(T('bp-grip')).boundingBox();
   await pg.mouse.move(gr.x + 40, gr.y + 4); await pg.mouse.down(); await pg.mouse.move(gr.x + 40, gr.y - 100, { steps: 5 });
   await pg.mouse.move(gr.x + 40, gr.y + 4 - Math.round(hostH * 0.75 - h50), { steps: 5 });
+  await pg.getByTestId('bp-snap').filter({ hasText: /^75%$/ }).waitFor({ timeout: 3000 }).catch(() => {});
   ok(await pg.locator(T('bp-snap')).count() === 1 && /75%/.test(await txt(T('bp-snap'))), 'dragging near 75 percent shows the snap');
   await pg.mouse.up();
   ok(Math.abs(Number(await pg.getAttribute(T('bp-panel'), 'data-h')) - hostH * 0.75) <= 2, 'release: the height snaps to 75 percent');
@@ -434,7 +449,7 @@ try {
   await openRiverside(); await gotoTab('Gantt');
   await pg.click(T('hdr-layout')); await pg.waitForSelector(T('hdr-layout-pop'));
   await pg.click(T('hdr-mapping-d') + ' summary');
-  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 23 && /Schedule › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Resources › SolvaCost/.test(await txt(T('hdr-map-timecost'))) && /Analyse › Validation/.test(await txt(T('hdr-map-valid'))) && /Teams › Teams/.test(await txt(T('hdr-map-teamchat'))), 'the mapping table lists all 23 tabs and Lab entries with their group');
+  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 23 && /Schedule › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Schedule › SolvaCost/.test(await txt(T('hdr-map-timecost'))) && /Analyse › Validation/.test(await txt(T('hdr-map-valid'))) && await txt(T('hdr-map-go-teamchat')) === 'Teams', 'the mapping table lists all 23 tabs and Lab entries with their group');
   await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape');
   await pg.waitForSelector('.gt-tabs button:text-is("Gantt")');
   ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 0 && await pg.locator('.ribbon').count() === 0 && await pg.locator(T('hdr-search')).count() === 1 && await pg.locator(T('level-airl')).count() === 1, 'flat navigation stays available as header.nav tabs: the tab row, no ribbon, Search and Level still once');
@@ -443,19 +458,35 @@ try {
   await pg.waitForSelector(T('hdr-group-plan'));
   ok(await pg.getAttribute(T('hdr-group-schedule'), 'aria-selected') === 'true' && await pg.getAttribute(T('hdr-item-gantt'), 'aria-selected') === 'true', 'Schedule is the active group and Gantt is marked in its ribbon (the breadcrumb is replaced by the highlighted group tab and screen button)');
   await shot(pg, 'u10-groups');
-  ok(await pg.locator('[data-testid^="hdr-item-"]').count() === 2 && /Activities, Resources, Timeline/.test(await pg.getAttribute(T('hdr-item-gantt'), 'title')), 'the ribbon lists the screens of the group (Gantt, Simulate) with what each opens in its tooltip');
+  const scheduleScreens = await pg.getByTestId('ribbon').locator('[data-testid^="hdr-item-"]').evaluateAll(
+    buttons => buttons.map(button => [button.dataset.testid, button.title]));
+  ok(scheduleScreens.map(([id]) => id).sort().join() === 'hdr-item-gantt,hdr-item-sim,hdr-item-timecost' &&
+    scheduleScreens.every(([, title]) => !!title) && /Activities, Resources, Timeline/.test(await pg.getAttribute(T('hdr-item-gantt'), 'title')),
+  'the ribbon names all three Schedule screens and what each opens');
   ok(await pg.locator(T('bar-tb-calc-cpm')).count() === 1 && await pg.locator(T('bar-tb-calc-level')).count() === 1 && await pg.locator(T('hdr-undo')).count() === 1 && await pg.locator(T('rb-redo')).count() === 1, 'the Schedule ribbon carries Calculate (CPM, Level, Peaks, Costs) and Undo / Redo');
   // audit (3 Oct): every ribbon command carries a tooltip, none of its labels is cut with an ellipsis, and the hidden start-date input has a name
-  const rbBad = await pg.evaluate(() => [...document.querySelectorAll('.ribbon .rb-cmd')].filter(b => !b.title || !b.getAttribute('aria-label') || !b.dataset.testid || [...b.querySelectorAll('span')].some(s => s.clientWidth > 1 && s.scrollWidth > s.clientWidth + 1)).map(b => b.dataset.testid));
+  await pg.mouse.move(5, pg.viewportSize().height - 5);
+  const rbBad = await pg.evaluate(() => [...document.querySelectorAll('.ribbon .rb-cmd')].flatMap(button => {
+    const clipped = [...button.querySelectorAll('span')].filter(label => label.clientWidth > 1 && label.scrollWidth > label.clientWidth + 1);
+    if (button.title && button.getAttribute('aria-label') && button.dataset.testid && !clipped.length) return [];
+    return [JSON.stringify({ id: button.dataset.testid, title: button.title, name: button.getAttribute('aria-label'),
+      clipped: clipped.map(label => [label.textContent, label.clientWidth, label.scrollWidth]) })];
+  }));
   ok(rbBad.length === 0 && !!(await pg.getAttribute('.kpi-date-input', 'aria-label')), 'every ribbon command has a tooltip and a whole label' + (rbBad.length ? ': ' + rbBad.join(', ') : '') + '; the start-date input is named');
   // owner requirement (3 Oct): every entry of the 11 menus of menuBar.js is reachable from the ribbon (a command or a submenu entry of some group), nothing overflows the page at 1340 px
   await pg.setViewportSize({ width: 1340, height: 800 }); await pg.waitForTimeout(250);
   const menuItems = []; // [label, key] read from the Menus cluster (the buildMenuBar data as rendered)
   // T-02-08 (UX-12): the 11 menus are the submenus of the one '☰ Menus' button (was: 11 buttons in the Menus cluster)
-  await pg.click(T('rb-menus-btn'));
-  for (const g of await pg.locator(T('rb-menus-menu') + ' > [data-testid^="bar-"][role="menuitem"]').evaluateAll(b => b.map(x => x.dataset.testid.slice(4)))) {
-    await pg.hover(T('bar-' + g)); await pg.waitForSelector(T('bar-menu-' + g));
-    for (const el of await pg.locator(T('bar-menu-' + g) + ' [data-testid^="bar-item-"]').all()) menuItems.push([(await el.locator('.l').innerText()).split(/\n/)[0].trim(), (await el.getAttribute('data-testid')).slice(9)]);
+  const menuRoot = pg.getByTestId('rb-menus-menu');
+  for (const group of ['project', 'gantt', 'action', 'filter', 'calc', 'risk', 'reports', 'compare', 'view', 'window', 'help']) {
+    if (!(await menuRoot.isVisible())) await pg.getByTestId('rb-menus-btn').click();
+    await menuRoot.getByTestId('bar-' + group).hover();
+    const submenu = pg.getByTestId('bar-menu-' + group);
+    await submenu.waitFor();
+    for (const el of await submenu.locator('[data-testid^="bar-item-"]').all()) {
+      const label = await el.locator('.l').evaluate(span => span.firstChild?.textContent?.trim() || '');
+      menuItems.push([label, (await el.getAttribute('data-testid')).slice(9)]);
+    }
   }
   await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape');
   const rbReach = new Set(), screens = new Set(), clipped = [], vp0 = pg.viewportSize();
@@ -488,7 +519,11 @@ try {
   let reached = 0;
   for (const [tab, g] of reach) {
     await pg.click(T('hdr-group-' + g)); await pg.click(T('hdr-item-' + tab)); await pg.waitForTimeout(120);
-    if (await app(() => window.__wsApp.state.tab) === tab) reached++;
+    if (tab === 'models') {
+      await pg.getByTestId('settings-back').waitFor();
+      if (await app(() => window.__wsApp.state.tab) === tab) reached++;
+      await pg.getByTestId('settings-back').click();
+    } else if (await app(() => window.__wsApp.state.tab) === tab) reached++;
   }
   ok(reached === 15, 'all 15 screens open from their group (' + reached + ' of 15)');
   await pg.click(T('hdr-group-plan')); await pg.click(T('hdr-home')); await pg.waitForTimeout(150);
@@ -544,7 +579,15 @@ try {
 
   // ---------------- U11: activity centre ----------------
   await pg.evaluate(() => { localStorage.removeItem('airl.ws.panels.v1:local'); localStorage.removeItem('airl.ws.U11.dismissed'); });
-  await openRiverside(); await gotoTab('Gantt');
+  await pg.goto(BASE);
+  await pg.getByTestId('ws-status').waitFor();
+  await app(() => window.__wsApp.wsCloseProject());
+  await gotoTab('Gantt');
+  await pg.getByTestId('gt-row-A2').waitFor();
+  await pg.waitForFunction(() => {
+    const app = window.__wsApp;
+    return app.state.datasetKey === 'construction' && !app.projActive() && !app.wsDirty();
+  });
   ok(await pg.locator(T('act-bell')).count() === 1 && await txt(T('act-badge')) === '1', 'status bar bell with a badge: the warnings notification (1)');
   await openCentre(); await pg.waitForSelector(T('act-centre'));
   ok(await pg.locator(T('act-running-empty')).count() === 1 && await pg.locator(T('act-note-warnings')).count() === 1 && /\d+ warnings, 29 overloaded res-days/.test(await txt(T('act-note-warnings'))), 'sections Running (empty) and Notifications: warnings, 29 overloaded res-days');
@@ -576,16 +619,27 @@ try {
   await pg.click(T('act-cancel-mc')); await pg.waitForTimeout(500);
   ok(await pg.locator(T('act-job-mc')).count() === 0 && await app(() => window.__wsApp.state.an.risk.running) === null, 'Cancel stops it and the job leaves Running');
   // the AIRL search is a real background job
+  await discardDemoRecovery();
   await pg.click(T('act-close'));
+  await pg.getByTestId('search-settings').click();
+  await pg.getByLabel('SA iterations').fill('200000');
+  await pg.getByLabel('SA iterations').press('Tab');
+  await pg.waitForFunction(() => window.__wsApp.tw().saIterations === 200000);
+  await pg.keyboard.press('Escape');
+  await pg.getByLabel('SA iterations').waitFor({ state: 'hidden' });
   await pg.click(T('optimize')); await pg.click(T('hdr-menu-optimize-run')); await pg.waitForFunction(() => window.__wsApp.state.anim.phase === 'searching', null, { timeout: 20000, polling: 20 });
-  await openCentre();
-  if (await pg.locator(T('act-job-opt')).count()) { // shortcut: a small project can finish the search before the centre opens, then this check is skipped
-    ok(await pg.locator(T('act-job-opt')).count() === 1 && /Optimize \(AIRL\)/.test(await txt(T('act-job-opt'))), 'a running Optimize search appears under Running');
-    await pg.click(T('act-cancel-opt')); await pg.waitForTimeout(300);
-    ok(await app(() => window.__wsApp.state.anim.playing) === false, 'its Pause button pauses the search');
-  } else console.log('  - Optimize search finished before the centre opened: check skipped');
+  await pg.getByTestId('act-bell').press('Enter');
+  await pg.getByTestId('act-centre').waitFor();
+  await pg.waitForFunction(() => window.__wsApp._opt?.iter > 0 && window.__wsApp.state.anim.playing);
+  ok(await pg.locator(T('act-job-opt')).count() === 1 && /Optimize \(AIRL\)/.test(await txt(T('act-job-opt'))), 'a running Optimize search appears under Running');
+  await pg.getByTestId('act-job-opt').getByRole('button', { name: 'Pause', exact: true }).click();
+  await pg.waitForFunction(() => window.__wsApp.state.anim.phase === 'searching' && !window.__wsApp.state.anim.playing);
+  const pausedAt = await app(() => window.__wsApp._opt.iter);
+  await pg.waitForTimeout(300);
+  ok(pausedAt > 0 && await app(() => window.__wsApp._opt.iter) === pausedAt, 'its Pause button pauses the search');
   await pg.click(T('act-close'));
   await openRiverside(); await gotoTab('Gantt');
+  await discardDemoRecovery();
   // agent proposal waiting for Accept
   await pg.evaluate(() => window.__wsApp.agentSend('Add 20% to the duration of #A7'));
   await pg.waitForFunction(() => { const m = window.__wsApp.state.agent.msgs; return m.some(x => x.proposal && x.proposal.status === 'pending'); }, null, { timeout: 20000 });
@@ -625,9 +679,21 @@ try {
   await app(() => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map((x, i) => (i === 2 ? { ...x, dur: x.dur + 1 } : x)) }, 'Edit for save'); });
   await openCentre();
   ok(/unsaved edits/.test(await txt(T('act-save-unsaved'))) && await pg.isEnabled(T('act-save-now')), 'a stored version with an edit: unsaved count and Save now enabled');
-  const nOpt = await pg.locator(T('version-picker') + ' option').count();
-  await pg.click(T('act-save-now')); await pg.waitForFunction((n) => document.querySelectorAll('[data-testid="version-picker"] option').length === n + 1, nOpt);
-  ok(/Last saved \d\d:\d\d/.test(await txt(T('act-save'))), 'Save now saves a new version and the strip shows when');
+  const edited = await app(() => {
+    const a = window.__wsApp, active = a.projActive();
+    return { cutoff: active.cutoff.id, versions: active.project.cutoffs.length, dur: a.project.activities[2].dur };
+  });
+  await pg.click(T('act-save-now'));
+  await pg.waitForFunction(() => {
+    const app = window.__wsApp;
+    return !app._savingVersion && !app.wsDirty();
+  });
+  const saved = await app(async () => {
+    const a = window.__wsApp, active = a.projActive();
+    const revision = await a.projApi.loadVersion(active.cutoff.id);
+    return { cutoff: active.cutoff.id, versions: active.project.cutoffs.length, dur: revision.project.activities[2].dur };
+  });
+  ok(JSON.stringify(saved) === JSON.stringify(edited) && /Last saved \d\d:\d\d/.test(await txt(T('act-save'))), 'Save now persists the current version and the strip shows when');
   await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
 
 
@@ -673,9 +739,11 @@ try {
   await pg.keyboard.press('Escape'); await pg.click('body', { position: { x: 5, y: 450 } });
   await pg.keyboard.press('g'); await pg.keyboard.press('d'); await pg.waitForTimeout(150);
   ok(await pg.locator('.gt-tabs [aria-selected="true"]').count() >= 1 && await app(() => window.__wsApp.state.tab) === 'dash', 'U10: G then D opens the Dashboard');
-  await app(() => window.__wsApp.setState({ tab: 'gantt' })); await app(() => window.__wsApp.setState({ tab: 'forensics' }));
-  await pg.keyboard.press('Alt+Shift+Digit4'); await pg.waitForTimeout(150);
-  ok(await app(() => window.__wsApp.state.tab) === 'gantt', 'U10: Alt+Shift+4 opens the last used screen of the Schedule group (Gantt); Home, Assist and Plan are 1 to 3');
+  await gotoTab('Gantt');
+  await gotoTab('SolvaForensic');
+  await pg.keyboard.press('Alt+Shift+Digit3');
+  await pg.waitForFunction(() => window.__wsApp.state.tab === 'gantt');
+  ok(await app(() => window.__wsApp.state.tab) === 'gantt', 'U10: Alt+Shift+3 returns to Gantt, the last used Schedule screen');
   await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape');
   await gotoTab('Gantt');
 
@@ -758,7 +826,7 @@ try {
 
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
 } catch (e) {
-  console.log('  ✗ test crashed: ' + e.message.split('\n')[0]); console.log(e.stack.split(String.fromCharCode(10)).filter(l => /w2-ui/.test(l)).join(' ')); fails++;
+  console.log('  ✗ test crashed: ' + e.stack); fails++;
   try { if (SHOTS) await pg.screenshot({ path: SHOTS + '/ws-w2-crash.png' }); } catch { /* ignore */ }
 }
 await browser.close();

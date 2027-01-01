@@ -9,6 +9,17 @@ try {
   await server.listen();
   browser = await chromium.launch();
   const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 1100, height: 1200 } });
+  await page.route('**/scripts/dash-forms/harness.html?*', async route => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const module = '<script type="module">\n'
+      + 'import { preloadAnalysisWasm } from "/src/engine/analysisWasmBridge.ts";\n'
+      + 'if (!await preloadAnalysisWasm()) throw new Error("Could not initialize Rust dashboard analysis");\n'
+      + 'await import("/scripts/dash-forms/harness.jsx");\n</script>';
+    const fixture = html.replace(/<script type="module" src="(?:\.\/|\/scripts\/dash-forms\/)harness\.jsx"><\/script>/, module);
+    assert.notEqual(fixture, html, 'dashboard fixture entry is present');
+    await route.fulfill({ response, body: fixture });
+  });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   for (const [style, mode, width] of [['A1', 'light', 460], ['B6', 'dark', 280], ['classic', 'light', 190]]) {
@@ -32,16 +43,17 @@ try {
           const b = e.getBoundingClientRect();
           return e.scrollWidth > e.clientWidth + 1 || b.left < bounds.left - 1 || b.right > bounds.right + 1 || b.bottom > bounds.bottom + 1;
         }).map(e => e.innerText);
-        const aligned = numeric.every(e => getComputedStyle(e).fontVariantNumeric.includes('tabular-nums'));
+        const unaligned = numeric.filter(e => !getComputedStyle(e).fontVariantNumeric.includes('tabular-nums')).map(e => e.innerText);
         const deltas = all('.kp small').map(e => e.innerText);
-        const labelled = all('svg').every(e => e.getAttribute('role') === 'img' && /\d/.test(e.getAttribute('aria-label')));
-        return { hidden, aligned, deltas, labelled, overflow: [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight], clipped,
+        const unlabelled = all('svg').filter(e => e.getAttribute('role') !== 'img' || !/\d/.test(e.getAttribute('aria-label'))).map(e => e.outerHTML.slice(0, 220));
+        return { hidden, unaligned, deltas, unlabelled, overflow: [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight], clipped,
           numbers: all('tbody .num, .kp b').map(e => e.innerText), trends: all('svg circle.mk').length };
       });
       assert.deepEqual(metrics.hidden, []);
       assert.deepEqual(metrics.overflow, [0, 0]);
       assert.equal(metrics.clipped, 0);
-      assert.ok(metrics.aligned && metrics.labelled);
+      assert.deepEqual(metrics.unaligned, []);
+      assert.deepEqual(metrics.unlabelled, []);
       if (form === 'sparktable') {
         assert.deepEqual(metrics.numbers.slice(0, 3), ['101 £k', '22.5', '13.5']);
         assert.equal(metrics.trends * 3, metrics.numbers.length);

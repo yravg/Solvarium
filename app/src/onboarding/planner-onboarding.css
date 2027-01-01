@@ -349,6 +349,14 @@
   cursor: pointer;
 }
 
+body:has(.ws-win.focused:is([data-mode="float"], [data-mode="max"])) .po-pill {
+  z-index: 79;
+}
+
+.ws-dock:has(.ws-win.focused) {
+  z-index: 93;
+}
+
 .po-pill:hover {
   background: var(--accent-soft);
 }

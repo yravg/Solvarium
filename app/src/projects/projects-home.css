@@ -65,6 +65,11 @@
 .pj-lib .pj-lib-sub { margin: 4px 0 -4px; }
 .pj-lib .yr-files__seg .yr-app-shell__iconbtn { width: auto; padding: 0 10px; font-size: 13px; white-space: nowrap; }
 .pj-lib-win { padding: 14px; }
+@container wspane (max-width: 700px) {
+  .pj-lib-win .yr-files__bar { flex-wrap: wrap; }
+  .pj-lib-win .yr-files__tools { flex: 1 0 100%; flex-wrap: wrap; }
+  .pj-lib-win .yr-files__tools .yr-app-shell__field { min-width: min(100%, 12rem); }
+}
 .pj-lib .yr-files__dirs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
 .pj-lib .yr-files__dir { min-width: 0; }
 .pj-lib .yr-files__dir > span:first-child { flex: none; }

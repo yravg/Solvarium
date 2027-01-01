@@ -17,6 +17,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BOARD = 'file://' + path.resolve(HERE, '../../docs/design/pipeline-canvas-mockups.html').split(path.sep).map(encodeURIComponent).join('/').replace(/^%2F|^\/?/, '/');
 const APP_URL = (process.env.APP_URL || process.env.UI_URL || 'http://127.0.0.1:33071/').replace(/\/?$/, '/');
 const ONLY = process.env.ONLY || '';
+const HISTORY_TIME = new Date('2026-12-30T08:15:00Z');
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (c) passes++; else fails++; };
 const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
@@ -45,6 +46,7 @@ const guardRoute = (r) => r.abort();
 const signInIfAsked = async () => {};
 async function boardPage(ctx, w) {
   const p = await ctx.newPage();
+  await p.clock.setFixedTime(HISTORY_TIME);
   await p.goto(BOARD);
   await p.evaluate(() => localStorage.clear());
   await p.reload();
@@ -55,6 +57,7 @@ async function boardPage(ctx, w) {
 }
 async function appPage(ctx, errors) {
   const p = await ctx.newPage();
+  await p.clock.setFixedTime(HISTORY_TIME);
   p.on('pageerror', (e) => errors.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|403|401|404/.test(m.text())) errors.push(m.text()); });
   await p.route('**/api/**', guardRoute);
@@ -134,6 +137,7 @@ async function parity(width) {
   const tag = '[' + width + '] ';
   const ctx = await browser.newContext({ viewport: { width: width === 1024 ? 1700 : 1800, height: 1100 }, acceptDownloads: true });
   const actx = await browser.newContext({ viewport: { width, height: 932 }, acceptDownloads: true });
+  await quiet(actx);
   const errors = [], zoomNotes = [];
   for (const [name, steps] of Object.entries(SCEN)) {
     if (ONLY && !name.includes(ONLY)) continue;
@@ -167,7 +171,7 @@ async function parity(width) {
 }
 
 
-const quiet = (ctx) => ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* private mode */ } });
+const quiet = (ctx) => ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* private mode */ } });
 const inside = (a, b) => a && b && a.x >= b.x - 1 && a.y >= b.y - 1 && a.x + a.width <= b.x + b.width + 1 && a.y + a.height <= b.y + b.height + 1;
 const overlap = (a, b) => !!(a && b && a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1);
 

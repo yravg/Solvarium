@@ -8,6 +8,7 @@ import { pageAgentOn, setPageAgentOn } from '../../agent/pageAgent.ts';
 import { injectCss } from './injectCss.ts';
 import f215Css from './f215.css?inline';
 import McpSafetyPanel from '../../views/mcp/McpSafetyPanel.tsx';
+import { HostsPanel } from '../../views/settings/providers.tsx';
 import {
   PLAYBOOKS_DIR,
   F215_TABS,
@@ -33,13 +34,17 @@ import type { WinWindowProps } from './winApi.ts';
 injectCss('f215', f215Css);
 addStrings(f215Strings);
 
-function useHubState(ms: any) {
+function useHubState(ms: any, local: boolean) {
+  const [setupEndpoint, setSetupEndpoint] = React.useState('/api/ai/setup');
+  const modelProviders = React.useRef(ms?.providers);
+  modelProviders.current = ms?.providers;
   const [setup, setSetup] = React.useState(() => ({
     defaultModel: 'ollama:qwen4-35b-a3b',
     fastModel: 'rules',
     offlineFallback: true,
     providers: normalizeProviders(ms && ms.providers),
     fallbackOrder: ['ollama', 'local-openai', 'claude'],
+    localHosts: null as string[] | null,
     demoMode: false,
   }));
   const [perms, setPerms] = React.useState(DEFAULT_PERMISSIONS);
@@ -47,23 +52,35 @@ function useHubState(ms: any) {
   const [extAgents, setExtAgents] = React.useState(DEFAULT_EXTERNAL_AGENTS);
   const [busy, setBusy] = React.useState<any>({});
   const [notice, setNotice] = React.useState<any>(null);
+  const [hostsError, setHostsError] = React.useState('');
   const [doctorRows, setDoctorRows] = React.useState<any>(null);
 
   React.useEffect(() => {
     let alive: any = true;
-    fetchJsonSafe('/api/ai/setup').then((d: any) => {
+    const loadSetup = async () => {
+      if (local) {
+        const localSetup = await fetchJsonSafe('/api/model-setup').catch(() => null);
+        if (Array.isArray(localSetup?.localHosts)) return { data: localSetup, endpoint: '/api/model-setup' };
+      }
+      return { data: await fetchJsonSafe('/api/ai/setup'), endpoint: '/api/ai/setup' };
+    };
+    loadSetup().then(({ data: d, endpoint }: any) => {
       if (!alive || !d) return;
+      setSetupEndpoint(endpoint);
       const hasProviders: any = Array.isArray(d.providers) ? d.providers.length > 0 : (d.providers && typeof d.providers === 'object' && Object.keys(d.providers).length > 0);
-      const fb: any = Array.isArray(d.fallbackOrder) && d.fallbackOrder.length
+      const fb: any = Array.isArray(d.fallbackOrder)
         ? d.fallbackOrder
-        : (d.orchestration && Array.isArray(d.orchestration.fallback) && d.orchestration.fallback.length ? d.orchestration.fallback : null);
+        : (d.orchestration && Array.isArray(d.orchestration.fallback) ? d.orchestration.fallback : null);
       setSetup((prev: any) => ({
         ...prev,
         defaultModel: d.defaultModel || prev.defaultModel,
         fastModel: d.fastModel || prev.fastModel,
         offlineFallback: d.offlineFallback !== false,
-        providers: hasProviders ? normalizeProviders(d.providers) : prev.providers,
+        providers: endpoint === '/api/model-setup' && Array.isArray(modelProviders.current)
+          ? normalizeProviders(modelProviders.current.map((provider: any) => ({ ...provider, ...d.providers?.[provider.id] })))
+          : hasProviders ? normalizeProviders(d.providers) : prev.providers,
         fallbackOrder: fb || prev.fallbackOrder,
+        localHosts: Array.isArray(d.localHosts) ? d.localHosts : null,
         demoMode: false,
       }));
     }).catch(() => {
@@ -88,7 +105,7 @@ function useHubState(ms: any) {
       setExtAgents(d.clients);
     }).catch(bestEffort('f215 mcp clients probe'));
     return () => { alive = false; };
-  }, []);
+  }, [local]);
 
   const persistSetup: any = React.useCallback(async (patch: any) => {
     setSetup((prev: any) => ({ ...prev, ...patch }));
@@ -104,14 +121,14 @@ function useHubState(ms: any) {
       }
     }
     try {
-      const d: any = await fetchJsonSafe('/api/ai/setup', { method: 'PUT', body: JSON.stringify(wire) });
+      const d: any = await fetchJsonSafe(setupEndpoint, { method: 'PUT', body: JSON.stringify(wire) });
       if (d && d.providers) {
-        setSetup((prev: any) => ({ ...prev, providers: normalizeProviders(d.providers), demoMode: false }));
+        setSetup((prev: any) => ({ ...prev, providers: setupEndpoint === '/api/model-setup' ? prev.providers : normalizeProviders(d.providers), demoMode: false }));
       }
     } catch {
       // Offline/demo fallback keeps local state.
     }
-  }, []);
+  }, [setupEndpoint]);
 
   const discoverLocal: any = React.useCallback(async () => {
     setBusy((b: any) => ({ ...b, discover: true }));
@@ -162,27 +179,45 @@ function useHubState(ms: any) {
   const saveProvider: any = React.useCallback(async (id: any, patch: any) => {
     const wire: any = { id, baseUrl: patch.baseUrl, model: patch.model };
     if (patch.apiKey && String(patch.apiKey).trim()) wire.apiKey = String(patch.apiKey).trim();
-    setSetup((prev: any) => ({
-      ...prev,
-      providers: prev.providers.map((p: any) => (p.id === id ? {
-        ...p,
-        baseUrl: patch.baseUrl ?? p.baseUrl,
-        model: patch.model ?? p.model,
-        keySet: wire.apiKey ? true : p.keySet,
-        keyHint: wire.apiKey ? (wire.apiKey.slice(0, 4) + '…' + wire.apiKey.slice(-4)) : p.keyHint,
-        status: wire.apiKey || !p.needsKey ? 'connected' : p.status,
-      } : p)),
-    }));
     try {
-      const d: any = await fetchJsonSafe('/api/ai/setup', { method: 'PUT', body: JSON.stringify({ provider: wire }) });
-      if (d && d.providers) {
-        setSetup((prev: any) => ({ ...prev, providers: normalizeProviders(d.providers), demoMode: false }));
+      const d: any = await fetchJsonSafe(setupEndpoint, { method: 'PUT', body: JSON.stringify({ provider: wire }) });
+      if (!d.providers) throw new Error(tr('ws.f215.dmcp_error'));
+      setSetup((prev: any) => {
+        const providers = setupEndpoint === '/api/model-setup'
+          ? prev.providers.map((p: any) => ({ ...p, ...d.providers[p.id] }))
+          : d.providers;
+        return { ...prev, providers: normalizeProviders(providers), demoMode: false };
+      });
+    } catch (error) {
+      if (!setup.demoMode) {
+        setNotice({ tone: 'bad', text: error instanceof Error ? error.message : String(error) });
+        return;
       }
-    } catch {
-      // Offline/demo fallback keeps local state.
+      setSetup((prev: any) => ({
+        ...prev,
+        providers: prev.providers.map((p: any) => p.id === id ? {
+          ...p,
+          baseUrl: patch.baseUrl ?? p.baseUrl,
+          model: patch.model ?? p.model,
+          keySet: wire.apiKey ? true : p.keySet,
+          keyHint: wire.apiKey ? (wire.apiKey.slice(0, 4) + '…' + wire.apiKey.slice(-4)) : p.keyHint,
+          status: wire.apiKey || !p.needsKey ? 'connected' : p.status,
+        } : p),
+      }));
     }
     setNotice({ tone: 'ok', text: tr('ws.f215.saved_toast') });
-  }, []);
+  }, [setup.demoMode, setupEndpoint]);
+
+  const saveLocalHosts = React.useCallback(async (localHosts: string[]) => {
+    try {
+      const setup = await fetchJsonSafe(setupEndpoint, { method: 'PUT', body: JSON.stringify({ localHosts }) });
+      if (!Array.isArray(setup.localHosts)) throw new Error(tr('ws.f215.dmcp_error'));
+      setSetup(prev => ({ ...prev, localHosts: setup.localHosts as string[] }));
+      setHostsError('');
+    } catch (error) {
+      setHostsError(error instanceof Error ? error.message : String(error));
+    }
+  }, [setupEndpoint]);
 
   const disconnectProvider: any = React.useCallback(async (id: any) => {
     setSetup((prev: any) => ({
@@ -287,7 +322,7 @@ function useHubState(ms: any) {
   }, []);
 
   return {
-    setup, perms, memory, extAgents, busy, notice, doctorRows,
+    setup, perms, memory, extAgents, busy, notice, doctorRows, hostsError, saveLocalHosts,
     persistSetup, discoverLocal, testProvider, saveProvider, disconnectProvider, savePerms, saveMemory, rebuildMemory, toggleExtAgent, testExtAgent, runDoctor, setNotice,
   };
 }
@@ -328,9 +363,9 @@ function SpecialistRow({ a, routeLabel, onMention }: any) {
   );
 }
 
-export function F215Section({ tab = 'models', focusProvider = null, api, app, ms, chat, go }: any) {
+export function F215Section({ tab = 'models', focusProvider = null, api, app, ms, chat, go, local }: any) {
   useLocale();
-  const hub: any = useHubState(ms);
+  const hub: any = useHubState(ms, Boolean(local));
   const [openProvider, setOpenProvider] = React.useState(focusProvider);
   const [connectOpen, setConnectOpen] = React.useState(false);
   const [drafts, setDrafts] = React.useState<any>({});
@@ -404,7 +439,7 @@ export function F215Section({ tab = 'models', focusProvider = null, api, app, ms
           <button type="button" className="f215-btn" data-testid="f215-launch-f216" onClick={() => openWindow('F216')}>{tr('ws.f215.launch_f216')}</button>
           <button type="button" className="f215-btn" data-testid="f215-launch-f206" onClick={() => openWindow('F206')}>{tr('ws.f215.launch_f206')}</button>
         </div>
-        {hub.notice ? <div role="status" className={'f215-note ' + (hub.notice.tone || '')} data-testid="hub-notice">{hub.notice.text}</div> : null}
+        {hub.notice ? <div role={hub.notice.tone === 'bad' ? 'alert' : 'status'} className={'f215-note ' + (hub.notice.tone || '')} data-testid="hub-notice">{hub.notice.text}</div> : null}
 
         {connectOpen ? (
           <section className="f215-drawer" data-testid="hub-connect-drawer" aria-label={tr('ws.f215.connect_drawer_title')}>
@@ -521,6 +556,8 @@ export function F215Section({ tab = 'models', focusProvider = null, api, app, ms
           })}
         </section>
 
+        {local && hub.setup.localHosts ? <HostsPanel hosts={hub.setup.localHosts} error={hub.hostsError} save={hub.saveLocalHosts} /> : null}
+
         <section className="f215-card" data-feature="AHR30" data-testid="aic-fallback" data-srow="or_fallback" aria-label={tr('ws.f215.fallback_title')}>
           <div className="f215-ch"><h3>{tr('ws.f215.fallback_title')}</h3></div>
           <div className="f215-row"><div className="f215-rt"><span>{tr('ws.f215.fallback_d')}</span></div></div>
@@ -528,7 +565,7 @@ export function F215Section({ tab = 'models', focusProvider = null, api, app, ms
             const p: any = hub.setup.providers.find((x: any) => x.id === id);
             return (
               <div key={id} className="f215-row" data-testid={'aic-fb-' + id}>
-                <div className="f215-rt"><b>{idx + 1}. {p ? p.name : id}</b></div>
+                <div className="f215-rt"><b>{idx + 1}. {p ? p.name : id}</b>{p?.status === 'not_connected' ? <span>{tr('ws.aic.skipped')}</span> : null}</div>
                 <div className="f215-rc">
                   <button type="button" className="f215-btn gh" disabled={idx === 0} onClick={() => hub.persistSetup({ fallbackOrder: reorderFallback(hub.setup.fallbackOrder, idx, -1) })}>{tr('ws.f215.move_up')}</button>
                   <button type="button" className="f215-btn gh" disabled={idx === hub.setup.fallbackOrder.length - 1} onClick={() => hub.persistSetup({ fallbackOrder: reorderFallback(hub.setup.fallbackOrder, idx, 1) })}>{tr('ws.f215.move_down')}</button>

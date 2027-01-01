@@ -7487,7 +7487,7 @@
       "Plan": "0",
       "Fact": "180124.137302767",
       "Total": "180124.137302767",
-      "Fix": "180000"
+      "Fix": "0"
     },
     {
       "OperCode": "PRE-MOB",
@@ -7523,7 +7523,7 @@
       "Plan": "20000",
       "Fact": "456299.127229489",
       "Total": "476299.127229489",
-      "Fix": "420000"
+      "Fix": "20000"
     },
     {
       "OperCode": "PRE-CWD",
@@ -9501,7 +9501,7 @@
       "Plan": "0",
       "Fact": "86016.7836275185",
       "Total": "86016.7836275185",
-      "Fix": "85000"
+      "Fix": "0"
     },
     {
       "OperCode": "APP-1-STR",
@@ -9627,7 +9627,7 @@
       "Plan": "0",
       "Fact": "92687.0534479036",
       "Total": "92687.0534479036",
-      "Fix": "85000"
+      "Fix": "0"
     },
     {
       "OperCode": "APP-2-STR",
@@ -25749,5 +25749,9 @@
     "forecastFinish": "2026-02-28",
     "activities": 84,
     "links": 149
+  },
+  "schedmate": {
+    "benchmarkCostBasis": "bridge-direct-budget-v1",
+    "remainingWorkIsExplicit": true
   }
 }

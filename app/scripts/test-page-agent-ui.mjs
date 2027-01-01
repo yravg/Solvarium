@@ -15,7 +15,7 @@ const browser = await chromium.launch();
 async function session(viewport) {
   const ctx = await browser.newContext({ viewport });
   await ctx.addInitScript(() => {
-    try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); if (localStorage.getItem('solv.pageAgent') === null) localStorage.setItem('solv.pageAgent', '1'); } catch { /* none */ }
+    try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); if (localStorage.getItem('solv.pageAgent') === null) localStorage.setItem('solv.pageAgent', '1'); } catch { /* none */ }
     // the fake model: scripted by goal; records every snapshot it is shown
     window.__paSeen = [];
     window.__paFakeStep = async ({ goal, snapshot, history }) => {
@@ -140,23 +140,26 @@ console.log('phone 390x844');
   await ctx.close();
 }
 
-console.log('Settings > Chat: Do it on/off');
+console.log('Settings > Capabilities: Do it on/off');
 {
   const { ctx, pg, errors } = await session({ width: 1440, height: 900 });
-  await pg.evaluate(() => window.dispatchEvent(new CustomEvent('solv:settings-open', { detail: { page: 'chat' } })));
-  await pg.waitForSelector(T('settings-pa-doit'), { timeout: 20000 });
+  const openCapabilities = async () => {
+    await pg.evaluate(() => window.dispatchEvent(new CustomEvent('solv:settings-open', { detail: { page: 'capabilities' } })));
+    await pg.locator(T('settings-nav-capabilities') + '[aria-current="page"]').waitFor({ timeout: 20000 });
+    await pg.waitForSelector(T('settings-pa-doit'), { timeout: 20000 });
+  };
+  await openCapabilities();
   ok(await pg.getAttribute(T('settings-pa-doit'), 'aria-checked') === 'true', 'Settings shows Do it on by default');
   await pg.click(T('settings-pa-doit'));
   ok(await pg.getAttribute(T('settings-pa-doit'), 'aria-checked') === 'false', 'the switch turns off');
   ok(await pg.evaluate(() => localStorage.getItem('solv.pageAgent')) === '0', 'off is stored in solv.pageAgent');
-  ok(await noOverflow(pg), 'no horizontal overflow on Settings > Chat');
+  ok(await noOverflow(pg), 'no horizontal overflow on Settings > Capabilities');
   await pg.goto(BASE + '/#tab=home', { waitUntil: 'load' });
   await pg.waitForSelector(T('agent-fab'), { timeout: 60000 });
   await pg.click(T('agent-fab'));
   await pg.waitForSelector(T('agent-drawer'));
   ok(!(await pg.isVisible(T('pa-mode'))), 'turned off in Settings: no Ask | Do it switch in the drawer');
-  await pg.evaluate(() => window.dispatchEvent(new CustomEvent('solv:settings-open', { detail: { page: 'chat' } })));
-  await pg.waitForSelector(T('settings-pa-doit'), { timeout: 20000 });
+  await openCapabilities();
   await pg.click(T('settings-pa-doit'));
   await pg.goto(BASE + '/#tab=home', { waitUntil: 'load' });
   await pg.waitForSelector(T('agent-fab'), { timeout: 60000 });

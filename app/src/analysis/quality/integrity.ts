@@ -32,9 +32,16 @@ export function findOpenEnds(project: any = undefined): any { return runGuards(p
 
 /** Loop check alone, for callers that must refuse to run (DCMA chat command, report export). */
 export const loopBlock = (project: any = undefined) => runGuards(project).blocked;
-export function breakLoops(project: any = undefined): any {
-  const cut = new Set(findLoops(project).map((l: any = undefined) => l[l.length - 1] + '>' + l[0]));
-  return { ...project, activities: project.activities.map((a: any = undefined) => ({ ...a, preds: (a.preds || []).filter((p: any = undefined) => !cut.has(p.id + '>' + a.id)) })) };
+export function breakLoops(project: any, loops: string[][] = findLoops(project)): any {
+  const cut = new Set(loops.map(loop => loop[loop.length - 1] + '>' + loop[0]));
+  let removed = false;
+  const activities = project.activities.map((activity: any) => {
+    const preds = (activity.preds || []).filter((pred: any) => !cut.has(pred.id + '>' + activity.id));
+    if (preds.length === (activity.preds || []).length) return activity;
+    removed = true;
+    return { ...activity, preds };
+  });
+  return removed ? { ...project, activities } : project;
 }
 
 /** "## Logic integrity" Markdown section from runGuards output: one line per guard, then each finding. */

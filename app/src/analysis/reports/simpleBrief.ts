@@ -1,3 +1,4 @@
+import { publicationCss } from './publication.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoAddDays } from '../../util/dates.ts';
 import { buildCalendarWeekLoad } from '../../workspace/logic/simpleMitigation.ts';
@@ -415,8 +416,9 @@ export function buildExecutiveBriefHtml(
   const laRows = pack.lookahead3W.map((r) =>
     `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.wbs)}</td><td>${r.startISO}</td><td>${r.finishISO}</td><td>${esc(r.resources)}</td></tr>`,
   ).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc((project && project.name) || 'Schedule')} — Executive Status Brief</title>
-<style>body{font-family:Inter,system-ui,sans-serif;color:#171717;margin:24px;line-height:1.4}h1{margin:0 0 4px;font-size:20px}h2{margin:16px 0 6px;font-size:14px;border-bottom:1px solid #d1d5db;padding-bottom:3px}.meta{color:#4b5563;font-size:12px;margin-bottom:12px}.rag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;margin-left:8px;background:#fef3c7;color:#92400e}.rag.ok{background:#dcfce7;color:#166534}.rag.bad{background:#fee2e2;color:#991b1b}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.kpi{border:1px solid #d1d5db;border-radius:6px;padding:8px}.kpi span{display:block;font-size:10px;color:#4b5563;text-transform:uppercase}.kpi b{font-size:16px}table{width:100%;border-collapse:collapse;font-size:11.5px}th,td{border:1px solid #d1d5db;padding:5px 7px;text-align:left}th{background:#f3f4f6}ul{margin:4px 0 0;padding-left:18px;font-size:12px}@media print{body{margin:10mm}}</style>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc((project && project.name) || 'Schedule')} — Executive Status Brief</title>
+<style>body{font-family:Inter,system-ui,sans-serif;color:#171717;margin:24px;line-height:1.4}h1{margin:0 0 4px;font-size:20px}h2{margin:16px 0 6px;font-size:14px;border-bottom:1px solid #d1d5db;padding-bottom:3px}.meta{color:#4b5563;font-size:12px;margin-bottom:12px}.rag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;margin-left:8px;background:#fef3c7;color:#92400e}.rag.ok{background:#dcfce7;color:#166534}.rag.bad{background:#fee2e2;color:#991b1b}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.kpi{border:1px solid #d1d5db;border-radius:6px;padding:8px}.kpi span{display:block;font-size:10px;color:#4b5563;text-transform:uppercase}.kpi b{font-size:16px}table{width:100%;border-collapse:collapse;font-size:11.5px}th,td{border:1px solid #d1d5db;padding:5px 7px;text-align:left}th{background:#f3f4f6}ul{margin:4px 0 0;padding-left:18px;font-size:12px}@media print{body{margin:10mm}}
+${publicationCss}</style>
 </head><body>
 <h1>${esc((project && project.name) || 'Schedule')} — Executive Status Brief <span class="rag ${pack.rag.tone}">${esc(pack.rag.status)}</span></h1>
 <div class="meta">Data Date: <b>${k.ddISO}</b> · ${esc(pack.rag.reason)} (${k.total} activities)</div>
@@ -440,8 +442,9 @@ ${scurveSvg}
 export function buildLookaheadHtml(project: SimpleBriefProject, cpm: SimpleBriefCpm | null | undefined, startISO = '2026-06-15', horizonDays = 21): string {
   const rows = buildLookaheadRows(project, cpm, startISO, horizonDays);
   const trs = rows.map((r) => `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.wbs)}</td><td>${r.dur}d</td><td>${r.pct}%</td><td>${r.startISO}</td><td>${r.finishISO}</td><td>${esc(r.resources)}</td></tr>`).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(project.name || 'Schedule')} — ${Math.round(horizonDays / 7)}W Lookahead</title>
-<style>body{font-family:Inter,system-ui,sans-serif;color:#171717;margin:24px}h1{font-size:20px;margin:0 0 6px}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}th,td{border:1px solid #d1d5db;padding:6px 8px;text-align:left}th{background:#f3f4f6}</style>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(project.name || 'Schedule')} — ${Math.round(horizonDays / 7)}W Lookahead</title>
+<style>body{font-family:Inter,system-ui,sans-serif;color:#171717;margin:24px}h1{font-size:20px;margin:0 0 6px}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}th,td{border:1px solid #d1d5db;padding:6px 8px;text-align:left}th{background:#f3f4f6}
+${publicationCss}</style>
 </head><body><h1>${esc(project.name || 'Schedule')} — ${Math.round(horizonDays / 7)}-Week Lookahead (${horizonDays}d)</h1>
 <div>Activities active or starting within ${horizonDays} days of Data Date (${rows.length} rows)</div>
 <table><thead><tr><th>ID</th><th>Activity</th><th>WBS</th><th>Dur</th><th>%</th><th>Start</th><th>Finish</th><th>Resources</th></tr></thead><tbody>${trs || '<tr><td colspan="8">No activities in horizon</td></tr>'}</tbody></table></body></html>`;

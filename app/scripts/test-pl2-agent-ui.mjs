@@ -13,6 +13,10 @@ try {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto(BASE + '/ws-harness.html?f=F80');
   await page.waitForFunction(() => { window.__app=window.__wsApp; return window.__app?.state.ready; }, null, { timeout: 30000 });
+  await page.evaluate(async () => {
+    const { preloadAgentWasm } = await import('/src/engine/agentWasmBridge.ts');
+    if (!await preloadAgentWasm()) throw new Error('Could not initialize the Rust agent engine');
+  });
   const ask = (q) => page.evaluate(async (m) => { const r = await window.__app.agentAnalysis(m, null); return r ? { text: r.text, demo: r.record.demo, state: r.record.state, proposal: !!r.proposal } : null; }, q);
 
   const demo = await ask('What is the P80 finish?');

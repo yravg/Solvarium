@@ -210,8 +210,8 @@ export default function F206Window({ api: wapi }: WinWindowProps) {
                   onKeyDown={(e: any) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(pb.id); } }}
                   style={{ cursor: 'pointer', background: selected && selected.id === pb.id ? 'var(--accent-soft, var(--panel))' : undefined }}
                 >
-                  <td><b>{pb.name}</b><div style={{ color: 'var(--muted)' }}>{pb.description}</div></td>
-                  <td><code>{pb.command || ('/' + pb.id)}</code></td>
+                  <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}><b>{pb.name}</b><div style={{ color: 'var(--muted)' }}>{pb.description}</div></td>
+                  <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}><code>{pb.command || ('/' + pb.id)}</code></td>
                   <td>{pb.kind}</td>
                   <td>{pb.source}</td>
                 </tr>
@@ -286,7 +286,7 @@ export default function F206Window({ api: wapi }: WinWindowProps) {
                   const on = !st.prefs.off.includes(s.id), at = S.usedAt(st.prefs.used, s.id);
                   return (
                     <tr key={s.id} data-testid={'f206-row-' + s.id}>
-                      <td><b>{s.own ? s.name : preset(t, s.id)}</b><div style={{ color: 'var(--muted)' }}>{s.description}</div></td>
+                      <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}><b>{s.own ? s.name : preset(t, s.id)}</b><div style={{ color: 'var(--muted)' }}>{s.description}</div></td>
                       <td>{s.own ? t('ws.sk.own') : t('ws.sk.builtin')}</td>
                       <td>{at ? day(at) : t('ws.sk.never')}</td>
                       <td><label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={on} onChange={() => toggle(s.id)} data-testid={'f206-auto-' + s.id} aria-label={t('ws.sk.in_auto_tip', { name: s.own ? s.name : preset(t, s.id) })} />{on ? t('ws.sk.g_on') : t('ws.sk.g_off')}</label></td>

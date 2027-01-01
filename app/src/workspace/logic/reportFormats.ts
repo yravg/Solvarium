@@ -1,3 +1,4 @@
+import { publicationCss } from '../../analysis/reports/publication.ts';
 // Report outputs for the c08 report windows (F46 EVA templates, F62 trend and variance templates): one small report model written as Markdown, CSV,
 // Excel, Word (.docx) and a print-ready HTML page (the PDF route: the browser prints it to PDF, the same fallback the Reports packs use). No new
 // dependency: Excel is analysis/quality/xlsx.ts writeXlsx, Word is a minimal WordprocessingML package zipped with fflate. Pure.
@@ -78,7 +79,7 @@ export function toHtml(rep: any): string {
     + '@page{size:A4 landscape;margin:14mm}body{font:11px/1.45 system-ui,sans-serif;color:#171717;margin:0}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 4px}p{margin:0 0 8px;color:#4a5750}'
     + 'table{border-collapse:collapse;width:100%;margin:6px 0 10px}th,td{border:1px solid #d4d4d4;padding:3px 6px;text-align:left}th{background:#f0f0f0;font-weight:700}thead{display:table-header-group}tr{page-break-inside:avoid}td.n{text-align:right;font-variant-numeric:tabular-nums}'
     + '.kpis{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.kpi{border:1px solid #d4d4d4;border-radius:4px;padding:4px 10px}.kpi b{display:block;font-size:15px}.img{border:1px dashed #a89f88;padding:18px;text-align:center;color:#7a7360;margin:6px 0 10px}section.pb{page-break-before:always}'
-    + '</style></head><body><h1>' + esc(rep.title) + '</h1>' + (rep.subtitle ? '<p>' + esc(rep.subtitle) + '</p>' : '')
+    + publicationCss + '</style></head><body><h1>' + esc(rep.title) + '</h1>' + (rep.subtitle ? '<p>' + esc(rep.subtitle) + '</p>' : '')
     + (rep.sections || []).map((s: any) => (s.pageBreak ? '<section class="pb">' : '') + (s.heading ? '<h2>' + esc(s.heading) + '</h2>' : '') + (s.note ? '<p>' + esc(s.note) + '</p>' : '')
       + (s.kpis ? '<div class="kpis">' + s.kpis.map((k: any) => '<div class="kpi">' + esc(k.label) + '<b>' + esc(k.value) + '</b></div>').join('') + '</div>' : '')
       + (s.cols ? '<table><thead><tr>' + s.cols.map((c: any) => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>'

@@ -9,7 +9,7 @@ html {
   &.ws-focus [data-testid="gantt-modes"] button { padding: 5px 9px; }
 
   /* Gantt options popover: one row when it fits, two under 830 px */
-  .gt-opts-pop { width: 850px; border-radius: var(--radius-l); }
+  .gt-opts-pop { z-index: 100; width: 850px; border-radius: var(--radius-l); }
   .gt-opts-lbl { font: 400 11px/14px var(--font-sans); color: var(--muted); }
 
   /* One 28 px foot: legend, status, finish, info, materials. The legend goes first when the strip is short. */

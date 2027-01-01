@@ -31,6 +31,7 @@ export default function Startup({ api }: F40StartupProps) {
   return (
     <Sec title={h('su_title')} testid="f40-startup">
       <table className="c4-tbl">
+        <thead><tr><th scope="col">{api.t('ws.c12.f40_opt')}</th><th scope="col">{api.t('ws.c12.f40_value')}</th><th scope="col">{api.t('ws.c12.f40_default')}</th></tr></thead>
         <tbody>
           <tr data-testid="f40-row-startTab">
             <td><b>{h('su_tab')}</b><div className="c4-note">{h('su_tab_note')}</div></td>

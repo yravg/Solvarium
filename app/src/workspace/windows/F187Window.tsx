@@ -572,11 +572,21 @@ export default function F187Window({ api, props }: WinWindowProps) {
     const path: any = views.filter((v: any) => v.kind === 'viewpoint');
     if (path.length < 2) return;
     const rm: any = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), t0: any = performance.now();
-    const step: any = (now: any) => {
-      const t: any = now - t0, c: any = camAt(path, rm ? Math.floor(t / LEG_MS) * LEG_MS : t);
-      if (!c || !view3d.current) { stopPlay(); setMsg(tr('ws.bim.vw_done', { n: path.length })); return; }
-      view3d.current.setCam(c.pos, c.target); setFov(Math.round(c.fov));
-      playRef.current = requestAnimationFrame(step);
+    const duration = (path.length - 1) * LEG_MS;
+    const step = (now: number) => {
+      const elapsed = now - t0;
+      const t = Math.min(elapsed, duration);
+      const c = camAt(path, rm ? Math.floor(t / LEG_MS) * LEG_MS : t);
+      if (c && view3d.current) {
+        view3d.current.setCam(c.pos, c.target);
+        setFov(Math.round(c.fov));
+      }
+      if (elapsed >= duration || !view3d.current) {
+        stopPlay();
+        setMsg(tr('ws.bim.vw_done', { n: path.length }));
+      } else {
+        playRef.current = requestAnimationFrame(step);
+      }
     };
     setPlaying(true); setMsg(tr('ws.bim.vw_playing', { n: path.length }));
     playRef.current = requestAnimationFrame(step);

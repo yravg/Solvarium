@@ -1,15 +1,14 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ChangeEvent, FormEvent, ReactElement, ReactNode } from 'react';
 import { Head, Ref, Cite, download } from './bits.tsx';
 import { Select, Input, Table, Th, Section, Fold, KpiBand, KpiTile, StatusPill } from '../../../design/ui/index.jsx';
 import './reports.css';
-import { useReport, useAccount } from './useReport.ts';
+import { useReport } from './useReport.ts';
 import type { ReportModel } from './useReport.ts';
 import { draftsOf } from '../risk/Exposure.tsx';
 import { PACKS, buildReport, trace as traceOf, svgOf, demoPackInputs } from '../../../analysis/reports/pack.ts';
-import { windowList } from '../../../analysis/forensics/windows.ts';
-import { loadRevisions } from '../forensics/useRevisions.ts';
-import { sourceBlock, recentExports, buildPack } from '../../../analysis/reports/manifest.ts';
+import { sourceBlock, recentExports, buildPack, parityLabel } from '../../../analysis/reports/manifest.ts';
 import { HALFSTEP_KIND } from '../../../analysis/forensics/halfStep.ts';
 import { proposalExpired, answerAnalysis } from '../../../agent/analysisTools.ts';
 import { scheduleApi } from '../../../agent/scheduleApi.ts';
@@ -28,6 +27,8 @@ import { useUiMode } from '../../../workspace/shell/useUiMode.js';
 import { fileStem } from '../../../util/fileStem.ts';
 import SiteProgressSheetModal from '../../SiteProgressSheetModal.tsx';
 import LiveReportPreview from './LiveReportPreview.tsx';
+import { REPORT_CATEGORIES, loadStudio, saveStudio, studioDraft, studioOutline, type StudioDraft } from '../../../analysis/reports/studio.ts';
+import { ReportComposition } from './ReportComposition.tsx';
 
 export interface ReportDriverRow {
   id: string;
@@ -149,7 +150,7 @@ function LayoutBox({ L, set, onSave }: { L: Record<string, any>; set: (patch: Re
 }
 // Cover page and report template (US-RP01): stored with the project (records of the open version, carried into every new
 // version), per project or per recipient; the generic EPCI template applies until one is saved.
-function TemplateBox({ ctx, R, b, set, tpl, tplApi }: { ctx: Record<string, any>; R: ReportModel; b: Record<string, any>; set: (patch: Record<string, unknown>) => void; tpl: Record<string, any>; tplApi: Record<string, any> | null }): ReactElement {
+function TemplateBox({ ctx, R, b, set, tpl, tplApi, cover, setCover }: { ctx: Record<string, any>; R: ReportModel; b: Record<string, any>; set: (patch: Record<string, unknown>) => void; tpl: Record<string, any>; tplApi: Record<string, any> | null; cover: boolean; setCover: (value: boolean) => void }): ReactElement {
   const [draft, setDraft] = useState<{ client: string; accent: string; coverNote: string; scope: string } | null>(null);
   const recipient = String(b.recipient || '').trim();
   const d = draft || { client: tpl.client, accent: tpl.accent, coverNote: tpl.coverNote, scope: tpl.source === 'recipient' ? 'recipient' : 'project' };
@@ -164,7 +165,7 @@ function TemplateBox({ ctx, R, b, set, tpl, tplApi }: { ctx: Record<string, any>
   };
   return (
     <Fold title={tr('reports.template_title')} testid="template-box">
-      <Row label={tr('reports.template_cover')}><span className="rp-check"><input type="checkbox" data-testid="template-cover" checked={b.cover !== false} onChange={e => set({ cover: e.target.checked })} />{tr('reports.template_cover_on')}</span></Row>
+      <Row label={tr('reports.template_cover')}><span className="rp-check"><input type="checkbox" data-testid="template-cover" checked={cover} onChange={e => setCover(e.target.checked)} />{tr('reports.template_cover_on')}</span></Row>
       <Row label={tr('reports.template_scope')}>
         <Select data-testid="template-scope" value={scope} onChange={(e: ChangeEvent<HTMLSelectElement>) => upd({ scope: e.target.value })} options={[{ value: 'project', label: tr('reports.template_scope_project') }, { value: 'recipient', label: tr('reports.template_scope_recipient', { name: recipient || '—' }), disabled: !recipient }]} />
       </Row>
@@ -178,12 +179,35 @@ function TemplateBox({ ctx, R, b, set, tpl, tplApi }: { ctx: Record<string, any>
     </Fold>
   );
 }
-function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): ReactElement {
+const reportNoteKey = (R: ReportModel, ctx: Record<string, any>): string => String(R.cid ?? ctx.meta?.name ?? 'demo');
+
+type StudioDocs = Record<string, StudioDraft>;
+type StudioEdit = (key: string, patch: Partial<StudioDraft>) => void;
+type StudioReport = ReturnType<typeof buildReport>;
+function reportInputs(ctx: Record<string, any>, R: ReportModel, b: Record<string, any>, L: Record<string, any>, tpl: Record<string, any>, studioDocs: StudioDocs, coverTemplates?: unknown[]): Record<string, any> {
+  const st = R.st;
+  const notes = b.reportNotes?.[reportNoteKey(R, ctx)] || {};
+  const nearCriticalDays = b.nearCriticalDays;
+  if (!R.real) {
+    const project = ctx.E.datasets.construction(), meta = { name: 'Riverside · 30', rev: 'rev 07', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
+    const X = demoPackInputs(ctx.E, project, meta.startDate);
+    return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st, layout: L, logo: b.logo, base: 'demo', notes, studioDocs, nearCriticalDays, template: b.cover === false ? null : tpl, recipient: b.recipient, block: (ids: string[]) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids as any, now: st.at }) };
+  }
+  const newest = (kind: string): Record<string, any> | null => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x: { at?: string }, y: { at?: string }) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
+  return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, mitigation: R.mitigation, nar: draftNar(b, R), rows: R.rows, st, notes, studioDocs, coverTemplates, nearCriticalDays, recipient: b.recipient, logo: b.logo, layout: L, template: b.cover === false ? null : tpl, register: R.register, thresholds: R.thresholds,
+    base: fileStem(ctx.meta.name) + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
+    block: (ids: string[]) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids as any, now: st.at }),
+    ldDrafts: draftsOf(ctx), halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: R.windows,
+    eot: R.eot };
+}
+
+function PackPanel({ ctx, R, studioDocs, edit, stored, need, current, inputs }: { ctx: Record<string, any>; R: ReportModel; studioDocs: StudioDocs; edit: StudioEdit; stored: boolean; need: string | null; current: StudioReport | null; inputs: Record<string, any> }): ReactElement {
   const b = bag(ctx);
   const pick: string = b.pack || 'exec';
   const newUi = useUiMode() === 'new';
   const [recent, setRecent] = useState<RecentExportEntry[]>(() => recentExports().list());
-  const need = needOf(pick, R);
+  const [query, setQuery] = useState('');
+  const draft = studioDocs[pick] || studioDraft({ notes: b.reportNotes?.[reportNoteKey(R, ctx)]?.[pick] });
   const sel: string[] = b.packSel || [];
   const logoRef = useRef<HTMLInputElement | null>(null);
   const group = useId();
@@ -191,45 +215,21 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
   const st = R.st;
   const L = b.layout || loadLayout();
   const tplApi = R.real && R.cid && ctx.store && ctx.store.api && ctx.store.api.loadRecords ? templateStore(ctx.store.api, R.cid) : null;
-  const tpl = resolveTemplate(tplApi ? tplApi.list() : [], b.recipient);
-  const acct = useAccount();
-  // Update windows of the open project up to the open version, for the forensic package (T-59-03)
-  const [wins, setWins] = useState<Array<{ label: string; pair: string; dF: unknown }> | null>(null);
-  useEffect(() => {
-    if (!R.real || !R.F || !R.F.attr) return undefined;
-    let live = true;
-    loadRevisions(ctx as any).then((revs: Array<{ cid?: string; tia?: boolean }>) => {
-      if (!live) return;
-      try {
-        const upto = revs.findIndex(r => r.cid === R.cid);
-        setWins(windowList((upto >= 0 ? revs.slice(0, upto + 1) : revs).filter(r => !r.tia)).map((w: { label: string; A: { label: string }; B: { label: string }; dd: string; dF: unknown }) => ({ label: w.label, pair: w.A.label + ' → ' + w.B.label + ' · ' + w.dd, dF: w.dF })));
-      } catch { setWins(null); }
-    }, () => live && setWins(null));
-    return () => { live = false; };
-  }, [R.real, R.cid, R.F]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Inputs of buildReport for the open revision; the demo previews against the construction fixture, with fixture
-  // diff, windows, half-step, TIA and Monte Carlo results so every package has a preview (T-59-03).
-  const inputs = (): Record<string, any> => {
-    if (!R.real) {
-      const project = ctx.E.datasets.construction(), meta = { name: 'Riverside · 30', rev: 'rev 07', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
-      const X = demoPackInputs(ctx.E, project, meta.startDate);
-      return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st, layout: L, logo: b.logo, base: 'demo', template: b.cover === false ? null : tpl, recipient: b.recipient, block: (ids: string[]) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids as any }) };
-    }
-    const newest = (kind: string): Record<string, any> | null => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x: { at?: string }, y: { at?: string }) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
-    return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: draftNar(b, R), rows: R.rows, st, recipient: b.recipient, logo: b.logo, layout: L, template: b.cover === false ? null : tpl, register: R.register, thresholds: R.thresholds,
-      base: fileStem(ctx.meta.name) + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
-      block: (ids: string[]) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids as any }),
-      ldDrafts: draftsOf(ctx), halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: wins,
-      eot: R.cid ? (() => { try { return readRegister(ctx.store.api, R.cid); } catch { return null; } })() : null };
-  };
+  const coverTemplates = tplApi?.list() || [];
+  const tpl = resolveTemplate(coverTemplates, draft.recipient);
+  const outline = useMemo(() => {
+    if (need || pick === 'workbook' || pick === 'schedule') return [];
+    const r = buildReport(pick, { ...reportInputs(ctx, R, b, L, tpl, {}), template: null, notes: {} });
+    return r.ok && typeof r.data === 'string' ? studioOutline(r.data) : [];
+  }, [pick, need, R.F, R.sim, R.mitigation, R.cid, b.rewrite, b.nearCriticalDays]); // eslint-disable-line react-hooks/exhaustive-deps
   const errText = (r: { code?: string }): string => (r.code === 'needs-prev' ? tr('reports.needs_a_second_revision') : r.code === 'needs-sim' ? tr('reports.run_monte_carlo_first') : tr('reports.the_schedule_does_not_solve', { error: R.error || '' }));
   const generate = (): void => {
     if (!R.real) { ctx.toast(tr('reports.demo_open_your_own_project_to_generate')); return; }
-    const r: Record<string, any> = buildReport(pick, inputs());
+    const r = current || buildReport(pick, inputs);
     if (!r.ok) { ctx.toast(errText(r)); return; }
     download(r.name, r.type === 'text/html' ? r.data : new Blob([r.data], { type: r.type }), r.type);
     auditReport({ report: pick, name: r.name, format: r.type === 'text/html' ? 'html' : 'xlsx', project: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev });
-    setRecent(recentExports().add({ report: pick, name: r.name, projectCode: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev, parity: st.parityOk ? 'Passed' : ctx.parity && ctx.parity.state && ctx.parity.state !== 'idle' ? 'Failed' : 'Not run' }));
+    setRecent(recentExports().add({ report: pick, name: r.name, projectCode: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev, parity: parityLabel(ctx.parity) }));
     const found = (PACKS as PackEntry[]).find(p => p.key === pick);
     ctx.toast(tr('reports.generated', { name: found ? found.name : pick }));
   };
@@ -237,14 +237,14 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
     if (!R.real) { ctx.toast(tr('reports.demo_open_your_own_project_to_generate')); return; }
     if (!sel.length) { ctx.toast(tr('reports.tick_reports_for_the_pack')); return; }
     const keys = (PACKS as PackEntry[]).map(p => p.key).filter(k => sel.includes(k));
-    const pk = buildPack(keys, inputs());
+    const pk = buildPack(keys, inputs);
     download(pk.name, new Blob([pk.data], { type: 'application/zip' }), 'application/zip');
     auditReport({ report: 'pack', name: pk.name, format: 'zip', project: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev });
     setRecent(recentExports().add({ report: 'pack', name: pk.name, projectCode: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev, parity: pk.manifest.parity }));
     ctx.toast(pk.failed.length ? tr('reports.pack_built_with_failures', { n: keys.length - pk.failed.length, failed: pk.failed.map((k: string) => ((PACKS as PackEntry[]).find(p => p.key === k) || { name: k }).name).join(', ') }) : tr('reports.pack_built', { n: keys.length }));
   };
   const preview = (): void => {
-    const r: Record<string, any> = buildReport(pick, inputs());
+    const r = current || buildReport(pick, inputs);
     if (!r.ok) { ctx.toast(errText(r)); return; }
     if (r.type !== 'text/html') { ctx.toast(tr('reports.no_preview_for_workbook')); return; }
     set({ preview: { key: pick, html: r.data } });
@@ -253,14 +253,14 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
   // print-to-PDF (the preview's Print button) is the fallback when the server cannot, or nobody is signed in.
   const pdf = async (): Promise<void> => {
     if (!R.real) { ctx.toast(tr('reports.demo_open_your_own_project_to_generate')); return; }
-    const r: Record<string, any> = buildReport(pick, inputs());
+    const r = current || buildReport(pick, inputs);
     if (!r.ok) { ctx.toast(errText(r)); return; }
     if (r.type !== 'text/html') { ctx.toast(tr('reports.pdf_xlsx')); return; }
     const info = { report: pick, project: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev };
     const fall = (why: string): void => { set({ preview: { key: pick, html: r.data } }); ctx.toast(tr('reports.pdf_fallback', { reason: why })); auditReport({ ...info, name: r.name.replace(/\.html$/, '.pdf'), format: 'pdf', via: 'print' }); };
-    if (!acct.org) { fall(tr('reports.pdf_signed_out')); return; }
+    if (!R.who.org) { fall(tr('reports.pdf_signed_out')); return; }
     try {
-      const resp = await fetch('/api/orgs/' + encodeURIComponent(acct.org.id) + '/reports/pdf', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ html: r.data, name: r.name }) });
+      const resp = await fetch('/api/orgs/' + encodeURIComponent(R.who.org.id) + '/reports/pdf', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ html: r.data, name: r.name }) });
       if (!resp.ok) { const j = await resp.json().catch(() => null); fall((j && j.error) || 'HTTP ' + resp.status); return; }
       const blob = await resp.blob(), name = r.name.replace(/\.html$/, '.pdf');
       download(name, blob, 'application/pdf');
@@ -269,8 +269,9 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
     } catch (e) { fall(e instanceof Error ? e.message : String(e)); }
   };
   const chart = (): void => {
-    const svgs = Array.from(document.querySelectorAll('svg')).filter(s => s.getBoundingClientRect().width > 200);
-    const s = svgs.length ? svgOf({ querySelector: () => svgs[0] }) : null;
+    const r = current || buildReport(pick, inputs);
+    const svg = r.ok && typeof r.data === 'string' ? new DOMParser().parseFromString(r.data, 'text/html').querySelector('figure svg') : null;
+    const s = svg ? svgOf({ querySelector: () => svg }) : null;
     if (!s) { ctx.toast(tr('reports.no_chart_on_this_screen_open_a_chart')); return; }
     download('chart.svg', s, 'image/svg+xml');
     auditReport({ report: 'chart', name: 'chart.svg', format: 'svg', project: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev });
@@ -278,19 +279,31 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
   const onLogo = (e: ChangeEvent<HTMLInputElement>): void => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
-    const r = new FileReader(); r.onload = () => set({ logo: r.result, logoName: f.name }); r.readAsDataURL(f);
+    const r = new FileReader();
+    r.onload = () => {
+      const logo = studioDraft({ logo: String(r.result) }).logo;
+      if (logo) edit(pick, { logo, logoName: f.name });
+      else ctx.toast('Choose a supported image under 300 KB.');
+    };
+    r.readAsDataURL(f);
   };
   return (
     <div className="rp-col" data-screen={newUi ? 'S05' : undefined}>
-      <Section title={tr('reports.report_pack')} meta={tr('reports.pick_one')} actions={<StatusPill tone={st.parityOk ? 'ok' : 'warn'}>{tr('reports.parity_2', { v0: st.parityOk ? 'passed' : tr('reports.not_passed') })}</StatusPill>}>
+      <Section title="Report Studio" actions={<StatusPill tone={st.parityOk ? 'ok' : 'warn'}>{tr('reports.parity_2', { v0: st.parityOk ? 'passed' : tr('reports.not_passed') })}</StatusPill>}>
         {newUi ? <div className="cs-health-def" data-testid="rpt-health-def" data-feature="CSP17" style={{ margin: '0 0 8px' }}>{tr('ws.cs.health_def')}</div> : null}
-        {ctx && ctx.project ? <div className="rp-pad"><SiteProgressSheetModal app={ctx.app || ctx} project={ctx.project} cpm={ctx.cpm} startISO={ctx.startDate} onToast={ctx.toast} testidPrefix="rpt-progress-xlsx" /></div> : null}
         <div className="rp-pad"><Row label={tr('reports.revision')}>
-          <Select data-testid="pack-revision" value={R.real ? R.cid || '' : DEMO_REVS[DEMO_REVS.length - 1]} onChange={(e: ChangeEvent<HTMLSelectElement>) => (R.real && R.row ? ctx.store.open(R.row, e.target.value) : ctx.toast(tr('reports.demo_revision')))}
+          <Select data-testid="pack-revision" value={R.real ? R.cid || '' : DEMO_REVS[DEMO_REVS.length - 1]} onChange={(e: ChangeEvent<HTMLSelectElement>) => {
+            if (!R.real || !R.row) { ctx.toast(tr('reports.demo_revision')); return; }
+            const cutoff = R.cuts?.find(c => String(c.id) === e.target.value);
+            if (cutoff) ctx.store.open(R.row, cutoff.id);
+          }}
             options={R.real ? (R.cuts || []).map(c => ({ value: c.id, label: c.label + ' · ' + c.cutoff_date })) : DEMO_REVS} />
         </Row></div>
-        <div className="rp-packlist" role="radiogroup" aria-label={tr('reports.report_pack')}>
-          {(PACKS as PackEntry[]).map(p => {
+        <div className="rp-library-search"><input type="search" aria-label="Find report templates" placeholder="Find a report" data-testid="studio-template-search" value={query} onChange={e => setQuery(e.target.value)} /></div>
+        <div className="rp-packlist" role="radiogroup" aria-label="Report templates">
+          {Object.entries(REPORT_CATEGORIES).map(([category, keys]) => {
+            const templates = (PACKS as PackEntry[]).filter(p => (keys as readonly string[]).includes(p.key) && [category, p.name, p.desc].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+            return templates.length ? <div key={category} role="group" aria-label={category}><h3 className="rp-library-category">{category}</h3>{templates.map(p => {
             const on = p.key === pick, missing = needOf(p.key, R);
             const act = !missing ? null
               : !R.F ? { id: 'data', label: tr('reports.open_data'), fn: () => ctx.go('data') }
@@ -312,16 +325,31 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
                 ) : null}
               </label>
             );
+          })}</div> : null;
           })}
+          {query.trim() && !(PACKS as PackEntry[]).some(p => Object.entries(REPORT_CATEGORIES).some(([category, keys]) => (keys as readonly string[]).includes(p.key) && [category, p.name, p.desc].join(' ').toLowerCase().includes(query.trim().toLowerCase()))) ? <p className="rp-empty">No matching templates.</p> : null}
         </div>
         <div className="rp-scroll" data-testid="pack-scroll">
           <div className="rp-pad rp-top">
-            <Row label={tr('reports.recipient_2')}><Input value={b.recipient || ''} placeholder={tr('reports.recipient')} onChange={(e: ChangeEvent<HTMLInputElement>) => set({ recipient: e.target.value })} /></Row>
-            <Row group label={tr('reports.logo')}><button type="button" className="btn sm rp-logo" onClick={() => (b.logo ? set({ logo: null, logoName: null }) : logoRef.current && logoRef.current.click())}>{b.logo ? b.logoName + ' · remove' : tr('reports.add_logo_generic_template')}</button></Row>
+            <Row label={tr('reports.recipient_2')}><Input value={draft.recipient} placeholder={tr('reports.recipient')} onChange={(e: ChangeEvent<HTMLInputElement>) => edit(pick, { recipient: e.target.value })} /></Row>
+            <Row group label={tr('reports.logo')}><button type="button" className="btn sm rp-logo" onClick={() => (draft.logo ? edit(pick, { logo: '', logoName: '' }) : logoRef.current && logoRef.current.click())}>{draft.logo ? draft.logoName + ' · remove' : tr('reports.add_logo_generic_template')}</button></Row>
             <input ref={logoRef} type="file" accept="image/*" aria-label={tr('reports.logo')} hidden onChange={onLogo} />
           </div>
+          {pick === 'critical' ? <div className="rp-pad"><Row label={tr('timecost.near_critical_threshold')}>
+            <Select data-testid="pack-near-critical" value={String(b.nearCriticalDays ?? 10)}
+              onChange={(e: ChangeEvent<HTMLSelectElement>) => set({ nearCriticalDays: Number(e.target.value) })}
+              options={['5', '10', '20', '30']} />
+          </Row></div> : null}
+          {pick !== 'workbook' ? <ReportComposition report={pick} draft={draft} parts={outline} update={patch => edit(pick, patch)} stored={stored} /> : null}
+          {pick !== 'workbook' ? <Fold title={tr('gs.notes')} defaultOpen={false} testid="pack-authored-notes">
+            <label className="rp-pad"><span>{tr('gs.notes')}</span>
+              <textarea rows={3} maxLength={4000} data-testid="pack-authored-note" value={draft.notes}
+                onChange={e => edit(pick, { notes: e.target.value })} />
+            </label>
+          </Fold> : null}
           {pick === 'schedule' ? <LayoutBox L={L} set={set} onSave={() => { try { saveLayout(L); ctx.toast(tr('reports.layout_saved')); } catch { /* storage blocked */ } }} /> : null}
-          {pick !== 'workbook' ? <TemplateBox key={(tpl.id || 'g') + (b.tplRev || 0) + (b.recipient || '')} ctx={ctx} R={R} b={b} set={set} tpl={tpl} tplApi={tplApi} /> : null}
+          {pick !== 'workbook' ? <TemplateBox key={(tpl.id || 'g') + (b.tplRev || 0) + draft.recipient} ctx={ctx} R={R} b={{ ...b, recipient: draft.recipient, logo: draft.logo }} set={set} tpl={tpl} tplApi={tplApi} cover={draft.cover ?? b.cover !== false} setCover={value => edit(pick, { cover: value })} /> : null}
+          {ctx.project ? <Fold title="Site progress worksheet" defaultOpen={false} testid="studio-site-progress"><SiteProgressSheetModal app={ctx.app || ctx} project={ctx.project} cpm={ctx.cpm} startISO={ctx.startDate} onToast={ctx.toast} testidPrefix="rpt-progress-xlsx" /></Fold> : null}
           <Fold title={tr('reports.footer_stamp_every_page')} meta={st.revision} defaultOpen={false}>
             <dl className="rp-stampbox">
               <dt>{tr('reports.revision')}</dt><dd>{st.revision}</dd>
@@ -343,8 +371,8 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
           ) : null}
         </div>
         <div className="rp-bar">
-          <button className="btn primary sm" type="button" data-testid="pack-generate" disabled={!!need} title={need || undefined} onClick={generate}>{tr('reports.generate')}</button>
-          <button className="btn sm" type="button" data-testid="pack-build" onClick={pack}>{tr('reports.build_pack', { n: sel.length })}</button>
+          <button className="btn primary sm" type="button" data-testid="pack-generate" disabled={!!need} title={need || undefined} onClick={generate}>{pick === 'workbook' ? 'Export XLSX' : 'Export HTML'}</button>
+          <button className="btn sm" type="button" data-testid="pack-build" onClick={pack}>Export ZIP ({sel.length})</button>
           <button className="btn sm" type="button" data-testid="pack-preview" disabled={!!need || pick === 'workbook'} onClick={preview}>{tr('reports.print_preview')}</button>
           <button className="btn sm" type="button" data-testid="pack-pdf" title={tr('reports.pdf_title')} disabled={!!need || pick === 'workbook'} onClick={pdf}>{tr('reports.pdf_button')}</button>
           <details className="rp-more" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) e.currentTarget.open = false; }} onKeyDown={e => { if (e.key === 'Escape') e.currentTarget.open = false; }}>
@@ -568,20 +596,27 @@ export function AgentPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportMode
 function Preview({ ctx }: { ctx: Record<string, any> }): ReactElement | null {
   const p = bag(ctx).preview;
   const ref = useRef<HTMLIFrameElement | null>(null);
+  const dialog = useRef<HTMLDialogElement | null>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (p && element && !element.open) element.showModal();
+  }, [p]);
   if (!p) return null;
   const close = (): void => ctx.setAn('reports', { preview: null });
-  return (
-    <div role="dialog" aria-modal="true" aria-label={tr('reports.print_preview')} data-testid="report-preview" onKeyDown={e => e.key === 'Escape' && close()}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(20,51,44,.45)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div className="panel" style={{ width: 'min(860px, 100%)', height: 'min(92vh, 1100px)', display: 'flex', flexDirection: 'column' }}>
+  const content = (
+    <dialog ref={dialog} aria-label={tr('reports.print_preview')} data-testid="report-preview"
+      onCancel={(e: React.SyntheticEvent<HTMLDialogElement>) => { e.preventDefault(); close(); }}
+      style={{ width: 'min(860px, 96vw)', maxWidth: '96vw', padding: 0, border: 0, background: 'transparent' }}>
+      <div className="panel" style={{ width: '100%', height: 'min(92vh, 1100px)', display: 'flex', flexDirection: 'column' }}>
         <Head label={tr('reports.print_preview')} cap={((PACKS as PackEntry[]).find(x => x.key === p.key) || { name: '' }).name}>
           <button className="btn sm" type="button" onClick={() => ref.current && ref.current.contentWindow && ref.current.contentWindow.print()}>{tr('reports.print')}</button>
           <button className="btn ghost sm" type="button" autoFocus title={tr('ws.ph.fric_close')} aria-label={tr('ws.ph.fric_close')} onClick={close}>×</button>
         </Head>
         <iframe ref={ref} title={tr('reports.print_preview')} srcDoc={p.html} sandbox="allow-modals allow-same-origin" className="solv-keep-colours" style={{ flexGrow: 1, border: 0, background: '#fff', borderRadius: '0 0 8px 8px' }} />
       </div>
-    </div>
+    </dialog>
   );
+  return typeof document === 'undefined' ? content : createPortal(content, document.body);
 }
 
 function RecentExportsCard(): ReactElement {
@@ -603,79 +638,71 @@ function RecentExportsCard(): ReactElement {
   );
 }
 
-function LivePackPreviewCol({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): ReactElement {
+function LivePackPreviewCol({ ctx, studioDocs, edit, need, current }: { ctx: Record<string, any>; studioDocs: StudioDocs; edit: StudioEdit; need: string | null; current: StudioReport | null }): ReactElement {
   const b = bag(ctx);
   const pick: string = b.pack || 'exec';
   const L = b.layout || loadLayout();
-  const tplApi = R.real && R.cid && ctx.store && ctx.store.api && ctx.store.api.loadRecords ? templateStore(ctx.store.api, R.cid) : null;
-  const tpl = resolveTemplate(tplApi ? tplApi.list() : [], b.recipient);
   const packMeta = (PACKS as PackEntry[]).find(p => p.key === pick) || (PACKS as PackEntry[])[0];
-  const need = needOf(pick, R);
-
-  const built = useMemo(() => {
-    if (need) return { html: '', reason: need, project: null as Record<string, any> | null, cpm: null as Record<string, any> | null, startISO: ctx.startDate || '2026-06-15', name: packMeta.name };
-    if (pick === 'workbook') {
-      const proj = R.real ? ctx.project : ctx.E.datasets.construction();
-      const cpm = R.real ? (R.F && R.F.cpm) || ctx.cpm : ctx.E.solveCPM(proj);
-      return { html: '', reason: null as string | null, project: proj, cpm, startISO: R.real ? (R.meta && R.meta.startDate) || ctx.startDate : '2024-07-01', name: packMeta.name };
-    }
-    const buildInputs = (): Record<string, any> => {
-      if (!R.real) {
-        const project = ctx.E.datasets.construction();
-        const meta = { name: 'Riverside · 30', rev: 'rev 07', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
-        const X = demoPackInputs(ctx.E, project, meta.startDate);
-        return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st: R.st, layout: L, logo: b.logo, base: 'demo', template: b.cover === false ? null : tpl, recipient: b.recipient, block: (ids: string[]) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids as any }) };
-      }
-      const newest = (kind: string): Record<string, any> | null => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x: { at?: string }, y: { at?: string }) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
-      return {
-        project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: draftNar(b, R), rows: R.rows, st: R.st, recipient: b.recipient, logo: b.logo, layout: L, template: b.cover === false ? null : tpl, register: R.register, thresholds: R.thresholds,
-        base: fileStem(ctx.meta.name) + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
-        block: (ids: string[]) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids as any }),
-        ldDrafts: draftsOf(ctx), halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: null,
-        eot: R.cid ? (() => { try { return readRegister(ctx.store.api, R.cid); } catch { return null; } })() : null,
-      };
-    };
-    const inp = buildInputs();
-    const res: Record<string, any> = buildReport(pick, inp);
-    const cpm = (inp.F && inp.F.cpm) || ctx.cpm || null;
-    if (!res.ok) return { html: '', reason: res.code || R.error || 'Report unavailable', project: inp.project, cpm, startISO: inp.meta.startDate, name: packMeta.name };
-    return { html: res.type === 'text/html' ? res.data : '', reason: null as string | null, project: inp.project, cpm, startISO: inp.meta.startDate, name: packMeta.name };
-  }, [pick, need, R.real, R.cid, R.F, R.sim, R.meta, R.rows, b.recipient, b.logo, b.cover, b.tplRev, L, ctx.project, ctx.cpm, ctx.startDate, packMeta.name]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const previewCtx = useMemo(() => (built.project ? {
-    projectName: (R.real ? ctx.meta && ctx.meta.name : 'Riverside · 30') || built.name,
-    revision: R.real ? ctx.meta && ctx.meta.rev : 'rev 07',
-    dataDate: R.st && R.st.dataDate,
-    startISO: built.startISO,
-    activities: built.project.activities || [],
-    cpm: built.cpm,
-  } : null), [built.project, built.cpm, built.startISO, built.name, R.real, R.st, ctx.meta]);
+  const html = current?.ok && typeof current.data === 'string' ? current.data : '';
+  const reason = need || (pick === 'workbook' ? 'The scheduler workbook contains 12 worksheets. Export XLSX to open the workbook.' : current && !current.ok ? current.error || 'Report unavailable' : null);
+  const draft = studioDocs[pick];
+  const paper = draft?.paper || (pick === 'schedule' ? L.paper : /@page\{size:A3/.test(html) ? 'A3 landscape' : 'A4 portrait');
 
   return (
     <LiveReportPreview
-      reportTitle={built.name}
-      html={built.html}
-      context={previewCtx}
-      initialPaper={L.paper && /^A4/i.test(L.paper) ? 'A4' : 'A3'}
-      initialOrientation={L.paper && /portrait/i.test(L.paper) ? 'portrait' : 'landscape'}
-      onPaperChange={(paper, orientation) => {
-        const pair = `${paper} ${orientation}`;
-        if ((PAPERS as readonly string[]).includes(pair)) ctx.setAn('reports', { layout: normalizeLayout({ ...L, paper: pair }) });
+      key={pick + paper}
+      reportTitle={packMeta.name}
+      html={html}
+      exactDocument
+      initialPaper={paper.startsWith('A1') ? 'A1' : paper.startsWith('A2') ? 'A2' : paper.startsWith('A3') ? 'A3' : 'A4'}
+      initialOrientation={paper.includes('landscape') ? 'landscape' : 'portrait'}
+      onPaperChange={(size, orientation) => edit(pick, { paper: `${size} ${orientation}` })}
+      scopeSettings={pick === 'schedule' ? { filterMode: draft?.scope ?? 'all', dateFrom: draft?.from ?? '', dateTo: draft?.to ?? '', showBaseline: draft?.baseline ?? false, groupBy: L.groupBy ?? 'wbs' } : undefined}
+      onScopeChange={patch => {
+        if (patch.groupBy) ctx.setAn('reports', { layout: normalizeLayout({ ...L, groupBy: patch.groupBy }) });
+        else if (patch.filterMode) edit(pick, { scope: patch.filterMode });
+        else if (patch.showBaseline != null) edit(pick, { baseline: patch.showBaseline });
+        else if (patch.dateFrom != null) edit(pick, { from: patch.dateFrom });
+        else if (patch.dateTo != null) edit(pick, { to: patch.dateTo });
       }}
       testidPrefix="rpt-live-preview"
-      unavailableReason={built.reason}
+      unavailableReason={reason}
     />
   );
 }
 
 export default function Reports({ ctx }: { ctx: Record<string, any> }): ReactElement {
   const R = useReport(ctx);
+  const scope = JSON.stringify([R.who.org?.id ?? '', R.who.me?.user?.id ?? '', R.row?.id ?? ctx.project?.id ?? ctx.project?.code ?? 'demo', reportNoteKey(R, ctx)]);
+  return <ReportWorkspace key={scope} ctx={ctx} R={R} scope={scope} />;
+}
+
+function ReportWorkspace({ ctx, R, scope }: { ctx: Record<string, any>; R: ReportModel; scope: string }): ReactElement {
   const newUi = useUiMode() === 'new';
+  const [studioDocs, setStudioDocs] = useState<StudioDocs>(() => loadStudio(scope));
+  const [stored, setStored] = useState(true);
   const [centerTab, setCenterTab] = useState<'preview' | 'narrative'>('preview');
+  const b = bag(ctx);
+  const pick = b.pack || 'exec';
+  const draft = studioDocs[pick];
+  const need = needOf(pick, R) || (pick === 'schedule' && draft?.from && draft.to && draft.from > draft.to ? 'End date must be on or after the start date.' : null);
+  const inputs = useMemo(() => {
+    const api = R.real && R.cid && ctx.store?.api?.loadRecords ? templateStore(ctx.store.api, R.cid) : null;
+    const covers = api?.list() || [];
+    const layout = b.layout || loadLayout();
+    return reportInputs(ctx, R, b, layout, resolveTemplate(covers, draft?.recipient ?? b.recipient), studioDocs, covers);
+  }, [R, ctx.project, ctx.meta, ctx.parity, ctx.store?.api, b, studioDocs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const current = useMemo(() => need || pick === 'workbook' ? null : buildReport(pick, inputs), [need, pick, inputs]);
+  const edit: StudioEdit = (key, patch) => {
+    const current = studioDocs[key] || { notes: bag(ctx).reportNotes?.[reportNoteKey(R, ctx)]?.[key] };
+    const next = { ...studioDocs, [key]: studioDraft({ ...current, ...patch }) };
+    setStudioDocs(next);
+    setStored(saveStudio(scope, { [key]: next[key] }));
+  };
   return (
     <div className="rp">
       <div className={newUi ? 'rp-g cs-rpt-grid rp-with-preview' : 'rp-g rp-with-preview'} data-testid="reports" data-screen={newUi ? 'S05' : undefined}>
-        <PackPanel ctx={ctx} R={R} />
+        <PackPanel ctx={ctx} R={R} studioDocs={studioDocs} edit={edit} stored={stored} need={need} current={current} inputs={inputs} />
         <div className="rp-col rp-center-col">
           {!newUi ? (
             <div className="rp-center-tabs" role="tablist" aria-label={tr('reports.center_view')}>
@@ -683,7 +710,7 @@ export default function Reports({ ctx }: { ctx: Record<string, any> }): ReactEle
               <button type="button" role="tab" aria-selected={centerTab === 'narrative'} className={'rp-center-tab' + (centerTab === 'narrative' ? ' on' : '')} data-testid="rpt-tab-narrative" onClick={() => setCenterTab('narrative')}>{tr('reports.draft_narrative')}</button>
             </div>
           ) : null}
-          {newUi || centerTab === 'preview' ? <LivePackPreviewCol ctx={ctx} R={R} /> : <NarrativePanel ctx={ctx} R={R} />}
+          {newUi || centerTab === 'preview' ? <LivePackPreviewCol ctx={ctx} studioDocs={studioDocs} edit={edit} need={need} current={current} /> : <NarrativePanel ctx={ctx} R={R} />}
         </div>
         <div className="rp-col rp-side">
           {newUi ? <RecentExportsCard /> : null}

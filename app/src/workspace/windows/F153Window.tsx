@@ -133,7 +133,7 @@ export default function F153Window({ api }: F153WindowProps) {
         </div>
         <Sec title={t('ws.xlgvessel.per_scenario')} testid="f153-table">
           <div style={{ overflowX: 'auto' }}>
-            <table className="c4-tbl"><thead><tr><th />{rows.map((r, i) => <th key={i}>{r.name}</th>)}</tr></thead>
+            <table className="c4-tbl"><thead><tr><th scope="col" aria-label={t('quality.metric')} />{rows.map((r, i) => <th key={i}>{r.name}</th>)}</tr></thead>
               <tbody>
                 <tr data-testid="f153-finish"><td>{t('ws.xlgvessel.finish')}</td>{rows.map((r, i) => cell(i, <>{dt(r.finish)} <span className="c4-note">{i === bi ? '' : delta(r.finish, rows[bi].finish)}</span></>))}</tr>
                 <tr><td>{t('ws.xlgvessel.vessel_days')}</td>{rows.map((r, i) => cell(i, <>{r.vesselDays} d <span className="c4-note">{i === bi ? '' : delta(r.vesselDays, rows[bi].vesselDays)}</span></>))}</tr>

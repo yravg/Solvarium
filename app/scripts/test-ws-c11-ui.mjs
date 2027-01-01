@@ -18,7 +18,7 @@ const browser = await chromium.launch();
 const errors = [];
 async function page() {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -29,6 +29,12 @@ const open = async (pg, fid, props) => {
   await pg.waitForSelector('[data-ws-harness] .c11', { timeout: 30000 });
   await pg.waitForTimeout(500);
 };
+async function signInDemoAdmin(pg) {
+  const gate = pg.getByTestId('login-gate');
+  await gate.getByTestId('login-user').selectOption('u1');
+  await gate.getByTestId('login-submit').click();
+  await gate.waitFor({ state: 'hidden' });
+}
 const text = async (pg, sel) => (await pg.innerText(sel)).replace(/\s+/g, ' ').trim();
 const val = (pg, sel) => pg.inputValue(sel);
 const n = (pg, sel) => pg.locator(sel).count();
@@ -143,7 +149,12 @@ try {
 
     console.log('F30 reports and golden replay');
     await pg.click('[data-testid="f30-tab-report"]');
-    ok((await n(pg, '[data-testid="f30-report-PROJCALCSCHEDRES"]')) === 1 && (await n(pg, '[data-testid="f30-bestorder"]')) === 1, 'the optimisation script reports PROJCALCSCHEDRES with its best order');
+    const optimisation = pg.getByTestId('f30-report-PROJCALCSCHEDRES');
+    await optimisation.getByTestId('f30-bestorder').waitFor();
+    const report = JSON.parse(await optimisation.getByTestId('f30-report-json-PROJCALCSCHEDRES').innerText());
+    ok(await optimisation.count() === 1 && await optimisation.getByTestId('f30-bestorder').count() === 1 &&
+      report.bestOrder.makespan === report.makespan && /\S/.test(report.bestOrder.variant || ''),
+    'the optimisation script reports PROJCALCSCHEDRES with its chosen Spider priority and matching makespan');
     ok(/^Makespan \d+ wd$/.test(await text(pg, '[data-testid="f30-report-makespan-PROJCALCSCHEDRES"]')), 'a makespan is reported');
     await pg.click('[data-testid="f30-rep-script1"]');
     ok((await n(pg, '[data-testid^="f30-report-json-"]')) >= 1, 'script 1 gives one JSON report per calculation command');
@@ -303,6 +314,7 @@ try {
     ok(await n(pg, '[data-testid="f74-empty"]') === 1, 'without an organisation the window offers to create one');
     await tipsOf(pg, '[data-testid="f74"]', 'F74 empty');
     await pg.click('[data-testid="f74-demo"]'); await pg.waitForSelector('[data-testid="f74-user-u5"]');
+    await signInDemoAdmin(pg);
     eq(await n(pg, '[data-testid^="f74-user-u"]'), 5, 'the Riverside organisation has 5 users');
     eq(await pg.evaluate(() => window.__wsApi.ext('F74').org.users.length), 5, 'it is stored in ext.F74');
     ok(/out/i.test(await text(pg, '[data-testid="f74-user-u5"]')), 'the contractor address is outside the allowed domain');
@@ -543,6 +555,7 @@ try {
     console.log('F74 alignment: export passphrase, viewer mode app-wide, period filter, chat scopes');
     const pg = await page(); await open(pg, 'F74');
     await pg.click('[data-testid="f74-demo"]'); await pg.waitForSelector('[data-testid="f74-user-u5"]');
+    await signInDemoAdmin(pg);
     await pg.click('[data-testid="f74-tab-security"]');
     ok(/not set/.test(await text(pg, '[data-testid="f74-pass-status"]')), 'no export passphrase at first');
     await pg.fill('[data-testid="f74-pass"]', 'short'); await pg.click('[data-testid="f74-pass-set"]');

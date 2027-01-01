@@ -72,7 +72,7 @@ export const RECENT_KEY = 'schedmate.reports.recent';
 export const RECENT_CAP = 20;
 
 export const parityLabel = (parity: { state?: string } | null | undefined): ParityText =>
-  (!parity || !parity.state || parity.state === 'not-run' || parity.state === 'idle' ? 'Not run' : parity.state === 'passed' ? 'Passed' : 'Failed');
+  (!parity?.state || ['not-run', 'idle', 'unknown'].includes(parity.state) ? 'Not run' : parity.state === 'passed' ? 'Passed' : 'Failed');
 
 export function sourceBlock({
   projectCode,

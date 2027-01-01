@@ -219,6 +219,41 @@ const runPool = (project, cfg, opts, o = {}) => new Promise((res, rej) => { cons
   ok(part.cancelled && part.cancelled.of === 30000 && part.cancelled.at === n && n > 0 && n < 30000 && JSON.stringify(part.finish[0]) === JSON.stringify(full.finish[0].slice(0, n)) && JSON.stringify(part.cost) === JSON.stringify(full.cost.slice(0, n)), `cancel at ${n} of 30,000: the partial result is exactly the first ${n} iterations of the full run`);
   ok(part.finish.every(a => a.length === n) && part.conv[part.conv.length - 1].n === n, 'every partial array has the cancelled length, the convergence series ends there'); }
 
+{ const cfg = { inputs: tri(P) }, opts = { iterations: 12 * BLOCK, seed: 17 }, runner = createRunner(P, cfg, opts);
+  const initialized = [], jobs = [];
+  let result;
+  const spawn = () => {
+    const worker = {
+      postMessage(message) {
+        if (message.type === 'init') initialized.push(worker);
+        if (message.type === 'job') jobs.push({ worker, message });
+      },
+      terminate() {},
+    };
+    return worker;
+  };
+  startSimulation({ project: P, cfg, opts }, {
+    onDone(value) { result = value; },
+    onError(message) { throw new Error(message); },
+  }, { spawn, workers: 2 });
+  for (const worker of initialized) worker.onmessage({ data: { type: 'ready', meta: runner.meta, withPlain: false } });
+  const complete = index => {
+    const [{ worker, message }] = jobs.splice(index, 1);
+    const run = runner.job(message.b, message.variant);
+    let step = run.next();
+    while (!step.done) step = run.next();
+    worker.onmessage({ data: { type: 'block', variant: message.variant, partial: step.value } });
+  };
+  let completedAhead = 0;
+  for (let next = jobs.findIndex(job => job.message.b > 0); next >= 0; next = jobs.findIndex(job => job.message.b > 0)) {
+    complete(next);
+    completedAhead++;
+  }
+  ok(completedAhead === 3, 'two workers keep at most three completed blocks ahead of a delayed first block');
+  while (jobs.length) complete(0);
+  ok(result?.iterations === opts.iterations && firstDiff(plainResult(result), plainResult(simulate(P, cfg, opts))) === '',
+    'the delayed-block run resumes and returns the same exact results'); }
+
 console.log('main-thread fallback (single-file build): chunks, progress, cancel');
 { const Q = randomProject(6, 60, { progress: true }), qcfg = randomCfg(Q, 6, { events: true }), o = { iterations: 3000, seed: 6, hours: true, startDate: '2026-10-05' };
   const ref = plainResult(simulate(Q, qcfg, o));
@@ -261,10 +296,10 @@ console.log('5,000 activities, 10,000 iterations (US-MC01: < 60 s)');
 
 console.log('100,000 iterations (the upper limit): memory');
 { const big = { iterations: 100000, seed: 2 };
-  const base = process.resourceUsage().maxRSS;
   const r = await runPool(P, { inputs: tri(P), events: [{ id: 'E1', acts: ['A10', 'A11'], prob: 0.5, o: 1, ml: 3, p: 6, cost: 10 }] }, { ...big, hours: true, startDate: '2026-10-05' }, { workers });
   ok(r.ok && r.iterations === 100000 && r.finish[0].length === 100000 && r.hours.finish.length === 100000 && r.conv.length >= 20, '100,000 iterations of the demo schedule through the pool: the whole arrays come back');
-  ok(process.resourceUsage().maxRSS < 1.5e6, `peak resident memory ${(process.resourceUsage().maxRSS / 1024).toFixed(0)} MB (limit 1,500 MB)`);
+  const peakKiB = process.resourceUsage().maxRSS;
+  ok(peakKiB < 1.5e6, `peak resident memory ${peakKiB.toLocaleString('en-US')} KiB (limit 1,500,000 KiB)`);
   if (process.env.MC_BIG) {
     const B = stressProject(P, 5000), t = Date.now();
     const big5 = await runPool(B, { inputs: triInputs(B) }, { iterations: 100000, seed: 1, hours: true, startDate: '2026-10-05' }, { workers });

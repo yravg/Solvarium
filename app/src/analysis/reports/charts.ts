@@ -54,8 +54,13 @@ export interface TornadoSvgOptions {
 }
 
 const FONT = "font-family=\"'IBM Plex Mono', ui-monospace, monospace\"";
-const INK = '#171717', MUTED = '#6B6B6B', GRID = '#F0F0F0', BAR = '#CFCFCF', LATE = '#EDB8A9', RED = '#C2410C';
+const INK = '#172e32', MUTED = '#4f6567', GRID = '#d9e6e1', BAR = '#70a99d', LATE = '#e7a48e', RED = '#a43c25';
 const f1 = (n: number): string => (+n).toFixed(1);
+const markerLabel = (x: number, w: number, label: string, left = false) => {
+  const width = label.length * 5.25;
+  const end = x + 5 + width > w || (left && x - 5 - width >= 0);
+  return { x: f1(x + (end ? -4 : 4)), anchor: end ? 'end' : 'start' };
+};
 const svgOpen = (w: number, h: number, label: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(label)}" ${FONT} style="display:block;max-width:${w}px">`;
 
@@ -66,7 +71,7 @@ export function cumulativePoints(bins: DistributionBin[], iterations: number): A
 
 export function distributionSvg(d: DistributionSvgInput | null | undefined): string | null {
   if (!d || !d.bins || !d.bins.length) return null;
-  const W = 560, H = 214, x0 = 40, x1 = 546, base = 176, top = 24;
+  const W = 560, H = 214, x0 = 40, x1 = 523, base = 176, top = 24;
   const fmt = d.fmt || String, bins = d.bins, n = d.iterations || bins.reduce((s, b) => s + b.n, 0);
   const lo = bins[0].from, hi = bins[bins.length - 1].to + 1, span = Math.max(1, hi - lo);
   const X = (t: number): number => x0 + ((Math.min(hi, Math.max(lo, t)) - lo) / span) * (x1 - x0);
@@ -74,9 +79,12 @@ export function distributionSvg(d: DistributionSvgInput | null | undefined): str
   const bw = Math.max(1, (x1 - x0) / bins.length - 1.5);
   const late = d.target ? d.target.day + 1 : null;
   const pts = [`${x0},${base}`, ...cumulativePoints(bins, n).map(([t, s]) => `${f1(X(t))},${f1(base - s * (base - top))}`)].join(' ');
-  const mark = (t: number | null | undefined, label: string, color: string, y: number, o: { w?: number; solid?: boolean; left?: boolean; bold?: boolean } = {}): string =>
-    (t == null || t < lo || t > hi ? '' : `<g><line x1="${f1(X(t))}" y1="${y}" x2="${f1(X(t))}" y2="${base}" stroke="${color}" stroke-width="${o.w || 1}"${o.solid ? '' : ' stroke-dasharray="3 3"'}/><text x="${f1(X(t) + (o.left ? -3 : 3))}" y="${y + 6}" font-size="8.5" fill="${color}" text-anchor="${o.left ? 'end' : 'start'}"${o.bold ? ' font-weight="700"' : ''}>${esc(label)}</text></g>`);
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((q) => Math.round(lo + q * span));
+  const mark = (t: number | null | undefined, label: string, color: string, y: number, o: { w?: number; solid?: boolean; left?: boolean; bold?: boolean } = {}): string => {
+    if (t == null || t < lo || t > hi) return '';
+    const x = X(t), pos = markerLabel(x, W, label, o.left);
+    return `<g><line x1="${f1(x)}" y1="${y}" x2="${f1(x)}" y2="${base}" stroke="${color}" stroke-width="${o.w || 1}"${o.solid ? '' : ' stroke-dasharray="3 3"'}/><text x="${pos.x}" y="${y + 6}" font-size="8.5" fill="${color}" text-anchor="${pos.anchor}"${o.bold ? ' font-weight="700"' : ''}>${esc(label)}</text></g>`;
+  };
+  const ticks = [...new Set([0, 0.25, 0.5, 0.75, 1].map(q => Math.round(lo + q * span)))];
   const p = d.p || {};
   return svgOpen(W, H, d.title || 'Finish distribution') + `<title>${esc(d.title || 'Finish distribution')}</title>`
     + `<line x1="${x0}" y1="${base}" x2="${x1}" y2="${base}" stroke="#C4C4C4"/><line x1="${x0}" y1="${(base + top) / 2}" x2="${x1}" y2="${(base + top) / 2}" stroke="${GRID}"/><line x1="${x0}" y1="${top}" x2="${x1}" y2="${top}" stroke="${GRID}"/>`
@@ -100,21 +108,24 @@ export function costDistributionSvg(
   { p = {}, budget = null, title = 'Cost distribution', fmt = (v: number) => String(Math.round(v)) }: CostDistributionSvgOptions = {},
 ): string | null {
   if (!h || !h.counts || !h.counts.length) return null;
-  const W = 560, H = 170, x0 = 40, x1 = 546, base = 132, top = 18, total = h.counts.reduce((s, c) => s + c, 0) || 1;
+  const W = 560, H = 170, x0 = 40, x1 = 523, base = 132, top = 18, total = h.counts.reduce((s, c) => s + c, 0) || 1;
   const span = h.hi - h.lo || 1, X = (c: number): number => x0 + ((Math.min(h.hi, Math.max(h.lo, c)) - h.lo) / span) * (x1 - x0);
   const maxN = Math.max(1, ...h.counts), bw = Math.max(1, (x1 - x0) / h.counts.length - 1.5);
   let cum = 0;
   const pts = [`${x0},${base}`, ...h.counts.map((n, i) => { cum += n; return `${f1(X(h.lo + (i + 1) * h.w))},${f1(base - (cum / total) * (base - top))}`; })].join(' ');
-  const mark = (v: number | null | undefined, label: string, color: string, y: number, left?: boolean): string =>
-    (v == null || v < h.lo || v > h.hi ? '' : `<g><line x1="${f1(X(v))}" y1="${y}" x2="${f1(X(v))}" y2="${base}" stroke="${color}" stroke-dasharray="3 3"/><text x="${f1(X(v) + (left ? -3 : 3))}" y="${y + 6}" font-size="8.5" fill="${color}" text-anchor="${left ? 'end' : 'start'}">${esc(label)}</text></g>`);
+  const mark = (v: number | null | undefined, label: string, color: string, y: number, left?: boolean): string => {
+    if (v == null || v < h.lo || v > h.hi) return '';
+    const x = X(v), pos = markerLabel(x, W, label, left);
+    return `<g><line x1="${f1(x)}" y1="${y}" x2="${f1(x)}" y2="${base}" stroke="${color}" stroke-dasharray="3 3"/><text x="${pos.x}" y="${y + 6}" font-size="8.5" fill="${color}" text-anchor="${pos.anchor}">${esc(label)}</text></g>`;
+  };
   return svgOpen(W, H, title) + `<title>${esc(title)}</title>`
     + `<line x1="${x0}" y1="${base}" x2="${x1}" y2="${base}" stroke="#C4C4C4"/>`
     + h.counts.map((n, i) => `<rect x="${f1(X(h.lo + i * h.w) + 0.75)}" y="${f1(base - (n / maxN) * (base - top))}" width="${f1(bw)}" height="${f1((n / maxN) * (base - top))}" fill="${p[80] != null && h.lo + (i + 0.5) * h.w > p[80] ? LATE : BAR}"/>`).join('')
     + `<polyline points="${pts}" fill="none" stroke="${INK}" stroke-width="1.6" data-series="cost-s-curve"/>`
     + mark(budget, 'budget ' + (budget != null ? fmt(budget) : ''), INK, 8, true)
-    + mark(p[50], 'P50 ' + (p[50] != null ? fmt(p[50]) : ''), MUTED, 8)
-    + mark(p[80], 'P80 ' + (p[80] != null ? fmt(p[80]) : ''), RED, 20)
-    + mark(p[90], 'P90 ' + (p[90] != null ? fmt(p[90]) : ''), INK, 32)
+    + mark(p[50], 'P50 ' + (p[50] != null ? fmt(p[50]) : ''), MUTED, 20)
+    + mark(p[80], 'P80 ' + (p[80] != null ? fmt(p[80]) : ''), RED, 32)
+    + mark(p[90], 'P90 ' + (p[90] != null ? fmt(p[90]) : ''), INK, 44)
     + `<text x="${x0}" y="${base + 14}" font-size="8" fill="${MUTED}">${esc(fmt(h.lo))}</text><text x="${x1}" y="${base + 14}" font-size="8" fill="${MUTED}" text-anchor="end">${esc(fmt(h.hi))}</text>`
     + `<text x="${x0}" y="${H - 6}" font-size="8" fill="${MUTED}">bars = iterations per cost bin, line = cumulative share</text>`
     + '</svg>';
@@ -123,14 +134,14 @@ export function costDistributionSvg(
 export function tornadoSvg(rows: Array<TornadoRow | null | undefined> | null | undefined, { title = 'Tornado', unit = '', max = 8 }: TornadoSvgOptions = {}): string | null {
   const list = (rows || []).filter((r): r is TornadoRow => Boolean(r && isFinite(r.value))).slice(0, max);
   if (!list.length) return null;
-  const W = 560, rowH = 20, H = 34 + list.length * rowH, lx = 190, x1 = 520, big = Math.max(1e-9, ...list.map((r) => Math.abs(r.value)));
+  const W = 560, rowH = 20, H = 34 + list.length * rowH, lx = 190, x1 = 421, big = Math.max(1e-9, ...list.map((r) => Math.abs(r.value)));
   return svgOpen(W, H, title) + `<title>${esc(title)}</title>`
     + `<text x="8" y="14" font-size="9" fill="${MUTED}">${esc(title)}${unit ? ' · ' + esc(unit) : ''}</text>`
     + list.map((r, i) => {
       const y = 26 + i * rowH, w = (Math.abs(r.value) / big) * (x1 - lx), neg = r.value < 0;
       return `<text x="${lx - 6}" y="${y + 11}" font-size="9" fill="${INK}" text-anchor="end">${esc(String(r.label).slice(0, 34))}</text>`
         + `<rect x="${lx}" y="${y}" width="${f1(Math.max(1, w))}" height="14" fill="${neg ? '#8FB3C9' : '#D9A38F'}" data-bar="${esc(r.label)}"/>`
-        + `<text x="${f1(lx + Math.max(1, w) + 4)}" y="${y + 11}" font-size="8.5" fill="${MUTED}">${esc(r.note != null ? String(r.note) : (+r.value).toFixed(2))}</text>`;
+        + `<text x="${x1 + 12}" y="${y + 11}" font-size="8.5" fill="${MUTED}">${esc(r.note != null ? String(r.note) : (+r.value).toFixed(2))}</text>`;
     }).join('')
     + `<line x1="${lx}" y1="22" x2="${lx}" y2="${H - 4}" stroke="#C4C4C4"/>`
     + '</svg>';

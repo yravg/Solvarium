@@ -35,10 +35,11 @@ if (URL_) {
   const T = id => `[data-testid="${id}"]`;
   const open = async (w, h, init) => {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    await ctx.addInitScript(() => localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
     if (init) await ctx.addInitScript(init);
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
     await p.goto(URL_); await p.waitForSelector(T('ws-status'), { timeout: 60000 });
-    await p.click(T('switcher')); await p.click(T('switch-construction')); await p.waitForTimeout(1000);
+    await p.click(T('switcher')); await p.getByTestId('switch-row-DEMO-RIV').getByRole('menuitem').click(); await p.waitForTimeout(1000);
     await p.click(T('hdr-group-schedule')); await p.waitForTimeout(600);
     return p;
   };
@@ -87,9 +88,13 @@ if (URL_) {
   await r.click(T('hdr-group-schedule')); await r.waitForTimeout(600);
   await r.click(T('insp-tab-display')); await r.waitForTimeout(200); await r.click(T('hdr-group-analyse')); /* ADR 0009: Risk in Analyse */ await r.waitForTimeout(600);
   ok(await strip(), 'a screen with no pick of its own: an opened tab keeps the strip');
-  const h = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage(); h.on('pageerror', e => errs.push(e.message));
-  await h.goto(URL_); await h.waitForSelector(T('ws-status'), { timeout: 60000 }); await h.waitForTimeout(800);
-  ok(await h.locator('.ydcs-page').isVisible() && await h.locator(T('insp-panel')).isHidden(), 'Projects home at rest: no dock');
+  const homeContext = await b.newContext({ viewport: { width: 1600, height: 900 } });
+  await homeContext.addInitScript(() => localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
+  const h = await homeContext.newPage(); h.on('pageerror', e => errs.push(e.message));
+  const homeUrl = new URL('/demo#tab=projects', URL_);
+  await h.goto(homeUrl.href);
+  await h.locator('.ydcs-page').waitFor({ timeout: 60000 });
+  ok(await h.locator('.ydcs-page').isVisible() && await h.locator('.ws-insp-col').isHidden(), 'Projects home at rest: no dock');
   await h.keyboard.press('Control+Alt+a'); await h.waitForTimeout(300);
   ok(await h.locator(T('insp-pane-agent')).isVisible(), 'Ctrl+Alt+A opens Agent on Projects home');
   await h.click(T('insp-pane-close-agent')); await h.waitForTimeout(300);
@@ -103,14 +108,31 @@ if (URL_) {
   ok(tabsT.length >= 8 && new Set(tabsT).size === tabsT.length, 'Alt shows a letter per tab: ' + tabsT.join(' '));
   await p.keyboard.press('Escape'); await p.waitForTimeout(100);
   ok(!(await tips()).length, 'Esc ends them');
-  await p.keyboard.press('Alt'); await p.waitForTimeout(150);
-  const names = await p.$$eval('.hdr-groups button.grp', s => s.map(x => x.textContent)), all = ['File', ...names];
-  const letter = tabLetters(all)[all.indexOf('Add-ins')];
-  await p.keyboard.press(letter.toLowerCase()); await p.waitForTimeout(300);
-  ok(await p.getAttribute(T('ribbon'), 'data-group') === 'addins' && await p.getAttribute('.keytips', 'data-stage') === 'cmds', 'the letter opens the tab and shows the command codes');
-  await p.keyboard.press('1'); await p.waitForTimeout(800);
-  ok(!(await tips()).length && await p.locator(T('ws-win-F171')).count() === 1, 'the code runs the command (Store window)');
-  await p.click(T('ws-close-' + await p.$eval(T('ws-win-F171') + ', [data-testid^="ws-win-"]', e => e.dataset.testid.slice(7)))); await p.waitForTimeout(200);
+  const tabKey = async (id) => {
+    const tabs = await p.locator(T('rb-file') + ', .hdr-groups button.grp').evaluateAll(elements => elements
+      .filter(element => element.getClientRects().length)
+      .map(element => ({ id: element.dataset.testid, label: element.textContent })));
+    const index = tabs.findIndex(tab => tab.id === id);
+    if (index < 0) throw new Error('Missing visible key-tip tab ' + id);
+    return tabLetters(tabs.map(tab => tab.label))[index].toLowerCase();
+  };
+  await p.keyboard.press('Alt');
+  await p.keyboard.press(await tabKey('hdr-group-schedule'));
+  await p.locator('.keytips[data-stage="cmds"]').waitFor();
+  ok(await p.getAttribute(T('ribbon'), 'data-group') === 'schedule', 'the letter opens Schedule and shows its command codes');
+  const commands = await p.locator('.ribbon .rb-cmd:not(:disabled), .ribbon .as-step, .ribbon .as-v').evaluateAll(elements => elements
+    .filter(element => element.getClientRects().length)
+    .map(element => element.dataset.testid));
+  const calendarKey = keyCodes(commands.length)[commands.indexOf('rb-f-F03')];
+  if (!calendarKey) throw new Error('Missing Calendar ribbon command');
+  for (const key of calendarKey.toLowerCase()) await p.keyboard.press(key);
+  await p.getByTestId('ws-win-F03').waitFor();
+  ok(!(await tips()).length, 'the command code opens Calendars');
+  await p.getByTestId('ws-close-F03').click();
+  await p.keyboard.press('Alt');
+  await p.keyboard.press(await tabKey('hdr-group-addins'));
+  await p.getByTestId('f171-nav').waitFor();
+  ok(!(await tips()).length, 'the Add-ins tab code opens the Store page');
   await p.keyboard.press('Alt+i'); await p.waitForTimeout(200);
   ok(!(await tips()).length, 'Alt+I still only toggles the inspector');
 

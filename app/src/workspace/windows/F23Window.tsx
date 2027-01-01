@@ -71,13 +71,18 @@ export default function F23Window({ api, props }: WinWindowProps) {
       if (cp && app.projApi) {
         // a changed data date on a saved version: Apply creates the next version at that date and keeps this one as it is
         const nextVer: any = !!(d.newVer && cut && d.dataDate && d.dataDate !== cut.cutoff_date);
-        if (nextVer) { const c = await app.projSaveVersion(cp.cutoffId); if (!c) return; }
+        if (nextVer) {
+          const c = await app.projNewUpdate(cp.cutoffId, { cutoff_date: d.dataDate, notes: d.notes });
+          if (!c) return;
+        }
         if (d.name !== (row && row.name)) await app.projApi.patchProject(cp.id, { name: d.name });
         if (rowName) { app.project.name = d.name; app.setState({ customName: d.name }); }
-        if (d.code && d.code.toUpperCase() !== cp.code || d.notes !== ((cut && cut.notes) || '')) await app.projSaveNavMeta(cp.id, d.code.toUpperCase() !== cp.code ? { code: d.code } : null, cp.cutoffId, d.notes !== ((cut && cut.notes) || '') ? d.notes : null);
+        const code = d.code && d.code.toUpperCase() !== cp.code ? { code: d.code } : null;
+        const notes = !nextVer && d.notes !== ((cut && cut.notes) || '') ? d.notes : null;
+        if (code || notes !== null) await app.projSaveNavMeta(cp.id, code, cp.cutoffId, notes);
         const body: any = {};
         if (!nextVer && d.label && d.label !== cp.label) body.label = d.label;
-        if (d.dataDate && cut && d.dataDate !== cut.cutoff_date) body.cutoff_date = d.dataDate;
+        if (!nextVer && d.dataDate && cut && d.dataDate !== cut.cutoff_date) body.cutoff_date = d.dataDate;
         if (Object.keys(body).length) await app.projPatchCutoff(cp.cutoffId, body);
         await app.projLoad();
       }

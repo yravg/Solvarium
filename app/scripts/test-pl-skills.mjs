@@ -19,7 +19,7 @@ import { loeLoading, hasLoadedLOE } from '../src/workspace/logic/loeLoading.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ok ' + m); };
 const spawn = nodeSkillWorker;
-const run = (code, o = {}) => runSkill({ code, project: o.project || E.buildConstruction(), config: o.config || {}, budgetMs: o.budgetMs || 3000 }, {}, { spawn, graceMs: o.graceMs ?? 400 });
+const run = (code, o = {}) => runSkill({ code, project: o.project || E.buildConstruction(), config: o.config || {}, budgetMs: o.budgetMs || 3000 }, o.hooks, { spawn, graceMs: o.graceMs ?? 400 });
 
 // ---------------------------------------------------------------- AST-008 / SKL-002 / AGT-001: the sandbox
 {
@@ -45,10 +45,15 @@ const run = (code, o = {}) => runSkill({ code, project: o.project || E.buildCons
   ok(Date.now() - t0 < 2500, 'the wall-clock budget ended a never-returning skill within ' + (Date.now() - t0) + ' ms');
   const none = await run('while (true) {}', { budgetMs: 150, graceMs: 100 }).promise;
   ok(!none.ok && /no result/.test(none.error), 'a skill with no result before the budget is a visible error, not a silent empty');
-  const h = run('let i = 0; while (true) { i++; if (i % 100000 === 0) ctx.report({ i }); }', { budgetMs: 5000 });
-  await new Promise(r => setTimeout(r, 300));
+  let reportReady;
+  const reported = new Promise(resolve => { reportReady = resolve; });
+  const h = run('let i = 0; while (true) { i++; if (i % 100000 === 0) ctx.report({ i }); }', {
+    budgetMs: 5000,
+    hooks: { onBest: reportReady },
+  });
+  const best = await Promise.race([reported, h.promise.then(() => null)]);
   const c0 = Date.now(); h.cancel(); const c = await h.promise;
-  ok(c.status === 'cancelled' && c.ok && c.result && Date.now() - c0 < 1000, 'cancel returns the best so far within 1 s');
+  ok(best && c.status === 'cancelled' && c.ok && c.result.i >= best.i && Date.now() - c0 < 1000, 'cancel returns the best so far within 1 s');
   const crash = await run('ctx.report({ best: 1 }); throw new Error("late failure")').promise;
   ok(crash.status === 'error' && crash.result && crash.result.best === 1 && /late failure/.test(crash.error), 'a late crash keeps the best so far and says why');
 }

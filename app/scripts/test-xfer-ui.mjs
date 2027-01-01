@@ -3,13 +3,14 @@
 // which answers /api/auth/me and the transport routes by calling the REAL handlers of server/transport.mjs against a fake FTP server and a fake ssh2 written in
 // scripts/lib-fake-transport.mjs (127.0.0.1 only, no real server). Covers: needs-server message, Passive / Active toggle, session-only password, FTP test + upload,
 // failed sign-in without echo, SFTP host key fetch / pin / changed key / forget, Distribution over FTP, folder fallback to download, e-mail locked.
-// Usage: SCHEDMATE_TARGETS_FILE=<scratch> npx vite --port 33147, then  UI_URL=http://localhost:33147 node scripts/test-xfer-ui.mjs   (PLAYWRIGHT_BROWSERS_PATH set like the other UI suites)
+// Usage: export SCHEDMATE_TARGETS_FILE=<scratch>, then start Vite on 33147 and pass UI_URL=http://localhost:33147 to this suite.
 import { chromium } from 'playwright';
 import { ftpUpload, sftpUpload } from '../../server/transport.mjs';
 import { PW, FP, FP2, fakeFtp, fakeSsh2 } from './lib-fake-transport.mjs';
 import { fpLabel } from '../src/io/transportClient.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33147';
+if (!process.env.SCHEDMATE_TARGETS_FILE) throw new Error('Start Vite and this suite with SCHEDMATE_TARGETS_FILE set to a disposable path.');
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + got : '')); if (!c) fails++; };
 const T = (id) => '[data-testid="' + id + '"]';
@@ -21,17 +22,19 @@ let hostKey = FP;
 
 async function newPage({ stub = true, folderApi = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   if (!folderApi) await ctx.addInitScript(() => { delete window.showDirectoryPicker; });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
   if (stub) {
     const reply = async (r, fn) => { const b = r.request().postDataJSON(); posts.push(b); try { await r.fulfill({ json: await fn(b) }); } catch (e) { await r.fulfill({ status: e.status || 500, json: { error: e.message } }); } };
-    await pg.route('**/api/auth/me', r => r.fulfill({ json: { user: { id: 1, email: 'ana@example.test', name: 'Ana' }, orgs: [{ id: 1, name: 'Synthetic Org', role: 'owner' }] } }));
+    await pg.route('**/api/auth/me', r => r.fulfill({ json: { admin: true, user: { id: 1, email: 'ana@example.test', name: 'Ana' }, orgs: [{ id: 1, name: 'Synthetic Org', role: 'owner' }] } }));
     await pg.route('**/api/orgs/1/transport/status', r => r.fulfill({ json: { ftp: true, sftp: true } }));
     await pg.route('**/api/orgs/1/transport/ftp', r => reply(r, b => ftpUpload(b, { allowPrivate: true })));
     await pg.route('**/api/orgs/1/transport/sftp', r => reply(r, b => sftpUpload(b, { allowPrivate: true, ssh2: fakeSsh2(hostKey, sshSeen) })));
+  } else {
+    await pg.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' }));
   }
   return pg;
 }
@@ -77,6 +80,7 @@ try {
   await openTargets(pg);
   await pg.click('[data-testid^="f67-tg-row-"]');
   await pg.waitForSelector(T('f67-up'));
+  await pg.getByTestId('f67-up-off').waitFor({ state: 'detached' });
   ok(await pg.locator(T('f67-up-off')).count() === 0, 'with a signed-in organisation and the connector on, nothing blocks the upload');
   ok(/Active/.test(await text(pg, 'f67-up-mode')), 'the Upload section shows the saved mode');
   ok(await pg.locator(T('f67-up-test')).isDisabled() && await pg.locator(T('f67-up-project')).isDisabled(), 'no password typed: Test and Upload stay disabled');
@@ -222,6 +226,10 @@ try {
   await pg.goto(BASE + '/ws-harness.html?f=F74');
   await pg.waitForSelector('[data-ws-harness] .c11', { timeout: 30000 });
   await pg.click(T('f74-demo')); await pg.waitForSelector(T('f74-user-u1'));
+  const gate = pg.getByTestId('login-gate');
+  await gate.getByTestId('login-user').selectOption('u1');
+  await gate.getByTestId('login-submit').click();
+  await gate.waitFor({ state: 'hidden' });
   await pg.evaluate(() => { const a = window.__wsApi, x = a.ext('F74'); a.setExt('F74', { ...x, org: { ...x.org, users: x.org.users.map(u => (['u1', 'u2', 'u3'].includes(u.id) ? { ...u, addressOut: u.email, addressIn: u.email } : u)) } }, 'test addresses'); });
   await pg.click(T('f74-tab-dist'));
   await pg.click(T('f74-trpick-folder'));
@@ -230,7 +238,7 @@ try {
   pg.on('download', d => downloads.push(d.suggestedFilename()));
   await pg.click(T('f74-dist-write')); await pg.waitForTimeout(1500);
   ok(downloads.length === 3 && downloads.every(n => /\.schedmate\.json$/.test(n)), 'three package files were downloaded: ' + downloads.join(', '));
-  ok(/needs the SchedMate server/.test(await text(pg, 'f74-tr-ftp')) && await pg.locator(T('f74-trpick-ftp')).isDisabled(), 'FTP is locked with its reason when no server answers');
+  ok(/needs the Solvarium server/.test(await text(pg, 'f74-tr-ftp')) && await pg.locator(T('f74-trpick-ftp')).isDisabled(), 'FTP is locked with its reason when no server answers');
   await pg.context().close();
 
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

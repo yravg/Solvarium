@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import { SCRIPTS, neededChars } from './font-subsets-shared.mjs';
 import faces from '../src/i18n/fonts.gen.ts';
 import { loaderId, LOADERS, perfAliases } from '../perf.config.mjs';
@@ -34,9 +35,19 @@ ok(!perfAliases(false).some(a => String(a.replacement).replace(/\\/g, '/').endsW
 if (process.env.SINGLE_HTML) {
   console.log('== single-file page');
   const html = readFileSync(process.env.SINGLE_HTML, 'utf8');
-  ok(!/import\("\.\/[^"]+\.js"\)/.test(html), 'no import() of a separate chunk file is left');
-  ok(['ja', 'zh-CN', 'hi', 'bn', 'ar', 'ur'].every(c => html.includes('"' + c + '-')), 'the locale tables are inline');
-  ok(faces.every(f => html.includes(f.b64.slice(0, 64))), 'every font face is inline');
+  const match = /var __SM_PAYLOAD__ = (\{.*?\});\n/s.exec(html);
+  ok(Boolean(match), 'the single file carries its gzip payload');
+  const payload = match ? JSON.parse(match[1]) : null;
+  const content = payload ? [payload.main, ...Object.values(payload.chunks)]
+    .map(data => gunzipSync(Buffer.from(data, 'base64')).toString('utf8')).join('\n') : '';
+  const locales = ['ja', 'zh-CN', 'hi', 'bn', 'ar', 'ur', 'fr', 'es', 'pt', 'ru'];
+  const keys = ['agent.preset_cleanse', 'agent.preset_fragnet', 'agent.preset_monthly'];
+  ok(Boolean(content) && !/import\(["']\.\/[^"']+\.js["']\)/.test(content), 'no import() of a separate chunk file is left in the decoded bundle');
+  ok(locales.every(locale => {
+    const strings = JSON.parse(readFileSync(join(app, 'src/i18n', locale + '.json'), 'utf8'));
+    return keys.every(key => typeof strings[key] === 'string' && content.includes(JSON.stringify(strings[key])));
+  }), 'the decoded bundle contains translated entries from all ten locale tables');
+  ok(faces.every(f => content.includes(f.b64)), 'every complete font face is inline');
 }
 console.log(fails ? fails + ' FAILED' : 'all passed');
 process.exit(fails ? 1 : 0);

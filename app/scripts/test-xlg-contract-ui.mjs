@@ -24,7 +24,7 @@ const text = (pg, id) => pg.innerText(T(id));
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 
   // --- F130
   let pg = await open(ctx, 'F130');
@@ -93,6 +93,7 @@ try {
 
   // --- F133
   pg = await open(ctx, 'F133');
+  await pg.getByTestId('f133-c-C-11').waitFor();
   const sum = async () => Promise.all(['pass', 'warn', 'fail', 'open'].map((k) => pg.innerText(T('f133-sum-' + k) + ' b')));
   ok(JSON.stringify(await sum()) === JSON.stringify(['15', '3', '2', '2']), 'XLG-183/184: 15 pass, 3 warn, 2 fail, 2 open of 22', await sum());
   ok(/22 d/.test(await text(pg, 'f133-c-C-11')) && /fail/.test(await text(pg, 'f133-c-C-11')), 'XLG-183: C-11 fails PD-03 at 22 d');

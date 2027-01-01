@@ -58,12 +58,12 @@ function Rows({ r, t }: any) { // what the card holds, as rows
   );
 }
 
-export default function F207Window({ api }: WinWindowProps) { // another project opened while the screen is open: start again with that project's own saved layout
+export default function F207Window({ api, win }: WinWindowProps) { // another project opened while the screen is open: start again with that project's own saved layout
   const D: any = useData(api);
-  return <Pipeline key={D.key} api={api} D={D} />;
+  return <Pipeline key={D.key} api={api} D={D} inWorkArea={win?.mode === 'dock' && win?.zone === 'home'} />;
 }
 
-function Pipeline({ api, D }: any) {
+function Pipeline({ api, D, inWorkArea }: any) {
   const t: any = api.t;
   const pf: any = React.useMemo(() => api.prefs('F207'), []);
   React.useEffect(() => { try { if (typeof localStorage !== 'undefined') localStorage.removeItem('airl.ws.F207.mode'); } catch (e: any) { bestEffort('storage blocked: the old per-window mode key stays, unread')(e); } }, []); // #37's per-window Simple | Full is gone (owner, option B): drop its stored choice
@@ -80,7 +80,7 @@ function Pipeline({ api, D }: any) {
   const [snap, setSnap] = React.useState(init.snap !== false);
   const [revd, setRevd] = React.useState(init.revd || []);
   const [cmt, setCmt] = React.useState(init.cmt || {});
-  const [pinOn, setPinOn] = React.useState(() => pf.get('pin', true) !== false);
+  const [pinOn, setPinOn] = React.useState(() => pf.get('pin', !inWorkArea) !== false);
   const [paneOn, setPaneOn] = React.useState(false); // off by default (spec)
   const [paneTab, setPaneTab] = React.useState('det');
   const [focus, setFocus] = React.useState(false);
@@ -100,6 +100,7 @@ function Pipeline({ api, D }: any) {
   const [toast, setToast] = React.useState('');
   const [cmtFocus, setCmtFocus] = React.useState<any>(null);
   const sizeRef: any = React.useRef({ w: 800, h: 500 });
+  const initialWorkAreaFit = React.useRef(inWorkArea && !init.view);
   const root: any = React.useRef(null);
   const toastT: any = React.useRef(0);
   const say: any = (msg: any) => { setToast(msg); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(''), 3200); };
@@ -130,6 +131,12 @@ function Pipeline({ api, D }: any) {
   const flaggedN: any = gate.flagged, reviewedN: any = gate.flagged - gate.left;
 
   const setView: any = (v: any) => setViewS((old: any) => (typeof v === 'function' ? v(old) : v)); // view and canvas actions
+  const setCanvasSize = (size: { w: number; h: number }) => {
+    sizeRef.current = size;
+    if (!initialWorkAreaFit.current || layout !== 'free' || size.w <= 0 || size.h <= 0) return;
+    initialWorkAreaFit.current = false;
+    setViewS(P.fitView(pos, size.w, size.h));
+  };
   const fit: any = () => { if (layout !== 'free') return; setView(P.fitView(pos, sizeRef.current.w, sizeRef.current.h)); };
   const zoomBy: any = (k: any) => setView((v: any) => P.zoomAt(v, k, sizeRef.current.w / 2, sizeRef.current.h / 2));
   const snapState: any = () => ({ pos, added });
@@ -287,7 +294,7 @@ function Pipeline({ api, D }: any) {
   const c: any = { // the context handed to the canvas and the panes
     g, rs, t, pos, view, layout, sel, vf, snap, revd, cmt, cmtFocus, hereId: toRun.length ? [...toRun].sort((a: any, b: any) => a.st - b.st)[0].id : null,
     setSel: (x: any) => setSel(x), setView, setVf, commitPos, alignSel, zoomBy, fit, undo: doUndo, redo: doRedo, canUndo: hist.u.length > 0, canRedo: hist.r.length > 0,
-    quick: quickAt, ctxMenu, legendOpen, closeLegend: () => setLegendOpen(false), setSizeRef: (s: any) => { sizeRef.current = s; },
+    quick: quickAt, ctxMenu, legendOpen, closeLegend: () => setLegendOpen(false), setSizeRef: setCanvasSize,
     running, lastRun: rs.runs[0] || null,
     pick, openTab, showPane, toggleRev, addCmt, delCmt, copy, paneTab, setPaneTab, closePane: () => setPaneOn(false), closePin: () => { setPinOn(false); pf.set('pin', false); },
   };

@@ -155,7 +155,7 @@ export default function F131Window({ api, props }: F131WindowProps) {
               <Kpi label={t('ws.xlgcd.m_used')} value={pct(cur.used)} sub={t('ws.xlgcd.vs_prog', { p: pct(cur.progress) })} />
               <Kpi label={t('ws.xlgcd.spread')} value={spread.spread == null ? '—' : spread.spread + ' d'} sub={spread.earliest ? dmy(spread.earliest) + ' – ' + dmy(spread.latest) : ''} testid="f131-spread" />
             </div>
-            <table className="c4-tbl"><tbody>{cur.forecasts.map((f) => { const s = contract.sources.find((x) => x.id === f.source); return (
+            <table className="c4-tbl"><thead><tr><th scope="col">{t('ws.xlgcd.h_source')}</th><th scope="col">{t('ws.xlgcd.p_finish')}</th><th scope="col">{t('ws.xlgcd.m_float')}</th><th scope="col">{t('ws.xlgcd.x_basis')}</th></tr></thead><tbody>{cur.forecasts.map((f) => { const s = contract.sources.find((x) => x.id === f.source); return (
               <tr key={f.source}><td>{s?.label}</td><td className="n">{dmy(f.finish)}</td><td className="n">{signed(f.float)}</td><td className="c4-stamp">{s?.stamp}</td></tr>); })}</tbody></table>
           </Sec>
           <Sec title={t('ws.xlgcd.path_title', { src: target ? t('ws.xlgcd.open_src') : (contract.sources.find((s) => s.id === 'p6') || { label: '' }).label || '' })} testid="f131-path">
@@ -167,7 +167,7 @@ export default function F131Window({ api, props }: F131WindowProps) {
           </Sec>
         </div>
         <Sec title={t('ws.xlgcd.ifc_title')} testid="f131-ifc">
-          <table className="c4-tbl"><tbody>
+          <table className="c4-tbl"><thead><tr><th scope="col">{t('ws.xlgcd.x_item')}</th><th scope="col">{t('ws.xlgcd.x_due')}</th><th scope="col">{t('ws.xlgcd.l_status')}</th></tr></thead><tbody>
             {ifc.interchange ? <tr data-testid="f131-rft"><td>{t('ws.xlgcd.ifc_rft', { l: ifc.interchange.label, o: ifc.interchange.other })}</td><td className="n">{dmy(ifc.interchange.rftDue)}</td>
               <td>{ifc.interchange.margin == null ? '—' : <Chip kind={ifc.interchange.margin < 0 ? 'bad' : 'good'}>{t('ws.xlgcd.margin', { n: ifc.interchange.margin })}</Chip>}</td></tr> : null}
             {ifc.storage ? <tr data-testid="f131-storage"><td>{t('ws.xlgcd.ifc_storage', { i: ifc.storage.item, n: ifc.storage.freeDays })}</td><td className="n">{dmy(ifc.storage.freeEnd)}</td>

@@ -1,3 +1,4 @@
+import { engineApi } from '../../../engine/engineApi.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import './quality.css';
@@ -134,6 +135,8 @@ export default function Benchmark({ ctx, compact }: { ctx: BenchCtx; compact?: b
   const [lib, setLib] = useState<BenchEntry[]>(() => (demo ? demoLibrary() : loadLibrary(store())));
   const [filter, setFilter] = useState<BenchFilter>(demo ? BENCHMARK.filter : { sector: null, contractor: null });
   const [runN, setRunN] = useState(0);
+  const [engineReady, setEngineReady] = useState(false);
+  useEffect(() => { void engineApi.load().then(() => setEngineReady(true)); }, []);
   const [more, setMore] = useState(false);
   const [adding, setAdding] = useState(false); // add form open
   const [clash, setClash] = useState<{ e: BenchEntry; old: BenchEntry } | null>(null); // { e, old }: same label + revision already stored
@@ -166,7 +169,7 @@ export default function Benchmark({ ctx, compact }: { ctx: BenchCtx; compact?: b
     if (g.blocked) return { blocked: g.blocked as { ids: string[] } };
     const s = scheduleOf(ctx.project, ctx.cpm);
     return { s, ...(benchValues(s, schemeOf(ctx) as any) as { values: Record<string, number | null>; counts: { hard: number; neg: number; float: number; pop: number } }) };
-  }, [fixed, ctx.project, ctx.cpm, runN]);
+  }, [fixed, ctx.project, ctx.cpm, runN, engineReady]);
   if (cur && 'blocked' in cur && cur.blocked) return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }} data-testid="benchmark-blocked"><b style={{ color: 'var(--bad-ink)' }}>{tr('quality.not_positioned_circular_logic')}</b> {cur.blocked.ids.join(' → ')} → {cur.blocked.ids[0]}.</div></div>;
 
   const liveCur = cur && !('blocked' in cur) ? cur : null;

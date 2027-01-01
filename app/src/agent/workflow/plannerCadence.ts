@@ -15,7 +15,7 @@ import { packById, detectIndustry } from '../industry/index.ts';
 import { runUpdate, updateCycle, outOfSeq } from '../update/periodUpdate.ts';
 import { planWhatIfs, exploreScenarios } from './explore.ts';
 import { runSimplePlaybook } from '../simplePlaybooks.ts';
-import { scheduleApi } from '../scheduleApi.ts';
+import { cpmWithHostEngine, detachedPlannerScheduleApi } from '../scheduleApi.ts';
 import { halfStep, planChanges } from '../../analysis/forensics/halfStep.ts';
 import { tiaRun } from '../../analysis/forensics/tia.ts';
 import { registerTotals, ldDate, calOf } from '../../analysis/forensics/eot.ts';
@@ -93,7 +93,7 @@ export async function runDailyPlannerWork({ E, project, startDate, fieldNotes }:
     return { ok: false, code: 'NO_PROJECT', error: 'Daily planner cadence requires a valid project with activities.' };
   }
   const day0 = startDate || project.startDate || '2024-01-08';
-  const cpm = E.solveCPM(project);
+  const cpm = cpmWithHostEngine(E, project);
   if (!cpm || !cpm.ok) return { ok: false, code: 'CPM_FAILED', error: (cpm && cpm.error) || 'CPM failed to solve.' };
 
   const dd: number = Number.isFinite(project.dataDate) ? project.dataDate : 0;
@@ -138,7 +138,7 @@ export async function runDailyPlannerWork({ E, project, startDate, fieldNotes }:
     } else {
       tgt.dur = Math.max(1, (tgt.dur || 1) + parsed.delta);
     }
-    const next = E.solveCPM(simProj);
+    const next = cpmWithHostEngine(E, simProj);
     const delta = next && next.ok ? Math.round(next.makespan - cpm.makespan) : 0;
     return {
       note,
@@ -156,8 +156,8 @@ export async function runDailyPlannerWork({ E, project, startDate, fieldNotes }:
   });
 
   // Daily logic hygiene, OOS & WASM/AIRL leveling check
-  const schedule = scheduleApi({ E, levelPlan: (ord: any, p: any) => E.airl(p, ord), levelPlanAsync: async (ord: any, p: any) => E.airl(p, ord) });
-  const order = E.makeOrder(project, 'LST');
+  const schedule = detachedPlannerScheduleApi(E);
+  const order = schedule.order(project, 'LST');
   const logicPb = await runSimplePlaybook('pb-logic', { project, cpm, schedule, order, startISO: day0 });
   const levelPb = await runSimplePlaybook('pb-level', { project, cpm, schedule, order, startISO: day0 });
   const oosIds = [...outOfSeq({ project, byId: new Map(project.activities.map((a: any) => [a.id, a])) })];
@@ -194,7 +194,7 @@ export async function runWeeklyPlannerWork({ E, versions, activeIndex }: WeeklyP
   const current = versions[idx];
   const day0 = current.startDate || current.project.startDate || '2024-01-08';
 
-  const cpm = E.solveCPM(current.project);
+  const cpm = cpmWithHostEngine(E, current.project);
   if (!cpm || !cpm.ok) return { ok: false, code: 'CPM_FAILED', error: 'Current version failed CPM.' };
 
   const period = runUpdate({ baseline, previous, current });
@@ -234,8 +234,8 @@ export async function runWeeklyPlannerWork({ E, versions, activeIndex }: WeeklyP
     })),
   };
 
-  const schedule = scheduleApi({ E, levelPlan: (ord: any, p: any) => E.airl(p, ord), levelPlanAsync: async (ord: any, p: any) => E.airl(p, ord) });
-  const brief = await runSimplePlaybook('pb-brief', { project: current.project, cpm, schedule, order: E.makeOrder(current.project, 'LST'), startISO: day0 });
+  const schedule = detachedPlannerScheduleApi(E);
+  const brief = await runSimplePlaybook('pb-brief', { project: current.project, cpm, schedule, order: schedule.order(current.project, 'LST'), startISO: day0 });
 
   return {
     ok: true,
@@ -340,7 +340,7 @@ export async function runMonthlyPlannerWork({
   const cur = slice[slice.length - 1];
   const day0 = cur.startDate || cur.project.startDate || '2024-01-08';
 
-  const cpm = E.solveCPM(cur.project);
+  const cpm = cpmWithHostEngine(E, cur.project);
   if (!cpm || !cpm.ok) return { ok: false, code: 'CPM_FAILED', error: 'Current version failed CPM.' };
 
   // 1. Multi-period update cycle across all cutoffs up to active version

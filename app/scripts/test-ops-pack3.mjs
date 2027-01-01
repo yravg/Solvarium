@@ -77,6 +77,9 @@ test('fuzzy search matches Primavera P6, MS Project, and Spider Project aliases 
 
   const f9 = searchCommands('Calculate Schedule');
   assert.equal(f9[0]?.command.id, 'sched:cpm', 'Calculate Schedule resolves to sched:cpm');
+
+  assert.equal(searchCommands('Export XER')[0]?.command.screenId, 'F12', 'Export XER finds the Export screen');
+  assert.equal(searchCommands('Import XER')[0]?.command.screenId, 'F16', 'Import XER finds the Import wizard');
 });
 
 test('command execution context routes actions cleanly', () => {
@@ -96,6 +99,14 @@ test('command execution context routes actions cleanly', () => {
   const fp = COMMAND_REGISTRY.find((c) => c.id === 'analysis:float-paths');
   fp.execute(ctx);
   assert.equal(floatPathsOpened, true);
+
+  COMMAND_REGISTRY.find(c => c.id === 'file:import').execute(ctx);
+  assert.equal(opened, 'F16');
+  for (const id of ['file:export-xer', 'file:export-msp', 'file:export-slv', 'file:export-xlsx']) {
+    opened = null;
+    COMMAND_REGISTRY.find(c => c.id === id).execute(ctx);
+    assert.equal(opened, 'F12', id + ' falls back to the Export screen');
+  }
 
   clearRecentCommands();
   assert.deepEqual(getRecentCommands(), []);

@@ -63,6 +63,7 @@ export default function CalcIndicator({ app }) {
       <span ref={box} style={{ display: 'inline-flex' }}>
         <TermPopover term="incremental" app={app} testid="ws-sb-incr">
           <button type="button" className={'it lnk ws-incr' + (m.incrActive ? '' : ' inactive')} data-testid="ws-sb-incr" data-state={m.incrActive ? 'on' : incr ? 'inactive' : 'off'} aria-pressed={incr} aria-haspopup="dialog" aria-expanded={pop ? 'true' : 'false'}
+            title={incr && !m.incrActive ? tr('ws.sb.incr_inactive') : undefined}
             onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPop(x => (x ? false : { x: Math.max(8, Math.min(r.left, window.innerWidth - 332)), y: window.innerHeight - r.top + 6 })); }}>
             {tr('ws.sb.incr')} {incr ? tr('ws.sb.calc_on') : tr('ws.sb.calc_off')} <span className="nw">{tr('ws.bar.new')}</span>
           </button>

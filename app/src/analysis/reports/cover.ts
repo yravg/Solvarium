@@ -130,5 +130,5 @@ export function coverHtml(c: ReportCoverInput): { css: string; html: string } {
 export function withCover(page: string, c: ReportCoverInput | null | undefined): string {
   if (!c || typeof page !== 'string' || !page.includes('<body>')) return page;
   const { css, html } = coverHtml(c);
-  return page.replace('</head>', `<style>${css}</style></head>`).replace('<body>', '<body>' + html);
+  return page.replace('</head>', () => `<style>${css}</style></head>`).replace('<body>', () => '<body>' + html);
 }

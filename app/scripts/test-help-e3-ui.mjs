@@ -1,12 +1,13 @@
 // UI smoke for help wave E3 on the Riverside (1km road #5 demo) project through the dev harness: overtime objects in the F57 window, books in Data Transfer (F103).
 // Usage: UI_URL=http://127.0.0.1:33203 node scripts/test-help-e3-ui.mjs   (dev server up)
 import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
 const BASE = process.env.UI_URL || 'http://127.0.0.1:33203';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1560, height: 940 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -86,7 +87,11 @@ ok(/Assigned to \d+ activities/.test(await text('[data-testid="f11-msg"]')), 'th
 
 console.log('F74 / F75: Allow to open portfolio (619-620)');
 await openWin('F74');
-await pg.click('[data-testid="f74-demo"]'); await pg.waitForSelector('[data-testid="f74-user-table"]');
+await pg.getByTestId('f74-demo').click();
+await pg.getByTestId('login-user').selectOption('u1');
+await pg.getByTestId('login-submit').click();
+await pg.getByTestId('login-gate').waitFor({ state: 'hidden' });
+await pg.getByTestId('f74-user-table').waitFor();
 const uid = await pg.evaluate(() => window.__wsApi.ext('F74').org.users.find(u => u.role !== 'admin').id);
 await pg.uncheck('[data-testid="f74-openport-' + uid + '"]'); await pg.waitForTimeout(300);
 ok(await pg.evaluate((id) => window.__wsApi.ext('F74').org.users.find(u => u.id === id).openPortfolio === false, uid), 'the user table stores Open portfolio = No');
@@ -99,19 +104,35 @@ await pg.click('[data-testid="f74-up-tick-' + ph + '"]'); await pg.waitForTimeou
 ok(await pg.evaluate(([p, id, o]) => JSON.stringify(window.__wsApi.ext('F75').prog.managers[p]) === JSON.stringify([o, id]), [ph, uid, other]), 'Phases page: ticking a phase adds the user after the existing manager');
 await pg.click('[data-testid="f74-up-make-' + ph + '"]'); await pg.waitForTimeout(200);
 ok(await pg.evaluate(([p, id]) => window.__wsApi.ext('F75').prog.managers[p][0] === id, [ph, uid]) && await pg.isVisible('[data-testid="f74-up-resp-' + ph + '"]'), 'Responsible button puts the user first');
-const orgJson = await pg.evaluate(() => JSON.stringify(window.__wsApi.ext('F74').org));
-await openWin('F75');
-await pg.evaluate(async ([o, id]) => { const LG = await import('/src/workspace/logic/loginGate.js'), org = JSON.parse(o); org.security = { ...org.security, loginRequired: true }; const app = window.__wsApp; LG.startSession(String((app.gtProjectKey && app.gtProjectKey()) || (app.project && app.project.name) || ''), org.users.find(x => x.id === id)); window.__wsApi.setExt('F74', { org }, 'test'); }, [orgJson, uid]);
+await pg.evaluate(() => {
+  window.__wsApp.wsCloseAll();
+  window.__wsApp.wsOpen('F75');
+});
+await pg.getByTestId('ws-win-F75').waitFor();
+await pg.getByTestId('login-switch').click();
+await pg.getByTestId('login-user').selectOption(uid);
+await pg.getByTestId('login-submit').click();
+await pg.getByTestId('login-gate').waitFor({ state: 'hidden' });
 await pg.waitForSelector('[data-testid="f75-noopen"]', { timeout: 10000 });
 ok(true, 'the portfolio shows the user table refusal for that user');
 
 console.log('F48 + F103: new books move into the project');
 const sel = (id) => '[data-testid="' + id + '"]';
-await pg.goto(BASE);
-await pg.waitForSelector('.gtop', { timeout: 60000 });
-await pg.evaluate(async () => { const m = await import('/src/projects/demo.ts'); return !!(await m.openDemoProject(window.__wsApp)); });
-if (await pg.locator(sel('login-gate')).count()) await pg.locator(sel('login-cancel')).evaluate(el => el.click());
-await pg.waitForTimeout(5000);
+await pg.goto(new URL('/#tab=projects', BASE).href);
+await pg.getByTestId('ws-host').waitFor();
+await pg.waitForFunction(() => window.__wsApp?.whenStorageReady && window.__wsApp.state.ready);
+await pg.evaluate(() => window.__wsApp.whenStorageReady());
+const spiderFixture = process.env.SOLV_GANTT_ASSIGN_SPIDER_FIXTURE;
+if (!spiderFixture) throw new Error('Set SOLV_GANTT_ASSIGN_SPIDER_FIXTURE to the authorized original Spider 1km_road_5 JSON outside the repo');
+await pg.getByTestId('project-import-input').setInputFiles({
+  name: '1km_road_5.json', mimeType: 'application/json', buffer: readFileSync(spiderFixture),
+});
+const importTarget = pg.getByTestId('parent-prompt');
+const imported = pg.getByTestId('calc-chip');
+await importTarget.or(imported).first().waitFor({ timeout: 20000 });
+if (await importTarget.isVisible()) await pg.getByTestId('parent-new').click();
+await pg.waitForFunction(() => window.__wsApp.project.activities.some(activity => activity.id === 'drl'));
+await pg.evaluate(() => window.__wsApp.wsCloseAll());
 const newBook = async (code, kind) => {
   await pg.evaluate(() => window.__wsApp.wsOpen('F48', { tab: 'books' }));
   await pg.waitForSelector(sel('f48-newbook'), { timeout: 20000 });

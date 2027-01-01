@@ -121,18 +121,25 @@ export default async function u07b(h) {
   await pg.waitForTimeout(150);
   ok(!(await act('A13')).preds.some(l => l.id === 'A12'), 'Esc cancels a link drag');
 
-  // ---- an activity into the Agent composer ----
+  // ---- an activity into the docked Schedule Chat composer ----
   await app(() => window.__wsApp.setState({ selection: null }));
-  await pg.evaluate(async () => (await import('/src/workspace/logic/panels.js')).getPanels().patch('insp', { open: true })); // the dock closed above hosts the Agent composer
-  const comp = pg.locator('[contenteditable="true"]').first();
-  const hasComp = await comp.count();
-  if (hasComp) {
-    await pg.locator(T('gt-row-A14')).scrollIntoViewIfNeeded();
-    await pg.locator(T('gt-row-A14')).dragTo(comp, { sourcePosition: { x: 60, y: 10 } });
-    await pg.waitForTimeout(250);
-    ok(/#A14/.test(await comp.innerText()), 'dropping a row in the Agent message box inserts the mention: ' + (await comp.innerText()).trim());
-    ok(await order() === order0, 'and no row moved');
-  } else ok(false, 'the Agent composer is on screen');
+  await app(() => window.__wsApp.wsOpen('F217'));
+  await pg.getByTestId('chat-input').waitFor();
+  await app(() => {
+    const a = window.__wsApp;
+    a.wsDock(a.state.ws.groups.find(group => group.keys.includes('F217')).gid, 'right');
+  });
+  const comp = pg.getByTestId('ws-dock-right').getByTestId('chat-input');
+  await comp.waitFor();
+  ok(await comp.inputValue() === '', 'the docked Schedule Chat composer starts empty');
+  const row = pg.getByTestId('gt-row-A14');
+  await row.scrollIntoViewIfNeeded();
+  await row.dragTo(comp, { sourcePosition: { x: 60, y: 10 } });
+  const mention = await comp.inputValue();
+  ok(mention === '#A14 ', 'dropping the activity inserts exactly #A14 and its following space: ' + JSON.stringify(mention));
+  ok(await order() === order0, 'and no row moved');
+  await app(() => window.__wsApp.wsClose('F217'));
+  await comp.waitFor({ state: 'detached' });
 
   // ---- files: a viewer is refused with the reason, a planner gets the format named ----
   await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' }));
@@ -154,14 +161,14 @@ export default async function u07b(h) {
     const dt = new DataTransfer(); dt.items.add(new File(['ERMHDR\t8.4\nXX'], 'Riverside-update-4.xer'));
     document.body.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: 300, clientY: 300 }));
   });
-  await pg.waitForFunction(() => /Riverside-update-4\.xer: Primavera P6 XER/.test(document.body.innerText));
-  ok(true, 'a planner dropping a .xer: the format is named at once (Primavera P6 XER) before the preview');
+  await pg.waitForFunction(() => /Riverside-update-4\.xer: Classic Layout XER/.test(document.body.innerText));
+  ok(true, 'a planner dropping a .xer: the format is named at once (Classic Layout XER) before the preview');
   await pg.keyboard.press('Escape');
   // the window's own drop zone and file picker
   await app(() => window.__wsApp.wsOpen('U07'));
   await pg.waitForSelector(T('u07-file'), { state: 'attached' });
   await pg.setInputFiles(T('u07-file'), { name: 'plan.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":1}') });
-  await pg.waitForFunction(() => /plan\.json: Spider Project JSON/.test(document.body.innerText));
-  ok(true, 'Choose a file names the format too (Spider Project JSON)');
+  await pg.getByTestId('u07-msg').filter({ hasText: /plan\.json: SDPM Layout JSON/ }).waitFor();
+  ok(true, 'Choose a file names the format too (SDPM Layout JSON)');
   ok(await h.makespan() === base, 'the schedule is unchanged by a refused or failed import');
 }

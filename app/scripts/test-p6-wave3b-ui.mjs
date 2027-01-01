@@ -1,3 +1,4 @@
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -64,6 +65,7 @@ try {
   pg.on('console', (m) => { if (m.type() === 'error' && !/404|401|api\/auth/.test(m.text())) { console.error('CONSOLE:', m.text()); consoleErrors.push(m.text()); } });
   await pg.route('**/api/auth/me', (r) => r.fulfill({ status: 404, body: '' }));
 
+  await seedReturningPlanner(pg);
   await pg.goto(`${BASE}/#tab=gantt`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(1500);
   const fullBtn = pg.locator('button:has-text("Full")').first();

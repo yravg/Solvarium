@@ -11,12 +11,13 @@ import { stylePage, templateFor, design } from '../../../public/assets/reviewThe
 import { pagesFor, briefFor } from './pages.ts';
 import { presentation } from './presentation.ts';
 import { reviewPdf } from './pdf.ts';
-import { requireIoWasm, wasmSha256Hex } from '../../engine/ioWasmBridge.ts';
+import { preloadIoWasm, requireIoWasm, wasmSha256Hex } from '../../engine/ioWasmBridge.ts';
 
 const zip=(files: any)=>zipSync(files,{level:5,mtime:new Date(2000,0,1)});
 const binary=(v: any)=>typeof v==='string'?strToU8(v):v;
 export const maxBytes=96*1024*1024;
 export async function digest(bytes: any){
+  await preloadIoWasm();
   return requireIoWasm('digest', wasmSha256Hex(binary(bytes)));
 }
 const hashFiles=async (files: any)=>Object.fromEntries(await Promise.all(Object.entries(files).map(async ([key,bytes]: [string, any])=>[key,{bytes:(bytes as any).length,sha256:await digest(bytes)}])));
@@ -106,6 +107,7 @@ export const restylePack=(result: any,template: any)=>render(result.model.input,
 export async function rebuildPack(value: any){
   const bytes=value instanceof Uint8Array?value:new Uint8Array(value);
   need(bytes.length>0 && bytes.length<=maxBytes,'Select a valid case.json or scenario ZIP up to 96 MB.');
+  await preloadIoWasm();
   const archive=bytes[0]===80 && bytes[1]===75;
   const raw=archive?safeUnzip(bytes,{filter:f=>f.name==='case.json',maxEntryMB:96,maxMB:96})['case.json']:bytes;
   need(raw,'No case.json in this ZIP. Use a complete scenario pack.');

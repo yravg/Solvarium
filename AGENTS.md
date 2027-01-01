@@ -32,6 +32,8 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
+Generated reports, Reports Workspace and F47 on `yravg/redesign-solvarium-reports` (draft PR #311). Start with `docs/handoff/report-redesign.md` for exact Aside receipts and remaining gates. The current inventory has 1,191 suites. The complete Surface map and verified retirements leave 140 original IDs unresolved before integrating the new focused observations. Private references live at `~/.local/share/solvarium/report-research-library/`.
+
 Item 340, focused Aside verification in PR #312. Read `docs/handoff/focused-ui-preview.md` for the one-command loop, timing and release gates.
 
 Classic single-row header (1700–2199px) — read `docs/handoff/classic-strip.md`.

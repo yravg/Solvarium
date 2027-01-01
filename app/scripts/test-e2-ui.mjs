@@ -13,7 +13,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 if (!fs.existsSync(demo)) { console.log('SKIP: ' + demo + ' missing'); process.exit(0); }
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 2200, height: 1100 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 const pg = await ctx.newPage(); pg.setDefaultTimeout(10000);
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -245,6 +245,8 @@ const nAsg1 = await pg.locator('[data-testid="gantt-asg-row"]').count();
 ok(nAsg1 < nAsg0, 'Delete assignment removes the assignment rows: ' + nAsg0 + ' -> ' + nAsg1);
 
 console.log('Gantt team row and assignment menu items');
+await pg.evaluate(() => window.__wsApp.undo());
+await pg.waitForFunction(expected => document.querySelectorAll('[data-testid="gantt-asg-row"]').length === expected, nAsg0);
 await pg.waitForSelector('[data-testid="gantt-asg-row"][data-rowkey*="|t:"]:not([data-rowkey*="/"])');
 ok(true, 'the demo shows a team row');
 const teamRow = pg.locator('[data-testid="gantt-asg-row"][data-rowkey*="|t:"]:not([data-rowkey*="/"])').first();

@@ -18,7 +18,7 @@ const b = await chromium.launch();
 
 async function open(width, height, turn) {
   const ctx = await b.newContext({ viewport: { width, height } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const bodies = [];
   await ctx.route(/\/api\/(agents\/cli|fs\/)/, (route) => {
     const u = new URL(route.request().url()), json = (x) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
@@ -125,7 +125,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
 {
   console.log('\n— Home CLI: granted folders as extra read folders —');
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   let started = null;
   await ctx.route(/\/api\/(agents\/cli|fs\/)/, (route) => {
     const req = route.request(), u = new URL(req.url()), json = (x) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });

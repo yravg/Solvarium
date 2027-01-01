@@ -12,7 +12,6 @@ const tid = (id) => '[data-testid="' + id + '"]';
 const browser = await chromium.launch();
 const errors = [];
 const ctx = await browser.newContext({ viewport: { width: 1700, height: 1000 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 pg.on('pageerror', e => errors.push(e.message));
 const n = (sel) => pg.locator(sel).count();

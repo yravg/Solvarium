@@ -1,6 +1,7 @@
 // Cluster c03 UI smoke: every window of F06 F07 F22 F39 F52 F53 F55 F72 in a real Chromium, through the dev harness
 // (src/workspace/dev/harness.tsx) with the real App underneath. Edit -> commit -> numbers change -> undo works.
 // Usage: UI_URL=http://localhost:33113 PLAYWRIGHT_BROWSERS_PATH=... node scripts/test-ws-c03-ui.mjs [F06 F22 ...]
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 import * as E from '../src/engine/engine.js';
 import { linkFilter, beamOf } from '../src/workspace/logic/ganttPanes.js';
@@ -20,6 +21,7 @@ async function open(id, { props, w = 1500, h = 900, route } = {}) {
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push(m.text()); });
   pg.setDefaultTimeout(15000);
+  await seedReturningPlanner(pg);
   await pg.goto(BASE + (route || '/ws-harness.html') + '?f=' + id + (props ? '&props=' + encodeURIComponent(JSON.stringify(props)) : ''));
   await pg.waitForSelector('[data-ws-harness="' + id + '"] > *');
   await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready);
@@ -163,7 +165,9 @@ if (want('F07')) {
   // panes: legend, y-axis, close
   ok(await pg.locator('[data-testid="gantt-panel-legend-workload"]').count() === 1, 'F07: a pane has its own legend');
   ok(await pg.locator('[data-testid="gantt-panel-axis-workload"]').count() >= 2, 'F07: a pane has its own y-axis ticks');
-  ok(/60 px/.test(await txt(pg, '[data-testid="gantt-panel-workload"]')), 'F07: the pane shows its height');
+  const workload = pg.getByTestId('gantt-panel-workload');
+  ok(await workload.getByRole('separator').getAttribute('aria-valuenow') === '60' &&
+    Math.abs((await workload.boundingBox()).height - 60) <= 1, 'F07: the resize control reports the rendered 60 px height');
   await pg.click('[data-testid="gantt-panel-close-cost"]');
   ok(await pg.evaluate(() => !window.__wsApp.state.gantt.panels.includes('cost')), 'F07: the pane close button removes the pane');
   ok(await pg.locator('[data-testid="gantt-panel-eva"]').count() === 1, 'F07: the EVA pane says cost / has its note or series');
@@ -175,16 +179,34 @@ if (want('F07')) {
   await pg.waitForSelector('[data-testid="gantt-panel-trendscen"]');
   ok(/No scenarios/.test(await txt(pg, '[data-testid="gantt-panel-trendscen"]')) && /SP trend, 3 scenarios/i.test(await txt(pg, '[data-testid="gantt-panel-trendscen"]')), 'F07: the 3-scenarios trend pane says there are no scenarios yet');
   ok(/No Monte Carlo run on this version/.test(await txt(pg, '[data-testid="gantt-panel-trendmc"]')), 'F07: the Monte Carlo trend pane says there is no run on this version');
-  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/riskScenarios.ts'); window.__wsApi.commit(m.setDur(m.setDur(window.__wsApp.project, 'pes', 'A9', 20), 'opt', 'A9', 4), 'scenario values'); });
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="gantt-panel-legend-trendscen"] > *').length === 2);
-  ok(/Duration/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendscen"]')) && /Expenses/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendscen"]')), 'F07: with optimistic and pessimistic values the pane plots Duration and Expenses');
+  await pg.evaluate(async () => {
+    const { setDur } = await import('/src/workspace/logic/riskScenarios.ts');
+    const app = window.__wsApp;
+    const scenarios = setDur(setDur(app.project, 'pes', 'A9', 20), 'opt', 'A9', 4);
+    app.wsSetExt('F60', scenarios.ext.F60, 'scenario values');
+  });
+  const trend = pg.getByTestId('gantt-panel-trendscen');
+  const scenarioLegend = trend.getByTestId('gantt-panel-legend-item-trendscen');
+  await scenarioLegend.getByText('Duration', { exact: true }).waitFor();
+  ok(await scenarioLegend.count() === 2 && await scenarioLegend.getByText('Expenses', { exact: true }).isVisible() &&
+    await trend.locator('svg path[d^="M"][fill="none"]').count() >= 2, 'F07: with optimistic and pessimistic values the pane plots Duration and Expenses');
   // the success-probability trend pane (RSK-007): the F63 points of each stored version
   await pg.evaluate(() => window.__wsApp.gtSet('panels', ['trendprob']));
   await pg.waitForSelector('[data-testid="gantt-panel-trendprob"]');
   ok(/No success-probability trend/.test(await txt(pg, '[data-testid="gantt-panel-trendprob"]')) && /SP trend, success probability/i.test(await txt(pg, '[data-testid="gantt-panel-trendprob"]')), 'F07: the success-probability pane says there is no trend yet');
-  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/riskTargets.ts'), p = window.__wsApp.project, fixed = m.fixTargets(p, { prob: 75 }); window.__wsApi.commit({ ...p, ext: { ...(p.ext || {}), F63: { fixed, trends: m.recreateTrends([{ label: 'v1', project: p }, { label: 'v2', project: p }], fixed) } } }, 'trend points'); });
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="gantt-panel-legend-trendprob"] > *').length === 2);
-  ok(/Dates/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendprob"]')) && /Costs/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendprob"]')), 'F07: with stored points the pane plots Dates and Costs');
+  await pg.evaluate(async () => {
+    const { fixTargets, recreateTrends } = await import('/src/workspace/logic/riskTargets.ts');
+    const app = window.__wsApp;
+    const project = app.project;
+    const fixed = fixTargets(project, { prob: 75 });
+    const trends = recreateTrends([{ label: 'v1', project }, { label: 'v2', project }], fixed);
+    app.wsSetExt('F63', { fixed, trends }, 'trend points');
+  });
+  const probability = pg.getByTestId('gantt-panel-trendprob');
+  const probabilityLegend = probability.getByTestId('gantt-panel-legend-item-trendprob');
+  await probabilityLegend.getByText('Dates', { exact: true }).waitFor();
+  ok(await probabilityLegend.count() === 2 && await probabilityLegend.getByText('Costs', { exact: true }).isVisible() &&
+    await probability.locator('svg path[d^="M"][fill="none"]').count() >= 2, 'F07: with stored points the pane plots Dates and Costs');
   await pg.evaluate(() => window.__wsApp.gtSet('panels', []));
   // assignment rows
   await pg.waitForSelector('[data-testid="gt-asg-A4"]');
@@ -219,14 +241,28 @@ if (want('F07')) {
   await pg.locator('[data-testid="gantt-table-scroll"]').evaluate(e => { e.scrollLeft = 80; e.dispatchEvent(new Event('scroll')); });
   await pg.waitForFunction(() => window.__wsApp.state.gantt.tableX === 80);
   ok(true, 'F07: the table pane scrolls its columns with its own scrollbar');
-  await pg.mouse.dblclick(sp.x + sp.width / 2 - 150, box.y + 100);
-  await pg.waitForFunction((w) => Math.abs(document.querySelector('[data-testid="gantt-scroll"] [data-gt-table]').getBoundingClientRect().width - w) < 3 && !window.__wsApp.state.gantt.paneW, w0);
+  const movedRightDivider = await pg.getByTestId('gantt-splitter').boundingBox();
+  await pg.mouse.dblclick(movedRightDivider.x + movedRightDivider.width / 2, box.y + 100);
+  await pg.waitForFunction(() => {
+    const divider = document.querySelector('[data-testid="gantt-splitter"]');
+    const { paneW, tableX } = window.__wsApp.state.gantt;
+    const table = document.querySelector('[data-testid="gantt-scroll"] [data-gt-table]');
+    const max = Number(divider?.getAttribute('aria-valuemax'));
+    return table && max > 0 && !paneW && !tableX &&
+      Number(divider.getAttribute('aria-valuenow')) === max &&
+      Math.abs(table.getBoundingClientRect().width - max) < 3;
+  });
   ok(true, 'F07: double-click on the divider shows every column again');
+  const fittedRight = await pg.getByTestId('gantt-splitter').boundingBox();
   const spl = await pg.locator('[data-testid="gantt-splitter-l"]').boundingBox();
   await pg.mouse.move(spl.x + spl.width / 2, box.y + 100); await pg.mouse.down(); await pg.mouse.move(spl.x + spl.width / 2 - 100, box.y + 100, { steps: 6 }); await pg.mouse.up();
   await pg.waitForFunction(() => window.__wsApp.state.gantt.paneL > 0);
-  ok(Math.abs((await pg.locator('[data-testid="gantt-splitter"]').boundingBox()).x - sp.x + 100) < 3, 'F07: the middle divider narrows the left table pane (ID, Activity, Code); the right pane keeps its width');
-  await pg.mouse.dblclick(spl.x + spl.width / 2 - 100, box.y + 100);
+  const movedLeftDivider = await pg.getByTestId('gantt-splitter-l').boundingBox();
+  const movedRight = await pg.getByTestId('gantt-splitter').boundingBox();
+  ok(Math.abs(movedLeftDivider.x - spl.x + 100) < 3 &&
+    Math.abs((movedRight.x - movedLeftDivider.x) - (fittedRight.x - spl.x)) < 3,
+  'F07: the middle divider narrows the left table pane by 100 px and preserves the right pane width');
+  await pg.mouse.dblclick(movedLeftDivider.x + movedLeftDivider.width / 2, box.y + 100);
   await pg.waitForFunction(() => !window.__wsApp.state.gantt.paneL);
   ok(true, 'F07: double-click on the middle divider shows the left pane columns again');
   // palette
@@ -235,10 +271,16 @@ if (want('F07')) {
   await pg.waitForFunction(() => window.__wsApp.project.ext && window.__wsApp.project.ext.F07 && window.__wsApp.project.ext.F07.palette.critical === '#0000ff');
   ok(true, 'F07: a palette colour is saved on the project');
   await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; });
-  await pg.waitForFunction(() => { const r = document.querySelector('[data-testid="gt-row-A2"]'); const b = r && r.parentElement.children[1].querySelector('[data-testid^="gt-bar-"]'); return b && /rgb\(0, 0, 255\)/.test(b.style.background); });
+  const bar = pg.getByTestId('gt-bar-A2');
+  const expectedFill = (rgb) => pg.waitForFunction(color => {
+    const bar = document.querySelector('[data-testid="gt-bar-A2"]');
+    return bar && getComputedStyle(bar).backgroundColor === color;
+  }, rgb);
+  await bar.waitFor();
+  await expectedFill('rgb(0, 0, 255)');
   ok(true, 'F07: the critical bars take the project colour');
   await pg.evaluate(() => window.__wsApp.undo());
-  await pg.waitForFunction(() => { const r = document.querySelector('[data-testid="gt-row-A2"]'); const b = r && r.parentElement.children[1].querySelector('[data-testid^="gt-bar-"]'); return b && /rgb\(217, 72, 43\)/.test(b.style.background); });
+  await expectedFill('rgb(194, 65, 12)');
   ok(true, 'F07: Undo restores the default critical colour');
   // hammock encoding: a level-of-effort activity is drawn in hammock purple
   const hres = await pg.evaluate(() => { const a = window.__wsApp, p = a.project; return a.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A5' ? { ...x, kind: 'LOE' } : x)) }, 'LOE test').ok; });
@@ -337,7 +379,7 @@ if (want('F22')) {
     await pg.mouse.up();
     ok(await pg.evaluate(() => !window.__wsApp.project.activities.find(a => a.id === 'A9').cstr), 'F22: ... and changes nothing');
     // a plain click still selects (no accidental drag)
-    await pg.mouse.click(c2.x, c2.y);
+    await pg.getByTestId('gt-bar-A9').click();
     await pg.waitForFunction(() => window.__wsApp.state.selection === 'A9', null, { timeout: 3000 }).catch(() => {});
     ok(await pg.evaluate(() => window.__wsApp.state.selection === 'A9'), 'F22: a click without movement selects the row');
     await pg.evaluate(() => window.__wsApp.setState({ selection: null }));
@@ -369,6 +411,7 @@ if (want('F22')) {
     const t = await center(pg, '[data-testid="gt-bar-A21"]');
     await pg.mouse.move(h.x, h.y); await pg.mouse.down(); await pg.mouse.move(t.x, t.y, { steps: 8 });
     await pg.waitForSelector('[data-testid="gantt-linkline"]');
+    await pg.getByTestId('gantt-dragtip').filter({ hasText: /Link A18 → A21 · FS/ }).waitFor({ timeout: 3000 });
     ok(/Link A18 → A21 · FS/.test(await txt(pg, '[data-testid="gantt-dragtip"]')), 'F22: the link tip says "' + (await txt(pg, '[data-testid="gantt-dragtip"]')) + '"');
     await pg.mouse.up();
     await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A21').preds.some(l => l.id === 'A18'));
@@ -381,6 +424,7 @@ if (want('F22')) {
     const h2 = await center(pg, '[data-link-handle="A5"]'), t2 = await center(pg, '[data-testid="gt-bar-A12"]');
     await pg.keyboard.down('Shift');
     await pg.mouse.move(h2.x, h2.y); await pg.mouse.down(); await pg.mouse.move(t2.x, t2.y, { steps: 8 });
+    await pg.getByTestId('gantt-dragtip').filter({ hasText: /A5 → A12 · SS/ }).waitFor({ timeout: 3000 });
     ok(/A5 → A12 · SS/.test(await txt(pg, '[data-testid="gantt-dragtip"]')), 'F22: Shift while dragging makes it an SS link');
     await pg.mouse.up(); await pg.keyboard.up('Shift');
     await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A12').preds.some(l => l.id === 'A5' && l.type === 'SS'));
@@ -397,13 +441,20 @@ if (want('F22')) {
     ok(m.includes('Link refused') && m.includes('A14 → A12') && m.includes('Loop path: ' + loop.path.join(' → ')), 'F22: the loop is refused and named: "' + m.replace(/\n/g, ' ') + '"');
     ok(await pg.evaluate(() => !window.__wsApp.project.activities.find(a => a.id === 'A12').preds.some(l => l.id === 'A14')), 'F22: nothing was created');
     // a phase row is forbidden
-    const g = await pg.evaluate(() => { // the first phase row that shows inside the chart scroller (the first one can sit scrolled away behind the strip)
-      const sc = document.querySelector('[data-testid="gantt-scroll"]').getBoundingClientRect();
-      const r = [...document.querySelectorAll('[data-testid="gantt-group-row"]')].map(e => e.getBoundingClientRect()).find(b => b.top >= sc.top && b.bottom <= sc.bottom);
-      return { x: r.x, y: r.y, width: r.width, height: r.height };
-    });
     const h4 = await center(pg, '[data-link-handle="A9"]');
-    await pg.mouse.move(h4.x, h4.y); await pg.mouse.down(); await pg.mouse.move(g.x + 700, g.y + g.height / 2, { steps: 8 });
+    const g = await pg.evaluate(() => {
+      const sc = document.querySelector('[data-testid="gantt-scroll"]').getBoundingClientRect();
+      for (const row of document.querySelectorAll('[data-testid="gantt-group-row"][data-gkey]')) {
+        const rect = row.getBoundingClientRect();
+        const y = rect.top + rect.height / 2;
+        if (y <= sc.top || y >= sc.bottom) continue;
+        const x = Math.max(rect.left, sc.left) + 24;
+        if (document.elementFromPoint(x, y)?.closest('[data-gkey]') === row) return { x, y };
+      }
+      throw new Error('No exposed Gantt phase row for the drag target');
+    });
+    await pg.mouse.move(h4.x, h4.y); await pg.mouse.down(); await pg.mouse.move(g.x, g.y, { steps: 8 });
+    await pg.getByTestId('gantt-dragtip').filter({ hasText: /Phase row: no link/ }).waitFor({ timeout: 3000 });
     ok(await pg.evaluate(() => document.body.classList.contains('gt-forbidden')), 'F22: the cursor is "forbidden" over a phase row');
     ok(/Phase row: no link/.test(await txt(pg, '[data-testid="gantt-dragtip"]')), 'F22: the tip says "Phase row: no link"');
     await pg.mouse.up();
@@ -691,9 +742,15 @@ if (want('F39')) {
     await pg.keyboard.press('Alt+Digit2');
     await pg.waitForSelector('[data-testid="gt-row-A2"]');
     ok(await rowCount(pg) === 30, 'F39: Alt+2 shows level 2 (the activities)');
-    await pg.evaluate(() => window.__wsApp.setState(s => ({ gantt: { ...s.gantt, selGroup: 'Superstructure', expandLevel: null } })));
+    const phase = pg.getByTestId('gantt-group-row').filter({ hasText: 'Superstructure' });
+    await phase.locator('[data-gt-table] [title="▾ Superstructure"], [data-gt-table] [title="Superstructure"]').click();
+    await pg.getByTestId('gt-row-A14').waitFor({ state: 'hidden' });
     await pg.keyboard.press('Control+Shift+Equal');
-    await pg.waitForFunction(() => window.__wsApp.state.gantt.collapsed && window.__wsApp.state.gantt.collapsed.Superstructure === false);
+    await pg.getByTestId('gt-row-A14').waitFor();
+    await pg.waitForFunction(() => {
+      const { collapsed, selGroup } = window.__wsApp.state.gantt;
+      return !!selGroup && collapsed?.[selGroup] === false;
+    });
     ok(true, 'F39: Ctrl+Shift+ opens the next level of the selected phase');
     // reduced motion: no slide at all (let the slide of the previous step end first)
     await pg.waitForTimeout(500);
@@ -847,7 +904,8 @@ if (want('F52')) {
   ok(await pg.locator('[data-testid="f52-code"]').inputValue() === 'SIG_01', 'F52: a new signal opens a draft with the next free code');
   await pg.fill('[data-testid="f52-to-0"]', '8'); await pg.keyboard.press('Tab');
   await pg.waitForSelector('[data-testid="f52-errors"]');
-  ok(await pg.locator('[data-testid="f52-save"]').isDisabled(), 'F52: overlapping intervals show an error and Save stays off');
+  ok(/intervals overlap/.test(await txt(pg, '[data-testid="f52-errors"]')) &&
+    await pg.locator('[data-testid="f52-save"]').isDisabled(), 'F52: overlapping intervals show an error and Save stays off');
   await pg.fill('[data-testid="f52-to-0"]', '5'); await pg.keyboard.press('Tab');
   await pg.waitForSelector('[data-testid="f52-describe"]');
   await pg.click('[data-testid="f52-save"]');
@@ -879,7 +937,7 @@ if (want('F52')) {
   const marks = await pg.locator('[data-testid^="gt-sig-"]').count();
   ok(marks > 0, 'F52: the Gantt draws signal markers on the bars (' + marks + ')');
   const barColors = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="gt-bar-"]')].map(n => [n.dataset.testid.slice(7), getComputedStyle(n).backgroundColor]));
-  const red = barColors.filter(([, c]) => c === 'rgb(217, 72, 43)' || c === 'rgb(193, 62, 36)').length;
+  const red = barColors.filter(([, c]) => c === 'rgb(194, 65, 12)').length;
   ok(red > 0 && red <= nRed, 'F52: bars under the red band take the signal colour (' + red + ' of ' + nRed + ' with float below 2 wd)');
   ok(await pg.locator('[data-testid="gt-cell-sig"]').count() > 0, 'F52: the signal column shows in the table');
   await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
@@ -1073,6 +1131,13 @@ if (want('F55')) {
   const proj = E.buildConstruction(), cpm = E.solveCPM(proj);
   const crit = new Set(proj.activities.filter(a => cpm.TF[a.id] <= 0).map(a => a.id));
   const s = await open('F55', { w: 1900, h: 1000 }); const { pg } = s;
+  const rollupCosts = (kind, ids) => pg.evaluate(async ({ kind, ids }) => {
+    const { wbsTree, obsTree } = await import('/src/workspace/logic/diagrams.ts');
+    const { project } = window.__wsApp;
+    const cpm = window.__wsApi.cpm();
+    const model = kind === 'wbs' ? wbsTree(project, cpm) : obsTree(project, cpm, project.ext?.F55?.obs);
+    return ids.map(id => model.nodes.find(node => node.id === id)?.roll.cost ?? null);
+  }, { kind, ids });
   await pg.waitForSelector('[data-testid="dg-svg"]');
   // the Diagrams list
   const list = await pg.locator('[data-testid^="f55-d-"]').evaluateAll(n => n.map(x => [x.dataset.testid.slice(6), x.dataset.built, x.disabled, x.title]));
@@ -1168,7 +1233,11 @@ if (want('F55')) {
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-"]').length === 7);
   ok(true, 'F55: the WBS chart has the project and six phases');
   const svgText = await pg.evaluate(() => document.querySelector('[data-testid="dg-svg"]').textContent);
-  ok(/£103,720/.test(svgText) && /£12,180/.test(svgText) && /£23,180/.test(svgText), 'F55: phase boxes show the cost roll-up (£103,720 Groundworks, £12,180 Set-up, £23,180 Envelope)');
+  const phaseIds = ['wbs:Groundworks & foundations', 'wbs:Set-up & enabling', 'wbs:Envelope'];
+  const phaseCosts = await rollupCosts('wbs', phaseIds);
+  const phaseLabels = await Promise.all(phaseIds.map(id => pg.getByTestId('dg-box-' + id).locator('text').last().textContent()));
+  ok(phaseCosts.join() === '103720,12180,23180' && phaseLabels.join() === '£104k,£12k,£23k',
+    'F55: phase boxes show the abbreviated exact cost roll-ups (' + phaseCosts.join(', ') + ')');
   ok(/critical 4/.test(svgText) && /11 wd/.test(svgText), 'F55: ... the critical count and the duration');
   ok(await pg.locator('[data-testid^="dg-box-"][data-selected="1"]').count() === 2, 'F55: the root and the phase of the selected activity A12 are marked: the selection survived the switch');
   await pg.click('[data-testid="dg-box-wbs:Groundworks & foundations"]');
@@ -1182,16 +1251,26 @@ if (want('F55')) {
   ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F55.collapsed.wbs')).includes('wbs:root')), 'F55: collapsing the root hides the phases and is remembered (per user)');
   await pg.click('[data-testid="f55-expand"]');
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-"]').length === 7);
-  // export
+  // The export uses the same canonical abbreviated labels as the rendered scene.
+  const renderedLabels = await pg.locator('[data-testid^="dg-box-"]').evaluateAll(boxes =>
+    boxes.map(box => [box.getAttribute('data-box'), [...box.querySelectorAll('text')].map(text => text.textContent)]));
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f55-export"]')]);
   ok(/wbs-chart\.svg$/.test(dl.suggestedFilename()), 'F55: Export SVG downloads ' + dl.suggestedFilename());
   const fs = await import('node:fs'); const file = await dl.path(); const body = fs.readFileSync(file, 'utf8');
-  ok(body.startsWith('<svg') && (body.match(/<g data-id=/g) || []).length === 7 && /£103,720/.test(body), 'F55: the file is the chart: 7 boxes with the same numbers');
+  const exportedLabels = await pg.evaluate(svg => {
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    return [...doc.querySelectorAll('g[data-id]')].map(box =>
+      [box.getAttribute('data-id'), [...box.querySelectorAll('text')].map(text => text.textContent)]);
+  }, body);
+  ok(body.startsWith('<svg') && exportedLabels.length === 7 &&
+    JSON.stringify(exportedLabels) === JSON.stringify(renderedLabels), 'F55: the file is the chart: 7 boxes with the same labels and numbers');
   await shot(pg, 'F55-wbs');
   // OBS
   await pg.click('[data-testid="f55-view-obs"]');
-  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-"]').length === 7);
-  ok(/£92,620/.test(await pg.evaluate(() => document.querySelector('[data-testid="dg-svg"]').textContent)), 'F55: the OBS from resources shows the cost of LAB (£92,620)');
+  const labor = pg.getByTestId('dg-box-obs-LAB');
+  await labor.waitFor();
+  ok((await rollupCosts('obs', ['obs-LAB']))[0] === 92620 && await labor.locator('text').last().textContent() === '£93k',
+    'F55: the OBS from resources shows the cost of LAB (£92,620)');
   await pg.click('[data-testid="f55-obs-edit"]');
   await pg.waitForSelector('[data-testid="f55-obs-editor"]');
   ok(await pg.evaluate(() => window.__wsApp.project.ext.F55.obs.nodes.length === 7), 'F55: editing makes the structure explicit on the project (7 nodes)');
@@ -1206,7 +1285,8 @@ if (want('F55')) {
   await pg.selectOption('[data-testid="f55-obs-parent-obs-EXC"]', 'obs-n1');
   await pg.waitForFunction(() => window.__wsApp.project.ext.F55.obs.nodes.find(n => n.id === 'obs-EXC').parent === 'obs-n1');
   const grp = await pg.evaluate(() => [...document.querySelectorAll('[data-testid="dg-box-obs-n1"] text')].map(t => t.textContent).join(' '));
-  ok(/123,220/.test(grp), 'F55: a new group over LAB and EXC rolls up their cost (92,620 + 30,600 = 123,220): ' + grp.slice(0, 80));
+  ok((await rollupCosts('obs', ['obs-LAB', 'obs-EXC', 'obs-n1'])).join() === '92620,30600,123220' && /£123k/.test(grp),
+    'F55: a new group over LAB and EXC rolls up their cost (92,620 + 30,600 = 123,220): ' + grp.slice(0, 80));
   await pg.click('[data-testid="f55-obs-reset"]');
   await pg.waitForFunction(() => !(window.__wsApp.project.ext && window.__wsApp.project.ext.F55 && window.__wsApp.project.ext.F55.obs));
   ok(true, 'F55: Back to one node per resource removes the saved structure');

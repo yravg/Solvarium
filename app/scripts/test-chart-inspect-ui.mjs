@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
 
@@ -12,9 +13,13 @@ const { outputFiles } = await build({
     import '../src/dashboard/board.css';
     import Chart from '../src/dashboard/Chart.tsx';
     import { sampleResult } from '../src/dashboard/forms/sample.ts';
+    import { engineApi } from '../src/engine/engineApi.js';
+    import initWasm, * as wasm from '../src/engine/wasm/pkg/solvarium_wasm.js';
+    const rustReady = initWasm({ module_or_path: '/engine.wasm' }).then(() => engineApi.load(wasm));
     import { tokensOf } from '../src/dashboard/styles.ts';
     const root = createRoot(document.getElementById('root'));
-    window.draw = ({fixture, width = 660, zoom = 1, name = 'classic', format = {}, form = fixture}) => {
+    window.draw = async ({fixture, width = 660, zoom = 1, name = 'classic', format = {}, form = fixture}) => {
+      await rustReady;
       const look = { name, mode: name === 'classic' ? 'light' : 'dark', skin: 'sol' };
       window.marks = [];
       const desc = { form, title: fixture, options: { decimals: 1 }, format };
@@ -28,19 +33,25 @@ const { outputFiles } = await build({
     };` },
   bundle: true, write: false, outfile: 'chart.js', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
 });
+const wasmBytes = readFileSync(new URL('../src/engine/wasm/pkg/solvarium_wasm_bg.wasm', import.meta.url));
 const server = createServer((req, res) => {
+  if (req.url === '/engine.wasm') {
+    res.setHeader('Content-Type', 'application/wasm');
+    res.end(wasmBytes);
+    return;
+  }
   const file = outputFiles.find(f => f.path.endsWith(req.url) && req.url !== '/');
   res.setHeader('Content-Type', file ? req.url.endsWith('.js') ? 'text/javascript' : 'text/css' : 'text/html; charset=utf-8');
   res.end(file?.contents ?? '<link rel="stylesheet" href="/chart.css"><div id="root"></div><script src="/chart.js"></script>');
 });
 let browser;
 try {
-  server.listen(38511, '127.0.0.1'); await once(server, 'listening');
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
   browser = await chromium.launch();
   const page = await browser.newPage({ locale: 'en-GB' }), errors = [];
   page.setDefaultTimeout(4000);
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto('http://127.0.0.1:38511/');
+  await page.goto('http://127.0.0.1:' + server.address().port + '/');
   const hit = page.locator('.dshb-hit'), tip = page.getByRole('tooltip'), guide = page.locator('.dshb-guide');
   const draw = async options => {
     await page.mouse.move(0, 0);

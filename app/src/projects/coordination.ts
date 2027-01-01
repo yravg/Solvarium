@@ -1,4 +1,5 @@
 import { solveCPM } from '../engine/engine.js';
+import { preloadAnalysisWasm } from '../engine/analysisWasmBridge.ts';
 import { deriveChart } from '../analysis/tlchart/derive.ts';
 import { actStartDay } from '../util/finishDay.js';
 import { runHealth, dcmaCounts, dcmaCoreFindings } from '../agent/dcma.js';
@@ -155,6 +156,7 @@ const marks = (p: Record<string, any>): Record<string, any>[] => p.activities.fi
 export async function coordinate(master: Record<string, any>, start: string, updates: CoordinationUpdateRow[] = [], opts: CoordinateOpts = {}): Promise<Record<string, any>> {
   if (!start || !master.activities.length || master.activities.length > 1200) throw Error('Use a dated network of 1 to 1,200 activities');
   const progress = async (name: string, text: string): Promise<void> => { if (opts.cancel?.()) throw Error('Cancelled'); await opts.onStep?.({ name, text }); };
+  await preloadAnalysisWasm();
   const original = solve(master), { project, changes } = consolidate(master, updates, start);
   await progress('Schedule editor', `${updates.length} submitted · ${changes.filter(r => r.from !== r.days).length} duration changes`);
   const map = locations(project), initial = score(project, map), milestones = marks(project);

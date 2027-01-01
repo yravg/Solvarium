@@ -1,3 +1,4 @@
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { existsSync, writeFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -7,6 +8,7 @@ import * as E from '../src/engine/engine.js';
 import { planFor, applyPlan } from '../src/io/xerPlan.ts';
 import { openTab } from './nav-lib.mjs';
 import { startSignedIn } from './aside-server.mjs';
+import { createProjectUpdate } from './lib/project-updates.ts';
 
 let passed = 0;
 let fails = 0;
@@ -52,6 +54,7 @@ try {
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('dialog', d => { errors.push('dialog: ' + d.type()); d.accept(); });
 
+  await seedReturningPlanner(pg);
   await pg.goto(srv.base);
   await pg.waitForSelector('.gtop');
   await pg.waitForFunction(() => document.documentElement.dataset.store === 'remote', null, { timeout: 15000 });
@@ -129,8 +132,10 @@ try {
   await pg.click('[data-testid="xer-export-cancel"]');
 
   await openTab(pg, 'reports');
-  await pg.waitForTimeout(800);
-  const narText = await pg.locator('body').innerText();
+  await pg.getByTestId('rpt-tab-narrative').click();
+  const narrative = pg.getByTestId('narrative');
+  await narrative.getByText(/DCMA checks pass/i).waitFor();
+  const narText = await narrative.innerText();
   const narMatch = narText.match(/(\d+)\s+of\s+(\d+)\s+DCMA\s+checks\s+pass/i);
 
   ok(!!dashMatch && !!expMatch && dashMatch[1] === expMatch[1] && dashMatch[2] === expMatch[2], `Dashboard (${dashMatch ? dashMatch[0] : dashText.slice(0, 60)}) matches Export P6 dialog (${expMatch ? expMatch[0] : expDcma})`);
@@ -138,14 +143,19 @@ try {
   ok(!!narMatch && !!expMatch && narMatch[1] === expMatch[1] && narMatch[2] === expMatch[2], `Narrative (${narMatch ? narMatch[0] : 'not found'}) matches Export P6 dialog (${expMatch ? expMatch[0] : 'n/a'})`);
 
   console.log('4. P6 export dialog does not claim "no baseline dates" when a baseline is set');
+  await createProjectUpdate(pg, 2);
   await openTab(pg, 'Data');
   await pg.click('[data-testid="rb-m-project"]');
   await pg.click('text=Storage, Save as and versions');
-  await pg.waitForSelector('[data-testid="f05-save"]', { timeout: 10000 });
-  await pg.click('[data-testid="f05-save"]');
-  await pg.waitForTimeout(1200);
-  await pg.locator('[data-testid="f05-setbl-1"]').first().click();
-  await pg.waitForTimeout(800);
+  const storage = pg.getByTestId('ws-win-F05');
+  if (await storage.getAttribute('data-mode') !== 'max') await storage.getByTestId('ws-max-F05').click();
+  const baseline = storage.getByTestId('f05-versions').getByTestId('f05-setbl-1');
+  await baseline.click();
+  await storage.getByTestId('f05-bl-1').waitFor();
+  const activeVersion = storage.getByTestId('f05-state-2');
+  await activeVersion.filter({ hasText: /^Draft$/ }).waitFor();
+  await storage.getByTestId('f05-save').click();
+  await activeVersion.filter({ hasText: /^Saved$/ }).waitFor();
   await pg.keyboard.press('Escape');
   await pg.waitForTimeout(300);
 

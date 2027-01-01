@@ -1,3 +1,4 @@
+import { engineApi } from '../../../engine/engineApi.js';
 import { fmtDate as fmtMoment } from '../../../analysis/parity/units.ts';
 import React from 'react';
 import type { ReactNode } from 'react';
@@ -130,6 +131,7 @@ function Distribution({ ctx, st, res }: { ctx: RiskContext; st: RiskStateData; r
   const tabs: string[] = res ? res.tracked.slice(0, 3) : ['M060', 'M040', 'M050'];
   if (!res) return <DemoDistribution tabs={tabs} k={k} ctx={ctx} />;
   const h = histogram(res, k, 24) as Array<{ from: number; to: number; n: number }>, n: number = res.iterations;
+  if (!h.length || !n) return null;
   const x0 = 36, x1 = 510, lo = h[0].from, hi = h[h.length - 1].to + 1;
   const X = (t: number): number => x0 + (t - lo) / Math.max(1, hi - lo) * (x1 - x0);
   const maxN = Math.max(...h.map(b => b.n)), Y = (c: number): number => 170 - c / maxN * 150;
@@ -340,6 +342,8 @@ export function SavedRun({ ctx, st, row }: { ctx: RiskContext; st: RiskStateData
 const Warn = ({ testid, children }: { testid: string; children: ReactNode }) => <div data-testid={testid} style={{ padding: '6px 12px', borderBottom: '1px solid var(--line)', background: 'var(--card)', color: 'var(--warn-ink)' }}>{children}</div>;
 
 export default function Results({ ctx }: { ctx: RiskContext }) {
+  const [, setEngineReady] = React.useState(false);
+  React.useEffect(() => { void engineApi.load().then(() => setEngineReady(true)); }, []);
   const st = riskState(ctx), res = currentResult(ctx, st), saved = res || ctx.isDemo ? null : storedRun(ctx, st.mode);
   const d = res || ctx.isDemo ? confData(ctx, st, res) : null;
   return (

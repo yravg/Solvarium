@@ -141,6 +141,7 @@
   color: var(--accent-2);
   font-size: var(--fs-xs, 0.75rem);
 }
+[data-screen="F211"] .p6w3-tbl .p6w3-select { min-inline-size: 4.5rem; }
 
 .p6w3-dock-sw {
   display: inline-flex;

@@ -132,7 +132,7 @@ export default function F158Window({ api }: F158WindowProps) {
         </Sec>
         <Sec title={t('ws.xlgvessel.dist_table')} testid="f158-table">
           <div style={{ overflowX: 'auto' }}>
-            <table className="c4-tbl"><thead><tr><th />{ps.map((p) => <th key={p.code}>{p.code}</th>)}</tr></thead>
+            <table className="c4-tbl"><thead><tr><th scope="col" aria-label={t('ws.xlgvessel.platform')} />{ps.map((p) => <th key={p.code}>{p.code}</th>)}</tr></thead>
               <tbody>{ps.map((p, i) => <tr key={p.code}><th>{p.code}</th>{ps.map((q, j) => <td key={q.code}>{i === j ? '·' : <button type="button" className="c4-btn link" aria-label={t('ws.xlgvessel.use_leg', { a: p.code, b: q.code })} onClick={() => setF((o) => ({ ...o, a: i, b: j, nmi: null }))} data-testid={'f158-cell-' + i + '-' + j}>{table[i][j].toFixed(1)}</button>}</td>)}</tr>)}</tbody></table>
           </div>
           <div className="c4-note">{t('ws.xlgvessel.straight')}</div>

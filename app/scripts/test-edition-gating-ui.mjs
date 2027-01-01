@@ -1,17 +1,23 @@
 // W-58 UI check: in the real app an edition that lacks a window shows it disabled in the Risk menu with the reason visible (text) and announced (title, disabled), and an edition
 // that has it, or no edition (open, the default), shows it enabled. Usage: dev server up, UI_URL=http://localhost:33417 node scripts/test-edition-gating-ui.mjs
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
 import { chromium } from 'playwright';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
+async function ribbonMode(pg, mode) {
+  await pg.getByTestId('rb-style').click();
+  await pg.getByTestId('rb-style-menu').getByTestId('bar-item-' + mode.toLowerCase()).click();
+  await pg.locator('[data-testid="ribbon"][data-mode="' + mode.toLowerCase() + '"]').waitFor();
+}
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const b = await chromium.launch();
 const errors = [];
 async function riskMenu(edition) {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
-  await ctx.addInitScript((e) => { try { if (e) localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: e })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } }, edition);
+  await ctx.addInitScript((e) => { try { if (e) localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: e })); localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } }, edition);
   const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
-  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
   await pg.waitForSelector('[data-testid="rb-menus-btn"], [data-testid="bar-risk"]', { timeout: 20000 });
   if (await pg.isVisible('[data-testid="rb-menus-btn"]')) await pg.click('[data-testid="rb-menus-btn"]');
   await pg.click('[data-testid="bar-risk"]');
@@ -43,18 +49,25 @@ console.log('Locked screen and licence key');
   const { publicKey, privateKey } = await generateLicenceKeys();
   const token = await signLicence({ holder: 'Synthetic Civil Pty', edition: 'standard', issued: '2026-01-01', expires: '2099-12-31' }, privateKey);
   const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
-  await ctx.addInitScript(([pk]) => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'lite' })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true })); } catch {} globalThis.__SOLVARIUM_LICENCE_PUBLIC_KEY__ = pk; }, [publicKey]);
+  await ctx.addInitScript(([pk]) => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'lite' })); localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch {} globalThis.__SOLVARIUM_LICENCE_PUBLIC_KEY__ = pk; }, [publicKey]);
   const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
-  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
   await pg.waitForSelector('[data-testid="ws-sb-edition"]', { timeout: 20000 });
   ok(/Lite/.test(await pg.textContent('[data-testid="ws-sb-edition"]')), 'status bar names the edition');
+  await pg.getByTestId('hdr-group-analyse').click();
   for (const mode of ['Ribbon', 'Icons']) { // E-01 round 2: the lock chip is a small corner badge; shell-top.css sizes every ribbon svg 16-18 px, which once made it as wide as the button and put it over the icon
-    const tg = pg.locator('button:text-is("' + mode + '")').first(); if (await tg.count()) await tg.click(); await pg.waitForTimeout(300);
-    const chips = await pg.evaluate(() => [...document.querySelectorAll('.ribbon .cmd.locked')].map(c => { const l = c.querySelector('.rb-lock').getBoundingClientRect(), i = c.querySelector('svg').getBoundingClientRect(), icons = !!c.closest('.ribbon.icons'); return { h: l.height, over: icons ? 0 : Math.min(l.bottom - i.top, Math.min(l.right, i.right) - Math.max(l.left, i.left)) }; }));
-    ok(chips.length > 0 && chips.every(c => c.h <= 14), mode + ' mode: locked ribbon buttons carry a small lock chip (' + chips.map(c => c.h).join(', ') + ' px high)');
-    ok(chips.every(c => c.over <= 1), mode + ' mode: the chip does not cover the button icon');
+    await ribbonMode(pg, mode);
+    const chips = await pg.locator('[data-testid="ribbon"] .cmd.locked:visible').evaluateAll(commands => commands.map(command => {
+      const lock = command.querySelector('.rb-lock').getBoundingClientRect();
+      const icon = command.querySelector('svg').getBoundingClientRect();
+      return { height: lock.height, overlap: Math.min(Math.min(lock.right, icon.right) - Math.max(lock.left, icon.left), Math.min(lock.bottom, icon.bottom) - Math.max(lock.top, icon.top)) };
+    }));
+    ok(chips.length > 0 && chips.every(c => c.height > 0 && c.height <= 14), mode + ' mode: locked ribbon buttons carry a small lock chip (' + chips.map(c => c.height).join(', ') + ' px high)');
+    ok(chips.length > 0 && chips.every(c => c.overlap <= 1), mode + ' mode: the chip does not cover the button icon');
   }
+  await ribbonMode(pg, 'Ribbon');
+  await pg.getByTestId('hdr-group-plan').click();
   if (await pg.isVisible('[data-testid="rb-menus-btn"]')) await pg.click('[data-testid="rb-menus-btn"]');
   await pg.click('[data-testid="bar-risk"]');
   await pg.click('[data-testid="bar-menu-risk"] [role="menuitem"][aria-disabled="true"]', { force: true });
@@ -87,10 +100,10 @@ console.log('Locked screen and licence key');
 console.log('Activity cap');
 {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: 5 })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true })); } catch {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: 5 })); localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch {} });
   const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
-  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
   await pg.waitForSelector('[data-testid="edition-banner-fit"]', { timeout: 20000 });
   ok(/Read-only/.test(await pg.textContent('[data-testid="edition-banner"]')), 'over the cap: read-only banner with its reason');
   ok(/\/ 5 activities/.test(await pg.textContent('[data-testid="ws-sb-edition"]')), 'status bar shows the activity count against the cap');
@@ -102,7 +115,13 @@ console.log('Activity cap');
   const before = await pg.evaluate(() => window.__wsApp.project.activities.length);
   await pg.click('[data-testid="edition-lock-add"]', { force: true });
   ok(before === await pg.evaluate(() => window.__wsApp.project.activities.length), 'a click on a locked tool changes nothing');
-  ok(await pg.getAttribute('[data-testid="bar-tb-save"]', 'aria-disabled') === 'true' && /This edition allows 5/.test(await pg.getAttribute('[data-testid="bar-tb-save"]', 'title')), 'the toolbar Save is aria-disabled with the refusal text, not removed');
+  await pg.getByTestId('hdr-group-schedule').click();
+  await pg.getByTestId('hdr-item-gantt').click();
+  await ribbonMode(pg, 'Icons');
+  const toolbarSave = pg.getByTestId('bar-tb-save');
+  await toolbarSave.waitFor();
+  ok(await toolbarSave.getAttribute('aria-disabled') === 'true' && /This edition allows 5/.test(await toolbarSave.getAttribute('title')), 'the toolbar Save is visible and aria-disabled with the refusal text');
+  await ribbonMode(pg, 'Ribbon');
   for (const k of ['delete', 'print', 'report']) ok(await pg.locator('[data-testid="edition-tool-' + k + '"]').count() === 1 && await pg.getAttribute('[data-testid="edition-tool-' + k + '"]', 'aria-disabled') === null, 'strip: ' + k + ' stays on beside the locked tools');
   ok(/Read-only · Save is off/.test(await pg.textContent('[data-testid="ws-sb-readonly"]')), 'status bar: Read-only · Save is off');
   if (await pg.locator('[data-testid="rb-cmd-insert-row"]').count()) ok(await pg.getAttribute('[data-testid="rb-cmd-insert-row"]', 'aria-disabled') === 'true' && await pg.getAttribute('[data-testid="rb-cmd-link-selected"]', 'aria-disabled') === 'true' && await pg.locator('[data-testid="rb-cmd-delete-rows"][aria-disabled="true"]').count() === 0, 'ribbon: Add and Link are locked (focusable), Delete is not');
@@ -142,17 +161,17 @@ console.log('Activity cap');
 console.log('Cap hint and skeleton');
 {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
-  const setEd = (cap) => ctx.addInitScript((c) => { try { if (!localStorage.getItem('airl.edition.v1')) localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: c })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true })); } catch {} }, cap);
+  const setEd = (cap) => ctx.addInitScript((c) => { try { if (!localStorage.getItem('airl.edition.v1')) localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: c })); localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch {} }, cap);
   await setEd(100000);
   const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
-  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
   await pg.waitForSelector('[data-testid="ws-sb-edition"]', { timeout: 20000 });
   ok(!/near the cap/.test(await pg.textContent('[data-testid="ws-sb-edition"]')), 'far under the cap: the status bar shows the count only');
   const n = await pg.evaluate(() => window.__wsApp.project.activities.length);
   await pg.evaluate((n) => { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: Math.floor(n * 10 / 9) })); }, n);
   await pg.reload(); await pg.waitForSelector('.gtop');
-  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
   await pg.waitForSelector('[data-testid="ws-sb-edition"]', { timeout: 20000 });
   ok(/near the cap/.test(await pg.textContent('[data-testid="ws-sb-edition"]')) && /Near the cap: \d+ of \d+ activities/.test(await pg.getAttribute('[data-testid="ws-sb-edition"]', 'title')), 'at 90 % of the cap the status bar carries the hint');
   ok(await pg.locator('[data-testid="edition-banner"]').count() === 0, 'under the cap there is no banner');
@@ -179,10 +198,10 @@ console.log('E-01 round 1');
 {
   const open = async (edition, init) => {
     const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
-    await ctx.addInitScript(([e, i]) => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: e })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); if (i) eval(i); } catch { /* none */ } }, [edition, init || '']);
+    await ctx.addInitScript(([e, i]) => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: e })); localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); if (i) eval(i); } catch { /* none */ } }, [edition, init || '']);
     const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
     await pg.goto(BASE); await pg.waitForSelector('.gtop');
-    await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+    await openDemoFromSwitcher(pg, 'DEMO-RIV');
     await pg.waitForSelector('[data-testid="ws-sb-edition"], [data-testid="wq-save"]', { timeout: 20000 });
     return { ctx, pg };
   };
@@ -193,7 +212,8 @@ console.log('E-01 round 1');
     await pg.waitForSelector('[data-testid="bar-menu-risk"] [role="menuitem"][aria-disabled="true"]');
     ok(await pg.$$eval('[data-testid="bar-menu-risk"] [role="menuitem"][aria-disabled="true"]', els => els.length > 0 && els.every(e => e.querySelector('.ck svg'))), 'a locked menu entry shows the lock icon as well as the word');
     await pg.click('.menu-backdrop', { force: true });
-    await pg.click('[data-testid="hdr-group-analyse"]'); /* ADR 0009: Risk in Analyse */ await pg.click('[data-testid="rb-style"]').catch(() => {}); await pg.click('[data-testid="bar-item-icons"]').catch(() => {});
+    await pg.click('[data-testid="hdr-group-analyse"]');
+    await ribbonMode(pg, 'Icons');
     const chips = await pg.$$eval('.ribbon .cmd.locked .rb-lock', els => els.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; }));
     ok(chips.length > 1 && chips.every((c, i) => chips.every((d, j) => i === j || c[1] <= d[0] + 0.5 || d[1] <= c[0] + 0.5 || c[3] <= d[2] || d[3] <= c[2])), 'icons mode: the lock chips of adjacent locked buttons do not overlap (' + chips.length + ')');
     const btn = pg.locator('.ribbon .cmd.locked').first();
@@ -216,6 +236,8 @@ console.log('E-01 round 1');
   }
   { // Free Viewer: Save stays visible, aria-disabled, the reason is its title, a click stores nothing
     const { ctx, pg } = await open('viewer');
+    await pg.getByTestId('hdr-group-schedule').click();
+    await pg.getByTestId('hdr-item-gantt').click();
     const sv = pg.locator('[data-testid="wq-save"]');
     ok(await sv.getAttribute('aria-disabled') === 'true' && /Free Viewer cannot save. Turn on progress entry/.test(await sv.getAttribute('title')), 'Free Viewer: Save is aria-disabled with the reason');
     const n = await pg.evaluate(() => (window.__wsApp.state.projRows || []).length);

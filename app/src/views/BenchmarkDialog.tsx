@@ -16,7 +16,19 @@ const dDiff = (c) => (c.unit === 'd' ? sign(c.diff, Math.abs(c.diff) + 'd') : si
 function Cell({ c, date }) {
   if (!c || c.why) return <td colSpan={3} className="muted">{tr('ws.bm.why_' + (c ? c.why : 'not_stored'))}</td>;
   const v = (x) => (date ? fmtP6(x) : f2(x));
-  return <><td>{v(c.stored)}</td><td>{v(c.app)}</td><td className={c.ok ? 'ok' : 'bad'}>{date ? dDiff(c) : sign(c.diff, f2(Math.abs(c.diff)))}</td></>;
+  return <><td>{v(c.stored)}</td><td>{v(c.app)}</td><td className={c.ok ? 'ok' : 'bad'}>{c.diff == null ? '—' : date ? dDiff(c) : sign(c.diff, f2(Math.abs(c.diff)))}</td></>;
+}
+
+function BridgeCostDifference({ cost }) {
+  const items = Object.entries({ ...cost.difference, unreconciled: cost.unreconciled })
+    .filter(([kind, value]) => Math.abs(value) >= (kind === 'unreconciled' ? 0.01 : 0.005));
+  return <>
+    <td data-testid="bench-cost-net">{cost.net == null ? '—' : sign(cost.net, f2(Math.abs(cost.net)))}</td>
+    <td>{items.length > 0 && <details>
+      <summary>{tr('ws.bm.cost_breakdown')}</summary>
+      {items.map(([kind, value]) => <div key={kind}>{tr('ws.bm.cost_' + kind)} {sign(value, f2(Math.abs(value)))}</div>)}
+    </details>}</td>
+  </>;
 }
 
 export default function BenchmarkDialog({ app }: Record<string, any>) {
@@ -48,14 +60,20 @@ export default function BenchmarkDialog({ app }: Record<string, any>) {
           <div className="bench-wrap">
             <table className="bench-table" data-testid="bench-table">
               <thead>
-                <tr><th rowSpan={2}>{tr('ws.bm.act')}</th>{['start', 'finish', 'tf', 'cost'].map(k => <th key={k} colSpan={3}>{tr('ws.bm.' + k)}</th>)}<th rowSpan={2}>{tr('ws.bm.result')}</th></tr>
-                <tr>{[0, 1, 2, 3].map(i => <React.Fragment key={i}><th>{tr('ws.bm.stored')}</th><th>{tr('ws.bm.app')}</th><th>{tr('ws.bm.diff')}</th></React.Fragment>)}</tr>
+                <tr><th rowSpan={2}>{tr('ws.bm.act')}</th>{['start', 'finish', 'tf', t.bridgeCostBasis ? 'cost_budget' : 'cost'].map(k => <th key={k} colSpan={3}>{tr('ws.bm.' + k)}</th>)}
+                  {t.bridgeCostBasis && <><th colSpan={3}>{tr('ws.bm.cost_full')}</th><th colSpan={2}>{tr('ws.bm.cost_net')}</th></>}
+                  <th rowSpan={2}>{tr('ws.bm.result')}</th></tr>
+                <tr>{[0, 1, 2, 3].map(i => <React.Fragment key={i}><th>{tr('ws.bm.stored')}</th><th>{tr(i === 3 && t.bridgeCostBasis ? 'ws.bm.cost_rebuilt' : 'ws.bm.app')}</th><th>{tr('ws.bm.diff')}</th></React.Fragment>)}
+                  {t.bridgeCostBasis && <><th>{tr('ws.bm.cost_expected')}</th><th>{tr('ws.bm.app')}</th><th>{tr('ws.bm.diff')}</th><th>{tr('ws.bm.diff')}</th><th>{tr('ws.bm.cost_breakdown')}</th></>}</tr>
               </thead>
               <tbody>
                 {t.rows.map(r => (
-                  <tr key={r.code} data-testid="bench-row" data-ok={r.ok == null ? '' : r.ok ? '1' : '0'}>
+                  <tr key={r.code} data-testid="bench-row" data-ok={r.ok == null ? '' : r.ok ? '1' : '0'}
+                    data-budget-ok={r.bridgeCost ? Number(r.cells.cost.ok) : undefined}
+                    data-full-cost-ok={r.bridgeCost ? Number(r.bridgeCost.full.ok) : undefined}>
                     <th scope="row" title={r.name}>{r.code} {r.name !== r.code ? r.name : ''}</th>
                     <Cell c={r.cells.start} date /><Cell c={r.cells.finish} date /><Cell c={r.cells.tf} /><Cell c={r.cells.cost} />
+                    {r.bridgeCost && <><Cell c={r.bridgeCost.full} /><BridgeCostDifference cost={r.bridgeCost} /></>}
                     <td className={r.ok == null ? 'muted' : r.ok ? 'ok' : 'bad'}>{r.ok == null ? '—' : r.ok ? tr('ws.bm.pass') : tr('ws.bm.fail')}</td>
                   </tr>
                 ))}

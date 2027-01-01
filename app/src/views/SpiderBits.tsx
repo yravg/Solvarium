@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import AskButton from '../community/AskButton.tsx';
 
@@ -106,17 +107,41 @@ export function P6Unchecked({ s }) {
 
 // full = the grouped header's tab row: the one calculation chip, showing the whole stamp ("Calculation: Spider minute CPM"), is also the profile picker
 export function ProfileChip({ s, open, onToggle, full }) {
+  const anchor = React.useRef(null);
+  const [placement, setPlacement] = React.useState(null);
+  const menuOpen = open && s?.canSwitch;
+  React.useLayoutEffect(() => {
+    if (!menuOpen) return;
+    const position = () => {
+      const bounds = anchor.current.getBoundingClientRect();
+      const width = Math.min(300, window.innerWidth - 16);
+      const edge = full ? bounds.right - width : bounds.left;
+      const above = bounds.top > window.innerHeight / 2;
+      const space = above ? bounds.top : window.innerHeight - bounds.bottom;
+      setPlacement({
+        width,
+        left: Math.max(8, Math.min(edge, window.innerWidth - width - 8)),
+        top: above ? 'auto' : bounds.bottom + 4,
+        bottom: above ? window.innerHeight - bounds.top + 4 : 'auto',
+        maxHeight: space - 12,
+      });
+    };
+    position();
+    window.addEventListener('resize', position);
+    return () => window.removeEventListener('resize', position);
+  }, [menuOpen, full]);
   if (!s) return null;
   return (
     <div style={{ position: 'relative' }}>
-      <button type="button" className={full ? 'stamp tchip' : 'pill' + (s.profile === 'day' ? '' : ' on')} data-testid="calc-chip" aria-expanded={open ? 'true' : 'false'} onClick={s.canSwitch ? onToggle : undefined} title={s.stamp} style={{ cursor: s.canSwitch ? 'pointer' : 'default' }}>
+      <button ref={anchor} type="button" className={full ? 'stamp tchip' : 'pill' + (s.profile === 'day' ? '' : ' on')} data-testid="calc-chip" aria-expanded={open ? 'true' : 'false'} onClick={s.canSwitch ? onToggle : undefined} title={s.stamp} style={{ cursor: s.canSwitch ? 'pointer' : 'default' }}>
         {tr('spider.chip_' + s.profile) + (s.stale ? ' · ' + tr('spider.chip_stale') : s.p6 && !s.p6.checked ? ' · ⚠ ' + tr('ws.p6w.chip') : !full && s.edits ? ' · ' + tr('spider.chip_edits', { n: s.edits }) : '')}{s.canSwitch ? ' ▾' : ''}
       </button>
-      {open && s.canSwitch ? (
-        <div className={'export-menu' + (full ? '' : ' left')} data-testid="calc-menu" style={{ width: 300 }}>
+      {menuOpen && placement ? createPortal(
+        <div className="export-menu" data-testid="calc-menu" style={{ ...placement, position: 'fixed', right: 'auto', minWidth: 0, overflowY: 'auto' }}>
           <div className="menu-hd">{tr('spider.profile_hd')}</div>
           {s.profiles.map(p => <button key={p.key} type="button" className={'export-item' + (p.on ? ' on' : '')} data-testid={'calc-menu-' + p.key} onClick={p.onClick}>{p.label}<span style={{ display: 'block', fontSize: 10, color: 'var(--muted)', fontFamily: mono }}>{tr('spider.profile_sub_' + p.key)}</span></button>)}
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );

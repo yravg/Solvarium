@@ -50,12 +50,17 @@ try {
     ok(names.every(f => gunzipSync(Buffer.from(payload.chunks[f], 'base64')).toString('utf8') === readFileSync(join(assets, f), 'utf8')), 'all ' + names.length + ' lazy locale chunks inflate to the bytes in dist');
     const cssName = (index.match(/href="\/?assets\/([^"]+\.css)"/) || [])[1];
     ok(gunzipSync(Buffer.from(payload.css, 'base64')).toString('utf8') === readFileSync(join(assets, cssName), 'utf8'), 'the stylesheet inflates to the bytes in dist/assets/' + cssName);
+    const wasmName = readdirSync(assets).find(name => /^solvarium_wasm_bg[^/]*\.wasm$/.test(name));
+    ok(wasmName ? Boolean(payload.wasm) && gunzipSync(Buffer.from(payload.wasm, 'base64')).equals(readFileSync(join(assets, wasmName)))
+      : payload.wasm === null, 'the built Rust engine WASM is embedded byte for byte when present');
+    const wasmBytes = payload.wasm?.length ?? 0;
     const cssBytes = payload.css.length, chunkBytes = names.reduce((a, f) => a + payload.chunks[f].length, 0);
     const parts = [
       ['app script (gzip, base64)', payload.main.length],
       ['locale chunks (gzip, base64)', chunkBytes],
       ['stylesheet (gzip, base64)', cssBytes],
-      ['loader, embed and wrapper', size - payload.main.length - chunkBytes - cssBytes],
+      ['Rust engine WASM (gzip, base64)', wasmBytes],
+      ['loader, embed and wrapper', size - payload.main.length - chunkBytes - cssBytes - wasmBytes],
     ];
     console.log('  where the bytes go:');
     for (const [k, n] of parts) console.log('    ' + String(n).padStart(9) + '  ' + (n / size * 100).toFixed(1).padStart(5) + ' %  ' + k);

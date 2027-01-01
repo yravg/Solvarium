@@ -1,3 +1,4 @@
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 // Track 4 UI wave in a real Chromium (dev harness + the real App): TLC-006 drag editor and decoupled block, REC-034 overlay, UI-001 right actions,
 // UI-003 combined / map views, UI-004 / WS-002 Workspace home (hide a screen, checks name), WS-003 project page columns, SCN-001 keep-all, DRG-004 /drag.
 // Usage: UI_URL=http://localhost:33144 node scripts/test-ui-wave-ui.mjs   (a dev server must be up)
@@ -10,6 +11,7 @@ const tid = (id) => '[data-testid="' + id + '"]';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
 const pg = await ctx.newPage();
+await seedReturningPlanner(pg);
 const errors = [];
 pg.on('pageerror', e => errors.push(e.stack || e.message));
 pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon|net::/i.test(m.text())) errors.push(m.text().slice(0, 200)); });

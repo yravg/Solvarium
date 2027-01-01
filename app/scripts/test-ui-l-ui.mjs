@@ -10,7 +10,7 @@ const browser = await chromium.launch();
 const errors = [];
 const page = async () => {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); localStorage.setItem('airl.ws.F10.showReports', 'false'); } catch { /* none */ } }); // a run also opens the report in the dock: one copy only
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); localStorage.setItem('airl.ws.F10.showReports', 'false'); } catch { /* none */ } }); // a run also opens the report in the dock: one copy only
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -19,6 +19,8 @@ const page = async () => {
 const open = async (pg, fid, sel, props) => {
   await pg.goto(BASE + '/ws-harness.html?f=' + fid + (props ? '&props=' + encodeURIComponent(JSON.stringify(props)) : ''));
   await pg.waitForSelector('[data-ws-harness] ' + sel, { timeout: 90000 });
+  const ready = await pg.evaluate(async () => (await import('/src/engine/ioWasmBridge.ts')).preloadIoWasm());
+  if (!ready) throw new Error('Build the Rust WASM package before running the Spider browser fixtures.');
   await pg.waitForTimeout(500);
 };
 const ev = (pg, fn, arg) => pg.evaluate(fn, arg);
@@ -149,7 +151,7 @@ console.log('L-05 day-grid calculation result section (F10)');
   await p3.waitForTimeout(500);
   ok(/Backward · ALAP/.test(await txt(p3, '[data-testid="f10-dg-mode"]')), 'backward target: mode KPI ' + await txt(p3, '[data-testid="f10-dg-mode"]') + ' (forward finish ' + ms + ')');
   ok(await vis(p3, '[data-testid="f10-dg-margin"]') && await vis(p3, '[data-testid="f10-dg-target"]'), 'target and margin KPIs appear with a target');
-  ok(/^Margin [+−]\d+ wd$/.test(await txt(p3, '[data-testid="f10-dg-margin"]')), 'margin in working days: ' + await txt(p3, '[data-testid="f10-dg-margin"]'));
+  ok(/^Margin [+-]\d+d$/.test(await txt(p3, '[data-testid="f10-dg-margin"]')), 'signed margin in working days: ' + await txt(p3, '[data-testid="f10-dg-margin"]'));
   await p3.click('[data-testid="tab-dg-warn"]');
   ok(await vis(p3, '[data-testid="f10-dg-neg"]') || await vis(p3, '[data-testid="f10-dg-neg-none"]'), 'Warnings tab: negative float rows or the none line');
   await p3.context().close();
@@ -214,7 +216,7 @@ console.log('L-12 Incremental CPM switch, popover, last run lines, F23 Calculati
   await pg.click('[role="tab"]:has-text("Calculation")');
   await pg.waitForSelector('[data-testid="f23-incr"]');
   ok(await pg.isChecked('[data-testid="f23-incr"]'), 'F23 Calculation page: Incremental CPM is on by default');
-  ok(/Cancel/.test(await txt(pg, '[data-testid="f23-cancel"]')) && /Apply/.test(await txt(pg, '[data-testid="f23-save"]')), 'F23 header: Cancel and Apply');
+  ok((await txt(pg, '[data-testid="f23-cancel"]')) === 'Cancel' && (await txt(pg, '[data-testid="f23-save"]')) === 'Save', 'F23 header offers Cancel and Save');
   await pg.click('[data-testid="f23-incr"]');
   ok(!(await pg.isChecked('[data-testid="f23-incr"]')), 'unticked in the form');
   await pg.click('[data-testid="f23-cancel"]');
@@ -259,7 +261,7 @@ console.log('L-12 Incremental CPM switch, popover, last run lines, F23 Calculati
 console.log('L-09 Calculation menu report entries (main app shell)');
 {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => { if (!/chunk missing/.test(e.message)) errors.push(e.message); });
   await pg.goto(BASE); await pg.waitForSelector('.gtop'); await pg.waitForSelector('[data-testid="ws-status"]', { timeout: 30000 });
@@ -268,8 +270,8 @@ console.log('L-09 Calculation menu report entries (main app shell)');
   const ph = await txt(pg, '[data-testid="bar-item-rep:phase"]'); ok(/Phase dates/.test(ph) && /NEW|BARU/.test(ph), 'Phase dates is listed in the Calculation menu with a NEW tag: ' + ph);
   ok(await pg.locator('[data-testid^="bar-item-rep:"]').count() === 4, 'four report entries');
   await pg.click('[data-testid="bar-item-rep:phase"]');
-  await pg.waitForSelector('[data-testid="ws-win-F55"]', { timeout: 15000 });
-  ok(await vis(pg, '[data-testid="ws-win-F55"]'), 'Phase dates opens the diagram window');
+  await pg.waitForSelector('[data-testid="f55-wbs-note"]', { timeout: 15000 });
+  ok(await vis(pg, '[data-testid="f55-wbs-note"]'), 'Phase dates opens the active WBS diagram');
   await pg.keyboard.press('Escape');
   await ev(pg, () => window.__wsApp.setState({ role: 'viewer', menu: null }));
   await openCalc();
@@ -396,7 +398,7 @@ console.log('L-07 Portfolio page on F18 (the F75 record)');
   ok(/not in a portfolio/.test(await txt(pg, '[data-testid="f18-pf-notin-why"]')) && /Portfolio flag without portfolio/.test(await txt(pg, '[data-testid="f18-pf-f10"]')), 'the reason and the F10 rule it matches');
   ok(!(await pg.isDisabled('[data-testid="f18-pf-base-opt"]')) && !(await pg.isChecked('[data-testid="f18-pf-base-opt"]')), 'baseline comparison: enabled and off by default (L-07, finish wave)');
   await ev(pg, async () => {
-    const { demoProgramme } = await import('/src/workspace/logic/portfolioDemo.js'), p = demoProgramme();
+    const { demoProgramme } = await import('/src/workspace/logic/portfolioDemo.ts'), p = demoProgramme();
     window.__wsApi.setExt('F75', { prog: { ...p, members: [...p.members, { id: 'open', name: 'Open project', src: 'open', version: 'Update 1', dataDate: null, start: window.__wsApp.state.startDate, progress: 0, node: null }] } }, 'test');
   });
   await pg.waitForSelector('[data-testid="f18-pf-scope-members"]:not([disabled])', { timeout: 10000 });
@@ -548,7 +550,16 @@ console.log('L-04 round 1: the floor message on the day grid and on the Spider e
   ok(/8 h/.test(await txt(pg, '[data-testid="f19-adj-sp-new-X"]')) && /20 h/.test(await txt(pg, '[data-testid="f19-adj-sp-row-X"]')), 'Spider table: X stored 20 h, adjusted 8 h');
   ok(!(await vis(pg, '[data-testid="f19-adj-conflict"]')) && await vis(pg, '[data-testid="f19-adj-changed"]'), 'Adjust ticked: Durations shows CHANGED, no conflict box');
   await pg.click('[data-testid="f19-cancel-adjust"]');
-  ok(/conflict/.test(await txt(pg, '[data-testid="f19-adj-conflict-chip"]')) && /amber|rgb\(230, 207, 159\)/.test(await ev(pg, () => getComputedStyle(document.querySelector('[data-testid="f19-adj-conflict"]')).borderTopColor)), 'both ticked: the amber box carries a conflict chip');
+  const warningBorder = await pg.getByTestId('f19-adj-conflict').evaluate(box => {
+    const probe = document.createElement('span');
+    probe.style.borderTop = '1px solid var(--warn-line)';
+    box.append(probe);
+    const expected = getComputedStyle(probe).borderTopColor;
+    const actual = getComputedStyle(box);
+    probe.remove();
+    return expected !== 'rgba(0, 0, 0, 0)' && actual.borderTopColor === expected && parseFloat(actual.borderTopWidth) > 0;
+  });
+  ok(/conflict/.test(await txt(pg, '[data-testid="f19-adj-conflict-chip"]')) && warningBorder, 'both ticked: the warning border carries a conflict chip');
   await pg.click('[data-testid="f19-cancel-adjust"]');
   ok(/workload 8 unit-hours at 1 unit\)/.test(await txt(pg, '[data-testid="f19-adj-floor-X"]')), 'floor message quotes the workload and units');
   await pg.click('[data-testid="f19-adjust"]');

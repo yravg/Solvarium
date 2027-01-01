@@ -194,11 +194,21 @@ export const ganttViewActions = {
       const rule = (() => { const r = ruleFor(gs); return r ? JSON.parse(JSON.stringify(r)) : null; })();
       const fieldCtx = { tf: (id) => (bl.TF ? bl.TF[id] : undefined), pct: (a) => progressPct(a, gs.progressField, { bac: 1 }) };
       const has = this.memo('gtHas', [p], () => ({ bac: p.activities.some(a => activityBac(a, rates) > 0), hammock: p.activities.some(isHammock), ms: p.activities.some(a => a.dur === 0), cstr: p.activities.some(a => constraintMarks(a).length), ties: fragnetTieIns(p) }));
-      const oosRows = this.memo('gtOos', [p], () => { try { return outOfSequence(p); } catch { return []; } });
+      const oosBySuccessor = this.memo('gtOos', [p], () => {
+        const bySuccessor = new Map();
+        try {
+          for (const row of outOfSequence(p)) {
+            const rows = bySuccessor.get(row.to) || [];
+            rows.push(row);
+            bySuccessor.set(row.to, rows);
+          }
+        } catch { return new Map(); }
+        return bySuccessor;
+      });
       const hasBac = has.bac;
       const mainRes = (a) => { const k = Object.keys(a.req || {}).sort((x, y) => (a.req[y] || 0) - (a.req[x] || 0))[0]; return k ? ((p.resources || []).find(r => r.id === k) || { name: k }).name : ''; };
-      let actById = null;
-      const rebuild = (id) => { actById = actById || this.actMap(); const a = actById.get(id); if (a) mkActRow(a); };
+      const actById = this.actMap();
+      const rebuild = (id) => { const a = actById.get(id); if (a) mkActRow(a); };
       const rowGeo = lazy ? lastOnly(rebuild) : new Map();
       const fvs = lazy ? lastOnly(rebuild) : new Map();
       const mkActRow = (a, lvl = 0) => {
@@ -242,7 +252,7 @@ export const ganttViewActions = {
         const gaps = [...(gs.minGap > 0 && placed && !isMs ? splitGaps(p.calendars[a.cal || p.defaultCal], Sv, Fv, gs.minGap) : []), ...(placed && !isMs ? (ig && ig.bad ? (dd.kind === 'airl' ? pieceGapsDays(dd.res, a.id) : []) : pauseGapsDays(p, a, dd, this.E)) : [])];
         const cxb = placed ? cancelledBar(p, a, Sv, this.E) : null;
         const tipBase = tooltipText(gs.tipFields, fv);
-        const explainTip = placed ? (explainActivity({ project: p, cpm: bl, activityId: a.id, totalFloat: tfv, freeFloat: ffMap ? ffMap[a.id] : undefined, critical: isCrit, fmtDate: (d) => this.fmtDate(d), oosRows }) || {}).hoverSummary || '' : '';
+        const explainTip = placed ? (explainActivity({ project: p, cpm: bl, activityId: a.id, totalFloat: tfv, freeFloat: ffMap ? ffMap[a.id] : undefined, critical: isCrit, fmtDate: (d) => this.fmtDate(d), oosRows: oosBySuccessor.get(a.id) || [], activitiesById: actById }) || {}).hoverSummary || '' : '';
         rowGeo.set(a.id, { bar: placed && !isMs ? { x, w, color: fill, crit: isCrit ? crk : '' } : null, ms: placed && isMs && gs.showMilestones ? { x, color: isCrit ? barCol('critical', '#C2410C') : barCol('milestone', '#171717') } : null, alap, tail, flex, cmp, pct: pct || 0, label: lblTxt, labelX: lblLeft, labelInside: lb.inside && pos === 'inside', labelY: pos === 'beside' ? undefined : lb.top + fsN, marks: marks.map(m => ({ x: m.x, glyph: m.glyph })), barTop: yPad, barH });
         const arow = {
           key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, dayS: Sv, dayF: Fv, placed, isMs, barTop: yPad, barH, wbs: a.wbs || '', canHandle: placed && !isMs, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,

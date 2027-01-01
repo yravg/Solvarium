@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
-const vite = await createServer({ server: { host: '127.0.0.1', port: 38519, strictPort: true }, logLevel: 'error' });
+const vite = await createServer({ server: { host: '127.0.0.1', port: Number(process.env.CHART_SYSTEM_PORT || 38519), strictPort: true }, logLevel: 'error' });
 await vite.listen();
 const browser = await chromium.launch();
 try {

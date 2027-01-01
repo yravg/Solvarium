@@ -1,97 +1,85 @@
 // The Skedy composer contract in a real browser: the quick prompts seat a ready-made question, the model control is a
 // searchable list whose filter says "No matches" and hands the caret back on Escape, '#' seats an activity reference,
 // Shift+Enter keeps a multiline draft, Enter submits one local run and empties the box, and every project owns its own
-// chat log and draft (blocks live under per-project solvarium.smw.chatBlocks keys). First-run chrome is suppressed at
-// the storage level before the first paint, so no onboarding button is assumed to exist.
+// chat log and draft (blocks live under per-project solvarium.smw.chatBlocks keys). Dismiss the real first-run Welcome
+// before using the composer.
 //   BASE_URL=http://127.0.0.1:<port> node scripts/test-simple-composer.mjs
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-const base = new URL('/demo?mode=simple', process.env.BASE_URL);
-assert.equal(base.hostname, '127.0.0.1');
+const url = new URL('/demo?mode=simple#p=DEMO-RIV&v=Update+1&tab=home', process.env.BASE_URL || process.env.UI_URL);
+assert.equal(url.hostname, '127.0.0.1');
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 1520, height: 939 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDismissed: true, checklistOpen: false, checklistMinimized: true, pillHidden: true, done: {}, toursDone: {}, updatedAt: new Date().toISOString() })); } catch { /* private mode */ } });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.setDefaultTimeout(6000);
-  const goto = async (hash) => { await page.goto(new URL(hash, base).href); await page.locator('.mention-editor').waitFor(); };
-  const edValue = () => page.evaluate(() => document.querySelector('.mention-editor')?.innerText ?? '');
-  const heads = () => page.evaluate(() => [...document.querySelectorAll('.smw-msg')].map((m) => m.innerText.replace(/\s+/g, ' ')));
-  const send = () => page.getByTestId('smw-chat-send');
-  await goto('#tab=home&mode=simple');
-  // The composer starts empty, its log says so, and the send button refuses an empty prompt.
-  assert.match((await heads()).join(' '), /daily planning playbook/);
-  assert(await send().isDisabled());
-  // A quick prompt seats its question, then sends as one local run and clears the box.
-  await page.locator('.smw-compare').click();
-  assert.equal((await edValue()).trim(), 'Compare schedules');
-  await send().click();
+  const button = name => page.getByRole('button', { name, exact: true });
+  await page.goto(url.href);
+  await page.getByTestId('planner-welcome-dismiss').click();
+  await page.getByTestId('smw-chat-input').waitFor();
+  assert.equal(await page.getByTestId('smw-chat-input').innerText(), '');
+  assert(await page.getByTestId('smw-chat-send').isDisabled());
+  await button('Compare schedules').click();
+  assert.equal((await page.getByTestId('smw-chat-input').innerText()).trim(), 'Compare schedules');
+  await page.getByTestId('smw-chat-send').click();
   await page.getByText(/Best checked:/).waitFor();
-  assert.equal((await edValue()).trim(), '');
-  assert.equal(await page.getByTestId('smw-prop-apply').count(), 0);
-  // The model control is a searchable list: an unknown term says so, Escape closes it and the caret returns to the box.
-  await page.locator('.smw-engine').click();
-  const query = page.getByPlaceholder('Search models');
-  await query.fill('xyz-no-match');
-  await page.getByText('No matches', { exact: true }).waitFor();
-  await query.press('Escape');
-  assert(await page.evaluate(() => document.activeElement?.classList.contains('mention-editor')));
-  for (const [width, height] of [[1440, 900], [1280, 800], [1920, 1080], [1520, 939]]) {
-    await page.setViewportSize({ width, height });
-    await page.locator('.smw-engine').click();
-    await page.getByPlaceholder('Search models').waitFor();
-    await page.getByPlaceholder('Search models').press('Escape');
-    assert(await page.evaluate(() => document.activeElement?.classList.contains('mention-editor')));
+  assert.equal(await page.getByTestId('smw-prop-apply').count(),0);
+  assert.equal(await page.getByTestId('planner-checklist').count(), 0, 'dismissing Welcome in the demo also closes its checklist');
+  const input = page.getByTestId('smw-chat-input');
+  const send = page.getByTestId('smw-chat-send');
+  assert(await send.isDisabled());
+  for (const [width, height] of [[1440,900],[1280,800],[1920,1080],[1520,939]]) {
+    await page.setViewportSize({width,height});
+    await button('Local Engine').click();
+    const query = page.getByPlaceholder('Search models');
+    await query.fill('xyz-no-match');
+    await page.getByText('No matches', {exact:true}).waitFor();
+    await query.press('Escape');
+    assert(await input.evaluate(el => el === document.activeElement));
     assert(await page.locator('.smw-tools').evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth + 2));
     assert.match(await page.getByTestId('smw-health-finish').innerText(), /\d{4}-\d\d-\d\d/);
     console.log('PASS', width, height);
   }
-  // '#' seats an activity reference; Shift+Enter keeps the draft multiline; Enter submits and clears.
-  await page.locator('.mention-editor').click();
-  await page.keyboard.type('#A', { delay: 20 });
-  await page.locator('.mention-popup [role="option"]').filter({ hasText: 'A2' }).first().click();
-  assert.match(await edValue(), /#A2\s*$/);
-  await page.locator('.mention-editor').click();
-  await page.keyboard.press('Shift+Enter');
-  await page.keyboard.type('baseline', { delay: 15 });
-  assert.match(await edValue(), /#A2[\s\S]*baseline/);
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => [...document.querySelectorAll('.smw-msg')].some((m) => m.innerText.includes('#A2 baseline')), null, { timeout: 6000 });
-  const runs = (await heads()).join(' | ');
-  assert.match(runs, /A2 First activity/);
-  assert.match(runs, /Steps \(2\)/);
-  assert.equal((await edValue()).trim(), '');
-  // The tools trigger lists the playbooks, and the specialist mention resolves through '@' too.
-  await page.locator('[title="Add a prompt"]').click();
-  await page.locator('.smw-choices').getByText('Baseline Variance').waitFor();
-  await page.keyboard.press('Escape');
-  await page.locator('.mention-editor').click();
-  await page.keyboard.type('@sch', { delay: 20 });
+  const turns = page.getByTestId('smw-chat-log').locator('[data-testid^="smw-msg-"]');
+  await input.pressSequentially('#A2');
+  await page.getByRole('option', { name: /^A2 Mobilise & site setup/ }).click();
+  await input.locator('[data-mention="A2"][data-pill-kind="activity"]').waitFor();
+  await input.press('Shift+Enter');
+  await input.pressSequentially('baseline');
+  assert.match(await input.innerText(), /^#A2\s*\nbaseline$/);
+  await input.press('Enter');
+  const reply = turns.nth(1).getByTestId('warp-block-summary');
+  await reply.waitFor();
+  assert.match(await reply.innerText(), /A2 Mobilise & site setup.*Full schedule:/);
+  assert.equal(await input.innerText(), '');
+  assert.equal(await turns.count(), 2);
+  await button('Add a prompt').click();
+  await page.locator('.smw-choices').getByText('Baseline Variance').click();
+  await turns.nth(2).getByTestId('warp-block-summary').waitFor();
+  assert.match(await turns.nth(2).getByTestId('warp-block-input').innerText(), /Baseline Variance/);
+  await turns.nth(2).getByTestId('warp-block-status').getByText('Done', { exact: true }).waitFor();
+  await input.pressSequentially('@sch');
   await page.locator('.at-popup [role="option"]').filter({ hasText: '@schedule-analyst' }).first().click();
-  assert.match(await edValue(), /@schedule-analyst/);
-  await send().click();
-  await page.waitForFunction(() => [...document.querySelectorAll('.smw-msg')].some((m) => m.innerText.includes('@schedule-analyst')), null, { timeout: 6000 });
-  // Drafts and logs belong to the project: another blueprint starts from its own clean log.
-  await goto('#p=DEMO-RIV&v=Update+1&tab=home&mode=simple');
-  await page.getByRole('button', { name: /Riverside Depot/ }).first().waitFor();
-  assert.match((await heads()).join(' '), /daily planning playbook/);
-  assert.equal((await edValue()).trim(), '');
-  await page.locator('.smw-compare').click();
-  await send().click();
+  assert.match(await input.innerText(), /@schedule-analyst/);
+  await send.click();
+  const specialistTurn = turns.nth(3).getByTestId('warp-block-input');
+  await specialistTurn.locator('.warp-input-txt').filter({ hasText: /^@schedule-analyst$/ }).waitFor();
+  await specialistTurn.locator('[data-pill-kind="specialist"]').filter({ hasText: /^@schedule-analyst$/ }).waitFor();
+  await input.fill('Riverside draft');
+  await page.getByTestId('smw-project-btn').click();
+  await page.getByTestId('smw-demo-mfg').click();
+  await page.getByRole('button', { name: /Cell 3 job-shop/ }).first().waitFor();
+  assert.equal(await turns.count(), 0);
+  assert.equal(await input.innerText(), '');
+  await button('Compare schedules').click();
+  await send.click();
   await page.getByText(/Best checked:/).waitFor();
-  await goto('#p=SP-ROAD-1&v=SP-ROAD-1_opt&tab=gantt&mode=simple');
-  await page.getByRole('button', { name: /Bridge Demo/ }).first().waitFor();
-  assert.match((await heads()).join(' '), /daily planning playbook/);
-  assert.equal((await edValue()).trim(), '');
-  await page.locator('.smw-compare').click();
-  await send().click();
-  await page.getByText(/Best checked:/).waitFor();
-  // Each project keeps its own block log under its own storage key; nothing leaks across.
-  const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('solvarium.smw.chatBlocks.v1')));
-  assert(new Set(keys).size >= 2, 'separate per-project chat logs, got: ' + JSON.stringify(keys));
-  console.log('PASS Riverside to Bridge: isolated draft, sources and comparison');
+  assert.equal(await turns.count(), 1);
+  const keys = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('solvarium.smw.chatBlocks.v1:')));
+  assert(new Set(keys).size >= 2, 'each project persists a separate chat log');
+  console.log('PASS Riverside to Cell 3 job-shop: isolated draft, sources and comparison');
   assert.deepEqual(errors, []);
   console.log('PASS context, multiline, local reply, quick prompt, send');
 } finally { await browser.close(); }

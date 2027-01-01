@@ -277,7 +277,7 @@ export default function F21Window({ api, props: open }: WinWindowProps) {
             {selectable.map((x: any) => <option key={x.code} value={x.code}>{ST.structLabel(x)} · {x.type}{x.hidden ? ' · ' + T('excluded') : ''}</option>)}
           </select>
           <span style={lbl}>{T('level')}</span>
-          <select style={inp} aria-label={T('level')} data-testid="f21-level" value={level == null ? '' : String(level)} onChange={(e: any) => setLevel(e.target.value === '' ? null : +e.target.value)}>
+          <select style={{ ...inp, minWidth: '5rem' }} aria-label={T('level')} data-testid="f21-level" value={level == null ? '' : String(level)} onChange={(e: any) => setLevel(e.target.value === '' ? null : +e.target.value)}>
             <option value="">{T('all_levels')}</option>{Array.from({ length: Math.max(maxLevel, 3) }, (_: any, i: any) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
           </select>
           <Check testid="f21-show-acts" checked={showActs} onChange={setShowActs}>{T('show_acts')}</Check>

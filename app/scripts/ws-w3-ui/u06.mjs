@@ -6,8 +6,8 @@ export default async function u06(h) {
   const baseWd = await h.makespan();
   const nBefore = await app(() => window.__wsApp.project.activities.length);
   await pg.click(T('gt-row-A14'));
-  await pg.click(T('gt-row-A15'), { modifiers: ['Control'] });
-  await pg.click(T('gt-row-A16'), { modifiers: ['Control'] });
+  await pg.click(T('gt-row-A15'), { modifiers: ['ControlOrMeta'] });
+  await pg.click(T('gt-row-A16'), { modifiers: ['ControlOrMeta'] });
   ok(JSON.stringify(await app(() => window.__wsApp.state.selection)) === '["A14","A15","A16"]', 'Ctrl+click builds a multi-selection');
   await pg.waitForSelector(T('wq-mini-toolbar'));
   ok(/3/.test(await pg.innerText(T('wq-mt-count'))), 'the mini toolbar appears over the selection');
@@ -23,8 +23,8 @@ export default async function u06(h) {
   await pg.click(T('gt-row-A16'), { modifiers: ['Shift'] });
   ok(JSON.stringify(await app(() => window.__wsApp.state.selection)) === '["A12","A13","A14","A15","A16"]', 'Shift+click selects the range A12 to A16');
   await pg.click(T('gt-row-A14'));
-  await pg.click(T('gt-row-A15'), { modifiers: ['Control'] });
-  await pg.click(T('gt-row-A16'), { modifiers: ['Control'] });
+  await pg.click(T('gt-row-A15'), { modifiers: ['ControlOrMeta'] });
+  await pg.click(T('gt-row-A16'), { modifiers: ['ControlOrMeta'] });
 
   // Link selected: the chain in early-start order is A15 (ES 52) -> A14 (ES 57); A14 -> A16 exists. Cross-checked with the engine.
   const expLink = await expect("p.activities.find(a => a.id === 'A14').preds.push({ id: 'A15', type: 'FS', lag: 0 });");
@@ -37,8 +37,8 @@ export default async function u06(h) {
   // Unlink: the links among A14, A15, A16 (A14 -> A16 and A15 -> A16)
   const expUnlink = await expect("p.activities.find(a => a.id === 'A16').preds = [];");
   await pg.click(T('gt-row-A14'));
-  await pg.click(T('gt-row-A15'), { modifiers: ['Control'] });
-  await pg.click(T('gt-row-A16'), { modifiers: ['Control'] });
+  await pg.click(T('gt-row-A15'), { modifiers: ['ControlOrMeta'] });
+  await pg.click(T('gt-row-A16'), { modifiers: ['ControlOrMeta'] });
   await pg.click(T('wq-mt-unlink'));
   await pg.waitForFunction((w) => window.__wsApp.baseline.makespanWd === w, expUnlink);
   ok(JSON.stringify((await act('A16')).preds.map(l => l.id)) === '[]' && await h.makespan() === expUnlink, 'Unlink removes the links among the selected rows: finish ' + expUnlink + ' wd as the engine says');
@@ -87,7 +87,7 @@ export default async function u06(h) {
   // Filter to selection (a plain click on the selected row toggles it off, so start from no selection)
   await app(() => window.__wsApp.setState({ selection: null }));
   await pg.click(T('gt-row-A14'));
-  await pg.click(T('gt-row-A15'), { modifiers: ['Control'] });
+  await pg.click(T('gt-row-A15'), { modifiers: ['ControlOrMeta'] });
   await pg.click(T('wq-mt-filter'));
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="gt-row-"]').length === 2);
   ok(true, 'Filter to selection shows only the selected rows');
@@ -100,13 +100,14 @@ export default async function u06(h) {
   await pg.waitForSelector(T('gt-menu-row'));
   ok(await pg.locator(T('wq-cm')).count() === 0, 'a right-click on one Gantt row opens the Gantt menu only (one menu, not two)');
   await pg.keyboard.press('Escape');
-  const two = async () => { await app(() => window.__wsApp.setState({ selection: null })); await pg.click(T('gt-row-A14')); await pg.click(T('gt-row-A15'), { modifiers: ['Control'] }); };
+  const two = async () => { await app(() => window.__wsApp.setState({ selection: null })); await pg.click(T('gt-row-A14')); await pg.click(T('gt-row-A15'), { modifiers: ['ControlOrMeta'] }); };
   await two();
   await pg.click(T('gt-row-A15'), { button: 'right' });
   await pg.waitForSelector(T('wq-cm'));
   const menuText = await pg.innerText(T('wq-cm'));
   ok(/EDIT/i.test(menuText) && /CLIPBOARD/i.test(menuText) && /LOGIC AND RESOURCES/i.test(menuText) && /VIEW/i.test(menuText), 'the row menu has the four groups in order');
-  ok(/Ctrl\+D/.test(await pg.innerText(T('wq-cm-duplicate'))) && /Del/.test(await pg.innerText(T('wq-cm-delete-rows'))) && /Ctrl\+C/.test(await pg.innerText(T('wq-cm-copy'))) && /Ins/.test(await pg.innerText(T('wq-cm-insert-row'))), 'menu items show their shortcut');
+  const modifier = await pg.evaluate(() => /^Mac/i.test(navigator.platform) ? 'Cmd' : 'Ctrl');
+  ok((await pg.innerText(T('wq-cm-duplicate'))).includes(modifier + '+D') && /Del/.test(await pg.innerText(T('wq-cm-delete-rows'))) && (await pg.innerText(T('wq-cm-copy'))).includes(modifier + '+C') && /Ins/.test(await pg.innerText(T('wq-cm-insert-row'))), 'menu items show their shortcut');
   ok(JSON.stringify(await app(() => window.__wsApp.state.selection)) === '["A14","A15"]' && await pg.getAttribute(T('wq-cm-link-selected'), 'aria-disabled') === null, 'a right-click inside the selection keeps it and enables Link');
   await h.shot('u06-contextmenu');
   await pg.click(T('wq-cm-duplicate'));
@@ -187,9 +188,14 @@ export default async function u06(h) {
   // breadcrumb + history
   await pg.click(T('gt-row-A14'));
   await pg.waitForSelector(T('wq-bc-act'));
-  ok(/Superstructure/.test(await pg.innerText(T('wq-bc-wbs'))) && /A14 Steel frame A/.test(await pg.innerText(T('wq-bc-act'))), 'breadcrumb: project > WBS > activity');
+  ok(await pg.getByTestId('switcher').isVisible() && /Superstructure/.test(await pg.innerText(T('wq-bc-wbs'))) &&
+    /A14 Steel frame A/.test(await pg.innerText(T('wq-bc-act'))), 'the project switcher and the WBS and activity breadcrumb are visible');
   // 1500 px with the Gantt toolbar in the strip: the trail used to shrink to ~12 px per segment (quick.css); it keeps a readable width and the actions stay on screen
-  const wid = await pg.evaluate(() => ({ vw: innerWidth, crumbs: document.querySelector('[data-testid="wq-breadcrumb"]').getBoundingClientRect().width, segs: ['project', 'wbs', 'act'].map(k => document.querySelector('[data-testid="wq-bc-' + k + '"]').getBoundingClientRect().width)}));
+  const wid = await pg.evaluate(() => ({
+    vw: innerWidth,
+    crumbs: document.querySelector('[data-testid="wq-breadcrumb"]').getBoundingClientRect().width,
+    segs: ['switcher', 'wq-bc-wbs', 'wq-bc-act'].map(id => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect().width),
+  }));
   ok(wid.vw === 1500 && wid.crumbs >= 240 && wid.segs.every(w => w >= 44), 'breadcrumb at 1500 px with the Gantt toolbar: trail ' + Math.round(wid.crumbs) + ' px, segments ' + wid.segs.map(Math.round).join(' / ') + ' px (not ~12)');
   await h.shot('u06-breadcrumb');
   await pg.click(T('wq-bc-act'));
@@ -247,7 +253,7 @@ export default async function u06(h) {
   ok(true, 'Ctrl+Z undoes it');
   await pg.click(T('gt-row-A13'));
   await pg.keyboard.press('Control+Shift+c');
-  await pg.waitForFunction(() => /Copied: 1 rows, 6 wd/.test(document.body.innerText));
+  await pg.getByTestId('toast').getByText('Copied: 1 rows, 6 working days', { exact: true }).waitFor();
   ok(true, 'Ctrl+Shift+C copies the total of the selection');
   await pg.keyboard.press('Control+a');
   ok(await app(() => window.__wsApp.state.selection.length) === 30, 'Ctrl+A selects all 30 activities');

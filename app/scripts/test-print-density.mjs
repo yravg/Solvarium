@@ -26,7 +26,7 @@ try {
   const page=await browser.newPage();
   await page.goto(new URL('/demo',url).href);
   const results=await page.evaluate(async()=>{
-    const {renderStudio, defaults}=await import('/src/analysis/printLab/studio.js');
+    const {renderStudio, defaults}=await import('/src/analysis/printLab/studio.ts');
     const frame=document.createElement('iframe');document.body.append(frame);
     const doc=frame.contentDocument;
     const rows=Array.from({length:100},(_,i)=>({id:'A'+i,name:'Activity '+i,activity:{wbs:'Programme / Package '+(i%3),req:{}}}));

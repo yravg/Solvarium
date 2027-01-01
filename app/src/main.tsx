@@ -1,7 +1,5 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.tsx';
-import Landing from './landing/Landing.tsx';
 import { selectAccountPreferences } from './projects/accountPreferences.ts';
 import { readAccount } from './projects/account.ts';
 import './styles.css';
@@ -18,7 +16,6 @@ import { installMotion } from './util/motion.ts';
 import { installChunkReload } from './util/chunkReload.ts';
 import { migrateSchedmateStorage } from './util/storageMigrate.ts';
 import { loadShellStrings } from './workspace/strings.js';
-import './workspace/spidermode/Bar.tsx'; // registers the Spider Mode menu bar with the Mode switch (logic/modes.js registerMenuBar)
 
 interface BootWindow extends Window {
   __SOLV_DEMO__?: boolean;
@@ -58,14 +55,17 @@ if (demoRoute) {
   }
 }
 const account = () => readAccount({ embed: !!bootWin.__AIRL_EMBED__ || demoRoute });
-// the late shell strings (menus, Gantt panes, dialogs) load beside the account check; screens redraw when they arrive
-const openApp = () => {
+const openApp = async () => {
+  const a = demoRoute ? null : await account();
+  if (a?.state === 'signed-out') {
+    location.replace('/login' + location.search);
+    return;
+  }
+  const shell = import('./App.tsx');
   loadShellStrings().catch((e: unknown) => console.warn('shell strings: ' + ((e as { message?: string })?.message ?? String(e))));
-  return demoRoute ? root.render(<App />) : account().then(async (a) => {
-    if (a.state === 'signed-out') return location.replace('/login' + location.search);
-    await selectAccountPreferences(a.me?.user?.id);
-    root.render(<App />);
-  });
+  if (a) await selectAccountPreferences(a.me?.user?.id);
+  const { default: App } = await shell;
+  root.render(<App />);
 };
 const openLogin = () => account().then((a) => (a.state === 'signed-in' ? location.replace('/') : import('./landing/LoginPage.tsx').then((m) => root.render(<m.default />))));
 const guestToken = /^#client-review=([a-zA-Z0-9]{16,48})$/.exec(location.hash)?.[1];
@@ -75,5 +75,5 @@ else if (new URLSearchParams(location.search).get('whatif') === '1') {
 } else if (dragRoute) import('./landing/DragPage.tsx').then((m) => root.render(<m.default />));
 else if (loginRoute) openLogin();
 else if (changelogRoute) import('./help/ChangelogPage.tsx').then((m) => root.render(<m.default />));
-else if (landing) root.render(<Landing />);
+else if (landing) import('./landing/Landing.tsx').then((m) => root.render(<m.default />));
 else openApp();

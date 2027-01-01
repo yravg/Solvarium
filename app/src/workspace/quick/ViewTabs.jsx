@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { tr } from '../../i18n/index.ts';
+import { tr, useLocale } from '../../i18n/index.ts';
 import { getQuick } from '../logic/quick.js';
 import { getTabIsolationStore } from '../logic/tabIsolation.ts';
 import { filterPickerViews, activateViewTab } from '../logic/viewTabs.ts';
@@ -11,7 +11,10 @@ const frontWin = (ws) => {
   return w && w.id !== 'U01' ? w.id : null;
 };
 
+const viewLabel = (tab) => tab.kind === 'tab' && tab.target === 'gantt' ? tr('ws.pj.fig_activities') + ' & Gantt' : tab.label;
+
 export default function ViewTabs({ app }) {
+  useLocale();
   const store = getTabIsolationStore();
   useSyncExternalStore(store.subscribe, store.version, store.version);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -92,7 +95,7 @@ export default function ViewTabs({ app }) {
       { type: 'item', key: 'others', label: tr('ws.cps.tab_close_others'), disabled: !canClose, run: () => { store.closeOtherViews(t.id); activateTab(t); } },
       { type: 'item', key: 'right', label: tr('ws.cps.tab_close_right'), disabled: !canCloseRight, run: () => { const next = store.closeRightViews(t.id); const a = next.openViewTabs.find(v => v.id === next.activeViewId); if (a) activateTab(a); } },
     ];
-    q.menu({ x, y, title: t.code + ' · ' + t.label, items });
+    q.menu({ x, y, title: t.code + ' · ' + viewLabel(t), items });
   };
 
   const pickerItems = filterPickerViews(query, cat, tabs.map(t => t.id));
@@ -111,7 +114,7 @@ export default function ViewTabs({ app }) {
               className={'vtab' + (on ? ' on' : '')}
               data-testid={'wq-vtab-' + t.id}
               data-feature="CPS11"
-              title={t.code + ' · ' + t.label}
+              title={t.code + ' · ' + viewLabel(t)}
               onClick={(e) => {
                 if (e.metaKey || e.ctrlKey) {
                   e.preventDefault();
@@ -138,7 +141,7 @@ export default function ViewTabs({ app }) {
               }}
             >
               <span className={'vtab-code ' + t.tone}>{t.code}</span>
-              <span className="vtab-lbl">{t.label}</span>
+              <span className="vtab-lbl">{viewLabel(t)}</span>
               {t.kind === 'tab' ? <span className="vtab-fid" data-testid={'wq-vtab-fid-' + t.id} style={{ opacity: 0.72, fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-xs)', marginInlineStart: 4 }}>{tabFNumber(t.target)}</span> : null}
               {on && dirty && t.kind === 'tab' ? <i className="dot" data-testid="wq-vtab-dirty" aria-label={tr('ws.dt.unsaved')} title={tr('ws.dt.unsaved')} /> : null}
               {tabs.length > 1 ? (
@@ -146,8 +149,8 @@ export default function ViewTabs({ app }) {
                   type="button"
                   className="x"
                   data-testid={'wq-vtab-x-' + t.id}
-                  aria-label={tr('ws.cps.tab_close', { name: t.label })}
-                  title={tr('ws.cps.tab_close', { name: t.label })}
+                  aria-label={tr('ws.cps.tab_close', { name: viewLabel(t) })}
+                  title={tr('ws.cps.tab_close', { name: viewLabel(t) })}
                   onClick={(e) => { e.stopPropagation(); handleClose(t); }}
                 >
                   &times;
@@ -216,7 +219,7 @@ export default function ViewTabs({ app }) {
                     }}
                   >
                     <span className={'vtab-code ' + item.tone}>{item.code}</span>
-                    <span className="vtp-lbl">{item.label}</span>
+                    <span className="vtp-lbl">{viewLabel(item)}</span>
                     {item.open ? <span className="vtp-open">{tr('ws.cps.picker_open_badge')}</span> : null}
                   </button>
                 ))}

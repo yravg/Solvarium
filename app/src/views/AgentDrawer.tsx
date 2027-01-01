@@ -74,7 +74,7 @@ export default function AgentDrawer({ v, pa = null, app = null }: AgentDrawerPro
         <div className="drawer" data-testid="agent-drawer" data-feature="AHR35" role="dialog" aria-label={tr('agentdrawer.schedule_agent')}>
           <button type="button" className="drawer-x" aria-label={tr('agentdrawer.close_agent')} onClick={v.onAgDrawer}>×</button>
           {doit ? <PageAgentMode mode={mode} onMode={setMode} /> : null}
-          {doit && mode === 'doit' ? <PageAgentPanel pa={pa} /> : <ScheduleChatPanel app={app} api={chatApi} floating={false} onFloat={openFloat} onDock={null} />}
+          {doit && mode === 'doit' ? <PageAgentPanel pa={pa} /> : <ScheduleChatPanel app={app} api={chatApi} floating={false} onFloat={openFloat} onDock={null} mention={v.agMention} onMentionApplied={v.onAgMentionApplied} />}
         </div>
       ) : null}
       {aboutModal}

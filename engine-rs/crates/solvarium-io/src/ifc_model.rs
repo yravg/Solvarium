@@ -1382,12 +1382,15 @@ pub fn parse_ifc_model(bytes: &[u8], filename: Option<&str>) -> IfcModelParseRes
         );
     }
     if !is_supported_step_schema(&schema) {
-        return fail_parse(
-            "ifc-step",
-            "schema",
-            format!("Unsupported IFC schema '{schema}' (supported: IFC2X3, IFC4, IFC4X3)."),
-            sha,
-        );
+        return IfcModelParseResult {
+            schema: schema.clone(),
+            ..fail_parse(
+                "ifc-step",
+                "schema",
+                format!("Unsupported IFC schema '{schema}' (supported: IFC2X3, IFC4, IFC4X3)."),
+                sha,
+            )
+        };
     }
 
     if !dup_ids.is_empty() {

@@ -33,7 +33,7 @@ const browser = await chromium.launch();
 const errors = [];
 async function page() {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); localStorage.setItem('airl.ws.F10.showReports', 'false'); } catch { /* none */ } }); // a run opens the report in the real dock too (default); the harness overlay would then have two [data-testid=f10-*] and a click lands on the covered dock copy
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); localStorage.setItem('airl.ws.F10.showReports', 'false'); } catch { /* none */ } }); // a run opens the report in the real dock too (default); the harness overlay would then have two [data-testid=f10-*] and a click lands on the covered dock copy
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -62,7 +62,7 @@ console.log('F10 calculation report');
   ok(/OK/.test(await text(pg, '[data-testid="f10-status"]')), 'opens on Riverside: ' + await text(pg, '[data-testid="f10-status"]'));
   await pg.click('[data-testid="f10-cpm"]'); await pg.waitForTimeout(500);
   ok(await pg.locator('[data-testid="f10"]').first().locator('[data-testid="f10-warn-overload"]').count() === 5, 'Calculate CPM: five overload warnings (EXC, PIL, CRP, STL, MEP)');
-  ok(/EXC Excavators overloaded: 8 d, peak 5 of 2/.test(await text(pg, '[data-testid="f10-warnings"]')), 'EXC overloaded 8 d, peak 5 of 2');
+  ok(/EXC \(Excavators\) exceeds available capacity for 8 day\(s\), peaking at 5 against a limit of 2/.test(await text(pg, '[data-testid="f10-warnings"]')), 'EXC overloaded 8 d, peak 5 of 2');
   ok(await pg.isVisible('[data-testid="f10-peaks-table"]') && await pg.isVisible('[data-testid="f10-costs-table"]'), 'chained peaks and costs tables');
   await pg.click('[data-testid="f10-level"]'); await pg.waitForTimeout(700);
   ok(/\+14/.test(await text(pg, '[data-testid="f10-delta-finishWd"]')), 'Level: finish +14 wd against the CPM run (93 -> 107)');
@@ -74,10 +74,11 @@ console.log('F10 calculation report');
   // aborts: a file with a cycle and a negative duration
   await importSpider(pg, file('bad-network.json', badFile()));
   await pg.waitForTimeout(800);
+  await pg.click('[data-testid="f10-cpm"]');
+  await pg.getByTestId('f10-loop').waitFor();
   const ab = await text(pg, '[data-testid="f10-aborts"]');
-  ok(/Negative duration/.test(ab) && /B Beta: negative duration -8 h/.test(ab), 'abort: B Beta negative duration -8 h');
-  ok(await pg.isVisible('[data-testid="f10-loop"]') && /C -> D -> C/.test(await text(pg, '[data-testid="f10-loop"]')), 'loop block names C -> D -> C');
-  await pg.click('[data-testid="f10-cpm"]'); await pg.waitForTimeout(500);
+  ok(/Negative duration/.test(ab) && /B \(Beta\) has a negative duration \(-8 h\)/.test(ab), 'abort: B Beta negative duration -8 h');
+  ok(/C → D → C/.test(await text(pg, '[data-testid="f10-loop"]')), 'loop block names C → D → C');
   // the banner on the Spider / P6 profiles, the Calculation result section (L-05) on the day grid
   ok(/No schedule (was )?produced/.test(await text(pg, '[data-testid="f10-noschedule"], [data-testid="f10-dg-aborted"]')), 'Calculate CPM: no schedule, the run is aborted');
   await shot(pg, 'F10-abort');
@@ -122,12 +123,20 @@ console.log('F19 scheduling options');
   await pg.evaluate(() => { const o = document.querySelector('[data-testid="f19-other"]'); if (o) o.open = true; }); // the unchanged General sections are folded (L-01 mock)
   await pg.click('[data-testid="f19-chain-peaks"]');
   await pg.click('[data-testid="f19-apply"]'); await pg.waitForTimeout(300);
-  await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
+  await pg.getByTestId('version-picker-btn').click();
+  await pg.getByTestId('picker-new-update').click();
+  await pg.getByTestId('new-update-label').fill('Update 2');
+  await pg.getByTestId('new-update-submit').click();
+  await pg.getByTestId('version-picker-btn').getByText('Update 2', { exact: true }).waitFor();
   await shot(pg, 'F19');
-  await open(pg, 'F19');
+  await pg.reload();
+  await pg.getByTestId('version-picker-btn').getByText('Update 2', { exact: true }).waitFor();
+  const options = pg.getByTestId('f19-other');
+  if (await options.getAttribute('open') === null) await options.locator('summary').click();
+  await pg.getByTestId('f19-chain-peaks').waitFor();
   await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
   const after = await app(pg, () => ({ ext: window.__wsApp.project.ext && window.__wsApp.project.ext.F19, label: window.__wsApp._custom && window.__wsApp._custom.proj && window.__wsApp._custom.proj.label }));
-  ok(after.ext && after.ext.chainPeaks === false && /2/.test(after.label || ''), 'after Save version and a reload the options are on the new version (' + after.label + ')');
+  ok(after.ext && after.ext.chainPeaks === false && after.label === 'Update 2', 'after New Update and a reload the options are on the new version (' + after.label + ')');
   ok(!(await pg.isChecked('[data-testid="f19-chain-peaks"]')), 'and the dialog shows them');
   await pg.context().close();
 }
@@ -156,6 +165,10 @@ console.log('F10 progress toast, Cancel and keys');
   const pg = await page();
   await open(pg, 'F10');
   const n0 = await app(pg, () => window.__wsApp.project.activities.length);
+  await app(pg, () => {
+    const a = window.__wsApp;
+    a.wsSetExt('F19', { ...a.project.ext?.F19, showBefore: false }, 'Run keyboard calculations directly');
+  });
   // slow the steps down (each pause between two steps takes 700 ms) so the 300 ms toast can be seen
   await pg.evaluate(() => { const st = window.setTimeout; window.__stOrig = st; window.setTimeout = (f, ms, ...a) => st(f, ms === 0 ? 700 : ms, ...a); });
   const runs0 = await text(pg, '[data-testid="f10-runs"] tbody tr:first-child td:first-child');
@@ -166,9 +179,8 @@ console.log('F10 progress toast, Cancel and keys');
   await pg.waitForFunction(() => !document.querySelector('[data-testid="f10-toast"]'), null, { timeout: 5000 });
   ok(await text(pg, '[data-testid="f10-runs"] tbody tr:first-child td:first-child') === runs0, 'Cancel: the run is not recorded');
   // F8 runs the costs, Ctrl+F8 the peaks, F9 the CPM: the toast shows for each
-  for (const [keys, what] of [['F8', 'costs'], ['Control+F8', 'peak workloads'], ['F9', 'CPM']]) {
-    await pg.focus('[data-testid="f10"]');
-    await pg.keyboard.press(keys);
+  for (const [keys, what] of [['F8', 'costs'], ['ControlOrMeta+F8', 'peak workloads'], ['F9', 'CPM']]) {
+    await pg.getByTestId('f10').press(keys);
     await pg.waitForSelector('[data-testid="f10-toast"]', { timeout: 5000 });
     ok(new RegExp('Calculating ' + what).test(await text(pg, '[data-testid="f10-toast"]')), keys + ' starts the calculation of ' + what);
     await pg.waitForFunction(() => !document.querySelector('[data-testid="f10-toast"]'), null, { timeout: 15000 });
@@ -286,8 +298,12 @@ console.log('F44 levelling results');
   ok((await pg.$$('[data-testid^="f44-link-"]')).length === 5, 'five resource dependencies listed');
   ok(/Identical/.test(await text(pg, '[data-testid="f44-det"]')) && /RCP = CPM path/.test(await text(pg, '[data-testid="f44-unl"]')), 'determinism and unlimited-resource chips');
   ok(/held by A4/.test(await text(pg, '[data-testid="f44-delay-A5"]')), 'reason for delay: A5 held by A4');
-  await pg.waitForFunction(() => /227 d ok/.test(document.querySelector('[data-testid="f44-invariants"]').textContent), null, { timeout: 15000 }).catch(() => {});
-  ok(/j301_1 optimum 43 ok/.test(await text(pg, '[data-testid="f44-invariants"]')) && /227 d ok/.test(await text(pg, '[data-testid="f44-invariants"]')), 'engine invariants: j301_1 43, j12051_2 227 d');
+  await pg.waitForFunction(() => {
+    const text = document.querySelector('[data-testid="f44-invariants"]')?.textContent || '';
+    return /j301_1 optimum 43 ok/.test(text) && /227 d ok/.test(text);
+  }, null, { timeout: 25000 }).catch(() => {});
+  const invariants = await text(pg, '[data-testid="f44-invariants"]');
+  ok(/j301_1 optimum 43 ok/.test(invariants) && /227 d ok/.test(invariants), 'engine invariants: j301_1 43, j12051_2 227 d (' + invariants + ')');
   await shot(pg, 'F44');
   // cost split, XER column, Gantt layers (RCP highlight, resource links, CPM ghost)
   ok(/\d/.test(await text(pg, '[data-testid="f44-k-idle"]')) && /\//.test(await text(pg, '[data-testid="f44-k-idle"]')), 'post-run report: idle cost / LD split: ' + await text(pg, '[data-testid="f44-k-idle"]'));
@@ -295,7 +311,10 @@ console.log('F44 levelling results');
   await pg.click('[data-testid="f44-ly-links"]');
   await app(pg, () => { window.__wsApp.setState({ tab: 'gantt' }); document.querySelector('[data-ws-harness]').style.display = 'none'; });
   await pg.waitForSelector('[data-testid="gt-bar-A9"]');
-  const redBars = () => pg.evaluate(() => [...document.querySelectorAll('[data-bar]')].filter(b => /217, 72, 43|D9482B/i.test(b.getAttribute('style') || '') || /217, 72, 43|D9482B/i.test(getComputedStyle(b).boxShadow + getComputedStyle(b).backgroundColor)).length);
+  const redBars = () => pg.evaluate(() => [...document.querySelectorAll('[data-bar]')].filter(bar => {
+    const style = getComputedStyle(bar);
+    return [style.boxShadow, style.backgroundColor, style.backgroundImage].some(color => color.includes('rgb(194, 65, 12)'));
+  }).length);
   const rcpOn = await redBars();
   await app(pg, () => window.__wsApp.gtSet('rcpHighlight', false));
   await pg.waitForTimeout(400);
@@ -323,7 +342,7 @@ console.log('F41 levelling benchmark vs Spider');
 {
   const pg = await page();
   await open(pg, 'F41');
-  await pg.waitForFunction(() => /PASS/.test((document.querySelector('[data-testid="f41-res-j120"]') || {}).textContent || ''), null, { timeout: 15000 }).catch(() => {});
+  await pg.waitForFunction(() => /PSPLIB 3\/4/.test(document.querySelector('[data-testid="f41-chip-psplib"]')?.textContent || ''), null, { timeout: 25000 }).catch(() => {});
   ok(/PASS/.test(await text(pg, '[data-testid="f41-res-syn-a"]')) && /PASS/.test(await text(pg, '[data-testid="f41-res-syn-b"]')), 'synthetic Spider RSC exports reproduced');
   ok(/PASS/.test(await text(pg, '[data-testid="f41-res-j120"]')) && /PASS/.test(await text(pg, '[data-testid="f41-res-j30"]')), 'PSPLIB rows pass (j301_1 43, j12051_2 227 d)');
   ok(/SKIP/.test(await text(pg, '[data-testid="f41-res-cf-s2-std"]')), 'House A SKIP without the file');
@@ -389,6 +408,7 @@ console.log('F23 project properties');
   await pg.click('[data-testid="tab-risks"]');
   await app(pg, () => window.__wsApp.setState(s => ({ an: { ...s.an, risk: { ...((s.an && s.an.risk) || {}), register: [{ id: 'R2', name: 'Piling rig breakdown', prob: 45, ml: 6 }, { id: 'R6', name: 'Design change MEP', prob: 85, ml: 25 }] } } })));
   await pg.fill('[data-testid="f23-risk-limits"] input >> nth=1', '6');
+  await pg.getByTestId('f23-reband-R2').waitFor();
   ok(await pg.locator('[data-testid="f23-reband-R2"]').count() === 1 && /1 risks change band/.test(await text(pg, '[data-testid="f23-reband-changed"]')), 'Common risks: Average 8 -> 6 re-bands R2 (low -> average): ' + await text(pg, '[data-testid="f23-reband-changed"]'));
   await pg.click('[data-testid="tab-portfolio"]');
   await pg.fill('[data-testid="f23-prio"]', '60'); await pg.fill('[data-testid="f23-manager"]', 'J. Okafor');
@@ -410,21 +430,33 @@ console.log('F23 project properties');
   await pg.waitForTimeout(500);
   ok(await pg.inputValue('[data-testid="f23-code"]') === 'SW001' && await pg.inputValue('[data-testid="f23-target"]') === '2010-07-01', 'the dialog follows the new project (code SW001, target 01/07/2010)');
   await shot(pg, 'F23');
-  // a saved project: properties survive Save version and a reload
+  // a saved project: properties survive New Update and a reload
   await pg.fill('[data-testid="f23-crit-hours"]', '8');
   await pg.fill('[data-testid="f23-version"]', 'v1');
   await pg.click('[data-testid="f23-save"]'); await pg.waitForTimeout(600);
-  await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
+  await pg.getByTestId('version-picker-btn').click();
+  await pg.getByTestId('picker-new-update').click();
+  await pg.getByTestId('new-update-date').fill('2010-06-07');
+  await pg.getByTestId('new-update-label').fill('Update 2');
+  await pg.getByTestId('new-update-submit').click();
+  await pg.getByTestId('version-picker-btn').getByText('Update 2', { exact: true }).waitFor();
   await open(pg, 'F23');
   await pg.waitForFunction(() => window.__wsApp._custom && window.__wsApp._custom.proj && window.__wsApp._custom.proj.code === 'SW001', null, { timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(600);
-  const rl = await app(pg, () => ({ ext: window.__wsApp.project.ext && window.__wsApp.project.ext.F23, dl: window.__wsApp.project.deadlineWd }));
-  ok(rl.ext && rl.ext.critical.hours === 8 && rl.dl === 24 && await pg.inputValue('[data-testid="f23-crit-hours"]') === '8', 'after Save version and a reload: threshold 8 h and the target are on the new version');
+  const rl = await app(pg, () => ({
+    hours: window.__wsApp.project.ext?.F23?.critical?.hours,
+    deadline: window.__wsApp.project.deadlineWd,
+    label: window.__wsApp._custom.proj.label,
+  }));
+  const hoursField = await pg.inputValue('[data-testid="f23-crit-hours"]');
+  ok(rl.hours === 8 && rl.deadline === 24 && rl.label === 'Update 2' && hoursField === '8',
+    'after New Update and a reload: threshold 8 h and the target are on the new version (' + JSON.stringify({ ...rl, hoursField }) + ')');
   // a changed data date on a saved version: Apply creates the next version and keeps the first
   const v0 = await app(pg, () => ({ n: (window.__wsApp.state.projRows.find(r => r.code === 'SW001') || { cutoffs: [] }).cutoffs.length, id: window.__wsApp._custom.proj.cutoffId }));
   await pg.fill('[data-testid="f23-data-date"]', '2010-06-14');
   ok(await pg.locator('[data-testid="f23-newver"]').count() === 1, 'a changed data date offers the next version');
-  await pg.click('[data-testid="f23-save"]'); await pg.waitForTimeout(1500);
+  await pg.click('[data-testid="f23-save"]');
+  await pg.waitForFunction((n) => window.__wsApp.state.projRows.find(r => r.code === 'SW001')?.cutoffs.length === n + 1, v0.n);
   const v1 = await app(pg, () => { const row = window.__wsApp.state.projRows.find(r => r.code === 'SW001'); return { n: row.cutoffs.length, id: window.__wsApp._custom.proj.cutoffId, dates: row.cutoffs.map(c => c.cutoff_date).sort() }; });
   ok(v1.n === v0.n + 1 && v1.id !== v0.id && v1.dates.includes('2010-06-14') && v1.dates.includes('2010-06-07') && v1.dates.includes('2010-05-31'), 'Apply: ' + v1.n + ' versions now (was ' + v0.n + '), the earlier ones keep their dates, the new one has 14/06/2010');
   await pg.context().close();

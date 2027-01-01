@@ -381,7 +381,7 @@ export default function F173Window({ api }: WinWindowProps) {
                   {list && !list.length ? <p className="c11-note" data-testid="f173-none">{t('none')}</p> : null}
                   {list && list.length ? (
                     <table className="c11-table" data-testid="f173-list">
-                      <thead><tr><th>{t('col_name')}</th><th>{t('col_scope')}</th><th>{t('col_used')}</th><th>{t('col_tab')}</th><th /></tr></thead>
+                      <thead><tr><th>{t('col_name')}</th><th>{t('col_scope')}</th><th>{t('col_used')}</th><th>{t('col_tab')}</th><th aria-label={api.t('ws.au.col_actions')} /></tr></thead>
                       <tbody>{list.map((c: any) => {
                         const tab: any = tabs.find((x: any) => x.id === c.id);
                         return (

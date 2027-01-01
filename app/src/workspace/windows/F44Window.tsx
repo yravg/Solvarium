@@ -45,14 +45,14 @@ export default function F44Window({ api }: WinWindowProps) {
     api.setExt('F44', { ...ext, p6Level: levelOptions });
     if (app.runP6Level) app.runP6Level(levelOptions);
   };
-  const P6LevelBar = () => (
+  const p6LevelBar = (
     <Sec title={t('ws.lev.min_title')} testid="f44-p6-controls">
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
         <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{t('ws.lev.min_priority')}
           <select value={p6Opt.sortField} onChange={(e: any) => setP6Opt((x: any) => ({ ...x, sortField: e.target.value }))} data-testid="f44-p6-sort">
             {P6_SORT_FIELDS.map((f: any) => <option key={f} value={f}>{f}</option>)}
           </select>
-          <select value={p6Opt.sortDir} onChange={(e: any) => setP6Opt((x: any) => ({ ...x, sortDir: e.target.value }))} data-testid="f44-p6-dir">
+          <select aria-label={tr('gs.sortDir')} value={p6Opt.sortDir} onChange={(e: any) => setP6Opt((x: any) => ({ ...x, sortDir: e.target.value }))} data-testid="f44-p6-dir">
             <option value="Asc">{t('ws.lev.min_asc')}</option><option value="Desc">{t('ws.lev.min_desc')}</option>
           </select>
         </label>
@@ -90,7 +90,7 @@ export default function F44Window({ api }: WinWindowProps) {
       <div className="c4" data-testid="f44">
         <div className="c4-head"><span className="c4-title">{t('ws.lev.title')}</span><span className="c4-grow" /><Btn kind="primary" onClick={() => calcCommand(api, 'level')} data-testid="f44-level">{t('ws.calc.level')} <span className="c4-key">Ctrl+F9</span></Btn></div>
         <div className="c4-body">
-          <P6LevelBar />
+          {p6LevelBar}
           <Sec testid="f44-none"><div className="c4-note">{t('ws.lev.none')}</div></Sec>
           {stored.length || off.length ? <Sec title={t('ws.lev.stored_only')} testid="f44-stored">
             {[...stored.map((l: any) => ({ ...l, status: 'stored' })), ...off.map((l: any) => ({ ...l, status: 'off' }))].map((l: any) => (
@@ -133,7 +133,7 @@ export default function F44Window({ api }: WinWindowProps) {
       </div>
       <div className="c4-body">
         <LevellingSummaryCard api={api} testid="f44-explain-summary" />
-        {p6ModeOn ? <P6LevelBar /> : null}
+        {p6ModeOn ? p6LevelBar : null}
         {r.mode === 'p6-level' ? (
           <Sec title={t('ws.lev.min_log', { n: r.p6Log ? r.p6Log.length : 0 })} testid="f44-p6-log">
             {r.p6Log && r.p6Log.length ? (

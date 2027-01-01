@@ -68,14 +68,23 @@ console.log('2. Riverside Depot (DEMO-RIV) & Corridor 5-Update Series (.json + .
   ok(!!p.ext?.F49?.fields?.length && !!p.ext?.F72 && !!p.ext?.TLC && !!p.ext?.F21?.structures?.length && !!p.ext?.F76, 'DEMO-RIV carries F49 UDFs, F72/TLC, F21 OBS/MBS/RBS, and F76 alerts');
   ok(!!p.dictionaries?.roles?.length && !!p.dictionaries?.epsPath?.length && !!p.risk?.threePoint && !!p.forensics?.tiaFragnets?.length, 'DEMO-RIV carries F213/F214 dictionaries/EPS, 3-point risk, and TIA fragnet');
 
+  const bridgeWorkCwdRates = [];
   for (const v of [1, 2, 3, 4, 5]) {
     const raw = readFileSync(join(UPLOADS, `solvarium-demo/corridor_${v}.json`), 'utf8');
     const { project: cp } = spiderToProject(raw, {});
     const cc = E.solveCPM(cp);
     ok(cc.ok && (cp.ext?.F64?.tranches?.length || 0) >= 4 && (cp.ext?.F49?.fields?.length || 0) >= 5 && !!cp.ext?.F72, `corridor_${v}.json solves CPM & carries F64/F49/F72`);
+    const exportData = JSON.parse(raw);
+    const fixed = exportData.activitiesCosts.find(row => row.OperCode === 'PRE-CWD' && row.CostCode === 'sbc');
+    bridgeWorkCwdRates.push(Number(fixed?.Fix));
+    const completed = new Set(exportData.activities.filter(row => row.FactFin).map(row => row.Code));
+    ok(exportData.activitiesCosts.filter(row => row.CostCode === 'sbc' && row.Fix != null && completed.has(row.OperCode)).every(row => Number(row.Fix) === 0), `corridor_${v}.json carries no remaining fixed subcontract rate for completed work`);
   }
+  ok(bridgeWorkCwdRates.join(',') === '420000,20000,0,0,0', 'PRE-CWD keeps only the remaining fixed rate across the five updates');
   const brSlv = decodeSlvDocument(readFileSync(join(UPLOADS, 'solvarium-demo/corridor_5.slv')));
   ok(brSlv.ok && SLV_DOMAINS.every((d) => brSlv.doc[d] != null), 'corridor_5.slv round-trips all 10 SLV1 domains');
+  const nativeFixed = brSlv.doc?.extensions?.F32?.entries?.find(row => row.kind === 'activity' && row.obj === 'PRE-CWD' && row.comp === 'sp_sbc');
+  ok(nativeFixed?.fix === 0, 'corridor_5.slv retains the matching zero remaining fixed rate');
 }
 
 console.log('3. All 8 industry specs (full Spider-Project depth)');

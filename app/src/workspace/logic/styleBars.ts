@@ -124,7 +124,7 @@ function filterDupes(bars?: any, seen?: any, caps?: any, rp?: any) {
     for (const it of b.c.items) {
       if (!tbOn(rp, b.id, it)) { items.push(it); continue; }
       const ck = canonOf(it);
-      if (seen.has(ck)) continue;
+      if (seen.has(ck) && b.style !== 'fuse') continue;
       seen.add(ck);
       items.push(it);
     }

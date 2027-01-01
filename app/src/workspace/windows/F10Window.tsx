@@ -11,6 +11,7 @@ import { startLevel } from '../logic/levelRun.ts';
 import { calcState } from '../logic/calcState.ts';
 import { dayGridPlan } from '../logic/dayGridCalc.ts';
 import { jobs } from '../shell/jobStore.ts';
+import { detectPlatform } from '../logic/keys.js';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.tsx';
 import AskButton from '../../community/AskButton.tsx';
 import { explainScheduleLogItem, explainOutOfSequence } from '../../analysis/explain/scheduleExplain.js';
@@ -102,7 +103,7 @@ export default function F10Window({ api }: WinWindowProps) {
   const cmd = (c: any) => { if (!viewer) shellCalc(api, c, setBusy, () => bump()); };
   const dayGrid = (api.app.calcProfile ? api.app.calcProfile() : 'day') === 'day'; // on the day grid the section below carries the aborted state
   // board L-05 Calculating: a backward day-grid run names its pass
-  const what = (c: any) => (c === 'cpm' && dayGrid && api.app.project && dayGridPlan(api.app.project, (api as any)!.app.state.startDate).opts.direction === 'backward' ? t('ws.c4.what_cpm_bwd') : t('ws.c4.what_' + c));
+  const what = (c: any) => (c === 'cpm' && dayGrid && api.app.project && dayGridPlan(api.app.project, (api as any)!.app.state.startDate)?.opts.direction === 'backward' ? t('ws.c4.what_cpm_bwd') : t('ws.c4.what_' + c));
   const itemText = (r: any, it?: any) => t('ws.calc.item_' + lc(r), it.vals || {});
   const aborted = last && last.status === 'aborted';
   const abortRows = ev.aborts, warnRows = ev.warnings;
@@ -114,8 +115,9 @@ export default function F10Window({ api }: WinWindowProps) {
   const stamp = last ? t('ws.calc.stamp', { engine: last.engine || '', kind: kindLabel(last), ms: last.ms == null ? '—' : last.ms + ' ms', seed: last.seed ?? (api.app.tw ? api.app.tw().seed ?? 12 : 12), res: resolved.length }) : '';
   // F9 CPM, Ctrl+F9 Level, F8 Costs, Ctrl+F8 Peaks while the panel has the focus (the same keys as the scheduling options window)
   const onKey = (e: any) => {
-    if (e.key === 'F9') { e.preventDefault(); cmd(e.ctrlKey ? 'level' : 'cpm'); }
-    else if (e.key === 'F8') { e.preventDefault(); cmd(e.ctrlKey ? 'peaks' : 'costs'); }
+    const modified = e.ctrlKey || (e.metaKey && detectPlatform() === 'mac');
+    if (e.key === 'F9') { e.preventDefault(); cmd(modified ? 'level' : 'cpm'); }
+    else if (e.key === 'F8') { e.preventDefault(); cmd(modified ? 'peaks' : 'costs'); }
   };
   // L-10: a row with an object is one button: select it, open (or re-aim) the window that fixes it, read the choice out. Used by the warnings and by an abort that names a property.
   const go = ({ w, g }: any) => {

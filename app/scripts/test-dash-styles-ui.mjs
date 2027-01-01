@@ -168,11 +168,13 @@ try {
   ok(yb && yb.ticks.length >= 2 && yb.svgTicks === 0 && yb.fs >= 11, 'B1: y values in an HTML column, none left in the SVG (' + JSON.stringify(yb) + ')');
   const bm = await measure(); ok(bm.min >= 11 && bm.low >= 4.5, 'B1 floors with the column: ' + bm.min + ' px, ' + bm.low.toFixed(2) + ' : 1');
   await pg.click('[data-testid="dash-export-btn"]'); await pg.check('[data-testid="dash-x-svg"]');
-  const files = []; pg.on('download', d => files.push(d));
+  const files = [];
+  const collectSvg = d => files.push(d);
+  pg.on('download', collectSvg);
   await pg.click('[data-testid="dash-x-go"]'); await pg.waitForTimeout(800);
   const texts = await Promise.all(files.map(async d => readFileSync(await d.path(), 'utf8')));
   ok(texts.some(t => yb.ticks.every(v => t.includes('>' + v + '</text>'))), 'the tile SVG of a B chart carries its y values (' + files.length + ' files)');
-  pg.removeAllListeners('download');
+  pg.off('download', collectSvg);
   await pg.click('[data-testid="dash-export"] .th .tm');
 
   console.log('B6 Poster');

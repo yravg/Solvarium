@@ -628,7 +628,7 @@ export default function SimpleWorkbench({ app, v, pv }: SimpleWorkbenchProps) {
         const { compareSchedules } = await import('../../agent/skedyCompare.js');
         if (curProj !== app.project || order !== app.order) return;
         const result = compareSchedules(curProj, order);
-        setChatMsgs((prev) => [...prev, { id: 'cmp_' + Date.now(), role: 'agent', title: L.comparePlans, text: result.summary, sources: result.sources }]);
+        setChatMsgs((prev) => [...prev, { id: 'cmp_' + Date.now(), role: 'agent', prompt: q, title: L.comparePlans, text: result.summary, sources: result.sources }]);
         return;
       }
       const tokens = new Set(q.split(/\s+/));
@@ -640,7 +640,7 @@ export default function SimpleWorkbench({ app, v, pv }: SimpleWorkbenchProps) {
       const out: any = !question ? { title: L.context, summary: '' } : prompt ? await runSimplePlaybook(prompt.id, ctx) : await answerOfflineQuestion(question, ctx);
       const facts = refs.map((a) => a.id + ' ' + a.name + ' · ' + a.dur + app.unit() + ' · ' + (a.pct ?? 0) + '%').join(' · ');
       setChatMsgs((prev) => [...prev, {
-        id: 'a_' + Date.now(), role: 'agent', title: out.title, text: facts ? facts + (question ? L.scheduleSummary + out.summary : '') : out.summary,
+        id: 'a_' + Date.now(), role: 'agent', prompt: q, title: out.title, text: facts ? facts + (question ? L.scheduleSummary + out.summary : '') : out.summary,
         sources: [...new Set([...refs.map((a) => a.id), ...(out.sources || [])])], proposal: out.applyPlan || (out.changes && out.changes.length) ? out : null, status: 'pending',
       }]);
     } finally {
@@ -976,7 +976,7 @@ export default function SimpleWorkbench({ app, v, pv }: SimpleWorkbenchProps) {
             ) : null}
             {!showNewTab && !showHome && activeTab.kind === 'compare' ? (
               <div className="smw-scroll" data-screen="S03" data-testid="smw-compare-tab" data-feature="SMW17">
-                <SimpleCompare app={app} onDone={() => { setUndoBanner(L.applied); bump(); }} />
+                <SimpleCompare app={app} onDone={(decision) => { if (decision === 'applied') setUndoBanner(L.applied); bump(); }} />
               </div>
             ) : null}
             {!showNewTab && !showHome && activeTab.kind === 'reports' ? (

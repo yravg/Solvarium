@@ -186,6 +186,9 @@
 .f207-mm-card { fill: var(--line-2); }
 .f207-mm-card.sel { fill: var(--accent); }
 .f207-mm-view { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: var(--accent); stroke-width: 1.2; }
+@container wspane (max-width: 700px) {
+  .f207-mm { bottom: 56px; }
+}
 .f207-selbar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 6px; padding: 5px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); box-shadow: var(--shadow-pop); white-space: nowrap; }
 .f207-hint { position: absolute; left: 12px; top: 8px; z-index: 4; font-size: 0.7rem; color: var(--muted); pointer-events: none; max-width: 70%; }
 .f207-lanes ~ .f207-hint { display: none; }

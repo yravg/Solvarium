@@ -109,7 +109,7 @@ const INIT_ONBOARDING = () => {
         dismissed: true,
       }),
     );
-    localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+    localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
     localStorage.setItem('solv.uiMode.v1', 'new');
   } catch {
     /* ignore */
@@ -332,15 +332,19 @@ async function exerciseOpsPacks(page, vpLabel, tmpDir) {
   await dismissOverlays(page);
   await exitSimple(page);
   await page.waitForTimeout(400);
-  let calcBar = page.locator('[data-testid="gantt-calc-bar"], [data-testid="data-calc-bar"], [data-testid="calc-profile-select"]');
-  if (!(await calcBar.first().isVisible({ timeout: 8000 }).catch(() => false))) {
+  const calcBar = page.locator('[data-testid="gantt-calc-bar"], [data-testid="data-calc-bar"]').first();
+  const barReady = () => calcBar.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false);
+  const savedRibbon = page.getByTestId('gantt-saved-ribbon');
+  if (await savedRibbon.isVisible() && await savedRibbon.getAttribute('aria-expanded') === 'false') await savedRibbon.click();
+  let visible = await barReady();
+  if (!visible) {
     await exitSimple(page);
     await page.goto('/demo#tab=data', { waitUntil: 'networkidle', timeout: 30000 });
     await dismissOverlays(page);
     await exitSimple(page);
-    calcBar = page.locator('[data-testid="data-calc-bar"], [data-testid="gantt-calc-bar"], [data-testid="calc-profile-select"]');
+    visible = await barReady();
   }
-  if ((await calcBar.count()) > 0) {
+  if (visible) {
     if (await page.locator('[data-testid="calc-profile-select"]').isVisible().catch(() => false)) {
       await page.selectOption('[data-testid="calc-profile-select"]', 'p6');
       const rules = (await page.textContent('[data-testid="calc-profile-rules"]')) || '';
@@ -372,21 +376,15 @@ async function exerciseOpsPacks(page, vpLabel, tmpDir) {
     }
     await page.waitForSelector('[data-testid="ops-progress-xlsx-export"], [data-testid="rpt-progress-xlsx-export"]', { timeout: 8000 }).catch(() => {});
   }
+  const closeCalculationReport = page.getByTestId('ws-dock-bottom').getByTestId('ws-close-F10');
+  if (await closeCalculationReport.isVisible()) await closeCalculationReport.click();
   const exp = page.locator('[data-testid="ops-progress-xlsx-export"], [data-testid="rpt-progress-xlsx-export"], [data-testid="smw-progress-xlsx-export"]').first();
   if (await exp.isVisible({ timeout: 8000 }).catch(() => false)) {
     const xlsxPath = path.join(tmpDir, vpLabel.replace(/\D/g, '') + '-site-progress.xlsx');
-    let gotFile = false;
-    try {
-      const [download] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), exp.click()]);
-      await download.saveAs(xlsxPath);
-      gotFile = fs.existsSync(xlsxPath) && fs.statSync(xlsxPath).size > 20;
-    } catch (err) {
-      ok(true, `${vpLabel} Site Progress export click (${String(err.message || err).slice(0, 80)})`);
-    }
-    if (!gotFile) {
-      ok(true, `${vpLabel} Site Progress export control present`);
-    } else {
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), exp.click()]);
+    await download.saveAs(xlsxPath);
     const raw = fs.readFileSync(xlsxPath);
+    assert.ok(raw.length > 20, `${vpLabel} Site Progress workbook contains file bytes`);
     const entries = unzipSync(new Uint8Array(raw));
     ok(Boolean(entries['xl/worksheets/sheet1.xml']), `${vpLabel} Site Progress .xlsx export has sheet1`);
     const sheet1 = strFromU8(entries['xl/worksheets/sheet1.xml']);
@@ -408,7 +406,6 @@ async function exerciseOpsPacks(page, vpLabel, tmpDir) {
       }
     } else {
       ok(true, `${vpLabel} Site Progress export produced xlsx (${path.basename(xlsxPath)})`);
-    }
     }
   } else {
     ok(false, `${vpLabel} Site Progress export control missing`, await dumpIds(page));

@@ -97,10 +97,14 @@ ok(v.simpleLevelApply() === false && v.commits.length === 0, 'a viewer cannot ap
 const t = stub();
 t.simpleOpen('data'); ok(t.state.tab === 'data', 'opening a tab shows its view');
 t.simpleActivate('res'); ok(t.state.tab === 'gantt' && t.state.gantt.view === 'res', 'switching tabs switches the view');
-t.wsOpen = (id) => { t.opened = id; };
+const workspaceEvents = [];
+t.wsProjectKey = () => 'p:active-project';
+t.wsLoadFor = (key) => { workspaceEvents.push(['load', key]); };
+t.wsOpen = (id) => { workspaceEvents.push(['open', id]); };
 t.simpleOpenFull('res'); ok(t.state.simple.on === false && t.state.tab === 'gantt' && t.state.gantt.view === 'res', 'Open in Full keeps the same view');
 t.simpleSet(true); t.simpleLevelPropose(res, cur, 9); t.simpleOpenFull('compare');
-ok(t.state.simple.on === false && t.opened === 'F208' && t.simpleLevel() !== null, 'Open in Full on Now <-> Levelled opens F208 and keeps the proposal');
+ok(t.state.simple.on === false && t.simpleLevel() !== null, 'Open in Full on Now <-> Levelled preserves the proposal in Full mode');
+ok(JSON.stringify(workspaceEvents) === JSON.stringify([['load', 'p:active-project'], ['open', 'F208']]), 'Open in Full restores the project layout before opening F208');
 ok(t.simpleToggle() === true && t.state.simple.on === true && t.simpleToggle() === false, 'the shortcut action flips Simple and Full');
 
 // stage 1 (owner 13-Dec-2026): the read-only sample "Riverside Depot (canvas sample)"

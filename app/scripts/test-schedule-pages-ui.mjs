@@ -1,6 +1,7 @@
 // UI guards for the Schedule group pages rebuilt on the shared pieces (docs/handoff/main-pages/schedule.md), on the built-in project.
 // Usage: node scripts/test-schedule-pages-ui.mjs    (npm run dev first; UI_URL for another port)
 import { chromium } from 'playwright';
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
@@ -9,9 +10,10 @@ const T = (id) => '[data-testid="' + id + '"]';
 const browser = await chromium.launch();
 const open = async (width, height, stored = {}) => {
   const ctx = await browser.newContext({ viewport: { width, height } });
-  await ctx.addInitScript((s) => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); for (const k in s) localStorage.setItem(k, s[k]); } catch { /* none */ } }, stored);
+  await ctx.addInitScript((s) => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); for (const k in s) localStorage.setItem(k, s[k]); } catch { /* none */ } }, stored);
   const pg = await ctx.newPage();
-  await pg.goto(BASE); await pg.waitForSelector('.gtop');
+  await pg.goto(new URL('/demo#p=DEMO-RIV&tab=gantt', BASE).href);
+  await pg.getByTestId('gt-row-A2').waitFor();
   return pg;
 };
 const tab = async (pg, id) => { await pg.evaluate((t) => window.__wsApp.setState({ tab: t }), id); await pg.waitForTimeout(500); };
@@ -57,6 +59,8 @@ for (const [w, h, folded] of [[1600, 900, false], [1024, 640, true]]) {
 console.log('Time and cost');
 for (const [w, h] of [[1600, 900], [1024, 640]]) {
   const pg = await open(w, h);
+  // This sample has placeholder cost inputs and crash limits. Riverside Depot has no price book.
+  await openDemoFromSwitcher(pg, 'SP-ROAD-5');
   await tab(pg, 'timecost'); await pg.waitForSelector(T('tc-crash'));
   ok(!await pageScrolls(pg, '.tc-page'), `${w} wide, Crash: no sideways scroll`);
   ok(await pg.locator(T('tc-curve')).count() === 1 && await pg.locator(T('tc-log-row')).count() > 0, `${w} wide: curve and step log draw`);
@@ -120,6 +124,10 @@ for (const [w, h] of [[1600, 900], [1024, 640]]) {
 console.log('Gantt bars and tabs');
 for (const [w, h] of [[1600, 900], [1024, 640]]) {
   const pg = await open(w, h);
+  await pg.evaluate(async () => {
+    const { emptyMaterials } = await import('/src/workspace/logic/materials.js');
+    window.__wsApp.wsSetExt('F59', emptyMaterials(), 'Gantt empty-materials fixture');
+  });
   await tab(pg, 'gantt'); await pg.waitForSelector(T('gantt-foot'));
   const foot = pg.locator(T('gantt-foot'));
   await pg.waitForFunction(() => !/ws.f07/.test(document.querySelector('[data-testid="gantt-foot"]').innerText)); // the strings arrive in a lazy cluster

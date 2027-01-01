@@ -5,6 +5,7 @@
 // the paint break resolved by Link after (1 -> 0 breaks), and that cross-vessel link edited in F145 (lag, type, remove, Add link).
 // Usage: node scripts/test-xlg-book-ui.mjs (dev server; UI_URL, default :33033).
 import { chromium } from 'playwright';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,6 +22,7 @@ fs.writeFileSync(file, new Uint8Array(synthBook().book));
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
 const pg = await ctx.newPage();
+await seedReturningPlanner(pg);
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 await pg.addInitScript(() => { try { localStorage.setItem('airl.import.prefs.v1', JSON.stringify({ askSheet: false })); } catch { /* private mode */ } });
@@ -34,11 +36,11 @@ try {
   await open('F149');
   await pg.waitForSelector(tid('f149-empty'), { timeout: 20000 });
   ok(/No vessel Gantt workbook is linked/.test(await text('f149-empty')) && await pg.locator(tid('f149-tolink')).count() === 1, 'no book: the pane says how to link one, with a Link button');
+  await pg.getByTestId('ws-close-F149').click();
 
   await pg.setInputFiles(tid('import-input'), file);
   await pg.click(tid('home-imp-confirm')); // the app opens on Home, where the import check sits in the composer (HOM-023)
-  await pg.waitForSelector(tid('import-panel'), { timeout: 60000 });
-  await pg.locator(tid('import-panel') + ' button[title="Close"]').click();
+  await pg.waitForFunction(name => window.__wsApp?.state.importSummary?.name === name && window.__wsApp.state.importSummary.status === 'ok', path.basename(file));
 
   await open('F114', { cmd: 'ripple' });
   await pg.waitForSelector(tid('f114-ripple'), { timeout: 20000 });
@@ -171,7 +173,7 @@ try {
   await pg.waitForFunction(() => !document.querySelector('[data-testid="f145-xrule"]') && !document.querySelector('[data-testid="f145-xlink"]'));
   ok(/removed with its links/.test(await text('f145-xl-msg')), 'Remove the rule: rule and its link gone');
   ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join('; ') : ''));
-} catch (e) { ok(false, 'run: ' + e.message.split('\n')[0]); }
+} catch (e) { ok(false, 'run: ' + e.message); }
 await browser.close();
 fs.rmSync(dir, { recursive: true, force: true });
 console.log(fails ? `test-xlg-book-ui: ${fails} failed` : 'test-xlg-book-ui: all passed');

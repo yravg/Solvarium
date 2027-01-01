@@ -1,3 +1,4 @@
+import { publicationCss } from './publication.ts';
 // Agentic reporting (PlanLab PRD section 23): audience report templates (RPT-001), the decision-first structure (RPT-002), the visuals of the
 // live views embedded in the report (RPT-003) and the stored list of the decision tracker (RPT-006). Pure: nothing here writes; the window
 // (workspace/windows/F47Audience.jsx) stores the team's templates and decisions on the project (ext.F47A).
@@ -320,5 +321,5 @@ export function audienceHtml(rep: AudienceReport, st: AudienceStamp): string {
   const body = `<h1>${escHtml(rep.title)}</h1><p><span class="tag">${escHtml(rep.template)}</span></p>` + rep.sections.map((s) => `<h2>${escHtml(s.label)}</h2>` + (s.visual ? s.visual.html + `<p>${chip(s.visual.cite, s.visual.status)}</p>`
     : `<p>${(s.lines || []).map((l) => escHtml(l.text) + ' ' + chip(l.cite, l.status)).join(' ')}</p>`)).join('')
     + (rep.drivers.length ? '<h2>Activities driving quality, delay and exposure</h2>' + printTable(['ID', 'Activity', 'Checks failed', 'Days to slip', 'Exposure share'], rep.drivers.map((r) => [r.id, r.name, r.checks, (r.contribWd ?? r.slipWd) == null ? '—' : (r.contribWd ?? r.slipWd) + ' wd', r.share == null ? 'not run' : Math.round(r.share * 100) + '%'])) : '');
-  return printPage(rep.title, body, `${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}${st.author ? ' · by ' + st.author : ''}${st.demo ? ' · demo value' : ''}`);
+  return printPage(rep.title, body, `${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}${st.author ? ' · by ' + st.author : ''}${st.demo ? ' · demo value' : ''}`).replace('</style>', publicationCss + '</style>');
 }

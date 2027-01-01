@@ -40,28 +40,34 @@ await runFlow('wx-roster', async (pg, ok) => {
 
   // 4. Models tab: Agents card with memory
   await tab(pg, 'Models');
-  await pg.click('[data-testid="models-tab-agents"]'); // the Agents table is a tab of the Models page
+  await pg.getByTestId('models-tab-conn').click();
   const card = pg.locator('[data-testid="models-agents"]');
   await card.waitFor({ timeout: 15000 });
-  ok((await card.locator('[data-testid^="agent-row-"]').count()) === 13, 'Agents card lists 13 agents');
-  await card.locator('[data-testid="agent-memory-plan-schedule-bot"]').click();
-  const mem = await card.locator('[data-testid="agent-memory-body-plan-schedule-bot"]').innerText();
-  ok(/Knowledge pack/.test(mem) && /Does not remember/.test(mem), 'memory explained: pack, version, what it does not remember');
+  const handles = await card.getByTestId(/^agent-row-/).evaluateAll(rows => rows.map(row => row.dataset.testid.slice('agent-row-'.length)).sort());
+  const approved = ['assurance-agent', 'claims-analyst', 'cost-evm-analyst', 'deltek-acumen-bot', 'editor', 'optimiser', 'report-writer', 'risk-analyst', 'schedule-analyst', 'spider-project-bot'];
+  ok(JSON.stringify(handles) === JSON.stringify(approved), 'the roster contains the ten approved AHR02 specialists');
+  const specialist = 'deltek-acumen-bot';
+  await card.getByTestId('agent-memory-' + specialist).click();
+  const mem = await card.getByTestId('agent-memory-body-' + specialist).innerText();
+  ok(/bundled knowledge pack/i.test(mem) && /does not keep private host memory/i.test(mem), 'memory explains the bundled knowledge pack and host-memory boundary');
   await card.scrollIntoViewIfNeeded();
   await shot('05-models-agents-card');
 
   // 5. @ picker and routed reply
-  await card.locator('[data-testid="agent-mention-plan-schedule-bot"]').click();
-  const box = pg.locator(composer).first();
+  await card.getByTestId('agent-mention-' + specialist).click();
+  await pg.waitForFunction(id => (window.__wsApp.state.agent.draft || '').trim() === '@' + id, specialist);
+  await pg.getByTestId('settings-back').click();
+  if (!(await pg.locator('.ag-main').isVisible())) await tab(pg, 'Agent');
+  const box = pg.locator('.ag-main').locator(composer);
   await box.waitFor({ timeout: 10000 });
   await box.fill('@');
   await pg.locator('[data-testid="agent-at-picker"] [data-handle]').nth(2).waitFor({ timeout: 8000 });
   await shot('06-at-picker');
-  await box.fill('@plan');
-  await pg.locator('[data-testid="agent-at-picker"] [data-handle="plan-schedule-bot"]').click();
+  await box.fill('@deltek');
+  await pg.locator('[data-testid="agent-at-picker"] [data-handle="deltek-acumen-bot"]').click();
   await box.pressSequentially(' how do you model weather downtime risk?');
   await box.press('Enter');
-  await pg.waitForFunction(() => /memory: knowledge pack v1/.test(document.body.innerText), null, { timeout: 30000 });
-  ok(true, '@plan-schedule-bot reply is labelled with its knowledge pack version');
+  await pg.waitForFunction(() => /Schedule Diagnostics Specialist · memory: knowledge pack v1/.test(document.body.innerText), null, { timeout: 30000 });
+  ok(true, '@deltek-acumen-bot reply is labelled with its knowledge pack version');
   await shot('07-agent-reply');
 });

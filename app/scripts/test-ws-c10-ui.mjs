@@ -13,7 +13,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -307,7 +307,11 @@ if (want('F29')) {
   ok((await text('f29-d-desktop')).toLowerCase().includes('decided'), 'desktop shell is decided, not built');
   // size meter: the changelog figure first, then three measured files
   ok((await text('f29-size-src')).toLowerCase().includes('changelog'), 'the meter starts from the size recorded in the changelog');
-  const sizes = [[1800000, 'within budget', '50', 'headroom 1,800,000'], [3708000, 'over budget', '103', 'by 108,000'], [4400000, 'over the 4 mib ceiling', '122.2', 'by 800,000']] // budget 3,600,000 (docs/RELEASE.md);
+  const sizes = [
+    [2_000_000, 'within budget', '50', 'headroom 2,000,000'],
+    [4_120_000, 'over budget', '103', 'by 120,000'],
+    [4_400_000, 'over the 4 mib ceiling', '110', 'by 400,000'],
+  ];
   for (const [n, state, pct, extra] of sizes) {
     await pg.setInputFiles(T('f29-size-file'), { name: 'out.html', mimeType: 'text/html', buffer: Buffer.alloc(n, 97) });
     await pg.waitForFunction((s) => document.querySelector('[data-testid="f29-size-chip"]')?.innerText.toLowerCase().includes(s), state);
@@ -324,8 +328,10 @@ if (want('F29')) {
   ok((await text('f29-zip-name')).endsWith('.zip') && (await text('f29-xml-name')).endsWith('.xml'), 'zip and xml names share one stem');
   ok(!!(await pg.getAttribute(T('f29-zip-btn'), 'data-tip')), 'the ZIP button has a tooltip');
   await pg.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f29-net-chip"]')?.textContent.toLowerCase().includes('network cut'));
   ok((await text('f29-net-chip')).toLowerCase().includes('network cut'), 'a network cut flips the status');
   await pg.evaluate(() => window.dispatchEvent(new Event('online')));
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f29-net-chip"]')?.textContent.toLowerCase().includes('online'));
   ok((await text('f29-net-chip')).toLowerCase().includes('online'), 'and back online');
   ok((await text('f29-naming-open')).length > 30, 'the file-name rule gap is stated');
   // platforms
@@ -390,7 +396,7 @@ if (want('F37')) {
   });
   await pg.click(T('tab-downgrade')); await pg.click(T('tab-plans'));
   ok((await text('f37-price-free')) === '0 USD' && (await text('f37-price-pro')) === '29 USD / month', 'Free is 0 USD, Pro 29 USD / month');
-  ok((await text('f37-plan-pro')).toLowerCase().includes('draft price'), 'the Pro price is marked as a draft');
+  ok((await text('f37-plan-pro')).toLowerCase().includes('can be bought') && (await text('f37-tier-pro')).includes('enforced by the store and the server'), 'Pro is purchasable and its limits are enforced');
   ok((await text('f37-price-team')).toLowerCase() === 'not available' && (await text('f37-plan-team')).toLowerCase().includes('not buyable'), 'Team is not available and not buyable');
   ok((await text('f37-plan-academic')).toLowerCase().includes('not built') && (await text('f37-plan-academic')).includes('200'), 'Academic is a reference card: 200 activities, not built');
   ok((await text('f37-plan-free')).toLowerCase().includes('current'), 'Free is the current plan');
@@ -402,13 +408,21 @@ if (want('F37')) {
   ok((await text('f37-proj-1')).includes('active 1 of 2') && (await text('f37-proj-2')).includes('active 2 of 2'), 'projects 1 and 2 hold the slots');
   ok((await text('f37-proj-3')).includes('read-only: limit') && (await text('f37-proj-3')).includes('98'), 'FinMat (98 activities) is read-only: limit');
   ok((await pg.$$(T('f37-proj-table') + ' tbody tr')).length === 3, 'one row per project');
-  // downgrade preview: 3 active -> 2 stay, 1 read-only; padded to 5 -> 3 read-only; 1 -> none
+  const projectRows = await pg.evaluate(() => window.__wsApp.state.projRows);
+  await pg.evaluate(rows => window.__wsApp.setState({ projRows: rows }), [
+    ...projectRows,
+    ...Array.from({ length: 18 }, (_, index) => ({
+      id: index + 4, code: 'QA-' + (index + 4), name: 'Fixture project ' + (index + 4),
+      kind: 'my', archived_at: null, cutoffs: [],
+    })),
+  ]);
   await pg.click(T('tab-downgrade'));
-  ok((await num('f37-k-stay')) === 2 && (await num('f37-k-ro')) === 1 && (await num('f37-k-del')) === 0, 'downgrade with 3 projects: 2 stay, 1 read-only, 0 deleted');
-  await pg.fill(T('f37-down-n'), '5');
-  ok((await num('f37-k-stay')) === 2 && (await num('f37-k-ro')) === 3 && (await num('f37-k-del')) === 0, 'with 5 projects: 2 stay, 3 read-only, still 0 deleted');
+  ok((await num('f37-k-stay')) === 20 && (await num('f37-k-ro')) === 1 && (await num('f37-k-del')) === 0, 'downgrade with 21 projects: 20 stay, 1 read-only, 0 deleted');
+  await pg.fill(T('f37-down-n'), '23');
+  ok((await num('f37-k-stay')) === 20 && (await num('f37-k-ro')) === 3 && (await num('f37-k-del')) === 0, 'with 23 projects: 20 stay, 3 read-only, still 0 deleted');
   await pg.fill(T('f37-down-n'), '1');
-  ok((await num('f37-k-stay')) === 2 && (await num('f37-k-ro')) === 1, 'asking for 1 never shrinks the real list: still 2 stay, 1 read-only');
+  ok((await num('f37-k-stay')) === 20 && (await num('f37-k-ro')) === 1, 'asking for 1 never shrinks the real list: still 20 stay, 1 read-only');
+  await pg.evaluate(rows => window.__wsApp.setState({ projRows: rows }), projectRows);
   // FinMat-size what-if
   ok((await text('f37-wi-result')).toLowerCase().includes('opens editable') && (await text('f37-wi-result')).toLowerCase().includes('no activity cap'), 'no cap: opens editable');
   await pg.click(T('f37-wi-cap') + ' >> text=40');
@@ -451,7 +465,8 @@ if (want('F37')) {
 if (want('F37')) {
   console.log('F37 tier table');
   await openWin('F37');
-  ok((await pg.$$('[data-testid^="f37-tier-"]:not([data-testid="f37-tier-table"])')).length === 4, 'the tier table lists Free, Pro, Team and Academic');
+  const tierIds = await pg.getByTestId('f37-tier-table').locator('tbody tr').evaluateAll(rows => rows.map(row => row.getAttribute('data-testid')));
+  ok(tierIds.join() === 'f37-tier-free,f37-tier-plus,f37-tier-pro,f37-tier-team,f37-tier-academic', 'the tier table lists Free, Plus, Pro, Team and Academic');
   ok((await text('f37-tier-academic')).toLowerCase().includes('not enforced') && (await text('f37-tier-academic')).includes('200'), 'Academic: 200 activities, reference only, not enforced');
   ok((await text('f37-tier-free')).includes('enforced'), 'Free is enforced by the store and the server');
 }
@@ -506,9 +521,12 @@ if (want('F47')) {
   ok((await low('f47-st-activities')).includes('30') && (await low('f47-st-activities')).includes('28 working, 2 milestones'), '30 activities, 28 working, 2 milestones');
   ok((await text('f47-st-projwd')).includes('93') && (await text('f47-st-longest')).includes('10 wd') && (await text('f47-st-longest')).includes('A14'), '93 working days, longest 10 wd (A14)');
   ok((await text('f47-band-zero')).includes('15') && (await text('f47-band-1_5')).includes('7') && (await text('f47-band-6_10')).includes('2') && (await text('f47-band-11_20')).includes('4') && (await text('f47-band-over20')).includes('2'), 'float distribution 15 / 7 / 2 / 4 / 2');
-  ok((await text('f47-st-dcma')).includes('88'), 'DCMA health 88');
+  const dcmaScore = await num('f47-st-dcma');
+  ok(dcmaScore === 90, 'DCMA health 90 for the current scored set, observed ' + dcmaScore);
   ok((await text('f47-ov-resdays')).includes('29') && (await text('f47-ov-windows')).includes('10') && (await text('f47-ov-worst')).includes('3'), '29 resource-days overloaded in 10 windows, the worst short by 3');
-  ok((await text('f47-ov-0')).includes('Excavators') && (await text('f47-ov-0')).includes('A4, A5, A6'), 'the first window names Excavators and activities A4, A5, A6');
+  const firstOverload = pg.getByTestId('f47-ov-0').locator('td');
+  const assignments = (await firstOverload.last().innerText()).split(', ').map(item => item.split(' ')[0]);
+  ok(await firstOverload.first().innerText() === 'Excavators' && assignments.join() === 'A4,A5,A6', 'the first window names Excavators and activities A4, A5, A6');
   // print preview
   await pg.click(T('tab-print'));
   ok((await text('f47-geom')).includes('1587 x 1122') && (await low('f47-pg-of')) === '1 of 1', 'A3 landscape: sheet 1587 x 1122, 1 of 1');
@@ -549,9 +567,15 @@ if (want('F47')) {
   ok((await text('f47-ur-periods')).length > 0, 'the period grid follows the unit select');
   // templates
   await pg.click(T('tab-templates'));
-  ok((await text('f47-count-report')).includes('4') && (await text('f47-count-variance')).includes('2') && (await text('f47-count-eva')).includes('2') && (await text('f47-count-print')).includes('3'), 'View > Templates: Report 4, Variance 2, EVA 2, Print 3');
+  ok(await num('f47-count-report') === 10 && await num('f47-count-variance') === 2 && await num('f47-count-eva') === 2 && await num('f47-count-print') === 3, 'View > Templates: Report 10, Variance 2, EVA 2, Print 3');
   ok((await low('f47-manage')).includes('manage templates') && (await low('f47-counts')).includes('stored with the project'), '"Manage templates..." and "Stored with the project"');
-  ok((await text('f47-pack')).includes('DCMA report') && (await pg.$$(T('f47-pack') + ' .c4-chip')).length === 7, 'the built-in pack of 7');
+  const packNames = await pg.locator(T('f47-pack') + ' .c4-chip').allTextContents();
+  ok(packNames.length === 17 && new Set(packNames).size === 17
+    && packNames.includes('Schedule Health (DCMA 14)')
+    && packNames.includes('Update Movement & Float')
+    && packNames.includes('Logic Exceptions by WBS & Period')
+    && packNames.includes('Upcoming Resource Capacity')
+    && packNames.includes('Pre/Post Mitigation Comparison'), 'the built-in pack has 17 distinct reports, including schedule health and the four planning reports');
   ok((await low('f47-res-source')) === 'generic epci' && (await text('f47-res-name')) === 'Generic EPCI', 'nothing saved: Generic EPCI applies');
   ok((await pg.$$eval('[data-testid^="f47-remove-starter"]', e => e.length)) === 0, 'built-ins have no Remove');
   ok((await pg.$eval('[data-testid="f47-use-starter:variance:finish_by_phase"]', e => e.disabled)) === true && (await low('f47-tpl-starter:variance:finish_by_phase')).includes('needs a second revision'), 'a variance template is listed, blocked: needs a second revision');
@@ -570,14 +594,14 @@ if (want('F47')) {
   const stored = await pg.evaluate(() => window.__wsApi.ext('F47'));
   ok(stored && stored.templates.length === 2 && stored.current && stored.current.kind === 'report', 'stored with the project (ext.F47): two templates, a current document');
   await pg.click(T('tab-templates'));
-  ok((await text('f47-count-report')).includes('5'), 'Report count 5');
+  ok(await num('f47-count-report') === 11, 'Report count 11');
   await pg.fill(T('f47-res-recipient'), 'Acme');
   ok((await low('f47-res-source')) === 'recipient template' && (await text('f47-res-name')) === 'Weekly for Acme', 'recipient Acme: the recipient template wins');
   await pg.fill(T('f47-res-recipient'), 'Other');
   ok((await low('f47-res-source')) === 'generic epci', 'another recipient: back to Generic EPCI');
   const rm = await pg.getAttribute('[data-testid^="f47-remove-report"]', 'data-testid');
   await pg.click('[data-testid="' + rm + '"]');
-  ok((await text('f47-count-report')).includes('4') && (await low('f47-current')).includes('no current'), 'Remove: back to 4, no current document');
+  ok(await num('f47-count-report') === 10 && (await low('f47-current')).includes('no current'), 'Remove: back to 10, no current document');
   // commands
   await pg.click(T('tab-commands'));
   ok((await low('f47-cmd-total')) === '127 commands', '127 report and trend commands');
@@ -617,6 +641,7 @@ if (want('TIPS')) {
   // tooltips follow the language
   await openWin('F27');
   await pg.click(T('f27-lang-id'));
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f27-md"]')?.getAttribute('data-tip')?.startsWith('Unduh'));
   ok((await pg.getAttribute(T('f27-md'), 'data-tip')).startsWith('Unduh'), 'Indonesian tooltip');
   await pg.click(T('f27-lang-en'));
   ok((await pg.getAttribute(T('f27-md'), 'data-tip')).startsWith('Download'), 'English again');

@@ -15,6 +15,8 @@ addStrings(S);
 
 const seam = () => import('./newschedule/seam.ts');
 
+const Btn = ({ children, primary, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) => <button type="button" className={'btn' + (primary ? ' primary' : '')} {...p}>{children}</button>;
+
 interface WizardState {
   answers: Record<string, unknown>;
   given: Record<string, string>;
@@ -148,7 +150,6 @@ export default function F190Window({ api, props }: F190WindowProps) {
   else if (res) body = <Result t={t} res={res} quality={quality} onFix={fixAt} error={fail} />;
   else body = null;
 
-  const Btn = ({ children, primary, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) => <button type="button" className={'btn' + (primary ? ' primary' : '')} {...p}>{children}</button>;
   let foot: ReactNode;
   if (view === 'q') foot = (<>
     <Btn data-testid="ns-back" disabled={idx === 0} onClick={back}>{t('ws.ns.back')}</Btn><span className="sp" />

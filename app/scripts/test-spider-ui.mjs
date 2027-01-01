@@ -45,7 +45,7 @@ const file = (name, spj) => ({ name, mimeType: 'application/json', buffer: Buffe
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1560, height: 940 }, acceptDownloads: true });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -179,6 +179,8 @@ await openOpts();
 ok(/Spider/.test(await text('[data-testid="calc-chip"]')) && await pg.isVisible('[data-testid="gt-unit"]'), 'the chip menu switches back to Spider');
 await pg.click('[data-testid="level-caret"]'); await pg.click('[data-testid="level-spider-rsc"]');
 await pg.waitForSelector('[data-testid="toast"]:has-text("Spider RSC")');
+if (await pg.getByTestId('level-menu').isVisible()) await pg.keyboard.press('Escape');
+await pg.getByTestId('level-menu').waitFor({ state: 'hidden' });
 await pg.click('[data-testid="calc-chip"]'); await pg.click('[data-testid="calc-menu-day"]');
 await pg.reload(); await pg.waitForSelector('.gtop'); await pg.waitForSelector('[data-testid="calc-chip"]');
 ok(/day grid/i.test(await text('[data-testid="calc-chip"]')), 'the profile survives a reload');
@@ -188,18 +190,22 @@ await pg.waitForSelector('[data-testid="gt-row-A"]');
 await pg.waitForFunction(() => /LEVELED · SPIDER RSC/.test(document.querySelector('[data-testid="hdr-status"]').textContent), null, { timeout: 8000 }).catch(() => {});
 ok(/LEVELED · SPIDER RSC/.test(await text('[data-testid="hdr-status"]')), 'the Spider RSC plan survives the reload (re-levelled from the saved options)');
 ok(await text(cell('A', 'sd')) === '02/01/24 08:00', 'with the same dates');
-await pg.click('[data-testid="version-picker"] button:has-text("Properties")');
+await pg.getByTestId('version-picker-btn').click();
+await pg.getByTestId('picker-props').click();
 ok(await pg.isVisible('[data-testid="props-calc"]'), 'version properties hold the calculation profile');
 await pg.click('[data-testid="props-profile-day"]');
 await pg.click('.dialog button:text-is("Cancel")');
 ok(/day grid/i.test(await text('[data-testid="calc-chip"]')), 'changed from the properties dialog');
 await pg.click('[data-testid="calc-chip"]'); await pg.click('[data-testid="calc-menu-spider"]');
-await pg.click('[data-testid="version-picker"] button:has-text("Save version")');
-await pg.waitForFunction(() => /Update 2/.test(document.querySelector('[data-testid="version-picker"]').textContent));
+await pg.getByTestId('version-picker-btn').click();
+await pg.getByTestId('picker-new-update').click();
+await pg.getByTestId('new-update-label').fill('Update 2');
+await pg.getByTestId('new-update-submit').click();
+await pg.getByTestId('version-picker-btn').getByText('Update 2', { exact: true }).waitFor();
 await pg.reload(); await pg.waitForSelector('[data-testid="calc-chip"]');
 await tab('Gantt');
 await pg.waitForFunction(() => /LEVELED · SPIDER RSC/.test(document.querySelector('[data-testid="hdr-status"]').textContent), null, { timeout: 8000 }).catch(() => {});
-ok(/Update 2/.test(await text('[data-testid="version-picker"]')) && /LEVELED · SPIDER RSC/.test(await text('[data-testid="hdr-status"]')), 'Save version carries the profile and the levelling to Update 2');
+ok(/Update 2/.test(await text('[data-testid="version-picker"]')) && /LEVELED · SPIDER RSC/.test(await text('[data-testid="hdr-status"]')), 'New Update carries the profile and the levelling to Update 2');
 await pg.click('[data-testid="level-caret"]'); await pg.click('[data-testid="level-clear"]');
 
 // ---- 5. Dashboard and Data use the Spider numbers

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './command-palette.css';
+import { ALIASES } from '../workspace/logic/paletteAliases.ts';
 import {
   COMMAND_CATEGORIES,
   COMMAND_REGISTRY,
@@ -241,6 +242,7 @@ export default function CommandPalette({
 
     if (legacyList.length > 0 && category === 'All') {
       const ql = q.toLowerCase();
+      const plannerCommand = ALIASES.find(group => group.terms.includes(ql))?.ids.find(id => legacyById.has(id));
       const legMatches: Array<{ cmd: LegacyWorkspaceCommand; head?: string }> = searchLegacy
         ? searchLegacy(legacyList, q, platform, app?.project)
         : legacyList
@@ -253,7 +255,7 @@ export default function CommandPalette({
       legMatches.forEach((entry, rank) => {
         const lc = entry.cmd;
         const isExactOpenId = lc.id.toLowerCase() === 'open:' + ql || lc.id.toLowerCase() === ql;
-        const legScore = isExactOpenId ? 10500 : Math.max(200, 950 - rank * 12);
+        const legScore = isExactOpenId ? 10500 : lc.id === plannerCommand ? 1050 : Math.max(200, 950 - rank * 12);
         const existing = byId.get(lc.id);
         if (existing) {
           if (legScore > existing.score) existing.score = legScore;

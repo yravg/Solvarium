@@ -12,7 +12,7 @@
 //     ctx, crash } stand in for the saved versions, the delay event log, the analysis context and the Time-Cost slopes
 //   forensicDecide(app, msgT, accept, prop, by) -> Promise<void>   the planner's own Accept only (an agent or auto-apply is refused)
 import * as Agent from './agent.ts';
-import * as E from '../engine/engine.js';
+import { detachedSchedule } from './scheduleApi.ts';
 import { riskRoute, importText, templateText, weatherNeeds, weatherText, limitsIn } from './riskChat.ts';
 import { forensicRoute, whatIfEvents, subjectActs, targetIn, capIn, windowsText, asBuiltText, collapsedText, mileText, mileNeeds, recoveryText, whatIfText } from './forensicChat.ts';
 import { factsOf, baselineRev } from './answersApp.ts';
@@ -260,7 +260,7 @@ Object.assign(H, {
 });
 const RATE = /\b(?:at|rate\s+(?:of\s+)?|@)\s*([A-Z]{3}\s*|[$£€]\s*)?(\d+(?:\.\d+)?)\s*(?:\/|per|an?)\s*(?:man[- ]?)?(?:hours?|h|hr)\b/i;
 const rateIn = (msg: string) => { const m = RATE.exec(String(msg || '')); return m ? { n: +m[2], text: `${(m[1] || '').trim()}${m[1] ? ' ' : ''}${m[2]} per hour` } : null; };
-const workingDaysIn = (cal: any, from: number, to: number): number => Math.max(1, E.wdBetween(cal, from, to)); // the working days of a calendar span (engine days)
+const workingDaysIn = (cal: any, from: number, to: number): number => Math.max(1, detachedSchedule.wdBetween(cal, from, to)); // the working days of a calendar span (engine days)
 const addWd = (r: any, iso: string, n: number): string => { let d = iso, k = 0; const step = n < 0 ? -1 : 1; while (k < Math.abs(n)) { d = addDaysIso(d, step); if ((wdDiff(r, iso, d) ?? 0) * step > k) k++; } return d; };
 async function crashOf(app: any): Promise<any[]> { const ctx = app.analysisCtx(app.renderVals()); if (ctx.isDemo) return []; return (await import('../analysis/timecost/model.ts')).crashSlopes(ctx); }
 // the cuts: crash to least cost when Time-Cost has slopes, else shortest-first cuts of open critical work capped at `cap` of each duration
@@ -268,14 +268,14 @@ async function cuts(p: any, r0: any, needWd: number, crash0: any[], cap: number)
   const crash = (crash0 || []).filter(c => c.slope != null && c.maxCutWd > 0), byId = new Map<string, any>(p.activities.map((a: any) => [a.id, a]));
   const finWd = (q: any): number | null => { try { return wdDiff(r0, finishOfRev(r0), finishOfRev(prep({ ...r0, project: q, cpm: undefined, byId: undefined }))); } catch { return null; } };
   if (crash.length) {
-    const { crashLeastCost } = await import('../analysis/reports/pack.ts'), r: any = crashLeastCost({ solveCPM: E.solveCPM }, p, crash, needWd);
+    const { crashLeastCost } = await import('../analysis/reports/pack.ts'), r: any = crashLeastCost({ solveCPM: detachedSchedule.cpm }, p, crash, needWd);
     if (r.ok && r.cuts.length) {
       const slope = new Map<string, number>(crash.map(c => [c.id, c.slope])), gained = -(finWd(r.project) ?? 0);
       return { by: 'crash', cap, cost: Math.round(r.cost * 100) / 100, gainedWd: gained, residualWd: Math.max(0, needWd - gained),
         cuts: r.cuts.map((c: any) => ({ id: c.id, name: c.name, before: byId.get(c.id).dur, after: byId.get(c.id).dur - c.wd, days: c.wd, cost: Math.round(c.wd * (slope.get(c.id) ?? 0) * 100) / 100 })).sort((a: any, b: any) => a.cost / a.days - b.cost / b.days) };
     }
   }
-  let q = p, cur = E.solveCPM(p), gained = 0;
+  let q = p, cur = detachedSchedule.cpm(p), gained = 0;
   const order = new Map<string, number>(p.activities.map((a: any, i: number) => [a.id, i]));
   const cut = new Map<string, number>();
   while (gained < needWd && cur.ok) {
@@ -284,7 +284,7 @@ async function cuts(p: any, r0: any, needWd: number, crash0: any[], cap: number)
       .sort((a: any, b: any) => b.dur - a.dur || String(a.id).localeCompare(String(b.id)));
     let moved = false;
     for (const a of cand) {
-      const next = { ...q, activities: q.activities.map((x: any) => (x.id === a.id ? { ...x, dur: x.dur - 1 } : x)) }, n = E.solveCPM(next);
+      const next = { ...q, activities: q.activities.map((x: any) => (x.id === a.id ? { ...x, dur: x.dur - 1 } : x)) }, n = detachedSchedule.cpm(next);
       if (!n.ok || n.makespan >= cur.makespan) continue;
       q = next; cur = n; cut.set(a.id, (cut.get(a.id) || 0) + 1); gained = -(finWd(q) ?? 0); moved = true; break;
     }

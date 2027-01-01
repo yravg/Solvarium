@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { readFileSync, readdirSync } from 'node:fs';
+import ts from 'typescript';
 import { loadKit } from './agent-harness.mjs';
 import { scheduleActions } from '../src/state/schedule.ts';
 import { workspaceActions } from '../src/state/workspace.ts';
@@ -243,27 +244,49 @@ console.log('NFR-003 what stays on the page');
 
 console.log('AGT-001 all agent code reaches the engine and the plan through the typed schedule API');
 {
-  // the own source of every agent module, comments and quoted strings taken out; no list of exceptions
+  // Parse JS and TypeScript so comments and display labels cannot masquerade as engine access.
   const dir = new URL('../src/', import.meta.url), text = (f) => readFileSync(new URL(f, dir), 'utf8');
-  const strip = (t, keep) => t.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, (m) => (m[0] === '/' ? '' : keep ? m : "''"));
-  const files = [...readdirSync(new URL('agent/', dir), { recursive: true }).map(f => 'agent/' + String(f).replace(/\\/g, '/')).filter(f => f.endsWith('.js') && f !== 'agent/scheduleApi.ts'), 'state/agent.ts', 'state/agentChat.ts'];
-  const members = Object.keys(CHAT_SCHEDULE_API).join('|'), viaApi = new RegExp('\\b(S|schedule(\\(\\))?)\\.(' + members + ')\\(', 'g');
+  const files = [...readdirSync(new URL('agent/', dir), { recursive: true }).map(f => 'agent/' + String(f).replace(/\\/g, '/')).filter(f => /\.[cm]?[jt]sx?$/.test(f) && !f.endsWith('.d.ts') && f !== 'agent/scheduleApi.ts'), 'state/agent.ts', 'state/agentChat.ts'];
   const ENGINE = /(^|\/)engine\/|engineJob|loeLoading|optRun|levelRun|parity\/(spiderRsc|spiderLevel|timeCpm|rscDragCore)|\.worker/;
-  const CALL = /(?<![\w$])(solveCPM|airl|arclPlace|makeOrder|makeCalendar|createOptimizer|computeCosts|computeDragTable|crashWhatIf|dragTable|levelPlan|levelPlanAsync|levelAroundLOE|levelAsync|runLevel|runOptimize|spiderLevelRun|runSpiderLevel|solveSpiderRsc|solveTimeCpm)\s*\(/;
+  const operations = new Set('solveCPM airl arclPlace makeOrder makeCalendar createOptimizer computeCosts computeDragTable crashWhatIf dragTable levelPlan levelPlanAsync levelAroundLOE levelAsync runLevel runOptimize spiderLevelRun runSpiderLevel solveSpiderRsc solveTimeCpm'.split(' '));
   const WRITE = /\b(this|app|host)\.(project|baseline|leveled|levelEvents|order|orderRule)\s*=(?!=)/;
-  const bad = [];
-  for (const f of files) {
-    const raw = text(f);
-    for (const m of strip(raw, true).matchAll(/\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) if (ENGINE.test(m[1])) bad.push(f + ' imports ' + m[1]);
-    strip(raw, false).split('\n').forEach((ln, i) => {
-      if (/(?<![\w$])E(?![\w$])/.test(ln)) bad.push(f + ':' + (i + 1) + ' the engine object');
-      if (CALL.test(ln.replace(viaApi, ''))) bad.push(f + ':' + (i + 1) + ' ' + CALL.exec(ln.replace(viaApi, ''))[1]);
-      if (WRITE.test(ln)) bad.push(f + ':' + (i + 1) + ' writes the plan');
-    });
-  }
-  ok(files.length >= 28, files.length + ' agent modules scanned (app/src/agent/ but the API itself, state/agent.js, state/agentChat.js)');
-  eq(bad, [], 'no agent module imports the engine or an engine job, names the engine object, calls a solve / level function or writes the plan, except through scheduleApi.js');
-  ok(CALL.test('const c = solveCPM(p)') && !CALL.test('S.cpm(p)'.replace(viaApi, '')) && /(?<![\w$])E(?![\w$])/.test('this.E.airl') && ENGINE.test('../engine/engine.js') && strip("a('E') // E.x", false) === "a('') ", 'the scan does catch a direct call');
+  const writable = new Set(['project', 'baseline', 'leveled', 'levelEvents', 'order', 'orderRule']);
+  const pureBridge = /(?:^|\/)engine\/agentWasmBridge\.ts$/;
+  const member = (node) => !node ? undefined : ts.isPropertyAccessExpression(node) ? node.name.text
+    : ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined;
+  const receiver = (node) => !node ? undefined : ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node) ? node.expression : undefined;
+  const packagePath = (node) => ts.isImportDeclaration(node) || ts.isExportDeclaration(node) ? node.moduleSpecifier
+    : ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || node.expression.getText() === 'require') ? node.arguments[0] : undefined;
+  const scan = (file, source) => {
+    const unit = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+    const bad = [];
+    const visit = (node) => {
+      const report = (reason) => bad.push(`${file}:${unit.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${reason}`);
+      const path = packagePath(node);
+      if (path && ts.isStringLiteralLike(path) && ENGINE.test(path.text)) {
+        const names = ts.isImportDeclaration(node) ? node.importClause?.namedBindings : undefined;
+        const typedPureCalls = pureBridge.test(path.text) && names && ts.isNamedImports(names) && !node.importClause.name
+          && names.elements.every((entry) => /^(?:requireAgentWasm(?:Nullable)?|wasm[A-Z]\w*)$/.test((entry.propertyName || entry.name).text));
+        if (!typedPureCalls) report('imports ' + path.text);
+      }
+      const owner = receiver(node), ownerName = owner?.getText();
+      if (owner && (ownerName === 'E' || member(owner) === 'E')) report('uses the engine object directly');
+      if (ts.isCallExpression(node)) {
+        const target = node.expression, receiverText = receiver(target)?.getText();
+        const name = member(target) || (ts.isIdentifier(target) && target.text);
+        const throughApi = /^(?:S|schedule|(?:app|this)\.schedule\(\))$/.test(receiverText || '') && Object.hasOwn(CHAT_SCHEDULE_API, name);
+        if (operations.has(name) && !throughApi) report('calls ' + name);
+      }
+      if (ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+        && writable.has(member(node.left)) && /^(?:app|host|this)$/.test(receiver(node.left)?.getText() || '')) report('writes the plan');
+      ts.forEachChild(node, visit);
+    };
+    visit(unit);
+    return bad;
+  };
+  ok(files.length >= 28, files.length + ' agent modules scanned (JS and TypeScript, excluding only the facade)');
+  eq(files.flatMap((file) => scan(file, text(file))), [], 'no agent imports raw engines or jobs, accesses an engine method, calls an ungated solver or writes the plan outside the schedule API');
+  eq(scan('negative.ts', "import * as E from '../engine/engine.js'; const run = app.E['airl']; solveCPM(p); app['levelEvents'] = []; S.cpm(p); const text = 'E';").length, 4, 'the scan catches raw imports, access, calls and writes without matching plan labels');
 
   // the object: frozen, exactly the documented members, every new member checks its arguments and gives what the engine gives
   const p = E.datasets.construction(), app = headless(p), S = app.schedule(), bare = scheduleApi({ E, project: p });

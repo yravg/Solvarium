@@ -4,12 +4,14 @@
 // 10 px), a descriptor that already has a larger minW keeps it, and a window that fits loses the minW this script wrote.
 // Needs a dev server on UI_URL (default http://127.0.0.1:33033). Run from app/: node scripts/audit-pane-width.mjs [width=560] [--json] [--write] [--only=F01,F02]
 import { chromium } from 'playwright';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { FEATURES_DIR } from './lib-workspace.mjs';
 const BASE = process.env.UI_URL || 'http://127.0.0.1:33033';
 const W = Number(process.argv.find(a => /^\d+$/.test(a)) || 560), JSON_OUT = process.argv.includes('--json');
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } });
+await seedReturningPlanner(ctx);
 await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
 const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' }));

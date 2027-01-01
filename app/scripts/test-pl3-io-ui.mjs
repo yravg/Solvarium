@@ -1,5 +1,6 @@
 // UI smoke for GEN-006: the template picker inside the schedule builder (Agent tab). The template file is built in the test.
 // Usage: UI_URL=http://localhost:33197 node scripts/test-pl3-io-ui.mjs   (a dev or preview server must be up)
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 import { openTab } from './nav-lib.mjs';
 
@@ -13,6 +14,7 @@ try {
   const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  await seedReturningPlanner(page);
   await page.goto(BASE);
   await page.waitForSelector('.gtop');
   await openTab(page, 'Agent');

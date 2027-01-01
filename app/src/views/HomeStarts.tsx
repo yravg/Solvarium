@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { Icon } from '../../vendor/yravg-a1/screens/app-shell';
 import { runAct } from '../workspace/shell/barActions.ts';
@@ -53,10 +54,10 @@ export default function HomeStarts({ app, v, open }: HomeStartsProps) {
         {fix ? <button type="button" className="home-sb-fix" data-testid="home-starts-demo" onClick={() => openDemoProject(app)}>{tr(fix)}</button> : null}
       </div>
       <input type="file" ref={file} accept={ACCEPT} hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) app.importFile(f, { preview: true, toProject: true }); }} data-testid="home-import-input" />
-      {building ? (
+      {building ? createPortal(
         <div className="home-build" role="dialog" aria-modal="true" aria-label={tr('ws.home.build_label')} onKeyDown={(e) => { if (e.key === 'Escape') setBuilding(false); }}>
           <React.Suspense fallback={null}><ScheduleBuilder b={builder} onClose={() => setBuilding(false)} /></React.Suspense>
-        </div>) : null}
+        </div>, document.body) : null}
     </section>
   );
 }

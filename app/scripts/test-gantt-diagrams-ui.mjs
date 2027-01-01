@@ -1,5 +1,5 @@
-// Browser smoke of the diagram strip under the Activity Gantt (owner ask 14 Oct): on the bundled Spider demo 1km road #5 the three Spider panes show by
-// default (Earned value analysis, Success Probability Trends Three Scenarios / Monte Carlo) with the real values of the file; the toolbar "Diagrams" menu
+// Browser smoke of the diagram strip under the Activity Gantt on the bundled bridge demo with synthetic probability trend rows.
+// The three Spider panes show the file values by default. The toolbar "Diagrams" menu
 // (checkbox per kind, Add all Spider panes, Hide all, the switch "Show diagrams under the Gantt"); keyboard; the pane height; a non-Spider project
 // shows none until ticked and then offers "Run Monte Carlo". Dev server on UI_URL; needs PLAYWRIGHT_BROWSERS_PATH on this machine.
 // Usage: UI_URL=http://127.0.0.1:33142 node scripts/test-gantt-diagrams-ui.mjs   (OUT=<path prefix> also saves a screenshot)
@@ -14,8 +14,22 @@ const browser = await chromium.launch();
 const errors = [];
 const open = async (card) => {
   const ctx = await browser.newContext({ viewport: { width: 2000, height: 1080 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
+  if (card === 'SP-ROAD-5') {
+    await pg.route('**/uploads/solvarium-demo/corridor_5.json', async route => {
+      const response = await route.fetch();
+      const source = await response.json();
+      source.trendsProbability = [['3 scenarios', 71.58], ['monte carlo', 72.62]].flatMap(([method, expenses]) =>
+        [['DurSumD', 'OP', 83.5], ['E', 'CC', expenses]].flatMap(([code, type, end]) =>
+          ['01/02/20 08:00', '01/03/20 08:00'].map((date, index) => ({
+            SpentObjCode: code, SpentObjType: type, Date: date, ProbTerm: index ? end : 38.5, f_Method: method,
+          })),
+        ),
+      );
+      await route.fulfill({ response, json: source });
+    });
+  }
   await pg.addLocatorHandler(pg.locator(T('login-gate')), () => pg.click(T('login-submit')));
   pg.on('pageerror', e => errors.push(e.message));
   await pg.goto(BASE); await pg.waitForSelector(T('ws-status'), { timeout: 30000 });

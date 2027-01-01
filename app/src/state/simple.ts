@@ -81,6 +81,7 @@ export const simpleActions: MethodGroup = {
     const t = SM.tabOf(SM.sanitize(this.state.simple), id);
     if (!t) return;
     const f = SM.fullTarget(t.kind);
+    if (f.window && this.wsLoadFor) this.wsLoadFor(this.wsProjectKey());
     this.simpleSet(false);
     if (f.window) { if (this.wsOpen) this.wsOpen(f.window); return; }
     this.setState((s: any) => SM.appStateFor(t.kind, s.gantt));

@@ -49,9 +49,11 @@ export const agentChatActions: MethodGroup = {
   agentDecide: fwd('agentDecide'),
   agentExamples(this: any): string[] { return this.state.datasetKey === 'construction' ? CONSTRUCTION_EXAMPLES : examplesFor(this.project, this.baseline); }, // WF-T03: ids of the OPEN project, never fixed ones
   agentMention(this: any, id: string): void {
-    const write = () => this.setState((s: Record<string, any>) => ({ agent: { ...s.agent, draft: '@' + id + ' ', draftRev: s.agent.draftRev + 1, draftRefs: [] } }));
-    if (this.state.agent.drawerOpen) write();
-    else this.setState((s: Record<string, any>) => ({ agent: { ...s.agent, drawerOpen: true } }), () => setTimeout(write, 60));
+    const text = '@' + id + ' ';
+    const mention = { ...this.gtScope(), text };
+    this.setState((s: Record<string, any>) => ({
+      agent: { ...s.agent, drawerOpen: true, draft: text, draftRev: s.agent.draftRev + 1, draftRefs: [], mention },
+    }));
   },
   // One home for the agent per screen: the Agent tab of the right dock on the Gantt, the floating drawer elsewhere. open true / false forces, else toggles.
   agentDock(this: any, open?: boolean | null): void {
@@ -173,6 +175,7 @@ export const agentChatActions: MethodGroup = {
         const act = providers.find((p: Record<string, any>) => p.active);
         return {
           lang: getLocale(), onMention: (id: string) => this.agentMention(id),
+          applyMode: this.agentApplyMode(), onApplyMode: (mode: string) => this.agentApplySet(mode),
           agents: ROSTER.map((a: Record<string, any>) => ({ id: a.id, name: a.name, kind: a.kind, brand: a.brand, domain: a.domain, role: rosterText(a.role, getLocale()), memory: rosterText(a.memory, getLocale()), helps: a.helps, examples: a.examples, pack: packInfo(a.id), label: memoryLabel(a.id) })),
           providers, bench: ag.bench, benchCases: evalCounts(this).e, broadCases: evalCounts(this).b, autoresearch: AR_BEST, onBench: (id: string) => this.agentBench(id),
           readiness: [
@@ -364,6 +367,12 @@ export const agentChatActions: MethodGroup = {
     };
     out.onAgAttach = (e: { target: { files: FileList | null; value: string } }) => { const fs = Array.from(e.target.files || []); e.target.value = ''; this.importPicked(fs); }; // several files: state/io.js importPicked
     out.agDrawerOpen = ag.drawerOpen;
+    const scope = ag.mention ? this.gtScope() : null;
+    if (scope && ag.mention.user === scope.user && ag.mention.project === scope.project) {
+      out.agMention = ag.mention.text;
+      out.onAgMentionApplied = () => this.setState((s: Record<string, any>) =>
+        s.agent.mention === ag.mention ? { agent: { ...s.agent, mention: null } } : null);
+    }
     out.onAgDrawer = () => this.setState((s: Record<string, any>) => ({ agent: { ...s.agent, drawerOpen: !s.agent.drawerOpen } }));
     // Analysis screens and Projects open the drawer from an inline pill in their sub-strip, as the design boards draw them.
     const inlineTab = st.tab === 'projects' || ANALYSIS_TABS.includes(st.tab);

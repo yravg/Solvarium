@@ -49,12 +49,12 @@ function Kestrel({ t }: { t: TranslateFn }) {
         <Kpi label={t('ws.xlgrates.k_down')} value={dt.total + ' h'} sub={t('ws.xlgrates.k_down_sub', { w: dt.byCause[0].h, p: dt.byCause[0].pct, e: dt.byCause[1].h })} testid="f141-k-down" />
       </Kpis>
       <Sec title={t('ws.xlgrates.daily_rate')} right={<Basis t={t} basis={BASIS.cal} />} testid="f141-daily">
-        <Cols values={s.map(d => d.qty)} testid="f141-daily-chart" w={620} mark={(i) => s[i].flag !== 'full'} />
+        <Cols values={s.map(d => d.qty)} testid="f141-daily-chart" label={t('ws.xlgrates.daily_rate')} w={620} mark={(i) => s[i].flag !== 'full'} />
         <div style={muted}>{t('ws.xlgrates.daily_note', { p50: cur.p50, p90: cur.p90 })}</div>
       </Sec>
       <div style={GRID2}>
         <Sec title={t('ws.xlgrates.learning')} right={<Basis t={t} basis={BASIS.prod} />} testid="f141-learning">
-          <Cols values={ln.byDay} labels={ln.byDay.map((_, i) => String(i + 1))} testid="f141-learn-chart" />
+          <Cols values={ln.byDay} labels={ln.byDay.map((_, i) => String(i + 1))} testid="f141-learn-chart" label={t('ws.xlgrates.learning')} />
           <div data-testid="f141-fit" style={{ fontSize: 12 }}>{t('ws.xlgrates.fit', { r: lt.rows.map(r => r.perProdH).join(' → '), a: fit.a, b: fit.b })}</div>
         </Sec>
         <Sec title={t('ws.xlgrates.scurve')} right={<Basis t={t} basis={BASIS.cal} />} testid="f141-scurve">
@@ -95,7 +95,7 @@ function Petrel({ t }: { t: TranslateFn }) {
   return (
     <div style={{ ...PANE, ...GRID2 }} data-testid="f141-petrel">
       <Sec title={t('ws.xlgrates.histogram', { n: ev.length.toLocaleString('en-GB') })} right={<Basis t={t} basis={BASIS.direct} />} testid="f141-hist">
-        <Cols values={h} labels={BIN_LABELS} testid="f141-hist-chart" />
+        <Cols values={h} labels={BIN_LABELS} testid="f141-hist-chart" label={t('ws.xlgrates.histogram', { n: ev.length.toLocaleString('en-GB') })} />
         <div data-testid="f141-hist-sum" style={{ fontSize: 12 }}>{h.join(' / ')}</div>
       </Sec>
       <Sec title={t('ws.xlgrates.pareto', { h: p.total.toLocaleString('en-GB') })} right={<Basis t={t} basis={BASIS.direct} />} testid="f141-pareto">

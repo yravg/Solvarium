@@ -226,18 +226,24 @@ interface AgentsPageMs {
   onMention?: (id: string) => void;
 }
 
+export function AgentApplyModeCard({ ms }: { ms?: Pick<AgentsPageMs, 'applyMode' | 'onApplyMode'> | null }): ReactElement {
+  return (
+    <Card title={tr('agenttab.apply')} desc={tr('modelsetuptab.apply_explain')} testid="models-apply-card">
+      <Row t={tr('agenttab.apply')} d={tr('agenttab.apply_tip')} srow="ag_apply">
+        <Sel testid="models-apply-mode" label={tr('agenttab.apply')} value={ms?.applyMode ?? 'accept'} onChange={e => ms?.onApplyMode?.(e.target.value)}>
+          <option value="accept">{tr('agenttab.apply_accept')}</option>
+          <option value="auto">{tr('agenttab.apply_auto')}</option>
+        </Sel>
+      </Row>
+    </Card>
+  );
+}
+
 export function AgentsPage({ ms }: { ms?: AgentsPageMs | null }): ReactElement {
   const agents = filterRunnableSpecialists(ms?.agents) as SpecialistAgent[];
   return (
     <div data-testid="aic-agents">
-      <Card title={tr('agenttab.apply')} desc={tr('modelsetuptab.apply_explain')} testid="models-apply-card">
-        <Row t={tr('agenttab.apply')} d={tr('agenttab.apply_tip')} srow="ag_apply">
-          <Sel testid="models-apply-mode" label={tr('agenttab.apply')} value={(ms && ms.applyMode) || 'accept'} onChange={(e) => ms && ms.onApplyMode && ms.onApplyMode(e.target.value)}>
-            <option value="accept">{tr('agenttab.apply_accept')}</option>
-            <option value="auto">{tr('agenttab.apply_auto')}</option>
-          </Sel>
-        </Row>
-      </Card>
+      <AgentApplyModeCard ms={ms} />
       <Card title={tr('ws.aic.team')} right={<span className="s-mu">{agents.length}</span>} desc={tr('roster.intro')} testid="models-agents">
         <div data-srow="ag_team" className="s-tb">
           <table className="s-t" aria-label={tr('roster.title')}>

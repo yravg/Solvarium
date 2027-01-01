@@ -190,7 +190,7 @@ export default function SimpleChatPane({
           createdAt: Date.now(),
           updatedAt: Date.now(),
           elapsedMs: 1,
-          inputSummary: m.title || '',
+          inputSummary: m.prompt || m.title || '',
           inputPills: [],
           title: m.title || L.skedyTitle,
           summary: m.text || '',
@@ -201,7 +201,7 @@ export default function SimpleChatPane({
           sources: Array.isArray(m.sources) ? m.sources : [],
           proposal: buildProposalFromOut(m.proposal, beforeProj, beforeCpm),
           rollbackSnapshot: null,
-          rerunSpec: { mode: 'question', prompt: m.title || m.text || '' },
+          rerunSpec: { mode: 'question', prompt: m.prompt || m.title || m.text || '' },
         }));
       return added.length ? [...prev, ...added] : prev;
     });

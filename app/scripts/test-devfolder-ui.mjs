@@ -1,5 +1,6 @@
 // UI test for the Development shelf on Projects home (C2): the scenarios are listed, Run now shows the stage table, Save run survives a reload,
 // and Update cycle on a project with two versions shows a narrative. Usage: node scripts/test-devfolder-ui.mjs (dev server on UI_URL, default :33033)
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 import { openTab } from './nav-lib.mjs';
 import { runScenario } from '../src/agent/workflow/scenarioRun.ts';
@@ -16,6 +17,7 @@ const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/same key|Failed to load resource/.test(m.text())) errors.push(m.text()); });
 await page.route('**/api/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{}' })); // local mode: nothing here needs the server
+await seedReturningPlanner(page);
 await page.goto(BASE);
 await page.waitForSelector('.gtop');
 const home = async () => { await openTab(page, 'Projects'); await page.click('[data-testid="home-shelf-development"]'); };
@@ -143,7 +145,7 @@ await page.click('[data-testid="dev-open"]');
 await page.waitForSelector('.gantt-wrap, [data-testid="gantt"], .gt-row, .gtop [aria-selected="true"]:has-text("Gantt")', { timeout: 30000 }).catch(() => {});
 ok(await page.locator('[data-testid="dev-panel"]').count() === 0, 'opening leaves the Projects home for the schedule');
 
-console.log('Road cycle');
+console.log('Bridge cycle');
 await openTab(page, 'Projects'); await page.click('[data-testid="home-shelf-development"]');
 await page.waitForSelector('[data-testid="dev-row-road-cycle"]');
 await page.click('[data-testid="dev-row-road-cycle"]');
@@ -151,7 +153,7 @@ await page.click('[data-testid="dev-run"]');
 await page.waitForSelector('[data-testid="dev-periods"]', { timeout: 60000 });
 ok(await page.locator('[data-testid="dev-periods"] tbody tr').count() === 4, 'four periods in the cycle');
 ok(await page.locator('[data-testid="dev-narrative"] li').count() > 4, 'the narrative lists the period lines');
-ok(await page.inputValue('[data-testid="uc-cadence"]') === 'weekly', 'the road takes its cadence from the pack (weekly)');
+ok(await page.inputValue('[data-testid="uc-cadence"]') === 'monthly', 'the bridge takes its cadence from the pack (monthly)');
 ok(!(await page.isDisabled('[data-testid="uc-run"]')), 'five versions: Run update is ready');
 await page.click('[data-testid="uc-run"]');
 await page.waitForSelector('[data-testid="uc-narrative"] li', { timeout: 60000 });

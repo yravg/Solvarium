@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 import { build, act, link } from './spider-synth.mjs';
 
 import { openTab, activeTab } from './nav-lib.mjs';
+import { createProjectUpdate } from './lib/project-updates.ts';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const ONLY = (process.argv[2] || '').split(',').filter(Boolean);
 const want = (id) => !ONLY.length || ONLY.includes(id);
@@ -13,7 +14,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 920 }, acceptDownloads: true });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const goView = async (v) => { // T-01: a view lives in a group of the catalogue pane; open groups until its button shows
   for (const g of ['act', 'res', 'cal', 'cost', 'str', 'risk', 'admin']) {
@@ -41,6 +42,12 @@ const app = (fn, arg) => pg.evaluate(fn, arg);
 const span = () => app(() => window.__wsApp.baseline.makespanWd);
 const shot = async (name) => { if (SHOTS) await pg.screenshot({ path: SHOTS + '/' + name + '.png' }); };
 const overlay = (on) => app((v) => { const el = document.querySelector('[data-ws-harness]'); if (el) el.style.display = v ? '' : 'none'; }, on);
+const saveCurrent = async () => {
+  await overlay(false);
+  await pg.getByTestId('version-picker-btn').click();
+  await pg.getByTestId('version-menu').getByTestId('picker-save-version').click();
+  await pg.getByTestId('toast').filter({ hasText: /^Saved .+ · data date/ }).waitFor();
+};
 const spiderFile = () => build({
   acts: [act('S', 0, { Name: 'Notice to proceed' }), act('A', 16, { Name: 'Bulk excavation' }), act('B', 8, { Name: 'Site clearing' }), act('C', 8, { Name: 'Piling works' })],
   links: [link('S', 'A'), link('S', 'B'), link('A', 'C'), link('B', 'C')],
@@ -131,7 +138,7 @@ if (want('F01')) {
   ok(await pg.isDisabled('[data-testid="f01-name"]') && await pg.isDisabled('[data-testid="f01-new"]') && /Viewer role/.test(await T('.c01-foot')), 'viewer role: read-only');
   await app(() => window.__wsApp.setState({ role: undefined }));
 
-  // Spider project: the edit reaches the Spider minute CPM, a rename is blocked, Save version keeps it
+  // Spider project: the edit reaches minute CPM, a rename is blocked, and a new update keeps the edit.
   console.log('F01 on a Spider project');
   await importSpider();
   await pg.selectOption('[data-testid="f01-pick"]', 'A');
@@ -151,14 +158,13 @@ if (want('F01')) {
   ok(/03\/01\/24 17:00/.test(await T('[data-testid="f01-spider"]')), 'duration 2 -> 3 days carried into the Spider source: A finishes 03/01/24 17:00');
   ok(await app(() => { const a = window.__wsApp.project.spiderSource.activities.find(x => x.Code === 'A'); return a && +a.DurPlan === 24; }), 'Spider source DurPlan = 24 h');
   await overlay(false);
-  await pg.click('[data-testid="version-picker"] button:has-text("Save version")');
-  await pg.waitForFunction(() => /Update 2/.test(document.querySelector('[data-testid="version-picker"]').textContent), null, { timeout: 8000 }).catch(() => {});
+  await createProjectUpdate(pg, 2);
   await pg.reload();
   await pg.waitForSelector('[data-ws-harness="F01"] .c01', { timeout: 30000 });
   await pg.waitForTimeout(800);
   await pg.selectOption('[data-testid="f01-pick"]', 'A').catch(() => {});
   await pg.waitForTimeout(300);
-  ok(await val('[data-testid="f01-dur"]') === '3' && await val('[data-testid="f01-shortName"]') === 'EXC', 'after Save version and reload: duration 3 and short name EXC');
+  ok(await val('[data-testid="f01-dur"]') === '3' && await val('[data-testid="f01-shortName"]') === 'EXC', 'after New update and reload: duration 3 and short name EXC');
   ok(/3 d · 24 h/.test(await T('[data-testid="f01-teams"]')), 'duration of teams in the Spider calendar hours: 3 d · 24 h');
   await shot('f01-spider');
 }
@@ -316,8 +322,10 @@ if (want('F20')) {
   ok(await app(() => window.__wsApp.state.gantt.zoom) === 'month' && /Month/.test(await T('[data-testid="f20-zoom"]')), 'time scale slider -> Month');
   ok(/Set-up & enabling/.test(await T('[data-testid="f20-phase"]')), 'current phase named');
   await app(() => import('/src/workspace/logic/viewBus.js').then(m => m.bus.set('table.activities', { cols: [{ id: 'id' }, { id: 'name', title: 'Task', w: 200 }, { id: 'dur' }], structure: 'code', altNames: false })));
-  pg.once('dialog', d => d.accept('TAM'));
-  await pg.click('[data-testid="f20-layout-menu"]'); await pg.click('[data-testid="f20-save-new"]'); await stable();
+  await pg.click('[data-testid="f20-layout-menu"]'); await pg.click('[data-testid="f20-save-new"]');
+  await pg.getByTestId('app-dialog-input').fill('TAM');
+  await pg.getByTestId('app-dialog-confirm').click();
+  await pg.getByTestId('f20-row-TAM').waitFor();
   ok(await pg.isVisible('[data-testid="f20-row-TAM"]') && /renamed columns/.test(await T('[data-testid="f20-contents"]')), 'Save as new layout TAM: listed with what it stores');
   await shot('f20-manager');
   await pg.selectOption('[data-testid="f20-structure"]', 'wbs'); await pg.click('[data-testid="f20-level-all"]');
@@ -326,8 +334,10 @@ if (want('F20')) {
   await pg.click('[data-testid="f20-row-TAM"]'); await pg.click('[data-testid="f20-load"]'); await stable();
   const tb = await busGet('table.activities');
   ok(await app(() => window.__wsApp.state.gantt.structure) === 'code' && await app(() => window.__wsApp.state.gantt.zoom) === 'month' && tb.cols[1].title === 'Task' && tb.cols.length === 3, 'after reload, loading TAM restores the Gantt and the renamed / hidden columns identically');
-  pg.once('dialog', d => d.accept('TAM users'));
-  await pg.click('[data-testid="f20-row-rename"]'); await stable();
+  await pg.click('[data-testid="f20-row-rename"]');
+  await pg.getByTestId('app-dialog-input').fill('TAM users');
+  await pg.getByTestId('app-dialog-confirm').click();
+  await pg.getByTestId('f20-row-TAM users').waitFor();
   ok(await pg.isVisible('[data-testid="f20-row-TAM users"]'), 'rename');
   const [dl] = await Promise.all([pg.waitForEvent('download'), (async () => { await pg.click('[data-testid="f20-layout-menu"]'); await pg.click('[data-testid="f20-save-file"]'); })()]);
   const text = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
@@ -443,14 +453,13 @@ if (want('F49')) {
   await importSpider();
   await open('F49', null, false);
   await pg.click('[data-testid="f49-new"]'); await pg.fill('[data-testid="f49-def-code"]', 'Zone'); await pg.fill('[data-testid="f49-def-name"]', 'Zone'); await pg.click('[data-testid="f49-type-text"]'); await pg.click('[data-testid="f49-def-save"]'); await stable();
-  await overlay(false); await pg.click('[data-testid="version-picker"] button:has-text("Save version")'); await stable(); // edits live in memory until Save version
+  await saveCurrent();
   await open('F01', null, false);
   await pg.selectOption('[data-testid="f01-pick"]', 'A'); await stable();
   await pg.click('[data-testid="f01-page-userFields"]');
   await pg.fill('[data-testid="f01-uf-Zone"]', 'North'); await pg.click('[data-testid="f01-apply"]'); await stable();
   ok(await app(() => window.__wsApp.project.ext.F49.values.A.Zone) === 'North', 'F01 page 9 writes the user-field value');
-  await overlay(false);
-  await pg.click('[data-testid="version-picker"] button:has-text("Save version")'); await stable();
+  await saveCurrent();
   await pg.reload(); await pg.waitForSelector('[data-ws-harness="F01"] .c01', { timeout: 30000 }); await stable();
   ok(await app(() => { const e = window.__wsApp.project.ext && window.__wsApp.project.ext.F49; return !!(e && e.fields.some(f => f.code === 'Zone') && e.values.A.Zone === 'North'); }), 'user field and value survive Save version and reload');
 }
@@ -463,8 +472,12 @@ if (want('F20') || want('F24')) {
   await app(() => window.__wsApi.setExt('F24', { saved: [{ name: 'Critical', def: { name: 'Critical', conds: [{ join: 'AND', field: 'tf', op: '≤', value: '0' }] } }] }));
   await app(() => window.__wsApp.setState({ tab: 'gantt' }));
   await pg.waitForSelector('[data-testid="gantt-scroll"]');
-  await pg.waitForSelector('[data-testid="f20-bar-compact"]', { timeout: 15000 });
-  ok(await pg.isVisible('[data-testid="f20-bar-compact"]') && await pg.isVisible('[data-testid="f20-layout"]') && !(await pg.isVisible('[data-testid="f20-structure"]')), 'the Gantt keeps Layout; Structure and Level sit in the Navigator');
+  await pg.getByTestId('gantt-view-lens').click();
+  const lens = pg.getByTestId('gantt-view-pop');
+  ok(await lens.getByTestId('gantt-lens-manage').isVisible()
+    && await lens.getByTestId('gantt-lens-st-wbs').isVisible()
+    && await lens.getByTestId('gantt-level-all').isVisible(), 'the Gantt view lens offers Layout, Structure and Level');
+  await pg.keyboard.press('Escape');
   ok(await pg.isVisible('[data-testid="fs-f-open"]') && await pg.isVisible('[data-testid="fs-s-open"]'), 'Filters and Sort menus on the Gantt toolbar');
   const rowsN = () => pg.$$eval('[data-testid^="gt-bar-"], [data-testid^="gt-ms-"]', e => e.length);
   const all = await rowsN();
@@ -488,11 +501,13 @@ if (want('F20') || want('F24')) {
   const dataRows = () => pg.$$eval('[data-testid^="dur-"]', e => e.length);
   await pg.waitForSelector('[data-testid^="dur-"]');
   // one scroll container holds header and rows: at the right end the last header and the last cell share x and sit inside the centre column
-  const sc = await pg.evaluate(() => {
-    const w = document.querySelector('[data-testid="data-scroll"]'); w.scrollLeft = w.scrollWidth;
+  const sc = await pg.evaluate(async () => {
+    const w = document.querySelector('[data-testid="data-scroll"]');
+    w.scrollTo({ left: w.scrollWidth, behavior: 'instant' });
+    await new Promise(resolve => requestAnimationFrame(resolve));
     const head = w.querySelector('thead tr'), row = document.querySelector('[data-testid^="dur-"]').closest('tr');
     const h = head.lastElementChild.getBoundingClientRect(), c = row.lastElementChild.getBoundingClientRect(), ctr = document.querySelector('.ws-center').getBoundingClientRect();
-    return { wide: w.scrollWidth > w.clientWidth, hx: Math.round(h.left), cx: Math.round(c.left), inL: h.left >= ctr.left - 1, inR: h.right <= ctr.right + 1 };
+    return { wide: w.scrollWidth > w.clientWidth, hx: Math.round(h.left), cx: Math.round(c.left), inL: h.left >= ctr.left - 1, inR: h.right <= ctr.right + 1, scroll: w.scrollLeft, maxScroll: w.scrollWidth - w.clientWidth, viewportRight: ctr.right, tableRight: h.right };
   });
   ok(sc.wide && Math.abs(sc.hx - sc.cx) <= 1 && sc.inL && sc.inR, 'Data table scrolls inside the centre column; last header and last cell align (' + JSON.stringify(sc) + ')');
   await pg.evaluate(() => { document.querySelector('[data-testid="data-scroll"]').scrollLeft = 0; });
@@ -501,6 +516,7 @@ if (want('F20') || want('F24')) {
   const dF = await dataRows();
   ok(dF > 0 && dF < dAll, 'a saved filter narrows the Data tab rows (' + dF + ' of ' + dAll + ')');
   await pg.click('[data-testid="fs-f-open"]'); await pg.click('[data-testid="fs-cancel"]'); await stable();
+  await pg.getByTestId('data-group-select').selectOption('none');
   await pg.click('[data-testid="fs-s-open"]'); await pg.click('[data-testid="fs-sort-dur-desc"]'); await stable();
   const durs = await pg.$$eval('[data-testid^="dur-"]', e => e.map(x => +x.value));
   ok(durs.length > 2 && durs.every((d, i) => i === 0 || durs[i - 1] >= d), 'Sort menu orders the Data tab rows by duration, descending');

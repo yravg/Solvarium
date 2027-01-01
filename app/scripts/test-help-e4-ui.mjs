@@ -11,7 +11,7 @@ const browser = await chromium.launch();
 const errors = [];
 async function page() {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -112,8 +112,7 @@ if (run('PARAMS')) {
 console.log('Projects and documents window: storages (add, lower, default, hide, restore, delete, move a project)');
 if (run('STORAGE')) {
   const pg = await page();
-  await pg.goto(BASE); await pg.waitForSelector('.gtop');
-  await pg.getByText('Projects', { exact: true }).first().click().catch(() => {});
+  await pg.goto(new URL('/#tab=projects', BASE).href);
   await pg.waitForSelector(sel('projects-nav-open'), { timeout: 20000 });
   await click(pg, 'projects-nav-open');
   await pg.waitForSelector(sel('projects-navigator'));
@@ -132,8 +131,7 @@ if (run('STORAGE')) {
   await click(pg, 'storage-s2'); await click(pg, 'storage-restore');
   await pg.locator(sel('storage-show-hidden')).uncheck(); await pg.waitForTimeout(200);
   ok(await has(pg, 'storage-s2'), 'Restore brings it back');
-  await pg.reload(); await pg.waitForSelector('.gtop');
-  await pg.getByText('Projects', { exact: true }).first().click().catch(() => {});
+  await pg.reload();
   await click(pg, 'projects-nav-open');
   ok(await has(pg, 'storage-s1') && await has(pg, 'storage-s2'), 'the storages survive a reload');
   await pg.close();
@@ -193,7 +191,16 @@ if (run('PRINT')) {
   const pg = await page();
   await open(pg, 'F47', '&props=' + encodeURIComponent(JSON.stringify({ tab: 'print' })));
   ok(await has(pg, 'hwd-pm-rc-tf') && await has(pg, 'hwd-pm-rc-sd') && await has(pg, 'hwd-pm-rc-fd'), 'the right part offers Total float, Start date, Finish date');
-  ok(await has(pg, 'hwd-pm-diag-note'), 'diagram pages say when panels print');
+  const printDiagrams = pg.getByTestId('hwd-pm-diag-print');
+  const visibleOnly = pg.getByLabel('Visible diagrams only', { exact: true });
+  const diagramPages = pg.getByTestId('hwd-pm-diag-pages');
+  ok(!(await printDiagrams.isChecked()) && await visibleOnly.isVisible() && await visibleOnly.isChecked() &&
+    await diagramPages.inputValue() === 'every', 'diagram pages explain the default visible-only scope and repeat on every page when enabled');
+  await printDiagrams.check();
+  await visibleOnly.uncheck();
+  await diagramPages.selectOption('new');
+  ok(await printDiagrams.isChecked() && !(await visibleOnly.isChecked()) &&
+    await diagramPages.inputValue() === 'new', 'diagram print scope and new-page placement can both change');
   await click(pg, 'hwd-pm-rc-tf');
   ok(await pg.locator(sel('hwd-pm-rc-tf')).isChecked(), 'ticking Total float keeps it checked');
   await pg.close();
@@ -222,6 +229,10 @@ if (run('TRANSPORT')) {
   await pg.goto(BASE + '/ws-harness.html?f=F74');
   await pg.waitForSelector('[data-ws-harness] .c11', { timeout: 30000 });
   await click(pg, 'f74-demo'); await pg.waitForSelector(sel('f74-user-u1'));
+  const gate = pg.getByTestId('login-gate');
+  await gate.getByTestId('login-user').selectOption('u1');
+  await gate.getByTestId('login-submit').click();
+  await gate.waitFor({ state: 'hidden' });
   await pg.evaluate(() => { const api = window.__wsApi, x = api.ext('F74'); api.setExt('F74', { ...x, org: { ...x.org, users: x.org.users.map(u => (['u1', 'u2', 'u3'].includes(u.id) ? { ...u, addressOut: u.email, addressIn: u.email } : u)) } }, 'test addresses'); });
   await click(pg, 'f74-tab-dist');
   await click(pg, 'f74-trpick-mock');

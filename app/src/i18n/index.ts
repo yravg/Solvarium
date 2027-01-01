@@ -25,15 +25,23 @@ export const DEFAULT_LOCALE = 'en';
 export const REVIEWED = ['en', 'id'];
 export const isDraft = (code: string) => !REVIEWED.includes(code);
 export const STORAGE_KEY = 'schedmate_locale';
-// en is bundled; id and the other ten load on demand through LOADERS (code → () => import('./xx.js')); English renders
-// until a table arrives. T-17-05: the ten are machine drafts of the chrome (header, tabs, main screens); a key they lack shows in English.
+// The bundled English table is used until the requested table arrives.
 export const TABLES: Record<string, StringTable> = { en };
 type LocaleModule = { default?: StringTable } & StringTable;
-type Loader = () => Promise<any>;
+type Loader = () => Promise<unknown>;
+let bundledJson: Record<string, Loader> = {};
+try {
+  bundledJson = import.meta.glob<Loader>('./{ar,bn,es,fr,hi,ja,pt,ru,ur,zh-CN}.json');
+} catch { /* Native Node loads the JSON module directly. */ }
+
+function jsonLocale(code: string): Loader {
+  const path = `./${code}.json`;
+  return bundledJson[path] ?? (() => import(/* @vite-ignore */ path, { with: { type: 'json' } }));
+}
+
 export const LOADERS: Record<string, Loader> = {
   id: () => import('./id.ts'),
-  'zh-CN': () => import('./zh-CN.json', { with: { type: 'json' } }), ja: () => import('./ja.json', { with: { type: 'json' } }), hi: () => import('./hi.json', { with: { type: 'json' } }), es: () => import('./es.json', { with: { type: 'json' } }), ar: () => import('./ar.json', { with: { type: 'json' } }),
-  fr: () => import('./fr.json', { with: { type: 'json' } }), bn: () => import('./bn.json', { with: { type: 'json' } }), pt: () => import('./pt.json', { with: { type: 'json' } }), ru: () => import('./ru.json', { with: { type: 'json' } }), ur: () => import('./ur.json', { with: { type: 'json' } }),
+  ...Object.fromEntries(LOCALES.filter(({ code }) => isDraft(code)).map(({ code }) => [code, jsonLocale(code)])),
 };
 const failed: Record<string, string> = {};
 

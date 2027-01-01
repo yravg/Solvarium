@@ -8,7 +8,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 920 } });
-await ctx.addInitScript(() => localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })));
+await ctx.addInitScript(() => localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
 const pg = await ctx.newPage();
 const goView = async (v) => { // T-01: a view lives in a group of the catalogue pane; open groups until its button shows
   for (const g of ['act', 'res', 'cal', 'cost', 'str', 'risk', 'admin']) {
@@ -96,7 +96,7 @@ await app(() => window.__wsApp.wsSetExt('F74', { org: { users: [{ id: 'u1', name
 await pg.waitForSelector(cell('u1', 'right'));
 ok((await T(cell('u1', 'right'))) === 'ADM' && /Access rights/i.test(await T('[data-testid="f09-grid"]')), 'the Users grid has an Access rights column with the Spider code');
 ok(await pg.$('[data-testid="f09-users-ro"]') !== null, 'nobody acting: the read-only banner shows');
-await app(async () => { localStorage.setItem('airl.ws.F74.by', JSON.stringify('u1')); const LG = await import('/src/workspace/logic/loginGate.js'); LG.startSession('t', { id: 'u1', name: 'Ada Admin', role: 'admin' }); });
+await app(async () => { localStorage.setItem('airl.ws.F74.by', JSON.stringify('u1')); const LG = await import('/src/workspace/logic/loginGate.ts'); LG.startSession('t', { id: 'u1', name: 'Ada Admin', role: 'admin' }); });
 await pg.waitForFunction(() => !document.querySelector('[data-testid="f09-users-ro"]'), null, { timeout: 5000 }).catch(() => {});
 ok(!(await pg.$('[data-testid="f09-users-ro"]')), 'signing in as Admin with the window open clears the banner');
 

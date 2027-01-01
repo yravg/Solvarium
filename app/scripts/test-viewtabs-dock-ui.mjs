@@ -45,7 +45,7 @@ try {
   // Neither onboarding welcome may ever intercept the strip clicks below
   await ctx.addInitScript(() => {
     try {
-      localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+      localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
       localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
     } catch { /* ignore */ }
   });

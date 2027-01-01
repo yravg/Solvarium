@@ -1,5 +1,6 @@
 // UI check for the v3 Navigator: the Scope row and the Saved filters chips against the Riverside demo on the staging server.
 // Usage: node scripts/test-v3-nav-ui.mjs   (UI_URL default http://localhost:33044; SHOT=path keeps a screenshot)
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,8 +22,9 @@ const rows = () => pg.locator('[data-testid^="gt-row-"]').count();
 const settle = () => pg.waitForTimeout(250);
 
 async function openRiverside() {
+  await seedReturningPlanner(pg);
   await pg.goto(BASE); await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
-  await pg.click(T('switcher')); await pg.click(T('switch-construction')); await pg.waitForTimeout(500);
+  await pg.click(T('switcher')); await pg.getByTestId('switch-row-DEMO-RIV').getByRole('menuitem').click(); await pg.waitForTimeout(500);
   const skip = pg.locator('button:text-is("Skip onboarding")');
   if (await skip.count()) await skip.first().click().catch(() => {});
   await openTab(pg, 'Gantt');

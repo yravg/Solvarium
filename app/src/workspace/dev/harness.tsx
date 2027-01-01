@@ -5,7 +5,9 @@ import React from 'react';
 import type { ComponentType, ReactElement, RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '../../App.tsx';
+import { installAppDialogHost } from '../../views/AppDialogHost.tsx';
 import '../../styles.css';
+import '../../design/ui/ui.css';
 import { loadWsStrings } from '../strings.js';
 import { makeApi } from '../api.js';
 import { collectFeatures } from '../registry.js';
@@ -55,7 +57,12 @@ function Overlay({ appRef }: { appRef: RefObject<HarnessAppInstance | null> }): 
   const size = (d && d.size) || { w: 760, h: 520 };
   // zIndex above the shell layers under it on this page (up to 120) and below a body-portalled dialog (scrim 200), as in the app
   return (
-    <div data-ws-harness={fid} style={{ position: 'fixed', left: 40, top: 40, width: size.w, height: size.h, zIndex: 150, background: '#fff', border: '1px solid #8886', borderRadius: 8, boxShadow: '0 12px 40px #0005', overflow: 'auto' }}>
+    <div data-ws-harness={fid} style={{
+      position: 'fixed', left: 40, top: 40, width: size.w, height: size.h,
+      maxWidth: 'calc(100vw - 80px)', maxHeight: 'calc(100dvh - 80px)', boxSizing: 'border-box',
+      zIndex: 150, background: '#fff', border: '1px solid #8886', borderRadius: 8,
+      boxShadow: '0 12px 40px #0005', overflow: 'auto',
+    }}>
       {err ? <pre style={{ color: '#b00', padding: 12, whiteSpace: 'pre-wrap' }}>{err}</pre> : Comp ? <Comp api={api} win={{ id: fid, featureId: fid }} props={props} close={() => { document.body.dataset.wsClosed = '1'; }} /> : <div style={{ padding: 12 }}>loading {fid}</div>}
     </div>
   );
@@ -65,4 +72,5 @@ function Root(): ReactElement {
   const AppAny = App as unknown as ComponentType<{ ref?: RefObject<HarnessAppInstance | null> }>;
   return (<><AppAny ref={ref} /><Overlay appRef={ref} /></>);
 }
+installAppDialogHost();
 createRoot(document.getElementById('root')!).render(<Root />);

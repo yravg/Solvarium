@@ -14,7 +14,7 @@ const perms = ['clipboard-read', 'clipboard-write'];
 const fresh = async (width, height, setup) => {
   const ctx = await b.newContext({ viewport: { width, height }, permissions: perms });
   if (setup) await setup(ctx);
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage(), errs = [], cons = [];
   pg.on('pageerror', e => errs.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon|ERR_CONNECTION_REFUSED|net::/.test(m.text())) cons.push(m.text()); });
@@ -50,6 +50,8 @@ for (const [W, H] of [[1528, 900], [1024, 768]]) {
   ok(await pg.evaluate(() => localStorage.getItem('solvarium.home.strip.v1:' + (window.__wsApp.wsUser ? window.__wsApp.wsUser() : 'local'))) === 'demos', 'the chosen tab is remembered per user');
 
   if (W === 1528) {
+    await pg.getByTestId('home-density').click();
+    await pg.getByTestId('home-history-pane').waitFor();
     const side0 = await pg.locator('[data-testid=home-side]').count();
     ok(side0 === 1, 'the side menu is open at this width');
     const histGeo = await pg.evaluate(() => {
@@ -152,6 +154,7 @@ for (const [W, H] of [[1528, 900], [1024, 768]]) {
   const desk = await pg.evaluate(() => fetch('/api/agents/cli').then(r => r.status));
   if (desk !== 200) ok(true, 'no local desk: P4 browser checks skipped');
   else {
+    await pg.getByTestId('home-density').click();
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'hod-p4-')));
     copyFileSync(new URL('../public/uploads/j12051_2.sm', import.meta.url), join(dir, 'bench.sm'));
     await pg.evaluate((d) => fetch('/api/fs/grants', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: d }) }), dir);

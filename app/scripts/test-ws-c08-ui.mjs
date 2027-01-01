@@ -15,7 +15,7 @@ const browser = await chromium.launch();
 const errors = [];
 async function page() {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -113,8 +113,14 @@ console.log('F05 storage, Save as and versions');
   await app(pg, () => window.__wsApp.histAutosave());
   ok(await app(pg, () => !!localStorage.getItem('airl.ws.F05.auto.' + window.__wsApp.histAutoId())), 'autosave wrote the working project');
   await pg.click('[data-testid="f05-save"]');
+  await pg.getByTestId('f05-state-1').filter({ hasText: 'Saved' }).waitFor();
+  ok(await pg.getByTestId('f05-ver-2').count() === 0, 'Save version updates Update 1 in place');
+  await app(pg, async () => {
+    const a = window.__wsApp;
+    if (!await a.projNewUpdate(a.projActive().cutoff.id, { cutoff_date: '2024-07-22' })) throw new Error('Could not create the second update');
+  });
   await pg.waitForSelector('[data-testid="f05-ver-2"]');
-  ok((await text(pg, '[data-testid="f05-ver-2"]')).includes('DEMO-RIV.002') && (await text(pg, '[data-testid="f05-ver-2"]')).includes('Mon 22-Jul-24'), 'Save version: Update 2 on 22-Jul-24 with file name DEMO-RIV.002');
+  ok((await text(pg, '[data-testid="f05-ver-2"]')).includes('DEMO-RIV.002') && (await text(pg, '[data-testid="f05-ver-2"]')).includes('Mon 22-Jul-24'), 'New update: Update 2 on 22-Jul-24 with file name DEMO-RIV.002');
   ok((await text(pg, '[data-testid="f05-ver-1"]')).includes('Locked'), 'the superseded Update 1 is locked');
   ok(!(await app(pg, () => !!localStorage.getItem('airl.ws.F05.auto.' + window.__wsApp.histAutoId()))), 'saving clears the autosave');
   // baseline
@@ -313,7 +319,9 @@ console.log('F34 on a Spider project');
   ok(await app(pg, () => !!window.__wsApp.project.spiderSource && window.__wsApp.calcProfile() === 'spider'), 'the synthetic Spider file is open on the Spider profile');
   await pg.waitForSelector('[data-testid="f34-spider"]');
   ok((await text(pg, '[data-testid="f34-spider"]')).includes('does not read progress'), 'the Spider profile says it does not read progress (the Spider minute CPM has no actuals)');
-  await pg.selectOption('[data-testid="f34-add-pick"]', 'A'); await pg.waitForSelector('[data-testid="f34-row-A"]');
+  const activity = pg.getByTestId('f34-row-A');
+  if (!await activity.isVisible()) await pg.getByTestId('f34-add-pick').selectOption('A');
+  await activity.waitFor();
   await pg.fill('[data-testid="f34-pct-A"]', '50'); await pg.press('[data-testid="f34-pct-A"]', 'Enter'); await pg.waitForTimeout(300);
   ok((await text(pg, '[data-testid="f34-remain-A"]')).includes('(1 d)'), 'A 50 %: remaining round(2 x 0.5) = 1 wd on the day grid');
   await pg.click('[data-testid="f34-apply"]'); await pg.waitForSelector('[data-testid="f34-do-apply"]');
@@ -335,11 +343,15 @@ console.log('F36 Comparison');
     await new Promise(r => setTimeout(r, 400)); // React flushes the open version's state
     const api = window.__wsApi, pr = api.project();
     api.commit({ ...pr, activities: pr.activities.map(x => (x.id === 'A4' ? { ...x, dur: x.dur + 4 } : x)), ext: { ...(pr.ext || {}), F23: { baseline: { code: 'DEMO-RIV', version: '1', storage: 'local' } } } }, 'A4 +4');
-    await a.projSaveVersion((a.projActive()).cutoff.id);
+    await a.projNewUpdate(a.projActive().cutoff.id);
     const cpmNow = a.E.solveCPM(a.project).makespanWd, cpm1 = a.E.solveCPM((await a.projApi.loadVersion(p.cutoffs[0].id)).project).makespanWd;
     return { delta: cpmNow - cpm1 };
   });
   await pg.waitForSelector('[data-testid="f36-table"]', { timeout: 20000 });
+  await pg.waitForFunction(() => {
+    const sides = document.querySelector('[data-testid="f36-sides"]')?.textContent || '';
+    return sides.includes('DEMO-RIV Update 1') && sides.includes('Update 2');
+  });
   ok(mk.delta > 0, 'A4 +4 wd lengthens the schedule (hand: A4 is on the critical path, +' + mk.delta + ' wd)');
   ok((await text(pg, '[data-testid="f36-shift"]')).includes('+' + mk.delta + ' wd'), 'the comparison with the baseline shows the same finish shift as the two schedules');
   ok((await text(pg, '[data-testid="f36-sides"]')).includes('DEMO-RIV Update 1') && (await text(pg, '[data-testid="f36-sides"]')).includes('Update 2'), 'sides: baseline Update 1 to the current Update 2');
@@ -390,7 +402,8 @@ console.log('F46 Earned value');
   const pg = await page();
   await open(pg, 'F46');
   await app(pg, async () => {
-    const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
+    const a = window.__wsApp;
+    const p = await a.projApi.createProject({ project: a.E.buildConstruction(), code: 'DEMO-RIV', startDate: '2024-07-15', cutoff_date: '2024-07-15' });
     await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
     await new Promise(r => setTimeout(r, 400));
   });
@@ -401,7 +414,7 @@ console.log('F46 Earned value');
   ok((await text(pg, '[data-testid="f46-cpi"]')).includes('—'), 'CPI is not available without actual cost');
   // progress: A2 complete (120 res-hours), A3 50 % (40 res-hours), applied as Update 2 at 22-Jul-24
   const exp = await app(pg, async () => {
-    const a = window.__wsApp, P = await import('/src/workspace/logic/perfInput.ts'), AP = await import('/src/workspace/logic/perfApply.js');
+    const a = window.__wsApp, P = await import('/src/workspace/logic/perfInput.ts'), AP = await import('/src/workspace/logic/perfApply.ts');
     const pr = a.project, act = a.projActive(), S = a.state.startDate;
     const rec = { plan: {}, input: { ...P.emptyInput('2024-07-22'), rows: { A2: { pct: 100, resHours: 120 }, A3: { pct: 50, resHours: 40 } } }, archive: [] };
     const res = await AP.applyPeriod(a.projApi, a.E, { cid: act.cutoff.id, project: P.withRecord(pr, rec), startDate: S, endIso: '2024-07-22', ids: ['A2', 'A3'] });
@@ -482,8 +495,8 @@ console.log('F62 Trend and variance tables');
     await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
     await new Promise(r => setTimeout(r, 400));
     const api = window.__wsApi, bump = (id, d) => { const pr = api.project(); api.commit({ ...pr, activities: pr.activities.map(x => (x.id === id ? { ...x, dur: x.dur + d } : x)) }, id + ' ' + d); };
-    bump('A4', 3); await a.projSaveVersion(a.projActive().cutoff.id); await new Promise(r => setTimeout(r, 400));
-    bump('A14', 2); await a.projSaveVersion(a.projActive().cutoff.id); await new Promise(r => setTimeout(r, 400));
+    bump('A4', 3); await a.projNewUpdate(a.projActive().cutoff.id); await new Promise(r => setTimeout(r, 400));
+    bump('A14', 2); await a.projNewUpdate(a.projActive().cutoff.id); await new Promise(r => setTimeout(r, 400));
     const rows = await a.projApi.projects(), row = rows.find(x => x.code === 'DEMO-RIV'), wd = [];
     for (const c of row.cutoffs.slice().sort((x, y) => x.ver - y.ver)) wd.push(a.E.solveCPM((await a.projApi.loadVersion(c.id)).project).makespanWd);
     return { wd, n: row.cutoffs.length };
@@ -544,7 +557,7 @@ console.log('F54 control cycle');
     const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
     await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
     await new Promise(r => setTimeout(r, 400));
-    const P = await import('/src/workspace/logic/perfInput.ts'), AP = await import('/src/workspace/logic/perfApply.js');
+    const P = await import('/src/workspace/logic/perfInput.ts'), AP = await import('/src/workspace/logic/perfApply.ts');
     const ends = ['2024-07-22', '2024-07-29', '2024-08-05', '2024-08-12'], pct = [{ A2: 40 }, { A2: 100, A3: 30 }, { A3: 70 }, { A3: 100, A4: 20 }];
     for (let k = 0; k < 4; k++) {
       const pr = a.project, act = a.projActive(), rows = Object.fromEntries(Object.entries(pct[k]).map(([id, v]) => [id, { pct: v, resHours: 10 }]));
@@ -726,7 +739,10 @@ console.log('the real host');
     const miss = await pg.evaluate((f) => [...document.querySelectorAll(['button', 'input', 'select', 'textarea'].map(t => '[data-testid="ws-win-' + f + '"] .c4 ' + t + '[data-testid]').join(', '))].filter(e => !e.getAttribute('data-tip') || !e.getAttribute('title')).map(e => e.getAttribute('data-testid')), fid);
     ok(miss.length === 0, fid + ': every button, input and select has a tooltip' + (miss.length ? ' (missing: ' + miss.slice(0, 6).join(', ') + ')' : ''));
   }
-  const tipU = await pg.evaluate(() => document.querySelector('[data-testid="ws-win-F31"] [data-testid="f31-undo"]').getAttribute('data-tip'));
+  await pg.evaluate(() => window.__wsApp.wsOpen('F31'));
+  const undo = pg.getByTestId('ws-win-F31').getByTestId('f31-undo');
+  await undo.waitFor();
+  const tipU = await undo.getAttribute('data-tip');
   ok(tipU.includes('Ctrl+Z') && tipU.includes('Alt+Backspace'), 'tooltips name the shortcut (Undo: Ctrl+Z or Alt+Backspace)');
   // the host window of F31 runs the real history: an edit shows up as a step
   await app(pg, () => { const a = window.__wsApi || null; const app = window.__wsApp, p = app.project; app.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A4' ? { ...x, dur: x.dur + 1 } : x)) }, 'Host edit'); });

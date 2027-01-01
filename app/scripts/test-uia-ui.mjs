@@ -5,7 +5,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { openTab } from './nav-lib.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const run = (id) => !process.env.ONLY || process.env.ONLY.split(',').includes(id);
@@ -17,7 +16,7 @@ const browser = await chromium.launch();
 const errors = [];
 async function page(init) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   if (init) await ctx.addInitScript(init);
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
@@ -42,18 +41,19 @@ if (run('A01')) {
   ok(await has(pg, 'f56-cd') && await has(pg, 'f56-ide'), 'the contrast default and the colour themes sections are on the F56 window');
   ok(await has(pg, 'f56-cd-notice'), 'first run: the one-time notice says text colours were darkened');
   eq(await token(pg, '--muted'), '#636363', 'the page ships the AA muted token');
-  ok(/5\.28/.test(await text(pg, 'f56-cd-after')) && /3\.39/.test(await text(pg, 'f56-cd-before')), 'before / after boxes show the numbers of the mock (3.39 fails, 5.28 passes)');
+  eq(await text(pg, 'f56-cd-before-dur'), '3.53 : 1 ✕', 'the original duration text fails AA');
+  eq(await text(pg, 'f56-cd-after-dur'), '5.51 : 1 ✓', 'the B1 duration text passes AA');
   // the audit table: old switch column, result pills, now / proposed counts, the footnote
   ok(/light 3 of 8, dark 7 of 8/.test(await text(pg, 'f56-con-now')) && /8 of 8/.test(await text(pg, 'f56-con-prop')), 'audit chips: original light 3 of 8, dark 7 of 8; AA 8 of 8');
-  ok(/2\.83/.test(await text(pg, 'f56-con-s-critical')) && /4\.84|4\.8/.test(await text(pg, 'f56-con-s-mutedPanel')), 'AA switch today column: critical text still 2.83, muted on panel fixed');
+  ok(/2\.85/.test(await text(pg, 'f56-con-s-critical')) && /4\.67/.test(await text(pg, 'f56-con-s-mutedPanel')), 'the previous AA switch still fails critical text and fixes muted text on the B1 panel');
   ok(/Fail/.test(await text(pg, 'f56-con-res-dim')) && /Pass/.test(await text(pg, 'f56-con-res-body')), 'result pills: original Fail / AA Pass');
   ok(/bold cells/.test(await text(pg, 'f56-con-foot')), 'footnote names the bold cells');
   ok(!(await has(pg, 'f56-val-baseline')), 'default colours raise no custom-colour message');
   await click(pg, 'f56-cd-notice-ok');
   ok(!(await has(pg, 'f56-cd-notice')) && await pref(pg, 'F56', 'aaNotice') === true, 'OK dismisses the notice and remembers it');
   await click(pg, 'f56-cdm-original');
-  ok(await pref(pg, 'F56', 'contrast') === 'original' && /--muted: #6B6B6B !important/i.test(await css(pg)), 'Original palette: stored, the muted token is overridden');
-  eq((await token(pg, '--muted')).toUpperCase(), '#6B6B6B', 'the page token really changed');
+  ok(await pref(pg, 'F56', 'contrast') === 'original' && /--muted: #8A8264 !important/i.test(await css(pg)), 'Original palette: stored, the muted token is overridden');
+  eq((await token(pg, '--muted')).toUpperCase(), '#8A8264', 'the page token really changed');
   await click(pg, 'f56-cdm-system');
   ok(await pref(pg, 'F56', 'contrast') === 'system' && /prefers-contrast: more/.test(await css(pg)), 'System: the original palette only while the OS does not ask for more contrast');
   await click(pg, 'f56-cdm-aa');
@@ -141,7 +141,10 @@ if (run('A02')) {
   await press('End'); const end = await active(); ok(end.row === r0 && end.col === cc, 'End: last cell in the row (colindex ' + end.col + ' of ' + cc + ')');
   await press('Home'); const home = await active(); ok(home.row === r0 && home.col === 2, 'Home: first cell in the row (colindex ' + home.col + ')');
   await press('Control+End'); const ce = await active(); ok(ce.row === rc && ce.col === cc, 'Ctrl+End: last cell in the grid (row ' + ce.row + ' of ' + rc + ', col ' + ce.col + ')');
-  await press('Control+Home'); const ch = await active(); ok(ch.row === 2 && ch.col === 2, 'Ctrl+Home: first cell in the grid (row ' + ch.row + ')');
+  await press('Control+Home');
+  const firstGroup = pg.locator('tr.grp[aria-rowindex="2"]');
+  const firstGroupName = firstGroup.getByRole('gridcell', { name: /group of \d+ rows/ });
+  ok(await firstGroupName.evaluate(cell => cell === document.activeElement), 'Ctrl+Home focuses the named group cell in the first grid row');
   await press('PageDown'); const pd = await active(); ok(pd.row > 8 && pd.row < rc, 'PageDown: a screen of rows down (row ' + pd.row + ')');
   await press('PageUp'); const pu = await active(); ok(pu.row < pd.row, 'PageUp: back up (row ' + pu.row + ')');
   await pg.locator(cell('A4', 'dur')).click(); await pg.waitForTimeout(200);
@@ -181,7 +184,8 @@ if (run('A02')) {
   // group rows: expanded state on the row
   const grp = pg.locator('tr.grp').first();
   eq(await grp.getAttribute('aria-expanded'), 'true', 'a group row is aria-expanded');
-  ok(/group of \d+ rows, expanded$/.test(await grp.locator('td').nth(1).getAttribute('aria-label')), 'its cell is named with the count and state: ' + await grp.locator('td').nth(1).getAttribute('aria-label'));
+  const groupName = grp.getByRole('gridcell', { name: /group of \d+ rows, expanded$/ });
+  eq(await groupName.count(), 1, 'the group name cell reports the activity count and expanded state');
 
   // an empty table keeps one focusable header and says why
   await pg.evaluate(async () => { const { bus } = await import('/src/workspace/components/useBus.js'); bus.set('filter', { ids: ['__none__'], chips: [] }); });
@@ -407,6 +411,12 @@ if (run('A04')) {
 
   // F28 sheet
   const ps = await page(); await openT(ps, 'F28', 'f28');
+  const shortcutText = async (pg, id) => (await text(pg, id)).replace(/\bOpt(?=\+)/g, 'Alt');
+  const altXSelected = async () => {
+    const row = ps.getByTestId('f28-row-48');
+    return await row.getByTestId('f28-detail-btn-48').getAttribute('aria-pressed') === 'true' &&
+      /^(Alt|Opt)\+X$/.test(await row.locator('kbd').first().innerText());
+  };
   const rowStatus = (n) => ps.locator(sel('f28-row-' + n)).getAttribute('data-status');
   eq(await rowStatus(5), 'built', 'row 5 (F4 Import from text) is built');
   eq([await rowStatus(48), await rowStatus(38)], ['na', 'na'], 'Alt+X and Shift+Alt+1 are not applicable');
@@ -417,14 +427,14 @@ if (run('A04')) {
   await ps.selectOption(sel('f28-status'), 'na');
   ok(await has(ps, 'f28-row-48') && await has(ps, 'f28-row-38') && !(await has(ps, 'f28-row-5')), 'the filter lists the not applicable rows');
   await ps.selectOption(sel('f28-status'), 'all');
-  ok(/Shift\+Alt\+1/.test(await text(ps, 'f28-row-38')) && /Built/.test(await text(ps, 'f28-row-5')) && /proposal/i.test(await text(ps, 'f28-row-5')) && /Not applicable/.test(await text(ps, 'f28-row-48')), 'rows read as on the board: Shift+Alt+1, Built + proposal tag, Not applicable');
+  ok(/Shift\+Alt\+1/.test(await shortcutText(ps, 'f28-row-38')) && /Built/.test(await text(ps, 'f28-row-5')) && /proposal/i.test(await text(ps, 'f28-row-5')) && /Not applicable/.test(await text(ps, 'f28-row-48')), 'rows retain the shortcut, proposal tag and applicability status');
   ok(['palette', 'keys', 'map'].join() === (await ps.locator('[data-testid^="f28-tab-"]').evaluateAll(a => a.map(e => e.dataset.testid.slice(8)))).slice(0, 3).join(), 'tabs: Command palette, Hotkeys, Shortcut map come first');
   await click(ps, 'f28-tab-palette'); await click(ps, 'f28-open-palette');
   ok(await has(ps, 'wq-palette'), 'the Command palette tab opens the palette'); await ps.keyboard.press('Escape');
   await click(ps, 'f28-tab-map'); await click(ps, 'f28-open-map');
   ok(await has(ps, 'wq-overlay'), 'the Shortcut map tab opens the shortcut overlay'); await ps.keyboard.press('Escape');
   await click(ps, 'f28-tab-keys');
-  ok(/Selected: Alt\+X/i.test(await text(ps, 'f28-detail')) && /Bind to Close project/.test(await text(ps, 'f28-detail')), 'A-04: the sheet opens with Alt+X selected, as on the board');
+  ok(await altXSelected() && await ps.getByTestId('f28-bind-x').isEnabled(), 'the sheet opens with the Close project shortcut selected');
   // F4 detail
   await click(ps, 'f28-detail-btn-5');
   ok(/Selected: F4/i.test(await text(ps, 'f28-detail')) && /Built/.test(await text(ps, 'f28-detail-status')), 'row 5 detail: ' + await text(ps, 'f28-detail-status'));
@@ -435,7 +445,7 @@ if (run('A04')) {
   ok(await ps.isDisabled(sel('f28-level-btn')) && /Level selected phases/.test(await text(ps, 'f28-level-btn')), 'the disabled Level selected phases control is drawn');
   // Alt+X option
   await click(ps, 'f28-detail-btn-48');
-  ok(/Selected: Alt\+X/i.test(await text(ps, 'f28-detail')) && /Exit/.test(await text(ps, 'f28-detail-action')) && /nothing to exit/.test(await text(ps, 'f28-detail-why')), 'Alt+X detail: ' + await text(ps, 'f28-detail-why'));
+  ok(await altXSelected() && /Exit/.test(await text(ps, 'f28-detail-action')) && /nothing to exit/.test(await text(ps, 'f28-detail-why')), 'Alt+X detail: ' + await text(ps, 'f28-detail-why'));
   ok(/Unbound, so a user binding in F50 will not clash/.test(await text(ps, 'f28-detail-here')) && /Off until the owner chooses/.test(await text(ps, 'f28-x-state')), 'unbound, option off');
   ok(/ASSUMED/.test(await text(ps, 'f28-detail')), 'the owner option carries the ASSUMED badge');
   ok(!(await ps.isDisabled(sel('f28-bind-x'))) && /Bind to Close project/.test(await text(ps, 'f28-bind-x')), 'Bind to Close project is available');
@@ -444,7 +454,7 @@ if (run('A04')) {
   ok(/Alt\+X closes the project/.test(await text(ps, 'f28-row-48')),'the row says what Alt+X does: ' + await text(ps, 'f28-row-48'));
   ok(/Bound to Close project/.test(await text(ps, 'f28-detail-here')) && /On: Alt\+X closes the project/.test(await text(ps, 'f28-x-state')), 'the detail says it is bound');
   await click(ps, 'f28-tab-keyboard');
-  ok(/Alt\+X/.test(await text(ps, 'f28-kb-close-project')) && /Close project/.test(await text(ps, 'f28-kb-close-project')), 'Keyboard tab lists Close project with Alt+X');
+  ok(/Alt\+X/.test(await shortcutText(ps, 'f28-kb-close-project')) && /Close project/.test(await shortcutText(ps, 'f28-kb-close-project')), 'Keyboard tab lists Close project with Alt+X');
   ok(JSON.stringify(await ps.evaluate(() => Object.entries(JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /keymap/i.test(k))) || '{}')))).includes('close-project'), 'the binding is stored with the keymap');
   await click(ps, 'f28-tab-keys'); await click(ps, 'f28-detail-btn-48'); await click(ps, 'f28-unbind-x');
   eq(await rowStatus(48), 'na', 'Unbind puts the row back to not applicable');
@@ -453,7 +463,7 @@ if (run('A04')) {
   // key conflict with an F50 language key
   const pc = await page(() => { try { localStorage.setItem('airl.ws.F50.hotkeys', JSON.stringify({ id: 'Alt+X' })); } catch { /* none */ } });
   await openT(pc, 'F28', 'f28'); await click(pc, 'f28-detail-btn-48');
-  ok(/Alt\+X is already your F50 language key for Bahasa Indonesia/.test(await text(pc, 'f28-x-conflict')), 'conflict: ' + await text(pc, 'f28-x-conflict'));
+  ok(/Alt\+X is already your F50 language key for Bahasa Indonesia/.test(await shortcutText(pc, 'f28-x-conflict')), 'conflict: ' + await text(pc, 'f28-x-conflict'));
   eq(await pc.locator(sel('f28-x-conflict')).getAttribute('role'), 'alert', 'the conflict is an alert');
   ok(await pc.isDisabled(sel('f28-bind-x')) && /already your F50 language key/.test(await text(pc, 'f28-detail-here')), 'Bind is off while the key is a language key');
   await pc.close();
@@ -464,10 +474,10 @@ if (run('A04')) {
   await click(pk, 'f28-tab-keyboard');
   eq([await pk.locator(sel('f28-scheme-solvarium')).getAttribute('aria-pressed'), await pk.locator(sel('f28-scheme-spider')).getAttribute('aria-pressed')], ['true', 'false'], 'scheme switch: Solvarium is the default');
   ok(/Every key can still be changed/.test(await text(pk, 'f28-scheme-note')) && /Hotkey scheme/.test(await text(pk, 'f28-scheme')), 'helper text and label are shown');
-  ok(!/Alt\+X/.test(await text(pk, 'f28-kb-close-project')), 'Solvarium: Close project has no key');
+  ok(!/Alt\+X/.test(await shortcutText(pk, 'f28-kb-close-project')), 'Solvarium: Close project has no key');
   await click(pk, 'f28-scheme-spider');
   eq(await pk.locator(sel('f28-scheme-spider')).getAttribute('aria-pressed'), 'true', 'Spider chip is pressed');
-  ok(/Alt\+X/.test(await text(pk, 'f28-kb-close-project')) && /Shift\+Alt\+1|Alt\+Shift\+1/.test(await text(pk, 'f28-kb-wbs-level-sel-1')), 'Spider: Alt+X and Shift+Alt+1 are the default keys in the Keyboard tab');
+  ok(/Alt\+X/.test(await shortcutText(pk, 'f28-kb-close-project')) && /Shift\+Alt\+1|Alt\+Shift\+1/.test(await shortcutText(pk, 'f28-kb-wbs-level-sel-1')), 'Spider: Alt+X and Shift+Alt+1 are the default keys in the Keyboard tab');
   ok(/Spider scheme/.test(await text(pk, 'f28-scheme-note')), 'the helper text follows the scheme');
   await pk.locator(sel('f28-change-wbs-level-sel-2')).click(); await pk.waitForTimeout(200);
   await pk.keyboard.press('Alt+Shift+1'); await pk.waitForTimeout(300);
@@ -489,8 +499,9 @@ if (run('A04')) {
   const pz = await page(() => { try { localStorage.setItem('airl.ws.keyscheme.v1:local', 'spider'); } catch { /* none */ } });
   await pz.goto(BASE + '/ws-harness.html?f=none'); await pz.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 60000 });
   await pz.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; window.__wsApp.setState({ tab: 'dash' }); }); await pz.waitForTimeout(800);
+  eq(await pz.evaluate(() => window.__wsApp.state.tab), 'dash', 'the off-Gantt shortcut starts from the Dashboard');
   await pz.keyboard.press('Shift+Alt+3'); await pz.waitForTimeout(500);
-  eq(await pz.evaluate(() => window.__wsApp.state.tab), 'timecost', 'Spider scheme, off the Gantt: Shift+Alt+3 still opens header group 3');
+  eq(await pz.evaluate(() => window.__wsApp.state.tab), 'gantt', 'Spider scheme, off the Gantt: Shift+Alt+3 opens the Schedule group default');
   await pz.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); await pz.waitForSelector(sel('gantt-modes')); await pz.waitForTimeout(800);
   await pz.keyboard.press('Shift+Alt+3'); await pz.waitForTimeout(500);
   eq(await pz.evaluate(() => window.__wsApp.state.tab), 'gantt', 'Spider scheme, on the Gantt: Shift+Alt+3 is level 3 for the selected phase and keeps the screen');
@@ -504,15 +515,17 @@ if (run('A05')) {
   const openT = async (pg, fid, tid) => { await pg.goto(BASE + '/ws-harness.html?f=' + fid); await pg.waitForSelector(sel(tid), { timeout: 30000 }); await pg.waitForTimeout(300); };
   // the menu bar of the real app
   const pm = await page();
-  await pm.goto(BASE); await pm.waitForSelector('.gtop'); await pm.waitForSelector(sel('ws-status'), { timeout: 30000 });
-  await openTab(pm, 'Gantt');
+  await pm.goto(new URL('/demo#p=DEMO-RIV&tab=gantt', BASE).href);
+  await pm.getByTestId('gt-row-A2').waitFor({ timeout: 30000 });
   const openHelp = async () => { if (!(await pm.locator(sel('rb-menus-menu')).count())) await pm.click(sel('rb-menus-btn')); await pm.hover(sel('bar-help')); await pm.waitForSelector(sel('bar-menu-help')); };
   await openHelp();
   const labels = await pm.locator(sel('bar-menu-help') + ' [role="menuitem"]').allInnerTexts();
-  eq(labels.slice(0, 5).map(s => s.replace(/\s+/g, ' ').trim().replace(/ NEW.*$/, '')), ['Help', 'Hotkeys', 'API description', "What's new", 'Support'], 'Help menu: the four new entries follow Help');
-  ok(labels.length === 12 && /Glossary/.test(labels[7]) && /About/.test(labels[11]), 'the F102 tour entry, Community (F174) and the five that were there are still listed: ' + labels.length + ' entries');
+  eq(labels.slice(3, 8).map(s => s.replace(/\s+/g, ' ').trim().replace(/ NEW.*$/, '')), ['Help', 'Hotkeys', 'API description', "What's new", 'Support'], 'Help menu: the four reference entries follow Help after the planner guides');
+  ok(labels.length === 15 && /Glossary/.test(labels[10]) && /About/.test(labels[14]) &&
+    await pm.getByTestId('bar-item-hp:tour').isVisible() && await pm.getByTestId('bar-item-f:F174').isVisible(),
+  'the F102 tour, Community, and existing reference entries are listed: ' + labels.length + ' entries');
   await click(pm, 'bar-item-hp:news');
-  await pm.waitForTimeout(400);
+  await pm.getByTestId('f92-news').waitFor();
   ok(await has(pm, 'ws-win-F92') && await has(pm, 'f92-news'), "What's new opens the Help pages window on its page");
   ok(/Version /.test(await text(pm, 'f92-news-ver')) && await has(pm, 'f92-wn-window') && await has(pm, 'f92-wn-print') && await has(pm, 'f92-wn-hotkeys'), 'it lists the three highlights');
   await openHelp(); await click(pm, 'bar-item-hp:support');
@@ -534,7 +547,12 @@ if (run('A05')) {
   await openT(pg, 'F92', 'f92');
   ok(await has(pg, 'f92-hotkeys'), 'the window opens on Hotkeys by default');
   eq(await pg.locator('[data-testid^="f92-hk-"]').count(), 6, 'six rows in the short list');
-  ok(/F9/.test(await text(pg, 'f92-hk-cpm')) && /CPM scheduling/.test(await text(pg, 'f92-hk-cpm')) && /Ctrl\+Z.*Ctrl\+Y.*Undo \/ redo/.test(await text(pg, 'f92-hk-undo')) && /Ctrl\+Shift\+P.*Command palette/.test(await text(pg, 'f92-hk-palette')), 'keys and actions as drawn');
+  const modifier = await pg.evaluate(() => /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent) ? 'Cmd' : 'Ctrl');
+  const helpKeys = (id) => pg.getByTestId('f92-hk-' + id).locator('kbd').allTextContents();
+  eq(await helpKeys('cpm'), ['F9'], 'Help lists the CPM shortcut');
+  eq(await helpKeys('undo'), [modifier + '+Z', modifier + '+Y'], 'Help lists the platform shortcuts for undo and redo');
+  eq(await helpKeys('palette'), [modifier + '+Shift+P'], 'Help lists the platform shortcut for the command palette');
+  ok(/CPM scheduling/.test(await text(pg, 'f92-hk-cpm')) && /Undo \/ redo/.test(await text(pg, 'f92-hk-undo')) && /Command palette/.test(await text(pg, 'f92-hk-palette')), 'the corresponding Help rows name the CPM, undo and redo, and palette actions');
   ok(/Open the full sheet \(F28\)/.test(await text(pg, 'f92-open-f28')), 'the link to the full sheet');
   await click(pg, 'f92-tab-api');
   eq(await pg.locator('[data-testid^="f92-api-open-"]').count(), 3, 'API description: three sources');

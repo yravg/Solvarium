@@ -1,8 +1,8 @@
 // Right dock Filters / Display / Agent panes (T-02-12): the WBS chips are the Navigator scope, Progress fill redraws the Gantt,
 // the Agent suggestion answers with a proposal card, and the panes raise no React warning.
-// Usage: node scripts/test-dock-cfa-ui.mjs   (dev server, UI_URL default http://localhost:33033; waits up to 90 s for the model-first agent reply)
-import { createRequire } from 'node:module';
-const { chromium } = createRequire(new URL('../package.json', import.meta.url))('playwright');
+// Usage: node scripts/test-dock-cfa-ui.mjs   (dev server, UI_URL default http://localhost:33033)
+import { chromium } from 'playwright';
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
@@ -11,11 +11,14 @@ const T = (id) => '[data-testid="' + id + '"]';
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch {} });
   const page = await ctx.newPage(), warn = [];
+  // This desktop layout exercise uses the standalone scheduler and its local rules.
+  await page.route('**/healthz', route => route.fulfill({ json: { ok: true, mode: 'standalone', authEnabled: false, localCli: false } }));
+  await page.route('**/api/model-setup', route => route.fulfill({ json: { on: false, providers: {} } }));
   page.on('console', m => { if (m.type() === 'warning' || m.type() === 'error') warn.push(m.text().slice(0, 120)); });
   await page.goto(BASE); await page.waitForSelector(T('ws-status'), { timeout: 30000 });
-  await page.click(T('switcher')); await page.click(T('switch-construction')); await page.waitForTimeout(700);
+  await openDemoFromSwitcher(page, 'DEMO-RIV');
   await page.evaluate(() => { const a = window.__wsApp; a.setState({ tab: 'gantt', selection: 'A2', gantt: {} }); });
   await page.waitForTimeout(500);
   const open = async (k) => { const cl = page.locator('[data-testid^="insp-pane-close-"]'); while (await cl.count()) { await cl.first().click(); await page.waitForTimeout(80); } await page.click(T('insp-tab-' + k)); await page.waitForTimeout(400); };
@@ -45,13 +48,30 @@ try {
   ok(b.tt > 0 && b.thin === 0, 'Progress fill off: the bars redraw with the two-tone actual fill');
   await page.click(T('insp-d-prog')); await page.waitForTimeout(500);
 
-  // F3: the suggestion answers with a proposal card in the docked pane (the model is asked first, up to 120 s)
+  // F3: an empty dock chat offers the selection-aware suggestion and receives a pending edit proposal.
   await page.evaluate(() => { const a = window.__wsApp; a.setState({ selection: 'A2' }); });
   await open('agent');
-  await page.locator(T('agent-inline-examples') + ' button:has-text("Add 20%")').click();
-  const done = await page.waitForFunction(() => { const a = window.__wsApp.state.agent; return !a.busy && a.msgs.length >= 2; }, null, { timeout: 90000 }).then(() => true, () => false);
-  ok(done, 'Agent: the suggestion gets a reply');
-  ok(await page.locator(T('insp-pane-agent') + ' .dk-prop-b').count() === 1, 'Agent: the reply carries the proposal card');
+  await page.getByTestId('agent-dock-history').click();
+  await page.getByTestId('agent-dock-new').click();
+  const agent = page.getByTestId('insp-pane-agent');
+  const prompt = 'Add 20% to the duration of #A2';
+  const duration = await page.evaluate(() => window.__wsApp.project.activities.find(a => a.id === 'A2').dur);
+  await agent.getByTestId('agent-inline-examples').getByRole('button', { name: prompt, exact: true }).click();
+  await page.waitForFunction(() => {
+    const { busy, msgs } = window.__wsApp.state.agent;
+    return !busy && msgs.at(-1)?.role === 'agent';
+  });
+  ok(await agent.getByText(prompt, { exact: true }).isVisible(), 'Agent: the suggestion is sent in the dock');
+  const proposal = agent.getByTestId('agent-proposal');
+  ok(await proposal.count() === 1 && await proposal.getByTestId('agent-accept').isVisible() &&
+    await proposal.getByTestId('agent-reject').isVisible(), 'Agent: the reply offers one pending proposal');
+  const proposed = await page.evaluate(() => window.__wsApp.state.agent.msgs.at(-1)?.proposal);
+  const edit = proposed?.edits?.[0];
+  ok(proposed?.edits?.length === 1 && edit.activityId === 'A2' && edit.field === 'duration' &&
+    edit.before === duration && edit.after === Math.round(duration * 1.2),
+    'Agent: the proposal adds 20% to the selected activity duration');
+  ok(await page.evaluate(() => window.__wsApp.project.activities.find(a => a.id === 'A2').dur) === duration,
+    'Agent: the proposal does not change the activity before acceptance');
 
   // F4: Display columns are label-wrapped controls that never go dead; Tags keeps the mock's button position; Level all raises no page error
   await open('display');
@@ -71,7 +91,9 @@ try {
   const perr = [];
   page.on('pageerror', e => perr.push(e.message.slice(0, 100)));
   await open('props');
-  await page.click(T('nav-level-all')); await page.waitForTimeout(600);
+  const navigator = page.getByTestId('nav-panel');
+  if (!await navigator.isVisible()) await page.getByTestId('ws-rail-nav').click();
+  await navigator.getByTestId('nav-level-all').click();
   await page.evaluate(() => { const a = window.__wsApp; a.setState({ selection: null }); }); await page.waitForTimeout(300);
   ok(perr.length === 0, 'Level all with the Properties pane open raises no page error' + (perr.length ? ' (' + perr[0] + ')' : ''));
 

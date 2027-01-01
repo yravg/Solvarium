@@ -12,7 +12,8 @@ const matrix = JSON.parse(
 const cases = matrix.cases.filter((row) => row.name.startsWith('UI ') || row.name.startsWith('Weekend '));
 assert.equal(cases.length, 5);
 const date = (t) => new Date(Date.UTC(2024, 6, 15) + t * 60000).toISOString().slice(8, 10) + '-Jul-24';
-const server = await preview({ preview: { host: '127.0.0.1', port: 43729, strictPort: true } });
+const server = await preview({ build: { outDir: process.env.SOLV_CPM_PREVIEW_DIST || 'dist' }, preview: { host: '127.0.0.1', port: Number(process.env.SOLV_CPM_PREVIEW_PORT || 43729), strictPort: true } });
+const origin = server.resolvedUrls.local[0];
 const errors = [];
 const browser = await chromium.launch({ executablePath: homedir() + '/Applications/Aside.app/Contents/MacOS/Aside' });
 try {
@@ -66,10 +67,27 @@ try {
           },
           { project: serializeProject(project), startDate: '2024-07-15' },
         );
-        await p.goto('http://127.0.0.1:43729/demo?engine=' + engine + '#p=CPM&v=Baseline&tab=gantt', {
-          waitUntil: 'networkidle',
-        });
-        await p.getByTestId('gt-row-CP2').waitFor({ state: 'attached' });
+        const route = new URL('/demo', origin);
+        route.searchParams.set('engine', engine);
+        route.hash = 'p=CPM&v=Baseline&tab=gantt';
+        const response = await p.goto(route.href, { waitUntil: 'domcontentloaded' });
+        assert.ok(response?.ok(), `Matrix preview returned ${response?.status()} at ${route.href}`);
+        try {
+          await p.getByTestId('gt-row-CP2').waitFor({ state: 'attached' });
+        } catch (error) {
+          const boot = await p.evaluate(() => ({
+            url: location.href,
+            storage: document.documentElement.dataset.store,
+            title: document.title,
+            headline: document.body.innerText.slice(0, 260),
+            workspace: !!document.querySelector('[data-testid="ws-host"]'),
+            welcome: !!document.querySelector('[data-testid="planner-welcome"]'),
+            login: !!document.querySelector('[data-testid="login-gate"]'),
+            rows: [...document.querySelectorAll('[data-testid^="gt-row-"]')].slice(0, 8)
+              .map(el => el.getAttribute('data-testid')),
+          }));
+          throw new Error(`Matrix boot failed for ${engine} ${width}x${height} ${row.name}: ${JSON.stringify({ ...boot, errors })}`, { cause: error });
+        }
         if (engine === 'wasm') {
           await p.waitForFunction(() =>
             performance

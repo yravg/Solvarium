@@ -16,12 +16,20 @@ const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--ho
 try {
   for (let i = 0; ; i++) { try { if ((await fetch(BASE + '/')).ok) break; } catch { /* not up yet */ } if (i > 120) throw new Error('vite did not start'); await new Promise(r => setTimeout(r, 500)); }
   const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 1400, height: 950 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage(), errors = [];
   pg.on('pageerror', (e) => errors.push(e.message));
   const shot = async (name) => { if (SHOTS) await pg.screenshot({ path: join(SHOTS, name + '.png') }); };
   const as = async (who) => { await pg.fill(T('f200-who'), who); };
-  const sign = async (who, note) => { await as(who); if (note) await pg.fill(T('f200-note'), note); await pg.click(T('f200-sign')); await pg.waitForTimeout(150); };
+  const sign = async (who, note, { refused = false } = {}) => {
+    const step = await pg.innerText(T('f200-m-step'));
+    await as(who);
+    if (note) await pg.fill(T('f200-note'), note);
+    await pg.click(T('f200-sign'));
+    if (refused) await pg.getByTestId('f200-error').waitFor();
+    else await pg.waitForFunction(previous =>
+      document.querySelector('[data-testid="f200-m-step"]')?.textContent !== previous, step);
+  };
   const err = async () => (await pg.locator(T('f200-error')).count()) ? pg.innerText(T('f200-error')) : '';
 
   await pg.goto(BASE + '/ws-harness.html?f=F200', { timeout: 240000, waitUntil: 'domcontentloaded' });
@@ -46,7 +54,7 @@ try {
 
   await sign('A. Planner'); await sign('B. Reviewer', 'two typos'); await sign('C. Lead');
   ok(await pg.innerText(T('f200-status')) === 'IN REVIEW' && await pg.innerText(T('f200-m-step')) === 'Approval' && await pg.getAttribute(T('f200-step-lead'), 'data-state') === 'done', 'three signatures: IN REVIEW, next is Approval');
-  await sign('A. Planner');
+  await sign('A. Planner', undefined, { refused: true });
   ok(/A\. Planner prepared this revision and cannot sign Approval/.test(await err()) && await pg.innerText(T('f200-m-step')) === 'Approval', 'the author is refused at Approval');
   await sign('D. Manager'); await sign('A. Planner'); await sign('E. DocControl');
   ok(await pg.innerText(T('f200-m-step')) === 'Distributed' && /B\. Reviewer/.test(await pg.innerText(T('f200-step-review'))) && /two typos/.test(await pg.innerText(T('f200-step-review'))), 'each step shows who signed and the note');
@@ -87,7 +95,7 @@ try {
   await pg.click(T('f200-create'));
   await pg.waitForSelector(T('f200-cycle-A1'));
   ok(await pg.locator(T('f200-cycle-A1') + ' [data-testid^="f200-step-"]').count() === 3 && await pg.locator(T('f200-apply')).count() === 0, 'a schedule change: Proposed, Impact check, Approval; nothing can be applied before approval');
-  await sign('A. Planner'); await sign('C. Lead'); await sign('A. Planner');
+  await sign('A. Planner'); await sign('C. Lead'); await sign('A. Planner', undefined, { refused: true });
   ok(/cannot sign Approval/.test(await err()), 'the proposer cannot approve the change');
   await sign('D. Manager');
   await pg.waitForSelector(T('f200-apply'));

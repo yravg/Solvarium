@@ -227,6 +227,7 @@ export const ROWS: readonly SettingsRow[] = [
   R('models', 'chat_answer', 'provider default model auto ollama llama-server hermes claude openai gemini'),
   R('models', 'chat_model', 'fast light model offline rules fallback'),
   R('models', 'ac_providers', 'connect manage anthropic openai gemini openrouter deepseek ollama local key api'),
+  R('models', 'ac_hosts', 'local network hosts allowlist model server'),
   R('models', 'or_fallback', 'fallback order reorder provider'),
   R('models', 'ag_team', 'skedy team specialists memory mention roster'),
   R('capabilities', 'chat_skills', 'playbooks skills f206 dcma delay critical lookahead summary'),

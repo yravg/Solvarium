@@ -228,7 +228,7 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   await ctx.addInitScript(() => {
     try {
-      localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+      localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
       localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ skipped: true, welcomeDismissed: true, checklistOpen: false }));
     } catch { /* ignore */ }
   });
@@ -397,7 +397,7 @@ try {
   const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
   await mctx.addInitScript(() => {
     try {
-      localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+      localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
       localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ skipped: true, welcomeDismissed: true, checklistOpen: false }));
     } catch { /* ignore */ }
   });

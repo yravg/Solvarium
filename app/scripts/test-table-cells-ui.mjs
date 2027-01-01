@@ -3,13 +3,15 @@
 // the draft edit and Apply, the link cell (plain click only selects, Ctrl+Click opens a new tab, a script scheme stays text with "not a link"), and the viewer role.
 // Usage: dev server up (node node_modules/vite/bin/vite.js --port 33121), UI_URL=http://localhost:33121 node scripts/test-table-cells-ui.mjs
 import { chromium } from 'playwright';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 920 } });
-await ctx.addInitScript(() => localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })));
+await ctx.addInitScript(() => localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -88,15 +90,35 @@ await pg.keyboard.press('Escape'); await pg.setViewportSize({ width: 1440, heigh
 console.log('Link cell');
 const link = cell(A, 'uf.Spec') + ' [data-testid="f09-link"]';
 ok(/^docs\.example\.org\/specs\/drainage-layout\.pdf\s*↗$/.test(await T(link)) && await pg.getAttribute(link, 'href') === 'https://docs.example.org/specs/drainage-layout.pdf' && await pg.getAttribute(link, 'rel') === 'noopener noreferrer', 'the address is a link (https:// added, noopener)');
+const target = createServer((req, res) => {
+  const matches = req.url === '/specs/drainage-layout.pdf';
+  res.writeHead(matches ? 200 : 404, { 'Content-Type': 'text/plain' });
+  res.end(matches ? 'Drainage layout fixture' : 'Not found');
+}).listen(0, '127.0.0.1');
+await once(target, 'listening');
+target.unref();
+const linkUrl = 'http://127.0.0.1:' + target.address().port + '/specs/drainage-layout.pdf';
+await app(([id, url]) => {
+  const app = window.__wsApp;
+  const ext = app.project.ext.F49;
+  app.wsSetExt('F49', { ...ext, values: { ...ext.values, [id]: { ...ext.values[id], Spec: url } } }, 'local link fixture');
+}, [A, linkUrl]);
+await pg.waitForFunction(url => [...document.querySelectorAll('[data-testid="f09-link"]')].some(link => link.href === url), linkUrl);
 const before = ctx.pages().length;
 await pg.click(link);
 await pg.waitForTimeout(300);
 ok(ctx.pages().length === before && !(await pg.$('[data-testid="f09-editor"]')), 'a plain click only selects: no new tab, no editor');
 const popup = ctx.waitForEvent('page', { timeout: 5000 }).catch(() => null);
-await pg.click(link, { modifiers: ['Control'] });
+await pg.click(link, { modifiers: ['ControlOrMeta'] });
 const pop = await popup;
-ok(!!pop, 'Ctrl+Click opens a new tab');
-if (pop) await pop.close();
+ok(!!pop, 'Ctrl or Command click opens a new tab');
+if (pop) {
+  await pop.waitForURL(linkUrl);
+  await pop.getByText('Drainage layout fixture', { exact: true }).waitFor();
+  ok(await pop.evaluate(() => window.opener === null), 'the new tab loads the exact target without an opener');
+  await pop.close();
+}
+target.close();
 ok(!(await pg.$(cell(B, 'uf.Spec') + ' a')) && /javascript:alert\(1\)/.test(await T(cell(B, 'uf.Spec'))) && /not a link/.test(await T(cell(B, 'uf.Spec'))), 'a script scheme stays plain text with the "not a link" chip');
 await pg.dblclick(cell(A, 'uf.Spec'));
 ok(await pg.isVisible('[data-testid="f09-editor"]'), 'double click edits the address as text');

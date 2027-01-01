@@ -47,7 +47,7 @@ async function dismissWelcome(page) {
 
 async function run() {
   const srv = BASE_URL ? { url: BASE_URL, close: () => {} } : await startPreview();
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.SOLV_ASIDE_EXECUTABLE });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.ASIDE_EXECUTABLE || process.env.SOLV_ASIDE_EXECUTABLE });
   try {
     const ctx = await browser.newContext({ viewport: DESKTOP });
     const page = await ctx.newPage();
@@ -58,9 +58,9 @@ async function run() {
       if (m.type() === 'error' && !/favicon|401|net::ERR_/.test(m.text())) errors.push('console: ' + m.text());
     });
 
-    await page.goto(srv.url + DEMO, { waitUntil: 'domcontentloaded' });
+    await page.goto(new URL('/' + DEMO, srv.url).href, { waitUntil: 'domcontentloaded' });
     await dismissWelcome(page);
-    await page.goto(srv.url + DEMO, { waitUntil: 'networkidle' });
+    await page.goto(new URL('/' + DEMO, srv.url).href, { waitUntil: 'networkidle' });
     const fullBtn = page.locator('[data-testid="simple-exit"], [data-testid="simple-switch-full"]');
     if ((await fullBtn.count()) && !(await page.locator('.gtop').count())) {
       await fullBtn.first().click();
@@ -302,7 +302,7 @@ async function run() {
     assert.equal(await page.locator('[data-testid="oe-tb-tb-pin-F66"]').count(), 0, 'unchecking in the + picker removes the shortcut');
 
     for (const [id, [command, fid]] of Object.entries(fullRibbonActions)) {
-      await page.goto(srv.url + DEMO, { waitUntil: 'networkidle' });
+      await page.goto(new URL('/' + DEMO, srv.url).href, { waitUntil: 'networkidle' });
       await tab(id).click();
       await page.getByTestId('ribbon').getByTestId(command).click();
       if (fid) {
@@ -370,7 +370,7 @@ async function run() {
       localStorage.setItem('solv.uiMode.v1', 'new');
       localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDone: true, welcomeDismissed: true, checklistOpen: false }));
     });
-    await mpage.goto(srv.url + DEMO, { waitUntil: 'networkidle' });
+    await mpage.goto(new URL('/' + DEMO, srv.url).href, { waitUntil: 'networkidle' });
     await mpage.waitForSelector('[data-testid="oe-mob-bar"]', { timeout: 15000 });
 
     assert.equal(await mpage.getByTestId('oe-open-file').count(), 0, 'desktop split controls are absent from the phone');

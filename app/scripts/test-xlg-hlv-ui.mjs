@@ -21,7 +21,7 @@ const open = async (ctx, f) => {
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await open(ctx, 'F122');
   ok(await pg.locator(T('f122-empty')).count() === 1, 'F122: empty state before the book is loaded');
   await pg.click(T('f122-load'));

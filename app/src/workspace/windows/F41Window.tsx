@@ -189,7 +189,7 @@ export default function F41Window({ api }: { api: F41Api }) {
             <div className="c4-row" style={{ flexWrap: 'wrap' }}><Chip kind={casa ? 'good' : 'na'}>{casa ? 'ok' : t('ws.c4.skip')}</Chip>{casa ? t('ws.bench.fx_loaded', { name: casa.name, scen: casa.scen }) : t('ws.bench.fx_casa')}</div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }}>
               <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{t('ws.bench.scenario')}
-                <select value={scen} onChange={(e) => { setScen(e.target.value); if (casa) setCasa({ ...casa, scen: e.target.value }); }} data-testid="f41-scen">{['s1', 's2', 's3'].map(s => <option key={s} value={s}>{s}</option>)}</select></label>
+                <select style={{ minWidth: '4rem' }} value={scen} onChange={(e) => { setScen(e.target.value); if (casa) setCasa({ ...casa, scen: e.target.value }); }} data-testid="f41-scen">{['s1', 's2', 's3'].map(s => <option key={s} value={s}>{s}</option>)}</select></label>
               <input type="file" accept=".json" onChange={(e) => load(e.target.files && e.target.files[0])} aria-label={tr('ws.au.bench_file')} data-testid="f41-file" style={{ fontSize: 11 }} />
               {app.project && app.project.spiderSource ? <Btn kind="link" onClick={useOpen}>{t('ws.bench.fx_open')}</Btn> : null}
             </div>

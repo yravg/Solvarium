@@ -4400,6 +4400,12 @@ export function wasmQualityCleanseRankCands(
   return raw && raw.length === queryIdx.length * (candN >>> 0) ? raw : null;
 }
 
+export function wasmReportMovement(priorFinish: Float64Array, finish: Float64Array, priorFloat: Float64Array, float: Float64Array): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_report_movement', [priorFinish, finish, priorFloat, float]);
+  return raw?.length === priorFinish.length * 2 ? raw : null;
+}
+
 export function wasmReportsPortfolioScoreSub(
   findStatus: Uint8Array,
   findCatMask: Uint8Array,

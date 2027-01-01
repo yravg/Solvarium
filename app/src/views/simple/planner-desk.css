@@ -50,9 +50,11 @@
 @media(max-width:768px){
   .app-root:has(> .smw-root .pd-rail) { min-width:0 !important; width:100% !important; max-width:100vw; overflow:hidden; }
   .smw-root:has(.pd-rail) .smw-top { overflow-x:auto; max-width:100vw; }
-  .smw-body:has(.pd-rail) .smw-chat.collapsed { display:flex; }
-  .smw-body:has(.pd-rail) .smw-chat:not(.collapsed) { inset-inline-start:66px; max-width:calc(100vw - 66px); }
-  .pd-rail { width:66px; }
+  .smw-body:has(.pd-rail) .smw-chat.collapsed { display:none; }
+  .smw-body:has(.pd-rail) .smw-chat:not(.collapsed) { inset-inline-start:var(--pd-mobile-rail); max-width:calc(100vw - var(--pd-mobile-rail)); }
+  .smw-body:has(.pd-rail) { --pd-mobile-rail:48px; }
+  .pd-rail { width:var(--pd-mobile-rail); }
+  .pd-rail button { white-space:normal; overflow-wrap:anywhere; }
   .pd-tabs { scrollbar-width:thin; }
   .pd-canvas footer { padding:5px 8px; }
 }
@@ -68,7 +70,7 @@
 .pw-gate-banner { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 14px; background:var(--card-2); border-bottom:1px solid var(--warn); color:var(--warn-ink); font-size:var(--fs-s); flex:none; }
 .pw-gate-dot { width:8px; height:8px; border-radius:50%; background:var(--warn); flex:none; }
 .pw-split { display:flex; flex:1; min-height:0; min-width:0; overflow:hidden; position:relative; }
-.pw-viewport { flex:1; min-width:0; }
+.pw-viewport { flex:1; min-width:0; container-type:inline-size; }
 .pw-float-tl { position:absolute; top:10px; left:10px; z-index:5; display:flex; gap:4px; }
 .pw-float-tc { position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:5; display:flex; gap:2px; padding:2px; background:var(--card); border:1px solid var(--line-2); border-radius:var(--radius-m); box-shadow:var(--shadow-pop); }
 .pw-float-br { position:absolute; bottom:10px; right:10px; z-index:5; display:flex; align-items:center; gap:2px; padding:2px; background:var(--card); border:1px solid var(--line-2); border-radius:var(--radius-m); box-shadow:var(--shadow-pop); }
@@ -77,6 +79,10 @@
 .pd-canvas .pw-ico-on { background:var(--accent-soft); color:var(--accent); font-weight:600; }
 .pw-minimap { position:absolute; top:44px; left:10px; width:144px; height:112px; z-index:5; background:var(--card); border:1px solid var(--line-2); border-radius:var(--radius-m); box-shadow:var(--shadow-pop); padding:5px; }
 .pw-minimap svg { width:100%; height:100%; }
+@container (max-width: 460px) {
+  .pw-float-tc { top:44px; left:10px; max-width:calc(100% - 20px); transform:none; flex-wrap:wrap; }
+  .pw-minimap { top:112px; }
+}
 .pw-mm-group { fill:var(--panel); stroke:var(--line-2); stroke-width:4; }
 .pw-mm-node { fill:var(--card); stroke:var(--muted); stroke-width:4; }
 .pw-mm-node.is-sel { fill:var(--accent); stroke:var(--accent); }

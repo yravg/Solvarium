@@ -95,6 +95,10 @@ try {
   });
   const pred = byId('smw-row-' + id).locator('td').last();
   const expected = first + ':SS+2, ' + second + ':FF-1';
+  await page.waitForFunction(({ id, text }) => {
+    const row = document.querySelector('[data-testid="smw-row-' + CSS.escape(id) + '"]');
+    return row?.lastElementChild?.textContent === text;
+  }, { id, text: expected });
   assert.equal(await pred.textContent(), expected);
   assert.equal(await pred.getAttribute('title'), expected);
   await pred.dblclick();

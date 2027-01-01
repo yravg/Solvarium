@@ -140,7 +140,7 @@ export default function F200Window({ api, props }: WinWindowProps) {
   const approved = W.approvedVersions(book);
 
   return (
-    <div className="c4" data-testid="f200" data-help="F200" style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%', minHeight: 0, padding: 8, boxSizing: 'border-box', fontSize: 12 }}>
+    <div className="c4 f200-review" data-testid="f200" data-help="F200" style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%', minHeight: 0, padding: 8, boxSizing: 'border-box', fontSize: 12 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <Tabs tabs={[{ v: 'register', label: t('ws.review.tab_register') }, { v: 'versions', label: t('ws.review.tab_versions') }]} value={tab} onChange={setTab} />
         <span data-testid="f200-counts" style={muted}>{t('ws.review.counts', (n as any))}</span>
@@ -178,7 +178,7 @@ export default function F200Window({ api, props }: WinWindowProps) {
           )}
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) minmax(380px, 520px)', gap: 10, flex: '1 1 auto', minHeight: 0 }}>
+        <div className="f200-register-layout">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0, overflow: 'auto' }}>
             {form ? (
               <section aria-label={t('ws.review.new')} data-testid="f200-form" style={{ border: '1px solid var(--line-2)', padding: 8, display: 'grid', gap: 6, gridTemplateColumns: '1fr 1fr' }}>

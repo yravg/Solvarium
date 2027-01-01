@@ -394,6 +394,7 @@ export default function Header({ v, pv, app }: HeaderProps) {
           <div className="spacer" />
           {v.classText ? <span className="tag" title="Detected problem class">{v.classText}</span> : null}
           {pv && pv.activeCutoff ? null : <span className="gt-status">{v.engineStatus}</span>}
+          <ChromeToggles where="tabs" />
         </div>
       </div>
       <ViewerBanner />
@@ -455,6 +456,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
   const desktop = formFactor(width) === 'desktop';
   const sdpmChoice = compactDeck && desktop && curMode?.id === 'spider';
   const combined = compactDeck && desktop && (curMode?.id === 'solvarium' || (sdpmChoice && splitSdpm));
+  const hasDeckToggle = deckOn && (combined || (BarComp ? compactDeck : !compactDeck));
   const switchSdpm = () => {
     const next = !splitSdpm;
     try {
@@ -473,7 +475,18 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
   </>;
   React.useEffect(() => { if (!tree && app && app.wsClose) app.wsClose('U13'); }, [tree]);
   const wsKey = app && app.wsProjectKey ? app.wsProjectKey() : '';
-  React.useEffect(() => { if (!tree || !app || !app.wsOpen) return undefined; const open = () => app.wsOpen('U13'), t = setTimeout(open, 0); window.addEventListener('schedmate:navmode', open); return () => { clearTimeout(t); window.removeEventListener('schedmate:navmode', open); }; }, [tree, wsKey]);
+  const workspaceReady = app?.state?.ready;
+  React.useEffect(() => {
+    if (!tree || !workspaceReady || !app?.wsOpen) return undefined;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const open = () => { if (active) app.wsOpen('U13'); };
+    void Promise.resolve(app.whenStorageReady?.()).then(() => {
+      if (active) timer = setTimeout(open, 0);
+    });
+    window.addEventListener('schedmate:navmode', open);
+    return () => { active = false; clearTimeout(timer); window.removeEventListener('schedmate:navmode', open); };
+  }, [tree, workspaceReady, wsKey]);
   const nk = (v.kpis || []).find((k: any) => k.action), nl = nk ? nk.action.label : '';
   const nextLevel = nl === 'Level now', nextOpt = nl === 'Optimize', nextAsk = !!nk && !nextLevel && !nextOpt;
   const lv = v.spider && v.spider.level && v.spider.level.available ? v.spider.level : null;
@@ -506,7 +519,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
           {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} layoutKey={`${rightCollapsed ? 1 : 0}:${curMode ? curMode.id : ''}:${P.get('header').p6Chrome || ''}`} /> : null}
           <div className="spacer" />
           <P6ChromeSwitch app={app} />
-          {app && app.wsOpen ? <LayoutMenu app={app} iconOnly kpiVisible={v.kpiVisible} getBars={m ? () => ribbonBars(app, m, tabMap, rp).bars : null} /> : null}
+          {app && app.wsOpen && !(hasDeckToggle && deckCollapsed) ? <LayoutMenu app={app} iconOnly kpiVisible={v.kpiVisible} getBars={m ? () => ribbonBars(app, m, tabMap, rp).bars : null} /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           <input type="file" accept=".slv,.SLV,.yrm,.YRM,.sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.sprj,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           <div style={{ position: 'relative' }}>

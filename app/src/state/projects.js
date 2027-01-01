@@ -366,6 +366,7 @@ export const projectActions = {
         this._custom.project = (await this.projApi.loadVersion(c.id)).project;
         Object.assign(this._custom.proj, { cutoffId: c.id, label: c.label });
         this.projApi.setSession(a.project.id, c.id);
+        getTabIsolationStore().setActiveProject({ projectId: a.project.id, projectCode: a.project.code, cutoffId: c.id, versionLabel: c.label });
         this.pushUpdate('version', 'Created ' + a.project.code + ' · ' + c.label, 'data date ' + c.cutoff_date + ' · ' + c.activity_count + ' activities');
       }
       this.projUiSet({ newUpdateFor: null, error: null });

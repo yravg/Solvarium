@@ -192,6 +192,6 @@ export function pageHtml(m: PrintGanttModel, pl: PrintPagePlan, page: PrintPage,
 
 export function printHtml(m: PrintGanttModel, pl: PrintPagePlan, setup?: Partial<PrintSetup> | null, ctx: Record<string, unknown> = {}): string {
   return '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(String(ctx.project || 'Print')) + '</title><style>' + pageCss(setup)
-    + 'html,body{margin:0;padding:0}.pg{break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}</style></head><body>'
+    + 'html,body{margin:0;padding:0;color:#172e32;print-color-adjust:exact;-webkit-print-color-adjust:exact}.pg{break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}</style></head><body>'
     + pl.pages.map(p => pageHtml(m, pl, p, setup, ctx)).join('') + '</body></html>';
 }

@@ -1,12 +1,13 @@
 // UI smoke for the assignment rows under the Activity Gantt rows (owner ask 3 of 14 Oct): + / - on an activity, crew / pool / member / resource
 // rows with their own dates and Expenses, Volume / Unit / Expenses columns, the Assignments switch, Expand all / Collapse all, the keys, the state
 // saved with the layout. Imports the SYNTHETIC Spider file of scripts/gantt-asg-synth.mjs (hand-computed numbers; see test-gantt-asgtree.mjs) and,
-// for the real shape, the 1km_road_5 demo that ships in public/uploads/spider-demo (not client data).
+// for the real shape, the authorized original 1km_road_5 demo supplied outside the worktree.
 //
 // Usage: node scripts/test-gantt-assign-ui.mjs    (npm run dev first, or UI_URL=...)
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import { asgFile } from './gantt-asg-synth.mjs';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { openTab } from './nav-lib.mjs';
 import { groupOf } from '../src/workspace/logic/headerNav.js';
 
@@ -15,7 +16,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 2200, height: 1100 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await seedReturningPlanner(ctx);
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -44,8 +45,9 @@ const toGantt = async (rowId) => {
   await pg.waitForSelector('[data-testid="gt-row-' + rowId + '"]');
 };
 
-await pg.goto(BASE);
-await pg.waitForSelector('.gtop');
+await pg.goto(new URL('/', BASE).href);
+await pg.getByTestId('ws-host').waitFor();
+await pg.getByTestId('home-composer').waitFor();
 
 // ---- 1. the synthetic Spider file
 console.log('synthetic Spider file');
@@ -123,8 +125,9 @@ ok(true, 'on again: the columns are back');
 
 // ---- 2. the 1km_road_5 demo (the real shape of the owner's Spider window)
 console.log('1km_road_5 demo');
-const demo = 'public/uploads/solvarium-demo/corridor_5.json';
-if (fs.existsSync(demo)) {
+const demo = process.env.SOLV_GANTT_ASSIGN_SPIDER_FIXTURE;
+if (!demo) throw new Error('Set SOLV_GANTT_ASSIGN_SPIDER_FIXTURE to the authorized original Spider 1km_road_5 JSON outside the repo');
+{
   await importFile({ name: '1km_road_5.json', mimeType: 'application/json', buffer: fs.readFileSync(demo) });
   await toGantt('drl');
   await pg.click('[data-testid="gantt-asg-collapse"]');

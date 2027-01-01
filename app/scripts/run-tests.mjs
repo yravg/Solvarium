@@ -14,6 +14,7 @@
 //   node scripts/run-tests.mjs engine xer test:tia only these suites (file stem or npm script name)
 //   -j N / TEST_JOBS=N                             worker processes (default: CPUs - 1, capped by free memory)
 //   --timeout S                                    per-suite limit in seconds (default 900)
+//   --fixture-env FILE                             JSON mapping suite names to fixture environment overrides
 import { spawn, execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync, createWriteStream, statSync, rmSync } from 'node:fs';
 import { dirname, join, resolve, relative, sep } from 'node:path';
@@ -67,7 +68,7 @@ export const OVERRIDE = {
 //   the rest         assert tight wall-clock bounds (ms < 1 .. 250) that a loaded machine can miss
 // (pl6-worker stays parallel: its spawn counters are per process and its one clock check is best-of-3 under 1 s;
 //  it is the longest suite, ~3 min, so it starts first.)
-export const SERIAL = ['autoresearch', 'pl3-gantt', 'pl2-schedule', 'timeline', 'analysis-benchmark', 'benchmark', 'cpm-incremental', 'nfr-gates', 'ws-c01', 'grid-undo-modal', 'rust-io-schedgen-parity', 'rust-analysis-parity', 'simple-schedule-theme'];
+export const SERIAL = ['autoresearch', 'pl3-gantt', 'pl3-gantt-ui', 'pl2-schedule', 'timeline', 'analysis-benchmark', 'analysis-montecarlo', 'benchmark', 'cpm-incremental', 'nfr-gates', 'ws-c01', 'grid-undo-modal', 'rust-io-schedgen-parity', 'rust-analysis-parity', 'simple-schedule-theme'];
 
 // --changed: suites that scan the whole src tree (no import edge to a new file), run whenever anything under src/ changed
 export const TREE = ['dead', 'safe', 'ids', 'contract', 'security', 'finish-date', 'locale-parity', 'layering'];
@@ -150,6 +151,10 @@ async function main() {
     else if (a === '-j' || a === '--jobs') opt.jobs = Number(argv[++i]);
     else if (a === '--timeout') opt.timeout = Number(argv[++i]);
     else if (a === '--base') opt.base = argv[++i];
+    else if (a === '--fixture-env') {
+      opt.fixtureEnv = argv[++i];
+      if (!opt.fixtureEnv || opt.fixtureEnv.startsWith('--')) throw new Error('--fixture-env requires a JSON file');
+    }
     else if (a === '--skip') opt.skip.push(...argv[++i].split(','));
     else if (a.startsWith('--')) opt[a.slice(2)] = true;
     else opt.names.push(a.replace(/^test:/, '').replace(/^test-/, '').replace(/\.mjs$/, ''));
@@ -158,6 +163,15 @@ async function main() {
   const all = discover();
   const bad = opt.groups.filter(g => !GROUPS.includes(g) && g !== 'meta');
   if (bad.length) { say('unknown group ' + bad.join(', ') + '; groups: ' + GROUPS.join(', ')); process.exit(2); }
+  const fixtureEnv = opt.fixtureEnv ? JSON.parse(readFileSync(resolve(opt.fixtureEnv), 'utf8')) : {};
+  if (!fixtureEnv || typeof fixtureEnv !== 'object' || Array.isArray(fixtureEnv)) throw new Error('Fixture environment must map suite names to objects');
+  for (const [name, entries] of Object.entries(fixtureEnv)) {
+    if (!all.some(suite => suite.name === name) && !Object.hasOwn(pkg.scripts, name)) throw new Error('Unknown fixture suite ' + name);
+    if (!entries || typeof entries !== 'object' || Array.isArray(entries)
+      || Object.values(entries).some(value => typeof value !== 'string' && value !== null)) {
+      throw new Error('Fixture variables for ' + name + ' must be strings or null');
+    }
+  }
 
   let suites;
   if (opt.names.length) {
@@ -211,7 +225,12 @@ async function main() {
       mkdirSync(tmp, { recursive: true });
       const log = join(tmpRoot, s.name.replace(/[:/]/g, '_') + '.log');
       const out = createWriteStream(log);
-      const env = { ...process.env, TMPDIR: tmp, TEMP: tmp, TMP: tmp, FORCE_COLOR: '0' };
+      const env = { ...process.env };
+      for (const [key, value] of Object.entries(fixtureEnv[s.name] ?? {})) {
+        if (value === null) delete env[key];
+        else env[key] = value;
+      }
+      Object.assign(env, { TMPDIR: tmp, TEMP: tmp, TMP: tmp, FORCE_COLOR: '0' });
       const t0 = Date.now();
       const child = s.shell
         ? spawn(s.shell, { cwd: app, shell: true, env, stdio: ['ignore', 'pipe', 'pipe'] })

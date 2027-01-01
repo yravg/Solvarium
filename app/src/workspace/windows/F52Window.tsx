@@ -48,7 +48,7 @@ export default function F52Window({ api, props }: WinWindowProps) {
   const newSignal = () => {
     let n = 1; while ((sigs as any)['SIG_' + String(n).padStart(2, '0')]) n++;
     const code = 'SIG_' + String(n).padStart(2, '0');
-    setSel(code); setDraft({ code, name: '', field: 'tf', intervals: [{ from: null, to: 5, code: 'R', color: 'var(--bad-ink)', icon: 'streetlight' }, { from: 5, to: null, code: 'G', color: 'var(--ok-ink)', icon: 'streetlight' }] });
+    setSel(code); setDraft({ code, name: '', field: 'tf', intervals: [{ from: null, to: 5, code: 'R', color: '#C2410C', icon: 'streetlight' }, { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'streetlight' }] });
   };
   const convertRule = () => {
     const rule = ruleFor(gs) && ruleFor(gs).kind === 'range' ? ruleFor(gs) : presetRule('criticality');

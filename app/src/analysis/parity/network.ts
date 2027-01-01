@@ -385,7 +385,7 @@ export function networkFromSpider(input: any, { unit = 60000, forced = null, cpm
       // the REMAINING volume (trn road .005: VolPlan 1650 + VolFact 350 = VolSum 2000), so VolFact == VolPlan is not a semantic "done"; the
       // scenario copy keeps a stale VolPlan / DurPlan for drl while Spider's own export of that copy shows it finished. Both this guard and the
       // whole-day rounding below reproduce Spider's 01/08 18:00 on those 9 rows; a second sample of this case would confirm or refute them.
-      if (nm(a.VolPlan) > 0 && nm(a.VolFact) === nm(a.VolPlan) && nm(a.DurFact) > 0) {
+      if (sp.schedmate?.remainingWorkIsExplicit !== true && nm(a.VolPlan) > 0 && nm(a.VolFact) === nm(a.VolPlan) && nm(a.DurFact) > 0) {
         status = 'Complete'; actStart = factS;
         // The finish falls at the end of the last working day the activity touched, so DurFact is rounded up to a
         // whole working day of the effective calendar (drl: 56 h over a 6-day span -> 6 x 10 h = 60 h -> 18:00, not the

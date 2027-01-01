@@ -392,7 +392,7 @@ export default function F214Window({ api, props }: WinWindowProps) {
                         <td className="c7-mono">{p.format}</td>
                         <td className="c7-mono">{(p.project.activities || []).length}</td>
                         <td>
-                          <select value={ownerNode ? ownerNode.id : ''} disabled={locked} onChange={(e: any) => onFileProject(p.id, e.target.value)} data-testid={'f214-file-' + p.id}>
+                          <select aria-label={'Assigned EPS node for ' + p.name} value={ownerNode ? ownerNode.id : ''} disabled={locked} onChange={(e: any) => onFileProject(p.id, e.target.value)} data-testid={'f214-file-' + p.id}>
                             {epsState.nodes.map((n: any) => <option key={n.id} value={n.id}>{n.code} · {n.name}</option>)}
                           </select>
                         </td>

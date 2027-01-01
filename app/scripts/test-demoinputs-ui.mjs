@@ -1,7 +1,7 @@
 // AUD2-A1 (decision #11, reverses the 14 Oct cold-start open): Risk on a cold start keeps the Riverside sample and offers Open demo, which opens
 // 1km road #5 (demo choice 'spider'); the Demo project switch ('riverside') keeps Riverside with no button. Usage: node scripts/test-demoinputs-ui.mjs (UI_URL=http://127.0.0.1:<port>)
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { openTab as openTab0 } from './nav-lib.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.SHOTS || 'E:/orca/tmp/w8-demoinputs';
@@ -15,8 +15,9 @@ const browser = await chromium.launch();
 async function fresh(choice) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   if (choice) await ctx.addInitScript(c => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('airl.demo.project.v1', c); sessionStorage.setItem('seeded', '1'); } } catch {} }, choice);
+  await ctx.addInitScript(() => localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
   const pg = await ctx.newPage(); pg.on('dialog', d => d.dismiss().catch(() => {}));
-  await pg.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await pg.goto(BASE + '/#tab=projects', { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('[data-testid="demo-feature"]', { timeout: 30000 });
   return pg;
 }
@@ -38,22 +39,30 @@ for (const [name, shot] of [['Time–Cost', 'timecost'], ['Reports', 'reports']]
   ok(!/Riverside/.test(await body()), name + ' shows no Riverside text');
 }
 
-console.log("Material Gantt: Actual / Remaining follow Spider's Fact / Plan (Trench Excavation Fuel: 1657.5 actual, 8415 remaining)");
+const fixture = JSON.parse(readFileSync(new URL('../public/uploads/solvarium-demo/corridor_5.json', import.meta.url)));
+const split = fixture.activitiesMaterials.find(r => r.OperCode === 'FND-S07-COL' && r.MatCode === 'C45');
+const expected = value => Number(Number(value).toFixed(2));
+console.log("Material Gantt: Pier P6 concrete shows Spider's Fact / Plan");
 const tid = (id) => '[data-testid="' + id + '"]';
 await openTab(pg, 'Gantt');
 await pg.waitForSelector(tid('gantt-modes'), { timeout: 20000 });
-await pg.click(tid('gantt-mode-mat')); await pg.waitForSelector(tid('gantt-mat-root'), { timeout: 10000 });
-const trench = async () => pg.locator(tid('gantt-mat-act')).evaluateAll(es => { const e = es.find(x => /Trench Excavation/.test(x.innerText)); return e ? [...e.querySelectorAll('[data-gt-table] > span')].map(s => s.textContent.trim()) : null; });
-const num = (t) => parseFloat(String(t).replace(/[^0-9.\-]/g, ''));
-let row = await trench();
-// columns: Level, Name, Code, Consumption [Remaining], Unit cost, Cost [Remaining], Consumption [Actual], ...
-ok(row && Math.abs(num(row[3]) - 8415) < 1 && Math.abs(num(row[6]) - 1657.5) < 1, 'Spider rule: Trench Excavation remaining 8,415 / actual 1,657.5 (got ' + (row && row[3] + ' / ' + row[6]) + ')');
+await pg.click(tid('gantt-mode-mat'));
+await pg.waitForSelector(tid('gantt-mat-root'), { timeout: 10000 });
+const pier = pg.locator('[data-testid="gantt-mat-act"][data-rxrow="matk_sp_C45_FND-S07-COL"]');
+const values = () => pier.locator('[data-gt-table] > span').allTextContents();
+const num = t => Number(t.replace(/,/g, '').trim());
+const row = await values();
+ok(row.length >= 7 && num(row[3]) === expected(split.Plan) && num(row[6]) === expected(split.Fact), 'Pier P6 concrete: source remaining ' + expected(split.Plan) + ' and actual ' + expected(split.Fact) + ' (rendered: ' + row.join(' | ') + ')');
 await pg.screenshot({ path: SHOTS + '/material-gantt-spider.png' });
-await pg.click(tid('mat-split-switch')); await pg.waitForTimeout(500);
-row = await trench();
-ok(row && num(row[6]) !== 1657.5 && (await pg.locator(tid('mat-split-switch')).getAttribute('aria-checked')) === 'false', "switch off: the data-date split (Trench Excavation actual " + (row && row[6]) + ")");
+await pg.click(tid('mat-split-switch'));
+// Pier P6 concrete has imported Fact and Plan but no fixed or hourly consumption events.
+await pier.waitFor({ state: 'detached' });
+ok(await pier.count() === 0 && (await pg.locator(tid('mat-split-switch')).getAttribute('aria-checked')) === 'false', 'The data-date view omits the source-only Pier P6 concrete record');
 await pg.screenshot({ path: SHOTS + '/material-gantt-date.png' });
 await pg.click(tid('mat-split-switch'));
+await pier.waitFor();
+const restored = await values();
+ok(num(restored[3]) === expected(split.Plan) && num(restored[6]) === expected(split.Fact), 'Switching back restores the exact source split');
 await pg.context().close();
 
 console.log("switch 'riverside': Risk keeps the Riverside sample");

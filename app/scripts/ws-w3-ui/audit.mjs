@@ -10,7 +10,7 @@ const CONTROLS = 'button, a[href], input:not([type="hidden"]), select, textarea,
 const scan = async ([root, sel]) => {
   const r = document.querySelector(root);
   if (!r) return null;
-  const { ctrlName } = await import('/src/workspace/logic/ctrlName.js');
+  const { ctrlName } = await import('/src/workspace/logic/ctrlName.ts');
   const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
   const all = [...r.querySelectorAll(sel)].filter(vis);
   const bad = all.filter(e => !ctrlName(e)).map(e => (e.tagName.toLowerCase() + (e.getAttribute('data-testid') ? '[' + e.getAttribute('data-testid') + ']' : '') + (e.type ? ':' + e.type : '')));

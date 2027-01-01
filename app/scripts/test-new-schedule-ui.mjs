@@ -4,6 +4,7 @@ import { mkdirSync } from 'fs';
 import * as E from '../src/engine/engine.js';
 import { projectToXER } from '../src/io/xer.js';
 import { xerToP6XML } from '../src/io/xerExport.ts';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 let chromium;
 try { ({ chromium } = await import('playwright')); } catch { console.log('SKIP: playwright missing'); process.exit(0); }
 const BASE = process.env.UI_URL || 'http://localhost:33141', SHOTS = process.env.SHOT_DIR || '';
@@ -17,13 +18,17 @@ const ok = (c, m) => { console.log((c ? '  PASS ' : '  FAIL ') + m); if (!c) fai
 // one run of the whole flow at a width; shots only when SHOT_DIR is set
 async function run(w, full) {
   const ctx = await browser.newContext({ viewport: { width: w, height: 1000 }, reducedMotion: full ? 'no-preference' : 'reduce' }), pg = await ctx.newPage(), errors = [];
+  await seedReturningPlanner(ctx);
   pg.on('pageerror', (e) => errors.push(e.message));
   try { await pg.goto(BASE, { timeout: 8000 }); } catch { console.log('SKIP: no server at ' + BASE); await browser.close(); process.exit(0); }
   const snap = async (n) => { if (SHOTS) { await pg.waitForTimeout(full ? 900 : 100);  mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: `${SHOTS}/${n}-${w}.png` }); } };
-  await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
+  await pg.waitForFunction(() => window.__wsApp?.state.ready, null, { timeout: 30000 });
+  for (const id of ['ol-rec-dismiss', 'planner-checklist-pill-hide']) {
+    const dismiss = pg.getByTestId(id);
+    if (await dismiss.isVisible()) await dismiss.click();
+  }
   await pg.evaluate(() => window.__wsApp.wsOpen('F190'));
   await pg.waitForSelector(T('f190'), { timeout: 15000 });
-  await pg.evaluate(() => document.querySelectorAll('[data-testid=ol-rec]').forEach(e => e.remove())); // the onboarding toast floats over the footer buttons
   ok(await pg.locator(T('ns-q-identity')).count() === 1, `${w}: first question is the identity form`);
   ok(await pg.locator('.ns-step').count() === 11, `${w}: the rail lists 11 questions`);
   await snap('q1');
@@ -97,12 +102,12 @@ const nProjects = (pg) => pg.evaluate(() => window.__wsApp.projApi.projects().th
 
 async function open(w) {
   const ctx = await browser.newContext({ viewport: { width: w, height: 1000 }, reducedMotion: 'reduce' }), pg = await ctx.newPage(), errors = [];
+  await seedReturningPlanner(ctx);
   pg.on('pageerror', (e) => errors.push(e.message));
   try { await pg.goto(BASE, { timeout: 8000 }); } catch { console.log('SKIP: no server at ' + BASE); await browser.close(); process.exit(0); }
   await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
   await pg.evaluate(() => window.__wsApp.wsOpen('F190'));
   await pg.waitForSelector(T('f190'), { timeout: 15000 });
-  await pg.evaluate(() => document.querySelectorAll('[data-testid=ol-rec]').forEach(e => e.remove()));
   return { ctx, pg, errors };
 }
 const dropFile = async (pg, f) => { await pg.click(T('ns-drop-btn')); await pg.setInputFiles(T('ns-file'), f); await pg.waitForSelector(`${T('ns-map')}, ${T('ns-drop-err')}`, { timeout: 15000 }); };
@@ -170,11 +175,16 @@ async function problems() {
 // NS-09: a chat sentence opens the wizard prefilled (rules path, no model); nothing is written
 async function agentDoor() {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' }), pg = await ctx.newPage();
+  await seedReturningPlanner(ctx);
   await pg.goto(BASE); await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
+  await pg.waitForFunction(() => window.__wsApp?.state.ready && !window.__wsApp.state.agent.busy);
   const before = await nProjects(pg);
-  await pg.evaluate(() => window.__wsApp.agentSend('new schedule for a 12 km pipeline starting 5 Jan 2027'));
-  await pg.waitForSelector(T('f190'), { timeout: 15000 });
-  await pg.evaluate(() => document.querySelectorAll('[data-testid=ol-rec]').forEach(e => e.remove()));
+  await pg.evaluate(() => window.__wsApp.agentSend('Open the New schedule wizard for a 12 km pipeline starting 5 Jan 2027'));
+  await pg.waitForSelector(T('f190'), { timeout: 15000 }).catch(async error => {
+    const reply = await pg.evaluate(() => window.__wsApp?.state.agent.msgs.at(-1)?.text);
+    console.error('Schedule builder reply:', reply);
+    throw error;
+  });
   ok(await pg.locator(T('ns-q-identity')).count() === 1, 'chat: the wizard opens on the identity question (name and code are still asked)');
   ok(/pipeline/i.test(await pg.locator(T('ns-pack')).evaluate(e => e.value + ' ' + e.selectedOptions[0].text).catch(() => '')), 'chat: the pipeline pack is chosen');
   await pg.fill(T('ns-name'), 'Chat pipeline'); await pg.fill(T('ns-code'), 'NS-CHAT'); await pg.click(T('ns-next'));

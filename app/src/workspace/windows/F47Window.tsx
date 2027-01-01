@@ -627,7 +627,7 @@ export default function F47Window({ api, props }: WinWindowProps) {
           return (
             <Sec title={t('ws.p6w3a.f47_starter_title')} right={<Chip kind="good">{String(STARTER_REPORTS.length)}</Chip>} testid="f47-starter-pack">
               <div className="c10-filters" data-feature="PXO61">
-                <select className="c10-input" value={starterId} data-testid="f47-starter-select" onChange={(e: any) => setStarterId(e.target.value)}>
+                <select className="c10-input" value={starterId} aria-label={t('ws.p6w3a.f47_starter_title')} data-testid="f47-starter-select" onChange={(e: any) => setStarterId(e.target.value)}>
                   {STARTER_REPORTS.map((r: any) => <option key={r.id} value={r.id}>{r.group + ' · ' + r.title}</option>)}
                 </select>
                 <Btn kind="primary" tip={t('ws.p6w3a.f47_export_starter', { n: sr.count })} data-testid="f47-starter-xlsx" onClick={() => download(sr.id + '.xlsx', writeXlsx([{ name: sr.title.slice(0, 31), rows: [sr.cols, ...sr.rows] }]), XLSX)}>{t('ws.p6w3a.f47_export_starter', { n: sr.count })}</Btn>

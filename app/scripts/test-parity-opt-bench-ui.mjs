@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ALL_SUITE_IDS, ALL_SUITE_META } from '../src/analysis/benchmark/engineBench.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.resolve(HERE, '..');
@@ -12,6 +13,7 @@ const { chromium } = createRequire(path.join(APP_DIR, 'package.json'))('playwrig
 const PORT = Number(process.env.OPT_BENCH_UI_PORT) || 33214;
 const BASE = `http://127.0.0.1:${PORT}`;
 const ASIDE_BIN = '/Users/ricodmarlon/Applications/Aside.app/Contents/MacOS/Aside';
+const expectedCaseIds = ALL_SUITE_IDS.flatMap(id => ALL_SUITE_META[id].cases.map(entry => entry.id)).sort();
 
 function resolveExecutable() {
   if (process.env.CHROME) return process.env.CHROME;
@@ -62,7 +64,7 @@ async function dismissWelcome(page) {
       raw.welcomeDismissed = true;
       raw.checklistOpen = false;
       localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify(raw));
-      localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+      localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
     } catch { /* ignore */ }
   });
   const skipBtn = page.locator('[data-testid="planner-welcome-dismiss"], button:text-is("Skip onboarding")');
@@ -140,7 +142,7 @@ try {
     await ctx.addInitScript(() => {
       try {
         localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
-        localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+        localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
       } catch { /* ignore */ }
       const orig = URL.createObjectURL.bind(URL);
       window.__lastDl = null;
@@ -202,15 +204,11 @@ try {
     await page.waitForSelector('[data-testid="f212-root"]', { timeout: 25000 });
     await page.selectOption('[data-testid="bench-runs-select"]', '1');
     await page.click('[data-testid="bench-run-all"]');
-    await page.waitForFunction(
-      () => {
-        const cases = (document.querySelector('[data-testid="bench-kpi-cases"]')?.textContent || '').trim();
-        const parity = (document.querySelector('[data-testid="bench-kpi-parity"]')?.textContent || '').trim();
-        return cases === '17 / 17' && parity.startsWith('PASS');
-      },
-      null,
-      { timeout: 120000 },
-    );
+    await page.waitForSelector('[data-testid="bench-copy-md"]:enabled, [data-testid="bench-banner"]', { timeout: 120000 });
+    const cases = (await page.getByTestId('bench-kpi-cases').textContent()).trim();
+    const count = expectedCaseIds.length;
+    const banner = await page.getByTestId('bench-banner').allTextContents();
+    assert.equal(cases, `${count} / ${count}`, `${label} F212 completed every registered case ${banner.join(' ')}`);
     const parity = (await page.locator('[data-testid="bench-kpi-parity"]').textContent() || '').trim();
     assert.ok(parity.startsWith('PASS'), `${label} F212 parity KPI ${parity}`);
     for (const id of ['slv-scale-1k', 'slv-scale-10k', 'slv-scale-35k']) {
@@ -225,7 +223,8 @@ try {
     await page.click('[data-testid="bench-export-json"]');
     await page.waitForFunction(() => typeof window.__lastDl === 'string' && window.__lastDl.includes('"report"'), null, { timeout: 8000 });
     const exported = await page.evaluate(() => window.__lastDl);
-    assert.ok(/"schemaVersion"|"cases"/.test(exported), `${label} export JSON has cases`);
+    const exportedIds = JSON.parse(exported).report.cases.map(entry => entry.id).sort();
+    assert.deepEqual(exportedIds, expectedCaseIds, `${label} export JSON has every registered case`);
 
     assert.ok(await page.locator('[data-testid="f212-solver-plugins"]').isVisible(), `${label} solver plugin panel`);
     assert.ok(await page.locator('[data-testid="solver-plugin-no-external"]').isVisible(), `${label} no-external plugin status`);

@@ -11,7 +11,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 const sel = (id) => '[data-testid="' + id + '"]';
 const browser = await chromium.launch();
 const errors = [];
-const init = () => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } };
+const init = () => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } };
 try {
   console.log('A: SP-ROAD-5 opens straight');
   const ctx = await browser.newContext({ viewport: { width: 1700, height: 1000 } });

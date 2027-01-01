@@ -1,6 +1,7 @@
 // HOD-010 / 012 / 014 (board HM20): Local CLIs in the model picker, folder grants and the solv.* MCP chip; local desk only (homeDesk.js probe).
 import type { CSSProperties, MutableRefObject, ReactElement, ReactNode } from 'react';
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { LOGIN_PRESET } from '../agent/models.js';
@@ -73,7 +74,11 @@ function Pop({ open, setOpen, chip, label, testid, children }: PopProps) {
     document.addEventListener('mousedown', out); document.addEventListener('keydown', esc, true);
     return () => { document.removeEventListener('mousedown', out); document.removeEventListener('keydown', esc, true); };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  return open ? <div ref={wrap} className="hc-pk hc-desk" style={above || undefined} role="dialog" aria-label={label} data-testid={testid}>{children}</div> : null;
+  if (!open || !above) return null;
+  return createPortal(
+    <div ref={wrap} className="hc-pk hc-desk" style={{ ...above, width: 420, zIndex: 120 }} role="dialog" aria-label={label} data-testid={testid}>{children}</div>,
+    document.body,
+  );
 }
 
 interface FolderGrant {

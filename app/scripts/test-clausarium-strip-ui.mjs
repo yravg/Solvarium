@@ -1,6 +1,7 @@
 // Item 149 Playwright E2E: Clausarium-style 1-project ViewTabs strip, top-left Real/Demo Switcher,
 // Version Dropdown & Right-Click Menu, and 2-Browser-Tab Isolation (Modern + Classic/P6).
 // Usage: UI_URL=http://127.0.0.1:4173 node scripts/test-clausarium-strip-ui.mjs
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 
 const BASE = (process.env.UI_URL || 'http://127.0.0.1:4173/demo').replace(/\/$/, '');
@@ -22,6 +23,7 @@ try {
   // --- 1. Boot Tab 1 and create 2 real projects (PRJ-A with 2 versions, PRJ-B) via Projects UI ---
   const tab1 = await ctx.newPage();
   trackErrors(tab1, 'tab1');
+  await seedReturningPlanner(ctx);
   await tab1.goto(BASE + '#tab=projects');
   await tab1.waitForSelector('.gtop', { timeout: 20000 });
   await tab1.waitForTimeout(800);
@@ -32,7 +34,7 @@ try {
     await tab1.waitForSelector('[data-testid="projects-start-blank"]', { timeout: 10000 });
   }
 
-  // Create Project A (Blank project) and save Update 2 so it has 2 versions
+  // Create Project A (Blank project) and create Update 2 so it has 2 versions
   await tab1.click('[data-testid="projects-start-blank"]');
   await tab1.waitForSelector('[data-testid="version-picker-btn"]', { timeout: 15000 });
   await tab1.waitForTimeout(600);
@@ -43,19 +45,20 @@ try {
   });
   ok(!!projACode, 'Project A created in localStorage (' + projACode + ')');
 
-  // Open Version dropdown and click Save version to create Update 2
+  // Open Version dropdown and create Update 2
   await tab1.click('[data-testid="version-picker-btn"]');
   await tab1.waitForSelector('[data-testid="version-menu"]', { timeout: 5000 });
   const verCountBefore = await tab1.locator('[data-testid^="ver-row-"]').count();
   ok(verCountBefore === 1, 'Version dropdown initially lists 1 version for active project');
-  await tab1.click('[data-testid="picker-save-version"]');
-  await tab1.waitForTimeout(1000);
+  await tab1.getByTestId('picker-new-update').click();
+  await tab1.getByTestId('new-update-label').fill('Update 2');
+  await tab1.getByTestId('new-update-submit').click();
 
   // Verify Version dropdown now lists 2 versions (Update 1 and Update 2) and Compare with Baseline (U08)
   await tab1.click('[data-testid="version-picker-btn"]');
   await tab1.waitForSelector('[data-testid="version-menu"]', { timeout: 5000 });
   const verCountAfter = await tab1.locator('[data-testid^="ver-row-"]').count();
-  ok(verCountAfter === 2, 'Version dropdown lists 2 versions after Save version');
+  ok(verCountAfter === 2, 'Version dropdown lists 2 versions after New update');
   ok(await tab1.locator('[data-testid="ver-compare-u08"]').isVisible(), 'Version dropdown offers Compare with Baseline (U08)');
   const verNewTabBtns = await tab1.locator('[data-testid^="ver-newtab-"]').count();
   ok(verNewTabBtns === 2, 'Every version row offers Open version in new browser tab');

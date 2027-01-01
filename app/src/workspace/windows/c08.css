@@ -54,3 +54,8 @@
 .c4 .imx-seg button.on, .c4 .imx-seg button.on:disabled { background: var(--ink, #171717); color: var(--on-ink); font-weight: 700; opacity: 1; }
 .c4 .imx-seg button:disabled { opacity: .55; cursor: default; }
 .c4 .imx-seg button:focus-visible { outline: 2px solid var(--accent, #C2410C); outline-offset: 1px; }
+.f200-review { container: f200-review / inline-size; }
+.f200-register-layout { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(380px, 520px); gap: 10px; flex: 1 1 auto; min-height: 0; }
+@container f200-review (max-width: 690px) {
+  .f200-register-layout { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; overflow-y: auto; }
+}

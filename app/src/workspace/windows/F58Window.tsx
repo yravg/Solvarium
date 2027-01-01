@@ -58,8 +58,8 @@ export default function F58Window({ api }: WinWindowProps) {
         right={<><Btn onClick={() => edit((m: any) => G.addCentre(m, { name: t('ws.cent.new_centre') }), t('ws.cent.add'))} disabled={example} testid="f58-add">+ {t('ws.cent.centre')}</Btn>
           <Btn onClick={() => edit((m: any) => { const r = G.addCentre(m, { name: t('ws.cent.new_derived'), incSpend: false, derived: [] }); return r; }, t('ws.cent.add_derived'))} disabled={example || !base.length} testid="f58-add-derived">+ {t('ws.cent.derived')}</Btn>
           <Btn onClick={() => edit(() => G.suggestCentres(project, costM), t('ws.cent.suggest'))} disabled={example || cents.centres.length > 0} testid="f58-suggest" title={t('ws.cent.suggest_hint')}>{t('ws.cent.suggest')}</Btn></>}>
-        <div className="c6-scroll"><table className="c6-tbl fixed" style={{ minWidth: 960 }} data-testid="f58-table">
-          <colgroup><col style={{ width: 56 }} /><col style={{ width: 150 }} /><col style={{ width: 56 }} /><col style={{ width: 66 }} /><col style={{ width: 66 }} /><col style={{ width: 66 }} /><col /><col style={{ width: 138 }} /><col style={{ width: 138 }} /><col style={{ width: 28 }} /></colgroup>
+        <div className="c6-scroll"><table className="c6-tbl fixed" style={{ minWidth: 980 }} data-testid="f58-table">
+          <colgroup><col style={{ width: 64 }} /><col style={{ width: 150 }} /><col style={{ width: 64 }} /><col style={{ width: 66 }} /><col style={{ width: 66 }} /><col style={{ width: 66 }} /><col /><col style={{ width: 138 }} /><col style={{ width: 138 }} /><col style={{ width: 28 }} /></colgroup>
           <thead><tr><th>{t('ws.cent.code')}</th><th>{t('ws.cent.name')}</th><th>{t('ws.cent.short')}</th><th>{t('ws.cent.incspend')}</th><th>{t('ws.cent.incprof')}</th><th>{t('ws.cent.allmat')}</th><th>{t('ws.cent.members')}</th>
             <th className="n">{t('ws.cent.value')}<div>{badge('applied')}</div></th><th className="n">{t('ws.cent.formula_total')}<div>{badge('ignored')}</div></th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>

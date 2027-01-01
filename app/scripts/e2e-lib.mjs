@@ -13,7 +13,12 @@ export const readDownload = async (d) => readFileSync(await d.path(), 'utf8');
 export async function exportAs(pg, k) {
   await pg.click('[data-testid="export-toggle"]');
   await pg.waitForSelector('[data-testid="export-menu"]');
-  const [d] = await Promise.all([pg.waitForEvent('download', { timeout: 60000 }), pg.click('[data-testid="export-' + k + '"]')]);
+  let trigger = pg.getByTestId('export-' + k);
+  if (k === 'xer') {
+    await trigger.click();
+    trigger = pg.getByTestId('xer-export-go');
+  }
+  const [d] = await Promise.all([pg.waitForEvent('download', { timeout: 60000 }), trigger.click()]);
   return { name: d.suggestedFilename(), text: await readDownload(d) };
 }
 
@@ -31,12 +36,13 @@ export async function runFlow(flow, fn) {
   const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
+  await ctx.addInitScript(() => localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })));
   const pg = await ctx.newPage();
   const errors = [];
   pg.on('pageerror', e => errors.push(e.message));
   console.log('== e2e ' + flow);
   try {
-    await pg.goto(BASE + '#tab=projects'); // the flows start where they were written to start; Home (the first screen since HOM-003) has its own suite
+    await pg.goto(new URL('/demo#p=DEMO-RIV&tab=projects', BASE).href);
     await pg.waitForSelector('.gtop');
     await fn(pg, ok);
   } catch (e) { ok(false, flow + ' threw: ' + e.message.split('\n')[0]); }

@@ -1,5 +1,6 @@
 // UI-v3 s3: the Gantt has no agent rail; the agent is the Agent tab of the right dock. Other screens keep the floating drawer.
 // Usage: node scripts/test-v3-agent-dock-ui.mjs   (staging dev server, UI_URL default http://localhost:33044)
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,11 +15,12 @@ const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
+await seedReturningPlanner(page);
 await page.goto(BASE);
 await page.waitForSelector('.gtop');
 await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('airl.ws.panels.v1')) localStorage.removeItem(k); });
 await page.reload(); await page.waitForSelector('.gtop');
-await page.click(T('switcher')); await page.click(T('switch-construction'));
+await page.click(T('switcher')); await page.getByTestId('switch-row-DEMO-RIV').getByRole('menuitem').click();
 
 await openTab(page, 'Gantt');
 await page.waitForSelector(T('gantt-scroll'));
@@ -52,7 +54,7 @@ ok(await page.locator(T('insp-pane-agent')).count() === 0 && await page.getAttri
 await openTab(page, 'Dashboard');
 await page.waitForSelector(T('agent-fab'));
 await page.click(T('agent-fab'));
-await page.waitForSelector(T('agent-drawer') + ' ' + T('agent-input'));
+await page.waitForSelector(T('agent-drawer') + ' ' + T('chat-input'));
 ok(true, 'Dashboard: the floating agent button opens the drawer');
 await page.click(T('agent-drawer') + ' .drawer-x');
 ok(await page.locator(T('agent-drawer')).count() === 0, 'the drawer closes');

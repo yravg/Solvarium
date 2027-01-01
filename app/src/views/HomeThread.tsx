@@ -3,6 +3,7 @@
 // through v (send, Accept / Reject, feedback), so there is one chat engine and one session store; this file only lays the turns out. Lazy (HomeTab.tsx).
 import type { ReactElement } from 'react';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { formatAgentTime } from '../agent/steps.ts';
 import { pillLabels } from '../agent/mentions.js';
@@ -123,10 +124,10 @@ export default function HomeThread({ v, app }: HomeThreadProps) { // app: the se
         ) : null}
       </PillLabels.Provider>
       <div ref={end} />
-      {building ? (
+      {building ? createPortal(
         <div className="home-build" role="dialog" aria-modal="true" aria-label={tr('ws.home.build_label')} onKeyDown={e => { if (e.key === 'Escape') setBuilding(null); }}>
           <Suspense fallback={null}><ScheduleBuilder b={v.builder || {}} describe={building} onClose={() => setBuilding(null)} /></Suspense>
-        </div>) : null}
+        </div>, document.body) : null}
     </div>
   );
 }

@@ -18,7 +18,10 @@ export default async function u12(h) {
   ok(await pg.locator('[data-testid^="wq-overlay-col-"]').count() === 4, '? opens the shortcut overlay with four areas: Navigate, Edit, Calculate, Windows');
   const total = Number((await pg.innerText(T('wq-overlay-count'))).match(/\d+/)[0]);
   ok(total >= 40, 'the overlay lists every bound shortcut (' + total + ')');
-  ok(/F9/.test(await pg.innerText(T('wq-overlay-row-cpm'))) && /Ctrl\+K/.test(await pg.innerText(T('wq-overlay-row-palette'))), 'rows show their keys, read from the registry');
+  const overlayKeys = (id) => pg.getByTestId('wq-overlay-row-' + id).locator('kbd').allTextContents();
+  ok((await overlayKeys('cpm')).includes('F9') &&
+    (await overlayKeys('palette')).includes(h.shortcutModifier + '+K'),
+  'rows show their platform shortcuts, read from the registry');
   await pg.fill(T('wq-overlay-search'), 'cpm');
   ok(await pg.locator('[data-testid^="wq-overlay-row-"]').count() >= 1 && await pg.locator(T('wq-overlay-row-undo')).count() === 0, 'the overlay is searchable');
   await h.shot('u12-overlay');
@@ -32,7 +35,7 @@ export default async function u12(h) {
   // tooltips show the shortcut; icon-only buttons have text alternatives
   const bubble = async (sel) => { await pg.mouse.move(5, 5); await pg.hover(sel); await pg.waitForSelector(T('wq-tipbubble'), { timeout: 4000 }); return pg.innerText(T('wq-tipbubble')); };
   const b1 = await bubble(T('level-airl'));
-  ok(/Ctrl\+F9/.test(b1), 'the Level button tooltip shows Ctrl+F9: ' + b1.replace(/\n/g, ' '));
+  ok(b1.includes(h.shortcutModifier + '+F9'), 'the Level button tooltip shows the platform shortcut: ' + b1.replace(/\n/g, ' '));
   const b2 = await bubble(T('ws-view-toggle'));
   ok(/F2/.test(b2) && b2.split('F2').length === 2, 'the Project Window button tooltip shows F2 once: ' + b2.replace(/\n/g, ' '));
   await h.toGantt();

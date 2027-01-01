@@ -36,7 +36,7 @@ const file = (name, spj) => ({ name, mimeType: 'application/json', buffer: Buffe
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1560, height: 940 }, acceptDownloads: true });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ }
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ }
   // the current Welcome/checklist lives under solv.plannerOnboarding.v1: pick a role and dismiss it, or the modal eats every click
   try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'spider', welcomeDismissed: true, checklistOpen: false, checklistMinimized: false, done: {}, toursDone: {} })); } catch { /* none */ } });
 const pg = await ctx.newPage();
@@ -84,6 +84,7 @@ await pg.focus('[data-testid="f14-calc"]'); // a key inside the window belongs t
 await pg.keyboard.press('Control+F8');
 await pg.waitForSelector('[data-testid="f14-note"]');
 ok(/10 overload windows, 29 overloaded res-days/.test(await text('[data-testid="f14-note"]')), 'Ctrl+F8 calculates the peaks: ' + await text('[data-testid="f14-note"]'));
+await pg.getByTestId('f14-tab-gantt').click();
 const segs = await pg.$$('[data-testid^="f14-strip-"]');
 ok(segs.length >= 7, 'the red strip has segments along the time axis: ' + segs.length);
 await segs[0].click();
@@ -112,7 +113,8 @@ await pg.click('[data-testid="f14-group-department"]'); ok(await pg.isVisible('[
 await pg.click('[data-testid="f14-group-resource"]');
 await pg.click('[data-testid="f14-mode-hours"]'); await pg.click('[data-testid="f14-bucket-month"]'); await pg.click('[data-testid="f14-bucket-day"]'); await pg.click('[data-testid="f14-bucket-week"]'); await pg.click('[data-testid="f14-mode-units"]');
 await pg.click('[data-testid="f14-tab-hist"]');
-ok(/Laborers.*peak 8 against 8/.test(await text('[data-testid="f14-h-caption"]')), 'histogram caption: ' + await text('[data-testid="f14-h-caption"]'));
+await pg.getByTestId('f14-hsel').selectOption('LAB');
+ok(/^Peak 8 u\/d \/ Limit 8 u\/d$/.test(await text('[data-testid="f14-h-caption"]')), 'Laborers histogram caption: ' + await text('[data-testid="f14-h-caption"]'));
 await pg.click('[data-testid="f14-htype-cost"]');
 ok(/222,870/.test(await text('[data-testid="f14-cost-caption"]')), 'cost histogram: total 222,870: ' + await text('[data-testid="f14-cost-caption"]'));
 ok(await pg.isDisabled('[data-testid="f14-htype-material"]') && await pg.isDisabled('[data-testid="f14-htype-user"]'), 'Material and User field are disabled until they exist');
@@ -232,7 +234,11 @@ await pg.check('[data-testid="f17-group"]');
 ok(await pg.isVisible('[data-testid="f17-group-MO"]') && await pg.isVisible('[data-testid="f17-group-MAQ"]') && /130,580/.test(await text('[data-testid="f17-group-cost-MO"]')), 'group by pool: MO header with cost 130,580');
 await pg.uncheck('[data-testid="f17-group"]');
 await pg.click('[data-testid="f17-cols"]');
-await pg.uncheck('[data-testid="f17-col-vol_rem"]'); await pg.check('[data-testid="f17-col-pool"]');
+for (const [id, checked] of [['f17-col-vol_rem', false], ['f17-col-pool', true]]) {
+  const choice = pg.getByTestId(id);
+  if (await choice.isChecked() !== checked) await choice.press('Space');
+  ok(await choice.isChecked() === checked, 'Columns chooser sets ' + id);
+}
 await pg.click('[data-testid="f17-cols"]');
 ok(!/Volume \[Remaining\]/.test(await text('[data-testid="f17-table"]')) && await text('[data-testid="f17-pool-LAB"]') === 'MO', 'Columns chooser: Volume [Remaining] hidden, Pool shown');
 const [xl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f17-xlsx"]')]);
@@ -485,9 +491,13 @@ ok((await asg('C', 'R2'))[0] && (await asg('C', 'R2'))[0].Number === '1.5', 'an 
 
 // Save version + reload keep it
 await hide();
-await pg.click('[data-testid="version-picker"] button:has-text("Save version")');
-await pg.waitForFunction(() => /Update 2/.test(document.querySelector('[data-testid="version-picker"]').textContent));
-await openWin('F11');
+await pg.getByTestId('version-picker-btn').click();
+await pg.getByTestId('picker-new-update').click();
+await pg.getByTestId('new-update-label').fill('Update 2');
+await pg.getByTestId('new-update-submit').click();
+await pg.getByTestId('version-picker-btn').getByText('Update 2', { exact: true }).waitFor();
+await pg.reload();
+await pg.getByTestId('version-picker-btn').getByText('Update 2', { exact: true }).waitFor();
 await pg.waitForSelector('[data-testid="f11-row-C|r|R2"]');
 ok(await cellVal('f11-number-C|r|R2') === '1.5', 'after Save version and a reload the fractional Number is still there');
 ok(await cellVal('f11-type-A|r|R1') === 'ZEM_EX', 'and the type key (ext) too');

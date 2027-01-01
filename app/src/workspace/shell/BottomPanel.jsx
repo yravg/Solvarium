@@ -73,6 +73,7 @@ function Dock({ app, P, st, runs }) {
   const p6Mode = normalizeDockMode(st.p6 && st.p6.mode);
   const pickP6Mode = (nextMode) => P.patch('bottom', { open: true, panel: 'p6', p6: { ...st.p6, mode: normalizeDockMode(nextMode) } });
   const [live, setLive] = useState(null), [clip, setClip] = useState([]), [menu, setMenu] = useState(false), host = useRef(null), popEl = useRef(null), [popMax, setPopMax] = useState(0), [custom, setCustom] = useState(false);
+  const [emptyDetailsExpanded, setEmptyDetailsExpanded] = useState(false);
   const [ctx, setCtx] = useState(null), [tabsDlg, setTabsDlg] = useState(false), [colsDlg, setColsDlg] = useState(null);
   // P6 Mode View > Bottom Layout Options (PM-030) asks for the Customize Activity Details dialog through the view bus; a request made before the dock mounted waits there
   useEffect(() => { const take = () => { if (bus.get('p6bp.customize', null)) { bus.set('p6bp.customize', undefined); setTabsDlg(true); } }; take(); return bus.sub((k) => { if (k === 'p6bp.customize') take(); }); }, []);
@@ -80,8 +81,7 @@ function Dock({ app, P, st, runs }) {
   const shown = panel === 'classic' ? BOTTOM_TABS.filter(t => !st.hidden.includes(t)) : (st.p6.display.length ? st.p6.display : st.display);
   // never sized by the user: a sixth of the window at most, so the main view (the Gantt rows) keeps the room on a laptop screen
   const tab = panel === 'classic' ? (shown.includes(mem.tab) ? mem.tab : shown[0]) : (shown.includes(st.p6.tab) ? st.p6.tab : shown[0]);
-  const h = Math.max(BOTTOM_MIN, mem.h || (st.h === DEFAULTS.bottom.h ? Math.min(st.h, Math.round(window.innerHeight / 6)) : st.h));
-  const pickTab = (k) => { if (panel === 'classic') P.patchView('bottom', view, { tab: k }); else P.patch('bottom', { p6: { ...st.p6, tab: k } }); };
+  const defaultHeight = Math.max(BOTTOM_MIN, mem.h || (st.h === DEFAULTS.bottom.h ? Math.min(st.h, Math.round(window.innerHeight / 6)) : st.h));
   const pickPanel = (next) => { const key = projectKey(app); const mem = projectPanel({ ...st, panel: next }, key, key); P.patch('bottom', { panel: mem.panel, panelBy: mem.panelBy }); };
   const cap = (k) => tr(panel === 'classic' ? 'ws.bp.tab_' + k : tabKey(k));
   const pc = PB.counts(problemsOf(app)), over = overloadDays(app);
@@ -89,6 +89,16 @@ function Dock({ app, P, st, runs }) {
   try { logN = app.histInfo ? app.histInfo().count | 0 : 0; notesN = I.notesOf(app.wsApi().ext('U05'), '_project').length; } catch (e) { bestEffort('history or notes not ready')(e); }
   // the one selected activity: the selection strip and the counts on Predecessors / Successors / Assignments
   const ids = selectedIds(app), f = ids.length === 1 ? activityFacts(app, ids[0]) : null, a = f && f.a, links = a ? I.linkRows(app.project, a.id) : null;
+  const selectionHint = ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none');
+  const header = P.get('header');
+  const compactEmpty = view === 'gantt' && header.mode === 'solvarium' && !header.simple &&
+    panel === 'p6' && p6Mode === 'details' && tab === 'general' && !ids.length && !app.state.gantt?.selGroup &&
+    !mem.h && st.h === DEFAULTS.bottom.h && !st.max && !live && !emptyDetailsExpanded;
+  const h = compactEmpty ? 66 : defaultHeight;
+  useEffect(() => {
+    if (ids.length || view !== 'gantt') setEmptyDetailsExpanded(false);
+  }, [ids.length, view]);
+  const pickTab = (k) => { setEmptyDetailsExpanded(k === 'general' && compactEmpty); if (panel === 'classic') P.patchView('bottom', view, { tab: k }); else P.patch('bottom', { p6: { ...st.p6, tab: k } }); };
   const cnt = a ? { pred: links.preds.length, succ: links.succs.length, assign: Object.keys(a.req || {}).length } : {};
   const badges = (k) => <TabBadges id={k} pc={pc} cnt={cnt} />;
   const counts = { problems: pc.error + pc.warn ? tr('ws.bp.tt_problems', { e: pc.error, w: pc.warn }) : '', resources: over ? tr(over === 1 ? 'ws.bp.tt_over_1' : 'ws.bp.tt_over', { n: over }) : '', log: logN ? tr(logN === 1 ? 'ws.bp.tt_log_1' : 'ws.bp.tt_log', { n: logN }) : '', notes: notesN ? tr(notesN === 1 ? 'ws.bp.tt_notes_1' : 'ws.bp.tt_notes', { n: notesN }) : '' };
@@ -111,28 +121,33 @@ function Dock({ app, P, st, runs }) {
   }, [menu, strip.join()]);
   useLayoutEffect(() => { // the menu never runs past the window: what does not fit scrolls inside it, so every row stays reachable by the pointer
     if (!menu) return undefined;
-    const fit = () => { const el = popEl.current; if (el) setPopMax(Math.max(80, Math.floor(window.innerHeight - 8 - el.getBoundingClientRect().top))); };
+    const fit = () => {
+      if (!popEl.current || !tabsEl.current) return;
+      const bounds = tabsEl.current.getBoundingClientRect();
+      const available = compactEmpty ? bounds.top : window.innerHeight - popEl.current.getBoundingClientRect().top;
+      setPopMax(Math.max(80, Math.floor(available - 8)));
+    };
     fit(); window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, [menu, custom, tab, h]);
+  }, [menu, custom, tab, h, compactEmpty]);
   const hostH = () => { const el = host.current && host.current.parentElement; return el ? el.clientHeight : 800; };
   const classicTab = panel === 'classic' ? tab : st.tab;
   const setH = (px) => { const s = snapBottom(px, hostH()); P.patchView('bottom', view, { tab: classicTab, h: s.h }); P.patch('bottom', { h: s.h, max: false }); };
   const drag = (e) => {
     if (e.button !== 0) return; e.preventDefault();
-    const y0 = e.clientY, h0 = h; let cur = h0;
+    const y0 = e.clientY, h0 = h; let cur = null;
     const mv = (ev) => { const s = snapBottom(h0 + (y0 - ev.clientY), hostH()); cur = s.h; setLive({ h: s.h, snap: s.snap }); };
-    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); setLive(null); P.patchView('bottom', view, { tab: classicTab, h: cur }); P.patch('bottom', { h: cur }); };
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); setLive(null); if (cur === null) return; P.patchView('bottom', view, { tab: classicTab, h: cur }); P.patch('bottom', { h: cur }); };
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
   };
   const glyph = (k) => (panel === 'classic' ? CLASSIC_ICON[k] : iconOf(k)) || 'doc';
   const item = (k, go) => <button type="button" className="mi" role="menuitemradio" aria-checked={tab === k ? 'true' : 'false'} key={k} data-testid={(go ? 'bp-menu-go-' : 'bp-tab-') + k} title={tabTitle(k)} onClick={() => { setMenu(false); pickTab(k); }}><G n={glyph(k)} s={14} />{cap(k)}{badges(k)}</button>;
   const openCtx = (x, y) => setCtx({ x: Math.max(8, Math.min(x, window.innerWidth - 280)), y: Math.max(8, Math.min(y, window.innerHeight - 120)) });
   return (
-    <section className={'ws-bottom' + (st.max ? ' max' : '')} ref={host} style={st.max ? undefined : { height: live ? live.h : h }} data-testid="bp-panel" data-screen="P6BP" data-panel={panel} data-p6mode={p6Mode} data-tab={tab} data-h={Math.round(live ? live.h : h)} aria-label={tr(panel === 'p6' ? 'ws.p6bp.panel' : 'ws.bp.title')}
+    <section className={'ws-bottom' + (st.max ? ' max' : '') + (compactEmpty ? ' is-compact-empty' : '')} ref={host} style={st.max ? undefined : { height: live ? live.h : h }} data-testid="bp-panel" data-screen="P6BP" data-panel={panel} data-p6mode={p6Mode} data-tab={tab} data-h={Math.round(live ? live.h : h)} aria-label={tr(panel === 'p6' ? 'ws.p6bp.panel' : 'ws.bp.title')}
       onKeyDown={(e) => { if (e.key === 'F10' && e.shiftKey) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); openCtx(r.left + 16, r.top + 48); } }}>
       <div className="ws-bp-grip" onPointerDown={drag} role="separator" aria-orientation="horizontal" aria-label={tr('ws.bp.resize')} aria-description={tr('ws.bp.grip_hint')} data-testid="bp-grip" onDoubleClick={() => { const n = Math.abs(h - Math.round(hostH() / 2)) <= 18 && !st.max ? { max: true } : { max: false, h: Math.round(hostH() / 2) }; P.patch('bottom', n); if (n.h) P.patchView('bottom', view, { tab: classicTab, h: n.h }); }}>{live && live.snap ? <span className="snap" data-testid="bp-snap">{live.snap}%</span> : null}</div>
-      <div className="ws-bp-sel" data-testid="bp-sel" title={a ? [a.id, a.name, a.dur + ' ' + I.bpUnit(app, app.unit()), f.start + ' → ' + f.finish, I.pctOf(a) + '% ' + tr('ws.bp.sel_complete'), tr('ws.bp.sel_pred', { n: cnt.pred }), tr('ws.bp.sel_succ', { n: cnt.succ }), tr('ws.bp.sel_res', { n: cnt.assign })].join(' · ') : undefined}>
+      <div className="ws-bp-sel" data-testid="bp-sel" onContextMenu={compactEmpty ? (e) => { e.preventDefault(); openCtx(e.clientX, e.clientY); } : undefined} title={a ? [a.id, a.name, a.dur + ' ' + I.bpUnit(app, app.unit()), f.start + ' → ' + f.finish, I.pctOf(a) + '% ' + tr('ws.bp.sel_complete'), tr('ws.bp.sel_pred', { n: cnt.pred }), tr('ws.bp.sel_succ', { n: cnt.succ }), tr('ws.bp.sel_res', { n: cnt.assign })].join(' · ') : undefined}>
         <PanelSwitch panel={panel} onPick={pickPanel} />
         {panel === 'p6' ? <BottomDockSwitcher mode={p6Mode} onPick={pickP6Mode} onSplit={() => { if (app.wsOpen) app.wsOpen('F36'); }} /> : null}
         {a ? (
@@ -141,7 +156,7 @@ function Dock({ app, P, st, runs }) {
             <span className="aid">{a.id}</span><span className="nm">{a.name}</span>
             <span className="kv"><b>{a.dur} {I.bpUnit(app, app.unit())}</b> {'·'} {f.start} {'→'} {f.finish} {'·'} <b>{I.pctOf(a)}%</b> {tr('ws.bp.sel_complete')} {'·'} {tr('ws.bp.sel_pred', { n: cnt.pred })} {'·'} {tr('ws.bp.sel_succ', { n: cnt.succ })} {'·'} {tr('ws.bp.sel_res', { n: cnt.assign })}</span>
           </>
-        ) : <span className="kv">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</span>}
+        ) : <span className="kv" title={selectionHint}>{selectionHint}</span>}
         <span className="sp" />
         {SNAPS.map(s => <button type="button" key={s} className="ibt" title={tr('ws.bp.snap', { n: s })} aria-label={tr('ws.bp.snap', { n: s })} data-testid={'bp-snap-' + s} onClick={() => setH(Math.round(hostH() * s / 100))}>{s}</button>)}
         <button type="button" className={'ibt' + (st.max ? ' on' : '')} title={st.max ? tr('ws.win.restore') : tr('ws.win.maximise')} aria-label={st.max ? tr('ws.win.restore') : tr('ws.win.maximise')} data-testid="bp-max" onClick={() => P.patch('bottom', { max: !st.max })}><G n={st.max ? 'restore' : 'max'} s={14} /></button>
@@ -187,7 +202,7 @@ function Dock({ app, P, st, runs }) {
           </div>
         ) : null}
       </div>
-      <div className="ws-bp-body" onContextMenu={panel === 'p6' ? (e) => { e.preventDefault(); openCtx(e.clientX, e.clientY); } : undefined}><LazyBody name={tr(panel === 'p6' ? 'ws.p6bp.panel' : 'ws.bp.title')}>{panel === 'classic' ? <ClassicBody app={app} tab={tab} runs={runs} /> : <BottomBody app={app} tab={tab} runs={runs} p6Mode={p6Mode} />}</LazyBody></div>
+      {!compactEmpty && <div className="ws-bp-body" onContextMenu={panel === 'p6' ? (e) => { e.preventDefault(); openCtx(e.clientX, e.clientY); } : undefined}><LazyBody name={tr(panel === 'p6' ? 'ws.p6bp.panel' : 'ws.bp.title')}>{panel === 'classic' ? <ClassicBody app={app} tab={tab} runs={runs} /> : <BottomBody app={app} tab={tab} runs={runs} p6Mode={p6Mode} />}</LazyBody></div>}
       {ctx && panel === 'p6' ? <PanelMenu dock={tab} x={ctx.x} y={ctx.y} onClose={() => setCtx(null)} onHide={() => { setCtx(null); P.patch('bottom', { open: false }); }} onCustomize={() => { setCtx(null); setTabsDlg(true); }} onColumns={() => { setCtx(null); let prefs = null; try { prefs = app.wsApi().prefs('P6BP'); } catch { prefs = null; } const spec = chooserFor(tab, prefs); if (spec) { setColsDlg(spec); return; } const exp = colsOf(tab); if (exp && prefs) setColsDlg({ gridId: 'expenses', pref: exp.pref, catalogue: exp.catalogue, selected: prefs.get(exp.pref, exp.defaults), defaults: exp.defaults }); }} /> : null}
       {tabsDlg ? <Customize display={st.p6.display} active={st.p6.display.includes(tab) ? tab : 'general'} onClose={() => setTabsDlg(false)} onApply={applyDisplay} /> : null}
       {colsDlg ? <ColumnChooser catalogue={colsDlg.catalogue} selected={colsDlg.selected} defaults={colsDlg.defaults} onClose={() => setColsDlg(null)} onApply={(ids) => { try { const prefs = app.wsApi().prefs('P6BP'); if (colsDlg.pref) prefs.set(colsDlg.pref, ids); else saveGridColumns(prefs, colsDlg.gridId, ids); } catch (e) { bestEffort('prefs not ready')(e); } setColsDlg(null); }} /> : null}

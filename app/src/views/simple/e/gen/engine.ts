@@ -351,8 +351,6 @@ function align(k: any){if(k=='clear'){MSEL[APP].clear();return}const ids=[...MSE
   if(y1-y0>=40){const g=(y1-y0)/(sy.length-1);sy.forEach((i: any,j: any)=>P[i].y=Math.round(y0+g*j))}
   else{const sx=ids.slice().sort((a: any,b: any)=>P[a].x-P[b].x),x0=P[sx[0]].x,x1=Math.max(P[sx[sx.length-1]].x,x0+200*(sx.length-1)),g=(x1-x0)/(sx.length-1);sx.forEach((i: any,j: any)=>P[i].x=Math.round(x0+g*j))}TOAST='Spaced out evenly'}}
 const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-const _doRun=doRun;doRun=function(){_doRun();if(V!='E')return;REPORT=false;const a=A(),f=FAILED[APP].size,id='R-'+String(a.run.id).padStart(4,'0'),n=RAN[APP]||0;
- RUNBAR[APP]=`${n?`Ran ${n} step${n>1?'s':''}`:'Nothing needed a re-run'} · run ${id}${f?` · ${f} failed`:''}`;RUNS[APP].unshift({id,n,f,t:hhmm()})};
 function vfOk(n: any){if(VF=='att')return inAtt(n);if(VF=='edit'){const s=status(n.id);return s=='changed'||s=='stale'||s=='todo'}if(VF=='charts')return n.k=='chart';return true}
 const icnCls=(n: any)=>(MSEL[APP].has(n.id)?' msel':'')+(vfOk(n)?'':' dimf');
 function icnExtra(n: any){const c=CMT[APP][n.id]||0,r=REVD[APP].has(n.id);return r||c?`<span class="bdg">${r?'<span class="rv">✓ reviewed</span>':''}${c?`<span>${c} comment${c>1?'s':''}</span>`:''}</span>`:''}
@@ -680,7 +678,21 @@ document.addEventListener('click',(e: any)=>{const t=e.target.closest('[data-v],
  else if(d.itab)ITAB=d.itab;else if(d.branch)runBranch(d.branch);else if(d.byp)toggleByp(d.byp);else if(d.run)doRun();else if(d.close)REPORT=false;
  draw()});
 document.addEventListener('keydown',(e: any)=>{if(e.key=='Enter'&&e.target.matches('tr[data-row]')){ROW[APP]=+e.target.dataset.row;draw()}if(e.key=='Escape'&&REPORT){REPORT=false;draw()}});
-doRun = function(){const rs=rerunSet();runNodes(rs);RAN[APP]=rs.length;A().run.id++;LAST[APP]='';REPORT=true}
+doRun = function () {
+  const steps = rerunSet();
+  runNodes(steps);
+  RAN[APP] = steps.length;
+  const a = A();
+  a.run.id++;
+  LAST[APP] = '';
+  REPORT = V !== 'E';
+  if (REPORT) return;
+  const f = FAILED[APP].size;
+  const id = 'R-' + String(a.run.id).padStart(4, '0');
+  const n = steps.length;
+  RUNBAR[APP] = `${n ? `Ran ${n} step${n > 1 ? 's' : ''}` : 'Nothing needed a re-run'} · run ${id}${f ? ` · ${f} failed` : ''}`;
+  RUNS[APP].unshift({ id, n, f, t: hhmm() });
+};
 function runBranch(id: any){const br=ups(id);br.add(id);const rs=rerunSet().filter((n: any)=>br.has(n.id));
  for(const c of [...CHG[APP]])if(br.has(c))for(const d of dns(c))if(!br.has(d))STALE[APP].add(d);
  runNodes(rs);if(rs.length)A().run.id++;LAST[APP]=rs.length?`Ran ${rs.length} step${rs.length>1?'s':''} up to ${N(id).l}`:`${N(id).l} and its inputs were already up to date`}

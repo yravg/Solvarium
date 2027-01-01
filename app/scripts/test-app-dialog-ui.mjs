@@ -86,7 +86,7 @@ try {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
     await ctx.addInitScript(() => {
       try {
-        localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null }));
+        localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false }));
         localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false, checklistMinimized: true }));
       } catch { /* ignore */ }
     });
@@ -99,6 +99,7 @@ try {
     // 1. Settings -> General & Onboarding -> Restart onboarding (real UI click flow)
     await pg.goto(BASE + '/#tab=settings', { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('[data-testid="settings-window"]', { timeout: 40000 });
+    await pg.getByTestId('settings-ob-hide').click();
     await pg.waitForSelector('[data-testid="settings-ob-restart"]', { timeout: 15000 });
     await pg.locator('[data-testid="settings-ob-restart"]').scrollIntoViewIfNeeded();
 

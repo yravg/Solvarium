@@ -219,7 +219,7 @@ export default function F211Window({ api }: WinWindowProps) {
               <button type="button" className="btn sm" onClick={() => setIoOpen(false)}>{tr('ws.w3b.close')}</button>
             </div>
           </div>
-          <textarea className="p6w3-input p6w3-mono" rows={6} value={ioText} onChange={(e: any) => setIoText(e.target.value)} data-testid="f211-io-text" />
+          <textarea aria-label={tr('ws.w3b.gc_json_ttl')} className="p6w3-input p6w3-mono" rows={6} value={ioText} onChange={(e: any) => setIoText(e.target.value)} data-testid="f211-io-text" />
         </div>
       ) : null}
 
@@ -250,7 +250,7 @@ export default function F211Window({ api }: WinWindowProps) {
             <div className="p6w3-ptitle">
               <span>
                 {tr('ws.w3b.gc_if_match')}{' '}
-                <select className="p6w3-select" value={spec.matchMode || 'all'} onChange={(e: any) => updateSpec({ matchMode: e.target.value })} data-testid="f211-match-mode">
+                <select aria-label={tr('ws.w3b.gc_if_match')} className="p6w3-select" value={spec.matchMode || 'all'} onChange={(e: any) => updateSpec({ matchMode: e.target.value })} data-testid="f211-match-mode">
                   <option value="all">{tr('ws.w3b.gc_all')}</option>
                   <option value="any">{tr('ws.w3b.gc_any')}</option>
                 </select>
@@ -259,23 +259,23 @@ export default function F211Window({ api }: WinWindowProps) {
             </div>
             <table className="p6w3-tbl" data-testid="f211-if-table">
               <thead>
-                <tr><th>{tr('ws.w3b.gc_param')}</th><th>{tr('ws.w3b.gc_is')}</th><th>{tr('ws.w3b.gc_val_tok')}</th><th /></tr>
+                <tr><th>{tr('ws.w3b.gc_param')}</th><th>{tr('ws.w3b.gc_is')}</th><th>{tr('ws.w3b.gc_val_tok')}</th><th aria-label={tr('ws.au.col_actions')} /></tr>
               </thead>
               <tbody>
                 {(spec.ifRows || []).map((row: any, idx: any) => (
                   <tr key={idx}>
                     <td>
-                      <select className="p6w3-select" value={row.field} onChange={(e: any) => updateSpec({ ifRows: spec.ifRows.map((r: any, i: any) => (i === idx ? { ...r, field: e.target.value } : r)) })}>
+                      <select aria-label={tr('ws.w3b.gc_param')} className="p6w3-select" value={row.field} onChange={(e: any) => updateSpec({ ifRows: spec.ifRows.map((r: any, i: any) => (i === idx ? { ...r, field: e.target.value } : r)) })}>
                         {fields.map((f: any) => <option key={f.id} value={f.id}>{f.label}</option>)}
                       </select>
                     </td>
                     <td>
-                      <select className="p6w3-select" value={row.op} onChange={(e: any) => updateSpec({ ifRows: spec.ifRows.map((r: any, i: any) => (i === idx ? { ...r, op: e.target.value } : r)) })}>
+                      <select aria-label={tr('ws.w3b.gc_is')} className="p6w3-select" value={row.op} onChange={(e: any) => updateSpec({ ifRows: spec.ifRows.map((r: any, i: any) => (i === idx ? { ...r, op: e.target.value } : r)) })}>
                         {GC_OPERATORS.map((o: any) => <option key={o.id} value={o.id}>{o.label}</option>)}
                       </select>
                     </td>
                     <td>
-                      <input className="p6w3-input p6w3-mono" value={row.value} onChange={(e: any) => updateSpec({ ifRows: spec.ifRows.map((r: any, i: any) => (i === idx ? { ...r, value: e.target.value } : r)) })} />
+                      <input aria-label={tr('ws.w3b.gc_val_tok')} className="p6w3-input p6w3-mono" value={row.value} onChange={(e: any) => updateSpec({ ifRows: spec.ifRows.map((r: any, i: any) => (i === idx ? { ...r, value: e.target.value } : r)) })} />
                     </td>
                     <td>
                       <button type="button" className="btn sm ghost" onClick={() => updateSpec({ ifRows: spec.ifRows.filter((_: any, i: any) => i !== idx) })}>{tr('ws.w3b.gc_remove')}</button>
@@ -293,22 +293,22 @@ export default function F211Window({ api }: WinWindowProps) {
                 <button type="button" className="btn sm" data-testid="f211-add-then" onClick={() => updateSpec({ thenRows: [...(spec.thenRows || []), { field: fields[0].id, op: '=', value: '' }] })}>{tr('ws.w3b.gc_add_then')}</button>
               </div>
               <table className="p6w3-tbl" data-testid="f211-then-table">
-                <thead><tr><th>{tr('ws.w3b.gc_param')}</th><th>{tr('ws.w3b.gc_op')}</th><th>{tr('ws.w3b.gc_expr')}</th><th /></tr></thead>
+                <thead><tr><th>{tr('ws.w3b.gc_param')}</th><th>{tr('ws.w3b.gc_op')}</th><th>{tr('ws.w3b.gc_expr')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                 <tbody>
                   {(spec.thenRows || []).map((row: any, idx: any) => (
                     <tr key={idx}>
                       <td>
-                        <select className="p6w3-select" value={row.field} onChange={(e: any) => updateSpec({ thenRows: spec.thenRows.map((r: any, i: any) => (i === idx ? { ...r, field: e.target.value } : r)) })}>
+                        <select aria-label={tr('ws.w3b.gc_param')} className="p6w3-select" value={row.field} onChange={(e: any) => updateSpec({ thenRows: spec.thenRows.map((r: any, i: any) => (i === idx ? { ...r, field: e.target.value } : r)) })}>
                           {fields.map((f: any) => <option key={f.id} value={f.id}>{f.label}</option>)}
                         </select>
                       </td>
                       <td>
-                        <select className="p6w3-select" value={row.op || '='} onChange={(e: any) => updateSpec({ thenRows: spec.thenRows.map((r: any, i: any) => (i === idx ? { ...r, op: e.target.value } : r)) })}>
+                        <select aria-label={tr('ws.w3b.gc_op')} className="p6w3-select" value={row.op || '='} onChange={(e: any) => updateSpec({ thenRows: spec.thenRows.map((r: any, i: any) => (i === idx ? { ...r, op: e.target.value } : r)) })}>
                           {['=', '+', '-', '*', '/'].map((op: any) => <option key={op} value={op}>{op}</option>)}
                         </select>
                       </td>
                       <td>
-                        <input className="p6w3-input p6w3-mono" list={row.field === 'calendar' ? 'f211-cal-list' : row.field.startsWith('code:') ? 'f211-code-' + row.field.slice(5) : undefined} value={row.value} onChange={(e: any) => updateSpec({ thenRows: spec.thenRows.map((r: any, i: any) => (i === idx ? { ...r, value: e.target.value } : r)) })} />
+                        <input aria-label={tr('ws.w3b.gc_expr')} className="p6w3-input p6w3-mono" list={row.field === 'calendar' ? 'f211-cal-list' : row.field.startsWith('code:') ? 'f211-code-' + row.field.slice(5) : undefined} value={row.value} onChange={(e: any) => updateSpec({ thenRows: spec.thenRows.map((r: any, i: any) => (i === idx ? { ...r, value: e.target.value } : r)) })} />
                       </td>
                       <td>
                         <button type="button" className="btn sm ghost" onClick={() => updateSpec({ thenRows: spec.thenRows.filter((_: any, i: any) => i !== idx) })}>{tr('ws.w3b.gc_remove')}</button>
@@ -325,22 +325,22 @@ export default function F211Window({ api }: WinWindowProps) {
                 <button type="button" className="btn sm" data-testid="f211-add-else" onClick={() => updateSpec({ elseRows: [...(spec.elseRows || []), { field: fields[0].id, op: '=', value: '' }] })}>{tr('ws.w3b.gc_add_else')}</button>
               </div>
               <table className="p6w3-tbl" data-testid="f211-else-table">
-                <thead><tr><th>{tr('ws.w3b.gc_param')}</th><th>{tr('ws.w3b.gc_op')}</th><th>{tr('ws.w3b.gc_expr')}</th><th /></tr></thead>
+                <thead><tr><th>{tr('ws.w3b.gc_param')}</th><th>{tr('ws.w3b.gc_op')}</th><th>{tr('ws.w3b.gc_expr')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                 <tbody>
                   {(spec.elseRows || []).map((row: any, idx: any) => (
                     <tr key={idx}>
                       <td>
-                        <select className="p6w3-select" value={row.field} onChange={(e: any) => updateSpec({ elseRows: spec.elseRows.map((r: any, i: any) => (i === idx ? { ...r, field: e.target.value } : r)) })}>
+                        <select aria-label={tr('ws.w3b.gc_param')} className="p6w3-select" value={row.field} onChange={(e: any) => updateSpec({ elseRows: spec.elseRows.map((r: any, i: any) => (i === idx ? { ...r, field: e.target.value } : r)) })}>
                           {fields.map((f: any) => <option key={f.id} value={f.id}>{f.label}</option>)}
                         </select>
                       </td>
                       <td>
-                        <select className="p6w3-select" value={row.op || '='} onChange={(e: any) => updateSpec({ elseRows: spec.elseRows.map((r: any, i: any) => (i === idx ? { ...r, op: e.target.value } : r)) })}>
+                        <select aria-label={tr('ws.w3b.gc_op')} className="p6w3-select" value={row.op || '='} onChange={(e: any) => updateSpec({ elseRows: spec.elseRows.map((r: any, i: any) => (i === idx ? { ...r, op: e.target.value } : r)) })}>
                           {['=', '+', '-', '*', '/'].map((op: any) => <option key={op} value={op}>{op}</option>)}
                         </select>
                       </td>
                       <td>
-                        <input className="p6w3-input p6w3-mono" value={row.value} onChange={(e: any) => updateSpec({ elseRows: spec.elseRows.map((r: any, i: any) => (i === idx ? { ...r, value: e.target.value } : r)) })} />
+                        <input aria-label={tr('ws.w3b.gc_expr')} className="p6w3-input p6w3-mono" value={row.value} onChange={(e: any) => updateSpec({ elseRows: spec.elseRows.map((r: any, i: any) => (i === idx ? { ...r, value: e.target.value } : r)) })} />
                       </td>
                       <td>
                         <button type="button" className="btn sm ghost" onClick={() => updateSpec({ elseRows: spec.elseRows.filter((_: any, i: any) => i !== idx) })}>{tr('ws.w3b.gc_remove')}</button>

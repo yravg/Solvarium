@@ -15,7 +15,7 @@ const record = { key: pkg.manifest.key, version: pkg.manifest.version, manifest:
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* blocked storage */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* blocked storage */ } });
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -28,6 +28,7 @@ await pg.waitForSelector('.gtop', { timeout: 60000 });
 await toConstruction();
 console.log('nothing installed');
 await pg.click(sel('level-airl'));
+await pg.locator(sel('hdr-menu-level-now')).waitFor();
 ok(await has('hdr-menu-level-now') && !(await has('hdr-menu-rule-LST')), 'Level menu as before: no priority-rule group');
 await pg.keyboard.press('Escape');
 ok(!/x:acme/.test(await pg.innerText(sel('calc-stamp')).catch(() => '')), 'calc stamp has no rule ref');

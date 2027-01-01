@@ -156,9 +156,10 @@ export default function DataTab({ v, ctx, app }: Record<string, any>) {
     return !!(a.critical || (raw && raw.critical) || (typeof tf === 'number' && tf <= 0));
   };
   const localAllowedIds = React.useMemo(() => {
-    const kept = filterActivitiesByCriteria(projectObj, rawActs, cpmObj, localFilter);
+    const newDrafts = v.dEditable ? v.dActs.filter((draft) => !actById.has(draft.id)) : [];
+    const kept = filterActivitiesByCriteria(projectObj, [...rawActs, ...newDrafts], cpmObj, localFilter);
     return new Set(kept.map((x) => x.id));
-  }, [projectObj, rawActs, cpmObj, localFilter]);
+  }, [projectObj, rawActs, actById, v.dEditable, v.dActs, cpmObj, localFilter]);
   const shown = (a) => (!u || u.show(a.id)) && (!wsIds || wsIds.has(a.id)) && localAllowedIds.has(a.id) && (!critOnly || isCritAct(a));
   const viewOnly = !canEdit(useRole()); // T-12-04: a viewer can look but not save
   const sortList = React.useCallback((list) => {

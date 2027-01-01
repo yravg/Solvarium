@@ -2,6 +2,7 @@
 // Contract: reads UI_URL (default http://localhost:33033/); one clean profile per viewport; prints PASS / FAIL per check, exit 1 on any FAIL.
 // Server convention (as test-nav-ia-ui): SOLV_API_URL=http://127.0.0.1:9 npx vite --port <free port> ; UI_URL=http://localhost:<port>/ node scripts/test-phone-shell-ui.mjs
 // "Failed to load resource" console lines are the absent API of that convention and are counted apart, not as errors. SHOTS=<dir> saves screenshots.
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 import { chromium } from 'playwright';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033/';
@@ -28,6 +29,7 @@ async function open(browser, w, h, hash) {
   const errs = [], net = [];
   pg.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   pg.on('console', (m) => { if (m.type() !== 'error') return; if (/^Failed to load resource/.test(m.text())) net.push(m.text()); else errs.push('console: ' + m.text().slice(0, 200)); });
+  await seedReturningPlanner(pg);
   await pg.goto(BASE + hash, { waitUntil: 'load' });
   await pg.waitForSelector(T('ws-host'), { timeout: 30000 });
   await settle(pg, 1500);
@@ -181,10 +183,12 @@ async function wide(browser, w, h) {
   check(!m.phone && !(await pg.$('.ph-tabs')) && !(await pg.$('.ph-btn')), `${tag} no phone mark, no tab bar, no phone buttons`, JSON.stringify(m));
   const mw = await pg.evaluate(() => getComputedStyle(document.querySelector('.app-root')).minWidth);
   check(mw === '1024px', `${tag} root keeps its 1024 px floor`, mw);
-  const row = await box(pg, '.gtop .gt-row'), tabs = await box(pg, '.gtop .gt-tabs'), rb = await box(pg, '.gtop .rb-row'), logo = await box(pg, T('brand-logo'));
+  const row = await box(pg, '.gtop .gt-row'), tabs = await box(pg, '.gtop .gt-tabs'), rb = await box(pg, '.gtop .rb-row'), logo = await box(pg, T('brand-logo')), extras = await box(pg, '.gtop .hdr-right-extras');
   const pad = await pg.evaluate(() => getComputedStyle(document.querySelector('.gtop .gt-row')).paddingLeft);
-  check(row && row.y === 0 && row.h === 46 && row.w === Math.max(w, 1024) && logo && logo.x === 12 && pad !== '44px', `${tag} header top row as before`, row && `y${row.y} h${row.h} w${row.w}, logo x${logo && logo.x}, padding-left ${pad}`);
-  check(!!(tabs && tabs.shown && tabs.y === 46 && rb && rb.shown), `${tag} groups and ribbon shown`, tabs && `groups y${tabs.y}, ribbon ${rb && rb.shown}`);
+  check(row && row.y === 0 && row.w === Math.max(w, 1024) && logo?.shown && logo.x === 8 && pad === '8px'
+    && extras?.shown && logo.b <= extras.y && extras.x === logo.x && extras.r === row.r - 8
+    && row.b - extras.b === 4, `${tag} desktop title row wraps its controls under the logo without phone insets`, JSON.stringify({ row, logo, extras, pad }));
+  check(!!(tabs?.shown && tabs.y === row?.b && rb?.shown && rb.y === tabs.b), `${tag} groups and ribbon follow the actual desktop title row without overlap`, JSON.stringify({ tabs, rb }));
   const parts = [];
   for (const s of ['.ws-rail', T('ws-status'), '.hdr-mode-box']) if (!(await shown(pg, s))) parts.push(s);
   check(!parts.length, `${tag} rail, status bar and mode switch shown`, parts.join(' ') || 'all shown');

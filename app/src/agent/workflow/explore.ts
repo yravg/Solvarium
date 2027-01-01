@@ -7,7 +7,7 @@
 //   whatIfFromText(project, text)          -> { levers, name, describe } or { levers: null, reason }   one sentence, rules (no model)
 //   findSolutions(project, levers, { seed = 1, n = 24, budget = 150 })
 //                                          -> [{ finish (working days), calendarDays, cost, order, holds }]  n distinct schedules; every
-//                                             order replays identically through airl(solutionProject(project, levers, sol), sol.order)
+//                                             order replays identically through detachedSchedule.level(solutionProject(project, levers, sol), sol.order)
 //   exploreScenarios(project, whatIfs, opts) -> { base, scenarios: [{ id, name, describe, solutions, best, range: { days, cost } }] }
 //   compareSolutions(a, b)                 -> { days, calendarDays, cost }   b against a (negative = sooner / cheaper)
 //   solutionProject(project, levers, sol) -> the project one solution was scored on (what-if + its held-back starts)
@@ -22,7 +22,7 @@
 //
 // Cost: a project that carries its own rates (a resource rate or dayCost) is scored as the ALICE what-if is (direct + engine costs).
 // A project with none gets the synthetic table below, applied the same way to every scenario so the comparison is fair.
-import { airl, makeOrder, computeCosts, createOptimizer, mulberry32, solveCPM } from '../../engine/engine.js';
+import { detachedSchedule } from '../scheduleApi.ts';
 import { requireAgentWasm, requireAgentWasmNullable, wasmAgentExplore } from '../../engine/agentWasmBridge.ts';
 import { whatIf } from '../../analysis/alice/whatIf.ts';
 import { saturateCaps } from '../../analysis/saturateLock.ts';
@@ -114,7 +114,7 @@ export function applyLevers(project: any, levers: any = {}) {
 
 /** cost of one levelled result: the project's own rates when it has them, else the synthetic table. */
 function costOf(p: any, res: any): number {
-  if (p.explore.own) return r2(costReport(p, res).total.direct + computeCosts(p, res).total);
+  if (p.explore.own) return r2(costReport(p, res).total.direct + detachedSchedule.costs(p, res).total);
   const ot = p.explore.ot || {}, rates = p.explore.rate || {}, cal = p.calendars[p.defaultCal];
   let c = SYNTHETIC.overheadDay * res.makespanWd;
   for (const r of p.resources) {
@@ -137,19 +137,19 @@ const shape = (p: any, sol: any) => {
   return Object.keys(h).length ? { ...q, activities: q.activities.map((a: any) => (h[a.id] != null ? { ...a, cstr: { type: 'SNET', day: h[a.id] } } : a)) } : q;
 };
 
-/** the what-if project with a solution's crews and held-back starts (start-no-earlier-than day per activity) set; replay: airl(solutionProject(...), sol.order). */
+/** the what-if project with a solution's crews and held-back starts (start-no-earlier-than day per activity) set; replay: detachedSchedule.level(solutionProject(...), sol.order). */
 export const solutionProject = (project: any, levers: any, sol: any) => shape(applyLevers(project, levers).project, sol);
 
 /** the plan Apply saves: the solution's crew durations and dates on the project, without the explorer's labour-crew pool, its state or the doubled
  *  horizon. Where the pool held an activity back, a start-no-earlier-than on its solution start keeps the date (the pool itself is not a
  *  resource of the project). */
 export function savedPlan(project: any, levers: any, sol: any) {
-  const q = solutionProject(project, levers, sol), want: any = airl(q, sol.order);
+  const q = solutionProject(project, levers, sol), want: any = detachedSchedule.level(q, sol.order);
   if (!want.ok) throw new Error('the solution does not replay');
   const { explore, ...p } = q;
   const plain = { ...p, horizon: Math.max(project.horizon || 0, want.makespan), resources: p.resources.filter((r: any) => r.id !== LAB),
     activities: p.activities.map((a: any) => { if (!a.req || a.req[LAB] == null) return a; const { [LAB]: _, ...req } = a.req; return { ...a, req }; }) };
-  const cpm: any = solveCPM(plain), hard = (a: any) => a.cstr && a.cstr.type && a.cstr.type !== 'SNET';
+  const cpm: any = detachedSchedule.cpm(plain), hard = (a: any) => a.cstr && a.cstr.type && a.cstr.type !== 'SNET';
   return { ...plain, activities: plain.activities.map((a: any) => (want.S[a.id] > cpm.ES[a.id] && !hard(a) ? { ...a, cstr: { type: 'SNET', day: want.S[a.id] } } : a)) };
 }
 
@@ -162,22 +162,22 @@ const RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];
  */
 export function* solutionStream(project: any, levers: any = {}, { seed = 1, budget = 150 }: { seed?: number; budget?: number } = {}): Generator<any> {
   const { project: p } = applyLevers(project, levers);
-  if (!solveCPM(p).ok) return;
-  const rnd = mulberry32(seed), cids = p.explore.crewIds || [], cap = Math.min(MAX_CREW, p.explore.gangCap || 1), nom = Math.min(NOMINAL, cap), seen = new Set();
+  if (!detachedSchedule.cpm(p).ok) return;
+  const rnd = detachedSchedule.randomFromSeed(seed), cids = p.explore.crewIds || [], cap = Math.min(MAX_CREW, p.explore.gangCap || 1), nom = Math.min(NOMINAL, cap), seen = new Set();
   const iters = Math.max(10, Math.min(budget, 40));
   const make = (crews: Record<string, number>, how: string, amp = 0) => { try { return build(crews, how, amp); } catch { return null; } }; // an optimizer that finds no plan inside the horizon is no solution
   const build = (crews: Record<string, number>, how: string, amp: number) => {
-    const q0 = withCrews(p, crews), cq: any = solveCPM(q0);
+    const q0 = withCrews(p, crews), cq: any = detachedSchedule.cpm(q0);
     if (!cq.ok) return null;
     let order: any;
-    if (how === 'opt') { const opt: any = createOptimizer(q0, { objective: 'time', seed, iters }); for (let i = 0; i < iters && i < (opt.total ?? iters); i++) opt.step(); order = opt.best.order; }
-    else order = makeOrder(q0, how, seed, cq);
+    if (how === 'opt') { const opt: any = detachedSchedule.optimizer(q0, { objective: 'time', seed, iters }); for (let i = 0; i < iters && i < (opt.total ?? iters); i++) opt.step(); order = opt.best.order; }
+    else order = detachedSchedule.order(q0, how, seed, cq);
     let holds: Record<string, number> = {}, q = q0;
     if (amp) {
-      const f: any = airl(q0, order), a = amp * cq.makespan;
+      const f: any = detachedSchedule.level(q0, order), a = amp * cq.makespan;
       if (f.ok) { for (const x of q0.activities) if (x.dur > 0 && rnd() < 0.3) holds[x.id] = Math.floor(f.S[x.id] + rnd() * a); q = shape(p, { crews, holds }); }
     }
-    const res: any = airl(q, order);
+    const res: any = detachedSchedule.level(q, order);
     if (!res.ok) return null;
     const cost = costOf(q, res), key = res.makespan + '|' + cost;
     if (seen.has(key)) return null;
@@ -206,7 +206,7 @@ export function findSolutions(project: any, levers: any = {}, { seed = 1, n = 24
 
 /** one solution replayed: start day per activity, peak gangs and a crew histogram over `span` days (for Compare Solutions). */
 export function solutionDetail(project: any, levers: any, sol: any, buckets = 12, span?: number) {
-  const res: any = airl(solutionProject(project, levers, sol), sol.order);
+  const res: any = detachedSchedule.level(solutionProject(project, levers, sol), sol.order);
   return { S: res.S, makespan: res.makespan, peak: peakCrews(res), hist: crewHist(res, buckets, span ?? res.makespan) };
 }
 
@@ -248,7 +248,7 @@ export function planWhatIfs(project: any, pack: any = null) {
   const front = (sols: any[]) => sols.filter(s => !sols.some(o => o.calendarDays <= s.calendarDays && o.cost <= s.cost && (o.calendarDays < s.calendarDays || o.cost < s.cost)))
     .map(s => s.calendarDays + '/' + s.cost).sort().join(',');
   const plan = (lv: any) => { const q = applyLevers(project, lv).project;
-    return { res: airl(q, makeOrder(q, 'LST')), sig: front(findSolutions(project, lv, { n: 8, budget: 20 })) }; };
+    return { res: detachedSchedule.level(q, detachedSchedule.order(q, 'LST')), sig: front(findSolutions(project, lv, { n: 8, budget: 20 })) }; };
   const base = plan({}), binds = (lv: any) => plan(lv).sig !== base.sig;
   for (const r of used) {
     const k = kindOf(r, pack), name = r.name || r.id;

@@ -21,7 +21,7 @@ const BOQ = { boq: { file: 'Road BoQ.csv', sheet: 'CSV', rows: read.rows.length 
 
 // the road generated inside the page through the dev server's modules (F195 / F196 open on a fresh harness page)
 const GEN = async (b) => {
-  const G = await import('/src/analysis/gen/generate.js'), T = await import('/src/analysis/gen/template.js'), M = await import('/src/analysis/gen/methodology.js');
+  const G = await import('/src/analysis/gen/generate.ts'), T = await import('/src/analysis/gen/template.ts'), M = await import('/src/analysis/gen/methodology.ts');
   const api = window.__wsApi, items = M.fromCostItems(M.costItemList(b.scope, b.costItems)), meth = { id: 'road', name: 'Road', items, links: items.slice(1).map((x, i) => ({ pred: items[i].id, succ: x.id, type: 'FS', lag: 0 })) };
   api.setExt('F186', b, 'BoQ');
   api.setExt('F194', { methodologies: [meth], templates: [{ id: 't1', name: 'Road by section', methodology: 'road', rules: [{ kind: 'zone', set: 'section' }, { kind: 'meth', level: 2 }] }] }, 'library');
@@ -39,7 +39,7 @@ const browser = await chromium.launch();
 for (const scheme of ['light', 'dark']) {
   console.log(scheme);
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 900 }, colorScheme: scheme });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* storage off */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* storage off */ } });
   const pg = await ctx.newPage(), errors = [];
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
