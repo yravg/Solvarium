@@ -126,6 +126,29 @@ for (const { code } of LOCALES) {
   }
 }
 
+// 4. UX-015: the role-card tips tell the truth about what selecting a role delivers.
+//    The reviewed EN/ID copy is pinned here, and every other locale must carry its own translation
+//    (no silent fallback to the English sentence, and the false "Starts with ... training schedule"
+//    promise never returns to a reviewed table).
+const PINNED_ROLE_TIPS = {
+  en: 'A plain-English Simple workspace; the guided start-here checklist loads the clean-room MeuPredio practice schedule.',
+  id: 'Ruang kerja Simple dengan istilah yang mudah dipahami; daftar Start Here memuat jadwal latihan MeuPredio.',
+};
+{
+  const tipTables = { en };
+  for (const { code } of LOCALES) {
+    if (code === 'en') continue;
+    const tb = TABLES[code] || (LOADERS[code] ? await loadTable(code, LOADERS[code]) : null);
+    if (tb) tipTables[code] = tb;
+  }
+  for (const { code } of LOCALES) {
+    const tip = tipTables[code] && tipTables[code]['ws.ph.onb_role_new_tip'];
+    ok(typeof tip === 'string' && tip.trim() !== '', `${code}: the new-role tip is defined in its own table`);
+    if (PINNED_ROLE_TIPS[code]) ok(tip === PINNED_ROLE_TIPS[code], `${code}: the new-role tip pins the truthful copy (UX-015)`);
+    else ok(typeof tip === 'string' && tip !== PINNED_ROLE_TIPS.en, `${code}: the new-role tip is translated, not the English copy`);
+  }
+}
+
 setLocale('en');
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

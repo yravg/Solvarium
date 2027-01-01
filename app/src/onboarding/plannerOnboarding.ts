@@ -10,7 +10,7 @@ export const PLANNER_ROLES = [
     label: 'New to scheduling',
     short: 'New planner',
     badge: 'Plain English',
-    tip: 'Starts with the clean-room MeuPredio training schedule and plain-English terms.',
+    tip: 'A plain-English Simple workspace; the guided start-here checklist loads the clean-room MeuPredio practice schedule.',
     recommendedTour: 'home',
   },
   {
