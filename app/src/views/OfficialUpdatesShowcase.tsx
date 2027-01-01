@@ -389,7 +389,13 @@ export default function OfficialUpdatesShowcase({ app, variant = 'home', onAskSk
           gap: 8,
         }}
       >
-        {digest.cards.map((card) => (
+        {digest.cards.map((card) => {
+          // UX-012: the digest can show up to four cards on one screen, so a bare "Try showcase" / "Spotlight tour"
+          // name would be announced identically from every seat. Each CTA now composes its own card title into the
+          // accessible name and tooltip; the visible label stays plain.
+          const tryName = (card.hasLiveRlDemo ? tr('ws.wn.sc_live_lab') : tr('ws.wn.sc_try')) + (card.title ? ': ' + card.title : '');
+          const tourName = tr('ws.wn.sc_tour_one') + (card.title ? ': ' + card.title : '');
+          return (
           <div
             key={card.id}
             data-testid={'showcase-card-' + card.id}
@@ -454,6 +460,8 @@ export default function OfficialUpdatesShowcase({ app, variant = 'home', onAskSk
                 type="button"
                 className="btn sm primary"
                 data-testid={'showcase-try-' + card.id}
+                title={tryName}
+                aria-label={tryName}
                 onClick={() => openEntryDirect(card)}
               >
                 {card.hasLiveRlDemo ? tr('ws.wn.sc_live_lab') : tr('ws.wn.sc_try')}
@@ -462,13 +470,16 @@ export default function OfficialUpdatesShowcase({ app, variant = 'home', onAskSk
                 type="button"
                 className="btn sm ghost"
                 data-testid={'showcase-tour-' + card.id}
+                title={tourName}
+                aria-label={tourName}
                 onClick={() => launchTour([card.entry])}
               >
                 {tr('ws.wn.sc_tour_one')}
               </button>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {showRlLab ? <RcpspRlLiveShowcase app={app} /> : null}

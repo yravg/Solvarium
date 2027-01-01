@@ -381,4 +381,31 @@ test('ribbon view-group buttons qualify their names with their seat (UX-012)', (
   }
 });
 
+// UX-012: the updates digest can show four cards on one screen, so every "Try showcase" / "Spotlight tour" CTA
+// announced the same bare generic name (measured live: two x4 groups on one screen, both languages).
+// Each card now composes its own title into the announced name and tooltip; the visible label stays plain.
+test('showcase card CTAs qualify their accessible name with the card title (UX-012)', () => {
+  const src = fs.readFileSync(path.join(SRC, 'views/OfficialUpdatesShowcase.tsx'), 'utf8');
+  // the qualified forms compose the base word with the card title before either button renders
+  const tryLine = (src.match(/const tryName = ([^\n]+)/) || [])[1] || '';
+  const tourLine = (src.match(/const tourName = ([^\n]+)/) || [])[1] || '';
+  assert.ok(tryLine.includes("tr('ws.wn.sc_live_lab')") && tryLine.includes("tr('ws.wn.sc_try')") && tryLine.includes('card.title'), 'the try CTA must compose its base word with the card title');
+  assert.ok(tourLine.includes("tr('ws.wn.sc_tour_one')") && tourLine.includes('card.title'), 'the tour CTA must compose its base word with the card title');
+  // both buttons wire the qualified form into the announced name AND the tooltip
+  for (const n of ['tryName', 'tourName']) {
+    assert.ok(src.includes(`title={${n}}`) && src.includes(`aria-label={${n}}`), `${n} must set both title and aria-label`);
+  }
+  // no showcase CTA may keep a bare generic accessible name: the visible text stays the plain translation call
+  assert.ok(!/<button[^>]*data-testid=\{'showcase-(?:try|tour)-' \+ card\.id\}\s*\n\s*onClick/.test(src), 'showcase CTAs must declare their composed name before the click handler');
+  // behavioural uniqueness of the base words per language: the three vocabularies never collide, so titles alone
+  // separate the eight seats on a full digest screen
+  const wn = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/whatsnew.json'), 'utf8'));
+  for (const loc of ['en', 'id']) {
+    const t = (loc, k) => ((wn[loc] || {})[k]) || '';
+    const base = [t(loc, 'ws.wn.sc_try'), t(loc, 'ws.wn.sc_tour_one'), t(loc, 'ws.wn.sc_live_lab')];
+    assert.equal(new Set(base).size, 3, `${loc}: the three showcase CTA base words must be different`);
+    for (const b of base) assert.ok(b && !/[:(]/.test(b), `${loc}: visible CTA labels stay plain base words`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
