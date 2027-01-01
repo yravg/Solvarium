@@ -6,6 +6,7 @@
 import { chromium } from 'playwright';
 
 import { openTab, activeTab } from './nav-lib.mjs';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.SHOT_DIR || '';
 let fails = 0;
@@ -15,11 +16,13 @@ const shot = (pg, n) => (SHOTS ? pg.screenshot({ path: SHOTS + '/ws-w1-' + n + '
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
 const pg = await ctx.newPage();
+await seedReturningPlanner(pg);
 const errors = [];
 pg.on('pageerror', e => { if (!/chunk missing/.test(e.message)) errors.push(e.message); }); // the F98 probe fails on purpose (React dev reports caught errors)
-await pg.goto(BASE);
+await pg.goto(new URL('/demo#p=DEMO-RIV&tab=gantt', BASE).href);
 await pg.waitForSelector('.gtop');
 await pg.waitForSelector('[data-testid="ws-status"]', { timeout: 30000 });
+await pg.getByTestId('gt-row-A2').waitFor();
 // the four-panel frame docks the navigator and inspector beside the centre and leaves the window zones too narrow for the half / dock geometry below: close both panels
 await pg.evaluate(async () => { const P = (await import('/src/workspace/logic/panels.js')).getPanels(); P.patch('nav', { open: false }); P.patch('insp', { open: false }); });
 
@@ -39,10 +42,18 @@ async function dragTitleTo(k, tx, ty, during) {
   await pg.waitForTimeout(150);
 }
 const rectOf = async (k) => win(k).boundingBox();
+const viewMenu = pg.getByTestId('oe-menu-view');
+const optionE = await viewMenu.isVisible();
+const view = async () => {
+  if (optionE) await viewMenu.press('ArrowDown');
+  else await pg.getByTestId('ws-view-toggle').click();
+  await pg.getByTestId(optionE ? 'oe-dropdown-view' : 'ws-view-menu').waitFor();
+};
+const viewItem = (current, legacy) => pg.getByTestId(optionE ? current : legacy);
 
 try {
   // ---- U01 opens from the header, lists everything, searches ----
-  await pg.click('[data-testid="ws-view-toggle"]'); await pg.click('[data-testid="ws-pw-open"]');
+  await view(); await viewItem('oe-item-f-U01', 'ws-pw-open').click();
   await pg.waitForSelector('[data-testid="pw"]');
   ok(await win('U01').getAttribute('role') === 'dialog' && await win('U01').getAttribute('data-mode') === 'float', 'header button opens the Project Window as a floating window');
   ok(await pg.locator('[data-testid^="pw-cat-"]').count() === 17, '17 groups');
@@ -190,12 +201,12 @@ try {
   await shot(pg, '06-rail-pin');
 
   // ---- View menu + status bar (F02) ----
-  await pg.click('[data-testid="ws-view-toggle"]');
-  ok(await pg.isVisible('[data-testid="ws-view-menu"]') && await pg.locator('[data-testid="ws-view-open:U01"]').count() === 1, 'View menu lists the open windows');
+  await view();
+  ok(await viewItem('oe-item-view-win-U01', 'ws-view-open:U01').isVisible(), 'View menu lists the open windows');
   await shot(pg, '07-view-menu');
-  await pg.click('[data-testid="ws-view-panel:status"]');
+  await viewItem('oe-item-view-p-status', 'ws-view-panel:status').click();
   ok(!(await pg.isVisible('[data-testid="ws-status"]')) && await pg.isVisible('[data-testid="app-version"]'), 'View > Status bar hides the status bar (version strip stays)');
-  await pg.click('[data-testid="ws-view-toggle"]'); await pg.click('[data-testid="ws-view-panel:status"]');
+  await view(); await viewItem('oe-item-view-p-status', 'ws-view-panel:status').click();
   ok(await pg.isVisible('[data-testid="ws-status"]') && /selected/.test(await pg.innerText('[data-testid="ws-sb-sel"]')), 'and shows it again with the selection count');
   ok(/There are \d+ activities in the project/.test(await pg.title()), 'window title carries the activity count: ' + await pg.title());
 
@@ -234,7 +245,11 @@ try {
   }
 
   // ---- Reset layout from the View menu; Projects home button ----
-  await pg.click('[data-testid="ws-view-toggle"]'); await pg.click('[data-testid="ws-view-reset"]');
+  await view();
+  if (optionE) {
+    await pg.getByTestId('oe-item-f-U02').click();
+    await pg.getByTestId('wm-reset').click();
+  } else await pg.getByTestId('ws-view-reset').click();
   ok(!(await pg.locator('[data-testid^="ws-win-"]').count()), 'Reset layout closes every window');
   await openTab(pg, 'Projects');
   await pg.click('[data-testid="projects-pw-open"]');
@@ -244,6 +259,28 @@ try {
   ok(await activeTab(pg) === 'Dashboard', 'F6 cycles to the next view');
 
   // ---- a saved project version: code [version] in the status bar and the window title, clean after opening ----
+  // The public demo intentionally bypasses the unsaved guard. Exercise the guard on the local desk with an unsaved dataset.
+  await pg.goto(new URL('/#tab=gantt', BASE).href);
+  await pg.getByTestId('ws-status').waitFor();
+  await pg.evaluate(() => window.__wsApp.wsCloseProject());
+  await openTab(pg, 'Gantt');
+  await pg.getByTestId('gt-row-A2').waitFor();
+  await pg.waitForFunction(() => {
+    const app = window.__wsApp;
+    return app.state.ready && app.state.datasetKey === 'construction' && !app.projActive() && !app.wsDirty();
+  });
+  const edit = await pg.evaluate(() => {
+    const app = window.__wsApp;
+    const project = structuredClone(app.project);
+    const activity = project.activities.find(row => row.id === 'A2');
+    const previous = activity.dur;
+    activity.dur += 1;
+    const { ok, error } = app.wsCommit(project, 'Test unsaved activity duration');
+    return { ok, error, previous };
+  });
+  ok(edit.ok, 'a real duration edit is accepted in the unsaved dataset' + (edit.error ? ': ' + edit.error : ''));
+  await pg.waitForFunction(previous => window.__wsApp.project.activities.find(row => row.id === 'A2')?.dur === previous + 1, edit.previous);
+  await pg.locator('[data-testid="ws-sb-dirty"][data-dirty="1"]').waitFor();
   await openTab(pg, 'Projects');
   if (await win('U01').count()) await pg.click('[data-testid="ws-close-U01"]'); // the floating Project Window from the step above covers the project cards
   // the demo dataset has unsaved edits (above): opening a copy of another project asks first, before anything is created (F02 SP-04-10)
