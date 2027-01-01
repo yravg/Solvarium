@@ -325,6 +325,16 @@ export async function crawl(url, { log = () => {} } = {}) {
   await narrative.click({ timeout: 5000 }).catch(miss('Riverside Reports narrative tab'));
   await p.getByTestId('narrative').waitFor({ timeout: 2500 }).catch(miss('Riverside Reports narrative controls'));
   await collect('Riverside sample > Reports > Draft narrative');
+  await p.evaluate(() => new Promise(resolve => {
+    window.__wsApp.setState(s => ({ sub: { ...s.sub, reports: 'monthly' }, menu: null }), resolve);
+  }));
+  await p.getByTestId('fx-monthly-mip').waitFor({ timeout: 4000 }).catch(miss('Riverside Monthly report'));
+  await collect('Riverside sample > Reports > Monthly');
+
+  await p.evaluate(() => window.__wsApp.wsOpen('F36', { kind: 'baseline' }));
+  await p.getByTestId('ws-win-F36').getByTestId('f36-open-f05').waitFor({ timeout: 4000 }).catch(miss('Riverside F36 without baseline'));
+  await collect('Riverside sample > F36 without baseline');
+  await alive();
 
   await openTab(p, 'Dashboard').catch(miss('Riverside Dashboard navigation'));
   const dashMore = p.getByTestId('dash-more');
