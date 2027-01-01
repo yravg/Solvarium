@@ -115,10 +115,10 @@ export const COMMAND_REGISTRY: CommandDef[] = [
   navScreen('screen:F07', 'F07', 'Gantt Layout & Bars (F07)', ['Bar Styles', 'Bars Setup', 'P6 Bars', 'MSP Bar Styles', 'Spider Gantt Setup'], undefined, 'Gantt'),
   navScreen('screen:F08', 'F08', 'Calendars & Workweeks (F08)', ['Working Time', 'Shift Calendar', 'P6 Calendars', 'MSP Change Working Time', 'Spider Calendars'], undefined, 'Scheduling'),
   navScreen('screen:F10', 'F10', 'Calculation Log & Schedule Report (F10)', ['Schedule Log', 'F9 Log', 'P6 Schedule Log', 'MSP Schedule Report', 'Spider Calculation Protocol'], undefined, 'Scheduling'),
-  navScreen('screen:F12', 'F12', 'Import Schedule File (F12)', ['Import XER', 'Import XML', 'Import MPP', 'Import SPRJ', 'P6 Import', 'MSP Open XML', 'Spider Import'], 'Ctrl+O', 'File'),
+  navScreen('screen:F12', 'F12', 'Export Schedule Package (F12)', ['Export XER', 'Export XML', 'Export SLV', 'P6 Export', 'MSP Save As XML', 'Spider Export'], 'Ctrl+Shift+E', 'File'),
   navScreen('screen:F14', 'F14', 'Schedule Print & Reports Setup (F14)', ['Page Setup', 'Print Preview', 'P6 Print Setup', 'MSP Print', 'Spider Print Layout'], 'Ctrl+P', 'File'),
   navScreen('screen:F15', 'F15', 'Resource Dictionary & Table (F15)', ['Resource Sheet', 'Crew List', 'P6 Resources', 'MSP Resource Sheet', 'Spider Resources Table'], undefined, 'Navigation'),
-  navScreen('screen:F16', 'F16', 'Export Schedule Package (F16)', ['Export XER', 'Export XML', 'Export SLV', 'P6 Export', 'MSP Save As XML', 'Spider Export'], 'Ctrl+Shift+E', 'File'),
+  navScreen('screen:F16', 'F16', 'Import Schedule File (F16)', ['Import XER', 'Import XML', 'Import MPP', 'Import SPRJ', 'P6 Import', 'MSP Open XML', 'Spider Import'], 'Ctrl+O', 'File'),
   navScreen('screen:F17', 'F17', 'Resource Leveling & Profile (F17)', ['Level Resources', 'Resource Usage Profile', 'P6 Level Resources', 'MSP Level All', 'Spider Resource Scheduling'], 'Shift+F9', 'Scheduling'),
   navScreen('screen:F18', 'F18', 'Leveling Rules & Priorities (F18)', ['Leveling Options', 'Priority Rules', 'P6 Leveling Priorities', 'MSP Leveling Options', 'Spider Optimization Rules'], undefined, 'Scheduling'),
   navScreen('screen:F21', 'F21', 'WBS & Phases Structure (F21)', ['Work Breakdown Structure', 'Outline', 'P6 WBS', 'MSP Summary Tasks', 'Spider Phases'], undefined, 'Navigation'),
@@ -171,7 +171,7 @@ export const COMMAND_REGISTRY: CommandDef[] = [
     aliases: ['Open File', 'Load XER', 'Primavera XER', 'MS Project XML', 'MSP MPP', 'Spider SPRJ', 'Excel Import'],
     execute: (ctx) => {
       emitEvent('ops-open-import');
-      openF(ctx, 'F12');
+      openF(ctx, 'F16');
     },
   },
   {
@@ -181,7 +181,7 @@ export const COMMAND_REGISTRY: CommandDef[] = [
     aliases: ['Save XER', 'P6 Export XER', 'Primavera Exchange'],
     execute: (ctx) => {
       if (ctx.app && typeof ctx.app.onExport === 'function') ctx.app.onExport('xer');
-      else openF(ctx, 'F16');
+      else openF(ctx, 'F12');
     },
   },
   {
@@ -191,7 +191,7 @@ export const COMMAND_REGISTRY: CommandDef[] = [
     aliases: ['MSP Export', 'Save MSPDI', 'Microsoft Project XML'],
     execute: (ctx) => {
       if (ctx.app && typeof ctx.app.onExport === 'function') ctx.app.onExport('mspdi');
-      else openF(ctx, 'F16');
+      else openF(ctx, 'F12');
     },
   },
   {
@@ -201,7 +201,7 @@ export const COMMAND_REGISTRY: CommandDef[] = [
     aliases: ['Save SLV', 'SLV1 Archive', 'Lossless Backup', 'Project Package'],
     execute: (ctx) => {
       if (ctx.app && typeof ctx.app.onExport === 'function') ctx.app.onExport('slv');
-      else openF(ctx, 'F16');
+      else openF(ctx, 'F12');
     },
   },
   {
@@ -211,7 +211,7 @@ export const COMMAND_REGISTRY: CommandDef[] = [
     aliases: ['Export Spreadsheet', 'Excel Schedule', 'P6 Export Excel', 'MSP Export Excel', 'Spider Excel'],
     execute: (ctx) => {
       if (ctx.app && typeof ctx.app.onExport === 'function') ctx.app.onExport('xlsx');
-      else openF(ctx, 'F16');
+      else openF(ctx, 'F12');
     },
   },
   {
