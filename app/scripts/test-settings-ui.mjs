@@ -198,6 +198,15 @@ try {
   ok(await page.getAttribute(tid('models-tab-conn'), 'aria-current') === 'page' && await page.isVisible(tid('hub-panel-models')),
     '#tab=models opens the floating window on Models (F215)');
   ok(await page.isVisible(tid('hub-providers-list')) && await page.isVisible(tid('aic-fallback')), 'Models shows providers list and fallback order');
+  const specialist = 'schedule-analyst';
+  await page.getByTestId('agent-mention-' + specialist).click();
+  await page.getByTestId('settings-back').click();
+  const drawer = page.getByTestId('agent-drawer');
+  const chat = drawer.getByTestId('chat-input');
+  await chat.waitFor();
+  await page.waitForFunction((id) => document.querySelector('[data-testid="agent-drawer"] [data-testid="chat-input"]')?.value === '@' + id + ' ', specialist);
+  ok(await chat.inputValue() === '@' + specialist + ' ', 'Models Mention reaches the visible Schedule Chat composer after leaving Settings');
+  await drawer.getByRole('button', { name: 'Close Skedy', exact: true }).click();
 
   await page.goto(BASE + '/#tab=home');
   await page.reload();

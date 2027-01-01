@@ -172,7 +172,7 @@ function DryRunDiffCard({ diff, status, onApply, onDiscard }: any) {
   );
 }
 
-export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock, initialPrompt = '' }: any) {
+export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock, initialPrompt = '', mention, onMentionApplied }: any) {
   useLocale();
   const [providers, setProviders] = React.useState(DEFAULT_HUB_PROVIDERS);
   const [providerId, setProviderId] = React.useState('ollama');
@@ -201,6 +201,13 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
   const [diffStatus, setDiffStatus] = React.useState<any>({});
   const abortRef: any = React.useRef(null);
   const inputRef: any = React.useRef(null);
+
+  React.useEffect(() => {
+    if (!mention) return;
+    setInput(mention);
+    inputRef.current?.focus();
+    onMentionApplied();
+  }, [mention, onMentionApplied]);
 
   const project: any = (app && app.project) || null;
   const rawSel: any = app && app.state && app.state.selection;
