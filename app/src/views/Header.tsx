@@ -474,7 +474,18 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
   </>;
   React.useEffect(() => { if (!tree && app && app.wsClose) app.wsClose('U13'); }, [tree]);
   const wsKey = app && app.wsProjectKey ? app.wsProjectKey() : '';
-  React.useEffect(() => { if (!tree || !app || !app.wsOpen) return undefined; const open = () => app.wsOpen('U13'), t = setTimeout(open, 0); window.addEventListener('schedmate:navmode', open); return () => { clearTimeout(t); window.removeEventListener('schedmate:navmode', open); }; }, [tree, wsKey]);
+  const workspaceReady = app?.state?.ready;
+  React.useEffect(() => {
+    if (!tree || !workspaceReady || !app?.wsOpen) return undefined;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const open = () => { if (active) app.wsOpen('U13'); };
+    void Promise.resolve(app.whenStorageReady?.()).then(() => {
+      if (active) timer = setTimeout(open, 0);
+    });
+    window.addEventListener('schedmate:navmode', open);
+    return () => { active = false; clearTimeout(timer); window.removeEventListener('schedmate:navmode', open); };
+  }, [tree, workspaceReady, wsKey]);
   const nk = (v.kpis || []).find((k: any) => k.action), nl = nk ? nk.action.label : '';
   const nextLevel = nl === 'Level now', nextOpt = nl === 'Optimize', nextAsk = !!nk && !nextLevel && !nextOpt;
   const lv = v.spider && v.spider.level && v.spider.level.available ? v.spider.level : null;
