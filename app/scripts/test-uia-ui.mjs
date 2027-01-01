@@ -412,6 +412,11 @@ if (run('A04')) {
   // F28 sheet
   const ps = await page(); await openT(ps, 'F28', 'f28');
   const shortcutText = async (pg, id) => (await text(pg, id)).replace(/\bOpt(?=\+)/g, 'Alt');
+  const altXSelected = async () => {
+    const row = ps.getByTestId('f28-row-48');
+    return await row.getByTestId('f28-detail-btn-48').getAttribute('aria-pressed') === 'true' &&
+      /^(Alt|Opt)\+X$/.test(await row.locator('kbd').first().innerText());
+  };
   const rowStatus = (n) => ps.locator(sel('f28-row-' + n)).getAttribute('data-status');
   eq(await rowStatus(5), 'built', 'row 5 (F4 Import from text) is built');
   eq([await rowStatus(48), await rowStatus(38)], ['na', 'na'], 'Alt+X and Shift+Alt+1 are not applicable');
@@ -429,7 +434,7 @@ if (run('A04')) {
   await click(ps, 'f28-tab-map'); await click(ps, 'f28-open-map');
   ok(await has(ps, 'wq-overlay'), 'the Shortcut map tab opens the shortcut overlay'); await ps.keyboard.press('Escape');
   await click(ps, 'f28-tab-keys');
-  ok(/Selected: Alt\+X/i.test(await shortcutText(ps, 'f28-detail')) && /Bind to Close project/.test(await text(ps, 'f28-detail')), 'the sheet opens with the Close project shortcut selected');
+  ok(await altXSelected() && await ps.getByTestId('f28-bind-x').isEnabled(), 'the sheet opens with the Close project shortcut selected');
   // F4 detail
   await click(ps, 'f28-detail-btn-5');
   ok(/Selected: F4/i.test(await text(ps, 'f28-detail')) && /Built/.test(await text(ps, 'f28-detail-status')), 'row 5 detail: ' + await text(ps, 'f28-detail-status'));
@@ -440,7 +445,7 @@ if (run('A04')) {
   ok(await ps.isDisabled(sel('f28-level-btn')) && /Level selected phases/.test(await text(ps, 'f28-level-btn')), 'the disabled Level selected phases control is drawn');
   // Alt+X option
   await click(ps, 'f28-detail-btn-48');
-  ok(/Selected: Alt\+X/i.test(await shortcutText(ps, 'f28-detail')) && /Exit/.test(await text(ps, 'f28-detail-action')) && /nothing to exit/.test(await text(ps, 'f28-detail-why')), 'Alt+X detail: ' + await text(ps, 'f28-detail-why'));
+  ok(await altXSelected() && /Exit/.test(await text(ps, 'f28-detail-action')) && /nothing to exit/.test(await text(ps, 'f28-detail-why')), 'Alt+X detail: ' + await text(ps, 'f28-detail-why'));
   ok(/Unbound, so a user binding in F50 will not clash/.test(await text(ps, 'f28-detail-here')) && /Off until the owner chooses/.test(await text(ps, 'f28-x-state')), 'unbound, option off');
   ok(/ASSUMED/.test(await text(ps, 'f28-detail')), 'the owner option carries the ASSUMED badge');
   ok(!(await ps.isDisabled(sel('f28-bind-x'))) && /Bind to Close project/.test(await text(ps, 'f28-bind-x')), 'Bind to Close project is available');
@@ -515,10 +520,12 @@ if (run('A05')) {
   const openHelp = async () => { if (!(await pm.locator(sel('rb-menus-menu')).count())) await pm.click(sel('rb-menus-btn')); await pm.hover(sel('bar-help')); await pm.waitForSelector(sel('bar-menu-help')); };
   await openHelp();
   const labels = await pm.locator(sel('bar-menu-help') + ' [role="menuitem"]').allInnerTexts();
-  eq(labels.slice(0, 5).map(s => s.replace(/\s+/g, ' ').trim().replace(/ NEW.*$/, '')), ['Help', 'Hotkeys', 'API description', "What's new", 'Support'], 'Help menu: the four new entries follow Help');
-  ok(labels.length === 12 && /Glossary/.test(labels[7]) && /About/.test(labels[11]), 'the F102 tour entry, Community (F174) and the five that were there are still listed: ' + labels.length + ' entries');
+  eq(labels.slice(3, 8).map(s => s.replace(/\s+/g, ' ').trim().replace(/ NEW.*$/, '')), ['Help', 'Hotkeys', 'API description', "What's new", 'Support'], 'Help menu: the four reference entries follow Help after the planner guides');
+  ok(labels.length === 15 && /Glossary/.test(labels[10]) && /About/.test(labels[14]) &&
+    await pm.getByTestId('bar-item-hp:tour').isVisible() && await pm.getByTestId('bar-item-f:F174').isVisible(),
+  'the F102 tour, Community, and existing reference entries are listed: ' + labels.length + ' entries');
   await click(pm, 'bar-item-hp:news');
-  await pm.waitForTimeout(400);
+  await pm.getByTestId('f92-news').waitFor();
   ok(await has(pm, 'ws-win-F92') && await has(pm, 'f92-news'), "What's new opens the Help pages window on its page");
   ok(/Version /.test(await text(pm, 'f92-news-ver')) && await has(pm, 'f92-wn-window') && await has(pm, 'f92-wn-print') && await has(pm, 'f92-wn-hotkeys'), 'it lists the three highlights');
   await openHelp(); await click(pm, 'bar-item-hp:support');
@@ -540,7 +547,12 @@ if (run('A05')) {
   await openT(pg, 'F92', 'f92');
   ok(await has(pg, 'f92-hotkeys'), 'the window opens on Hotkeys by default');
   eq(await pg.locator('[data-testid^="f92-hk-"]').count(), 6, 'six rows in the short list');
-  ok(/F9/.test(await text(pg, 'f92-hk-cpm')) && /CPM scheduling/.test(await text(pg, 'f92-hk-cpm')) && /Ctrl\+Z.*Ctrl\+Y.*Undo \/ redo/.test(await text(pg, 'f92-hk-undo')) && /Ctrl\+Shift\+P.*Command palette/.test(await text(pg, 'f92-hk-palette')), 'keys and actions as drawn');
+  const modifier = await pg.evaluate(() => /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent) ? 'Cmd' : 'Ctrl');
+  const helpKeys = (id) => pg.getByTestId('f92-hk-' + id).locator('kbd').allTextContents();
+  eq(await helpKeys('cpm'), ['F9'], 'Help lists the CPM shortcut');
+  eq(await helpKeys('undo'), [modifier + '+Z', modifier + '+Y'], 'Help lists the platform shortcuts for undo and redo');
+  eq(await helpKeys('palette'), [modifier + '+Shift+P'], 'Help lists the platform shortcut for the command palette');
+  ok(/CPM scheduling/.test(await text(pg, 'f92-hk-cpm')) && /Undo \/ redo/.test(await text(pg, 'f92-hk-undo')) && /Command palette/.test(await text(pg, 'f92-hk-palette')), 'the corresponding Help rows name the CPM, undo and redo, and palette actions');
   ok(/Open the full sheet \(F28\)/.test(await text(pg, 'f92-open-f28')), 'the link to the full sheet');
   await click(pg, 'f92-tab-api');
   eq(await pg.locator('[data-testid^="f92-api-open-"]').count(), 3, 'API description: three sources');
