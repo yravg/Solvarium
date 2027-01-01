@@ -41,7 +41,7 @@ html {
   .an .kpi .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* Status bar: a cell shows whole or not at all, only the project name ellipsises. The least useful cells go first. */
-  .ws-status { overflow: hidden; }
+  .ws-status { overflow: auto hidden; }
   .ws-status > .it { flex: none; }
   .ws-status > [data-testid="ws-sb-project"] { flex: 0 1 auto; min-width: 140px; }
   .ws-status > [data-testid="ws-sb-dirty"][data-dirty="0"] { display: none; } /* the save state already sits in the top strip */
