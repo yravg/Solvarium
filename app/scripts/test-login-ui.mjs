@@ -50,6 +50,7 @@ try {
 
   console.log('The gate on opening');
   const p2 = await start();
+  await home(p2);
   await p2.click(sel('f74-demo')); await p2.waitForSelector(sel('f74-user-u1'));
   await p2.selectOption(sel('f74-pw-user'), 'u2'); await p2.fill(sel('f74-pw-in'), 'correct horse'); await p2.click(sel('f74-pw-set'));
   await p2.waitForFunction(() => /Set/.test((document.querySelector('[data-testid="f74-pass-u2"]') || {}).innerText || ''));
@@ -85,6 +86,7 @@ try {
   await p2.click(sel('login-submit'));
   await p2.waitForSelector(sel('login-row'));
   eq((await p2.innerText(sel('login-who'))).replace(/\s+/g, ' '), 'Chen Wei · Viewer', 'Chen Wei signs in by name (no passphrase set)');
+  await p2.waitForSelector(sel('viewer-banner'));
   ok(await p2.locator(sel('viewer-banner')).count() === 1, 'a viewer gets the existing read-only banner');
   eq((await p2.innerText(sel('viewer-banner'))).replace(/\s+/g, ' ').trim(), 'Signed in as Chen Wei (Viewer). Changes are off.', 'it names the signed-in viewer');
   ok(await p2.locator(sel('viewer-banner') + ' svg').count() === 1, 'with the lock');
@@ -110,6 +112,7 @@ try {
   await openProject(p2); await p2.waitForSelector(sel('login-gate'));
   await p2.click(sel('login-viewer'));
   await p2.waitForSelector(sel('login-row'));
+  await p2.waitForSelector(sel('viewer-banner'));
   ok(/Viewer \(not signed in\)/.test(await p2.innerText(sel('login-who'))) && await p2.locator(sel('viewer-banner')).count() === 1, 'Open as viewer opens read-only');
   ok(/You are a viewer/.test(await p2.innerText(sel('viewer-banner'))), 'with the anonymous banner, no name');
   eq(await p2.evaluate(() => window.__wsApi.role()), 'viewer', 'and writes are refused');
@@ -133,6 +136,7 @@ try {
 
   console.log('Admin recovery and the F74 form');
   const p3 = await start();
+  await home(p3);
   await p3.click(sel('f74-demo')); await p3.waitForSelector(sel('f74-user-u1'));
   await p3.selectOption(sel('f74-by'), 'u2'); // acting as a planner
   ok(await p3.isDisabled(sel('f74-pw-set')) && await p3.isDisabled(sel('f74-pw-in')), 'only an Admin sets a passphrase: the form is off for a planner');
