@@ -336,4 +336,38 @@ test('timescale controls qualify their accessible name with their seat (UX-012)'
   }
 });
 
+// UX-012: the ribbon view-group buttons announced the same bare mode words as the chart-toolbar chips
+// (measured live: "Materials" and "Gantt" shared names across two surfaces on one Gantt screen). Each seat now
+// composes its "(ribbon)" qualifier into the announced name while the visible label stays plain via short().
+test('ribbon view-group buttons qualify their names with their seat (UX-012)', () => {
+  const tables = {
+    a11y: JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/a11y.json'), 'utf8')),
+    w2: JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/w2.json'), 'utf8')),
+  };
+  for (const loc of ['en', 'id']) {
+    const v = (tables.a11y[loc] || {})['ws.gt.q_rib'];
+    assert.ok(v, `${loc}: ws.gt.q_rib missing from a11y.json`);
+    assert.match(v, /ribbon/i, `${loc}: the view-group qualifier must name its seat`);
+    assert.notStrictEqual(v, (tables.a11y[loc] || {})['ws.gt.q_mode'], `${loc}: the ribbon-view and chart-mode qualifiers must differ`);
+  }
+  // every view-group seat composes the qualifier through the shared builder; the bare word may not survive unqualified
+  const rbSrc = fs.readFileSync(path.join(SRC, 'workspace/logic/ribbon.ts'), 'utf8');
+  assert.ok(rbSrc.includes("const qual = ' ' + t('ws.gt.q_rib');"), 'the view-group seats must compose the seat qualifier into the announced name');
+  assert.ok(rbSrc.includes('label: shown + qual') && rbSrc.includes('tip: plain + qual'), 'both the announced name and the title carry the qualified form');
+  assert.ok(!rbSrc.includes('tip: label, act: { do: \'gantt-view\''), 'no view-group seat may keep the bare generic accessible name');
+  // behavioural uniqueness: the four view-group seats announce four different names per language, distinct from the chart chips
+  const t = (loc, file, key) => (tables[file][loc] || {})[key];
+  for (const loc of ['en', 'id']) {
+    const q = t(loc, 'a11y', 'ws.gt.q_rib');
+    const rib = [
+      t(loc, 'w2', 'ws.rb.gv_act'), t(loc, 'w2', 'ws.rb.gv_res'),
+      t(loc, 'a11y', 'ws.gt.mode_tl'), t(loc, 'a11y', 'ws.gt.mode_mat'),
+    ].map(w => w + ' ' + q);
+    assert.equal(new Set(rib).size, 4, `${loc}: the four view-group seats must announce four different names`);
+    const chips = [t(loc, 'a11y', 'ws.gt.mode_act'), t(loc, 'a11y', 'ws.gt.mode_res'), t(loc, 'a11y', 'ws.gt.mode_tl'), t(loc, 'a11y', 'ws.gt.mode_mat')]
+      .map(w => w + ' ' + t(loc, 'a11y', 'ws.gt.q_mode'));
+    for (const r of rib) assert.ok(!chips.includes(r), `${loc}: the ribbon-view and chart-mode names must never collide`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

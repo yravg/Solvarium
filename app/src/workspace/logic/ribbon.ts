@@ -168,8 +168,12 @@ export function ribbonModel(gid?: any, ctx?: any, tabs?: any) {
       return { key: spec, label, icon: c, tip: label + ' (' + hint + ')', hint, act: { do: 'calc', cmd: c }, testid: 'bar-tb-calc-' + c, ...calcOff(ctx) };
     }
     if (spec.startsWith('gv:')) {
-      const v = spec.slice(3), label = v === 'mat' ? t('ws.gt.mode_mat') : t('ws.bar.gantt_' + (v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'act'));
-      return { key: spec, label: v === 'tl' || v === 'mat' ? label : t('ws.rb.gv_' + v), icon: v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'gantt', tip: label, act: { do: 'gantt-view', view: v }, testid: 'rb-gv-' + v };
+      // UX-012: the view-group seats announced the same bare mode words as the chart-toolbar chips - the announced
+      // name carries the seat qualifier while the visible label stays the plain one (short() drops the tail).
+      const v = spec.slice(3), plain = v === 'mat' ? t('ws.gt.mode_mat') : t('ws.bar.gantt_' + (v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'act'));
+      const shown = v === 'tl' || v === 'mat' ? plain : t('ws.rb.gv_' + v);
+      const qual = ' ' + t('ws.gt.q_rib');
+      return { key: spec, label: shown + qual, icon: v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'gantt', tip: plain + qual, act: { do: 'gantt-view', view: v }, testid: 'rb-gv-' + v };
     }
     if (spec.startsWith('an:')) { // the mock's Analyse toolbar: each button opens the screen that does the job (label, glyph, action)
       const k = spec.slice(3), [icon, act] = (AN as Record<string, any>)[k];
