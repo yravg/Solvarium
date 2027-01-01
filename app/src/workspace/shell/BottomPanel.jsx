@@ -89,6 +89,7 @@ function Dock({ app, P, st, runs }) {
   try { logN = app.histInfo ? app.histInfo().count | 0 : 0; notesN = I.notesOf(app.wsApi().ext('U05'), '_project').length; } catch (e) { bestEffort('history or notes not ready')(e); }
   // the one selected activity: the selection strip and the counts on Predecessors / Successors / Assignments
   const ids = selectedIds(app), f = ids.length === 1 ? activityFacts(app, ids[0]) : null, a = f && f.a, links = a ? I.linkRows(app.project, a.id) : null;
+  const selectionHint = ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none');
   const cnt = a ? { pred: links.preds.length, succ: links.succs.length, assign: Object.keys(a.req || {}).length } : {};
   const badges = (k) => <TabBadges id={k} pc={pc} cnt={cnt} />;
   const counts = { problems: pc.error + pc.warn ? tr('ws.bp.tt_problems', { e: pc.error, w: pc.warn }) : '', resources: over ? tr(over === 1 ? 'ws.bp.tt_over_1' : 'ws.bp.tt_over', { n: over }) : '', log: logN ? tr(logN === 1 ? 'ws.bp.tt_log_1' : 'ws.bp.tt_log', { n: logN }) : '', notes: notesN ? tr(notesN === 1 ? 'ws.bp.tt_notes_1' : 'ws.bp.tt_notes', { n: notesN }) : '' };
@@ -141,7 +142,7 @@ function Dock({ app, P, st, runs }) {
             <span className="aid">{a.id}</span><span className="nm">{a.name}</span>
             <span className="kv"><b>{a.dur} {I.bpUnit(app, app.unit())}</b> {'·'} {f.start} {'→'} {f.finish} {'·'} <b>{I.pctOf(a)}%</b> {tr('ws.bp.sel_complete')} {'·'} {tr('ws.bp.sel_pred', { n: cnt.pred })} {'·'} {tr('ws.bp.sel_succ', { n: cnt.succ })} {'·'} {tr('ws.bp.sel_res', { n: cnt.assign })}</span>
           </>
-        ) : <span className="kv">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</span>}
+        ) : <span className="kv" title={selectionHint}>{selectionHint}</span>}
         <span className="sp" />
         {SNAPS.map(s => <button type="button" key={s} className="ibt" title={tr('ws.bp.snap', { n: s })} aria-label={tr('ws.bp.snap', { n: s })} data-testid={'bp-snap-' + s} onClick={() => setH(Math.round(hostH() * s / 100))}>{s}</button>)}
         <button type="button" className={'ibt' + (st.max ? ' on' : '')} title={st.max ? tr('ws.win.restore') : tr('ws.win.maximise')} aria-label={st.max ? tr('ws.win.restore') : tr('ws.win.maximise')} data-testid="bp-max" onClick={() => P.patch('bottom', { max: !st.max })}><G n={st.max ? 'restore' : 'max'} s={14} /></button>
