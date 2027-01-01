@@ -571,6 +571,7 @@ export function WbsTemplatePanel({
   const [projName, setProjName] = React.useState('');
   const [filter, setFilter] = React.useState('');
   const [showAll, setShowAll] = React.useState(false);
+  const canEditRows = !ro && !meta;
 
   React.useEffect(() => {
     setProjName(String(cur.name || cur.code || 'Rule Book WBS Project'));
@@ -732,6 +733,15 @@ export function WbsTemplatePanel({
         >
           Create Project from Template
         </Btn>
+        {!meta ? (
+          <Btn
+            onClick={() => api.open('F103', { source: 'book:' + cur.code, table: cur.kind })}
+            disabled={ro || !rows.length}
+            data-testid="f48-typed-transfer"
+          >
+            {api.t('ws.dt.b_transfer')}
+          </Btn>
+        ) : null}
         <span className="c4-grow" />
         <label className="f48-rb-field">
           Filter WBS codes
@@ -764,11 +774,15 @@ export function WbsTemplatePanel({
               const code = String(cells.CODE ?? r.key ?? '');
               const name = String(cells.NAME ?? '');
               const parent = String(cells.PARENT ?? '');
+              const edit = (field: string, value: string) => (
+                <Txt value={value} onChange={(next) => upd((book) => NB.setCell(book, r.key, field, next))}
+                  width={field === 'NAME' ? 160 : 80} testid={'f48-cell-' + rows.indexOf(r) + '-' + field} />
+              );
               return (
                 <tr key={code + '-' + i} data-testid={'f48-typed-row-' + i}>
-                  <td className="c4-mono"><b>{code}</b></td>
-                  <td>{name}</td>
-                  <td className="c4-mono c4-muted">{parent || '—'}</td>
+                  <td className="c4-mono">{canEditRows ? edit('CODE', code) : <b>{code}</b>}</td>
+                  <td>{canEditRows ? edit('NAME', name) : name}</td>
+                  <td className="c4-mono c4-muted">{canEditRows ? edit('PARENT', parent) : (parent || '—')}</td>
                   <td>
                     <SourceBadge
                       sourceKind={r.sourceKind || cur.sourceKind}
