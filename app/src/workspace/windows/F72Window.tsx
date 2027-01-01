@@ -396,7 +396,7 @@ export default function F72Window({ api, props }: WinWindowProps) {
                 <thead><tr><th style={th}>{t('ws.f72.colour')}</th><th style={th}>{t('ws.f72.value')}</th><th style={th}>{t('ws.f72.acts')}</th><th style={th}>{t('ws.f72.line')}</th></tr></thead>
                 <tbody>{model ? model.series.map((s: any) => (
                   <tr key={s.value} data-testid={'f72-series-' + s.value}>
-                    <td style={td}><input type="color" data-testid={'f72-scolor-' + s.value} value={s.color.toLowerCase()} disabled={viewer} onChange={(e: any) => setStyle(s.value, { color: e.target.value })} style={{ width: 28, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} /></td>
+                    <td style={td}><input type="color" data-testid={'f72-scolor-' + s.value} value={s.color.toLowerCase()} disabled={viewer} onChange={(e: any) => setStyle(s.value, { color: e.target.value })} style={{ width: 48, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} /></td>
                     <td style={td}>{s.value}</td><td style={td}>{s.count}</td>
                     <td style={td}><select style={inputStyle} data-testid={'f72-sline-' + s.value} value={s.line} disabled={viewer} onChange={(e: any) => setStyle(s.value, { line: e.target.value })}>{LINE_FORMS.map((l: any) => <option key={l} value={l}>{t('ws.f52.line_' + l)}</option>)}</select></td>
                   </tr>)) : null}</tbody>

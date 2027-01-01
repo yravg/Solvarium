@@ -466,7 +466,10 @@ export default function F09Window({ api, props }: WinWindowProps) {
                     return (
                       <td key={c.id} className={cls} role="gridcell" aria-colindex={colIndex(i)} tabIndex={cur.r === ri ? 0 : -1} data-cur={cur.r === ri ? '1' : undefined}
                         aria-label={U('a2_group', { name: x.name, n: x.count, state: x.closed ? U('a2_closed') : U('a2_open') })} style={{ ...sty, paddingLeft: 8 + x.depth * 14, cursor: 'pointer', fontWeight: 600 }} onMouseDown={() => { setCur({ r: ri, c: cur.c }); toggleGroup(x.path); }}>
-                        {x.closed ? '+ ' : '− '}{x.name}<span className="c01-muted" style={{ fontWeight: 400 }}> · {T('n_rows', { n: x.count })}</span>
+                        <span style={{ display: 'flex', alignItems: 'baseline', gap: 4, minWidth: 0 }}>
+                          <span title={x.name} style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.closed ? '+ ' : '− '}{x.name}</span>
+                          <span className="c01-muted" style={{ flexShrink: 0, fontWeight: 400 }}>· {T('n_rows', { n: x.count })}</span>
+                        </span>
                       </td>
                     );
                   }

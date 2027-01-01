@@ -49,6 +49,9 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--sp-2, 8px);
 }
+@container wspane (max-width: 700px) {
+  [data-screen="F210"] .p6w2-grid2 { grid-template-columns: minmax(0, 1fr); }
+}
 .p6w2-card {
   background: var(--surface);
   border: 1px solid var(--line);
