@@ -180,4 +180,14 @@ if ((readFileSync(new URL('../src/state/agentChat.ts', import.meta.url), 'utf8')
   }
   ok(a.agentExamples().join(' ').includes('#B') && !/#J\d/.test(a.agentExamples().join(' ')), 'agentExamples names the open project ids');
 } else console.log('answers: agentChat.js hook not in yet (WF-T03 diff), chat-turn checks skipped');
+
+// NULLG-01: reviewText never prints a raw null score; an unscored set gets plain wording.
+const rvt = (dcma) => AN.reviewText({ name: 'Syn', rev: 'Update 1', dataDate: '05/07/2024', startDate: '2024-07-01', versions: 2,
+  size: { acts: 4, milestones: 1, rels: 3, resources: 0, complete: 1, active: 1 },
+  critical: { ids: ['B'], span: 3, unit: 'd' }, finish: '05/07/2024', finishCd: 0, dcma, openEnds: [] });
+ok(/score 87\.5\/100/.test(rvt({ label: 'DCMA 14', score: 87.5, pass: 7, warn: 1, fail: 0, top: [] })), 'a scored set still renders its number unchanged');
+const rNull = rvt({ label: 'DCMA 14', score: null, pass: 0, warn: 0, fail: 0, top: [] });
+ok(/not scored: no check produced a result/.test(rNull) && !/\bnull\b/.test(rNull), 'a null score renders "not scored", never the raw token', rNull.split('\n')[2]);
+const rUndef = rvt({ label: 'DCMA 14', pass: 0, warn: 0, fail: 0, top: [] });
+ok(/not scored: no check produced a result/.test(rUndef) && !/undefined/.test(rUndef), 'an undefined score renders the same plain wording');
 console.log(`answers: ${n} checks passed`);

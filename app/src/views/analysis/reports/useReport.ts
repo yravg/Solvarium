@@ -6,6 +6,7 @@ import { detCost } from '../../../analysis/risk/jcl.ts';
 import { registerStore } from '../../../analysis/risk/register.ts';
 import { ratesStore } from '../../../analysis/risk/exposure.ts';
 import { scheduleOf } from '../../../analysis/quality/schedule.ts';
+import { activeScheme } from '../../../analysis/quality/schemeStore.ts';
 import { loadLibrary } from '../../../analysis/quality/benchmark.ts';
 import { loadAssurance } from '../../../analysis/quality/dcma14.ts';
 import { baseOf, inputsFor } from '../../../analysis/timecost/model.ts';
@@ -108,7 +109,7 @@ export function useReport(ctx: Record<string, any>): ReportModel {
       const finishId = sc ? sc.sinkId : null;
       ld = ldContext({ inputs: inputsFor(baseOf(ctx)), reg: eot, finishId, rates: cid && api ? ratesStore(api, cid).rates() : null });
     } catch { ld = null; }
-    const F = facts(ctx.E, ctx.project, ctx.startDate, prev?.id === prevCut?.id ? prev : null, { ld });
+    const F = facts(ctx.E, ctx.project, ctx.startDate, prev?.id === prevCut?.id ? prev : null, { ld, scheme: activeScheme(ctx), opts: ctx.healthOpts || {} });
     if (!F.ok) return { real, st, meta, cuts, cid, error: F.error, who };
     const runFacts = (res: Record<string, any> | null) => {
       if (!res?.stamp?.sched || res.cancelled || isReportRiskStale(ctx, res)) return null;

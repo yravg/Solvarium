@@ -21,6 +21,8 @@ export interface OptionECustomizeModalProps {
   defaultButtons: ReadonlyArray<OptionEToolbarButton>;
   features: ReadonlyArray<OptionEFeatureDescriptor>;
   menu?: OptionEMenuGroup;
+  shortcuts?: ReadonlyArray<string>;
+  onToggleShortcut?: (fid: string) => void;
   onChange: (next: OptionECustomPrefs) => void;
   onClose: () => void;
 }
@@ -31,6 +33,8 @@ export default function OptionECustomizeModal({
   defaultButtons,
   features,
   menu,
+  shortcuts,
+  onToggleShortcut,
   onChange,
   onClose,
 }: OptionECustomizeModalProps) {
@@ -109,7 +113,7 @@ export default function OptionECustomizeModal({
             </div>
           </div>
           <div>
-            <div className="oe-tbar-glbl" style={{ marginBottom: 6 }}>Pin Any F-Number Screen to Toolbar</div>
+            <div className="oe-tbar-glbl" style={{ marginBottom: 6 }}>{onToggleShortcut ? `Shortcuts on the ${menu ? menu.label + ' ' : ''}toolbar` : 'Pin Any F-Number Screen to Toolbar'}</div>
             <input
               type="search"
               className="oe-cust-search"
@@ -120,14 +124,14 @@ export default function OptionECustomizeModal({
             />
             <div className="oe-cust-list" style={{ marginTop: 6 }}>
               {filteredFeatures.map((f) => {
-                const pinned = prefs.pinnedFids.includes(f.id);
+                const pinned = onToggleShortcut ? !!(shortcuts && shortcuts.includes(f.id)) : prefs.pinnedFids.includes(f.id);
                 return (
                   <label key={f.id} className="oe-cust-chk">
                     <input
                       type="checkbox"
                       checked={pinned}
                       data-testid={`oe-cust-pin-${f.id}`}
-                      onChange={() => onChange(togglePinnedFeature(prefs, f.id))}
+                      onChange={() => (onToggleShortcut ? onToggleShortcut(f.id) : onChange(togglePinnedFeature(prefs, f.id)))}
                     />
                     <span className="oe-drop-hint">{f.id}</span>
                     <span className="oe-drop-lbl">{f.name}</span>

@@ -14,6 +14,7 @@ import { currentMode } from '../workspace/logic/modes.js';
 import { readPlannerOnboarding } from '../onboarding/plannerOnboarding.ts';
 import { getPanels } from '../workspace/logic/panels.js';
 import { fmtDayISO } from '../workspace/logic/simpleProgress.ts';
+import { moneyText } from '../util/money.ts';
 import { Select, Table, Th } from '../design/ui';
 import CoreStatusStrip from './CoreStatusStrip.tsx';
 import CalcProfileBar from './CalcProfileBar.tsx';
@@ -467,7 +468,8 @@ export default function DataTab({ v, ctx, app }: Record<string, any>) {
                 if (entry.kind === 'band') {
                   const safeBandId = entry.path.replace(/[^a-zA-Z0-9_-]+/g, '_');
                   const r = entry.roll;
-                  const costTxt = '$' + Math.round(r.totalCost).toLocaleString('en-US');
+                  // MONEY-01: band roll-up costs render through the canonical money notation (util/money.ts).
+                  const costTxt = moneyText(r.totalCost, String((projectObj && projectObj.currency) || ''));
                   const tfTxt = r.minTotalFloat != null ? `${r.minTotalFloat}d` : '—';
                   const durTxt = r.duration != null ? `${r.duration}d` : '—';
                   return (

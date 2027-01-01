@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ParallelDispatchCard from './ParallelDispatchCard.tsx';
 import { copyTextSafe, formatBlockForShare } from './chatBlockStore.ts';
+import { moneyText } from '../../util/money.ts';
 import type { ActivityDiffRow, ChatActionBlock } from './chatBlockTypes.ts';
 
 export interface ChatActionBlockProps {
@@ -24,10 +25,10 @@ function fmtSignedVal(n: unknown, suffix = ''): string {
   return `${rounded > 0 ? '+' : ''}${rounded}${suffix}`;
 }
 
+// MONEY-01: deltas render through the canonical money notation (util/money.ts); chat
+// blocks carry no currency of their own, so the code-less grouped-digit form applies.
 function fmtSignedUsd(n: unknown): string {
-  const v = Math.round(Number(n) || 0);
-  const sign = v > 0 ? '+' : (v < 0 ? '-' : '');
-  return `${sign}$${Math.abs(v).toLocaleString('en-US')}`;
+  return moneyText(Math.round(Number(n) || 0), '');
 }
 
 function fmtElapsed(ms: number): string {

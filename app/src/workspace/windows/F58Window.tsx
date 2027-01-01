@@ -6,7 +6,8 @@ import { tr } from '../../i18n/index.js';
 import * as C from '../logic/costModel.js';
 import * as G from '../logic/costCentres.ts';
 import * as M from '../logic/materials.js';
-import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Check, Txt, Sel, Err, money, download, csvOf } from './c06kit.tsx';
+import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Check, Txt, Sel, Err, download, csvOf } from './c06kit.tsx';
+import { moneyText } from '../../util/money.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 export default function F58Window({ api }: WinWindowProps) {
@@ -25,6 +26,8 @@ export default function F58Window({ api }: WinWindowProps) {
   const exCents = React.useMemo(() => G.houseACentres(exCost), [exCost]);
   const cm = example ? exCents : cents, costM = example ? exCost : cost;
   const ctx = S.ctx, project = S.project;
+  // MONEY-01: every amount on this screen carries the project's currency code - the same number never reads bare here and coded next door.
+  const money = (v: any) => moneyText(v, (project && (project as any).currency) || '£');
   const calc = React.useMemo(() => (ctx ? C.calcModel(costM, ctx, { materials: example ? null : mats }) : null), [costM, ctx, mats, example]);
   const vals = React.useMemo(() => (calc ? G.centreValues(calc, cm) : {}), [calc, cm]);
   const edit = (fn: any, label?: any) => {

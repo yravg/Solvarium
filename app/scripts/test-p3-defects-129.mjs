@@ -100,7 +100,16 @@ await check('2. Health counts agree across SolvaHealth, Export dialog, Dashboard
   const F = facts(E, p, '2024-07-01', null);
   const nar = narrative(p, { name: p.name, rev: 'Update 1', dataDate: '2024-07-01' }, F, null, null);
   const qLine = nar.sections.find(s => s.label === 'Quality').lines[0].text;
-  assert.ok(qLine.includes(`${prePass} of ${preScored} DCMA checks pass, 0 warn, ${preFail} fail, ${preNa} N/A`), `Narrative matches DCMA-14 (got: ${qLine})`);
+  // UX-003: the narrative quotes the one canonical tally clause; every listed bucket counts toward the stated total.
+  const m = qLine.match(/^Schedule quality scores ([\d.]+): ((?:\d+ (?:pass|warn|fail|N\/A|informational))(?:, \d+ (?:pass|warn|fail|N\/A|informational))*) across (\d+) DCMA checks?\.$/);
+  assert.ok(m, `Narrative quotes the canonical tally (got: ${qLine})`);
+  const listed = [...qLine.matchAll(/(\d+) (pass|warn|fail|N\/A|informational)/g)].map(x => [+x[1], x[2]]);
+  const bucket = (k) => (listed.find(([, n]) => n === k) || [0, 0])[0];
+  const statedTotal = +m[3];
+  assert.equal(listed.reduce((a, b) => a + b[0], 0), statedTotal, `Narrative buckets sum to its stated total (got: ${qLine})`);
+  assert.equal(bucket('pass'), prePass, 'Narrative pass == Export dialog pass');
+  assert.equal(bucket('fail'), preFail, 'Narrative fail == Export dialog fail');
+  assert.equal(bucket('N/A'), preNa, 'Narrative N/A == Export dialog N/A');
 });
 
 await check('3. XER import extracts project name from PROJWBS root instead of proj_short_name code', () => {

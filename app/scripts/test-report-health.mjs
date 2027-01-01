@@ -46,4 +46,44 @@ const win = readFileSync(new URL('../src/workspace/windows/F47Audience.tsx', imp
 ok(win.includes('N.deliver(A.shareNotice(rep') && win.includes('N.webhookConfig()') && win.includes('testid="f47a-share"'), 'the audience tab has Send to channels, using the user webhook config');
 ok(['s_health', 'share', 'share_tip', 'shared'].every(k => S.en['ws.f47a.' + k] && S.id['ws.f47a.' + k]), 'EN and ID strings');
 ok(!/discord\.com\/api\/webhooks\/\d{6,}/.test(win), 'no webhook URL in the source');
+
+// NULLG-01: an unscored set (zero-weight return of dcmaHealthScore, null) never prints "null" into a generated narrative.
+const Fnull = { findings: [], score: null, sum: { pass: 0, warn: 0, fail: 0 }, cpm: { TF: {}, makespan: 0 }, slipWd: null, prevLabel: null };
+const narNull = narrative({ activities: [] }, meta, Fnull, null);
+ok(/No DCMA checks could be scored on this schedule/.test(narNull.sections[0].lines[0].text), 'narrative quality section says so when nothing is scored', narNull.sections[0].lines[0].text);
+ok(!/\bnull\b/.test(JSON.stringify(narNull)), 'no raw null token anywhere in the narrative');
+ok(!/0 of 0/.test(narNull.sections[0].lines[0].text), 'no zero-denominator "0 of 0" sentence');
+const hlNull = A.healthLines(Fnull, 'rev 02');
+ok(hlNull.length === 1 && /Every schedule check passes \(0 checks, score not computed\)/.test(hlNull[0].text), 'healthLines all-pass branch guards a null score', hlNull[0] && hlNull[0].text);
+const hlNullWarn = A.healthLines({ ...Fnull, findings: [{ status: 'warn', title: 'Lags', message: 'check it' }] }, 'rev 02');
+ok(/^Schedule assurance is not scored: /.test(hlNullWarn[0].text) && !/\bnull\b/.test(JSON.stringify(hlNullWarn)), 'healthLines scores-branch guards a null score with plain wording');
+const Fnum = { ...Fnull, findings: [{ status: 'pass' }], score: 100, sum: { pass: 1, warn: 0, fail: 0 } };
+const narNum = narrative({ activities: [] }, meta, Fnum, null);
+ok(/Schedule quality scores 100: 1 pass, 0 warn, 0 fail across 1 DCMA check\./.test(narNum.sections[0].lines[0].text), 'a scored set still renders its numbers, now as the canonical tally');
+
+// UX-003: the tally clause is one shared builder (agent/dcma.js dcmaTally) quoted by every scoring surface, and the
+// buckets always sum to the stated total - the sentence can never claim "7 of 10" while listing 3 N/A beside it again.
+const D = await import('../src/agent/dcma.js');
+ok(D.dcmaTally({ pass: 7, warn: 0, fail: 3, na: 3 }) === '7 pass, 0 warn, 3 fail, 3 N/A across 13 DCMA checks', 'tally lists every bucket and states the true total', D.dcmaTally({ pass: 7, warn: 0, fail: 3, na: 3 }));
+ok(D.dcmaTally({ pass: 1, warn: 0, fail: 0, na: 0, info: 0 }) === '1 pass, 0 warn, 0 fail across 1 DCMA check', 'singular unit for a one-check set');
+ok(D.dcmaTally({ pass: 2, warn: 1, fail: 0, na: 0, info: 1 }) === '2 pass, 1 warn, 0 fail, 1 informational across 4 DCMA checks', 'informational bucket is listed too');
+const tallySentence = narrative({ activities: [] }, meta, { ...Fnull, findings: [{ status: 'pass' }, { status: 'pass' }, { status: 'pass' }, { status: 'warn' }, { status: 'fail' }, { status: 'n/c' }, { status: 'pass' }, { status: 'pass' }, { status: 'pass' }, { status: 'fail' }], score: 70, sum: {} }, null).sections[0].lines[0].text;
+const buckets = [...tallySentence.matchAll(/(\d+) (pass|warn|fail|N\/A|informational)/g)].map(m => +m[1]);
+const statedTotal = +(tallySentence.match(/across (\d+) DCMA checks?\./) || [])[1];
+ok(buckets.reduce((a, b) => a + b, 0) === statedTotal && statedTotal > 0, 'generated sentence: the listed buckets sum to the stated total (' + tallySentence + ')');
+
+// UX-003: the narrative scores the metric set the caller threads in, never a silently different saved set - chip and
+// narrative on one screen quote one number because they read one scheme (views/analysis/reports/useReport passes activeScheme).
+const pW = E.datasets.construction();
+const recorded = { name: 'Recorded', metrics: [{ code: 'LG1', weight: 1 }, { code: 'LG2', weight: 1 }, { code: 'LG3', weight: 1 }, { code: 'LG4', weight: 1 }, { code: 'FL1', weight: 1 }, { code: 'FL2', weight: 1 }, { code: 'DU1', weight: 1 }, { code: 'PR3', weight: 1 }, { code: 'RC1', weight: 1 }, { code: 'CP1', weight: 1 }, { code: 'CP2', weight: 1 }, { code: 'BL1', weight: 1 }, { code: 'BL2', weight: 1 }] };
+pW.assurance = { scheme: recorded };
+const FRec = facts(E, pW, '2024-07-01', null);
+const focused = { name: 'Focused', metrics: [{ code: 'LG1', weight: 100 }] };
+const FFoc = facts(E, pW, '2024-07-01', null, { scheme: focused });
+const recRun = D.runHealth(pW, E.solveCPM(pW), recorded), focRun = D.runHealth(pW, E.solveCPM(pW), focused);
+const rc = D.dcmaCounts(recRun), fc = D.dcmaCounts(focRun);
+ok(FRec.score === Math.round(100 * (rc.pass + 0.5 * rc.warn) / (rc.pass + rc.warn + rc.fail)), 'without a threaded scheme the version record decides, as before');
+ok(FFoc.score === Math.round(100 * (fc.pass + 0.5 * fc.warn) / (fc.pass + fc.warn + fc.fail)), 'an explicitly threaded scheme decides the score the narrative prints (the Reports screen passes the on-screen set)', `threaded ${FFoc.score} vs recorded ${FRec.score}`);
+ok(FFoc.findings.length === 1 && FFoc.findings[0].id === 'dcma-missing-logic' && FRec.findings.length > 1, 'the threaded scheme alone defines the scored set the narrative quotes')
+
 console.log('report-health: ' + n + ' checks passed');

@@ -768,6 +768,7 @@
     "test:activity-list": "node scripts/test-activity-list.mjs",
     "test:progress-sources": "node scripts/test-progress-sources.mjs",
     "test:report-health": "node scripts/test-report-health.mjs",
+    "test:money-format": "node scripts/test-money-format.mjs",
     "test:discord": "node scripts/test-discord.mjs",
     "test:mobile": "node scripts/test-mobile.mjs",
     "test:activity-comments": "node scripts/test-activity-comments.mjs",

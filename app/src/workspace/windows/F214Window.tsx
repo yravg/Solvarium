@@ -18,7 +18,7 @@ import {
 } from '../../projects/eps.ts';
 import type { WinWindowProps } from './winApi.ts';
 
-const fmtMoney: any = (n: any) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
+import { moneyText } from '../../util/money.ts';
 
 function buildCompanionProjects(activeProject: any) {
   const activeId: any = String((activeProject && (activeProject.id || activeProject.code)) || 'PRJ-ACTIVE');
@@ -77,6 +77,8 @@ function buildCompanionProjects(activeProject: any) {
 export default function F214Window({ api, props }: WinWindowProps) {
   useAppRev(api);
   const activeProject: any = api.project() || { activities: [] };
+  // MONEY-01: the one on-screen money notation (util/money.ts) - this screen labels every amount with the project's currency code.
+  const fmtMoney = (n: any) => moneyText(n, (activeProject && activeProject.currency) || '');
   const locked: any = api.role && api.role() === 'viewer';
   const [tab, setTab] = useState((props && props.tab) || 'eps');
   const [banner, setBanner] = useState('');

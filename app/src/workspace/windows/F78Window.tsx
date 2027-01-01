@@ -6,7 +6,8 @@ import * as PF from '../logic/portfolio.ts';
 import { normalizeFunding, baseCodeOf } from '../logic/finance.ts';
 import { flagLock } from '../logic/editions.js';
 import { demoLoader } from '../logic/portfolioDemo.ts';
-import { useRev, useExt, Btn, Chip, Seg, Check, Sel, Tabs, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.tsx';
+import { useRev, useExt, Btn, Chip, Seg, Check, Sel, Tabs, Err, download, csvOf, ticks, kfmt } from './c06kit.tsx';
+import { moneyText } from '../../util/money.ts';
 import type { C06Api } from './c06kit.tsx';
 
 interface ExpenseSeries {
@@ -71,7 +72,9 @@ export interface F78WindowProps {
 
 const VW = 840, VH = 126, X0 = 56, X1 = 830, BASE_MIN = 6, BOT = 104;
 
-function Chart({ t, view }: { t: (k: string, v?: Record<string, unknown>) => string; view: ExpenseView }) {
+function Chart({ t, view, cur }: { t: (k: string, v?: Record<string, unknown>) => string; view: ExpenseView; cur: string }) {
+  // MONEY-01: the chart's spoken total carries the project currency code, the one canonical notation shared by all cost screens.
+  const money0 = (v: any) => (v == null ? '–' : moneyText(Math.round(v), cur, 0));
   const s = view.series, n = s.cols.length;
   if (!n || !s.values.some(v => v !== 0)) return <p className="c6-note" data-testid="f78-chart-empty">{t('ws.exp.chart_empty')}</p>;
   const name = s.name || t('ws.exp.chart_spend'), hi = Math.max(0, ...s.values), lo = Math.min(0, ...s.values);
@@ -131,6 +134,8 @@ export default function F78Window({ api }: F78WindowProps) {
   const view = useMemo<ExpenseView>(() => PX.expenses(reads, { basis: eff, period, shifts, convert: cv }) as ExpenseView, [reads, eff, period, shifts, opt.convert, api.ext('F64')]); // eslint-disable-line react-hooks/exhaustive-deps
   const planIn = prog ? [prog.sharedLevelling ? 'levelling' : 'links', ...(prog.sharedLevelling && prog.levelMode === 'activity' ? ['activity'] : []), ...(prog.sharedMaterials ? ['materials'] : []), ...(prog.sharedFinancing ? ['financing'] : [])].map(k => t('ws.exp.in_' + k)).join(', ') : '';
   const cur = (project && project.currency) || '£';
+  // MONEY-01: every amount on this screen carries the project currency code - the one canonical notation shared by all cost screens.
+  const money0 = (v: any) => (v == null ? '–' : moneyText(Math.round(v), cur, 0));
   const toggle = (code: string) => setOpen(s => { const n = new Set(s); if (n.has(code)) n.delete(code); else n.add(code); return n; });
   const exportCsv = () => { if (!view.empty) download(api, 'expenses-by-centre-' + eff + '-' + period + '.csv', csvOf(PX.expensesCsv(view))); };
   const failed = view.members.filter(m => m.status === 'failed');
@@ -204,7 +209,7 @@ export default function F78Window({ api }: F78WindowProps) {
               })}
             </tbody></table></div>
           <h4 className="c6-h" data-testid="f78-chart-title">{t('ws.exp.chart_title_pf', { name: view.series.name || t('ws.exp.chart_spend'), period: t('ws.exp.p_' + period).toLowerCase(), cur: opt.convert ? base : cur })}</h4>
-          <Chart t={t} view={view} />
+          <Chart t={t} view={view} cur={cur} />
           {derivedRows.length && last ? <p className="c6-note" data-testid="f78-foot-derived">{t('ws.exp.foot_derived', { defs: derivedRows.map(defOf).join('; '), total: money0(last.total) })}</p> : null}
           <p className="c6-note">{opt.convert ? t('ws.exp.note_converted', { base }) : t('ws.exp.note_currency')} {t('ws.exp.note_match')}</p>
         </>}

@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useMemo, useReducer, useState } from 're
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
 import './c06.css';
-import { makeCtx, fmtMoney, r2 } from '../logic/ctx.js';
+import { makeCtx, r2 } from '../logic/ctx.js';
+import { moneyText } from '../../util/money.ts';
 import strings from '../../i18n/ws/c06.strings.json' with { type: 'json' };
 
 // the c06 strings load with the windows (not with the main chunk): register them in the English and Indonesian tables before the first render
@@ -191,8 +192,10 @@ export function DateCell({ value, onCommit, disabled, testid, label, width }: Da
   return <input className="c6-in" style={width ? { width } : undefined} type="date" aria-label={label} value={value || ''} disabled={disabled} data-testid={testid} onChange={e => { if (e.target.value) onCommit(e.target.value); }} />;
 }
 
-export const money = (v: number | null | undefined): string => fmtMoney(v, 2);
-export const money0 = (v: number | null | undefined): string => (v == null ? '–' : fmtMoney(Math.round(v), 0));
+// MONEY-01: the one on-screen money notation (util/money.ts); an optional currency label rides along when the surface knows the
+// project's code, so the same amount reads the same on every screen ('USD 563,504.00', never a bare unlabelled number next to a coded one).
+export const money = (v: number | null | undefined, cur = ''): string => moneyText(v, cur);
+export const money0 = (v: number | null | undefined, cur = ''): string => (v == null ? '–' : moneyText(Math.round(v), cur, 0));
 export { r2 };
 
 export interface ErrProps { text?: string | null; testid?: string; }

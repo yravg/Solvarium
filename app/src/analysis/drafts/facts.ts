@@ -16,7 +16,7 @@ import { finishDayOf, actFinishDay } from '../../util/finishDay.js';
 import { runUpdate, NEAR_WD } from '../../agent/update/periodUpdate.ts';
 import { lookahead } from '../lookahead/lookahead.ts';
 import { evaCompute } from '../../workspace/logic/eva.ts';
-import { runHealth, dcmaSummary, dcmaHealthScore } from '../../agent/dcma.js';
+import { runHealth, dcmaCounts, dcmaHealthScore } from '../../agent/dcma.js';
 import { isoAddDays } from '../../util/dates.ts';
 
 export interface DraftActivityPred {
@@ -137,8 +137,12 @@ export interface DraftEvmFacts {
 }
 
 export interface DraftHealthFacts {
+  pass: number;
+  warn: number;
+  fail: number;
+  na: number;
+  info: number;
   score: number | null;
-  checks: number;
   fails: Array<{ title: string; n: number }>;
   [key: string]: unknown;
 }
@@ -315,8 +319,9 @@ export function draftFacts(input: DraftFactsInput = {}): DraftFactsResult {
     const f = safeRun(() => runHealth(C.project, C.cpm, null));
     if (Array.isArray(f) && f.length) {
       const items = f as Array<{ status: string; title: string; ids?: string[] }>;
-      const s = dcmaSummary(items) as Record<string, unknown>;
-      health = { ...s, score: dcmaHealthScore(items), checks: items.filter(x => ['pass', 'warn', 'fail'].includes(x.status)).length, fails: items.filter(x => x.status === 'fail').map(x => ({ title: x.title, n: (x.ids || []).length })) };
+      // UX-003 tally family: the facts carry every bucket in full (pass, warn, fail, N/A, informational), so each wording
+      // surface quotes the one canonical clause whose buckets always sum to the stated total - no denominator hides a bucket.
+      health = { ...dcmaCounts(items), score: dcmaHealthScore(items), fails: items.filter(x => x.status === 'fail').map(x => ({ title: x.title, n: (x.ids || []).length })) };
     }
     else missing.push('health');
   }

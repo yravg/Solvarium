@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildCalendarWeekLoad, compareMitigations } from '../../workspace/logic/simpleMitigation.ts';
+import { moneyText } from '../../util/money.ts';
 import { L } from './simpleLabels.ts';
 import './simple-workflows.css';
 
@@ -17,10 +18,10 @@ export interface SimpleResourcesTabProps {
   onAskSkedy?: (cmd: string, context: string) => void;
 }
 
-function fmtCostDelta(n: unknown): string {
-  const v = Math.round(Number(n || 0));
-  if (v === 0) return '$0';
-  return (v > 0 ? '+$' : '-$') + Math.abs(v).toLocaleString('en-US');
+// MONEY-01: cost deltas render through the canonical money notation (util/money.ts)
+// - the project's currency code labels the amount, grouped digits, fixed decimals.
+function fmtCostDelta(n: unknown, cur: string): string {
+  return moneyText(n == null || Number(n) === 0 ? 0 : +Number(n), cur);
 }
 
 export default function SimpleResourcesTab({
@@ -28,6 +29,8 @@ export default function SimpleResourcesTab({
   onUpdateCap, onAssignResource, onLevelWasm, onApplyLeveled, onUndo, onAskSkedy,
 }: SimpleResourcesTabProps) {
   const resources: any[] = (project && project.resources) || [];
+  // MONEY-01: canonical money notation keyed on the project's currency code.
+  const cur = String((project && (project as any).currency) || '');
   const acts: any[] = (project && project.activities) || [];
   const [selRes, setSelRes] = useState<string>(resources[0] ? resources[0].id : '');
   const [selWeek, setSelWeek] = useState<any>(null);
@@ -215,7 +218,7 @@ export default function SimpleResourcesTab({
                   </span>
                 </div>
                 <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-2)' }}>
-                  {`Finish ${mitigation.optionAddCrew.finishISO} · ${mitigation.optionAddCrew.overloadsAfter} overloads · Est. ${fmtCostDelta(mitigation.optionAddCrew.estCostDelta)}`}
+                  {`Finish ${mitigation.optionAddCrew.finishISO} · ${mitigation.optionAddCrew.overloadsAfter} overloads · Est. ${fmtCostDelta(mitigation.optionAddCrew.estCostDelta, cur)}`}
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button

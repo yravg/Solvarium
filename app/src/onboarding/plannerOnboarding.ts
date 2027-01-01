@@ -95,6 +95,7 @@ export interface PlannerOnboardingState {
   welcomeDismissed: boolean;
   checklistOpen: boolean;
   checklistMinimized: boolean;
+  pillHidden: boolean;
   done: Record<string, string>;
   toursDone: Record<string, string>;
   updatedAt: string | null;
@@ -124,6 +125,7 @@ export function blankPlannerOnboarding(): PlannerOnboardingState {
     welcomeDismissed: false,
     checklistOpen: true,
     checklistMinimized: false,
+    pillHidden: false,
     done: {},
     toursDone: {},
     updatedAt: null,
@@ -142,6 +144,7 @@ export function readPlannerOnboarding(st: OnboardingStorage | null = defaultStor
       ...base,
       ...parsed,
       role: VALID_ROLES.has(parsed.role) ? parsed.role : null,
+      pillHidden: !!parsed.pillHidden,
       done: parsed.done && typeof parsed.done === 'object' ? { ...parsed.done } : {},
       toursDone: parsed.toursDone && typeof parsed.toursDone === 'object' ? { ...parsed.toursDone } : {},
     };
@@ -170,6 +173,7 @@ export function setPlannerRole(role: string, { st = defaultStore() }: { st?: Onb
     welcomeDismissed: true,
     checklistOpen: true,
     checklistMinimized: false,
+    pillHidden: false,
   }, st);
 }
 
@@ -204,12 +208,17 @@ export function dismissPlannerWelcome({ st = defaultStore() }: { st?: Onboarding
 
 export function reopenPlannerWelcome({ st = defaultStore() }: { st?: OnboardingStorage | null } = {}): PlannerOnboardingState {
   const cur = readPlannerOnboarding(st);
-  return writePlannerOnboarding({ ...cur, welcomeDismissed: false, checklistOpen: true, checklistMinimized: false }, st);
+  return writePlannerOnboarding({ ...cur, welcomeDismissed: false, checklistOpen: true, checklistMinimized: false, pillHidden: false }, st);
 }
 
 export function setChecklistOpen(open: boolean, { st = defaultStore() }: { st?: OnboardingStorage | null } = {}): PlannerOnboardingState {
   const cur = readPlannerOnboarding(st);
-  return writePlannerOnboarding({ ...cur, checklistOpen: !!open, checklistMinimized: !open }, st);
+  return writePlannerOnboarding({ ...cur, checklistOpen: !!open, checklistMinimized: !open, pillHidden: open ? false : cur.pillHidden }, st);
+}
+
+export function hideChecklist({ st = defaultStore() }: { st?: OnboardingStorage | null } = {}): PlannerOnboardingState {
+  const cur = readPlannerOnboarding(st);
+  return writePlannerOnboarding({ ...cur, checklistOpen: false, checklistMinimized: true, pillHidden: true }, st);
 }
 
 export function resetPlannerOnboarding({ st = defaultStore() }: { st?: OnboardingStorage | null } = {}): PlannerOnboardingState {

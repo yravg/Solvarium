@@ -4,6 +4,8 @@
 //   configOf(steps) / CHECK_CODE  the skill: its limits live in the config, the code holds no project facts
 //   sectionsOf(text, steps)       the five sections a skill page needs
 //   summaryOf(facts)              -> Markdown of the S08 project summary; every number comes in through facts
+import { dcmaTally } from '../../agent/dcma.js';
+
 export type SkillRuleName = 'max_dur' | 'open_ends' | 'neg_float';
 
 export interface WorkflowStep {
@@ -18,8 +20,8 @@ export interface ProjectSummaryFacts {
   resources: number;
   finish: string | number;
   critical: number;
-  healthPass: number;
-  healthAll: number;
+  // UX-003 tally family: every bucket in full, so the one canonical clause below always sums to the stated total.
+  health?: { pass?: number; warn?: number; fail?: number; na?: number; info?: number };
   alerts: number;
   risks: number;
 }
@@ -59,6 +61,9 @@ export const sectionsOf = (text: string, steps: WorkflowStep[]): Record<string, 
 });
 
 export function summaryOf(f: ProjectSummaryFacts): string {
-  const lines = ['**' + f.name + '**: ' + f.activities + ' activities, ' + f.resources + ' resources. Finish ' + f.finish + '.', '', '| Measure | Value |', '|---|---|', '| Critical activities | ' + f.critical + ' |', '| Health checks passed | ' + f.healthPass + ' of ' + f.healthAll + ' |', '| Open alerts | ' + f.alerts + ' |', '| Risks | ' + f.risks + ' |'];
+  // UX-003 tally family: the cell quotes the one canonical clause (every bucket listed, buckets sum to the stated total)
+  // instead of an "X of Y" ratio whose denominator silently dropped N/A and informational checks.
+  const h = f.health || {}, scored = (h.pass || 0) + (h.warn || 0) + (h.fail || 0);
+  const lines = ['**' + f.name + '**: ' + f.activities + ' activities, ' + f.resources + ' resources. Finish ' + f.finish + '.', '', '| Measure | Value |', '|---|---|', '| Critical activities | ' + f.critical + ' |', '| Schedule checks | ' + (scored ? dcmaTally(h) : 'no DCMA check could be scored on this version') + ' |', '| Open alerts | ' + f.alerts + ' |', '| Risks | ' + f.risks + ' |'];
   return lines.join('\n');
 }

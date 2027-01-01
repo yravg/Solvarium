@@ -261,7 +261,8 @@ export function visuals(x: AudienceContextInput): Record<'kpi' | 'gantt' | 'qsra
   const kpi: AudienceVisual = { cite: 'CPM · ' + rev, status: 'run', html: printTable(['Figure', 'Value', 'Basis'], [
     ['Forecast finish', F.finish, 'CPM · ' + rev], ['Duration', F.cpm.makespan + ' d', 'CPM · ' + rev], ['Critical activities', crit + ' of ' + project.activities.filter((a) => a.dur > 0).length, 'CPM · ' + rev],
     ['Finish movement', F.slipWd == null ? 'not measured' : sg(F.slipWd) + ' wd', F.slipWd == null ? 'Compare · not run' : 'Compare · ' + F.prevLabel + '→' + String(rev).replace(/^rev /, '')],
-    ['Schedule quality', `${F.score} (${F.sum.pass} pass, ${F.sum.warn} warn, ${F.sum.fail} fail)`, 'DCMA · ' + rev],
+    // NULLG-01: a null score renders as "not scored", never the raw null in the KPI table.
+    ['Schedule quality', F.score == null ? `not scored (${F.sum.pass} pass, ${F.sum.warn} warn, ${F.sum.fail} fail)` : `${F.score} (${F.sum.pass} pass, ${F.sum.warn} warn, ${F.sum.fail} fail)`, 'DCMA · ' + rev],
     ['P50 / P80 / P90', sim ? `${sim.p50} / ${sim.p80} / ${sim.p90}` : 'not run', sim ? 'Risk · ' + rev : 'Risk · not run'],
   ]) };
   const day0 = Math.round(Date.parse(meta.startDate + 'T00:00:00Z') / 86400000);
@@ -282,8 +283,11 @@ const SEV_ORDER = ['fail', 'warn'];
 export function healthLines(F: AudienceFactsInput, rev: string): AudienceStatement[] {
   const cite = 'DCMA · ' + rev, rows = (F.findings || []).filter((f) => SEV_ORDER.includes(f.status))
     .sort((a, b) => SEV_ORDER.indexOf(a.status) - SEV_ORDER.indexOf(b.status) || (b.weight || 0) - (a.weight || 0));
-  if (!rows.length) return [line(`Every schedule check passes (${(F.findings || []).length} checks, score ${F.score}).`, cite)];
-  return [line(`Schedule assurance scores ${F.score}: ${F.sum.fail} check${F.sum.fail === 1 ? '' : 's'} fail, ${F.sum.warn} warn.`, cite),
+  if (!rows.length) return [line(`Every schedule check passes (${(F.findings || []).length} checks, score ${F.score == null ? 'not computed' : F.score}).`, cite)];
+  // NULLG-01: guard the zero-weight/null-score case; the sentence stays grammatical without ever printing "null".
+  return [line(F.score == null
+    ? `Schedule assurance is not scored: ${F.sum.fail} check${F.sum.fail === 1 ? '' : 's'} fail, ${F.sum.warn} warn.`
+    : `Schedule assurance scores ${F.score}: ${F.sum.fail} check${F.sum.fail === 1 ? '' : 's'} fail, ${F.sum.warn} warn.`, cite),
     ...rows.map((f) => line(`${f.status === 'fail' ? 'Fail' : 'Warn'}: ${f.title}${f.message ? ' (' + f.message + ')' : ''}.`, cite, (f.ids || []).slice(0, 50)))];
 }
 

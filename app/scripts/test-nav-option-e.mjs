@@ -12,8 +12,11 @@ import {
   collectReachableFids,
   defaultOptionECustomPrefs,
   defaultToolbarButtons,
+  menuShortcutButtons,
+  menuShortcutFids,
   readOptionECustomPrefs,
   setMenuToolbarButtonVisible,
+  toggleMenuShortcut,
   togglePinnedFeature,
   toggleToolbarButton,
   writeOptionECustomPrefs,
@@ -142,6 +145,24 @@ const customBtns = customGroups.flatMap((g) => g.buttons);
 ok(!customBtns.some((b) => b.id === 'tb:add'), 'hidden default button removed from toolbar');
 ok(customBtns.some((b) => b.id === 'tb:pin:F66'), 'pinned F66 button added to Toolbar group');
 ok(defaultToolbarButtons(ctx).length >= 12, 'defaultToolbarButtons exposes full list for Customize modal');
+
+let scoped = toggleMenuShortcut(defaultOptionECustomPrefs(), 'project', 'F57');
+scoped = toggleMenuShortcut(scoped, 'project', 'F40');
+scoped = toggleMenuShortcut(scoped, 'schedule', 'F66');
+assert.deepEqual(menuShortcutFids(scoped, 'project'), ['F57', 'F40'], 'menu shortcuts stay on their own menu');
+assert.deepEqual(menuShortcutFids(scoped, 'schedule'), ['F66'], 'another menu keeps its own shortcut list');
+assert.deepEqual(menuShortcutFids(scoped, 'file'), [], 'menus without shortcuts stay empty');
+writeOptionECustomPrefs(scoped, fakeStorage);
+const scopedReload = readOptionECustomPrefs(fakeStorage);
+assert.deepEqual(scopedReload.menuShortcuts, { project: ['F57', 'F40'], schedule: ['F66'] }, 'menu shortcuts persist across reload');
+const off = toggleMenuShortcut(scopedReload, 'project', 'F57');
+assert.deepEqual(menuShortcutFids(off, 'project'), ['F40'], 'toggling removes a shortcut');
+const emptied = toggleMenuShortcut(off, 'schedule', 'F66');
+assert.equal(emptied.menuShortcuts.schedule, undefined, 'empty menu shortcut lists are dropped');
+const scopedButtons = menuShortcutButtons(ctx, 'project', scopedReload);
+assert.deepEqual(scopedButtons.map((b) => b.id), ['tb:pin:F57', 'tb:pin:F40'], 'menu shortcut buttons map to feature buttons');
+assert.equal(scopedButtons[0].fid, 'F57', 'a shortcut button opens its feature screen');
+passed += 2;
 
 assert.equal(getUiMode(fakeStorage), 'old', 'uiMode defaults to old');
 setUiMode('new', fakeStorage);

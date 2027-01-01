@@ -10,7 +10,7 @@ import { approvalError } from '../logic/approve.ts';
 import * as R from '../logic/routines.ts';
 import { runSkill, DEFAULT_BUDGET_MS } from '../logic/skillSandbox.ts';
 import { runResearch, planExperiments } from '../logic/researchLoop.ts';
-import { runHealth, dcmaSummary } from '../../agent/dcma.js';
+import { runHealth, dcmaSummary, dcmaCounts } from '../../agent/dcma.js';
 import { auditOrg } from '../../projects/auditLog.ts';
 import { orgRequest, collabClient } from '../logic/collab.ts';
 import F86Lab from './F86Lab.tsx';
@@ -110,11 +110,13 @@ export default function F86Window({ api, props }: WinWindowProps) {
   // S08: the numbers of the open schedule, read fresh on every render, so an accepted edit cannot leave them stale
   const summary = React.useMemo(() => {
     const c = api.cpm(); if (!project || !c) return '';
-    let h = { pass: 0, warn: 0, fail: 0 }, risks = 0;
-    try { h = dcmaSummary(runHealth(project, c)); } catch (e) { bestEffort('an unsolvable plan has no health line')(e); }
+    // UX-003 tally family: every bucket travels to the summary (pass, warn, fail, N/A, informational),
+    // so the quoted clause can never hide a bucket behind a smaller denominator.
+    let h = { pass: 0, warn: 0, fail: 0, na: 0, info: 0 }, risks = 0;
+    try { h = dcmaCounts(runHealth(project, c)) as typeof h; } catch (e) { bestEffort('an unsolvable plan has no health line')(e); }
     const cut = app._custom && app._custom.proj;
     try { risks = cut && app.projApi ? app.projApi.loadRecords(cut.cutoffId, RISK_KIND).length : 0; } catch { risks = 0; }
-    return summaryOf({ name: project.name, activities: project.activities.length, resources: (project.resources || []).length, finish: app.fmtDate ? app.fmtDate(finishDayOf(c.makespan)) : finishDayOf(c.makespan), critical: c.critical ? c.critical.size : 0, healthPass: h.pass, healthAll: h.pass + h.warn + h.fail, alerts: openCount((project.ext && project.ext.F76) || emptyState()), risks });
+    return summaryOf({ name: project.name, activities: project.activities.length, resources: (project.resources || []).length, finish: app.fmtDate ? app.fmtDate(finishDayOf(c.makespan)) : finishDayOf(c.makespan), critical: c.critical ? c.critical.size : 0, health: h, alerts: openCount((project.ext && project.ext.F76) || emptyState()), risks });
   }, [project]); // eslint-disable-line react-hooks/exhaustive-deps
   const copySummary = async () => { try { await navigator.clipboard.writeText(summary); setMsg(t('ws.lab.copied')); } catch (e) { setMsg(t('ws.kb.err', { error: (e as any).message })); } };
   const exportLedger = () => app.downloadText('research-ledger.csv', ['n,lever,from,to,score,kept', ...rsOut.ledger.map((e: any) => [e.n, e.lever, e.change ? e.change.from : '', e.change ? e.change.to : '', e.score, e.kept ? 'yes' : 'no'].join(','))].join('\n'), 'text/csv;charset=utf-8');

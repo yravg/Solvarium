@@ -61,7 +61,7 @@ eq(F.recent, { days: 7, since: 'Rev A', finished: [], started: [{ id: 'B', name:
 eq(F.period.finish, runUpdate({ baseline: prev, previous: prev, current: cur }).finish, 'period = runUpdate of the same three versions');
 eq(F.changes, { added: [], removed: [], duration: [], logic: [] }, 'no structural change between the versions');
 ok(F.evm === null && F.missing.includes('evm'), 'no cost: earned value is missing, not zero');
-ok(F.health && F.health.checks > 0 && F.health.score != null, 'health ran: ' + F.health.pass + ' pass of ' + F.health.checks);
+ok(F.health && F.health.pass + F.health.warn + F.health.fail > 0 && F.health.score != null, 'health ran: ' + F.health.pass + ' pass, ' + F.health.warn + ' warn, ' + F.health.fail + ' fail');
 eq(F.calendars, [{ id: 'Std', name: 'Std', days: 5, used: 6 }], 'calendar summary');
 
 console.log('missing facts are named, not guessed');
@@ -224,5 +224,30 @@ const dyn = [...KINDS.flatMap(k => ['ws.drafts.t_' + k.id, 'ws.drafts.d_' + k.id
 for (const k of [...used, ...dyn]) ok(S.en[k], 'string exists: ' + k);
 eq([F198.id, F198.stories.length], ['F198', 15], 'F198 names the nine WF-T06 workflows and the six WF-T12 ones');
 ok(!/fetch\(|sendMail|mailto:/.test(win + readFileSync(new URL('../src/agent/draftChat.ts', import.meta.url), 'utf8')), 'nothing is sent: no fetch, no mail route');
+
+console.log('UX-003 tally family: one canonical clause on every draft surface');
+// The old clause "X of Y checks pass" listed only three buckets behind an evaluated-only denominator and hid the N/A
+// and informational checks; the canonical dcmaTally() lists every bucket and states the true total.
+const { reviewDraft } = await import('../src/analysis/drafts/reviewDrafts.ts');
+const TALLY_RE = /(\d+) pass, (\d+) warn, (\d+) fail(?:, (\d+) N\/A)?(?:, (\d+) informational)? across (\d+) DCMA checks?/;
+const healthLines = (txt) => String(txt || '').split('\n').filter(l => l.includes('Schedule health:'));
+for (const [label, txt] of [...KINDS.map(k => [k.id, (draft(k.id, F) || {}).value?.text]), ['baseline-package', (reviewDraft('baseline-package', F) || {}).value?.text]]) {
+  const lines = healthLines(txt);
+  if (!lines.length) continue;
+  ok(lines.every(l => TALLY_RE.test(l)), label + ': the health line quotes the canonical tally clause', (lines[0] || '').slice(0, 120));
+  const m = lines[0].match(TALLY_RE);
+  const buckets = [+m[1], +m[2], +m[3], +(m[4] || 0), +(m[5] || 0)];
+  ok(buckets.reduce((a, b) => a + b, 0) === +m[6], label + ': the listed buckets sum to the stated total (' + buckets.join('+') + ' = ' + m[6] + ')');
+  eq(buckets, [F.health.pass, F.health.warn, F.health.fail, F.health.na, F.health.info], label + ': every bucket the fact holds appears in the sentence');
+  ok(!/of \d+ checks? pass|score null|0 of 0/.test(txt), label + ': no evaluated-only denominator, no "score null", no "0 of 0" left in the draft');
+}
+const firstHealth = healthLines((draft('monthly-narrative', F) || {}).value?.text)[0] || '';
+ok(F.health.na > 0 ? new RegExp(F.health.na + ' N/A').test(firstHealth) : !/N\/A/.test(firstHealth), 'the clause names exactly the N/A checks the set holds (' + F.health.na + ')');
+ok(F.health.info > 0 ? new RegExp(F.health.info + ' informational').test(firstHealth) : !/informational/.test(firstHealth), 'the clause names exactly the informational checks the set holds (' + F.health.info + ')');
+// The unscored-set guard: a facts object with zero scored checks says so plainly instead of "0 of 0" or "score null".
+const F0 = { ...F, health: { pass: 0, warn: 0, fail: 0, na: 3, info: 1, score: null, fails: [] } };
+for (const [label, txt] of [['monthly-narrative', (draft('monthly-narrative', F0) || {}).value?.text], ['baseline-package', (reviewDraft('baseline-package', F0) || {}).value?.text]]) {
+  ok(/Schedule health: no DCMA check could be scored on this version/.test(txt || ''), label + ': an unscoreable set is said plainly, never "0 of 0" or "score null"');
+}
 
 console.log(`\ndrafts: ${n} checks passed`);

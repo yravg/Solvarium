@@ -16,7 +16,8 @@ import * as CR from '../logic/cashFlowReport.ts';
 import * as CT from '../logic/currencyTable.ts';
 import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
 import { useViewer } from './c03ui.tsx';
-import { useSchedule, useExt, Kpi, Chip, Btn, Del, Sec, Tabs, Seg, Check, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.tsx';
+import { useSchedule, useExt, Kpi, Chip, Btn, Del, Sec, Tabs, Seg, Check, Num, Txt, Sel, DateCell, Err, ticks, kfmt, download, csvOf } from './c06kit.tsx';
+import { moneyText } from '../../util/money.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import type { WinWindowProps } from './winApi.ts';
 
@@ -59,6 +60,9 @@ export default function F64Window({ api, props }: WinWindowProps) {
   const cur: any = (project && project.currency) || '£';
   const base: any = example ? 'BRL' : FN.baseCodeOf(fund, project && project.currency);
   const symbol: any = example ? 'R$' : cur;
+  // MONEY-01: every amount on this screen carries the currency code - the one canonical notation shared by all cost screens.
+  const money = (v: any) => moneyText(v, cur);
+  const money0 = (v: any) => (v == null ? '–' : moneyText(Math.round(v), cur, 0));
 
   // ---------------- funding vs expense
   const runs: any = FN.shortfallRuns(rows);

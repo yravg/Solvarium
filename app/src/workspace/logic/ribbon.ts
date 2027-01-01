@@ -8,6 +8,7 @@ import { CALC, buildMenuBar, calcOff } from './menuBar.ts';
 import { recentEntries } from './whatsNewLazy.ts';
 import { getModernAiAgentsItems } from '../p6mode/actionsAiAgents.ts';
 import { AREAS } from '../../analysis/context.ts';
+import { trSoft } from '../../i18n/index.ts';
 
 // 16x16 stroke paths (same look as the canvas icons)
 export const ICONS = {
@@ -199,7 +200,7 @@ export function ribbonModel(gid?: any, ctx?: any, tabs?: any) {
   const item = (spec?: any) => { const r = item0(spec), n = (NAME as Record<string, any>)[spec]; return n ? { ...r, tip: t('ws.rb.n_' + n) + ((r as any).hint ? ' (' + (r as any).hint + ')' : '') } : r; };
   const featItem = { key: 'feat', label: t('ws.rb.features'), tip: t('ws.rb.features_tip'), rows: featureRows(), testid: 'rb-feat' };
   const screens = g.tabs.filter((k?: any) => tabs[k]).map((k?: any) => ({
-    key: 'tab:' + k, label: tabs[k].label, icon: (SCREEN_ICON as Record<string, any>)[k] || 'fx', tip: tabs[k].label + ' · ' + t('ws.hdr.h_' + k) + ((GO_KEYS as Record<string, any>)[k] ? ' (G ' + (GO_KEYS as Record<string, any>)[k] + ')' : ''),
+    key: 'tab:' + k, label: tabs[k].label, icon: (SCREEN_ICON as Record<string, any>)[k] || 'fx', tip: tabs[k].label + ' · ' + trSoft('ws.hdr.h_' + k) + ((GO_KEYS as Record<string, any>)[k] ? ' (G ' + (GO_KEYS as Record<string, any>)[k] + ')' : ''),
     onClick: tabs[k].onClick, testid: k === 'projects' ? 'hdr-home' : 'hdr-item-' + k, on: ctx.tab === k,
   }));
   if (gid === 'model') { // a built view opens its window (F185 on its tab, F90 on its row); `flow` is the step strip Ribbon.jsx draws

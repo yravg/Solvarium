@@ -1,6 +1,6 @@
 // E-07 project-tree navigation: tree of Projects, Portfolios and Documents on the left, launchers on the right.
 import React from 'react';
-import { tr } from '../../i18n/index.ts';
+import { tr, trSoft } from '../../i18n/index.ts';
 import { G as RawG } from './glyphs.jsx';
 import { TI } from './treeIcons.tsx';
 
@@ -131,7 +131,7 @@ export default function SpiderTree({ app, tabs }: SpiderTreeProps) {
     const nm = (k: string): string | null => { const v = tr('ws.tree.l_' + k); return v === 'ws.tree.l_' + k ? null : v; };
     if (l.type === 'tab') {
       const t = tabs[l.key];
-      return <button type="button" key={'t' + l.key} className={'nt-l' + (dead ? ' locked' : t.on && (cur.current || (p && p.id === activeId)) ? ' on' : '')} data-testid={'nt-go-' + l.key} aria-disabled={dead ? 'true' : undefined} title={dead || tr('ws.hdr.h_' + l.key)} onClick={() => { if (!dead) goTab(l.key, p); }}><TI n={dead ? 'lock' : l.icon} s={22} /><span className="nt-lt">{nm(l.key) || t.label}</span></button>;
+      return <button type="button" key={'t' + l.key} className={'nt-l' + (dead ? ' locked' : t.on && (cur.current || (p && p.id === activeId)) ? ' on' : '')} data-testid={'nt-go-' + l.key} aria-disabled={dead ? 'true' : undefined} title={dead || trSoft('ws.hdr.h_' + l.key)} onClick={() => { if (!dead) goTab(l.key, p); }}><TI n={dead ? 'lock' : l.icon} s={22} /><span className="nt-lt">{nm(l.key) || t.label}</span></button>;
     }
     const f = (FEATURES as Array<{ id: string; name: string }>).find((x) => x.id === l.id);
     if (!f) return null;

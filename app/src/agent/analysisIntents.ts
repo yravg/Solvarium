@@ -70,7 +70,12 @@ export const ANALYSIS_PRESETS: readonly AnalysisPreset[] = [
   { key: 'cpahelp', label: 'Add-in help', q: 'Why is the fragnet tied to the predecessors?' },
   { key: 'progress', label: 'Record progress', q: 'Record progress for this period' },
 ];
-export const presetQuestion = (pr: Record<string, any>, project?: { activities: Array<{ id: string; dur: number }> } | null): string => {
+// Only the trace preset fills {act}: the rest are the question itself, so they never cross the bridge. For {act} only the
+// picked activity travels (Rust reads id and dur); the whole project JSON was a 29.9 MB pass on the 3,782-activity file.
+export const presetQuestion = (pr: Record<string, any>, project?: { activities: Array<{ id?: string; dur?: number }> } | null): string => {
   const q = String(pr.q || '');
-  return requireAgentWasm('presetQuestion', wasmPresetQuestion(q, project || undefined), () => q);
+  if (!q.includes('{act}')) return q;
+  const first = ((project && project.activities) || []).find((a: any) => a && a.dur > 0);
+  const picked = first ? { activities: [{ id: first.id, dur: first.dur }] } : undefined;
+  return requireAgentWasm('presetQuestion', wasmPresetQuestion(q, picked), () => q.replace('{act}', (first && first.id) || 'A1'));
 };

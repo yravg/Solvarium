@@ -67,7 +67,9 @@ const HANDLERS: Record<string, (app: any, msg: string, f: any) => any> = {
     const rows = findings.map((x: any) => `| ${x.title} | ${x.text} | ${x.status.toUpperCase()} |`);
     const groups = GROUPS.map(g => ({ ...g, props: propsOf(p, cpm, f, g) })), first = groups.find(g => g.props.length);
     const fixable = /missing logic|leads|lags|hard constraints/i, other = findings.filter((x: any) => x.status === 'fail' && !fixable.test(x.title));
-    const text = [`**Pre-submission check** (${schemeLabel(scheme)}, score ${dcmaHealthScore(findings)}/100): ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.`, '',
+    // NULLG-01: an unscored set renders "not scored", never a raw "score null/100".
+    const subScore = dcmaHealthScore(findings);
+    const text = [`**Pre-submission check** (${schemeLabel(scheme)}${subScore == null ? ', not scored' : `, score ${subScore}/100`}): ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.`, '',
       '| Check | Result | Status |', '|---|---|---|', ...rows, '',
       '**Fixes, one proposal per group** (Accept each, then ask again to re-run the checks):',
       ...groups.map(g => `- ${g.label}: ${g.props.length ? `${plural(g.props.length, 'fix', 'fixes')}; say "${g.say}" (${g.note})` : 'nothing to fix'}${g === first ? ' · **the proposal below**' : ''}.`),

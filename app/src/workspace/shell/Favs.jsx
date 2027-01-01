@@ -4,7 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import css from './favs.css?inline';
 import { injectCss } from '../windows/injectCss.ts';
-import { tr } from '../../i18n/index.ts';
+import { tr, trSoft } from '../../i18n/index.ts';
 import { G } from './glyphs.jsx';
 import { TI, ICON_NAMES } from './treeIcons.tsx';
 import * as F from '../logic/favs.ts';
@@ -22,7 +22,7 @@ function itemName(app, k) {
   const r = F.resolveItem(k);
   if (!r) return k;
   if (r.lk) { const key = 'ws.tree.l_' + r.lk, v = tr(key); if (v !== key) return v; }
-  if (r.type === 'tab') { const key = 'ws.tree.l_' + r.key, v = tr(key); return v !== key ? v : tr('ws.hdr.h_' + r.key).split(' (')[0]; }
+  if (r.type === 'tab') { return trSoft('ws.tree.l_' + r.key, 'ws.hdr.h_' + r.key).split(' (')[0]; }
   return app.wsFeatureName(r.id);
 }
 const canUse = (app, r) => !!r && (r.type === 'tab' || !!(app.wsFeature && app.wsFeature(r.id)));
@@ -215,7 +215,7 @@ export function FavToast({ app }) {
     if (!isOwner) return;
     const was = last.current;
     last.current = { tab, wins };
-    if (tab !== was.tab) { const id = F.suggestFor(F.readFavs(), { tab }, keys); if (id) notify({ kind: 'sug', id, why: itemName(app, 'tab:' + tab) }); else setT(x => (x && x.kind === 'sug' ? null : x)); return; } // a suggestion made for another screen goes
+    if (tab !== was.tab) { const id = F.suggestFor(F.readFavs(), { tab }, keys); if (id) notify({ kind: 'sug', id, why: tr('ws.tab.' + tab) }); else setT(x => (x && x.kind === 'sug' ? null : x)); return; } // a suggestion made for another screen goes; UX-006: the "for ..." slot names the screen with its canonical label (ws.tab.*), never a raw tree/header tagline
     const added = wins.split(' ').filter(k => k && !was.wins.split(' ').includes(k)).pop();
     if (added) { const fid = ws.wins[added].id, id = F.suggestFor(F.readFavs(), { feature: fid }, keys); if (id) notify({ kind: 'sug', id, why: app.wsFeatureName(fid) }); }
   }, [tab, wins, isOwner]);

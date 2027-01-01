@@ -2,6 +2,10 @@
 
 Read [the private desk regression handoff](pr308-private-desk.md) for the follow-up repair and non-browser replay.
 
+## 31 December follow-up: pinned Toolbar group removed, + shortcut button added
+
+Owner feedback on the live 1764 × 1000 desk (`.oe-tbar-grp:nth-of-type(3)`, the "Toolbar" pins group) asked to remove that group from every split-menu toolbar and to add a `+` button for adding the shortcuts the user wants. Combined New UI band (Solvarium mode and the SDPM split opt-in) now renders the contextual groups only: the shared `toolbar` group is no longer appended to any menu, and the contextual buttons, the user's shortcuts, `Customize…` and the `+` button share the last group. `+` opens `OptionEShortcutPop` anchored under the band: search any F-number screen, tick it to pin its 24 px icon button next to `Customize…`, untick to remove it. Shortcuts live per menu in `OptionECustomPrefs.menuShortcuts` (localStorage `solv.navOptionE.tb.v1`), so the Project toolbar and the Schedule toolbar keep separate lists. The Customize modal's second list edits the same per-menu shortcuts in combined mode ("Shortcuts on the <menu> toolbar") and keeps editing `pinnedFids` for the legacy labelled toolbar. The unused `pinnedFids` saved on the desk no longer renders in the combined band. `test-nav-option-e.mjs` covers `toggleMenuShortcut`, empty-list cleanup, persistence and `menuShortcutButtons`; `test-nav-option-e-ui.mjs` asserts the missing Toolbar group, the in-group `+` target, the per-menu shortcut flow through the modal and the `+` picker, and one-shortcut persistence across reload at 1440 × 900 and 2040 × 1000.
+
 ## Continue prompt
 
 > In Solvarium on `yravg/menu-toolbar-placement-review`, read this handoff and open the Riverside demo in an isolated Aside session. Select New UI and Solvarium, then verify the single split menu row and the shared contextual/full ribbon band. Run the focused replay below on the candidate and the isolated desk overlay. Item 338 and the center and report lanes retain their separate decisions.

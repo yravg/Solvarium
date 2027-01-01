@@ -164,6 +164,12 @@ console.log('US-RP01 Quality & Risk report, cover and template');
   ok(cb.trimStart().startsWith('<section class="cover"') && cover.includes('src="data:image/png;base64,iVBORw0KGgo="') && cover.includes('Riverside Depot') && cover.includes('rev 01') && cover.includes('01/07/2024 08:00') && cover.includes('OWNERCO') && cover.includes('29/09/2026 10:12') && cover.includes('Ana Planner') && cover.includes('#7A1F5C') && cover.includes('Weekly update'), 'cover page: logo, project, revision, data date, recipient, generated date, author, accent colour');
   ok(['exec', 'dcma', 'schedule', 'qualityrisk'].every(k => /<section class="cover"/.test(buildReport(k, { ...base, template: tpl, layout: undefined }).data)) && !/<section class="cover"/.test(buildReport('exec', base).data), 'every HTML pack gets the cover when a template applies, none without one');
   ok(withCover('<html><head></head><body>x</body></html>', { title: 'T', project: 'P', accent: 'bad' }).includes('#171717') && withCover('no body', { title: 'T' }) === 'no body', 'a bad accent falls back to the default; a page without a body is returned unchanged');
+  // UX-016: on screen the cover sizes itself to its content; only the printed sheet keeps the fixed letterhead
+  const covCss = qc.data;
+  const mediaBlock = covCss.slice(covCss.indexOf('@media screen{'));
+  ok(/\.cover\{[^}]*min-height:240mm/.test(covCss) && /\.cover\{[^}]*justify-content:space-between/.test(covCss) && /img\.logo\{[^}]*margin-bottom:28mm/.test(covCss), 'the printed letterhead is unchanged: fixed full-page height, roomy physical spacing, stamp pinned to the foot');
+  ok(mediaBlock.startsWith('@media screen{') && /@media screen\{\.cover\{min-height:0;/.test(mediaBlock) && mediaBlock.includes('.cover .cover-sub{margin:0 0 6mm}') && mediaBlock.includes('.cover .cover-note{margin-top:4mm}') && /\.cover\{min-height:0;padding-bottom:6mm\}/.test(mediaBlock), 'on screen (preview panels and browser tabs) the cover rules compact to the content, so the report body starts above the fold instead of a wall of white space');
+  ok(!/min-height:240mm/.test(mediaBlock) && mediaBlock.includes('min-height:0'), 'the screen override never re-declares the fixed page height - only the print sheet keeps it');
 }
 
 console.log('US-RP01 template per project and per recipient (stored with the project)');

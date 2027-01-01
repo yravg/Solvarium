@@ -34,8 +34,11 @@ export interface WarnTargetResult {
 
 const acts = (p: WarnTargetProjectLike | null | undefined): Set<string> => new Set(((p && p.activities) || []).map(a => a.id));
 
-export function warnTarget(w: CalcWarningLike, project: WarnTargetProjectLike | null | undefined): WarnTargetResult | null {
-  const A = acts(project), ids = w.ids || [];
+/** the activity ids once: a list of warnings passes this to warnTarget instead of a fresh Set per row */
+export const warnIndex = (p: WarnTargetProjectLike | null | undefined): Set<string> => acts(p);
+
+export function warnTarget(w: CalcWarningLike, project: WarnTargetProjectLike | null | undefined, known?: Set<string>): WarnTargetResult | null {
+  const A = known || acts(project), ids = w.ids || [];
   switch (w.rule) {
     case 'overload': { const gone = !((project && project.resources) || []).some(r => r.id === w.res); return { type: 'resource', dest: 'f17', open: { id: 'F17', props: { tab: 'resources', id: w.res } }, gone, obj: w.res || '' }; }
     case 'overAssigned': case 'variableLoad': { const id = ids[0]; return id == null ? null : { type: 'assignment', dest: 'f01', open: { id: 'F01', props: { id, page: 'resources' } }, gone: !A.has(id), obj: id }; }

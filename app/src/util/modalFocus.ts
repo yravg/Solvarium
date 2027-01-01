@@ -58,6 +58,14 @@ export function installModalFocus(doc: DocumentWithModalFocus | null = typeof do
   const onFocusOut = (e: FocusEvent): void => {
     const target = e.target instanceof Node ? e.target : null;
     if (!topModal()?.contains(target)) return;
+    // UX-021: a focus change whose destination (relatedTarget) is still inside the dialog is
+    // an internal move (Tab / Shift+Tab between controls) and must be left to the browser to
+    // commit. relatedTarget is set synchronously and is the reliable signal here;
+    // document.activeElement is transiently stale mid-move (it still reads the pre-move state),
+    // so consulting it alone misjudged internal moves as escapes and snapped focus back to the
+    // origin element, making every other control in the dialog unreachable by keyboard.
+    const to = e.relatedTarget;
+    if (to instanceof Node && topModal()?.contains(to)) return;
     queueMicrotask(() => {
       const top = topModal();
       if (top && !top.contains(doc.activeElement)) focusIn(top);

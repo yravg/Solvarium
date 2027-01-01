@@ -207,6 +207,21 @@ export function applyProgressUpdates(project?: any, edits: any = {}, nextDD?: an
   return next;
 }
 
+// STALE-01: one entry point for proposal-borne roll-up rows. Chat blocks, the workbench apply handler and the
+// parallel-specialist merge used to write the raw `pct` field only, leaving status/remain untouched; every visible
+// surface reads effectivePct(), so an applied roll-up stayed invisible and re-ran forever. Converting [{actId, toPct}]
+// rows into canonical per-activity patches keeps status, remaining duration and every percent alias written together.
+export function rollupProgressEdits(project?: any, rows: any = [], nextDD?: any) {
+  const edits: Record<string, any> = {};
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (!r || r.actId == null || r.toPct == null) continue;
+    const pct = Number(r.toPct);
+    if (!Number.isFinite(pct)) continue;
+    edits[String(r.actId)] = { pct: Math.max(0, Math.min(100, Math.round(pct))) };
+  }
+  return applyProgressUpdates(project, edits, nextDD);
+}
+
 export function computeSlipDrivers(project?: any, baseCpm?: any, nextCpm?: any, startISO = '2026-06-15') {
   const acts = (project && project.activities) || [];
   const byId = new Map(acts.map((a?: any) => [a.id, a]));

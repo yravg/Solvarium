@@ -8,6 +8,7 @@ import { copyTextWithFallback } from '../../workspace/logic/simpleProgress.ts';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { xerToP6XML } from '../../io/xerExport.ts';
 import { bestEffort } from '../../util/safe.js';
+import { moneyText } from '../../util/money.ts';
 import { L } from './simpleLabels.ts';
 import { downloadIfc43Schedule, IFC43_FORMAT_META } from '../../io/ifc43Adapter.ts';
 import SiteProgressSheetModal from '../SiteProgressSheetModal.tsx';
@@ -111,13 +112,16 @@ export default function SimpleReportsTab({
 
   const pack: any = useMemo(() => computeStatusPack(project, cpm, health, startISO), [project, cpm, health, startISO]);
   const kpis = pack.kpis;
+  // MONEY-01: the one on-screen money notation (util/money.ts) - the project's currency code labels the amount.
+  const cur = String((project && (project as any).currency) || '');
+  const money = (v: any) => moneyText(v == null ? 0 : +v, cur);
   const laRows: any[] = useMemo(() => buildLookaheadRows(project, cpm, startISO, horizon), [project, cpm, startISO, horizon]);
 
   const livePreviewHtml = useMemo(() => {
     if (tpl === 'lookahead') return buildLookaheadHtml(project, cpm, startISO, horizon);
     if (tpl === 'scurve') {
       const svg = buildSCurveSvgMarkup(pack.scurve);
-      return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${slug} — S-Curve &amp; Variance</title><style>body{font-family:Inter,system-ui,sans-serif;color:#171717;margin:20px;line-height:1.4}h1{margin:0 0 8px;font-size:18px}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.kpi{border:1px solid #d1d5db;border-radius:6px;padding:8px}.kpi span{display:block;font-size:10px;color:#4b5563;text-transform:uppercase}.kpi b{font-size:15px}</style></head><body><h1>${(project && project.name) || slug} — S-Curve &amp; Baseline Variance (DD ${kpis.ddISO})</h1><div class="kpis"><div class="kpi"><span>BAC</span><b>$${Math.round(kpis.bac).toLocaleString()}</b></div><div class="kpi"><span>EV</span><b>$${Math.round(kpis.ev).toLocaleString()}</b><div>SPI ${kpis.spi ?? '—'}</div></div><div class="kpi"><span>PV</span><b>$${Math.round(kpis.pv).toLocaleString()}</b><div>CPI ${kpis.cpi ?? '—'}</div></div></div>${svg}</body></html>`;
+      return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${slug} — S-Curve &amp; Variance</title><style>body{font-family:Inter,system-ui,sans-serif;color:#171717;margin:20px;line-height:1.4}h1{margin:0 0 8px;font-size:18px}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.kpi{border:1px solid #d1d5db;border-radius:6px;padding:8px}.kpi span{display:block;font-size:10px;color:#4b5563;text-transform:uppercase}.kpi b{font-size:15px}</style></head><body><h1>${(project && project.name) || slug} — S-Curve &amp; Baseline Variance (DD ${kpis.ddISO})</h1><div class="kpis"><div class="kpi"><span>BAC</span><b>${money(kpis.bac)}</b></div><div class="kpi"><span>EV</span><b>${money(kpis.ev)}</b><div>SPI ${kpis.spi ?? '—'}</div></div><div class="kpi"><span>PV</span><b>${money(kpis.pv)}</b><div>CPI ${kpis.cpi ?? '—'}</div></div></div>${svg}</body></html>`;
     }
     return buildExecutiveBriefHtml(project, cpm, health, startISO);
   }, [tpl, project, cpm, health, startISO, horizon, pack, kpis, slug]);
@@ -418,9 +422,9 @@ export default function SimpleReportsTab({
                 <button type="button" className="smw-btn pri sm" data-testid="smw-dl-scurve-xlsx" onClick={exportSCurveVarianceXlsx}>{L.dlScXlsx}</button>
               </div>
               <div className="smw-grid3">
-                <div className="smw-card"><span className="smw-kpi-l">{L.bacLbl}</span><span className="smw-kpi-v">{`$${Math.round(kpis.bac).toLocaleString()}`}</span><span>{L.bacSub}</span></div>
-                <div className="smw-card"><span className="smw-kpi-l">{L.evLbl}</span><span className="smw-kpi-v">{`$${Math.round(kpis.ev).toLocaleString()}`}</span><span>{`SPI ${kpis.spi ?? '—'}`}</span></div>
-                <div className="smw-card"><span className="smw-kpi-l">{L.pvLbl}</span><span className="smw-kpi-v">{`$${Math.round(kpis.pv).toLocaleString()}`}</span><span>{`CPI ${kpis.cpi ?? '—'}`}</span></div>
+                <div className="smw-card"><span className="smw-kpi-l">{L.bacLbl}</span><span className="smw-kpi-v">{money(kpis.bac)}</span><span>{L.bacSub}</span></div>
+                <div className="smw-card"><span className="smw-kpi-l">{L.evLbl}</span><span className="smw-kpi-v">{money(kpis.ev)}</span><span>{`SPI ${kpis.spi ?? '—'}`}</span></div>
+                <div className="smw-card"><span className="smw-kpi-l">{L.pvLbl}</span><span className="smw-kpi-v">{money(kpis.pv)}</span><span>{`CPI ${kpis.cpi ?? '—'}`}</span></div>
               </div>
               <StatusSCurve points={pack.scurve} />
             </>

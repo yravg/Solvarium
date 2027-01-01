@@ -12,6 +12,7 @@ import { actDays, bucketOf, dayToIso, phaseOf, isoToDay } from '../logic/ctx.js'
 import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { downloadFile } from '../../util/download.ts';
 import { csvOf } from './c06kit.tsx';
+import { moneyText, r2 } from '../../util/money.ts';
 import './costLedger.css';
 
 export const costTab = { v: 'ledger', label: 'Cost accounts & cashflow' };
@@ -127,7 +128,6 @@ type Report = {
   error?: string;
 };
 const empty: Ledger = { meta: {}, caps: {} };
-const money = (v: number) => v.toFixed(2);
 function calculate(ctx: Context, calc: Calc, data: Source, kind: string): Report | undefined {
   const periods: Record<string, string> = {};
   const register = (date: string) => {
@@ -219,6 +219,8 @@ export function CostLedger({ api, ctx, calc, fund, save, ro, example }: Props) {
   const [message, notify] = useState('');
   const [resource, setResource] = useState('');
   const { activities, resources = [], currency = '£', name } = ctx.project;
+  // MONEY-01: every amount on this screen carries the project currency code - the one canonical notation shared by all cost screens.
+  const money = (v: number) => moneyText(v, currency);
   const selected = resources.find((r) => r.id === resource) || resources[0];
   const result = useMemo(
     () => (ready && calc ? calculate(ctx, calc, data, kind) : undefined),
@@ -294,7 +296,7 @@ export function CostLedger({ api, ctx, calc, fund, save, ro, example }: Props) {
   ];
   const rows = [
     headings,
-    ...entries.map(([key, r]) => values(key, r).map((v) => (typeof v === 'number' ? Number(money(v)) : v))),
+    ...entries.map(([key, r]) => values(key, r).map((v) => (typeof v === 'number' ? r2(v) : v))),
   ];
   const totals = (title: string, v: Totals) => (
     <div className="cl-totals" key={title}>

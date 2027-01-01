@@ -14,6 +14,7 @@
 //   i18n titles come with reviewDrafts.js ALL_KINDS); draftIntent answers 'handover' for "write my handover for Sandra".
 // Refuses: { code: 'unknown-kind' } for a kind not in KINDS; { code: 'no-facts' } without facts.
 import { MISSING } from './facts.ts';
+import { dcmaTally } from '../../agent/dcma.js';
 import { CLAIM_PACK_KIND, CLAIM_PACK_INTENT, claimPackDraft } from './claimPack.ts';
 import { handoverDraft, handoverIntent } from './handover.ts';
 
@@ -129,7 +130,13 @@ function lookaheadLines(w: DraftWriter, f: any, max = 1e9): string[] {
 function healthSentence(w: DraftWriter, f: any): string | null {
   if (!f.health) { w.miss('health'); return null; }
   const h = f.health, fails = h.fails.map((x: any) => x.title + (x.n ? ' (' + x.n + ')' : ''));
-  return 'Schedule health: ' + h.pass + ' of ' + h.checks + ' checks pass, ' + h.warn + ' warn, ' + h.fail + ' fail; score ' + h.score + ' of 100 ' + w.c('health') + (fails.length ? '. Failing: ' + fails.join(', ') : '') + '.';
+  // UX-003 tally family: the one canonical clause every surface quotes - it lists every bucket and states the true total,
+  // so no sentence can hide N/A or informational checks behind a smaller denominator. The same unscored-set guard as the
+  // narrative applies: an unscoreable set is said plainly, never "0 of 0" or "score null".
+  const head = (h.pass || 0) + (h.warn || 0) + (h.fail || 0) > 0
+    ? 'Schedule health: ' + dcmaTally(h) + '; score ' + h.score + ' of 100'
+    : 'Schedule health: no DCMA check could be scored on this version';
+  return head + ' ' + w.c('health') + (fails.length ? '. Failing: ' + fails.join(', ') : '') + '.';
 }
 const recentList = (xs: Array<{ id: string; name: string; date?: string | null }>): string => xs.map(x => x.name + ' (' + x.id + (x.date ? ', ' + fmtDate(x.date) : '') + ')').join(', ');
 const lately = (f: any): string => (f.recent.since ? 'since ' + f.recent.since : 'in the last ' + f.recent.days + ' days');

@@ -150,7 +150,7 @@ export default function F42Window({ api }: { api: F42Api }) {
             <div className="c4-kpis">
               <Kpi label={t('ws.f42.k_duration')} value={res.duration + ' wd'} sub={t('ws.f42.k_elapsed', { n: res.elapsed })} testid="f42-k-duration" />
               <Kpi label={t('ws.f42.k_finish')} value={fmtDate(res.finish)} sub={t('ws.f42.k_start', { d: fmtDate(res.start) })} testid="f42-k-finish" />
-              <Kpi label={t('ws.f42.k_cost')} value={'£' + fmtMoney(res.total)} sub={t('ws.f42.k_cost_sub', { a: fmtMoney(res.timeCost), b: fmtMoney(res.idleCost) })} testid="f42-k-cost" />
+              <Kpi label={t('ws.f42.k_cost')} value={fmtMoney(res.total, '£')} sub={t('ws.f42.k_cost_sub', { a: fmtMoney(res.timeCost, '£'), b: fmtMoney(res.idleCost, '£') })} testid="f42-k-cost" />
             </div>
             <h5 style={{ margin: '10px 0 4px' }}>{t('ws.f42.critical', { n: res.critical.length })}</h5>
             <div data-testid="f42-critical" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

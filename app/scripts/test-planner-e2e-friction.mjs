@@ -15,12 +15,22 @@ test('PEF-01: ModeSwitch closes popover menu on click', () => {
   assert.match(src, /onClick=\{\(\) => pick\(o\.id, true\)\}/);
 });
 
-test('PEF-02: .gtop z-index sits above .ws-layer (80) so P6/header dropdowns are clickable over floating windows', () => {
+// Owner feedback 31 Dec 2026: floating windows and right-click menus stay above the toolbar and menu bar. The band is no longer a
+// stacking context, so PEF-02's intent is kept by its dropdowns: every top-band popover stacks above the floating window layer.
+test('PEF-02: the top band sits under .ws-layer (80) and its dropdowns stay clickable over floating windows', () => {
   const styles = read('src/styles.css');
   const ws = read('src/workspace/ws.css');
-  const gtopZ = Number((styles.match(/\.gtop\s*\{[^}]*z-index:\s*(\d+)/) || [])[1]);
+  const ribbon = read('src/workspace/shell/Ribbon.jsx');
   const layerZ = Number((ws.match(/\.ws-layer\s*\{[^}]*z-index:\s*(\d+)/) || [])[1]);
-  assert.ok(gtopZ > layerZ, `expected .gtop z-index (${gtopZ}) > .ws-layer z-index (${layerZ})`);
+  const gtopRule = styles.split('\n').find(l => l.startsWith('.gtop {')) || '';
+  const gtopZ = ((gtopRule.match(/z-index:\s*([^;]+);/) || [])[1] || '').trim();
+  assert.equal(gtopZ, 'auto', `expected .gtop z-index auto so floats pass over the band, got ${gtopZ}`);
+  const zOf = (css, sel) => Number(((css.split('\n').find(l => l.startsWith(sel + ' {')) || '').match(/z-index:\s*(\d+)/) || [])[1]);
+  for (const sel of ['.export-menu', '.pop', '.toast', '.menu-backdrop']) {
+    assert.ok(zOf(styles, sel) > layerZ, `expected ${sel} z-index (${zOf(styles, sel)}) > .ws-layer (${layerZ})`);
+  }
+  const rbZ = [...ribbon.matchAll(/zIndex: (\d+)/g)].map(m => Number(m[1]));
+  assert.ok(rbZ.length >= 3 && rbZ.every(z => z > layerZ), `expected ribbon popovers above .ws-layer (${layerZ}), got ${rbZ.join(',')}`);
 });
 
 test('PEF-03: Data Date status-bar control is visible on laptops and opens F218 on click', () => {

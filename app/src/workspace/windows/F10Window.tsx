@@ -4,7 +4,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { evaluate, runCommandAsync } from '../logic/calcCommands.ts';
 import F10DgResult from './F10DgResult.tsx';
-import { warnTarget, openMode } from '../logic/warnTarget.ts';
+import { warnTarget, warnIndex, openMode } from '../logic/warnTarget.ts';
 import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.ts';
 import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.ts';
 import { startLevel } from '../logic/levelRun.ts';
@@ -106,6 +106,7 @@ export default function F10Window({ api }: WinWindowProps) {
   const itemText = (r: any, it?: any) => t('ws.calc.item_' + lc(r), it.vals || {});
   const aborted = last && last.status === 'aborted';
   const abortRows = ev.aborts, warnRows = ev.warnings;
+  const known = warnIndex(api.app.project); // one id set for every warning row (each warnTarget call rebuilt it)
   const oosRows = React.useMemo(() => explainOutOfSequence({ project: api.app.project, fmtDate: api.app.fmtDate ? (d: any) => api.app.fmtDate(d) : undefined }), [api.app.project, rev]);
   const totalWarns = warnRows.length + oosRows.length;
   const loops = abortRows.filter((a: any) => a.rule === 'linkCycle');
@@ -159,7 +160,7 @@ export default function F10Window({ api }: WinWindowProps) {
         <F10DgResult api={api} last={last} aborted={!!aborted} abortRows={abortRows} good={good} itemText={itemText} onCalc={() => cmd('cpm')} viewer={viewer} />
         <Sec title={<>{t('ws.calc.aborts')} <Chip kind={(abortRows.length ? 'bad' : 'good') + ' sym'}>{abortRows.length}</Chip></>} kind={(abortRows.length ? 'bad' : null) as any} testid="f10-aborts">
           {abortRows.length ? abortRows.filter((a: any) => a.rule !== 'linkCycle').map((a: any) => {
-            const g = warnTarget(a, api.app.project);
+            const g = warnTarget(a, api.app.project, known);
             return g ? rowBtn(a, g, 'abort') : (() => {
               const ex = explainScheduleLogItem(a.rule, a.vals);
               return (
@@ -189,7 +190,7 @@ export default function F10Window({ api }: WinWindowProps) {
         </Sec>
         <Sec title={<>{t('ws.calc.warnings')} <Chip kind={(totalWarns ? 'warn' : 'good') + ' sym'}>{totalWarns}</Chip></>} kind={(totalWarns ? 'warn' : null) as any} testid="f10-warnings">
           {totalWarns ? (() => {
-            const rows = warnRows.map((w: any) => ({ w, g: warnTarget(w, api.app.project) })), types = [...new Set(rows.map((r: any) => r.g && r.g.type).filter(Boolean))];
+            const rows = warnRows.map((w: any) => ({ w, g: warnTarget(w, api.app.project, known) })), types = [...new Set(rows.map((r: any) => r.g && r.g.type).filter(Boolean))];
             const shown = rows.filter((r: any) => !(r.g && tyOff.has(r.g.type)));
             return (<>
               <div className="c4-note">{t('ws.calc.warn_hint')}</div>

@@ -16,11 +16,13 @@ import { activityBac } from '../../analysis/gantt/progress.ts';
 import { planLink } from './ganttEdit.ts';
 import { reparent } from './navTree.ts';
 import { applyStructural, nextActivityId } from '../../agent/agent.ts';
+import { moneyAbbrev } from '../../util/money.ts';
 
 export const NODE = { w: 172, h: 46, gx: 64, gy: 14 };
 const BOX = { w: 196, h: 62, gx: 14, gy: 36 };
 const esc = (s?: any) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const money = (v?: any, cur = '') => { const s = v < 0 ? '-' : ''; v = Math.abs(v); return s + cur + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'm' : v >= 1e3 ? String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : String(Math.round(v * 100) / 100)); };
+// MONEY-01: the node labels print the one canonical abbreviated notation (code labelled with a space, symbol concatenated, true minus first).
+const money = (v?: any, cur = '') => moneyAbbrev(v == null ? NaN : +v, cur || '');
 const byIdOf = (p?: any) => new Map(p.activities.map((a?: any) => [a.id, a]));
 export const wdOf = (p?: any, S?: any, F?: any) => { const c = p.calendars[p.defaultCal]; return c ? E.wdBefore(c, F) - E.wdBefore(c, S) : F - S; };
 

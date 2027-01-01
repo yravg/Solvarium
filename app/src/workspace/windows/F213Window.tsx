@@ -37,11 +37,13 @@ import {
 } from '../../io/slvDictionaries.ts';
 import type { WinWindowProps } from './winApi.ts';
 
-const fmtMoney: any = (n: any) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
+import { moneyText } from '../../util/money.ts';
 
 export default function F213Window({ api, props }: WinWindowProps) {
   useAppRev(api);
   const project: any = api.project() || { activities: [], resources: [] };
+  // MONEY-01: the one on-screen money notation (util/money.ts) - this screen labels every amount with the project's currency code.
+  const fmtMoney = (n: any) => moneyText(n, (project && project.currency) || '');
   const locked: any = api.role && api.role() === 'viewer';
   const dicts: any = readDictionaries(project);
   const expenses: any = collectProjectExpenses(project);
@@ -372,7 +374,7 @@ export default function F213Window({ api, props }: WinWindowProps) {
                 <Btn disabled={locked} onClick={onAddShift} data-testid="f213-shift-add">Add Shift</Btn>
               </div>
               <div className="c7-note" style={{ marginTop: 6 }}>
-                Roles: {dicts.roles.map((r: any) => `${r.id} ${r.name} ($${r.defaultRate}/h)`).join(' · ') || 'None'} | Shifts: {dicts.shifts.map((s: any) => `${s.id} ${s.name} (${s.hoursPerShift}h)`).join(' · ') || 'None'}
+                Roles: {dicts.roles.map((r: any) => `${r.id} ${r.name} (${fmtMoney(r.defaultRate)}/h)`).join(' · ') || 'None'} | Shifts: {dicts.shifts.map((s: any) => `${s.id} ${s.name} (${s.hoursPerShift}h)`).join(' · ') || 'None'}
               </div>
             </Sec>
           </div>

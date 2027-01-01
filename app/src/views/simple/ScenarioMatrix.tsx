@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { createScenarioEntry, hydrateScenarios } from './scenarioStore.ts';
 import { buildMultiScenarioMatrix } from './scenarioMatrixModel.ts';
+import { moneyText } from '../../util/money.ts';
 import ScenarioPromoteModal from './ScenarioPromoteModal.tsx';
 import type { AppLike, ScenarioEntry, ScheduleProject } from './scenarioTypes.ts';
 import './scenario-workbench.css';
@@ -17,20 +18,8 @@ export interface ScenarioMatrixProps {
   onChanged?: () => void;
 }
 
-function fmtCurrency(n: number | null): string {
-  if (n == null || !Number.isFinite(n)) return '—';
-  const sign = n < 0 ? '-' : '';
-  const abs = Math.abs(n);
-  if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M`;
-  if (abs >= 1e3) return `${sign}$${Math.round(abs / 1e3)}k`;
-  return `${sign}$${Math.round(abs)}`;
-}
-
-function fmtSignedCurrency(n: number | null): string {
-  if (n == null || !Number.isFinite(n)) return '—';
-  if (n === 0) return '$0';
-  return (n > 0 ? '+' : '') + fmtCurrency(n);
-}
+// MONEY-01: scenario matrix cells render through the canonical money notation
+// (util/money.ts); the component-scoped helpers below key on the project's currency code.
 
 function fmtSignedDays(n: number | null): string {
   if (n == null || !Number.isFinite(n)) return '—';
@@ -48,6 +37,14 @@ export default function ScenarioMatrix({
   onToast,
   onChanged,
 }: ScenarioMatrixProps) {
+  // MONEY-01: the one on-screen money notation (util/money.ts) - the project's currency code labels the amount.
+  const cur = String((project && (project as any).currency) || '');
+  const fmtCurrency = (n: number | null) => (n == null || !Number.isFinite(n) ? '—' : moneyText(n, cur));
+  const fmtSignedCurrency = (n: number | null) => {
+    if (n == null || !Number.isFinite(n)) return '—';
+    if (n === 0) return moneyText(0, cur);
+    return (n > 0 ? '+' : '') + moneyText(n, cur);
+  };
   const [onlyChanged, setOnlyChanged] = useState(false);
   const [includeLive, setIncludeLive] = useState(true);
   const [promoteTarget, setPromoteTarget] = useState<ScenarioEntry | null>(null);

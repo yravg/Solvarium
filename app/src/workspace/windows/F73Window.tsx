@@ -19,7 +19,8 @@ import { normalizeCentres } from '../logic/costCentres.ts';
 import F73Fields from './F73Fields.tsx';
 import { bestEffort } from '../../util/safe.js';
 import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
-import { useSchedule, useExt, Chip, Btn, Del, Sec, Seg, Check, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.tsx';
+import { useSchedule, useExt, Chip, Btn, Del, Sec, Seg, Check, Num, Txt, Sel, DateCell, Err, ticks, kfmt, download, csvOf } from './c06kit.tsx';
+import { moneyText } from '../../util/money.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 export default function F73Window({ api }: WinWindowProps) {
@@ -43,6 +44,8 @@ export default function F73Window({ api }: WinWindowProps) {
   const phaseCost = React.useMemo(() => (calc ? Object.fromEntries(Object.entries(calc.byPhase).filter(([k]: any) => !/^\(/.test(k)).map(([k, v]: any) => [k, v.total])) : {}), [calc]);
   const plan = React.useMemo(() => (ctx ? P.planPayments(ctx, o, phaseCost) : null), [ctx, ext.pay, phaseCost]); // eslint-disable-line react-hooks/exhaustive-deps
   const cur = (project && (project as any).currency) || '£';
+  // MONEY-01: every amount on this screen carries the project currency code - the one canonical notation shared by all cost screens.
+  const money0 = (v: any) => (v == null ? '–' : moneyText(Math.round(v), cur, 0));
 
   // ---------------- the cash flows the analysis works on
   const comps = ext.comps;
@@ -98,7 +101,7 @@ export default function F73Window({ api }: WinWindowProps) {
     return (
       <Sec title={t('ws.inv.results')} sub={t('ws.inv.results_sub')} testid="f73-results">
         <table className="c6-tbl"><thead><tr><th>{t('ws.inv.result')}</th><th className="n">{t('ws.inv.value')}</th><th>{t('ws.inv.options_in_force')}</th></tr></thead><tbody>
-          {line('npv', 'NPV', cur + money0(an.npv), optText + ' · ' + inputComps.map(discNote).join(' · '))}
+          {line('npv', 'NPV', money0(an.npv), optText + ' · ' + inputComps.map(discNote).join(' · '))}
           {line('irr', 'IRR', pct(an.irr), an.irr == null ? why(an.irrInfo) : optText + (an.irrAnnual == null ? '' : ' · ' + t('ws.inv.irr_annual', { v: (Math.round(an.irrAnnual * 100) / 100).toFixed(2) })))}
           {line('mirr', 'MIRR', pct(an.mirr), an.mirr == null ? why(an.mirrInfo) : t('ws.inv.mirr_text', { fin: an.financeRate.toFixed(1), re: an.reinvestRate.toFixed(1) }))}
           {line('payback', t('ws.inv.payback'), an.payback == null ? t('ws.inv.not_reached') : an.payback.toFixed(2) + ' ' + unit, an.payback == null ? why(an.paybackInfo) : an.paybackText + ' · ' + t('ws.inv.undiscounted'))}
@@ -195,13 +198,13 @@ export default function F73Window({ api }: WinWindowProps) {
         <div className="c6-field"><span className="c6-lbl">{t('ws.pay.period')}</span><Sel label={t('ws.pay.period')} value={o.period} disabled={o.mode !== 'period'} options={P.PAYMENT_PERIODS.map((x: any) => ({ v: x, label: t('ws.inv.p_' + x) }))} onChange={(v: any) => setPay({ period: v })} testid="f73-pay-period" /></div>
         <div className="c6-field"><span className="c6-lbl">{t('ws.pay.fixed')}</span><Num value={o.fixed} dec={2} disabled={o.mode !== 'period'} placeholder={plan ? money0(plan.each) + ' ' + t('ws.pay.each') : ''} testid="f73-fixed" onCommit={(v: any) => { setPay({ fixed: v }); return null; }} /></div>
         <div className="c6-field"><span className="c6-lbl">{t('ws.pay.advance')}</span><div className="c6-row"><Seg testid="f73-adv-type" value={o.advance.type} onChange={(v: any) => setPay({ advance: { ...o.advance, type: v } })} options={[{ v: 'amount', label: t('ws.pay.amount') }, { v: 'pct', label: '%' }]} /><Num label={t('ws.pay.advance')} value={o.advance.value} dec={2} width={80} testid="f73-adv-value" onCommit={(v: any) => { setPay({ advance: { ...o.advance, value: v == null ? 0 : v } }); return null; }} /></div></div>
-        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.advance_amount')}</span><span className="c6-in c6-mono" style={{ border: '1px solid var(--line-2)', background: 'var(--card)' }} data-testid="f73-adv-amount">{plan ? cur + money0(plan.advance) : '–'}</span></div>
+        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.advance_amount')}</span><span className="c6-in c6-mono" style={{ border: '1px solid var(--line-2)', background: 'var(--card)' }} data-testid="f73-adv-amount">{plan ? money0(plan.advance) : '–'}</span></div>
         <div className="c6-field"><span className="c6-lbl">{t('ws.pay.delay')}</span><Num label={t('ws.pay.delay')} value={o.delayHours} dec={2} testid="f73-delay" onCommit={(v: any) => { setPay({ delayHours: v == null ? 0 : v }); return null; }} /></div>
         <div className="c6-field"><span className="c6-lbl">{t('ws.pay.calendar')}</span><Sel label={t('ws.pay.calendar')} value={o.cal || (project as any).defaultCal} options={cals.map((c: any) => ({ v: c, label: ((project as any).calendars[c].name || c) }))} onChange={(v: any) => setPay({ cal: v })} testid="f73-cal" /></div>
       </div>
       <div className="c6-note" style={{ marginTop: 6 }} data-testid="f73-delay-note">{t('ws.pay.delay_note', { h: o.delayHours, d: plan ? plan.delayDays : 0 })}</div>
       <div className="c6-row" style={{ margin: '8px 0' }}><Btn kind="accent" onClick={generate} testid="f73-generate">{shown.length ? t('ws.pay.rerun') : t('ws.pay.generate')}</Btn>
-        {plan ? <Chip kind={plan.balanced ? 'good' : 'warn'} testid="f73-plan-chip">{t('ws.pay.plan_total', { n: plan.rows.length, total: cur + money0(plan.total) })}{plan.balanced ? ' = ' + t('ws.pay.contract_l') : ' ≠ ' + t('ws.pay.contract_l')}</Chip> : null}</div>
+        {plan ? <Chip kind={plan.balanced ? 'good' : 'warn'} testid="f73-plan-chip">{t('ws.pay.plan_total', { n: plan.rows.length, total: money0(plan.total) })}{plan.balanced ? ' = ' + t('ws.pay.contract_l') : ' ≠ ' + t('ws.pay.contract_l')}</Chip> : null}</div>
       {plan && plan.afterFinish ? <div className="c6-callout" style={{ marginBottom: 6 }} data-testid="f73-after-finish">{t('ws.pay.after_finish', { last: fmtDate(plan.lastDue), finish: fmtDate(plan.finishIso) })}</div> : null}
       <Err text={msg} testid="f73-msg" />{note ? <div className="c6-ok" style={{ marginBottom: 6 }} data-testid="f73-note">{note}</div> : null}
       <table className="c6-tbl" data-testid="f73-gen-table"><thead><tr><th>#</th><th>{t('ws.pay.milestone')}</th><th>{t('ws.pay.due')}</th><th className="n">{cur}</th><th>{t('ws.pay.source')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead><tbody>
@@ -241,7 +244,7 @@ export default function F73Window({ api }: WinWindowProps) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>{renderGenerator()}</div>
         </div>
       </div>
-      {fields ? <F73Fields t={t} components={flowsOf()} settings={st} viewer={api.role() === 'viewer'} onClose={() => setFields(false)}
+      {fields ? <F73Fields t={t} components={flowsOf()} settings={st} viewer={api.role() === 'viewer'} currency={cur} onClose={() => setFields(false)}
         onApply={(next: any) => { setSettings({ npv: next.npv, applyTypes: next.applyTypes }, t('ws.inv.nf_title')); setFields(false); }}
         onCopy={(text: any) => { try { navigator.clipboard.writeText(text); } catch (e) { bestEffort('clipboard blocked')(e); } setNote(t('ws.inv.copied')); }} /> : null}
     </div>

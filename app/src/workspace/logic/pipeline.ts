@@ -1,5 +1,6 @@
 import { finishDayOf } from '../../util/finishDay.js'; // F207 Pipeline (option E): the schedule's inputs, engine runs, checks and views as cards flowing into one report. Pure (no React, no DOM; node-tested by scripts/test-ws-pipeline.mjs): facts and charts from the project and its CPM (engine.js is trusted math, called only), the graph, the run model (bypass > failed > todo > changed > stale > skip > done; pattern of Transformlite 0.1.0, Apache 2.0, no code copied), canvas geometry, undo, filters, search, tabs, what is kept, the report.
 import { csvCell } from '../../util/csv.ts';
+import { moneyAbbrev } from '../../util/money.ts';
 
 export const STAGES = ['sources', 'rules', 'runs', 'checks', 'views', 'report'];
 export const RUN_STATES = ['done', 'changed', 'stale', 'todo', 'failed', 'skip', 'bypass', 'warn'];
@@ -16,7 +17,8 @@ export function isoAdd(iso?: any, days?: any) {
   return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate());
 }
 export const fmtDay = (iso?: any) => (iso ? iso.slice(8, 10) + '-' + MON[+iso.slice(5, 7) - 1] + '-' + iso.slice(2, 4) : '');
-export const fmtMoney = (v?: any, cur?: any) => (cur || '') + (Math.abs(v) >= 1000 ? Math.round(v / 1000).toLocaleString('en-US') + 'k' : Math.round(v).toLocaleString('en-US'));
+// MONEY-01: the one on-screen money notation (util/money.ts): code labelled with a space, sign first, m/k tiers.
+export const fmtMoney = (v?: any, cur?: any) => moneyAbbrev(v == null ? NaN : +v, cur || '');
 
 const isDone = (a?: any) => a.status === 'Complete'; // facts from the schedule
 export function factsOf(project?: any, cpm?: any, opts: any = {}) { // opts: { startISO, health (agent/dcma.js runHealth findings), sample }

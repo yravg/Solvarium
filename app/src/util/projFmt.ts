@@ -9,7 +9,8 @@
 //   calcHelp(profile, project)  one sentence per calculation profile (day grid: work week and hours a day of the project calendar)
 import { fmtDate as fmtMoment } from '../analysis/parity/units.ts';
 import { fmtDay } from '../i18n/format.js';
-import { tr, getLocale } from '../i18n/index.js';
+import { moneyAbbrev, moneyText } from './money.ts';
+import { tr } from '../i18n/index.js';
 import { activityBac } from '../analysis/gantt/progress.ts';
 import { spiderActExpenses } from '../analysis/gantt/spiderPanes.ts';
 import { fmtFloatValue } from '../analysis/gantt/spiderCols.ts';
@@ -31,16 +32,13 @@ export interface KpiChip {
   [k: string]: any;
 }
 
+// MONEY-01: both looks delegate to the one canonical notation (util/money.ts), so a project's money reads the same on every surface.
 export function moneyShort(v: number, cur = '£'): string {
-  const c = /^[A-Za-z]+$/.test(cur) ? cur + ' ' : cur;
-  const s = v < 0 ? '−' : ''; v = Math.abs(v);
-  if (v >= 1e6) return s + c + (v / 1e6).toFixed(2) + 'm';
-  if (v >= 1e3) return s + c + Math.round(v / 1e3) + 'k';
-  return s + c + Math.round(v);
+  return moneyAbbrev(v, cur);
 }
 
-/** the exact amount for a tooltip: £790,500 · USD 3,295,000 */
-export const moneyFull = (v: number, cur = '£'): string => (v < 0 ? '−' : '') + (/^[A-Za-z]+$/.test(cur) ? cur + ' ' : cur) + Math.round(Math.abs(v)).toLocaleString(getLocale() || undefined);
+/** the exact amount for a tooltip: £790,500.00 · USD 3,295,000.00 (the code always labelled, per the one money notation) */
+export const moneyFull = (v: number, cur = '£'): string => moneyText(v, cur);
 
 export const dayText = (utcMs: number, { minute = false, order }: DayTextOptions = {}): string => (minute ? fmtMoment(utcMs, 'd') : fmtDay(utcMs, undefined, order));
 

@@ -14,6 +14,7 @@ import {
   dismissPlannerWelcome,
   reopenPlannerWelcome,
   setChecklistOpen,
+  hideChecklist,
   markTourDone,
   plannerProgress,
   shouldShowWelcome,
@@ -357,6 +358,16 @@ export default function PlannerOnboardingHost({ app }: PlannerOnboardingHostProp
             >
               –
             </button>
+            <button
+              type="button"
+              className="po-iconbtn"
+              data-testid="planner-checklist-hide"
+              title={tr('ws.ph.onb_hide_checklist')}
+              aria-label={tr('ws.ph.onb_hide_checklist')}
+              onClick={() => hideChecklist()}
+            >
+              ×
+            </button>
           </div>
           <div className="po-body">
             <div className="po-prog" data-testid="planner-checklist-progress">
@@ -443,18 +454,30 @@ export default function PlannerOnboardingHost({ app }: PlannerOnboardingHostProp
         </aside>
       ) : null}
 
-      {!tourView && !showWelcome && !showChecklist ? (
-        <button
-          type="button"
-          className="po-pill"
-          data-testid="planner-checklist-pill"
-          title={tr('ws.ph.onb_open_pill_tip')}
-          aria-label={tr('ws.ph.onb_open_pill_tip')}
-          onClick={() => { setSuppressDeepLink(false); setChecklistOpen(true); }}
-        >
-          <span>{tr('ws.ph.onb_checklist_title')}</span>
-          <span className="po-badge">{`${prog.doneCount}/${prog.total}`}</span>
-        </button>
+      {!tourView && !showWelcome && !showChecklist && !state.pillHidden ? (
+        <div className="po-pill-wrap">
+          <button
+            type="button"
+            className="po-pill"
+            data-testid="planner-checklist-pill"
+            title={tr('ws.ph.onb_open_pill_tip')}
+            aria-label={tr('ws.ph.onb_open_pill_tip')}
+            onClick={() => { setSuppressDeepLink(false); setChecklistOpen(true); }}
+          >
+            <span>{tr('ws.ph.onb_checklist_title')}</span>
+            <span className="po-badge">{`${prog.doneCount}/${prog.total}`}</span>
+          </button>
+          <button
+            type="button"
+            className="po-pill-hide"
+            data-testid="planner-checklist-pill-hide"
+            title={tr('ws.ph.onb_hide_checklist')}
+            aria-label={tr('ws.ph.onb_hide_checklist')}
+            onClick={() => hideChecklist()}
+          >
+            ×
+          </button>
+        </div>
       ) : null}
 
       {tourView ? (

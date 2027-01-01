@@ -56,6 +56,19 @@ ok(F.suggestFor(s, { feature: 'F66' }, TABS) === 'risk', 'a window suggests the 
 ok(F.suggestFor(s, { feature: 'F03' }, TABS) === null, 'a window already in the favourites suggests nothing');
 ok(F.suggestFor({ ...s, left: 'risk' }, { tab: 'risk' }, TABS) === null, 'no suggestion of the template in use');
 
+// UX-006: the suggestion toast names the screen with its canonical label (ws.tab.*), never a raw tree/header tagline
+// ("Schedule quality, DCMA 14: parity, quality, score" once read as keyword-index prose inside customer-facing copy).
+// every screen whose entry can raise the toast must own a canonical ws.tab.* label in both shipped tables, or the
+// "for ..." slot would print a raw i18n key instead of a screen name.
+const A11Y = JSON.parse(readFileSync(new URL('../src/i18n/ws/a11y.json', import.meta.url), 'utf8'));
+const tplTabs = Object.keys(F.TAB_TPL || {});
+ok(tplTabs.length >= 6, 'the tab->template map covers at least six screens (' + tplTabs.length + ')');
+const missingTab = tplTabs.filter(k => !(A11Y.en && A11Y.en['ws.tab.' + k]) || !(A11Y.id && A11Y.id['ws.tab.' + k]));
+ok(!missingTab.length, 'every screens that suggests a template has a canonical ws.tab label in EN + ID' + (missingTab.length ? ': ' + missingTab.join(' ') : ''));
+const fxSrc = readFileSync(new URL('../src/workspace/shell/Favs.jsx', import.meta.url), 'utf8');
+ok(/notify\(\{ kind: 'sug', id, why: tr\('ws\.tab\.' \+ tab\) \}\)/.test(fxSrc), 'the tab-switch toast takes its "for ..." slot from the canonical ws.tab label');
+ok(!/notify\(\{[^}]*why: itemName\(app, 'tab:'/.test(fxSrc), 'the toast never feeds a raw tree/header tagline into the "for ..." slot');
+
 const six = F.QUICK_TEMPLATES.find(t => t.id === 'six').pins;
 ok(six.every(k => F.QUICK_TEMPLATES[0].pins.includes(k)), 'the Spider toolbar keeps the six pins and their keys');
 ok(F.quickCur(s, { pins: null }) === 'spider' && F.quickPins(s, { pins: null }).length === F.QUICK_TEMPLATES[0].pins.length, 'a new user starts on the Spider toolbar');

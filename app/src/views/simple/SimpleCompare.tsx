@@ -7,6 +7,7 @@ import simpleStrings from '../../i18n/ws/simple.json' with { type: 'json' };
 import { compareRows } from '../../workspace/logic/simpleMode.ts';
 import { evaluateProjectValue, evaluateValueDistribution, diffProjectValue, attributeValueDelta } from '../../analysis/value/valueFunction.ts';
 import { isoAddDays } from '../../util/dates.ts';
+import { moneyText } from '../../util/money.ts';
 import { L } from './simpleLabels.ts';
 
 addStrings(simpleStrings);
@@ -24,16 +25,15 @@ const fmtDay = (startISO: string, d: number | null | undefined): string => {
   try { return isoAddDays(startISO || '2026-06-15', Math.round(d)); } catch { return 'D' + d; }
 };
 
-const fmtMoney = (n: number | null | undefined): string => {
-  const v = Number(n) || 0, s = v < 0 ? '-' : '', a = Math.abs(v);
-  if (a >= 1e6) return `${s}$${(a / 1e6).toFixed(2)}M`;
-  if (a >= 1e3) return `${s}$${Math.round(a / 1e3)}k`;
-  return `${s}$${Math.round(a)}`;
-};
-const fmtSignedMoney = (n: number | null | undefined): string => { const v = Number(n) || 0; return (v > 0 ? '+' : '') + fmtMoney(v); };
-const fmtSignedNum = (n: number | null | undefined): string => { const v = Number(n) || 0; return (v > 0 ? '+' : '') + v; };
+// MONEY-01: the component-scoped helpers below render through the canonical money
+// notation (util/money.ts), keyed on the project's currency code.
 
 export default function SimpleCompare({ app, onDone = null }: SimpleCompareProps): ReactElement {
+  // MONEY-01: the one on-screen money notation (util/money.ts) - the project's currency code labels the amount.
+  const cur = String((app && app.project && app.project.currency) || '');
+  const fmtMoney = (n: number | null | undefined): string => moneyText(n == null ? 0 : +n, cur);
+  const fmtSignedMoney = (n: number | null | undefined): string => { const v = Number(n) || 0; return (v > 0 ? '+' : '') + fmtMoney(v); };
+  const fmtSignedNum = (n: number | null | undefined): string => { const v = Number(n) || 0; return (v > 0 ? '+' : '') + v; };
   const [wfOpen, setWfOpen] = useState(true);
   const [whyOpen, setWhyOpen] = useState(true);
   const level = app.simpleLevel ? app.simpleLevel() : null;

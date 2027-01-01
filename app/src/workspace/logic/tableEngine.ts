@@ -21,6 +21,7 @@ import { pathChain, levelOf, groupKeyOf, blockKeys, wbsLabel, sortWbsPaths } fro
 import { drivingPreds } from '../../analysis/forensics/windows.ts';
 import { isoOfDay } from '../../util/dates.ts';
 import { makeCtx } from './ctx.js';
+import { moneyText } from '../../util/money.ts';
 import * as CM from './costModel.js';
 import * as CC from './costCentres.ts';
 import * as MT from './materials.js';
@@ -583,7 +584,8 @@ export function formatValue(field?: any, v?: any, ctx: any = {}) {
   if (field.uf) return ufDisplay(field.uf, v);
   if (field.type === 'date') return ctx.fmtDay ? ctx.fmtDay(v) : isoOf(v, ctx.day0 || 0);
   if (field.type === 'bool') return v ? 'Yes' : 'No';
-  if (field.type === 'money') return (field.noCur ? '' : ctx.currency || '') + (field.dec ? v.toLocaleString('en-GB', { minimumFractionDigits: field.dec, maximumFractionDigits: field.dec }) : Math.round(v).toLocaleString('en-GB'));
+  // MONEY-01: money cells print through the one canonical notation (code labelled with a space, symbol concatenated, true minus first).
+  if (field.type === 'money') return moneyText(v, field.noCur ? '' : (ctx.currency || ''), field.dec != null ? field.dec : 0);
   if (field.exact) return String(v);
   if (typeof v === 'number') return field.dec != null || field.thousands ? v.toLocaleString('en-GB', { minimumFractionDigits: field.dec || 0, maximumFractionDigits: field.dec != null ? field.dec : 2 }) : String(Math.round(v * 100) / 100);
   if (field.type === 'enum' && field.options) { const o = field.options.find((x?: any) => String(x.value) === String(v)); return o ? (field.key === 'cal' ? String(v) : o.label) : String(v); }

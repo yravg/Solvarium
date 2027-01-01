@@ -199,5 +199,5 @@ button.smw-wf-card small { color: var(--muted); font-size: var(--fs-xs); line-he
 .smw-chat-log .smw-compare { align-self: flex-start; border-radius: 14px; padding-inline: 10px; }
 @media (min-width: 768px) {
   body:has(.smw-chat:not(.collapsed)) .po-dock,
-  body:has(.smw-chat:not(.collapsed)) .po-pill { left: auto; right: 16px; }
+  body:has(.smw-chat:not(.collapsed)) .po-pill-wrap { left: auto; right: 16px; }
 }

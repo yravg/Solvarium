@@ -344,6 +344,8 @@
   overflow: hidden;
 }
 
+.oe-pop-card.oe-shortcut-pop { width: min(400px, calc(100vw - 16px)); }
+
 .oe-pop-hd {
   display: flex;
   align-items: center;
@@ -670,6 +672,9 @@ html[data-phone="1"] .oe-mob-bar::-webkit-scrollbar {
 }
 .oe-combined .oe-tbar[data-active-menu] .oe-tbar-grp:last-child { margin-inline-start: 0; }
 .oe-combined .oe-tbar-grp[data-testid="oe-tb-group-toolbar"] .oe-tbar-glbl { visibility: hidden; }
+.oe-combined .oe-tb-add { color: var(--muted); border: 1px dashed var(--line-2); }
+.oe-combined .oe-tb-add:hover:not(:disabled),
+.oe-combined .oe-tb-add[aria-expanded="true"] { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-soft); }
 .oe-combined .oe-tbar-gbtns {
   display: grid;
   grid-row: 1;

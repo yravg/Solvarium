@@ -4,6 +4,7 @@
 import { houseALike } from './goldenSet.ts';
 import { SAMPLE_OF, isStandIn, STANDIN_MP } from './sampleSets.ts';
 import { goldenReport, importCounts, EXPECT, fmtMs } from './acceptance.ts';
+import { moneyAbbrev } from '../../util/money.ts';
 
 export interface TutorialStage {
   id: string;
@@ -75,7 +76,8 @@ const p2 = (n: number): string => String(n).padStart(2, '0');
 /** 'YYYY-MM-DD' + n calendar days */
 export function addDays(iso: string, n: number): string { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 export const fmtDate = (iso: string): string => { const d = new Date(iso + 'T00:00:00Z'); return p2(d.getUTCDate()) + '-' + MON[d.getUTCMonth()] + '-' + String(d.getUTCFullYear()).slice(2); };
-export const fmtMoney = (n: number): string => (Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(2) + 'm' : Math.round(n / 1e3) + 'k');
+// MONEY-01: the tutorial prints the one canonical abbreviated notation; a surface may label it with its dataset currency ('£').
+export const fmtMoney = (n: number, cur = ''): string => moneyAbbrev(n, cur);
 
 /** what the tutorial's last step shows: the CPM schedule of the project from `start`, and its costs (the engine's computeCosts on the CPM result) */
 export function tutorialResult(E: any, project: any, start = '2024-07-15'): TutorialResultSummary {
@@ -90,7 +92,7 @@ export const TUT1 = { activities: 30, start: '2024-07-15', finish: '2024-11-20',
 export function assertTutorial(r: any, want: typeof TUT1 = TUT1): Array<{ k: string; expected: string; actual: string; ok: boolean }> {
   const row = <T,>(k: string, e: T, a: T, fmt: (x: T) => string = String) => ({ k, expected: fmt(e), actual: fmt(a), ok: e === a });
   return [row('activities', want.activities, r.activities), row('start', want.start, r.start, fmtDate), row('finish', want.finish, r.finish, fmtDate), row('duration', want.duration, r.duration, (x) => x + ' wd'),
-    row('total', want.total, Math.round(r.total), (x) => '£' + fmtMoney(x)), row('damages', want.damages, Math.round(r.damages), (x) => '£' + x)];
+    row('total', want.total, Math.round(r.total), (x) => fmtMoney(x, '£')), row('damages', want.damages, Math.round(r.damages), (x) => fmtMoney(x, '£'))];
 }
 
 // ---- workflow gallery (SP-18-22)

@@ -231,7 +231,8 @@ export default (api, props) => renderToStaticMarkup(React.createElement(W, { api
     const html = (props) => render(makeApi({ project, E, baseline: E.solveCPM(project), state: { role: 'planner', startDate: '2024-07-15' }, scenarios: [], cloneProject: (x) => x, saveScenarios() {}, setState() {}, wsSetExt() { return { ok: true }; } }), props);
     const cash = html({ tab: 'cash' });
     ok(/data-testid="f64-cash"/.test(cash) && /data-testid="f64-cash-csv"/.test(cash) && /data-testid="f64-cash-by-table"/.test(cash), 'Reports > Cash flow opens the Cash flow tab: KPIs, period table, funding by source / centre, CSV export');
-    ok(/data-testid="f64-cash-row-2024-07-21"[^>]*><td[^>]*>[^<]*<\/td><td class="n">1,000<\/td><td class="n">45,800/.test(cash), 'first week: the 1,000 tranche against 45,800 of expense');
+    // MONEY-01: F64 cells carry the project currency code through the canonical formatter (a code-less project falls back to the house symbol).
+    ok(/data-testid="f64-cash-row-2024-07-21"[^>]*><td[^>]*>[^<]*<\/td><td class="n">\u00a31,000<\/td><td class="n">\u00a345,800/.test(cash), 'first week: the 1,000 tranche against 45,800 of expense, labelled with the currency');
     ok(/role="alert" data-testid="f64-cash-warn"/.test(cash), 'the shortfall warning is shown when the expense runs ahead of the funding');
     ok(!/data-testid="f64-cash"/.test(html({})), 'without props the window opens on the Funding tab, as before');
   } finally { rmSync(tmp, { recursive: true, force: true }); }

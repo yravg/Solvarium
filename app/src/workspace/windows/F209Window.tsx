@@ -32,13 +32,15 @@ const SLOT_LABELS = {
   tertiary: 'Tertiary User Baseline (BL3)',
 };
 
-const fmtMoney = (n: any) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
+import { moneyText } from '../../util/money.ts';
 
 export default function F209Window({ api, props }: WinWindowProps) {
   useLocale();
   useAppRev(api);
   const t = api.t;
   const project = api.project();
+  // MONEY-01: the one on-screen money notation (util/money.ts) - this screen labels every amount with the project's currency code.
+  const fmtMoney = (n: any) => moneyText(n, (project && (project as any).currency) || '');
   const locked = api.role() === 'viewer';
   const blState = readBaselines(project);
   const [tab, setTab] = useState((props && props.tab) || 'maintain');

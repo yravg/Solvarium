@@ -1,7 +1,7 @@
 // F37 report pack, F38 cited narrative + activity trace, F39 crash-to-least-cost proposal.
 // Plain JS over engine output: screens and the agent tools call the same functions.
 // Every sentence carries a cite "<module> · <revision>"; nothing here writes to the project.
-import { runHealth, dcmaHealthScore, dcmaSummary, dcmaCounts, dcmaCoreFindings, buildHealthReportMd } from '../../agent/dcma.js';
+import { runHealth, dcmaHealthScore, dcmaSummary, dcmaCounts, dcmaCoreFindings, dcmaTally, buildHealthReportMd } from '../../agent/dcma.js';
 import { writeXlsx } from '../forensics/xlsx.ts';
 import { CATEGORIES, isoAdd, dmy, TOP_RISK_SCORE } from './portfolio.ts';
 import { fmtDmyHm } from './plan.ts';
@@ -154,7 +154,7 @@ export function facts(E: any, project: any, startDate: string, prev?: any, extra
   if (lb) return { ok: false as const, error: lb.text + '; break the loop before exporting', blocked: lb };
   const cpm = E.solveCPM(project);
   if (!cpm.ok) return { ok: false as const, error: cpm.error };
-  const findings = runHealth(project, cpm);
+  const findings = runHealth(project, cpm, extra.scheme || null, extra.opts || {});
   const cal = project.calendars[project.defaultCal] || Object.values(project.calendars)[0];
   const wd = (a: number, b: number) => (E.wdBetween ? E.wdBetween(cal, Math.min(a, b), Math.max(a, b)) * Math.sign(b - a) : b - a);
   let prevCpm: any = null;
@@ -166,6 +166,7 @@ export function facts(E: any, project: any, startDate: string, prev?: any, extra
   const contribOf = (id: string) => (attr ? attr.byId[id] || 0 : null);
   return {
     ok: true as const, cpm, findings, sum: dcmaSummary(findings), score: dcmaHealthScore(findings),
+    scoreSet: extra.scheme || project.assurance?.scheme || DEFAULT_SCHEME,
     finish: dmy(isoAdd(startDate, Math.max(0, cpm.makespan - 1))), finishT: cpm.makespan,
     slipWd: prevCpm ? wd(prevCpm.makespan, cpm.makespan) : null, prevLabel: prev ? prev.label : null,
     failedBy, slipOf, cal, attr, contribOf, ld: extra.ld || null,
@@ -243,7 +244,12 @@ export function narrative(project: any, meta: any, F: any, sim: any, collected?:
   const rev = meta.rev;
   const fails = F.findings.filter((f: any) => f.status === 'fail'), warns = F.findings.filter((f: any) => f.status === 'warn');
   const dc = dcmaCounts(dcmaCoreFindings(F.findings)), dScored = dc.pass + dc.warn + dc.fail;
-  const q = [line(`Schedule quality scores ${F.score}: ${dc.pass} of ${dScored} DCMA checks pass, ${dc.warn} warn, ${dc.fail} fail${dc.na ? `, ${dc.na} N/A` : ''}.`, 'Quality · ' + rev)];
+  // NULLG-01: never interpolate a null score; an unscored set (no pass/warn/fail findings) says so instead of "scores null" or "0 of 0".
+  // UX-003: one canonical tally clause (dcmaTally) lists every bucket and states the true total, so the sentence can no longer
+  // claim "7 of 10" while listing 3 N/A beside it.
+  const q = [line(dScored
+    ? `Schedule quality scores ${F.score}: ${dcmaTally(dc)}.`
+    : 'No DCMA checks could be scored on this schedule, so no quality score is reported.', 'Quality · ' + rev)];
   for (const f of [...fails, ...warns].slice(0, 2)) q.push(line(`${f.title}: ${f.message}${f.ids && f.ids.length ? ' (' + f.ids.slice(0, 3).join(', ') + (f.ids.length > 3 ? ' and ' + (f.ids.length - 3) + ' more' : '') + ')' : ''}.`.replace(/\.\.$/, '.'), 'DCMA · ' + rev));
   const p = [line(`The forecast finish is ${F.finish} 17:00.`, 'CPM · ' + rev), ...baselineLines(project, F, rev)];
   if (F.slipWd != null) p.push(line(`Since ${F.prevLabel} the finish moved ${F.slipWd > 0 ? '+' : ''}${F.slipWd} wd; responsibility is not assigned.`, 'Compare · ' + F.prevLabel + '→' + rev.replace(/^rev /, '')));
@@ -499,13 +505,15 @@ export function qualityRiskHtml(x: any): string {
   const { project, meta, F, sim, nar, rows, st } = x;
   const s = scheduleOf(project, F.cpm);
   const d14 = runDcma14(s, x.thresholds || undefined), scheme = x.scheme || DEFAULT_SCHEME, run = runScheme(scheme, s);
+  const scoreSet = F.scoreSet?.preset === 'VALIDATION' && F.findings?.length === 13
+    ? '13-check Validation set' : F.scoreSet?.name || F.scoreSet?.preset || 'active quality metric set';
   const flag = (r: string) => `<b class="${r === 'n/c' || r === 'info' ? '' : esc(r)}">${esc(String(r).toUpperCase())}</b>`;
   const ids = (a: string[] | null | undefined) => (a || []).slice(0, 8).join(' ') + ((a || []).length > 8 ? ' +' + ((a || []).length - 8) : '');
   let body = `<h1>Quality &amp; Risk report · ${esc(meta.name)}</h1><p class="cite">${esc(meta.rev)} · data date ${esc(meta.dataDate)}${x.recipient ? ' · for ' + esc(x.recipient) : ''}</p>`;
-  body += reportMetrics([['Forecast finish', F.finish], ['DCMA failures', d14.counts.fail, 'bad'], ['P80 finish', sim?.p80 ?? 'No current run']])
+  body += '<h2>Executive summary</h2>' + reportMetrics([['Forecast finish', F.finish], ['DCMA failures', d14.counts.fail, 'bad'], ['P80 finish', sim?.p80 ?? 'No current run']])
     + reportStack([{ label: 'Pass', value: d14.counts.pass, color: publicationPalette[0] }, { label: 'Warn', value: d14.counts.warn, color: publicationPalette[4] }, { label: 'Fail', value: d14.counts.fail, color: publicationPalette[3] }, { label: 'Not computed', value: d14.counts['n/c'], color: publicationPalette[2] }])
     + '<h2>Activities driving quality, delay and exposure</h2>' + tracedTable(rows, x.ld);
-  body += `<h2>DCMA scorecard</h2><p data-scorecard-set="dcma14">Set shown: DCMA 14-point assessment (Assurance · Quality, ${esc(THRESHOLD_SET)}) — ${d14.counts.pass} pass, ${d14.counts.warn} warn, ${d14.counts.fail} fail${d14.counts['n/c'] ? ', ' + d14.counts['n/c'] + ' not computed' : ''}. The Executive summary and DCMA report packs score the 13-check Validation set (${F.sum.pass} pass, ${F.sum.warn} warn, ${F.sum.fail} fail, score ${F.score}); the two sets overlap but are not the same list.</p>`
+  body += `<h2>DCMA scorecard</h2><p data-scorecard-set="dcma14">Set shown: DCMA 14-point assessment (Assurance · Quality, ${esc(THRESHOLD_SET)}) — ${d14.counts.pass} pass, ${d14.counts.warn} warn, ${d14.counts.fail} fail${d14.counts['n/c'] ? ', ' + d14.counts['n/c'] + ' not computed' : ''}. The 13-check Validation set is available separately. The Executive summary and DCMA report packs score the ${esc(scoreSet)} (${F.sum.pass} pass, ${F.sum.warn} warn, ${F.sum.fail} fail, ${F.score == null ? 'not scored' : 'score ' + F.score}).</p>`
     + `<p class="cite">${esc(d14.set.text)} · ${esc(d14.denomNote)}</p>`
     + table(['#', 'Check', 'Value', 'Threshold', 'BP', 'Counted over', 'Result', 'Activity IDs'], d14.rows.map(r => [r.no, esc(r.name), esc(r.fmt), esc(r.thr), esc(gaoRef(r.no)), esc(r.over), flag(r.result), esc(ids(r.ids))]));
   body += `<h2>Quality metrics</h2><p>${esc(scheme.preset === 'VALIDATION' ? 'Active metric set: Validation tab' : 'Metric set: ' + (scheme.preset || 'custom'))} · composite ${run.composite == null ? 'not scored' : run.composite.toFixed(1)} / 100 · ${run.rows.length} metrics.</p>`

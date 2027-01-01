@@ -324,11 +324,17 @@
   gap: 4px;
 }
 
-.po-pill {
+.po-pill-wrap {
   position: fixed;
   right: 44px;
   bottom: 34px;
   z-index: 92;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.po-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -353,6 +359,34 @@ body:has(.ws-win.focused:is([data-mode="float"], [data-mode="max"])) .po-pill {
 
 .po-pill:hover {
   background: var(--accent-soft);
+}
+
+.po-pill-hide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--fs-l);
+  line-height: 1;
+  box-shadow: var(--shadow-pop);
+  cursor: pointer;
+}
+
+.po-pill-hide:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.po-pill-hide:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .po-spot-ring {
@@ -470,7 +504,7 @@ body:has(.ws-win.focused:is([data-mode="float"], [data-mode="max"])) .po-pill {
 
 @media (max-width: 768px) {
   .po-dock,
-  .po-pill {
+  .po-pill-wrap {
     right: 12px;
     bottom: 72px;
     z-index: 135;

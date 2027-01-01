@@ -2,8 +2,10 @@ import { ROSTER, rosterById } from '../../agent/roster.ts';
 import { runSimplePlaybook, runSdpmValuePlaybook } from '../../agent/simplePlaybooks.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
+import { moneyText } from '../../util/money.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoAddDays } from '../../util/dates.ts';
+import { rollupProgressEdits } from '../../workspace/logic/simpleProgress.ts';
 import { cloneSimpleProject } from './simpleProposalOps.ts';
 import { buildFullDiffRows } from './chatBlockStore.ts';
 import type {
@@ -100,7 +102,8 @@ export async function runSingleSpecialistOnClone(opts: {
       raw = {
         ...sdpm,
         title: 'Cost & EVM Analysis',
-        summary: `BAC $${Math.round(kpis.bac || 0).toLocaleString('en-US')} · SPI ${kpis.spi ?? '—'} · CPI ${kpis.cpi ?? '—'}. ${sdpm.summary}`,
+        // MONEY-01: the one on-screen money notation (util/money.ts) - the project's currency code labels the amount.
+        summary: `BAC ${moneyText(kpis.bac || 0, (cloned && (cloned as any).currency) || '')} · SPI ${kpis.spi ?? '—'} · CPI ${kpis.cpi ?? '—'}. ${sdpm.summary}`,
       };
     } else if (id === 'editor') {
       const pctMatch = lc.match(/([+-]?\d+)\s*%/);
@@ -234,10 +237,9 @@ function applyPlanToClone(targetProj: any, plan: Record<string, any> | null | un
       }
     }
   } else if (plan.kind === 'progress' && Array.isArray(plan.edits)) {
-    for (const e of plan.edits) {
-      const a = targetProj.activities.find((x: any) => x.id === e.actId);
-      if (a) a.pct = e.toPct;
-    }
+    // STALE-01: canonical writer - a raw pct-only write stays invisible to every effectivePct() reader.
+    const rolled = rollupProgressEdits(targetProj, plan.edits, targetProj.dataDate);
+    if (rolled) targetProj.activities = rolled.activities;
   } else if (plan.kind === 'tia' && plan.actId) {
     const a = targetProj.activities.find((x: any) => x.id === plan.actId);
     if (a) a.dur = Math.max(0, (a.dur || 0) + (Number(plan.delta) || 0));

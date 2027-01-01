@@ -175,7 +175,7 @@ async function run() {
       assert.equal(await page.getByTestId('oe-toolbar').getAttribute('data-active-menu'), id);
       const counts = { file: [3, 3], edit: [2, 4], view: [5, 2], project: [3, 2], schedule: [4, 2], resources: [3, 3], analysis: [3, 3], reports: [3, 3], tools: [3, 3], help: [4, 2] };
       const groups = toolbar.locator(`[data-testid^="oe-tb-group-${id}-"]`);
-      assert.deepEqual(await groups.evaluateAll(els => els.map(el => el.querySelectorAll('button:not([data-testid="oe-tb-tb-customize"])').length)), counts[id]);
+      assert.deepEqual(await groups.evaluateAll(els => els.map(el => el.querySelectorAll('button:not([data-testid="oe-tb-tb-customize"]):not([data-testid="oe-tb-add-shortcut"])').length)), counts[id]);
       assert.equal(await groups.last().getByTestId('oe-tb-tb-customize').count(), 1);
       const compact = await groups.evaluateAll(els => els.map(group => {
         const label = group.querySelector('.oe-tbar-glbl').getBoundingClientRect();
@@ -191,6 +191,12 @@ async function run() {
       assert.equal(compact[0].caption, compact[1].caption);
       assert.equal(compact[0].icons, compact[1].icons);
       assert.ok(compact.every(group => group.caption >= group.bottom && group.targets.every(Boolean)));
+      assert.equal(await page.locator('[data-testid="oe-tb-group-toolbar"]').count(), 0, `${id} drops the shared Toolbar group`);
+      assert.equal(await page.locator('[data-testid="oe-tb-group-shortcuts"]').count(), 0, `${id} adds no separate shortcut group`);
+      const addBtn = groups.last().getByTestId('oe-tb-add-shortcut');
+      assert.equal(await addBtn.count(), 1, `${id} + shortcut button joins the existing last group`);
+      const addBox = await addBtn.boundingBox();
+      assert.ok(addBox && addBox.width >= 24 && addBox.height >= 24, `${id} + shortcut target is at least 24x24`);
       const band = page.locator('.oe-ribbon-band');
       const contextual = await toolbar.boundingBox();
       const fullRibbon = band.getByTestId('ribbon');
@@ -265,7 +271,7 @@ async function run() {
     assert.equal(await page.getByTestId('oe-tb-tb-recent-exports').count(), 0);
     await tab('file').click();
     await page.getByTestId('oe-tb-tb-recent-exports').waitFor();
-    await page.getByTestId('oe-tb-tb-pin-F66').waitFor();
+    assert.equal(await page.locator('[data-testid="oe-tb-tb-pin-F66"]').count(), 0, 'a menu shortcut stays on its own menu');
     await page.reload({ waitUntil: 'networkidle' });
     await tab('reports').click();
     assert.equal(await page.getByTestId('oe-tb-tb-recent-exports').count(), 0);
@@ -273,7 +279,27 @@ async function run() {
     await page.click('[data-testid="oe-tb-tb-customize"]');
     await page.click('[data-testid="oe-customize-reset"]');
     await page.click('[data-testid="oe-customize-done"]');
-    assert.equal(await page.locator('[data-testid="oe-tb-tb-pin-F66"]').count(), 0, 'Reset Defaults removes pinned F66');
+    assert.equal(await page.locator('[data-testid="oe-tb-tb-pin-F66"]').count(), 0, 'Reset Defaults removes the menu shortcut F66');
+
+    await page.click('[data-testid="oe-tb-add-shortcut"]');
+    await page.waitForSelector('[data-testid="oe-shortcut-pop"]', { timeout: 3000 });
+    await page.fill('[data-testid="oe-shortcut-search"]', 'F66');
+    await page.click('[data-testid="oe-shortcut-pick-F66"]');
+    await page.waitForSelector('[data-testid="oe-toolbar"] [data-testid="oe-tb-tb-pin-F66"]', { timeout: 3000 });
+    await page.getByTestId('oe-shortcut-done').click();
+    await page.getByTestId('oe-shortcut-pop').waitFor({ state: 'hidden' });
+    await tab('file').click();
+    assert.equal(await page.locator('[data-testid="oe-tb-tb-pin-F66"]').count(), 0, '+ adds a shortcut to the selected menu only');
+    await page.reload({ waitUntil: 'networkidle' });
+    await tab('reports').click();
+    await page.getByTestId('oe-tb-tb-pin-F66').waitFor();
+    await page.click('[data-testid="oe-tb-add-shortcut"]');
+    await page.waitForSelector('[data-testid="oe-shortcut-pop"]', { timeout: 3000 });
+    assert.equal(await page.getByTestId('oe-shortcut-pick-F66').isChecked(), true, 'the + picker shows the saved shortcut checked');
+    await page.getByTestId('oe-shortcut-pick-F66').click();
+    await page.getByTestId('oe-shortcut-done').click();
+    await page.getByTestId('oe-shortcut-pop').waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('[data-testid="oe-tb-tb-pin-F66"]').count(), 0, 'unchecking in the + picker removes the shortcut');
 
     for (const [id, [command, fid]] of Object.entries(fullRibbonActions)) {
       await page.goto(new URL('/' + DEMO, srv.url).href, { waitUntil: 'networkidle' });

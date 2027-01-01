@@ -7,10 +7,14 @@ import { getPins } from './pins.js';
 import { getQuick } from './quick.js';
 import { tr } from '../../i18n/index.ts';
 import { tickFlag } from './discover.js';
+import { canEditNow } from './appOps.js';
 
 const store = () => (typeof localStorage !== 'undefined' ? localStorage : null);
 export const mine = (app) => P.createMine(store(), app.wsUser ? app.wsUser() : 'local');
 const prefs = (app) => app.wsApi().prefs('U09');
+export const layoutLocked = (app) => P.lockedFor(canEditNow(app) ? app.wsRole() : 'viewer', !!prefs(app).get('locked', false)); // the workspace lock in force: a viewer, or the U09 pref
+export const canUnlockLayout = (app) => canEditNow(app) && !!prefs(app).get('locked', false); // the lock a planner can lift from the status bar
+export function unlockLayout(app) { prefs(app).set('locked', false); app.setState((s) => ({ wsRev: (s.wsRev || 0) + 1 })); } // lift the lock where the user meets it: a stopped drag or the status bar chip
 
 export function snapshot(app) {
   const g = (app.state.gantt || {});

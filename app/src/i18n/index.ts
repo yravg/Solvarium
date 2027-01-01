@@ -139,6 +139,18 @@ export function tr(key: string, vals?: FmtVals): string {
   return fmt(s == null ? key : s, vals);
 }
 
+export function trSoft(...keys: string[]): string {
+  for (const k of keys) {
+    if (!k) continue;
+    const tb = TABLES[locale];
+    const hit: string | undefined = tb && tb[k] != null ? tb[k] : (en as StringTable)[k];
+    if (hit != null) return fmt(String(hit));
+  }
+  const tail = String(keys[keys.length - 1] || '').split('.').filter(Boolean).pop() || '';
+  const words = tail.split('_').filter((w) => w.length > 1);
+  return (words.length ? words : [tail]).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
 // BCP 47 tag for Intl date/number formatting in the chosen locale.
 export const intlTag = (code: string = locale) => (code === 'zh-CN' ? 'zh-CN' : code);
 

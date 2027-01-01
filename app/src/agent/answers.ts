@@ -102,8 +102,10 @@ export function reviewText(f: Record<string, any>): string {
   return [
     `**First review of ${f.name || 'the open schedule'}** · read-only, nothing was changed`,
     `- **Size:** ${plural(s.acts, 'activity', 'activities')} (${plural(s.milestones, 'milestone')}), ${plural(s.rels, 'relationship')}, ${plural(s.resources, 'resource')}; ${s.complete} complete, ${s.active} in progress.`,
+    // NULLG-01: an unscored set (no pass/warn/fail findings) says "not scored", never a raw null.
     d && d.blocked ? `- **Logic and DCMA:** not scored: the logic loops (${d.blocked}).`
-      : `- **Logic and DCMA:** ${d.label} score ${d.score}/100: ${d.pass} pass · ${d.warn} warn · ${d.fail} fail.`,
+      : d && d.score == null ? '- **Logic and DCMA:** not scored: no check produced a result on this schedule.'
+        : `- **Logic and DCMA:** ${d.label} score ${d.score}/100: ${d.pass} pass · ${d.warn} warn · ${d.fail} fail.`,
     `- **Critical path:** ${plural(c.ids.length, 'activity', 'activities')}${c.ids.length ? ' (' + chain + ')' : ''}; length ${c.span} ${c.unit}.`,
     `- **Finish vs data date:** finish ${f.finish}, ${f.finishCd} calendar days after the data date ${f.dataDate}.`,
     issues.length ? `- **Top issues:**\n${issues.join('\n')}` : '- **Top issues:** none: every check passes.',

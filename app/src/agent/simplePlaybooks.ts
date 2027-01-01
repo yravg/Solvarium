@@ -1,6 +1,8 @@
 import { runHealth } from './dcma.js';
+import { effectivePct } from '../analysis/progress/progressModel.ts';
 import { finishDayOf } from '../util/finishDay.js';
 import { isoAddDays } from '../util/dates.ts';
+import { moneyText } from '../util/money.ts';
 import { requireAgentWasm, wasmAgentSimplePlaybooks } from '../engine/agentWasmBridge.ts';
 
 export const SIMPLE_PLAYBOOKS = [
@@ -16,6 +18,16 @@ const fmtDay = (startISO: string, day: number | null | undefined): string => {
   if (day == null || !Number.isFinite(day)) return '—';
   try { return isoAddDays(startISO || '2026-06-15', Math.round(day)); } catch { return 'Day ' + day; }
 };
+
+// MONEY-02: every generated money figure routes through the canonical formatter keyed on the live project currency
+// ('USD 563,504.00'), never a hard-coded "$" symbol with a bare integer; a project without a currency code falls back
+// to the code-less grouped-digit form, matching the converted simple views.
+function moneyHelpers(project: any) {
+  const cur = String((project && (project as any).currency) || '');
+  const money = (v: any) => moneyText(v == null ? 0 : +v, cur);
+  const signed = (v: any) => ((+v) > 0 ? '+' : '') + money(v);
+  return { money, signed };
+}
 
 function cloneProject(p: any) {
   return {
@@ -105,7 +117,9 @@ export async function runSimplePlaybook(id: string, { project, cpm, schedule, or
     for (const a of acts) {
       const s = baseCpm.S ? baseCpm.S[a.id] : 0;
       const f = baseCpm.F ? baseCpm.F[a.id] : 0;
-      const curPct = Number(a.pct || 0);
+      // STALE-01: the proposed "from" percent must be what every surface shows (the canonical
+      // duration-derived value), never an orphan raw field a previous chat apply left behind.
+      const curPct = Math.round(effectivePct(a));
       if (f <= dd && curPct < 100) {
         edits.push({ actId: a.id, name: a.name, fromPct: curPct, toPct: 100, change: `% Complete ${curPct}% -> 100%` });
       } else if (s < dd && f > dd) {
@@ -137,7 +151,8 @@ export async function runSimplePlaybook(id: string, { project, cpm, schedule, or
   }
 
   if (id === 'pb-tia') {
-    const driver = critList.find(a => (a.dur || 0) > 0 && Number(a.pct || 0) < 100) || acts.find(a => (a.dur || 0) > 0);
+    // STALE-01: pick the driver by the displayed percent, never an orphan raw field.
+    const driver = critList.find(a => (a.dur || 0) > 0 && effectivePct(a) < 100) || acts.find(a => (a.dur || 0) > 0);
     if (!driver) return { id, ok: false, engine: 'Local Engine', title: 'What-If Delay / TIA', summary: 'No remaining activity available to test delay impact.', changes: [] };
     const copy = cloneProject(project);
     const target = copy.activities.find((a: any) => a.id === driver.id);
@@ -232,9 +247,11 @@ export async function runCadencePlaybook(id: string, { E, project, versions, sta
   const res: any = await runMonthlyPlannerWork({ E, versions: revs, iterations: 500 });
   if (!res.ok) return { id, ok: false, engine: 'Skedy Cadence', title: 'Monthly Project Controls', summary: res.error, changes: [] };
   const m = res.value;
+  const { money } = moneyHelpers(project);
+  const mc = (v: any) => (v == null || !isFinite(+v) ? '—' : money(v));
   return {
     id, ok: true, engine: 'Skedy Cadence', title: `Monthly Controls & Risk (${m.versionLabel})`,
-    summary: `SPI ${m.eva.spi} · CPI ${m.eva.cpi} · BAC $${m.eva.bac.toLocaleString('en-US')} · Monte Carlo P50 ${m.risk.sim.p50 || '—'} / P80 ${m.risk.sim.p80 || '—'} · ${m.reportsSummary.starterReportsReady} starter reports ready.`,
+    summary: `SPI ${m.eva.spi} · CPI ${m.eva.cpi} · BAC ${money(m.eva.bac)} · Monte Carlo P50 ${mc(m.risk.sim.p50)} / P80 ${mc(m.risk.sim.p80)} · ${m.reportsSummary.starterReportsReady} starter reports ready.`,
     sources: (m.risk.sim.topDrivers || []).map((d: any) => d.id),
     changes: (m.forensics.windows || []).map((w: any) => ({ actId: w.label, name: w.pair, change: `Finish ${w.dF >= 0 ? '+' : ''}${w.dF} wd (Actual ${w.actualPct ?? '—'}%)` })),
     applyPlan: null,
@@ -260,6 +277,7 @@ export async function runSdpmValuePlaybook(id: string, { project, cpm, order }: 
     return { id, ok: false, engine: 'Local Engine', title: 'No open project', summary: 'Open or import a schedule first.', changes: [] };
   }
   const life: any = computeSdpmLifecycleState(project, cpm);
+  const { money, signed } = moneyHelpers(project);
   const top = life.impact.rows[0];
   const best: any = life.opt.best;
   const noopValueMeta = computeProposalValueMeta(project, cpm, project, cpm);
@@ -267,10 +285,10 @@ export async function runSdpmValuePlaybook(id: string, { project, cpm, order }: 
   if (id === 'vbp-pdrag') {
     return {
       id, ok: true, engine: 'Local Engine', title: 'Top pDRAG x Vd Drivers',
-      summary: top ? `Top Value-Critical activity: ${top.id} (${top.name}) with pDRAG=${top.pDragWd}d -> dV=$${Math.round(top.deltaV).toLocaleString('en-US')}.` : 'No activities ranked.',
+      summary: top ? `Top Value-Critical activity: ${top.id} (${top.name}) with pDRAG=${top.pDragWd}d -> dV=${signed(top.deltaV)}.` : 'No activities ranked.',
       valueMeta: noopValueMeta,
       sources: life.impact.rows.slice(0, 5).map((r: any) => r.id),
-      changes: life.impact.rows.slice(0, 5).map((r: any) => ({ actId: r.id, name: r.name, change: `pDRAG ${r.pDragWd}d -> dV $${Math.round(r.deltaV).toLocaleString('en-US')}` })),
+      changes: life.impact.rows.slice(0, 5).map((r: any) => ({ actId: r.id, name: r.name, change: `pDRAG ${r.pDragWd}d -> dV ${signed(r.deltaV)}` })),
       applyPlan: null,
     };
   }
@@ -282,7 +300,7 @@ export async function runSdpmValuePlaybook(id: string, { project, cpm, order }: 
     return {
       id, ok: locked.ok, engine: 'Local Engine', title: 'Lock SDPM Targets',
       summary: locked.ok
-        ? `Proposed SDPM Target Lock: Baseline ${locked.baselineFinishWd} wd, Fixed Target ${locked.targetFinishWd} wd (${locked.provenance.baselineId}), Vd $${Math.round(life.spec.valuePerDay).toLocaleString('en-US')}/d.`
+        ? `Proposed SDPM Target Lock: Baseline ${locked.baselineFinishWd} wd, Fixed Target ${locked.targetFinishWd} wd (${locked.provenance.baselineId}), Vd ${money(life.spec.valuePerDay)}/d.`
         : `Target lock unavailable: ${locked.error || 'CPM failed'}.`,
       valueMeta: targetMeta,
       forkSpec: locked.ok ? {
@@ -318,7 +336,7 @@ export async function runSdpmValuePlaybook(id: string, { project, cpm, order }: 
     );
     return {
       id, ok: true, engine: 'Local Engine', title: 'Maximize Value What-If',
-      summary: `Best branch ${best.label} (${best.engine}): Finish ${best.finishWd} wd, Joint V $${Math.round(best.eval.projections.joint.value).toLocaleString('en-US')} (dE[V] ${propMeta.deltaEV >= 0 ? '+' : ''}$${Math.round(propMeta.deltaEV).toLocaleString('en-US')}).`,
+      summary: `Best branch ${best.label} (${best.engine}): Finish ${best.finishWd} wd, Joint V ${money(best.eval.projections.joint.value)} (dE[V] ${signed(propMeta.deltaEV)}).`,
       valueMeta: propMeta,
       forkSpec: {
         name: best.label,
@@ -329,7 +347,7 @@ export async function runSdpmValuePlaybook(id: string, { project, cpm, order }: 
         valueMeta: propMeta,
       },
       sources: best.drivers.slice(0, 5).map((d: any) => d.id),
-      changes: life.opt.branches.map((b: any) => ({ actId: b.id, name: b.label, change: `${b.finishWd} wd · dV ${b.diff.deltaV >= 0 ? '+' : ''}$${Math.round(b.diff.deltaV).toLocaleString('en-US')}` })),
+      changes: life.opt.branches.map((b: any) => ({ actId: b.id, name: b.label, change: `${b.finishWd} wd · dV ${signed(b.diff.deltaV)}` })),
       applyPlan: {
         kind: 'whatif_branch',
         branchId: best.id,
@@ -358,7 +376,7 @@ export async function runSdpmValuePlaybook(id: string, { project, cpm, order }: 
 
   return {
     id, ok: true, engine: 'Local Engine', title: 'Value & SDPM Lifecycle Check',
-    summary: `Joint V $${Math.round(life.evalNow.projections.joint.value).toLocaleString('en-US')} · ${'E[V]'} $${Math.round(life.dist.expectedV).toLocaleString('en-US')} · P(Hit Target) ${life.dist.pTarget}% · Buffer ${life.dist.bufferConsumedPct}% (${life.dist.bufferZone}).`,
+    summary: `Joint V ${money(life.evalNow.projections.joint.value)} · ${'E[V]'} ${money(life.dist.expectedV)} · P(Hit Target) ${life.dist.pTarget}% · Buffer ${life.dist.bufferConsumedPct}% (${life.dist.bufferZone}).`,
     valueMeta: noopValueMeta,
     sources: life.impact.rows.slice(0, 5).map((r: any) => r.id),
     changes: life.stages.map((s: any) => ({ actId: `S${s.num}`, name: s.label, change: `${s.badge} · ${s.summary}` })),

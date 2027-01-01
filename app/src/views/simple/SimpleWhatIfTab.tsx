@@ -6,6 +6,7 @@ import { useMemo, useState, useCallback, useEffect } from 'react';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
 import f219Strings from '../../i18n/ws/f219.json' with { type: 'json' };
 import { bestEffort } from '../../util/safe.js';
+import { moneyText } from '../../util/money.ts';
 import {
   solveSimpleCpm,
   copyTextWithFallback,
@@ -53,12 +54,8 @@ export interface SimpleWhatIfTabProps {
   inFullWindow?: boolean;
 }
 
-function fmtMoneyDelta(n: number | null | undefined): string {
-  const v = Math.round(Number(n || 0));
-  if (v === 0) return '$0';
-  const abs = Math.abs(v).toLocaleString('en-US');
-  return (v > 0 ? '+$' : '-$') + abs;
-}
+// MONEY-01: cost deltas render through the canonical money notation (util/money.ts);
+// the component-scoped helper below keys on the project's currency code.
 
 function openPrintableHtml(html: string, filename: string): void {
   const w = typeof window !== 'undefined' ? window.open('', '_blank') : null;
@@ -96,6 +93,9 @@ export default function SimpleWhatIfTab({
   useLocale();
   const [, setTick] = useState(0);
   const project = projectProp || (app && app.project) || null;
+  // MONEY-01: the one on-screen money notation (util/money.ts) - the project's currency code labels the amount.
+  const cur = String((project && (project as any).currency) || '');
+  const fmtMoneyDelta = (n: number | null | undefined) => moneyText(n == null ? 0 : +n, cur);
   const startISO: string = startISOProp || (app && app.state && app.state.startDate) || '2026-06-15';
   const schedule = app && typeof app.schedule === 'function' ? app.schedule() : null;
 
@@ -437,7 +437,7 @@ export default function SimpleWhatIfTab({
                 </div>
                 <div className="smw-wf-kpi">
                   <span>{tr('ws.f219.kpi_cost')}</span>
-                  <b data-testid="smw-rec-cost">{recovery && recovery.ok ? fmtMoneyDelta(recovery.costDelta) : '$0'}</b>
+                  <b data-testid="smw-rec-cost">{recovery && recovery.ok ? fmtMoneyDelta(recovery.costDelta) : moneyText(0, cur)}</b>
                   <small>{recovery && recovery.ok ? `${recovery.affected.length}` : '0'}</small>
                 </div>
                 <div className="smw-wf-kpi">

@@ -25,6 +25,7 @@ export interface WbsProjectLike {
   id?: string | number;
   code?: string;
   name?: string;
+  currency?: string;
   defaultCal?: string;
   calendars?: Record<string, { idxBefore?: number[]; horizon?: number; hoursPerDay?: number }>;
   resources?: Array<{ id: string; rate?: number; [key: string]: unknown }>;

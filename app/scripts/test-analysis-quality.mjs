@@ -20,6 +20,9 @@ import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, heade
 import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
 import { longLags, sortDrill, cpliMissing } from '../src/analysis/quality/dcma14.ts';
 import { STANDARDS, PRESETS, STARTER_NOTE } from '../src/analysis/quality/metrics.ts';
+import { EXTRAS_DEFS } from '../src/analysis/quality/metrics.ts';
+import { QUALITY as DEMO_QUALITY } from '../src/analysis/quality/demo.ts';
+import { schemeFindings } from '../src/analysis/reports/portfolio.ts';
 import { groupCards, PRD_GROUPS, xerVersionOf, scorecardMarkdown } from '../src/analysis/quality/scorecard.ts';
 import { negativeFloatGroups, constraintFloat, NEG_GROUPS } from '../src/analysis/quality/floatDiag.ts';
 import { scoreTrend, sparkline } from '../src/analysis/quality/trend.ts';
@@ -963,6 +966,47 @@ if (sec('G34 ALICE schedule quality', 'metrics')) {
     const html = render('metrics', ctxOf('metrics', brokenP, { an: { quality: { scheme: Q.presetScheme('ALICE') } } }));
     ok(!html.startsWith('THROW') && html.includes('data-testid="alice-export-issues"') && html.includes('data-testid="alice-band"') && html.includes('Unreliable') && html.includes('data-testid="alice-fixes"') && html.includes('ASSUMED:'), 'screen shows the band, the fix text, the assumed tooltip and Export all issues' + (html.startsWith('THROW') ? ' ' + html.slice(0, 300) : ''));
   }
+}
+
+// UX-009: definition copy is plain English for the reader, never pseudo-code tokens: "links with a positive lag",
+// never "count(lag > 0)". Locked glossary terms (Data Date, LOE, MSO/MFO, FS/SS/FF/SF, BCWP/ACWP, wd) stay locked.
+if (sec('UX-009 metric copy is plain English, never pseudo-code tokens', 'metrics', 'dcma')) {
+  const TOKEN_SHAPE = /count\(|\+ ms\b|\b[a-z]{2,}_[a-z]+|[<>]=?\s*\d/; // function-call shapes, old joiners, filter-field leaks
+  const allDefs = [...LIBRARY, ...EXTRAS_DEFS, ...Object.values(PRESETS).flatMap((p) => p.metrics || []), ...(PRESETS.VALIDATION.custom || [])];
+  ok(allDefs.length >= LIBRARY.length + EXTRAS_DEFS.length, 'every shipped definition pool is covered');
+  ok(allDefs.every((d) => !TOKEN_SHAPE.test(String(d.formula || ''))), 'no definition formula prints a pseudo-code token', allDefs.filter((d) => TOKEN_SHAPE.test(String(d.formula || ''))).map((d) => d.code).join(','));
+  const lib = (code) => libraryByCode.get(code);
+  ok(lib('LG3').formula === 'links with a positive lag ÷ links with an incomplete successor', 'LG3 reads as prose, not count(lag > 0)', lib('LG3').formula);
+  ok(lib('LG1').formula === 'activities missing a predecessor or successor ÷ incomplete tasks and milestones', 'LG1 spells its numerator and denominator out');
+  ok(/exceeds 44 wd/.test(lib('FL1').formula) && /exceeds 44 wd/.test(lib('DU1').formula), 'float and duration thresholds are stated in words, not operators', lib('FL1').formula + ' | ' + lib('DU1').formula);
+  ok(lib('PR2').formula === 'tasks finished ÷ tasks due by the data date', 'PR2 (BEI) quotes the baseline rule in prose');
+  ok(/^\(BCWP − ACWP\) ÷ BCWP$/.test(lib('RC3').formula), 'RC3 keeps its earned-value sentence (BCWP − ACWP) ÷ BCWP');
+  ok(EXTRAS_DEFS.find((d) => d.code === 'EX4').formula === 'activities with work but no crew demand ÷ incomplete tasks and milestones · warn only', 'the extras group follows the same prose rule');
+  // The demo fixture screens (F08/F09/F10 mock surfaces) print the same conversion: prose denominators, never tokens.
+  ok(DEMO_QUALITY.rows.every((r) => !TOKEN_SHAPE.test(String(r.over || ''))), 'demo quality rows carry prose denominators');
+  ok(DEMO_QUALITY.rows.find((r) => r.no === 13).over.includes('critical path length plus finish float'), 'demo CPLI row quotes the converted prose');
+  ok(DEMO_QUALITY.rows.find((r) => r.no === 14).over === 'tasks finished ÷ tasks due by the data date', 'demo BEI row quotes the converted prose');
+  // Behavioural close: the consumer surfaces that render def.formula (submittal findings, scorecard cards, DCMA chat answers)
+  // can now only emit prose, checked on a real run where all 14 checks compute (baseline threads through).
+  const dp = buildConstruction();
+  const cpmB = solveCPM(dp);
+  dp.dataDate = Math.round(cpmB.makespan / 3);
+  dp.activities.forEach((a, i) => {
+    a.blStart = cpmB.ES[a.id]; a.blFinish = cpmB.EF[a.id] - (i % 4 === 0 ? 3 : 0);
+    if (cpmB.EF[a.id] <= dp.dataDate && i % 5) { a.status = 'Complete'; a.actStart = cpmB.ES[a.id]; a.actFinish = cpmB.EF[a.id]; }
+  });
+  dp.deadlineWd = 400;
+  const runD = runScheme(presetScheme('DCMA'), scheduleOf(dp, solveCPM(dp)));
+  const fnd = schemeFindings(runD);
+  const msgs = fnd.map((f) => f.message || '');
+  ok(fnd.length >= 14 && fnd.length === runD.rows.filter((r) => ['pass', 'warn', 'fail'].includes(r.result)).length
+    && msgs.every((m) => !TOKEN_SHAPE.test(m)), 'every submittal finding message is prose, never a filter expression', msgs.filter((m) => TOKEN_SHAPE.test(m)).join(' | '));
+  const lagsMsg = schemeFindings(runD).find((f) => f.id === 'dcma-lag-presence');
+  ok(lagsMsg && lagsMsg.message === 'links with a positive lag ÷ links with an incomplete successor', 'the Lags gate line quotes the converted prose');
+  const d14 = runDcma14(scheduleOf(dp, solveCPM(dp)));
+  ok(d14.rows.every((r) => !TOKEN_SHAPE.test(String(r.over || ''))), 'the DCMA 14 table prints prose denominators');
+  ok(d14.rows.find((r) => r.no === 14).over === 'tasks finished ÷ tasks due by the data date', 'check #14 (BEI) names its denominator in prose');
+  ok(d14.rows.find((r) => r.no === 13).over === 'critical path length plus finish float ÷ critical path length', 'check #13 (CPLI) names its ratio in prose');
 }
 
 if (sec('engine invariants', 'guards', 'metrics', 'scorecard', 'cleanse')) {

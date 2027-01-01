@@ -380,7 +380,7 @@ export function runDcma14(s: any, thresholds?: Partial<DcmaThresholds> | null, o
       if (dueLen) {
         rows.push({ no: 11, key: 'missed', name: 'Missed tasks', num: missedIds.length, den: dueLen, value: pct(missedIds.length, dueLen), fmt: pct(missedIds.length, dueLen).toFixed(1) + '%', thr: '≤ ' + T.missedPct + '%', over: 'baseline finish ≤ data date, not finished', result: bandLow(pct(missedIds.length, dueLen), T.missedPct, w), ids: missedIds });
         const bei = doneDue / dueLen;
-        rows.push({ no: 14, key: 'bei', name: 'BEI · baseline execution index', num: doneDue, den: dueLen, value: bei, fmt: bei.toFixed(2), thr: '≥ ' + T.bei.toFixed(2), over: 'done ÷ baseline finish ≤ data date', result: bandHigh(bei, T.bei, w / 100), ids: missedIds });
+        rows.push({ no: 14, key: 'bei', name: 'BEI · baseline execution index', num: doneDue, den: dueLen, value: bei, fmt: bei.toFixed(2), thr: '≥ ' + T.bei.toFixed(2), over: 'tasks finished ÷ tasks due by the data date', result: bandHigh(bei, T.bei, w / 100), ids: missedIds });
       } else {
         const placeholders: Array<[number, string, string, string]> = [[11, 'missed', 'Missed tasks', '≤ ' + T.missedPct + '%'], [14, 'bei', 'BEI · baseline execution index', '≥ ' + T.bei.toFixed(2)]];
         for (const [no, key, name, thr] of placeholders)
@@ -392,7 +392,7 @@ export function runDcma14(s: any, thresholds?: Partial<DcmaThresholds> | null, o
   rows.push({ no: 12, key: 'cpt', name: 'Critical path test · delay inserted, CPM re-run', num: cpt ? '+' + cpt.finishShift : null, den: null, value: cpt ? cpt.finishShift : null, fmt: cpt ? '+' + cpt.finishShift : '—', thr: 'finish moves', over: cpt && cpt.gated ? `not run · P6 parity ${cpt.state}` : cpt && cpt.id ? `wd, +${cpt.delay} wd at ${cpt.id}${cpt.minute ? ' · minute CPM' : ''}` : 'no not-started critical activity', result: !cpt || cpt.gated ? 'n/c' : cpt.pass ? 'pass' : 'fail', ids: cpt && cpt.id && !cpt.pass ? [cpt.id] : [], cpt });
   const c = strictCpli(s); // AUD2-C2: the strict DCMA rule, against the baseline finish (as the DCMA 14 metric set), not a deadline
   rows.push(c
-    ? { no: 13, key: 'cpli', name: 'CPLI · vs baseline completion', num: c.cp + c.ff, den: c.cp, value: c.value, fmt: c.value.toFixed(2), thr: '≥ ' + T.cpli.toFixed(2), over: 'CP wd + finish float ÷ CP wd', result: bandHigh(c.value, T.cpli, w / 100), ids: [] }
+    ? { no: 13, key: 'cpli', name: 'CPLI · vs baseline completion', num: c.cp + c.ff, den: c.cp, value: c.value, fmt: c.value.toFixed(2), thr: '≥ ' + T.cpli.toFixed(2), over: 'critical path length plus finish float ÷ critical path length', result: bandHigh(c.value, T.cpli, w / 100), ids: [] }
     : { no: 13, key: 'cpli', name: 'CPLI · vs baseline completion', num: null, den: null, value: null, fmt: '—', thr: '≥ ' + T.cpli.toFixed(2), over: !s.hasBaseline ? 'no baseline finish · strict CPLI is against the baseline' : !s.cpm ? 'no CPM result · network did not solve' : 'no remaining duration · finish not after data date', result: 'n/c', ids: [] });
   rows.sort((a, b) => a.no - b.no);
   const counts: DcmaCounts = { pass: 0, warn: 0, fail: 0, 'n/c': 0, info: 0 };

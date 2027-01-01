@@ -268,7 +268,7 @@ export default class App extends Component<AppProps, AppState> {
       moreItems, moreOpen: st.menu === 'more', onMoreToggle: toggleMenu('more'), onShare: () => this.wsOpen('F65'),
       anyMenuOpen: !!(st.menu || st.exportOpen || st.twOpen), onMenusClose: () => this.setState(closeMenus),
       objChips,
-      toast: st.toast ? { text: st.toast, plain: st.toast === this._noteToast, onUndo: this._toastUndo || (this._undo ? this.undo : null), onReplay: this._toastReplay && this.leveled && /^Leveled/.test(st.toast) ? () => this.levelReplay() : null, onClose: () => this.setState({ toast: null }) } : null,
+      toast: st.toast ? { text: st.toast, plain: st.toast === this._noteToast, onUndo: this._toastUndo || (this._undo ? this.undo : null), actionLabel: this._toastLabel || null, onReplay: this._toastReplay && this.leveled && /^Leveled/.test(st.toast) ? () => this.levelReplay() : null, onClose: () => this.setState({ toast: null }) } : null,
     };
 
     if (!ready) {

@@ -39,6 +39,16 @@ ok(activeRowKey(rows, null, 'A2') === 'A2' && activeRowKey(rows, 'gone', null) =
 const tab = src('views/GanttTab.jsx');
 for (const s of ["role: 'treegrid'", "role: 'row'", "'aria-selected'", "'aria-expanded'", "'aria-level'", 'role="gridcell"', 'onKeyDown: gridKey', "tr('ws.gt.grid_label')"]) ok(tab.includes(s), 'GanttTab treegrid: ' + s);
 
+// ---- UX-007: the grid is ONE roving tab stop; a mouse press seats the row's own keyboard focus and no inner layer steals a Tab
+const barLines = tab.split('\n').filter(l => l.includes('className="gt-bar"'));
+ok(barLines.length >= 2 && barLines.every(l => !/tabIndex/.test(l)), 'no .gt-bar layer carries a tabIndex of its own');
+ok(!/tabIndex=\{it\.focus/.test(tab), 'interference layers never carry a tabIndex');
+ok(/onMouseDown: \(e\) => \{ const t = e\.target; if \(!t \|\| !t\.closest/.test(tab), 'the row itself owns the mouse-seat handler');
+ok(tab.includes("closest('button,a[href],input,select,textarea,[contenteditable=") && tab.includes('if (focusKey !== r.key) setFocusKey(r.key);'), 'widgets inside the row keep their own keys');
+ok(/e\.currentTarget\.focus\(\{ preventScroll: true \}\)/.test(tab), 'a mouse press seats DOM focus on the pressed row itself');
+const seatHits = (tab.match(/\.\.\.rowA11y\(r, k\)/g) || []).length;
+ok(seatHits >= 3, 'every row kind spreads the shared row a11y props (' + seatHits + ' templates)');
+
 // ---- QA-16: context menu from the keyboard
 const gi = src('views/GanttInteract.jsx');
 for (const s of ['role="menuitem" tabIndex={-1}', "case 'ArrowDown'", "case 'ArrowLeft'", "case 'Home'", 'onKeyDown={menuKey}', 'first.focus(', 'back.focus(', "aria-haspopup={it.sub"]) ok(gi.includes(s), 'Gantt menu keyboard: ' + s);
