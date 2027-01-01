@@ -159,7 +159,7 @@ export function saveAsNew(s: FavsState, name: string, tabKeys?: string[]): Parti
 export const deleteMine = (s: FavsState, id: string): Partial<FavsState> => ({ mine: s.mine.filter(t => t.id !== id), left: s.left === id ? 'spider' : s.left });
 
 // What a main screen suggests. The windows suggest the first use-case template that holds them.
-const TAB_TPL: Record<string, string> = { risk: 'risk', sim: 'risk', reports: 'reports', valid: 'quality', assurance: 'quality', drag: 'quality', forensics: 'delay', timecost: 'cost' };
+export const TAB_TPL: Record<string, string> = { risk: 'risk', sim: 'risk', reports: 'reports', valid: 'quality', assurance: 'quality', drag: 'quality', forensics: 'delay', timecost: 'cost' };
 export function suggestFor(s: FavsState, { tab, feature }: { tab?: string; feature?: string }, tabKeys?: string[]): string | null {
   const cur = validLeft(s);
   const id = tab ? TAB_TPL[tab] : (LEFT_TEMPLATES.find(t => !['spider', 'all'].includes(t.id) && feature != null && t.items.includes(feature)) || {}).id;

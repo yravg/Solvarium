@@ -215,7 +215,7 @@ export function FavToast({ app }) {
     if (!isOwner) return;
     const was = last.current;
     last.current = { tab, wins };
-    if (tab !== was.tab) { const id = F.suggestFor(F.readFavs(), { tab }, keys); if (id) notify({ kind: 'sug', id, why: itemName(app, 'tab:' + tab) }); else setT(x => (x && x.kind === 'sug' ? null : x)); return; } // a suggestion made for another screen goes
+    if (tab !== was.tab) { const id = F.suggestFor(F.readFavs(), { tab }, keys); if (id) notify({ kind: 'sug', id, why: tr('ws.tab.' + tab) }); else setT(x => (x && x.kind === 'sug' ? null : x)); return; } // a suggestion made for another screen goes; UX-006: the "for ..." slot names the screen with its canonical label (ws.tab.*), never a raw tree/header tagline
     const added = wins.split(' ').filter(k => k && !was.wins.split(' ').includes(k)).pop();
     if (added) { const fid = ws.wins[added].id, id = F.suggestFor(F.readFavs(), { feature: fid }, keys); if (id) notify({ kind: 'sug', id, why: app.wsFeatureName(fid) }); }
   }, [tab, wins, isOwner]);

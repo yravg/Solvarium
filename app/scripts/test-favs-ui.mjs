@@ -8,12 +8,15 @@ let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) bad++; };
 const T = (s) => '[data-testid="' + s + '"]';
 const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 } });
+// first-run chrome (welcome modal, Start-here dock) intercepts every key/mouse probe on a fresh profile; suppress it at the storage level first, same as test-a11y-ui.mjs
+await p.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDismissed: true, checklistOpen: false, checklistMinimized: true, pillHidden: true, done: {}, toursDone: {}, updatedAt: new Date().toISOString() })); } catch {} });
 const errs = [];
 p.on('pageerror', e => errs.push(e.message));
 await p.goto(URL); await p.waitForSelector(T('ws-status'), { timeout: 90000 }); await p.waitForTimeout(1200);
 if (await p.locator(T('demo-open')).count()) await p.click(T('demo-open'));
 await p.waitForTimeout(4000);
-await p.evaluate(() => { localStorage.removeItem('schedmate.favs'); localStorage.removeItem('schedmate.ribbon'); });
+// canonical keys are solv.* since the storage migration; clear both generations so the reset is real
+await p.evaluate(() => { for (const k of ['solv.favs', 'schedmate.favs', 'solv.ribbon', 'schedmate.ribbon']) { try { localStorage.removeItem(k); } catch {} } });
 await p.reload(); await p.waitForSelector(T('ws-status'), { timeout: 90000 }); await p.waitForTimeout(1500);
 if (await p.locator(T('demo-open')).count()) await p.click(T('demo-open'));
 await p.waitForTimeout(4000);
@@ -75,10 +78,14 @@ await p.locator(T('ws-fav-star-' + key)).click(); await p.waitForTimeout(150);
 ok(await p.locator(T('ws-fav-F66')).count() === 1, 'the title bar star adds it');
 const t0 = Date.now(); await p.mouse.move(800, 300); await p.locator(T('ws-fav-toast')).waitFor({ state: 'detached', timeout: 7000 });
 ok(Date.now() - t0 < 6000, 'with no click the suggestion leaves within 5 seconds');
-ok(await p.evaluate(() => JSON.parse(localStorage.getItem('schedmate.favs')).left) === 'spider', 'and the template stays');
+ok(await p.evaluate(() => { const raw = localStorage.getItem('solv.favs') || localStorage.getItem('schedmate.favs'); return raw ? JSON.parse(raw).left : null; }) === 'spider', 'and the template stays');
 await p.locator(T('ws-fav-star-' + key)).click();
 await p.evaluate(() => { const a = window.__wsApp; a.wsCloseAll && a.wsCloseAll(); }); await p.waitForTimeout(300);
 await p.evaluate(() => window.__wsApp.setState({ tab: 'risk' })); await p.waitForSelector(T('ws-fav-toast'));
+// UX-006: the "for ..." slot carries the screen's canonical label, never a raw tree/header tagline
+const sugCopy = (await p.locator(T('ws-fav-toast') + ' .tx').innerText()).trim();
+ok(/for SolvaRisk\.$/.test(sugCopy), 'the suggestion names the screen with its canonical label (' + sugCopy + ')');
+ok(!/parity|Monte Carlo, inputs|compare, windows/.test(sugCopy.replace('Risk and Monte Carlo, ', '')), 'no raw keyword-index prose in the toast copy');
 await p.hover(T('ws-fav-toast')); await p.waitForTimeout(5600);
 ok(await p.locator(T('ws-fav-toast')).count() === 1, 'hover holds the bar');
 await p.click(T('ws-fav-use')); await p.waitForTimeout(250);
