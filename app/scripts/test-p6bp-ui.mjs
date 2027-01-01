@@ -36,11 +36,15 @@ const TABS = [
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
 const pg = await ctx.newPage();
-await pg.route('**/api/**', r => r.abort());
+await pg.route('**/healthz', route => route.fulfill({ json: { ok: true, mode: 'standalone', authEnabled: false, localCli: false } }));
+await pg.route('**/api/model-setup', route => route.fulfill({ json: { on: false, providers: {} } }));
+await pg.route('**/api/desktop/update', route => route.fulfill({ json: { enabled: false, mode: 'off', state: 'idle' } }));
 const errors = [];
 const noise = [];
 pg.on('pageerror', (e) => errors.push(e.message));
-pg.on('console', (msg) => { if (msg.type() === 'error') noise.push(msg.text()); });
+pg.on('console', (msg) => {
+  if (msg.type() === 'error') noise.push([msg.location().url, msg.text()].filter(Boolean).join(' '));
+});
 
 async function bpGo(k) {
   const seen = await pg.evaluate((id) => {
@@ -208,10 +212,11 @@ try {
   ok(split0 !== split1, 'the inner splitter on Relationships drags (' + split0 + ' -> ' + split1 + ')');
 
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
-  if (noise.length) console.log('  · console: ' + noise[0]);
+  ok(noise.length === 0, 'no console errors' + (noise.length ? ': ' + noise.join(' | ') : ''));
 } catch (e) {
   console.log('  ✗ test crashed: ' + String(e.message || e).split('\n').slice(0, 8).join('\n'));
   if (errors.length) console.log(errors.join('\n'));
+  if (noise.length) console.log(noise.join('\n'));
   fails++;
 }
 await browser.close();
