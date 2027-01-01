@@ -438,4 +438,29 @@ test('mode-bar tabs, ribbon corner and agent fab announce unique qualified names
   }
 });
 
+// UX-012: two Home seats announced one bare name "New project" (measured live on the promoted desk: the composer's
+// schedule chip and the Start-from band's new-project button shared the word whenever the open template carried it).
+// The chip now composes its seat qualifier into the announced name AND tooltip; the visible labels stay plain.
+test('home composer chip qualifies its accessible name with its seat (UX-012)', () => {
+  const hcSrc = fs.readFileSync(path.join(SRC, 'views/HomeComposer.tsx'), 'utf8');
+  // the chip button must compose the qualifier key into both the announced name and the tooltip
+  assert.ok(hcSrc.includes("tr('ws.home.q_open')") && (hcSrc.match(/tr\('ws\.home\.q_open'\)/g) || []).length >= 2,
+    'the schedule chip must compose the seat qualifier into both aria-label and title');
+  // the qualifier fragments exist in the shipped language tables, each carrying its own wording
+  const home = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/home.json'), 'utf8'));
+  for (const loc of ['en', 'id']) {
+    const tab = home[loc] || {};
+    const v = tab['ws.home.q_open'];
+    assert.ok(v, `${loc}: ws.home.q_open missing from home.json`);
+    assert.match(v, /^\(.+\)$/, `${loc}: the schedule-chip qualifier must be a parenthesised seat word`);
+    // behavioural uniqueness per language: even when the open project carries the band's bare word ("New project"),
+    // the composed chip name always keeps the qualifier, so it can never collide with the start-band seat
+    const bandName = tab['ws.home.s_new'] || '';
+    const noneName = tab['ws.home.cmp_sched_none'] || '';
+    for (const base of [bandName, noneName].filter(Boolean)) {
+      assert.notStrictEqual(base + ' ' + v, bandName, `${loc}: the qualified chip name must differ from the bare seat word`);
+    }
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

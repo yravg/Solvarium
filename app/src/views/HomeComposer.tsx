@@ -130,7 +130,9 @@ function ScheduleChip({ app, name }: { app: ComposerApp; name: string }) {
   };
   return (
     <span className="home-cmp-sc" onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(); } }}>
-      <button type="button" ref={btn} className="home-cmp-ch" aria-haspopup="listbox" aria-expanded={open} data-testid="home-cmp-schedule" onClick={() => setOpen(o => !o)}>
+      <button type="button" ref={btn} className="home-cmp-ch" aria-haspopup="listbox" aria-expanded={open}
+        aria-label={(name || String(tr('ws.home.cmp_sched_none'))) + ' ' + tr('ws.home.q_open')} title={(name || String(tr('ws.home.cmp_sched_none'))) + ' ' + tr('ws.home.q_open')}
+        data-testid="home-cmp-schedule" onClick={() => setOpen(o => !o)}>
         <G n="folder" s={14} /><span className="home-cmp-nm">{name || tr('ws.home.cmp_sched_none')}</span><G n="chevd" s={14} cls="home-cmp-cv" />
       </button>
       {open ? (
