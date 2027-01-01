@@ -65,7 +65,8 @@ export function FavIcons({ app }) {
       <span className="sep" />
       <div className="ws-favs" data-testid="ws-favs" role="list" aria-label={tr('ws.fav.title')} onScroll={hide}>
         {items.map(k => {
-          const r = F.resolveItem(k), name = itemName(app, k), tip = formatToolbarTip(k, name), on = r.type === 'tab' ? app.state.tab === r.key : !!dockedKey(app, r);
+          // the rail seat owns the qualifier: the tile announces its word plus "(favorites)" so it never shares a name with the toolbar or inspector control of the same word
+          const r = F.resolveItem(k), name = itemName(app, k) + ' ' + tr('ws.fav.q_favorites'), tip = formatToolbarTip(k, name), on = r.type === 'tab' ? app.state.tab === r.key : !!dockedKey(app, r);
           return (
             <div role="listitem" key={k}>
               <button type="button" className={'ws-fav' + (on ? ' on' : '')} data-testid={'ws-fav-' + slug(k)} title={tip} aria-label={tip} aria-pressed={on ? 'true' : 'false'} onClick={(e) => { hide(); runItem(app, k, e); }}

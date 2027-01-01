@@ -52,7 +52,8 @@ export default function InspectorPanel({ app, v }) {
     <div className="ws-insp-icons" role="toolbar" aria-orientation="vertical" aria-label={tr('ws.insp.panes')}>
       {home ? <span className="srl-slot" data-testid="srail-slot" /> : null}
       {INSP_PANES.map(k => {
-        const n = k === 'notes' ? notesN : k === 'filters' ? filtersN : 0, on = isOpen(k) && !fold.includes(k), name = tr(PANE_KEY[k]);
+        // the dock seat owns the qualifier: every icon announces its word plus "(inspector)" so no two seats share a name
+        const n = k === 'notes' ? notesN : k === 'filters' ? filtersN : 0, on = isOpen(k) && !fold.includes(k), name = tr(PANE_KEY[k]) + ' ' + tr('ws.insp.q_pane');
         const tip = formatToolbarTip('insp:' + k, isOpen(k) ? tr('ws.insp.open_close', { name }) : name);
         const aria = formatToolbarTip('insp:' + k, name + (n ? ' ' + n : ''));
         return <button type="button" key={k} className={'ib' + (on ? ' on' : isOpen(k) ? ' fold' : '')} aria-pressed={on ? 'true' : 'false'} aria-selected={k === focus ? 'true' : 'false'} title={tip} aria-label={aria} data-testid={'insp-tab-' + k} onClick={() => click(k)}><G n={PANE_ICON[k]} s={19} />{n ? <b className="bd nt" data-testid={'insp-badge-' + k}>{n}</b> : null}</button>;

@@ -185,4 +185,48 @@ test('the Undo control qualifies its accessible name with its region (UX-012)', 
   assert.match(w2.id['ws.undo.q_strip'], /akses cepat/i);
 });
 
+// UX-012: the toolbar, favourites-rail and inspector seats may never again announce the same bare word -
+// each seat composes its container qualifier from the shipped tables ("Filters (toolbar)", "... (favorites)",
+// "... (inspector)"), so every control on one screen resolves to a unique accessible name in both languages.
+test('toolbar, favourites and inspector controls qualify their names with their container (UX-012)', () => {
+  const tables = {
+    c01: JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/c01.json'), 'utf8')),
+    favs: JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/favs.json'), 'utf8')),
+    w2: JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/w2.json'), 'utf8')),
+  };
+  const qualKeys = { c01: 'ws.f24.q_bar', favs: 'ws.fav.q_favorites', w2: 'ws.insp.q_pane' };
+  const wantEn = /\((?:toolbar|favorites|inspector)\)/;
+  const wantId = /\((?:bilah alat|favorit|inspektor)\)/;
+  for (const [file, key] of Object.entries(qualKeys)) {
+    for (const loc of ['en', 'id']) {
+      const v = (tables[file][loc] || {})[key];
+      assert.ok(v, `${loc}: ${key} missing from ${file}.json`);
+      assert.ok(loc === 'en' ? wantEn.test(v) : wantId.test(v), `${loc}: ${key} must carry its container qualifier`);
+    }
+  }
+  // the three seats compose the qualifier into the name they hand to the tooltip formatter, and the visible label stays plain
+  const fsSrc = fs.readFileSync(path.join(SRC, 'workspace/components/FilterSortMenu.tsx'), 'utf8');
+  assert.ok(fsSrc.includes("T(id === 's' ? 'q_sort' : 'q_bar')"), 'the filter/sort toolbar button must compose its container qualifier');
+  assert.ok(fsSrc.includes("formatToolbarTip('fs:filters', T('menu_filters') + ' ' + T('q_bar'))"), 'the docked filter toggle must compose its container qualifier');
+  assert.ok(fsSrc.includes("<span className=\"lbl\">{T('menu_filters')}</span>"), 'the visible toolbar label must stay plain while only the accessible name is qualified');
+  const favSrc = fs.readFileSync(path.join(SRC, 'workspace/shell/Favs.jsx'), 'utf8');
+  assert.ok(favSrc.includes("itemName(app, k) + ' ' + tr('ws.fav.q_favorites')"), 'favourite tiles must compose the rail qualifier');
+  const inspSrc = fs.readFileSync(path.join(SRC, 'workspace/shell/InspectorPanel.jsx'), 'utf8');
+  assert.ok(inspSrc.includes("tr(PANE_KEY[k]) + ' ' + tr('ws.insp.q_pane')"), 'inspector icons must compose the dock qualifier');
+  // behavioural uniqueness: no two seats resolve to the same accessible name in either language
+  for (const loc of ['en', 'id']) {
+    const t = (file, key) => (tables[file][loc] || {})[key];
+    // the rail tile reads its word from the tree table (ws.tree.l_*); the toolbar and inspector seats read theirs from their own tables
+    const edShell = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/edshell.json'), 'utf8'));
+    const railWord = (edShell[loc] || {})['ws.tree.l_filters'] || t('favs', 'ws.fav.title');
+    const names = [
+      formatToolbarTip('fs:filters', t('c01', 'ws.f24.menu_filters') + ' ' + t('c01', 'ws.f24.q_bar')),
+      formatToolbarTip('lk:filters', railWord + ' ' + t('favs', 'ws.fav.q_favorites')),
+      formatToolbarTip('insp:filters', t('w2', 'ws.insp.filters') + ' ' + t('w2', 'ws.insp.q_pane')),
+    ];
+    assert.equal(new Set(names).size, 3, `${loc}: the three filter seats must announce three different names`);
+    for (const n of names) assert.ok(n.toLowerCase().startsWith(loc === 'en' ? 'filters ' : 'filter '), `${loc}: qualified seat names must keep the base word first`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

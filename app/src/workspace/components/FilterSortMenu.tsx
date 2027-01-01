@@ -52,11 +52,12 @@ export default function FilterSortMenu({ api, mode }: FilterSortMenuProps) {
   const saved: any[] = savedRows(project, ctx);
   const hidden = hiddenCount(filter, project.activities.length);
   const btn = (id: string, label: string, extra: boolean, ic: string | null) => {
-    const tip = formatToolbarTip(id === 's' ? 'fs:sort' : 'fs:filters', label);
+    // the toolbar seat owns the region qualifier so its name never collides with the favourites or inspector controls of the same word
+    const tip = formatToolbarTip(id === 's' ? 'fs:sort' : 'fs:filters', label + ' ' + T(id === 's' ? 'q_sort' : 'q_bar'));
     return <button type="button" className={gantt ? 'btn' + (extra ? ' on' : '') : 'btn sm' + (extra ? ' ink' : '')} aria-haspopup="menu" aria-expanded={open === id} title={tip} aria-label={tip} data-testid={'fs-' + id + '-open'} onClick={() => setOpen(open === id ? null : id)}>{ic ? <Glyph n={ic} s={14} /> : null}<span className="lbl">{label}</span>{id === 's' ? <> <Glyph n="chevd" s={11} /></> : null}</button>;
   };
   const insp = P.get('insp'), tab = P.view('insp', app.state && app.state.tab).tab, front = !insp.tabbed || (insp.panes.includes(tab) ? tab : insp.panes[insp.panes.length - 1]) === 'filters', dockOn = insp.open && insp.panes.includes('filters') && front, nf = dockCount(fdef);
-  const fTip = formatToolbarTip('fs:filters', T('menu_filters'));
+  const fTip = formatToolbarTip('fs:filters', T('menu_filters') + ' ' + T('q_bar'));
   const dockBtn = <button type="button" className={'btn' + (filter ? ' on' : '')} aria-pressed={dockOn} title={fTip} aria-label={fTip} data-testid="fs-f-open" onClick={() => app._wsPaneToggle && app._wsPaneToggle(INSP_PANES.indexOf('filters') + 1)}><Glyph n="filter" s={14} /><span className="lbl">{T('menu_filters')}</span>{nf ? <span className="bdg a" data-testid="fs-f-badge">{nf}</span> : null}</button>;
   const clearTip = formatToolbarTip('fs:clear', tr('ws.dk.clear_all'));
   const undoTip = formatToolbarTip('fs:undo', tr('ws.undo.undo'));

@@ -1,6 +1,7 @@
 {
   "en": {
     "ws.fav.title": "Favourites",
+    "ws.fav.q_favorites": "(favorites)",
     "ws.fav.tpl_btn": "Favourites template: {name}",
     "ws.fav.templates": "Favourites templates",
     "ws.fav.search": "Search templates",
@@ -87,6 +88,7 @@
   },
   "id": {
     "ws.fav.title": "Favorit",
+    "ws.fav.q_favorites": "(favorit)",
     "ws.fav.tpl_btn": "Templat favorit: {name}",
     "ws.fav.templates": "Templat favorit",
     "ws.fav.search": "Cari templat",
