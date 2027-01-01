@@ -594,4 +594,37 @@ test('header chevron triggers qualify the generic name with their seat fragment 
   }
 });
 
+// UX-012: three duplicate-name pairs measured on the full-mode Home surface (fresh isolated contexts, en+id):
+// the mode-bar panels ("File", "Skedy") and the Start-from band announced the bare words "New project",
+// "Schedule health" and "Critical path" twice each. Panel items now compose the container qualifier into their
+// announced name and the band seats compose theirs; visible labels stay plain.
+test('menu-panel items and start-band seats announce unique qualified names (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const htSrc = rd('views/HomeTab.tsx');
+  // every panel item button composes the container qualifier into its announced name
+  assert.ok(htSrc.includes("aria-label={tr(item.label) + ' ' + tr('ws.home.q_tab')}"),
+    'panel item buttons must compose the seat qualifier into aria-label');
+  const hsSrc = rd('views/HomeStarts.tsx');
+  // every start-band button composes its own qualifier into the announced name
+  assert.ok(hsSrc.includes("aria-label={tr(s.label) + ' ' + tr('ws.home.q_start')}"),
+    'start-band buttons must compose the seat qualifier into aria-label');
+  // the qualifier fragments exist in both shipped language tables, are parenthesised and never share one wording
+  const table = JSON.parse(rd('i18n/ws/home.json'));
+  for (const loc of ['en', 'id']) {
+    const block = table[loc] || {};
+    for (const k of ['ws.home.q_tab', 'ws.home.q_start']) {
+      assert.ok(block[k], `${loc}: ${k} missing from the locale table`);
+      assert.match(block[k], /^\(.+\)$/, `${loc}: every seat qualifier must be a parenthesised fragment`);
+    }
+    assert.notStrictEqual(block['ws.home.q_tab'], block['ws.home.q_start'], `${loc}: the two seat qualifiers must differ`);
+    // behavioural uniqueness per language: each base word announces one qualified name per seat family
+    for (const baseKey of ['ws.home.s_new', 'ws.home.s_health', 'ws.home.s_critical']) {
+      const base = block[baseKey];
+      assert.ok(base, `${loc}: ${baseKey} missing from the locale table`);
+      assert.notStrictEqual(base + ' ' + block['ws.home.q_tab'], base + ' ' + block['ws.home.q_start'],
+        `${loc}: the panel and band names for ${baseKey} must stay distinct`);
+    }
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

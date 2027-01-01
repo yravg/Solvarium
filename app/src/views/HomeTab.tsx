@@ -139,6 +139,7 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, hist, toggleH
     const st = st0.pressed == null && shownWin(byId.get(item.cmd)) ? { ...st0, pressed: true } : st0;
     return (
       <button key={item.key} type="button" className="home-mi" style={{ '--ic': hueOf(item.key) } as CSSProperties} data-testid={'home-mi-' + tab.id + '-' + item.key} aria-disabled={st.disabled || undefined} aria-pressed={st.pressed}
+        aria-label={tr(item.label) + ' ' + tr('ws.home.q_tab')}
         title={st.reason ? tr(st.reason) : (item.tip ? tr(item.tip) : tr(item.label)) + (item.keys ? ' (' + item.keys + ')' : '')} onClick={() => { if (!st.disabled) run(item); }}>
         <G n={MI_ICON[item.key] || 'menu'} s={18} /><span>{tr(item.label)}</span>
       </button>

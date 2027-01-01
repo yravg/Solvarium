@@ -47,6 +47,7 @@ export default function HomeStarts({ app, v, open }: HomeStartsProps) {
       <div className="home-starts">
         {starts.map((s) => (
           <button key={s.id} type="button" className="home-sb" data-testid={'home-start-' + s.id} aria-disabled={s.disabled || undefined}
+            aria-label={tr(s.label) + ' ' + tr('ws.home.q_start')}
             title={s.disabled ? tr(s.reason) : undefined} onClick={() => { if (!s.disabled) run(s); }}>
             <Icon name={s.icon} size={16} /><span>{tr(s.label)}</span>{s.disabled ? <small>{tr(s.reason)}</small> : null}
           </button>))}
