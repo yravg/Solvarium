@@ -18,6 +18,7 @@ const I = srv.ids, get = async (path, who = 'u-rd') => (await srv.call('GET', '/
 async function boot({ who = null, width = 1500, height = 1000 }) {
   const ctx = await browser.newContext({ viewport: { width, height } });
   await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* blocked storage */ } });
+  await ctx.route('**/api/auth/me', route => route.fulfill({ status: 404, body: '' }));
   if (who) {
     await ctx.route('**/api/community/**', async (route) => {
       const req = route.request(), u = new URL(req.url());
@@ -67,6 +68,10 @@ async function boot({ who = null, width = 1500, height = 1000 }) {
   await pg.fill(sel('cm-q'), 'FNLT');
   await pg.press(sel('cm-q'), 'Enter');
   await pg.waitForSelector(sel('cm-matching'));
+  await pg.waitForFunction(id => {
+    const posts = document.querySelectorAll('[data-testid^="cm-post-"]');
+    return posts.length === 1 && posts[0].getAttribute('data-testid') === 'cm-post-' + id;
+  }, I.p1);
   ok((await pg.locator('[data-testid^="cm-post-"]').count()) === 1, 'Enter applies the search: one post matches FNLT');
   await pg.fill(sel('cm-q'), 'zzzz-nothing');
   await pg.press(sel('cm-q'), 'Enter');

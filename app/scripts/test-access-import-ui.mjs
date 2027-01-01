@@ -28,6 +28,10 @@ try {
   await pg.waitForSelector(T('f74-demo'), { timeout: 30000 });
   await pg.click(T('f74-demo'));
   await pg.waitForSelector(T('f74-access'));
+  const gate = pg.getByTestId('login-gate');
+  await gate.getByTestId('login-user').selectOption('u1');
+  await gate.getByTestId('login-submit').click();
+  await gate.waitFor({ state: 'hidden' });
   const grants = () => pg.evaluate(() => (window.__wsApi.ext('F74').org.grants || []).length);
   const audits = () => pg.evaluate(() => (window.__wsApi.ext('F74').org.audit || []).length);
   const file = (name, text) => pg.setInputFiles(T('f74-grant-file'), { name, mimeType: 'text/csv', buffer: Buffer.from(text) });

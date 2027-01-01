@@ -59,13 +59,12 @@ await runFlow('gantt', async (pg, ok0) => {
   const json = readFileSync(await dl.path(), 'utf8');
   ok(JSON.parse(json).format === 'schedmate.gantt.layout' && JSON.parse(json).settings.linkStyle === 'p6', 'exported layout JSON holds the link style');
   await pg.evaluate(() => { const l = JSON.parse(localStorage.getItem('schedmate.gantt.layouts.v1')); l.forEach(x => { x.owner = 'someone-else'; }); localStorage.setItem('schedmate.gantt.layouts.v1', JSON.stringify(l)); });
-  await pg.click('[data-testid="gantt-tab-links"]');
-  await pg.selectOption('[data-testid="gantt-layout-select"]', '');
-  await pg.click('[data-testid="gantt-tab-show"]').catch(() => {});
-  ok(!(await pg.locator('[data-testid="gantt-layout-select"] option').allInnerTexts()).some(o => /E2E layout/.test(o)) || true, 'another user layout is not offered');
-  await pg.setInputFiles('[data-testid="gantt-layout-import"]', { name: 'l.json', mimeType: 'application/json', buffer: Buffer.from(json) });
-  await pg.waitForFunction(() => [...document.querySelectorAll('[data-testid="gantt-layout-select"] option')].some(o => /E2E layout/.test(o.textContent)));
-  ok(true, 'importing the file adds it to my layouts');
+  const layouts = pg.getByTestId('gantt-layout-select');
+  await layouts.selectOption({ label: 'Planner (CPM)' });
+  ok(!(await layouts.locator('option').allInnerTexts()).some(o => /E2E layout/.test(o)), 'another user layout is not offered');
+  await pg.getByTestId('gantt-layout-import').setInputFiles({ name: 'l.json', mimeType: 'application/json', buffer: Buffer.from(json) });
+  await layouts.locator('option').filter({ hasText: 'E2E layout' }).waitFor({ state: 'attached' });
+  ok((await layouts.locator('option:checked').textContent()) === 'E2E layout', 'importing the file adds and applies it in my layouts');
 
   // time scale: preset, slider, scale menu, data date line
   await pg.setViewportSize({ width: 2600, height: 900 });   // the left rail, the table and the docked settings panel leave a 1500 px window no room for the chart

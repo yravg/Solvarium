@@ -13,12 +13,13 @@ const browser = await chromium.launch();
 const errors = [];
 const T = (id) => '[data-testid="' + id + '"]';
 
-async function start(url) {
+async function start(url, prepare) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon|401|503/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  await prepare?.(pg);
   await pg.goto(BASE + url);
   await pg.waitForFunction(() => window.__wsApi && window.__wsApp && window.__wsApp.state.ready, null, { timeout: 30000 });
   return pg;
@@ -62,14 +63,20 @@ try {
 
   console.log('E-05 login gate switch (Device gate / Server accounts)');
   {
-    const pg = await start('/ws-harness.html?f=F74');
     let signedOut = 0;
-    await pg.route('**/api/auth/me', r => r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Sign in' }) }));
-    await pg.route('**/api/auth/signout', r => { signedOut++; r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
-    await pg.route('**/api/auth/login', r => {
-      const b = JSON.parse(r.request().postData() || '{}');
-      if (b.password === 'right-pass-1') r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { email: b.email } }) });
-      else r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Wrong email or password.' }) });
+    const pg = await start('/ws-harness.html?f=F74', async page => {
+      await page.route('**/healthz', route => route.fulfill({ json: { authEnabled: true } }));
+      await page.route('**/api/auth/me', route => route.fulfill({ json: { signedIn: false } }));
+      await page.route('**/api/auth/signout', route => {
+        signedOut++;
+        return route.fulfill({ json: {} });
+      });
+      await page.route('**/api/auth/login', route => {
+        const { email, password } = route.request().postDataJSON();
+        return password === 'right-pass-1'
+          ? route.fulfill({ json: { user: { email } } })
+          : route.fulfill({ status: 401, json: { error: 'Wrong email or password.' } });
+      });
     });
     await pg.evaluate(() => window.__wsApp.setState({ tab: 'projects' }));
     await pg.click(T('f74-demo')); await pg.waitForSelector(T('f74-user-u1'));

@@ -32,6 +32,7 @@ const FAKE_FS = () => {
 async function start(fake) {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
   await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
+  await ctx.route('**/api/auth/me', route => route.fulfill({ status: 404, body: '' }));
   await ctx.addInitScript(fake ? FAKE_FS : () => { delete window.showDirectoryPicker; });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
@@ -39,6 +40,10 @@ async function start(fake) {
   await pg.goto(BASE + '/ws-harness.html?f=F74');
   await pg.waitForSelector('[data-ws-harness] .c11', { timeout: 30000 });
   await pg.click(sel('f74-demo')); await pg.waitForSelector(sel('f74-user-u1'));
+  const gate = pg.getByTestId('login-gate');
+  await gate.getByTestId('login-user').selectOption('u1');
+  await gate.getByTestId('login-submit').click();
+  await gate.waitFor({ state: 'hidden' });
   // addresses for the three users the demo leaves without one (the preview sends only to users with an address out)
   await pg.evaluate(() => { const api = window.__wsApi, x = api.ext('F74'); api.setExt('F74', { ...x, org: { ...x.org, users: x.org.users.map(u => (['u1', 'u2', 'u3'].includes(u.id) ? { ...u, addressOut: u.email, addressIn: u.email } : u)) } }, 'test addresses'); });
   await pg.click(sel('f74-tab-dist'));
