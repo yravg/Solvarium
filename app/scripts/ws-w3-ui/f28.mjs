@@ -6,18 +6,26 @@ export default async function f28(h) {
   // the key dispatcher is a lazy chunk (quick/QuickAccess.jsx): press again until it has mounted
   for (let i = 0; i < 40 && !(await pg.locator(T('wq-palette')).count()); i++) { await pg.keyboard.press('Control+k'); await pg.waitForTimeout(200); }
   await pg.waitForSelector(T('wq-palette'));
+  await pg.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'wq-palette-input');
   ok(await pg.locator(T('wq-palette-input')).evaluate(el => el === document.activeElement), 'Ctrl+K opens the palette with the search box focused');
   ok(await pg.locator('[data-testid^="wq-pal-row-"]').count() >= 6, 'empty query lists suggestions');
   await pg.fill(T('wq-palette-input'), 'level');
   ok(await pg.locator(T('wq-pal-row-level')).count() === 1, 'search "level" finds the level command');
-  ok(/Ctrl\+F9/.test(await pg.innerText(T('wq-pal-row-level'))) && /Calculate/.test(await pg.innerText(T('wq-pal-row-level'))), 'a result shows its shortcut chip and menu path');
+  const level = pg.getByTestId('wq-pal-row-level');
+  const mac = await pg.evaluate(() => /^Mac/i.test(navigator.platform));
+  const ctrl = mac ? 'Cmd' : 'Ctrl', alt = mac ? 'Opt' : 'Alt';
+  ok(await level.locator('kbd').innerText() === ctrl + '+F9' && await level.locator('.cmdp-path').innerText() === 'Scheduling', 'a result shows its shortcut chip and scheduling category');
   await pg.fill(T('wq-palette-input'), 'project window');
   await pg.waitForSelector(T('wq-pal-row-open:U01')).catch(() => {});
   ok(await pg.locator('[data-testid="wq-pal-row-open:U01"], [data-testid="wq-pal-row-project-window"]').count() >= 1, 'the palette reaches the feature screens');
   await pg.fill(T('wq-palette-input'), 'delete');
   await pg.waitForSelector(T('wq-pal-row-delete-rows'));
   ok(await pg.getAttribute(T('wq-pal-row-delete-rows'), 'aria-disabled') === 'true' && /Select one or more/.test(await pg.innerText(T('wq-pal-why-delete-rows'))), 'a command that cannot run is greyed with the reason');
-  await pg.keyboard.press('Enter');
+  const disabled = pg.getByTestId('wq-pal-row-delete-rows');
+  await disabled.hover();
+  await disabled.and(pg.locator('[aria-selected="true"]')).waitFor();
+  await pg.getByTestId('wq-palette-input').press('Enter');
+  await pg.getByTestId('wq-palette-flash').waitFor();
   ok(await pg.locator(T('wq-palette')).count() === 1 && /Select one or more/.test(await pg.innerText(T('wq-palette-flash'))), 'Enter on a disabled command keeps the palette open and says why');
   await pg.fill(T('wq-palette-input'), 'exit');
   ok(/no Exit/.test(await pg.innerText(T('wq-pal-why-exit'))), 'a not-available command shows its registry reason');
@@ -58,7 +66,7 @@ export default async function f28(h) {
   ok(await pg.locator(T('ws-win-U01')).count() === 0, 'pressing a key in the capture field does not run it');
   await pg.click(T('f28-change-peaks'));
   await pg.locator(T('f28-capture')).press('Control+Alt+q'); // Ctrl+Alt+P is the inspector's Props key (shell/keys.js), so it cannot carry a command
-  ok(await pg.locator(T('f28-yours-peaks')).innerText() === 'Ctrl+Alt+Q' && /differs/.test(await pg.innerText(T('f28-parity-peaks'))), 'a free key is bound at once, parity says differs');
+  ok(await pg.locator(T('f28-yours-peaks')).innerText() === ctrl + '+' + alt + '+Q' && /differs/.test(await pg.innerText(T('f28-parity-peaks'))), 'a free key is bound at once, parity says differs');
   ok(await app(() => !!localStorage.getItem('airl.ws.keymap.v1:local')), 'the remap is stored per user');
   // the remapped key now runs the command, the old one does not
   await h.toGantt();
@@ -79,7 +87,8 @@ export default async function f28(h) {
   await pg.click(T('f28-change-peaks'));
   await pg.locator(T('f28-capture')).press('Control+F9');
   await pg.click(T('f28-replace'));
-  ok(await pg.locator(T('f28-yours-peaks')).innerText() === 'Ctrl+F9' && await pg.locator(T('f28-kb-level')).innerText().then(t => /—|-/.test(t)), 'Replace moves the key and clears the other command');
+  ok(await pg.locator(T('f28-yours-peaks')).innerText() === ctrl + '+F9' &&
+    await pg.getByTestId('f28-yours-level').count() === 0, 'Replace moves the key and clears the other command');
   await pg.click(T('f28-reset-all'));
   ok(/0 changed/.test(await pg.innerText(T('f28-changed'))), 'Reset to Spider defaults clears every remap');
   // export / import round trip
@@ -89,7 +98,7 @@ export default async function f28(h) {
   ok(JSON.parse(dumped).cpm[0] === 'Ctrl+Alt+J', 'the remap is saved as canonical JSON');
   await pg.setInputFiles(T('f28-import-file'), { name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ v: 1, keys: { cpm: ['Ctrl+Alt+K'] } })) });
   await pg.waitForSelector(T('f28-msg'));
-  ok(/1 commands remapped/.test(await pg.innerText(T('f28-msg'))) && await pg.locator(T('f28-yours-cpm')).innerText() === 'Ctrl+Alt+K', 'JSON import applies the keymap');
+  ok(/1 commands remapped/.test(await pg.innerText(T('f28-msg'))) && await pg.locator(T('f28-yours-cpm')).innerText() === ctrl + '+' + alt + '+K', 'JSON import applies the keymap');
   await pg.setInputFiles(T('f28-import-file'), { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":1}') });
   await pg.waitForFunction(() => /not a (SchedMate|Solvarium) keymap/.test(document.body.innerText));
   ok(true, 'a file that is not a keymap is refused with a message');
