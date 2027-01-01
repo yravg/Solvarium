@@ -158,13 +158,21 @@ try {
   console.log('I-08 F36 comparison: category rail and per-row books');
   await openWin('F36');
   const mk = await pg.evaluate(async () => {
-    const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
+    const a = window.__wsApp;
+    await a.whenStorageReady();
+    const p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
     await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
     await new Promise(r => setTimeout(r, 400));
     const api = window.__wsApi, pr = api.project(), { normalizeModel } = await import('/src/workspace/logic/costModel.js');
     const m = normalizeModel(undefined, pr), gone = m.components[0].code; // the compared version must have SAVED its F32 for Create to read it
     api.commit({ ...pr, ext: { ...(pr.ext || {}), F32: m, F58: { centres: [{ id: 'G1', code: 'CC-3', name: 'Site overheads', members: [] }] } } }, 'F32 saved');
-    await a.projSaveVersion((a.projActive()).cutoff.id); // Update 2 holds every component
+    const compared = await a.projNewUpdate(a.projActive().cutoff.id, { cutoff_date: '2024-07-16', label: 'Update 2' });
+    if (!compared || Number(compared.ver) !== 2) throw new Error('Expected the comparison fixture to create Update 2');
+    const stored = await a.projApi.loadVersion(compared.id);
+    if (!stored?.project.ext?.F32?.components.some(x => x.code === gone) ||
+        !stored.project.ext.F58?.centres.some(x => x.code === 'CC-3')) {
+      throw new Error('Update 2 does not contain both comparison books');
+    }
     const p2 = api.project();
     api.commit({ ...p2, activities: p2.activities.map(x => (x.id === 'A4' ? { ...x, dur: x.dur + 4 } : x)), ext: { ...(p2.ext || {}), F23: { baseline: { code: 'DEMO-RIV', version: '2', storage: 'local' } }, F32: { ...m, components: m.components.slice(1) }, F58: { centres: [] } } }, 'A4 +4, one component fewer');
     return { gone };
@@ -174,11 +182,33 @@ try {
   ok(await pg.locator(T('f36-rail') + ' .imx-catrow').count() >= 10, 'the rail lists every category');
   ok(await pg.isVisible(T('f36-cat-box-costs')) && /NEW/.test(await text('f36-cat-costs')), 'a new category carries the NEW chip');
   ok(await pg.isDisabled(T('f36-cat-box-rollup')), 'an always-compared category has a disabled box');
+  await pg.waitForFunction(() => {
+    const rows = [...document.querySelectorAll('[data-testid="f36-row-inputs"]')];
+    return rows.length === 1 && /^A4$/.test(rows[0].cells[1]?.textContent) &&
+      rows[0].cells[3]?.textContent === 'Original duration';
+  });
   const n0 = +(await text('f36-cat-n-inputs'));
   ok(n0 >= 1 && /Original duration/.test(await text('f36-table')), 'inputs: the A4 duration change is counted and listed (' + n0 + ')');
-  await pg.click(T('f36-cat-box-inputs')); await pg.waitForTimeout(400);
+  const inputCategory = pg.getByTestId('f36-cat-box-inputs');
+  const waitInputs = async (expected) => {
+    await pg.waitForFunction(expected => document.querySelector('[data-testid="f36-cat-n-inputs"]')?.textContent === expected, expected, { timeout: 5000 }).catch(async error => {
+      console.log('F36 after changing category:', await pg.evaluate(() => ({
+        count: document.querySelector('[data-testid="f36-cat-n-inputs"]')?.textContent,
+        rows: [...document.querySelectorAll('[data-testid="f36-row-inputs"]')].map(row => row.textContent),
+        reason: document.querySelector('[data-testid="f36-reason"], [data-testid="f36-load-error"], [data-testid="f36-diff-error"]')?.textContent,
+        checked: document.querySelector('[data-testid="f36-cat-box-inputs"]')?.checked,
+        fields: window.__wsApp.project.ext?.F36?.fields?.dur,
+        baseline: window.__wsApp.project.ext?.F23?.baseline,
+      })));
+      throw error;
+    });
+  };
+  await inputCategory.click();
+  await waitInputs('—');
   ok(await text('f36-cat-n-inputs') === '—' && !/Original duration/.test(await text('f36-table')), 'unticking a category drops its count and its rows');
-  await pg.click(T('f36-cat-box-inputs')); await pg.waitForTimeout(400);
+  await inputCategory.click();
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f36-cat-box-inputs"]')?.checked === true);
+  await waitInputs(String(n0));
   ok(+(await text('f36-cat-n-inputs')) === n0 && /Original duration/.test(await text('f36-table')), 'ticking it again restores them');
   await pg.click(T('f36-cat-inputs')); await pg.waitForTimeout(250);
   ok(await pg.getAttribute(T('f36-cat-inputs'), 'aria-pressed') === 'true' && await pg.locator('[data-testid^="f36-row-"]:not([data-testid="f36-row-inputs"])').count() === 0, 'clicking a name narrows the table to that category');
@@ -233,7 +263,15 @@ try {
   await pg.selectOption(T('tx-map-0'), 'skip'); await pg.selectOption(T('tx-map-1'), 'skip');
   ok(await pg.isVisible(T('tx-map-err')), 'no Activity ID and no name: the mapping error shows');
   ok(await pg.getAttribute(T('tx-map-0'), 'aria-invalid') === 'true' && /rgb\(194, 87, 58\)/.test(await pg.evaluate((s) => getComputedStyle(document.querySelector(s)).borderColor, T('tx-map-0'))), 'the Skip selects get a red border and aria-invalid');
-  ok(/rgb\(252, 241, 236\)/.test(await pg.evaluate((s) => getComputedStyle(document.querySelector(s)).backgroundColor, T('tx-map-err'))) && await pg.isVisible(T('f16-text') + ' .imx-assumed') && /F4 · F12 import/.test(await text('f16-text')), 'the error is a pink box, the kept note carries the ASSUMED badge, the title carries the F4 tag');
+  const mapErrorUsesErrorFill = await pg.locator(T('tx-map-err')).evaluate(el => {
+    const probe = document.createElement('span');
+    probe.style.backgroundColor = 'var(--bad-soft)';
+    el.appendChild(probe);
+    const expected = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return expected !== 'rgba(0, 0, 0, 0)' && getComputedStyle(el).backgroundColor === expected;
+  });
+  ok(mapErrorUsesErrorFill && await pg.isVisible(T('f16-text') + ' .imx-assumed') && /F4 · F12 import/.test(await text('f16-text')), 'the error uses the themed error fill, the kept note carries the ASSUMED badge, and the title carries the F4 tag');
   await pg.selectOption(T('tx-map-0'), 'id'); await pg.selectOption(T('tx-map-1'), 'name');
   await pg.fill(T('tx-map-name'), 'Excel paste, Bridge'); await pg.click(T('tx-map-save'));
   ok(await pg.evaluate(() => /Excel paste, Bridge/.test(localStorage.getItem('airl.import.textMaps.v1') || '')), 'the mapping is kept in the browser');
@@ -505,12 +543,12 @@ try {
   await pg.waitForSelector(T('f12-parity-table'));
   const pst = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-testid^="f12-parity-"][data-state]')].map(r => [r.getAttribute('data-testid').slice(11), r.getAttribute('data-state')])));
   ok(Object.keys(pst).length === 20, 'the parity table lists 20 fields', Object.keys(pst).length);
-  ok(pst.activity === 'written' && pst.cstr2 === 'written' && pst.rate === 'approximated' && pst.notes === 'dropped' && pst.sched === 'dropped', 'results are the measured ones (secondary constraint written, rate approximated, notes dropped)', JSON.stringify(pst));
+  ok(pst.activity === 'written' && pst.cstr2 === 'written' && pst.rate === 'approximated' && pst.notes === 'written' && pst.sched === 'dropped', 'results are the measured ones (secondary constraint and notes written, rate approximated, scheduling options dropped)', JSON.stringify(pst));
   ok(/written/i.test(await text('f12-parity-sum')) && /dropped/i.test(await text('f12-parity-sum')), 'the summary chip counts the three results');
   ok(/F12 \/ F47/.test(await text('f12-ref')), 'the head carries the F12 / F47 Spider reference chip');
   ok(/Round-trip/.test(await pg.innerText(T('f12-parity-activity'))) && pst.asgcost === 'dropped' && /TASKRSRC: target_cost/.test(await pg.innerText(T('f12-parity-asgcost'))), 'activity row notes the round-trip check; the cost-per-assignment row is measured (dropped)');
   ok(/TASK/.test(await pg.innerText(T('f12-parity-cstr1'))) && /cstr_type/.test(await pg.innerText(T('f12-parity-cstr1'))), 'a row names its P6 table and columns');
-  ok(/source XER|imported source/.test(await pg.innerText(T('f12-parity-notes'))), 'a dropped row says it is written back from an imported source');
+  ok(/source XER|imported source/.test(await pg.innerText(T('f12-parity-sched'))), 'a dropped row says it is written back from an imported source');
 
   // disabled with reason: cut to 1 character with Refuse blocks the export, the button keeps its name and the reason sits under it
   await pg.check(T('f12-xer-cut')); await pg.fill(T('f12-xer-len'), '1'); await pg.selectOption(T('f12-xer-mode'), 'refuse');
@@ -529,7 +567,8 @@ try {
   ok(/Export IFC4 from the modelling tool/.test(await text('f12-ifc-msg')), 'an unsupported schema says to export IFC4 from the modelling tool');
   await pg.setInputFiles(T('f12-ifc-file'), { name: 'bad.ifc', mimeType: 'text/plain', buffer: Buffer.from('hello') });
   await pg.waitForFunction(() => /not an IFC/.test((document.querySelector('[data-testid="f12-ifc-msg"]') || {}).innerText || ''), null, { timeout: 5000 });
-  ok(/not an IFC STEP file/.test(await text('f12-ifc-msg')), 'a file that is not IFC is refused with a message');
+  const malformedIfc = pg.getByTestId('f12-ifc-msg');
+  ok((await malformedIfc.getAttribute('role')) === 'alert' && /not an IFC file.*IFC STEP header or end marker is missing/.test(await malformedIfc.innerText()), 'a file that is not IFC is refused with its missing STEP header or end marker');
   const pick = await pg.evaluate(() => {
     const A = window.__wsApp.project.activities, w = (s) => [...new Set(String(s).toLowerCase().split(/[^a-z0-9]+/).filter(x => x.length >= 3))];
     const ok = A.filter(a => w(a.name).length >= 2 && !A.some(b => b !== a && w(a.name).every(x => w(b.name).includes(x))));
@@ -567,7 +606,7 @@ try {
   await pg.waitForSelector(T('f12-formats'));
   ok(await pg.isVisible(T('f12-export')), 'back on the Export tab the dialog is unchanged');
 } catch (e) {
-  console.log('  ✗ ' + (e && e.message ? e.message.split('\n')[0] : e)); fails++;
+  console.log('  ✗ ' + (e?.stack || e)); fails++;
 }
 ok(errors.length === 0, 'no page errors', errors.join(' | '));
 await browser.close();

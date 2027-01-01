@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 
 const BASE = process.env.UI_URL || 'http://127.0.0.1:4173';
 const SHOT_DIR = process.env.SHOT_DIR || '';
@@ -151,13 +152,6 @@ async function maybeLogin(pg) {
   }
 }
 
-async function dismissOnboardingIfOpen(pg) {
-  const skipBtn = pg.locator('button:has-text("Skip"), button:has-text("Maybe later"), [data-testid="onboarding-close"]');
-  if (await skipBtn.first().isVisible().catch(() => false)) {
-    await skipBtn.first().click().catch(() => {});
-  }
-}
-
 async function uploadFile(pg, name, buffer, mimeType = 'application/octet-stream', expectPreview = true) {
   const input = pg.locator('[data-testid="import-input"], [data-testid="smw-import-input"]').first();
   await input.setInputFiles({ name, mimeType, buffer });
@@ -191,6 +185,7 @@ try {
   // ---- Desktop 1440x900
   console.log('== Desktop 1440x900');
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  await seedReturningPlanner(ctx);
   const pg = await ctx.newPage();
   const pageErrors = [];
   const consoleErrors = [];
@@ -201,7 +196,6 @@ try {
   await pg.goto(BASE + startPath, { waitUntil: 'domcontentloaded' });
   await maybeLogin(pg);
   await pg.waitForSelector('[data-testid="import-input"], [data-testid="smw-import-input"]', { state: 'attached', timeout: 20000 });
-  await dismissOnboardingIfOpen(pg);
 
   // 1. Clean-room demo XER
   let panel = await uploadFile(pg, 'sample-resource-by-code.xer', sampleXerBuf, 'text/plain', true);
@@ -209,7 +203,9 @@ try {
   for (const label of ['PROJECTS', 'WBS NODES', 'ACTIVITIES', 'RELATIONSHIPS', 'RESOURCES', 'CALENDARS']) {
     ok(countsText.toUpperCase().includes(label), `clean demo XER shows ${label} count`);
   }
-  await panel.locator('[data-testid="import-view-log"]').click();
+  const logToggle = panel.getByTestId('import-view-log');
+  await logToggle.click();
+  await panel.locator('[data-testid="import-view-log"][aria-expanded="true"]').waitFor();
   const logText = await panel.locator('[data-testid="import-log-text"]').innerText();
   ok(logText.includes('Solvarium Import Log') && logText.includes('sample-resource-by-code.xer'), 'View import log shows structured report');
   await checkGeometry(pg, 'desktop-clean-xer');
@@ -309,6 +305,7 @@ try {
   // ---- Mobile 390x844
   console.log('== Mobile 390x844');
   const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  await seedReturningPlanner(mctx);
   const mpg = await mctx.newPage();
   const mPageErrors = [];
   const mConsoleErrors = [];
@@ -318,7 +315,6 @@ try {
   await mpg.goto(BASE + startPath, { waitUntil: 'domcontentloaded' });
   await maybeLogin(mpg);
   await mpg.waitForSelector('[data-testid="import-input"], [data-testid="smw-import-input"]', { state: 'attached', timeout: 20000 });
-  await dismissOnboardingIfOpen(mpg);
 
   const mPanel = await uploadFile(mpg, 'truncated.xer', truncatedXer, 'text/plain', true);
   await checkGeometry(mpg, 'mobile-truncated-xer');
