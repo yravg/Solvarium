@@ -330,7 +330,7 @@ export default function HomeTab({ app, v }: HomeTabProps) {
             <button type="button" className="home-thr-btn" data-testid="home-thread-back" title={tr('ws.hub.thread_back_tip')} onClick={leave}><G n="chevl" s={14} />{tr('ws.hub.thread_back')}</button>
             <b className="home-thr-t" title={first ? first.text : undefined}>{first ? first.text : tr('ws.hub.thread')}</b>
             <button type="button" className="home-link" data-testid="home-thread-assist" onClick={() => app.setState({ tab: 'agent', menu: null })}>{tr('ws.hub.thread_assist')}</button>
-            <button type="button" className="home-thr-btn" data-testid="home-density" title={tr('ws.home.od.density_tip')} aria-pressed={simple} onClick={() => setDensityTo(simple ? 'desk' : 'simple')}>{simple ? tr('ws.home.od.density_simple') : tr('ws.home.od.density_desk')}</button>
+            <button type="button" className="home-thr-btn" data-testid="home-density" title={tr('ws.home.od.density_tip')} aria-label={(simple ? String(tr('ws.home.od.density_simple')) : String(tr('ws.home.od.density_desk'))) + ' ' + String(tr('ws.home.q_dens'))} aria-pressed={simple} onClick={() => setDensityTo(simple ? 'desk' : 'simple')}>{simple ? tr('ws.home.od.density_simple') : tr('ws.home.od.density_desk')}</button>
             <button type="button" className="home-thr-btn" data-testid="home-thread-new" disabled={!!v.agBusy} onClick={() => { if (v.onAgSessionNew) v.onAgSessionNew(); leave(); }}>{tr('ws.hub.thread_new')}</button>
           </div>
         </>
@@ -349,7 +349,7 @@ export default function HomeTab({ app, v }: HomeTabProps) {
             <button type="button" className="home-link" data-testid="home-demo-restore" onClick={() => { const r = app._demoResume; app._demoResume = null; if (app.projResume) app.projResume(r.project, r.cutoffId); }}>{tr('ws.home.demo_restore')}</button>
           ) : null}
         </div>
-        <button type="button" className="home-link" data-testid="home-density" title={tr('ws.home.od.density_tip')} aria-pressed={simple} onClick={() => setDensityTo(simple ? 'desk' : 'simple')}>{simple ? tr('ws.home.od.density_simple') : tr('ws.home.od.density_desk')}</button>
+        <button type="button" className="home-link" data-testid="home-density" title={tr('ws.home.od.density_tip')} aria-label={(simple ? String(tr('ws.home.od.density_simple')) : String(tr('ws.home.od.density_desk'))) + ' ' + String(tr('ws.home.q_dens'))} aria-pressed={simple} onClick={() => setDensityTo(simple ? 'desk' : 'simple')}>{simple ? tr('ws.home.od.density_simple') : tr('ws.home.od.density_desk')}</button>
         <h1 className="home-hi" data-testid="home-greeting">{tr(hi.key, hi.vals)}</h1>
         <p className="home-sub">{tr('ws.home.od.hero_sub')}</p>
         {modeBar}

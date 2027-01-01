@@ -463,4 +463,41 @@ test('home composer chip qualifies its accessible name with its seat (UX-012)', 
   }
 });
 
+// UX-012: the last two measured duplicate-name families on the home + workspace surfaces (fresh-context DOM
+// readback on the promoted desk, en+id): the workspace-mode switcher pills and the Home density toggle both
+// announced "Simple"/"Sederhana", and the ribbon calc chip and the status-bar stamp both announced the bare
+// "Calculation: ..." string. Each seat now composes its role qualifier into the announced name; visible labels stay plain.
+test('mode switch, density toggle and the two calculation stamps announce unique qualified names (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const swSrc = rd('workspace/shell/SimpleSwitch.tsx');
+  assert.ok((swSrc.match(/tr\('ws\.simple\.q_mode'\)/g) || []).length >= 2, 'both mode-switch pills must compose the qualifier into their announced name');
+  const htSrc = rd('views/HomeTab.tsx');
+  assert.ok((htSrc.match(/ws\.home\.q_dens/g) || []).length >= 2, 'both density render paths must compose the qualifier into the announced name');
+  const rbSrc = rd('workspace/shell/Ribbon.jsx');
+  assert.ok(rbSrc.includes("String(tr('ws.gt.q_rib'))"), 'the ribbon calc chip must compose the seat qualifier into the announced name');
+  const scSrc = rd('workspace/ShellChrome.jsx');
+  assert.ok(scSrc.includes("String(tr('ws.sb.q_stamp'))"), 'the status-bar stamp must compose the seat qualifier into the announced name');
+  // the qualifier fragments exist in the shipped language tables, each carrying its own wording, and the four
+  // composed names never collide per language even when both state words coincide ("Simple")
+  for (const loc of ['en', 'id']) {
+    const simple = ((JSON.parse(rd('i18n/ws/simple.json'))[loc]) || {});
+    const home = ((JSON.parse(rd('i18n/ws/home.json'))[loc]) || {});
+    const sb = ((JSON.parse(rd('i18n/ws/c04sb.json'))[loc]) || {});
+    assert.ok(simple['ws.simple.q_mode'], `${loc}: ws.simple.q_mode missing from simple.json`);
+    assert.ok(home['ws.home.q_dens'], `${loc}: ws.home.q_dens missing from home.json`);
+    assert.ok(sb['ws.sb.q_stamp'], `${loc}: ws.sb.q_stamp missing from c04sb.json`);
+    assert.match(String(simple['ws.simple.q_mode']), /^\(.+\)$/, `${loc}: the mode qualifier must be a parenthesised seat word`);
+    assert.match(String(home['ws.home.q_dens']), /^\(.+\)$/, `${loc}: the density qualifier must be a parenthesised seat word`);
+    assert.match(String(sb['ws.sb.q_stamp']), /^\(.+\)$/, `${loc}: the status-bar qualifier must be a parenthesised seat word`);
+    assert.notStrictEqual(simple['ws.simple.q_mode'], home['ws.home.q_dens'], `${loc}: the mode and density qualifiers must differ`);
+    const names = [
+      (simple['ws.simple.simple'] || '') + ' ' + simple['ws.simple.q_mode'],
+      (simple['ws.simple.full'] || '') + ' ' + simple['ws.simple.q_mode'],
+      (home['ws.home.od.density_simple'] || '') + ' ' + home['ws.home.q_dens'],
+      (home['ws.home.od.density_desk'] || '') + ' ' + home['ws.home.q_dens'],
+    ];
+    assert.equal(new Set(names).size, 4, `${loc}: the qualified mode and density names must stay pairwise distinct even when both state words coincide`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

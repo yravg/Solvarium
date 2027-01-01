@@ -258,7 +258,7 @@ export function MetaBar({ app, v }) {
       </span>
       {v.replaying && !v.simVisible ? <button type="button" className="st tchip" data-testid="hdr-skip-replay" onClick={v.onSkipPhase}>{tr('shell.level_skip')}</button> : null}
       {v.spider ? <ProfileChip s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} full />
-        : v.calcStamp ? <button type="button" className="stamp tchip" data-testid="calc-stamp" title={v.calcStamp + (v.calcHelp ? '\n' + v.calcHelp : '')} aria-expanded={v.twOpen ? 'true' : 'false'} onClick={v.onTwToggle}>{v.calcStamp}</button> : null}
+        : v.calcStamp ? <button type="button" className="stamp tchip" data-testid="calc-stamp" title={v.calcStamp + (v.calcHelp ? '\n' + v.calcHelp : '')} aria-label={String(v.calcStamp) + ' ' + String(tr('ws.gt.q_rib'))} aria-expanded={v.twOpen ? 'true' : 'false'} onClick={v.onTwToggle}>{v.calcStamp}</button> : null}
     </div>
   );
 }

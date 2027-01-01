@@ -392,7 +392,7 @@ export function StatusBar({ app, v }) {
       {roWhy ? <span className="it" data-testid="ws-sb-readonly" title={roWhy}>{tr('ws.cap.sb_ro')}</span> : null}
       <span className="it" data-testid="ws-sb-shown">{tr('ws.sb.shown', { n: filter && filter.ids ? filter.ids.length : i.count, m: i.count })}</span>
       {!simpleOn ? <button type="button" className="it" data-testid="ws-status-playbooks" data-feature="AHR29" title={PLAYBOOKS_DIR} onClick={() => app.wsOpen('F206')}>{PLAYBOOKS_DIR}</button> : null}
-      {!simpleOn ? <button type="button" className="it" data-testid="ws-sb-stamp" title={stamp + (v.calcHelp ? '\n' + v.calcHelp : '') + '\n' + tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button> : null}
+      {!simpleOn ? <button type="button" className="it" data-testid="ws-sb-stamp" title={stamp + (v.calcHelp ? '\n' + v.calcHelp : '') + '\n' + tr('ws.sb.rerun')} aria-label={String(stamp) + ' ' + String(tr('ws.sb.q_stamp'))} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button> : null}
     </div>
   );
   if (simpleOn || app.state.tab !== 'gantt' || hdr.mode !== 'spider' || !v.gtSavedLayout) return status;
