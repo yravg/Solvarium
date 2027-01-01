@@ -4,6 +4,8 @@ import { runAnalysisChecks } from './test-analysis-ui.mjs';
 
 import { openTab, activeTab } from './nav-lib.mjs';
 import { signInContexts } from './lib/demo-login.mjs';
+import { createProjectUpdate } from './lib/project-updates.ts';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOT = process.env.SHOT_DIR || '.';
 let fails = 0;
@@ -18,6 +20,7 @@ const tab = async (pg, name) => {
 const browser = await chromium.launch();
 const apiOn = await signInContexts(browser, BASE); // API on: the app sends a signed-out visitor to /login
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
+await seedReturningPlanner(page);
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/same key/.test(m.text()) && !(apiOn && m.location().url.includes('/records/scenario/') && /404/.test(m.text()))) errors.push(m.text()); });
@@ -39,44 +42,43 @@ await page.waitForSelector('[data-testid="version-picker"]');
 const sw = (code) => `[data-testid="switcher"][aria-label*="${code}"], [data-testid="switcher"]:has-text("${code}")`;
 ok(await page.isVisible(sw('DEMO-J30')), 'switcher shows open project');
 
-// Save version from the picker
-await page.click('[data-testid="version-picker"] button:text-is("Save version")');
-await page.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
-ok((await page.locator('[data-testid="version-picker"] select option:checked').textContent()).startsWith('Update 2'), 'Save version switches to Update 2');
+await createProjectUpdate(page, 2);
+ok((await page.getByTestId('version-picker-btn').textContent()).trim().startsWith('Update 2'), 'New Update switches to Update 2');
 
 // Blank → My projects
 await tab(page, 'Projects');
 await page.click('[data-testid="catalog-card-NEW"]');
 await page.waitForSelector(sw('NEW'));
 await tab(page, 'Projects');
-ok(await page.isVisible('[data-testid="project-card-NEW"]'), 'blank lands in My projects');
+await page.getByTestId('pf-project-NEW').waitFor();
+ok(await page.getByTestId('pf-project-NEW').isVisible(), 'blank lands in My projects');
 await page.screenshot({ path: SHOT + '/projects-home.png' });
 
 // Home on the vendored Files screen: the tagged controls, list view, sort direction, no-match state, keyboard
 for (const id of ['home-shelf-all', 'home-shelf-docs', 'home-search', 'home-sort']) ok(await page.locator('[data-testid="' + id + '"]').count() === 1, 'home keeps ' + id);
 ok(await page.locator('.pj-a1 [role="tablist"]').getAttribute('aria-label') === 'Project shelves', 'the shelf tabs keep their label');
 ok(await page.evaluate(() => getComputedStyle(document.querySelector('.yr-files__bar')).display) === 'flex', 'the Files styles load on the All tab, before Project folders is opened');
-ok(await page.getAttribute('[data-testid="home-view-list"]', 'aria-pressed') === 'true' && await page.locator('[data-testid="project-card-NEW"]').evaluate(e => e.tagName) === 'TR', 'list is the default view');
+ok(await page.getAttribute('[data-testid="home-view-list"]', 'aria-pressed') === 'true' && await page.getByTestId('home-demos').getByRole('table').count() === 1, 'list is the default catalogue view');
 ok(await page.locator('[data-testid="home-demos"] tbody tr').count() > 1, 'the demos are rows too');
 await page.click('[data-testid="home-view-grid"]');
-ok(await page.locator('[data-testid="project-card-NEW"]').evaluate(e => e.tagName) === 'LI' && await page.locator('ul[data-testid="home-demos"] li').count() > 1, 'grid turns projects and demos into cards');
+ok(await page.getByTestId('home-view-grid').getAttribute('aria-pressed') === 'true' && await page.locator('ul[data-testid="home-demos"] li').count() > 1 && await page.getByTestId('pf-project-NEW').isVisible(), 'grid turns the catalogue into cards and keeps the project in My projects');
 await page.click('[data-testid="home-shelf-templates"]');
 ok(await page.locator('li[data-testid="catalog-card-NEW"]').count() === 1, 'the view switch reaches the Templates shelf');
 await page.click('[data-testid="home-view-list"]');
 ok(await page.locator('tr[data-testid="catalog-card-NEW"]').count() === 1, 'and back to rows');
 await page.click('[data-testid="home-shelf-all"]');
-const codes = () => page.locator('[data-testid^="project-card-"]').evaluateAll(els => els.map(e => e.dataset.testid));
+const codes = () => page.getByTestId(/^pf-project-/).evaluateAll(els => els.map(e => e.dataset.testid));
 const up = await codes();
 await page.click('[data-testid="home-sort-dir"]');
-ok(JSON.stringify(await codes()) === JSON.stringify([...up].reverse()), 'the sort button reverses the order');
+ok(up.length > 1 && JSON.stringify(await codes()) === JSON.stringify([...up].reverse()), 'the sort button reverses the order');
 await page.click('[data-testid="home-sort-dir"]');
 await page.fill('[data-testid="home-search"]', 'zz-no-such-project');
 ok(await page.isVisible('text=Nothing matches'), 'a search with no hit says so');
 await page.fill('[data-testid="home-search"]', '');
 await page.click('[data-testid="home-shelf-templates"]');
-ok(await page.isVisible('[data-testid="catalog-card-NEW"]') && !(await page.isVisible('[data-testid="project-card-NEW"]')), 'the Templates shelf shows templates only');
+ok(await page.isVisible('[data-testid="catalog-card-NEW"]') && !(await page.getByTestId('pf-project-NEW').isVisible()), 'the Templates shelf shows templates only');
 await page.click('[data-testid="home-shelf-all"]');
-await page.focus('[data-testid="project-card-NEW"] button:text-is("Delete")');
+await page.getByTestId('pf-project-NEW').getByTestId('project-delete-NEW').focus();
 await page.keyboard.press('Enter');
 ok(await page.isVisible('.dialog button:text-is("Delete")'), 'Enter on a card action runs that action, not Open');
 await page.click('.dialog button:text-is("Cancel")');
@@ -92,15 +94,15 @@ ok(j30Rows === 2 && demoCodes.length >= 2, 'navigator Demos lists DEMO-J30 × 2 
 await page.screenshot({ path: SHOT + '/projects-navigator.png' });
 await page.keyboard.press('Escape');
 ok(!(await page.isVisible('[data-testid="projects-navigator"]')), 'Esc closes navigator');
-for (const id of ['switcher', 'hdr-home']) { await page.click('[data-testid="' + id + '"]', { modifiers: ['Control'] }); await page.waitForSelector('[data-testid="projects-navigator"]'); ok(await page.locator('[data-testid="switch-menu"]').count() === 0, 'Ctrl+click on ' + id + ' opens the window, no menu'); await page.keyboard.press('Escape'); await page.waitForSelector('[data-testid="projects-navigator"]', { state: 'detached' }); }
+for (const id of ['switcher', 'hdr-home']) { await page.getByTestId(id).click({ modifiers: ['ControlOrMeta'] }); await page.waitForSelector('[data-testid="projects-navigator"]'); ok(await page.locator('[data-testid="switch-menu"]').count() === 0, 'The platform modifier on ' + id + ' opens the navigator directly'); await page.keyboard.press('Escape'); await page.waitForSelector('[data-testid="projects-navigator"]', { state: 'detached' }); }
 
 // Guarded delete
-await page.click('[data-testid="project-card-DEMO-J30"] >> text=Delete');
+await page.getByTestId('pf-project-DEMO-J30').getByTestId('project-delete-DEMO-J30').click();
 const del = page.locator('.dialog button:text-is("Delete")');
 ok(await del.isDisabled(), 'Delete disabled until code typed');
 await page.fill('.dialog input', 'demo-j30');
 await del.click();
-await page.waitForSelector('[data-testid="project-card-DEMO-J30"]', { state: 'detached' });
+await page.getByTestId('pf-project-DEMO-J30').waitFor({ state: 'detached' });
 ok(true, 'typed-code delete removes the project');
 
 // Session survives reload
@@ -118,6 +120,7 @@ const LISTING = { roots: [{ dir: 'C:/P6', count: 4, hidden: 2 }], files: [
 ] };
 async function shelf(listing) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
+  await seedReturningPlanner(ctx);
   await ctx.route('**/api/library', r => listing
     ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(listing) })
     : r.fulfill({ status: 404, body: '' }));
@@ -177,6 +180,12 @@ await lib.ctx.close();
 
 
 // ---- floating agent button + drawer ----
+async function openChatProject(code) {
+  await page.getByTestId('switcher').click();
+  await page.getByTestId('switch-row-' + code).getByRole('menuitem').click();
+  await page.waitForSelector(sw(code));
+}
+await openChatProject('DEMO-RIV');
 for (const name of ['Simulate', 'How it works', 'Drag Lab', 'Data', 'Validation']) {
   await tab(page, name);
   // the floating pill is button.fab; an analysis sub-strip carries its own inline pill with the same testid, and the previous screen's strip can linger (hidden) while a lazy screen loads
@@ -188,17 +197,49 @@ const footBox = await page.locator('.gbot').boundingBox();
 ok(fabBox && footBox && fabBox.y + fabBox.height <= footBox.y + 1, 'floating button sits above the footer');
 await page.click('[data-testid="agent-fab"]');
 await page.waitForSelector('[data-testid="agent-drawer"]');
-await page.click('[data-testid="agent-drawer"] [data-testid="agent-input"]');
-await page.keyboard.type('Show critical path');
-await page.press('[data-testid="agent-drawer"] [data-testid="agent-input"]', 'Enter');
-await page.waitForSelector('[data-testid="agent-drawer"] >> text=critical activities');
-await page.click('[data-testid="agent-drawer"] .drawer-x'); // the four-panel centre is narrow: an open drawer would cover the Simulate rails clicked below
+const drawerInput = page.getByTestId('agent-drawer').getByTestId('chat-input');
+const critical = await page.evaluate(() => {
+  const app = window.__wsApp;
+  const schedule = app.p6Cpm() || app.baseline;
+  const ids = app.project.activities.filter(activity => schedule.critical.has(activity.id)).map(activity => activity.id);
+  const controls = app.project.activities.filter(activity => !schedule.critical.has(activity.id)).slice(0, 2).map(activity => activity.id);
+  return { total: ids.length, shown: ids.slice(0, 12), controls };
+});
+ok(critical.shown.length > 0 && critical.controls.length === 2, 'the open plan has both critical and noncritical activities');
+await drawerInput.fill('Show critical path');
+await drawerInput.press('Enter');
+const replyId = await page.waitForFunction(() => window.__wsApp.state.agent.msgs.findLast(turn =>
+  turn.scheduleChat?.retryText === 'Show critical path' && /\bcritical activities \(CPM zero float\)/.test(turn.text))?.scheduleChat.id);
+const replySelector = '[data-chat-message-id="' + await replyId.jsonValue() + '"]';
+const answerIn = surface => surface.getByTestId('chat-msg-assistant').and(surface.locator(replySelector));
+const drawer = page.getByTestId('agent-drawer');
+const answer = (await answerIn(drawer).innerText()).replace(/\s+/g, ' ').trim();
+const ids = answer.split('Critical: ')[1] || '';
+const includesId = id => ids.split(/\s+/).includes(id);
+ok(answer.includes(`${critical.total} critical activities`) && critical.shown.every(includesId) &&
+  !critical.controls.some(includesId), 'Schedule Chat names the calculated critical IDs and excludes noncritical controls');
+await drawer.getByTestId('chat-float-btn').click();
+const floating = page.getByTestId('ws-win-F217');
+await answerIn(floating).waitFor();
+ok((await answerIn(floating).innerText()).replace(/\s+/g, ' ').trim() === answer && !(await drawer.isVisible()), 'floating F217 retains the same conversation and closes the drawer');
+await floating.getByTestId('chat-dock-btn').click();
+await answerIn(drawer).waitFor();
+await floating.waitFor({ state: 'hidden' });
+ok((await answerIn(drawer).innerText()).replace(/\s+/g, ' ').trim() === answer && !(await floating.isVisible()), 'docking restores the same reply to the F8 panel');
+await drawer.locator('.drawer-x').click(); // the four-panel centre is narrow: an open drawer would cover the Simulate rails clicked below
 await tab(page, 'Agent');
-ok(await page.isVisible('text=critical activities'), 'drawer thread is the Agent tab thread');
+await page.getByText(`${critical.total} critical activities (CPM zero float)`, { exact: false }).last().waitFor();
+ok(await page.getByText(`${critical.total} critical activities (CPM zero float)`, { exact: false }).last().isVisible(), 'drawer thread is the Agent tab thread');
 for (const name of ['Agent', 'Gantt']) { await tab(page, name); ok(!(await page.isVisible('[data-testid="agent-fab"]')), 'no floating button on ' + name); }
 
 // ---- agent tab v2: presets, history, references, network ----
-await page.click('[data-testid="switcher"]'); await page.click('[data-testid="switch-construction"]');
+await openChatProject('NEW');
+await tab(page, 'Simulate');
+await page.getByTestId('agent-fab').click();
+await drawer.getByTestId('chat-input').waitFor();
+ok(await drawer.locator(replySelector).count() === 0, 'the other project cannot see the Riverside conversation');
+await drawer.locator('.drawer-x').click();
+await openChatProject('DEMO-RIV');
 await tab(page, 'Agent');
 ok(await page.isVisible('[data-testid="agent-presets"]'), 'presets rail');
 ok(await page.isVisible('[data-testid="agent-history"]'), 'history rail');
