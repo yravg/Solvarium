@@ -156,12 +156,13 @@ test('assignment-row toggles qualify the generic name with their row identity (U
   }
 });
 
-// UX-012: one UndoMenu component renders in three regions (top bar, quick strip, ribbon) and every instance
-// announced the same bare "Undo" name (measured live: 3 identically-named controls on Gantt/Data). Each instance
-// now composes its region qualifier into both the button and the caret names; visible text stays short.
+// UX-012: one UndoMenu component renders in three regions (top bar, save bar, ribbon) and every instance
+// announced the same bare "Undo" name (measured live: 3 identically-named controls on Gantt/Data - and the pin chip
+// re-collided on "(quick access)" once it shared the word with the save-bar seat). Each instance now composes its
+// own region qualifier into both the button and the caret names; visible text stays short.
 test('the Undo control qualifies its accessible name with its region (UX-012)', () => {
   const umSrc = fs.readFileSync(path.join(SRC, 'views/UndoMenu.tsx'), 'utf8');
-  assert.ok(umSrc.includes("const region = strip ? tr('ws.undo.q_strip') : ribbon ? tr('ws.undo.q_rib') : tr('ws.undo.q_top');"), 'the Undo control must select its region qualifier from the shipped tables');
+  assert.ok(umSrc.includes("const region = strip ? tr('ws.undo.q_bar') : ribbon ? tr('ws.undo.q_rib') : tr('ws.undo.q_top');"), 'the Undo control must select its region qualifier from the shipped tables');
   assert.ok(umSrc.includes("const undoName = tr('ws.undo.undo') + ' ' + region;"), 'the Undo button must compose the qualified name from the region');
   assert.ok(umSrc.includes("const menuName = tr('ws.undo.menu_title') + ' ' + region;"), 'the Undo caret must compose the qualified name from the region');
   assert.ok(umSrc.includes('aria-label={undoName} title={undoName'), 'the Undo button must wire the qualified name through title + aria-label');
@@ -173,16 +174,26 @@ test('the Undo control qualifies its accessible name with its region (UX-012)', 
   for (const loc of ['en', 'id']) {
     const block = w2[loc] || {};
     const top = block['ws.undo.q_top'];
-    const strip = block['ws.undo.q_strip'];
+    const bar = block['ws.undo.q_bar'];
     const rib = block['ws.undo.q_rib'];
-    assert.ok(top && strip && rib, `${loc}: the Undo region qualifier keys must exist`);
-    assert.notStrictEqual(top, strip, `${loc}: the top-bar and quick-access qualifiers must differ`);
-    assert.notStrictEqual(strip, rib, `${loc}: the quick-access and ribbon qualifiers must differ`);
+    assert.ok(top && bar && rib, `${loc}: the Undo region qualifier keys must exist`);
+    assert.notStrictEqual(top, bar, `${loc}: the top-bar and save-bar qualifiers must differ`);
+    assert.notStrictEqual(bar, rib, `${loc}: the save-bar and ribbon qualifiers must differ`);
   }
   assert.match(w2.en['ws.undo.q_top'], /top bar/i);
-  assert.match(w2.en['ws.undo.q_strip'], /quick access/i);
   assert.match(w2.id['ws.undo.q_top'], /bilah atas/i);
-  assert.match(w2.id['ws.undo.q_strip'], /akses cepat/i);
+  assert.match(w2.en['ws.undo.q_bar'], /save bar/i);
+  assert.match(w2.id['ws.undo.q_bar'], /bilah simpan/i);
+  // the pin-chip word belongs to the favourites rail alone: the save-bar seat may never reuse it, and no dead
+  // ws.undo.q_strip key may linger behind to invite the collision back
+  assert.strictEqual(w2.en['ws.undo.q_strip'], undefined, 'the retired ws.undo.q_strip key must not survive in en');
+  assert.strictEqual(w2.id['ws.undo.q_strip'], undefined, 'the retired ws.undo.q_strip key must not survive in id');
+  const v3q = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/v3quick.json'), 'utf8'));
+  for (const loc of ['en', 'id']) {
+    const block = v3q[loc] || {};
+    assert.ok(block['ws.v3q.q_strip'], `${loc}: ws.v3q.q_strip missing from the locale table`);
+    assert.ok(!/save bar|bilah simpan/i.test(String(block['ws.v3q.q_strip'])), `${loc}: the pin-chip word must stay distinct from the save-bar qualifier`);
+  }
 });
 
 // UX-012: the toolbar, favourites-rail and inspector seats may never again announce the same bare word -

@@ -42,9 +42,9 @@ export default function UndoMenu({ app, ribbon, strip, tid = 'hdr-undo' }: UndoM
   }, [open]);
   if (!app.histInfo || !app.histSync) return null;
   const info = app.histInfo(), rows = open ? menuRows(app.histSync(), 20) : [];
-  // UX-012: the same component renders in three regions (top bar, quick strip, ribbon);
+  // UX-012: the same component renders in three regions (top bar, save bar, ribbon);
   // qualify the accessible names with the region so no two controls on one screen share a name.
-  const region = strip ? tr('ws.undo.q_strip') : ribbon ? tr('ws.undo.q_rib') : tr('ws.undo.q_top');
+  const region = strip ? tr('ws.undo.q_bar') : ribbon ? tr('ws.undo.q_rib') : tr('ws.undo.q_top');
   const undoName = tr('ws.undo.undo') + ' ' + region;
   const menuName = tr('ws.undo.menu_title') + ' ' + region;
   const go = (r: UndoMenuRow) => { app.undoTo(r.target); setOpen(false); };
