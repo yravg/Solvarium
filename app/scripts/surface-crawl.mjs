@@ -310,9 +310,21 @@ export async function crawl(url, { log = () => {} } = {}) {
       await p.locator('.an-body .ws-loading').waitFor({ state: 'hidden', timeout: 4000 }).catch(miss(via + ' loading'));
       if (await p.locator('.an-body .ws-failed, [data-testid="demo-inputs-error"]').first().isVisible()) failed.push(via + ' demo inputs');
       await collect(via);
+      if (tab === 'assurance' && sub === 'metrics') {
+        const scheme = p.getByTestId('metric-rail-scheme');
+        await scheme.click({ timeout: 2500 }).catch(miss(via + ' Scheme'));
+        await p.getByTestId('metric-set-picker').waitFor({ timeout: 2500 }).catch(miss(via + ' Scheme controls'));
+        await collect(via + ' > Scheme');
+      }
     }
   }
   log('Riverside sample ' + seen.size);
+
+  await p.evaluate(() => new Promise(resolve => window.__wsApp.setState({ tab: 'reports', menu: null }, resolve)));
+  const narrative = p.getByTestId('rpt-tab-narrative');
+  await narrative.click({ timeout: 5000 }).catch(miss('Riverside Reports narrative tab'));
+  await p.getByTestId('narrative').waitFor({ timeout: 2500 }).catch(miss('Riverside Reports narrative controls'));
+  await collect('Riverside sample > Reports > Draft narrative');
 
   await openTab(p, 'Dashboard').catch(miss('Riverside Dashboard navigation'));
   const dashMore = p.getByTestId('dash-more');
