@@ -11,6 +11,7 @@ import { spiderCosts } from '../../workspace/logic/spiderFields/cost.ts';
 import { spiderFromSource } from '../../io/spiderCarry.ts';
 import { hasP6Dates, p6Of, p6Delta, type P6ExactRecord } from '../p6dates/p6dates.ts';
 import { requireAnalysisWasm, wasmParityBenchmarkScore } from '../../engine/analysisWasmBridge.ts';
+import { bridgeCostReferences, hasBridgeCostBasis, type BridgeCostReference } from './bridgeBenchmarkCost.ts';
 
 export interface BenchTolerance {
   dateMs: number;
@@ -31,6 +32,7 @@ export interface BenchValueCell {
 
 export interface BenchSkipCell {
   why: BenchSkipWhy;
+  ok?: undefined;
 }
 
 export type BenchCell = BenchValueCell | BenchSkipCell | null;
@@ -44,6 +46,7 @@ export interface BenchRow {
     tf: BenchCell;
     cost: BenchCell;
   };
+  bridgeCost?: { full: BenchValueCell; difference: BridgeCostReference['difference'] | null; net: number | null; unreconciled: number | null };
   ok?: boolean | null;
 }
 
@@ -52,6 +55,7 @@ export interface BenchmarkTableResult {
   mode?: string;
   state: string;
   rows: BenchRow[];
+  bridgeCostBasis?: boolean;
   pass: number;
   fail: number;
   tol: BenchTolerance;
@@ -113,7 +117,10 @@ function fromSpider(project: BenchmarkProjectLike, run: unknown): Omit<Benchmark
   const par = rsc && rsc.state === 'passed' ? rsc : cpm;
   if (!par || !par.rows.length) return null;
   const a = spiderAnalysis(project) as { ok?: boolean; byCode: Map<string, { durH?: number | null }>; net: { tasks: Array<{ status: string; code: string }> } } | null;
-  const srcActs = ((spiderFromSource(project.spiderSource, (project.ext || {}).F13j) || {}) as { activities?: Array<{ Code: unknown; CostTotal: unknown }> }).activities || [];
+  const src = spiderFromSource(project.spiderSource, (project.ext || {}).F13j);
+  const srcActs = (src.activities as Array<{ Code: unknown; CostTotal: unknown }> | undefined) || [];
+  const bridgeCostBasis = hasBridgeCostBasis(src);
+  const bridgeRefs = bridgeCostBasis ? bridgeCostReferences(src) : null;
   const stored = new Map<string, number | null>(srcActs.map(r => [String(r.Code), num(r.CostTotal)]));
   const done = new Set(a && a.ok ? a.net.tasks.filter(t => t.status === 'Complete').map(t => t.code) : []); // Spider leaves a completed activity's float blank (api.js completeRow)
   const costs = spiderCosts(project, (act: { id: unknown }) => {
@@ -127,15 +134,27 @@ function fromSpider(project: BenchmarkProjectLike, run: unknown): Omit<Benchmark
     const fl = (storedVal: number | null | undefined, appVal: number | null | undefined): BenchCell =>
       (storedVal == null ? NS : appVal == null ? { why: 'no_rcf' } : { stored: storedVal, app: appVal, diff: appVal - storedVal, ok: Math.abs(appVal - storedVal) <= BENCH_TOL.floatH });
     const sc = stored.get(r.code), lc = costs && costs.get(r.code) ? costs.get(r.code)!.total : null;
+    const ref = bridgeRefs?.get(r.code);
+    const compare = (stored: number | null, app: number | null): BenchValueCell => {
+      const diff = stored == null || app == null ? null : app - stored;
+      return { stored, app, diff, ok: diff != null && Math.abs(diff) <= BENCH_TOL.cost };
+    };
     return {
       code: r.code, name: r.name, cells: {
         start: date(c.ES), finish: date(c.EF),
         tf: done.has(r.code) ? { why: 'complete' } : par.mode === 'rsc' ? fl(r.tfH, r.rcTfH == null ? null : Math.max(0, r.rcTfH)) : c.TF ? fl(c.TF.exp, c.TF.live) : NS, // levelled: Spider's Reserv against the run's resource-constrained float (as scripts/probe-parity.mjs)
-        cost: sc == null ? NS : lc == null ? { why: 'no_cost' } : { stored: sc, app: lc, diff: lc - sc, ok: Math.abs(lc - sc) <= BENCH_TOL.cost },
+        cost: bridgeCostBasis ? compare(sc ?? null, ref?.budget ?? null) :
+          sc == null ? NS : lc == null ? { why: 'no_cost' } : compare(sc, lc),
       },
+      ...(bridgeCostBasis ? { bridgeCost: {
+        full: compare(ref?.full ?? null, lc),
+        difference: ref?.difference ?? null,
+        net: sc == null || lc == null ? null : lc - sc,
+        unreconciled: sc == null || lc == null || !ref ? null : lc - ref.full + ref.budget - sc,
+      } } : {}),
     };
   });
-  return { source: 'spider', mode: par.mode || 'cpm', state: par.state, rows };
+  return { source: 'spider', mode: par.mode || 'cpm', state: par.state, rows, ...(bridgeCostBasis && { bridgeCostBasis }) };
 }
 
 function fromP6(project: BenchmarkProjectLike, engineOf?: (id: string | number) => P6EngineSpan | null): Omit<BenchmarkTableResult, 'pass' | 'fail' | 'tol'> | null {
@@ -186,10 +205,12 @@ export function benchmarkTable(project: BenchmarkProjectLike | null | undefined,
     );
     for (let i = 0; i < nr; i++) {
       const rok = wScore[i * 9 + 8];
-      t.rows[i].ok = rok < 0 ? null : rok === 1;
+      const row = t.rows[i];
+      row.ok = rok < 0 ? null : rok === 1;
+      if (row.bridgeCost && (!row.bridgeCost.full.ok || !row.cells.cost?.ok)) row.ok = false;
     }
-    pass = wScore[nr * 9];
-    fail = wScore[nr * 9 + 1];
+    pass = t.bridgeCostBasis ? t.rows.filter(row => row.ok === true).length : wScore[nr * 9];
+    fail = t.bridgeCostBasis ? t.rows.filter(row => row.ok === false).length : wScore[nr * 9 + 1];
   } else {
     for (const r of t.rows) {
       const cs = Object.values(r.cells).filter((c): c is BenchValueCell => !!c && !('why' in c && c.why));

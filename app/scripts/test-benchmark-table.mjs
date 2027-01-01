@@ -3,7 +3,10 @@
 // A (16 h) -> B (8 h) on CAL (08:00-17:00 Mon-Fri, 2024-01-01 is a Monday), A costs 10 / h = 160.
 // Usage: node scripts/test-benchmark-table.mjs
 import * as SP from '../src/io/spider.js';
+import { readFileSync } from 'node:fs';
 import { benchmarkTable, BENCH_TOL } from '../src/analysis/parity/benchmarkTable.ts';
+import { decodeSlvDocument, encodeSlvDocument } from '../src/io/slvFormat.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import { buildP6Exact } from '../src/analysis/p6dates/p6dates.ts';
 import { act, link, build, sd } from './spider-synth.mjs';
@@ -80,6 +83,59 @@ console.log('Spider: the export against the live minute CPM and cost tables');
   eq(done.cells.cost.app, 80, 'completed work carries the 80 actual cost without charging its eight actual hours again');
   eq(todo.cells.cost.app, 83, 'eight remaining hours at 10, plus 8 indirect, less 5 financing');
   eq(`${t.pass}/${t.fail}`, '2/0', 'the completed and remaining costs pass the same all-row tolerances');
+}
+
+console.log('Generated Bridge export: stored direct budget and independent full Spider cost');
+{
+  const demo = (name) => readFileSync(new URL('../public/uploads/solvarium-demo/' + name, import.meta.url));
+  const raw = JSON.parse(demo('corridor_5.json'));
+  const json = benchmarkTable(SP.spiderToProject(raw).project);
+  const slv = benchmarkTable(decodeSlvDocument(demo('corridor_5.slv')).project);
+  for (const [format, table] of [['JSON', json], ['SLV', slv]]) {
+    eq(table.bridgeCostBasis, true, format + ' retains the generated basis');
+    eq(`${table.pass}/${table.fail}`, '84/0', format + ' passes both costs plus the original date and float checks for all 84 activities');
+    eq(table.rows.filter(r => Math.abs(r.bridgeCost.net) > BENCH_TOL.cost).length, 34, format + ' preserves all 34 differences between the two measures');
+    ok(table.rows.every(r => {
+      const cost = r.bridgeCost;
+      const sum = Object.values(cost.difference).reduce((a, b) => a + b, 0);
+      return r.cells.cost.ok && cost.full.ok && Math.abs(sum - cost.net) <= BENCH_TOL.cost;
+    }), format + ' explains every difference within the original cost tolerance');
+  }
+  const byCode = new Map(json.rows.map(r => [r.code, r]));
+  const mobilisation = byCode.get('PRE-MOB').bridgeCost;
+  ok(Math.abs(mobilisation.difference.stock + 15605862.5) < 0.01, 'mobilisation includes six signed stock deliveries');
+  eq(byCode.get('PRE-NTP').bridgeCost.difference.financing, -4628189, 'the financing receipt retains its negative sign');
+  eq(byCode.get('PRE-CWD').bridgeCost.full.app.toFixed(2), '664052.12', 'completed work carries actual cost and has no remainder');
+  const column = byCode.get('FND-S08-COL').bridgeCost;
+  eq(column.difference.allocation, -21825, 'the partial resource allocation is subtracted from the full booking');
+  eq(column.difference.fuel, 5220, 'resource fuel is charged for its allocated hours');
+  eq(column.full.app.toFixed(2), '483903.14', 'the full column cost includes the signed allocation adjustment and both material sources');
+
+  const altered = structuredClone(raw);
+  altered.activities.find(r => r.Code === 'PRE-CWD').CostTotal = '664052.15';
+  const wrongBudget = benchmarkTable(SP.spiderToProject(altered).project).rows.find(r => r.code === 'PRE-CWD');
+  ok(!wrongBudget.ok && !wrongBudget.cells.cost.ok && wrongBudget.bridgeCost.full.ok, 'an incorrect stored direct budget fails even when full cost matches');
+  for (const version of [1, 2, 3, 4]) {
+    const source = JSON.parse(demo(`corridor_${version}.json`));
+    const project = SP.spiderToProject(source).project;
+    const native = decodeSlvDocument(encodeSlvDocument(project, {}, { portable: true }).bytes).project;
+    for (const [format, snapshot] of [['JSON', project], ['SLV', native]]) {
+      const table = benchmarkTable(snapshot);
+      eq(`${table.pass}/${table.fail}`, '84/0', `Bridge #${version} ${format} checks dates, float and both costs for all 84 rows`);
+      if (version === 4) {
+        const active = spiderAnalysis(snapshot).byCode.get('FND-S05-COL');
+        eq(`${active.status}/${active.durH}`, 'Active/90', `Bridge #4 ${format} keeps the explicit 90 hours of remaining pier work`);
+      }
+    }
+  }
+  const earlier = JSON.parse(demo('corridor_4.json'));
+  delete earlier.schedmate.remainingWorkIsExplicit;
+  const wrongFull = benchmarkTable(SP.spiderToProject(earlier).project).rows.find(r => r.code === 'FND-S05-COL');
+  ok(!wrongFull.ok && wrongFull.cells.cost.ok && !wrongFull.bridgeCost.full.ok, 'a wrong full recalculation fails even when the direct budget matches');
+  eq(wrongFull.bridgeCost.full.diff.toFixed(2), '-117580.50', 'the full comparison retains the exact cost lost to mistaken completion');
+  const { schedmate, ...unmarked } = raw;
+  const imported = benchmarkTable(SP.spiderToProject(unmarked).project);
+  ok(!imported.bridgeCostBasis && imported.fail === 34, 'without generated metadata the same name and data use standard Spider scoring');
 }
 
 console.log('Spider levelled export: the RSC plan, its resource-constrained float against Reserv');

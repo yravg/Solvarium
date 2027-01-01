@@ -27075,5 +27075,9 @@
     "forecastFinish": "2026-03-13",
     "activities": 84,
     "links": 149
+  },
+  "schedmate": {
+    "benchmarkCostBasis": "bridge-direct-budget-v1",
+    "remainingWorkIsExplicit": true
   }
 }
