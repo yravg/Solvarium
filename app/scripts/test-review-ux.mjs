@@ -4,6 +4,7 @@
 import { chromium } from 'playwright';
 import { readFileSync } from 'fs';
 import { openTab } from './nav-lib.mjs';
+import { openDemoFromSwitcher } from './lib/open-demo.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33124';
 const SHOTS = process.env.SHOTS || '', TAG = process.env.TAG || 'after'; // SHOTS e.g. ../docs/reviews/shots/ux/
@@ -162,15 +163,22 @@ console.log('UX-05 / UX-06 empty states');
 console.log('UX-10 / UX-11 onboarding and Projects');
 {
   const pg = await fresh(1440, 900, { onboarding: 'show' });
-  await pg.goto(BASE); await pg.waitForSelector('.gtop'); await pg.waitForTimeout(800);
+  await pg.goto(new URL('/demo#tab=home', BASE).href);
+  await pg.getByTestId('planner-welcome-dismiss').click();
+  await openDemoFromSwitcher(pg, 'DEMO-RIV');
+  await openTab(pg, 'Projects');
+  await pg.getByTestId('projects-open-now').waitFor();
   ok(await pg.locator('[data-testid="projects-open-now"]').count() === 1 && /Riverside/.test(await pg.locator('[data-testid="projects-open-now"]').innerText()), 'UX-11: Projects shows the schedule open now');
   ok(!/none open/.test(await pg.locator('.projects-sub').innerText()), 'UX-11: the header does not say "none open"');
   await shot(pg, '11');
   await openTab(pg, 'Gantt'); await pg.waitForTimeout(800);
   ok(await pg.locator('[data-testid="onboarding"]').count() === 0, 'UX-10: no floating Get started card');
-  await pg.click('[data-testid="ws-view-toggle"]'); await pg.waitForSelector('[data-testid="ws-view-menu"]');
-  ok(await pg.locator('[data-tour="take-tour"]').count() === 1, 'UX-10: Take a tour sits in the View menu of the header');
-  await pg.keyboard.press('Escape');
+  await pg.getByTestId('help-link').click();
+  await pg.getByTestId('hdr-help-tour').click();
+  const tour = pg.getByTestId('guided-tour-card');
+  await tour.waitFor();
+  ok(await tour.isVisible(), 'UX-10: the header Help menu starts the guided tour');
+  await pg.getByTestId('guided-tour-close').click();
   await shot(pg, '10');
   await pg.context().close();
 }
