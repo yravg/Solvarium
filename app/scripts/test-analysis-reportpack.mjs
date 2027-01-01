@@ -203,10 +203,21 @@ console.log('UX-019 per-project composer membership');
   ok(memberOf(junk, 'pD').sel.length === 0 && memberOf(junk, 'pD').pick === '', 'a null slot reads as empty');
   const kept = withMember(junk, 'pC', { sel: ['workbook'] });
   ok(kept.recipient === 'x' && memberOf(kept, 'pC').sel.join() === 'workbook', 'unrelated bag keys travel untouched alongside the slots');
+  // The screen writes through set(), which shallow-merges the patch at the TOP level of the bag (the
+  // dashboard store's setAn semantics). Simulate that chain so a wrong write shape fails here, not live.
+  const storeState = { an: { reports: {} } };
+  const setAn = (area, patch) => { const prev = storeState.an[area] || {}; storeState.an[area] = { ...prev, ...patch }; };
+  const screenBag = () => storeState.an.reports || {};
+  setAn('reports', withMember(screenBag(), 'pA', { sel: ['exec', 'schedule'] }));
+  ok(memberOf(screenBag(), 'pA').sel.join() === 'exec,schedule', 'a tick written through the store merge reads back on the next render');
+  ok(Array.isArray(screenBag().members) === false && typeof screenBag().members === 'object' && Array.isArray(screenBag().members.pA.sel), 'the stored members map sits directly under the bag - never nested twice');
+  setAn('reports', withMember(screenBag(), 'pB', { sel: ['dcma'] }));
+  ok(memberOf(screenBag(), 'pA').sel.join() === 'exec,schedule' && memberOf(screenBag(), 'pB').sel.join() === 'dcma', 'through the real merge both project slots keep their own ticks');
   const rp = readFileSync(fileURLToPath(new URL('../src/views/analysis/reports/Reports.tsx', import.meta.url)), 'utf8');
   ok(rp.includes("import { memberOf, withMember } from '../../../analysis/reports/membership.ts'"), 'the Reports screen reads membership through the helper');
   ok((rp.match(/projectKey\(ctx\)/g) || []).length >= 2, 'every composer consumer keys its slot by the canonical per-project identity');
-  ok(/members: withMember\(b, pk, patch\)/.test(rp) && !/packSel|b\.pack\b/.test(rp), 'no flat membership key remains in the screen');
+  ok(/set\(withMember\(b, pk, patch\)\)/.test(rp) && !/set\(\{[^}]*members:/.test(rp) && !/packSel|b\.pack\b/.test(rp), 'the screen merges the whole replacement bag - no re-wrapped or flat membership key remains');
+  ok(!/setMemb = [^\n]*=> set\(\{/.test(rp), 'setMemb passes the new bag shape itself, never wraps it under another key');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

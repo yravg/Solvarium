@@ -265,8 +265,11 @@ console.log('screens render (real project)');
       if (k === 'Reports') {
         const pv = M.renderToString(M.createElement(M.Reports, { ctx: { ...ctx, an: { reports: { preview: { key: 'dcma', html: '<p>x</p>' } } } } }));
         ok(/data-testid="report-preview"/.test(pv) && /srcDoc|srcdoc/i.test(pv), `${demo ? 'demo' : 'real'} Reports shows the print preview dialog`);
-        const lb = M.renderToString(M.createElement(M.Reports, { ctx: { ...ctx, an: { reports: { pack: 'schedule' } } } }));
-        ok(/data-testid="layout-box"/.test(lb) && /data-testid="layout-col-tf"/.test(lb) && !/data-testid="layout-box"/.test(html), `${demo ? 'demo' : 'real'} Reports shows the layout box for the schedule report only`);
+        // the composer reads its chosen report from the per-project members slot (UX-019), never a flat bag key
+        const pkOf = (await import(new URL('../src/analysis/forensics/stores.ts', import.meta.url).href)).projectKey;
+        const lbCtx = { ...ctx, an: { reports: { members: { [pkOf(ctx)]: { sel: [], pick: 'schedule' } }, pack: 'variance', packSel: ['dcma'] } } };
+        const lb = M.renderToString(M.createElement(M.Reports, { ctx: lbCtx }));
+        ok(/data-testid="layout-box"/.test(lb) && /data-testid="layout-col-tf"/.test(lb) && /data-testid="pack-tick-dcma"/.test(lb) && !/data-testid="layout-box"/.test(html), `${demo ? 'demo' : 'real'} Reports shows the layout box for the chosen report only, ignoring legacy flat keys`);
       }
       if (k === 'Reports') {
         ok(/data-testid="pack-pdf"/.test(html) && /data-testid="template-box"/.test(html) && /data-testid="template-save"/.test(html) && /data-testid="template-source"/.test(html) && /data-testid="stamp-author"/.test(html) && /Quality &amp; Risk report/.test(html), `${demo ? 'demo' : 'real'} Reports: PDF button, cover template box, author in the footer stamp, the Quality & Risk report in the pack`);

@@ -195,7 +195,10 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
   const logoRef = useRef<HTMLInputElement | null>(null);
   const group = useId();
   const set = (patch: Record<string, unknown>): void => ctx.setAn('reports', patch);
-  const setMemb = (patch: Partial<PackMembership>): void => set({ members: withMember(b, pk, patch) });
+  // withMember returns the whole replacement bag shape (spread + new members map); set() merges that
+  // shape at the top level, so the patch IS the new bag - wrapping it under another 'members' key here
+  // would nest the map twice (an.reports.members.members[key]) and every tick would read back empty.
+  const setMemb = (patch: Partial<PackMembership>): void => set(withMember(b, pk, patch));
   const st = R.st;
   const L = b.layout || loadLayout();
   const tplApi = R.real && R.cid && ctx.store && ctx.store.api && ctx.store.api.loadRecords ? templateStore(ctx.store.api, R.cid) : null;
