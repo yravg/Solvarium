@@ -320,6 +320,18 @@ export async function crawl(url, { log = () => {} } = {}) {
   }
   log('Riverside sample ' + seen.size);
 
+  for (const [tab, sub, ready] of [
+    ['assurance', 'cleanse', 'cleanse-neg'],
+    ['projects', 'setup', 'tc-ld-chart'],
+  ]) {
+    const via = 'Riverside sample > ' + tab + ' > ' + sub;
+    await p.evaluate(([tab, sub]) => new Promise(resolve => {
+      window.__wsApp.setState(s => ({ tab, sub: { ...s.sub, [tab]: sub }, menu: null }), resolve);
+    }), [tab, sub]);
+    await p.getByTestId(ready).waitFor({ timeout: 4000 }).catch(miss(via));
+    await collect(via);
+  }
+
   await p.evaluate(() => new Promise(resolve => window.__wsApp.setState({ tab: 'reports', menu: null }, resolve)));
   const narrative = p.getByTestId('rpt-tab-narrative');
   await narrative.click({ timeout: 5000 }).catch(miss('Riverside Reports narrative tab'));
