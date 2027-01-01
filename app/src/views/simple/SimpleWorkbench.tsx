@@ -868,11 +868,15 @@ export default function SimpleWorkbench({ app, v, pv }: SimpleWorkbenchProps) {
             {tabs.map((t) => {
               const isOn = !showNewTab && !showHome && t.id === activeId;
               const isPinned = pinnedTabs.includes(t.id);
+              // UX-012: the view strip, the desk tab row and the side rail can announce the same bare word
+              // ("Gantt", "Reports", ...) for three seats on one screen, so this strip composes its own region
+              // qualifier into the announced name; the visible labels stay plain.
+              const seatName = (TAB_LABELS[t.kind] || t.kind) + ' ' + tr('ws.simple.q_views');
               return (
-                <div key={t.id} className={'smw-tab' + (isOn ? ' on' : '')} role="tab" aria-selected={isOn} data-testid={'smw-tab-' + t.id} onClick={() => { setShowNewTab(false); setShowHome(false); app.simpleActivate(t.id); }}>
+                <div key={t.id} className={'smw-tab' + (isOn ? ' on' : '')} role="tab" aria-selected={isOn} aria-label={seatName} data-testid={'smw-tab-' + t.id} onClick={() => { setShowNewTab(false); setShowHome(false); app.simpleActivate(t.id); }}>
                   <span>{TAB_LABELS[t.kind] || t.kind}</span>
                   {!isPinned && tabs.length > 1 ? (
-                    <button type="button" className="smw-tab-x" aria-label={t.kind} onClick={(e) => { e.stopPropagation(); app.simpleClose(t.id); }}>×</button>
+                    <button type="button" className="smw-tab-x" aria-label={tr('ws.simple.close_tab', { name: TAB_LABELS[t.kind] || t.kind })} title={tr('ws.simple.close_tab', { name: TAB_LABELS[t.kind] || t.kind })} onClick={(e) => { e.stopPropagation(); app.simpleClose(t.id); }}>×</button>
                   ) : null}
                 </div>
               );

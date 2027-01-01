@@ -1,6 +1,7 @@
 import React, { useState, useLayoutEffect, useRef, useImperativeHandle, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { text as T, paths } from './plannerDesk.ts';
+import { tr } from '../../i18n/index.js';
 import { buildInboxItems, inboxStats } from './simpleCollabStore.ts';
 import type { InboxItem } from './simpleCollabStore.ts';
 import type { SimpleCollabController } from './useSimpleCollab.ts';
@@ -172,11 +173,18 @@ export default function PlannerDesk({
   const keys = ['work', 'inbox', 'workflows', 'drive', 'coord', 'canvas', 'compare', 'gantt', ...(hideRep ? [] : ['reports'])];
   const selected = driveOpen ? 'drive' : (panel || (['gantt', 'reports'].includes(active) ? active : 'work'));
   const labelsMap = T as Record<string, string>;
-  const nav = (key: string, rail: boolean) => (
+  // UX-012: the workbench view strip, this desk's tab row and the side rail can announce the same bare word
+  // ("Gantt", "Reports", ...) for three seats on one screen, so each seat composes its own region qualifier
+  // into the announced name; the visible labels stay plain.
+  const nav = (key: string, rail: boolean) => {
+    const seatName = labelsMap[key] + ' ' + tr(rail ? 'ws.simple.q_rail' : 'ws.simple.q_tabs');
+    return (
     <button
       type="button"
       key={key}
       data-testid={'desk-' + (rail ? 'rail-' : 'tab-') + key}
+      aria-label={seatName}
+      title={seatName}
       aria-current={selected === key ? 'page' : undefined}
       onClick={() => open(key)}
     >
@@ -184,7 +192,8 @@ export default function PlannerDesk({
       <span>{labelsMap[key]}</span>
       {key === 'inbox' && stats.openCount > 0 && <small>{stats.openCount}</small>}
     </button>
-  );
+    );
+  };
 
   const review = (r: InboxItem): void => {
     if (r.to === 'coord' && r.target) { open('coord', '', { target: r.target }); return; }

@@ -500,4 +500,40 @@ test('mode switch, density toggle and the two calculation stamps announce unique
   }
 });
 
+// UX-012: three parallel navigation seats on the Simple workspace surface announced one bare vocabulary word each
+// (measured live in fresh contexts: "Gantt" x3 across the view strip, desk tab row and side rail, plus eight tab/rail
+// word pairs). Each seat now composes its own region qualifier into the announced name AND tooltip; visible labels stay plain.
+test('simple-workspace navigation seats announce unique qualified names (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const pdSrc = rd('views/simple/PlannerDesk.tsx');
+  // the desk nav builder composes the seat qualifier per row type into both the announced name and the tooltip
+  assert.ok(pdSrc.includes("tr(rail ? 'ws.simple.q_rail' : 'ws.simple.q_tabs')"), 'the desk nav must compose the rail/tabs qualifier per row');
+  assert.ok(pdSrc.includes('aria-label={seatName}') && pdSrc.includes('title={seatName}'), 'every desk nav button must wire the composed name into aria-label AND title');
+  const swSrc = rd('views/simple/SimpleWorkbench.tsx');
+  assert.ok(swSrc.includes("tr('ws.simple.q_views')"), 'the view-strip tabs must compose the views qualifier into their announced name');
+  assert.ok(swSrc.includes("aria-label={seatName}"), 'the view strip must announce the composed seat name');
+  // the strip close buttons name their target instead of echoing the bare word
+  assert.ok((swSrc.match(/tr\('ws\.simple\.close_tab', \{ name:/g) || []).length >= 2, 'both close-button name slots must compose the Close {name} row');
+  // the qualifier fragments exist in the shipped language tables, are parenthesised and never share one wording
+  const table = JSON.parse(rd('i18n/ws/simple.json'));
+  for (const loc of ['en', 'id']) {
+    const tb = table[loc] || {};
+    const trio = ['ws.simple.q_views', 'ws.simple.q_tabs', 'ws.simple.q_rail'].map((k) => tb[k]);
+    for (const v of trio) {
+      assert.ok(v, `${loc}: qualifier row missing from simple.json`);
+      assert.match(v, /^\(.+\)$/, `${loc}: every navigation qualifier must be a parenthesised seat word`);
+    }
+    assert.equal(new Set(trio).size, 3, `${loc}: the three navigation qualifiers must differ`);
+    // behavioural uniqueness per language: even when two seats carry the same base word ("Gantt", "Reports"),
+    // the composed names stay pairwise distinct because the qualifiers differ
+    const words = [tb['ws.simple.k_gantt'] || 'Gantt', tb['ws.simple.k_reports'] || 'Reports'];
+    for (const w of words) {
+      const names = trio.map((q) => w + ' ' + q);
+      assert.equal(new Set(names).size, 3, `${loc}: the qualified ${w} names must stay pairwise distinct`);
+    }
+    const close = tb['ws.simple.close_tab'] || '';
+    assert.ok(close && /\{name\}/.test(close), `${loc}: the close-button row must keep its {name} slot`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
