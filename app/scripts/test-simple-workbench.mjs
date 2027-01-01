@@ -46,5 +46,28 @@ ok(tia.applyPlan && tia.applyPlan.kind === 'tia' && tia.applyPlan.delta === 10, 
 const qa = await answerOfflineQuestion('Why is the welding crew overloaded?', { project: epci, cpm, schedule, order, startISO: '2026-06-15' });
 ok(qa.ok && qa.engine === 'Local Engine', 'Free-text offline Q&A resolves deterministically');
 
+// PBL-3STATE: the Baseline Variance reply must state the real baseline state in all three situations.
+const stripBl = (p) => { for (const a of p.activities) { delete a.blStart; delete a.blFinish; delete a.blDur; } return p; };
+const pNoBl = stripBl(buildEpciTiDemo());
+const rNoBl = await runSimplePlaybook('pb-bl', { project: pNoBl, cpm: E.solveCPM(pNoBl), schedule, order, startISO: '2026-06-15' });
+ok(rNoBl.ok && rNoBl.summary.startsWith('No baseline saved yet.') && rNoBl.summary.includes('Set Current as Baseline') && !rNoBl.summary.includes('No baseline variance recorded'),
+  'pb-bl unsaved state names the real control and drops the false "variance recorded" claim');
+
+const pMatch = buildEpciTiDemo();
+const cpmMatch = E.solveCPM(pMatch);
+for (const a of pMatch.activities) if (cpmMatch.F && a.id in cpmMatch.F) { a.blStart = cpmMatch.S[a.id]; a.blFinish = cpmMatch.F[a.id]; a.blDur = a.dur || 0; }
+const rMatch = await runSimplePlaybook('pb-bl', { project: pMatch, cpm: cpmMatch, schedule, order, startISO: '2026-06-15' });
+ok(rMatch.ok && rMatch.summary.includes('matches the current plan') && !rMatch.summary.includes('Set Current as Baseline'),
+  'pb-bl matched state reports zero variance instead of re-asking to lock a reference');
+
+const pDrift = stripBl(buildEpciTiDemo());
+const cpmDrift = E.solveCPM(pDrift);
+const driftAct = pDrift.activities[0];
+driftAct.blStart = (cpmDrift.S && cpmDrift.S[driftAct.id]) || 0;
+driftAct.blFinish = ((cpmDrift.F && cpmDrift.F[driftAct.id]) || 0) - 3;
+const rDrift = await runSimplePlaybook('pb-bl', { project: pDrift, cpm: cpmDrift, schedule, order, startISO: '2026-06-15' });
+ok(rDrift.ok && rDrift.summary.startsWith('1 activity(ies) vary from Baseline.') && rDrift.summary.includes('at +3d.'),
+  'pb-bl drift state reports the single slipped activity with its sign');
+
 console.log(`simple-workbench: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

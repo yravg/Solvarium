@@ -181,12 +181,16 @@ export async function runSimplePlaybook(id: string, { project, cpm, schedule, or
       .filter(x => x.delta !== 0)
       .sort((a, b) => b.delta - a.delta);
     const maxSlip = slipped[0];
+    // UX-017 family: the reply must state the real baseline state, never re-ask for a reference that is already locked.
+    const hasBl = acts.some(a => a.blFinish != null);
     const valueMeta = computeProposalValueMeta(project, baseCpm, project, baseCpm);
     return {
       id, ok: true, engine: 'Local Engine', title: 'Baseline Variance Review',
       summary: slipped.length
         ? `${slipped.length} activity(ies) vary from Baseline. Largest slip: ${maxSlip.id} (${maxSlip.name}) at ${maxSlip.delta > 0 ? '+' : ''}${maxSlip.delta}d. Current finish ${finBefore}.`
-        : `No baseline variance recorded yet. Click Baseline -> Set Current as Baseline in the top bar to lock a reference.`,
+        : hasBl
+          ? 'The saved Baseline matches the current plan: no activity has moved since it was locked.'
+          : 'No baseline saved yet. Click Baseline -> Set Current as Baseline in the top bar to lock a reference.',
       metrics: { finishBefore: finBefore, finishAfter: finBefore, overBefore, overAfter: overBefore, affected: slipped.length },
       valueMeta,
       sources: slipped.slice(0, 6).map(x => x.id),
