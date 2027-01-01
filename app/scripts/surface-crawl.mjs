@@ -95,6 +95,25 @@ export async function observeSolverList(page, collect) {
   }
 }
 
+export async function observeEmptyLocationChart(page, collect) {
+  await page.evaluate(() => {
+    const app = window.__wsApp, project = app.project;
+    const first = project.activities.find(activity => activity.dur > 0);
+    if (!first) throw new Error('The location fixture needs a scheduled activity.');
+    const activities = project.activities.map(activity => ({
+      ...activity, xs: undefined, xf: undefined,
+      name: activity.id === first.id ? 'Prepare Zone A' : activity.name,
+    }));
+    const ext = { ...project.ext, F72: {} };
+    app.setCustom('PRJ', 'Surface location fixture', { ...project, name: 'Surface location fixture', activities, ext }, {});
+    app.initDataset('custom', false);
+  });
+  await page.waitForFunction(() => window.__wsApp.project.name === 'Surface location fixture');
+  await page.evaluate(() => window.__wsApp.wsOpen('F72', { tab: 'chart' }));
+  await page.getByTestId('ws-win-F72').getByTestId('f72-fill-empty').waitFor({ timeout: 5000 });
+  await collect('window F72 > unplaced zone activity');
+}
+
 export async function crawl(url, { log = () => {} } = {}) {
   const { chromium } = await import('playwright');
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } });
@@ -378,6 +397,7 @@ export async function crawl(url, { log = () => {} } = {}) {
     await collect('Riverside sample > Dashboard > More');
   }
   await observeSolverList(p, collect).catch(miss('Settings solvers'));
+  await observeEmptyLocationChart(p, collect).catch(miss('F72 without location fields'));
 
   await b.close();
   return { controls: Object.fromEntries([...seen].sort(([a], [z]) => a.localeCompare(z))), skipped: [...new Set(skipped)], failed: [...new Set(failed)], timedOut };
