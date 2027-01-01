@@ -394,6 +394,7 @@ export default function Header({ v, pv, app }: HeaderProps) {
           <div className="spacer" />
           {v.classText ? <span className="tag" title="Detected problem class">{v.classText}</span> : null}
           {pv && pv.activeCutoff ? null : <span className="gt-status">{v.engineStatus}</span>}
+          <ChromeToggles where="tabs" />
         </div>
       </div>
       <ViewerBanner />
