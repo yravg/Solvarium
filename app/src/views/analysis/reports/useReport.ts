@@ -129,5 +129,5 @@ export function useReport(ctx: Record<string, any>): ReportModel {
     let register: unknown[] = [], assurance: Record<string, any> | null = null;
     try { register = cid && api ? registerStore(api, cid).list() : []; assurance = cid && api ? loadAssurance(api, cid) : null; } catch { register = []; }
     return { real, st, meta, F, sim, mitigation, windows, cid, cuts, row, collected, who, ld, eot, register, thresholds: assurance && assurance.thresholds, nar: narrative(ctx.project, meta, F, sim, collected), rows: traced(ctx.project, F, sim) };
-  }, [real, ctx.project, ctx.startDate, ctx.order, ctx.spiderLevel, prev, prevCut?.id, revs, preRun, postRun, risk.mode, risk.inputs, risk.cost, risk.register, risk.groups, risk.branches, risk.weather, risk.contract, risk.seed, risk.iterations, risk.rc, cid, ctx.meta.rev, ctx.parity.state, who.author]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [real, ctx.project, ctx.startDate, ctx.order, ctx.spiderLevel, ctx.an?.quality?.scheme, ctx.healthOpts?.profile, ctx.healthOpts?.rcpt, prev, prevCut?.id, revs, preRun, postRun, risk.mode, risk.inputs, risk.cost, risk.register, risk.groups, risk.branches, risk.weather, risk.contract, risk.seed, risk.iterations, risk.rc, cid, ctx.meta.rev, ctx.parity.state, who.author]); // eslint-disable-line react-hooks/exhaustive-deps
 }

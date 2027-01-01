@@ -16,7 +16,7 @@ import { scheduleHtml } from './layout.ts';
 import { DEMO_RUN, DEMO_CONF, DEMO_SSI, DEMO_ACT_MAP } from '../risk/demo.ts';
 import { runDcma14, thresholdSetText, THRESHOLD_SET, gaoRef } from '../quality/dcma14.ts';
 import { scheduleOf } from '../quality/schedule.ts';
-import { runScheme, DEFAULT_SCHEME, bandText, evaluate, libraryByCode, CATEGORIES as METRIC_CATEGORIES } from '../quality/metrics.ts';
+import { runScheme, DEFAULT_SCHEME, PRESETS, bandText, evaluate, libraryByCode, CATEGORIES as METRIC_CATEGORIES } from '../quality/metrics.ts';
 import { histogram, ssiTornado, costTornado, probBy } from '../risk/sensitivity.ts';
 import { costHistogram } from '../risk/jcl.ts';
 import { score as riskScore, probBand, impactBand, PROB_BANDS, IMPACT_BANDS } from '../risk/register.ts';
@@ -320,12 +320,12 @@ const cssStr = (s: unknown) => '"' + String(s ?? '').replace(/[\\"]/g, '\\$&').r
 const withHeads = (html: string) => html.replace(/<table>(<tr>(?:<th>[^<]*<\/th>)+<\/tr>)/g, '<table><thead>$1</thead>');
 // PDF-ready page (print to PDF): A4 margins, repeated table heads, rows kept whole, the revision / data date / parity line and
 // "Page n of m" in the page margin on every page; the source block (manifest.js) opens page one.
-const page = (title: string, body: string, st: any, recipient: string | null | undefined, block: any) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
+const page = (title: string, body: string, st: any, recipient: string | null | undefined, block: any, printCss = '') => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
 @page{size:A4;margin:16mm 14mm 20mm;@bottom-left{content:${cssStr(footerText(st))};font:8px monospace;color:#636363;width:78%;text-align:left}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8px monospace;color:#636363;width:22%;text-align:right}}body{font:13px/1.55 system-ui,sans-serif;color:#171717;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:20px}h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#171717;margin:18px 0 4px;break-after:avoid}p{orphans:3;widows:3}h1,h2{break-inside:avoid}
 .cite{font:10px monospace;border:1px solid #D4D4D4;border-radius:4px;padding:0 5px;margin-left:4px;color:#636363;white-space:nowrap}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid #EBEBEB;padding:3px 6px;text-align:left;vertical-align:top}
 thead{display:table-header-group}tr{break-inside:avoid}table.source{width:auto;margin:0 0 14px;font:11px monospace;background:#F7F7F7}table.source th{color:#636363;font-weight:500;padding-right:14px}
 .pass{color:#2F6B4F}.warn{color:#9A6A12}.fail{color:#B4451F}footer{margin-top:24px;border-top:2px solid #171717;padding-top:6px;font:10px monospace;color:#636363}@media print{body{margin:0;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}footer{display:none}}
-${publicationCss}</style></head><body>
+${publicationCss}${printCss}</style></head><body>
 ${recipient ? `<p style="color:#6B6B6B">For: ${esc(recipient)}</p>` : ''}${block ? sourceHtml(block) : ''}${withHeads(body)}${footerHtml(st)}</body></html>`;
 const table = (head: unknown[], rows: unknown[][]) => `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
@@ -343,17 +343,22 @@ const ldCell = (r: any) => (r.ld == null ? '—' : esc(fmtLd(r.ld)));
 const tracedTable = (rows: any[], ld: any) => `<table><tr><th>ID</th><th>Activity</th><th>Checks failed</th><th>Days to slip</th><th>LD share</th><th>Exposure share</th></tr>${rows.map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.checks}</td><td>${(r.contribWd ?? r.slipWd) == null ? '—' : (r.contribWd ?? r.slipWd) + ' wd'}</td><td>${ldCell(r)}</td><td>${r.share == null ? 'not run' : Math.round(r.share * 100) + '%'}</td></tr>`).join('')}</table>`
   + `<p class="cite">LD share = ${esc(LD_BASIS)}${ld ? ' · ' + esc(ld.text) : ' · no LD rate is set'}${ld && ld.placeholder ? ' · PLACEHOLDER rate, not for claims' : ''}</p>`;
 export function execHtml(nar: any, rows: any[], st: any, recipient: string | null | undefined, block: any, { ld = null, optionFlags, F, sim }: Record<string, any> = {}): string {
-  const drivers = rows.filter(r => r.contribWd).map(r => ({ label: r.id + ' ' + r.name, value: r.contribWd }));
+  const topThree = (items: Array<{ label: string; value: number }>) =>
+    [...new Map(items.map(item => [item.label, item])).values()].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 3);
+  const drivers = topThree(rows.filter(r => r.contribWd).map(r => ({ label: r.id + ' ' + r.name, value: r.contribWd })));
   const focus = drivers.length
-    ? reportBars(drivers, { label: 'Schedule movement drivers', caption: 'Contribution to finish movement on the calculated chain · working days.', signed: true, adverse: 'positive' })
-    : reportBars(rows.filter(r => r.checks).map(r => ({ label: r.id + ' ' + r.name, value: r.checks })), { label: 'Schedule quality exceptions', caption: 'Shown activities by number of flagged Validation checks.', adverse: 'positive' });
+    ? reportBars(drivers, { label: 'Schedule movement drivers', caption: 'Largest contributions to finish movement on the calculated chain · working days.', signed: true, adverse: 'positive' })
+    : reportBars(topThree(rows.filter(r => r.checks).map(r => ({ label: r.id + ' ' + r.name, value: r.checks }))), { label: 'Schedule quality exceptions', caption: 'Activities with the most flagged checks in the active metric set.', adverse: 'positive' });
   const body = `<h1>${esc(nar.title)}</h1>`
     + (F ? reportMetrics([['Forecast finish', F.finish], ['Finish vs prior · wd', sgn(F.slipWd)], ['Schedule health', F.score], ['P80 finish', sim?.p80 ?? 'No current run']]) : '')
     + focus
     + `<h2>Activities driving quality, delay and exposure</h2>` + tracedTable(rows, ld)
     + nar.sections.map((s: any) => `<h2>${esc(s.label)}</h2><p>${s.lines.map((l: any) => `${esc(l.text)}${citeChip(l)}`).join(' ')}</p>`).join('')
     + (optionFlags !== undefined ? optionFlagsHtml(optionFlags) : '');
-  return page(nar.title, body, st, recipient, block);
+  return page(nar.title, body, st, recipient, block, `
+@media print{body{line-height:1.38}h1:not(.cover-title){margin:8px 0}h2{margin:10px 0 4px}p:not(.cover p){margin:5px 0}
+.pub-figure{margin:7px 0}.pub-figure svg{width:90%}}
+`);
 }
 export function dcmaMd(project: any, F: any, st: any): string {
   return buildHealthReportMd(project, F.cpm, F.findings) + '\n' + logicIntegrityMd(runGuards(project)) + `\n---\n${st.rev} · DD ${st.dataDate} · parity ${st.parity}${st.calc ? ' · ' + st.calc : ''} · ${st.version} · generated ${st.generated}${st.author ? ' · by ' + st.author : ''}${demoMark(st)}\n`;
@@ -506,7 +511,7 @@ export function qualityRiskHtml(x: any): string {
   const s = scheduleOf(project, F.cpm);
   const d14 = runDcma14(s, x.thresholds || undefined), scheme = x.scheme || DEFAULT_SCHEME, run = runScheme(scheme, s);
   const scoreSet = F.scoreSet?.preset === 'VALIDATION' && F.findings?.length === 13
-    ? '13-check Validation set' : F.scoreSet?.name || F.scoreSet?.preset || 'active quality metric set';
+    ? '13-check Validation set' : F.scoreSet?.name || PRESETS[F.scoreSet?.preset]?.label || 'active quality metric set';
   const flag = (r: string) => `<b class="${r === 'n/c' || r === 'info' ? '' : esc(r)}">${esc(String(r).toUpperCase())}</b>`;
   const ids = (a: string[] | null | undefined) => (a || []).slice(0, 8).join(' ') + ((a || []).length > 8 ? ' +' + ((a || []).length - 8) : '');
   let body = `<h1>Quality &amp; Risk report · ${esc(meta.name)}</h1><p class="cite">${esc(meta.rev)} · data date ${esc(meta.dataDate)}${x.recipient ? ' · for ' + esc(x.recipient) : ''}</p>`;
