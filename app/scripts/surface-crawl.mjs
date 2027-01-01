@@ -121,7 +121,7 @@ export async function crawl(url, { log = () => {} } = {}) {
       }
     }
   };
-  await dockTabs(['insp-tab-', 'bp-tab-', 'ws-nav-tab-', 'nav-tab-']);
+  await dockTabs(['insp-tab-', 'bp-tab-']);
   const bottom = p.getByTestId('bp-panel'), initiallyOpen = await bottom.isVisible();
   if (!initiallyOpen) await p.keyboard.press('Control+j');
   await bottom.waitFor({ state: 'visible', timeout: 2000 }).catch(miss('bottom dock'));
@@ -135,6 +135,9 @@ export async function crawl(url, { log = () => {} } = {}) {
   const navigator = p.getByTestId('nav-panel'), navToggle = p.getByTestId('ws-rail-nav');
   if (!(await navigator.isVisible()) && await navToggle.isVisible()) {
     await navToggle.click().catch(miss('Navigator'));
+  }
+  if (await navigator.isVisible()) {
+    await navigator.getByTestId('nav-body').waitFor({ timeout: 4000 }).catch(miss('Navigator body'));
     await dockTabs(['ws-nav-tab-', 'nav-tab-']);
   }
   log('docks ' + seen.size);
@@ -221,6 +224,26 @@ export async function crawl(url, { log = () => {} } = {}) {
     await collectTimeCost('tc-side-' + view, result, 'priced schedule > Candidates > ' + view);
   }
   log('priced schedule ' + seen.size);
+
+  await p.evaluate(() => window.__wsApp.initDataset('construction', false));
+  await p.waitForFunction(() => window.__wsApp.state.datasetKey === 'construction');
+  for (const [tab, views] of [
+    ['risk', ['exposure', 'results', 'register', 'weather', 'costrisk']],
+    ['assurance', ['metrics', 'quality', 'parity', 'scorecard', 'benchmark']],
+    ['forensics', ['trend', 'eot', 'halfstep', 'tia', 'compare']],
+  ]) {
+    for (const sub of views) {
+      const via = 'Riverside sample > ' + tab + ' > ' + sub;
+      await p.evaluate(([tab, sub]) => new Promise(resolve => {
+        window.__wsApp.setState(s => ({ tab, sub: { ...s.sub, [tab]: sub }, menu: null }), resolve);
+      }), [tab, sub]);
+      await p.locator('.an-body > :first-child').first().waitFor({ timeout: 2500 }).catch(miss(via));
+      await p.locator('.an-body .ws-loading').waitFor({ state: 'hidden', timeout: 4000 }).catch(miss(via + ' loading'));
+      if (await p.locator('.an-body .ws-failed, [data-testid="demo-inputs-error"]').first().isVisible()) failed.push(via + ' demo inputs');
+      await collect(via);
+    }
+  }
+  log('Riverside sample ' + seen.size);
 
   await b.close();
   return { controls: Object.fromEntries([...seen].sort(([a], [z]) => a.localeCompare(z))), skipped: [...new Set(skipped)], failed: [...new Set(failed)], timedOut };
