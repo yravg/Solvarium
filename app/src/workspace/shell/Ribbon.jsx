@@ -578,7 +578,7 @@ export function FileTab({ app, m, tabs }) {
   };
   return (
     <>
-      <button type="button" ref={btn} className="gtab grp rb-file" data-testid="rb-file" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle('rb:file')}>{tr('ws.rb.c_file')}</button>
+      <button type="button" ref={btn} className="gtab grp rb-file" data-testid="rb-file" title={tr('ws.rb.c_file') + ' ' + tr('ws.gt.q_rib')} aria-label={tr('ws.rb.c_file') + ' ' + tr('ws.gt.q_rib')} aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle('rb:file')}>{tr('ws.rb.c_file')}</button>
       {open ? createPortal(
         <div className="fb" role="dialog" aria-modal="true" aria-label={tr('ws.rb.c_file')} data-testid="file-page" ref={panel} tabIndex={-1}>
           <nav className="fb-nav">

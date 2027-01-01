@@ -151,13 +151,13 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, hist, toggleH
           <span aria-hidden="true" className="home-tg-ic" />{width >= 1100 ? tr('ws.home.side') : <span className="sr-only">{tr('ws.home.side')}</span>}
         </button>
         {fold.shown.map((id: string) => { const t = H.MENU.find((x: any) => x.id === id); return (
-          <button key={id} type="button" role="tab" aria-selected={on === id} tabIndex={on === id ? 0 : -1} data-testid={'home-mt-' + id} onKeyDown={tabKey} onClick={() => pick(id)}><G n={'p6:' + TAB_ICON[id]} s={16} />{tr(t ? t.label : id)}</button>); })}
+          <button key={id} type="button" role="tab" aria-selected={on === id} tabIndex={on === id ? 0 : -1} aria-label={tr(t ? t.label : id) + ' ' + tr('ws.home.q_tab')} data-testid={'home-mt-' + id} onKeyDown={tabKey} onClick={() => pick(id)}><G n={'p6:' + TAB_ICON[id]} s={16} />{tr(t ? t.label : id)}</button>); })}
         {fold.more.length ? (
           <span className="home-more">
             <button type="button" aria-haspopup="menu" aria-expanded={moreOpen} data-testid="home-mt-more" onClick={() => setMoreOpen((o) => !o)}
               onKeyDown={(e) => { if (e.key === 'Escape') setMoreOpen(false); }}>{tr('ws.home.more')}</button>
             {moreOpen ? <span className="home-more-menu" role="menu">{fold.more.map((id: string) => { const mt = H.MENU.find((x: any) => x.id === id); return (
-              <button key={id} type="button" role="menuitem" data-testid={'home-mt-' + id} onClick={() => { pick(id); setMoreOpen(false); }}><G n={'p6:' + TAB_ICON[id]} s={16} />{tr(mt ? mt.label : id)}</button>); })}</span> : null}
+              <button key={id} type="button" role="menuitem" aria-label={tr(mt ? mt.label : id) + ' ' + tr('ws.home.q_tab')} data-testid={'home-mt-' + id} onClick={() => { pick(id); setMoreOpen(false); }}><G n={'p6:' + TAB_ICON[id]} s={16} />{tr(mt ? mt.label : id)}</button>); })}</span> : null}
           </span>) : null}
         <button type="button" ref={histRef} className={'home-tg home-hist-tg' + (hist ? ' on' : '')} aria-expanded={hist} aria-controls="home-history-pane" data-testid="home-hist-toggle" title={tr('ws.home.od.hist_tip')} onClick={toggleHist}>
           <G n="clock" s={14} />{width >= 1100 ? tr('ws.home.od.hist_title') : <span className="sr-only">{tr('ws.home.od.hist_title')}</span>}

@@ -53,8 +53,8 @@ export default function AgentDrawer({ v, pa = null, app = null }: AgentDrawerPro
   ) : null;
   if (!v.agFabVisible && !v.agFabInline && !v.agDrawerOpen) return aboutModal;
   const fab = slot
-    ? <button type="button" className="ib fab docked" data-testid="agent-fab" aria-expanded={v.agDrawerOpen} onClick={v.onAgDrawer} title={tr('agentdrawer.schedule_agent')} aria-label={tr('agentdrawer.schedule_agent')}><AgentAvatar size={18} /></button>
-    : <button type="button" className="fab" data-testid="agent-fab" aria-expanded={v.agDrawerOpen} onClick={v.onAgDrawer} title={tr('agentdrawer.schedule_agent')}>{tr('agentdrawer.agent')}</button>;
+    ? <button type="button" className="ib fab docked" data-testid="agent-fab" aria-expanded={v.agDrawerOpen} onClick={v.onAgDrawer} title={tr('agentdrawer.schedule_agent') + ' ' + tr('ws.chat.q_fab')} aria-label={tr('agentdrawer.schedule_agent') + ' ' + tr('ws.chat.q_fab')}><AgentAvatar size={18} /></button>
+    : <button type="button" className="fab" data-testid="agent-fab" aria-expanded={v.agDrawerOpen} onClick={v.onAgDrawer} title={tr('agentdrawer.schedule_agent') + ' ' + tr('ws.chat.q_fab')} aria-label={tr('agentdrawer.schedule_agent') + ' ' + tr('ws.chat.q_fab')}>{tr('agentdrawer.agent')}</button>;
   const openFloat = () => {
     if (v.agDrawerOpen && typeof v.onAgDrawer === 'function') v.onAgDrawer();
     if (pa && typeof pa.openScreen === 'function') pa.openScreen('F217');

@@ -408,4 +408,34 @@ test('showcase card CTAs qualify their accessible name with the card title (UX-0
   }
 });
 
+// UX-012: two shared-name pairs survived on the home + workspace surfaces (measured live on the promoted desk,
+// both languages): the mode-bar tabs and the ribbon corner button both announced "File", and the mode-bar
+// "Skedy" tab collided with the floating agent button. Each seat now composes its region qualifier into the
+// announced name while the visible labels stay plain; the qualifier fragments are existing table rows.
+test('mode-bar tabs, ribbon corner and agent fab announce unique qualified names (UX-012)', () => {
+  const htSrc = fs.readFileSync(path.join(SRC, 'views/HomeTab.tsx'), 'utf8');
+  assert.ok(htSrc.includes("tr(t ? t.label : id) + ' ' + tr('ws.home.q_tab')"), 'the shown mode tabs must compose the container qualifier into their announced name');
+  assert.ok(htSrc.includes("tr(mt ? mt.label : id) + ' ' + tr('ws.home.q_tab')"), 'the More-menu items must compose the container qualifier into their announced name');
+  assert.ok((htSrc.match(/ws\.home\.q_tab/g) || []).length >= 2, 'both mode-bar render paths (shown tabs and More items) must compose the qualifier');
+  const adSrc = fs.readFileSync(path.join(SRC, 'views/AgentDrawer.tsx'), 'utf8');
+  assert.ok((adSrc.match(/tr\('agentdrawer\.schedule_agent'\) \+ ' ' \+ tr\('ws\.chat\.q_fab'\)/g) || []).length >= 2, 'both agent-fab variants must compose the chat qualifier into title + aria-label');
+  const ribSrc = fs.readFileSync(path.join(SRC, 'workspace/shell/Ribbon.jsx'), 'utf8');
+  assert.ok(ribSrc.includes("tr('ws.rb.c_file') + ' ' + tr('ws.gt.q_rib')"), 'the ribbon File corner button must compose the seat qualifier into the announced name');
+  // the qualifier fragments exist in the shipped language tables and never share one wording
+  for (const loc of ['en', 'id']) {
+    const home = ((JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/home.json'), 'utf8'))[loc]) || {});
+    const chat = ((JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/chat.json'), 'utf8'))[loc]) || {});
+    assert.ok(home['ws.home.q_tab'], `${loc}: ws.home.q_tab missing from the locale table`);
+    assert.ok(chat['ws.chat.q_fab'], `${loc}: ws.chat.q_fab missing from the locale table`);
+    assert.notStrictEqual(home['ws.home.q_tab'], chat['ws.chat.q_fab'], `${loc}: the two seat qualifiers must differ`);
+    // composed names stay pairwise distinct per language across the four seats involved
+    const names = [
+      (home['ws.home.t_file'] || '') + ' ' + home['ws.home.q_tab'],
+      (home['ws.home.t_skedy'] || '') + ' ' + home['ws.home.q_tab'],
+      (chat['ws.chat.schedule'] || 'Skedy') + ' ' + chat['ws.chat.q_fab'],
+    ];
+    assert.equal(new Set(names).size, 3, `${loc}: the qualified mode-tab and fab names must not collide`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
