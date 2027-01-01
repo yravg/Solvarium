@@ -31,6 +31,7 @@
 .bdg { font: 600 10px var(--font-mono); border-radius: 9px; padding: 0 5px; background: var(--card-2); color: var(--muted); min-width: 16px; text-align: center; font-weight: 600; }
 .bdg.w { background: var(--warn); color: #fff; } .bdg.b { background: var(--bad); color: #fff; }
 .ws-bp-pop { overflow-y: auto; position: absolute; right: 8px; top: 34px; min-width: 170px; z-index: 40; background: var(--panel); color: var(--text); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 14px 40px rgba(20,40,32,.28); padding: 6px; font: 12px/1.35 var(--font-sans); }
+.ws-bottom.is-compact-empty .ws-bp-pop { top: auto; bottom: 100%; }
 .ws-bp-pop button.mi { display: flex; width: 100%; gap: 8px; align-items: center; background: none; border: 0; border-radius: 7px; padding: 6px 8px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .ws-bp-pop button.mi:hover { background: var(--card-2); }
 .ws-bp-pop .ck { width: 14px; color: var(--accent-ink); } .ws-bp-pop .kb { margin-left: auto; font: 10px var(--font-mono); color: var(--muted); }
