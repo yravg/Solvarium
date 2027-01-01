@@ -10,6 +10,9 @@ import { PACKS, buildReport, trace as traceOf, svgOf, demoPackInputs } from '../
 import { windowList } from '../../../analysis/forensics/windows.ts';
 import { loadRevisions } from '../forensics/useRevisions.ts';
 import { sourceBlock, recentExports, buildPack } from '../../../analysis/reports/manifest.ts';
+import { memberOf, withMember } from '../../../analysis/reports/membership.ts';
+import type { PackMembership } from '../../../analysis/reports/membership.ts';
+import { projectKey } from '../../../analysis/forensics/stores.ts';
 import { HALFSTEP_KIND } from '../../../analysis/forensics/halfStep.ts';
 import { proposalExpired, answerAnalysis } from '../../../agent/analysisTools.ts';
 import { scheduleApi } from '../../../agent/scheduleApi.ts';
@@ -180,14 +183,19 @@ function TemplateBox({ ctx, R, b, set, tpl, tplApi }: { ctx: Record<string, any>
 }
 function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): ReactElement {
   const b = bag(ctx);
-  const pick: string = b.pack || 'exec';
+  // UX-019: the membership follows the open project - each project owns its own slot in the bag, so a
+  // tick made under one project never composes another project's pack when the session switches projects.
+  const pk = projectKey(ctx);
+  const mine = memberOf(b, pk);
+  const pick: string = mine.pick || 'exec';
   const newUi = useUiMode() === 'new';
   const [recent, setRecent] = useState<RecentExportEntry[]>(() => recentExports().list());
   const need = needOf(pick, R);
-  const sel: string[] = b.packSel || [];
+  const sel: string[] = mine.sel;
   const logoRef = useRef<HTMLInputElement | null>(null);
   const group = useId();
   const set = (patch: Record<string, unknown>): void => ctx.setAn('reports', patch);
+  const setMemb = (patch: Partial<PackMembership>): void => set({ members: withMember(b, pk, patch) });
   const st = R.st;
   const L = b.layout || loadLayout();
   const tplApi = R.real && R.cid && ctx.store && ctx.store.api && ctx.store.api.loadRecords ? templateStore(ctx.store.api, R.cid) : null;
@@ -299,10 +307,10 @@ function PackPanel({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): Re
               : null;
             return (
               <label key={p.key} data-testid={'pack-' + p.key} className={'rp-pack' + (on ? ' on' : '')}>
-                <input type="radio" name={group} aria-label={p.name} checked={on} onChange={() => set({ pack: p.key })} onKeyDown={e => e.key === 'Enter' && set({ pack: p.key })} />
+                <input type="radio" name={group} aria-label={p.name} checked={on} onChange={() => setMemb({ pick: p.key })} onKeyDown={e => e.key === 'Enter' && setMemb({ pick: p.key })} />
                 <b>{p.name}</b>
                 <span className="rp-small">{p.fmt}</span>
-                <input type="checkbox" data-testid={'pack-tick-' + p.key} aria-label={tr('reports.include_in_pack', { name: p.name })} checked={sel.includes(p.key)} onChange={e => set({ packSel: e.target.checked ? [...sel, p.key] : sel.filter(k => k !== p.key) })} />
+                <input type="checkbox" data-testid={'pack-tick-' + p.key} aria-label={tr('reports.include_in_pack', { name: p.name })} checked={sel.includes(p.key)} onChange={e => setMemb({ sel: e.target.checked ? [...sel, p.key] : sel.filter(k => k !== p.key) })} />
                 <span className="rp-small rp-span">{p.desc}</span>
                 {missing ? (
                   <span className="rp-small rp-span rp-bad" data-testid={'pack-need-' + p.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -605,7 +613,7 @@ function RecentExportsCard(): ReactElement {
 
 function LivePackPreviewCol({ ctx, R }: { ctx: Record<string, any>; R: ReportModel }): ReactElement {
   const b = bag(ctx);
-  const pick: string = b.pack || 'exec';
+  const pick: string = memberOf(b, projectKey(ctx)).pick || 'exec';
   const L = b.layout || loadLayout();
   const tplApi = R.real && R.cid && ctx.store && ctx.store.api && ctx.store.api.loadRecords ? templateStore(ctx.store.api, R.cid) : null;
   const tpl = resolveTemplate(tplApi ? tplApi.list() : [], b.recipient);

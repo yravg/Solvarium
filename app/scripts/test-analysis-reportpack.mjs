@@ -1,6 +1,10 @@
 // F37 report pack: source block, manifest, recent exports. Usage: node scripts/test-analysis-reportpack.mjs
 import { sourceBlock, checkSource, sourceRows, sourceHtml, sourceMd, manifest, recentExports, parityLabel, RECENT_CAP, MANIFEST_SCHEMA, buildPack } from '../src/analysis/reports/manifest.ts';
 
+import { memberOf, withMember } from '../src/analysis/reports/membership.ts';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { DEFAULT_LAYOUT, normalizeLayout, loadLayout, saveLayout, scheduleRows } from '../src/analysis/reports/layout.ts';
 import * as E from '../src/engine/engine.js';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -177,6 +181,32 @@ console.log('US-SO01 scheduling-option red flags in the forensic and executive r
   ok(/data-so-flags="not-compared"/.test(optionFlagsHtml(null)) && /data-so-flags="none"/.test(optionFlagsHtml([])) && !/<h2>Scheduling options/.test(execHtml(narrative(cur, m, F, null), traced(cur, F, null), st, null, null)), 'not comparable and no-change are said in words; the section is left out when the caller gives no flags');
   const built = buildReport('exec', { project: cur, meta: m, F, sim: null, nar: narrative(cur, m, F, null), rows: traced(cur, F, null), st, base: 'x', block: (ids) => sourceBlock({ projectCode: 'R', meta: m, parity: { state: 'passed' }, activityIds: ids, now: T(2026, 9, 29) }) });
   ok(/Scheduling options · red flags/.test(built.data), 'buildReport(exec) prints the section from the facts');
+}
+
+console.log('UX-019 per-project composer membership');
+{
+  ok(memberOf({}, 'pA').sel.length === 0 && memberOf({}, 'pA').pick === '', 'a missing or empty bag reads an empty composer');
+  ok(memberOf(null, 'demo').sel.length === 0 && memberOf(undefined, 'demo').pick === '', 'null/undefined bags read empty, never throw');
+  const fresh = memberOf({}, 'pA'); fresh.sel.push('exec');
+  ok(memberOf({}, 'pA').sel.length === 0, 'slots never share a mutable default');
+  const b1 = withMember({}, 'pA', { sel: ['exec', 'risk'], pick: 'risk' });
+  ok(memberOf(b1, 'pA').sel.join() === 'exec,risk' && memberOf(b1, 'pA').pick === 'risk', 'a tick round-trips through the slot');
+  ok(memberOf(b1, 'pB').sel.length === 0 && memberOf(b1, 'pB').pick === '', 'another project sees its own empty composer - ticks never follow the session');
+  const b2 = withMember(b1, 'pB', { sel: ['dcma'] });
+  ok(memberOf(b2, 'pA').sel.join() === 'exec,risk' && memberOf(b2, 'pB').sel.join() === 'dcma', 'each project keeps its own selection across switches');
+  ok(memberOf(b2, 'pA').pick === 'risk', 'the chosen report stays on its own project');
+  const b3 = withMember(b2, 'pA', { sel: ['exec'] });
+  ok(memberOf(b3, 'pA').sel.join() === 'exec' && memberOf(b3, 'pB').sel.join() === 'dcma', 'unticking rewrites only that project slot');
+  ok(b2.members.pA.sel.join() === 'exec,risk', 'withMember never mutates the input bag');
+  const junk = { members: { pC: { sel: 'exec', pick: 42 }, pD: null }, recipient: 'x' };
+  ok(memberOf(junk, 'pC').sel.length === 0 && memberOf(junk, 'pC').pick === '', 'a corrupt slot reads as empty');
+  ok(memberOf(junk, 'pD').sel.length === 0 && memberOf(junk, 'pD').pick === '', 'a null slot reads as empty');
+  const kept = withMember(junk, 'pC', { sel: ['workbook'] });
+  ok(kept.recipient === 'x' && memberOf(kept, 'pC').sel.join() === 'workbook', 'unrelated bag keys travel untouched alongside the slots');
+  const rp = readFileSync(fileURLToPath(new URL('../src/views/analysis/reports/Reports.tsx', import.meta.url)), 'utf8');
+  ok(rp.includes("import { memberOf, withMember } from '../../../analysis/reports/membership.ts'"), 'the Reports screen reads membership through the helper');
+  ok((rp.match(/projectKey\(ctx\)/g) || []).length >= 2, 'every composer consumer keys its slot by the canonical per-project identity');
+  ok(/members: withMember\(b, pk, patch\)/.test(rp) && !/packSel|b\.pack\b/.test(rp), 'no flat membership key remains in the screen');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
