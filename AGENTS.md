@@ -32,7 +32,7 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## Current work
 
-Generated reports, Reports Workspace and F47 on `yravg/redesign-solvarium-reports` (draft PR #311). Start with `docs/handoff/report-redesign.md` for the complete `edcc70924` sweep, focused receipts and remaining Aside verification. Private references live at `~/.local/share/solvarium/report-research-library/`.
+Generated reports, Reports Workspace and F47 on `yravg/redesign-solvarium-reports` (draft PR #311). Start with `docs/handoff/report-redesign.md` for the release checkpoint, exact Aside receipts and remaining Gantt, Surface and CPM browser gates. Private references live at `~/.local/share/solvarium/report-research-library/`.
 
 Item 340, focused Aside verification in PR #312. Read `docs/handoff/focused-ui-preview.md` for the one-command loop, timing and release gates.
 
