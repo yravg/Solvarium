@@ -1,8 +1,8 @@
 // The Skedy composer contract in a real browser: the quick prompts seat a ready-made question, the model control is a
 // searchable list whose filter says "No matches" and hands the caret back on Escape, '#' seats an activity reference,
 // Shift+Enter keeps a multiline draft, Enter submits one local run and empties the box, and every project owns its own
-// chat log and draft (blocks live under per-project solvarium.smw.chatBlocks keys). First-run chrome is suppressed at
-// the storage level before the first paint, so no onboarding button is assumed to exist.
+// chat log and draft (blocks live under per-project solvarium.smw.chatBlocks keys). Dismiss the real first-run Welcome
+// before using the composer.
 //   BASE_URL=http://127.0.0.1:<port> node scripts/test-simple-composer.mjs
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -11,13 +11,13 @@ assert.equal(url.hostname, '127.0.0.1');
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 1520, height: 939 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDismissed: true, checklistOpen: false, checklistMinimized: true, pillHidden: true, done: {}, toursDone: {}, updatedAt: new Date().toISOString() })); } catch { /* private mode */ } });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.setDefaultTimeout(6000);
   const button = name => page.getByRole('button', { name, exact: true });
   await page.goto(url.href);
+  await page.getByTestId('planner-welcome-dismiss').click();
   await page.getByTestId('smw-chat-input').waitFor();
   assert.equal(await page.getByTestId('smw-chat-input').innerText(), '');
   assert(await page.getByTestId('smw-chat-send').isDisabled());
@@ -26,7 +26,7 @@ try {
   await page.getByTestId('smw-chat-send').click();
   await page.getByText(/Best checked:/).waitFor();
   assert.equal(await page.getByTestId('smw-prop-apply').count(),0);
-  assert.equal(await page.getByTestId('planner-checklist').count(), 0, 'returning planners can use the demo without its checklist');
+  assert.equal(await page.getByTestId('planner-checklist').count(), 0, 'dismissing Welcome in the demo also closes its checklist');
   const input = page.getByTestId('smw-chat-input');
   const send = page.getByTestId('smw-chat-send');
   assert(await send.isDisabled());
@@ -64,7 +64,9 @@ try {
   await page.locator('.at-popup [role="option"]').filter({ hasText: '@schedule-analyst' }).first().click();
   assert.match(await input.innerText(), /@schedule-analyst/);
   await send.click();
-  await turns.nth(3).getByTestId('warp-block-input').getByText(/@schedule-analyst/).waitFor();
+  const specialistTurn = turns.nth(3).getByTestId('warp-block-input');
+  await specialistTurn.locator('.warp-input-txt').filter({ hasText: /^@schedule-analyst$/ }).waitFor();
+  await specialistTurn.locator('[data-pill-kind="specialist"]').filter({ hasText: /^@schedule-analyst$/ }).waitFor();
   await input.fill('Riverside draft');
   await page.getByTestId('smw-project-btn').click();
   await page.getByTestId('smw-demo-mfg').click();
