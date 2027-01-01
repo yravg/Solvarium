@@ -30,6 +30,13 @@ async function openRiverside() {
 const gotoTab2 = async (g, tab) => { await pg.click(T('hdr-group-' + g)); await pg.click(T('hdr-item-' + tab)); await pg.waitForTimeout(120); }; // grouped header
 const openCentre = async () => { await pg.click(T('act-bell')); await pg.waitForSelector(T('act-centre')); };
 const gotoTab = (name) => openTab(pg, '' + name + '');
+async function discardDemoRecovery() {
+  const recovery = pg.getByTestId('draft-recovery');
+  if (await recovery.isVisible()) {
+    await recovery.getByTestId('draft-recovery-discard').click();
+    await recovery.waitFor({ state: 'hidden' });
+  }
+}
 // a strip tab the dock clips (as the mock does at a narrow width) is reached from the menu's list under the divider: right-click the strip
 const bpGo = async (k) => {
   const seen = await pg.evaluate((id) => { const b = document.querySelector('[data-testid="' + id + '"]'); if (!b) return false; const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!h && b.contains(h); }, 'bp-tab-' + k);
@@ -612,21 +619,27 @@ try {
   await pg.click(T('act-cancel-mc')); await pg.waitForTimeout(500);
   ok(await pg.locator(T('act-job-mc')).count() === 0 && await app(() => window.__wsApp.state.an.risk.running) === null, 'Cancel stops it and the job leaves Running');
   // the AIRL search is a real background job
-  const recovery = pg.getByTestId('draft-recovery');
-  if (await recovery.isVisible()) {
-    await recovery.getByTestId('draft-recovery-discard').click();
-    await recovery.waitFor({ state: 'hidden' });
-  }
+  await discardDemoRecovery();
   await pg.click(T('act-close'));
+  await pg.getByTestId('search-settings').click();
+  await pg.getByLabel('SA iterations').fill('200000');
+  await pg.getByLabel('SA iterations').press('Tab');
+  await pg.waitForFunction(() => window.__wsApp.tw().saIterations === 200000);
+  await pg.keyboard.press('Escape');
+  await pg.getByLabel('SA iterations').waitFor({ state: 'hidden' });
   await pg.click(T('optimize')); await pg.click(T('hdr-menu-optimize-run')); await pg.waitForFunction(() => window.__wsApp.state.anim.phase === 'searching', null, { timeout: 20000, polling: 20 });
-  await openCentre();
-  if (await pg.locator(T('act-job-opt')).count()) { // shortcut: a small project can finish the search before the centre opens, then this check is skipped
-    ok(await pg.locator(T('act-job-opt')).count() === 1 && /Optimize \(AIRL\)/.test(await txt(T('act-job-opt'))), 'a running Optimize search appears under Running');
-    await pg.click(T('act-cancel-opt')); await pg.waitForTimeout(300);
-    ok(await app(() => window.__wsApp.state.anim.playing) === false, 'its Pause button pauses the search');
-  } else console.log('  - Optimize search finished before the centre opened: check skipped');
+  await pg.getByTestId('act-bell').press('Enter');
+  await pg.getByTestId('act-centre').waitFor();
+  await pg.waitForFunction(() => window.__wsApp._opt?.iter > 0 && window.__wsApp.state.anim.playing);
+  ok(await pg.locator(T('act-job-opt')).count() === 1 && /Optimize \(AIRL\)/.test(await txt(T('act-job-opt'))), 'a running Optimize search appears under Running');
+  await pg.getByTestId('act-job-opt').getByRole('button', { name: 'Pause', exact: true }).click();
+  await pg.waitForFunction(() => window.__wsApp.state.anim.phase === 'searching' && !window.__wsApp.state.anim.playing);
+  const pausedAt = await app(() => window.__wsApp._opt.iter);
+  await pg.waitForTimeout(300);
+  ok(pausedAt > 0 && await app(() => window.__wsApp._opt.iter) === pausedAt, 'its Pause button pauses the search');
   await pg.click(T('act-close'));
   await openRiverside(); await gotoTab('Gantt');
+  await discardDemoRecovery();
   // agent proposal waiting for Accept
   await pg.evaluate(() => window.__wsApp.agentSend('Add 20% to the duration of #A7'));
   await pg.waitForFunction(() => { const m = window.__wsApp.state.agent.msgs; return m.some(x => x.proposal && x.proposal.status === 'pending'); }, null, { timeout: 20000 });
