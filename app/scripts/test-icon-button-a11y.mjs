@@ -140,4 +140,20 @@ test('toolbar-menu chevrons qualify the generic name with their cluster label (U
   }
 });
 
+// UX-012: the per-row assignment toggle shared one generic accessible name across every activity on the
+// screen (measured live: 28 identically-named controls on one Gantt). Each toggle now composes its own row
+// identity into both title and aria-label, reusing the shipped translation fragment - no new i18n keys.
+test('assignment-row toggles qualify the generic name with their row identity (UX-012)', () => {
+  const gtSrc = fs.readFileSync(path.join(SRC, 'views/GanttTab.jsx'), 'utf8');
+  assert.ok(gtSrc.includes("title={tr('ws.f07.asg_toggle') + (r.id ? ': ' + r.id : '')}"), 'the assignment toggle must compose the qualified name from the row identity in title');
+  assert.ok(gtSrc.includes("aria-label={tr('ws.f07.asg_toggle') + (r.id ? ': ' + r.id : '')}"), 'the assignment toggle must compose the qualified name from the row identity in aria-label');
+  assert.ok(!/<button[^>]*aria-label=\{tr\('ws\.f07\.asg_toggle'\)\}/.test(gtSrc), 'no assignment-row toggle may keep the bare generic accessible name');
+  // the qualifier fragment exists in the shipped language tables (en reviewed + id + the machine drafts)
+  for (const loc of ['en', 'id']) {
+    const c03 = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/c03.json'), 'utf8'));
+    const block = c03[loc] || {};
+    assert.ok(block['ws.f07.asg_toggle'], `${loc}: ws.f07.asg_toggle missing from the locale table`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
