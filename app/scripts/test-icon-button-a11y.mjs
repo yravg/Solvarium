@@ -563,4 +563,35 @@ test('blueprint-card CTAs qualify their accessible name with the card title (UX-
   for (const w of [wizWord, openWord]) assert.ok(w && !/[:(]/.test(w), 'visible CTA labels stay plain base words');
 });
 
+// UX-012: the header chevron seats shared their container's bare generic accessible name (measured live on the
+// promoted desk: "Quick commands" and "Working layouts" each announced by two controls on one screen). Each trigger
+// now composes its own seat qualifier into both the announced name and the tooltip; the container keeps the base word.
+test('header chevron triggers qualify the generic name with their seat fragment (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const qpSrc = rd('workspace/shell/QuickPins.tsx');
+  // the pin-more chevron must compose the region qualifier into both the announced name and the tooltip
+  assert.ok(qpSrc.includes("aria-label={tr('ws.v3q.aria') + ' ' + tr('ws.v3q.q_all')}"), 'hdr-pin-more must compose the qualified name into aria-label');
+  assert.ok(qpSrc.includes("title={tr('ws.v3q.aria') + ' ' + tr('ws.v3q.q_all')}"), 'hdr-pin-more must compose the qualified name into title');
+  assert.ok(!/<button[^>]*aria-label=\{tr\('ws\.v3q\.aria'\)\}/.test(qpSrc), 'no header chevron may keep the bare generic accessible name');
+  const lpSrc = rd('workspace/shell/LayoutPresets.tsx');
+  assert.ok(lpSrc.includes("aria-label={tr('ws.v3q.layouts') + ' ' + tr('ws.v3q.q_menu')}"), 'hdr-layouts-open must compose the qualified name into aria-label');
+  assert.ok(!/<button[^>]*aria-label=\{tr\('ws\.v3q\.layouts'\)\}/.test(lpSrc), 'the layouts trigger may not keep the bare generic accessible name');
+  // the group containers keep the plain base word so the region itself stays discoverable
+  assert.ok(qpSrc.includes(`role="toolbar" aria-label={tr('ws.v3q.aria')}`), 'the quick-commands toolbar keeps the plain base word');
+  assert.ok(lpSrc.includes(`aria-label={tr('ws.v3q.layouts')} data-testid="hdr-layouts"`), 'the layouts group keeps the plain base word');
+  // the qualifier fragments exist in both shipped language tables, are parenthesised and never share one wording
+  const table = JSON.parse(rd('i18n/ws/v3quick.json'));
+  for (const loc of ['en', 'id']) {
+    const block = table[loc] || {};
+    for (const k of ['ws.v3q.q_all', 'ws.v3q.q_menu']) {
+      assert.ok(block[k], `${loc}: ${k} missing from the locale table`);
+      assert.match(block[k], /^\(.+\)$/, `${loc}: every seat qualifier must be a parenthesised fragment`);
+    }
+    assert.notStrictEqual(block['ws.v3q.q_all'], block['ws.v3q.q_menu'], `${loc}: the two seat qualifiers must differ`);
+    // behavioural uniqueness per language: the composed names stay pairwise distinct even though the base words differ
+    const names = [block['ws.v3q.aria'] + ' ' + block['ws.v3q.q_all'], block['ws.v3q.layouts'] + ' ' + block['ws.v3q.q_menu']];
+    assert.equal(new Set(names).size, 2, `${loc}: the qualified header names must stay pairwise distinct`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

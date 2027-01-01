@@ -168,7 +168,7 @@ export default function QuickPins({ app, v, tabs, layoutKey }: QuickPinsProps) {
       <button type="button" className="qa-add" data-testid="hdr-pin-add" aria-label={tr('ws.v3q.add')} title={tr('ws.v3q.add_tip')} aria-haspopup="menu" aria-expanded={menu && menu.kind === 'add' ? 'true' : 'false'} onClick={addMenu}>
         <G n="plus" s={14} />
       </button>
-      <button type="button" className="qa-more" data-testid="hdr-pin-more" aria-label={tr('ws.v3q.aria')} title={tr('ws.v3q.aria')} aria-haspopup="menu" aria-expanded={menu && menu.kind === 'more' ? 'true' : 'false'} onClick={moreMenu}>
+      <button type="button" className="qa-more" data-testid="hdr-pin-more" aria-label={tr('ws.v3q.aria') + ' ' + tr('ws.v3q.q_all')} title={tr('ws.v3q.aria') + ' ' + tr('ws.v3q.q_all')} aria-haspopup="menu" aria-expanded={menu && menu.kind === 'more' ? 'true' : 'false'} onClick={moreMenu}>
         <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
       </button>
       {menu ? createPortal(<ContextMenu menu={menu} onClose={() => setMenu(null)} />, document.body) : null}
