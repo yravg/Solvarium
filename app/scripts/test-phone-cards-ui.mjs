@@ -1,6 +1,7 @@
 // Phone slice 2: tables as cards, read-only Gantt list + bars, a window above the Home pane.
 // UI_URL (default http://127.0.0.1:34122/). 0 page errors. Phone at 390x844 and 344x882; 600x900 and 1440x900 stay the desktop layout.
 import { chromium } from 'playwright';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 
 const BASE = process.env.UI_URL || 'http://127.0.0.1:34122/';
 const T = (id) => `[data-testid="${id}"]`;
@@ -12,6 +13,7 @@ const settle = async (pg, ms = 400) => { await pg.waitForTimeout(ms); await pg.w
 
 async function open(browser, w, h, hash) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 600, hasTouch: w < 600 });
+  await seedReturningPlanner(ctx);
   const pg = await ctx.newPage();
   const errs = [], net = [];
   pg.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
@@ -118,11 +120,14 @@ async function wide(browser, w, h) {
   const m = await pg.evaluate(() => document.documentElement.dataset.phone || '');
   const boxes = await pg.evaluate(() => {
     const one = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; };
-    return { header: one('.gtop .gt-row'), grid: one('[data-testid="gantt-scroll"] [data-gt-table]'), chart: one('[data-testid="gantt-scale"]'), list: !!document.querySelector('[data-testid="phone-gantt"]') };
+    return { header: one('.gtop .gt-row'), groups: one('.gtop .gt-tabs'), ribbon: one('.gtop .rb-row'), grid: one('[data-testid="gantt-scroll"] [data-gt-table]'), chart: one('[data-testid="gantt-scale"]'), list: !!document.querySelector('[data-testid="phone-gantt"]') };
   });
   check(!m && !boxes.list, `${tag} no phone mark and no phone list`, m || 'desktop');
-  const side = boxes.header && boxes.grid && boxes.chart
-    && boxes.header.y === 0 && boxes.header.h === 46
+  const side = boxes.header && boxes.groups && boxes.ribbon && boxes.grid && boxes.chart
+    && boxes.header.y === 0 && boxes.header.w === Math.max(w, 1024)
+    && Math.abs(boxes.groups.y - boxes.header.h) <= 1
+    && Math.abs(boxes.ribbon.y - (boxes.groups.y + boxes.groups.h)) <= 1
+    && boxes.grid.y >= boxes.ribbon.y + boxes.ribbon.h
     && boxes.chart.x >= boxes.grid.x + boxes.grid.w - 4
     && Math.abs(boxes.chart.y - boxes.grid.y) <= 2
     && boxes.grid.w > 80 && boxes.chart.w > 80;

@@ -629,7 +629,8 @@ SECTIONS.networkdiagram = async function (pg, ok) {
   await pg.reload(); await pg.waitForSelector('.gtop');
   await wide(pg); // a reload brings the default docks back; the snapshot below is compared with the one taken in the same layout
   await sub(pg, 'Time–Cost', 'network');
-  await pg.waitForSelector('[data-testid="tc-aon"]');
+  await pg.waitForSelector('[data-testid="tc-style-timeline"][aria-pressed="true"]');
+  await pg.waitForSelector('[data-testid="tc-aon"]:not([data-style])');
   ok(await pg.locator('[data-testid="tc-style-timeline"][aria-pressed="true"]').count() === 1 && await pg.locator('[data-testid="tc-aon"][data-style="diagram"]').count() === 0, 'the style choice is remembered after a reload');
   await pg.click('[data-testid="tc-style-diagram"]');
   await pg.waitForSelector('[data-testid="tc-aon"][data-style="diagram"]');
