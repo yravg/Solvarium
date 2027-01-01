@@ -501,11 +501,13 @@ if (want('F20') || want('F24')) {
   const dataRows = () => pg.$$eval('[data-testid^="dur-"]', e => e.length);
   await pg.waitForSelector('[data-testid^="dur-"]');
   // one scroll container holds header and rows: at the right end the last header and the last cell share x and sit inside the centre column
-  const sc = await pg.evaluate(() => {
-    const w = document.querySelector('[data-testid="data-scroll"]'); w.scrollLeft = w.scrollWidth;
+  const sc = await pg.evaluate(async () => {
+    const w = document.querySelector('[data-testid="data-scroll"]');
+    w.scrollTo({ left: w.scrollWidth, behavior: 'instant' });
+    await new Promise(resolve => requestAnimationFrame(resolve));
     const head = w.querySelector('thead tr'), row = document.querySelector('[data-testid^="dur-"]').closest('tr');
     const h = head.lastElementChild.getBoundingClientRect(), c = row.lastElementChild.getBoundingClientRect(), ctr = document.querySelector('.ws-center').getBoundingClientRect();
-    return { wide: w.scrollWidth > w.clientWidth, hx: Math.round(h.left), cx: Math.round(c.left), inL: h.left >= ctr.left - 1, inR: h.right <= ctr.right + 1 };
+    return { wide: w.scrollWidth > w.clientWidth, hx: Math.round(h.left), cx: Math.round(c.left), inL: h.left >= ctr.left - 1, inR: h.right <= ctr.right + 1, scroll: w.scrollLeft, maxScroll: w.scrollWidth - w.clientWidth, viewportRight: ctr.right, tableRight: h.right };
   });
   ok(sc.wide && Math.abs(sc.hx - sc.cx) <= 1 && sc.inL && sc.inR, 'Data table scrolls inside the centre column; last header and last cell align (' + JSON.stringify(sc) + ')');
   await pg.evaluate(() => { document.querySelector('[data-testid="data-scroll"]').scrollLeft = 0; });
@@ -514,6 +516,7 @@ if (want('F20') || want('F24')) {
   const dF = await dataRows();
   ok(dF > 0 && dF < dAll, 'a saved filter narrows the Data tab rows (' + dF + ' of ' + dAll + ')');
   await pg.click('[data-testid="fs-f-open"]'); await pg.click('[data-testid="fs-cancel"]'); await stable();
+  await pg.getByTestId('data-group-select').selectOption('none');
   await pg.click('[data-testid="fs-s-open"]'); await pg.click('[data-testid="fs-sort-dur-desc"]'); await stable();
   const durs = await pg.$$eval('[data-testid^="dur-"]', e => e.map(x => +x.value));
   ok(durs.length > 2 && durs.every((d, i) => i === 0 || durs[i - 1] >= d), 'Sort menu orders the Data tab rows by duration, descending');
