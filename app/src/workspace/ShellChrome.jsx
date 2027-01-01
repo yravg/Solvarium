@@ -352,10 +352,10 @@ export function StatusBar({ app, v }) {
   const simpleOn = !!(app && app.state && app.state.simple && app.state.simple.on);
   const status = (
     <div className="ws-status" data-testid="ws-status" data-simple={simpleOn ? '1' : '0'} aria-label={tr('ws.sb.aria')}>
-      <button type="button" className="it sb-icon-btn" data-testid="ws-sb-settings" title={tr('shell.settings')} aria-label={tr('shell.settings')} onClick={() => openSettings(app, 'general')}>
+      <button type="button" className="it sb-icon-btn" data-testid="ws-sb-settings" title={tr('ws.sb.settings_btn')} aria-label={tr('ws.sb.settings_btn')} onClick={() => openSettings(app, 'general')}>
         <G n="gear" s={13} />
       </button>
-      <button type="button" className="it sb-icon-btn" data-testid="ws-sb-help" title={tr('help.help')} aria-label={tr('help.help')} onClick={() => openHelp('help')}>
+      <button type="button" className="it sb-icon-btn" data-testid="ws-sb-help" title={tr('ws.sb.help_btn')} aria-label={tr('ws.sb.help_btn')} onClick={() => openHelp('help')}>
         <G n="help" s={13} />
       </button>
       <ThemeToggle app={app} />

@@ -80,4 +80,27 @@ test('FilterSortMenu, SelectorBar, and InspectorPanel wire title + aria-label wi
   assert.ok(inspSrc.includes("formatToolbarTip('insp:' + k"), 'insp-tab-* must use P6 tooltip');
 });
 
+// UX-012: the status-bar Settings/Help buttons must not share their accessible name with the top-bar
+// ones - each surface owns qualified keys (ws.sb.settings_btn / ws.sb.help_btn) so every visible
+// control on one screen resolves to a unique name in both shipped languages.
+test('status-bar and top-bar controls resolve to different accessible names (UX-012)', () => {
+  const w1 = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/w1.json'), 'utf8'));
+  for (const loc of ['en', 'id']) {
+    const block = w1[loc] || {};
+    const sbSettings = block['ws.sb.settings_btn'];
+    const sbHelp = block['ws.sb.help_btn'];
+    assert.ok(sbSettings, `${loc}: ws.sb.settings_btn missing from the locale table`);
+    assert.ok(sbHelp, `${loc}: ws.sb.help_btn missing from the locale table`);
+    assert.ok(/status bar|bilah status/i.test(sbSettings), `${loc}: settings button name must carry the region qualifier`);
+    assert.ok(/status bar|bilah status/i.test(sbHelp), `${loc}: help button name must carry the region qualifier`);
+    assert.notStrictEqual(sbSettings, block['shell.settings'], `${loc}: status-bar Settings must differ from the top-bar name`);
+    assert.notStrictEqual(sbHelp, block['help.help'], `${loc}: status-bar Help must differ from the top-bar name`);
+  }
+  const shellSrc = fs.readFileSync(path.join(SRC, 'workspace/ShellChrome.jsx'), 'utf8');
+  assert.ok(shellSrc.includes("data-testid=\"ws-sb-settings\" title={tr('ws.sb.settings_btn')} aria-label={tr('ws.sb.settings_btn')}"), 'ws-sb-settings must wire the qualified key (title + aria-label)');
+  assert.ok(shellSrc.includes("data-testid=\"ws-sb-help\" title={tr('ws.sb.help_btn')} aria-label={tr('ws.sb.help_btn')}"), 'ws-sb-help must wire the qualified key (title + aria-label)');
+  assert.ok(!shellSrc.includes('data-testid="ws-sb-settings" title={tr(\'shell.settings\')}'), 'ws-sb-settings must not reuse the shared top-bar key');
+  assert.ok(!shellSrc.includes('data-testid="ws-sb-help" title={tr(\'help.help\')}'), 'ws-sb-help must not reuse the shared top-bar key');
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
