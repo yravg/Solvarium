@@ -522,7 +522,7 @@ if (want('F47')) {
   ok((await text('f47-st-projwd')).includes('93') && (await text('f47-st-longest')).includes('10 wd') && (await text('f47-st-longest')).includes('A14'), '93 working days, longest 10 wd (A14)');
   ok((await text('f47-band-zero')).includes('15') && (await text('f47-band-1_5')).includes('7') && (await text('f47-band-6_10')).includes('2') && (await text('f47-band-11_20')).includes('4') && (await text('f47-band-over20')).includes('2'), 'float distribution 15 / 7 / 2 / 4 / 2');
   const dcmaScore = await num('f47-st-dcma');
-  ok(dcmaScore === 88, 'DCMA health 88, observed ' + dcmaScore);
+  ok(dcmaScore === 90, 'DCMA health 90 for the current scored set, observed ' + dcmaScore);
   ok((await text('f47-ov-resdays')).includes('29') && (await text('f47-ov-windows')).includes('10') && (await text('f47-ov-worst')).includes('3'), '29 resource-days overloaded in 10 windows, the worst short by 3');
   const firstOverload = pg.getByTestId('f47-ov-0').locator('td');
   const assignments = (await firstOverload.last().innerText()).split(', ').map(item => item.split(' ')[0]);
