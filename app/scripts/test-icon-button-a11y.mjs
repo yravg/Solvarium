@@ -255,4 +255,43 @@ test('chart-mode segment controls qualify their names with their container (UX-0
   }
 });
 
+// UX-012: the "Export" word family announced the same bare name from three seats (measured live: x2 on most
+// screens, x3 on Projects/Data where the ribbon File group also shows an Export item). Each seat now composes
+// its container qualifier into the accessible name; the visible label stays plain.
+test('export controls qualify their accessible name with their container seat (UX-012)', () => {
+  const tables = {
+    a11y: JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/a11y.json'), 'utf8')),
+    v3q: JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/v3quick.json'), 'utf8')),
+    w2: JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/w2.json'), 'utf8')),
+  };
+  const wantEn = /\((?:top bar|quick access)\)/;
+  const wantId = /\((?:bilah atas|akses cepat)\)/;
+  // the qualifier fragments live in the table that owns each seat's vocabulary
+  for (const [file, key] of [['a11y', 'ws.a11y.q_top'], ['v3q', 'ws.v3q.q_strip']]) {
+    for (const loc of ['en', 'id']) {
+      const v = (tables[file][loc] || {})[key];
+      assert.ok(v, `${loc}: ${key} missing from ${file}.json`);
+      assert.ok(loc === 'en' ? wantEn.test(v) : wantId.test(v), `${loc}: ${key} must carry its container qualifier`);
+    }
+  }
+  // the header seat composes the top-bar qualifier into its accessible name; the visible label stays plain
+  const hdrSrc = fs.readFileSync(path.join(SRC, 'views/Header.tsx'), 'utf8');
+  assert.ok(hdrSrc.includes("aria-label={tr('ws.a11y.export') + ' ' + tr('ws.a11y.q_top')}"), 'the header Export seats must compose the top-bar qualifier into the accessible name');
+  assert.ok(!/<button[^>]*aria-label=\{tr\('ws\.a11y\.export'\)\}/.test(hdrSrc), 'no header Export seat may keep the bare generic accessible name');
+  // the pin strip composes the quick-access qualifier into every pinned command's name
+  const qpSrc = fs.readFileSync(path.join(SRC, 'workspace/shell/QuickPins.tsx'), 'utf8');
+  assert.ok(qpSrc.includes("it.label) + ' ' + tr('ws.v3q.q_strip')"), 'pin chips must compose the quick-access qualifier');
+  // behavioural uniqueness: the three Export seats announce three different names in both languages
+  const t = (loc, file, key) => (tables[file][loc] || {})[key];
+  for (const loc of ['en', 'id']) {
+    const baseWord = t(loc, 'a11y', 'ws.a11y.export');
+    const headerName = t(loc, 'a11y', 'ws.a11y.export') + ' ' + t(loc, 'a11y', 'ws.a11y.q_top');
+    const pinName = t(loc, 'w2', 'ws.rb.k_export') + ' ' + t(loc, 'v3q', 'ws.v3q.q_strip');
+    const ribbonName = t(loc, 'w2', 'ws.rb.k_export');
+    const names = [headerName, pinName, ribbonName];
+    assert.equal(new Set(names).size, 3, `${loc}: the three Export seats must announce three different names`);
+    for (const n of names) assert.ok(n.startsWith(baseWord + ' ') || n === baseWord, `${loc}: qualified seat names keep the base word first`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

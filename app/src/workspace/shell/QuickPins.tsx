@@ -157,7 +157,7 @@ export default function QuickPins({ app, v, tabs, layoutKey }: QuickPinsProps) {
       <span className="qa-lbl" aria-hidden="true">{tr('ws.v3q.label')}</span>
       <button type="button" className="qa-tpl" data-testid="hdr-quick-tpl" aria-label={tr('ws.fav.q_title')} title={tr('ws.fav.q_title')} aria-haspopup="menu" aria-expanded={menu && menu.kind === 'tpl' ? 'true' : 'false'} onClick={tplMenu}><G n="chevd" s={12} /></button>
       {shown.map((k) => {
-        const it = cat.get(k)!.item, look = (PIN_LOOK as Record<string, any>)[k], combo = look && look[2], hk = combo || hotkeyOf(it, ctx), name = look ? tr('ws.v3q.' + look[1]) : it.label, tip = it.disabled ? name + ' · ' + it.reason : name + (hk ? ' (' + hk + ')' : '');
+        const it = cat.get(k)!.item, look = (PIN_LOOK as Record<string, any>)[k], combo = look && look[2], hk = combo || hotkeyOf(it, ctx), name = (look ? tr('ws.v3q.' + look[1]) : it.label) + ' ' + tr('ws.v3q.q_strip'), tip = it.disabled ? name + ' · ' + it.reason : name + (hk ? ' (' + hk + ')' : '');
         return (
           <button type="button" key={k} className={'qa-pin' + (it.on ? ' on' : '')} data-testid={'hdr-pin-' + slug(k)} data-pin-combo={combo || undefined} aria-label={tip} title={tip} aria-disabled={it.disabled ? 'true' : undefined} aria-current={it.on ? 'page' : undefined}
             onClick={it.disabled ? undefined : itemClick(it, app, m.tabs)} onContextMenu={(e: any) => pinMenu(e, k)}>

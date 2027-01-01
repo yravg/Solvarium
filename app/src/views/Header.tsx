@@ -363,7 +363,7 @@ export default function Header({ v, pv, app }: HeaderProps) {
           <div className="vrule" />
           {hideExport ? null : <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')} aria-label={tr('shell.share_tip')}><G n="share" s={14} /><span className="hdr-lbl">{tr('shell.share')}</span></button>}
           {hideExport ? null : <div style={{ position: 'relative' }}>
-            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn' + (v.exportOpen ? ' on' : '')}><G n="dl" s={14} /> Export</button>
+            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn' + (v.exportOpen ? ' on' : '')} aria-label={tr('ws.a11y.export') + ' ' + tr('ws.a11y.q_top')}><G n="dl" s={14} /> Export</button>
             {v.exportOpen ? (
               <div className="export-menu" data-testid="export-menu">
                 <div className="menu-hd">Export schedule</div>
@@ -528,7 +528,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
             <span className="hdr-sep" aria-hidden="true" />
             {hideExport ? null : <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')} aria-label={tr('shell.share_tip')}><G n="share" s={14} /><span className="hdr-lbl">{tr('shell.share')}</span></button>}
             {hideExport ? null : <div style={{ position: 'relative' }}>
-              <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn icon' + (v.exportOpen ? ' on' : '')} aria-label={tr('ws.a11y.export')} aria-expanded={v.exportOpen ? 'true' : 'false'}><G n="dl" s={14} /></button>
+              <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn icon' + (v.exportOpen ? ' on' : '')} aria-label={tr('ws.a11y.export') + ' ' + tr('ws.a11y.q_top')} aria-expanded={v.exportOpen ? 'true' : 'false'}><G n="dl" s={14} /></button>
               {v.exportOpen ? (
                 <div className="export-menu" data-testid="export-menu">
                   <div className="menu-hd">Export schedule</div>

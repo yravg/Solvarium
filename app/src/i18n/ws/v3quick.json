@@ -2,6 +2,7 @@
   "en": {
     "ws.v3q.label": "QUICK",
     "ws.v3q.fuse": "Fuse:",
+    "ws.v3q.q_strip": "(quick access)",
     "ws.rb.k_add": "Add",
     "ws.rb.k_delete": "Delete",
     "ws.rb.k_link": "Link",
@@ -103,6 +104,7 @@
   "id": {
     "ws.v3q.label": "CEPAT",
     "ws.v3q.fuse": "Fuse:",
+    "ws.v3q.q_strip": "(akses cepat)",
     "ws.rb.k_add": "Tambah",
     "ws.rb.k_delete": "Hapus",
     "ws.rb.k_link": "Tautkan",
