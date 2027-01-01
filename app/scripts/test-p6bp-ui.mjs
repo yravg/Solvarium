@@ -33,6 +33,9 @@ const TABS = [
 
 const browser = await chromium.launch();
 const pg = await browser.newPage({ viewport: { width: 1500, height: 900 } });
+await pg.addInitScript(() => {
+  localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDismissed: true, checklistOpen: false, checklistMinimized: true, pillHidden: true, done: {}, toursDone: {}, updatedAt: null }));
+});
 await pg.route('**/api/**', r => r.abort());
 const errors = [];
 const noise = [];
@@ -200,6 +203,26 @@ try {
   await pg.mouse.up();
   const split1 = await bar.getAttribute('aria-valuenow');
   ok(split0 !== split1, 'the inner splitter on Relationships drags (' + split0 + ' -> ' + split1 + ')');
+
+  await pg.setViewportSize({ width: 1280, height: 800 });
+  await pg.evaluate(() => window.__wsApp.wsApi().select(['A7']));
+  await pg.waitForTimeout(200);
+  const bandFit = await pg.evaluate(() => {
+    const band = document.querySelector('.ws-bp-sel');
+    const bb = band.getBoundingClientRect();
+    const ids = ['bp-snap-25', 'bp-snap-50', 'bp-snap-75', 'bp-max', 'bp-close'];
+    if (band.querySelector('[data-testid="bp-float"]')) ids.splice(4, 0, 'bp-float');
+    const box = (id) => band.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
+    const outside = ids.filter((id) => { const r = box(id); return r.width === 0 || r.right > bb.right + 1 || r.left < bb.left - 1; });
+    const covered = ids.filter((id) => { const el = band.querySelector('[data-testid="' + id + '"]'); const r = el.getBoundingClientRect(); const h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !h || !(h === el || el.contains(h)); });
+    const yields = Array.from(band.querySelectorAll('.nm, .kv')).every((el) => { const cs = getComputedStyle(el); return cs.textOverflow === 'ellipsis' && cs.overflow === 'hidden'; });
+    return { outside, covered, yields, excess: band.scrollWidth - band.clientWidth };
+  });
+  ok(bandFit.outside.length === 0, 'at 1280 px every dock control sits inside the band' + (bandFit.outside.length ? ' (outside: ' + bandFit.outside.join(',') + ')' : ''));
+  ok(bandFit.covered.length === 0, 'every dock control is its own hit target at 1280 px');
+  ok(bandFit.yields, 'the selection text carries the ellipsis rule instead of pushing controls off-canvas');
+  ok(bandFit.excess <= 1, 'the band itself does not clip (scroll excess ' + bandFit.excess + ' px)');
+  await pg.setViewportSize({ width: 1500, height: 900 });
 
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
   if (noise.length) console.log('  · console: ' + noise[0]);

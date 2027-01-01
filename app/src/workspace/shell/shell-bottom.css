@@ -7,8 +7,8 @@
 .ws-bp-grip:hover { background: var(--accent-soft); }
 .ws-bp-grip .snap { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); background: var(--ink); color: var(--on-ink-2); font: 700 10px var(--font-mono); padding: 2px 7px; border-radius: 99px; z-index: 5; }
 .ws-bp-sel { flex: none; display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 10px; background: var(--card); border-bottom: 1px solid var(--line); overflow: hidden; white-space: nowrap; font: 12px/1.35 var(--font-sans); }
-.ws-bp-sel .nm { font-weight: 600; } .ws-bp-sel .sp { flex: 1; }
-.ws-bp-sel .kv { font: 11px/1.35 var(--font-mono); color: var(--muted); } .ws-bp-sel .kv b { color: var(--text); font-weight: 600; }
+.ws-bp-sel .nm { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ws-bp-sel .sp { flex: 1; }
+.ws-bp-sel .kv { font: 11px/1.35 var(--font-mono); color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ws-bp-sel .kv b { color: var(--text); font-weight: 600; }
 .ws-bp-tag { font: 600 10px var(--font-mono); padding: 1px 6px; border-radius: 5px; background: var(--card-2); color: var(--muted); }
 .ws-bp-tag.c { background: var(--bad); color: #fff; } .ws-bp-tag.ok { background: var(--ok); color: #fff; }
 .ws-bp-sel .aid, .ws-bp-body .aid { font: 11px/1.35 var(--font-mono); color: var(--bad); padding: 0; }

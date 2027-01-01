@@ -161,4 +161,12 @@ bindAskLevel(null);
 const ctx = readFileSync(new URL('../src/workspace/p6mode/CollapseToDialog.tsx', import.meta.url), 'utf8');
 ok(ctx.includes('useDialog(') && ctx.includes('data-default="true"') && ctx.includes('role="dialog"') && ctx.includes('aria-modal="true"'), 'the dialog: P6 Confirm look, OK focused, Esc = Cancel, dialog role');
 
+const sbCss = readFileSync(new URL('../src/workspace/shell/shell-bottom.css', import.meta.url), 'utf8');
+const bandRule = (sel) => { const i = sbCss.indexOf(sel + ' {'); if (i < 0) return ''; const j = sbCss.indexOf('}', i); return j < 0 ? '' : sbCss.slice(i, j); };
+const nmBand = bandRule('.ws-bp-sel .nm');
+const kvBand = bandRule('.ws-bp-sel .kv');
+ok(nmBand.includes('min-width: 0') && nmBand.includes('overflow: hidden') && nmBand.includes('text-overflow: ellipsis'), 'the selected activity name yields with an ellipsis when the band is tight');
+ok(kvBand.includes('min-width: 0') && kvBand.includes('overflow: hidden') && kvBand.includes('text-overflow: ellipsis'), 'the selection metadata yields with an ellipsis instead of pushing the dock controls off-canvas');
+ok(bandRule('.ws-bp-sel').includes('overflow: hidden') && bandRule('.ws-bp-sel .ibt').includes('width: 26px'), 'the band clips rather than scrolls and its icon buttons keep a fixed 26 px seat');
+
 console.log(`\ntest-p6mode-m6: ${checks} checks passed`);
