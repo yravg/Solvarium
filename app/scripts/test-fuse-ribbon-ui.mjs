@@ -1,6 +1,7 @@
 // Guided review ribbon smoke (dev server, UI_URL; ADR 0009 / NAV-004: the Fuse tab became Analyse > Guided review): each Fuse strip step (Acumen tab) shows the application menu + that tab's Acumen ribbon groups, in Ribbon and Icons style, Maintain on
 // and off (set from the ribbon right-click menu); the other groups never carry Fuse toolbars; labels are not clipped; each step and an Acumen Risk button open their screen.
 import { chromium } from 'playwright';
+import { seedReturningPlanner } from './lib/returning-planner.ts';
 const URL = process.env.UI_URL || 'http://localhost:33033/';
 const browser = await chromium.launch();
 const errs = [];
@@ -13,11 +14,15 @@ const want = { 'fuse-tab:projects': ['fuse.file', 'fuse.s1-data', 'fuse.s1-impor
   'fuse-tab:dash': ['fuse.file', 'fuse.s5-settings', 'fuse.s5-pub'], 'fuse-sub:forensics:compare': ['fuse.file', 'fuse.fo-create', 'fuse.fo-gantt', 'fuse.fo-pub'], 'fuse-sub:assurance:metrics': ['fuse.file', 'fuse.me-metrics', 'fuse.me-calc'], 'fuse-tab:data': ['fuse.file', 'fuse.fi-source'] };
 for (const [mode, icons] of [['ribbon', false], ['icons', true]]) for (const maintain of [true, false]) {
   const ctx = await browser.newContext({ viewport: { width: 1707, height: 863 } });
+  await seedReturningPlanner(ctx);
   await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('schedmate.fuseStrip', '1'); } }); // the Fuse tab on
   const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto(URL); await pg.waitForSelector('[data-testid="ribbon"]', { timeout: 30000 });
+  await pg.goto(new globalThis.URL('/demo#tab=gantt', URL).href); await pg.waitForSelector('[data-testid="ribbon"]', { timeout: 30000 });
   // set the style and Maintain through the ribbon right-click menu, as a user would
-  const rc = async () => { await pg.locator('[data-testid="ribbon"]').click({ button: 'right', position: { x: 1500, y: 10 } }); await pg.waitForSelector('[data-testid="rb-tb-pop"]'); };
+  const rc = async () => {
+    await pg.locator('[data-testid="ribbon"] .tbx .grip').first().click({ button: 'right' });
+    await pg.waitForSelector('[data-testid="rb-tb-pop"]');
+  };
   await rc(); await pg.click('[data-testid="rb-tbstyle-' + mode + '"]');
   await rc(); const mt = await pg.getAttribute('[data-testid="rb-tb-maintain"]', 'aria-checked');
   if ((mt === 'true') !== maintain) await pg.click('[data-testid="rb-tb-maintain"]');
