@@ -156,11 +156,15 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   // F39 rows slide into place over 120 ms when a phase opens or closes (FLIP: measure, then ease the offset back to zero); off above 2,000 rows and under reduced motion
   const rowMem = React.useRef({ keys: '', tops: {} });
   React.useLayoutEffect(() => {
-    const host = contentRef.current; if (!host || !v.gtActMode) return;
+    const host = contentRef.current;
+    if (!host || !v.gtActMode || !animateRows(v.gtRows.length, v.gtReduced)) {
+      rowMem.current = { keys: '', tops: {} };
+      return;
+    }
     const nodes = [...host.querySelectorAll('[data-rowkey]')], keys = nodes.map(n => n.dataset.rowkey).join('|'), tops = {};
     nodes.forEach(n => { tops[n.dataset.rowkey] = n.offsetTop; });
     const prev = rowMem.current; rowMem.current = { keys, tops };
-    if (!prev.keys || prev.keys === keys || !animateRows(nodes.length, v.gtReduced)) return;
+    if (!prev.keys || prev.keys === keys) return;
     const byKey = new Map(nodes.map(n => [n.dataset.rowkey, n]));
     for (const d of flipDeltas(prev.tops, tops)) {
       const n = byKey.get(d.key); if (!n) continue;
