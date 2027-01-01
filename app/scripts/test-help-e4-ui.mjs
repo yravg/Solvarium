@@ -191,7 +191,16 @@ if (run('PRINT')) {
   const pg = await page();
   await open(pg, 'F47', '&props=' + encodeURIComponent(JSON.stringify({ tab: 'print' })));
   ok(await has(pg, 'hwd-pm-rc-tf') && await has(pg, 'hwd-pm-rc-sd') && await has(pg, 'hwd-pm-rc-fd'), 'the right part offers Total float, Start date, Finish date');
-  ok(await has(pg, 'hwd-pm-diag-note'), 'diagram pages say when panels print');
+  const printDiagrams = pg.getByTestId('hwd-pm-diag-print');
+  const visibleOnly = pg.getByLabel('Visible diagrams only', { exact: true });
+  const diagramPages = pg.getByTestId('hwd-pm-diag-pages');
+  ok(!(await printDiagrams.isChecked()) && await visibleOnly.isVisible() && await visibleOnly.isChecked() &&
+    await diagramPages.inputValue() === 'every', 'diagram pages explain the default visible-only scope and repeat on every page when enabled');
+  await printDiagrams.check();
+  await visibleOnly.uncheck();
+  await diagramPages.selectOption('new');
+  ok(await printDiagrams.isChecked() && !(await visibleOnly.isChecked()) &&
+    await diagramPages.inputValue() === 'new', 'diagram print scope and new-page placement can both change');
   await click(pg, 'hwd-pm-rc-tf');
   ok(await pg.locator(sel('hwd-pm-rc-tf')).isChecked(), 'ticking Total float keeps it checked');
   await pg.close();
@@ -220,6 +229,10 @@ if (run('TRANSPORT')) {
   await pg.goto(BASE + '/ws-harness.html?f=F74');
   await pg.waitForSelector('[data-ws-harness] .c11', { timeout: 30000 });
   await click(pg, 'f74-demo'); await pg.waitForSelector(sel('f74-user-u1'));
+  const gate = pg.getByTestId('login-gate');
+  await gate.getByTestId('login-user').selectOption('u1');
+  await gate.getByTestId('login-submit').click();
+  await gate.waitFor({ state: 'hidden' });
   await pg.evaluate(() => { const api = window.__wsApi, x = api.ext('F74'); api.setExt('F74', { ...x, org: { ...x.org, users: x.org.users.map(u => (['u1', 'u2', 'u3'].includes(u.id) ? { ...u, addressOut: u.email, addressIn: u.email } : u)) } }, 'test addresses'); });
   await click(pg, 'f74-tab-dist');
   await click(pg, 'f74-trpick-mock');
