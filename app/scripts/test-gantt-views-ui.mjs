@@ -9,19 +9,26 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const browser = await chromium.launch(process.env.PW_EXE ? { executablePath: process.env.PW_EXE } : {});
 const errors = [];
-async function page(width = 1560, f = 'none', init = null) {
+async function page(width = 1560, f = 'none', init = null, props = null) {
   const ctx = await browser.newContext({ viewport: { width, height: 1000 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
   if (init) await ctx.addInitScript(init);
   await ctx.routeWebSocket(/.*/, () => {});
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
-  await pg.goto(BASE + '/ws-harness.html?f=' + f);
+  const url = new URL('/ws-harness.html', BASE);
+  url.searchParams.set('f', f);
+  if (props) url.searchParams.set('props', JSON.stringify(props));
+  await pg.goto(url.href);
   await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 60000 });
   if (f === 'none') await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; });
   return pg;
 }
 const tid = (id) => '[data-testid="' + id + '"]';
+const waitValue = (pg, id, value) => pg.waitForFunction(
+  ({ selector, value }) => document.querySelector(selector)?.value?.toUpperCase() === value,
+  { selector: tid(id), value }, { timeout: 5000 },
+);
 const app = (pg, fn, arg) => pg.evaluate(fn, arg);
 const gantt = async (pg, g = {}) => { await app(pg, (g) => window.__wsApp.setState(s => ({ tab: 'gantt', gantt: { ...(s.gantt || {}), ...g } })), g); await pg.waitForSelector(tid('gantt-modes'), { timeout: 20000 }); await pg.waitForTimeout(1500); };
 
@@ -135,7 +142,7 @@ if (want('G-03')) {
   ok(/dark outline/.test(await pg.locator(tid('f07-legend-items')).innerText()), 'the preview legend says Critical (dark outline)');
   // the Solvarium hex is typed: a good value is saved on the project layer, a bad one keeps the old colour and says why
   await pg.locator(tid('f07-hexin-normal')).fill('#2F53'); await pg.locator(tid('f07-hexin-normal')).blur();
-  ok(/Use six hex digits like #3F76A6\. The old colour stays until the value is valid\./.test(await pg.locator(tid('f07-hexin-normal-err')).innerText()) && await app(pg, () => !((window.__wsApp.project.ext || {}).F07 || {}).palette), 'a bad Solvarium hex shows the board message and nothing is stored');
+  ok(/Use six hex digits like #2F5347\. The old colour stays until the value is valid\./.test(await pg.locator(tid('f07-hexin-normal-err')).innerText()) && await app(pg, () => !((window.__wsApp.project.ext || {}).F07 || {}).palette), 'a bad Solvarium hex shows the board message and nothing is stored');
   await pg.locator(tid('f07-hexin-normal')).fill('#112233'); await pg.locator(tid('f07-hexin-normal')).blur();
   await pg.waitForFunction(() => { const p = ((window.__wsApp.project.ext || {}).F07 || {}).palette; return p && p.normal === '#112233'; }, null, { timeout: 5000 });
   ok(/this project\s*edited/i.test(await pg.locator(tid('f07-layer-normal')).innerText()) && await pg.locator(tid('f07-pal-normal')).inputValue() === '#112233', 'a typed Solvarium hex is saved, the picker follows and the layer chip says "this project edited"');
@@ -151,6 +158,7 @@ if (want('G-03')) {
   ok(/Spider-like/.test(await pg.locator(tid('f07-layer-normal')).innerText()), 'Spider-like with a captured value: the normal bar takes it and its layer says so');
   await pg.locator(tid('f07-scheme-solvarium')).click();
   await pg.waitForFunction(() => !((window.__wsApp.project.ext || {}).F07 || {}).legendScheme, null, { timeout: 5000 });
+  await waitValue(pg, 'f07-hexin-normal', '#3F76A6');
   ok(/#3F76A6/i.test(await pg.locator(tid('f07-hexin-normal')).inputValue()), 'back to Solvarium: the current colour, the key is removed again');
   // a bad Spider hex is refused; good values are saved with the project; Reset empties them again
   await pg.locator(tid('f07-spider-normal')).fill('nope'); await pg.locator(tid('f07-spider-normal')).blur();
@@ -160,6 +168,7 @@ if (want('G-03')) {
   ok(/differs/i.test(await pg.locator(tid('f07-cmp-critical')).innerText()), 'a typed Spider hex that is not ours reads "differs"');
   await pg.locator(tid('f07-spider-reset')).click();
   await pg.waitForFunction(() => !((window.__wsApp.project.ext || {}).F07 || {}).spiderPreset, null, { timeout: 5000 });
+  await waitValue(pg, 'f07-spider-normal', '');
   ok(await pg.locator(tid('f07-spider-normal')).inputValue() === '', 'Reset Spider-like values empties the seven typed values again');
   // the legend image helper: a picture with one known colour block, click it to fill the chosen element
   const png = await app(pg, () => { const c = document.createElement('canvas'); c.width = 40; c.height = 20; const g = c.getContext('2d'); g.fillStyle = '#2F67B0'; g.fillRect(0, 0, 40, 20); return c.toDataURL('image/png').split(',')[1]; });
@@ -169,6 +178,7 @@ if (want('G-03')) {
   await pg.locator(tid('f07-spider-image-target')).selectOption('normal');
   await pg.locator(tid('f07-spider-image-canvas')).click({ position: { x: 10, y: 5 } });
   await pg.waitForFunction(() => ((((window.__wsApp.project.ext || {}).F07 || {}).spiderPreset || {}).normal) === '#2F67B0', null, { timeout: 5000 });
+  await waitValue(pg, 'f07-spider-normal', '#2F67B0');
   ok(await pg.locator(tid('f07-spider-normal')).inputValue() === '#2F67B0', 'clicking a colour in the legend image fills the Spider hex of the chosen element');
   await pg.locator(tid('f07-spider-reset')).click();
   for (const [k, v] of Object.entries(vals)) { await pg.locator(tid('f07-spider-' + k)).fill(v); await pg.locator(tid('f07-spider-' + k)).blur(); }
@@ -257,11 +267,19 @@ if (want('G-05')) {
   await pg.context().close();
 }
 
+const setCommentActor = async () => {
+  const app = window.__wsApp;
+  await app.whenStorageReady();
+  const { setAuditContext } = await import('/src/projects/auditLog.ts');
+  setAuditContext({ org: 4821, user: 'Enrico' });
+  app.setState(s => ({ editRev: (s.editRev || 0) + 1 }));
+};
+
 if (want('G-06')) {
   console.log('G-06 phase comments (F74 Team)');
   const sent = [], store = [];
   let oldServer = false;
-  const pg = await page(1500, 'F74');
+  const pg = await page(1500, 'F74', null, { tab: 'team' });
   await pg.route('**/api/orgs/**', async (route) => {
     const rq = route.request(), u = new URL(rq.url()), json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     if (u.pathname.endsWith('/comments') && rq.method() === 'GET') { const t = u.searchParams.get('target'); return json(200, { comments: store.filter(c => c.target === t) }); }
@@ -274,7 +292,7 @@ if (want('G-06')) {
     if (u.pathname.includes('/access-requests')) return json(200, { requests: [] });
     return json(404, { error: 'not here' });
   });
-  await app(pg, async () => { const m = await import('/src/projects/auditLog.ts'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
+  await app(pg, setCommentActor);
   await pg.waitForSelector(tid('f74-com-kind'), { timeout: 20000 });
   const hasPhases = await pg.locator(tid('f74-com-kind') + ' option[value="phase"]').evaluate(o => !o.disabled);
   ok(hasPhases && await pg.locator(tid('f74-com-nophase')).count() === 0, 'the Comment on list offers "A phase" when the project has a WBS');
@@ -305,9 +323,9 @@ if (want('G-06')) {
   ok(await pg.locator(tid('f74-com-kind') + ' option[value="phase"]').evaluate(o => o.disabled), 'no WBS: "A phase" is disabled and the note says so');
   await pg.context().close();
   // push open: the chip says Live (push) and no polling note
-  const lv = await page(1500, 'F74', () => { window.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 50); } addEventListener() {} close() {} }; });
+  const lv = await page(1500, 'F74', () => { window.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 50); } addEventListener() {} close() {} }; }, { tab: 'team' });
   await lv.route('**/api/orgs/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ comments: [], present: [], requests: [] }) }));
-  await app(lv, async () => { const m = await import('/src/projects/auditLog.ts'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
+  await app(lv, setCommentActor);
   await lv.waitForSelector(tid('f74-live'), { timeout: 20000 });
   await lv.waitForFunction(() => /Live \(push\)/.test(document.querySelector('[data-testid="f74-live"]').innerText), null, { timeout: 5000 });
   ok(await lv.locator(tid('f74-live-note')).count() === 0, 'push open: the chip reads "Live (push)" and the polling note is gone');
@@ -332,7 +350,7 @@ if (want('G-06')) {
   const mk = (id, target, parentId = null) => ({ id, project: 'x', target, parentId, author: 'Enrico', userId: 'u1', body: 'note ' + id, mentions: [], at: '2026-01-10T08:30:00Z' });
   rows.push(mk(1, 'phase:' + codeOf), mk(2, 'phase:' + codeOf, 1), mk(3, 'activity:A1'));
   ok(await g.locator(tid('gantt-phase-comments')).count() === 0, 'signed out of an organisation the phase rows carry no count');
-  await app(g, async () => { const m = await import('/src/projects/auditLog.ts'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
+  await app(g, setCommentActor);
   await g.waitForTimeout(1200);
   ok(await g.locator(tid('gantt-phase-comments')).count() === 0, 'signed in, the option is off by default: still no count on the phase rows');
   await app(g, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), panel: 'rows' } })));
@@ -388,12 +406,12 @@ if (want('G-02')) {
   ok(await tbl.count() === 1 && await tbl.locator('tbody tr').count() === 4 && /Total/.test(await pg.locator(tid('gt-intr-total')).innerText()) && /40/.test(await pg.locator(tid('gt-intr-row-1')).innerText()), 'the stage table of the selected activity: three stages and a total');
   ok(await app(pg, () => window.__wsApp.state.gantt.interruptions) === 'detailed', 'the choice is a st.gantt key (layouts save it)');
   // bad stage table: no pattern, a text marker
-  await app(pg, () => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A12' ? { ...x, intr: { ...x.intr, stages: [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 20, lag: 0 }] } } : x)) }, 'test bad'); });
+  await app(pg, () => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A12' ? { ...x, intr: { ...x.intr, stages: [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 20, lag: 0 }] } } : x)) }, 'test bad'); a.setState({ selection: 'A12' }); });
   await pg.waitForSelector('[data-intr="bad"][data-intr-for="A12"]', { timeout: 8000 });
   ok(await pg.locator('[data-intr="stage"][data-intr-for="A12"]').count() === 0 && /95 %/.test(await pg.locator('[data-intr="bad"]').first().innerText()) && /95 %, not 100 %/.test(await pg.locator(tid('gt-intr-table-bad')).innerText()), 'stages adding to 95 %: no pieces, a text marker and the table says why');
   ok(/stages add to 95 %, not 100 %\. No pattern is drawn; the activity shows as one bar with a marker/.test(await pg.locator(tid('gt-intr-table-bad')).innerText()) && /⚠/.test(await pg.locator('[data-intr="bad"]').first().innerText()), 'the validation banner and the marker carry the warning sign and the board wording');
   // the board's sample lag of 1.5 d must not hang the page (the day grid rounds it to whole days)
-  await app(pg, async () => { const a = window.__wsApp, IN = await import('/src/workspace/logic/interruptions.js'); a.wsCommit(IN.setStages(a.project, 'A12', [{ pct: 40, lag: 2 }, { pct: 35, lag: 1.5 }, { pct: 25, lag: 0 }]).project, 'test fractional lag'); });
+  await app(pg, async () => { const a = window.__wsApp, IN = await import('/src/workspace/logic/interruptions.js'); a.wsCommit(IN.setStages(a.project, 'A12', [{ pct: 40, lag: 2 }, { pct: 35, lag: 1.5 }, { pct: 25, lag: 0 }]).project, 'test fractional lag'); a.setState({ selection: 'A12' }); });
   await pg.waitForSelector('[data-intr="stage"][data-intr-for="A12"]', { timeout: 8000 });
   ok(await pg.locator('[data-intr="stage"][data-intr-for="A12"]').count() === 3 && /1\.5 d/.test(await pg.locator(tid('gt-intr-table')).innerText()), 'a 1.5 d stage lag draws three pieces and the table keeps 1.5 d');
   await app(pg, async () => { const a = window.__wsApp, IN = await import('/src/workspace/logic/interruptions.js'); a.wsCommit(IN.setStages(a.project, 'A12', [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 25, lag: 0 }]).project, 'test restore'); });
