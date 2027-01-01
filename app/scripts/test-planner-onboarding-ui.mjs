@@ -40,6 +40,19 @@ async function runViewport(browser, name, viewport) {
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('solv.plannerOnboarding.v1')).role), 'p6');
   assert.equal(roleBadge.trim(), 'Classic Layout', `${name}: role did not persist: ${roleBadge}`);
 
+  // UX-005: opening a project yields the dock - it minimizes to the pill the moment a project loads,
+  // and the pill brings the checklist straight back.
+  await page.click('[data-testid="planner-step-go-demo"]');
+  await page.waitForSelector('[data-testid="planner-checklist-pill"]', { timeout: 10000 });
+  assert.equal(await page.locator('[data-testid="planner-checklist"]').count(), 0, `${name}: opening a project must minimize the Start-here dock`);
+  const yielded = await page.evaluate(() => JSON.parse(localStorage.getItem('solv.plannerOnboarding.v1')));
+  assert.equal(yielded.checklistOpen, false, `${name}: yielding a project open must persist checklistOpen=false`);
+  assert.equal(yielded.pillHidden, false, `${name}: yielding a project open must not hide the pill`);
+  await page.click('[data-testid="planner-checklist-pill"]');
+  await page.waitForSelector('[data-testid="planner-checklist"]', { timeout: 10000 });
+  const reopened = await page.evaluate(() => JSON.parse(localStorage.getItem('solv.plannerOnboarding.v1')));
+  assert.equal(reopened.checklistOpen, true, `${name}: reopening from the pill must persist checklistOpen=true`);
+
   if (viewport.width >= 1024) {
     await page.click('[data-testid="planner-checklist-hide"]');
     await page.waitForSelector('[data-testid="planner-checklist"]', { state: 'detached', timeout: 5000 });

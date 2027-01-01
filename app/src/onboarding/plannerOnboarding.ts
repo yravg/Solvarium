@@ -225,6 +225,13 @@ export function resetPlannerOnboarding({ st = defaultStore() }: { st?: Onboardin
   return writePlannerOnboarding(blankPlannerOnboarding(), st);
 }
 
+/** Stable identity of the open project: the dataset key plus the project code. Neither moves when a
+ * version/cutoff is added, a baseline saved or the data date edited, so a change here means a real
+ * project was opened (demo load, import confirm, switcher) - the only moment the Start-here dock yields. */
+export function projectSignature(p?: { key?: string; code?: string } | null): string {
+  return `${p && p.key ? p.key : ''}|${p && p.code ? p.code : ''}`;
+}
+
 export function plannerProgress(state?: Partial<PlannerOnboardingState> | null) {
   const done = (state && state.done) || {};
   const total = START_HERE_STEPS.length;
