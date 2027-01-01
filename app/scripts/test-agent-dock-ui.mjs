@@ -21,7 +21,8 @@ const spj = (name) => ({ name, mimeType: 'application/json', buffer: Buffer.from
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1560, height: 940 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false })); } catch { /* none */ } });
+await ctx.route('**/api/auth/me', route => route.fulfill({ status: 404, body: '' }));
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false, pillHidden: true })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -134,20 +135,22 @@ ok(await count(PANE + ' ' + T('agent-generated')) === 1, '"Run insights now" in 
 // ---- 8. S24: who worked on a reply, and the Agent team window from the Agent page
 console.log('skedy team');
 await openTab(pg, 'Agent');
-const COMPOSE = T('agent-input');
+const COMPOSE = '.ag-main ' + T('agent-input');
 await pg.waitForSelector(COMPOSE);
 await pg.click(COMPOSE);
 await pg.keyboard.type('Show critical path');
 await pg.keyboard.press('Enter');
-await pg.waitForFunction(() => /steps · .*Schedule analyst/.test(document.body.innerText), null, { timeout: 20000 });
+await pg.waitForFunction(() => /steps · .*Schedule Analyst/i.test(document.body.innerText), null, { timeout: 20000 });
 ok(/Skedy/.test(await pg.innerText('.ag-msg:last-child .ag-who')), 'the reply is signed Skedy');
-ok(await pg.getByRole('button', { name: /^\d+ steps · .*Schedule analyst/ }).count() >= 1, 'the steps fold names the specialist that worked on it');
+ok(await pg.getByRole('button', { name: /^\d+ steps · .*Schedule Analyst/i }).count() >= 1, 'the steps fold names the specialist that worked on it');
 await pg.setViewportSize({ width: 1024, height: 768 });
-await pg.getByRole('tab', { name: /Assist/ }).first().click().catch(() => {});
-await pg.getByRole('button', { name: 'Agent team', exact: true }).first().focus();
-await pg.keyboard.press('Enter');
+const teamButton = pg.getByTestId('rb-f-F183').filter({ visible: true });
+if (!(await teamButton.isVisible())) await pg.getByTestId('rb-overflow').click();
+await teamButton.press('Enter');
 await pg.waitForSelector(T('f183'));
-ok(await count(T('f183') + ' [data-testid^="f183-row-"]') === 13, 'the window lists thirteen specialists');
+const team = await pg.getByTestId('f183').getByTestId(/^f183-row-/).evaluateAll(rows => rows.map(row => row.dataset.testid.slice('f183-row-'.length)).sort());
+const approved = ['assurance-agent', 'claims-analyst', 'cost-evm-analyst', 'deltek-acumen-bot', 'editor', 'optimiser', 'report-writer', 'risk-analyst', 'schedule-analyst', 'spider-project-bot'];
+ok(JSON.stringify(team) === JSON.stringify(approved), 'F183 lists the ten approved AHR02 handles');
 ok(/Skedy/.test(await pg.innerText(T('f183-lead'))) && /only skedy answers you/i.test(await pg.innerText(T('f183-rules'))), 'lead and rules are on the window');
 ok(await pg.innerText(T('f183-row-schedule-analyst') + ' .c7-chip') === 'T0–T1', 'a tier comes from the tier table');
 ok(await pg.evaluate(() => { const w = document.querySelector('[data-testid="f183"]'); return w.scrollWidth <= w.clientWidth + 1; }), 'no sideways scroll at 1024 px');
@@ -159,17 +162,14 @@ await pg.setViewportSize({ width: 1560, height: 940 });
 
 // ---- 9. S24: agents propose, Skedy merges, you accept. @editor runs the rule engine; the proposal still waits for Accept.
 console.log('skedy proposal');
-await pg.click(COMPOSE);
-await pg.keyboard.press('Control+A');
-await pg.keyboard.press('Delete');
-await pg.keyboard.type('@editor Double the duration of #A ');
+await pg.locator(COMPOSE).fill('@editor Double the duration of #A ');
 await pg.waitForTimeout(300); // the # picker closes on the next render; Enter before that picks instead of sending
 await pg.keyboard.press('Enter');
 const prop = pg.locator('.ag-prop' + T('agent-proposal')).last(); // the Agent page card; the dock shows the same chat with its own card
 await prop.waitFor({ timeout: 20000 });
 ok(/\d+ Edits proposed/.test(await prop.innerText()) && /Agents propose, Skedy merges, you accept/.test(await pg.locator('.ag-msg').last().innerText()), 'the reply with the proposal shows the rule of the team');
 ok(await pg.locator(T('agent-accept')).count() >= 1, 'the edit waits for Accept: the model and the Editor never apply it');
-ok(/Editor/.test(await pg.locator('.ag-msg .ag-who').last().innerText()), 'the reply is signed by the agent that was called');
+ok(/Editor/.test(await prop.locator('xpath=ancestor::div[contains(@class, "ag-msg")]').locator('.ag-who').innerText()), 'the reply is signed by the agent that was called');
 await pg.setViewportSize({ width: 1024, height: 768 });
 ok(await prop.evaluate(el => { const h = el.querySelector('.ag-prop-head'); return h.scrollWidth <= h.clientWidth + 1; }), 'the proposal head fits at 1024 px');
 await pg.setViewportSize({ width: 1560, height: 940 });

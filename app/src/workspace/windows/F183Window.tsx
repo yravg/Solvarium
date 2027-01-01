@@ -5,7 +5,8 @@ import type { ReactElement } from 'react';
 import { Btn as RawBtn, Chip as RawChip, Sec as RawSec } from './c07kit.tsx';
 import { Table as RawTable, Th as RawTh } from '../../design/ui/index.jsx';
 import { addStrings, getLocale } from '../../i18n/index.js';
-import { ROSTER, LEAD, rosterText, tierRange } from '../../agent/roster.ts';
+import { LEAD, rosterText, tierRange } from '../../agent/roster.ts';
+import { filterRunnableSpecialists } from './f215Model.ts';
 import skedy from '../../i18n/ws/skedy.json' with { type: 'json' };
 
 addStrings(skedy);
@@ -17,13 +18,6 @@ const Table = RawTable as unknown as (props: Record<string, unknown>) => ReactEl
 const Th = RawTh as unknown as (props: Record<string, unknown>) => ReactElement | null;
 
 const RULES = ['voice', 'set', 'engine', 'rights'] as const;
-
-interface RosterMember {
-  id: string;
-  name: string;
-  kind: string;
-  role: unknown;
-}
 
 function RouteDiagram({ t }: { t: (k: string, v?: Record<string, unknown>) => string }) {
   const box = (y: number, label: string, strong?: boolean) => <g key={label}><rect x="40" y={y} width="240" height="28" rx="6" fill="var(--card)" stroke={strong ? 'var(--text)' : 'var(--line-2)'} /><text x="160" y={y + 18} textAnchor="middle" fontSize="11" fontWeight={strong ? 700 : 400} fill="var(--text)">{label}</text></g>;
@@ -47,7 +41,7 @@ export interface F183WindowProps {
 export default function F183Window({ api, close }: F183WindowProps) {
   const t = (k: string, v?: Record<string, unknown>) => api.t('ws.skd.' + k, v);
   const lang = getLocale();
-  const team = (ROSTER as RosterMember[]).filter((a) => a.kind === 'team');
+  const team = filterRunnableSpecialists();
   const call = (id: string) => { api.app.agentMention(id); if (close) close(); };
   return (
     <div className="c7" data-testid="f183">
