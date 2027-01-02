@@ -405,6 +405,8 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
               data-testid="home-cmp-web" onClick={() => { if (webLive) setWeb(w => !w); }}><Globe /></button>)}
           <span className="hc-sp" />
           <button type="button" className="home-cmp-send" disabled={ctl.disabled} data-testid={ctl.mode === 'stop' ? 'home-cmp-stop' : 'home-cmp-send'}
+            aria-label={tr(ctl.mode === 'stop' ? 'ws.home.cmp_stop' : 'ws.home.cmp_send') + ' ' + tr('ws.home.q_tab')}
+            title={tr(ctl.mode === 'stop' ? 'ws.home.cmp_stop' : 'ws.home.cmp_send') + ' ' + tr('ws.home.q_tab')}
             onClick={() => (ctl.mode === 'stop' ? stop() : send())}>{tr(ctl.mode === 'stop' ? 'ws.home.cmp_stop' : 'ws.home.cmp_send')}</button>
         </div>
         {showBill ? (

@@ -681,4 +681,32 @@ test('billing switch qualifies the mode name with its seat fragment (UX-012)', (
   }
 });
 
+// UX-012: the composer Send/Stop button and the simple-workspace chat pane seat announced one bare "Send"
+// name (measured on the local build, en+id fresh contexts, the composer seat derived its name from plain text
+// content with no qualifier). The partner seat sits in an overlay-covered file, so the composer side carries the
+// seat qualifier: the announced name composes the base word with the reviewed "(home)" fragment while the
+// visible labels stay plain.
+test('composer send seat qualifies the mode name with its seat fragment (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const hcSrc = rd('views/HomeComposer.tsx');
+  // both states compose the seat qualifier into the announced name AND title
+  assert.ok(hcSrc.includes("aria-label={tr(ctl.mode === 'stop' ? 'ws.home.cmp_stop' : 'ws.home.cmp_send') + ' ' + tr('ws.home.q_tab')}"),
+    'the composer send seat must compose the seat qualifier into aria-label');
+  assert.ok(hcSrc.includes("title={tr(ctl.mode === 'stop' ? 'ws.home.cmp_stop' : 'ws.home.cmp_send') + ' ' + tr('ws.home.q_tab')}"),
+    'the composer send seat must compose the seat qualifier into title');
+  // the visible button labels stay plain: no qualifier fragment leaks into rendered text
+  assert.ok(!/>\{tr\('ws\.home\.q_tab'\)\}<\/button>/.test(hcSrc), 'the visible send label must stay plain');
+  // the qualifier fragment exists in both shipped language tables, is parenthesised, and differs from the base word
+  const table = JSON.parse(rd('i18n/ws/home.json'));
+  for (const loc of ['en', 'id']) {
+    const block = table[loc] || {};
+    assert.ok(block['ws.home.q_tab'], `${loc}: ws.home.q_tab missing from the locale table`);
+    assert.match(block['ws.home.q_tab'], /^\(.+\)$/, `${loc}: every seat qualifier must be a parenthesised fragment`);
+    for (const baseKey of ['ws.home.cmp_send', 'ws.home.cmp_stop']) {
+      assert.notStrictEqual(block[baseKey], block[baseKey] + ' ' + block['ws.home.q_tab'],
+        `${loc}: the qualified ${baseKey} name must differ from the plain seat name`);
+    }
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
