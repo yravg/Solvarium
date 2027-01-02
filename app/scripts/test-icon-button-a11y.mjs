@@ -827,4 +827,32 @@ test('the top-bar Optimize control qualifies its name with its region (UX-012)',
   }
 });
 
+// UX-012: the header layout-menu button and the ribbon Gantt-settings seat announced the same bare "Layout"/"Tata letak"
+// name (measured on the lane build, en+id fresh contexts: dup group [hdr-layout, rb-gp-layouts]; en keeps the words
+// distinct while id collapses both to one). The header seat carries the reviewed "(top bar)" qualifier in its announced
+// name while the visible labels and the partner ribbon seat stay plain.
+test('the header layout control qualifies its name with its region (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const hnSrc = rd('workspace/shell/HeaderNav.jsx');
+  // the seat composes the region qualifier into both the title and the aria-label
+  assert.ok(hnSrc.includes("title={tr('ws.hdr.layout') + ' ' + tr('ws.a11y.q_top')} aria-label={tr('ws.hdr.layout') + ' ' + tr('ws.a11y.q_top')}"),
+    'the header layout button must compose the region qualifier into title + aria-label');
+  // the visible label stays plain: the qualifier appears only in the two name attributes, never in rendered text
+  assert.equal((hnSrc.match(/ws\.a11y\.q_top/g) || []).length, 2, 'the qualifier must appear only in title + aria-label, not in the visible label');
+  // the partner ribbon seat keeps the plain base word: its label composes no qualifier
+  const ribSrc = rd('workspace/logic/ribbon.ts');
+  assert.ok(!ribSrc.includes('ws.a11y.q_top'), 'the ribbon settings seat must not carry a region qualifier');
+  // the qualifier and base keys exist in both shipped language tables and the qualifier is a parenthesised fragment
+  const a11y = JSON.parse(rd('i18n/ws/a11y.json'));
+  const w2 = JSON.parse(rd('i18n/ws/w2.json'));
+  for (const loc of ['en', 'id']) {
+    const v = (a11y[loc] || {})['ws.a11y.q_top'];
+    assert.ok(v, `${loc}: ws.a11y.q_top missing from the locale table`);
+    assert.match(v, /^\(.+\)$/, `${loc}: every seat qualifier must be a parenthesised fragment`);
+    const base = (w2[loc] || {})['ws.hdr.layout'];
+    assert.ok(base, `${loc}: ws.hdr.layout missing from the locale table`);
+    assert.notStrictEqual(base, base + ' ' + v, `${loc}: the qualified layout name must differ from the plain seat name`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

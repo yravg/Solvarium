@@ -59,7 +59,10 @@ export function LayoutMenu({ app, iconOnly, getBars, kpiVisible }) {
   });
   return (
     <div ref={wrapRef} style={{ position: 'relative' }}>
-      <button type="button" className={'ws-hbtn hdr-layout' + (open ? ' open' : '')} data-testid="hdr-layout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} title={tr('ws.hdr.layout')} aria-label={tr('ws.hdr.layout')}
+      {/* UX-012: the header layout seat and the ribbon Gantt-settings seat announced the same bare "Layout"/"Tata letak" name
+          (en keeps the words distinct, id collapses both to one). The announced name carries the region qualifier while the
+          visible label stays the plain one, mirroring the top-bar Optimize seat. */}
+      <button type="button" className={'ws-hbtn hdr-layout' + (open ? ' open' : '')} data-testid="hdr-layout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} title={tr('ws.hdr.layout') + ' ' + tr('ws.a11y.q_top')} aria-label={tr('ws.hdr.layout') + ' ' + tr('ws.a11y.q_top')}
         onClick={() => app.setState(s => ({ menu: s.menu === 'layout' ? null : 'layout', exportOpen: false, twOpen: false }))}><G n={iconOnly ? 'sliders' : 'dens'} s={14} />{iconOnly ? null : tr('ws.hdr.layout')}</button>
       {open ? (
         <div ref={popRef} style={flip ? { left: 0, right: 'auto' } : undefined} className="export-menu hdr-layout-pop" role="dialog" aria-label={tr('ws.hdr.layout')} data-testid="hdr-layout-pop">
