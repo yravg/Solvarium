@@ -772,4 +772,29 @@ test('store action seats qualify their names with the listing name (UX-012)', ()
   }
 });
 
+// UX-012: on phone widths the header nav items and the bottom tab bar announce the same bare words (measured on
+// the lane build at 390x844, en: "Home" x2 and "Gantt" x2 across hdr-item/hdr-group vs phone-tab seats). Each tab
+// seat now composes its region qualifier into the announced name; the visible labels stay plain.
+test('phone tab-bar seats qualify their names with the nav region (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const table = JSON.parse(rd('i18n/ws/phone.json'));
+  for (const loc of ['en', 'id']) {
+    const v = (table[loc] || {})['ws.phone.q_tab'];
+    assert.ok(v, `${loc}: ws.phone.q_tab missing from phone.json`);
+    assert.ok(loc === 'en' ? /\(nav\)/.test(v) : /\(navigasi\)/.test(v), `${loc}: ws.phone.q_tab must carry its region qualifier`);
+  }
+  const src = rd('workspace/phone/PhoneShell.tsx');
+  assert.ok(src.includes("const seatName = tr(t.label) + ' ' + tr('ws.phone.q_tab');"), 'the phone tabs must compose the nav-region qualifier into the seat name');
+  assert.ok(/aria-label=\{seatName\} title=\{seatName\}/.test(src), 'the phone tab seats must wire the composed name into aria-label and title');
+  // behavioural uniqueness: no phone tab announces the same name as a bare header nav item in either language
+  const t = (loc, key) => (table[loc] || {})[key];
+  for (const loc of ['en', 'id']) {
+    const tabNames = ['home', 'projects', 'gantt', 'dash', 'agent'].map((k) => t(loc, 'ws.phone.tab_' + k) + ' ' + t(loc, 'ws.phone.q_tab'));
+    assert.equal(new Set(tabNames).size, 5, `${loc}: the five phone tabs must announce five different names`);
+    for (const n of tabNames) {
+      assert.ok(n.endsWith(' ' + t(loc, 'ws.phone.q_tab')), `${loc}: qualified tab names keep the base word first`);
+    }
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

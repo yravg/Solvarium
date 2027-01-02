@@ -130,12 +130,17 @@ export default function PhoneShell({ app }: PhoneShellProps) {
       </button>
       {st.menu || st.sheet ? <button type="button" className="ph-scrim" data-testid="phone-scrim" aria-label={tr('ws.phone.close')} tabIndex={-1} onClick={() => { const back = opener.current; act('close'); if (back) back.focus(); }} /> : null}
       <nav className="ph-tabs" aria-label={tr('ws.phone.places')} data-testid="phone-tabs">
-        {PHONE_TABS.map((t) => (
-          <button key={t.key} type="button" className="ph-tab" data-testid={'phone-tab-' + t.key} aria-current={cur === t.key ? 'page' : undefined} onClick={() => go(t.key)}>
-            {t.icon === 'home' ? <HomeGlyph /> : <G n={t.icon} s={20} />}
-            <span>{tr(t.label)}</span>
-          </button>
-        ))}
+        {PHONE_TABS.map((t) => {
+          // UX-012: the header nav items and the phone tab bar announce the same bare words ("Home", "Gantt", ...)
+          // on one screen, so each seat composes its region qualifier into the announced name; visible labels stay plain.
+          const seatName = tr(t.label) + ' ' + tr('ws.phone.q_tab');
+          return (
+            <button key={t.key} type="button" className="ph-tab" data-testid={'phone-tab-' + t.key} aria-current={cur === t.key ? 'page' : undefined} aria-label={seatName} title={seatName} onClick={() => go(t.key)}>
+              {t.icon === 'home' ? <HomeGlyph /> : <G n={t.icon} s={20} />}
+              <span>{tr(t.label)}</span>
+            </button>
+          );
+        })}
       </nav>
     </>
   );
