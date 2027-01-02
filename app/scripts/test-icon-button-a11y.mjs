@@ -1069,4 +1069,28 @@ test('the plugin-panel rule select announces from the locale table, not a hardco
   }
 });
 
+// UX-012: the top-bar search button and the settings-window search input announced one bare name
+// ("Search settings" x2 on the en surface), so keyboard and screen-reader users could not tell the two
+// seats apart. Both render paths of the top-bar button now compose the reviewed region qualifier into the
+// announced name; the input keeps the plain base word.
+test('the top-bar search button carries the region qualifier, never the bare shared name (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const hdr = rd('views/Header.tsx');
+  // both header render paths compose the region qualifier into the announced name
+  assert.equal((hdr.match(/aria-label=\{tr\('ws\.a11y\.search_settings'\) \+ ' ' \+ tr\('ws\.a11y\.q_top'\)\}/g) || []).length, 2,
+    'both search-settings render paths must compose the region qualifier into aria-label');
+  // no seat may keep the bare generic accessible name
+  assert.ok(!/aria-label=\{tr\('ws\.a11y\.search_settings'\)\}/.test(hdr),
+    'no top-bar seat may announce the bare base word while its twin exists');
+  // the qualifier keys resolve from the shipped locale tables and differ from the base words in both languages
+  const a11y = JSON.parse(rd('i18n/ws/a11y.json'));
+  for (const loc of ['en', 'id']) {
+    const block = a11y[loc] || {};
+    assert.ok(block['ws.a11y.search_settings'], `${loc}: ws.a11y.search_settings missing from the locale table`);
+    assert.ok(block['ws.a11y.q_top'], `${loc}: ws.a11y.q_top missing from the locale table`);
+    assert.notStrictEqual(block['ws.a11y.search_settings'], block['ws.a11y.q_top'],
+      `${loc}: the qualified name must differ from the plain base word`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
