@@ -151,17 +151,21 @@ export default function F171Window({ api, props }: F171WindowProps) {
     return next;
   });
   const comingText = (c?: any) => (c.coming === 'soon' ? s('coming_soon') : s('coming', { m: c.coming }));
+  // UX-012: the store lists many cards on one screen, so every generic action verb ("Install", "Follow", "Uninstall", ...)
+  // would otherwise be announced identically from each seat (measured: "Install" x6, "Follow" x4, en+id). Each action
+  // seat now composes its own listing name into the announced name; the visible labels stay plain.
+  const seatName = (base?: any, c?: any) => String(base || '') + (c && c.name ? ': ' + String(c.name) : '');
   const action = (c?: any) => {
-    if (c.coming) return <Btn aria-pressed={follow.has(c.key)} onClick={() => toggleFollow(c.key)} testid={'f171-follow-' + c.key} title={s('follow_tip')}>{follow.has(c.key) ? s('following') : s('follow')}</Btn>;
+    if (c.coming) return <Btn aria-pressed={follow.has(c.key)} aria-label={seatName(follow.has(c.key) ? s('following') : s('follow'), c)} onClick={() => toggleFollow(c.key)} testid={'f171-follow-' + c.key} title={s('follow_tip')}>{follow.has(c.key) ? s('following') : s('follow')}</Btn>;
     if (c.installed && !c.update) {
       return (<span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <Chip testid={'f171-have-' + c.key}>{t('st_is_installed', { version: c.installed })}</Chip>
         <Check checked={c.enabled} off={viewer || busy} label={t('st_on')} onChange={(on?: any) => reg.setEnabled(c.key, on)} testid={'f171-on-' + c.key} />
-        <Btn kind="danger" disabled={viewer || busy} onClick={() => doUninstall(c)} testid={'f171-un-' + c.key}>{t('st_uninstall')}</Btn></span>);
+        <Btn kind="danger" disabled={viewer || busy} aria-label={seatName(t('st_uninstall'), c)} onClick={() => doUninstall(c)} testid={'f171-un-' + c.key}>{t('st_uninstall')}</Btn></span>);
     }
     if (!c.file && !c.org && !c.publicKey) return null; // installed from a file and offered nowhere: nothing to fetch
-    if (!install.ok && install.request) return <Btn onClick={() => request(c)} disabled={viewer} testid={'f171-request-' + c.key} title={s('approval')}>{s('request')}</Btn>;
-    return <Btn kind="primary" disabled={viewer || busy} onClick={() => get(c)} testid={'f171-get-' + c.key}>{c.update ? s('update_to', { version: c.update }) : t('st_install')}</Btn>;
+    if (!install.ok && install.request) return <Btn onClick={() => request(c)} disabled={viewer} aria-label={seatName(s('request'), c)} testid={'f171-request-' + c.key} title={s('approval')}>{s('request')}</Btn>;
+    return <Btn kind="primary" disabled={viewer || busy} aria-label={seatName(c.update ? s('update_to', { version: c.update }) : t('st_install'), c)} onClick={() => get(c)} testid={'f171-get-' + c.key}>{c.update ? s('update_to', { version: c.update }) : t('st_install')}</Btn>;
   };
   const placeText = (p?: any) => s('place_' + p.k, { g: p.k === 'ribbon' ? api.t('ws.hdr.g_' + p.v) : p.v });
   const where = (c?: any) => {
@@ -195,8 +199,8 @@ export default function F171Window({ api, props }: F171WindowProps) {
   const openRow = (c?: any) => { const r = recOf(c.key); if (!r) return; if (winOf(r)) { setMine(c.key); setDetail(null); } else goTo(r); };
   const rowOpen = (c?: any) => {
     const r = recOf(c.key); if (!r) return null;
-    if (winOf(r)) return <Btn onClick={() => openRow(c)} testid={'f171-open-in-' + c.key}>{s('open_here')}</Btn>;
-    return goTarget(r.manifest) ? <Btn onClick={() => goTo(r)} testid={'f171-go-' + c.key}>{s('go_there')}</Btn> : null;
+    if (winOf(r)) return <Btn aria-label={seatName(s('open_here'), c)} onClick={() => openRow(c)} testid={'f171-open-in-' + c.key}>{s('open_here')}</Btn>;
+    return goTarget(r.manifest) ? <Btn aria-label={seatName(s('go_there'), c)} onClick={() => goTo(r)} testid={'f171-go-' + c.key}>{s('go_there')}</Btn> : null;
   };
   const statusOf = (c?: any) => (c.coming ? 'coming' : c.installed ? (c.update ? 'update' : 'on') : 'off');
   const prow = (c?: any) => (
@@ -224,11 +228,11 @@ export default function F171Window({ api, props }: F171WindowProps) {
         <div className="adp-strip">
           <span className="adp-logo" aria-hidden="true">{initials(c.name)}</span><b>{c.name}</b><Chip>{s('by_' + c.maker)}</Chip><span className="c11-note">{c.installed}</span>
           {places ? <span className="c11-note">· {s('shows_on')}: {w ? s('shows_here') + ' · ' : ''}{places}</span> : null}<span className="c11-grow" />
-          {w ? <Btn onClick={() => api.open(id)} disabled={!feat} testid={'f171-popout-' + key} title={s('pop_out_tip')}>{s('pop_out')}</Btn> : null}
-          {!w && tab ? <Btn kind="primary" onClick={() => goTo(r)} testid={'f171-go-' + key}>{s('go_there')}</Btn> : null}
-          <Btn onClick={() => showDetail(c)} testid={'f171-about-' + key}>{s('about')}</Btn>
+          {w ? <Btn onClick={() => api.open(id)} disabled={!feat} aria-label={seatName(s('pop_out'), c)} testid={'f171-popout-' + key} title={s('pop_out_tip')}>{s('pop_out')}</Btn> : null}
+          {!w && tab ? <Btn kind="primary" aria-label={seatName(s('go_there'), c)} onClick={() => goTo(r)} testid={'f171-go-' + key}>{s('go_there')}</Btn> : null}
+          <Btn aria-label={seatName(s('about'), c)} onClick={() => showDetail(c)} testid={'f171-about-' + key}>{s('about')}</Btn>
           <Check checked={c.enabled} off={viewer || busy} label={t('st_on')} onChange={(on?: any) => reg.setEnabled(key, on)} testid={'f171-on-' + key} />
-          <Btn kind="danger" disabled={viewer || busy} onClick={() => doUninstall(c)} testid={'f171-un-' + key}>{t('st_uninstall')}</Btn>
+          <Btn kind="danger" disabled={viewer || busy} aria-label={seatName(t('st_uninstall'), c)} onClick={() => doUninstall(c)} testid={'f171-un-' + key}>{t('st_uninstall')}</Btn>
         </div>
         {w ? (feat ? <div className="adp-win" data-testid={'f171-addin-win-' + key}><LazyWindow feature={feat} api={api} props={{}} win={{ key: 'page-' + key, id, mode: 'page', zone: 'page', focused: true, active: true }} close={() => setMine(null)} /></div>
           : <Callout testid={'f171-addin-off-' + key}>{s('addin_off')}</Callout>)

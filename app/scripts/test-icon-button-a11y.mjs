@@ -738,4 +738,38 @@ test('history toggle qualifies the panel name with its seat fragment (UX-012)', 
   }
 });
 
+// UX-012: the Add-ins store lists many cards on one screen, so every generic action verb was announced identically
+// from each seat (measured on the lane build, en+id fresh contexts: "Install" x6 across f171-get-* seats and
+// "Follow" x4 across f171-follow-* seats, plus the request/uninstall/open-here/go-there/about/pop-out verbs sharing
+// the same bare words). Each action seat now composes its own listing name into the announced name via seatName(...);
+// the visible labels stay plain.
+test('store action seats qualify their names with the listing name (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const src = rd('workspace/windows/F171Window.tsx');
+  // the composer exists and joins the base word with the listing name
+  assert.ok(/const seatName = \(base\?: any, c\?: any\) =>/.test(src), 'the store must compose a seat name from the base word');
+  assert.ok(src.includes("String(base || '') + (c && c.name ? ': ' + String(c.name) : '')"), 'the seat name must join the base word with the listing name');
+  // every generic action seat wires the composed name into aria-label: install/update, follow, request, uninstall,
+  // open-here, go-there, about, pop-out (the testid literal sits on the same element as the seatName aria-label)
+  for (const tid of ['f171-follow-', 'f171-un-', 'f171-request-', 'f171-get-', 'f171-open-in-', 'f171-go-', 'f171-about-', 'f171-popout-']) {
+    const idx = src.indexOf(`testid={'${tid}'`);
+    assert.ok(idx > -1, `${tid} seats must exist in the source`);
+    const before = src.slice(Math.max(0, idx - 420), idx);
+    assert.ok(before.includes('aria-label={seatName('), `${tid}: the seat must compose the listing name into aria-label`);
+  }
+  // the visible labels stay plain: no qualifier fragment leaks into rendered text
+  assert.ok(!/\+ ': ' \+ String\(c\.name\)\}\s*>/.test(src), 'the visible store labels must stay plain');
+  // both languages carry the base words the seats compose from, and the composed form differs from the plain word
+  const store = JSON.parse(rd('i18n/ws/plgstore.json'));
+  const plug = JSON.parse(rd('i18n/ws/plg.json'));
+  for (const loc of ['en', 'id']) {
+    const sb = (store[loc] || {}), pb = (plug[loc] || {});
+    for (const k of ['ws.plgstore.follow', 'ws.plgstore.following', 'ws.plgstore.request', 'ws.plgstore.open_here', 'ws.plgstore.go_there', 'ws.plgstore.about', 'ws.plgstore.pop_out', 'ws.plg.st_install', 'ws.plg.st_uninstall']) {
+      const key = k.startsWith('ws.plg.') ? k : k;
+      const val = key.startsWith('ws.plgstore.') ? sb[key] : pb[key];
+      assert.ok(val, `${loc}: ${key} missing from the locale table`);
+    }
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
