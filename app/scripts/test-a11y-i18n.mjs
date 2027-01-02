@@ -93,7 +93,9 @@ for (const f of ['styles.css', 'workspace/ws.css', 'projects/projects.css']) { c
 // ---- UX-24: icon-only buttons carry an aria-label
 const hdr = src('views/Header.tsx');
 ok(!hdr.includes('aria-label="Export"') && !hdr.includes('aria-label="More actions"'), 'header icon labels go through tr()');
-ok((hdr.match(/data-testid="search-settings"/g) || []).length === (hdr.match(/aria-label=\{tr\('ws\.a11y\.search_settings'\)\}/g) || []).length, 'every search-settings caret has a label');
+// the seat may announce the plain base word or compose the reviewed region qualifier (UX-012 pairs), but every
+// declaration must derive from the locale-table key, never a hardcoded English word
+ok((hdr.match(/data-testid="search-settings"/g) || []).length === (hdr.match(/aria-label=\{tr\('ws\.a11y\.search_settings'\)/g) || []).length, 'every search-settings caret has a label (plain or qualified via the locale table)');
 ok(src('views/Rail.tsx').includes("aria-label={tr('ws.a11y.collapse'"), 'rail toggles are labelled');
 ok(src('onboarding/TourLaunch.jsx').includes("aria-label={tr('tour.take')}"), 'take a tour is labelled');
 ok(/aria-label=\{[^}]*api\.t\('ws\.a11y\.layout_menu'\)/.test(src('workspace/components/SelectorBar.tsx')), 'layout ▾ is labelled');
