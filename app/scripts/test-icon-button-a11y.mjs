@@ -855,4 +855,36 @@ test('the header layout control qualifies its name with its region (UX-012)', ()
   }
 });
 
+// UX-012: the ribbon Navigation switch and the quick-access strip landmark announced the same bare
+// "Navigation"/"Navigasi" name (measured on the lane build, en+id fresh contexts: dup group [nav-mode,
+// wq-strip]). The strip landmark keeps the plain base word, so the switch carries the reviewed "(ribbon)"
+// qualifier in its announced name; the visible labels stay plain.
+test('the ribbon Navigation switch qualifies its name with its region (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const nsSrc = rd('workspace/shell/NavSeg.tsx');
+  // the switch composes the region qualifier into its announced name
+  assert.ok(nsSrc.includes("const navName = tr('ws.tree.nav') + ' ' + tr('ws.gt.q_rib');"),
+    'the Navigation switch must compose the region qualifier into its announced name');
+  assert.ok(nsSrc.includes('aria-label={navName}'), 'the Navigation switch must wire the qualified name through aria-label');
+  assert.ok(!nsSrc.includes("aria-label={tr('ws.tree.nav')}"), 'the Navigation switch may not keep the bare generic accessible name');
+  // the partner strip landmark keeps the plain base word: its label composes no qualifier
+  const qsSrc = rd('workspace/quick/QuickStrip.jsx');
+  assert.ok(qsSrc.includes("aria-label={tr('ws.q.strip_aria')}"), 'the quick-access strip must keep the plain base word');
+  assert.ok(!qsSrc.includes('ws.gt.q_rib'), 'the quick-access strip must not carry a region qualifier');
+  // the qualifier and base keys exist in both shipped language tables and the qualified name differs from the plain one
+  const a11y = JSON.parse(rd('i18n/ws/a11y.json'));
+  const edShell = JSON.parse(rd('i18n/ws/edshell.json'));
+  for (const loc of ['en', 'id']) {
+    const v = (a11y[loc] || {})['ws.gt.q_rib'];
+    assert.ok(v, `${loc}: ws.gt.q_rib missing from the locale table`);
+    assert.match(v, /^\(.+\)$/, `${loc}: every seat qualifier must be a parenthesised fragment`);
+    const base = (edShell[loc] || {})['ws.tree.nav'];
+    assert.ok(base, `${loc}: ws.tree.nav missing from the locale table`);
+    assert.notStrictEqual(base, base + ' ' + v, `${loc}: the qualified Navigation name must differ from the plain seat name`);
+    // the two mode buttons inside the switch announce their own plain words, distinct from both seats above
+    const btnNames = ['ribbon', 'tree'].map((k) => (edShell[loc] || {})['ws.tree.' + k]);
+    assert.ok(btnNames.every((n) => n && n !== base && n !== base + ' ' + v), `${loc}: the mode buttons must announce names distinct from the group and the strip`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
