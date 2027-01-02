@@ -88,6 +88,7 @@
   "learn.btn_start": "পাঠ শুরু করুন",
   "learn.filter_all": "সব ({n})",
   "learn.filter_done": "সম্পন্ন ({n})",
+  "learn.aria_filter": "অনুশীলন পাঠ ফিল্টার করুন",
   "learn.filter_todo": "বাকি ({n})",
   "learn.l1.s1.body": "অ্যাক্টিভিটি টেবিল (ডেটা ট্যাব) খুলুন এবং নতুন কাজের সারি যোগ করুন (যেমন A9 Commissioning)।",
   "learn.l1.s1.hint": "P6 / MSP টিপস: অ্যাক্টিভিটি হলো আপনার WBS-এর কাজের অংশ। ডেটায় + যোগ করুন বা দেখান চাপুন।",

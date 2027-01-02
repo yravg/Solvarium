@@ -88,6 +88,7 @@
   "learn.btn_start": "بدء الدرس",
   "learn.filter_all": "الكل ({n})",
   "learn.filter_done": "مكتمل ({n})",
+  "learn.aria_filter": "تصفية الدروس التطبيقية",
   "learn.filter_todo": "قيد الإنجاز ({n})",
   "learn.l1.s1.body": "افتح جدول الأنشطة (تبويب البيانات) وأضف صف نشاط جديد (مثل A9 Commissioning).",
   "learn.l1.s1.hint": "نصيحة P6 / MSP: الأنشطة هي بنود العمل في WBS. انقر + إضافة في البيانات أو استخدم أرني.",

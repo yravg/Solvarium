@@ -88,6 +88,7 @@
   "learn.btn_start": "开始练习",
   "learn.filter_all": "全部 ({n})",
   "learn.filter_done": "已完成 ({n})",
+  "learn.aria_filter": "筛选实操练习课",
   "learn.filter_todo": "待完成 ({n})",
   "learn.l1.s1.body": "打开作业表（数据选项卡）并在练习计划中添加新作业行（如 A9 Commissioning）。",
   "learn.l1.s1.hint": "P6 / MSP 提示：作业是 WBS 中的工作项。在数据页点击 + 添加作业，或点击“演示一下”。",

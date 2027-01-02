@@ -976,4 +976,29 @@ test('practice-lesson card CTAs qualify their accessible name with the lesson ti
   }
 });
 
+// UX-012 follow-up: the filter group used a hardcoded English aria-label while every other user-facing
+// string goes through the locale tables, so the ten draft locales announced the group in English.
+test('the practice-lesson filter group announces its name from the locale table in all 12 locales', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const src = rd('workspace/windows/F221Window.tsx');
+  assert.ok(src.includes("aria-label={lt('learn.aria_filter')}"),
+    'the filter group must announce its name from the locale table, never a hardcoded word');
+  assert.ok(!src.includes('aria-label="Filter'),
+    'no raw English group name may remain in the source');
+  // the key exists with its own translated row in all twelve tables, slots and glossary terms untouched
+  for (const loc of ['en', 'id', 'zh-CN', 'ja', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'ur']) {
+    let v;
+    if (loc === 'en' || loc === 'id') {
+      v = JSON.parse(rd('i18n/ws/learn.json'))[loc]['learn.aria_filter'];
+    } else {
+      v = JSON.parse(rd('i18n/' + loc + '.json'))['learn.aria_filter'];
+    }
+    assert.equal(typeof v, 'string', `${loc}: learn.aria_filter must be present`);
+    assert.ok(String(v).trim(), `${loc}: learn.aria_filter must not be empty`);
+    if (loc !== 'en') {
+      assert.notStrictEqual(v, 'Filter practice lessons', `${loc}: the group name needs its own translation`);
+    }
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

@@ -93,7 +93,8 @@ export default function F221Window({ api, props }: F221WindowProps) {
         </div>
       </header>
 
-      <div className="f221-filters" role="group" aria-label="Filter practice lessons">
+      {/* The group label goes through the locale table like every other user-facing string. */}
+      <div className="f221-filters" role="group" aria-label={lt('learn.aria_filter')}>
         {([
           ['all', lt('learn.filter_all', { n: summary.total })],
           ['todo', lt('learn.filter_todo', { n: todoCount })],

@@ -88,6 +88,7 @@
   "learn.btn_start": "Iniciar lição",
   "learn.filter_all": "Todas ({n})",
   "learn.filter_done": "Concluídas ({n})",
+  "learn.aria_filter": "Filtrar lições práticas",
   "learn.filter_todo": "A fazer ({n})",
   "learn.l1.s1.body": "Abra a tabela de atividades (aba Dados) e adicione uma nova linha (ex. A9 Commissioning).",
   "learn.l1.s1.hint": "Dica P6 / MSP: atividades são os itens de trabalho da WBS. Clique em + Adicionar ou use Mostrar.",

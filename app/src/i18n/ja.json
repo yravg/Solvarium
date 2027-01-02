@@ -88,6 +88,7 @@
   "learn.btn_start": "レッスン開始",
   "learn.filter_all": "すべて ({n})",
   "learn.filter_done": "完了 ({n})",
+  "learn.aria_filter": "実践レッスンを絞り込む",
   "learn.filter_todo": "未完了 ({n})",
   "learn.l1.s1.body": "アクティビティ表（データタブ）を開き、新しい作業行（例：A9 Commissioning）を追加します。",
   "learn.l1.s1.hint": "P6 / MSP ヒント：アクティビティは WBS 内の作業項目です。データの + 追加ボタンか「お手本を見る」を使えます。",

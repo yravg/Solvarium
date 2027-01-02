@@ -88,6 +88,7 @@
   "learn.btn_start": "سبق شروع کریں",
   "learn.filter_all": "تمام ({n})",
   "learn.filter_done": "مکمل ({n})",
+  "learn.aria_filter": "عملی اسباق چھانٹیں",
   "learn.filter_todo": "باقی ({n})",
   "learn.l1.s1.body": "سرگرمی جدول (ڈیٹا ٹیب) کھولیں اور مشقی شیڈول میں نئی سرگرمی شامل کریں (مثلاً A9 Commissioning)۔",
   "learn.l1.s1.hint": "P6 / MSP ٹپ: سرگرمیاں آپ کے WBS کے کام ہیں۔ ڈیٹا میں + شامل کریں یا مجھے دکھائیں استعمال کریں۔",

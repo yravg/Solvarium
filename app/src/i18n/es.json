@@ -88,6 +88,7 @@
   "learn.btn_start": "Iniciar lección",
   "learn.filter_all": "Todas ({n})",
   "learn.filter_done": "Completadas ({n})",
+  "learn.aria_filter": "Filtrar lecciones prácticas",
   "learn.filter_todo": "Pendientes ({n})",
   "learn.l1.s1.body": "Abra la tabla de actividades (pestaña Datos) y añada una fila nueva (ej. A9 Commissioning).",
   "learn.l1.s1.hint": "Consejo P6 / MSP: las actividades son elementos de su WBS. Pulse + Añadir en Datos o use Muéstrame.",
