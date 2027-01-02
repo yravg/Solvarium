@@ -1001,4 +1001,42 @@ test('the practice-lesson filter group announces its name from the locale table 
   }
 });
 
+// UX-012 family on the Benchmark screen (F212): up to twenty-three seats announced one bare generic
+// name ("Run suite"), and two "Run all suites" seats shared a name on the same screen, so keyboard and
+// screen-reader users could not tell the cards apart. Every run seat now composes its context word into
+// the announced name; the visible labels stay plain.
+test('the benchmark run seats announce the suite they run, never one bare generic name', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const f212 = rd('workspace/windows/F212Window.tsx');
+  // each suite card's run seat composes the suite name into both the announced name and the tooltip
+  assert.ok(f212.includes("aria-label={tr('ws.bench.run_suite') + ': ' + (meta as any).name}"),
+    'the per-card run seat must compose the suite name into aria-label');
+  assert.ok(f212.includes("title={tr('ws.bench.run_suite') + ': ' + (meta as any).name}"),
+    'the per-card run seat must compose the suite name into title');
+  // the ScaleArena quick-run seat composes the panel title, unique against every card name
+  assert.ok(f212.includes("aria-label={tr('ws.bench.run_suite') + ': ' + tr('ws.bench.scale_title')}"),
+    'the ScaleArena quick-run seat must compose the panel title into its announced name');
+  assert.ok(f212.includes("title={tr('ws.bench.run_suite') + ': ' + tr('ws.bench.scale_title')}"),
+    'the ScaleArena quick-run seat must compose the panel title into its tooltip');
+  // the visible labels stay plain translation calls: qualification lives in the accessible name only
+  assert.ok(f212.includes('{tr(\'ws.bench.run_suite\')}\n                </button>') ||
+    /\{tr\('ws\.bench\.run_suite'\)\}\s*<\/button>/.test(f212),
+    'the visible card label stays the plain base word');
+  // the embedded solver-plugin panel qualifies its run-all seat with the selected solver, so the two
+  // "Run all suites" seats on one screen never collide
+  const panel = rd('views/SolverPluginPanel.tsx');
+  assert.ok(panel.includes("aria-label={tr('ws.bench.run_all') + ': ' + (selectedPlugin ? selectedPlugin.name : '')}"),
+    'the plugin-panel run-all seat must qualify with the selected solver name in aria-label');
+  assert.ok(panel.includes("title={tr('ws.bench.run_all') + ': ' + (selectedPlugin ? selectedPlugin.name : '')}"),
+    'the plugin-panel run-all seat must qualify with the selected solver name in title');
+  // both base words resolve from the locale tables in the shipped blocks, so no raw key can leak
+  const bench = JSON.parse(rd('i18n/ws/benchmark.json'));
+  for (const loc of ['en', 'id']) {
+    const t = (loc, k) => ((bench[loc] || {})[k]) || '';
+    assert.ok(t(loc, 'ws.bench.run_suite'), `${loc}: ws.bench.run_suite must resolve`);
+    assert.ok(t(loc, 'ws.bench.run_all'), `${loc}: ws.bench.run_all must resolve`);
+    assert.ok(t(loc, 'ws.bench.scale_title'), `${loc}: ws.bench.scale_title must resolve`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

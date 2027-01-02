@@ -314,6 +314,8 @@ export default function F212Window() {
                   className="bench-btn"
                   data-testid={'bench-run-' + sid}
                   disabled={running}
+                  aria-label={tr('ws.bench.run_suite') + ': ' + (meta as any).name}
+                  title={tr('ws.bench.run_suite') + ': ' + (meta as any).name}
                   onClick={() => executeSuites([sid])}
                 >
                   {tr('ws.bench.run_suite')}
@@ -335,6 +337,8 @@ export default function F212Window() {
             className="bench-btn"
             data-testid="bench-run-slv-scale-quick"
             disabled={running}
+            aria-label={tr('ws.bench.run_suite') + ': ' + tr('ws.bench.scale_title')}
+            title={tr('ws.bench.run_suite') + ': ' + tr('ws.bench.scale_title')}
             onClick={() => executeSuites(['slv-scale'])}
           >
             {tr('ws.bench.run_suite')}

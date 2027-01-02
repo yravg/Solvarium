@@ -278,6 +278,8 @@ export default function SolverPluginPanel() {
             className="bench-btn"
             data-testid="solver-plugin-run-all"
             disabled={running || !validation.ok}
+            aria-label={tr('ws.bench.run_all') + ': ' + (selectedPlugin ? selectedPlugin.name : '')}
+            title={tr('ws.bench.run_all') + ': ' + (selectedPlugin ? selectedPlugin.name : '')}
             onClick={() => { void handleRunAll(); }}
           >
             {tr('ws.bench.run_all')}
