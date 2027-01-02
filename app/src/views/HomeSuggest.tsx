@@ -27,7 +27,7 @@ interface SuggestItem {
 export interface HomeSuggestProps {
   app: {
     project?: { name?: string } | null;
-    state: { customKind?: string; sub?: Record<string, unknown> };
+    state: { customKind?: string; customName?: string; sub?: Record<string, unknown> };
     setState: (fn: (st: { sub?: Record<string, unknown> }) => Record<string, unknown>, cb?: () => void) => void;
   };
   v: {
@@ -46,6 +46,9 @@ export default function HomeSuggest({ app, v, ask, open }: HomeSuggestProps) {
   const [fold, setFold] = useState(readFold);
   const wait = v.importPreview && v.importPreview.project ? v.importPreview : null;
   const project = wait ? wait.project : open ? app.project : null;
+  // the sub-line names the file's OWN format (extension truth), never the parser-family label an internal
+  // workbook conversion stamped: a *.csv upload says CSV here whatever the reader reported.
+  const fileWord = S.announcedKind(wait ? wait.kind : app.state.customKind, wait ? String(wait.name || '') : String(app.state.customName || ''));
   const f = S.facts(project, wait ? wait.kind : app.state.customKind) as { kind?: string; activities: number };
   const s = S.suggest(f) as { ask: SuggestItem[]; open: SuggestItem[] };
   if (!s.ask.length && !s.open.length) return null;
@@ -67,7 +70,7 @@ export default function HomeSuggest({ app, v, ask, open }: HomeSuggestProps) {
       <aside className="home-sug" aria-label={tr('ws.home.sg_region')} data-testid="home-suggest" data-folded={fold ? '1' : undefined}>
         <div className="home-sug-h">
           <span className="home-sug-t"><b title={name}>{tr('ws.home.sg_title', { name })}</b>
-            <small>{f.kind ? tr('ws.home.sg_sub', { kind: f.kind, n: f.activities }) : tr('ws.home.sg_sub_nokind', { n: f.activities })}</small></span>
+            <small>{f.kind ? tr('ws.home.sg_sub', { kind: fileWord || f.kind, n: f.activities }) : tr('ws.home.sg_sub_nokind', { n: f.activities })}</small></span>
           <button type="button" className="home-imp-x" aria-expanded={!fold} aria-label={tr(fold ? 'ws.home.sg_unfold' : 'ws.home.sg_fold')} title={tr(fold ? 'ws.home.sg_unfold' : 'ws.home.sg_fold')}
             data-testid="home-sug-fold" onClick={flip}><G n={fold ? 'chevd' : 'chevu'} s={14} /></button>
         </div>

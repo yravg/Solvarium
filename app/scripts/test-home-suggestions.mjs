@@ -58,5 +58,19 @@ const view = src('views/HomeSuggest.tsx');
 ok(view.includes("tr('ws.home.sg_sub'") && view.includes("tr('ws.home.sg_sub_nokind'"), 'HomeSuggest renders both sub-line variants through tr()');
 ok(!/Suggested for a /.test(view), 'no hard-coded suggestion sentence survives in the component');
 
+// ---- UX-KIND regression guard: the announced format word is the file's OWN extension truth, so a *.csv upload can
+// never be described as an XLSX file (the reader family label the internal workbook conversion stamps stays internal)
+eq(S.announcedKind('XLSX', 'c69-good.csv'), 'CSV', 'a .csv file announces CSV even when the reader reported the XLSX family');
+eq(S.announcedKind('XLSX', 'BUDGET.CSV'), 'CSV', 'the extension rule is case-insensitive on both sides');
+eq(S.announcedKind('CSV', 'plan.csv'), 'CSV', 'a direct CSV read keeps its own word');
+eq(S.announcedKind('XLSX', 'book.xlsm'), 'XLSX', 'a real workbook keeps the reader word');
+eq(S.announcedKind('XER', 'plan.xer'), 'XER', 'an XER keeps its word');
+eq(S.announcedKind('XLSX', ''), 'XLSX', 'with no file name the reader word stands');
+ok(S.announcedKind(null, 'a.csv') === null, 'no kind means no word (the nokind variant owns that line)');
+ok(/S\.announcedKind\(wait \? wait\.kind : app\.state\.customKind/.test(view), 'the dock composes the sub-line word through announcedKind()');
+ok(/kind: fileWord \|\| f\.kind/.test(view), 'the rendered template takes the qualified word, falling back to the reader word');
+const logic = src('workspace/logic/homeSuggest.ts');
+ok(/export function announcedKind\(/.test(logic), 'announcedKind is a pure exported helper of the suggest core');
+
 console.log(fails ? '\n' + fails + ' failure(s)' : '\nAll suggestion-dock string checks passed');
 process.exit(fails ? 1 : 0);

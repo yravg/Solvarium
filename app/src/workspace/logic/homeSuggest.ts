@@ -51,6 +51,15 @@ export function facts(
   };
 }
 
+// The word surfaces speak about the file's OWN format (house rule, same as the newschedule seam WF-T21): identity by
+// extension, never the parser-family label an internal workbook conversion stamped. A file named *.csv always announces
+// CSV, whatever reader family converted its rows.
+export function announcedKind(kind?: string | null, fileName?: string | null): string | null {
+  if (!kind) return null;
+  const k = String(kind).toUpperCase();
+  return /\.csv$/i.test(String(fileName || '')) ? 'CSV' : k;
+}
+
 export function suggest(f: Partial<HomeSuggestFacts> | null | undefined): HomeSuggestResult {
   if (!f || !((f.activities || 0) > 0)) return { ask: [], open: [] };
   const ask: HomeSuggestItem[] = [
