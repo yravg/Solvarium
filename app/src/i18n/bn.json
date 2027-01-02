@@ -3487,5 +3487,19 @@
   "ws.opts.ef_standard": "স্ট্যান্ডার্ড",
   "ws.opts.ef_deep": "গভীর",
   "ws.opts.time_only_note": "ARCL ডোমেইন ডেটাসেট শুধু সময়-লক্ষ্যের জন্য",
-  "ws.opts.auto_note": "ফাঁকা = স্বয়ংক্রিয় বাজেট। নিয়ম এখনই পরিকল্পনা পুনর্বিন্যাস করে; বাকি পরিবর্তন পরবর্তী Optimize রানে প্রযোজ্য হবে।"
+  "ws.opts.auto_note": "ফাঁকা = স্বয়ংক্রিয় বাজেট। নিয়ম এখনই পরিকল্পনা পুনর্বিন্যাস করে; বাকি পরিবর্তন পরবর্তী Optimize রানে প্রযোজ্য হবে।",
+  "import.panel_summary": "ইমপোর্ট সারসংক্ষেপ",
+  "import.panel_failed": "ইমপোর্ট ব্যর্থ",
+  "import.close_panel": "বন্ধ",
+  "import.err_default": "এই ফাইলটি ইমপোর্ট করা যায়নি",
+  "import.sec_what_to_do": "যা করতে হবে",
+  "import.sec_changes": "যা পরিবর্তন বা বাদ দেওয়া হয়েছে · {n}",
+  "import.more_in_log": "… +{n} আরও ইমপোর্ট লগে",
+  "import.action_hint": "ফাইলটি পুনরায় ইমপোর্ট করে; ইমপোর্টের পরের সম্পাদনাগুলো বাতিল হয়",
+  "import.sec_warnings": "সতর্কতা ও প্রস্তাবিত সংশোধন · {n}",
+  "import.fix_prefix": "প্রস্তাবিত সংশোধন:",
+  "import.no_warnings_line": "কোনো সতর্কতা নেই — সব সময়সূচি তথ্য পরিষ্কারভাবে ইমপোর্ট হয়েছে।",
+  "import.open_gantt": "Gantt-এ খুলুন",
+  "import.try_another": "অন্য ফাইল চেষ্টা করুন",
+  "import.log_download": ".txt ডাউনলোড"
 }

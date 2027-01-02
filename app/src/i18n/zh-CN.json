@@ -3487,5 +3487,19 @@
   "ws.opts.ef_standard": "标准",
   "ws.opts.ef_deep": "深度",
   "ws.opts.time_only_note": "ARCL 领域数据集仅支持时间目标",
-  "ws.opts.auto_note": "留空 = 自动预算。规则会立即重新排序计划；其他更改将在下次 Optimize 运行时适用。"
+  "ws.opts.auto_note": "留空 = 自动预算。规则会立即重新排序计划；其他更改将在下次 Optimize 运行时适用。",
+  "import.panel_summary": "导入摘要",
+  "import.panel_failed": "导入失败",
+  "import.close_panel": "关闭",
+  "import.err_default": "无法导入此文件",
+  "import.sec_what_to_do": "处理步骤",
+  "import.sec_changes": "变更或跳过的内容 · {n}",
+  "import.more_in_log": "… 导入日志中还有 {n} 条",
+  "import.action_hint": "重新导入该文件；自导入以来的编辑将被丢弃",
+  "import.sec_warnings": "警告与建议的修复 · {n}",
+  "import.fix_prefix": "建议的修复：",
+  "import.no_warnings_line": "没有警告——所有进度数据均已顺利导入。",
+  "import.open_gantt": "在 Gantt 中打开",
+  "import.try_another": "尝试另一个文件",
+  "import.log_download": "下载 .txt"
 }

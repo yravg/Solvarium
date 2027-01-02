@@ -3487,5 +3487,19 @@
   "ws.opts.ef_standard": "Padrão",
   "ws.opts.ef_deep": "Intenso",
   "ws.opts.time_only_note": "Os conjuntos de dados do domínio ARCL são apenas de objetivo temporal",
-  "ws.opts.auto_note": "Vazio = orçamento automático. A regra reordena o plano agora; as demais alterações são aplicadas na próxima execução do Optimize."
+  "ws.opts.auto_note": "Vazio = orçamento automático. A regra reordena o plano agora; as demais alterações são aplicadas na próxima execução do Optimize.",
+  "import.panel_summary": "Resumo da importação",
+  "import.panel_failed": "Falha na importação",
+  "import.close_panel": "Fechar",
+  "import.err_default": "Não foi possível importar este arquivo",
+  "import.sec_what_to_do": "O que fazer",
+  "import.sec_changes": "O que mudou ou foi ignorado · {n}",
+  "import.more_in_log": "… mais {n} no registro de importação",
+  "import.action_hint": "Reimporta o arquivo; edições desde a importação são descartadas",
+  "import.sec_warnings": "Avisos e correções sugeridas · {n}",
+  "import.fix_prefix": "Correção sugerida:",
+  "import.no_warnings_line": "Nenhum aviso — todos os dados do cronograma foram importados com sucesso.",
+  "import.open_gantt": "Abrir no Gantt",
+  "import.try_another": "Experimentar outro arquivo",
+  "import.log_download": "Baixar .txt"
 }

@@ -4536,5 +4536,19 @@
   "validation.open_in_gantt": "Open {id} in the Gantt",
   "validation.status_Blocked": "Blocked",
   "validation.status_Pass": "Pass",
-  "validation.status_Warning": "Warning"
+  "validation.status_Warning": "Warning",
+  "import.panel_summary": "Import summary",
+  "import.panel_failed": "Import failed",
+  "import.close_panel": "Close",
+  "import.err_default": "Could not import this file",
+  "import.sec_what_to_do": "What to do",
+  "import.sec_changes": "What changed or was skipped · {n}",
+  "import.more_in_log": "… +{n} more in import log",
+  "import.action_hint": "Re-imports the file; edits since import are dropped",
+  "import.sec_warnings": "Warnings & suggested fixes · {n}",
+  "import.fix_prefix": "Suggested fix:",
+  "import.no_warnings_line": "No warnings — all schedule data imported cleanly.",
+  "import.open_gantt": "Open in Gantt",
+  "import.try_another": "Try another file",
+  "import.log_download": "Download .txt"
 }

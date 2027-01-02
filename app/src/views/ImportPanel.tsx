@@ -80,23 +80,23 @@ export default function ImportPanel({ s, onClose, onOpenGantt, onTryAnother, onA
   };
 
   return (
-    <div className="import-panel" data-testid="import-panel" role={isError ? 'alert' : 'region'} aria-label={isError ? 'Import failed' : 'Import summary'}>
+    <div className="import-panel" data-testid="import-panel" role={isError ? 'alert' : 'region'} aria-label={tr(isError ? 'import.panel_failed' : 'import.panel_summary')}>
       <div className="imp-head">
         <span className={isError ? 'imp-badge err' : 'imp-badge'} data-testid="import-panel-badge">{isError ? 'ERROR' : s.kind}</span>
         <span className="imp-name" title={s.name}>{s.name}</span>
         {!isError ? <HelpDot to={(GUIDE[s.kind] || 'import-xer') + '#panel'} /> : null}
         {!isError ? <ImportTemplatesMenu project={project} /> : null}
         {s.parseMs ? <span className="imp-ms">{s.parseMs} ms</span> : null}
-        <button type="button" className="imp-close" onClick={onClose} title="Close" aria-label="Close" data-testid="import-panel-close">×</button>
+        <button type="button" className="imp-close" onClick={onClose} title={tr('import.close_panel')} aria-label={tr('import.close_panel')} data-testid="import-panel-close">×</button>
       </div>
 
       {isError ? (
         <div className="imp-err-box" data-testid="import-error-view">
-          <div className="imp-err-head" data-testid="import-error-headline">{s.headline || 'Could not import this file'}</div>
+          <div className="imp-err-head" data-testid="import-error-headline">{s.headline || tr('import.err_default')}</div>
           <div className="imp-err-prob" data-testid="import-error-problem">{s.problem}</div>
           {Array.isArray(s.whatToDo) && s.whatToDo.length ? (
             <div>
-              <div className="imp-sec-title err">What to do</div>
+              <div className="imp-sec-title err">{tr('import.sec_what_to_do')}</div>
               <ol className="imp-steps" data-testid="import-error-steps">
                 {s.whatToDo.map((step, i) => <li key={i}>{step}</li>)}
               </ol>
@@ -122,7 +122,7 @@ export default function ImportPanel({ s, onClose, onOpenGantt, onTryAnother, onA
 
           {changes.length ? (
             <div className="imp-sec" data-testid="import-changes">
-              <div className="imp-sec-title">What changed or was skipped · {changes.length}</div>
+              <div className="imp-sec-title">{tr('import.sec_changes', { n: changes.length })}</div>
               <div className="imp-list">
                 {changes.slice(0, 12).map((c, i) => (
                   <div key={i} className="imp-item">
@@ -130,14 +130,14 @@ export default function ImportPanel({ s, onClose, onOpenGantt, onTryAnother, onA
                     <div className="imp-item-sub">{c.why}</div>
                   </div>
                 ))}
-                {changes.length > 12 ? <div className="imp-item-sub">… +{changes.length - 12} more in import log</div> : null}
+                {changes.length > 12 ? <div className="imp-item-sub">{tr('import.more_in_log', { n: changes.length - 12 })}</div> : null}
               </div>
             </div>
           ) : null}
 
           {s.action && onAction ? (
             <div className="imp-sec">
-              <button type="button" className="imp-btn" onClick={onAction} data-testid="import-action" title={s.actionTitle || 'Re-imports the file; edits since import are dropped'}>{s.action}</button>
+              <button type="button" className="imp-btn" onClick={onAction} data-testid="import-action" title={s.actionTitle || tr('import.action_hint')}>{s.action}</button>
             </div>
           ) : null}
 
@@ -150,20 +150,20 @@ export default function ImportPanel({ s, onClose, onOpenGantt, onTryAnother, onA
 
           {warningItems.length ? (
             <div className="imp-sec" data-testid="import-warnings">
-              <div className="imp-sec-title warn">Warnings &amp; suggested fixes · {warningItems.length}</div>
+              <div className="imp-sec-title warn">{tr('import.sec_warnings', { n: warningItems.length })}</div>
               <div className="imp-list">
                 {warningItems.slice(0, 25).map((w, i) => (
                   <div key={i} className="imp-item">
                     <div>· {w.message}</div>
-                    {w.fix ? <div className="imp-fix">Suggested fix: {w.fix}</div> : null}
+                    {w.fix ? <div className="imp-fix">{tr('import.fix_prefix')} {w.fix}</div> : null}
                   </div>
                 ))}
-                {warningItems.length > 25 ? <div className="imp-item-sub">… +{warningItems.length - 25} more in import log</div> : null}
+                {warningItems.length > 25 ? <div className="imp-item-sub">{tr('import.more_in_log', { n: warningItems.length - 25 })}</div> : null}
               </div>
             </div>
           ) : (
             <div className="imp-sec">
-              <div className="imp-item-sub" data-testid="import-no-warnings">No warnings — all schedule data imported cleanly.</div>
+              <div className="imp-item-sub" data-testid="import-no-warnings">{tr('import.no_warnings_line')}</div>
             </div>
           )}
         </>
@@ -171,10 +171,10 @@ export default function ImportPanel({ s, onClose, onOpenGantt, onTryAnother, onA
 
       <div className="imp-actions">
         {!isError && onOpenGantt ? (
-          <button type="button" className="imp-btn primary" onClick={onOpenGantt} data-testid="import-open-gantt">Open in Gantt</button>
+          <button type="button" className="imp-btn primary" onClick={onOpenGantt} data-testid="import-open-gantt">{tr('import.open_gantt')}</button>
         ) : null}
         {isError && onTryAnother ? (
-          <button type="button" className="imp-btn primary" onClick={onTryAnother} data-testid="import-try-another">Try another file</button>
+          <button type="button" className="imp-btn primary" onClick={onTryAnother} data-testid="import-try-another">{tr('import.try_another')}</button>
         ) : null}
         <button type="button" className="imp-btn" onClick={() => setLogOpen(o => !o)} aria-expanded={logOpen} data-testid="import-view-log">
           {logOpen ? tr('ws.ph.imp_hide_log') : tr('ws.ph.imp_view_log')}
@@ -190,7 +190,7 @@ export default function ImportPanel({ s, onClose, onOpenGantt, onTryAnother, onA
             <span className="imp-sec-title" style={{ margin: 0 }}>{tr('ws.ph.imp_log_title')}</span>
             <span style={{ display: 'flex', gap: 6 }}>
               <button type="button" className="imp-btn" onClick={onCopyLog} data-testid="import-log-copy">{copied ? tr('ws.ph.imp_copied') : tr('ws.ph.imp_copy')}</button>
-              <button type="button" className="imp-btn" onClick={onDownloadLog} data-testid="import-log-download">Download .txt</button>
+              <button type="button" className="imp-btn" onClick={onDownloadLog} data-testid="import-log-download">{tr('import.log_download')}</button>
             </span>
           </div>
           <pre data-testid="import-log-text">{logText}</pre>

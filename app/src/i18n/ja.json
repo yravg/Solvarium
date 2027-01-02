@@ -3487,5 +3487,19 @@
   "ws.opts.ef_standard": "標準",
   "ws.opts.ef_deep": "ディープ",
   "ws.opts.time_only_note": "ARCLドメインのデータセットは時間目的専用です",
-  "ws.opts.auto_note": "空欄＝自動予算。ルールは今すぐ計画を並べ替えますが、その他の変更は次のOptimize実行時に適用されます。"
+  "ws.opts.auto_note": "空欄＝自動予算。ルールは今すぐ計画を並べ替えますが、その他の変更は次のOptimize実行時に適用されます。",
+  "import.panel_summary": "インポートの概要",
+  "import.panel_failed": "インポートに失敗しました",
+  "import.close_panel": "閉じる",
+  "import.err_default": "このファイルをインポートできませんでした",
+  "import.sec_what_to_do": "対処方法",
+  "import.sec_changes": "変更またはスキップされた内容 · {n}",
+  "import.more_in_log": "…ほか {n} 件はインポートログに記載",
+  "import.action_hint": "ファイルを再インポートします。インポート以降の編集は破棄されます",
+  "import.sec_warnings": "警告と提案された修正 · {n}",
+  "import.fix_prefix": "提案される修正:",
+  "import.no_warnings_line": "警告はありません — すべてのスケジュールデータが正常にインポートされました。",
+  "import.open_gantt": "Gantt で開く",
+  "import.try_another": "別のファイルを試す",
+  "import.log_download": ".txt をダウンロード"
 }

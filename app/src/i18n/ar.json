@@ -3487,5 +3487,19 @@
   "ws.opts.ef_standard": "قياسي",
   "ws.opts.ef_deep": "عميق",
   "ws.opts.time_only_note": "مجموعات بيانات نطاق ARCL مخصصة للهدف الزمني فقط",
-  "ws.opts.auto_note": "الحقل الفارغ = ميزانية تلقائية. تعيد القاعدة ترتيب الخطة الآن؛ وتُطبَّق التغييرات الأخرى في تشغيل Optimize التالي."
+  "ws.opts.auto_note": "الحقل الفارغ = ميزانية تلقائية. تعيد القاعدة ترتيب الخطة الآن؛ وتُطبَّق التغييرات الأخرى في تشغيل Optimize التالي.",
+  "import.panel_summary": "ملخص الاستيراد",
+  "import.panel_failed": "فشل الاستيراد",
+  "import.close_panel": "إغلاق",
+  "import.err_default": "تعذّر استيراد هذا الملف",
+  "import.sec_what_to_do": "ما الذي يجب فعله",
+  "import.sec_changes": "ما تغيّر أو تم تجاوزه · {n}",
+  "import.more_in_log": "… +{n} أخرى في سجل الاستيراد",
+  "import.action_hint": "يعيد استيراد الملف؛ تُحذف أي تعديلات منذ الاستيراد",
+  "import.sec_warnings": "تحذيرات وإصلاحات مقترحة · {n}",
+  "import.fix_prefix": "الإصلاح المقترح:",
+  "import.no_warnings_line": "لا توجد تحذيرات — جميع بيانات الجدول مستوردة بشكل نظيف.",
+  "import.open_gantt": "فتح في Gantt",
+  "import.try_another": "جرّب ملفًا آخر",
+  "import.log_download": "تنزيل .txt"
 }

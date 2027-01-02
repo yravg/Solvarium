@@ -3487,5 +3487,19 @@
   "ws.opts.ef_standard": "Standard",
   "ws.opts.ef_deep": "Intense",
   "ws.opts.time_only_note": "Les jeux de données du domaine ARCL sont uniquement à objectif temporel",
-  "ws.opts.auto_note": "Vide = budget automatique. La règle réordonne le plan maintenant ; les autres changements s'appliquent à la prochaine exécution d'Optimize."
+  "ws.opts.auto_note": "Vide = budget automatique. La règle réordonne le plan maintenant ; les autres changements s'appliquent à la prochaine exécution d'Optimize.",
+  "import.panel_summary": "Résumé de l’import",
+  "import.panel_failed": "Échec de l’import",
+  "import.close_panel": "Fermer",
+  "import.err_default": "Impossible d’importer ce fichier",
+  "import.sec_what_to_do": "À faire",
+  "import.sec_changes": "Ce qui a changé ou a été ignoré · {n}",
+  "import.more_in_log": "… +{n} de plus dans le journal d’import",
+  "import.action_hint": "Réimporte le fichier ; les modifications depuis l’import sont perdues",
+  "import.sec_warnings": "Avertissements & corrections suggérées · {n}",
+  "import.fix_prefix": "Correction suggérée :",
+  "import.no_warnings_line": "Aucun avertissement — toutes les données du planning ont été importées proprement.",
+  "import.open_gantt": "Ouvrir dans Gantt",
+  "import.try_another": "Essayer un autre fichier",
+  "import.log_download": "Télécharger .txt"
 }

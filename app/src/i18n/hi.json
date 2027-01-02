@@ -3487,5 +3487,19 @@
   "ws.opts.ef_standard": "मानक",
   "ws.opts.ef_deep": "गहन",
   "ws.opts.time_only_note": "ARCL डोमेन डेटासेट केवल समय-उद्देश्य वाले हैं",
-  "ws.opts.auto_note": "रिक्त = स्वतः बजट। नियम अभी योजना पुनर्व्यवस्थित करता है; बाकी बदलाव अगले Optimize रन पर लागू होंगे।"
+  "ws.opts.auto_note": "रिक्त = स्वतः बजट। नियम अभी योजना पुनर्व्यवस्थित करता है; बाकी बदलाव अगले Optimize रन पर लागू होंगे।",
+  "import.panel_summary": "आयात सारांश",
+  "import.panel_failed": "आयात विफल",
+  "import.close_panel": "बंद करें",
+  "import.err_default": "यह फ़ाइल आयात नहीं हो सकी",
+  "import.sec_what_to_do": "क्या करें",
+  "import.sec_changes": "क्या बदला या छोड़ा गया · {n}",
+  "import.more_in_log": "… आयात लॉग में +{n} और",
+  "import.action_hint": "फ़ाइल को फिर से आयात करता है; आयात के बाद के संपादनों को छोड़ दिया जाता है",
+  "import.sec_warnings": "चेतावनियाँ और सुझाए गए सुधार · {n}",
+  "import.fix_prefix": "सुझाया गया सुधार:",
+  "import.no_warnings_line": "कोई चेतावनी नहीं — सभी शेड्यूल डेटा साफ़ ढंग से आयात हुआ।",
+  "import.open_gantt": "Gantt में खोलें",
+  "import.try_another": "कोई अन्य फ़ाइल आज़माएँ",
+  "import.log_download": ".txt डाउनलोड"
 }

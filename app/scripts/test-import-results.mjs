@@ -10,6 +10,7 @@ import {
   buildImportLogText,
   buildImportErrorSummary,
 } from '../src/io/importSummary.ts';
+import { LOCALES } from '../src/i18n/index.ts';
 
 let passed = 0;
 function test(name, fn) {
@@ -363,6 +364,28 @@ test('Spider .sprj clean, missing calendars, and broken variants produce clear r
   try { readSchedule(new Uint8Array(0).buffer, 'empty.sprj'); } catch (e) { errEmpty = e.message; }
   assert.ok(errEmpty);
   assert.match(buildImportErrorSummary('empty.sprj', errEmpty).headline, /empty/i);
+});
+
+// IMP-LOC-01: every results-panel label resolves from the locale table in all twelve locales,
+// and the component source carries no hardcoded English seat names to fall back on.
+test('the results panel announces and labels every seat from the locale table', () => {
+  const KEYS = ['import.panel_summary', 'import.panel_failed', 'import.close_panel', 'import.err_default', 'import.sec_what_to_do', 'import.sec_changes', 'import.more_in_log', 'import.action_hint', 'import.sec_warnings', 'import.fix_prefix', 'import.no_warnings_line', 'import.open_gantt', 'import.try_another', 'import.log_download'];
+  const slots = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
+  const en = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../src/i18n/en.json'), 'utf8'));
+  // every shipped locale table on disk (reviewed en/id + the ten machine drafts) carries the rows with matching slots
+  for (const { code } of LOCALES) {
+    const t = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, `../src/i18n/${code}.json`), 'utf8'));
+    for (const k of KEYS) {
+      assert.ok(typeof t[k] === 'string' && t[k].trim(), `${code}:${k} missing row`);
+      assert.equal(slots(t[k]), slots(en[k]), `${code}:${k} slot drift vs en`);
+    }
+  }
+  // source pin: no hardcoded seat names may return to ImportPanel.tsx
+  const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/views/ImportPanel.tsx'), 'utf8');
+  for (const lit of ['Import summary', 'Import failed', 'Could not import this file', 'What to do', 'Warnings &amp; suggested fixes', 'No warnings — all schedule data imported cleanly.', 'Open in Gantt', 'Try another file', 'Download .txt']) {
+    assert.ok(!src.includes(`"${lit}"`) && !src.includes(`>${lit}<`), `hardcoded literal returned: ${lit}`);
+  }
+  assert.ok(!/aria-label="Close"|title="Close"/.test(src), 'hardcoded Close label returned');
 });
 
 console.log(`\ntest-import-results: ${passed} passed, 0 failed`);

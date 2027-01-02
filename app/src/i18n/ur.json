@@ -3487,5 +3487,19 @@
   "ws.opts.ef_standard": "معیاری",
   "ws.opts.ef_deep": "گہرا",
   "ws.opts.time_only_note": "ARCL ڈومین ڈیٹا سیٹس صرف وقتی مقصد کے لیے ہیں",
-  "ws.opts.auto_note": "خالی = خودکار بجٹ۔ قاعدہ ابھی منصوبہ دوبارہ ترتیب دیتا ہے؛ باقی تبدیلیاں اگلے Optimize رن پر لاگو ہوں گی۔"
+  "ws.opts.auto_note": "خالی = خودکار بجٹ۔ قاعدہ ابھی منصوبہ دوبارہ ترتیب دیتا ہے؛ باقی تبدیلیاں اگلے Optimize رن پر لاگو ہوں گی۔",
+  "import.panel_summary": "درآمد کا خلاصہ",
+  "import.panel_failed": "درآمد ناکام",
+  "import.close_panel": "بند کریں",
+  "import.err_default": "یہ فائل درآمد نہیں ہو سکی",
+  "import.sec_what_to_do": "کیا کرنا ہے",
+  "import.sec_changes": "کیا تبدیل یا چھوڑا گیا · {n}",
+  "import.more_in_log": "… درآمد لاگ میں مزید {n}",
+  "import.action_hint": "فائل دوبارہ درآمد کرتی ہے؛ درآمد کے بعد کی ترمیمات خارج کر دی جاتی ہیں",
+  "import.sec_warnings": "انتباہات اور تجویز کردہ اصلاحات · {n}",
+  "import.fix_prefix": "تجویز کردہ اصلاح:",
+  "import.no_warnings_line": "کوئی انتباہ نہیں — تمام شیڈول ڈیٹا صاف طور پر درآمد ہوا۔",
+  "import.open_gantt": "Gantt میں کھولیں",
+  "import.try_another": "دوسری فائل آزمائیں",
+  "import.log_download": ".txt ڈاؤن لوڈ کریں"
 }

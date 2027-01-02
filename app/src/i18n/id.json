@@ -4536,5 +4536,19 @@
   "solverPlugin.copied_json": "Disalin",
   "solverPlugin.no_external": "Tidak ada plugin solver eksternal. Solver browser bawaan tetap dijalankan terhadap baseline Solvarium.",
   "solverPlugin.validation_ok": "Permintaan lolos validasi solvarium.solver.v1.",
-  "solverPlugin.plugin_off": "Plugin itu terdaftar tetapi dimatikan."
+  "solverPlugin.plugin_off": "Plugin itu terdaftar tetapi dimatikan.",
+  "import.panel_summary": "Ringkasan impor",
+  "import.panel_failed": "Impor gagal",
+  "import.close_panel": "Tutup",
+  "import.err_default": "Tidak bisa mengimpor berkas ini",
+  "import.sec_what_to_do": "Yang harus dilakukan",
+  "import.sec_changes": "Yang berubah atau dilewati · {n}",
+  "import.more_in_log": "… +{n} lagi di log impor",
+  "import.action_hint": "Impor ulang berkas; edit sejak impor dibuang",
+  "import.sec_warnings": "Peringatan & saran perbaikan · {n}",
+  "import.fix_prefix": "Saran perbaikan:",
+  "import.no_warnings_line": "Tidak ada peringatan — semua data jadwal diimpor dengan bersih.",
+  "import.open_gantt": "Buka di Gantt",
+  "import.try_another": "Coba berkas lain",
+  "import.log_download": "Unduh .txt"
 }
