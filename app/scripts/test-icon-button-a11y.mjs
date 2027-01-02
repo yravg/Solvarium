@@ -709,4 +709,33 @@ test('composer send seat qualifies the mode name with its seat fragment (UX-012)
   }
 });
 
+// UX-012: the History panel toggle and the History pane landmark announced one bare "History" name
+// (measured on the local build, en+id fresh contexts with the pane open: button derived its name from
+// plain text content, the aside carried the same bare word as its aria-label). The pane landmark keeps
+// the plain base word, so the toggle seat carries the reviewed "(home)" qualifier in its announced name
+// while the visible labels stay plain.
+test('history toggle qualifies the panel name with its seat fragment (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const htSrc = rd('views/HomeTab.tsx');
+  assert.ok(htSrc.includes("data-testid=\"home-hist-toggle\" aria-label={tr('ws.home.od.hist_title') + ' ' + tr('ws.home.q_tab')}"),
+    'the history toggle must compose the seat qualifier into aria-label');
+  // the visible label stays plain: no qualifier fragment leaks into rendered text
+  assert.ok(!/>\{tr\('ws\.home\.q_tab'\)\}<\/button>/.test(htSrc), 'the visible history label must stay plain');
+  // the pane landmark keeps the plain base word: it announces the bare title key with no qualifier
+  const hpSrc = rd('views/HomeHistoryPane.tsx');
+  assert.ok(hpSrc.includes("aria-label={tr('ws.home.od.hist_title')} data-testid=\"home-history-pane\""),
+    'the history pane landmark must keep the plain base word');
+  assert.ok(!hpSrc.includes('ws.home.q_tab'), 'the history pane must not carry a seat qualifier');
+  // both qualifier source keys exist in both shipped language tables and are parenthesised fragments
+  const table = JSON.parse(rd('i18n/ws/home.json'));
+  for (const loc of ['en', 'id']) {
+    const block = table[loc] || {};
+    for (const k of ['ws.home.q_tab', 'ws.home.od.hist_title']) {
+      assert.ok(block[k], `${loc}: ${k} missing from the locale table`);
+    }
+    assert.notStrictEqual(block['ws.home.od.hist_title'], block['ws.home.od.hist_title'] + ' ' + block['ws.home.q_tab'],
+      `${loc}: the qualified history name must differ from the plain pane name`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

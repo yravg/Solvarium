@@ -160,7 +160,7 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, hist, toggleH
             {moreOpen ? <span className="home-more-menu" role="menu">{fold.more.map((id: string) => { const mt = H.MENU.find((x: any) => x.id === id); return (
               <button key={id} type="button" role="menuitem" aria-label={tr(mt ? mt.label : id) + ' ' + tr('ws.home.q_tab')} data-testid={'home-mt-' + id} onClick={() => { pick(id); setMoreOpen(false); }}><G n={'p6:' + TAB_ICON[id]} s={16} />{tr(mt ? mt.label : id)}</button>); })}</span> : null}
           </span>) : null}
-        <button type="button" ref={histRef} className={'home-tg home-hist-tg' + (hist ? ' on' : '')} aria-expanded={hist} aria-controls="home-history-pane" data-testid="home-hist-toggle" title={tr('ws.home.od.hist_tip')} onClick={toggleHist}>
+        <button type="button" ref={histRef} className={'home-tg home-hist-tg' + (hist ? ' on' : '')} aria-expanded={hist} aria-controls="home-history-pane" data-testid="home-hist-toggle" aria-label={tr('ws.home.od.hist_title') + ' ' + tr('ws.home.q_tab')} title={tr('ws.home.od.hist_tip')} onClick={toggleHist}>
           <G n="clock" s={14} />{width >= 1100 ? tr('ws.home.od.hist_title') : <span className="sr-only">{tr('ws.home.od.hist_title')}</span>}
         </button>
         <button type="button" className="home-mb-fold" aria-expanded={!shut} aria-controls={'home-panel-' + tab.id} title={tr(shut ? 'ws.home.mb_expand' : 'ws.home.mb_collapse')} aria-label={tr(shut ? 'ws.home.mb_expand' : 'ws.home.mb_collapse')} data-testid="home-mb-collapse" onClick={() => setShutSaved(!shut)}><G n={shut ? 'chevd' : 'chevu'} s={14} /></button>
