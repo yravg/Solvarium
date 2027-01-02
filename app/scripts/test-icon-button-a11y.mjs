@@ -944,4 +944,36 @@ test('P6 activity-details picker buttons qualify their names with the action (UX
   }
 });
 
+// UX-012: the practice-lessons gallery shows up to eight cards on one screen, so every seat announced the
+// same bare generic name (measured live: "start lesson" x8 in en while the id words collapsed the same way).
+// Each card now composes its own lesson title into the announced name; the visible labels stay plain.
+test('practice-lesson card CTAs qualify their accessible name with the lesson title (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const src = rd('workspace/windows/F221Window.tsx');
+  // the qualified forms compose the base CTA word with the lesson title before either button renders
+  assert.ok(/const startName = ctaText \+ \(lessonTitle \? ': ' \+ lessonTitle : ''\);/.test(src),
+    'the card CTA must compose its base word with the lesson title');
+  assert.ok(/const resetName = lt\('learn\.btn_reset'\) \+ \(lessonTitle \? ': ' \+ lessonTitle : ''\);/.test(src),
+    'the reset seat must compose its base word with the lesson title');
+  // both buttons wire the qualified form into the announced name AND the tooltip
+  for (const n of ['startName', 'resetName']) {
+    assert.ok(src.includes(`title={${n}}`) && src.includes(`aria-label={${n}}`), `${n} must set both title and aria-label`);
+  }
+  // no card CTA may keep a bare generic accessible name: the visible text stays the plain translation call
+  assert.ok(!src.includes('aria-label={ctaText}') && !src.includes("aria-label={'" ),
+    'no card CTA may announce the bare base word; the visible label stays plain');
+  // behavioural uniqueness per language: the four CTA base words differ inside each locale table, and the
+  // lesson titles are unique per card, so the eight seats on a full gallery never collide
+  const learn = JSON.parse(rd('i18n/ws/learn.json'));
+  for (const loc of ['en', 'id']) {
+    const t = (loc, k) => ((learn[loc] || {})[k]) || '';
+    const base = [t(loc, 'learn.btn_start'), t(loc, 'learn.btn_continue'), t(loc, 'learn.btn_replay'), t(loc, 'learn.btn_reset')];
+    assert.equal(new Set(base).size, 4, `${loc}: the four lesson CTA base words must be different`);
+    for (const b of base) assert.ok(b, `${loc}: every CTA base word must resolve`);
+    const titles = Object.keys(learn[loc] || {}).filter(k => /^learn\.l\d+\.title$/.test(k)).map(k => learn[loc][k]);
+    assert.equal(titles.length, 8, `${loc}: the catalog must expose eight lesson titles`);
+    assert.equal(new Set(titles).size, 8, `${loc}: the eight lesson titles must be pairwise distinct`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

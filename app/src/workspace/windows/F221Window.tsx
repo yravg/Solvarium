@@ -126,6 +126,11 @@ export default function F221Window({ api, props }: F221WindowProps) {
             : startedStep
               ? lt('learn.btn_continue')
               : lt('learn.btn_start');
+          // UX-012: eight cards share one screen, so every seat must announce its own lesson:
+          // the base CTA word alone left "Start lesson" x8 as one accessible name in both languages.
+          const lessonTitle = lt(lesson.titleKey);
+          const startName = ctaText + (lessonTitle ? ': ' + lessonTitle : '');
+          const resetName = lt('learn.btn_reset') + (lessonTitle ? ': ' + lessonTitle : '');
 
           return (
             <article
@@ -150,6 +155,8 @@ export default function F221Window({ api, props }: F221WindowProps) {
                   type="button"
                   className="f221-start"
                   data-testid={'f221-start-' + lesson.id}
+                  title={startName}
+                  aria-label={startName}
                   onClick={() => handleStart(lesson.id)}
                 >
                   {ctaText}
@@ -159,6 +166,8 @@ export default function F221Window({ api, props }: F221WindowProps) {
                     type="button"
                     className="f221-reset"
                     data-testid={'f221-reset-' + lesson.id}
+                    title={resetName}
+                    aria-label={resetName}
                     onClick={() => resetLessonProgress(lesson.id)}
                   >
                     {lt('learn.btn_reset')}
