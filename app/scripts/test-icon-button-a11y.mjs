@@ -797,4 +797,34 @@ test('phone tab-bar seats qualify their names with the nav region (UX-012)', () 
   }
 });
 
+// UX-012: on the Schedule surface the top-bar Optimize button and the ribbon command seat announced the same
+// bare "Optimize"/"Optimalkan" name (measured on the lane build, en+id fresh contexts: dup group [optimize,
+// rb-cmd-optimize]). The ribbon command seat keeps the plain base word, so the top-bar seat carries the reviewed
+// "(top bar)" qualifier in its announced name while the visible labels stay plain.
+test('the top-bar Optimize control qualifies its name with its region (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const htSrc = rd('views/Header.tsx');
+  // both render paths (classic single-row and grouped header) compose the region qualifier into the seat name
+  assert.ok(htSrc.includes("aria-label={String(v.optimizeLabel).replace(/\\s*▸\\s*$/, '') + ' ' + tr('ws.a11y.q_top')}"),
+    'the classic-path Optimize button must compose the region qualifier into aria-label');
+  assert.ok(htSrc.includes("aria-label={optLabel + ' ' + tr('ws.a11y.q_top')}"),
+    'the grouped-path Optimize button must compose the region qualifier into aria-label');
+  // the visible labels stay plain: no qualifier fragment leaks into rendered text
+  assert.ok(!/>\{tr\('ws\.a11y\.q_top'\)\}<\/button>/.test(htSrc), 'the visible Optimize label must stay plain');
+  // the partner ribbon command seat keeps the plain base word: its label composes no qualifier
+  const ribSrc = rd('workspace/logic/ribbon.ts');
+  assert.ok(ribSrc.includes("const id = spec.slice(4), [k, icon, hint] = (CMD_ITEM as Record<string, any>)[id], label = t('ws.rb.k_' + k);"),
+    'the ribbon command seat must keep the plain base word');
+  assert.ok(!ribSrc.includes('ws.a11y.q_top'), 'the ribbon command seat must not carry a region qualifier');
+  // the qualifier key exists in both shipped language tables and is a parenthesised fragment
+  const table = JSON.parse(rd('i18n/ws/a11y.json'));
+  for (const loc of ['en', 'id']) {
+    const v = (table[loc] || {})['ws.a11y.q_top'];
+    assert.ok(v, `${loc}: ws.a11y.q_top missing from the locale table`);
+    assert.match(v, /^\(.+\)$/, `${loc}: every seat qualifier must be a parenthesised fragment`);
+    const base = (table[loc] || {})['ws.kpi.optimize'];
+    assert.notStrictEqual(base, base + ' ' + v, `${loc}: the qualified Optimize name must differ from the plain seat name`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
