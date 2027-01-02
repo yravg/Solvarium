@@ -3482,5 +3482,10 @@
   "ws.studio.quarter": "Квартал",
   "ws.studio.layers": "Слои диаграммы",
   "ws.studio.baseline": "Полосы базового плана (Baseline)",
-  "solverPlugin.rule_label": "Правило приоритета"
+  "solverPlugin.rule_label": "Правило приоритета",
+  "ws.opts.ef_quick": "Быстрый",
+  "ws.opts.ef_standard": "Стандартный",
+  "ws.opts.ef_deep": "Углублённый",
+  "ws.opts.time_only_note": "Для области ARCL доступен только режим цели по времени",
+  "ws.opts.auto_note": "Пусто = автобюджет. Правило перестраивает план сейчас; остальные изменения применятся при следующем запуске Optimize."
 }

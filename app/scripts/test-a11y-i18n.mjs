@@ -6,6 +6,7 @@ import { wrapIndex } from '../src/util/modalFocus.ts';
 import { TABLES, loadTable } from '../src/i18n/index.ts';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import a11y from '../src/i18n/ws/a11y.json' with { type: 'json' };
+import c04 from '../src/i18n/ws/c04.json' with { type: 'json' };
 import { CMD_LABELS } from '../src/workspace/logic/commandLabels.ts';
 
 let pass = 0, fail = 0;
@@ -96,6 +97,32 @@ ok(!hdr.includes('aria-label="Export"') && !hdr.includes('aria-label="More actio
 // the seat may announce the plain base word or compose the reviewed region qualifier (UX-012 pairs), but every
 // declaration must derive from the locale-table key, never a hardcoded English word
 ok((hdr.match(/data-testid="search-settings"/g) || []).length === (hdr.match(/aria-label=\{tr\('ws\.a11y\.search_settings'\)/g) || []).length, 'every search-settings caret has a label (plain or qualified via the locale table)');
+// ---- UX-012: the flyout seats name themselves from the locale table, never a hardcoded English word
+const ssStart = hdr.indexOf('function SearchSettings');
+const ssBody = ssStart >= 0 ? hdr.slice(ssStart, hdr.indexOf('\n}', ssStart)) : '';
+ok(ssBody.length > 200, 'search-settings flyout component found');
+const lblTotal = (ssBody.match(/<span className="lbl">/g) || []).length;
+const lblTr = (ssBody.match(/<span className="lbl">\{tr\('/g) || []).length;
+ok(lblTotal >= 7 && lblTotal === lblTr, 'every objective/effort/rule/iters/samples/seed/links seat label comes from the locale table (' + lblTr + '/' + lblTotal + ')');
+ok((ssBody.match(/placeholder=/g) || []).length === (ssBody.match(/placeholder=\{tr\('/g) || []).length, 'budget inputs take their auto placeholder from the locale table');
+ok(!/\[\s*'(?:LST|LFT|SLK|ES|MTS)',\s*'/.test(ssBody) && !/—\s*(?:latest start|earliest start|min slack|most total successors)/.test(hdr), 'rule options render the locked SCHEDOPTIONS codes, never translated prose descriptions');
+for (const key of ['o_time', 'o_cost', 'ef_quick', 'ef_standard', 'ef_deep']) {
+  ok(typeof c04.en['ws.opts.' + key] === 'string' && !!c04.en['ws.opts.' + key] && typeof c04.id['ws.opts.' + key] === 'string' && !!c04.id['ws.opts.' + key], 'chip vocabulary ws.opts.' + key + ' exists in EN and ID');
+}
+// the flyout reads feature-window strings from the lazy chunk: both header forms must register it before
+// any seat can announce a raw key (the same contract GanttTab/DashboardTab/DataTab honour)
+ok((hdr.match(/useWsStrings\(\)/g) || []).length >= 2, 'every header form loads the feature-window string chunk before the flyout renders (' + (hdr.match(/useWsStrings\(\)/g) || []).length + ' registrations)');
+const LOCALE_TABLE_KEYS = ['objective', 'effort', 'rule', 'iters', 'samples', 'seed', 'links', 'auto'];
+for (const code of Object.keys(TABLES)) {
+  const tb = TABLES[code];
+  if (!tb) continue;
+  const missing = LOCALE_TABLE_KEYS.filter(k => {
+    const v = tb['ws.opts.' + k];
+    return typeof v !== 'string' || !v.trim();
+  });
+  // T-17-05: a draft table may leave a key out (English shows), but then NO seat may hardcode the word instead
+  ok(missing.length === LOCALE_TABLE_KEYS.length || missing.length === 0, code + ': ws.opts seat vocabulary is either fully translated or fully absent (' + missing.length + '/' + LOCALE_TABLE_KEYS.length + ')');
+}
 ok(src('views/Rail.tsx').includes("aria-label={tr('ws.a11y.collapse'"), 'rail toggles are labelled');
 ok(src('onboarding/TourLaunch.jsx').includes("aria-label={tr('tour.take')}"), 'take a tour is labelled');
 ok(/aria-label=\{[^}]*api\.t\('ws\.a11y\.layout_menu'\)/.test(src('workspace/components/SelectorBar.tsx')), 'layout ▾ is labelled');

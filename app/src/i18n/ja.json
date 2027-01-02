@@ -3482,5 +3482,10 @@
   "ws.studio.quarter": "四半期",
   "ws.studio.layers": "グラフのレイヤー",
   "ws.studio.baseline": "ベースラインバー (Baseline)",
-  "solverPlugin.rule_label": "優先順位ルール"
+  "solverPlugin.rule_label": "優先順位ルール",
+  "ws.opts.ef_quick": "クイック",
+  "ws.opts.ef_standard": "標準",
+  "ws.opts.ef_deep": "ディープ",
+  "ws.opts.time_only_note": "ARCLドメインのデータセットは時間目的専用です",
+  "ws.opts.auto_note": "空欄＝自動予算。ルールは今すぐ計画を並べ替えますが、その他の変更は次のOptimize実行時に適用されます。"
 }

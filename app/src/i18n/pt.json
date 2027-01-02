@@ -3482,5 +3482,10 @@
   "ws.studio.quarter": "Trimestre",
   "ws.studio.layers": "Camadas do gráfico",
   "ws.studio.baseline": "Barras da linha de base (Baseline)",
-  "solverPlugin.rule_label": "Regra de prioridade"
+  "solverPlugin.rule_label": "Regra de prioridade",
+  "ws.opts.ef_quick": "Rápido",
+  "ws.opts.ef_standard": "Padrão",
+  "ws.opts.ef_deep": "Intenso",
+  "ws.opts.time_only_note": "Os conjuntos de dados do domínio ARCL são apenas de objetivo temporal",
+  "ws.opts.auto_note": "Vazio = orçamento automático. A regra reordena o plano agora; as demais alterações são aplicadas na próxima execução do Optimize."
 }

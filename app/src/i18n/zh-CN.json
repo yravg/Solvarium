@@ -3482,5 +3482,10 @@
   "ws.studio.quarter": "季度",
   "ws.studio.layers": "图表图层",
   "ws.studio.baseline": "基准条形图 (Baseline)",
-  "solverPlugin.rule_label": "优先级规则"
+  "solverPlugin.rule_label": "优先级规则",
+  "ws.opts.ef_quick": "快速",
+  "ws.opts.ef_standard": "标准",
+  "ws.opts.ef_deep": "深度",
+  "ws.opts.time_only_note": "ARCL 领域数据集仅支持时间目标",
+  "ws.opts.auto_note": "留空 = 自动预算。规则会立即重新排序计划；其他更改将在下次 Optimize 运行时适用。"
 }

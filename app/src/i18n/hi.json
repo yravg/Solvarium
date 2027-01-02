@@ -3482,5 +3482,10 @@
   "ws.studio.quarter": "तिमाही",
   "ws.studio.layers": "चार्ट की परतें",
   "ws.studio.baseline": "बेसलाइन बार (Baseline)",
-  "solverPlugin.rule_label": "प्राथमिकता नियम"
+  "solverPlugin.rule_label": "प्राथमिकता नियम",
+  "ws.opts.ef_quick": "त्वरित",
+  "ws.opts.ef_standard": "मानक",
+  "ws.opts.ef_deep": "गहन",
+  "ws.opts.time_only_note": "ARCL डोमेन डेटासेट केवल समय-उद्देश्य वाले हैं",
+  "ws.opts.auto_note": "रिक्त = स्वतः बजट। नियम अभी योजना पुनर्व्यवस्थित करता है; बाकी बदलाव अगले Optimize रन पर लागू होंगे।"
 }

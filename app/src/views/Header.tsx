@@ -16,6 +16,7 @@ import { openGuideForScreen } from '../help/plannerGuidesMap.ts';
 import { screenFidFor } from '../workspace/logic/tabFNumbers.ts';
 import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../onboarding/plannerOnboarding.ts';
 import { tr, addStrings, useLocale } from '../i18n/index.js';
+import { useWsStrings } from '../workspace/strings.js';
 import deckStrings from '../i18n/ws/deck.json' with { type: 'json' };
 import './header-deck.css';
 import { readWsDeckCollapsed, writeWsDeckCollapsed, wsDeckToggleProps, deckApplies, modelChipNarrow, readHdrRightCollapsed, writeHdrRightCollapsed, hdrRightToggleProps } from '../workspace/logic/wsDeck.ts';
@@ -76,7 +77,11 @@ const ResumeAskIfAny = ({ app }: { app: any }) => (app && app.state && app.state
 
 addStrings(deckStrings);
 
-const RULES: ReadonlyArray<[string, string]> = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
+// Rule option vocabulary: the SCHEDOPTIONS codes themselves, as the F19 rule radios show them (the codes are locked command words, never translated).
+const RULES: ReadonlyArray<string> = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];
+// Chip option words route through the reviewed tables like every other seat (T-17-05); an unknown key falls back to the view-model label.
+const OBJ_WORD: Record<string, string> = { time: 'ws.opts.o_time', cost: 'ws.opts.o_cost' };
+const EFF_WORD: Record<string, string> = { quick: 'ws.opts.ef_quick', standard: 'ws.opts.ef_standard', deep: 'ws.opts.ef_deep' };
 
 function modelFace(model: string, full: string, narrow?: boolean, short?: boolean): string {
   const face = (model || full).replace(/^Claude\s+/, '').replace(/^[^/\s]+\//, '').replace(/\s*\(.*\)$/, '');
@@ -265,22 +270,22 @@ function SearchSettings({ v, lead }: { v: any; lead?: ReactNode }) {
       <div className="note" style={{ marginBottom: 10 }}>{tr('ws.kpi.search_hd')}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="row">
-          <span className="lbl">Objective</span>
-          <div className="seg">{v.objChips.map((c: any) => <button key={c.key} onClick={c.onClick} disabled={c.disabled} title={c.disabled ? 'ARCL domain datasets are time-objective only' : undefined} className={'pill' + (c.on ? ' on' : '')} style={c.disabled ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}>{c.label}</button>)}</div>
+          <span className="lbl">{tr('ws.opts.objective')}</span>
+          <div className="seg">{v.objChips.map((c: any) => <button key={c.key} onClick={c.onClick} disabled={c.disabled} title={c.disabled ? tr('ws.opts.time_only_note') : undefined} aria-label={(OBJ_WORD[c.key] ? tr(OBJ_WORD[c.key]) : c.label)} className={'pill' + (c.on ? ' on' : '')} style={c.disabled ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}>{OBJ_WORD[c.key] ? tr(OBJ_WORD[c.key]) : c.label}</button>)}</div>
         </div>
         <div className="row">
-          <span className="lbl">Search effort</span>
-          <div className="seg">{v.twEffortChips.map((c: any) => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div>
+          <span className="lbl">{tr('ws.opts.effort')}</span>
+          <div className="seg">{v.twEffortChips.map((c: any) => <button key={c.key} onClick={c.onClick} aria-label={EFF_WORD[c.key] ? tr(EFF_WORD[c.key]) : c.label} className={'pill' + (c.on ? ' on' : '')}>{EFF_WORD[c.key] ? tr(EFF_WORD[c.key]) : c.label}</button>)}</div>
         </div>
-        <label className="row"><span className="lbl">Priority rule</span>
-          <select value={v.twRule} onChange={v.onTwRule}>{RULES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <label className="row"><span className="lbl">{tr('ws.opts.rule')}</span>
+          <select value={v.twRule} onChange={v.onTwRule}>{RULES.map((k) => <option key={k} value={k}>{k}</option>)}</select>
         </label>
-        <label className="row"><span className="lbl">SA iterations</span><input key={'ti' + v.twIters} defaultValue={v.twIters} onBlur={v.onTwIters} placeholder="auto" /></label>
-        <label className="row"><span className="lbl">Samples</span><input key={'ts' + v.twSamples} defaultValue={v.twSamples} onBlur={v.onTwSamples} placeholder="auto" /></label>
-        <label className="row"><span className="lbl">Seed</span><input key={'tz' + v.twSeed} defaultValue={v.twSeed} onBlur={v.onTwSeed} /></label>
-        <div className="row"><span className="lbl">Dependency links</span><button onClick={v.onTwLinks} className={'pill' + (v.twLinks ? ' on' : '')}>{v.twLinks ? 'on' : 'off'}</button></div>
+        <label className="row"><span className="lbl">{tr('ws.opts.iters')}</span><input key={'ti' + v.twIters} defaultValue={v.twIters} onBlur={v.onTwIters} placeholder={tr('ws.opts.auto')} /></label>
+        <label className="row"><span className="lbl">{tr('ws.opts.samples')}</span><input key={'ts' + v.twSamples} defaultValue={v.twSamples} onBlur={v.onTwSamples} placeholder={tr('ws.opts.auto')} /></label>
+        <label className="row"><span className="lbl">{tr('ws.opts.seed')}</span><input key={'tz' + v.twSeed} defaultValue={v.twSeed} onBlur={v.onTwSeed} /></label>
+        <div className="row"><span className="lbl">{tr('ws.opts.links')}</span><button onClick={v.onTwLinks} className={'pill' + (v.twLinks ? ' on' : '')} aria-label={tr(v.twLinks ? 'ws.c4.on' : 'ws.c4.off')}>{tr(v.twLinks ? 'ws.c4.on' : 'ws.c4.off')}</button></div>
       </div>
-      <div className="note">Blank = auto budget. Rule re-orders the plan now; other changes apply on the next Optimize run.</div>
+      <div className="note">{tr('ws.opts.auto_note')}</div>
     </div>
   );
 }
@@ -314,6 +319,7 @@ function ParityChip({ v }: { v: any }) {
 }
 
 export default function Header({ v, pv, app }: HeaderProps) {
+  useWsStrings(); // the search-settings flyout reads feature-window strings (ws.opts.*, a lazy chunk): load them here instead of waiting for a window to open
   const openTree = () => { if (app && app.wsOpen) app.wsOpen('U13'); };
   const grouped = usePanels().get('header').nav === 'groups';
   const width = useHeaderWidth();
@@ -424,6 +430,7 @@ interface GroupedHeaderProps {
 }
 
 function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExport }: GroupedHeaderProps) {
+  useWsStrings(); // same lazy ws.opts.* chunk as the flat header: the flyout must not announce raw keys before it arrives
   const P = usePanels();
   const curMode: any = MODES.find((mod: any) => mod.id === currentMode());
   const BarComp: any = curMode && (curMode.menuBar === 'p6' ? P6Bar : (typeof curMode.menuBar === 'function' || (curMode.menuBar && typeof curMode.menuBar === 'object') ? curMode.menuBar : null));

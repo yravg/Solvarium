@@ -3482,5 +3482,10 @@
   "ws.studio.quarter": "ربع سنة",
   "ws.studio.layers": "طبقات المخطط",
   "ws.studio.baseline": "أشرطة خط الأساس (Baseline)",
-  "solverPlugin.rule_label": "قاعدة الأولوية"
+  "solverPlugin.rule_label": "قاعدة الأولوية",
+  "ws.opts.ef_quick": "سريع",
+  "ws.opts.ef_standard": "قياسي",
+  "ws.opts.ef_deep": "عميق",
+  "ws.opts.time_only_note": "مجموعات بيانات نطاق ARCL مخصصة للهدف الزمني فقط",
+  "ws.opts.auto_note": "الحقل الفارغ = ميزانية تلقائية. تعيد القاعدة ترتيب الخطة الآن؛ وتُطبَّق التغييرات الأخرى في تشغيل Optimize التالي."
 }

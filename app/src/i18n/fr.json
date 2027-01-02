@@ -3482,5 +3482,10 @@
   "ws.studio.quarter": "Trimestre",
   "ws.studio.layers": "Calques du graphique",
   "ws.studio.baseline": "Barres de référence (Baseline)",
-  "solverPlugin.rule_label": "Règle de priorité"
+  "solverPlugin.rule_label": "Règle de priorité",
+  "ws.opts.ef_quick": "Rapide",
+  "ws.opts.ef_standard": "Standard",
+  "ws.opts.ef_deep": "Intense",
+  "ws.opts.time_only_note": "Les jeux de données du domaine ARCL sont uniquement à objectif temporel",
+  "ws.opts.auto_note": "Vide = budget automatique. La règle réordonne le plan maintenant ; les autres changements s'appliquent à la prochaine exécution d'Optimize."
 }

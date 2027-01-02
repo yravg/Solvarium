@@ -3482,5 +3482,10 @@
   "ws.studio.quarter": "ত্রৈমাসিক",
   "ws.studio.layers": "চার্টের স্তর",
   "ws.studio.baseline": "বেসলাইন বার (Baseline)",
-  "solverPlugin.rule_label": "অগ্রাধিকার নিয়ম"
+  "solverPlugin.rule_label": "অগ্রাধিকার নিয়ম",
+  "ws.opts.ef_quick": "দ্রুত",
+  "ws.opts.ef_standard": "স্ট্যান্ডার্ড",
+  "ws.opts.ef_deep": "গভীর",
+  "ws.opts.time_only_note": "ARCL ডোমেইন ডেটাসেট শুধু সময়-লক্ষ্যের জন্য",
+  "ws.opts.auto_note": "ফাঁকা = স্বয়ংক্রিয় বাজেট। নিয়ম এখনই পরিকল্পনা পুনর্বিন্যাস করে; বাকি পরিবর্তন পরবর্তী Optimize রানে প্রযোজ্য হবে।"
 }

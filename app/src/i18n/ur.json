@@ -3482,5 +3482,10 @@
   "ws.studio.quarter": "سہ ماہی",
   "ws.studio.layers": "چارٹ کی تہیں",
   "ws.studio.baseline": "بیس لائن بار (Baseline)",
-  "solverPlugin.rule_label": "ترجیحی قاعدہ"
+  "solverPlugin.rule_label": "ترجیحی قاعدہ",
+  "ws.opts.ef_quick": "تیز",
+  "ws.opts.ef_standard": "معیاری",
+  "ws.opts.ef_deep": "گہرا",
+  "ws.opts.time_only_note": "ARCL ڈومین ڈیٹا سیٹس صرف وقتی مقصد کے لیے ہیں",
+  "ws.opts.auto_note": "خالی = خودکار بجٹ۔ قاعدہ ابھی منصوبہ دوبارہ ترتیب دیتا ہے؛ باقی تبدیلیاں اگلے Optimize رن پر لاگو ہوں گی۔"
 }
