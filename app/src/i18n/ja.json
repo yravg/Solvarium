@@ -3481,5 +3481,6 @@
   "ws.studio.month": "月",
   "ws.studio.quarter": "四半期",
   "ws.studio.layers": "グラフのレイヤー",
-  "ws.studio.baseline": "ベースラインバー (Baseline)"
+  "ws.studio.baseline": "ベースラインバー (Baseline)",
+  "solverPlugin.rule_label": "優先順位ルール"
 }

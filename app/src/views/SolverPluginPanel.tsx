@@ -257,7 +257,7 @@ export default function SolverPluginPanel() {
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSelectedId(e.target.value)}
           />
           <Select
-            aria-label="Priority rule"
+            aria-label={tr('solverPlugin.rule_label')}
             data-testid="solver-plugin-rule"
             value={priorityRule}
             disabled={running}

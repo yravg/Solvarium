@@ -3695,6 +3695,7 @@
   "solverPlugin.running": "Running…",
   "solverPlugin.runtime": "Plugin Solver / Round-Trip",
   "solverPlugin.select_label": "Solver plugin",
+  "solverPlugin.rule_label": "Priority rule",
   "solverPlugin.server_off": "Browser JS active; enable SOLVARIUM_ALLOW_SOLVER_PLUGINS=1 on server for Python stdio/HTTP plugins.",
   "solverPlugin.server_on": "Server plugins enabled (stdio / http) + zero-install Browser JS verified against Rust baseline.",
   "solverPlugin.title": "External Solver Plugins (Python / HTTP / Browser)",

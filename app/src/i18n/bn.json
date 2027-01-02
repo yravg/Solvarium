@@ -3481,5 +3481,6 @@
   "ws.studio.month": "মাস",
   "ws.studio.quarter": "ত্রৈমাসিক",
   "ws.studio.layers": "চার্টের স্তর",
-  "ws.studio.baseline": "বেসলাইন বার (Baseline)"
+  "ws.studio.baseline": "বেসলাইন বার (Baseline)",
+  "solverPlugin.rule_label": "অগ্রাধিকার নিয়ম"
 }

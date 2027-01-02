@@ -3481,5 +3481,6 @@
   "ws.studio.month": "Mês",
   "ws.studio.quarter": "Trimestre",
   "ws.studio.layers": "Camadas do gráfico",
-  "ws.studio.baseline": "Barras da linha de base (Baseline)"
+  "ws.studio.baseline": "Barras da linha de base (Baseline)",
+  "solverPlugin.rule_label": "Regra de prioridade"
 }

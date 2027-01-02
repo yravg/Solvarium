@@ -4520,6 +4520,7 @@
   "solverPlugin.preset_riverside": "Riverside Depot RCPSP (10 aktivitas)",
   "solverPlugin.preset_multi": "RCPSP Sintetis Multi-Industri (24 aktivitas)",
   "solverPlugin.select_label": "Plugin solver",
+  "solverPlugin.rule_label": "Aturan prioritas",
   "solverPlugin.run": "Jalankan Perbandingan",
   "solverPlugin.running": "Berjalan…",
   "solverPlugin.feasibility": "Kelayakan Terverifikasi",

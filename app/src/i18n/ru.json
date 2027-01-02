@@ -3481,5 +3481,6 @@
   "ws.studio.month": "Месяц",
   "ws.studio.quarter": "Квартал",
   "ws.studio.layers": "Слои диаграммы",
-  "ws.studio.baseline": "Полосы базового плана (Baseline)"
+  "ws.studio.baseline": "Полосы базового плана (Baseline)",
+  "solverPlugin.rule_label": "Правило приоритета"
 }

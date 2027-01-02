@@ -3481,5 +3481,6 @@
   "ws.studio.month": "माह",
   "ws.studio.quarter": "तिमाही",
   "ws.studio.layers": "चार्ट की परतें",
-  "ws.studio.baseline": "बेसलाइन बार (Baseline)"
+  "ws.studio.baseline": "बेसलाइन बार (Baseline)",
+  "solverPlugin.rule_label": "प्राथमिकता नियम"
 }

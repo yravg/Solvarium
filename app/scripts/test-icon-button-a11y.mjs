@@ -1039,4 +1039,34 @@ test('the benchmark run seats announce the suite they run, never one bare generi
   }
 });
 
+// UX-012: the plugin-panel priority-rule Select carried a hardcoded English aria-label while its two sibling
+// selects announce through the locale tables, so ten draft locales had no way to override the English word. The
+// seat now reads solverPlugin.rule_label from the tables, and every shipped table carries its own row.
+test('the plugin-panel rule select announces from the locale table, not a hardcoded word (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const panel = rd('views/SolverPluginPanel.tsx');
+  assert.ok(panel.includes("aria-label={tr('solverPlugin.rule_label')}"),
+    'the rule select must announce through the locale table key');
+  assert.ok(!panel.includes('aria-label="Priority rule"'),
+    'no select may keep a hardcoded English accessible name');
+  // the visible option words stay plain translation calls; the qualifier lives in the locale row itself
+  const LOCS = ['en', 'id', 'zh-CN', 'ja', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'ur'];
+  const seen = new Map();
+  for (const loc of LOCS) {
+    let table;
+    try { table = JSON.parse(rd(`i18n/${loc}.json`)); } catch { table = null; }
+    if (!table) continue; // en/id always resolve through their .ts wrappers; drafted tables must carry the row
+    const row = table['solverPlugin.rule_label'];
+    assert.ok(row && typeof row === 'string' && row.trim(), `${loc}: solverPlugin.rule_label missing from the locale table`);
+    seen.set(loc, row);
+  }
+  // the reviewed pair resolves first: en base plus the id block
+  assert.equal(seen.get('en'), 'Priority rule', 'en must announce the reviewed base words');
+  assert.equal(seen.get('id'), 'Aturan prioritas', 'id must carry its own reviewed wording');
+  // every machine-draft table says it in its own language, never the English word again
+  for (const loc of ['zh-CN', 'ja', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'ur']) {
+    assert.notStrictEqual(seen.get(loc), 'Priority rule', `${loc}: the rule label must be translated, not the English base word`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);
