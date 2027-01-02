@@ -918,4 +918,30 @@ test('the screen-group tabs qualify their names with their region (UX-012)', () 
   }
 });
 
+// UX-012: the "..." open-picker buttons of the P6 Activity Details rows shared their accessible name with the
+// field select next to them (measured live: "Activity calendar"/"WBS"/"Primary resource" x2 each on the Gantt/Data
+// screens - three dup groups from one component). Each button now composes the action qualifier into its announced
+// name; the selects keep the plain base words.
+test('P6 activity-details picker buttons qualify their names with the action (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const genSrc = rd('workspace/p6bp/General.tsx');
+  assert.ok(genSrc.includes("const pickName = label + ' ' + tr('ws.p6bp2.q_pick');"),
+    'the picker buttons must compose the qualified name from the field label');
+  assert.ok(genSrc.includes('title={pickName} aria-label={pickName}'),
+    'the picker buttons must wire the qualified name through title + aria-label');
+  assert.ok(!/<button[^>]*aria-label=\{label\}/.test(genSrc),
+    'no picker button may keep the bare field-label accessible name');
+  assert.ok(genSrc.includes('data-testid={testid} aria-label={label}'),
+    'the field selects keep the plain base name');
+  // the qualifier key exists in both shipped language blocks and reads as a parenthesised fragment distinct from the visible word
+  const p2 = JSON.parse(rd('i18n/ws/p6bp2.json'));
+  for (const loc of ['en', 'id']) {
+    const block = p2[loc] || {};
+    const v = block['ws.p6bp2.q_pick'];
+    assert.ok(v, `${loc}: ws.p6bp2.q_pick missing from the locale table`);
+    assert.match(v, /^\(.+\)$/, `${loc}: every seat qualifier must be a parenthesised fragment`);
+    assert.notStrictEqual(v, block['ws.p6bp2.pick'], `${loc}: the qualifier must differ from the visible button word`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

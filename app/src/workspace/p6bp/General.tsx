@@ -39,11 +39,15 @@ const PCT_KEY: Record<string, string> = { CP_Phys: 'cp_phys', CP_Drtn: 'cp_drtn'
 function Pick({ id, label, value, options, disabled, onChange, testid }: PickProps) {
   const ref = useRef<HTMLSelectElement | null>(null);
   const open = () => { const el = ref.current; if (!el) return; try { if (el.showPicker) el.showPicker(); else el.focus(); } catch { el.focus(); } };
+  // UX-012: the "..." button used to announce the bare field name, the same accessible name its adjacent select
+  // already carried (measured live: "Activity calendar"/"WBS"/"Primary resource" x2 per Gantt/Data screen). Each
+  // button now composes the action qualifier into its announced name; the select keeps the plain base word.
+  const pickName = label + ' ' + tr('ws.p6bp2.q_pick');
   return <>
     <select ref={ref} id={id} value={value} disabled={disabled} data-testid={testid} aria-label={label} style={inp} onChange={(e) => onChange(e.target.value)}>
       {options.map((o) => <option key={o.value || 'blank'} value={o.value}>{o.label}</option>)}
     </select>
-    <button type="button" className="btn sm" disabled={disabled} aria-label={label} onClick={open}>{tr('ws.p6bp2.pick')}</button>
+    <button type="button" className="btn sm" disabled={disabled} title={pickName} aria-label={pickName} onClick={open}>{tr('ws.p6bp2.pick')}</button>
   </>;
 }
 
