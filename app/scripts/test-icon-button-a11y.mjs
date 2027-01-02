@@ -887,4 +887,35 @@ test('the ribbon Navigation switch qualifies its name with its region (UX-012)',
   }
 });
 
+// UX-012: the screen-group strip and the dock tab strip announced the same bare words ("Report", "Resources",
+// "General", ...) - measured live on the lane baseline (fresh isolated contexts en+id, classic dock state): the
+// dup group "Report"/"Laporan" x2 across hdr-group-* vs bp-tab-*. Each group tab now announces its word plus the
+// region qualifier from the shipped table; the visible labels stay plain and the dock seat keeps the plain base word.
+test('the screen-group tabs qualify their names with their region (UX-012)', () => {
+  const rd = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
+  const ribSrc = rd('workspace/shell/Ribbon.jsx');
+  // the group tabs compose the region qualifier into their announced names
+  assert.ok(ribSrc.includes("const grpTabName = (gid) => groupLabel(gid) + ' ' + tr('ws.a11y.q_top');"),
+    'the group tabs must compose the region qualifier into their announced names');
+  assert.ok(ribSrc.includes('aria-label={grpTabName(gid)}'), 'the group tab seats must wire the qualified name through aria-label');
+  assert.ok(ribSrc.includes("aria-label={tr('ws.hdr.g_' + CONTEXT_GROUP) + ' ' + tr('ws.a11y.q_top')}"),
+    'the context group tab must wire the qualified name through aria-label');
+  assert.ok(!ribSrc.includes('aria-label={groupLabel(gid)}'), 'no group tab may keep the bare generic accessible name');
+  // the partner dock seat keeps the plain base word: its tab titles compose no qualifier
+  const bpSrc = rd('workspace/shell/BottomPanel.jsx');
+  assert.ok(bpSrc.includes('data-testid={\'bp-tab-\' + k}'), 'the dock tab seat must keep the plain base word');
+  assert.ok(!bpSrc.includes('ws.a11y.q_top'), 'the dock tab seat must not carry a region qualifier');
+  // the qualifier and base keys exist in both shipped language tables and the qualified name differs from the plain one
+  const a11y = JSON.parse(rd('i18n/ws/a11y.json'));
+  const w2 = JSON.parse(rd('i18n/ws/w2.json'));
+  for (const loc of ['en', 'id']) {
+    const v = (a11y[loc] || {})['ws.a11y.q_top'];
+    assert.ok(v, `${loc}: ws.a11y.q_top missing from the locale table`);
+    assert.match(v, /^\(.+\)$/, `${loc}: every seat qualifier must be a parenthesised fragment`);
+    const base = (w2[loc] || {})['ws.hdr.g_report'];
+    assert.ok(base, `${loc}: ws.hdr.g_report missing from the locale table`);
+    assert.notStrictEqual(base, base + ' ' + v, `${loc}: the qualified Report name must differ from the plain seat name`);
+  }
+});
+
 console.log(`\nPASS: ${passed} icon-button a11y & P6 tooltip checks`);

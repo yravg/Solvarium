@@ -138,6 +138,11 @@ export function GroupTabs({ app, v, tabs }) {
   const rp = useRibbonPref();
   const newUi = useUiMode() === 'new';
   const groupLabel = (gid) => (newUi && (gid === 'plan' || gid === 'schedule' || gid === 'analyse' || gid === 'assist') ? tr('ws.cs.rb_' + gid) : tr('ws.hdr.g_' + gid));
+  // UX-012: the group strip and the dock tab strip share words ("Report", "Resources") - measured live en+id: the bare
+  // text-derived name collided x2 across hdr-group-* vs bp-tab-*. Each group tab now announces its word plus the region
+  // qualifier from the shipped table ("Report (top bar)" / "Laporan (bilah atas)"); the visible label stays plain and
+  // the dock seat keeps the plain base word.
+  const grpTabName = (gid) => groupLabel(gid) + ' ' + tr('ws.a11y.q_top');
   // Guided review ends when the open screen is not one the Fuse strip leads to (palette, Project Window, a link ...)
   React.useEffect(() => { if (app.state.fuseMode && !fuseFlowTab(app.state.tab)) app.setState({ fuseMode: false }); }, [app.state.fuseMode, app.state.tab]);
   const pick = (gid) => {
@@ -160,9 +165,9 @@ export function GroupTabs({ app, v, tabs }) {
   return (
     <div className="hdr-groups" role="tablist" aria-label={tr('ws.hdr.groups')}>
       {shown.map(gid => (
-        <button type="button" key={gid} data-gid={gid} role="tab" className="gtab grp" aria-selected={cur === gid ? 'true' : 'false'} data-testid={'hdr-group-' + gid} onClick={() => pick(gid)} onKeyDown={key}>{groupLabel(gid)}</button>
+        <button type="button" key={gid} data-gid={gid} role="tab" className="gtab grp" aria-selected={cur === gid ? 'true' : 'false'} data-testid={'hdr-group-' + gid} aria-label={grpTabName(gid)} onClick={() => pick(gid)} onKeyDown={key}>{groupLabel(gid)}</button>
       ))}
-      {hasSelection(app.state) && app.project ? <button type="button" data-gid={CONTEXT_GROUP} role="tab" className="gtab grp ctx" aria-selected={cur === CONTEXT_GROUP ? 'true' : 'false'} data-testid={'hdr-group-' + CONTEXT_GROUP} onClick={() => pick(CONTEXT_GROUP)} onKeyDown={key}>{tr('ws.hdr.g_' + CONTEXT_GROUP)}</button> : null}
+      {hasSelection(app.state) && app.project ? <button type="button" data-gid={CONTEXT_GROUP} role="tab" className="gtab grp ctx" aria-selected={cur === CONTEXT_GROUP ? 'true' : 'false'} data-testid={'hdr-group-' + CONTEXT_GROUP} aria-label={tr('ws.hdr.g_' + CONTEXT_GROUP) + ' ' + tr('ws.a11y.q_top')} onClick={() => pick(CONTEXT_GROUP)} onKeyDown={key}>{tr('ws.hdr.g_' + CONTEXT_GROUP)}</button> : null}
       {more.length ? (
         <div className="hdr-grp" style={{ position: 'relative' }}>
           <button type="button" className="gtab grp" data-gid={more[0]} aria-haspopup="menu" aria-expanded={open === 'grp-more' ? 'true' : 'false'} aria-selected={more.includes(cur) ? 'true' : 'false'} data-testid="hdr-more" onClick={() => app.setState(s => ({ menu: s.menu === 'grp-more' ? null : 'grp-more' }))} onKeyDown={key}>{tr('ws.hdr.more')} {'▾'}</button>
